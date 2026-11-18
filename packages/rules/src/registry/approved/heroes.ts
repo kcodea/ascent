@@ -5329,4 +5329,19 @@ export const HEROES_RULES: GameRule[] = [
       + 'choice previews; the browse card on the meter and the Compendium do not.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientOfferPreview.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-HS-NAME-ONE-ROW-01',
+    title: 'The picked hero\'s name is always one row',
+    statement:
+      'In the hero pick ceremony the hero\'s name is always a single row, however long the name is. A name wider than its plate '
+      + 'runs past it evenly on both sides instead of breaking onto a second line.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-17, as recorded in heroCeremony.css', quote: 'Keshi the Protector' },
+      { kind: 'fix-pr', ref: 'fix/ceremony-name-one-row: packages/ui/src/hero-select/heroCeremony.css (.hsc-name white-space)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-19 (fix/ceremony-name-one-row). Written 2026-11-17 on feat/collection-show-all but left out of that branch\'s merge. The owner\'s report survives only as the CSS comment, so the quote is the name it records.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroNameOneRow.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

@@ -15421,6 +15421,43 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/duosConnection.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-10' },
   },
   {
+    id: 'R-RANKED-DUOS-ALARM-01',
+    title: 'Ranked Duos: a match nobody is connected to keeps playing on its own and still ends',
+    statement:
+      'With both live players away (on auto) the Ranked Duos room still runs every round by itself: when a combat view ends '
+      + 'and the next shop opens with every live seat already ended, that shop closes in the same wake (its close time is '
+      + 'already past, so no alarm would ever come for it). The 10 minute abandon backstop (every live player silent that '
+      + 'long) has its own alarm. So the match always reaches its end and its one `ranked_finish` record, with no player, '
+      + 'Live Games listing or other request needed to wake the room.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus audit)', quote: 'make sure all versus modes work perfectly and are wired correctly with cloudflare' },
+      { kind: 'fix-pr', ref: 'feat/versus-time-plus-20: workers/versus/src/core/rankedMatch.ts (reconcile combat branch, alarms abandon backstop)' },
+    ],
+    currentBehaviour: 'Fixed 2026-11-28. Before, a party whose two players both dropped for good sat in the round after the first all-auto fight forever (a public room only moved on at its 2 minute Live Games refresh): no placement, no rating.',
+    example: 'Ann and Bob both lose their connection in round 3. The room plays rounds 4, 5, 6 on their last boards, and at 10 minutes of silence it ends as abandoned with its record written.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: 'R-VERSUS-PAUSE-HERO-01',
+    title: 'Versus: a pause freezes Hero Select for picks and re-rolls too',
+    statement:
+      'While a Versus 1v1, Group or Duos match is paused, the Hero Select clock is frozen at the moment of the pause (the '
+      + 'deadline moves later by the pause when it ends). A hero pick or re-roll sent during the pause is judged by that '
+      + 'frozen clock, so it is taken if the clock still had time when the pause began, and nobody is auto-picked just '
+      + 'because the wall clock passed the unpaused deadline. Ranked Duos never pauses, so it is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus audit)', quote: 'just want to make sure this experience is really clean' },
+      { kind: 'fix-pr', ref: 'feat/versus-time-plus-20: workers/versus/src/core/roomCore.ts and groupMatch.ts (heroClockAt in pickHero, rerollHero / reroll, maybeStart)' },
+    ],
+    currentBehaviour: 'Fixed 2026-11-28. Before, the screen showed the Hero Select clock frozen during a pause, but a pick sent after the original deadline was refused and every unpicked seat (the absent one too) got a random hero.',
+    example: 'Bob drops with 7 s left in Hero Select. 20 s later, still paused, Ann picks her hero: she gets it, and Bob still has his 7 s to pick when he is back.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
     id: 'R-VERSUS-AUTO-NEWEST-BOARD-01',
     title: 'Versus: a seat closed on auto fights the newest board the room holds for the round',
     statement:

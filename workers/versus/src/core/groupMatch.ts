@@ -426,7 +426,7 @@ export class GroupEngine {
     if (!seat) this.h.fail('not_a_player');
     if (this.m.phase !== 'hero_select') this.h.fail('wrong_phase');
     if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 2) this.h.fail('bad_index');
-    if (this.h.now() >= (this.m.hero_deadline ?? 0)) { this.maybeStart(); this.h.fail('hero_deadline_passed'); }
+    if (this.heroClockAt() >= (this.m.hero_deadline ?? 0)) { this.maybeStart(); this.h.fail('hero_deadline_passed'); }
     const p = this.g.priv[seat!]!;
     if (p.hero_index == null) {
       // A hero another player holds is refused (R-VERSUS-UNIQUE-HEROES-01; dealt offers never overlap, so this only
@@ -463,7 +463,7 @@ export class GroupEngine {
     if (!seat) this.h.fail('not_a_player');
     if (this.m.phase !== 'hero_select') this.h.fail('wrong_phase');
     if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 2) this.h.fail('bad_index');
-    if (this.h.now() >= (this.m.hero_deadline ?? 0)) this.h.fail('hero_deadline_passed');
+    if (this.heroClockAt() >= (this.m.hero_deadline ?? 0)) this.h.fail('hero_deadline_passed');
     const p = this.g.priv[seat!]!;
     if (!p.hero_offer) this.h.fail('no_offer');
     if (p.hero_index != null) this.h.fail('already_picked');
@@ -483,12 +483,18 @@ export class GroupEngine {
     return { offer: [...p.hero_offer], reroll: { ...p.hero_reroll } };
   }
 
+  /** Where the Hero Select clock stands: frozen at the pause while paused (`resume` moves the deadline later by the
+   *  pause), so a pick made during a pause is judged by the clock the players see (R-VERSUS-PAUSE-HERO-01). */
+  protected heroClockAt(): number {
+    return this.m.paused_at ?? this.h.now();
+  }
+
   /** `versus_group__maybe_start`: every seat still in picked (or the deadline): reveal, open round 1. */
   protected maybeStart(): void {
     const m = this.m;
     if (m.phase !== 'hero_select') return;
     const waiting = this.stillIn().some((s) => this.g.priv[s.seat]!.hero_index == null);
-    if (this.h.now() < (m.hero_deadline ?? 0) && waiting) return;
+    if (this.heroClockAt() < (m.hero_deadline ?? 0) && waiting) return;
     for (const s of m.seats) {
       const p = this.g.priv[s.seat]!;
       // Never another player's hero (R-VERSUS-UNIQUE-HEROES-01; this also covers the Duos teammate): the seeded

@@ -486,8 +486,8 @@ describe('Duos room (Cloudflare) — mendArmor, dropRestore, resolver failure', 
   });
 });
 
-describe('Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02)', () => {
-  it('the server deadline gives rounds 6 and 9 25 more seconds; 5 and 10 are unchanged', async () => {
+describe('Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02), +20% (R-VERSUS-TURN-TIME-03)', () => {
+  it('the server deadline is the +20% Versus clock: rounds 6 and 9 keep their bonus on top', async () => {
     const h = await inShop();
     const lengths: number[] = [];
     for (let round = 1; round <= 10; round++) {
@@ -496,6 +496,6 @@ describe('Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02
       await lockAll(h, [EMPTY, EMPTY, EMPTY, EMPTY]);
       await readyAll(h);
     }
-    expect(lengths).toEqual([27, 29, 34, 39, 44, 82, 62, 68, 98, 78]);
+    expect(lengths).toEqual([32, 35, 41, 47, 53, 98, 74, 82, 118, 94]);
   });
 });

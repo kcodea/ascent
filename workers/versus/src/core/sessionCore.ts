@@ -127,8 +127,12 @@ export class SessionCore {
     this.claim(userId, now);
     const m = this.meta;
     if (m.clear) throw new SessionError('game_ended', 409);
-    if (m.moved && m.moved.run_key === runKey) throw new SessionError('conflict', 409);
     const exp = Math.max(0, Math.floor(Number(expected) || 0));
+    // A client that has caught up with the row that moved (it loaded that copy, or claimed past it) is saving on top of
+    // it: the run is not "moved" any more (R-SESSION-SAVE-MOVED-01). Before this the mark never cleared, so every later
+    // save of the game was refused and the player was rolled back to the same old copy again and again.
+    if (m.moved && m.moved.run_key === runKey && exp >= m.moved.revision) m.moved = null;
+    if (m.moved && m.moved.run_key === runKey) throw new SessionError('conflict', 409);
     const prev = m.save && m.save.runKey === runKey ? m.save : null;
     // The client may know a newer revision than the session (a Continue claimed the row directly): the newer one stands.
     const base = Math.max(prev?.base ?? 0, exp);
@@ -269,7 +273,13 @@ export class SessionCore {
     m.flushedKeys = [...m.flushedKeys, ...plan.writeKeys].slice(-64);
     if (plan.save && m.save && a.save) {
       if (a.save.status === 'ok' && typeof a.save.revision === 'number') { m.save.base = a.save.revision; m.save.dirty = false; m.save.parked = false; }
-      else if (a.save.status === 'conflict') { m.moved = a.save.current ?? { run_key: m.save.runKey, revision: -1, device_id: '', updated_at: new Date(now).toISOString() }; m.save.dirty = false; }
+      else if (a.save.status === 'conflict' && ownLineage(a.save.current, m.save)) {
+        // The row moved under THIS device, on this run: a Continue's claim (or a save that went to Supabase directly)
+        // bumped its revision without passing through here. Nobody else wrote it, so the held save is still this run's
+        // newest: take the row's revision and write it again on the next flush (R-SESSION-SAVE-MOVED-01). Marking it
+        // moved told the player "you continued this game on another device" and rolled them back.
+        m.save.base = Number(a.save.current!.revision);
+      } else if (a.save.status === 'conflict') { m.moved = a.save.current ?? { run_key: m.save.runKey, revision: -1, device_id: '', updated_at: new Date(now).toISOString() }; m.save.dirty = false; }
       else { m.save.dirty = false; } // refused (a guest) or absent: nothing more to do with it
     }
     if (plan.clear && m.clear === plan.clear) { m.clear = null; m.save = null; }
@@ -312,6 +322,13 @@ export class SessionCore {
     if (this.settled() || m.flush.gaveUp) due.push(m.activeAt + SESSION_FORGET_MS);
     return due.length ? Math.min(...due) : null;
   }
+}
+
+/** Is the row a refused write found the SAME run, last written by the SAME device, at a newer revision? Then it is this
+ *  device's own lineage (its claim, or a save it sent to Supabase directly), not another device's game. */
+export function ownLineage(current: SessionMeta['moved'] | undefined, held: HeldSave): boolean {
+  return !!current && current.run_key === held.runKey && !!held.deviceId && current.device_id === held.deviceId
+    && Number(current.revision) > held.base;
 }
 
 /** At most seven opponent keys, each a bounded string (the `submit-rating` filter). Null when absent. */

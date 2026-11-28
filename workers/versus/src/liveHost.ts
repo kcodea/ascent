@@ -111,6 +111,8 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
   protected async onAlarm(_now: number): Promise<void> { /* none */ }
   /** When the host's own work is next due, or null. */
   protected extraDue(_now: number): number | null { return null; }
+  /** May the owner reopen a game that ended abandoned (a resumed save)? Off here; the game session's host says yes. */
+  protected async reopensAbandoned(): Promise<boolean> { return false; }
   /** The object holds state beyond the live game (it must not forget itself while this is true). */
   protected keepsState(): boolean { return false; }
   /** Forget the host's own in-memory state (the idle self-destruct just cleared storage). */
@@ -290,6 +292,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
         ws.close(VERSUS_CF_CLOSE.versionMismatch, 'version_mismatch');
         return;
       }
+      if (core.meta.end && (await this.reopensAbandoned())) core.reopenAbandoned(a.userId, now);
       core.publish(a.userId, now);
       ws.serializeAttachment({ ...a, role: 'publish' } satisfies Attachment);
       await this.saveMeta();

@@ -201,6 +201,15 @@ export class GameSession extends LiveGameHost<SessionEnv> {
     return true;
   }
 
+  /** A lobby game parked on the title ends its live part as abandoned (the client's `stop('abandon')`, or the grace).
+   *  Continue brings the same game back, so its owner may reopen it (R-SESSION-SAVE-MOVED-01). Refused, the resumed game
+   *  was never live again: nobody could watch it, and the session read the player as gone and wrote every save to
+   *  Supabase a minute after it arrived. A game the session saw finish (a rate or a clear) is not reopened. */
+  protected override async reopensAbandoned(): Promise<boolean> {
+    const s = await this.loadSession(null);
+    return !!s && s.meta.finishedAt == null && !s.meta.clear;
+  }
+
   protected override keepsState(): boolean {
     return !!this.session && !this.session.forgettable(Date.now());
   }

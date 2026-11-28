@@ -88,7 +88,16 @@ export const DEAL_OFF = DEFAULT_PACK_ECONOMY.dealOff;
 export function featuredOffers(day: string): PackOffer[] {
   const rnd = dayRng(day);
   const draws = Array.from({ length: 3 * DEFAULT_PACK_ECONOMY.featuredDeals }, () => rnd());
-  return windowOffers(day, draws).filter((o) => o.shelf === 'featured');
+  // A deal keeps its pack's collection count from the shelf (the server's window rule carries none; owner 2026-11-28, when the Featured deals lost their N/N counts: "i need you to bring back those counts")
+  return windowOffers(day, draws).filter((o) => o.shelf === 'featured').map((o) => {
+    if (o.newToYou || o.look.kind === 'rarity') return o;
+    // the shelf's own count, or (a pack the lab's shelves do not stand, like the Announcer Pack) a placeholder of the same
+    // shape, steady per pack
+    const twin = SHELF_OFFERS.find((s) => s.look.id === o.look.id)?.newToYou;
+    let h = 0;
+    for (const ch of o.look.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { ...o, newToYou: twin ?? { unowned: 3 + (h % 30), total: 40 } };
+  });
 }
 
 /** Every offer in the shop on a shop day: the featured window, then the Category and Rarity shelves. */

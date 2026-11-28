@@ -130,6 +130,24 @@ describe('the featured window', () => {
 
 // owner 2026-11-27: "lets change the shop refresh timer from 24 hours to every 6 hours", anchored to midnight Eastern
 // ("day rolls over at Midnight Eastern Time"): 12am, 6am, 12pm and 6pm Eastern, daylight saving included
+describe('the featured counts (owner 2026-11-28, when the Featured deals lost their N/N counts: "i need you to bring back those counts")', () => {
+  it('every themed featured deal carries an N/N count, the same as its pack on the shelf when the shelf has it', () => {
+    let onShelf = 0, offShelf = 0;
+    for (let d = 1; d <= 28; d++) {
+      for (const h of ['00', '06', '12', '18']) {
+        for (const deal of featuredOffers(`2026-11-${String(d).padStart(2, '0')}T${h}`).slice(1)) {
+          if (deal.look.kind === 'rarity') continue;
+          expect(deal.newToYou, deal.look.id).toBeDefined();
+          const shelf = SHOP_LAB_OFFERS.find((o) => o.shelf !== 'featured' && o.look.id === deal.look.id);
+          if (shelf?.newToYou) { onShelf++; expect(deal.newToYou).toEqual(shelf.newToYou); } else offShelf++;
+        }
+      }
+    }
+    expect(onShelf).toBeGreaterThan(0);
+    expect(offShelf).toBeGreaterThan(0);
+  });
+});
+
 describe('the shop window', () => {
   it('is the Eastern date and its 6-hour block', () => {
     expect(labShopDay(new Date('2026-01-16T04:59:00Z'))).toBe('2026-01-15T18'); // 23:59 EST

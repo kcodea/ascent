@@ -60,7 +60,12 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Balance',
-        text: 'Broodpit is no longer offered while Duplication is waiting to copy your next Epic Rune.',
+        text: 'Broodpit can no longer be doubled: it is not offered while Duplication is waiting to copy, to a run that already has Broodpit, or alongside Fury.',
+        details: [
+          'Broodpit is not offered while Duplication is waiting to copy your next Epic Rune. Once Duplication has copied something, Broodpit can show up again.',
+          'A run that already has Broodpit is not offered a second one.',
+          'Fury and Broodpit are never offered or given to the same run.',
+        ],
       },
       {
         category: 'Systems',

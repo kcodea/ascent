@@ -21,7 +21,7 @@
  * Avenge dispatchers already consume). Single-copy runs are byte-identical: every consumer multiplies by a
  * count that is 1 unless a duplicate was actually applied, so existing replays and saves do not move.
  */
-import { RUNE_DUP_NOT_OFFERED, RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE } from '@game/content';
+import { RUNE_DUP_NOT_OFFERED, RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE, RUNE_OWNED_CONFLICTS } from '@game/content';
 import type { RunState } from './state';
 
 /** How many applied copies of `runeId` this run holds. 1 for a single copy AND for legacy saves from before
@@ -62,4 +62,18 @@ export function forgeFilteredDuplicate(s: RunState, runeId: string): boolean {
  *  `RUNE_DUP_NOT_OFFERED` (Broodpit), so Duplication can never copy it. Spent Duplication lifts the block. */
 export function forgeBlockedByDuplication(s: Pick<RunState, 'runeDuplication'>, runeId: string): boolean {
   return !!s.runeDuplication && RUNE_DUP_NOT_OFFERED.has(runeId);
+}
+
+/** R-RUNEDUP-09 (owner 2026-11-28, "Yes, extend it"): a rune that conflicts with one the run already owns
+ *  (`RUNE_OWNED_CONFLICTS`: a second Broodpit, Fury with Broodpit) is never offered or granted. */
+export function runeConflictsWithOwned(s: Pick<RunState, 'ownedRunes'>, runeId: string): boolean {
+  const conflicts = RUNE_OWNED_CONFLICTS[runeId];
+  if (!conflicts) return false;
+  const owned = s.ownedRunes ?? [];
+  return conflicts.some((id) => owned.includes(id));
+}
+
+/** Every R-RUNEDUP-09 block in one place, for each path that hands a run a rune (forge offer, random grant). */
+export function runeBlockedForRun(s: Pick<RunState, 'ownedRunes' | 'runeDuplication'>, runeId: string): boolean {
+  return forgeBlockedByDuplication(s, runeId) || runeConflictsWithOwned(s, runeId);
 }

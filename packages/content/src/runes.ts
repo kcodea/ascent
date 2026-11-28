@@ -5938,6 +5938,15 @@ export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set(['rune_ornate_clock'
  *  player selected duplication as their rune". Once Duplication is spent, they are offerable again. */
 export const RUNE_DUP_NOT_OFFERED: ReadonlySet<string> = new Set(['rune_broodpit']);
 
+/** Runes never offered (forge) or granted (Spare Forge / Runic Passage) while the run already OWNS one of the
+ *  listed runes (R-RUNEDUP-09). Broodpit's Avenge fired twice — a second Broodpit, or Fury's "Avenge effects
+ *  trigger twice" — summons 4 Imps per 4 deaths, which refill the count forever: fights stall into ~300 Imps
+ *  and hit the iteration guard as forced draws (scan 2026-11-28). Owner 2026-11-28: "Yes, extend it". */
+export const RUNE_OWNED_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
+  rune_broodpit: ['rune_broodpit', 'rune_fury'],
+  rune_fury: ['rune_broodpit'],
+};
+
 /** True when a second copy of `rune` genuinely stacks (the overwhelming majority since 2026-08-27) — the
  *  Runeforge shows a sweetener/no-stack pill for the exceptions while Rune of Duplication is held, so the
  *  promise on the card stays honest. */

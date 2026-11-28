@@ -54,7 +54,7 @@ import { applyDuosPass, duosDraft, isDuosTeamWire, landWaitingPasses, queueTeamE
 import { applyOwnTeamEffect, effectPassCard, fireSelfObtained, fireTeamPassTriggers, passariaTarget, passMinionToTeammate, receiveTeamEffect } from './recruit';
 import { advanceDuosMeters, armDuosRune, duosMetersMods, duosOnBoughtBuddy, duosOnTripleReward, duosPepTalkMods, duosPepTalkShop, settleDuosMeters } from './duosRunes';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
-import { RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE, forgeBlockedByDuplication, forgeFilteredDuplicate, runeStacksOf } from './runeDup';
+import { RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE, forgeFilteredDuplicate, runeBlockedForRun, runeConflictsWithOwned, runeStacksOf } from './runeDup';
 import { discoverOptionCount, hazardPayTurnStart, lateBloomerOnUpgrade, loyalCustomerArmed, noteLoyalCustomerBuy, piggyBankCarry } from './set2RunesBasicNeutral';
 import { spellFizzles } from './spellFizzle';
 import { godRuneBlocked } from './godMode';
@@ -7121,6 +7121,19 @@ export const DOUBLEABLE_POWERS = new Set([
                       //         double — arming it twice is the same mark — so the payout is what doubles.
 ]);
 
+/** The runes a random rune GRANT (Spare Forge / Runic Passage) may hand over: the run's pinned set, Duos-only runes
+ *  only in Duos, never one already owned, and never one that conflicts with an owned rune (R-RUNEDUP-09: no Fury
+ *  to a Broodpit run, or the reverse). */
+export function grantableRunePool(s: RunState, rarity: 'basic' | 'epic'): RuneDef[] {
+  const owned = new Set(s.ownedRunes ?? []);
+  const runSet = setIdOf(s);
+  return (rarity === 'epic' ? EPIC_RUNES : RUNES)
+    .filter((rn) => !rn.sets || rn.sets.includes(runSet))
+    .filter((rn) => !rn.duos || !!s.duos) // Duos-only runes: a Duos run only (R-DUOS-RUNES-01)
+    .filter((rn) => !owned.has(rn.id))
+    .filter((rn) => !runeConflictsWithOwned(s, rn.id));
+}
+
 /** The eligible rune-id pool for whichever forge is open (normal or Epic), filtered by the current hero's power:
  *  a `requiresDoublePower` rune (Empowerment) is dropped for a hero whose power can't double. */
 export function runeforgePool(s: RunState): string[] {
@@ -7143,8 +7156,9 @@ export function runeforgePool(s: RunState): string[] {
     // duplicate would only pay the sweetener (or, for the ruled-unique ones, nothing). Stacking runes stay
     // offerable; Rune of Duplication still reaches everything deliberately.
     .filter((rn) => !forgeFilteredDuplicate(s, rn.id))
-    // NOT WITH DUPLICATION (R-RUNEDUP-09, owner 2026-11-28): while Duplication waits to copy, Broodpit is not offered.
-    .filter((rn) => !forgeBlockedByDuplication(s, rn.id))
+    // R-RUNEDUP-09 (owner 2026-11-28): Broodpit is never doubled. Not offered while Duplication waits to copy, nor
+    // when the run owns Broodpit or Fury; Fury is not offered to a run that owns Broodpit.
+    .filter((rn) => !runeBlockedForRun(s, rn.id))
     .map((rn) => rn.id);
 }
 
@@ -8150,12 +8164,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // SET SCOPING (owner ruling 2026-09-24, "limit to the runs own set only"): draw only runes offered in the
       // run's PINNED set (`setIdOf`, never the live registry) — `sets` absent means every set, the same test the
       // Runeforge applies. Archived runes live in neither array, so they never come up.
-      const owned = new Set(s.ownedRunes ?? []);
-      const runSet = setIdOf(s);
-      const pool = (r.rarity === 'epic' ? EPIC_RUNES : RUNES)
-        .filter((rn) => !rn.sets || rn.sets.includes(runSet))
-        .filter((rn) => !rn.duos || !!s.duos) // Duos-only runes: a Duos run only (R-DUOS-RUNES-01)
-        .filter((rn) => !owned.has(rn.id));
+      const pool = grantableRunePool(s, r.rarity);
       if (pool.length === 0) break; // owns every rune of the rarity — a no-op beats granting a duplicate
       const rng = makeRng(s.rngCursor);
       const rune = pool[rng.int(pool.length)]!;

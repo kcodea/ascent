@@ -56,6 +56,20 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-28',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
+        details: [
+          'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
+          'Switching windows while you play no longer pops up "Your game moved" either.',
+          'A game you come back to is live again, so friends can watch it.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-27',
     changes: [
       {

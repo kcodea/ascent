@@ -40,6 +40,12 @@ describe('redaction', () => {
 
 describe('records', () => {
   const ctx = { session: 'sess01', at: NOW, steps: [{ s: 'title', t: 10 }], platform: 'desktop' as const };
+  it('a cloud_moved EVENT (R-SESSION-SAVE-MOVED-01) is a record of its own kind carrying its facts', () => {
+    const r = captureRecord({ kind: 'cloud_moved', error: { name: 'cloud_moved', message: 'moved', stack: '' }, detail: { sameDevice: true, cloudRevision: 5, phase: 'recruit' } }, ctx)!;
+    expect(r.kind).toBe('cloud_moved');
+    expect(r.message).toBe('moved');
+    expect(r.detail).toEqual({ sameDevice: true, cloudRevision: 5, phase: 'recruit' });
+  });
 
   it('describes any thrown value and drops browser noise', () => {
     const r = captureRecord({ kind: 'error', error: new TypeError('x is undefined'), source: 'app://ascent/assets/a.js?v=1', line: 1, col: 9 }, ctx)!;

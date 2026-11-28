@@ -168,10 +168,13 @@ const titleCase = (id: string): string => id.split('_').map((w) => w.charAt(0).t
 
 /**
  * THE SHELVES of a shop window, in shelf order: the Rarity Packs (common to ancient, shelf 'rarity'), then a pack per
- * Category in COSMETIC_CATEGORIES order, then a pack per style in STYLE_PACK_IDS order (both shelf 'category', the Themed
- * Packs tab). A pack is offered only when it can be opened (R-PROG-PACK-01; `packPool`: enabled categories only): a
- * Rarity pack while the pool holds an item AT OR ABOVE its rarity, a themed pack while its own pool is not empty. Each
- * is at its price and its offerId is `<windowId>:<look id>`; only Rarity offers carry `odds`.
+ * Category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES (shelf 'category', the Category Packs tab), then a
+ * pack per style in STYLE_PACK_IDS order (shelf 'themed', the Themed Packs tab; owner 2026-11-28: "i want to create
+ * another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack,
+ * Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live"). A pack is offered only when it can be opened
+ * (R-PROG-PACK-01; `packPool`: enabled categories only): a Rarity pack while the pool holds an item AT OR ABOVE its
+ * rarity, a themed pack while its own pool is not empty. Each is at its price and its offerId is `<windowId>:<look id>`;
+ * only Rarity offers carry `odds`.
  */
 export function shelfOffers(windowId: string, catalog: readonly CosmeticDef[] = COSMETICS, eco: PackEconomy = DEFAULT_PACK_ECONOMY): PackOffer[] {
   const make = (look: PackLook, shelf: string, price: number): PackOffer => ({
@@ -191,7 +194,7 @@ export function shelfOffers(windowId: string, catalog: readonly CosmeticDef[] = 
   }
   for (const id of STYLE_PACK_IDS) {
     if (packPool(catalog, { style: id }).length === 0) continue;
-    out.push(make({ kind: 'themed', id, name: STYLE_PACK_NAMES[id] ?? id, guaranteedFloor: 'common' }, 'category', eco.themedPackPrice));
+    out.push(make({ kind: 'themed', id, name: STYLE_PACK_NAMES[id] ?? id, guaranteedFloor: 'common' }, 'themed', eco.themedPackPrice));
   }
   return out;
 }

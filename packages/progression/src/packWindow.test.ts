@@ -24,7 +24,10 @@ describe('shelfOffers', () => {
   it('prices, ids, shelves, names and odds', () => {
     expect(shelf.map((o) => o.offerId)).toEqual(shelf.map((o) => `${W}:${o.look.id}`));
     expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([100, 175, 300, 500, 850]);
-    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 200 && o.shelf === 'category')).toBe(true);
+    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 200)).toBe(true);
+    // Category packs on the Category Packs shelf, style packs on the Themed Packs shelf (owner 2026-11-28)
+    expect(shelf.filter((o) => o.look.kind === 'category').every((o) => o.shelf === 'category')).toBe(true);
+    expect(shelf.filter((o) => o.look.kind === 'themed').every((o) => o.shelf === 'themed')).toBe(true);
     expect(shelf.filter((o) => o.look.kind === 'rarity').every((o) => o.shelf === 'rarity')).toBe(true);
     expect(shelf.find((o) => o.look.id === 'category-emote')!.look.name).toBe('Emote Pack');
     expect(shelf.find((o) => o.look.id === 'rarity-ancient')!.look.name).toBe('Ancient Pack');

@@ -13,7 +13,12 @@ const byId = (id: string) => SHOP_LAB_OFFERS.find((o) => o.offerId === id)!;
 describe('shop lab data', () => {
   // owner 2026-11-27: "remove the season, boxes, and chests categories ... featured ... then category, and then rarity"
   it('has Featured, Category, Rarity in that order and every offer stands on a listed one', () => {
-    expect(SHOP_LAB_SHELVES.map((s) => s.id)).toEqual(['featured', 'category', 'rarity']);
+    expect(SHOP_LAB_SHELVES.map((s) => s.id)).toEqual(['featured', 'themed', 'category', 'rarity']);
+    expect(SHOP_LAB_SHELVES.map((s) => s.name)).toEqual(['Daily Featured', 'Themed Packs', 'Category Packs', 'Rarity Packs']);
+    // the Category Packs shelf holds the category packs, the Themed Packs shelf the style packs
+    const on = (shelf: string) => SHOP_LAB_OFFERS.filter((o) => o.shelf === shelf);
+    expect(on('category').map((o) => o.look.id)).toEqual(['category-hero_skin', 'category-minion_skin', 'category-portrait_frame', 'category-emote', 'category-card_plate']);
+    expect(on('themed').every((o) => o.look.kind === 'themed')).toBe(true);
     const ids = new Set(SHOP_LAB_SHELVES.map((s) => s.id));
     for (const o of SHOP_LAB_OFFERS) expect(ids.has(o.shelf)).toBe(true);
   });
@@ -88,7 +93,7 @@ describe('pack prices', () => {
   it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack a flat 200', () => {
     const price = (id: string) => SHOP_LAB_OFFERS.find((o) => o.look.id === id && o.shelf !== 'featured')!.price;
     expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([100, 175, 300, 500, 850]);
-    const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category');
+    const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category' || o.shelf === 'themed');
     expect(themed.length).toBeGreaterThan(10);
     for (const o of themed) expect(o.price, o.look.id).toBe(200);
   });

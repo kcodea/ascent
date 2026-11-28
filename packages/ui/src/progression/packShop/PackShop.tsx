@@ -1045,7 +1045,8 @@ export function PackShop(props: PackShopProps) {
         </div>
       )}
       <div className="pks-live" role="status">{announce}</div>
-      <button type="button" className="crate-btn crate-btn-quiet pressable pks-close" disabled={pending} onClick={() => onClose?.()}>Close</button>
+      {/* Under the main menu's nav there is no Close: the nav's own tabs (and Escape) leave the shop (owner 2026-11-28: 'we can remove the close button in the top right as well, and shieft the epic pack unlock section over') */}
+      {!navH && <button type="button" className="crate-btn crate-btn-quiet pressable pks-close" disabled={pending} onClick={() => onClose?.()}>Close</button>}
     </div>
   );
 

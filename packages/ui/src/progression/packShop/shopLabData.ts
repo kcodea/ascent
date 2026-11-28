@@ -13,7 +13,9 @@ import { PACK_LAB_LOOKS, type LabTimers } from '../packOpening/packLabSamples';
 export const SHOP_LAB_SHELVES: readonly PackShelf[] = [
   // (owner 2026-11-27: renamed: "Daily Featured", "Themed Packs", "Rarity Packs")
   { id: 'featured', name: 'Daily Featured' },
-  { id: 'category', name: 'Themed Packs' },
+  { id: 'themed', name: 'Themed Packs' },
+  // (owner 2026-11-28: "i want to create another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack, Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live")
+  { id: 'category', name: 'Category Packs' },
   { id: 'rarity', name: 'Rarity Packs' },
 ];
 
@@ -39,7 +41,7 @@ const offer = (look: PackLook, shelf: string, extra: Partial<PackOffer> = {}, su
 const STYLE_IDS = new Set<string>([SCRIBBLE_PACK_LOOK_ID, ...STYLE_PACKS.map((p) => p.id)]);
 /** A look's shelf, or null: themed packs other than the style packs (Launch, Season, Secret) stand on no shelf for now. */
 const shelfOfLook = (look: PackLook): string | null =>
-  look.kind === 'rarity' ? 'rarity' : look.kind === 'category' || STYLE_IDS.has(look.id) ? 'category' : null;
+  look.kind === 'rarity' ? 'rarity' : look.kind === 'category' ? 'category' : STYLE_IDS.has(look.id) ? 'themed' : null;
 
 /** The Category and Rarity shelves: every look that has a shelf, a few carrying the states the shop has to draw. */
 const SHELF_OFFERS: readonly PackOffer[] = PACK_LAB_LOOKS.flatMap((look, i): PackOffer[] => {

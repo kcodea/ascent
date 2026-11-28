@@ -10,14 +10,14 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect(e.version).toBe(1);
     expect(e.rarityPackPrice).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
     expect(e.themedPackPrice).toBe(200);
-    expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
+    expect(e.duplicateAether).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
     expect(e.standardOdds).toEqual({ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3 });
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
     expect(e.welcomePacks).toEqual({ common: 5, rare: 2, epic: 1, legendary: 1, ancient: 0 });
     expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
-    expect(PACK_ROLL_VERSION).toBe(1);
+    expect(PACK_ROLL_VERSION).toBe(2);
   });
 });
 

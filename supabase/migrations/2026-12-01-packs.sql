@@ -63,7 +63,7 @@ grant select on public.pack_config to anon, authenticated;
 -- KEEP THIS EXACT SHAPE: `parsePackEconomy` rejects a malformed document WHOLE, and the server's reads
 -- (`aether_economy_int`) refuse a bad value per field (`pack_config_missing`).
 insert into public.pack_config (id, economy) values (1,
-  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"duplicateAether":{"common":20,"rare":35,"epic":60,"legendary":100,"ancient":170},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
+  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"duplicateAether":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── 3. New columns: the level baseline, the style packs, and the catalog sync that writes them ──────────────
@@ -280,8 +280,8 @@ $$;
 -- duplicate: {aether} | null}). THE POOL is the chest pool's filter without "not owned" (active, not admin_off,
 -- crate-sourced, a crate rarity, in an enabled category that is not admin_off; the TS cannot know admin_off), in id
 -- order. Cards 1-4 draw the whole pool at the Standard odds. Card 5: a rarity pack draws the whole pool at the odds
--- restricted to `p_floor` and above; a category / style pack draws its own pool minus everything owned so far (cards
--- 1-4 included), or, when that is empty, its own pool again as a duplicate. A card is a duplicate if it was owned
+-- restricted to `p_floor` and above; a category / style pack draws its own pool (no duplicate protection, owner
+-- 2026-11-28). A card is a duplicate if it was owned
 -- before the pack (`player_cosmetics`) or an earlier card gave it; it pays `duplicateAether[its rarity]`. The odds
 -- and payouts are `pack_config`'s. Reads ownership, writes nothing. Raises `bad_draws` (not exactly 15 finite draws in
 -- [0, 1)), `unknown_pack` (a look kind, category or style pack that does not exist), `bad_floor`, `pack_config_missing`
@@ -310,7 +310,6 @@ declare
   v_g       int;
   v_all_ids text[]; v_all_rar text[]; v_all_cat text[];
   v_own_ids text[]; v_own_rar text[]; v_own_cat text[];
-  v_new_ids text[]; v_new_rar text[]; v_new_cat text[];
   v_have    text[];
   v_i       int;
   v_pick    text;
@@ -374,15 +373,7 @@ begin
     elsif p_look_kind = 'rarity' then
       v_pick := public.progression_pack_draw(v_all_ids, v_all_rar, v_all_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, v_floor);
     else
-      select coalesce(array_agg(x.i order by x.o), '{}'), coalesce(array_agg(x.r order by x.o), '{}'), coalesce(array_agg(x.c order by x.o), '{}')
-        into v_new_ids, v_new_rar, v_new_cat
-        from unnest(v_own_ids, v_own_rar, v_own_cat) with ordinality as x(i, r, c, o)
-        where not (x.i = any(v_have));
-      if cardinality(v_new_ids) > 0 then
-        v_pick := public.progression_pack_draw(v_new_ids, v_new_rar, v_new_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
-      else
-        v_pick := public.progression_pack_draw(v_own_ids, v_own_rar, v_own_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
-      end if;
+      v_pick := public.progression_pack_draw(v_own_ids, v_own_rar, v_own_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
     end if;
     if v_pick is null then raise exception 'pack_pool_empty'; end if;
     v_rar := v_all_rar[array_position(v_all_ids, v_pick)];
@@ -1005,7 +996,7 @@ security definer
 set search_path = public
 as $$
 declare
-  c_roll_version constant int := 1;   -- PACK_ROLL_VERSION (packEconomy.ts)
+  c_roll_version constant int := 2;   -- PACK_ROLL_VERSION (packEconomy.ts)
   v_pack    public.packs%rowtype;
   v_enabled boolean;
   v_cards   jsonb;

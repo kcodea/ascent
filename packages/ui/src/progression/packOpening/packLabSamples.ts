@@ -56,12 +56,12 @@ export function withLook(result: PackOpenResult, look: PackLook): PackOpenResult
 export interface PackLabSample { id: string; label: string; result: PackOpenResult; delayMs?: number; fail?: boolean }
 
 /**
- * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "lets refund 20% of the pack's rarity value. so common would
- * be 20, and so forth", and asked whether that is the card's rarity or its pack's: "its own rarity"): 20% of that rarity's
- * pack price (100 / 175 / 300 / 500 / 850, packShop/shopLabData.ts `RARITY_PACK_PRICE`), whatever pack the card came from.
- * The server will pay the real refund (the economy project); the lab's samples pay this.
+ * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "its own rarity"; raised 5x on 2026-11-28: "lets increase
+ * the aether reward payouts by 5x"): that rarity's whole Rarity-pack price (100 / 175 / 300 / 500 / 850,
+ * packShop/shopLabData.ts `RARITY_PACK_PRICE`), whatever pack the card came from. The server pays the real refund
+ * (`pack_config.duplicateAether`); the lab's samples pay this.
  */
-export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = { common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 };
+export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = { common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 };
 
 const card = (rewardId: string, rarity: CrateRarity, dup = false, guaranteed = false): PackCard => (
   { rewardId, rarity, guaranteed, duplicate: dup ? { aether: DUPLICATE_AETHER[rarity] } : null }

@@ -1,4 +1,4 @@
-import { aetherShort, canAfford, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, counterHasRoom, counterSplit, DEFAULT_PACK_ECONOMY, lookKey, ownsEveryCosmetic, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type WaitingPacks } from '@game/progression';
+import { aetherShort, canAfford, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, counterHasRoom, counterSplit, DEFAULT_PACK_ECONOMY, lookKey, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type WaitingPacks } from '@game/progression';
 import { SCRIBBLE_PACK_LOOK_ID, STYLE_PACKS } from '../packOpening/packArt';
 import { packRarityLabel } from '../packOpening/packRarity';
 import { startScroll } from './shopLayout';
@@ -64,12 +64,12 @@ export function packOddsRows(offer: PackOffer): PackOddsRow[] | null {
   return [{ label: 'Cards 1-4', items: items(cards) }, { label: 'Card 5', items: items(last) }];
 }
 
-/** The tag's promise line for `offer`. Once the player owns every cosmetic a category pack can give, its fifth card can only be a duplicate. */
+/** The tag's promise line for `offer`. A themed pack promises a card from its theme, never a new one (owner 2026-11-28: "remove all duplicate protection"). */
 function guaranteeLine(offer: PackOffer): string {
   const g = packGuarantee(offer.look);
   if (g.kind === 'rarity') return g.rarity === 'ancient' ? '4 random cards + 1 Ancient' : `4 random cards + 1 ${packRarityLabel(g.rarity)} or better`;
   const what = g.kind === 'category' ? g.label : `${g.label} cosmetic`;
-  return ownsEveryCosmetic(offer) ? `4 random cards + 1 ${what} (you own them all)` : `4 random cards + 1 guaranteed new ${what}`;
+  return `4 random cards + 1 ${what}`;
 }
 
 export function packTag(offer: PackOffer, aether: number): PackTag {

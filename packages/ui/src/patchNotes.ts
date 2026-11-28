@@ -64,7 +64,8 @@ export const PATCH_NOTES: PatchNote[] = [
         text: 'Card packs replace chests. Every pack holds 5 cards, and you buy them in the Shop.',
         details: [
           'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
-          'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme and is never one you own.',
+          'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850.',
           'The odds are shown on Rarity packs.',
           'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
           'Every 15 packs you buy earns you a free Epic pack.',

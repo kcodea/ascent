@@ -46,7 +46,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   version: 1,
   rarityPackPrice: byRarity([100, 175, 300, 500, 850]),
   themedPackPrice: 200,
-  duplicateAether: byRarity([20, 35, 60, 100, 170]),
+  duplicateAether: byRarity([100, 175, 300, 500, 850]),
   standardOdds: byRarity([35, 31, 22, 9, 3]),
   rewardEvery: 15,
   rewardRarity: 'epic',
@@ -84,7 +84,7 @@ export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): numbe
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
 /** The version of the roll the server runs (bumped when the roll's rules change). */
-export const PACK_ROLL_VERSION = 1;
+export const PACK_ROLL_VERSION = 2;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

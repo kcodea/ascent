@@ -17701,14 +17701,14 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-02',
-    title: 'A pack rolls five cards on the server: cards 1-4 at the Standard odds from the whole catalog; card 5 is guaranteed (a Rarity pack: its rarity or higher; a Category or style pack: from its theme, never owned)',
+    title: 'A pack rolls five cards on the server: cards 1-4 at the Standard odds from the whole catalog; card 5 is guaranteed (a Rarity pack: its rarity or higher; a Category or style pack: from its theme); any card may be a duplicate',
     statement:
       'Opening a pack makes one server-side roll of 5 cards, the guaranteed card last. Cards 1 to 4 each roll a rarity at the '
       + 'Standard odds (Common 35, Rare 31, Epic 22, Legendary 9, Ancient 3) over the whole catalog. Card 5 of a Rarity pack '
       + 'rolls at the same odds kept only for the pack\x27s rarity and above, so it is never below that rarity. Card 5 of a '
-      + 'Category or style pack takes its rarity at the Standard odds and comes from that category or style, never an item the '
-      + 'player owns, counting cards 1 to 4 of the same pack; only when the whole theme is owned is it a duplicate from the '
-      + 'theme. Once the rarity is drawn, every '
+      + 'Category or style pack takes its rarity at the Standard odds and comes from that category or style. No card is '
+      + 'protected from duplicates: any of the five, the guaranteed one included, may be an item the player already owns. '
+      + 'Once the rarity is drawn, every '
       + 'category that has an item of that rarity is equally likely, then every item of it in that category. A rarity with '
       + 'nothing in the pool falls to the nearest rarity that has something (ties toward the more common one), never below a '
       + 'Rarity pack\x27s own rarity. No card ever rolls a Secret item, an inactive or non-crate item, or an item or category '
@@ -17719,19 +17719,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (Rarity packs; spec docs/superpowers/specs/2026-11-27-pack-economy-design.md section 3)', quote: 'they are just guaranteeing that the final pull is of that tier or higher' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (within a rarity; same spec, section 3)', quote: 'When that rarity is determined or drawn, then from there, any category has equal odds of showing up.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; supersedes the themed pack\x27s never-owned fifth card)', quote: 'i want to remove all duplicate protection.' },
       { kind: 'fix-pr', ref: 'PR #2902 — packages/progression/src/packRoll.ts (rollPack, packPool, drawCard)' },
       { kind: 'fix-pr', ref: 'PR #2903 — supabase/migrations/2026-12-01-packs.sql (progression_pack_draw, progression_pack_roll, open_pack)' },
     ],
-    currentBehaviour: 'Built 2026-12-01 (PRs #2902, #2903), behind progression_config.packs_enabled. packRoll.db.test.ts runs 2,000 seeded draw sets through both rolls and requires the same cards.',
+    currentBehaviour: 'Built 2026-12-01 (PRs #2902, #2903), behind progression_config.packs_enabled. Duplicate protection on the themed fifth card removed 2026-11-28 (PR #2905, PACK_ROLL_VERSION 2). packRoll.db.test.ts runs 2,000 seeded draw sets through both rolls and requires the same cards.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
   {
     id: 'R-PROG-PACK-03',
-    title: 'A duplicate card pays 20% of its OWN rarity\x27s Rarity-pack price (Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170 Aether), once',
+    title: 'A duplicate card pays its OWN rarity\x27s whole Rarity-pack price (Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850 Aether), once',
     statement:
       'A pack card the player already owns, from before the pack or from an earlier card of the same pack, is a duplicate. It '
-      + 'grants nothing new and pays Aether by the duplicate\x27s own rarity, whatever pack it came from: Common 20, Rare 35, '
-      + 'Epic 60, Legendary 100, Ancient 170 (20% of that rarity\x27s Rarity-pack price). The payout is part of the opening and '
+      + 'grants nothing new and pays Aether by the duplicate\x27s own rarity, whatever pack it came from: Common 100, Rare 175, '
+      + 'Epic 300, Legendary 500, Ancient 850 (that rarity\x27s whole Rarity-pack price). The payout is part of the opening and '
       + 'is paid once. A card that is new is owned at once; a title from a pack is worn at once only when the player wears no '
       + 'title.',
     domain: 'foundation',
@@ -17739,6 +17740,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (duplicate refunds; recorded in docs/superpowers/specs/2026-11-25-pack-shop-design.md)', quote: 'lets refund 20% of the pack\x27s rarity value. so common would be 20, and so forth' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (asked whether that is the duplicate\x27s rarity or its pack\x27s; same spec)', quote: 'its own rarity' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; raises the 20% payouts)', quote: 'lets increase the aether reward payouts by 5x' },
       { kind: 'fix-pr', ref: 'PR #2902 — packages/progression/src/packEconomy.ts (duplicateAether); packages/progression/src/packRoll.ts (rollPack duplicate); packages/progression/src/packs.ts (parsePackOpenResult, packDuplicateAether)' },
       { kind: 'fix-pr', ref: 'PR #2903 — supabase/migrations/2026-12-01-packs.sql (open_pack)' },
     ],

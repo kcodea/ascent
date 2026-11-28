@@ -112,10 +112,11 @@ describe('Rules wiki with packs on', () => {
     expect(coll).toContain('you open packs in the **Shop**');
   });
 
-  it("never says every card is new: cards can be duplicates, only a themed pack's last card is never owned", () => {
+  it("never says any card is new: every card, a themed pack's last one included, can be a duplicate (owner 2026-11-28)", () => {
     const packs = wikiEntriesFor(true).find((e) => e.id === 'crates')!.a;
     expect(packs).not.toContain("(cosmetics you **don't already own**)");
-    expect(packs).toContain("a themed pack's last card comes from that theme and is always one you **don't own yet**");
-    expect(packs).toContain('Any other card can be one you already own');
+    expect(packs).not.toContain("don't own yet");
+    expect(packs).toContain('Any card can be one you **already own**');
+    expect(packs).toContain('**Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850**');
   });
 });

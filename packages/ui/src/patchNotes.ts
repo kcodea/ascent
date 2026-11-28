@@ -60,6 +60,11 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: "Rascal's Ancients now say that All In uses you already spent stay spent.",
+        details: ['Applies to the Ancients of Death, Fortune, War and Bonds. Death and Fortune add one use, they never refund one.'],
+      },
+      {
+        category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [
           'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',

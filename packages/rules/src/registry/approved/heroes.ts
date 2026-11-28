@@ -5027,4 +5027,20 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Supersedes the max Gold part of R-CASSEN-02.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCassen.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
+  {
+    id: 'R-ANCRASCAL-07',
+    title: 'Rascal: an Ancient never gives back All In uses already spent, and its offer says so',
+    statement:
+      'Picking an Ancient as Rascal never refunds All In uses already spent: Death and Fortune raise the cap from 2 to 3 a game, so a Rascal '
+      + 'who spent both has 1 left. The offer text of every Rascal Ancient whose value hangs on All In uses (Death, Fortune, War, Bonds) '
+      + 'tells the player that uses already spent stay spent. Genesis (no All In) and Time (passive, pays every turn) carry no such note.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-28 (Rascal Ancients)', quote: "for rascal's ancients. we need to make sure we inform the player that these ancients do not reset any uses of his hero power" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ANCIENT_PAIRINGS.baggerben offerText; powerMaxUses vs heroPowerUses' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-28 (fix/rascal-ancient-uses-note). The behaviour (no refund) was already true; the offer text now states it.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRascal.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
 ];

@@ -2663,21 +2663,21 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
   baggerben: {
     death: {
       // "All In gains a use. Avenge (4): add 1 gold to All In." (the Gold joins All In's next payout, then it is spent)
-      offerText: 'All In gains a use. **Avenge (4):** add **1 Gold** to All In.',
+      offerText: 'All In gains a use. **Avenge (4):** add **1 Gold** to All In. Uses you already spent stay spent.',
       powerText: '{base} **Avenge (4):** add **1 Gold** to it (**{raDeathLeft}** more to go). It pays **{raPay} Gold** now. Uses left: **{raUses}**.',
       power: { maxUses: 3 },
       effects: [{ do: 'avengeAllInGold', every: 4, gold: 1 }],
     },
     fortune: {
       // "All In gains a use and climbs by 2 per turn." (2 MORE per turn: 4 in all; "climb" is never player text)
-      offerText: 'All In gains a use. It grows by **2** more Gold each turn.',
+      offerText: 'All In gains a use. It grows by **2** more Gold each turn. Uses you already spent stay spent.',
       powerText: 'Gain **1 Gold**, plus **4** for every turn since you last used this. It pays **{raPay} Gold** now. Uses left: **{raUses}**.',
       power: { maxUses: 3 },
       effects: [{ do: 'allInGrowth', perTurn: 2 }],
     },
     war: {
       // "When you use All In, give your minions +2/+1 for each Gold it pays."
-      offerText: 'When you use All In, give your minions **+2/+1** for each Gold it pays.',
+      offerText: 'When you use All In, give your minions **+2/+1** for each Gold it pays. All In uses you already spent stay spent.',
       powerText: '{base} Also give your minions **+2/+1** for each Gold it pays (**+{raWarA}/+{raWarH}** now).',
       effects: [{ do: 'allInBuffPerGold', attack: 2, health: 1 }],
     },
@@ -2698,7 +2698,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     bonds: {
       // Owner 2026-11-16 (replacing "when you spend Gold, give your left and right-most minions +2/+1"): "The turn you
       // play All In, minions cost 2 less and spells cost 1 less." From the use on, for the rest of that turn.
-      offerText: 'The turn you use All In, minions cost **2 Gold** less and spells cost **1 Gold** less.',
+      offerText: 'The turn you use All In, minions cost **2 Gold** less and spells cost **1 Gold** less. All In uses you already spent stay spent.',
       powerText: '{base} The turn you use it, minions cost **2 Gold** less and spells cost **1 Gold** less.{raBondsNow}',
       effects: [{ do: 'allInTurnDiscount', minion: 2, spell: 1 }],
     },

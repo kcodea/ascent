@@ -225,3 +225,21 @@ describe('Rascal × BONDS picked AFTER All In was used that turn (R-ANCFIX-03)',
     expect(s.minionCostOffTurn ?? 0).toBe(0);
   });
 });
+
+describe('R-ANCRASCAL-07: a Rascal Ancient never gives back All In uses already spent', () => {
+  it('the offer says so on every pairing that touches All In uses (Death, Fortune, War, Bonds)', () => {
+    for (const id of ['death', 'fortune', 'war', 'bonds'] as const) {
+      expect(ancientOfferText('baggerben', id), id).toMatch(/already spent stay spent.$/);
+    }
+  });
+  it('Genesis (no All In) and Time (passive, pays every turn) carry no such note', () => {
+    for (const id of ['genesis', 'time'] as const) expect(ancientOfferText('baggerben', id), id).not.toMatch(/already spent/);
+  });
+  it('both uses spent, then Death or Fortune: one use left (3 a game minus the 2 spent), not 3', () => {
+    for (const id of ['death', 'fortune'] as const) {
+      const s = picked(id, { heroPowerUses: 2 } as Partial<RunState>);
+      expect(s.heroPowerUses, id).toBe(2);
+      expect(heroPowerText(s), id).toContain('Uses left: **1**.');
+    }
+  });
+});

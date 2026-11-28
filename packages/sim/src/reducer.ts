@@ -54,7 +54,7 @@ import { applyDuosPass, duosDraft, isDuosTeamWire, landWaitingPasses, queueTeamE
 import { applyOwnTeamEffect, effectPassCard, fireSelfObtained, fireTeamPassTriggers, passariaTarget, passMinionToTeammate, receiveTeamEffect } from './recruit';
 import { advanceDuosMeters, armDuosRune, duosMetersMods, duosOnBoughtBuddy, duosOnTripleReward, duosPepTalkMods, duosPepTalkShop, settleDuosMeters } from './duosRunes';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
-import { RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE, forgeFilteredDuplicate, runeStacksOf } from './runeDup';
+import { RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE, forgeBlockedByDuplication, forgeFilteredDuplicate, runeStacksOf } from './runeDup';
 import { discoverOptionCount, hazardPayTurnStart, lateBloomerOnUpgrade, loyalCustomerArmed, noteLoyalCustomerBuy, piggyBankCarry } from './set2RunesBasicNeutral';
 import { spellFizzles } from './spellFizzle';
 import { godRuneBlocked } from './godMode';
@@ -7143,6 +7143,8 @@ export function runeforgePool(s: RunState): string[] {
     // duplicate would only pay the sweetener (or, for the ruled-unique ones, nothing). Stacking runes stay
     // offerable; Rune of Duplication still reaches everything deliberately.
     .filter((rn) => !forgeFilteredDuplicate(s, rn.id))
+    // NOT WITH DUPLICATION (R-RUNEDUP-09, owner 2026-11-28): while Duplication waits to copy, Broodpit is not offered.
+    .filter((rn) => !forgeBlockedByDuplication(s, rn.id))
     .map((rn) => rn.id);
 }
 

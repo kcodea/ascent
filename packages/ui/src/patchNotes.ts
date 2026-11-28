@@ -59,6 +59,10 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-11-28',
     changes: [
       {
+        category: 'Balance',
+        text: 'Broodpit is no longer offered while Duplication is waiting to copy your next Epic Rune.',
+      },
+      {
         category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [

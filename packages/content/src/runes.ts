@@ -5933,6 +5933,11 @@ export const RUNE_DUP_SWEETENER: ReadonlySet<string> = new Set([
  *  duplicated, that one is unique"). The forge filter never re-offers them once owned. */
 export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set(['rune_ornate_clock']);
 
+/** Epic runes the forge never OFFERS while Duplication is armed (waiting to copy the first Epic Rune), so
+ *  Duplication can never copy them (R-RUNEDUP-09). Owner 2026-11-28: Broodpit "cannot be available when the
+ *  player selected duplication as their rune". Once Duplication is spent, they are offerable again. */
+export const RUNE_DUP_NOT_OFFERED: ReadonlySet<string> = new Set(['rune_broodpit']);
+
 /** True when a second copy of `rune` genuinely stacks (the overwhelming majority since 2026-08-27) — the
  *  Runeforge shows a sweetener/no-stack pill for the exceptions while Rune of Duplication is held, so the
  *  promise on the card stays honest. */

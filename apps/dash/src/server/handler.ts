@@ -11,8 +11,9 @@ export interface DashEnv {
   ALLOWED_EMAILS?: string;
 }
 
-/** Every analytics read: overview + breakdown (round one) and the four round-two sections. All take a range + tz. */
-export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance'] as const;
+/** Every analytics read: overview + breakdown (round one), the round-two sections, and round three (live players by name,
+ *  the players table, one player, the fun stats). All take a tz; all but `live` take a range; `player` also takes a user id. */
+export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun'] as const;
 export type Endpoint = (typeof ENDPOINTS)[number];
 
 export const REQUIRED_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'ALLOWED_EMAILS'] as const;
@@ -43,6 +44,13 @@ export function json(status: number, body: unknown, extra: Record<string, string
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TZ = /^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/;
 const PATCH = /^[0-9A-Za-z.+_-]{1,80}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The player id of a `player` read, lower-cased, or null when it is not a uuid (the read is then refused, 400). */
+export function playerOf(url: URL): string | null {
+  const u = (url.searchParams.get('user') ?? '').trim().toLowerCase();
+  return UUID.test(u) ? u : null;
+}
 
 /** The RPC arguments for a request, from an allow-list of shapes only (anything else is dropped). */
 export function rpcArgs(endpoint: Endpoint, url: URL): Record<string, string | number | null> {
@@ -53,6 +61,8 @@ export function rpcArgs(endpoint: Endpoint, url: URL): Record<string, string | n
   const from = q.get('from') ?? '';
   const to = q.get('to') ?? '';
   const range = { p_from: DATE.test(from) ? from : null, p_to: DATE.test(to) ? to : null };
+  if (endpoint === 'live') return { p_tz }; // right now: no range
+  if (endpoint === 'player') return { p_user: playerOf(url), ...range, p_tz };
   if (endpoint === 'balance') {
     const mode = q.get('mode') ?? '';
     const set = q.get('set') ?? '';
@@ -130,6 +140,7 @@ export async function handleApi(
   if (!auth.ok) return auth.res;
 
   const args = rpcArgs(endpoint, new URL(request.url));
+  if (endpoint === 'player' && args.p_user == null) return json(400, { error: 'bad user' });
   const key = `${endpoint}:${JSON.stringify(args)}`;
   const hit = cacheGet(key, nowMs);
   if (hit != null) return json(200, hit, { 'x-dash-cache': 'hit' });

@@ -73,6 +73,8 @@ export interface GameData {
   chrome: Record<string, string>;
   medallions?: Record<string, string>;
   divisions?: string[]; // index -> "Gold 2" (divisionName in @game/progression)
+  /** Round three: the fun stats' tokens and the nav's icons (the game's gold menu icons, medallions, spell art). */
+  fun?: Record<string, string>;
 }
 
 /** public/game-names.json: the long name lists only the round-two sections print (fetched on first use). */
@@ -85,6 +87,8 @@ export interface GameNames {
   cards?: Record<string, { name: string; tier: number; tribe: string; tribe2?: string; spell: boolean; art: string | null }>;
   setCards?: Record<string, string[]>;
   sets?: Record<string, { name: string; enabled: boolean }>;
+  /** Round three: every minion (tokens too) with its art at share-card size (256 px). */
+  minions?: Record<string, { name: string; art: string | null }>;
 }
 
 // ── Round two (supabase/migrations/2026-11-29-analytics-v2.sql) ─────────────────────────────────────────────
@@ -166,4 +170,89 @@ export interface Breakdown {
   medals: MedalRow[];
   tribesInRun: TribeRow[];
   tribesFinal: TribeRow[];
+}
+
+// ── Round three (supabase/migrations/2026-12-01-analytics-players-fun.sql) ──────────────────────────────────────
+/** A player's public handle. `name` null = the account never picked one. */
+export interface Who { id: string; name: string | null; tag: string | null }
+
+/** player_presence.game: the client's FriendGameStatus (in a game) or FriendActivity (online, `act`). Unvalidated. */
+export interface PresenceGame {
+  v?: number; mode?: string; hero?: string | null; round?: number; phase?: string; step?: string;
+  health?: number | null; armor?: number | null; tier?: number | null; place?: { rank: number; left: number } | null;
+  vs?: string | null; foe?: string | null; mate?: string | null; final?: number | null;
+  act?: string; who?: string | null; players?: number; max?: number;
+}
+export interface LivePlayer extends Who {
+  status: 'online' | 'in_game';
+  mode: string | null;
+  game: PresenceGame | null;
+  seen: string;
+  watching: boolean;
+  level: number | null;
+  division: number | null;
+}
+export interface LiveData {
+  tz: string; at: string;
+  counts: { online: number; inGame: number; watching: number };
+  players: LivePlayer[];
+  watchers: Array<Who & { at: string }>;
+}
+
+/** Per mode: [games, timed games, active ms, best place, placement sum (8 seats), placed games (8 seats)]. */
+export type ModeCell = [number, number, number, number | null, number, number];
+export interface RosterRow extends Who {
+  games: number; timed: number; ms: number; best: number | null; avgPlace: number | null;
+  firstAt: string | null; lastGameAt: string | null; lastSeenAt: string | null; online: boolean;
+  division: number | null; level: number | null;
+  modes: Partial<Record<GameMode, ModeCell>>;
+}
+export interface RosterData {
+  tz: string; from: string; to: string;
+  totals: { players: number; games: number; timedGames: number; activeMs: number };
+  players: RosterRow[];
+}
+
+export interface FunCell { agg: 'sum' | 'max'; total: number; best: number | null; since: string | null; bestAt?: string | null }
+export interface MinionRecord { cardId: string; attack: number | null; health: number | null; golden: boolean; at: string; heroId: string | null; mode?: string; wave?: number | null }
+export interface PlayerDetail extends Who {
+  found: true;
+  tz: string; from: string; to: string; bucket: Bucket;
+  level: number | null; division: number | null; firstAt: string | null;
+  presence: { status: string; mode: string | null; seen: string; game: PresenceGame | null } | null;
+  totals: { games: number; timed: number; ms: number; best: number | null; avgPlace: number | null; firsts: number; top4: number; lastAt: string | null };
+  series: Array<{ t: string; games: number; ms: number }>;
+  modes: Array<{ mode: GameMode; games: number; timed: number; ms: number; best: number | null; avgPlace: number | null }>;
+  heroes: Array<{ heroId: string; games: number; avgPlace: number | null; firsts: number }>;
+  tribes: Array<{ tribe: string; games: number; avgPlace: number | null }>;
+  fun: Record<string, FunCell>;
+  records: {
+    biggest: MinionRecord | null;
+    peak: MinionRecord | null;
+    longest: { ms: number; at: string; heroId: string | null; mode: string } | null;
+    rounds: { wave: number; at: string; heroId: string | null; mode: string } | null;
+    mvp: { name: string; damage: number; at: string; heroId: string | null } | null;
+  };
+  recent: Array<{ at: string; mode: GameMode; heroId: string | null; placement: number | null; seats: number; ms: number | null }>;
+}
+export type PlayerData = PlayerDetail | { found: false };
+
+export interface FunStat {
+  agg: 'sum' | 'max'; total: number; players: number; since: string | null;
+  top: Array<Who & { total: number; best: number }>;
+  best: (Who & { value: number; at: string | null }) | null;
+}
+export interface FunData {
+  tz: string; from: string; to: string;
+  stats: Record<string, FunStat>;
+  games: number; timedGames: number; activeMs: number; players: number;
+  records: {
+    biggest: Array<Who & MinionRecord>;
+    peak: Array<Who & MinionRecord>;
+    peakGames: number;
+    longest: Array<Who & { ms: number; at: string; heroId: string | null; mode: string }>;
+    rounds: Array<Who & { wave: number; at: string; heroId: string | null; mode: string }>;
+    mvp: Array<Who & { card: string; damage: number; at: string; heroId: string | null }>;
+    playtime: Array<Who & { ms: number; games: number }>;
+  };
 }

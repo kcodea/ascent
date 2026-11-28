@@ -20,9 +20,16 @@
     <header class="dk-nav">
       <img class="dk-mark" src="/art/ascent-mark.webp" alt="" width="40" height="40" />
       <span class="dk-brand">ASCENT</span>
+      <!-- Round three (owner 2026-11-28: "cleaner and fun to navigate"): one nav row, each part wearing the game's own gold
+           menu icon (synced to /art/fun/ by scripts/sync-game.mts). Moderation is its own view; the rest are Analytics parts. -->
       <nav class="dk-views" id="views" aria-label="Dashboard">
-        <button type="button" class="dk-navtab" data-view="analytics" aria-pressed="true">Analytics</button>
-        <button type="button" class="dk-navtab" data-view="moderation" aria-pressed="false">Moderation<span class="dk-navcount" id="mod-count" hidden></span></button>
+        <button type="button" class="dk-navtab" data-sec="overview" aria-pressed="true"><img src="/art/fun/career.webp" alt="" width="28" height="28" />Overview</button>
+        <button type="button" class="dk-navtab" data-sec="live" aria-pressed="false"><img src="/art/fun/live.webp" alt="" width="28" height="28" />Live<span class="dk-navcount t-live" id="live-count" hidden></span></button>
+        <button type="button" class="dk-navtab" data-sec="players" aria-pressed="false"><img src="/art/fun/friends.webp" alt="" width="28" height="28" />Players</button>
+        <button type="button" class="dk-navtab" data-sec="fun" aria-pressed="false"><img src="/art/fun/trophy.webp" alt="" width="28" height="28" />Fun stats</button>
+        <button type="button" class="dk-navtab" data-sec="balance" aria-pressed="false"><img src="/art/fun/mechanics.webp" alt="" width="28" height="28" />Balance</button>
+        <button type="button" class="dk-navtab" data-sec="health" aria-pressed="false"><img src="/art/fun/settings.webp" alt="" width="28" height="28" />Health</button>
+        <button type="button" class="dk-navtab" data-view="moderation" aria-pressed="false"><img src="/art/fun/watcher.webp" alt="" width="28" height="28" />Moderation<span class="dk-navcount" id="mod-count" hidden></span></button>
       </nav>
       <span class="dk-navright">
         <span id="sample" class="dk-chip t-gold" hidden>Sample data</span>
@@ -38,17 +45,14 @@
         <div class="dk-herobody">
           <img class="dk-herocrest" src="/art/title-crest.webp" alt="" width="240" height="240" />
           <div class="dk-herotext">
-            <span class="dk-eyebrow">Dev only</span>
-            <h1>Analytics</h1>
+            <span class="dk-eyebrow">Dev analytics</span>
+            <h1 id="page-title">Overview</h1>
             <p class="dk-pagesub" id="setline"></p>
           </div>
         </div>
       </section>
 
       <div id="error" class="dk-banner" role="alert" hidden></div>
-      <nav class="dk-subnav" id="subnav" aria-label="Analytics sections"></nav>
-
-
       <section class="dk-section dk-filters" aria-label="Date range and build">
         <div class="dk-secbody dk-filterrow">
           <div class="dk-field">
@@ -70,6 +74,7 @@
       </section>
 
       <div class="dk-part" id="sec-overview">
+        <div id="ov-highlights"></div>
         <section class="dk-stats" aria-label="Headline numbers">
           <article class="dk-stat" id="tile-games"></article>
           <article class="dk-stat" id="tile-accounts"></article>
@@ -121,11 +126,11 @@
           <div class="dk-secbody" id="medals"></div>
         </section>
       </div>
+      <div class="dk-part" id="sec-live" hidden></div>
       <div class="dk-part" id="sec-players" hidden></div>
-      <div class="dk-part" id="sec-social" hidden></div>
-      <div class="dk-part" id="sec-progression" hidden></div>
-      <div class="dk-part" id="sec-health" hidden></div>
+      <div class="dk-part" id="sec-fun" hidden></div>
       <div class="dk-part" id="sec-balance" hidden></div>
+      <div class="dk-part" id="sec-health" hidden></div>
 
       <footer class="dk-notes">
         <h2>What this counts</h2>
@@ -134,8 +139,10 @@
           <li>Gauntlet stages leave no per-game record, so Gauntlet games are not counted.</li>
           <li>A build is the client's version stamp. Versus and tutorial rows carry none, so picking a build hides them.</li>
           <li>Test bots and the Claudebot test accounts are left out.</li>
-          <li>Players: a new player is an account whose first finished game falls in the range; a return counts only once its whole window (1, 7 or 30 days) has passed. Play time is the in-game active clock on lobby and practice games.</li>
-          <li>Live now comes from the friends hub's presence mirror (seen in the last 5 minutes). Messages are counted, never read, and only the last day is kept.</li>
+          <li>Players: a new player is an account whose first finished game falls in the range; a return counts only once its whole window (1, 7 or 30 days) has passed.</li>
+          <li>Play time and game length: the game's own active clock (a game on screen, window focused, no step over a minute). Lobby and Practice record it; Versus, Ranked Duos and the tutorial do not, so they count as games but never as time. A clock over 4 hours is left out as an error.</li>
+          <li>Live comes from the friends hub's presence mirror (seen in the last 5 minutes), with each player's own handle. Emails are never read. Messages are counted, never read, and only the last day is kept.</li>
+          <li>Fun stats are the game's own run counters, sent with every settled Ranked, Practice and Versus game.</li>
           <li>Balance trends use ranked lobby games only; rows with fewer than 10 games are dimmed.</li>
         </ul>
       </footer>
@@ -193,6 +200,11 @@
         </ul>
       </footer>
     </main>
+    <!-- The player panel (Players, Live, Fun stats: click any name). A dialog over the page, closed with the button, Escape or
+         a click outside. -->
+    <div class="pd-backdrop" id="pd-backdrop" hidden></div>
+    <aside class="pd" id="pd" role="dialog" aria-modal="true" aria-labelledby="pd-title" hidden><div class="pd-body" id="pd-body"></div></aside>
+    <div class="dk-toast" id="toast" role="status" aria-live="polite" hidden></div>
     <div id="tip" class="dk-tip" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

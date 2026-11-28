@@ -1,0 +1,72 @@
+{
+  "date": "November 25, 2026",
+  "subtitle": "Content and balance",
+  "sections": [
+    {
+      "title": "New minions",
+      "tag": "The Outskirts",
+      "layout": "cards",
+      "columns": 3,
+      "items": [
+        { "card": "Aleus", "fine": "Permanent. Gilded: +4/+4." },
+        { "card": "Reflektion", "fine": "To another friendly minion. Gilded: twice." },
+        { "card": "Candle Conduit", "body": "Back in the Shop. When you get a **Ruby**, cast a **Ruby** on a random friendly **Kobold**.", "fine": "Never itself. Gilded: 2." }
+      ]
+    },
+    {
+      "title": "Joining The Outskirts",
+      "tag": "Still in The Underbelly too",
+      "layout": "tiles",
+      "columns": 4,
+      "items": [
+        { "card": "Pickles" },
+        { "card": "Alchemist Frank" },
+        { "card": "Defender" },
+        { "card": "Indy" }
+      ]
+    },
+    {
+      "title": "Balance",
+      "tag": "Was, now",
+      "layout": "balance",
+      "columns": 3,
+      "items": [
+        { "card": "Kennelmaster", "meta": "{beast:Beast}, Tier 2", "was": "1/3", "now": "1/5", "fine": "Avenge (4) to Avenge (3)." },
+        { "card": "Demon Horse", "meta": "{demon:Demon}, Tier 3", "was": "3/3", "now": "4/5" },
+        { "card": "Drunk Daniel", "meta": "{dwarf:Dwarf}, 6/6", "was": "Tier 6", "now": "Tier 5", "dir": "buff" },
+        { "card": "Raven", "meta": "{beast:Beast}, Tier 4", "was": "4/6", "now": "3/4" },
+        { "card": "Contract Butcher", "meta": "{demon:Demon}, Tier 3", "was": "4/3", "now": "3/2" },
+        { "card": "Gasket", "meta": "{demon:Demon}, Tier 4", "was": "7/3", "now": "6/3" }
+      ]
+    },
+    {
+      "title": "Special Rubies",
+      "tag": "Was: random Ruby",
+      "layout": "icons",
+      "columns": 5,
+      "half": true,
+      "body": "Cards that gave a random **Ruby** now give a **Special Ruby**: always one of these five, never the plain one.",
+      "items": [
+        { "art": "packages/ui/src/art/spells/warding-ruby.webp", "label": "Warding" },
+        { "art": "packages/ui/src/art/spells/golden-ruby.webp", "label": "Golden" },
+        { "art": "packages/ui/src/art/spells/splintered-ruby.webp", "label": "Splintered" },
+        { "art": "packages/ui/src/art/spells/ripple-ruby.webp", "label": "Ripple" },
+        { "art": "packages/ui/src/art/spells/dark-ruby.webp", "label": "Dark" }
+      ]
+    },
+    {
+      "title": "Also changed",
+      "layout": "cards",
+      "columns": 1,
+      "half": true,
+      "items": [
+        { "hero": "Cassen", "body": "Commissions no longer give **max Gold**." },
+        { "card": "Chimerus", "meta": "{dragon:Dragon}", "badge": null, "body": "Gives its Health to **2 different** friendly **Dragons**, never another Chimerus." }
+      ]
+    }
+  ],
+  "footer": {
+    "left": "**Fixed:** Ranked Duos no longer breaks on the second game of a party.",
+    "right": "The Compendium now counts what you are viewing."
+  }
+}

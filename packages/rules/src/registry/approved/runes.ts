@@ -3862,10 +3862,11 @@ export const RUNES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-28 (screenshot of Broodpit in the rune rack beside Duplication)', quote: 'this rune cannot be available when the playler selected duplication as their rune' },
+      { kind: 'owner-chat', ref: 'Same session, asked whether the block lasts all run or only until Duplication is spent', quote: 'Only while waiting' },
       { kind: 'code', ref: 'packages/content/src/runes.ts RUNE_DUP_NOT_OFFERED; packages/sim/src/runeDup.ts forgeBlockedByDuplication; packages/sim/src/reducer.ts runeforgePool' },
     ],
     contentIds: ['rune_broodpit', 'rune_duplication'],
-    currentBehaviour: 'Conforms as of 2026-11-28. Before, an Epic forge opened with Duplication armed could offer Broodpit, and buying it gave two copies. Builder reading the owner has not confirmed: the block lasts only while Duplication is unspent; a random rune grant (Spare Forge, Runic Passage) is not a forge offer and is not copied by Duplication, so it is unaffected.',
+    currentBehaviour: 'Conforms as of 2026-11-28. Before, an Epic forge opened with Duplication armed could offer Broodpit, and buying it gave two copies. Confirmed by the owner 2026-11-28: the block lasts only while Duplication is unspent. Builder reading the owner has not confirmed: a random rune grant (Spare Forge, Runic Passage) is not a forge offer and is not copied by Duplication, so it is unaffected.',
     example: 'A Demon run buys Duplication at the Basic forge; its next Epic forge shows no Broodpit.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitNotWithDuplication.test.ts'], lastVerifiedAt: '2026-11-28' },
   },

@@ -17614,4 +17614,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms, built 2026-11-27 (feat/skins-voxel-sketchbook, PR #2895): 98 Common, 97 Rare, 92 Epic and 43 Legendary skins, each checked against its card\x27s tier. The tier rule is a ruling for these nine sets; other batches still take the rarity of their master\x27s folder (R-PROG-SKINS-11). Names cut to 20 characters (for example Voxel Brisbane, Sketch Hank, Encore Brian, Encore Flamebeat, Low Poly Steward, Sci-Fi Warhorn, Sci-Fi Hank) are Claude calls for the owner to confirm. The older crayon skins keep their Scribble names. Auric Runemaster gets its first skins. Reaches the database through the catalog sync.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-11-27' },
   },
+  {
+    id: 'R-START-FLASH-01',
+    title: 'The start of a game never flashes: the board is dimmed from the frame opening until the Good Luck words',
+    statement:
+      'When the hero\x27s frame opens into the game (R-LOCATION-06), the board seen through it is already under the lobby reveal\x27s dim; '
+      + 'only the line-up waits for the frame to open. When the reveal\x27s dim lifts, the Good Luck dim comes up under it over the same '
+      + 'time, so the board is never shown fully lit between the two. The light along the screen\x27s edges fades to nothing by the end of '
+      + 'the opening, and the charge\x27s halo goes out from where its beat is, with one animation. The board is fully lit once, when the '
+      + 'Good Luck words are over.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28', quote: "I'm seeing some flashing in the start game animation after the hero select thing. Flashes like once or twice." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28, via the coordinator', quote: 'fix BOTH flashes (and the small halo pop if it\x27s cheap and clean)' },
+      { kind: 'code', ref: 'packages/ui/src/lobbyReveal/LobbyReveal.tsx (held: no dim reset; liftDim); packages/ui/src/lobbyReveal/lobbyRevealStore.ts (liftDim / dimLift); packages/ui/src/goodLuck/GoodLuckIntro.tsx (the hand-off); packages/ui/src/locationReveal/heroRipple.ts (edge light); packages/ui/src/hero-select/launchCharge.ts (release)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-28 (fix/start-game-flash). Measured on a production build (average brightness, 0 to 255): before, the board went from about 50 up to 146 as the frame opened and down to 45 within 0.3 s, then lit to 117 and dimmed again for Good Luck; after, the board stays at about 43 under the opening, and about 82 to 86 through the hand-off, until it lights once to 116 as the words end.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyReveal/LobbyReveal.test.tsx'], lastVerifiedAt: '2026-11-28' },
+  },
 ];

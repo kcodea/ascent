@@ -171,7 +171,7 @@ export function HeroLaunchCurtain() {
         const replaying = st.replaySession != null;
         // THE LOBBY REVEAL (owner 2026-10-31): every hero of the game shown, then flown to the rail, BEFORE the Good
         // Luck words and the clock. Begun first, so the intro's first render already waits behind it.
-        if (started && place) lobbyReveal.hold(); // its dim and line-up wait for the ring to open
+        if (started && place) lobbyReveal.hold(); // its line-up waits for the ring to open (its dim stands from the start, R-START-FLASH-01)
         if (started) beginLobbyRevealFor(st.run, { replaying });
         if (started && shouldPlayGoodLuckIntro(st.run, { replaying })) goodLuckIntro.begin();
       } catch (err) {

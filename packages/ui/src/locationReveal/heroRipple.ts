@@ -125,8 +125,9 @@ vec4 opening(vec2 u){
   }
   vec2 q2 = rot(-.34 * rush - .05 * sin(openX * 9.) * (1. - openX)) * rel / openK, rq = (CC.xy + q2 - RG.xy) / RG.zw;
   if (all(greaterThan(rq, vec2(0.))) && all(lessThan(rq, vec2(1.)))) { vec4 g = textureLod(RING, rq, 0.); float an = atan(q2.y, q2.x); g.rgb *= 1. + .45 * lit + 1.5 * lit * (pow(max(0., cos(an - openT * 15.)), 18.) + pow(max(0., cos(an - openT * 15. + 3.14)), 18.)); g.rgb = min(g.rgb, g.a * 1.35); o4 = o4 * (1. - g.a) + g; }
-  // it goes past the camera: light along every edge of the screen
-  vec2 eg = abs(u - .5) * 2.; o4.rgb += mix(sea, gold, .4) * (pow(eg.x, 7.) + pow(eg.y, 7.)) * exp(-pow((openX - .9) * 8.5, 2.)) * .55;
+  // it goes past the camera: light along every edge of the screen, gone by the end of the opening (the draw after it has none:
+  // a light still on at the last frame went out in one, R-START-FLASH-01)
+  vec2 eg = abs(u - .5) * 2.; o4.rgb += mix(sea, gold, .4) * (pow(eg.x, 7.) + pow(eg.y, 7.)) * exp(-pow((openX - .9) * 8.5, 2.)) * (1. - smoothstep(.9, 1., openX)) * .55;
   return vec4(min(o4.rgb, 1.), o4.a);
 }
 void main(){

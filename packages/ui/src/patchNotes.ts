@@ -56,6 +56,20 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-28',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
+        details: [
+          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
+          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
+          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-27',
     changes: [
       {

@@ -9,6 +9,8 @@
  *  - `crash-session` a session that ended without leaving the page (a killed tab / renderer), found on the next load by
  *                   a tiny sentinel in localStorage. Phones (and `?crashlog=1`) skip it: crashLog.ts already does this
  *                   with full breadcrumbs.
+ *  - `cloud_moved`  not an error: the "Your game moved" screen opened (R-SESSION-SAVE-MOVED-01), so a false one shows
+ *                   up in the same table with what the device knew (`reportEvent`)
  *  - from the desktop shell (apps/desktop/crashReports.cjs), written to a file by the MAIN process and handed over on the
  *    next session: `renderer-gone` (crash, OOM, killed), `child-gone` (GPU / utility process), `renderer-hang`,
  *    `main-exception`, `main-rejection`.
@@ -55,7 +57,7 @@ const MAX_STACK_LINES = 15;
 const MAX_COMPONENT_STACK = 1500;
 
 export type ErrorKind =
-  | 'error' | 'rejection' | 'render' | 'crash-session'
+  | 'error' | 'rejection' | 'render' | 'crash-session' | 'cloud_moved'
   | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection';
 const DESKTOP_KINDS: ReadonlySet<string> = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection']);
 
@@ -187,11 +189,13 @@ export function gate(
 // ── records ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface CaptureInput {
-  kind: 'error' | 'rejection' | 'render';
+  kind: 'error' | 'rejection' | 'render' | 'cloud_moved';
   error: unknown;
   /** window `error` only: where it was thrown (redacted; a URL loses its query). */
   source?: string; line?: number; col?: number;
   componentStack?: string | null;
+  /** Extra fields kept with the record (an event's facts). Numbers and booleans as they are; strings redacted. */
+  detail?: Detail;
 }
 
 /** Pure: the record for a captured error, or null for noise. */
@@ -205,6 +209,7 @@ export function captureRecord(
   if (input.source) detail.source = redact(input.source, 200);
   if (typeof input.line === 'number') detail.line = input.line;
   if (typeof input.col === 'number') detail.col = input.col;
+  for (const [k, v] of Object.entries(input.detail ?? {})) detail[k.slice(0, 40)] = typeof v === 'string' ? redact(v, 120) : v;
   return {
     key: `${input.kind}:${ctx.session}:${sig}`.slice(0, 64),
     kind: input.kind, sig, at: ctx.at, platform: ctx.platform,
@@ -567,6 +572,11 @@ export function installErrorReporting(): void {
 /** Report an error caught somewhere else (the ErrorBoundary). Never throws. */
 export function reportError(kind: CaptureInput['kind'], error: unknown, componentStack?: string | null): void {
   try { reporter?.capture({ kind, error, componentStack }); } catch { /* best-effort */ }
+}
+
+/** Report a notable EVENT that is not an error (`cloud_moved`), through the same table, limits and redaction. Never throws. */
+export function reportEvent(kind: 'cloud_moved', message: string, detail: Detail = {}): void {
+  try { reporter?.capture({ kind, error: { name: kind, message, stack: '' }, detail }); } catch { /* best-effort */ }
 }
 
 /** Hand the reporter its inserts (Game.tsx, once on mount): the pending reports go out a few seconds later, on idle. */

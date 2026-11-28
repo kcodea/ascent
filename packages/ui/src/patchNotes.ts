@@ -56,6 +56,20 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-28',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
+        details: [
+          'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
+          'Switching windows while you play no longer pops up "Your game moved" either.',
+          'A game you come back to is live again, so friends can watch it.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-27',
     changes: [
       {
@@ -66,6 +80,17 @@ export const PATCH_NOTES: PatchNote[] = [
           'Like every Shop effect, the result is permanent: stats and keywords stay, a Gild is a real Gild, Shouts really trigger, and a copy is a real card.',
           'A copy that would be summoned onto a full board goes to your hand instead.',
           'Magician with the Ancient of War is the one exception, since it needs your teammate\'s board.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',
+        details: [
+          'The same journey as the start of a game takes you to a new place, Terys Gate. It glows gold for a win, green for the top four, and red otherwise.',
+          'A brand new results screen: your place, your rank change and your Account XP, then Match Info to see every player\'s final board, runes, hero power and Ancient, and when they went out.',
+          'The announcer has new lines for every place, in every announcer voice.',
+          'Arriving at Terys Gate, the portal flares awake and its runes light up.',
+          'Terys Gate is also the new backdrop of the main menu.',
         ],
       },
       {

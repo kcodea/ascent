@@ -10,6 +10,7 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect(e.version).toBe(1);
     expect(e.rarityPackPrice).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
     expect(e.themedPackPrice).toBe(200);
+    expect(e.categoryPackPrice).toEqual({ card_plate: 350, hero_attack: 800 }); // owner 2026-11-28
     expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
     expect(e.standardOdds).toEqual({ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3 });
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
@@ -30,6 +31,12 @@ describe('parsePackEconomy', () => {
     expect(parsePackEconomy('x')).toBeNull();
     const noPrice = clone(); delete noPrice.themedPackPrice;
     expect(parsePackEconomy(noPrice)).toBeNull();
+    // per-category prices: absent is none; a bad key or value rejects the document
+    const noCat = clone(); delete noCat.categoryPackPrice;
+    expect(parsePackEconomy(noCat)!.categoryPackPrice).toEqual({});
+    expect(parsePackEconomy({ ...clone(), categoryPackPrice: { nope: 5 } })).toBeNull();
+    expect(parsePackEconomy({ ...clone(), categoryPackPrice: { emote: -1 } })).toBeNull();
+    expect(parsePackEconomy({ ...clone(), categoryPackPrice: [1] })).toBeNull();
     const negative = clone(); (negative.duplicateAether as Record<string, number>).epic = -1;
     expect(parsePackEconomy(negative)).toBeNull();
     const odds = clone(); (odds.standardOdds as Record<string, number>).common = 36;

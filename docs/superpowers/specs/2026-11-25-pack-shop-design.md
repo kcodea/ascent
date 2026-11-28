@@ -333,3 +333,10 @@ pack unlock section over".
   shelf.
 - Under the main menu's nav the shop has no Close (the nav's tabs and Escape leave it); the reward gauge takes the bar's
   right end. Without the nav, Close stays.
+
+**The Category Packs' order and prices (owner 2026-11-28).** "the order left to right should be emote pack, minion pack,
+attack animatoin pack, card plate pack, hero pack, portrait frame pack, and emote pack" (the Title Pack, unnamed there,
+takes the last place; `CATEGORY_PACK_ORDER`), and "as far as pricing goes. i want them all to be 200, except card plate
+pack should be 350 and attack animation pack should be 800" (`categoryPackPrice` in the pack economy document; every
+other Category and Themed pack stays at `themedPackPrice`, 200). The shelf tabs sit 90px left of centre ("can we slide
+this section over to the left a bit?").

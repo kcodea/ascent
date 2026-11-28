@@ -15,16 +15,20 @@ const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>
 
 describe('shelfOffers', () => {
   const shelf = shelfOffers(W, catalog);
-  it('lists rarity packs, then categories (COSMETIC_CATEGORIES order), then styles (STYLE_PACK_IDS order)', () => {
+  it('lists rarity packs, then categories (CATEGORY_PACK_ORDER), then styles (STYLE_PACK_IDS order)', () => {
     expect(shelf.map((o) => o.look.id)).toEqual([
       'rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary', 'rarity-ancient',
-      'category-title', 'category-emote', 'themed-plushie', 'themed-scifi',
+      'category-emote', 'category-title', 'themed-plushie', 'themed-scifi',
     ]);
   });
   it('prices, ids, shelves, names and odds', () => {
     expect(shelf.map((o) => o.offerId)).toEqual(shelf.map((o) => `${W}:${o.look.id}`));
     expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([100, 175, 300, 500, 850]);
+    // 200 each, except a Category pack with its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
     expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 200)).toBe(true);
+    const real = shelfOffers(W);
+    const priceOf = (id: string) => real.find((o) => o.look.id === id)!.price;
+    expect([priceOf('category-card_plate'), priceOf('category-hero_attack'), priceOf('category-emote'), priceOf('category-hero_skin')]).toEqual([350, 800, 200, 200]);
     // Category packs on the Category Packs shelf, style packs on the Themed Packs shelf (owner 2026-11-28)
     expect(shelf.filter((o) => o.look.kind === 'category').every((o) => o.shelf === 'category')).toBe(true);
     expect(shelf.filter((o) => o.look.kind === 'themed').every((o) => o.shelf === 'themed')).toBe(true);
@@ -62,10 +66,10 @@ describe('windowOffers', () => {
     for (const d of windowOffers(W, fill(0), catalog).slice(1, 5)) { expect(d.price).toBe(dealPrice(d.fullPrice!, 20)); expect(d.stock).toBe(2); }
   });
   it('picks by floor(u * left) from the shelf minus the Rare, without repeats', () => {
-    // pool (8): common epic legendary ancient title emote plushie scifi; 0.5 * 8 = 4 -> category-title
-    // then (7): common epic legendary ancient emote plushie scifi; 0 -> common; then (6) epic...; 0.999 * 6 -> last
+    // pool (8): common epic legendary ancient emote title plushie scifi (CATEGORY_PACK_ORDER); 0.5 * 8 = 4 -> category-emote
+    // then (7): common epic legendary ancient title plushie scifi; 0 -> common; then (6) epic...; 0.999 * 6 -> last
     const d = windowOffers(W, [0.5, 0, 0, 0, 0, 0, 0.999, 0, 0, 0, 0, 0], catalog).slice(1, 5).map((x) => x.look.id);
-    expect(d).toEqual(['category-title', 'rarity-common', 'themed-scifi', 'rarity-epic']);
+    expect(d).toEqual(['category-emote', 'rarity-common', 'themed-scifi', 'rarity-epic']);
   });
   it('prices: 175 at 35% off is 115, a tie rounds up, nothing is below 5, fullPrice is the shelf price', () => {
     expect(dealPrice(175, 35)).toBe(115);

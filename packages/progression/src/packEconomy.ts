@@ -9,12 +9,14 @@
  * DEPENDENCY-FREE ON PURPOSE: sibling relative imports only (a shared artifact, see `sharedArtifact.ts`).
  */
 
-import { COSMETIC_RARITIES, type CrateRarity } from './cosmetics';
+import { COSMETIC_CATEGORIES, COSMETIC_RARITIES, type CosmeticCategory, type CrateRarity } from './cosmetics';
 
 export interface PackEconomy {
   version: number;
   rarityPackPrice: Record<CrateRarity, number>;
   themedPackPrice: number;
+  /** A Category pack's own price where it is not `themedPackPrice`, by category (owner 2026-11-28: "as far as pricing goes. i want them all to be 200, except card plate pack should be 350 and attack animation pack should be 800"). Absent in a document = none. */
+  categoryPackPrice: Partial<Record<CosmeticCategory, number>>;
   duplicateAether: Record<CrateRarity, number>;
   /** Percent, sums to 100. */
   standardOdds: Record<CrateRarity, number>;
@@ -43,6 +45,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   version: 1,
   rarityPackPrice: byRarity([100, 175, 300, 500, 850]),
   themedPackPrice: 200,
+  categoryPackPrice: Object.freeze({ card_plate: 350, hero_attack: 800 }),
   duplicateAether: byRarity([20, 35, 60, 100, 170]),
   standardOdds: byRarity([35, 31, 22, 9, 3]),
   rewardEvery: 15,
@@ -115,6 +118,16 @@ export function parsePackEconomy(v: unknown): PackEconomy | null {
   const stackMax = int(v.stackMax, 1);
   const refreshHours = int(v.refreshHours, 1);
   const featuredDeals = int(v.featuredDeals);
+  // the per-category prices: absent = none; present, every key a category and every value a non-negative integer
+  const categoryPackPrice: Partial<Record<CosmeticCategory, number>> = {};
+  if (v.categoryPackPrice !== undefined) {
+    if (!isRecord(v.categoryPackPrice)) return null;
+    for (const [k, p] of Object.entries(v.categoryPackPrice)) {
+      const n = int(p);
+      if (n === null || !(COSMETIC_CATEGORIES as readonly string[]).includes(k)) return null;
+      categoryPackPrice[k as CosmeticCategory] = n;
+    }
+  }
   if (!rarityPackPrice || !duplicateAether || !standardOdds || !welcomePacks) return null;
   if (version === null || themedPackPrice === null || rewardEvery === null || levelPackEvery === null) return null;
   if (counterTypes === null || stackMax === null || refreshHours === null || featuredDeals === null) return null;
@@ -133,7 +146,7 @@ export function parsePackEconomy(v: unknown): PackEconomy | null {
   if (offMin === null || offMax === null || offStep === null || stockMin === null || stockMax === null) return null;
   if (offMax < offMin || offMax > 100 || (offMax - offMin) % offStep !== 0 || stockMax < stockMin) return null;
   return {
-    version, rarityPackPrice, themedPackPrice, duplicateAether, standardOdds,
+    version, rarityPackPrice, themedPackPrice, categoryPackPrice, duplicateAether, standardOdds,
     rewardEvery, rewardRarity: v.rewardRarity, levelPackEvery, levelPackRarity: v.levelPackRarity,
     welcomePacks, freePackRarity: v.freePackRarity, counterTypes, stackMax, refreshHours, refreshZone: v.refreshZone,
     featuredDeals, dealOff: { min: offMin, max: offMax, step: offStep }, dealStock: { min: stockMin, max: stockMax },

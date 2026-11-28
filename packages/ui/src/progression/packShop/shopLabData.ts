@@ -1,4 +1,4 @@
-import { DEFAULT_PACK_ECONOMY, nextShopRefresh, PACK_REWARD_RARITY, shopWindowId, windowOffers, type BuyPackOutcome, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
+import { DEFAULT_PACK_ECONOMY, nextShopRefresh, PACK_REWARD_RARITY, shopWindowId, windowOffers, type BuyPackOutcome, type CosmeticCategory, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
 import { SCRIBBLE_PACK_LOOK_ID, STYLE_PACKS } from '../packOpening/packArt';
 import { PACK_LAB_LOOKS, type LabTimers } from '../packOpening/packLabSamples';
 
@@ -31,7 +31,10 @@ export const THEMED_PACK_PRICE = 200;
 const offer = (look: PackLook, shelf: string, extra: Partial<PackOffer> = {}, suffix = ''): PackOffer => ({
   offerId: `lab-${look.id}${suffix}`,
   look,
-  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? 100 : THEMED_PACK_PRICE,
+  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? 100
+    // a Category pack may carry its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
+    : look.kind === 'category' ? DEFAULT_PACK_ECONOMY.categoryPackPrice[look.id.slice('category-'.length) as CosmeticCategory] ?? THEMED_PACK_PRICE
+    : THEMED_PACK_PRICE,
   shelf,
   contains: 1,
   ...extra,

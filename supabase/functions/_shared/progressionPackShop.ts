@@ -12,7 +12,7 @@
  * (the Edge Functions import the generated copy), so it also owns the shop window maths the server and the lab share.
  */
 
-import { COSMETICS, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, type CosmeticDef, type CrateRarity } from './progressionCosmetics.ts';
+import { COSMETICS, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, type CosmeticCategory, type CosmeticDef, type CrateRarity } from './progressionCosmetics.ts';
 import { STYLE_PACK_IDS, STYLE_PACK_NAMES, type PackLook } from './progressionPacks.ts';
 
 export { STYLE_PACK_IDS, STYLE_PACK_NAMES };
@@ -167,6 +167,11 @@ export function nextShopRefresh(now: Date = new Date(), eco: PackEconomy = DEFAU
 const titleCase = (id: string): string => id.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 /** A Category pack's name where its category's own name is not what the wrapper says (owner 2026-11-28's wrapper reads "Attack Animation Pack"). */
 const CATEGORY_PACK_NAMES: Partial<Record<string, string>> = { hero_attack: 'Attack Animation Pack' };
+/**
+ * THE CATEGORY PACKS' SHELF ORDER (owner 2026-11-28: "the order left to right should be emote pack, minion pack, attack animatoin pack, card plate pack, hero pack, portrait frame pack, and emote pack" (Title, unnamed there, takes the last place)); a category not named here follows in COSMETIC_CATEGORIES order.
+ */
+export const CATEGORY_PACK_ORDER: readonly CosmeticCategory[] = ['emote', 'minion_skin', 'hero_attack', 'card_plate', 'hero_skin', 'portrait_frame', 'title'];
+const CATEGORIES_IN_SHELF_ORDER: readonly CosmeticCategory[] = [...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))];
 
 /**
  * THE SHELVES of a shop window, in shelf order: the Rarity Packs (common to ancient, shelf 'rarity'), then a pack per
@@ -190,9 +195,9 @@ export function shelfOffers(windowId: string, catalog: readonly CosmeticDef[] = 
     if (!all.some((c) => rank(c.rarity) >= rank(r))) continue; // nothing at or above its rarity: it could never open
     out.push(make({ kind: 'rarity', id: `rarity-${r}`, name: `${RARITY_LABELS[r]} Pack`, guaranteedFloor: r }, 'rarity', eco.rarityPackPrice[r]));
   }
-  for (const c of COSMETIC_CATEGORIES) {
+  for (const c of CATEGORIES_IN_SHELF_ORDER) {
     if (packPool(catalog, { category: c }).length === 0) continue;
-    out.push(make({ kind: 'category', id: `category-${c}`, name: CATEGORY_PACK_NAMES[c] ?? `${titleCase(c)} Pack`, guaranteedFloor: 'common' }, 'category', eco.themedPackPrice));
+    out.push(make({ kind: 'category', id: `category-${c}`, name: CATEGORY_PACK_NAMES[c] ?? `${titleCase(c)} Pack`, guaranteedFloor: 'common' }, 'category', eco.categoryPackPrice[c] ?? eco.themedPackPrice));
   }
   for (const id of STYLE_PACK_IDS) {
     if (packPool(catalog, { style: id }).length === 0) continue;

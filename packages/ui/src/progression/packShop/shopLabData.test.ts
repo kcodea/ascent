@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PACK_LAB_LOOKS } from '../packOpening/packLabSamples';
-import { saleOff } from '@game/progression';
+import { CATEGORY_PACK_ORDER, saleOff } from '@game/progression';
 import { DEAL_OFF, DEAL_STOCK, FEATURED_DEALS, labNextRefresh, labShopDay, SHOP_LAB_OFFERS, SHOP_LAB_SHELVES, featuredOffers, shopLabOffers, labRewardCount, labRewardPack, makeLabBuy, type LabBuyMode, type LabState } from './shopLabData';
 
 const setup = (aether: number, mode: LabBuyMode = 'ok') => {
@@ -17,7 +17,8 @@ describe('shop lab data', () => {
     expect(SHOP_LAB_SHELVES.map((s) => s.name)).toEqual(['Daily Featured', 'Themed Packs', 'Category Packs', 'Rarity Packs']);
     // the Category Packs shelf holds the category packs, the Themed Packs shelf the style packs
     const on = (shelf: string) => SHOP_LAB_OFFERS.filter((o) => o.shelf === shelf);
-    expect(on('category').map((o) => o.look.id)).toEqual(['category-hero_skin', 'category-minion_skin', 'category-portrait_frame', 'category-emote', 'category-card_plate', 'category-title', 'category-hero_attack']);
+    // in the owner's order, the server's (CATEGORY_PACK_ORDER)
+    expect(on('category').map((o) => o.look.id)).toEqual(CATEGORY_PACK_ORDER.map((c) => `category-${c}`));
     expect(on('themed').every((o) => o.look.kind === 'themed')).toBe(true);
     const ids = new Set(SHOP_LAB_SHELVES.map((s) => s.id));
     for (const o of SHOP_LAB_OFFERS) expect(ids.has(o.shelf)).toBe(true);
@@ -90,12 +91,13 @@ describe('makeLabBuy', () => {
 
 // owner 2026-11-27: the rarity prices and the flat themed price
 describe('pack prices', () => {
-  it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack a flat 200', () => {
+  it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack 200, but Card Plate 350 and Attack Animation 800', () => {
     const price = (id: string) => SHOP_LAB_OFFERS.find((o) => o.look.id === id && o.shelf !== 'featured')!.price;
     expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([100, 175, 300, 500, 850]);
     const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category' || o.shelf === 'themed');
     expect(themed.length).toBeGreaterThan(10);
-    for (const o of themed) expect(o.price, o.look.id).toBe(200);
+    const own: Record<string, number> = { 'category-card_plate': 350, 'category-hero_attack': 800 }; // owner 2026-11-28
+    for (const o of themed) expect(o.price, o.look.id).toBe(own[o.look.id] ?? 200);
   });
 });
 

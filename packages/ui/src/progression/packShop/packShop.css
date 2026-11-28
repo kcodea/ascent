@@ -28,7 +28,7 @@
   background: linear-gradient(180deg, rgba(10, 13, 30, 0.97), rgba(18, 23, 48, 0.93)); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 .pks-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
   background: color-mix(in srgb, var(--pill-edge, #c8953f) 85%, transparent); }
-.pks-tabs { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: 10px; pointer-events: auto; width: max-content; }
+.pks-tabs { position: absolute; left: 50%; top: 50%; translate: calc(-50% - 90px) -50%; display: flex; gap: 10px; pointer-events: auto; width: max-content; } /* 90px left of centre (owner 2026-11-28: "can we slide this section over to the left a bit?") */
 .pks-tab-name { white-space: nowrap; } /* four tabs (owner 2026-11-28 added Category Packs): each name stays on one line */
 /* A tab is a little shelf label: its shelf's lead pack leaning beside the name. The picked one stands lit, with a gold
    bar under it (a pseudo-element with a static glow: only opacity and transform ever change). */

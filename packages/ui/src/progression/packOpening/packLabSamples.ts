@@ -33,9 +33,11 @@ export const PACK_LAB_LOOKS: readonly PackLook[] = [
   ...COSMETIC_RARITIES.map(rarityLook),
   categoryLook('hero_skin', 'Hero Skin Pack'),
   categoryLook('minion_skin', 'Minion Skin Pack'),
-  categoryLook('portrait_frame', 'Portrait Frame Pack'), // its wrapper art is still to come (docs/art/pack-shop/category-packs.md)
+  categoryLook('portrait_frame', 'Portrait Frame Pack'),
   categoryLook('emote', 'Emote Pack'),
   categoryLook('card_plate', 'Card Plate Pack', 'epic'),
+  categoryLook('title', 'Title Pack'),
+  categoryLook('hero_attack', 'Attack Animation Pack'),
   { kind: 'themed', id: LAUNCH_PACK_LOOK_ID, name: 'Launch Pack', guaranteedFloor: 'epic' },
   { kind: 'themed', id: SCRIBBLE_PACK_LOOK_ID, name: 'Scribble Pack', guaranteedFloor: 'rare' },
   ...STYLE_PACKS.map((p): PackLook => ({ kind: 'themed', id: p.id, name: p.name, guaranteedFloor: 'rare' })),

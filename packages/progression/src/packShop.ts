@@ -162,6 +162,8 @@ export function nextShopRefresh(now: Date = new Date(), eco: PackEconomy = DEFAU
 // ── The window's offers ─────────────────────────────────────────────────────────────────────────────────────
 
 const titleCase = (id: string): string => id.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+/** A Category pack's name where its category's own name is not what the wrapper says (owner 2026-11-28's wrapper reads "Attack Animation Pack"). */
+const CATEGORY_PACK_NAMES: Partial<Record<string, string>> = { hero_attack: 'Attack Animation Pack' };
 
 /**
  * THE SHELVES of a shop window, in shelf order: the Rarity Packs (common to ancient, shelf 'rarity'), then a pack per
@@ -187,7 +189,7 @@ export function shelfOffers(windowId: string, catalog: readonly CosmeticDef[] = 
   }
   for (const c of COSMETIC_CATEGORIES) {
     if (packPool(catalog, { category: c }).length === 0) continue;
-    out.push(make({ kind: 'category', id: `category-${c}`, name: `${titleCase(c)} Pack`, guaranteedFloor: 'common' }, 'category', eco.themedPackPrice));
+    out.push(make({ kind: 'category', id: `category-${c}`, name: CATEGORY_PACK_NAMES[c] ?? `${titleCase(c)} Pack`, guaranteedFloor: 'common' }, 'category', eco.themedPackPrice));
   }
   for (const id of STYLE_PACK_IDS) {
     if (packPool(catalog, { style: id }).length === 0) continue;

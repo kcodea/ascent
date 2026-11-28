@@ -60,6 +60,9 @@ const PACKS = {
   minionskin: { logo: [0.405, 0.5], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // painted foil, a jungle
   emote: { logo: [0.395, 0.49], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // glossy cartoon
   cardplate: { logo: [0.375, 0.465], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // painted foil, violet dusk
+  portraitframe: { logo: [0.39, 0.49], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // painted foil, a teal gallery
+  title: { logo: [0.405, 0.5], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // painted foil, a scarlet herald's hall
+  heroattack: { logo: [0.405, 0.5], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // painted foil, an ember arena
   stainedglass: { logo: [0.405, 0.49], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // glass panes in gold leading
   sketchbook: { logo: [0.38, 0.487], forms: 0.2, parts: 0.25, detail: 0.5, slope: 4.5, ground: 0.3 }, // pencil on paper: nearly flat, the lines bite in
 };

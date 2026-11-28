@@ -30,6 +30,7 @@ describe('shelfOffers', () => {
     expect(shelf.filter((o) => o.look.kind === 'themed').every((o) => o.shelf === 'themed')).toBe(true);
     expect(shelf.filter((o) => o.look.kind === 'rarity').every((o) => o.shelf === 'rarity')).toBe(true);
     expect(shelf.find((o) => o.look.id === 'category-emote')!.look.name).toBe('Emote Pack');
+    expect(shelfOffers(W).find((o) => o.look.id === 'category-hero_attack')!.look.name).toBe('Attack Animation Pack'); // the real catalogue
     expect(shelf.find((o) => o.look.id === 'rarity-ancient')!.look.name).toBe('Ancient Pack');
     expect(shelf.find((o) => o.look.id === 'themed-scifi')!.look.name).toBe('Sci-Fi Pack');
     expect(shelf.find((o) => o.look.id === 'rarity-epic')!.odds).toEqual(rarityPackOdds('epic'));

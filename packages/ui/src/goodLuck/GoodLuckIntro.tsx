@@ -251,8 +251,10 @@ export function GoodLuckIntro(): JSX.Element | null {
     // Clicks land on this layer and do nothing (the words are unskippable). No cursor rule here: the game's gauntlet
     // (body default) stays in charge.
     <div className="gli" style={vars} role="presentation" key={seq}>
-      {/* While the reveal plays only the dim is here, at zero until the hand-off above brings it up (same node after). */}
-      <div className="gli-dim" ref={dimRef} style={waiting ? { opacity: 0 } : undefined} />
+      {/* While the reveal plays only the dim is here, at zero until the hand-off above brings it up (same node after). Not a
+          layer of its own while it waits (`will-change` off): an invisible full-screen layer costs a phone memory for nothing; the
+          hand-off's animation makes it one only while it runs. */}
+      <div className="gli-dim" ref={dimRef} style={waiting ? { opacity: 0, willChange: 'auto' } : undefined} />
       {!waiting && <div className="gli-stage" ref={stageRef}>
         <div className="gli-word" ref={wordRef} aria-label={WORDS}>
           {LETTERS.map(({ ch, gap }, i) => (

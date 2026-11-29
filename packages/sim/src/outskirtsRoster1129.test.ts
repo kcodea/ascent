@@ -61,13 +61,7 @@ describe('the three Equipment runes work in a set 2 run', () => {
   it.each([1, 2, 3, 4, 5, 6, 7])('Empty Hands Discovers Equip minions set 2 sells (seed %i); the pick costs 0', (seed) => {
     let s = forged('rune_empty_hands', { rngCursor: seed * 7919 });
     expect(s.discover?.length, 'something to Discover').toBeGreaterThan(0);
-    // The four Equip minions of the roster pass plus the twelve the new-card batches added (the same list
-    // `packages/content/src/outskirtsRoster1129.test.ts` pins against the pool).
-    const sold = new Set([
-      'e3_frank', 'dw3_pourman', 'e3_sculptor', 'd3_vellum',
-      'b2_beastmaster', 'b2_fetch', 'b2_houndmaster', 'b2_packelder', 'd2_hoardkeeper', 'dm_finedining', 'dm_pitwarden', 'dm_soulbroker',
-      'dw_recruiter', 'k_jewelsmith', 'k_lapidary', 'n2_mercenary',
-    ]);
+    const sold = new Set(['e3_frank', 'dw3_pourman', 'e3_sculptor', 'd3_vellum']);
     for (const id of s.discover!) expect(sold.has(id), `${id} is a set 2 Equip minion`).toBe(true);
     const pick = s.discover![0]!;
     s = act(s, { type: 'discover', index: 0 });

@@ -254,20 +254,7 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // keyword's "Quest: ... Reward: ..." lines have no grammar yet), b2_beastmaster ("Discover a Tier 6 Beast": an exact-tier
 // Discover behind an Equip header) and rune_griffs_nest ("Griff can be summoned twice per combat": a cap on a named card).
 // All five are held by packages/sim/src/outskirtsBeasts1129.test.ts.
-// 2026-11-29 (Outskirts 32, the other three batches, raised ONCE at integration): 248 -> 275, CONSCIOUSLY. The 27 added:
-//  - 12 Quest minions and one Quest form, 13 objects ("Quest: ... Reward: ..." has no grammar yet): d2_flashover, d2_towncrier, dm_moshmellows,
-//    dm_smallprint, dm_sparky, dw_goldminer, dw_piggy, dw_youngthane, k_rookieminer, n2_stopwatch, n2_timecapsule,
-//    n2_tripleseeker, plus d2_flashover_lit (the form Flashover becomes: "gains that much Attack", a mirrored amount).
-//  - 8 minions with a bespoke clause: d2_spark ("on a random friendly Dragon"), dm_backdraft and dm_hellfiretyrant (a
-//    Demon damaging / a Demon taking damage as the trigger), k_gembastion ("again the next time a Ruby is cast on it"),
-//    k_gemgambler ("roll a die"), k_hothands ("Every 4th Ruby you cast from your hand"), k_lapidary (Rubies in hand become
-//    Special Rubies), n2_grandarchitect (Equipment uses per turn and cost).
-//  - 5 runes: rune_bounty_board ("When you complete a Quest"), rune_loose_change and rune_sleight_of_hand ("Every Nth
-//    Ruby you cast from your hand"), rune_pawn_ticket (a sell-value rider), rune_tool_belt (Equipment uses per turn).
-//  - 1 spell: sp_tuneup (refresh an Equipment charge, next use costs less).
-// Held by packages/sim/src/outskirtsDemonsDragons1129.test.ts, outskirtsDwarvesKobolds1129.test.ts and
-// outskirtsNeutrals1129.test.ts. 275 of 1330 objects is 20.7%, under the 35% hard ceiling below.
-const UNRESOLVED_CAP = 275;
+const UNRESOLVED_CAP = 248;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

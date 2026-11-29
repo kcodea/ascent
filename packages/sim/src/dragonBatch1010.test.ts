@@ -60,12 +60,9 @@ describe('2026-10-10 roster: stats, tiers, archive, pool order', () => {
     expect([...RUNES, ...EPIC_RUNES].some((r) => r.id === 'rune_living_growth')).toBe(false);
     expect(RUNE_INDEX['rune_living_growth']).toBeDefined();
   });
-  it('Roomworks and Shrieker are drawable set-2 Dragons, appended after every earlier set-2 Dragon; only the Outskirts 32 Dragons follow', () => {
-    const dragons = poolFor('set2').all.filter((c) => c.tribe === 'dragon' && !c.token && c.id.startsWith('d2_')).map((c) => c.id);
-    const at = dragons.indexOf('d2_roomworks');
-    expect(dragons.slice(at, at + 2)).toEqual(['d2_roomworks', 'd2_shrieker']);
-    // 2026-11-29 (Outskirts 32 new cards): seven new buyable Dragons were appended after them.
-    expect(dragons.slice(at + 2)).toEqual(['d2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale']);
+  it('Roomworks and Shrieker are drawable set-2 Dragons, appended after every other set-2 Dragon', () => {
+    const dragons = poolFor('set2').all.filter((c) => c.tribe === 'dragon' && !c.token && c.id.startsWith('d2_'));
+    expect(dragons.slice(-2).map((c) => c.id)).toEqual(['d2_roomworks', 'd2_shrieker']);
   });
   it('no player text carries an em dash', () => {
     for (const id of ['d2_scalefeather', 'd2_herzog', 'd2_broodfire', 'd2_riverdrake', 'karwind', 'd2_humphry', 'n2_fatecarver', 'n2_conductor', 'd2_roomworks', 'd2_shrieker']) {

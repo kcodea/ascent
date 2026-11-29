@@ -401,9 +401,7 @@ describe('tranche C — the five that needed machinery', () => {
     // 29 → 30 on 2026-11-25: Aleus (`dw_aleus`, Dwarf and Demon, owner add).
     // 30 → 27 on 2026-11-29 (owner Outskirts roster): Big Brain Billy, Sharpshooter, Aleus and Kringle (dw_foreman)
     // left; Brill joined as a BUYABLE Tier 6 (it was forge-only here). The seven joining set-3 Dwarves are `dw3_` ids.
-    // 27 → 34 on 2026-11-29 (Outskirts 32 new cards): Piggy, Gold Miner, Recruiter, Young Thane and Vault Guard (buyable),
-    // plus the War Thane and the Vault Lord (tokens).
-    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(34);
+    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(27);
     expect(dwarfIds).toContain('dw_brill');
     expect(poolFor('set2').buyable.some((c) => c.id === 'dw_brill'), 'Brill is buyable in set 2 now').toBe(true);
     expect(poolFor('set2').buyable.some((c) => c.id === 'dw_kegheart'), 'rune-only: in the set, never drawable').toBe(false);

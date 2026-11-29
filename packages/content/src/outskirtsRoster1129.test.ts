@@ -37,19 +37,9 @@ describe('Outskirts roster phase 1: set 2 membership', () => {
     }
   });
 
-  it('the fifteen that joined are buyable in set 2, one block in the owner order, with only the new Outskirts 32 cards after it', () => {
+  it('the fifteen that joined are buyable in set 2, appended last in the owner order', () => {
     for (const id of JOINED) expect(buyable, id).toContain(id);
-    const ids = set2.all.map((c) => c.id);
-    const at = ids.indexOf(JOINED[0]);
-    expect(ids.slice(at, at + JOINED.length)).toEqual([...JOINED]);
-    // Phase 2 (the four new-card batches, 2026-11-29) appended after the joiners: 50 minions (42 buyable, 8 tokens: the
-    // rune-only bodies and the forms a card becomes) and 5 Shop spells. Every one is a set 2 native id.
-    const after = set2.all.slice(at + JOINED.length);
-    expect(after).toHaveLength(55);
-    expect(after.filter((c) => !c.spell && !c.token)).toHaveLength(42);
-    expect(after.filter((c) => !c.spell && c.token)).toHaveLength(8);
-    expect(after.filter((c) => c.spell)).toHaveLength(5);
-    for (const c of after) expect(c.id, c.id).toMatch(/^(dw|k|b2|dm|d2|n2|sp)_/);
+    expect(set2.all.slice(-JOINED.length).map((c) => c.id)).toEqual([...JOINED]);
     expect(buyable).toHaveLength(new Set(buyable).size); // no card is offered twice
   });
 
@@ -61,25 +51,22 @@ describe('Outskirts roster phase 1: set 2 membership', () => {
   });
 
   it('pins the set 2 buyable counts per tribe and the tier curves', () => {
-    // Phase 1 left 152 buyable minions and 69 spells; phase 2 (the four new-card batches, same day) added 42 buyable
-    // minions and 5 Shop spells: 194 and 74.
-    expect(buyable).toHaveLength(194);
-    expect(set2.spells).toHaveLength(74);
+    expect(buyable).toHaveLength(152);
+    expect(set2.spells).toHaveLength(69);
     const count = Object.fromEntries([...SETS.set2.tribes, 'neutral'].map((t) => [t, set2.buyable.filter((c) => inTribe(c, t)).length]));
-    // Dual types count for both: Cavern Fiend (Kobold + Demon) and the one Dwarf + Kobold (Mountain Bond). The six rows
-    // sum to 196 = 194 + those two.
-    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 33, dwarf: 32, neutral: 35 });
+    // Dual types count for both: Cavern Fiend (Kobold + Demon) and the one Dwarf + Kobold.
+    expect(count).toEqual({ kobold: 26, dragon: 25, beast: 22, demon: 24, dwarf: 27, neutral: 30 });
     const curves = Object.fromEntries([...SETS.set2.tribes, 'neutral'].map((t) => [t, curve(set2.buyable.filter((c) => inTribe(c, t)))]));
     expect(curves).toEqual({
       //        T1 T2 T3 T4 T5 T6 T7
-      kobold: [3, 3, 6, 7, 6, 5, 2],
-      dragon: [2, 4, 5, 6, 7, 6, 2],
-      beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [3, 3, 5, 6, 7, 7, 2],
-      dwarf: [3, 2, 6, 6, 7, 6, 2],
-      neutral: [3, 4, 5, 8, 7, 3, 5],
+      kobold: [2, 2, 5, 6, 4, 5, 2],
+      dragon: [0, 2, 5, 6, 6, 4, 2],
+      beast: [1, 3, 3, 4, 6, 4, 1],
+      demon: [2, 3, 4, 5, 4, 5, 1],
+      dwarf: [2, 2, 5, 4, 6, 6, 2],
+      neutral: [2, 3, 4, 7, 7, 3, 4],
     });
-    expect(curve(set2.buyable)).toEqual([16, 19, 33, 39, 41, 31, 15]);
+    expect(curve(set2.buyable)).toEqual([9, 15, 26, 32, 33, 25, 12]);
   });
 
   it('the joiners need nothing set 2 lacks', () => {
@@ -122,10 +109,6 @@ describe('Outskirts roster phase 1: runes', () => {
 
   it('Empty Hands has Equip minions to Discover in set 2', () => {
     const equip = set2.buyable.filter((c) => c.effects.some((e) => e.on === 'equip')).map((c) => c.id).sort();
-    // The four of phase 1, plus the twelve Equip minions of the new-card batches (phase 2).
-    expect(equip).toEqual([
-      'b2_beastmaster', 'b2_fetch', 'b2_houndmaster', 'b2_packelder', 'd2_hoardkeeper', 'd3_vellum', 'dm_finedining', 'dm_pitwarden',
-      'dm_soulbroker', 'dw3_pourman', 'dw_recruiter', 'e3_frank', 'e3_sculptor', 'k_jewelsmith', 'k_lapidary', 'n2_mercenary',
-    ]);
+    expect(equip).toEqual(['d3_vellum', 'dw3_pourman', 'e3_frank', 'e3_sculptor']);
   });
 });

@@ -71,11 +71,8 @@ describe('2026-10-10 set membership: Striker, Drunk Daniel and Hydraskus appende
     const at = own.indexOf('dw_drunkdaniel');
     expect(own.slice(at, at + 2)).toEqual(['dw_drunkdaniel', 'dm_hydraskus']);
     // Then the rune-only Ruinous Lord, then Gasket + Rad Rachel, the 2026-11-25 adds (less Aleus, which left on
-    // 2026-11-29), then the fifteen 2026-11-29 joiners and the new Outskirts 32 cards after them (both pinned in
-    // outskirtsRoster1129.test.ts). Pinned from Ruinous Lord forward, so later appends cannot move it.
-    const lord = own.indexOf('dm_ruinouslord');
-    expect(own[lord + 10], 'the joiners start right after').toBe('d3_choosey');
-    expect(own.slice(lord, lord + 10)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel', 'b2_derenor', 'k_reflektion', 'k_candleconduit', 'k3_splitpick', 'e3_frank', 'n3_defender', 'n3_indy']);
+    // 2026-11-29), and last the fifteen 2026-11-29 joiners (pinned in outskirtsRoster1129.test.ts).
+    expect(own.slice(-25, -15)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel', 'b2_derenor', 'k_reflektion', 'k_candleconduit', 'k3_splitpick', 'e3_frank', 'n3_defender', 'n3_indy']);
     const buyable = poolFor('set2').buyable.map((c) => c.id);
     for (const id of ['dw_drunkdaniel', 'dm_hydraskus']) expect(buyable, id).toContain(id);
   });

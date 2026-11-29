@@ -114,6 +114,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Fixed: Rune of Combat Prowess now replays your Ancient\'s Start of Combat effect at End of Turn.',
+        details: [
+          'Before, no Ancient Start of Combat effect triggered at End of Turn, so Combat Prowess did nothing for them.',
+          'Like every Shop effect, the result is permanent: stats and keywords stay, a Gild is a real Gild, Shouts really trigger, and a copy is a real card.',
+          'A copy that would be summoned onto a full board goes to your hand instead.',
+          'Magician with the Ancient of War is the one exception, since it needs your teammate\'s board.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',
         details: [
           'The same journey as the start of a game takes you to a new place, Terys Gate. It glows gold for a win, green for the top four, and red otherwise.',

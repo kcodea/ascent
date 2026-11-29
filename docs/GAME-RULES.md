@@ -2044,12 +2044,12 @@ reductions, Amplified). A rune is never gilded, so it is always the plain versio
 collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.ts` (`grantRuneEquipment`,
 `syncRuneEquipment`), `GrantedEquipment.sourceKind: 'rune'` (R-RUNE-EQUIP-01).
 
-**What an Equipment aims at (Outskirts 32, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
+**What an Equipment aims at (Cascades, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
 `none` (fires on the press), `friendly` (arm, then pick a minion on your board) and `shop` (arm, then pick a
 **minion in the Shop row**, never a spell or a Ruby offer: Fine Dining's Napkin). A `friendly` Equipment may also
 name a `targetTribe` (Pit Warden's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
 activation at all: no Gold, no charge. The reducer enforces it and the aim lights up exactly the legal picks
-(`equipmentAimLegal`, `sim/outskirtsDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
+(`equipmentAimLegal`, `sim/cascadesDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
 Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) picks a random legal target.
 
 **Charges (2026-09-11):**
@@ -2064,7 +2064,7 @@ Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) p
   from green 2 to plain 1, and A can still be activated once more on its own charge. Only when the pool is 0
   does an activation spend that Equipment's own charge (it then reads 0 and its button disables; the others
   still read 1).
-- **More own charges (Outskirts 32, 2026-11-29).** An Equipment's own charges per turn = 1 + 1 per **Tool Belt**
+- **More own charges (Cascades, 2026-11-29).** An Equipment's own charges per turn = 1 + 1 per **Tool Belt**
   rune held + **Grand Architect**'s aura while it is on your board (+1, Gilded +2; several Architects do not
   stack). Read live: an Architect played mid-turn adds its charge at once, one that leaves takes its unused charge
   with it. The shared pool and Overcharge's free first activation sit on top, unchanged. One rule:
@@ -3157,6 +3157,33 @@ The fire is a combat event (`pummelTrigger`, one per payout, emitted after the `
 the multiple and before the payout's own events), which the replay presents with the owner-authored
 `pummel-trigger` FX on the body's medallion (see `docs/combat-events.md`).
 
+### Cascades (Set 5): a location that is not live (owner 2026-11-29)
+
+The Quest minions, the new Equip minions and their Equipment, the five new Shop spells and eight new runes described
+below were built as an expansion of The Outskirts and moved to a location of their own the same day (owner: "fix it so
+the outskirts remains as is and this is for a location called cascades"). **None of them is in The Outskirts.** Set 2
+keeps the roster and the rune pool it had.
+
+- **Cascades is Set 5, switched off.** Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays
+  Cascades from Practice's dev-only Locations row (bots only, nothing is saved).
+- **Its roster**: The Outskirts' minions and spells, less fifteen minions (Beev, Packstrider, Beardsley, Cinderchef,
+  Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
+  Kringle, the Curator), plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg
+  Runner, Pourman, Champion Inu, Foamguard, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend,
+  Titan Sculptor), plus the new cards. 194 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves,
+  35 Neutrals, a dual-type minion counted in both), 74 Shop spells, 16 Quest minions, 16 Equip minions. Dwarf King,
+  Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
+- **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
+  Outskirts', without the Zoo, with Efficient Tooling, Overcharge and Empty Hands, and with the eight runes built for
+  it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board, Griff's Nest).
+- **It has no art yet**, so it has no reveal: the gate opens straight onto hero select (`docs/locations.md`).
+- **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
+  the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
+  Pourman, Valyou, Grim and Runic Beetle are one card each wherever they appear, and Rune of the High King also makes
+  your Brills trigger every 8 Gold spent wherever it is offered.
+- The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
+  set, and today only Cascades has cards that use the new ones.
+
 ### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
 
 **Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
@@ -3236,10 +3263,10 @@ Not built: no real Quest cards ship with the keyword (they are data, added separ
 other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
 mid-fight does not track.
 
-### The Outskirts Beasts: rules as built (owner design 2026-11-29)
+### The Cascades Beasts: rules as built (owner design 2026-11-29)
 
-Ten Set 2 Beasts, the two cards they hand out (Griff, Kong), four Equipment and the Epic rune Griff's Nest
-(`SET2_BEASTS_1129`, `content/equipment.ts`, `core/src/effects/outskirtsBeasts1129.ts`). The rules they added:
+Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Kong), four Equipment and the Epic rune Griff's Nest
+(`SET5_BEASTS`, `content/equipment.ts`, `core/src/effects/cascadesBeasts.ts`). The rules they added:
 
 - **"Played this game" is a run tally.** War Colt's Rally (*give the minion to the right +1/+2 for every Beast you
   played this game*) reads the run's count of Beasts played from hand (`RunState.tribeUnionPlays`, the Vaultkeeper

@@ -1,6 +1,6 @@
 # Locations: how a place is made
 
-A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live).
+A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live). Set 5 is Cascades, which has a name and no place yet (below).
 Nothing in the engine knows about it. This is the playbook for adding one, and the rules the two we have taught us. History and
 measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LOCATION-01..08`, `R-COMPENDIUM-QUICK-01` and
 `R-GOODLUCK-STAR-01` in `packages/rules/src/registry/approved/foundation.ts`.
@@ -22,6 +22,26 @@ measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LO
 
 Live modes go through one seam (`versus/versusStore.ts` `driveGates`, pure part `versusReveal.ts`). The server holds the pick clock
 for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change to its length**.
+
+## A location with a name and no art (Cascades)
+
+A set can be given its name (`SetDef.location`) before its painting exists. **It fails soft, and it never borrows another
+place's art.** With no entry in `locationReveal/locations.ts`, `locationOfSet(setId)` answers `null`, and every reader
+takes the null:
+
+| Moment | With a place | With a name only (Cascades today) |
+|---|---|---|
+| The gate | the crystal breaks and travels to the place | the gate closes and opens as it did before locations: no travel, no name, no announcer line |
+| Hero select | the painting, alive, behind the heroes | the plain hero-select backdrop |
+| Parchments | one a tribe, down the right side | none |
+| Quick Compendium | opens from a parchment, on its tribe | no parchment to open it from; the full Compendium is unchanged |
+| In the game | nothing differs | nothing differs |
+
+The name itself shows wherever a set is named for a developer: Practice's dev-only Locations row and the Compendium's
+dev-only picker read "Cascades". Nothing in a player build names it, because it is not the live set.
+
+Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) has a name and no place yet"). To give it its place, follow the
+steps below: the entry in `locations.ts` is the switch, and nothing else has to change.
 
 ## Adding a location
 

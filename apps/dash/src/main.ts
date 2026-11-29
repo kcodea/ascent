@@ -1,6 +1,6 @@
 import './styles.css';
 import { lines, miniBar, sparkline, stackedBars } from './charts';
-import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
+import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, divisionLabel, medalOfDivision, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
 import type { BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
 import { DEFAULT_FILTER, renderBalance, type BalFilter, type BalView } from './balance';
@@ -74,7 +74,6 @@ function tribeCell(id: string): string {
   return `<span class="dk-tribe tr-${esc(id.replace(/[^a-z0-9_-]/gi, ''))}"><span class="dk-tglyph">${icon}</span>${esc(tribeName(id))}</span>`;
 }
 const medalArt = (medal: string): string | undefined => state.game?.medals[medal];
-const MEDAL_OF = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'];
 const artUrl: ArtUrl = (art) => {
   if (!art) return null;
   if (art.startsWith('fun:')) { const k = art.slice(4); return state.game?.fun?.[k] ?? `/art/fun/${k}.webp`; }
@@ -90,8 +89,8 @@ const rangeLabel = (): string => {
 function playersCtx(el: HTMLElement): PlayersCtx {
   return {
     game: state.game, names: state.names, heroCell, tribeCell, img, chartWidth: Math.max(280, el.clientWidth - 48),
-    divName: (d) => (d == null ? 'Unranked' : state.game?.divisions?.[d] ?? `${MEDAL_OF[Math.min(5, Math.floor(d / 3))]} ${(d % 3) + 1}`),
-    medalArt: (d) => (d == null ? null : state.game?.medals[MEDAL_OF[Math.min(5, Math.floor(d / 3))]!] ?? null),
+    divName: (d) => (d == null ? 'Unranked' : divisionLabel(d, state.game?.divisions)),
+    medalArt: (d) => (d == null ? null : state.game?.medals[medalOfDivision(d)] ?? null),
     artUrl, minionName, rangeLabel: rangeLabel(),
     keep: (list) => { for (const x of list) insights.set(x.id, x); },
   };

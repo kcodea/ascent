@@ -19,13 +19,17 @@ export interface PhInvite {
   send: ((f: Friend) => void) | null;
 }
 
+/** Where the Collection page should land: its crate shop, or its emotes on the New tab (the pack end screen's
+ *  "Assign emote", owner 2026-11-29). */
+export type CollectionIntent = 'shop' | 'newEmotes';
+
 export interface PhShellState {
   friendsOpen: boolean;
   /** Bumped to replay the friends list's one-shot highlight (an open seat pressed). */
   friendsPulse: number;
   invite: PhInvite;
-  /** The Collection page should open on the crate shop (read once by the page). */
-  collectionIntent: 'shop' | null;
+  /** The Collection page should open on the crate shop, or on its emotes with the New tab (read once by the page). */
+  collectionIntent: CollectionIntent | null;
   /** THE COMPENDIUM PAGE under the shell: a content component the Compendium builder registers (`setCompendiumPage`).
    *  While one is registered, the shell mounts it under the nav in place of the book's modal (nav tab lit). */
   compendiumPage: ComponentType | null;
@@ -60,9 +64,9 @@ export const toggleFriends = (): void => usePhShell.setState((s) => ({ friendsOp
 /** Point at the friends list with a one-shot highlight (`open`: also open it, where it is a drawer). */
 export const pulseFriends = (open = false): void => usePhShell.setState((s) => ({ friendsOpen: open || s.friendsOpen, friendsPulse: s.friendsPulse + 1 }));
 export const setPhInvite = (invite: PhInvite | null): void => usePhShell.setState({ invite: invite ?? NO_INVITE });
-export const setCollectionIntent = (intent: 'shop' | null): void => usePhShell.setState({ collectionIntent: intent });
+export const setCollectionIntent = (intent: CollectionIntent | null): void => usePhShell.setState({ collectionIntent: intent });
 /** The Collection page reads (and clears) the nav's intent when it opens. */
-export function takeCollectionIntent(): 'shop' | null {
+export function takeCollectionIntent(): CollectionIntent | null {
   const i = usePhShell.getState().collectionIntent;
   if (i) usePhShell.setState({ collectionIntent: null });
   return i;

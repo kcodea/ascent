@@ -18280,4 +18280,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'flips as soon as the server confirms the equip.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-19',
+    title: 'A new emote on the pack end screen offers Assign emote, which opens the Collection emotes on the New tab',
+    statement:
+      'When a pack opens in the shop, the end screen shows an Assign emote button under each pulled emote that is new (never '
+      + 'under a duplicate). Pressing it closes the shop and opens the Collection on its Emotes category with the New filter '
+      + 'selected, whether or not the Collection page was already open. The button equips nothing itself. A guest, and the '
+      + 'Pack Lab, show no button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'a button under emotes that says "assign emote" which brings the player simply to the emote section with the "new" tab selected' },
+      { kind: 'code', ref: 'feat/pack-assign-emote: packages/ui/src/progression/packOpening/packEquip.ts (assign); packShop/PackShopEntry.tsx (assignEmote); partyHome/shell/shellStore.ts (collectionIntent newEmotes); progression/CollectionScreen.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-assign-emote). The New filter lists only emotes that are unseen and not in the '
+      + 'emote menu, so an emote that filled an empty menu position by itself is worn and does not appear there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/CollectionScreen.test.tsx'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

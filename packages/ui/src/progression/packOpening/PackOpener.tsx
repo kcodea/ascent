@@ -663,7 +663,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
             const left = vp.w * SLOT_X + pose.x;
             const top = vp.h * SLOT_Y + pose.y + (pose.sy * FACE_H) / 2 + 16;
             const busy = equipBusy.has(i);
-            const label = st === 'equipped' ? 'Equipped' : busy ? 'Equipping' : equipFailed.has(i) ? 'Try again' : 'Equip';
+            const label = st === 'assign' ? 'Assign emote' : st === 'equipped' ? 'Equipped' : busy ? 'Equipping' : equipFailed.has(i) ? 'Try again' : 'Equip';
             const name = rewardPreview(c.rewardId).label.name;
             return (
               <button
@@ -672,8 +672,9 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
                 className={`crate-btn crate-btn-quiet pressable pkop-equip${st === 'equipped' ? ' pkop-equip-on' : ''}`}
                 style={{ left, top }}
                 disabled={st === 'equipped' || busy}
-                aria-label={st === 'equipped' ? `${name} is equipped` : `Equip ${name}`}
+                aria-label={st === 'assign' ? `Assign ${name} in your emotes` : st === 'equipped' ? `${name} is equipped` : `Equip ${name}`}
                 onClick={() => {
+                  if (st === 'assign') { equip.assignEmote?.(); return; }
                   setEquipBusy((b) => new Set(b).add(i));
                   setEquipFailed((f) => { const n = new Set(f); n.delete(i); return n; });
                   void equip.equip(c).then((ok) => {

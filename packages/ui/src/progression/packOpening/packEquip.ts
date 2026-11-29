@@ -5,19 +5,26 @@ import { equipCosmetic, equipTitle } from '../progressionStore';
  * EQUIP FROM THE PACK'S END SCREEN (owner 2026-11-29: "under each card a button to say Equip (not for dupes)").
  *
  * Which pulled items get the button, whether one is already worn, and the one call that wears it, through the same
- * paths the Collection's Equip uses (`equipCosmetic` / `equipTitle`). No button on a duplicate, and none on an EMOTE
- * (owner 2026-11-29: emotes sit in an eight-position menu, so they are placed in the Collection; a new emote already
- * fills an empty position by itself).
+ * paths the Collection's Equip uses (`equipCosmetic` / `equipTitle`). No button on a duplicate. An EMOTE gets no Equip
+ * (owner 2026-11-29: emotes sit in an eight-position menu, so they are placed in the Collection) but an "Assign emote"
+ * button instead (owner 2026-11-29: "brings the player simply to the emote section with the 'new' tab selected").
  */
 
-/** The end screen's per-card equip control: `null` = no button; else whether it is worn now. */
-export type PackEquipState = 'equip' | 'equipped' | null;
+/** The end screen's per-card control: `null` = no button; `assign` = a new emote (go place it); else whether it is worn now. */
+export type PackEquipState = 'equip' | 'equipped' | 'assign' | null;
 
 export interface PackEquip {
   /** The button for this pulled card, from the current loadout. */
   state: (card: PackCard) => PackEquipState;
   /** Wear it. Resolves whether the server took it. */
   equip: (card: PackCard) => Promise<boolean>;
+  /** Leave the shop for the Collection's emotes on the New tab (the `assign` button). */
+  assignEmote?: () => void;
+}
+
+/** Whether the end screen offers "Assign emote" for this pulled card: a new (not duplicate) emote. */
+export function isNewEmote(card: PackCard): boolean {
+  return !card.duplicate && cosmeticOf(card.rewardId)?.category === 'emote';
 }
 
 /** The pulled item when the end screen offers to equip it, else null (a duplicate, an emote, or an unknown id). */
@@ -60,12 +67,14 @@ export async function wearDef(def: CosmeticDef): Promise<boolean> {
 }
 
 /** The end screen's equip control for the given profile (the shop re-makes it whenever the profile changes). */
-export function packEquipFor(profile: Pick<ProgressionProfile, 'equippedTitleId' | 'loadout'> | null | undefined): PackEquip {
+export function packEquipFor(profile: Pick<ProgressionProfile, 'equippedTitleId' | 'loadout'> | null | undefined, assignEmote?: () => void): PackEquip {
   return {
     state: (card) => {
+      if (assignEmote && isNewEmote(card)) return 'assign';
       const def = equippableDef(card);
       return def ? (isWorn(def, profile) ? 'equipped' : 'equip') : null;
     },
+    assignEmote,
     equip: (card) => {
       const def = equippableDef(card);
       return def ? wearDef(def) : Promise.resolve(false);

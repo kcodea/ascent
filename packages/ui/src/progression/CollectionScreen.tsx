@@ -45,6 +45,7 @@ import '../emotes/emotes.css';
 import './collection.css';
 import { touchText } from '../touchInput';
 import { usePartyHome } from '../partyHome/partyHomeFlag';
+import { takeCollectionIntent, usePhShell } from '../partyHome/shell/shellStore';
 import type { CollectionPhView } from './ph/CollectionPh';
 
 /** THE PARTY HOME SHELL's skin for this page (DEV switch, lazy: production never loads it). */
@@ -164,12 +165,23 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
 
   // Lands on Titles (the page's first and largest shelf) while it is live; else the first live category.
   // Under the party home shell it opens on the list's first live category instead (Heroes).
+  // THE PACK END SCREEN'S "Assign emote" (owner 2026-11-29) asks for the emotes on the New tab (`collectionIntent`).
+  const landNewEmotes = (): boolean => usePhShell.getState().collectionIntent === 'newEmotes' && categoryLive('emote');
   const [category, setCategory] = useState<CosmeticCategory>(() => {
+    if (landNewEmotes()) return 'emote';
     const list = collectionCategories();
     if (ph) return list.find(categoryLive) ?? list[0]!;
     return categoryLive('title') ? 'title' : list[0]!;
   });
-  const [show, setShow] = useState<ShowFilter>('all');
+  const [show, setShow] = useState<ShowFilter>(() => (landNewEmotes() ? 'new' : 'all'));
+  // ...read once on mount, and again whenever it is asked for while the page is already open.
+  const intent = usePhShell((st) => st.collectionIntent);
+  useEffect(() => {
+    if (intent !== 'newEmotes') return;
+    takeCollectionIntent();
+    if (!categoryLive('emote')) return;
+    setCategory('emote'); setShow('new'); setRarity('all');
+  }, [intent]);
   const [rarity, setRarity] = useState<RarityFilter>('all');
   /** The NEW tab's list for this look (see `listedNew`): keyed by category, Show tab and Mark-all presses. */
   const [newKeep, setNewKeep] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });

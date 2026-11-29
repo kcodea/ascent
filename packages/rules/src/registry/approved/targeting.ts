@@ -367,4 +367,21 @@ export const TARGETING_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Before, two Chimerus fed each other; a Chimerus never fed itself.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/chimerusDifferent.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
+  {
+    id: 'R-TARGET-EQUIP-GOLDEN-01',
+    title: 'A hero power that cannot target Gilded minions never blocks an Equipment aim',
+    statement:
+      'Swap cannot target a Gilded minion. That restriction belongs to the aim of Swap itself. While an Equipment is the armed aim, every friendly '
+      + 'minion the Equipment may legally target can be picked, Gilded or not, whichever hero you play.',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-29 (the owner forwarded a player report from Discord)', quote: 'for some reason I cannot cast bloodpot on my gilded dragon. is it only allowed once per minion now?' },
+      { kind: 'code', ref: 'packages/ui/src/aimTargetRules.ts (heroAimRefusesGolden); packages/ui/src/Recruit.tsx (minionAt in the shared aim)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-11-29 (fix/equip-aim-golden). Before, the shared aim ran the Gilded check of Swap for every aim, so with the Swap hero no '
+      + 'Equipment could be aimed at a Gilded minion. The reducer never refused it; only the picker did.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aimTargetRules.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

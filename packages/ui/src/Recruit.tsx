@@ -329,6 +329,7 @@ import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale } from './stage';
 import { aimReleaseResolves, longPressActive, tapSlopPx } from './touchInput';
+import { heroAimRefusesGolden } from './aimTargetRules';
 import { touchBuyLine, touchUi } from './touchUi';
 import { GOD_ROUND_KEY, GodRoundPrompt, loadGodRound } from './godMode/GodRoundPrompt';
 import { findGodBoard, liveGodBoardDeps } from './godMode/godBoards';
@@ -5447,7 +5448,8 @@ export function Recruit() {
       if (!uid || uid === run.spell?.uid) return null; // a minion, never the spell
       if (equipArmed && equipSourceUids.includes(uid)) return null; // never its own granting body
       // Displace can't target a golden (triple) — it never lights up as a valid pick.
-      if (heroTargetsNoGolden && run.board.find((c) => c.uid === uid)?.golden) return null;
+      // Swap's own rule, never an Equipment's (R-TARGET-EQUIP-GOLDEN-01).
+      if (heroAimRefusesGolden(equipArmed, heroTargetsNoGolden, !!run.board.find((c) => c.uid === uid)?.golden)) return null;
       if (heroArmed && !heroAimLegal(uid)) return null;
       return { uid };
     };

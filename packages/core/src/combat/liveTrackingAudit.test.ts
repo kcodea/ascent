@@ -44,6 +44,7 @@ const LIVE: Record<string, string> = {
   playerSpellProgress: "the 'spellcast' event + logSpellProgress — the live countdown ticks per cast",
   playerHpGrantBonus: "the 'improve' events (the Health twin of summonBonus)",
   playerAscendCount: "the 'improve' events — Ascend's counter ticks per proc",
+  playerMinionQuests: "the 'minionQuestProgress' events (the absolute counter per tick) and 'minionQuestComplete': useCombatReplay folds them onto the unit, so the Quest minion's printed counter moves as it counts",
   playerBeastScaleProgress: "the 'improve' events — the scaler ticks on its badge",
   playerWildHuntGrown: "the 'buff' events — the growth lands on the body as it happens",
   playerBoardBuffGain: "the 'buff' events — visible stat changes on the board",

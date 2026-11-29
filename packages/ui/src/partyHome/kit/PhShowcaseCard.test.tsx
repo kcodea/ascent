@@ -15,7 +15,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasEl
 
 import { nameEm, nameFontCqw, PHS_NAME_FLOOR_CQW, PHS_NAME_MAX_CQW, PHS_RANK_MAX_CQW, PhShowcaseCard, PhShowcaseGhost, rankLabelCqw } from './PhShowcaseCard';
 import { pointsText, rankLabel } from '../../rank/rankFormat';
-import { medalKey } from '../../rank/types';
+import { DIVISION_COUNT, medalKey } from '../../rank/types';
 
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; });
@@ -24,15 +24,15 @@ const root = (): HTMLElement => ui!.container.firstElementChild as HTMLElement;
 
 describe('PhShowcaseCard', () => {
   it('renders name, title badge, crest, rank label and points', () => {
-    ui = mount(<PhShowcaseCard size="full" label="Mike. Options" name="Mike" titleId="title_ironbeard" rank={{ divisionIndex: 7, points: 40 }} />);
+    ui = mount(<PhShowcaseCard size="full" label="Mike. Options" name="Mike" titleId="title_ironbeard" rank={{ divisionIndex: 9, points: 100 }} />);
     const el = root();
     expect(el.className).toContain('phs-card');
     expect(el.className).toContain('phs-full');
     expect(el.querySelector('.phs-pname')?.textContent).toBe('Mike');
     expect(el.querySelector('.titlebadge')).not.toBeNull();
     expect(el.querySelector('.rankcrest')).not.toBeNull();
-    expect(el.textContent).toContain(rankLabel(7));
-    expect(el.textContent).toContain(pointsText({ divisionIndex: 7, points: 40 }));
+    expect(el.textContent).toContain(rankLabel(9));
+    expect(el.textContent).toContain(pointsText({ divisionIndex: 9, points: 100 }));
     expect((el.querySelector('.phs-bar > i') as HTMLElement).style.width).toBe('40%');
     expect(el.querySelector('button.phs-press')).not.toBeNull();
   });
@@ -175,10 +175,13 @@ describe('the name fits one line', () => {
 // 26.7cqw at compact: what the well leaves after padding, crest and gap); short labels keep 3.4cqw.
 describe('the rank label fits its slot', () => {
   const SLOT = { full: 21, half: 21, compact: 26.7 } as const;
-  const labels = Array.from({ length: 18 }, (_, i) => rankLabel(i));
-  it('covers the whole ladder, Ascendant III the longest', () => {
-    expect(labels).toContain('Ascendant III');
-    expect(Math.max(...labels.map((l) => nameEm(l)))).toBe(nameEm('Ascendant III'));
+  // The whole 24-division ladder (four divisions per medal since 2026-11-28).
+  const labels = Array.from({ length: DIVISION_COUNT }, (_, i) => rankLabel(i));
+  it('covers the whole ladder, Ascendant IV the longest', () => {
+    expect(labels).toHaveLength(24);
+    expect(labels).toContain('Ascendant IV');
+    expect(labels).toContain('Platinum IV');
+    expect(Math.max(...labels.map((l) => nameEm(l)))).toBe(nameEm('Ascendant IV'));
   });
   it('fits every label at full, half and compact', () => {
     for (const size of ['full', 'half', 'compact'] as const) {
@@ -191,8 +194,10 @@ describe('the rank label fits its slot', () => {
   it('pins the mapping', () => {
     expect(rankLabelCqw('Gold I', 'full')).toBe(PHS_RANK_MAX_CQW);
     expect(rankLabelCqw('Bronze I', 'compact')).toBe(PHS_RANK_MAX_CQW);
+    expect(rankLabelCqw('Ascendant IV', 'full')).toBe(2.43);
+    expect(rankLabelCqw('Ascendant IV', 'compact')).toBe(3.09);
     expect(rankLabelCqw('Ascendant III', 'full')).toBe(2.44);
-    expect(rankLabelCqw('Ascendant III', 'compact')).toBe(3.1);
+    expect(rankLabelCqw('Platinum IV', 'half')).toBe(2.8);
     expect(rankLabelCqw('Platinum III', 'half')).toBe(2.81);
   });
 });

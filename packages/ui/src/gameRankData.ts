@@ -4,8 +4,9 @@
  * Career's Match History) shows the medal division its player held when it was played: the small crest plus
  * "Platinum III" in the selected game's header, and a mini crest plus "Plat III" in its list row.
  *
- * WHERE IT COMES FROM. Nothing is derived from a bare rating (100 x division + points is ambiguous at the gate:
- * Gold I at 100 and Gold II at 0 are the same number), only from a stored division:
+ * WHERE IT COMES FROM. Nothing is derived from a bare rating (a row's rating number is not a record of the division the
+ * game was played at, and on the retired gate ladder 100 x division + points was ambiguous at the gate), only from a
+ * stored division:
  *   • a CAREER row (`run_history`): `entry.rank.before`, the position `settle_rank` settled the game FROM, stamped onto
  *     the row by the server in the same update as `ratingAfter` (every rated game since medals, 2026-09-20);
  *   • a RECENT GAMES row (`run_telemetry`, every player): `derived.rankAtStart`, the rank pinned on the run when the
@@ -15,7 +16,7 @@
  */
 import { RANK_MEDALS, rankLabel, rankTopDivision, type RankMedal } from './rank/types';
 
-/** A stored division index (0 = Bronze I ... 17 = Ascendant III), or null for anything else. */
+/** A stored division index (0 = Bronze I ... 23 = Ascendant IV), or null for anything else. */
 export function divisionIndexOf(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   return Number.isInteger(n) && n >= 0 && n <= rankTopDivision() ? n : null;

@@ -15,7 +15,7 @@ import type { RankPosition, RankResult, RankSubmission } from './types';
  * 2nd etc with the mmr adjustment bar showing up and moving"; blueprint §7).
  *
  * Reveal (placement + pre-match crest) → Establish (old label, old points, the ACTUAL delta) → Apply (the bar
- * travels before → after with a counter, `scaleX` on the fill) → Resolve (gate glow / crest transition /
+ * travels before → after with a counter, `scaleX` on the fill) → Resolve (crest transition on a division crossing /
  * outcome line) → Hold. The sequence is a paused GSAP timeline built from `planRankSequence` and driven through
  * refs — no React re-render per frame; when it settles the bar REMOUNTS on the after-state (`key`), so React's
  * view and GSAP's inline styles can never disagree.

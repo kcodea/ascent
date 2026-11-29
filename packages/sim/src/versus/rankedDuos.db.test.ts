@@ -35,6 +35,8 @@ const FILES = [
 ];
 const BASE = FILES.map((f) => readFileSync(join(root, 'supabase/migrations', f), 'utf8')).join('\n');
 const RANKED = readFileSync(join(root, 'supabase/migrations/2026-10-29-ranked-duos.sql'), 'utf8');
+/** The MMR ladder's Duos half (owner 2026-11-28, R-RANK-MMR-01): what settle_duos_rank is in production now. */
+const MMR_DUOS = readFileSync(join(root, 'supabase/migrations/2026-12-02-mmr-ladder-duos.sql'), 'utf8');
 const CLIENT = readFileSync(join(root, 'supabase/migrations/2026-10-30-ranked-duos-client.sql'), 'utf8')
   + readFileSync(join(root, 'supabase/migrations/2026-10-31-ranked-duos-live-fixes.sql'), 'utf8')
   // The ready signal (R-VERSUS-READY-01) and BOTH READY at 0:00 (R-RANKED-DUOS-GATE-02, owner 2026-10-27).
@@ -130,6 +132,7 @@ beforeAll(async () => {
   await db.exec(RANKED); // idempotent
   await db.exec(CLIENT);
   await db.exec(CLIENT); // idempotent
+  await db.exec(MMR_DUOS);
   // The 2026-11-02 reliability migration changes no behaviour these tests pin (R-VERSUS-CLOSE-ONCE-01 and friends).
   await db.exec(readFileSync(join(root, 'supabase/migrations/2026-11-02-versus-server-reliability.sql'), 'utf8'));
   // The live project HAS the test-bots table (2026-10-25-versus-test-bots.sql), so every placement reads it: the suite
@@ -229,7 +232,7 @@ describe('the team rating (R-RANKED-DUOS-RATING-01)', () => {
     let rng = 12345;
     const next = (): number => { rng = (Math.imul(rng, 1103515245) + 12345) >>> 0; return rng; };
     for (let i = 0; i < 160; i++) {
-      // Bias up so the walk reaches gates, promotions and demotions.
+      // Bias up so the walk crosses division lines both ways.
       const placement = [1, 1, 2, 2, 3, 4][next() % 6]!;
       const match = `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
       const out = await as<any>(null, 'select public.settle_duos_rank($1, $2, $3)', [team, match, placement]);
@@ -533,7 +536,7 @@ describe('the round (R-RANKED-DUOS-ROUND-01, R-LOBBY-SERVE-01 for served teams)'
     const seats = await seatRows(m);
     expect([seats.p1.placement, seats.p2.placement]).toEqual([1, 1]);
     expect(seats.p1.health).toBe(teams[0].health);
-    expect((await q<any>('select placement, applied_delta from public.duos_rank_results where match_id = $1', [m]))).toEqual([{ placement: 1, applied_delta: 34 }]);
+    expect((await q<any>('select placement, applied_delta from public.duos_rank_results where match_id = $1', [m]))).toEqual([{ placement: 1, applied_delta: 85 }]);
     const run = (await q<any>('select * from public.duo_runs where match_id = $1', [m]))[0];
     expect(run.round_count).toBe(round);
     const firsts = (await q<any>('select first from public.duo_run_rounds where duo_run_id = $1 order by round', [run.id])).map((r) => r.first);
@@ -591,7 +594,7 @@ describe('leaving and placement (R-RANKED-DUOS-LEAVE-01, R-RANKED-DUOS-RATING-01
     const after = await matchRow(m);
     expect([after.phase, after.winner_seat, after.unrated]).toEqual(['complete', 'p1', null]);
     const rank = (await q<any>('select division, points from public.duos_team_ranks where team_id = $1', [row.ranked_team]))[0];
-    expect(rank).toEqual({ division: 0, points: 34 });
+    expect(rank, 'a Bronze 1st pays +85 on the MMR ladder (owner 2026-11-28)').toEqual({ division: 0, points: 85 });
     await q(`select public.versus_ranked_duos__place_team(m, 'a', 1, 'hearts') from public.versus_group_matches m where id = $1`, [m]);
     expect((await q<any>('select count(*)::int n from public.duos_rank_results where match_id = $1', [m]))[0].n).toBe(1);
     const run = (await q<any>('select * from public.duo_runs where match_id = $1', [m]))[0];

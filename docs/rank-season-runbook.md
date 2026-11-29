@@ -223,6 +223,30 @@ was gated). Same shape as 6b, with ONE extra statement pair, because the check c
 5. Order: constraint → function → Edge Function. No client change is required (the client adopts the
    server's result; the rules version stays 1).
 
+## 6d. The MMR ladder (2026-11-28, rules version 2)
+
+The owner retired promotion and demotion games: one MMR number, 1000 a medal, four divisions of 250, the award set by
+the medal the game starts in, no strength bonus (R-RANK-MMR-01). Existing ranks and history convert in place
+(R-RANK-MMR-02). Ranked Duos moves to the same ladder.
+
+1. **Snapshot** as in step 1 (profiles, `rank_results`, `run_history`, `duos_team_ranks`, `duos_rank_results`).
+2. **SQL, both files, in filename order** (`npm run db:apply`, or paste in the SQL Editor):
+   `supabase/migrations/2026-12-02-mmr-ladder-duos.sql`, then `2026-12-02-mmr-ladder.sql` (and the achievements
+   file `2026-12-03-mmr-ladder-achievements.sql`). Each runs in one transaction and is safe to re-run (a converted
+   row is `rank_rules_version = 2` and is skipped).
+3. **Check:**
+   ```sql
+   select rank_rules_version, count(*), max(rank_division) from public.profiles where rank_season = 3 group by 1;
+   -- expect: only version 2; max division <= 23
+   select count(*) from public.rank_results where was_promotion_game or was_demotion_game;   -- expect 0
+   ```
+4. **Then deploy** the `submit-rating` Edge Function and the Versus Worker (Ship Ascent deploys the Worker), then the
+   client. Order matters: the new function refuses a version-1 submission (`unsupported_rules`), so an old client
+   shows "Rank update failed" until it updates, and a version-1 result still queued on a device is refused rather than
+   settled on the old rules.
+5. **Smoke test** on a throwaway Bronze account: a 1st must give `applied_delta = 100`, `promoted` only when it
+   crosses a 250 line, `strength_bonus = 0`.
+
 ## 7. Ship the client
 
 Merge the client PR(s) only after steps 2–3. An OLD client (the numeric build) hitting the NEW function gets

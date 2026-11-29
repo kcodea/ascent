@@ -91,7 +91,9 @@ export function nameFontCqw(name: string): number {
   return Math.round(Math.max(PHS_NAME_FLOOR_CQW, Math.min(PHS_NAME_MAX_CQW, fit)) * 100) / 100;
 }
 
-/** THE RANK LABEL FITS ITS SLOT (R10, 2026-11-23): "Ascendant III" overran the compact slot by 3 px and the full one by far.
+/** THE RANK LABEL FITS ITS SLOT (R10, 2026-11-23): "Ascendant III" overran the compact slot by 3 px and the full one by far
+ *  (since the four-division ladder, 2026-11-28, the longest label is "Ascendant IV"; the fit is per label, so it needs no
+ *  change, and the test walks all 24).
  *  The slot is what the well leaves after its padding, crest and gap: 43 - 6 - 13 - 3 = 21cqw at full and half, 45 - 4.8 -
  *  10.5 - 3 = 26.7cqw at compact (each minus a hair). The label keeps 3.4cqw when it fits, else shrinks to fit; its 0.04em
  *  tracking is 0.02em more than the name's, so it adds that per letter to nameEm. */

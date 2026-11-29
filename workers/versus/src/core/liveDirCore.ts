@@ -109,7 +109,7 @@ export class LiveDirCore {
     const duo = p.mode === 'ranked_duos';
     const division = rank ? rank.division : p.division_index ?? 0;
     const points = rank ? rank.points : p.rank_points ?? 0;
-    const rating = duo ? 100 * division + points : rank ? rank.rating : p.rating ?? 0;
+    const rating = duo ? 250 * division + points : rank ? rank.rating : p.rating ?? 0;
     const name = duo ? (text(rank?.name, 40) || p.players?.slice(0, 40) || p.display_name || 'Duo') : p.display_name;
     const started = prev && prev.user === p.user_id ? prev.row.started_at : p.started_at ?? new Date(now).toISOString();
     this.entries.set(p.game_id, {

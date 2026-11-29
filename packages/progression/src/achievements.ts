@@ -235,10 +235,12 @@ export const RUN_METRIC_KEYS: readonly RunMetric[] = Object.keys(RUN_METRICS) as
  * SERVER metrics: computed by `settle_progression` from its own rows, never read from the client.
  *   game                 1 for the settled game.
  *   comeback             1 when the server accepted the comeback bonus.
- *   highestDivision      the account's Career-best rank division (0 = Bronze 1 ... 17 = Ascendant 3).
- *   promoted             1 when this Ranked game promoted (rank_results.promoted).
- *   ascendantFirst       1 for a Ranked 1st started at Ascendant (division_before >= 15).
- *   demotionEscape       1 for a Top 4 in a demotion game that did not demote.
+ *   highestDivision      the account's Career-best rank division (0 = Bronze 1 ... 23 = Ascendant 4; the MMR ladder, 2026-11-28).
+ *   promoted             1 when this Ranked game crossed a division line UP (rank_results.promoted; the MMR ladder has no
+ *                        promotion games, so "promoted" now means "ranked up a division").
+ *   ascendantFirst       1 for a Ranked 1st started at Ascendant (division_before >= ASCENDANT_DIVISION, 20).
+ *   demotionEscape       RETIRED (2026-11-28): always 0. The MMR ladder has no demotion games, so nothing can earn it; the
+ *                        key stays so the two retired defs that read it keep a valid metric.
  *   brutalFirst          1 for a Ranked 1st in a lobby of strength 70+.
  *   firstStreak          consecutive Ranked 1sts ending with this game (games after the achievements epoch).
  *   topFourStreak        consecutive Ranked Top 4s ending with this game (same window).
@@ -264,8 +266,10 @@ export const META_METRIC: ServerMetric = 'achievementsCompleted';
 
 /** The Brutal lobby bar (mirror of `c_tier_brutal` in the lobby-strength SQL). */
 export const BRUTAL_LOBBY_STRENGTH = 70;
-/** The first Ascendant division index (Ascendant 1). */
-export const ASCENDANT_DIVISION = 15;
+/** Divisions per medal on the MMR ladder (2026-11-28: 6 medals x 4 divisions; mirror of RANK_RULES.divisionsPerMedal). */
+export const DIVISIONS_PER_MEDAL = 4;
+/** The first Ascendant division index (Ascendant 1): 5 medals x 4 divisions (was 15 on the old 3-per-medal ladder). */
+export const ASCENDANT_DIVISION = 20;
 
 /**
  * Keep only known run metrics with sane values (a non-negative integer at most the cap). Unknown keys are dropped
@@ -358,17 +362,24 @@ export interface AchievementDef {
   batch: 1 | 2;
   /** Show a progress bar (a count toward a target larger than 1). */
   showProgress: boolean;
+  /**
+   * RETIRED: nobody can earn it any more, but a player who already did keeps it (the completion row is history). It
+   * stays in the registry so the Career tab can still show it to those players; `achievementCatalogPayload` writes it
+   * `active: false` (so `settle_progression` skips it), `evaluateAchievements` skips it, and the tab hides it from
+   * everyone who never completed it. Ids are permanent: retire, never delete.
+   */
+  retired: boolean;
 }
 
-type DefInput = Omit<AchievementDef, 'version' | 'group' | 'family' | 'setId' | 'heroId' | 'placementMax' | 'agg' | 'rewards' | 'hidden' | 'trust' | 'batch' | 'showProgress'>
-  & Partial<Pick<AchievementDef, 'group' | 'family' | 'setId' | 'heroId' | 'placementMax' | 'agg' | 'hidden' | 'trust' | 'showProgress'>>
+type DefInput = Omit<AchievementDef, 'version' | 'group' | 'family' | 'setId' | 'heroId' | 'placementMax' | 'agg' | 'rewards' | 'hidden' | 'trust' | 'batch' | 'showProgress' | 'retired'>
+  & Partial<Pick<AchievementDef, 'group' | 'family' | 'setId' | 'heroId' | 'placementMax' | 'agg' | 'hidden' | 'trust' | 'showProgress' | 'retired'>>
   & { xp: number; titleId?: string | null; cosmeticId?: string | null };
 
 function def(d: DefInput): AchievementDef {
   const { xp, titleId, cosmeticId, ...rest } = d;
   const agg = d.agg ?? 'max';
   return {
-    version: 1, group: null, family: null, setId: null, heroId: null, placementMax: null, hidden: false, trust: 'O', batch: 1,
+    version: 1, group: null, family: null, setId: null, heroId: null, placementMax: null, hidden: false, trust: 'O', batch: 1, retired: false,
     showProgress: d.showProgress ?? (d.target > 1 && (agg === 'sum' || d.metric === 'heroesPlayed' || d.metric === 'heroesWon' || d.metric === 'achievementsCompleted' || d.metric === COLLECTION_METRIC || d.metric === 'firstStreak' || d.metric === 'topFourStreak')),
     ...rest,
     agg,
@@ -412,10 +423,24 @@ const CAREER: AchievementDef[] = [
 // Ranked ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** The medal names, in ladder order (mirror of RANK_MEDALS in packages/sim/src/rank.ts; the UI numerals ascend). */
 export const RANK_MEDAL_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'] as const;
-/** XP per division index 1..17 (index 0, Bronze 1, is where everyone starts: no achievement). */
-const REACH_XP = [0, 50, 50, 75, 50, 50, 100, 75, 75, 150, 100, 100, 200, 125, 125, 300, 250, 500] as const;
-/** "Silver 1" for a division index. */
-export const divisionName = (index: number): string => `${RANK_MEDAL_NAMES[Math.floor(index / 3)] ?? 'Ascendant'} ${(index % 3) + 1}`;
+/**
+ * XP per division index 1..23 (index 0, Bronze 1, is where everyone starts: no achievement). The MMR ladder (owner
+ * 2026-11-28, "Reword + rebuild") rebuilt the family on 4 divisions per medal with each MEDAL's total unchanged from the
+ * old 3-per-medal table (Bronze 100, Silver 175, Gold 250, Platinum 350, Diamond 450, Ascendant 1050; 2375 in all): the
+ * medal-entry division (1) is the biggest step inside its medal, then rising 2 < 3 < 4, and Ascendant keeps its apex
+ * (Ascendant 4, the top of the ladder, pays the most, as Ascendant 3 did).
+ */
+const REACH_XP = [
+  0, 25, 25, 50, //      Bronze    1-4  (100)
+  75, 25, 35, 40, //     Silver    1-4  (175)
+  100, 40, 50, 60, //    Gold      1-4  (250)
+  150, 50, 70, 80, //    Platinum  1-4  (350)
+  200, 70, 80, 100, //   Diamond   1-4  (450)
+  300, 150, 200, 400, // Ascendant 1-4  (1050)
+] as const;
+/** "Silver 1" for a division index (4 divisions per medal). */
+export const divisionName = (index: number): string =>
+  `${RANK_MEDAL_NAMES[Math.floor(index / DIVISIONS_PER_MEDAL)] ?? 'Ascendant'} ${(index % DIVISIONS_PER_MEDAL) + 1}`;
 
 const RANKED: AchievementDef[] = [
   def({ id: 'ranked.first_game', name: 'On the Ladder', requirement: 'Complete a Ranked game.', category: 'ranked', mode: 'ranked', metric: 'game', target: 1, xp: 25, trust: 'S' }),
@@ -423,19 +448,26 @@ const RANKED: AchievementDef[] = [
   def({ id: 'ranked.first_win', name: 'First Among Eight', requirement: 'Finish 1st in a Ranked game.', category: 'ranked', mode: 'ranked', metric: 'game', placementMax: 1, target: 1, xp: 100, trust: 'S' }),
   ...REACH_XP.slice(1).map((xp, i) => {
     const index = i + 1;
-    const medal = (RANK_MEDAL_NAMES[Math.floor(index / 3)] ?? 'ascendant').toLowerCase();
+    const medal = (RANK_MEDAL_NAMES[Math.floor(index / DIVISIONS_PER_MEDAL)] ?? 'ascendant').toLowerCase();
+    // Ids are permanent and every old id (`_1`..`_3`) is still in the family: on the MMR ladder its threshold moved
+    // (old Gold 2 = index 7, new Gold 2 = index 9) with the players' Career bests, which the ladder migration converted
+    // in place. A completion already paid stays completed; an unfinished one's stored progress is below its old target,
+    // so it is below the (equal or higher) new one too and can never complete on stale progress.
     return def({
-      id: `ranked.reach_${medal}_${(index % 3) + 1}`, name: divisionName(index), requirement: `Reach ${divisionName(index)} in Ranked.`,
+      id: `ranked.reach_${medal}_${(index % DIVISIONS_PER_MEDAL) + 1}`, name: divisionName(index), requirement: `Reach ${divisionName(index)} in Ranked.`,
       category: 'ranked', family: 'ranked.reach', mode: 'account', metric: 'highestDivision', target: index, xp, trust: 'S', showProgress: false,
     });
   }),
-  def({ id: 'ranked.promotion_win', name: 'Passed the Trial', requirement: 'Win a promotion game.', category: 'ranked', family: 'ranked.promotions', mode: 'ranked', metric: 'promoted', agg: 'sum', target: 1, xp: 75, trust: 'S' }),
-  def({ id: 'ranked.promotions_5', name: 'Proven Again', requirement: 'Win 5 promotion games.', category: 'ranked', family: 'ranked.promotions', mode: 'ranked', metric: 'promoted', agg: 'sum', target: 5, xp: 150, trust: 'S' }),
+  // MMR ladder (owner 2026-11-28, "Reword + rebuild"): no promotion games any more; `promoted` now means a game that
+  // crossed a division line up, so the family counts rank-ups. Ids, targets and XP unchanged.
+  def({ id: 'ranked.promotion_win', name: 'Rank Up', requirement: 'Rank up a division in Ranked.', category: 'ranked', family: 'ranked.promotions', mode: 'ranked', metric: 'promoted', agg: 'sum', target: 1, xp: 75, trust: 'S' }),
+  def({ id: 'ranked.promotions_5', name: 'On the Rise', requirement: 'Rank up 5 times in Ranked.', category: 'ranked', family: 'ranked.promotions', mode: 'ranked', metric: 'promoted', agg: 'sum', target: 5, xp: 150, trust: 'S' }),
   def({ id: 'ranked.ascendant_wins_10', name: 'Established Above', requirement: 'Finish 1st in 10 Ranked games started at Ascendant.', category: 'ranked', mode: 'ranked', metric: 'ascendantFirst', agg: 'sum', target: 10, xp: 500, trust: 'S' }),
   def({ id: 'ranked.comeback_win', name: 'Turned Around', requirement: 'Finish 1st in a Ranked game where you earned the comeback bonus.', category: 'ranked', mode: 'ranked', metric: 'comeback', placementMax: 1, target: 1, xp: 200, trust: 'S' }),
   def({ id: 'ranked.win_streak_3', name: 'Three Straight', requirement: 'Finish 1st in 3 Ranked games in a row.', category: 'ranked', mode: 'ranked', metric: 'firstStreak', target: 3, xp: 250, trust: 'S' }),
   def({ id: 'ranked.top_four_streak_10', name: 'Consistent', requirement: 'Finish Top 4 in 10 Ranked games in a row.', category: 'ranked', mode: 'ranked', metric: 'topFourStreak', target: 10, xp: 300, trust: 'S' }),
-  def({ id: 'ranked.demotion_escape', name: 'Held the Line', requirement: 'Finish Top 4 in a demotion game.', category: 'ranked', mode: 'ranked', metric: 'demotionEscape', target: 1, xp: 75, trust: 'S' }),
+  // RETIRED 2026-11-28 (owner, MMR ladder: "Reword + rebuild"): no demotion games any more. Players who earned it keep it.
+  def({ id: 'ranked.demotion_escape', name: 'Held the Line', requirement: 'Finish Top 4 in a demotion game.', category: 'ranked', mode: 'ranked', metric: 'demotionEscape', target: 1, xp: 75, trust: 'S', retired: true }),
   def({ id: 'ranked.brutal_win', name: 'Against the Odds', requirement: `Finish 1st in a Brutal Ranked lobby (strength ${BRUTAL_LOBBY_STRENGTH} or more).`, category: 'ranked', mode: 'ranked', metric: 'brutalFirst', target: 1, xp: 200, trust: 'S' }),
 ];
 
@@ -725,14 +757,15 @@ const MILESTONES: AchievementDef[] = [
     id: `rune.triggers_lifetime_${n}`, family: 'rune.triggers_lifetime', name, requirement: `Have your Runes trigger ${n0(n)} times across all your games.`, mode: 'any', metric: 'runeTriggers', agg: 'sum', target: n, xp,
   })),
   ...([[10, 'Rising Star', 300], [25, 'Ever Upward', 600]] as const).map(([n, name, xp]) => ms({
-    id: `ranked.promotions_${n}`, family: 'ranked.promotions', name, requirement: `Win ${n} promotion games.`, mode: 'ranked', metric: 'promoted', agg: 'sum', target: n, xp, trust: 'S',
+    id: `ranked.promotions_${n}`, family: 'ranked.promotions', name, requirement: `Rank up ${n} times in Ranked.`, mode: 'ranked', metric: 'promoted', agg: 'sum', target: n, xp, trust: 'S',
   })),
   ...([[50, 'Trophy Case', 200], [100, 'Hall of Trophies', 400], [200, 'Living Legend', 750]] as const).map(([n, name, xp]) => ms({
     id: `career.achievements.${n}`, family: 'career.achievements', name, requirement: `Complete ${n} achievements.`, mode: 'account', metric: 'achievementsCompleted', target: n, xp, trust: 'S',
   })),
   ms({ id: 'ranked.ascendant_wins_25', name: 'Throne Above', requirement: 'Finish 1st in 25 Ranked games started at Ascendant.', mode: 'ranked', metric: 'ascendantFirst', agg: 'sum', target: 25, xp: 1250, trust: 'S' }),
   ms({ id: 'ranked.brutal_wins_10', name: 'Giant Slayer', requirement: `Finish 1st in 10 Brutal Ranked lobbies (strength ${BRUTAL_LOBBY_STRENGTH} or more).`, mode: 'ranked', metric: 'brutalFirst', agg: 'sum', target: 10, xp: 600, trust: 'S' }),
-  ms({ id: 'ranked.demotion_escapes_10', name: 'Unyielding', requirement: 'Finish Top 4 in 10 demotion games.', mode: 'ranked', metric: 'demotionEscape', agg: 'sum', target: 10, xp: 300, trust: 'S' }),
+  // RETIRED 2026-11-28 with ranked.demotion_escape (its metric, demotionEscape, is always 0 on the MMR ladder).
+  ms({ id: 'ranked.demotion_escapes_10', name: 'Unyielding', requirement: 'Finish Top 4 in 10 demotion games.', mode: 'ranked', metric: 'demotionEscape', agg: 'sum', target: 10, xp: 300, trust: 'S', retired: true }),
   ms({ id: 'ranked.top_four_streak_20', name: 'Rock Steady', requirement: 'Finish Top 4 in 20 Ranked games in a row.', mode: 'ranked', metric: 'topFourStreak', target: 20, xp: 750, trust: 'S' }),
   ms({ id: 'ranked.win_streak_5', name: 'Five Crowns', requirement: 'Finish 1st in 5 Ranked games in a row.', mode: 'ranked', metric: 'firstStreak', target: 5, xp: 1000, trust: 'S' }),
 ];
@@ -1094,8 +1127,9 @@ export function evaluateAchievements(
     }
   };
   const byId = (a: AchievementDef, b: AchievementDef): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  for (const d of defs.filter((x) => x.metric !== META_METRIC).sort(byId)) step(d, Math.trunc(s.metrics[d.metric] ?? 0));
-  for (const d of defs.filter((x) => x.metric === META_METRIC).sort((a, b) => a.target - b.target || byId(a, b))) step(d, completedCount);
+  const live = defs.filter((x) => !x.retired); // the SQL reads only `active` catalog rows, and a retired def is never active
+  for (const d of live.filter((x) => x.metric !== META_METRIC).sort(byId)) step(d, Math.trunc(s.metrics[d.metric] ?? 0));
+  for (const d of live.filter((x) => x.metric === META_METRIC).sort((a, b) => a.target - b.target || byId(a, b))) step(d, completedCount);
   return out;
 }
 
@@ -1120,14 +1154,14 @@ export interface AchievementCatalogRow {
 }
 export interface AchievementCatalogPayload { version: 1; items: AchievementCatalogRow[] }
 
-/** The rows `sync_achievement_catalog` writes (camelCase keys; batch 1 only, prestige never active yet). */
+/** The rows `sync_achievement_catalog` writes (camelCase keys; batch 1 only, prestige never active yet, a retired def never active). */
 export function achievementCatalogPayload(defs: readonly AchievementDef[] = ACHIEVEMENTS): AchievementCatalogPayload {
   return {
     version: 1,
     items: defs.map((d) => ({
       achievementId: d.id, version: d.version, category: d.category, mode: d.mode, setId: d.setId, heroId: d.heroId,
       placementMax: d.placementMax, metric: d.metric, agg: d.agg, target: d.target, xp: d.rewards.xp, titleId: d.rewards.titleId,
-      hidden: d.hidden, trust: d.trust, active: d.batch === 1 && d.trust !== 'P',
+      hidden: d.hidden, trust: d.trust, active: d.batch === 1 && d.trust !== 'P' && !d.retired,
     })).sort((a, b) => (a.achievementId < b.achievementId ? -1 : a.achievementId > b.achievementId ? 1 : 0)),
   };
 }

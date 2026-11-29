@@ -102,14 +102,15 @@ export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTar
         break;
       }
       case 'transition': {
-        // Where the landing bar STARTS: the next bar step's `from` (100 for a plain demotion's retreat, 0 for a
-        // promotion's fill or a lost demotion game's landing).
+        // Where the landing bar STARTS: the next bar step's `from` (0 for a promotion's fill, a full division for a
+        // demotion's drain). Landing in the uncapped top division shows its MMR counter and a full bar at once.
         const next = steps[steps.indexOf(step) + 1];
         const landing = next && next.kind === 'bar' ? next.from : step.direction === 'up' ? 0 : POINTS_PER_DIVISION;
+        const landingUncapped = !!next && next.kind === 'bar' && next.uncapped;
         const swap = (): void => {
           if (t.label) t.label.textContent = rankLabel(step.to);
-          if (t.fill) gsap.set(t.fill, { scaleX: frac(landing) });
-          if (t.points) t.points.textContent = pointsLabel(landing, false);
+          if (t.fill) gsap.set(t.fill, { scaleX: landingUncapped ? 1 : frac(landing) });
+          if (t.points) t.points.textContent = pointsLabel(landing, landingUncapped);
         };
         if (step.direction === 'up') {
           // A PROMOTION (division or medal) is the owner-authored `rank-up` FX (2026-09-20): the OLD crest HOLDS

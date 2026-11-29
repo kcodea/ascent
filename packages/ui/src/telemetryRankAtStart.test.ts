@@ -40,8 +40,8 @@ describe('the rank a rated game started at is pinned on the run', () => {
   it('pins medal, division, points, rating and season beside medalAtStart', () => {
     const run = pinMedalAtStart(ratedLobby(), at(1, 40));
     expect(run.medalAtStart).toBe('Bronze');
-    expect(run.rankAtStart).toEqual({ v: 1, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 140, seasonId: initialProfile().rank.seasonId });
-    expect(pinMedalAtStart(ratedLobby(), at(7, 10)).rankAtStart).toMatchObject({ medal: 'Gold', division: 'Gold II', rating: 710 });
+    expect(run.rankAtStart).toEqual({ v: 1, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 290, seasonId: initialProfile().rank.seasonId });
+    expect(pinMedalAtStart(ratedLobby(), at(9, 10)).rankAtStart).toMatchObject({ medal: 'Gold', division: 'Gold II', rating: 2260 });
   });
 
   it('a brand-new account is pinned Bronze I at 0', () => {

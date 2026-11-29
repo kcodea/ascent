@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACHIEVEMENTS, ACHIEVEMENTS_150, ACHIEVEMENTS_TRIBES_MECHANICS, TRIBE_GROUPS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_HEROES, ACHIEVEMENT_INDEX, COLLECTION_METRIC, META_METRIC, RUN_METRICS, RUN_METRIC_KEYS, SERVER_METRICS,
+  ACHIEVEMENTS, ACHIEVEMENTS_150, ACHIEVEMENTS_TRIBES_MECHANICS, ASCENDANT_DIVISION, DIVISIONS_PER_MEDAL, TRIBE_GROUPS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_HEROES, ACHIEVEMENT_INDEX, COLLECTION_METRIC, META_METRIC, RUN_METRICS, RUN_METRIC_KEYS, SERVER_METRICS,
   SECRET_ACHIEVEMENTS, achievementCatalogHash, achievementCatalogPayload, achievementGatePasses, achievementXpOf, divisionName, evaluateAchievements, sanitizeRunMetrics,
   type AchievementDef, type AchievementSettlement,
 } from './achievements';
@@ -17,10 +17,10 @@ const count = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category ===
 const xpOf = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category === cat).reduce((s, a) => s + a.rewards.xp, 0);
 
 describe('the batch 1 registry', () => {
-  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP; the secret titles 2026-11-20: +48 hidden, +20,550 XP; the tribe batch: +40; the v2 pass: +3 Spell feats and new bars, 91 hidden, 45,950 XP in all; Regicide re-aimed at 41+ damage in one fight (350 -> 500 XP) 2026-11-20: 46,100; tribes and mechanics 2026-11-20: +100 visible, +33,000 XP)', () => {
-    expect(ACHIEVEMENTS).toHaveLength(674);
+  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP; the secret titles 2026-11-20: +48 hidden, +20,550 XP; the tribe batch: +40; the v2 pass: +3 Spell feats and new bars, 91 hidden, 45,950 XP in all; Regicide re-aimed at 41+ damage in one fight (350 -> 500 XP) 2026-11-20: 46,100; tribes and mechanics 2026-11-20: +100 visible, +33,000 XP; the MMR ladder 2026-11-28: the Reach family on 23 divisions, +6, XP per medal unchanged)', () => {
+    expect(ACHIEVEMENTS).toHaveLength(680);
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, count(c)]))).toEqual({
-      career: 19, ranked: 28, heroes: 259, economy: 29, mechanics: 29, runes: 9, set2: 82, tribes: 50, combat: 43, milestones: 34, collection: 1, secret: 91,
+      career: 19, ranked: 34, heroes: 259, economy: 29, mechanics: 29, runes: 9, set2: 82, tribes: 50, combat: 43, milestones: 34, collection: 1, secret: 91,
     });
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, xpOf(c)]))).toEqual({
       career: 3750, ranked: 4300, heroes: 43100, economy: 5975, mechanics: 9225, runes: 2325, set2: 22450, tribes: 16100, combat: 15325, milestones: 22100, collection: 0, secret: 46100,
@@ -116,13 +116,41 @@ describe('the batch 1 registry', () => {
 
   it('rank achievements use the ascending UI numerals (owner default 3) and read the Career best (owner default 2)', () => {
     const reach = ACHIEVEMENTS.filter((a) => a.family === 'ranked.reach');
-    expect(reach).toHaveLength(17);
-    expect(reach.map((a) => a.name).slice(0, 4)).toEqual(['Bronze 2', 'Bronze 3', 'Silver 1', 'Silver 2']);
-    expect(reach.at(-1)!.name).toBe('Ascendant 3');
+    // The MMR ladder (owner 2026-11-28, "Reword + rebuild"): 6 medals x 4 divisions, one per division index 1..23.
+    expect(reach).toHaveLength(23);
+    expect(reach.map((a) => a.name).slice(0, 5)).toEqual(['Bronze 2', 'Bronze 3', 'Bronze 4', 'Silver 1', 'Silver 2']);
+    expect(reach.at(-1)!.name).toBe('Ascendant 4');
     expect(reach.every((a) => a.metric === 'highestDivision' && a.mode === 'account')).toBe(true);
-    expect(reach.map((a) => a.target)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+    expect(reach.map((a) => a.target)).toEqual(Array.from({ length: 23 }, (_, i) => i + 1));
     expect(divisionName(0)).toBe('Bronze 1');
-    expect(ACHIEVEMENT_INDEX['ranked.reach_ascendant_1']!.target).toBe(15);
+    expect(divisionName(9)).toBe('Gold 2');
+    expect(DIVISIONS_PER_MEDAL).toBe(4);
+    expect(ACHIEVEMENT_INDEX['ranked.reach_ascendant_1']!.target).toBe(ASCENDANT_DIVISION);
+    expect(ASCENDANT_DIVISION).toBe(20);
+    // every OLD id (_1.._3, the 3-per-medal family) is still in the family, so a completion already earned keeps its def
+    for (const medal of ['silver', 'gold', 'platinum', 'diamond', 'ascendant']) for (const k of [1, 2, 3]) expect(ACHIEVEMENT_INDEX[`ranked.reach_${medal}_${k}`], `${medal}_${k}`).toBeDefined();
+    // XP per medal is the old table's (Bronze 100 ... Ascendant 1050), the entry division the biggest step inside a medal
+    // below the apex, and Ascendant 4 the top prize
+    const perMedal = [0, 1, 2, 3, 4, 5].map((m) => reach.filter((a) => Math.floor(a.target / DIVISIONS_PER_MEDAL) === m).reduce((n, a) => n + a.rewards.xp, 0));
+    expect(perMedal).toEqual([100, 175, 250, 350, 450, 1050]);
+    for (const m of [1, 2, 3, 4]) {
+      const xs = reach.filter((a) => Math.floor(a.target / DIVISIONS_PER_MEDAL) === m).map((a) => a.rewards.xp);
+      expect(xs[0], `medal ${m}`).toBe(Math.max(...xs));
+    }
+    expect(reach.at(-1)!.rewards.xp).toBe(Math.max(...reach.map((a) => a.rewards.xp)));
+  });
+
+  it('the MMR ladder: rank-ups replace promotion games; the demotion escapes are retired, kept for the players who earned them', () => {
+    const ups = ACHIEVEMENTS.filter((a) => a.family === 'ranked.promotions');
+    expect(ups.map((a) => [a.id, a.target])).toEqual([['ranked.promotion_win', 1], ['ranked.promotions_5', 5], ['ranked.promotions_10', 10], ['ranked.promotions_25', 25]]);
+    expect(ups.every((a) => a.metric === 'promoted' && !a.retired && /^Rank up /.test(a.requirement))).toBe(true);
+    expect(ACHIEVEMENT_INDEX['ranked.promotion_win']!.name).toBe('Rank Up');
+    const retired = ACHIEVEMENTS.filter((a) => a.retired).map((a) => a.id).sort();
+    expect(retired).toEqual(['ranked.demotion_escape', 'ranked.demotion_escapes_10']);
+    // a retired def never completes, whatever the metric says
+    const r = evaluateAchievements(ACHIEVEMENTS, { mode: 'ranked', eligibleRun: true, setId: 'set2', heroId: 'warden', placement: 1, metrics: { game: 1, demotionEscape: 10 } }, {});
+    expect(r.completed.filter((id) => retired.includes(id))).toEqual([]);
+    expect(Object.keys(r.progress).filter((id) => retired.includes(id))).toEqual([]);
   });
 
   it('the tutorial keeps only the graduation achievement (owner 2026-09-28: cut the step achievements)', () => {
@@ -218,7 +246,7 @@ describe('the evaluator (the TS mirror of settle_progression)', () => {
   });
   const d = (over: Partial<AchievementDef>): AchievementDef => ({
     id: 'x.test', version: 1, name: 'T', requirement: 'T.', category: 'career', group: null, family: null, mode: 'any', setId: null, heroId: null,
-    placementMax: null, metric: 'game', agg: 'max', target: 1, rewards: { xp: 10, titleId: null }, hidden: false, trust: 'O', batch: 1, showProgress: false, ...over,
+    placementMax: null, metric: 'game', agg: 'max', target: 1, rewards: { xp: 10, titleId: null }, hidden: false, trust: 'O', batch: 1, showProgress: false, retired: false, ...over,
   });
 
   it('gates: mode, set, hero, placement', () => {
@@ -275,12 +303,13 @@ describe('the evaluator (the TS mirror of settle_progression)', () => {
   });
 
   it('the whole catalog: a first Ranked win as Warden at Silver 1 completes exactly the expected set', () => {
-    const r = evaluateAchievements(ACHIEVEMENTS, ranked({ metrics: { game: 1, highestDivision: 3, heroesPlayed: 1, heroesWon: 1, goldSpentTurnMax: 21 } }), {});
+    const r = evaluateAchievements(ACHIEVEMENTS, ranked({ metrics: { game: 1, highestDivision: 4, heroesPlayed: 1, heroesWon: 1, goldSpentTurnMax: 21 } }), {});
     expect(r.completed.sort()).toEqual([
       'career.games.1', 'economy.spend_turn_20', 'ranked.first_game', 'ranked.first_top_four', 'ranked.first_win',
-      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_silver_1', 'hero.warden.victory',
+      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_bronze_4', 'ranked.reach_silver_1', 'hero.warden.victory',
+      'career.achievements.10', // the meta family, evaluated last: Silver 1 is now the 4th Reach step, so this is the 10th completion
     ].sort());
-    expect(r.xp).toBe(25 + 50 + 25 + 50 + 100 + 50 + 50 + 75 + 100);
+    expect(r.xp).toBe(25 + 50 + 25 + 50 + 100 + 25 + 25 + 50 + 75 + 100 + 50);
     expect(r.progress['hero.warden.debut']).toBe(1);
     expect(r.progress['hero.warden.mastery']).toBe(1);
   });
@@ -291,7 +320,8 @@ describe('the catalog payload', () => {
     const p = achievementCatalogPayload();
     expect(p.items).toHaveLength(ACHIEVEMENTS.length);
     expect(p.items.map((i) => i.achievementId)).toEqual([...p.items.map((i) => i.achievementId)].sort());
-    expect(p.items.every((i) => i.active)).toBe(true);
+    // every def is live except the retired ones (the MMR ladder's demotion escapes, 2026-11-28)
+    expect(p.items.filter((i) => !i.active).map((i) => i.achievementId)).toEqual(ACHIEVEMENTS.filter((a) => a.retired).map((a) => a.id).sort());
     expect(achievementCatalogHash(p)).toBe(achievementCatalogHash(achievementCatalogPayload()));
     const changed = achievementCatalogPayload(ACHIEVEMENTS.map((a) => (a.id === 'career.games.1' ? { ...a, rewards: { xp: 26, titleId: null } } : a)));
     expect(achievementCatalogHash(changed)).not.toBe(achievementCatalogHash(p));

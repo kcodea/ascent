@@ -16,15 +16,15 @@ import { mount, type Mounted } from './renderedText.mount';
 
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
 
-// Platinum III = medal 3 (Platinum) x 3 + tier 2 = 11.
-const PLAT_III = 11;
+// Platinum III = medal 3 (Platinum) x 4 + tier 2 = 14 (four divisions per medal since 2026-11-28).
+const PLAT_III = 14;
 
 describe('where a game\'s rank comes from', () => {
   it('a stored division index only, in range', () => {
     expect(divisionIndexOf(0)).toBe(0);
-    expect(divisionIndexOf(17)).toBe(17);
-    expect(divisionIndexOf('11')).toBe(11);
-    expect(divisionIndexOf(18)).toBeNull();
+    expect(divisionIndexOf(23)).toBe(23);
+    expect(divisionIndexOf('14')).toBe(14);
+    expect(divisionIndexOf(24)).toBeNull();
     expect(divisionIndexOf(-1)).toBeNull();
     expect(divisionIndexOf(2.5)).toBeNull();
     expect(divisionIndexOf(null)).toBeNull();
@@ -33,12 +33,12 @@ describe('where a game\'s rank comes from', () => {
 
   it('Career: the position the server settled the game FROM (entry.rank.before), never the rating', () => {
     const before = { divisionIndex: PLAT_III, points: 40, demotionReady: false };
-    const detailed = careerRunOf({ id: 1, mode: 'lobby', entry: { mode: 'lobby', seed: 1, rank: { before, after: { divisionIndex: 12, points: 10 } }, ratingBefore: 1140 } });
+    const detailed = careerRunOf({ id: 1, mode: 'lobby', entry: { mode: 'lobby', seed: 1, rank: { before, after: { divisionIndex: 14, points: 110 } }, ratingBefore: 3540 } });
     expect(detailed.rank).toBe(PLAT_III);
     // The light select projects `entry->rank->before` as `rank_before`.
     expect(careerRunOf({ id: 2, mode: 'lobby', rank_before: before }).rank).toBe(PLAT_III);
-    // No stamp: no rank, even with a rating on the row (100 x division + points is ambiguous at the gate).
-    expect(careerRunOf({ id: 3, mode: 'lobby', entry: { mode: 'lobby', ratingAfter: 1100, ratingBefore: 1100 } }).rank).toBeNull();
+    // No stamp: no rank, even with a rating on the row (a rank is never guessed from a bare number).
+    expect(careerRunOf({ id: 3, mode: 'lobby', entry: { mode: 'lobby', ratingAfter: 3500, ratingBefore: 3500 } }).rank).toBeNull();
   });
 
   it('Practice and Versus never carry a rank', () => {
@@ -69,8 +69,9 @@ describe('the rank labels', () => {
   it('full name in the header, short in the list', () => {
     expect(shortRankLabel(PLAT_III)).toBe('Plat III');
     expect(shortRankLabel(0)).toBe('Bronze I');
-    expect(shortRankLabel(17)).toBe('Asc III');
-    expect(shortRankLabel(13)).toBe('Dia II');
+    expect(shortRankLabel(23)).toBe('Asc IV');
+    expect(shortRankLabel(17)).toBe('Dia II');
+    expect(shortRankLabel(15)).toBe('Plat IV');
   });
 });
 

@@ -168,11 +168,11 @@ describe('the switch (no retroactive counting)', () => {
 
 describe('settlement (the switch is on from here)', () => {
   it('completions pay in the SAME ledger row: after = before + match XP + achievement XP, levels and crates included', async () => {
-    const u = await newUser({ highestDivision: 3 });
+    const u = await newUser({ highestDivision: 3 }); // Bronze 4 on the MMR ladder (4 divisions per medal)
     const s = await settle(u, { placement: 1, metrics: { goldSpentTurnMax: 21, rubyPlaysTurnMax: 8 } });
     expect(s.result.achievements.sort()).toEqual([
       'career.games.1', 'economy.spend_turn_20', 'hero.warden.victory', 'ranked.first_game', 'ranked.first_top_four', 'ranked.first_win',
-      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_silver_1', 's2.kobold.rubies_turn_8',
+      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_bronze_4', 's2.kobold.rubies_turn_8',
       'career.achievements.10', // the meta family, evaluated last: these are the account's 10th completion
     ].sort());
     const expectXp = s.result.achievements.reduce((n, id) => n + ACHIEVEMENT_INDEX[id]!.rewards.xp, 0);
@@ -267,24 +267,28 @@ describe('settlement (the switch is on from here)', () => {
   });
 
   it('rank achievements read the Career best, so the first game after the switch pays every rank already reached (owner default 2)', async () => {
-    const u = await newUser({ highestDivision: 8 }); // Gold 3
+    const u = await newUser({ highestDivision: 8 }); // Gold 1 on the MMR ladder (4 divisions per medal)
     const s = await settle(u, { mode: 'practice', placement: 6 });
     const reach = s.result.achievements.filter((id) => id.startsWith('ranked.reach_'));
     expect(reach).toHaveLength(8);
-    expect(reach).toContain('ranked.reach_gold_3');
-    expect(reach).not.toContain('ranked.reach_platinum_1');
+    expect(reach).toContain('ranked.reach_gold_1');
+    expect(reach).not.toContain('ranked.reach_gold_2');
     // and the tutorial (an `account` settlement) moves them too
     await db.query('update public.profiles set rank_highest_division = 9 where user_id = $1', [u]);
     const t = await settle(u, { mode: 'tutorial' });
-    expect(t.result.achievements).toEqual(expect.arrayContaining(['tutorial.complete_course', 'ranked.reach_platinum_1']));
+    expect(t.result.achievements).toEqual(expect.arrayContaining(['tutorial.complete_course', 'ranked.reach_gold_2']));
   });
 
-  it('server-known Ranked feats: promotions, demotion escape, a Brutal-lobby 1st, Ascendant 1sts, streaks', async () => {
+  it('server-known Ranked feats: rank-ups, a Brutal-lobby 1st, Ascendant 1sts, streaks; the retired demotion escape never pays', async () => {
     const u = await newUser();
-    const s = await settle(u, { placement: 1, rank: { promoted: true, lobby_strength: 72, division_before: 15 } });
+    // division_before 20 = Ascendant 1 on the MMR ladder (this file's SQL is the 2026-10-03 writer, whose bar is still 15;
+    // the 2026-12-02 writer's 20 is pinned by sqlParity.test.ts)
+    const s = await settle(u, { placement: 1, rank: { promoted: true, lobby_strength: 72, division_before: 20 } });
     expect(s.result.achievements).toEqual(expect.arrayContaining(['ranked.promotion_win', 'ranked.brutal_win']));
+    // RETIRED 2026-11-28: the catalog writes it inactive, so even an old writer that still computes the metric skips it
     const d = await settle(u, { placement: 4, rank: { was_demotion_game: true, demoted: false } });
-    expect(d.result.achievements).toContain('ranked.demotion_escape');
+    expect(d.result.achievements).not.toContain('ranked.demotion_escape');
+    expect((await progressOf(u))['ranked.demotion_escapes_10']).toBeUndefined();
     await settle(u, { placement: 1 });
     const third = await settle(u, { placement: 1 });
     expect(third.result.achievements).not.toContain('ranked.win_streak_3'); // 1, 4, 1, 1: the 4th broke it

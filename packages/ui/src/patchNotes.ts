@@ -57,6 +57,25 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-28',
+    label: 'Ranked Ladder',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'A new ranked ladder: every medal now has four divisions of 250 MMR, so each medal is 1000 MMR, and there are no more promotion or demotion games.',
+        details: [
+          'Divisions now go I, II, III, IV inside each medal. Bronze is 0 to 999 MMR, Silver 1000 to 1999, Gold 2000 to 2999, Platinum 3000 to 3999, Diamond 4000 to 4999 and Ascendant 5000 and up. Ascendant IV has no cap.',
+          'Cross a 250 MMR line and you move up a division straight away, whatever place got you there. Drop below the start of your division and you go straight back down one, even out of a medal (Diamond I can drop to Platinum IV). Bronze I at 0 is the only floor.',
+          'What each place is worth now depends on the medal you started the game in. 1st and 8th: Bronze +100 and -60, Silver +90 and -70, Gold +80 and -80, Platinum +70 and -90, Diamond +60 and -100, Ascendant +50 and -110. The full table for every place is in the Rules wiki.',
+          'There is no lobby-strength bonus any more. Only your place and your medal move your MMR.',
+          'Your rank has been moved to the same spot on the new ladder: the same medal, the same distance through it.',
+          'Ranked Duos uses the same ladder, with four team places: 1st and 4th are Bronze +85 and -51, Silver +77 and -60, Gold +68 and -68, Platinum +60 and -77, Diamond +51 and -85, Ascendant +43 and -94.',
+          'Rank achievements are updated: the Reach set covers every new division, the promotion achievements now count ranking up a division, and Held the Line is retired (players who earned it keep it).',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
     label: 'Card Packs',
     changes: [
       {

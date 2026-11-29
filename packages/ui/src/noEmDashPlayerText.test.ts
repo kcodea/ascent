@@ -10,9 +10,9 @@ import { combatGains } from './combatGains';
 import { questObjectiveLines, questObjectiveText, questRewardText } from './questText';
 import { copyCastSpellText, guelProgressText, monkProgressText, packLeaderText, taughtSpellText } from './cardText';
 import { rankErrorText } from './rank/rankSource';
-import { announcement, deltaText, demotionGateText, gateText, outcomeText, standingGateText } from './rank/rankFormat';
+import { announcement, deltaText, outcomeText, pointsText, standingGateText } from './rank/rankFormat';
 import { RANK_FIXTURES } from './rank/fixtures';
-import type { RankSubmission } from './rank/types';
+import { DIVISION_COUNT, rankLabel, type RankSubmission } from './rank/types';
 
 /**
  * Owner writing rule (2026-09-21): player-facing text never uses an em dash or a double hyphen as a clause
@@ -302,7 +302,7 @@ describe('player-facing text carries no em dash and no double hyphen (owner rule
     expect(bad, 'house style is one or two short plain sentences: a full stop where the dash was, or a comma for a real aside').toEqual([]);
   });
 
-  it('rank sentences: every error code, every gate line, every fixture outcome', () => {
+  it('rank sentences: every error code, every division label, every fixture outcome', () => {
     const bad: string[] = [];
     const codes = ['timeout', 'offline', 'no_session', 'no_account', 'rate_limited', 'server_error', 'unsupported_rules', 'unsupported_season', 'bad_input', 'server_predates_medals', 'something_new'];
     const submissions: RankSubmission[] = ['pending', 'confirmed', 'retryable', 'unrated', 'rejected'];
@@ -310,9 +310,9 @@ describe('player-facing text carries no em dash and no double hyphen (owner rule
       const t = rankErrorText(code, s);
       if (t && offends(t)) bad.push(`rankErrorText(${code}, ${s}): ${t}`);
     }
-    for (let d = 0; d < 18; d++) {
-      for (const t of [gateText({ divisionIndex: d, points: 100 }), demotionGateText({ divisionIndex: d, points: 0 }), standingGateText({ divisionIndex: d, points: 100 }, true) ?? '']) {
-        if (offends(t)) bad.push(`gate ${d}: ${t}`);
+    for (let d = 0; d < DIVISION_COUNT; d++) {
+      for (const t of [rankLabel(d), pointsText({ divisionIndex: d, points: 249 }), standingGateText({ divisionIndex: d, points: 0 }, true) ?? '']) {
+        if (offends(t)) bad.push(`division ${d}: ${t}`);
       }
     }
     for (const f of RANK_FIXTURES) {

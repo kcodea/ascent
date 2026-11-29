@@ -101,11 +101,11 @@ describe('the order and the page (the SQL .order chain)', () => {
     expect(d.game('h', { userId: null }, 1)).toMatchObject({ division_index: 2, rank_points: 7, rating: 1300 });
   });
 
-  it('Ranked Duos: the team\'s name and medal; rating = 100 x division + points (as the SQL); no team name falls back to the players', () => {
+  it('Ranked Duos: the team\'s name and medal; rating = 250 x division + points (the MMR, as the SQL); no team name falls back to the players', () => {
     const d = new LiveDirCore();
     const duo = (team: string | null) => cleanPut({ ...lobby(ANN, 'duos:cf:x', 'r'), live_host: null, mode: 'ranked_duos', team, players: 'Ann & Bob', display_name: 'Ann & Bob' });
     d.put(duo(TEAM), { division: 4, points: 30, rating: 0, name: 'The Hammers' }, 0);
-    expect(d.game('duos:cf:x', { userId: null }, 1)).toMatchObject({ display_name: 'The Hammers', division_index: 4, rank_points: 30, rating: 430 });
+    expect(d.game('duos:cf:x', { userId: null }, 1)).toMatchObject({ display_name: 'The Hammers', division_index: 4, rank_points: 30, rating: 1030 });
     d.put(duo(null), null, 0);
     expect(d.game('duos:cf:x', { userId: null }, 1)).toMatchObject({ display_name: 'Ann & Bob', rating: 0 });
   });

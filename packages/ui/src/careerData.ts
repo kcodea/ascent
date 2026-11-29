@@ -1,5 +1,5 @@
 import type { Tribe } from '@game/core';
-import { parseBoardStrength, parseLobbyStrength, parseMatchDetails, type BoardSnapshot, type LobbyStrength, type MatchDetails, type ReplayV2 } from '@game/sim';
+import { RANK_RULES, parseBoardStrength, parseLobbyStrength, parseMatchDetails, type BoardSnapshot, type LobbyStrength, type MatchDetails, type ReplayV2 } from '@game/sim';
 import { lengthText, matchLength, matchLengthMs, type MatchLength } from './activePlayClock';
 import { careerGameRankOf } from './gameRankData';
 
@@ -83,7 +83,7 @@ export interface CareerRun {
    *  Null on light rows and on every run recorded before it existed ("Details weren't recorded for this match"). */
   match?: MatchDetails | null;
   /** THE RANK THE GAME WAS PLAYED AT (R-GAME-RANK-01): the division `settle_rank` settled it from
-   *  (`entry.rank.before.divisionIndex`, 0 = Bronze I ... 17 = Ascendant III). Null on an unranked run and on a row the
+   *  (`entry.rank.before.divisionIndex`, 0 = Bronze I ... 23 = Ascendant IV). Null on an unranked run and on a row the
    *  server's stamp never reached: the page then shows no rank. */
   rank?: number | null;
 }
@@ -417,7 +417,8 @@ export interface HeroCareer {
   ratedGames: number;
 }
 
-/** The rank points a run's settlement APPLIED (award + strength bonus, after the promotion / demotion gates: the
+/** The MMR a run's settlement APPLIED (the starting medal's table award after the Bronze I floor on the MMR ladder;
+ *  on a pre-2026-11-28 row, award + strength bonus after the retired gates: the
  *  delta the rank screen showed), or null when the run was not rated or the number is not known for sure.
  *
  *  Trusted only on a row `settle_rank` stamped: it writes `rank` (the position the game settled from, read here as
@@ -637,21 +638,22 @@ function endOnLive(series: TrendSeries, liveRating: number | null, nowMs: number
   return { points: [...series.points, { atMs: Math.max(nowMs, last.atMs), y: live, now: true }], avg: live };
 }
 
-/** The MMR chart's axis: the window's ratings snapped OUT to the ladder's 100-point divisions — from the
- *  division floor strictly below the lowest rating (clamped at 0) to the division ceiling strictly above the
- *  highest — so the box is always a whole number of divisions tall and at least one. Why not 0-based like APM:
- *  a rating is a ladder POSITION, and the divisions are its natural grid — a Diamond player's 1,200s would be a
- *  flat line at the top of a 0-based box, while here they read within 1100–1300 with the middle grid line on a
- *  promotion gate. Why not bare min..max: the Bronze I floor rows (0 → 0 → 0) would degenerate and a 40 → 46
- *  wobble would inflate to full height; snapped to divisions they sit low in a 0–100 box, as they should. A
- *  rating exactly on a gate (a fresh promotion, 0/100) never sits on a box edge. A season reset inside the
- *  window widens the box down to 0 and the line simply drops. Empty → 0–100. */
+/** The MMR chart's axis: the window's ratings snapped OUT to the ladder's divisions (250 MMR each on the MMR ladder,
+ *  2026-11-28) — from the division floor strictly below the lowest rating (clamped at 0) to the division ceiling
+ *  strictly above the highest — so the box is always a whole number of divisions tall and at least one. Why not
+ *  0-based like APM: a rating is a ladder POSITION, and the divisions are its natural grid — a Diamond player's
+ *  4,300s would be a flat line at the top of a 0-based box, while here they read within 4250–4500. Why not bare
+ *  min..max: the Bronze I floor rows (0 → 0 → 0) would degenerate and a 40 → 46 wobble would inflate to full
+ *  height; snapped to divisions they sit low in a 0–250 box, as they should. A rating exactly on a division line
+ *  (a fresh promotion at x / 250 = 0) never sits on a box edge. A season reset inside the window widens the box
+ *  down to 0 and the line simply drops. Empty → one division, 0–250. */
 export function mmrAxisOf(series: TrendSeries): { yMin: number; yMax: number } {
-  if (series.points.length === 0) return { yMin: 0, yMax: 100 };
+  const div = RANK_RULES.divisionPoints;
+  if (series.points.length === 0) return { yMin: 0, yMax: div };
   let lo = Infinity, hi = -Infinity;
   for (const p of series.points) { lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); }
-  const yMin = Math.max(0, Math.floor((lo - 1) / 100) * 100);
-  const yMax = Math.max(yMin + 100, Math.ceil((hi + 1) / 100) * 100);
+  const yMin = Math.max(0, Math.floor((lo - 1) / div) * div);
+  const yMax = Math.max(yMin + div, Math.ceil((hi + 1) / div) * div);
   return { yMin, yMax };
 }
 

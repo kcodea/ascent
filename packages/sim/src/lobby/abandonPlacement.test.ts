@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RANK_RULES, resolveRank } from '../rank';
+import { placementAwardsAt, resolveRank } from '../rank';
 import { abandonPlacementOf, createLobbyRun } from './runLobby';
 
 /**
@@ -21,22 +21,22 @@ describe('abandonPlacementOf: the lowest place still open', () => {
   it('nobody out yet: quitting is an 8th, with the 8th-place award', () => {
     const p = abandonPlacementOf(withOut(0));
     expect(p).toBe(8);
-    expect(resolveRank(MID, p!).appliedDelta).toBe(RANK_RULES.placementAwards[7]);
+    expect(resolveRank(MID, p!).appliedDelta).toBe(placementAwardsAt(MID)[7]);
   });
 
   it('one seat already out: quitting is a 7th, with the 7th-place award', () => {
     const p = abandonPlacementOf(withOut(1));
     expect(p).toBe(7);
-    expect(resolveRank(MID, p!).appliedDelta).toBe(RANK_RULES.placementAwards[6]);
+    expect(resolveRank(MID, p!).appliedDelta).toBe(placementAwardsAt(MID)[6]);
   });
 
   it('generally the number of seats still alive (four out: a 4th)', () => {
     expect(abandonPlacementOf(withOut(4))).toBe(4);
   });
 
-  it('a quit in a demotion game follows the demotion rules for that place', () => {
-    const gate = { divisionIndex: 4, points: 0, demotionReady: true };
-    expect(resolveRank(gate, abandonPlacementOf(withOut(0))!).demoted).toBe(true);
+  it('a quit settles like that place: near a line, the 8th demotes at once (no demotion game, R-RANK-MMR-01)', () => {
+    const silverI = { divisionIndex: 4, points: 10, demotionReady: false };
+    expect(resolveRank(silverI, abandonPlacementOf(withOut(0))!).demoted).toBe(true);
   });
 
   it('nothing to abandon: a finished run, a dead player seat, or no lobby', () => {

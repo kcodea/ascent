@@ -109,8 +109,8 @@ describe('every fixture state renders its labels, and Continue is always there',
   });
 
   it('the live region carries one final announcement', () => {
-    render(fixtureById('promo-won')!);
-    expect(text('.rankend-live')).toBe('Finished 3rd. +16 MMR. Now Gold III, 10 / 100. Promoted to Gold III.');
+    render(fixtureById('promo-division')!);
+    expect(text('.rankend-live')).toBe('Finished 2nd. +56 MMR. Now Gold III, 36 / 250. Promoted to Gold III.');
   });
 
   it('carries NO Rewatch and NO Final warband (owner 2026-09-20) — the settled screen has no secondary links at all', () => {
@@ -121,10 +121,11 @@ describe('every fixture state renders its labels, and Continue is always there',
     expect(c.querySelector('.endboard')).toBeNull();
   });
 
-  it('reads top → bottom: placement → crest → label → bar → points → delta → outcome → CONTINUE', () => {
-    render(fixtureById('gate')!);
+  it('reads top → bottom: placement → crest → label → bar → points → delta → CONTINUE (no gate outcome line on the MMR ladder)', () => {
+    render(fixtureById('gain')!);
     const c = ui!.container;
-    const order = ['.rankend-place', '.rankcrest', '.rankbar-label', '.rankbar-track', '.rankbar-points', '.rankend-delta', '.rankend-outcome', '.rankend-continue']
+    expect(c.querySelector('.rankend-outcome')).toBeNull();
+    const order = ['.rankend-place', '.rankcrest', '.rankbar-label', '.rankbar-track', '.rankbar-points', '.rankend-delta', '.rankend-continue']
       .map((sel) => c.querySelector(sel)!);
     for (const el of order) expect(el).not.toBeNull();
     for (let i = 1; i < order.length; i++) {
@@ -136,38 +137,48 @@ describe('every fixture state renders its labels, and Continue is always there',
 
 describe('the animated path: skip settles, the marker stops a replay, an arriving result arms it', () => {
   it('starts on the BEFORE state with the Skip action, and a click on the rank display settles it', () => {
-    const f = fixtureById('demo-lost-division')!; // a LOST demotion game: the only way down a division since 2026-09-21
+    const f = fixtureById('demo-division')!; // a loss that crosses the 250 line drops at once (2026-11-28)
     render(f, { reducedMotion: false });
     const c = ui!.container;
     expect(c.querySelector('.rankend-panel')!.className).toContain('playing');
     expect(text('.rankbar-label')).toBe(rankLabel(f.result!.before)); // Gold II while playing
     expect(c.querySelector('.rankcrest-next')).not.toBeNull();         // the Gold I crest is staged
     expect([...c.querySelectorAll('.rankend-link')].map((b) => b.textContent)).toContain('Skip animation');
-    expect(wasRankPresented('run:demo-lost-division')).toBe(false);
+    expect(wasRankPresented('run:demo-division')).toBe(false);
     act(() => { (c.querySelector('.rankend-rank') as HTMLElement).click(); });
     expect(c.querySelector('.rankend-panel')!.className).toContain('settled');
     expect(text('.rankbar-label')).toBe('Gold I');
-    expect(text('.rankbar-points')).toBe('60 / 100');
+    expect(text('.rankbar-points')).toBe('190 / 250');
     expect(c.querySelector('.rankend-outcome')).toBeNull(); // the crest/label change says it (owner 2026-09-20)
     expect(text('.rankend-live')).toContain('Demoted to Gold I');
     expect(c.querySelector('.rankcrest-next')).toBeNull();
     expect([...c.querySelectorAll('.rankend-link')].map((b) => b.textContent)).not.toContain('Skip animation');
-    expect(wasRankPresented('run:demo-lost-division')).toBe(true);
+    expect(wasRankPresented('run:demo-division')).toBe(true);
   });
 
-  it('a clamping loss (owner 2026-09-21): no crest transition, stays in the division at 0, and the settled screen prints the demotion-game line', () => {
-    const f = fixtureById('demotion')!;
+  it('a loss that stays above the line: no crest transition, no lock, no outcome line', () => {
+    const f = fixtureById('loss')!;
     render(f, { reducedMotion: false });
     const c = ui!.container;
     expect(text('.rankbar-label')).toBe('Gold II');
     expect(c.querySelector('.rankcrest-next'), 'no crest is staged: the division does not change').toBeNull();
     act(() => { (c.querySelector('.rankend-rank') as HTMLElement).click(); });
     expect(text('.rankbar-label')).toBe('Gold II');
-    expect(text('.rankbar-points')).toBe('0 / 100');
-    expect(text('.rankend-outcome')).toBe('Demotion game. Finish top 4 to stay in Gold II.');
-    expect(c.querySelector('.rankend-outcome')!.className).toContain('demogate');
-    expect(text('.rankend-live')).toContain('Demotion game. Finish top 4 to stay in Gold II.');
-    expect(text('.rankend-live')).not.toContain('Demoted');
+    expect(text('.rankbar-points')).toBe('88 / 250');
+    expect(c.querySelector('.rankend-outcome')).toBeNull();
+    expect(c.querySelector('.rankbar')!.className).not.toContain('locked');
+    expect(text('.rankend-live')).toBe('Finished 6th. −32 MMR. Now Gold II, 88 / 250.');
+  });
+
+  it('a medal drop by crossing (Diamond I → Platinum IV) settles on the lower medal straight away', () => {
+    const f = fixtureById('demo-medal')!;
+    render(f, { reducedMotion: false });
+    const c = ui!.container;
+    expect(text('.rankbar-label')).toBe('Diamond I');
+    expect(c.querySelector('.rankcrest-next')).not.toBeNull();
+    act(() => { (c.querySelector('.rankend-rank') as HTMLElement).click(); });
+    expect(text('.rankbar-label')).toBe('Platinum IV');
+    expect(text('.rankbar-points')).toBe('220 / 250');
   });
 
   it('Enter / Space on the rank display also skips (keyboard activation)', () => {
@@ -208,9 +219,9 @@ describe('the animated path: skip settles, the marker stops a replay, an arrivin
     const c = ui!.container;
     expect(c.querySelector('.rankend-status')).toBeNull();
     expect(c.querySelector('.rankend-panel')!.className).toContain('playing');
-    expect(text('.rankbar-points')).toBe('60 / 100');
+    expect(text('.rankbar-points')).toBe('120 / 250');
     act(() => { (c.querySelector('.rankend-rank') as HTMLElement).click(); });
-    expect(text('.rankbar-points')).toBe('76 / 100');
+    expect(text('.rankbar-points')).toBe('152 / 250');
     expect(c.querySelector('.rankend-panel')!.className).toContain('settled');
   });
 
@@ -229,11 +240,11 @@ describe('the animated path: skip settles, the marker stops a replay, an arrivin
   });
 
   it('Continue mid-sequence settles the screen first, so the clone is the after-state', () => {
-    render(fixtureById('demo-lost-division')!, { reducedMotion: false });
+    render(fixtureById('demo-division')!, { reducedMotion: false });
     expect(text('.rankbar-label')).toBe('Gold II');
     act(() => { ui!.container.querySelector<HTMLButtonElement>('.rankend-continue')!.click(); });
     expect(document.querySelector('.rankend-exit .rankbar-label')?.textContent).toBe('Gold I');
-    expect(wasRankPresented('run:demo-lost-division')).toBe(true);
+    expect(wasRankPresented('run:demo-division')).toBe(true);
   });
 
   it('the consumed marker survives a reload (localStorage) and dedupes in memory', () => {
@@ -262,7 +273,7 @@ describe('no shop-timer notice on any rank change', () => {
     expect(text('.rankend-live')).not.toMatch(OLD_NOTICE);
   });
 
-  it('no fixture (promotions, demotions, gates) prints a timer notice', () => {
+  it('no fixture (promotions, demotions, floors) prints a timer notice', () => {
     for (const f of RANK_FIXTURES) {
       render(f);
       expect(ui!.container.querySelector('.rankend-notice'), f.id).toBeNull();

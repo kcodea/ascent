@@ -36,7 +36,7 @@ function careerProps(over: Partial<PhCareerProps> = {}): PhCareerProps {
     own: false, name: 'Orangez', loading: false, ready: true, back: null, title: null, addFriend: null, pageState: null, profileArt: undefined, favoriteHero: 'Robin',
     level: { level: 157, into: 365, next: 500, fraction: 0.73 }, onCreateAccount: null,
     stats: { games: 141, firsts: 66, top4Pct: 74, losses: 37, avgPlacement: 3, tribe: 'Demon' },
-    rank: { divisionIndex: 15, points: 94 }, mmr: 1594, rankPending: false, userId: null,
+    rank: { divisionIndex: 15, points: 94 }, mmr: 3844, rankPending: false, userId: null,
     tab: 'history', onTab: vi.fn(), achievementsOn: true, tabSub: 'Last 50 runs',
     history: { filter: null, state: null, view: VIEW },
     heroes: { list: [hero('robin', 13), hero('albus', 3)], sort: 'games', onSort: vi.fn(), onPick: vi.fn(), art: () => undefined, state: null },

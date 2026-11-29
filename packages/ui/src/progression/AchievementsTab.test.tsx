@@ -35,7 +35,9 @@ describe('the view model', () => {
 
   it('every achievement shows (with its reward); categories and Set 2 tribe groups in order', () => {
     const v = achievementView(base);
-    expect(v.total).toBe(ACHIEVEMENTS.length);
+    // a RETIRED def (the MMR ladder's demotion escapes, 2026-11-28) shows only to a player who completed it
+    expect(v.total).toBe(ACHIEVEMENTS.filter((a) => !a.retired).length);
+    expect(achievementView({ ...base, completions: [...base.completions, { id: 'ranked.demotion_escape', completedAt: null }] }).total).toBe(v.total + 1);
     expect(v.categories.map((c) => c.label)).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Tribes', 'Combat', 'Milestones', 'Collection', 'Secrets']);
     expect(v.categories.find((c) => c.id === 'set2')!.groups.map((g) => g.label)).toEqual(['Kobolds', 'Dwarves', 'Dragons', 'Beasts', 'Demons', 'Cross-tribe', 'Runes']);
     // 42 heroes (six tiers each since 2026-10-03; 36 until the 2026-10-15 re-enables) after the account-wide "All heroes" group
@@ -45,7 +47,7 @@ describe('the view model', () => {
     expect(heroes.slice(1).every((g) => g.tiles.length === 6)).toBe(true);
     expect(v.categories.find((c) => c.id === 'combat')!.total).toBe(43);
     expect(v.categories.find((c) => c.id === 'tribes')!.groups.map((g) => g.label)).toEqual(['Dwarves', 'Demons', 'Spirits', 'Dragons', 'Beasts', 'Undead', 'Kobolds', 'Celestials']);
-    expect(v.categories.find((c) => c.id === 'milestones')!.total).toBe(34);
+    expect(v.categories.find((c) => c.id === 'milestones')!.total).toBe(33); // 34 less the retired ranked.demotion_escapes_10
     expect(v.done).toBe(1);
     expect(v.xpEarned).toBe(25);
   });

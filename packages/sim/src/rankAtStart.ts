@@ -21,13 +21,13 @@ import { lobbyIsUnrated } from './lobby/runLobby';
 export interface RankAtStart {
   v: 1;
   medal: RankMedal;
-  /** 0 (Bronze I) … 17 (Ascendant III). */
+  /** 0 (Bronze I) … 23 (Ascendant IV). Rows stamped before 2026-11-28 are on the old 18-division ladder (… 17). */
   divisionIndex?: number;
   /** "Bronze II" (`rankLabel`). */
   division?: string;
-  /** Points inside the division (0 … 100, uncapped only at the top). */
+  /** MMR inside the division (0 … 249, uncapped only at the top; 0 … 100 before 2026-11-28). */
   points?: number;
-  /** The reporting scalar `100 × divisionIndex + points` (`rankScalar`, the same number `profile.rating` holds). */
+  /** The MMR `250 × divisionIndex + points` (`rankScalar`, the same number `profile.rating` holds). */
   rating?: number;
   /** The ladder season the position belongs to. */
   seasonId?: number;

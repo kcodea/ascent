@@ -227,7 +227,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'never writes it, so an unstamped row reads null and is skipped. Plotting the line raw rather than as a '
       + 'running mean is the implementation\'s reading of "tracks mmr over time" (a rating is a state, not a rate; '
       + 'the 2026-09-20 smoothing ruling was for the three rate lines), decided 2026-09-22 and open to the '
-      + 'owner\'s correction. The axis is snapped to whole 100-point divisions around the window\'s ratings. All '
+      + 'owner\'s correction. The axis is snapped to whole divisions (250 MMR since the MMR ladder, 2026-11-28; 100 before) around the window\'s ratings. All '
       + 'time reads the newest 1000 light rows the page fetches (FETCH_LIMIT), which is every run any account has '
       + 'today. A season reset inside a window is drawn as the drop it is.',
     example:
@@ -800,7 +800,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'stored division: a Career row reads the position settle_rank settled the game from (run_history entry.rank.before, '
       + 'stamped by the server since medals, 2026-09-20); a Recent Games row (any player) reads the rank pinned when the '
       + 'lobby started (run_telemetry derived.rankAtStart, R-TELEMETRY-RANK-01, uploads from 2026-10-06). It is never '
-      + 'derived from a bare rating (100 x division + points is ambiguous at the promotion gate). A row without a stored '
+      + 'derived from a bare rating (100 x division + points was ambiguous at the old promotion gate; under the MMR ladder of 2026-11-28 it no longer is, but the stored division stays the source). A row without a stored '
       + 'division (an older game, a stamp that missed, a medal-only stamp) shows no rank, and Practice, Versus and unrated '
       + 'tables never show one.',
     domain: 'persistence',

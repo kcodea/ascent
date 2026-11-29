@@ -10,8 +10,8 @@ import './cursorBurst.css';
  * listener that stores two numbers.
  */
 
-const SPARKS = 10;
-const LIFE_MS = 650;
+const SPARKS = 14;
+const LIFE_MS = 750;
 
 let mouse: { x: number; y: number } | null = null;
 let listening = false;
@@ -49,8 +49,8 @@ export function burstCursor(tribe: Tribe, at: { x: number; y: number } | null = 
     const s = document.createElement('i');
     s.className = 'cb-spark';
     // Evenly spread, every other spark a little shorter, so the spray reads as a burst rather than a clock face.
-    s.style.setProperty('--a', `${(360 / SPARKS) * i + 18}deg`);
-    s.style.setProperty('--d', `${i % 2 ? 22 : 30}px`);
+    s.style.setProperty('--a', `${(360 / SPARKS) * i + 13}deg`);
+    s.style.setProperty('--d', `${i % 2 ? 44 : 60}px`);
     el.appendChild(s);
   }
   stageHost().appendChild(el);

@@ -14460,13 +14460,38 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 52'%3E%3Cdefs%3E%3ClinearGradient id='i' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fffdf4'/%3E%3Cstop offset='.45' stop-color='%23efe2c2'/%3E%3Cstop offset='1' stop-color='%23a58f62'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 3h6v5h4V3h4v5h4V3h6v11l-4 4v16l5 6v4H7v-4l5-6V18l-4-4Z' fill='url(%23i)' stroke='%231a1611' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M4 44h32v6H4Z' fill='url(%23i)' stroke='%231a1611' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M12.5 18h15M12.5 34h15' stroke='%231a1611' stroke-opacity='.55' stroke-width='1.2'/%3E%3Cpath d='M15 21v10' stroke='%23fffef8' stroke-opacity='.7' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(-0.03em 0.12em 0.1em rgba(0, 0, 0, 0.65)); transform: rotate(8deg); }
 .titlebadge.tb-look-rook .tb-seal::after { content: none; }
 .titlebadge.tb-look-rook.tb-live .tb-shine::after { animation-play-state: running; }
-/* Rows that clip their name line let these two badges' corner pieces through. */
-:is(.lb-handle, .phc-tile-name, .phl-name):has(> :is(.tb-look-lemon, .tb-look-rook)) { overflow: visible; }
+/* HAPPY BIRTHDAY (owner 2026-11-30: "Create a happy birthday title for shadow lynx and gift it to him"). The lemon and
+   rook build in party colours: a plum pill in a pink, gold and teal frame, the name in warm pink to gold, static confetti
+   at the far end, and one striped candle over the top right corner. The flame flickers and the light sweeps, both
+   transform and opacity only, paused off screen, off under reduced motion. */
+.titlebadge.tb-look-birthday { --lk-solid: #ffe3f1; --lk-ls: 0.11em; --lk-text: linear-gradient(180deg, #fff3c9 0%, #ffc4e2 55%, #ff8fc6 100%);
+  --lk-fx: radial-gradient(50% 50% at 50% 50%, rgba(255, 196, 226, 0.4), transparent); --lk-anim: tblk-breathe 4.2s ease-in-out infinite;
+  overflow: visible; padding: 0.22em 1.95em 0.2em 1em; border: max(1.5px, 0.07em) solid transparent;
+  background: radial-gradient(60% 90% at 32% 0%, rgba(255, 220, 240, 0.18), transparent 70%) padding-box, linear-gradient(180deg, #3a1746 0%, #24102f 55%, #150a1d 100%) padding-box, linear-gradient(100deg, #ff8fc6 0%, #ffd76a 50%, #45c6c0 100%) border-box;
+  box-shadow: 0 0 0 1px rgba(12, 4, 16, 0.9), 0 0.12em 0.35em rgba(0, 0, 0, 0.5), 0 0 1em -0.1em rgba(255, 150, 205, 0.5), inset 0 0 0 1px rgba(255, 230, 245, 0.22); }
+.titlebadge.tb-look-birthday.tb-md { padding: 0.3em 2.1em 0.28em 1.15em; }
+.titlebadge.tb-look-birthday::before { inset: 6% 46% 40% 6%; }
+.titlebadge.tb-look-birthday::after { display: none; }
+.titlebadge.tb-look-birthday .tb-shine { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.titlebadge.tb-look-birthday .tb-shine::before { content: ''; position: absolute; inset: 0 0 0 44%; opacity: 0.9;
+  background: radial-gradient(circle at 18% 30%, #ffd76a 0 0.1em, transparent 0.11em), radial-gradient(circle at 42% 72%, #45c6c0 0 0.1em, transparent 0.11em), radial-gradient(circle at 60% 24%, #ff8fc6 0 0.1em, transparent 0.11em), radial-gradient(circle at 76% 64%, #ffd76a 0 0.085em, transparent 0.095em), radial-gradient(circle at 30% 84%, #ff8fc6 0 0.085em, transparent 0.095em), radial-gradient(circle at 88% 36%, #45c6c0 0 0.085em, transparent 0.095em);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%); }
+.titlebadge.tb-look-birthday .tb-shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 36%, rgba(255, 235, 245, 0.32) 50%, transparent 64%);
+  transform: translateX(-120%); animation: tbshimmer 5.6s ease-in-out infinite paused; }
+.titlebadge.tb-look-birthday .tb-seal { position: absolute; z-index: 3; top: -1.02em; right: -0.3em; width: 1.12em; height: 2.06em; margin: 0; font-size: 1em; text-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fff6fb'/%3E%3Cstop offset='.5' stop-color='%23ffd9ec'/%3E%3Cstop offset='1' stop-color='%23e99ac4'/%3E%3C/linearGradient%3E%3CclipPath id='k'%3E%3Crect x='6' y='14' width='12' height='28' rx='3'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect x='6' y='14' width='12' height='28' rx='3' fill='url(%23c)' stroke='%232a1030' stroke-width='1.4'/%3E%3Cg clip-path='url(%23k)' stroke='%2345c6c0' stroke-width='3.2'%3E%3Cpath d='M2 22l20-7M2 31l20-7M2 40l20-7'/%3E%3C/g%3E%3Cpath d='M12 14v-4' stroke='%232a1030' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(-0.03em 0.12em 0.1em rgba(0, 0, 0, 0.6)); transform: rotate(7deg); }
+.titlebadge.tb-look-birthday .tb-seal::after { content: ''; position: absolute; left: 24%; top: -6%; width: 52%; height: 36%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'%3E%3Cpath d='M8 1C11 6 14 9 14 14a6 6 0 0 1-12 0C2 10 6 8 8 1Z' fill='%23ffb22e'/%3E%3Cpath d='M8 8c2 3 3 4 3 7a3 3 0 0 1-6 0c0-2 2-4 3-7Z' fill='%23fff3b0'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform-origin: 50% 100%; animation: tblk-ember 2.6s ease-in-out infinite paused; }
+.titlebadge.tb-look-birthday.tb-live .tb-seal::after, .titlebadge.tb-look-birthday.tb-live .tb-shine::after { animation-play-state: running; }
+/* Rows that clip their name line let these three badges' corner pieces through. */
+:is(.lb-handle, .phc-tile-name, .phl-name):has(> :is(.tb-look-lemon, .tb-look-rook, .tb-look-birthday)) { overflow: visible; }
 @keyframes tblk-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
   .titlebadge.tb-look-lemon .tb-seal { animation: none; }
   .titlebadge.tb-look-lemon .tb-shine::after { animation: none; opacity: 0; }
   .titlebadge.tb-look-rook .tb-shine::after { animation: none; opacity: 0; }
+  .titlebadge.tb-look-birthday .tb-shine::after { animation: none; opacity: 0; }
+  .titlebadge.tb-look-birthday .tb-seal::after { animation: none; }
   .titlebadge.tb-look::after { animation: none; opacity: 0; }
   .titlebadge.tb-look::before { animation: none; opacity: 0.5; transform: none; }
 }

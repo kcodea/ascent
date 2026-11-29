@@ -170,9 +170,9 @@ export interface CosmeticDef {
 /** The themed title looks (`CosmeticDef.look`). Tribe looks name their tribe; the rest name what the feat is about. */
 export type TitleLookKey =
   | 'dwarf' | 'demon' | 'spirit' | 'dragon' | 'beast' | 'undead' | 'kobold' | 'celestial'
-  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon' | 'rook';
+  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon' | 'rook' | 'birthday';
 export const TITLE_LOOK_KEYS: readonly TitleLookKey[] = Object.freeze([
-  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon', 'rook',
+  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon', 'rook', 'birthday',
 ] as const);
 
 /** Owner 2026-09-27: the MVP's Level 2 title. A level milestone, so it is never in the crate pool. */
@@ -365,6 +365,12 @@ export const GAME_BREAKER_TITLE_ID = 'title_game_breaker';
  * (R-PROG-TITLE-GIFT-02). Gift only, Secret. Permanent id.
  */
 export const GAME_BREAKER_ROOK_TITLE_ID = 'title_game_breaker_rook';
+/**
+ * HAPPY BIRTHDAY (owner 2026-11-30: "Create a happy birthday title for shadow lynx and gift it to him"). A gift title
+ * with its own look: a party pill with confetti and one lit candle over the corner (R-PROG-TITLE-GIFT-03). Gift only,
+ * Secret. Permanent id.
+ */
+export const HAPPY_BIRTHDAY_TITLE_ID = 'title_happy_birthday';
 /** The `event` acquisition of an item that is only ever handed to an account. */
 export const GIFT_EVENT_ID = 'gift';
 /** A secret title's catalog id, and the hidden achievement that grants it. Permanent. */
@@ -1644,6 +1650,8 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   { id: GAME_BREAKER_TITLE_ID, category: 'title', name: 'Game Breaker', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'lemon' },
   // GAME BREAKER, THE ROOK (owner 2026-11-29): the same gift title with a chess rook.
   { id: GAME_BREAKER_ROOK_TITLE_ID, category: 'title', name: 'Game Breaker', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'rook' },
+  // HAPPY BIRTHDAY (owner 2026-11-30): a gift, never earned.
+  { id: HAPPY_BIRTHDAY_TITLE_ID, category: 'title', name: 'Happy Birthday', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'birthday' },
 ]));
 
 /** The ACTIVE members of a collection, in catalog order (the achievement's target is their count). */

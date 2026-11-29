@@ -54,6 +54,8 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // follows the card, fired by literal id from its hook.
   'funeral-on-loan': ['useOnLoanFx.ts'],
   'click-puff': ['Recruit.tsx'],
+  // The Reactive Cursor swap burst (owner-authored 2026-11-28): fires at the cursor when it changes to a tribe pointer.
+  'cursor-swap-burst': ['reactiveCursor/cursorBurst.ts'],
   // The Skip click (owner-authored 2026-10-22, R-SKIP-DIAMOND-01): sparks off the End Turn diamond as it skips.
   'skip-sparks': ['EndTurnButton.tsx'],
   // The generic buff-other ribbon (owner-authored 2026-09-02, replacing the stripped procedural tendril). Fired

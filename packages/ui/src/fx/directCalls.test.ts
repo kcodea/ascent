@@ -180,7 +180,10 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'ancient-slam-sparks',
       'auctioneer-hp',
       // 'choose-one-both' left on 2026-10-22: the (Both) marker was remade as the card's own silhouette glow (`.bothglow`).
-      'cia-hp', 'click-puff', 'coin', 'coins', 'consume-pull', 'damage-burst', 'death-dissolve',
+      'cia-hp', 'click-puff', 'coin', 'coins', 'consume-pull',
+      // 'cursor-swap-burst' joined on 2026-11-28: the Reactive Cursor's swap burst (`reactiveCursor/cursorBurst.ts`).
+      'cursor-swap-burst',
+      'damage-burst', 'death-dissolve',
       // 'dice-land' joined on 2026-09-17: the landing burst of the shared 3D die (`DiceRoll.tsx`), fired at the anchor.
       'dice-land',
       // 'discover-arrive' / 'discover-glint' joined on 2026-09-25: the Discover entrance (`discoverEntrance/entrance.ts`),

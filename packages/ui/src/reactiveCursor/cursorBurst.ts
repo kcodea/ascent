@@ -1,17 +1,15 @@
 import type { Tribe } from '@game/core';
-import { pointToStage, stageHost } from '../stage';
-import './cursorBurst.css';
+import { canPlayDefs, playDef } from '../fx/playDef';
 
 /**
  * The Reactive Cursor's swap burst (owner 2026-11-28: "can we do a burst effect on the mouse when it swaps to a new
- * cursor?"): a one-shot ring + spark spray in the new tribe's colour, centred on the click point, when the cursor
- * changes to a tribe's pointer. Plain DOM + CSS keyframes on transform/opacity only (compositor work, no repaint per
- * frame), appended to the stage and removed when it ends. Nothing runs between bursts but one passive mousemove
- * listener that stores two numbers.
+ * cursor?"): a one-shot effect at the click point when the cursor changes to a tribe's pointer. The look is the owner's
+ * workbench effect `fx/defs/cursor-swap-burst.json` ("i saved a cursor swap burst effect"), re-coloured to the new
+ * tribe's `--t-<tribe>` hue. Nothing runs between bursts but one passive mousemove listener that stores two numbers.
  */
 
-const SPARKS = 14;
-const LIFE_MS = 750;
+/** The def's id (the playDef call below names it literally, as the FX call-site scans require). */
+export const CURSOR_BURST_DEF = 'cursor-swap-burst';
 
 let mouse: { x: number; y: number } | null = null;
 let listening = false;
@@ -29,31 +27,35 @@ export function trackCursorPosition(): void {
   );
 }
 
-const reducedMotion = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** `#rrggbb` mixed toward black (k < 0) or white (k > 0), as a 0xRRGGBB number. */
+function shade(hex: string, k: number): number {
+  const h = hex.replace('#', '');
+  const mix = (c: number): number => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k);
+  const r = mix(parseInt(h.slice(0, 2), 16)), g = mix(parseInt(h.slice(2, 4), 16)), b = mix(parseInt(h.slice(4, 6), 16));
+  return (r << 16) | (g << 8) | b;
+}
 
-/** Fire one burst in `tribe`'s colour at the last mouse position. Does nothing before the mouse has moved. */
-export function burstCursor(tribe: Tribe, at: { x: number; y: number } | null = mouse): HTMLElement | null {
-  if (!at || typeof document === 'undefined' || reducedMotion()) return null;
-  const p = pointToStage(at.x, at.y);
-  const el = document.createElement('div');
-  el.className = 'cursor-burst';
-  el.setAttribute('aria-hidden', 'true');
-  el.style.left = `${p.x}px`;
-  el.style.top = `${p.y}px`;
-  el.style.setProperty('--burst-c', `var(--t-${tribe})`);
-  const ring = document.createElement('i');
-  ring.className = 'cb-ring';
-  el.appendChild(ring);
-  for (let i = 0; i < SPARKS; i++) {
-    const s = document.createElement('i');
-    s.className = 'cb-spark';
-    // Evenly spread, every other spark a little shorter, so the spray reads as a burst rather than a clock face.
-    s.style.setProperty('--a', `${(360 / SPARKS) * i + 13}deg`);
-    s.style.setProperty('--d', `${i % 2 ? 44 : 60}px`);
-    el.appendChild(s);
-  }
-  stageHost().appendChild(el);
-  window.setTimeout(() => el.remove(), LIFE_MS + 50);
-  return el;
+/** The def's four palette stops (rim -> core) in one tribe's colour: the hue at the rim, fading to a white core, the
+ *  same shape as the owner's authored orange-to-white palette. */
+export function tribeBurstPalette(hex: string): number[] {
+  return [shade(hex, -0.05), shade(hex, 0.3), shade(hex, 0.65), 0xffffff];
+}
+
+/** The tribe's shipped hue (the `--t-<tribe>` token on :root), or null when it cannot be read. */
+function tribeHex(tribe: Tribe): string | null {
+  if (typeof document === 'undefined') return null;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(`--t-${tribe}`).trim();
+  return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+}
+
+/** Fire one burst for `tribe` at a SCREEN point (default: the last mouse position). Does nothing before the mouse has
+ *  moved, or when effects cannot play. The FX layer is in screen space, so the point goes in raw (no stage convert). */
+export function burstCursor(tribe: Tribe, at: { x: number; y: number } | null = mouse): boolean {
+  if (!at || !canPlayDefs()) return false;
+  const hex = tribeHex(tribe);
+  const stop = playDef('cursor-swap-burst', { source: at, target: at, cursor: at }, {
+    slot: 'over',
+    ...(hex ? { recolor: tribeBurstPalette(hex) } : {}),
+  });
+  return stop != null;
 }

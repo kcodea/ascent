@@ -57,7 +57,7 @@ shown is the price charged, a repeated request is charged once).
 | Rarity packs | Cards 1-4 roll like any card at the Standard odds (Common 35, Rare 31, Epic 22, Legendary 9, Ancient 3). Only card 5 is guaranteed, at the pack's rarity or higher ("they are just guaranteeing that the final pull is of that tier or higher"). |
 | Category and style packs | Cards 1-4 at the Standard odds from the whole catalog. Card 5 comes from the pack's category or style and is never a duplicate. When that pool is fully owned the pack greys out but stays buyable. |
 | Within a rarity | "When that rarity is determined or drawn, then from there, any category has equal odds of showing up." |
-| Prices | Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850. Every category and style pack is a flat 200. |
+| Prices | Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850. Category packs: Card Plate 350, Attack Animation 800, every other category 200 (`categoryPackPrice`, owner 2026-11-28). Every style pack is a flat 200. |
 | Duplicates | A duplicate pays 20% of its OWN rarity's Rarity-pack price: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170. |
 | Shop refresh | Every 6 hours: 12am, 6am, 12pm and 6pm Eastern (daylight saving included). |
 | Free pack | A free Rare pack in the Featured window. The shop spec records "Every 6 hours" when asked whether it stays daily (section 13, item 1). |
@@ -88,7 +88,7 @@ created in one step, rolled when opened), and it keeps "never a duplicate" true 
 | Kind | Look id | Count | Price | Card 5 |
 |---|---|---|---|---|
 | Rarity | `rarity-common` ... `rarity-ancient` | 5 | 100 / 175 / 300 / 500 / 850 | At the pack's rarity or higher. |
-| Category | `category-<category>`, one per enabled cosmetic category | up to 10 | 200 | From that category, never owned. |
+| Category | `category-<category>`, one per enabled cosmetic category | up to 10 | 200 (Card Plate 350, Attack Animation 800) | From that category, never owned. |
 | Style | `themed-<style>` (Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, Encore, Crayon, Sports, Stained Glass, Sci-Fi) | 11 | 200 | From that style, never owned. |
 
 A **style pack's pool** needs data the catalog does not have yet. `CosmeticDef` gains an optional `packStyles: string[]`
@@ -155,6 +155,7 @@ interface PackEconomy {
   version: number;
   rarityPackPrice: Record<CrateRarity, number>;     // 100 / 175 / 300 / 500 / 850
   themedPackPrice: number;                          // 200
+  categoryPackPrice: Partial<Record<CosmeticCategory, number>>;   // card_plate 350, hero_attack 800
   duplicateAether: Record<CrateRarity, number>;     // 20 / 35 / 60 / 100 / 170
   standardOdds: Record<CrateRarity, number>;        // 35 / 31 / 22 / 9 / 3, sums to 100
   rewardEvery: number;                              // 15
@@ -175,6 +176,11 @@ interface PackEconomy {
 
 - `duplicateAether` is stored, not computed from the prices, so a price retune never silently changes a payout. A
   retune that keeps the owner's 20% rule updates both. *(My call.)*
+- `categoryPackPrice` prices a Category pack by its category; a category it does not list costs `themedPackPrice`. The
+  field is optional when parsing (a missing one means every category pack is at `themedPackPrice`), but a key that is
+  not a cosmetic category, or a price that is not a whole number of 0 or more, rejects the whole document. The SQL shelf reads it
+  with `coalesce(aether_economy_int(p_eco, array['categoryPackPrice', <category>]), themedPackPrice)`. Style packs
+  always cost `themedPackPrice`. *(Owner 2026-11-28.)*
 - `aether_config` is untouched: match payouts are unchanged, and old clients keep parsing it.
 - The roll's odds live here, not in the code. `CRATE_RARITY_ODDS` stays for the chests.
 - `packEconomy.ts`, `packRoll.ts`, `packs.ts` and `packShop.ts` join `SHARED_ARTIFACTS` so the Edge Functions get

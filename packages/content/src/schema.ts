@@ -599,6 +599,10 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryGainGoldNextTurn', 'cardsPlayedPlayRubies', 'onTribeSummonedBuffTribe', 'onSpellCastBuffOnePerTribe', 'spellCastTriggerAdjacentShouts', // Hoardmaster Krik: every N cards bought, mint Rubies to hand
   'rallyGetRubies',   // Rally: get N Rubies (carried back to hand after combat)
   'rallyGiveAttackToRight', // Rune of Aggressive Golems' graft (2026-09-25)
+  // ── OUTSKIRTS BEASTS (owner 2026-11-29) ──
+  'onSummonTribeGainSelf', 'rallyBuffRightPerTribePlayedGame', 'rallyBuffRightmostTribe', 'afterTribeAttackBuffTribe',
+  'handSummonOnTribeDeath', // Griff: a passive marker read at combat's death site
+  'equipmentBuffTribeTargetPerPlayed', 'equipmentReturnToHandBuff', 'equipmentDestroyGiveStats', // Treat Bag, Leash, Culling Knife
   'rallyGoldNextTurn', // Ancient of War × Tradesman's graft (2026-10-02)
   'deathrattleGetRubies',   // Rune of Echoing Kobolds' graft (2026-09-25)
   'avengeRubyStatGain', // Avenge (X): buff your Rubies +X/+Y (carried back to rubyBonus)
@@ -877,6 +881,7 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Set 2 Epic runes, owner design 2026-11-23 (Deep Bond + Double Tap Shop-only; Uninvited Guests combat)
   'runeDeepBond', 'runeUninvitedGuests', 'runeDoubleTap',
   'runeHighKing', // High King (owner 2026-11-29): Shop-only
+  'runeGriffsNest', // Griff's Nest (Outskirts Beasts, owner 2026-11-29): combat
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
   'runeWizenedGems']);
 

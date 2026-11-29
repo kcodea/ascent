@@ -91,4 +91,6 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
 
   // ── Set 3 batch 2, tranche B (2026-09-16) ──
   rune_quick_release: { kind: 'no-combat-meaning', why: 'Quick Release: "your next Equipment activation costs 0 this turn" — an Equipment PRICE, and Equipment activates only in the shop; the arm (`quickReleaseArmed`) is spent by the next activation or cleared at the rollover (R-TURN-01 conform)' },
+  // ── Outskirts Beasts (owner 2026-11-29) ──
+  b2_fetch: { kind: 'no-combat-meaning', why: 'Fetch prints the wording of its Equipment Treat Bag: "Repeat for every Beast you played this turn". An Equipment activates only in the Shop, where the count (`playedThisTurnFor`) is live, so nothing in the combat half of the turn can read or lose it' },
 };

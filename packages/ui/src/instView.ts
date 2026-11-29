@@ -6,7 +6,7 @@ import type { CardView } from './Card';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import {
   abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, chefRaagText, clingProgressText,
-  cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
+  cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
   archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
   ancientWandererText, musterTrooperText, shopSpellGrowthText, deathGainText,
   taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedKeywords, withImpStats, spiritText, whisperGranterText, whisperCasterText, avengeSummonCapText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote } from './cardText';
@@ -298,6 +298,8 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             rubyCastGainText(c.id, p.golden, p.eotTick ?? 0) ?? // Rosey: the current per-Ruby grant (its countdown is the counter)
             hunterText(c.id, p.summonBonus ?? 0, p.golden) ??
             vaultkeeperText(c.id, p.golden, p.spiritTally ?? 0) ?? // Vaultkeeper: its current per-Dragon gain
+            warColtText(c.id, p.golden, p.spiritTally ?? 0) ?? // War Colt: the current Rally grant (Beasts played this game, the run tally)
+            equipRepeatPerPlayedText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // Fetch: how many times Treat Bag lands right now
             herzogText(c.id, p.golden, p.spellsCast + (p.rubyCasts ?? 0)) ?? // Vaultkeeper (R-VAULT-02): scales with the SPELL umbrella (Shop Spells + Rubies)
             improvingRubyGrantText(c.id, p.golden, p.summonBonus ?? 0) ?? // Alchemist Brisbane: its current Ruby grant
             trailForagerText(c.id, p.golden, p.sellBonus ?? 0) ??

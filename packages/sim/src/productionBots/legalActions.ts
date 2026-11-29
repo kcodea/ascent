@@ -3,6 +3,7 @@ import type { AncientId } from '../ancients';
 import { ACTION_CATALOG } from './actionCatalog';
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { BotVisibleState } from './types';
+import { CONFIG } from '../config';
 
 /**
  * Candidate generation, from the VISIBLE state only.
@@ -115,9 +116,21 @@ export function equipmentCandidates(v: BotVisibleState): Candidate[] {
   const selected = usable.find((e) => e.selected);
   if (selected) {
     if (selected.targetMode === 'friendly') {
-      for (const c of v.board) {
-        if (!EQUIPMENT_INDEX[selected.equipmentId]?.mayTargetSelf && selected.sourceUids.includes(c.uid)) continue; // R-TARGET-03: never its own granting body (unless the def opts out — Bloodpot)
-        out.push({ action: { type: 'activateEquipment', targetUid: c.uid }, tag: `use ${selected.equipmentId} on ${c.cardId}` });
+      const def = EQUIPMENT_INDEX[selected.equipmentId];
+      const legal = (c: BotVisibleState['board'][number]): boolean => !!def?.mayTargetSelf || !selected.sourceUids.includes(c.uid); // R-TARGET-03: never its own granting body (unless the def opts out — Bloodpot)
+      // Outskirts Beasts (2026-11-29): a tribe-gated first aim (All-types bodies count), a hand-bound Equipment needs
+      // hand room, and a two-aim Equipment names a second, different minion. The reducer refuses anything else.
+      const gate = def?.targetTribe;
+      const ofTribe = (c: BotVisibleState['board'][number]): boolean => !gate || c.tribe === gate || c.tribe2 === gate || !!CARD_INDEX[c.cardId]?.universalTribe;
+      const room = !def?.needsHandRoom || v.hand.length < CONFIG.handMax;
+      for (const c of room ? v.board : []) {
+        if (!legal(c) || !ofTribe(c)) continue;
+        if (def?.secondTarget) {
+          for (const h of v.board) {
+            if (h.uid === c.uid || !legal(h)) continue;
+            out.push({ action: { type: 'activateEquipment', targetUid: c.uid, targetUid2: h.uid }, tag: `use ${selected.equipmentId} on ${c.cardId} for ${h.cardId}` });
+          }
+        } else out.push({ action: { type: 'activateEquipment', targetUid: c.uid }, tag: `use ${selected.equipmentId} on ${c.cardId}` });
       }
     } else {
       out.push({ action: { type: 'activateEquipment' }, tag: `use ${selected.equipmentId}` });

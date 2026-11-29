@@ -1616,6 +1616,8 @@ export function Recruit() {
   // the aim-target rules below must describe the power that will actually fire.
   const heroArmedSlot = useGame((s) => s.heroArmedSlot);
   const equipArmed = useGame((s) => s.equipArmed);
+  /** A two-aim Equipment's first pick (Culling Knife's Beast), while the second is being chosen. */
+  const [equipFirstUid, setEquipFirstUid] = useState<string | null>(null);
   const armEquipment = useGame((s) => s.armEquipment);
   const heroPowerKind = (activePowers(run)[heroArmedSlot] ?? activePowers(run)[0]!).kind;
   // Quillen's Archive files a friendly OR a Shop minion, so it accepts tavern picks like Fortify does.
@@ -5421,9 +5423,15 @@ export function Recruit() {
     // drawn from their broadcast cursor (`SpectatorCursor`), which also owns the target highlight.
     if (viewing) return;
     if ((!heroArmed && !equipArmed) || inCombat) {
-      dragStore.set({ aimTargetUid: null });
+      dragStore.set({ aimTargetUid: null, aimHeldUid: null });
+      if (equipFirstUid !== null) setEquipFirstUid(null); // the aim ended: a held first pick goes with it
       return;
     }
+    // OUTSKIRTS BEASTS (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
+    // that type; a TWO-AIM Equipment (`secondTarget`, Culling Knife) takes its first pick, holds it lit, and fires on
+    // the second. The reducer refuses the same aims, so the picker and the rule cannot disagree.
+    const equipDef = equipArmed ? selectedEquipmentDef(run) : undefined;
+    const equipFirst = equipDef?.secondTarget ? equipFirstUid : null;
     let moved = false;
     // A press that STARTS after the aim armed (R-TOUCH-AIMTAP-01): the second tap of tap-power-then-tap-minion. A finger
     // tap sends no pointermove, so `moved` alone left the power armed forever on a phone (owner 2026-10-18 audit).
@@ -5447,6 +5455,11 @@ export function Recruit() {
       const uid = rects.hit(x, y);
       if (!uid || uid === run.spell?.uid) return null; // a minion, never the spell
       if (equipArmed && equipSourceUids.includes(uid)) return null; // never its own granting body
+      if (equipFirst !== null && uid === equipFirst) return null; // the second aim is a different minion
+      if (equipDef?.targetTribe && equipFirst === null) {
+        const body = run.board.find((c) => c.uid === uid);
+        if (!body || !isTribe(body, equipDef.targetTribe)) return null; // the first aim is tribe-gated
+      }
       // Displace can't target a golden (triple) — it never lights up as a valid pick.
       // Swap's own rule, never an Equipment's (R-TARGET-EQUIP-GOLDEN-01).
       if (heroAimRefusesGolden(equipArmed, heroTargetsNoGolden, !!run.board.find((c) => c.uid === uid)?.golden)) return null;
@@ -5510,7 +5523,13 @@ export function Recruit() {
       if (target && !timeUp) {
         // EQUIPMENT and a hero power share the aim gesture but are different actions — and different usage
         // budgets. Whichever is armed is the one that fires; arming either clears the other (see the store).
-        if (equipArmed) dispatch({ type: 'activateEquipment', targetUid: target.uid });
+        if (equipArmed && equipDef?.secondTarget && equipFirst === null) {
+          // The first of two aims: hold it lit and stay armed. Nothing is dispatched, so backing out costs nothing.
+          dragStore.set({ aimHeldUid: target.uid });
+          setEquipFirstUid(target.uid);
+          return;
+        }
+        if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
         else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
         // The authored 'hero-power-target' FX at the targeted unit (owner ask 2026-08-14). Feed the click
         // point to source/target AND cursor — the def anchors on `cursor`, which is ORIGIN if unsupplied.
@@ -5573,12 +5592,13 @@ export function Recruit() {
       window.removeEventListener('contextmenu', rightClick, true);
       window.removeEventListener('keydown', escape, true);
     };
-  }, [heroArmed, equipArmed, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
+  }, [heroArmed, equipArmed, equipFirstUid, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
 
   // Targeted Battlecry (Toxin Tender): the dropped minion stands in its slot, still in `run.hand`, with a pending
   // target — aim a glowing line from it to a friendly minion and click to grant the keyword (mirrors the Hero Power).
   // A click off target, a right-click or Esc sends it back to hand with nothing played (R-TARGET-CANCEL-01).
   const pendingTarget = run.pendingTarget;
+  const equipAimPrompt = equipArmed ? selectedEquipmentDef(run)?.aimPrompt?.[equipFirstUid !== null ? 1 : 0] : undefined;
   // The targeting pill's text: "Select a <noun> to <what the pick does>", read off the pending card's live view.
   const pendingView = pendingTarget ? (boardViews.get(pendingTarget.uid) ?? handViews.get(pendingTarget.uid)) : undefined;
   const pendingShown = pendingView ? (pendingView.golden ? (pendingView.goldenText ?? pendingView.text) : pendingView.text) : undefined;
@@ -9487,6 +9507,11 @@ export function Recruit() {
           {targetPromptSegs.map((seg, i) => (seg.tone ? <b key={i} className={`tp-${seg.tone}`}>{seg.t}</b> : <span key={i}>{seg.t}</span>))}
         </div>
       )}
+      {/* An aimed Equipment that names its picks (Outskirts Beasts): the same pill, one line per aim, so the Culling
+          Knife says which of its two picks is being made. */}
+      {equipAimPrompt && !inCombat && !pendingTarget && (
+        <div className="targetprompt" aria-live="polite"><span>{equipAimPrompt}</span></div>
+      )}
 
       {/* Spell spark: a one-shot radiating burst where a cast spell resolved. */}
       {spark && (
@@ -9850,7 +9875,7 @@ export const selectWarbandDrag = (s: DragSnapshot) => ({
   dragActive: s.drag?.active === true, dragUid: s.drag?.uid, dragSource: s.drag?.source,
   viewerDrag: s.drag?.active === true && s.drag.ghost !== true,
   dragCardId: s.drag?.view.cardId,
-  castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid,
+  castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid, aimHeldUid: s.aimHeldUid,
   gapIndex: s.decision.gapIndex, collapsedLift: s.decision.collapsedLift,
   dropok: s.decision.overWarband || s.decision.wouldMagnetize, magTargetUid: s.magTargetUid,
 });
@@ -10021,7 +10046,7 @@ const WarbandRow = memo(function WarbandRow({
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
-  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
+  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
   // A `targetNoGolden` spell (Handout, CueBee's Pass) lights no Golden minion (R-DUOS-PASS-GOLDEN-TARGET-01).
   const castNoGolden = castingSpell && !!CARD_INDEX[dragCardId ?? '']?.targetNoGolden;
   const draggingBoard = dragActive && dragSource === 'board';
@@ -10084,7 +10109,7 @@ const WarbandRow = memo(function WarbandRow({
                     refCards={refViewsByUid.get(m.uid)}
                     dragging={viewerDrag}
                     highlight={heroArmed || (castingSpell && !(castNoGolden && m.golden)) || isPendingTarget(m.uid)}
-                    targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid}
+                    targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid || aimHeldUid === m.uid}
                     soulbound={soulboundUids.has(m.uid)}
                     battlecry={battlecryUids.has(m.uid) || eotProcUids.has(m.uid)}
                     // Medallion: a Battlecry / an officially-firing End-of-Turn pulses (ring); a cadence

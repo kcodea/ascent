@@ -4,6 +4,7 @@ import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, runVault
 import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
+import { BEASTS_1129_EFFECTS } from './outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -517,6 +518,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     spellsThisTurn: () => ctx.spellsThisTurnFor(self.side),
     shopSpellsThisTurn: () => ctx.shopSpellsThisTurnFor?.(self.side) ?? 0,
     playedThisTurn: (tribe) => ctx.playedThisTurnFor(self.side, tribe as Tribe),
+    playedThisGame: (tribes) => ctx.playedThisGameFor?.(self.side, tribes) ?? 0,
     grantRandomFromPool: (pred, count) => {
       // Minions must be LEGAL random minions (R-RANDOM-POOL-01: no Tier 7 below a Tier-7 Shop); spells keep their pool.
       const ceiling = combatTierCeiling(ctx.tierFor(self.side));
@@ -5598,6 +5600,40 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyDoubleSelf(combatArena(ctx, self), params);
   },
+
+  // ── OUTSKIRTS BEASTS (owner 2026-11-29): one body each in `outskirtsBeasts1129.ts`; the payload guards stay here ──
+  /** Cluck: ANOTHER friendly Beast summoned mid-fight grows this, permanently (carried back). */
+  onSummonTribeGainSelf: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
+    BEASTS_1129_EFFECTS.onSummonTribeGainSelf(combatArena(ctx, self), { ...params, arriver: minion });
+  },
+  /** War Colt (Rally, own attack): the minion to the right gains +A/+H per Beast played this game. */
+  rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    BEASTS_1129_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
+  },
+  /** Kong (Rally, own attack): your right-most Beast gains +A/+H. */
+  rallyBuffRightmostTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    BEASTS_1129_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
+  },
+  /** Bloodmoon Alpha: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
+   *  dropped if the Alpha died in it. A dead attacker still attacked. */
+  afterTribeAttackBuffTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion.side !== self.side) return;
+    const pay = (): void => {
+      if (self.dead || self.health <= 0) return;
+      BEASTS_1129_EFFECTS.afterTribeAttackBuffTribe(combatArena(ctx, self), { ...params, attacker: minion });
+    };
+    if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
+  },
+  /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
+   *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
+  handSummonOnTribeDeath: () => {},
 };
 
 /**

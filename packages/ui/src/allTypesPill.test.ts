@@ -93,6 +93,9 @@ const ART_PENDING = new Set<string>([
   'd3_studioussteven', 'd3_choosey', 'd3_riftwalker', 'dw3_beergutbud',
   // Owner design 2026-10-30: Scroll Drake (placeholder name) ships ahead of its art.
   'd3_scrolldrake',
+  // THE OUTSKIRTS 32, BEASTS (owner 2026-11-29): the ten new Set 2 Beasts, Griff and Kong ship ahead of their art
+  // (owner: wire none, guess none). They render the tribe placeholder (`outskirtsBeasts1129Art.test.tsx`).
+  'b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon', 'b2_griff', 'b2_kong',
 ]);
 
 describe('art coverage for live cards', () => {

@@ -19,6 +19,8 @@ import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ay
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientAvengeCountdown, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
 import { equipmentWillAmplify, equipmentCostOf, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { playedThisTurnFor } from '@game/sim';
+import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { Keyword } from '@game/core';
 import { equipmentArtFor } from './art';
@@ -318,8 +320,11 @@ export function StatusBar() {
   const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost;
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
+  // Treat Bag (Outskirts Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
+  const equipRepeatOf = selectedEquipDef ? equipRepeatTribe(selectedEquipDef.effectId, selectedEquipDef.params) : null;
+  const equipRepeatPlays = equipRepeatOf ? playedThisTurnFor(run, equipRepeatOf) : 0;
   const equipRule = selectedEquipDef && selectedEquip
-    ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0 })
+    ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0, repeatPlays: equipRepeatPlays })
     : '';
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.

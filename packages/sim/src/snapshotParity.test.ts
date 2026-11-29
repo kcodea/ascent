@@ -31,7 +31,7 @@ const SIDE_FIELDS: { [K in keyof Required<CombatSideState>]: Carried | Excluded 
   spellsCast: 'carried', deathrattles: 'carried', spellPowerAtk: 'carried', spellPowerHp: 'carried',
   undeadAtk: 'carried', undeadHp: 'carried', undeadBuyAtk: 'carried', impAtk: 'carried', impHp: 'carried',
   conductorBuff: 'carried', fodderConsumedAtk: 'carried', fodderConsumedHp: 'carried', beastBuyAtk: 'carried',
-  beastsPlayed: 'carried', spiritsPlayed: 'carried', tribesPlayed: 'carried', cardTribes: 'carried', rubyCasts: 'carried',
+  beastsPlayed: 'carried', spiritsPlayed: 'carried', tribesPlayed: 'carried', tribeUnionPlays: 'carried', cardTribes: 'carried', rubyCasts: 'carried',
   revelerX: 'carried', cardsBoughtThisTurn: 'carried', magneticAtk: 'carried', magneticHp: 'carried', rubyBonus: 'carried',
   handSpellIds: 'carried', alesLastTurn: 'carried', spellEscalation: 'carried', lastSpellCastId: 'carried',
   rememberedSpellIds: 'carried', spellhide: 'carried', growthBonus: 'carried', goldSpentThisTurn: 'carried', cardsPlayedThisTurn: 'carried', unusedEquipment: 'carried',
@@ -89,7 +89,7 @@ const staged = (): RunState => ({
   spellsThisTurn: 3, shopSpellsThisTurn: 2, spellsCast: 17, deathrattlesTriggered: 5, spellBonus: { attack: 2, health: 3 },
   undeadAttackBonus: 4, undeadHealthBonus: 2, undeadBuyAtk: 1, impBuff: { attack: 2, health: 1 },
   fodderConsumedThisTurn: { attack: 3, health: 3 }, beastBuyAtk: 2, playedThisTurn: ['gnash', 'stray', 'sp3_tidebud'],
-  rubyCasts: 6, revelerX: 3, cardsBoughtThisTurn: 4, magneticBuyAtk: 1, magneticBuyHp: 2,
+  rubyCasts: 6, revelerX: 3, cardsBoughtThisTurn: 4, magneticBuyAtk: 1, magneticBuyHp: 2, tribeUnionPlays: { beast: 5 },
   rubyBonus: { attack: 4, health: 4 },
   runeSpellstone: true, // the reported case: the owner's fight folds spell power into its Rubies (R-SNAPSHOT-RUBY-01)
   runeWildHuntGrown: 6, cardBuffs: { whelpling: { attack: 2, health: 2 } }, beastHuntExtra: 1, beastRitualExtra: 1,

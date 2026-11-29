@@ -3498,10 +3498,18 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ? s.board.find((c) => c.uid === action.targetUid)
         : undefined;
       if (def.targetMode === 'friendly' && !target) return state;
+      // OUTSKIRTS BEASTS (owner 2026-11-29). A TRIBE-GATED aim ("a friendly Beast", `targetTribe`) at any other type
+      // never happened: no Gold, no charge. A SECOND aim (`secondTarget`, Culling Knife's heir) must name a different
+      // board minion. A hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot.
+      if (target && def.targetTribe && !isTribe(target, def.targetTribe)) return state;
+      const target2 = def.secondTarget ? s.board.find((c) => c.uid === action.targetUid2) : undefined;
+      if (def.secondTarget && (!target2 || target2.uid === target?.uid)) return state;
+      if (def.needsHandRoom && s.hand.length >= handCap(s)) return state;
       // R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it — EMS
       // cannot Deathfibrillate itself. `mayTargetSelf` opts a definition out (Bloodpot: Frank may buff himself,
       // owner 2026-09-18). The aim UI + bot view mirror this.
       if (target && !def.mayTargetSelf && granted.sourceUids.includes(target.uid)) return state;
+      if (target2 && !def.mayTargetSelf && granted.sourceUids.includes(target2.uid)) return state; // the second aim too
 
       // R-EQUIP-02 (owner 2026-09-29): Gold paid to use an Equipment IS Gold spent, so it goes through the one
       // Gold-spend chokepoint like a buy / roll / tier-up: the run + per-turn tallies, every `goldSpent` meter
@@ -3565,7 +3573,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // press. A stand-in source (the granter was sold) is not a living minion → the descend plays instead.
       let fired = true;
       const fxMark = equipmentFxMark(s);
-      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified); };
+      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, target2); };
       const sentBefore = s.duos?.outbox.length ?? 0;
       if (fireDef.useFxId) fire();
       else captureBuffFx(s, src, src ? 'minion' : 'spell', fire);
@@ -5441,6 +5449,7 @@ export function playerCombatSideState(s: RunState): CombatSideState {
     beastsPlayed,
     spiritsPlayed,
     tribesPlayed,
+    ...(s.tribeUnionPlays && Object.keys(s.tribeUnionPlays).length > 0 ? { tribeUnionPlays: { ...s.tribeUnionPlays } } : {}), // War Colt: the run tally
     ...(s.cardTribes ? { cardTribes: s.cardTribes } : {}), // Rune of Drakko: a mid-fight summon of a re-typed card keeps its types
     cardsBoughtThisTurn: s.cardsBoughtThisTurn ?? 0,
     magneticAtk: s.magneticBuyAtk ?? 0,
@@ -9199,6 +9208,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeGemRain: f?.runeGemRain,                     // SoC: 2 permanent Rubies on every friendly minion
     // ── Set 2 Epic runes, owner design 2026-11-23 ──
     runeUninvitedGuests: f?.runeUninvitedGuests,     // Party Crasher's Avenge Rubies also land on your Beasts
+    runeGriffsNest: f?.runeGriffsNest,               // Griff's Nest: a Griff in hand can be summoned twice per combat
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count
   };

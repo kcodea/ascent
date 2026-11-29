@@ -1416,6 +1416,13 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_high_king:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Brill; Shop-only flag: Brills every 8 Gold (rides the Brill's own spend beat), owner 2026-11-29
   'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
   'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
+  // ── OUTSKIRTS BEASTS (owner 2026-11-29) ──
+  'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
+  'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
+  'factory:rallyBuffRightPerTribePlayedGame:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt
+  'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
+  'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon Alpha
+  'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat
   'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)
   'rune:rune_gilded_wings:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Transcendant (no Triple Reward)
   'rune:rune_double_tap:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: the turn's first 3 targeted hand casts cast twice (the rune pulses per doubled cast)

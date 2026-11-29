@@ -77,7 +77,11 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
   const enemyScalers = useGame((s) => s.run.lastCombat?.enemyScalers);
   // Vaultkeeper: its improve is a RUN-WIDE tally (owner 2026-10-20), so the player's body reads the run's count; a foe
   // reads the count its snapshot stamped into the body's tally slot. Constant through a fight (nothing is played).
-  const runTally = useGame((s) => (foe ? undefined : runTallyFor(u.cardId, s.run.tribeUnionPlays)));
+  // War Colt (Outskirts Beasts): a foe reads ITS run's tallies off the fight (`enemyScalers.tribeUnionPlays`), so a
+  // body summoned mid-fight prints the count its Rally pays too. An older capture carries none and keeps the stamp.
+  const runTally = useGame((s) => (foe
+    ? (s.run.lastCombat?.enemyScalers?.tribeUnionPlays ? runTallyFor(u.cardId, s.run.lastCombat.enemyScalers.tribeUnionPlays) : undefined)
+    : runTallyFor(u.cardId, s.run.tribeUnionPlays)));
   const spiritTallyShown = runTally ?? u.spiritTally;
   // Rune of the Zoo: Beardsley's combat text prints the NEXT summon's live grant. A primitive selector — units
   // only re-render when the summon tally actually moves (a rare board-reflow beat), and only with the rune held.

@@ -173,6 +173,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   rubyPlayedGold: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — no Gold from combat-played Rubies.' },
 
   // ── passive markers ──
+  handSummonOnTribeDeath: { phase: 'recruit', kind: 'no-surface', why: 'Griff (Outskirts Beasts, 2026-11-29): a passive MARKER combat\'s death site reads off the HAND (simulate.ts `handSummonOnDeath`); its text is "(Once per combat)", so a Beast destroyed in the Shop does not summon it. The combat map holds a never-dispatched stub' },
   goldSpentScaleSelf: { phase: 'combat', kind: 'other-channel', why: 'stats are synced at shop time (syncGoldSpentScalers); combat receives the already-scaled body' },
 
   // ── startOfCombat factories are fully dual-covered today; onAttack too. Nothing to excuse. ──

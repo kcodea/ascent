@@ -1116,6 +1116,15 @@ export type EffectFactoryId =
   | 'discoverSpellShareTeammate' // cast: Discover a spell; your teammate gets a copy of the pick (Double Down). Shop only (a Discover)
   | 'discoverMateTribePass' // Shout: Discover a minion of your teammate's most common type and pass it to them (Matchmaker). Combat: a random one, gifted at settle
   | 'dealtDamageGoldNextTurn' // Goldvein: "Pummel (6): Gain 3 Gold next turn. (Once per combat)" — Han Gover's damage-dealt meter (`noteDamageDealt`) with a Gold-next-turn body (`grantBonusGold`), latched once per combat on the instance (`pummelFired`); the tally is LIFETIME (seeded from the run card, carried back whole — carry-over ruling 2026-09-21), a payout per multiple of 6 crossed, one per combat; gilded doubles G (combat)
+  // ── OUTSKIRTS BEASTS (owner 2026-11-29; bodies in `effects/outskirtsBeasts1129.ts`) ──
+  | 'onSummonTribeGainSelf' // Cluck: another friendly `tribe` minion is summoned (Shop play / Shop summon / combat summon) -> this gains +attack/+health PERMANENTLY, both phases
+  | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
+  | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
+  | 'afterTribeAttackBuffTribe' // Bloodmoon Alpha: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
+  | 'handSummonOnTribeDeath' // Griff (passive marker, read at combat's death site): while this is in HAND, a friendly `tribe` death summons a copy of it (the Spirit hand-summon), once per combat
+  | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
+  | 'equipmentReturnToHandBuff' // Leash: the aimed `tribe` minion returns to hand and gains +attack/+health (recruit)
+  | 'equipmentDestroyGiveStats' // Culling Knife: destroy the aimed `tribe` minion and give its stats to the second aimed minion (recruit)
   | 'deathrattleDamageLowestEnemy'; // Set 2 rune Imp Legion's graft: Echo — deal `amount` to the lowest-Health living enemy, `hits` times (both phases; the Shop has no enemies, so it is inert there by membership)
 
 export interface EffectDef {
@@ -2230,6 +2239,8 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   | 'runeDeepBond' | 'runeUninvitedGuests' | 'runeDoubleTap'
   // High King (owner 2026-11-29): your Brills trigger every 8 Gold spent (Shop-only; sim `goldSpentEvery`).
   | 'runeHighKing'
+  // Griff's Nest (Outskirts Beasts, owner 2026-11-29): a Griff in hand can be summoned twice per combat (combat).
+  | 'runeGriffsNest'
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): every 3 Shop spells, Rubies +1/+1 and a Ruby (both phases).
   | 'runeWizenedGems';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
@@ -3180,6 +3191,9 @@ export interface QuestCombatMods {
   /** Uninvited Guests (Set 2 Epic, owner 2026-11-23): this side's Party Crashers also cast their Avenge Rubies on its
    *  Beasts (a Kobold Beast counted once). Either side; rides a snapshot (`questMods`). */
   runeUninvitedGuests?: boolean;
+  /** Griff's Nest (Set 2 Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat
+   *  (`handSummonOnTribeDeath`). Either side; rides a snapshot (`questMods`). */
+  runeGriffsNest?: boolean;
   /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
    *  a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */
   runeWizenedGems?: boolean;
@@ -3883,6 +3897,10 @@ export interface CombatSideState {
    *  channel behind `beastsPlayed` / `spiritsPlayed`, read via `ctx.playedThisTurnFor(side, tribe)` (Bicycle Bob,
    *  2026-09-18). `combatSide()` keeps the two legacy scalars and this map consistent whichever one a caller sets. */
   tribesPlayed: Partial<Record<Tribe, number>>;
+  /** The side's run-wide "minions of these types played this game" tallies (`RunState.tribeUnionPlays`, keyed by the
+   *  sorted `+`-joined union, e.g. `beast`), frozen at combat start: nothing is played in a fight. War Colt's Rally
+   *  reads it via `ctx.playedThisGameFor`. Absent = none. Rides a snapshot, so a served board pays ITS run's count. */
+  tribeUnionPlays?: Readonly<Record<string, number>>;
   /** RUN-LEVEL TYPE OVERRIDES (Rune of Drakko, 2026-10-03): card id → extra tribes every copy of that card has this
    *  run. Board bodies arrive with them already stamped (`BoardMinion.addedTribes`); this map gives a body SUMMONED
    *  mid-fight from its card id the same types (`summonMinion`). Absent = no override. */
@@ -4047,6 +4065,8 @@ export interface EnemyScalers {
   spiritsPlayed: number;
   /** Per-tribe cards played on the capture turn (Bicycle Bob's live text on a served board). */
   tribesPlayed: Partial<Record<Tribe, number>>;
+  /** The side's run-wide "played this game" tallies (War Colt, Outskirts Beasts 2026-11-29). Absent = none. */
+  tribeUnionPlays?: Readonly<Record<string, number>>;
   revelerX: number;
   impAura: { attack: number; health: number };
   fodderConsumed: { attack: number; health: number };
@@ -4722,6 +4742,11 @@ export interface CombatContext {
   /** Cards of `tribe` played this recruit turn, per side (frozen at combat start; an all-types card counts for
    *  every tribe). The general read behind `beastsPlayedFor` / `spiritsPlayedFor` — Bicycle Bob's Undead count. */
   playedThisTurnFor(side: Side, tribe: Tribe): number;
+  /** Minions of ANY of `tribes` this side's run has played THIS GAME (War Colt). Optional so a test context reads 0. */
+  playedThisGameFor?(side: Side, tribes: readonly string[]): number;
+  /** Run `fn` once the attack now resolving has finished its swing (Bloodmoon Alpha's "After a friendly Beast
+   *  attacks"). With no attack in progress it runs at once. Optional so a test context runs it at once. */
+  afterSwing?(fn: () => void): void;
   /** Per-side cards bought this recruit turn (Frenzied Excavator's Start-of-Combat Ruby scaler). */
   cardsBoughtThisTurnFor(side: Side): number;
   /** Deathrattles triggered this game so far, for `side`: for the PLAYER the run-wide base + this combat's

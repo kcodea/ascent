@@ -3219,6 +3219,43 @@ Not built: no real Quest cards ship with the keyword (they are data, added separ
 other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
 mid-fight does not track.
 
+### The Outskirts Beasts: rules as built (owner design 2026-11-29)
+
+Ten Set 2 Beasts, the two cards they hand out (Griff, Kong), four Equipment and the Epic rune Griff's Nest
+(`SET2_BEASTS_1129`, `content/equipment.ts`, `core/src/effects/outskirtsBeasts1129.ts`). The rules they added:
+
+- **"Played this game" is a run tally.** War Colt's Rally (*give the minion to the right +1/+2 for every Beast you
+  played this game*) reads the run's count of Beasts played from hand (`RunState.tribeUnionPlays`, the Vaultkeeper
+  tally). It counts from the start of the game whether or not a War Colt is owned, and War Colt's own play counts.
+  The count is frozen for a fight (nothing is played in combat) and rides the combat side and a board snapshot, so an
+  opponent's War Colt pays its own run's count. The card prints the current grant.
+- **"After a friendly Beast attacks" waits for the swing.** Bloodmoon Alpha's grant lands once the attack that
+  raised it has resolved (damage, deaths and their cascades), as its own step, so the attacking Beast swings at its
+  old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
+  attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
+  counts as its attack, and the buff is permanent like any Shop buff.
+- **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
+  copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
+  in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
+  **Griff's Nest**, twice. Any Beast death counts, a Rise or Rebirth death included, after the dying minion's own
+  Echo. A full board spends nothing: the card waits for the next Beast death. A locked hand card never leaves the
+  hand, and a Griff played to the board is a plain 3/3. It is combat-only: a Beast destroyed in the Shop does not
+  summon it. Both sides work the same way.
+- **Cluck's gain is permanent in both phases.** A Beast played or summoned in the Shop, or summoned in a fight,
+  grows it; the combat gain carries back to the board card.
+- **A tribe-gated Equipment aim.** Treat Bag, Leash and the Culling Knife name "a friendly Beast"
+  (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
+  the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
+- **A two-aim Equipment.** The Culling Knife takes two picks in one activation (`secondTarget`): the Beast to
+  destroy, then a different friendly minion that takes its current stats. Nothing is paid until both are picked, so
+  backing out after the first pick costs nothing. The destroy is a real Shop death: the Beast's Echo fires, death
+  watchers hear it and a Rise or Rebirth body returns.
+- **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
+  play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
+  keywords) and gains +3/+3 as a hand card.
+- **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
+
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 
 The "**Sell:**" lead is the printed form of the `onSell` trigger — an effect that

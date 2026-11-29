@@ -1,5 +1,5 @@
-import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type Keyword, type Tribe } from '@game/core';
+import { CARD_INDEX, equipmentOf } from '@game/content';
 import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
@@ -1901,4 +1901,47 @@ export function duosTurnCapText(cardId: string, golden: boolean, uses: number | 
 export function seedEchoNote(stacks: number | undefined): string {
   if (!stacks || stacks <= 0) return '';
   return `[[Echo: Summon a 3/3 Drake Pup with Taunt${stacks > 1 ? ` (x${stacks})` : ''}.]]`;
+}
+
+/**
+ * WAR COLT (`rallyBuffRightPerTribePlayedGame`, Outskirts Beasts, owner 2026-11-29): "Rally: give the minion to the
+ * right +1/+2 for every Beast you played this game". The "for every" LUMP form (R-REPEAT-01), so the printed rate stays
+ * and the ONE grant its next Rally lands right now is appended green, Humphry's and Cinderchef's house style:
+ * `(+N/+2N)`, N = Beasts played this game (the run tally, resolved by `runTallyFor` into the tally slot on every
+ * surface; golden doubles the rate). Printed at zero too ("(+0/+0)"): the card gives nothing until a Beast has been
+ * played, and the text says so. Null for every other card.
+ */
+export function warColtText(cardId: string, golden: boolean, playedThisGame: number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'rallyBuffRightPerTribePlayedGame');
+  if (!def || !eff) return null;
+  const grant = warColtGrant(eff.params, golden, playedThisGame);
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return `${src} {{(+${grant.attack}/+${grant.health})}}`;
+}
+
+/** How many times a "give. Repeat for every <tribe> you played this turn" Equipment lands right now: 1 + plays. The
+ *  tribe it counts, or null for an Equipment of another shape. Shared by the granting card's text and the slot's. */
+export function equipRepeatTribe(effectId: string | undefined, params: Record<string, unknown> | undefined): Tribe | null {
+  return effectId === 'equipmentBuffTribeTargetPerPlayed' && typeof params?.tribe === 'string' ? (params.tribe as Tribe) : null;
+}
+
+/**
+ * FETCH (Equip Treat Bag, `equipmentBuffTribeTargetPerPlayed`, Outskirts Beasts, owner 2026-11-29): "give a friendly
+ * Beast +4/+3. Repeat for every Beast you played this turn": the REPEAT form (R-REPEAT-01), so the per-tick rate stays
+ * as printed and how many times it lands right now is folded into the Repeat sentence, `(xN)` with N = 1 + Beasts
+ * played this turn (Rocket Power's and Mother Moss's house style), once a Beast has been played; null before (the
+ * printed text is the whole truth). Generic over any card whose Equipment has this shape.
+ */
+export function equipRepeatPerPlayedText(cardId: string, golden: boolean, played: (tribe: Tribe) => number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eq = equipmentOf(def);
+  const tribe = equipRepeatTribe(eq?.effectId, eq?.params);
+  if (!def || !tribe) return null;
+  const n = Math.max(0, played(tribe));
+  if (n <= 0) return null;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  const live = `{{(\u00d7${1 + n})}}`;
+  const m = /(Repeat for every [^.]*?)(\.)(?!.*Repeat for every)/.exec(src);
+  return m ? src.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${src} ${live}`;
 }

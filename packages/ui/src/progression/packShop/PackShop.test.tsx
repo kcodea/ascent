@@ -638,6 +638,19 @@ describe('PackShop', () => {
       expect(opener()?.getAttribute('data-queue')).toBe('h2');
     });
 
+    it('the transition waits for the pulse: while it charges the bars stay up (taking no presses), and they leave as it pulses', () => {
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
+      const shell = (): Element => document.querySelector('.pks')!;
+      fire((e) => { e.onPickUp('hand', 'h2'); e.onDrop('play', 'h2', R); });
+      expect(shell().classList.contains('pks-away')).toBe(false);
+      expect(shell().classList.contains('pks-busy')).toBe(true);
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS - 1); });
+      expect(shell().classList.contains('pks-away')).toBe(false);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(fake().calls).toContain('releaseCharge');
+      expect(shell().classList.contains('pks-away')).toBe(true);
+    });
+
     it('a purchase confirmed during the charge waits only for what is left of it (timed from the drop)', async () => {
       render({ hand: [owned('h1', 'Epic Pack')] });
       fire((e) => { e.onDrop('buy', 'rare', R); });

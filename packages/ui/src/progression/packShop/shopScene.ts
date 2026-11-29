@@ -70,7 +70,7 @@ import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPair
 import {
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
-  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, newWarpRing, pulsePoseInto, warpRingInto, type HandFan,
+  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto, type HandFan,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
@@ -525,6 +525,8 @@ class ShopSceneImpl implements ShopScene {
   /** `setVisible(true)` landed while a played pack was still travelling: it must not park when it arrives. */
   private shownAgain = false;
   private rackAlpha = 1;
+  /** The room (backdrop + the counter's pool of light): it outlasts the cards, fading only at the pulse. */
+  private roomAlpha = 1;
   private readonly shake = newShake();
   private readonly swing = newSwing();
   private readonly lastMove = { x: 0, y: 0 };
@@ -1431,22 +1433,32 @@ class ShopSceneImpl implements ShopScene {
       // the tag's knot rides the pack's own corner, through its tilt (and its settle bob)
       if (pl.view.visible) { const a = pack.pointInto(this.tagPt, TAG_INSET.x, TAG_INSET.y); pl.view.position.set(a.x, a.y); }
     }
-    // the shelf fades while a played pack goes to the pedestal, and comes back with the scene
-    const rackTo = ph === 'toPedestal' || this.parkedId !== null ? 0 : 1;
+    // THE CARDS LEAVE, THE ROOM STAYS (owner 2026-11-29: "have the card hover in the shop background and hold the transition
+    // until the pulse. in the meantime have all the shop and counter cards fade out"): the shelf and the counter's packs fade
+    // as a played pack goes to the pedestal; the room around it (the backdrop, the counter's pool of light) stays while the
+    // pack charges, and fades only once the pulse goes out. Both come back with the scene.
+    const playedNow = ph === 'toPedestal' || this.parkedId !== null;
+    const rackTo = playedNow ? 0 : 1;
+    const roomTo = roomFadeTo(playedNow, this.chargeOn, this.pulseU);
     if (this.rackAlpha !== rackTo) {
       this.rackAlpha += (rackTo - this.rackAlpha) * easeK(RACK_FADE_EASE, dt);
       if (Math.abs(rackTo - this.rackAlpha) < LIFT_SETTLE) this.rackAlpha = rackTo;
       if (this.rack) { this.rack.alpha = this.rackAlpha; this.rack.visible = this.rackAlpha > 0; }
-      // the dressing leaves with the shelf: only the played pack stays, on its way to the opener
+      // the shop's and the counter's packs leave together: only the played pack stays
       const ra = this.rackAlpha;
-      if (this.tray) this.tray.alpha = ra;
-      this.backdrop?.setAlpha(ra);
       if (this.placardLayer) this.placardLayer.alpha = ra;
       if (this.handLayer) this.handLayer.alpha = ra;
       if (this.shadowLayer) this.shadowLayer.alpha = ra;
       if (this.restLayer) this.restLayer.alpha = ra;
       if (this.countLayer) this.countLayer.alpha = ra;
       if (this.lineBase) this.lineBase.visible = ra > 0.02;
+      moving = true;
+    }
+    if (this.roomAlpha !== roomTo) {
+      this.roomAlpha += (roomTo - this.roomAlpha) * easeK(RACK_FADE_EASE, dt);
+      if (Math.abs(roomTo - this.roomAlpha) < LIFT_SETTLE) this.roomAlpha = roomTo;
+      if (this.tray) this.tray.alpha = this.roomAlpha;
+      this.backdrop?.setAlpha(this.roomAlpha);
       moving = true;
     }
     return moving;

@@ -63,6 +63,7 @@ export const PATCH_NOTES: PatchNote[] = [
         category: 'Systems',
         text: 'A pack you drop on the pedestal now charges up before it opens: it rises and sways as it glows in its rarity colour, then pulses, sends a warping wave across the shop and settles into the opening.',
         details: [
+          'While it charges, the other packs on the shelf and the counter fade away and the pack hovers in the shop; the shop gives way to the opening only as it pulses.',
           'The whole wind-up takes under two seconds.',
           'If a pack you just bought is still going through, it hovers at the top of its rise and pulses the moment it is ready.',
         ],

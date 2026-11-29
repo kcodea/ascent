@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
   parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, softDead, staggerArrivals,
-  stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt,
+  stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt, roomFadeTo,
   CHARGE_LIFT, CHARGE_SWAY, CHARGE_DRIFT, PULSE_POP, WARP_REACH,
 } from './shopMotion';
 
@@ -317,5 +317,16 @@ describe('the pedestal charge: a slow rise with a sway, then a pulse and a settl
     expect(warpRingInto(w, 0.1).r2).toBe(-1); // not out yet
     const end = warpRingInto(w, 1);
     expect(end.s).toBe(0); expect(end.r).toBeCloseTo(WARP_REACH, 5);
+  });
+});
+
+describe('the room outlasts the cards (R-PROG-PACK-16)', () => {
+  it('stays up while a played pack charges, and fades from the pulse on', () => {
+    expect(roomFadeTo(false, false, -1)).toBe(1); // nothing played: the shop as it is
+    expect(roomFadeTo(true, true, -1)).toBe(1); // charging, not yet pulsed: the pack hovers in the room
+    expect(roomFadeTo(true, true, 0)).toBe(0); // the pulse lets the transition go
+    expect(roomFadeTo(true, true, 0.5)).toBe(0);
+    expect(roomFadeTo(true, false, -1)).toBe(0); // played with no charge: the room leaves with the cards
+    expect(roomFadeTo(false, true, -1)).toBe(1);
   });
 });

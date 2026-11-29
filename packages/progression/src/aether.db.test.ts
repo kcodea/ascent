@@ -33,6 +33,8 @@ const FILES = ['2026-09-27-account-progression.sql', '2026-09-28-progression-cra
  *  catalog sync would otherwise refuse. Loaded right before the Aether file, as the other db tests load it. */
 const STARTER_CHECK = ((t: string): string => t.slice(0, t.indexOf('-- ── 2. equip_cosmetic')))(read('2026-10-13-emotes.sql'));
 const AETHER = read('2026-10-18-aether.sql');
+// the live retune, run after the seed in production (owner 2026-11-28: Aether from playing x5)
+const AETHER_5X = read('2026-12-02-aether-play-5x.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -117,6 +119,7 @@ beforeAll(async () => {
   for (const f of FILES) { await db.exec(read(f)); await db.exec(API_GRANTS); }
   await db.exec(STARTER_CHECK);
   await db.exec(AETHER);
+  await db.exec(AETHER_5X);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload();
   await db.query('select public.sync_cosmetic_catalog($1::jsonb, $2)', [JSON.stringify(c), catalogHash(c)]);
@@ -489,6 +492,7 @@ describe('the wallet, the ledger and the grants', () => {
     const before = await snap();
     await db.exec(AETHER);
     await db.exec(AETHER);
+    await db.exec(AETHER_5X); // the retune SETS its numbers, so a re-run changes nothing either
     expect(await snap()).toEqual(before);
     await db.query('update public.aether_config set economy = $1::jsonb where id = 1', [JSON.stringify(DEFAULT_AETHER_ECONOMY)]);
   });
@@ -550,22 +554,22 @@ describe('earning: settlements pay Aether, milestone crates replace level crates
     await db.exec(`update public.progression_config set epoch = now() - interval '2 days' where id = 1;`);
   });
 
-  it('ranked settlement pays Aether (50 + the placement bonus), once', async () => {
+  it('ranked settlement pays Aether (250 + the placement bonus), once', async () => {
     const u = await newUser();
     const { runId, out } = await settleRanked(u, 1);
     expect(out.status).toBe('ok');
     const r = parseProgressionResult(out.result)!;
-    expect(r.aether).toEqual({ base: 50, placement: 140, total: 190 });
+    expect(r.aether).toEqual({ base: 250, placement: 700, total: 950 });
     expect(r.aether).toEqual(aetherForSettlement({ mode: 'ranked', placement: 1 }));
-    expect(r.aetherBalance).toBe(190);
-    expect(await balance(u)).toBe(190);
-    expect(parseProgressionProfile(out.profile)!.aether).toBe(190);
-    expect(await ledger(u)).toEqual([{ delta: 190, balance_after: 190, reason: 'ranked', source_id: runId }]);
+    expect(r.aetherBalance).toBe(950);
+    expect(await balance(u)).toBe(950);
+    expect(parseProgressionProfile(out.profile)!.aether).toBe(950);
+    expect(await ledger(u)).toEqual([{ delta: 950, balance_after: 950, reason: 'ranked', source_id: runId }]);
     // a replayed settlement is deduped and pays nothing more
     const again = await resettle(u, 'ranked', runId);
     expect(again.status).toBe('deduped');
-    expect(parseProgressionResult(again.result)!.aether).toEqual({ base: 50, placement: 140, total: 190 });
-    expect(await balance(u)).toBe(190);
+    expect(parseProgressionResult(again.result)!.aether).toEqual({ base: 250, placement: 700, total: 950 });
+    expect(await balance(u)).toBe(950);
     expect(await ledger(u)).toHaveLength(1);
   });
 
@@ -592,25 +596,25 @@ describe('earning: settlements pay Aether, milestone crates replace level crates
     expect(await balance(u)).toBe(0);
   });
 
-  it('versus pays 25 + 45: the winner 70, the loser 25, an abandoned match 25; the XP is unchanged', async () => {
+  it('versus pays 125 + 225: the winner 350, the loser 125, an abandoned match 125; the XP is unchanged', async () => {
     const a = await newUser();
     const b = await newUser();
     const m = await versusMatch(a, b, 'p1');
     const w = parseProgressionResult((await resettle(a, 'versus', versusRunId(m))).result)!;
     const l = parseProgressionResult((await resettle(b, 'versus', versusRunId(m))).result)!;
-    expect(w.aether).toEqual({ base: 25, placement: 45, total: 70 });
-    expect(l.aether).toEqual({ base: 25, placement: 0, total: 25 });
+    expect(w.aether).toEqual({ base: 125, placement: 225, total: 350 });
+    expect(l.aether).toEqual({ base: 125, placement: 0, total: 125 });
     expect(w.aether).toEqual(aetherForSettlement({ mode: 'versus', placement: 1 }));
     expect(l.aether).toEqual(aetherForSettlement({ mode: 'versus', placement: 2 }));
     // The 2026-10-14 Versus XP this file's settle_progression still carries (100 + 60); 2026-10-24 halved it to the lobby
     // equivalent (versusSpectatorXp.db.test.ts).
     expect(w.xp).toEqual({ base: 100, topFour: 0, firstPlace: 60, comeback: 0, total: 160 });
-    expect(await balance(a)).toBe(70);
-    expect(await balance(b)).toBe(25);
-    expect(await ledger(a, 'versus')).toEqual([{ delta: 70, balance_after: 70, reason: 'versus', source_id: versusRunId(m) }]);
+    expect(await balance(a)).toBe(350);
+    expect(await balance(b)).toBe(125);
+    expect(await ledger(a, 'versus')).toEqual([{ delta: 350, balance_after: 350, reason: 'versus', source_id: versusRunId(m) }]);
     const abandoned = await versusMatch(a, b, null);
-    expect(parseProgressionResult((await resettle(a, 'versus', versusRunId(abandoned))).result)!.aether).toEqual({ base: 25, placement: 0, total: 25 });
-    expect(await balance(a)).toBe(95);
+    expect(parseProgressionResult((await resettle(a, 'versus', versusRunId(abandoned))).result)!.aether).toEqual({ base: 125, placement: 0, total: 125 });
+    expect(await balance(a)).toBe(475);
   });
 
   it('milestones replace level crates: the Welcome Crate + milestone:10 + milestone:20, both floor Legendary', async () => {
@@ -627,7 +631,7 @@ describe('earning: settlements pay Aether, milestone crates replace level crates
     ]);
     expect(r.cratesAwarded).toBe(3);
     expect(r.crateIds).toEqual(rows.map((c) => c.crate_id));
-    expect(r.aether).toEqual({ base: 50, placement: 140, total: 190 });
+    expect(r.aether).toEqual({ base: 250, placement: 700, total: 950 });
     // a replay creates nothing more
     expect((await resettle(u, 'ranked', runId)).status).toBe('deduped');
     expect(await crates(u)).toHaveLength(3);
@@ -668,15 +672,15 @@ describe('earning: settlements pay Aether, milestone crates replace level crates
 });
 
 describe('earning: Gauntlet, the profile balance, the rollout', () => {
-  it('gauntlet first clear pays 200 once, and grants no crate', async () => {
+  it('gauntlet first clear pays 1000 once, and grants no crate', async () => {
     const u = await newUser();
     const first = (await one<{ j: unknown }>('select public.record_gauntlet_clear($1, 3) as j', [u])).j;
-    expect(first).toEqual({ status: 'first_clear', crate: null, aether: 200 });
-    expect(parseGauntletClearResult(first)).toEqual({ status: 'first_clear', crate: null, aether: 200 });
+    expect(first).toEqual({ status: 'first_clear', crate: null, aether: 1000 });
+    expect(parseGauntletClearResult(first)).toEqual({ status: 'first_clear', crate: null, aether: 1000 });
     const again = (await one<{ j: unknown }>('select public.record_gauntlet_clear($1, 3) as j', [u])).j;
     expect(again).toEqual({ status: 'already_cleared', crate: null, aether: 0 });
-    expect(await balance(u)).toBe(200);
-    expect(await ledger(u)).toEqual([{ delta: 200, balance_after: 200, reason: 'gauntlet', source_id: 'gauntlet:3' }]);
+    expect(await balance(u)).toBe(1000);
+    expect(await ledger(u)).toEqual([{ delta: 1000, balance_after: 1000, reason: 'gauntlet', source_id: 'gauntlet:3' }]);
     expect(await crateCount(u)).toBe(0);
     expect(await one('select crate_granted, crate_id from public.gauntlet_progress where user_id = $1 and stage = 3', [u])).toEqual({ crate_granted: false, crate_id: null });
   });
@@ -809,8 +813,8 @@ describe('fix round 1: an unreadable economy turns Aether off for that game, nev
     const u = await newUser();
     await withEconomy('delete from public.aether_config;', () => settleRanked(u, 1));
     const r = parseProgressionResult((await settleRanked(u, 1)).out.result)!;
-    expect(r.aether).toEqual({ base: 50, placement: 140, total: 190 });
-    expect(await balance(u)).toBe(190);
+    expect(r.aether).toEqual({ base: 250, placement: 700, total: 950 });
+    expect(await balance(u)).toBe(950);
   });
 
   const gauntletCases: Array<[string, string]> = [

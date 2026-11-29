@@ -213,10 +213,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'gauntlet',
     topic: 'lobby',
     q: 'What is the Gauntlet?',
-    a: "A single-player challenge of hand-built **stages** that you play one at a time. Open the **Gauntlet** tab on the Play screen, pick a stage, press **Start** and pick any hero. Each stage is **10 rounds** against one opponent whose board grows every round: **survive all ten** and you clear it. **Clearing a stage unlocks the next one.** Nothing is rated, so it never touches your Rating. Signed in, the **first clear of each stage earns a chest**, or **200 Aether** once Aether has arrived; replaying a cleared stage doesn't. Signed out, your clears are saved on this device only and earn nothing.",
+    a: "A single-player challenge of hand-built **stages** that you play one at a time. Open the **Gauntlet** tab on the Play screen, pick a stage, press **Start** and pick any hero. Each stage is **10 rounds** against one opponent whose board grows every round: **survive all ten** and you clear it. **Clearing a stage unlocks the next one.** Nothing is rated, so it never touches your Rating. Signed in, the **first clear of each stage earns a chest**, or **1,000 Aether** once Aether has arrived; replaying a cleared stage doesn't. Signed out, your clears are saved on this device only and earn nothing.",
     aliases: ['stages', 'stage select', 'single player', 'solo', 'campaign', 'challenge'],
     seeAlso: ['game-modes', 'crates'],
-    covers: [{ rule: 'R-PROG-AETHER-01', fp: '204d6c10' }],
+    covers: [{ rule: 'R-PROG-AETHER-01', fp: '3ff00df2' }],
   },
   {
     id: 'practice-mode',
@@ -373,13 +373,13 @@ export const ENTRIES: readonly WikiEntry[] = [
     aliases: ['chest', 'chests', 'gauntlet chest', 'crate', 'crates', 'gauntlet crate', 'loot box', 'rewards', 'unlock', 'open chest', 'open crate', 'aether', 'chest shop', 'buy chest', 'milestone chest'],
     packs: {
       q: 'What are packs and how do I get them?',
-      a: "A **pack** holds **5 cards**, each one a cosmetic. You get packs and open them in the **Shop** in the top bar. New accounts start with **nine packs**: 5 Common, 2 Rare, 1 Epic and 1 Legendary. After that you get a free **Legendary pack** every **5 levels** (Level 5, 10, 15 and on; levels you reached before packs arrived don't count), you earn a free **Epic pack** for every **15 packs you buy**, and the shop hands out a free **Rare pack** in every window. The shop refreshes every **6 hours**. **Rarity packs** cost **Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850** Aether, and **themed packs** (a category or a style) cost **200**. A Rarity pack's first four cards roll **Common 35%, Rare 31%, Epic 22%, Legendary 9%, Ancient 3%** and its last card is guaranteed to be its own rarity or better; a themed pack's last card comes from that theme. Any card can be one you **already own**; a card you already own pays you back Aether by its rarity instead: **Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850**. Aether is only earned by playing, never bought with real money. Chests you got before packs arrived are kept, sealed, until a later exchange.",
+      a: "A **pack** holds **5 cards**, each one a cosmetic. You get packs and open them in the **Shop** in the top bar. New accounts start with **nine packs**: 5 Common, 2 Rare, 1 Epic and 1 Legendary. After that you get a free **Legendary pack** every **5 levels** (Level 5, 10, 15 and on; levels you reached before packs arrived don't count), you earn a free **Epic pack** for every **15 packs you buy**, and the shop hands out a free **Rare pack** in every window. The shop refreshes every **6 hours**. **Rarity packs** cost **Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850** Aether, and **themed packs** (a category or a style) cost **200**. A Rarity pack's first four cards roll **Common 35%, Rare 31%, Epic 22%, Legendary 9%, Ancient 3%** and its last card is guaranteed to be its own rarity or better; a themed pack's last card comes from that theme. Any card can be one you **already own**; a card you already own pays you back Aether by its rarity instead: **Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170**. Aether is only earned by playing, never bought with real money. Chests you got before packs arrived are kept, sealed, until a later exchange.",
       aliases: ['pack', 'packs', 'card pack', 'chest', 'chests', 'gauntlet chest', 'crate', 'crates', 'gauntlet crate', 'loot box', 'rewards', 'unlock', 'open chest', 'open crate', 'open pack', 'buy pack', 'pack shop', 'aether', 'chest shop', 'buy chest', 'milestone chest'],
     },
     seeAlso: ['collection', 'account-levels'],
     covers: [
       { rule: 'R-PROG-CRATE-01', fp: '1ac19df4' }, { rule: 'R-PROG-CRATE-02', fp: 'b98a5986' },
-      { rule: 'R-PROG-AETHER-01', fp: '204d6c10' }, { rule: 'R-PROG-AETHER-02', fp: '09cad20f' }, { rule: 'R-PROG-AETHER-04', fp: 'bb86eb5e' },
+      { rule: 'R-PROG-AETHER-01', fp: '3ff00df2' }, { rule: 'R-PROG-AETHER-02', fp: '09cad20f' }, { rule: 'R-PROG-AETHER-04', fp: 'bb86eb5e' },
     ],
   },
   {

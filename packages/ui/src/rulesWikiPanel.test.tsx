@@ -117,6 +117,6 @@ describe('Rules wiki with packs on', () => {
     expect(packs).not.toContain("(cosmetics you **don't already own**)");
     expect(packs).not.toContain("don't own yet");
     expect(packs).toContain('Any card can be one you **already own**');
-    expect(packs).toContain('**Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850**');
+    expect(packs).toContain('**Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170**');
   });
 });

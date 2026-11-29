@@ -366,7 +366,7 @@ Single-player stages, each a 10-round duel against one hand-built opponent whose
 - **Progress is saved to your account** when you're signed in, so it follows you to any device.
 - **The first clear of each stage earns a chest** (signed in only). You can replay a cleared stage any time, but
   clearing it again never earns another chest.
-  (Once Aether is on, the first clear pays **200 Aether** instead of a chest, R-PROG-AETHER-01.)
+  (Once Aether is on, the first clear pays **1,000 Aether** instead of a chest, R-PROG-AETHER-01.)
 - **Not signed in (or playing as a guest)?** You can still play: your progress is saved on this device only, your
   clears don't earn chests, and the stage select tells you so. Signing in later starts your account's own
   progress and doesn't grant chests for stages you cleared before signing in.
@@ -1073,11 +1073,11 @@ Apart from the one-time launch gifts below, an account starts with 0. It arrives
 flipped, see "Before the Pack Shop" at the end of this section.
 
 - **Earning (R-PROG-AETHER-01).**
-  - **Ranked:** **50 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
-    1st **140**, 2nd **80**, 3rd 45, 4th 35, 5th 25, 6th 15, 7th 10, 8th 0. No valid placement pays 0.
-  - **Versus:** **25** for a completed match, **+45** for the winner (an abandoned match with no winner pays 25).
+  - **Ranked:** **250 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
+    1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
+  - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
-  - **Gauntlet:** the first clear of each stage pays **200**, once per stage. Stages you cleared before Aether launched
+  - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
     pay nothing.
 - **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
   open or claim a pack**: each of those asks them to sign in instead, and the server refuses a guest's purchase, opening

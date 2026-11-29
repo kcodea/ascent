@@ -86,7 +86,7 @@
 
 ### Task 4: rule + patch note + checks
 
-- [ ] Add `R-PROG-PACK-15` to `packages/rules/src/registry/approved/foundation.ts`: every pedestal opening charges for at
+- [ ] Add `R-PROG-PACK-16` to `packages/rules/src/registry/approved/foundation.ts`: every pedestal opening charges for at
   least the minimum and holds until confirmed. Evidence: owner-chat ("Every opening", "Charge-up"). Enforcement:
   `PackShop.test.tsx` + `shopMotion.test.ts`.
 - [ ] Patch note "Pack Charge-Up".

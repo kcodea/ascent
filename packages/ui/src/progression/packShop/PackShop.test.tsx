@@ -27,7 +27,7 @@ vi.mock('../packOpening/PackOpener', () => ({
   },
 }));
 
-/** A pedestal play opens after the pack's travel and its charge-up's minimum (R-PROG-PACK-15). */
+/** A pedestal play opens after the pack's travel and its charge-up's minimum (R-PROG-PACK-16). */
 const OPEN_MS = SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS;
 
 /** Every target the wallet counter was given, in order (the real tally rolls toward them on rAF). */

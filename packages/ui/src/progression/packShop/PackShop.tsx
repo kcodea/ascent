@@ -53,7 +53,7 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  * stays on the pedestal) and starts by itself when the answer comes, or the pack goes back if it was refused. While a
  * purchase is in flight the reward cannot be claimed and Esc / Close do not close.
  *
- * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-15). Every pack dropped on the pedestal charges
+ * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-16). Every pack dropped on the pedestal charges
  * up there before the opener takes over: `scene.charge(true)` at the drop, and the opener mounts no sooner than
  * `SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS` after it (`chargeReadyRef`), with `releaseCharge()` as the hand-off. A
  * provisional pack's wait runs inside the charge: confirmed early, it waits out the rest; confirmed late, it opens on the
@@ -640,7 +640,7 @@ export function PackShop(props: PackShopProps) {
     const all = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
     const first = all.find((p) => p.packId === packId);
     if (!first || openingRef.current || playTimerRef.current !== null) return false;
-    // every pedestal play charges up first (R-PROG-PACK-15), timed from the drop: a purchase confirmed meanwhile waits
+    // every pedestal play charges up first (R-PROG-PACK-16), timed from the drop: a purchase confirmed meanwhile waits
     // only for what is left of it, a slow one holds the charge at full strength until it lands
     const scene = viaScene ? sceneRef.current : null;
     if (scene && chargeReadyRef.current === null) {

@@ -91,6 +91,10 @@ export const PATCH_NOTES: PatchNote[] = [
         category: 'Systems',
         text: 'With the Swap hero, Equipment can now target your Gilded minions. Before, only Swap itself was meant to skip them, but Equipment like Bloodpot was blocked too.',
       },
+      {
+        category: 'Systems',
+        text: 'Pulling a Legendary or Ancient card from a pack no longer plays the heavy swoosh-impact sound. The reveal keeps its shimmer, and Ancient keeps its own slam.',
+      },
     ],
   },
   {

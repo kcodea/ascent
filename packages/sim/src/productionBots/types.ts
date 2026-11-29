@@ -103,9 +103,13 @@ export interface BotEquipmentView {
   cost: number;
   /** Charges it can fire right now: its own remaining charge + the shared pool. */
   charges: number;
-  targetMode: 'none' | 'friendly';
+  /** `shop` (Outskirts 32): it aims at a MINION offer in the Shop row instead of a board minion. */
+  targetMode: 'none' | 'friendly' | 'shop';
   /** The board uids that GRANTED this Equipment — illegal aim targets (R-TARGET-03: never itself). */
   sourceUids: readonly string[];
+  /** A tribe-aimed Equipment (`targetTribe`, Outskirts 32: Soul Jar): the board uids of that tribe, the only ones it
+   *  may take. Absent = any friendly minion. */
+  tribeTargetUids?: readonly string[];
   /** The recruit factory one trigger resolves through (a Choose One Equipment lists its branches instead). */
   effectId: string;
   /** Branch effect ids when the Equipment opens a Choose One on use (Prismatic Pick). */

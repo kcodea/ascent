@@ -64,6 +64,7 @@ import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurn
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
 import { unusedEquipmentCount } from './equipment';
+import { shopOfferIsMinion } from './outskirtsDemonsDragons'; // The Outskirts 32: a Shop-aimed Equipment's legal target
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
 import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
@@ -3496,6 +3497,14 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ? s.board.find((c) => c.uid === action.targetUid)
         : undefined;
       if (def.targetMode === 'friendly' && !target) return state;
+      // A tribe-aimed Equipment (Soul Jar, Outskirts 32) takes only a body of its tribe: any other pick is refused like
+      // a missing one, so nothing is spent. `isTribe` counts All-types and added types. The aim UI + bot view mirror it.
+      if (target && def.targetTribe && !isTribe(target, def.targetTribe)) return state;
+      // A SHOP-aimed Equipment (Napkin, Outskirts 32) needs a real MINION offer standing in the Shop row.
+      const shopTarget = def.targetMode === 'shop'
+        ? s.shop.find((o) => o.uid === action.targetUid && shopOfferIsMinion(o))
+        : undefined;
+      if (def.targetMode === 'shop' && !shopTarget) return state;
       // R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it — EMS
       // cannot Deathfibrillate itself. `mayTargetSelf` opts a definition out (Bloodpot: Frank may buff himself,
       // owner 2026-09-18). The aim UI + bot view mirror this.
@@ -3563,7 +3572,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // press. A stand-in source (the granter was sold) is not a living minion → the descend plays instead.
       let fired = true;
       const fxMark = equipmentFxMark(s);
-      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified); };
+      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, shopTarget?.uid); };
       const sentBefore = s.duos?.outbox.length ?? 0;
       if (fireDef.useFxId) fire();
       else captureBuffFx(s, src, src ? 'minion' : 'spell', fire);

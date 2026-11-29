@@ -2639,6 +2639,19 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['b2_petah'] },
     sets: ['set2'],
   },
+  // ── THE OUTSKIRTS 32, DRAGONS (owner batch 2026-11-29) ──
+  {
+    // Data only: the `playDragon` meter at `per: 1` paying the `tribeBoard` buff (Gator's Bite's shape). Every Dragon
+    // PLAYED from hand gives the Dragons on your BOARD +1/+2 (the played Dragon included, it has landed), permanent.
+    // Play is a Shop-only action, so there is no combat half. The cost is a placeholder (the owner gave none).
+    id: 'rune_roost',
+    tribes: ['dragon'],
+    name: 'Roost',
+    cost: 2,
+    text: 'After you play a **Dragon**, give your Dragons **+1/+2**.',
+    reward: { kind: 'runeThreshold', meter: 'playDragon', per: 1, buff: { target: 'tribeBoard', tribe: 'dragon', attack: 1, health: 2 } },
+    sets: ['set2'],
+  },
 ];
 
 /**

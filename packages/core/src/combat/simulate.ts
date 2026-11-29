@@ -35,6 +35,7 @@ import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RAN
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
 import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
+import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
@@ -393,7 +394,11 @@ export function simulate(
   // a body the pass left at <=0 but has not killed yet still counts as living (`pendingCountsLiving`), so Rad Rachel
   // and her kind buff it before its death is checked: it dies only if the damage beat its Health after the buffs.
   // Side-neutral: both sides' passes queue and flush the same way. Outside a wave nothing is queued.
-  let demonReactQueue: Minion[] | null = null;
+  // Each entry also names the VICTIM (Outskirts 32: Backdraft answers a Demon's hit on its own side's minion).
+  let demonReactQueue: { dealer: Minion; victim: Minion }[] | null = null;
+  // Has any body in this fight ever carried Flashover's marker? `ctx.buff` is the hottest path in a fight, so its
+  // Flashover read is skipped outright until one has (set at effect registration, which an evolve goes through).
+  let healthToAttackSeen = false;
   let pendingCountsLiving = false;
   // ── EXECUTE ALWAYS KILLS (R-EXECUTE-04, owner 2026-10-15) ─────────────────────────────────────────────────────
   // *"can you make sure execute full kills any minion it hits as long as it deals dmg to it"*. An Execute hit that
@@ -410,7 +415,7 @@ export function simulate(
     if (!q || q.length === 0) return;
     demonReactQueue = null; // a reaction's own damage (none today) would fire on the spot, not re-queue
     pendingCountsLiving = true;
-    try { for (const dealer of q) emitDemonDealtDamage(dealer); }
+    try { for (const hit of q) emitDemonDealtDamage(hit.dealer, hit.victim); }
     finally { pendingCountsLiving = false; demonReactQueue = []; }
   };
   const withWave = <T,>(fn: () => T): T => {
@@ -1843,6 +1848,18 @@ export function simulate(
       if (attack > 0 && !target.dead && modsFor(target.side).runeAnvil && isTribeOf(target, 'dwarf', cards)) {
         fireTrigger('runeAnvil', target.side);
         ctx.buff(target, 0, attack * flagCopiesOf(target.side, 'runeAnvil'), 'Anvil');
+      }
+      // FLASHOVER, its becomes-form (Outskirts 32, 2026-11-29): "When a friendly Dragon gains Health, it gains that much
+      // Attack." Read here, where every combat stat gain lands, off the LIVING bodies' live effect lists (so a
+      // Flashover that evolves mid-fight counts from that moment). One per copy, two for a Gilded one. The grant is
+      // Attack only and runs under `withHealthToAttack`, so nothing it sets off (the Anvil's Health on a body that is
+      // both a Dwarf and a Dragon) is answered by a Flashover again. A plain combat buff: combat-only unless Engraved.
+      if (health > 0 && healthToAttackSeen && !target.dead && !healthToAttackLanding()) {
+        const rate = healthToAttackRate(living(target.side), (m) => m.effects, (tribe) => isTribeOf(target, tribe, cards));
+        if (rate > 0) {
+          const giver = living(target.side).find((m) => m.effects.some((e) => e.do === HEALTH_TO_ATTACK_EFFECT));
+          withHealthToAttack(() => { ctx.buff(target, health * rate, 0, giver?.uid ?? 'Flashover'); });
+        }
       }
       // Sable's Soulbind: a stat gain on one bound body is gained by the other, in full and ONCE. The mirrored
       // grant re-enters this very function, so `soulbindMirroring` is the load-bearing guard — without it the
@@ -3530,6 +3547,7 @@ export function simulate(
   /** The Sealed Vault's once-per-combat latch, per side. */
   const avengeDoubleSpent: Record<string, boolean> = {};
   function registerEffect(minion: Minion, effect: EffectDef): void {
+    if (effect.do === HEALTH_TO_ATTACK_EFFECT) healthToAttackSeen = true; // Flashover's marker is in this fight (see `ctx.buff`)
     const fn = FACTORIES[effect.do];
     if (!fn) return; // recruit-phase effects without a combat factory are inert here
     // CELESTIAL: an alignment-gated half is inert for a body on the wrong side of the sky. Checked ONCE at
@@ -4754,13 +4772,14 @@ export function simulate(
    *  carry one bare `waveN` tag, so the volley is ONE beat (one fel spike spray) and a swinging dealer parks reared back
    *  until it lands (`wavesAheadOf`). Not `withWave`: the queueing above is this function's own, so nothing about
    *  resolution changes. */
-  function sourcedVolley(dealer: Minion, targets: Minion[], amount: number, runeId: string): void {
+  function sourcedVolley(dealer: Minion, targets: Minion[], amount: number, runeId?: string): void {
     const outerQueue = demonReactQueue;
     demonReactQueue = [];
     const prevWave = waveN;
     waveN = ++waveSeq;
     try {
-      for (const t of targets) { const at = events.length; applyDamage(t, amount, false, false, dealer); tagRuneHit(runeId, t, at); }
+      // `runeId` absent = a minion's own volley (Pit Lord): the hits are plain sourced damage, with no rune stamp.
+      for (const t of targets) { const at = events.length; applyDamage(t, amount, false, false, dealer); if (runeId) tagRuneHit(runeId, t, at); }
       flushDemonReactions(); // the volley's reactions land BEFORE its death checks, as a spray's
     } finally { demonReactQueue = outerQueue; waveN = prevWave; }
     for (const t of targets) if (isFelled(t)) killOrReborn(t, dealer);
@@ -5004,8 +5023,9 @@ export function simulate(
    */
   /** A friendly-relative Demon's hit LANDED: fire the `friendlyDemonDealtDamage` reactions and Rune of Ruins. Called at
    *  the hit, or from `flushDemonReactions` once a wave pass's damage is all dealt (R-DEMON-DMG-DEATH-01). */
-  function emitDemonDealtDamage(poisoner: Minion): void {
-    bus.emit('friendlyDemonDealtDamage', { minion: poisoner, side: poisoner.side });
+  function emitDemonDealtDamage(poisoner: Minion, victim: Minion): void {
+    // `target` = the body the hit landed on (Backdraft reads it; every older reactor ignores it).
+    bus.emit('friendlyDemonDealtDamage', { minion: poisoner, side: poisoner.side, target: victim });
     // RUNE OF RUINS: the same landed hit pumps that side's whole board. Run-wide (no minion source), so it
     // rides the emit rather than a card effect. NOT permanent by itself — the gains carry back only for a
     // body that is Engraved, which is the standing rule for every combat stat gain.
@@ -5095,8 +5115,8 @@ export function simulate(
     // returned above, so a Ward-absorbed hit never gets here). Watchers filter by side; the emit filters to Demons.
     if (amount > 0 && poisoner && isTribeOf(poisoner, 'demon', cards)) {
       // Inside a wave pass the reactions wait for the whole pass's damage (R-DEMON-DMG-DEATH-01).
-      if (demonReactQueue) demonReactQueue.push(poisoner);
-      else emitDemonDealtDamage(poisoner);
+      if (demonReactQueue) demonReactQueue.push({ dealer: poisoner, victim: target });
+      else emitDemonDealtDamage(poisoner, target);
     }
     // Venomous: reaching here means the hit actually landed (Immune + Divine Shield already returned
     // above), so any damage from a Venomous source destroys the target — even if the raw hit was
@@ -5773,6 +5793,18 @@ export function simulate(
               }
             }
           }
+        }
+      }
+      // PIT LORD (Outskirts 32, 2026-11-29): "After this attacks, deal N damage to all enemies." The swing's clash and
+      // its deaths and Slaughters have resolved; a Pit Lord still standing now deals its volley to every living enemy
+      // minion, as its own step. Dealt BY the Pit Lord, so it is Demon damage (the `sourcedVolley` shape: hits, then
+      // their reactions, then deaths). A Pit Lord the clash felled deals nothing. Gilded doubles the damage.
+      if (!attacker.dead && attacker.health > 0) {
+        const volley = attacker.effects.find((e) => e.do === AFTER_ATTACK_VOLLEY_EFFECT);
+        const amount = volley ? Number(volley.params?.amount ?? 0) * (attacker.golden ? 2 : 1) : 0;
+        if (amount > 0 && living(OTHER[attacker.side]).length > 0) {
+          nextStep();
+          sourcedVolley(attacker, living(OTHER[attacker.side]), amount);
         }
       }
       // On-kill re-attack (Gnasher) stays keyed to the MAIN target's kill only.

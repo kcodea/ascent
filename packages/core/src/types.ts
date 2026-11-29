@@ -625,6 +625,19 @@ export type EffectFactoryId =
   | 'onSummonBuffTribeAll' // Flo Rida: when you summon a Beast, buff your Beasts
   | 'onFriendlyDemonDamageBuffSelf' // Set 2 — Impossible Todd / Leech / Axeman: buff self (and maybe Imps) when a friendly Demon deals damage
   | 'onFriendlyDemonDamageBuffTribe' // Set 2 — Ruinous Lord (2026-10-10): when a friendly Demon deals damage, give your living `tribe` minions +a/+h for this combat
+  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  | 'equipmentDemonConsumesShopTarget' // Napkin (Fine Dining): a random friendly Demon Consumes the AIMED Shop minion (`payload.offerUid`; none aimed = a random one). Shop only
+  | 'equipmentTargetConsumesShopAll' // Soul Jar (Pit Warden): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
+  | 'equipmentDiscoverShopSpellOfTier' // Hoard (Hoardkeeper): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
+  | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
+  | 'onFriendlyDemonDamageBuffVictim' // Backdraft: `friendlyDemonDealtDamage` whose victim (`payload.target`) is on this side, that minion +a/+h PERMANENTLY (both phases)
+  | 'onTribeDamagedRetaliate' // Hellfire Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
+  | 'afterAttackDamageAllEnemies' // Pit Lord: passive marker read by `simulate` after one of this body's swings resolves, it deals `amount` to every enemy minion (combat)
+  | 'deathrattleCastNamedSpellOnRandomTribe' // Spark: Echo, cast the named spell for real on a random other friendly `tribe` minion (both phases; golden twice)
+  | 'rallyCastNamedSpellOnSelf' // Sparkscale: Rally, cast the named spell for real on this minion (both phases; golden twice)
+  | 'tribeHealthGainAlsoAttack' // Flashover (evolved): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Health gains that much Attack (both phases; golden double)
+  | 'onBattlecryBuffSelfImproving' // Sunscale: `battlecryTriggered`, this gains +(a + its improve tally)/+(h + tally) (both phases; golden doubles)
+  | 'cardsPlayedImproveSelf' // Sunscale: `cardsPlayed` every N, raise this copy's improve tally (`summonBonus`) by the step (Shop: cards are played there)
   | 'scPlayRubiesSelfAndAdjacentTribe' // Set 2 — (Kobe's pre-2026-09-18 Start of Combat form): play N permanent Rubies on self + adjacent same-tribe
   | 'onDamagedPlayRubiesSelfAndAdjacentTribe' // Set 2 — Kobe (owner rework 2026-09-18): when THIS takes damage, play N permanent Rubies on self + adjacent same-tribe
   | 'rallyPlayRubiesSelf' // Set 2 — Boulderdash (Rally): play N permanent Rubies on itself

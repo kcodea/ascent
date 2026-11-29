@@ -173,6 +173,7 @@ function equipmentOf(s: RunState): BotEquipmentView[] {
       charges: equipmentChargesOf(s, g.equipmentId),
       targetMode: def.targetMode,
       sourceUids: [...g.sourceUids], // R-TARGET-03: an aimed Equipment never lands on its own granting body
+      ...(def.targetTribe ? { tribeTargetUids: s.board.filter((c) => isTribe(c, def.targetTribe!)).map((c) => c.uid) } : {}),
       effectId: def.effectId,
       chooseOne: (def.chooseOne ?? []).map((o) => o.effectId),
       selected: e.selectedEquipmentId === g.equipmentId,

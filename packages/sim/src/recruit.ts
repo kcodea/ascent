@@ -1,5 +1,5 @@
 import { DEATH_WATCHER_FACTORIES, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, OUTSKIRTS_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
@@ -41,6 +41,7 @@ export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
+import * as outskirtsDD from './outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons (2026-11-29)
 import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastShop } from './dragonRunesBasic';
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
 import { collectionsOnSale, drunkShopkeeperOnCast, flamekeeperOnCast, impLegionGraft, roughCutShop } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal
@@ -204,6 +205,9 @@ type RecruitFn = (
   amplified?: boolean;
   /** `equipmentActivated` (set 3 Neutrals, 2026-09-18): WHICH Equipment the player just activated. */
   equipmentId?: string;
+  /** EQUIPMENT activation aimed at the SHOP (`targetMode: 'shop'`, Outskirts 32): the uid of the chosen Shop offer.
+   *  Absent = nothing was aimed (a free re-fire); the effect picks its own. */
+  offerUid?: string;
   /** REPEAT-PER-TICK (owner 2026-09-22): for a "give X. Repeat for every Y" End-of-Turn effect, WHICH tick of
    *  this trigger to resolve — 0 is the base grant, 1..n the repeats. The End-of-Turn loops (`applyEndOfTurn`,
    *  `projectEndOfTurnSteps`) dispatch one call PER TICK, each under its own root trigger / projection beat, so
@@ -864,6 +868,9 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // VAULTKEEPER (owner 2026-10-10): EVERY separate Attack gain is a gain — this buff is one instance, so it fires here,
   // at the one chokepoint every Shop stat gain crosses, rather than once per action off the reducer's board diff.
   if (attack > 0) vaultkeeperShopPulse(card);
+  // FLASHOVER, its becomes-form (Outskirts 32, 2026-11-29): a board Dragon's Health gain also gives it Attack. Here for
+  // the same reason as the pulse above: this is the one place every Shop stat gain lands.
+  if (health > 0) outskirtsDD.flashoverShopGain(VAULT, card, health, source);
   return slumber;
 }
 
@@ -3875,6 +3882,8 @@ export function fireEquipmentTriggers(
   clockSeconds?: number,
   /** The activation is Amplified (see the payload field): a clock-window Equipment doubles its window. */
   amplified = false,
+  /** The Shop offer a Shop-aimed Equipment was aimed at (`targetMode: 'shop'`, Outskirts 32). */
+  offerUid?: string,
 ): boolean {
   const fn = RECRUIT_FACTORIES[def.effectId];
   if (!fn) return false; // an unknown effect id is a content error — never a paid-for no-op
@@ -3886,7 +3895,7 @@ export function fireEquipmentTriggers(
     withEquipmentTriggerBeat(state, def.id, t, () => {
       equipmentCastDepth += 1; // an Equipment's casts keep the Equipment's own use cue — no cast preview
       try {
-        fn(ctx, self, params, { minion: self, ...(amplified ? { amplified } : {}), ...(target ? { target } : {}), ...(clockSeconds !== undefined ? { clockSeconds } : {}) });
+        fn(ctx, self, params, { minion: self, ...(amplified ? { amplified } : {}), ...(target ? { target } : {}), ...(offerUid ? { offerUid } : {}), ...(clockSeconds !== undefined ? { clockSeconds } : {}) });
       } finally { equipmentCastDepth -= 1; }
     });
     tickResonantArms(state);
@@ -3930,10 +3939,14 @@ export function fireEquipmentFree(state: RunState, def: EquipmentDefinition, ver
   }
   let target: BoardCard | undefined;
   if (def.targetMode === 'friendly') {
-    const pool = state.board.filter((c) => c.uid !== exclude);
+    // A tribe-aimed Equipment (Soul Jar, Outskirts 32) only ever takes a body of its tribe, here as from the slot.
+    const pool = state.board.filter((c) => c.uid !== exclude && (!def.targetTribe || isTribe(c, def.targetTribe)));
     if (pool.length === 0) { state.rngCursor = rng.state(); return false; }
     target = pool[rng.int(pool.length)];
   }
+  // A Shop-aimed Equipment (Napkin, Outskirts 32) fired outside the slot has no aimed offer: its effect picks a random
+  // Shop minion. No minion in the Shop = nothing legal, so no fire (the reducer's own rule).
+  if (def.targetMode === 'shop' && !state.shop.some((o) => outskirtsDD.shopOfferIsMinion(o))) { state.rngCursor = rng.state(); return false; }
   state.rngCursor = rng.state();
   const fireSelf = fireDef !== def ? { ...self, golden: false } : self; // one gilding channel (see the reducer's activate case)
   const fxMark = equipmentFxMark(state);
@@ -4938,6 +4951,54 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   rallyCastNamedSpellOnRight: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
     ARENA_EFFECTS.rallyCastNamedSpellOnRight(shopArena(ctx.state, self), params);
+  },
+  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `outskirtsDemonsDragons.ts` (this package
+  //    for the Shop-only ones, core for the cross-phase ones). No trailing comment after an entry: Doc Bot's source
+  //    scan (`extractFactoryEntries`) reads the next key only when it follows a bare `},`. ──
+  /** Sparkscale: a Shop Rally casts Lantern Light on it. */
+  rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    OUTSKIRTS_DD_EFFECTS.rallyCastNamedSpellOnSelf(shopArena(ctx.state, self), params);
+  },
+  /** Spark: a Shop Echo casts Lantern Light on a random other board Dragon. */
+  deathrattleCastNamedSpellOnRandomTribe: (ctx, self, params) => {
+    OUTSKIRTS_DD_EFFECTS.deathrattleCastNamedSpellOnRandomTribe(shopArena(ctx.state, self), params);
+  },
+  /** Sunscale: a Shop Shout fire, its current gain. */
+  onBattlecryBuffSelfImproving: (ctx, self, params) => {
+    OUTSKIRTS_DD_EFFECTS.onBattlecryBuffSelfImproving(shopArena(ctx.state, self), params);
+  },
+  /** Sunscale's improve (every 4 cards played, the `cardsPlayed` meter). */
+  cardsPlayedImproveSelf: (ctx, self, params) => {
+    outskirtsDD.cardsPlayedImproveSelf(ctx.state, self, params);
+  },
+  /** Feast Master: a friendly Demon Consumed (`payload.minion` is the eater). */
+  onConsumeBuffOthers: (ctx, self, params, payload) => {
+    outskirtsDD.onConsumeBuffOthers(ctx.state, self, params, payload.minion);
+  },
+  /** Backdraft: a friendly Demon's Shop hit landed on board minion `payload.target`. */
+  onFriendlyDemonDamageBuffVictim: (ctx, self, params, payload) => {
+    outskirtsDD.onFriendlyDemonDamageBuffVictim(ctx.state, self, params, payload.target);
+  },
+  /** Napkin (Fine Dining): a random friendly Demon Consumes the aimed Shop minion (`payload.offerUid`). */
+  equipmentDemonConsumesShopTarget: (ctx, _self, params, payload) => {
+    outskirtsDD.equipmentDemonConsumesShopTarget(ctx.state, params, payload.offerUid);
+  },
+  /** Soul Jar (Pit Warden): the aimed friendly Demon Consumes every minion in the Shop. */
+  equipmentTargetConsumesShopAll: (ctx, _self, params, payload) => {
+    outskirtsDD.equipmentTargetConsumesShopAll(ctx.state, params, payload.target);
+  },
+  /** Hoard (Hoardkeeper): Discover a Shop spell of your Shop tier. */
+  equipmentDiscoverShopSpellOfTier: (ctx, _self, params) => {
+    outskirtsDD.equipmentDiscoverShopSpellOfTier(ctx.state, params);
+  },
+  /** Pit Lord: a passive marker `simulate` reads after its swing. Nothing attacks in the Shop. */
+  afterAttackDamageAllEnemies: () => {
+    // a stub: nothing to run in the Shop
+  },
+  /** Flashover (evolved): a passive marker `addBuff` reads (`flashoverShopGain`), never dispatched. */
+  tribeHealthGainAlsoAttack: () => {
+    // a stub: read by `addBuff`
   },
   rallyBuffShopPermanent: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
@@ -12665,7 +12726,7 @@ function shopSprayExceptTribe(state: RunState, amount: number, exc: string, sour
       // Permanent Shop damage is itemised in the ledger BEFORE the reactions it wakes, so a Rad Rachel heal and the
       // hit that caused it both show (owner report 2026-10-22, R-LEDGER-SHOP-DAMAGE-01).
       recordShopDamage(c, source ? nameOf(source) : 'Shop', amount);
-      if (demonSource) fireShopDemonDealtDamage(state, source!, p);
+      if (demonSource) fireShopDemonDealtDamage(state, source!, p, c);
       fireShopDamaged(state, c, amount); // Set 4: a landed hit wakes the Shop's damage-taken watchers (Apua / Alan)
     }
   }
@@ -12685,7 +12746,7 @@ function shopSprayExceptTribe(state: RunState, amount: number, exc: string, sour
  * The self-buff reactors (Leech / Axeman / Impossible Todd) have no Shop body yet, so they stay combat-only here.
  * A board SNAPSHOT, so a watcher that dies mid-spray still answers the hits it saw.
  */
-export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0): void {
+export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0, victim?: BoardCard): void {
   const ctx = makeContext(state);
   const phase: PresentationPhase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
   const board = [...state.board];
@@ -12707,7 +12768,8 @@ export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pas
           trigger: 'friendlyDemonDealtDamage',
           ...beatIdentity(`factory:${effect.do}:friendlyDemonDealtDamage`),
         },
-        () => captureBuffFx(state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: source })),
+        // `target` = the board minion the hit landed on (Backdraft reads it; the older reactors ignore it).
+        () => captureBuffFx(state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: source, ...(victim ? { target: victim } : {}) })),
         { discardIfEmpty: true },
       );
       // The mid-turn Shop replay (which plays `recruitBuffFx`, not the batch) coalesces to ONE tendril per target per

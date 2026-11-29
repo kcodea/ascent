@@ -117,7 +117,14 @@ export function equipmentCandidates(v: BotVisibleState): Candidate[] {
     if (selected.targetMode === 'friendly') {
       for (const c of v.board) {
         if (!EQUIPMENT_INDEX[selected.equipmentId]?.mayTargetSelf && selected.sourceUids.includes(c.uid)) continue; // R-TARGET-03: never its own granting body (unless the def opts out — Bloodpot)
+        if (selected.tribeTargetUids && !selected.tribeTargetUids.includes(c.uid)) continue; // a tribe-aimed Equipment (Soul Jar: Demons only)
         out.push({ action: { type: 'activateEquipment', targetUid: c.uid }, tag: `use ${selected.equipmentId} on ${c.cardId}` });
+      }
+    } else if (selected.targetMode === 'shop') {
+      // A Shop-aimed Equipment (Napkin, Outskirts 32): one candidate per MINION offer in the row.
+      for (const o of v.shop) {
+        if (o.spell || o.ruby) continue;
+        out.push({ action: { type: 'activateEquipment', targetUid: o.uid }, tag: `use ${selected.equipmentId} on shop ${o.cardId}` });
       }
     } else {
       out.push({ action: { type: 'activateEquipment' }, tag: `use ${selected.equipmentId}` });
@@ -126,6 +133,7 @@ export function equipmentCandidates(v: BotVisibleState): Candidate[] {
   for (const e of usable) {
     if (e.selected) continue;
     if (e.targetMode === 'friendly' && !EQUIPMENT_INDEX[e.equipmentId]?.mayTargetSelf && !v.board.some((c) => !e.sourceUids.includes(c.uid))) continue;
+    if (e.targetMode === 'shop' && !v.shop.some((o) => !o.spell && !o.ruby)) continue; // nothing in the Shop to aim at
     out.push({ action: { type: 'selectEquipment', equipmentId: e.equipmentId }, tag: `select ${e.equipmentId}` });
   }
   return out;

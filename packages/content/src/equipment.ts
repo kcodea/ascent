@@ -24,7 +24,11 @@ export type EquipmentTargetMode =
   /** Fires on click, no target (the hero-power `untargeted` shape). */
   | 'none'
   /** Arms, then takes one friendly BOARD minion. */
-  | 'friendly';
+  | 'friendly'
+  /** Arms, then takes one MINION standing in the SHOP row (never a spell or a Ruby offer). Outskirts 32, 2026-11-29:
+   *  Fine Dining's Napkin. The reducer resolves `targetUid` against `state.shop`, and the effect reads the pick as
+   *  `payload.offerUid`. A fire with no aimed offer (a repeat after the meal is gone, a free re-fire) picks its own. */
+  | 'shop';
 
 export interface EquipmentDefinition {
   id: string;
@@ -39,6 +43,10 @@ export interface EquipmentDefinition {
   /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
    *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
   mayTargetSelf?: true;
+  /** A friendly-aimed Equipment that only takes a body of this tribe (All-types and dual-type bodies count). The
+   *  reducer refuses any other pick (nothing is spent) and the aim only lights up legal bodies. Absent = any friendly
+   *  minion. Outskirts 32, 2026-11-29: Pit Warden's Soul Jar aims at a friendly Demon. */
+  targetTribe?: CardDef['tribe'];
   /** The recruit factory that resolves one TRIGGER of this Equipment. */
   effectId: string;
   /** Params for `effectId`. A Gilded source uses `gildedParams` when present. */
@@ -603,7 +611,79 @@ export const GOLD_GIFTER: EquipmentDefinition = {
   params: { amount: 3 },
 };
 
-export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER];
+/**
+ * ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──────────────────────────────────────────
+ * Four Equipment for the new Set 2 Equip minions. None has an authored use effect or clip yet.
+ */
+
+/** NAPKIN — Fine Dining's Equipment: "choose a minion in the Shop. A random friendly Demon Consumes it." The first
+ *  Equipment aimed at the SHOP (`targetMode: 'shop'`). The eater is one seeded pick among your board Demons (the
+ *  granting body included: it is a Demon). With no minion in the Shop there is nothing to aim at, so nothing is spent;
+ *  with no Demon left on your board (Fine Dining was sold this turn) a use eats nothing. Gilded: the
+ *  eater gains double the meal's stats (`times`, the Demon tribe's Gilded rider). An Amplified use eats the chosen
+ *  minion, then a random other Shop minion. */
+export const NAPKIN: EquipmentDefinition = {
+  id: 'napkin',
+  name: 'Napkin',
+  text: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it.',
+  goldenText: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it and gains **double** its stats.',
+  baseCost: 1,
+  targetMode: 'shop',
+  effectId: 'equipmentDemonConsumesShopTarget',
+  params: { tribe: 'demon', times: 1 },
+  gildedParams: { tribe: 'demon', times: 2 },
+};
+
+/** SUMMONS — Soul Broker's Equipment: get a random Demon from the run's buyable pool, at or below the Shop tier (the
+ *  shared `battlecryGainRandomMinion`, Haven Drake's factory). That factory multiplies by the SOURCE's gilding, so a
+ *  Gilded Broker gets two with the same params (the Magnifying Glass shape). */
+export const SUMMONS: EquipmentDefinition = {
+  id: 'summons',
+  name: 'Summons',
+  text: 'Get a random **Demon**.',
+  goldenText: 'Get **2** random **Demons**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'battlecryGainRandomMinion',
+  params: { tribe: 'demon', count: 1 },
+  gildedParams: { tribe: 'demon', count: 1 },
+};
+
+/** SOUL JAR — Pit Warden's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
+ *  (`targetTribe`), who eats every minion standing in the Shop when it fires, left to right (a minion that enters the
+ *  row during the feast is not eaten). The Warden may be the eater (`mayTargetSelf`: it is a Demon, and it is often
+ *  your only one). Gilded: the eater gains double their stats. */
+export const SOUL_JAR: EquipmentDefinition = {
+  id: 'soul_jar',
+  name: 'Soul Jar',
+  text: 'A friendly **Demon Consumes** every minion in the Shop.',
+  goldenText: 'A friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetTribe: 'demon',
+  mayTargetSelf: true,
+  effectId: 'equipmentTargetConsumesShopAll',
+  params: { times: 1 },
+  gildedParams: { times: 2 },
+};
+
+/** HOARD — Hoardkeeper's Equipment: Discover a Shop spell of your Shop Tier. The offer is this run's Shop spells at
+ *  EXACTLY the Shop tier; when that tier has none, the nearest lower tier that does. Gilded: two Discovers. */
+export const HOARD: EquipmentDefinition = {
+  id: 'hoard',
+  name: 'Hoard',
+  text: '**Discover** a Shop spell of your Shop Tier.',
+  goldenText: '**Discover** a Shop spell of your Shop Tier, twice.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'equipmentDiscoverShopSpellOfTier',
+  params: { count: 1 },
+  gildedParams: { count: 2 },
+};
+
+export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
+  NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Outskirts 32: Demons + Dragons (2026-11-29)
+];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =
   Object.fromEntries(EQUIPMENT.map((e) => [e.id, e]));

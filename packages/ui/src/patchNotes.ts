@@ -100,20 +100,20 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
-        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
-        details: [
-          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
-          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
-          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
-        ],
-      },
-      {
-        category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [
           'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
           'Switching windows while you play no longer pops up "Your game moved" either.',
           'A game you come back to is live again, so friends can watch it.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
+        details: [
+          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
+          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
+          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
         ],
       },
     ],

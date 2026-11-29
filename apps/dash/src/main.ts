@@ -2,11 +2,15 @@ import './styles.css';
 import { lines, miniBar, sparkline, stackedBars } from './charts';
 import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
-import type { BalanceData, Breakdown, GameData, GameMode, GameNames, HealthData, HeroRow, Overview, PlayersData, ProgressionData, SocialData, TribeRow } from './types';
+import type { BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
 import { DEFAULT_FILTER, renderBalance, type BalFilter, type BalView } from './balance';
-import { SECTIONS, SECTION_LABEL, SECTION_MEDALLION, renderHealth, renderPlayers, renderProgression, renderSocial, sectionOfHash, withSection, type Section } from './sections';
+import { PLAYER_TABS, PLAYER_TAB_LABEL, SECTIONS, SECTION_LABEL, playerTabOfHash, renderHealth, renderPlayers, renderProgression, sectionOfHash, withSection, type PlayerTab, type Section } from './sections';
 import { showModeration, wireModeration } from './moderation';
 import { viewOfHash, withView, type View } from './modLogic';
+import { DEFAULT_ROSTER, firstDir, renderPlayer, renderRoster, rosterBody, type ModeFilter, type PlayersCtx, type RosterKey, type RosterState } from './players';
+import { renderFun, renderHighlights, renderLive } from './views';
+import { copyText, saveCard, type ArtUrl } from './shareCard';
+import type { Insight } from './fun';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const TZ = (() => {
@@ -17,6 +21,11 @@ const TZ = (() => {
   }
 })();
 const today = (): string => dateIn(TZ);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const playerOfHash = (hash: string): string | null => {
+  const p = (new URLSearchParams(hash.replace(/^#/, '')).get('player') ?? '').toLowerCase();
+  return UUID.test(p) ? p : null;
+};
 
 const initial = parseHash(location.hash, today());
 const state = {
@@ -33,13 +42,22 @@ const state = {
   updatedAt: 0,
   seq: 0, // the newest request; an older answer that lands late is dropped
   sec: sectionOfHash(location.hash) as Section,
+  ptab: playerTabOfHash(location.hash) as PlayerTab,
   names: null as GameNames | null,
-  part: {} as { players?: PlayersData; social?: SocialData; progression?: ProgressionData; health?: HealthData; balance?: BalanceData },
+  part: {} as {
+    players?: PlayersData; social?: SocialData; progression?: ProgressionData; health?: HealthData; balance?: BalanceData;
+    live?: LiveData; roster?: RosterData; fun?: FunData;
+  },
   bal: { ...DEFAULT_FILTER } as BalFilter,
   balMode: 'ranked',
   balSet: null as string | null, // null = not chosen yet: the live set once the game data is in; '' = all sets
+  roster: { ...DEFAULT_ROSTER } as RosterState,
+  player: { id: playerOfHash(location.hash), data: null as PlayerData | null, seq: 0 },
+  funKey: '', // the range the fun stats were read for (the Overview's Highlights reuse them)
   animate: true, // the next render that has data plays the one-shot entrance
 };
+/** The insights on screen, by id, for their Save image and Copy buttons. */
+const insights = new Map<string, Insight>();
 
 // ── The game's names + art (public/game-data.json, from scripts/sync-game.mts) ──────────────────────────────
 const heroName = (id: string): string => state.game?.heroes[id]?.name ?? titleCase(id);
@@ -56,9 +74,32 @@ function tribeCell(id: string): string {
   return `<span class="dk-tribe tr-${esc(id.replace(/[^a-z0-9_-]/gi, ''))}"><span class="dk-tglyph">${icon}</span>${esc(tribeName(id))}</span>`;
 }
 const medalArt = (medal: string): string | undefined => state.game?.medals[medal];
+const MEDAL_OF = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'];
+const artUrl: ArtUrl = (art) => {
+  if (!art) return null;
+  if (art.startsWith('fun:')) { const k = art.slice(4); return state.game?.fun?.[k] ?? `/art/fun/${k}.webp`; }
+  if (art.startsWith('minion:')) { const id = art.slice(7); return state.names?.minions?.[id]?.art ?? state.names?.cards?.[id]?.art ?? null; }
+  return null;
+};
+const minionName = (id: string): string => state.names?.minions?.[id]?.name ?? state.names?.cards?.[id]?.name ?? titleCase(id);
+const rangeLabel = (): string => {
+  const p = rangePhrase(state.range, shortDay);
+  return p.charAt(0).toUpperCase() + p.slice(1);
+};
+
+function playersCtx(el: HTMLElement): PlayersCtx {
+  return {
+    game: state.game, names: state.names, heroCell, tribeCell, img, chartWidth: Math.max(280, el.clientWidth - 48),
+    divName: (d) => (d == null ? 'Unranked' : state.game?.divisions?.[d] ?? `${MEDAL_OF[Math.min(5, Math.floor(d / 3))]} ${(d % 3) + 1}`),
+    medalArt: (d) => (d == null ? null : state.game?.medals[MEDAL_OF[Math.min(5, Math.floor(d / 3))]!] ?? null),
+    artUrl, minionName, rangeLabel: rangeLabel(),
+    keep: (list) => { for (const x of list) insights.set(x.id, x); },
+  };
+}
 
 // ── Data ─────────────────────────────────────────────────────────────────────────────────────────────────
 const ERROR_TEXT: Record<number, string> = {
+  400: 'That player id is not valid.',
   401: 'Not signed in through Cloudflare Access (or the login expired). Reload the page to sign in again.',
   403: 'This account is not on the dashboard allow-list.',
   500: 'The dashboard is not configured yet. See apps/dash/README.md for the secrets it needs.',
@@ -78,14 +119,12 @@ function showError(e: unknown): void {
   el.hidden = false;
 }
 
-/** The long name lists (runes, Ancients, achievements, cosmetics, titles): fetched the first time a round-two part opens. */
-async function loadNames(): Promise<void> {
-  if (state.names) return;
-  try {
-    state.names = await getJson<GameNames>('/game-names.json');
-  } catch {
-    state.names = null; // ids show instead of names
-  }
+/** The long name lists (runes, Ancients, achievements, cosmetics, titles, cards, minions): fetched once, on first need. */
+let namesLoading: Promise<void> | null = null;
+function loadNames(): Promise<void> {
+  if (state.names) return Promise.resolve();
+  namesLoading ??= getJson<GameNames>('/game-names.json').then((n) => { state.names = n; }, () => { state.names = null; namesLoading = null; });
+  return namesLoading;
 }
 
 async function loadGame(): Promise<void> {
@@ -101,9 +140,30 @@ function rangeQuery(): URLSearchParams {
   if (state.range.from) q.set('from', state.range.from); // no from = all time
   return q;
 }
+const rangeKey = (): string => `${state.range.from ?? ''}|${state.range.to}`;
 
-/** Both reads follow the selected range. A live range re-reads every LIVE_POLL_MS (the server's cache length). */
-async function refresh(): Promise<void> {
+/** The endpoint the open part reads (the Players part reads one per tab). */
+function endpointOf(sec: Section): string {
+  if (sec === 'players') return state.ptab === 'roster' ? 'roster' : state.ptab === 'retention' ? 'players' : 'progression';
+  return sec;
+}
+
+/** The fun stats for the range (the Fun stats part, and the Overview's Highlights). Not re-read by a live poll: it is
+ *  the heaviest read here, so it follows Refresh and range changes only. */
+async function loadFun(force = false): Promise<void> {
+  if (!force && state.part.fun && state.funKey === rangeKey()) return;
+  const key = rangeKey();
+  const [f] = await Promise.all([getJson<FunData>(`/api/fun?${rangeQuery()}`), loadNames()]);
+  if (key !== rangeKey()) return;
+  state.part.fun = f;
+  state.funKey = key;
+}
+
+/**
+ * Read the open part. A live range re-reads every LIVE_POLL_MS (the server's cache length); `poll` marks such a re-read,
+ * which skips the heavy reads (the players table and the fun stats change slowly and cost the most).
+ */
+async function refresh(poll = false): Promise<void> {
   const seq = ++state.seq;
   clearTimeout(liveTimer);
   $('error').hidden = true;
@@ -117,15 +177,26 @@ async function refresh(): Promise<void> {
       if (seq !== state.seq) return;
       state.overview = o;
       state.breakdown = b;
-    } else {
+      // the Highlights strip follows once its own read lands (never holds the numbers up)
+      if (!poll) void loadFun().then(() => { if (state.sec === 'overview') renderHighlightsStrip(); }).catch(() => undefined);
+    } else if (sec === 'live') {
+      const [l, s] = await Promise.all([getJson<LiveData>(`/api/live?tz=${encodeURIComponent(TZ)}`), getJson<SocialData>(`/api/social?${q}`), loadNames()]);
+      if (seq !== state.seq) return;
+      state.part.live = l;
+      state.part.social = s;
+    } else if (sec === 'fun') {
+      if (!poll) await loadFun();
+      if (seq !== state.seq) return;
+    } else if (!(poll && sec === 'players' && state.ptab === 'roster')) {
       if (sec === 'balance') {
         if (state.balSet == null) state.balSet = state.game?.setId ?? '';
         q.set('mode', state.balMode);
         if (state.balSet) q.set('set', state.balSet);
       }
-      const [d] = await Promise.all([getJson<unknown>(`/api/${sec}?${q}`), loadNames()]);
+      const ep = endpointOf(sec);
+      const [d] = await Promise.all([getJson<unknown>(`/api/${ep}?${q}`), loadNames()]);
       if (seq !== state.seq) return;
-      (state.part as Record<string, unknown>)[sec] = d;
+      (state.part as Record<string, unknown>)[ep] = d;
     }
     state.updatedAt = Date.now();
   } catch (e) {
@@ -134,15 +205,19 @@ async function refresh(): Promise<void> {
   }
   render();
   scheduleLive();
+  if (state.player.id && !poll) void loadPlayer();
 }
 
-// ── Live (a range that reaches today) ──────────────────────────────────────────────────────────────────────
+// ── Live (a range that reaches today, or the Live part) ─────────────────────────────────────────────────────
 let liveTimer = 0;
 const live = (): boolean => isLive(state.range, today());
+/** Polls: the Live part always (it is about now); every other part while its range reaches today, except the two
+ *  heavy reads (the players table, the fun stats), which re-read on Refresh. */
+const polls = (): boolean => state.sec === 'live' || (live() && state.sec !== 'fun' && !(state.sec === 'players' && state.ptab === 'roster'));
 function scheduleLive(): void {
   clearTimeout(liveTimer);
-  $('live').hidden = !live();
-  if (live() && !document.hidden) liveTimer = window.setTimeout(() => void refresh(), LIVE_POLL_MS);
+  $('live').hidden = !polls();
+  if (polls() && !document.hidden) liveTimer = window.setTimeout(() => void refresh(true), LIVE_POLL_MS);
 }
 function ago(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -195,6 +270,13 @@ function renderSeries(o: Overview): void {
     { label: 'Active accounts', values: o.series.map((d) => d.accounts), slot: 1 },
     { label: 'First game ever', values: o.series.map((d) => d.firstGame), slot: 3, dashed: true },
   ], Math.max(280, $('chart-accounts').clientWidth));
+}
+
+/** The Overview opens with the range's Highlights (the fun stats' best cards). */
+function renderHighlightsStrip(): void {
+  const el = $('ov-highlights');
+  const f = state.part.fun;
+  el.innerHTML = f && state.funKey === rangeKey() ? renderHighlights(f, playersCtx(el), `Highlights · ${rangeLabel()}`) : '';
 }
 
 // ── Tooltip ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -358,9 +440,9 @@ function render(): void {
   $('tz').textContent = state.overview?.tz ?? TZ;
   if (state.game) $('setline').textContent = `Live set: ${state.game.setId.replace(/^set/, 'Set ')} · ${state.game.activeTribes.map(tribeName).join(', ')}`;
   renderFilters(state.breakdown);
-  renderSubnav();
+  renderNav();
   const part = $('sec-' + state.sec);
-  const has = state.sec === 'overview' ? !!state.overview : !!(state.part as Record<string, unknown>)[state.sec];
+  const has = state.sec === 'overview' ? !!state.overview : !!(state.part as Record<string, unknown>)[endpointOf(state.sec)];
   if (state.animate && has) {
     state.animate = false;
     part.classList.add('dk-anim');
@@ -374,39 +456,141 @@ function render(): void {
       renderTribes(state.breakdown);
       renderMedals(state.breakdown);
     }
+    renderHighlightsStrip();
   } else renderPart();
   tickUpdated();
 }
 
-// ── The parts of Analytics (Overview | Players | Live & social | Progression | Health & balance) ─────────────────
-function renderSubnav(): void {
-  const med = state.game?.medallions ?? {};
-  $('subnav').innerHTML = SECTIONS.map((s) => {
-    const art = med[SECTION_MEDALLION[s]];
-    return `<button type="button" class="dk-subtab" data-sec="${s}" aria-pressed="${s === state.sec}">${art ? img(art, 'dk-medallion', 40, true) : ''}<span>${esc(SECTION_LABEL[s])}</span></button>`;
-  }).join('');
+// ── The nav (Overview | Live | Players | Fun stats | Balance | Health | Moderation) ──────────────────────────
+function renderNav(): void {
+  for (const b of $('views').querySelectorAll<HTMLButtonElement>('button')) {
+    const on = view === 'moderation' ? b.dataset.view === 'moderation' : b.dataset.sec === state.sec;
+    b.setAttribute('aria-pressed', String(on));
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
   for (const s of SECTIONS) $(`sec-${s}`).hidden = s !== state.sec;
+  $('page-title').textContent = SECTION_LABEL[state.sec];
   $('build-field').hidden = state.sec !== 'overview'; // a build stamp only exists on the overview's rows
+  const lc = $('live-count');
+  const n = state.part.live?.counts.online;
+  lc.textContent = n == null ? '' : String(n);
+  lc.hidden = n == null || n === 0;
 }
 
 function renderPart(): void {
   const el = $(`sec-${state.sec}`);
-  const ctx = { game: state.game, names: state.names, heroCell, tribeCell, img, chartWidth: Math.max(280, el.clientWidth - 48) };
+  const c = playersCtx(el);
   const p = state.part;
-  if (state.sec === 'players' && p.players) el.innerHTML = renderPlayers(p.players, ctx);
-  else if (state.sec === 'social' && p.social) el.innerHTML = renderSocial(p.social, ctx);
-  else if (state.sec === 'progression' && p.progression) el.innerHTML = renderProgression(p.progression, ctx);
-  else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, ctx);
-  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, ctx, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '' });
+  if (state.sec === 'live' && p.live) el.innerHTML = renderLive(p.live, p.social ?? null, c);
+  else if (state.sec === 'fun' && p.fun) el.innerHTML = renderFun(p.fun, c);
+  else if (state.sec === 'players') el.innerHTML = playersTabs() + playersBody(c);
+  else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, c);
+  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '' });
+}
+function playersTabs(): string {
+  return `<div class="dk-tabs dk-parttabs" role="group" aria-label="Players views">${PLAYER_TABS.map((t) =>
+    `<button type="button" class="dk-tab" data-ptab="${t}" aria-pressed="${t === state.ptab}">${esc(PLAYER_TAB_LABEL[t])}</button>`).join('')}</div>`;
+}
+function playersBody(c: PlayersCtx): string {
+  const p = state.part;
+  if (state.ptab === 'roster') return p.roster ? renderRoster(p.roster, state.roster, c) : '';
+  if (state.ptab === 'retention') return p.players ? renderPlayers(p.players, c) : '';
+  return p.progression ? renderProgression(p.progression, c) : '';
 }
 
 function setSection(sec: Section): void {
-  if (sec === state.sec) return;
+  if (sec === state.sec && view === 'analytics') return;
   state.sec = sec;
   state.animate = true;
+  if (view !== 'analytics') setView('analytics', false);
   history.replaceState(null, '', hashNow());
+  document.title = `ASCENT ${SECTION_LABEL[sec]}`;
   render(); // show the part (and what it last held) at once, then read it fresh
   void refresh();
+}
+function setPlayerTab(t: PlayerTab): void {
+  if (t === state.ptab) return;
+  state.ptab = t;
+  state.animate = true;
+  history.replaceState(null, '', hashNow());
+  render();
+  void refresh();
+}
+
+// ── The player panel ───────────────────────────────────────────────────────────────────────────────────────
+let lastFocus: HTMLElement | null = null;
+async function loadPlayer(): Promise<void> {
+  const id = state.player.id;
+  if (!id) return;
+  const seq = ++state.player.seq;
+  showPanel();
+  try {
+    const [d] = await Promise.all([getJson<PlayerData>(`/api/player?${rangeQuery()}&user=${encodeURIComponent(id)}`), loadNames()]);
+    if (seq !== state.player.seq) return;
+    state.player.data = d;
+  } catch (e) {
+    if (seq !== state.player.seq) return;
+    state.player.data = null;
+    $('pd-body').innerHTML = `<div class="dk-banner">${esc(e instanceof Error ? e.message : 'The player could not be read.')}</div><button type="button" class="dk-btn v-ghost" id="pd-close">Close</button>`;
+    return;
+  }
+  showPanel();
+}
+function showPanel(): void {
+  const d = state.player.data;
+  const body = $('pd-body');
+  const wasHidden = $('pd').hidden;
+  $('pd').hidden = false;
+  $('pd-backdrop').hidden = false;
+  document.body.classList.add('pd-open');
+  if (!d || ('id' in d && d.id !== state.player.id)) {
+    body.innerHTML = '<div class="pd-loading" aria-busy="true"><span class="dk-sub">Loading the player...</span></div><button type="button" class="pd-close" id="pd-close" aria-label="Close the player panel">✕</button>';
+  } else if (!d.found) {
+    body.innerHTML = '<p class="dk-empty">No such player (or a test account).</p><button type="button" class="dk-btn v-ghost" id="pd-close">Close</button>';
+  } else {
+    body.innerHTML = renderPlayer(d, playersCtx(body));
+  }
+  if (wasHidden) { lastFocus = document.activeElement as HTMLElement | null; $('pd-close')?.focus(); }
+}
+function openPlayer(id: string): void {
+  if (!UUID.test(id)) return;
+  if (state.player.id !== id) state.player.data = null;
+  state.player.id = id;
+  history.replaceState(null, '', hashNow());
+  void loadPlayer();
+}
+function closePlayer(): void {
+  state.player.id = null;
+  state.player.data = null;
+  state.player.seq++;
+  $('pd').hidden = true;
+  $('pd-backdrop').hidden = true;
+  document.body.classList.remove('pd-open');
+  history.replaceState(null, '', hashNow());
+  lastFocus?.focus?.();
+}
+
+// ── Share cards ─────────────────────────────────────────────────────────────────────────────────────────────
+let toastTimer = 0;
+function toast(text: string): void {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { t.hidden = true; }, 2200);
+}
+async function shareAct(btn: HTMLButtonElement): Promise<void> {
+  const id = btn.closest<HTMLElement>('[data-share]')?.dataset.share;
+  const ins = id ? insights.get(id) : undefined;
+  if (!ins) return;
+  btn.disabled = true;
+  try {
+    if (btn.dataset.act === 'copy') toast((await copyText(ins.text)) ? 'Copied the line' : 'Copy was blocked by the browser');
+    else toast((await saveCard(ins, artUrl, { backdrop: state.game?.chrome.backdrop, mark: state.game?.chrome.logo })) ? `Saved ${ins.file}.png` : 'The image could not be made');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ── Wiring ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -420,6 +604,7 @@ function setRange(range: Range): void {
   void refresh();
 }
 
+let searchRaf = 0;
 function wire(): void {
   $('range-presets').addEventListener('click', (ev) => {
     const p = (ev.target as HTMLElement).closest('button')?.dataset.preset as Preset | undefined;
@@ -433,18 +618,21 @@ function wire(): void {
   $('from').addEventListener('change', dateChange);
   $('to').addEventListener('change', dateChange);
   $('patch').addEventListener('change', () => { state.patch = ($('patch') as HTMLSelectElement).value; setRange(state.range); });
-  $('refresh').addEventListener('click', () => void refresh());
+  $('refresh').addEventListener('click', () => { state.funKey = ''; void refresh(); });
   window.addEventListener('hashchange', () => {
     const next = parseHash(location.hash, today());
     state.patch = next.build;
     state.range = next.range;
     state.sec = sectionOfHash(location.hash);
+    state.ptab = playerTabOfHash(location.hash);
+    const pid = playerOfHash(location.hash);
+    if (pid !== state.player.id) { if (pid) openPlayer(pid); else if (state.player.id) closePlayer(); }
     void refresh();
   });
   // Live: no polling while the tab is hidden; one read on return, then the timer resumes.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { clearTimeout(liveTimer); return; }
-    if (live()) void refresh();
+    if (polls()) void refresh(true);
     tickUpdated();
   });
   window.setInterval(() => { if (!document.hidden) tickUpdated(); }, 1000);
@@ -466,17 +654,13 @@ function wire(): void {
     });
   });
   wireTips();
-  $('subnav').addEventListener('click', (ev) => {
-    const s = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-sec]')?.dataset.sec as Section | undefined;
-    if (s) setSection(s);
-  });
   // The balance view: mode + set are server filters (a fresh read); view, tribe, tier, sample and sort are local.
   $('sec-balance').addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
     const mode = t.closest('#bal-mode button')?.getAttribute('data-v');
     if (mode && mode !== state.balMode) { state.balMode = mode; void refresh(); return; }
-    const view = t.closest('#bal-view button')?.getAttribute('data-v') as BalView | null;
-    if (view && view !== state.bal.view) { state.bal = { ...state.bal, view, sort: 'taken', dir: -1 }; renderPart(); return; }
+    const v = t.closest('#bal-view button')?.getAttribute('data-v') as BalView | null;
+    if (v && v !== state.bal.view) { state.bal = { ...state.bal, view: v, sort: 'taken', dir: -1 }; renderPart(); return; }
     const sort = t.closest('button[data-bsort]')?.getAttribute('data-bsort');
     if (sort) {
       state.bal = { ...state.bal, sort, dir: state.bal.sort === sort ? -state.bal.dir : sort === 'name' || sort === 'takenAvg' || sort === 'tier' ? 1 : -1 };
@@ -490,25 +674,66 @@ function wire(): void {
     else if (t.id === 'bal-tier') { state.bal = { ...state.bal, tier: Number(t.value) || 0 }; renderPart(); }
     else if (t.id === 'bal-min') { state.bal = { ...state.bal, min: Number(t.value) || 0 }; renderPart(); }
   });
+  // The Players part: its tabs, the table's sort, mode and search.
+  $('sec-players').addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const tab = t.closest<HTMLElement>('button[data-ptab]')?.dataset.ptab as PlayerTab | undefined;
+    if (tab) { setPlayerTab(tab); return; }
+    const sort = t.closest<HTMLElement>('button[data-rsort]')?.dataset.rsort as RosterKey | undefined;
+    if (sort) { state.roster = { ...state.roster, key: sort, dir: state.roster.key === sort ? (-state.roster.dir as 1 | -1) : firstDir(sort) }; renderPart(); return; }
+    const mode = t.closest<HTMLElement>('button[data-rmode]')?.dataset.rmode as ModeFilter | undefined;
+    if (mode) { state.roster = { ...state.roster, mode }; renderPart(); }
+  });
+  $('sec-players').addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.id !== 'pl-q') return;
+    state.roster = { ...state.roster, q: t.value };
+    cancelAnimationFrame(searchRaf);
+    searchRaf = requestAnimationFrame(() => {
+      const d = state.part.roster;
+      if (!d) return;
+      const b = rosterBody(d, state.roster, playersCtx($('sec-players')));
+      $('pl-body').innerHTML = b.html;
+      $('pl-shown').textContent = int(b.shown);
+    });
+  });
+  // Any player name anywhere opens the panel; any share card's buttons save or copy it.
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const share = t.closest<HTMLButtonElement>('[data-share] button[data-act]');
+    if (share) { void shareAct(share); return; }
+    if (t.closest('#pd-close') || t.id === 'pd-backdrop') { closePlayer(); return; }
+    const who = t.closest<HTMLElement>('[data-player]');
+    if (who?.dataset.player) openPlayer(who.dataset.player);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && state.player.id) closePlayer();
+  });
 }
 
-// ── The two views (Analytics | Moderation), in the nav; the view rides the URL hash with the range ───────────────
+// ── The views (Analytics parts | Moderation), in the nav; the view rides the URL hash with the range ───────────
 let view: View = viewOfHash(location.hash);
-const hashNow = (): string => withSection(withView(toHash(state.range, state.patch), view), state.sec);
+const hashNow = (): string => {
+  let h = withSection(withView(toHash(state.range, state.patch), view), state.sec, state.ptab);
+  if (state.player.id) h += `${h.length > 1 ? '&' : '#'}player=${state.player.id}`;
+  return h;
+};
 function setView(v: View, push = true): void {
   view = v;
   $('view-analytics').hidden = v !== 'analytics';
   $('view-moderation').hidden = v !== 'moderation';
   document.body.dataset.view = v; // the range chips (Live, time zone, Updated) belong to Analytics only
-  for (const b of $('views').querySelectorAll<HTMLButtonElement>('button[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-  document.title = v === 'moderation' ? 'ASCENT Moderation' : 'ASCENT Analytics';
+  renderNav();
+  document.title = v === 'moderation' ? 'ASCENT Moderation' : `ASCENT ${SECTION_LABEL[state.sec]}`;
   if (push) history.replaceState(null, '', hashNow());
   if (v === 'moderation') { if (push) showModeration(); }
-  else if (state.overview) { renderTiles(state.overview); renderSeries(state.overview); } // sized now that it shows
+  else if (state.overview && state.sec === 'overview') { renderTiles(state.overview); renderSeries(state.overview); } // sized now that it shows
 }
 $('views').addEventListener('click', (ev) => {
-  const v = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-view]')?.dataset.view;
-  if (v === 'analytics' || v === 'moderation') setView(v);
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!b) return;
+  if (b.dataset.view === 'moderation') setView('moderation');
+  else if (b.dataset.sec && (SECTIONS as readonly string[]).includes(b.dataset.sec)) setSection(b.dataset.sec as Section);
 });
 window.addEventListener('hashchange', () => { const v = viewOfHash(location.hash); if (v !== view) setView(v, false); });
 

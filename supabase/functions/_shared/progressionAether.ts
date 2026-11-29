@@ -53,12 +53,13 @@ export interface AetherEconomy {
 }
 
 export const DEFAULT_AETHER_ECONOMY: AetherEconomy = Object.freeze({
-  version: 1,
-  rankedBase: 50,
-  rankedPlacementBonus: Object.freeze([140, 80, 45, 35, 25, 15, 10, 0]),
-  versusComplete: 25,
-  versusWin: 45,
-  gauntletFirstClear: 200,
+  version: 2,
+  // AETHER FROM PLAYING x5 (owner 2026-11-28; supabase/migrations/2026-12-02-aether-play-5x.sql retunes the live row)
+  rankedBase: 250,
+  rankedPlacementBonus: Object.freeze([700, 400, 225, 175, 125, 75, 50, 0]),
+  versusComplete: 125,
+  versusWin: 225,
+  gauntletFirstClear: 1000,
   cratePrice: Object.freeze({ standard: 100, rare: 200, epic: 400, legendary: 600, ancient: 900 }),
   focusFeePercent: Object.freeze([100, 60, 40, 25, 15, 10, 5]),
   milestoneEvery: 10,

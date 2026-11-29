@@ -162,7 +162,8 @@
     "health": "npm run health -w @game/versus-cf --",
     "versus:soak": "tsx packages/tools/src/versus-soak.ts",
     "strength": "tsx packages/tools/src/strength/cli.ts",
-    "plates:build": "node scripts/build-card-plate.mjs"
+    "plates:build": "node scripts/build-card-plate.mjs",
+    "patch:onepager": "tsx scripts/patch-onepager.mts"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",

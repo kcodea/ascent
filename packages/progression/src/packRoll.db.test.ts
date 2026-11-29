@@ -7,6 +7,7 @@ import {
 } from './cosmetics';
 import { DEFAULT_PACK_ECONOMY } from './packEconomy';
 import { STYLE_PACK_IDS, type PackCard, type PackLook } from './packs';
+import { CATEGORY_PACK_ORDER } from './packShop';
 import { rollPack } from './packRoll';
 
 /**
@@ -154,6 +155,8 @@ describe('config, switch and columns', () => {
     expect(list('c_rarities')).toEqual([...COSMETIC_RARITIES]);
     expect(list('c_categories')).toEqual([...COSMETIC_CATEGORIES]);
     expect(list('c_styles')).toEqual([...STYLE_PACK_IDS]);
+    // the shelf's category order: CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES (owner 2026-11-28)
+    expect(list('c_shelf_categories')).toEqual([...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))]);
     // every definition of a list in the file is the same list
     for (const name of ['c_rarities', 'c_categories', 'c_styles']) {
       const all = [...PACKS.matchAll(new RegExp(`${name}\\s+constant\\s+text\\[\\]\\s*:=\\s*(array\\[[^\\]]*\\])`, 'g'))].map((m) => m[1]);

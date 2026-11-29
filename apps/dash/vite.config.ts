@@ -3,6 +3,19 @@ import { readFileSync } from 'node:fs';
 import { fixtureBreakdown, fixtureOverview, type FixtureIds } from './src/fixture';
 import { fixtureAction, fixtureQueue, fixtureSearch } from './src/modFixture';
 import { fixtureBalance, fixtureHealth, fixturePlayers, fixtureProgression, fixtureSocial, type Fixture2Ids } from './src/fixture2';
+import { fixtureFun, fixtureLive, fixturePlayer, fixtureRoster, type Fixture3Ids } from './src/fixture3';
+
+/** Round three's ids: the live set's heroes, tribes and minions (with art), from the synced game data. */
+function realIds3(): Fixture3Ids | undefined {
+  try {
+    const d = JSON.parse(readFileSync(new URL('./public/game-data.json', import.meta.url), 'utf8')) as { activeHeroes: string[]; activeTribes: string[]; setId?: string };
+    const n = JSON.parse(readFileSync(new URL('./public/game-names.json', import.meta.url), 'utf8')) as { setCards?: Record<string, string[]>; minions?: Record<string, { art: string | null }> };
+    const live = n.setCards?.[d.setId ?? 'set2'] ?? [];
+    return { heroes: d.activeHeroes, tribes: d.activeTribes, minions: live.filter((id) => n.minions?.[id]?.art) };
+  } catch {
+    return undefined;
+  }
+}
 
 /** Round two's ids: the live set's heroes / tribes plus every rune, Ancient, achievement, cosmetic and title name. */
 function realIds2(): (Fixture2Ids & { cards?: string[] }) | undefined {
@@ -59,6 +72,10 @@ const fixtureApi = (): Plugin => {
     }
     const range = { from: url.searchParams.get('from'), to: url.searchParams.get('to') };
     if (url.pathname === '/api/players') return send(200, fixturePlayers(range));
+    if (url.pathname === '/api/live') return send(200, fixtureLive(new Date(), realIds3()));
+    if (url.pathname === '/api/roster') return send(200, fixtureRoster(range));
+    if (url.pathname === '/api/player') return send(200, fixturePlayer(url.searchParams.get('user') ?? '', range, new Date(), realIds3()));
+    if (url.pathname === '/api/fun') return send(200, fixtureFun(range, new Date(), realIds3()));
     if (url.pathname === '/api/social') return send(200, fixtureSocial(range));
     if (url.pathname === '/api/progression') return send(200, fixtureProgression(range, new Date(), realIds2()));
     if (url.pathname === '/api/health') return send(200, fixtureHealth(range, new Date()));

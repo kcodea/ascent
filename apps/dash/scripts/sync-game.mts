@@ -114,6 +114,25 @@ const divisions = Array.from({ length: RANK_MEDALS.length * 3 }, (_, i) => divis
 
 for (const c of ['gauntlet_default.svg', 'gauntlet_open.svg']) await put(`apps/web/public/cursors/${c}`, `cursors/${c}`);
 
+// Each fun stat's token (apps/dash/src/fun.ts names the keys): the game's own gold menu icons, medallions and spell art.
+const FUN_ART: Record<string, string> = {
+  ale: 'packages/ui/src/art/spells/wo_champion.webp', ruby: 'packages/ui/src/art/spells/ruby.webp', consume: 'packages/ui/src/art/spells/consume.webp',
+  gild: 'packages/ui/src/art/spells/goldentouch.webp', refresh: 'packages/ui/src/art/spells/refreshtexts.webp', discover: 'packages/ui/src/art/spells/discoverspell.webp',
+  shout: 'apps/web/public/medallions/shout.webp', spell: 'apps/web/public/medallions/spell.webp', sell: 'apps/web/public/medallions/sell.webp',
+  pummel: 'apps/web/public/medallions/pummel.webp', echo: 'apps/web/public/medallions/echo.webp', rally: 'apps/web/public/medallions/rally.webp',
+  power: 'apps/web/public/medallions/power.webp', epic: 'apps/web/public/medallions/epic.webp', crit: 'apps/web/public/medallions/crit.webp',
+  spend: 'apps/web/public/menu/spend.webp', skull: 'apps/web/public/menu/losses.webp', sword: 'apps/web/public/menu/attacks.webp',
+  demon: 'apps/web/public/menu/tribe-demon.webp', beast: 'apps/web/public/menu/tribe-beast.webp', flag: 'apps/web/public/menu/milestones.webp',
+  runes: 'apps/web/public/menu/runes.webp', minions: 'apps/web/public/menu/minions.webp', podium: 'apps/web/public/menu/top4.webp',
+  trophy: 'apps/web/public/menu/first.webp', clock: 'apps/web/public/menu/recent.webp', play: 'apps/web/public/menu/play.webp',
+  // the nav's icons
+  career: 'apps/web/public/menu/career.webp', live: 'apps/web/public/menu/live.webp', friends: 'apps/web/public/menu/friends.webp',
+  mechanics: 'apps/web/public/menu/mechanics.webp', settings: 'apps/web/public/menu/settings.webp', watcher: 'apps/web/public/menu/watcher.webp',
+  chart: 'apps/web/public/menu/avgplacement.webp', leaderboard: 'apps/web/public/menu/leaderboard.webp',
+};
+const fun: Record<string, string> = {};
+for (const [k, src] of Object.entries(FUN_ART)) fun[k] = await put(src, `art/fun/${k}.webp`, { width: 256 });
+
 const data = {
   setId: set.id,
   activeTribes: [...set.tribes],
@@ -125,6 +144,7 @@ const data = {
   chrome,
   medallions,
   divisions,
+  fun,
 };
 // The long name lists (~100 kB) only the round-two sections print: a second file, fetched the first time one opens.
 // Cards for the balance view: name, tier, tribes, minion or spell, art (resized), and which sets draw them.
@@ -142,11 +162,19 @@ for (const c of ALL_CARDS) {
   const src = cardArtFile(c.id, spell);
   cards[c.id] = { name: c.name, tier: c.tier, tribe: c.tribe, ...(c.tribe2 ? { tribe2: c.tribe2 } : {}), spell, art: src ? await put(src, `art/cards/${c.id}.webp`, { width: 64, height: 64 }) : null };
 }
+// Round three (2026-11-28): every minion, tokens too (a final board can hold one), with its art at share-card size, for
+// the fun stats' biggest-minion cards. Art as drawn, resized only.
+const minions: Record<string, { name: string; art: string | null }> = {};
+for (const c of ALL_CARDS) {
+  if (c.spell || minions[c.id]) continue;
+  const src = cardArtFile(c.id, false);
+  minions[c.id] = { name: c.name, art: src ? await put(src, `art/minions/${c.id}.webp`, { width: 256, height: 256 }) : null };
+}
 const setCards: Record<string, string[]> = {};
 for (const id of Object.keys(SETS)) { const p = poolFor(id as keyof typeof SETS); setCards[id] = [...p.buyable, ...p.spells].map((c) => c.id); }
 const sets = Object.fromEntries(Object.entries(SETS).map(([id, d]) => [id, { name: (d as { name?: string }).name ?? id, enabled: !!d.enabled }]));
 
-const names = { runes, ancients, achievements, cosmetics, titles, cards, setCards, sets };
+const names = { runes, ancients, achievements, cosmetics, titles, cards, setCards, sets, minions };
 mkdirSync(PUB, { recursive: true });
 writeFileSync(resolve(PUB, 'game-data.json'), `${JSON.stringify(data)}\n`);
 writeFileSync(resolve(PUB, 'game-names.json'), `${JSON.stringify(names)}\n`);

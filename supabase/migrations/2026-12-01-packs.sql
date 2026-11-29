@@ -63,7 +63,7 @@ grant select on public.pack_config to anon, authenticated;
 -- KEEP THIS EXACT SHAPE: `parsePackEconomy` rejects a malformed document WHOLE, and the server's reads
 -- (`aether_economy_int`) refuse a bad value per field (`pack_config_missing`).
 insert into public.pack_config (id, economy) values (1,
-  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"duplicateAether":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
+  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"categoryPackPrice":{"card_plate":350,"hero_attack":800},"duplicateAether":{"common":20,"rare":35,"epic":60,"legendary":100,"ancient":170},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── 3. New columns: the level baseline, the style packs, and the catalog sync that writes them ──────────────
@@ -587,15 +587,18 @@ declare
 begin
   return jsonb_build_object('kind', p_kind, 'id', p_id, 'guaranteedFloor', p_floor, 'name', case p_kind
     when 'rarity' then initcap(p_floor) || ' Pack'
-    when 'category' then initcap(replace(substr(p_id, 10), '_', ' ')) || ' Pack'
+    -- mirror of CATEGORY_PACK_NAMES (packShop.ts), else the category title-cased
+    when 'category' then case substr(p_id, 10) when 'hero_attack' then 'Attack Animation Pack'
+      else initcap(replace(substr(p_id, 10), '_', ' ')) || ' Pack' end
     else coalesce(c_style_names[array_position(c_styles, p_id)], p_id) end);
 end;
 $$;
 
 -- THE SHELVES (mirror of shelfOffers): the Rarity Packs (common to ancient, shelf 'rarity', with their `odds`), then a
--- pack per category in COSMETIC_CATEGORIES order, then a pack per style in STYLE_PACK_IDS order (both shelf
--- 'category'), each only while it can be opened (R-PROG-PACK-07): a Rarity pack while the pool holds an item AT OR ABOVE
--- its rarity, a themed pack while its own pool is not empty; at its price, offerId `<window>:<look id>`.
+-- pack per category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES in order (shelf 'category', priced
+-- `categoryPackPrice` else `themedPackPrice`), then a pack per style in STYLE_PACK_IDS order (shelf 'themed'), each only
+-- while it can be opened (R-PROG-PACK-07): a Rarity pack while the pool holds an item AT OR ABOVE its rarity, a themed
+-- pack while its own pool is not empty; at its price, offerId `<window>:<look id>`.
 create or replace function public.progression_pack_shelf(p_window text, p_eco jsonb)
 returns jsonb
 language plpgsql
@@ -605,7 +608,8 @@ set search_path = public
 as $$
 declare
   c_rarities   constant text[] := array['common', 'rare', 'epic', 'legendary', 'ancient'];
-  c_categories constant text[] := array['announcer', 'hero_skin', 'minion_skin', 'title', 'hero_attack', 'board', 'music', 'portrait_frame', 'emote', 'card_plate'];
+  -- CATEGORY_PACK_ORDER, then the other COSMETIC_CATEGORIES in their order (CATEGORIES_IN_SHELF_ORDER)
+  c_shelf_categories constant text[] := array['emote', 'minion_skin', 'hero_attack', 'card_plate', 'hero_skin', 'portrait_frame', 'title', 'announcer', 'board', 'music'];
   c_styles     constant text[] := array['themed-scribble', 'themed-plushie', 'themed-8bit', 'themed-voxel', 'themed-low-poly', 'themed-sketchbook', 'themed-encore', 'themed-crayon', 'themed-sports', 'themed-stained-glass', 'themed-scifi'];
   v_out    jsonb := '[]'::jsonb;
   v_themed int := public.progression_pack_config_int(p_eco, array['themedPackPrice']);
@@ -619,17 +623,17 @@ begin
       'price', public.progression_pack_config_int(p_eco, array['rarityPackPrice', v_x]), 'shelf', 'rarity', 'contains', 1,
       'odds', public.progression_pack_odds(p_eco, v_x)));
   end loop;
-  foreach v_x in array c_categories loop
+  foreach v_x in array c_shelf_categories loop
     continue when not exists (select 1 from public.progression_pack_pool() p where p.category = v_x);
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'offerId', p_window || ':category-' || v_x, 'look', public.progression_pack_look_json('category', 'category-' || v_x, 'common'),
-      'price', v_themed, 'shelf', 'category', 'contains', 1));
+      'price', coalesce(public.aether_economy_int(p_eco, array['categoryPackPrice', v_x]), v_themed), 'shelf', 'category', 'contains', 1));
   end loop;
   foreach v_x in array c_styles loop
     continue when not exists (select 1 from public.progression_pack_pool() p where v_x = any(p.pack_styles));
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'offerId', p_window || ':' || v_x, 'look', public.progression_pack_look_json('themed', v_x, 'common'),
-      'price', v_themed, 'shelf', 'category', 'contains', 1));
+      'price', v_themed, 'shelf', 'themed', 'contains', 1));
   end loop;
   return v_out;
 end;

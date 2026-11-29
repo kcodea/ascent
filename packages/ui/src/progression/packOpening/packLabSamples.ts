@@ -31,10 +31,14 @@ const categoryLook = (id: CosmeticCategory, name: string, floor: CrateRarity = '
 /** The look picker's options: a pack per rarity, a few category packs, and themed placeholders. */
 export const PACK_LAB_LOOKS: readonly PackLook[] = [
   ...COSMETIC_RARITIES.map(rarityLook),
-  categoryLook('hero_skin', 'Hero Skin Pack'),
-  categoryLook('minion_skin', 'Minion Skin Pack'),
+  // the Category Packs shelf's order (CATEGORY_PACK_ORDER in @game/progression, owner 2026-11-28)
   categoryLook('emote', 'Emote Pack'),
+  categoryLook('minion_skin', 'Minion Skin Pack'),
+  categoryLook('hero_attack', 'Attack Animation Pack'),
   categoryLook('card_plate', 'Card Plate Pack', 'epic'),
+  categoryLook('hero_skin', 'Hero Skin Pack'),
+  categoryLook('portrait_frame', 'Portrait Frame Pack'),
+  categoryLook('title', 'Title Pack'),
   { kind: 'themed', id: LAUNCH_PACK_LOOK_ID, name: 'Launch Pack', guaranteedFloor: 'epic' },
   { kind: 'themed', id: SCRIBBLE_PACK_LOOK_ID, name: 'Scribble Pack', guaranteedFloor: 'rare' },
   ...STYLE_PACKS.map((p): PackLook => ({ kind: 'themed', id: p.id, name: p.name, guaranteedFloor: 'rare' })),
@@ -56,12 +60,12 @@ export function withLook(result: PackOpenResult, look: PackLook): PackOpenResult
 export interface PackLabSample { id: string; label: string; result: PackOpenResult; delayMs?: number; fail?: boolean }
 
 /**
- * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "its own rarity"; raised 5x on 2026-11-28: "lets increase
- * the aether reward payouts by 5x"): that rarity's whole Rarity-pack price (100 / 175 / 300 / 500 / 850,
- * packShop/shopLabData.ts `RARITY_PACK_PRICE`), whatever pack the card came from. The server pays the real refund
- * (`pack_config.duplicateAether`); the lab's samples pay this.
+ * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "lets refund 20% of the pack's rarity value. so common would
+ * be 20, and so forth", and asked whether that is the card's rarity or its pack's: "its own rarity"): 20% of that rarity's
+ * pack price (100 / 175 / 300 / 500 / 850, packShop/shopLabData.ts `RARITY_PACK_PRICE`), whatever pack the card came from.
+ * The server will pay the real refund (the economy project); the lab's samples pay this.
  */
-export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = { common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 };
+export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = { common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 };
 
 const card = (rewardId: string, rarity: CrateRarity, dup = false, guaranteed = false): PackCard => (
   { rewardId, rarity, guaranteed, duplicate: dup ? { aether: DUPLICATE_AETHER[rarity] } : null }

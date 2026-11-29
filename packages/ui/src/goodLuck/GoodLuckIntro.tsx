@@ -4,7 +4,7 @@ import { canPlayDefs, playDef } from '../fx/playDef';
 import { playTailedClip, sfx, type SfxHandle } from '../sfx';
 import { REVEAL_FLIGHT_WHOOSH, REVEAL_LOCK_SHIMMER } from '../lobbyReveal/lobbyRevealConfig';
 import { goodLuckIntro, useGoodLuckIntroActive, useGoodLuckIntroSeq } from './goodLuckIntroStore';
-import { useLobbyRevealActive } from '../lobbyReveal/lobbyRevealStore';
+import { useLobbyRevealActive, useLobbyRevealDimLift } from '../lobbyReveal/lobbyRevealStore';
 import { GLI_DEFAULTS, GLI_FADE_MS, GLI_REPLAY_EVENT, getGoodLuckIntroConfig, goodLuckTail, goodLuckTimeline } from './goodLuckIntroConfig';
 import { glyphPoints, LuckStar, passAt, type LuckScene, type LuckTimes, type Pt } from './luckStar';
 import './goodLuckIntro.css';
@@ -80,8 +80,10 @@ export function GoodLuckIntro(): JSX.Element | null {
   // then play over a board the reveal has already brought back to light, so their dim fades IN instead of standing.
   const revealing = useLobbyRevealActive();
   const afterReveal = useRef(false);
+  /** The dim came up under the reveal's as it lifted (below), so it is already standing when the words begin. */
+  const dimHanded = useRef(false);
   const seenSeq = useRef(-1);
-  if (seenSeq.current !== seq) { seenSeq.current = seq; afterReveal.current = false; }
+  if (seenSeq.current !== seq) { seenSeq.current = seq; afterReveal.current = false; dimHanded.current = false; }
   if (active && revealing) afterReveal.current = true;
   const waiting = active && revealing;
 
@@ -90,6 +92,18 @@ export function GoodLuckIntro(): JSX.Element | null {
   const wordRef = useRef<HTMLDivElement | null>(null);
   const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  // THE HAND-OFF (R-START-FLASH-01): while the reveal plays, this dim waits under it at zero. As the reveal's dim lifts, this one
+  // comes up over the same span (one opacity animation, held at its end), so the board is never lit between the two dims and the
+  // words begin over a board that is already dimmed. Without a reveal (or one that ends before it lifts) the dim fades in as before.
+  const lift = useLobbyRevealDimLift();
+  useLayoutEffect(() => {
+    if (!active || !waiting || !lift || dimHanded.current) return;
+    const el = dimRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    dimHanded.current = true;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(1, lift.ms), delay: Math.max(0, lift.at - performance.now()), easing: 'ease-in-out', fill: 'both' });
+  }, [active, waiting, lift, seq]);
 
   // The comet, made as soon as there is an intro to play (behind the lobby reveal), so it is ready when the words are.
   const starRef = useRef<{ seq: number; star: LuckStar | null } | null>(null);
@@ -143,7 +157,7 @@ export function GoodLuckIntro(): JSX.Element | null {
     let star: LuckStar | null = null;
 
     sounds.push(sfx.goodLuckShine(c.shineSoundGain, t.shineSoundAt, goodLuckTail(c, 'shine')));
-    if (afterReveal.current) anim(dimRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: GLI_FADE_MS, delay: t.inAt, easing: 'ease-out', fill: 'backwards' });
+    if (afterReveal.current && !dimHanded.current) anim(dimRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: GLI_FADE_MS, delay: t.inAt, easing: 'ease-out', fill: 'backwards' });
     anim(dimRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: t.endAt - t.outAt, delay: t.outAt, easing: 'ease-in', fill: 'forwards' });
 
     if (reduced) {
@@ -226,7 +240,7 @@ export function GoodLuckIntro(): JSX.Element | null {
     };
   }, [active, seq, waiting]);
 
-  if (!active || waiting) return null;
+  if (!active) return null;
   const c = getGoodLuckIntroConfig();
   const vars = {
     '--gli-dim': String(c.dimOpacity),
@@ -237,8 +251,11 @@ export function GoodLuckIntro(): JSX.Element | null {
     // Clicks land on this layer and do nothing (the words are unskippable). No cursor rule here: the game's gauntlet
     // (body default) stays in charge.
     <div className="gli" style={vars} role="presentation" key={seq}>
-      <div className="gli-dim" ref={dimRef} />
-      <div className="gli-stage" ref={stageRef}>
+      {/* While the reveal plays only the dim is here, at zero until the hand-off above brings it up (same node after). Not a
+          layer of its own while it waits (`will-change` off): an invisible full-screen layer costs a phone memory for nothing; the
+          hand-off's animation makes it one only while it runs. */}
+      <div className="gli-dim" ref={dimRef} style={waiting ? { opacity: 0, willChange: 'auto' } : undefined} />
+      {!waiting && <div className="gli-stage" ref={stageRef}>
         <div className="gli-word" ref={wordRef} aria-label={WORDS}>
           {LETTERS.map(({ ch, gap }, i) => (
             <span key={i} className={`gli-g${gap ? ' gap' : ''}`} ref={(el) => { letterRefs.current[i] = el; }} aria-hidden="true">
@@ -248,7 +265,7 @@ export function GoodLuckIntro(): JSX.Element | null {
             </span>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

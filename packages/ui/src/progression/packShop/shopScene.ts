@@ -309,7 +309,8 @@ export function stackAskew(offerId: string): readonly (readonly [number, number,
  * its pack, featured, hovered or not (owner 2026-11-27: "make each of the numbers and letters the same size no matter what.
  * raise it up slightly"; was gap 0.015 of the pack's own height).
  */
-const STOCK_LABEL = { packH: 400, font: 22, gap: 0.04 } as const; // owner 2026-11-27: 2px smaller, white
+// owner 2026-11-27: 2px smaller, white; 2026-11-28: 1px smaller again, the number light gold
+const STOCK_LABEL = { packH: 400, font: 21, gap: 0.04, numberFill: 0xffe08a } as const;
 const TAG_FONT = 0.0525; // owner 2026-11-25: "make the tag smaller by 30%" (was 0.075)
 /**
  * THE PRICE TAGS: where the twine is tied (a share of the pack's height in from its top-left corner), how far the tag
@@ -638,9 +639,11 @@ class ShopSceneImpl implements ShopScene {
       this.ownedNotes.push({ view, text, said: '' });
       cards.addChildAt(view, 0);
     }
-    // a limited deal's stock, above its pack (owner 2026-11-27: "put the amount left here, not in the tag")
+    // a limited deal's stock, above its pack (owner 2026-11-27: "put the amount left here, not in the tag"); it reads "Stock: N", the
+    // word white and the number light gold, `<n>` (owner 2026-11-28: "can we change from N LEFT to Stock: N ? and lower the
+    // size of the font by 1 px? lets have the stock number a light golden yellow")
     for (let s = 0; s < POOL; s++) {
-      const t = new Text({ text: '', style: { fontFamily: FONT, fontSize: STOCK_LABEL.font, fontWeight: '800', fill: 0xffffff, letterSpacing: 1, dropShadow: { color: 0x000000, alpha: 0.85, blur: 4, distance: 2, angle: Math.PI / 2 } } });
+      const t = new Text({ text: '', style: { fontFamily: FONT, fontSize: STOCK_LABEL.font, fontWeight: '800', fill: 0xffffff, letterSpacing: 1, dropShadow: { color: 0x000000, alpha: 0.85, blur: 4, distance: 2, angle: Math.PI / 2 }, tagStyles: { n: { fill: STOCK_LABEL.numberFill } } } });
       t.anchor.set(1, 1);
       t.visible = false;
       t.eventMode = 'none';
@@ -1328,7 +1331,7 @@ class ShopSceneImpl implements ShopScene {
       const sl = this.stockLabels[s]!;
       sl.visible = offer.stock !== undefined && offer.stock > 0 && tagA > 0.01;
       if (sl.visible) {
-        const words = `${offer.stock} LEFT`;
+        const words = `Stock: <n>${offer.stock}</n>`;
         if (sl.text !== words) sl.text = words;
         const q = liftPoseInto(this.lifted, p, lift);
         const c = Math.cos(q.rot), sn = Math.sin(q.rot), dx = (q.h * ASPECT) / 2, dy = -q.h / 2 - this.L.packH * STOCK_LABEL.gap;

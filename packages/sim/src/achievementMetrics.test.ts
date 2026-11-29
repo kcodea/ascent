@@ -7,7 +7,7 @@ import { reduce } from './reducer';
 import { BOTS } from './bots';
 import { playableHeroes } from './heroes';
 import { withAncientsLive } from './ancientsRelease';
-import { emptyAchTally, finalAchMetrics, observeAchAction, observeAchCombat } from './achievementMetrics';
+import { emptyAchTally, finalAchMetrics, notePeakMinion, observeAchAction, observeAchCombat } from './achievementMetrics';
 import { beginDerive, deriveRun, observeAction, progressionFactsOf } from './runDerive';
 
 /**
@@ -600,5 +600,20 @@ describe('the tribes and mechanics metrics (2026-11-20: "another 100 achievement
     expect(t.m).toMatchObject({
       echoTriggers: 14, rallies: 6, wardBlocks: 2, executeKills: 2, beastSummons: 2, handSummons: 2, pummels: 4, pummelsCombatMax: 2, openingKillsCombatMax: 1,
     });
+  });
+});
+
+describe('the peak minion (dev dashboard fun stats, 2026-11-28)', () => {
+  it('keeps the biggest minion by Attack + Health and the round it first got there; a fact, never a metric', () => {
+    const t = emptyAchTally();
+    notePeakMinion(t, [card('a', 'pup', { attack: 3, health: 4 }), card('b', 'stray', { attack: 10, health: 2, golden: true })], 3);
+    expect(t.peak).toEqual({ cardId: 'stray', attack: 10, health: 2, golden: true, wave: 3 });
+    notePeakMinion(t, [card('b', 'stray', { attack: 6, health: 6 })], 4); // as big, not bigger: the first stays
+    expect(t.peak?.wave).toBe(3);
+    notePeakMinion(t, [card('c', 'pup', { attack: 20, health: 20 })], 9);
+    expect(t.peak).toEqual({ cardId: 'pup', attack: 20, health: 20, wave: 9 });
+    notePeakMinion(t, [], 10);
+    expect(t.peak?.cardId).toBe('pup');
+    expect(Object.keys(finalAchMetrics(t, set2Run()))).not.toContain('peak');
   });
 });

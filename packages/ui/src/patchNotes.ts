@@ -65,10 +65,19 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
           'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
-          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170.',
           'The odds are shown on Rarity packs.',
           'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
           'Every 15 packs you buy earns you a free Epic pack.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Playing pays five times the Aether it did.',
+        details: [
+          'Ranked pays 250 Aether per game, win or lose, plus a placement bonus: 1st +700, 2nd +400, 3rd +225, 4th +175, 5th +125, 6th +75, 7th +50.',
+          'Versus pays 125 for a finished match, and the winner gets 225 more.',
+          'The first clear of each Gauntlet stage pays 1,000.',
         ],
       },
       {
@@ -101,6 +110,23 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Versus rounds now give you 20% more time to shop, in every Versus mode.',
+        details: [
+          'Versus and Versus Group: round 1 is now 29 seconds (was 24), round 6 is 91 (was 76), round 9 is 107 (was 89).',
+          'Versus Duos and Ranked Duos: round 1 is now 32 seconds (was 27), round 6 is 98 (was 82), round 9 is 118 (was 98).',
+          'Ranked solo games and Practice keep their usual timer.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: in Versus, picking a hero while the game was paused could be refused and give everyone a random hero.',
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: a Ranked Duos game where both players lost their connection could get stuck and never finish.',
+      },
+      {
+        category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [
           'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
@@ -108,11 +134,30 @@ export const PATCH_NOTES: PatchNote[] = [
           'A game you come back to is live again, so friends can watch it.',
         ],
       },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
+        details: [
+          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
+          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
+          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
+        ],
+      },
     ],
   },
   {
     date: '2026-11-27',
     changes: [
+      {
+        category: 'Systems',
+        text: 'Fixed: Rune of Combat Prowess now replays your Ancient\'s Start of Combat effect at End of Turn.',
+        details: [
+          'Before, no Ancient Start of Combat effect triggered at End of Turn, so Combat Prowess did nothing for them.',
+          'Like every Shop effect, the result is permanent: stats and keywords stay, a Gild is a real Gild, Shouts really trigger, and a copy is a real card.',
+          'A copy that would be summoned onto a full board goes to your hand instead.',
+          'Magician with the Ancient of War is the one exception, since it needs your teammate\'s board.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',

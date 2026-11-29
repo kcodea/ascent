@@ -28,7 +28,8 @@
   background: linear-gradient(180deg, rgba(10, 13, 30, 0.97), rgba(18, 23, 48, 0.93)); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 .pks-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
   background: color-mix(in srgb, var(--pill-edge, #c8953f) 85%, transparent); }
-.pks-tabs { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: 10px; pointer-events: auto; }
+.pks-tabs { position: absolute; left: 50%; top: 50%; translate: calc(-50% - 90px) -50%; display: flex; gap: 10px; pointer-events: auto; width: max-content; } /* 90px left of centre (owner 2026-11-28: "can we slide this section over to the left a bit?") */
+.pks-tab-name { white-space: nowrap; } /* four tabs (owner 2026-11-28 added Category Packs): each name stays on one line */
 /* A tab is a little shelf label: its shelf's lead pack leaning beside the name. The picked one stands lit, with a gold
    bar under it (a pseudo-element with a static glow: only opacity and transform ever change). */
 .pks-tab { position: relative; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 20px 0 12px;
@@ -138,7 +139,7 @@
 .pks-close { position: absolute; top: calc(var(--pks-nav, 0px) + 24px); right: 36px; }
 /* UNDER THE MAIN MENU'S NAV (owner 2026-11-26): the nav bar stays up and paints over the shop (it is lifted above the
    shop's layer while the shop is up, and drops back under the opener). The shop's own bar is a slimmer, quieter band at
-   the nav's foot (`--pks-nav`, measured once): the shelf tabs and Close. The nav's Aether count is the wallet, so the
+   the nav's foot (`--pks-nav`, measured once): the shelf tabs and the reward gauge (no Close: the nav leaves). The nav's Aether count is the wallet, so the
    shop's own is not drawn (it stays mounted: it is the count's model). */
 html[data-pks-shop] .ph-navhost { z-index: 695; }
 /* the site nav leaves and comes back with the shop's own bars (PackShop.tsx `data-pks-nav` / `data-pks-navaway`) */
@@ -148,9 +149,9 @@ html[data-pks-navaway] .ph-navhost { opacity: 0; pointer-events: none; transitio
 .pks-undernav .pks-top::after { height: 1px; opacity: 0.55; }
 .pks-undernav .pks-wallet { visibility: hidden; }
 .pks-undernav .pks-close { top: calc(var(--pks-nav, 0px) + 26px); }
-/* The pack reward's gauge rides IN the shop's bar, between the shelf tabs and Close (owner 2026-11-27: "i want to move
+/* The pack reward's gauge rides IN the shop's bar, at its right end (owner 2026-11-27: "i want to move
    the epic pack unlock to the subcategory bar"), and comes and goes with the bar (from above). */
-.pks-undernav .pks-guarantee { top: calc(var(--pks-nav, 0px) + 13px); right: 150px; }
+.pks-undernav .pks-guarantee { top: calc(var(--pks-nav, 0px) + 13px); right: 36px; } /* no Close beside it now (owner 2026-11-28) */
 :is(.pks-away, .pks-enter).pks-undernav .pks-guarantee { translate: 0 calc(var(--pks-slide) * -1); }
 
 /* Visually hidden, still read and focusable: the mirror of the canvas. Its focused pack shows the tag instead. */

@@ -77,11 +77,11 @@ describe('rollPack', () => {
     const owned = rollPack({ look: rarityLook('common'), owned: ['x'], draws: zeros, catalog: cat });
     expect(owned.every((c) => c.duplicate !== null)).toBe(true);
   });
-  it('a duplicate Epic pays 300 whatever the pack (owner 2026-11-28: "lets increase the aether reward payouts by 5x")', () => {
+  it('a duplicate Epic pays 60 whatever the pack', () => {
     const cat = [item('e', 'emote', 'epic')];
     for (const look of [rarityLook('common'), rarityLook('epic'), categoryLook('emote')]) {
       const cards = rollPack({ look, owned: ['e'], draws: zeros, catalog: cat });
-      expect(cards.every((c) => c.duplicate?.aether === 300)).toBe(true);
+      expect(cards.every((c) => c.duplicate?.aether === 60)).toBe(true);
     }
   });
   it('falls back to the nearest rarity with something, never below the floor on a rarity pack card 5', () => {

@@ -79,3 +79,15 @@ export const STUB_V2 = `
 
 export const readMigrationV2 = (): string =>
   readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-11-29-analytics-v2.sql', import.meta.url)), 'utf8');
+
+/** Round three (supabase/migrations/2026-12-01-analytics-players-fun.sql): the handle's tag, the fact document, the
+ *  practice round. */
+export const STUB_V3 = `
+  alter table public.profiles add column discriminator text;
+  alter table public.progression_results add column facts_version int, add column facts jsonb;
+  alter table public.practice_games add column wave int;
+  alter table public.player_presence add column game jsonb;
+`;
+
+export const readMigrationV3 = (): string =>
+  readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-01-analytics-players-fun.sql', import.meta.url)), 'utf8');

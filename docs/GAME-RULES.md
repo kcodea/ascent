@@ -366,7 +366,7 @@ Single-player stages, each a 10-round duel against one hand-built opponent whose
 - **Progress is saved to your account** when you're signed in, so it follows you to any device.
 - **The first clear of each stage earns a chest** (signed in only). You can replay a cleared stage any time, but
   clearing it again never earns another chest.
-  (Once Aether is on, the first clear pays **200 Aether** instead of a chest, R-PROG-AETHER-01.)
+  (Once Aether is on, the first clear pays **1,000 Aether** instead of a chest, R-PROG-AETHER-01.)
 - **Not signed in (or playing as a guest)?** You can still play: your progress is saved on this device only, your
   clears don't earn chests, and the stage select tells you so. Signing in later starts your account's own
   progress and doesn't grant chests for stages you cleared before signing in.
@@ -1073,11 +1073,11 @@ Apart from the one-time launch gifts below, an account starts with 0. It arrives
 flipped, see "Before the Pack Shop" at the end of this section.
 
 - **Earning (R-PROG-AETHER-01).**
-  - **Ranked:** **50 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
-    1st **140**, 2nd **80**, 3rd 45, 4th 35, 5th 25, 6th 15, 7th 10, 8th 0. No valid placement pays 0.
-  - **Versus:** **25** for a completed match, **+45** for the winner (an abandoned match with no winner pays 25).
+  - **Ranked:** **250 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
+    1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
+  - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
-  - **Gauntlet:** the first clear of each stage pays **200**, once per stage. Stages you cleared before Aether launched
+  - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
     pay nothing.
 - **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
   open or claim a pack**: each of those asks them to sign in instead, and the server refuses a guest's purchase, opening
@@ -1220,9 +1220,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   stall it). There is no countdown anywhere.
 - **Rounds.** Both players shop at the same time on the normal round-by-round timer made longer for Versus (no Gold
   Fuse; owner 2026-10-30: "let's do a 15% increase in versus/group and a 30% increase for duos", R-VERSUS-TURN-TIME-01):
-  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds
-  (`versusTurnSeconds`; 1v1 rounds 1-15: 24, 25, 30, 35, 39, 51, 55, 60, 64, 69, 74, 92, 97, 101, 106; Duos: 27, 29,
-  34, 39, 44, 57, 62, 68, 73, 78, 83, 104, 109, 114, 120), counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
+  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds,
+  then +25 s on rounds 6 and 9 (R-VERSUS-TURN-TIME-02), then the whole round x1.20 rounded half up (owner 2026-11-28:
+  "add 20% more time to versus game mode rounds across the board", R-VERSUS-TURN-TIME-03). `versusTurnSeconds`; 1v1 /
+  Group rounds 1-15: 29, 30, 36, 42, 47, 91, 66, 72, 107, 83, 89, 110, 116, 121, 127; Duos / Ranked Duos: 32, 35, 41,
+  47, 53, 98, 74, 82, 118, 94, 100, 125, 131, 137, 144. Hero Select, the combat view, pause and reconnect graces and the
+  Ranked Duos overtime are not stretched. Counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
   (owner 2026-10-26: "it's a ready signal, not a 'i cant do anything anymore'"; R-VERSUS-READY-01, every Versus mode):
   the gem shows pressed with "Players ready 1/2" (then 2/2), and while the clock is above 0:00 you can still buy, sell,
   roll, play, tier up, re-order, freeze and inspect, and you stay ready. Every change after End Turn is sent again as
@@ -2689,6 +2692,13 @@ the shared `socTwilightExtraFires`); its RUNE replays do NOT: each rune Start-of
 Prowess copy × Chronos repeat, Twilight or not. So Prowess + Twilight + Underdog is ×2 per turn in the shop and
 ×4 in combat. The shop replays are permanent and compound every turn, so folding Twilight there is an explicit
 owner balance decision, not a silent mirror (open; see `docs/devlog/2026-09-21-twilight-rune-soc.md`).
+
+**Combat Prowess and the Ancients (owner ruling 2026-11-27, "All of them").** A picked Ancient's Start of Combat
+replays at End of Turn like any other, as a permanent Shop effect: the stat grants stay, Ward / Flurry / Rally stay,
+the gild is a real gild, the Shouts really fire, and a summoned copy is a real card (to hand when the board is full).
+Each is one beat named for the hero power. Two have no Shop meaning and do not replay: Magician × War (it needs the
+teammate's board) and the unused `socEnemyCopy` primitive. Source: `ancientSocShopReplays` in
+`packages/sim/src/ancients.ts`.
 
 Source: `packages/sim/src/heroes.ts` (`runeforge`, `epicRuneforge`),
 `packages/content/src/runes.ts`, `packages/sim/src/runeDup.ts`.

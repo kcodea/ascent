@@ -8221,10 +8221,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(1,000 Aether for every account when Aether launched, R-PROG-AETHER-05, and 3,000 Aether for every account that exists '
       + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more. Aether is spent '
       + 'in the Shop: with packs on, in the Pack Shop (R-PROG-PACK-01); before that, in the Chest Shop. '
-      + 'A placed, accepted Ranked game pays 50 Aether win or lose, plus a bonus by final place: 1st 140, 2nd 80, 3rd 45, 4th 35, '
-      + '5th 25, 6th 15, 7th 10, 8th 0. A game with no valid placement pays 0. A completed Versus match pays 25, plus 45 more to '
-      + 'the winner (an abandoned match with no winner pays 25). Practice and Tutorial pay 0, and there is no comeback bonus. '
-      + 'The first clear of each Gauntlet stage pays 200, once per stage; stages cleared before Aether launched pay nothing. '
+      + 'A placed, accepted Ranked game pays 250 Aether win or lose, plus a bonus by final place: 1st 700, 2nd 400, 3rd 225, '
+      + '4th 175, 5th 125, 6th 75, 7th 50, 8th 0. A game with no valid placement pays 0. A completed Versus match pays 125, plus '
+      + '225 more to the winner (an abandoned match with no winner pays 125). Practice and Tutorial pay 0, and there is no '
+      + 'comeback bonus. The first clear of each Gauntlet stage pays 1,000, once per stage; stages cleared before Aether '
+      + 'launched pay nothing. (These are five times the 2026-10-18 numbers, owner 2026-11-28; a game settled before the '
+      + 'retune keeps what it paid.) '
       + 'Guests (anonymous accounts) earn and see Aether the same as anyone. Aether pays at most once for any one game or clear, '
       + 'even if it is submitted again, and the amounts come from one server-held economy, not from the client.',
     domain: 'foundation',
@@ -8237,6 +8239,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'supabase/migrations/2026-10-18-aether.sql (aether_config, aether_apply, settle_progression, record_gauntlet_clear); packages/progression/src/aether.ts (DEFAULT_AETHER_ECONOMY, aetherForSettlement)' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (the pack economy: match payouts; recorded in docs/superpowers/specs/2026-11-25-pack-shop-design.md)', quote: 'we will keep aether payouts the same fo rmatches' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (the 3,000 Aether pack launch gift; spec docs/superpowers/specs/2026-11-27-pack-economy-design.md section 3)', quote: 'give all accounts 3k Aether when we release the new shop announcement' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; supersedes "keep aether payouts the same" for matches)', quote: 'lets increase the aether reward payouts by 5x' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; which payouts)', quote: 'payout only means from playing ascent, keep the refund the same' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-02-aether-play-5x.sql (the live aether_config retune); packages/progression/src/aether.ts (DEFAULT_AETHER_ECONOMY version 2)' },
       { kind: 'fix-pr', ref: 'PR #2903 — supabase/migrations/2026-12-01-packs.sql (pack_rollout: the 3,000 Aether launch gift; buy_pack spends Aether on packs)' },
     ],
     currentBehaviour: 'Conforms as of 2026-10-18 (feat/aether-engine), behind progression_config.aether_enabled (off until the owner runs aether_rollout). Amended 2026-11-28 (the pack economy, PRs #2902 to #2904 and feat/pack-economy-client): the payouts are unchanged; with packs on Aether is spent in the Pack Shop, and pack_rollout pays the 3,000 Aether launch gift (R-PROG-PACK-09).',
@@ -15476,6 +15481,43 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/duosConnection.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-10' },
   },
   {
+    id: 'R-RANKED-DUOS-ALARM-01',
+    title: 'Ranked Duos: a match nobody is connected to keeps playing on its own and still ends',
+    statement:
+      'With both live players away (on auto) the Ranked Duos room still runs every round by itself: when a combat view ends '
+      + 'and the next shop opens with every live seat already ended, that shop closes in the same wake (its close time is '
+      + 'already past, so no alarm would ever come for it). The 10 minute abandon backstop (every live player silent that '
+      + 'long) has its own alarm. So the match always reaches its end and its one `ranked_finish` record, with no player, '
+      + 'Live Games listing or other request needed to wake the room.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus audit)', quote: 'make sure all versus modes work perfectly and are wired correctly with cloudflare' },
+      { kind: 'fix-pr', ref: 'feat/versus-time-plus-20: workers/versus/src/core/rankedMatch.ts (reconcile combat branch, alarms abandon backstop)' },
+    ],
+    currentBehaviour: 'Fixed 2026-11-28. Before, a party whose two players both dropped for good sat in the round after the first all-auto fight forever (a public room only moved on at its 2 minute Live Games refresh): no placement, no rating.',
+    example: 'Ann and Bob both lose their connection in round 3. The room plays rounds 4, 5, 6 on their last boards, and at 10 minutes of silence it ends as abandoned with its record written.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: 'R-VERSUS-PAUSE-HERO-01',
+    title: 'Versus: a pause freezes Hero Select for picks and re-rolls too',
+    statement:
+      'While a Versus 1v1, Group or Duos match is paused, the Hero Select clock is frozen at the moment of the pause (the '
+      + 'deadline moves later by the pause when it ends). A hero pick or re-roll sent during the pause is judged by that '
+      + 'frozen clock, so it is taken if the clock still had time when the pause began, and nobody is auto-picked just '
+      + 'because the wall clock passed the unpaused deadline. Ranked Duos never pauses, so it is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus audit)', quote: 'just want to make sure this experience is really clean' },
+      { kind: 'fix-pr', ref: 'feat/versus-time-plus-20: workers/versus/src/core/roomCore.ts and groupMatch.ts (heroClockAt in pickHero, rerollHero / reroll, maybeStart)' },
+    ],
+    currentBehaviour: 'Fixed 2026-11-28. Before, the screen showed the Hero Select clock frozen during a pause, but a pick sent after the original deadline was refused and every unpicked seat (the absent one too) got a random hero.',
+    example: 'Bob drops with 7 s left in Hero Select. 20 s later, still paused, Ann picks her hero: she gets it, and Bob still has his 7 s to pick when he is back.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
     id: 'R-VERSUS-AUTO-NEWEST-BOARD-01',
     title: 'Versus: a seat closed on auto fights the newest board the room holds for the round',
     statement:
@@ -17751,11 +17793,11 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-03',
-    title: 'A duplicate card pays its OWN rarity\x27s whole Rarity-pack price (Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850 Aether), once',
+    title: 'A duplicate card pays 20% of its OWN rarity\x27s Rarity-pack price (Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170 Aether), once',
     statement:
       'A pack card the player already owns, from before the pack or from an earlier card of the same pack, is a duplicate. It '
-      + 'grants nothing new and pays Aether by the duplicate\x27s own rarity, whatever pack it came from: Common 100, Rare 175, '
-      + 'Epic 300, Legendary 500, Ancient 850 (that rarity\x27s whole Rarity-pack price). The payout is part of the opening and '
+      + 'grants nothing new and pays Aether by the duplicate\x27s own rarity, whatever pack it came from: Common 20, Rare 35, '
+      + 'Epic 60, Legendary 100, Ancient 170 (20% of that rarity\x27s Rarity-pack price). The payout is part of the opening and '
       + 'is paid once. A card that is new is owned at once; a title from a pack is worn at once only when the player wears no '
       + 'title.',
     domain: 'foundation',
@@ -17763,7 +17805,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (duplicate refunds; recorded in docs/superpowers/specs/2026-11-25-pack-shop-design.md)', quote: 'lets refund 20% of the pack\x27s rarity value. so common would be 20, and so forth' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (asked whether that is the duplicate\x27s rarity or its pack\x27s; same spec)', quote: 'its own rarity' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; raises the 20% payouts)', quote: 'lets increase the aether reward payouts by 5x' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (Claude Code session; the 5x raise is for Aether from playing, not this refund)', quote: 'keep the refund the same' },
       { kind: 'fix-pr', ref: 'PR #2902 — packages/progression/src/packEconomy.ts (duplicateAether); packages/progression/src/packRoll.ts (rollPack duplicate); packages/progression/src/packs.ts (parsePackOpenResult, packDuplicateAether)' },
       { kind: 'fix-pr', ref: 'PR #2903 — supabase/migrations/2026-12-01-packs.sql (open_pack)' },
     ],
@@ -17967,5 +18009,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-01 (PRs #2902, #2903 and feat/pack-economy-client), behind progression_config.packs_enabled. The server sends odds on Rarity offers only, re-read from pack_config, and the client parses them. The Pack Shop tag (and its reduced-motion grid card) always shows them under the price: a line for cards 1-4 and one for card 5 (one line for all five on a Common pack, whose card 5 rolls like the rest), each rarity it can roll with the server\x27s percent, never recomputed on the client. Category and style pack tags show none (PackShop.test.tsx).',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packWindow.test.ts', 'packages/progression/src/packs.db.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: 'R-START-FLASH-01',
+    title: 'The start of a game never flashes: the board is dimmed from the frame opening until the Good Luck words',
+    statement:
+      'When the hero\x27s frame opens into the game (R-LOCATION-06), the board seen through it is already under the lobby reveal\x27s dim; '
+      + 'only the line-up waits for the frame to open. When the reveal\x27s dim lifts, the Good Luck dim comes up under it over the same '
+      + 'time, so the board is never shown fully lit between the two. The light along the screen\x27s edges fades to nothing by the end of '
+      + 'the opening, and the charge\x27s halo goes out from where its beat is, with one animation. The board is fully lit once, when the '
+      + 'Good Luck words are over.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28', quote: "I'm seeing some flashing in the start game animation after the hero select thing. Flashes like once or twice." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28, via the coordinator', quote: 'fix BOTH flashes (and the small halo pop if it\x27s cheap and clean)' },
+      { kind: 'code', ref: 'packages/ui/src/lobbyReveal/LobbyReveal.tsx (held: no dim reset; liftDim); packages/ui/src/lobbyReveal/lobbyRevealStore.ts (liftDim / dimLift); packages/ui/src/goodLuck/GoodLuckIntro.tsx (the hand-off); packages/ui/src/locationReveal/heroRipple.ts (edge light); packages/ui/src/hero-select/launchCharge.ts (release)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-28 (fix/start-game-flash). Measured on a production build (average brightness, 0 to 255): before, the board went from about 50 up to 146 as the frame opened and down to 45 within 0.3 s, then lit to 117 and dimmed again for Good Luck; after, the board stays at about 43 under the opening, and about 82 to 86 through the hand-off, until it lights once to 116 as the words end.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyReveal/LobbyReveal.test.tsx'], lastVerifiedAt: '2026-11-28' },
   },
 ];

@@ -4,7 +4,9 @@
 //   npx tsx apps/dash/scripts/bench-analytics.mts [games=50000]
 // PGlite is single-threaded WASM, so these are an upper bound next to the hosted Postgres.
 import { PGlite } from '@electric-sql/pglite';
-import { STUB, STUB_V2, readMigration, readMigrationV2 } from '../src/server/analyticsDb';
+import { STUB, STUB_V2, STUB_V3, readMigration, readMigrationV2, readMigrationV3 } from '../src/server/analyticsDb';
+// BENCH_ROUND3=1 times only the round-three reads (live, roster, player, fun) and skips the balance rollup loop.
+const ROUND3_ONLY = !!process.env.BENCH_ROUND3;
 
 const N = Number(process.argv[2] ?? 50_000);
 const lobby = Math.round(N * 0.8), practice = Math.round(N * 0.12), duels = Math.round(N * 0.04), groups = Math.round(N * 0.02), tut = Math.round(N * 0.02);
@@ -13,8 +15,10 @@ const USERS = Math.max(50, Math.round(N / 15));
 const db = new PGlite();
 await db.exec(STUB);
 await db.exec(STUB_V2);
+await db.exec(STUB_V3);
 await db.exec(readMigration());
 await db.exec(readMigrationV2());
+await db.exec(readMigrationV3());
 const t0 = performance.now();
 await db.exec(`
   select setseed(0.42);
@@ -25,6 +29,8 @@ await db.exec(`
       1 + i % 8, 'lobby',
       jsonb_build_object('seed', i, 'tribes', jsonb_build_array('kobold','dragon','beast','demon','dwarf'),
         'dominantTribe', (array['kobold','dragon','beast','demon','dwarf'])[1 + i % 5], 'activeMs', 600000 + (i % 900) * 1000,
+        'wave', 8 + i % 10, 'mvp', jsonb_build_object('name', 'Card ' || (i % 50), 'damage', i % 700),
+        'peak', jsonb_build_object('cardId', 'c' || (i % 180), 'attack', i % 300, 'health', i % 280, 'golden', i % 3 = 0, 'wave', 9),
         'board', jsonb_build_object('runes', jsonb_build_array('rune' || (i % 40), 'rune' || (i % 13)), 'ancient', jsonb_build_object('id', (array['death','fortune','genesis','time','bonds','war'])[1 + i % 6]), 'minions', (select jsonb_agg(jsonb_build_object('cardId', 'c' || k || '_' || i, 'attack', k, 'health', k, 'keywords', repeat('x', 300))) from generate_series(1, 7) k))),
       now() - random() * interval '365 days'
     from generate_series(1, ${lobby}) i;
@@ -58,8 +64,20 @@ await db.exec(`
     from generate_series(1, ${groups}) i, generate_series(1, 4) s;
   insert into public.progression_results (user_id, run_id, mode, placement, settled_at)
     select md5('u' || i)::uuid, 'tut', 'tutorial', 1, now() - random() * interval '365 days' from generate_series(1, least(${tut}, ${USERS})) i;
+  -- every lobby run settles a fact document: ~150 run counters (~3 kB), like facts version 2 today
+  insert into public.progression_results (user_id, run_id, mode, placement, facts_version, facts, settled_at)
+    select h.user_id, 'rh' || h.id, 'ranked', h.placement, 2,
+      jsonb_build_object('version', 2, 'heroId', h.hero_id, 'metrics', (select jsonb_object_agg(k, (h.id * 7 + length(k) * 13) % 97)
+        from unnest(array['alesCast','rubyPlays','consumes','shouts','spellsCast','gildsMade','goldSpent','refreshes','sells','enemyKills',
+          'knockouts','heroDamageDealt','echoTriggers','rallies','impSummons','beastSummons','discovers','heroPowerUses','flawlessWins',
+          'basicRunesForged','epicRunesForged','goldSpentTurnMax','alesTurnMax','rubyPlaysTurnMax','shoutsTurnMax','spellsTurnMax',
+          'hitDamageMax','boardStatsCombatMax','consumedStatsMax','combatWinStreakMax','heroDamageCombatMax','enemyKillsCombatMax']
+          || array(select 'metric' || j from generate_series(1, 118) j)) k)),
+      h.created_at
+    from public.run_history h;
   insert into public.profiles (user_id, author, rank_season, rank_division, account_xp, account_level, equipped_title_id)
     select md5('u' || i)::uuid, 'p' || i, 3, i % 18, i * 10, 1 + i % 60, 'title' || (i % 9) from generate_series(1, ${USERS}) i;
+  update public.profiles set discriminator = (1000 + abs(hashtext(author)) % 9000)::text;
   update public.rank_results set season = 3, applied_delta = (id_hash % 61) - 30 from (select run_id as rid, abs(hashtext(run_id)) as id_hash from public.rank_results) z where z.rid = run_id;
   insert into public.friendships (user_a, user_b, requester, status, created_at, accepted_at)
     select md5('u' || i)::uuid, md5('u' || (i + 1))::uuid, md5('u' || i)::uuid, 'accepted', t, t + interval '1 hour'
@@ -101,7 +119,7 @@ await db.exec("set work_mem = '2MB'");
   console.log(`migration re-apply on ~${N} games: ${Math.round(performance.now() - t)} ms, temp ${kb((await tempBytes()) - tb)}`);
 }
 // The rollup, the way the nightly job / the lead's step runs it: one UTC day at a time (here 1 day a call to see each day).
-{
+if (!ROUND3_ONLY) {
   let days = 0, rows = 0, maxMs = 0, maxTemp = 0, total = 0;
   const t0r = performance.now();
   for (;;) {
@@ -133,13 +151,46 @@ async function time(label: string, sql: string): Promise<void> {
   console.log(`${label.padEnd(28)} median ${runs[1]!.toFixed(0).padStart(6)} ms   payload ${(bytes / 1024).toFixed(1)} kB   temp ${kb(temp)}`);
 }
 
-for (const [label, from] of [['today', 'current_date'], ['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['90 days', 'current_date - 89'], ['365 days', 'current_date - 364'], ['all time', 'null']] as const) {
+// Round three (2026-12-01-analytics-players-fun.sql)
+if (process.env.BENCH_PROFILE3) {
+  // the pieces of an all-time fun read, one at a time, with their plans' temp / memory lines
+  const body = (fn: string): string => {
+    const src = readMigrationV3();
+    const at = src.indexOf(`create or replace function analytics.${fn}(`);
+    const from = src.indexOf('$$', at) + 2;
+    return src.slice(from, src.indexOf('$$', from)).replace(/p_from/g, "'-infinity'::timestamptz").replace(/p_to/g, "'infinity'::timestamptz").replace(/p_user/g, 'null::uuid');
+  };
+  const pieces: Array<[string, string]> = [
+    ['fun_agg body', `select count(*) from (${body('fun_agg')}) z`],
+    ['fun per account', "select count(*) from analytics.fun_agg('-infinity', 'infinity')"],
+    ['career rows', "select count(*) from analytics.career_rows('-infinity', 'infinity')"],
+    ['fun all time', "select public.analytics_fun(null, null, 'UTC')"],
+  ];
+  for (const [label, sql] of pieces) {
+    const t = performance.now(), tb = await tempBytes();
+    const plan = await db.query<{ 'QUERY PLAN': string }>(`explain (analyze, buffers) ${sql}`);
+    console.log(`  piece: ${label.padEnd(18)} ${Math.round(performance.now() - t)} ms, temp ${kb((await tempBytes()) - tb)}`);
+    for (const l of plan.rows.map((r) => r['QUERY PLAN']).filter((l) => /temp|Disk|Sort|Batches|Execution|Scan|Aggregate|Loop|Join/.test(l)).slice(0, 24)) console.log(`      ${l.trim()}`);
+  }
+}
+{
+  const fac = (await db.query<{ s: string }>("select pg_size_pretty(pg_total_relation_size('public.progression_results')) as s")).rows[0]!.s;
+  console.log(`progression_results (fact documents) ${fac}`);
+  await time('live      now', "select public.analytics_live('UTC') as j");
+  const someone = (await db.query<{ u: string }>("select user_id::text as u from public.run_history group by 1 order by count(*) desc limit 1")).rows[0]!.u;
+  for (const [label, from] of [['today', 'current_date'], ['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['365 days', 'current_date - 364'], ['all time', 'null']] as const) {
+    await time(`roster    ${label}`, `select public.analytics_roster(${from}, null, 'UTC') as j`);
+    await time(`player    ${label}`, `select public.analytics_player('${someone}', ${from}, null, 'UTC') as j`);
+    await time(`fun       ${label}`, `select public.analytics_fun(${from}, null, 'UTC') as j`);
+  }
+}
+if (!ROUND3_ONLY) for (const [label, from] of [['today', 'current_date'], ['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['90 days', 'current_date - 89'], ['365 days', 'current_date - 364'], ['all time', 'null']] as const) {
   await time(`overview  ${label}`, `select public.analytics_overview(${from}, null, 'UTC') as j`);
 }
-for (const [label, from] of [['today', 'current_date'], ['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['365 days', 'current_date - 364'], ['all time', 'null']] as const) {
+if (!ROUND3_ONLY) for (const [label, from] of [['today', 'current_date'], ['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['365 days', 'current_date - 364'], ['all time', 'null']] as const) {
   await time(`breakdown ${label}`, `select public.analytics_breakdown(${from}, null, null, 'UTC') as j`);
 }
-for (const fn of ['players', 'social', 'progression', 'health', 'balance']) {
+if (!ROUND3_ONLY) for (const fn of ['players', 'social', 'progression', 'health', 'balance']) {
   for (const [label, from] of [['7 days', 'current_date - 6'], ['30 days', 'current_date - 29'], ['all time', 'null']] as const) {
     await time(`${fn.padEnd(11)} ${label}`, `select public.analytics_${fn}(${from}, null, 'UTC') as j`);
   }

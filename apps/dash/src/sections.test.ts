@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { heatmap, trendSpark } from './charts';
 import { fixtureHealth, fixturePlayers, fixtureProgression, fixtureSocial } from './fixture2';
-import { SECTIONS, rate, renderHealth, renderPlayers, renderProgression, renderSocial, sectionOfHash, withSection, type Ctx } from './sections';
+import { SECTIONS, playerTabOfHash, rate, renderHealth, renderPlayers, renderProgression, renderSocial, sectionOfHash, withSection, type Ctx } from './sections';
 
 const ctx: Ctx = {
   game: null,
@@ -23,7 +23,16 @@ describe('the parts of Analytics', () => {
     expect(sectionOfHash('#sec=nope')).toBe('overview');
     expect(withSection('#range=7d', 'health')).toBe('#range=7d&sec=health');
     expect(withSection('#range=7d&sec=health', 'overview')).toBe('#range=7d');
-    expect(SECTIONS).toEqual(['overview', 'players', 'social', 'progression', 'health', 'balance']);
+    expect(SECTIONS).toEqual(['overview', 'live', 'players', 'fun', 'balance', 'health']);
+  });
+  it('round three: old links still land (social is Live, progression is the Players ladder); the Players tab rides the hash', () => {
+    expect(sectionOfHash('#sec=social')).toBe('live');
+    expect(sectionOfHash('#sec=progression')).toBe('players');
+    expect(playerTabOfHash('#sec=progression')).toBe('ladder');
+    expect(playerTabOfHash('#sec=players&tab=retention')).toBe('retention');
+    expect(playerTabOfHash('#sec=players&tab=nope')).toBe('roster');
+    expect(withSection('#range=7d', 'players', 'retention')).toBe('#range=7d&sec=players&tab=retention');
+    expect(withSection('#range=7d&sec=players&tab=retention', 'fun')).toBe('#range=7d&sec=fun');
   });
   it('rates only with a denominator', () => {
     expect(rate(1, 0)).toBeNull();
@@ -71,7 +80,7 @@ describe('the round-two renderers', () => {
     expect(moving).not.toEqual(flat);
   });
   it('the page source keeps secrets out and inline styles out', () => {
-    for (const f of ['sections.ts', 'fixture2.ts']) {
+    for (const f of ['sections.ts', 'fixture2.ts', 'views.ts', 'players.ts', 'fun.ts', 'shareCard.ts', 'fixture3.ts']) {
       const src = readFileSync(join(__dirname, f), 'utf8');
       expect(src, f).not.toMatch(/style="/);
       expect(src, f).not.toMatch(/SERVICE_ROLE|supabase\.co/i);

@@ -29,6 +29,7 @@ const UNIT_LESS: { file: string; id: string; why: string }[] = [
   { file: 'runeCastFlourish.ts', id: 'rune-cast-flourish', why: 'plays on a RUNE badge on the HUD rail (the node of the casting rune), not at a board unit' },
   { file: 'runeCastFlourish.ts', id: 'rune-cast-mote', why: 'flies from a RUNE badge on the HUD rail to a screen point (where the single effect of the spell lands), not at a unit' },
   { file: 'Recruit.tsx', id: 'click-puff', why: 'fires at the cursor' },
+  { file: 'cursorBurst.ts', id: 'cursor-swap-burst', why: 'the Reactive Cursor swap burst (owner 2026-11-28): fires at the cursor when it changes to a tribe pointer; the subject is the cursor, not a unit' },
   { file: 'rubyPowerFxConfig.ts', id: 'ruby-buff-attack', why: 'your Rubies getting stronger (owner 2026-11-10): rides the floating +N/+N number, a point above the source; the subject is the run-wide Ruby strength, not a unit (the held Rubies get their own hand-buff)' },
   { file: 'rubyPowerFxConfig.ts', id: 'ruby-buff-health', why: 'your Rubies getting stronger (owner 2026-11-10): rides the floating +N/+N number, a point above the source; the subject is the run-wide Ruby strength, not a unit (the held Rubies get their own hand-buff)' },
   { file: 'PingLayer.tsx', id: 'hero-power-spark', why: 'the LIVE PING spark (R-PING-05): a one-shot attention burst on a pinged shop card, hand card or shop BUTTON, a player annotation and not an effect on a unit, so no beat or unit subject' },

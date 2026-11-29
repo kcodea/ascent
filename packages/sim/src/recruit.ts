@@ -1,6 +1,7 @@
 import { DEATH_WATCHER_FACTORIES, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { BEASTS_1129_EFFECTS } from '@game/core'; // Outskirts Beasts (owner 2026-11-29)
 import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -184,7 +185,7 @@ type RecruitFn = (
    *  to vary a per-proc random selection (Combinator) so each weld picks fresh Mechs. `target` is the
    *  player-chosen friendly minion for a targeted Battlecry (Toxin Tender); absent = auto-pick. `replay`
    *  marks a Djinn-driven extra End-of-Turn (it must not advance a cadence counter — see Frontdrake). */
-  payload: { minion: BoardCard; proc?: number; target?: BoardCard; replay?: boolean; rubyAttack?: number; rubyHealth?: number; /** `onRubyPlayed`: how many Rubies the cast was (Furlboggen answers per Ruby; 0 = a body born with Rubies, not a cast). */ rubies?: number;
+  payload: { minion: BoardCard; proc?: number; target?: BoardCard; /** An Equipment's SECOND aim (Culling Knife's heir). */ target2?: BoardCard; replay?: boolean; rubyAttack?: number; rubyHealth?: number; /** `onRubyPlayed`: how many Rubies the cast was (Furlboggen answers per Ruby; 0 = a body born with Rubies, not a cast). */ rubies?: number;
     /** `onRubyPlayed`: the landed Ruby's keyword rider (a Warding Ruby's Ward), so a bounce carries the WHOLE Ruby. */
     rubyKeyword?: Keyword; spellDef?: CardDef; spellId?: string; /** `onGainCard`: WHICH card just arrived in hand — Kegheart Dwarf filters on it being a Dwarven Ale. The
   *  event used to carry only "a card arrived", which no watcher could filter. */ cardId?: string; /** CELESTIAL orbitFired: the minion whose Orbit resolved (Orrery excludes its own). */ source?: BoardCard; /** CELESTIAL: this Orbit was TRIGGERED (Astral Relay), not caused by a card arriving — so `minion` is
@@ -388,6 +389,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
     spellsThisTurn: () => state.spellsThisTurn,
     shopSpellsThisTurn: () => state.shopSpellsThisTurn ?? 0,
     playedThisTurn: (tribe) => playedThisTurnFor(state, tribe as Tribe),
+    playedThisGame: (tribes) => tribeUnionPlaysOf(state.tribeUnionPlays, tribes), // War Colt: the run tally
     grantNamedCard: (cardId, count) => {
       const def = CARD_INDEX[cardId];
       if (def) conjureToHand(state, [def], count);
@@ -3875,6 +3877,8 @@ export function fireEquipmentTriggers(
   clockSeconds?: number,
   /** The activation is Amplified (see the payload field): a clock-window Equipment doubles its window. */
   amplified = false,
+  /** The SECOND aim of a two-aim Equipment (`secondTarget`, Culling Knife). */
+  target2?: BoardCard,
 ): boolean {
   const fn = RECRUIT_FACTORIES[def.effectId];
   if (!fn) return false; // an unknown effect id is a content error — never a paid-for no-op
@@ -3886,7 +3890,7 @@ export function fireEquipmentTriggers(
     withEquipmentTriggerBeat(state, def.id, t, () => {
       equipmentCastDepth += 1; // an Equipment's casts keep the Equipment's own use cue — no cast preview
       try {
-        fn(ctx, self, params, { minion: self, ...(amplified ? { amplified } : {}), ...(target ? { target } : {}), ...(clockSeconds !== undefined ? { clockSeconds } : {}) });
+        fn(ctx, self, params, { minion: self, ...(amplified ? { amplified } : {}), ...(target ? { target } : {}), ...(target2 ? { target2 } : {}), ...(clockSeconds !== undefined ? { clockSeconds } : {}) });
       } finally { equipmentCastDepth -= 1; }
     });
     tickResonantArms(state);
@@ -3929,15 +3933,24 @@ export function fireEquipmentFree(state: RunState, def: EquipmentDefinition, ver
     fireDef = { ...def, effectId: branch.effectId, params: branch.params, gildedParams: branch.gildedParams };
   }
   let target: BoardCard | undefined;
+  let target2: BoardCard | undefined;
   if (def.targetMode === 'friendly') {
-    const pool = state.board.filter((c) => c.uid !== exclude);
+    // A tribe-gated aim (`targetTribe`) only ever lands on that type, a random one included; a full hand refuses a
+    // hand-bound Equipment (`needsHandRoom`), the reducer's own rule for the slot.
+    if (def.needsHandRoom && state.hand.length >= handCap(state)) { state.rngCursor = rng.state(); return false; }
+    const pool = state.board.filter((c) => c.uid !== exclude && (!def.targetTribe || isTribe(c, def.targetTribe)));
     if (pool.length === 0) { state.rngCursor = rng.state(); return false; }
     target = pool[rng.int(pool.length)];
+    if (def.secondTarget) {
+      const heirs = state.board.filter((c) => c.uid !== exclude && c.uid !== target!.uid);
+      if (heirs.length === 0) { state.rngCursor = rng.state(); return false; }
+      target2 = heirs[rng.int(heirs.length)];
+    }
   }
   state.rngCursor = rng.state();
   const fireSelf = fireDef !== def ? { ...self, golden: false } : self; // one gilding channel (see the reducer's activate case)
   const fxMark = equipmentFxMark(state);
-  if (!fireEquipmentTriggers(state, fireDef, version, fireSelf, target, 1)) return false;
+  if (!fireEquipmentTriggers(state, fireDef, version, fireSelf, target, 1, undefined, false, target2)) return false;
   // The caller stamps the `use` cue — WITH the random target, so the authored def travels to the body it hit
   // (owner 2026-09-18: every Dismantling fire must play; a cue without a destination played on the slot).
   return target ? { targetUid: target.uid } : (buffedFxTarget(state, fireDef, fxMark) ?? {});
@@ -11160,6 +11173,71 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const h = Math.max(0, sold.health) * gold(self);
     if (a === 0 && h === 0) return;
     addBuff(self, nameOf(self), a, h);
+  },
+
+  // ── OUTSKIRTS BEASTS (owner 2026-11-29). Bodies shared with combat live in core `outskirtsBeasts1129.ts`. ──
+  /** Cluck: ANOTHER friendly Beast played or summoned in the Shop grows this, permanently. Board only. */
+  onSummonTribeGainSelf: (ctx, self, params, { minion }) => {
+    if (!minion || minion === self || !ctx.state.board.some((c) => c.uid === self.uid)) return;
+    BEASTS_1129_EFFECTS.onSummonTribeGainSelf(shopArena(ctx.state, self), { ...params, arriver: minion });
+  },
+  /** War Colt (a Shop Rally, own fire): the minion to the right gains +A/+H per Beast played this game. */
+  rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    BEASTS_1129_EFFECTS.rallyBuffRightPerTribePlayedGame(shopArena(ctx.state, self), params);
+  },
+  /** Kong (a Shop Rally, own fire): your right-most Beast gains +A/+H. */
+  rallyBuffRightmostTribe: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    BEASTS_1129_EFFECTS.rallyBuffRightmostTribe(shopArena(ctx.state, self), params);
+  },
+  /** Bloodmoon Alpha: a friendly Beast "attacked" in the Shop (its Rally fired). There is no swing to wait for, so
+   *  the grant lands at once, and a Shop buff is permanent. */
+  afterTribeAttackBuffTribe: (ctx, self, params, payload) => {
+    if (!payload.minion || !ctx.state.board.some((c) => c.uid === self.uid)) return;
+    BEASTS_1129_EFFECTS.afterTribeAttackBuffTribe(shopArena(ctx.state, self), { ...params, attacker: payload.minion });
+  },
+  /** TREAT BAG (one Equipment TRIGGER, aimed at a friendly `tribe` minion): +attack/+health, then once more for every
+   *  `tribe` minion played this turn. Each repeat is its own gain (the "give. Repeat for every" shape, owner
+   *  2026-09-22), so a "buff this N times" Quest counts each. Gilding rides `gildedParams`. A wrong-type or absent
+   *  aim is a no-op (the slot refuses it before paying; this guards the free fires). */
+  equipmentBuffTribeTargetPerPlayed: (ctx, self, params, payload) => {
+    const target = payload.target;
+    const tribe = str(params.tribe) as Tribe | '';
+    if (!target || !ctx.state.board.some((c) => c.uid === target.uid) || (tribe && !isTribe(target, tribe))) return;
+    const reps = 1 + (tribe ? playedThisTurnFor(ctx.state, tribe) : 0);
+    const a = num(params.attack, 0), h = num(params.health, 0);
+    for (let i = 0; i < reps; i++) addBuff(target, nameOf(self), a, h);
+  },
+  /** LEASH (one Equipment TRIGGER, aimed at a friendly `tribe` minion): the body returns to your hand WHOLE (buffs,
+   *  Gilding, keywords: Second Draft's rule) and gains +attack/+health there. A repeat trigger (Amplified) finds it
+   *  already in hand and pays the buff again. No room in hand = nothing happens. */
+  equipmentReturnToHandBuff: (ctx, self, params, payload) => {
+    const target = payload.target;
+    if (!target) return;
+    const tribe = str(params.tribe) as Tribe | '';
+    const bi = ctx.state.board.findIndex((c) => c.uid === target.uid);
+    if (bi >= 0) {
+      if ((tribe && !isTribe(target, tribe)) || ctx.state.hand.length >= handCap(ctx.state)) return;
+      ctx.state.board.splice(bi, 1);
+      ctx.state.hand.push(target);
+    } else if (!ctx.state.hand.some((c) => c.uid === target.uid)) return;
+    addBuff(target, nameOf(self), num(params.attack, 0), num(params.health, 0));
+  },
+  /** CULLING KNIFE (one Equipment TRIGGER, two aims): the heir (`target2`) gains the aimed `tribe` minion's CURRENT
+   *  Attack and Health x `mult`, then that minion is destroyed: a real Shop death through the deferred `pendingDeath`
+   *  (the Deathfibrillator path), so its Echo fires, death watchers hear it and a Rise / Rebirth body returns. A
+   *  repeat trigger (Amplified) pays the stats again; the body still dies once. */
+  equipmentDestroyGiveStats: (ctx, self, params, payload) => {
+    const target = payload.target, heir = payload.target2;
+    if (!target || !heir || target.uid === heir.uid) return;
+    if (!ctx.state.board.some((c) => c.uid === target.uid) || !ctx.state.board.some((c) => c.uid === heir.uid)) return;
+    const tribe = str(params.tribe) as Tribe | '';
+    if (tribe && !isTribe(target, tribe)) return;
+    if (ctx.state.pendingDeath && ctx.state.pendingDeath.uid !== target.uid) return; // one deferred death at a time
+    const mult = Math.max(1, num(params.mult, 1));
+    addBuff(heir, nameOf(self), Math.max(0, target.attack) * mult, Math.max(0, target.health) * mult);
+    ctx.state.pendingDeath = { uid: target.uid, kind: 'destroy' };
   },
 };
 

@@ -5329,6 +5329,22 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['n2_huntsman'] },
     sets: ['set2', 'set3'],
   },
+  // ── THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29). Set 2 only. Append only. ──
+  {
+    // A Griff now (`b2_griff`, cards/set2/beasts.ts: it summons itself from your hand when a friendly Beast dies in
+    // combat), and a RUN-WIDE widen: every Griff in your hand may be summoned TWICE per combat instead of once
+    // (`handSummonOnDeath` in simulate.ts reads the flag; it rides the snapshot's `questMods`, so an opponent's Griff
+    // gets it too). A second copy adds a second Griff; the cap stays two.
+    id: 'rune_griffs_nest',
+    tribes: ['beast'],
+    name: "Griff's Nest",
+    cost: 3,
+    epic: true,
+    text: 'Get a **Griff**. **Griff** can be summoned **twice** per combat.',
+    previewCards: ['b2_griff'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_griff'] }, { kind: 'combatFlag', flag: 'runeGriffsNest' }] },
+    sets: ['set2'],
+  },
 ];
 
 /**

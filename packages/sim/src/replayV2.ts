@@ -521,7 +521,7 @@ export function oddsInputFromCombatFrame(
     spellPowerAtk: pair(es.spellPower).attack, spellPowerHp: pair(es.spellPower).health,
     spellsThisTurn: es.spellsThisTurn ?? 0, beastsPlayed: es.beastsPlayed ?? 0, deathrattles: es.deathrattles ?? 0,
     conductorBuff: es.conductorBuff ?? 0, spellsCast: es.spellsCast ?? 0, rubyCasts: es.rubyCasts ?? 0,
-    spiritsPlayed: es.spiritsPlayed ?? 0, tribesPlayed: es.tribesPlayed ?? {}, revelerX: es.revelerX ?? 0,
+    spiritsPlayed: es.spiritsPlayed ?? 0, tribesPlayed: es.tribesPlayed ?? {}, ...(es.tribeUnionPlays ? { tribeUnionPlays: es.tribeUnionPlays } : {}), revelerX: es.revelerX ?? 0,
     impAtk: pair(es.impAura).attack, impHp: pair(es.impAura).health,
     fodderConsumedAtk: pair(es.fodderConsumed).attack, fodderConsumedHp: pair(es.fodderConsumed).health,
     undeadBuyAtk: es.undeadBuyAtk ?? 0, cardBuffs: es.cardBuffs ?? {}, alesLastTurn: es.alesLastTurn ?? 0,

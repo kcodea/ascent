@@ -1,4 +1,4 @@
-import type { CardDef } from '@game/core';
+import type { CardDef, Tribe } from '@game/core';
 
 /**
  * ── EQUIPMENT (owner handoff 2026-08-28) ─────────────────────────────────────────────────────────────────
@@ -39,6 +39,19 @@ export interface EquipmentDefinition {
   /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
    *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
   mayTargetSelf?: true;
+  /** THE AIM IS TRIBE-GATED (Outskirts Beasts, owner 2026-11-29: "a friendly Beast"): only a board minion of this
+   *  type (All-types and added types count, the shared tribe predicate) is a legal target. An aim at anything else is
+   *  REFUSED before any Gold or charge is spent, and the aim picker does not light it. Absent = any friendly minion
+   *  (the older Equipment, whose factories no-op on a wrong aim). */
+  targetTribe?: Tribe;
+  /** A SECOND AIM (Culling Knife: the Beast to destroy, then the minion that takes its stats). The player picks the
+   *  first target (`targetUid`, gated by `targetTribe`), then a second, DIFFERENT friendly board minion of any type
+   *  (`targetUid2`). Both ride one `activateEquipment`, so nothing is paid until both are picked and a cancel between
+   *  the two picks is a pure no-op. Neither aim may land on the granting body (R-TARGET-03). */
+  secondTarget?: 'friendly';
+  /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
+   *  hand: the activation is refused before anything is paid. */
+  needsHandRoom?: true;
   /** The recruit factory that resolves one TRIGGER of this Equipment. */
   effectId: string;
   /** Params for `effectId`. A Gilded source uses `gildedParams` when present. */
@@ -603,7 +616,82 @@ export const GOLD_GIFTER: EquipmentDefinition = {
   params: { amount: 3 },
 };
 
-export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER];
+/**
+ * ── THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29) ───────────────────────────────────────────────────────────
+ * Four Equipment for the Set 2 Beasts (`cards/set2/beasts.ts`, `SET2_BEASTS_1129`). None has an authored use def or
+ * clip yet, so each plays the generic Equipment cue. The three aimed ones are the first to gate their aim by type
+ * (`targetTribe`); the Culling Knife is the first with a second aim (`secondTarget`).
+ */
+
+/** TREAT BAG — Fetch's Equipment: "Give a friendly Beast +4/+3. Repeat for every Beast you played this turn." One
+ *  grant, then one more per Beast played this turn (separate buff instances, the "give. Repeat for every" shape; the
+ *  count is `playedThisTurnFor`, the one counting function). Fetch may feed itself? No: R-TARGET-03 holds (never the
+ *  granting body). Gilded doubles the grant; the repeat count is the same. */
+export const TREAT_BAG: EquipmentDefinition = {
+  id: 'treat_bag',
+  name: 'Treat Bag',
+  text: 'Give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn.',
+  goldenText: 'Give a friendly **Beast** **+8/+6**. Repeat for every **Beast** you played this turn.',
+  baseCost: 1,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  effectId: 'equipmentBuffTribeTargetPerPlayed',
+  params: { tribe: 'beast', attack: 4, health: 3 },
+  gildedParams: { tribe: 'beast', attack: 8, health: 6 },
+};
+
+/** LEASH — Houndmaster's Equipment: "Return a friendly Beast to your hand. It gains +3/+3." The body goes back whole
+ *  (buffs, Gilding, keywords, the Second Draft rule) and takes the buff as a hand card, so replaying it fires its
+ *  Shout again and counts as a Beast played. Refused with a full hand. Gilded doubles the buff. */
+export const LEASH: EquipmentDefinition = {
+  id: 'leash',
+  name: 'Leash',
+  text: 'Return a friendly **Beast** to your hand. It gains **+3/+3**.',
+  goldenText: 'Return a friendly **Beast** to your hand. It gains **+6/+6**.',
+  baseCost: 2,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  needsHandRoom: true,
+  effectId: 'equipmentReturnToHandBuff',
+  params: { tribe: 'beast', attack: 3, health: 3 },
+  gildedParams: { tribe: 'beast', attack: 6, health: 6 },
+};
+
+/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly Beast. Give its stats to a friendly minion." Two aims
+ *  (`secondTarget`): the Beast, then the heir. The heir takes the Beast's CURRENT Attack and Health, then the Beast
+ *  dies a real Shop death (the Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body
+ *  returns). Gilded gives double the stats (`mult`). */
+export const CULLING_KNIFE: EquipmentDefinition = {
+  id: 'culling_knife',
+  name: 'Culling Knife',
+  text: 'Destroy a friendly **Beast**. Give its stats to a friendly minion.',
+  goldenText: 'Destroy a friendly **Beast**. Give **double** its stats to a friendly minion.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  secondTarget: 'friendly',
+  effectId: 'equipmentDestroyGiveStats',
+  params: { tribe: 'beast', mult: 1 },
+  gildedParams: { tribe: 'beast', mult: 2 },
+};
+
+/** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Tier 6 Beast." The Coffin Flop shape (the shared
+ *  `battlecryDiscoverMinion`), pinned to exactly Tier 6 whatever the Shop tier. Gilded Discovers twice. */
+export const CALL_OF_THE_WILD: EquipmentDefinition = {
+  id: 'call_of_the_wild',
+  name: 'Call of the Wild',
+  text: '**Discover** a **Tier 6 Beast**.',
+  goldenText: '**Discover 2 Tier 6 Beasts**.',
+  baseCost: 1,
+  targetMode: 'none',
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'beast', tier: 6 },
+  gildedParams: { tribe: 'beast', tier: 6, count: 2 },
+};
+
+export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
+  TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Outskirts Beasts (owner 2026-11-29)
+];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =
   Object.fromEntries(EQUIPMENT.map((e) => [e.id, e]));

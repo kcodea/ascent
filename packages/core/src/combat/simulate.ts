@@ -45,6 +45,7 @@ import { SET3_UNDEAD_RUNES, SKELETON_TOKEN_ID, SPEAR_WARDEN_ID, rankAndFileTaunt
 import { advanceSequence } from '../runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { advanceWizenedGems, WIZENED_GEMS } from '../runeWizenedGems'; // Set 2 + 3 Basic (2026-11-23)
 import { applyBankedOpeners, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
+import { tallyKey } from '../effects/outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
 
 /** Rune of Enchantment's combat grant (balance 9/23: +4/+6 → +6/+8, and the rune is combat-only). */
 export const ENCHANTMENT_COMBAT = { attack: 6, health: 8 } as const;
@@ -114,6 +115,7 @@ export function enemyScalersOf(e: CombatSideState): EnemyScalers | undefined {
     rubyCasts: e.rubyCasts ?? 0,
     spiritsPlayed: e.spiritsPlayed ?? 0,
     tribesPlayed: e.tribesPlayed ?? {},
+    ...(e.tribeUnionPlays && Object.keys(e.tribeUnionPlays).length > 0 ? { tribeUnionPlays: { ...e.tribeUnionPlays } } : {}),
     revelerX: e.revelerX ?? 0,
     impAura: { attack: e.impAtk, health: e.impHp },
     fodderConsumed: { attack: e.fodderConsumedAtk, health: e.fodderConsumedHp },
@@ -129,7 +131,7 @@ export function enemyScalersOf(e: CombatSideState): EnemyScalers | undefined {
   };
   const pair = (p: { attack: number; health: number }): boolean => !!(p.attack || p.health);
   const any = pair(out.spellPower) || out.spellsThisTurn > 0 || (out.shopSpellsThisTurn ?? 0) > 0 || out.beastsPlayed > 0 || out.deathrattles > 0 || out.conductorBuff > 0
-    || out.spellsCast > 0 || out.rubyCasts > 0 || out.spiritsPlayed > 0 || out.revelerX > 0 || Object.values(out.tribesPlayed).some((n) => (n ?? 0) > 0)
+    || out.spellsCast > 0 || out.rubyCasts > 0 || out.spiritsPlayed > 0 || out.revelerX > 0 || Object.values(out.tribesPlayed).some((n) => (n ?? 0) > 0) || !!out.tribeUnionPlays
     || pair(out.impAura) || pair(out.fodderConsumed) || out.undeadBuyAtk > 0 || Object.keys(out.cardBuffs).length > 0
     || out.alesLastTurn > 0 || !!out.lastSpellCastId || out.rememberedSpellIds.length > 0 || pair(out.spellEscalation)
     || out.growthBonus > 0 || pair(out.rubyBonus) || !!out.whisperImprove;
@@ -674,6 +676,11 @@ export function simulate(
   const handSummonedUids = new Set<string>(); // hand minions taken by Rope Wrangler's Echo (per-fight, both sides; keyed `handKey`)
   const handSummoned = sideReset(() => (perSide<string[]>(() => []))); // per side, carried back so settle removes them from the hand
   const handCopiedUids = new Set<string>(); // set 3 Spirits: hand cards a COPY was summoned from this fight — NOT consumed, just spent as a summon source
+  /** GRIFF (Outskirts Beasts, owner 2026-11-29): times each hand card's own `handSummonOnTribeDeath` has summoned it
+   *  this fight (keyed `handKey`). 1 is the cap; Griff's Nest makes it 2. */
+  const handDeathSummons = new Map<string, number>();
+  /** Bloodmoon Alpha's after-the-swing reactions, one frame per attack in progress (see `performAttack`). */
+  const afterSwingFrames: (() => void)[][] = [];
   /** The two hands' bookkeeping key: a hand uid is only unique within its own side (two captured hands, or the two
    *  sides' mid-fight grants `hg0`, can share one). */
   const handKey = (side: Side, uid: string): string => `${side}:${uid}`;
@@ -1735,6 +1742,13 @@ export function simulate(
     // The per-tribe channel (2026-09-18). `combatSide()` reconciles the map with the legacy scalars, so a side built
     // from `{ spiritsPlayed: 2 }` answers 2 here for 'spirit' exactly as `spiritsPlayedFor` does.
     playedThisTurnFor: (side, tribe) => (side === 'player' ? playerState : enemyState).tribesPlayed?.[tribe] ?? 0,
+    // War Colt (Outskirts Beasts, 2026-11-29): the side's run-wide "played this game" tally, frozen at combat start.
+    playedThisGameFor: (side, tribes) => stateOf(side).tribeUnionPlays?.[tallyKey(tribes)] ?? 0,
+    // Bloodmoon Alpha: "After a friendly Beast attacks" waits for the swing now resolving (see `performAttack`).
+    afterSwing: (fn) => {
+      const frame = afterSwingFrames[afterSwingFrames.length - 1];
+      if (frame) frame.push(fn); else fn();
+    },
     cardsBoughtThisTurnFor: (side) => (side === 'player' ? playerState.cardsBoughtThisTurn : enemyState.cardsBoughtThisTurn),
     fodderConsumedFor: (side) => (side === 'player'
       ? { attack: playerState.fodderConsumedAtk, health: playerState.fodderConsumedHp }
@@ -4705,6 +4719,44 @@ export function simulate(
     }
   }
 
+  /**
+   * GRIFF (Outskirts Beasts, owner 2026-11-29): "When a friendly Beast dies, summon Griff. (Once per combat)". A HAND
+   * watcher: the card carries the passive marker `handSummonOnTribeDeath` and, while it sits in this side's hand, a
+   * friendly `tribe` death summons a COPY of it beside the fallen body through the Spirit hand-summon
+   * (`summonCopyFromHand`: current hand stats, keywords and gilding; the card stays in hand; a real summon, so every
+   * "when you summon a Beast" watcher hears it). Every death counts (a Rise or Rebirth death is a real death,
+   * R-DEATH-RETURN-01), after the dying body's own Echo, in hand order. Once per combat per card; GRIFF'S NEST makes it
+   * twice. A full board spends nothing: the card waits for the next Beast death. A Griff on the BOARD does nothing
+   * (the marker is never dispatched), and a locked hand card never leaves the hand. Either side.
+   */
+  function handSummonOnDeath(dead: Minion): void {
+    const side = dead.side;
+    const pool = handPool(side);
+    if (pool.length === 0) return;
+    for (const h of [...pool]) {
+      if (h.locked) continue;
+      const eff = cards[h.cardId]?.effects.find((e) => e.do === 'handSummonOnTribeDeath');
+      if (!eff) continue;
+      const tribe = typeof eff.params?.tribe === 'string' ? eff.params.tribe : '';
+      if (tribe && !isTribeOf(dead, tribe, cards)) continue;
+      const key = handKey(side, h.uid);
+      const nest = !!modsFor(side).runeGriffsNest;
+      const cap = (typeof eff.params?.perCombat === 'number' ? eff.params.perCombat : 1) + (nest ? 1 : 0);
+      const used = handDeathSummons.get(key) ?? 0;
+      if (used >= cap) continue;
+      // A hand card is spent as a summon source the first time it is copied. Its second Nest summon re-opens it for
+      // this one call; if the copy does not land (a full board) the mark goes back, so nothing else can take it.
+      const reopened = used > 0 && handCopiedUids.delete(key);
+      if (used === 0 && handCopiedUids.has(key)) continue; // something else already summoned it this fight
+      nextStep();
+      ctx.summonCopyFromHand(side, h.uid, dead.uid, false);
+      if (handCopiedUids.has(key)) {
+        handDeathSummons.set(key, used + 1);
+        if (used > 0) fireTrigger('runeGriffsNest', side); // the rune's pulse: this summon is the one it bought
+      } else if (reopened) handCopiedUids.add(key);
+    }
+  }
+
   /** PARTING CRY (spell): one-shot, so a body pays it on its FIRST death, Rise / Rebirth deaths included. */
   function firePartingCry(minion: Minion): void {
     // PARTING CRY (spell): this body's SHOUT fires as it dies, before its Echo. One-shot — spent here, so a
@@ -4807,6 +4859,7 @@ export function simulate(
    *  last-minion checks only on a true death (`trueDeath`): a Rise / Rebirth body is about to return. */
   function avengePacedDeathWatchers(minion: Minion, trueDeath: boolean): void {
     runeFireOnDeath(minion); // Set 2 Epic tribal runes (2026-11-12): Hellfire's death half, Wildfire
+    handSummonOnDeath(minion); // Griff (Outskirts Beasts, 2026-11-29): a hand card that summons itself on this death
     const side = minion.side; // per-side quest/rune death effects — a served enemy runs its own
     // The Bone Throne: every N friendly deaths, trigger your leftmost living Echo (like Echoing Coop, but
     // paced by the death counter). Fires the leftmost minion that HAS a Deathrattle — its own doublers apply.
@@ -5156,7 +5209,26 @@ export function simulate(
     for (const t of targets) dealDamage(t, b.minion.attack, false, false, b.minion);
   }
 
+  // ── AFTER THE SWING (Bloodmoon Alpha, Outskirts Beasts 2026-11-29) ────────────────────────────────────────────
+  // "After a friendly Beast attacks" resolves once the swing that raised it has landed (damage, deaths and their
+  // cascades done), as its own step. Each attack owns a frame, so a nested attack (an "attacks immediately" summon,
+  // Porkbelly's vanguard) settles its own reactions and never the outer swing's. A Flurry's two swings each settle
+  // theirs: the first swing's reactions land before the second swing begins.
+  function flushAfterSwing(): void {
+    const frame = afterSwingFrames[afterSwingFrames.length - 1];
+    if (!frame || frame.length === 0) return;
+    const run = frame.splice(0);
+    nextStep();
+    for (const fn of run) fn();
+  }
   function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+    afterSwingFrames.push([]);
+    try {
+      performAttackSwings(attacker, defenderSide, depth, forcedTarget);
+      flushAfterSwing();
+    } finally { afterSwingFrames.pop(); }
+  }
+  function performAttackSwings(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
     if (attacker.dead || attacker.health <= 0) return;
     // STOLEN INITIATIVE (spell): after the OPPONENT'S FIRST attack, the caster's right-most body strikes out of
     // turn order. Queued through the existing `attackNow` lane (the same one Solaris Fang / attack-on-summon
@@ -5191,6 +5263,7 @@ export function simulate(
       // interrupt a flurry"): *"a minion summoned that attacks immediately SHOULD interrupt a flurry"*. A summon
       // queued by swing 1's cascade (a Whelp-maker it killed) lands and strikes HERE, between the two swings, as
       // its own clean beat: never inside swing 2's lunge. Swing 2 then goes (if the Flurry minion still lives).
+      if (s > 0) flushAfterSwing(); // the first swing's "after it attacks" reactions land before the second swing
       if (s > 0 && pendingAttackOnSummon.some((q) => q.summon || q.interrupts)) flushImmediateAttacks(true);
       if (attacker.dead || attacker.health <= 0) break;
       if (risesOf(attacker) !== risesAtStart) break; // it died and rose during this exchange
@@ -8589,6 +8662,7 @@ export function simulate(
     handRoomAtStart[s] = Math.max(0, st.handRoom ?? 10 - (st.handMinions?.length ?? 0) - (st.handSpellIds?.length ?? 0));
     for (const key of [...handSummonedUids]) if (key.startsWith(`${s}:`)) handSummonedUids.delete(key);
     for (const key of [...handCopiedUids]) if (key.startsWith(`${s}:`)) handCopiedUids.delete(key);
+    for (const key of [...handDeathSummons.keys()]) if (key.startsWith(`${s}:`)) handDeathSummons.delete(key);
     for (let i = tribeAuras.length - 1; i >= 0; i--) if (tribeAuras[i]!.side === s) tribeAuras.splice(i, 1);
     for (let i = spaceQueue.length - 1; i >= 0; i--) if (spaceQueue[i]!.side === s) spaceQueue.splice(i, 1);
     // 4. The board: the reserve's next-combat banks, then its bodies, as the opening builds a board.

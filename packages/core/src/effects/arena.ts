@@ -184,6 +184,9 @@ export interface EffectArena {
   /** Cards of `tribe` PLAYED this recruit turn, for THIS side (combat reads the side's frozen per-tribe map; the
    *  shop counts the live `playedThisTurn` through the shared tribe predicate — an all-types card counts). */
   playedThisTurn(tribe: string): number;
+  /** Minions of ANY of `tribes` played THIS GAME, for THIS side (the run tally `tribeUnionPlays`; combat reads the
+   *  side's frozen copy). Optional so a hand-built test arena reads 0. War Colt (Outskirts Beasts, 2026-11-29). */
+  playedThisGame?(tribes: readonly string[]): number;
   /** Grant `count` copies of a NAMED card to hand. Combat rides `grantToHand` (announced + flown in the
    *  replay); the shop conjures (run-buff bake + hand cap). */
   grantNamedCard(cardId: string, count: number): void;

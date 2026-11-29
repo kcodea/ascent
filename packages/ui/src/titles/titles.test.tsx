@@ -174,7 +174,7 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
     expect(css.match(/\.titlebadge\.tb-look-rook \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/animation/);
   });
 
-  it('Happy Birthday (R-PROG-TITLE-GIFT-03): its name the only text, a candle that may leave the box, and a flame that flickers', () => {
+  it('Happy Birthday (R-PROG-TITLE-GIFT-03): its name the only text, a cake with candles that may leave the box, and flames that flicker', () => {
     m.render(<TitleBadge id="title_happy_birthday" />);
     const b = badge()!;
     expect(b.classList.contains('tb-look-birthday')).toBe(true);

@@ -3,9 +3,9 @@
 Owner: "Create a happy birthday title for shadow lynx and gift it to him".
 
 - **Happy Birthday** (R-PROG-TITLE-GIFT-03): `title_happy_birthday`, gift only, Secret, look `birthday`. Same build as the lemon and
-  rook Game Breaker titles: one piece may leave the pill (a striped candle), so the shared sweep is off and the light runs in the clipped
-  `tb-shine` layer, which `TitleBadge` now renders for all three looks. The flame reuses the `tblk-ember` keyframes (transform and
-  opacity only, paused off screen, off under reduced motion). Confetti is static.
+  rook Game Breaker titles: the pill is a birthday cake (owner, after the first look: "Can you make it look like a birthday cake"): frosting, an icing drip, a sponge band and sprinkles. One piece may leave the pill (three candles), so the shared sweep is off and the light runs in the clipped
+  `tb-shine` layer, which `TitleBadge` now renders for all three looks. The flames reuse the `tblk-ember` keyframes (transform and
+  opacity only, paused off screen, off under reduced motion). The sprinkles are static.
 
 ## Granting it
 

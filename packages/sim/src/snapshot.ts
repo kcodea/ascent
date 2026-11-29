@@ -228,7 +228,7 @@ export interface BoardSnapshot {
    *  scalars are still written so an older build reads the capture unchanged. */
   tribesPlayed?: Partial<Record<Tribe, number>>;
   /** The run-wide "played this game" tallies at capture (`RunState.tribeUnionPlays`): a served War Colt's Rally pays
-   *  ITS run's count (Outskirts Beasts, 2026-11-29). Absent = none (and every older capture). */
+   *  ITS run's count (Cascades Beasts, 2026-11-29). Absent = none (and every older capture). */
   tribeUnionPlays?: Record<string, number>;
   /** RUN-LEVEL TYPE OVERRIDES at capture (Rune of Drakko, 2026-10-03): the board bodies carry them as `addedTribes`;
    *  this map gives a served board's MID-FIGHT summons of that card the same types. */

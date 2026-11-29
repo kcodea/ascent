@@ -7,15 +7,16 @@ import { MECHS } from './cards/set1/mechs';
 import { DEMONS } from './cards/set1/demons';
 import { SPELLS } from './cards/set1/spells';
 import { TIER7 } from './cards/set1/tier7';
-import { SET2_KOBOLDS, SET2_KOBOLDS_LATE, SET2_KOBOLDS_1129 } from './cards/set2/kobolds';
-import { SET2_DWARVES, SET2_DWARF_TOKENS, SET2_DWARF_RUNE_MINIONS, SET2_DWARVES_LATE, SET2_DWARVES_1125, SET2_DWARVES_1129, SET2_DWARF_FORMS_1129 } from './cards/set2/dwarves';
-import { SET2_DEMONS, SET2_DEMONS_LATE, SET2_DEMON_RUNE_MINIONS, SET2_DEMONS_1011, SET2_DEMONS_1129 } from './cards/set2/demons';
-import { SET2_NEUTRAL, SET2_NEUTRALS_1129 } from './cards/set2/neutral';
-import { SET2_DRAGONS, SET2_DRAGON_RUNE_MINIONS, SET2_DRAGONS_1129 } from './cards/set2/dragons';
-import { SET2_BEASTS, SET2_BEASTS_LATE, SET2_BEASTS_1129 } from './cards/set2/beasts';
-import { SET2_SPELLS, SET2_SPELLS_1129 } from './cards/set2/spells';
+import { SET2_KOBOLDS, SET2_KOBOLDS_LATE } from './cards/set2/kobolds';
+import { SET2_DWARVES, SET2_DWARF_TOKENS, SET2_DWARF_RUNE_MINIONS, SET2_DWARVES_LATE, SET2_DWARVES_1125 } from './cards/set2/dwarves';
+import { SET2_DEMONS, SET2_DEMONS_LATE, SET2_DEMON_RUNE_MINIONS, SET2_DEMONS_1011 } from './cards/set2/demons';
+import { SET2_NEUTRAL } from './cards/set2/neutral';
+import { SET2_DRAGONS, SET2_DRAGON_RUNE_MINIONS } from './cards/set2/dragons';
+import { SET2_BEASTS, SET2_BEASTS_LATE } from './cards/set2/beasts';
+import { SET2_SPELLS } from './cards/set2/spells';
 import { SET3_CARDS, SET3_DWARVES, SET3_UNDEAD, SET3_NEUTRAL, SET3_SPIRITS, SET3_SPELLS, SET3_DRAGONS } from './cards/set3';
 import { SET4_CARDS, SET4_SPELLS } from './cards/set4';
+import { SET5_NEW_CARDS } from './cards/set5';
 import { DUOS_CARDS } from './cards/duos';
 
 /**
@@ -145,35 +146,34 @@ const SET1_DEMONS_LATE_IN_SET2: readonly CardDef[] = DEMONS.filter((c) => c.id =
  *  2026-10-07 adds, at the very end of set 2's `own`, so no existing set-2 pool position moves. */
 const SET3_DWARVES_IN_SET2: readonly CardDef[] = SET3_DWARVES.filter((c) => c.id === 'dw3_striker');
 /**
- * THE OUTSKIRTS ROSTER, PHASE 1 (owner roster plan 2026-11-29): fifteen minions LEAVE set 2 and fifteen existing minions
- * from other sets JOIN it.
+ * CASCADES (set 5, owner 2026-11-29): the roster first built as an expansion of Set 2, moved to a location of its own the
+ * same day (owner: "fix it so the outskirts remains as is and this is for a location called cascades"). Cascades starts from
+ * Set 2's pool (`inherits: 'set2'`), so Set 2 itself is untouched.
  *
- * LEAVING is a filter over set 2's finished `own` list, so the source arrays (which sets 3 and 4 also read through their
- * own filters) are untouched and those sets' pools do not move. Leaving a set is not archiving: every def stays in
- * `CARD_INDEX`, so old saves, replays, snapshots and the runes that grant one of these still resolve it.
+ * LEAVING: fifteen Set 2 minions are not in Cascades (`excludes`). They stay Set 2 cards.
  */
-const SET2_LEFT_1129: ReadonlySet<string> = new Set([
+const CASCADES_LEFT_IDS: readonly string[] = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
   'dm_curator',
-]);
+];
 /**
- * JOINING: SHARED definitions resolved BY ID (a rename breaks loudly here), in the owner's list order, APPENDED at the
- * very end of set 2's `own` so no earlier set-2 position moves. Every one keeps its home set. Brill (`dw_brill`) was
- * forge-only in set 2 (left out through `SET2_DWARF_RUNE_MINIONS_IN_SET2`); it is now buyable here as it is in set 3.
+ * JOINING: fifteen existing minions from other sets, SHARED definitions resolved BY ID (a rename breaks loudly here), in
+ * the owner's list order, at the head of Cascades' `own` (so right after the inherited Set 2 pool). Every one keeps its
+ * home set. Brill (`dw_brill`) is forge-only in Set 2 and BUYABLE here, as it is in Set 3.
  */
-const SET2_JOINED_1129_IDS: readonly string[] = [
+const CASCADES_JOINED_IDS: readonly string[] = [
   'd3_choosey', 'd3_morro', 'd3_matriarch', 'd3_vellum',
   'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', 'dw3_foamguard', 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
   'k3_porkbelly', 'k3_runespark', 'k_gemgorge',
   'e3_sculptor',
 ];
-const SET2_JOINED_1129_SOURCES: readonly CardDef[] = [...SET3_DRAGONS, ...SET3_DWARVES, ...SET2_DWARF_RUNE_MINIONS, ...SET3_CARDS];
-const SET2_JOINED_1129: readonly CardDef[] = SET2_JOINED_1129_IDS.map((id) => {
-  const def = SET2_JOINED_1129_SOURCES.find((c) => c.id === id);
-  if (!def) throw new Error(`SET2_JOINED_1129_IDS names '${id}', which no source list provides`);
+const CASCADES_JOINED_SOURCES: readonly CardDef[] = [...SET3_DRAGONS, ...SET3_DWARVES, ...SET2_DWARF_RUNE_MINIONS, ...SET3_CARDS];
+const CASCADES_JOINED: readonly CardDef[] = CASCADES_JOINED_IDS.map((id) => {
+  const def = CASCADES_JOINED_SOURCES.find((c) => c.id === id);
+  if (!def) throw new Error(`CASCADES_JOINED_IDS names '${id}', which no source list provides`);
   return def;
 });
 /** Set 1's drawable neutral spells that carry over into Set 2 (drops the tribe-locked ones + reward tokens). */
@@ -257,13 +257,11 @@ const SET3_SPELLS_IN_SET3: readonly CardDef[] = SET3_SPELLS.filter((c) => c.id !
 /**
  * DWARF KING, BRILL joins set 3's Dwarf pool as a BUYABLE Tier 6 (owner 2026-10-21: "add dwarf king brill to set 3's
  * dwarf pool, archive the rune from set 3"). It was a forge-only `token` granted by Rune of the High King; it is now
- * drawable, so `dw_brill` is no longer a token, and set 2 (where it stayed forge-only) dropped it from its manifest so
- * set 2's Shop could not offer it. Since 2026-11-29 (owner Outskirts roster) set 2 sells it too: it rejoins through
- * `SET2_JOINED_1129`, appended last, so the slot below stays as it was and no earlier set-2 position moves. Set 2's
- * Rune of the High King still grants it.
+ * drawable, so `dw_brill` is no longer a token, and set 2 (where it stays forge-only) drops it from its manifest so
+ * set 2's Shop can never offer it. Set 2's Rune of the High King still grants it there through `CARD_INDEX`.
  */
 const SET2_BRILL_IN_SET3: readonly CardDef[] = SET2_DWARF_RUNE_MINIONS.filter((c) => c.id === 'dw_brill');
-/** Set 2's rune-granted Dwarves, less Brill (above): set 2 keeps these forge-only. */
+/** Set 2's rune-granted Dwarves, less Brill (above): set 2 keeps them forge-only. */
 const SET2_DWARF_RUNE_MINIONS_IN_SET2: readonly CardDef[] = SET2_DWARF_RUNE_MINIONS.filter((c) => c.id !== 'dw_brill');
 
 /**
@@ -328,15 +326,6 @@ const SET2_NEUTRALS_IN_SET3: readonly CardDef[] = SET2_NEUTRAL.filter((c) =>
 );
 
 /**
- * Set 2's manifest as it stood through 2026-11-25, in declaration order: the list every later roster change is applied
- * to (`SETS.set2.own`), and what set 2 contributes to the GLOBAL index (`SET_INDEX_CARDS`), so a card that leaves set 2
- * keeps resolving by id. The two cross-set adds (2026-10-07) and the 2026-10-10 adds (Striker, Drunk Daniel, Hydraskus,
- * then the rune-only Ruinous Lord, then Gasket and Rad Rachel) were APPENDED so no existing set-2 position moved.
- * Declared after every list it spreads.
- */
-const SET2_OWN_THROUGH_1125: readonly CardDef[] = [...SET2_KOBOLDS, ...SET2_DWARVES, ...SET2_DRAGONS, ...SET1_DRAGONS_IN_SET2, ...SET2_BEASTS, ...SET1_BEASTS_IN_SET2, ...SET2_DEMONS, ...SET1_DEMONS_IN_SET2, ...SET2_NEUTRAL, ...SET1_NEUTRALS_IN_SET2, ...SET1_SPELLS_IN_SET2, ...SET2_SPELLS, ...SET1_TIER7_IN_SET2, ...SET2_DWARF_TOKENS, ...SET2_DWARF_RUNE_MINIONS_IN_SET2, ...SET2_DRAGON_RUNE_MINIONS, ...SET3_KOBOLDS_IN_SET2, ...SET1_DEMONS_LATE_IN_SET2, ...SET3_DWARVES_IN_SET2, ...SET2_DWARVES_LATE, ...SET2_DEMONS_LATE, ...SET2_DEMON_RUNE_MINIONS, ...SET2_DEMONS_1011, ...SET2_BEASTS_LATE, ...SET2_KOBOLDS_LATE, ...SET2_DWARVES_1125, ...SET3_PICKLES_IN_SET2, ...SET3_NEUTRALS_IN_SET2];
-
-/**
  * ── Card sets ──────────────────────────────────────────────────────────────────────────────────────────
  *
  * A **set** is the pool of cards a run can draw from. Sets are built in parallel and switched live, exactly
@@ -383,7 +372,7 @@ const SET2_OWN_THROUGH_1125: readonly CardDef[] = [...SET2_KOBOLDS, ...SET2_DWAR
  * Quests, runes and heroes are NOT set-scoped yet — they have their own toggles. `SetDef` has room to grow
  * those fields when a set needs its own.
  */
-export type SetId = 'set1' | 'set2' | 'set3' | 'set4';
+export type SetId = 'set1' | 'set2' | 'set3' | 'set4' | 'set5';
 
 export interface SetDef {
   id: SetId;
@@ -407,6 +396,18 @@ export interface SetDef {
    *  five founding tribes, set 2's Kobolds. Keeping it on the set is what stops a set-2 tribe (`kobold`) from
    *  ever appearing in a set-1 run — the run's `tribes` are chosen from the PINNED set's roster only. */
   tribes: readonly Tribe[];
+  /**
+   * RULES LIKE (owner 2026-11-29, Cascades): the set whose SET-GATED RULES this set follows. A set is a card pool; a lot
+   * else is gated by set id (a rune's or a run-level quest's `sets`, whether Ancients are offered). A set that is "another set's rules with a different roster" names that set here, and
+   * every such gate is read through `rulesSetOf` / `gatedIn` / `runeOfferedIn` below, so nothing has to list it.
+   * Absent = its own rules. NOT inherited: the card pool (that is `inherits`), recorded opponents, guides, the
+   * strength reference, and anything that records which set a run was played in (`RunState.setId`, snapshots,
+   * reports, achievements): those keep the set's own id. The full list: docs/card-sets.md.
+   */
+  rulesLike?: SetId;
+  /** This set's own corrections to the rune pool `rulesLike` gives it, by rune id: `include` offers a rune its
+   *  `sets` would not, `exclude` withholds one it would. Read only by `runeOfferedIn`. */
+  runes?: { include?: readonly string[]; exclude?: readonly string[] };
 }
 
 /**
@@ -447,14 +448,7 @@ export const SETS: Record<SetId, SetDef> = {
     // dropped in, so an explicit `own` list is the manifest. Add `inherits: 'set1'` (+ `excludes`) instead
     // if you'd rather start from set 1 and trim; both compose, and `own` always appends last.
     // Kobolds (this set's minions) + Set 1's carried-over neutral spell toolkit + Set 2's own Ruby spells.
-    own: [
-      ...[...SET2_OWN_THROUGH_1125, ...SET2_JOINED_1129].filter((c) => !SET2_LEFT_1129.has(c.id)),
-      // -- The Outskirts 32, 2026-11-29: new cards, one batch per line, each APPENDED last. --
-      ...SET2_DWARVES_1129, ...SET2_DWARF_FORMS_1129, ...SET2_KOBOLDS_1129, // Dwarves + Kobolds batch
-      ...SET2_BEASTS_1129, // Beasts 
-      ...SET2_DEMONS_1129, ...SET2_DRAGONS_1129, // Demons + Dragons batch
-      ...SET2_NEUTRALS_1129, ...SET2_SPELLS_1129, // Neutrals + spells batch
-    ], // → packages/content/src/cards/set2/*.ts. The 2026-11-29 roster: fifteen out by filter, fifteen in, appended last.
+    own: [...SET2_KOBOLDS, ...SET2_DWARVES, ...SET2_DRAGONS, ...SET1_DRAGONS_IN_SET2, ...SET2_BEASTS, ...SET1_BEASTS_IN_SET2, ...SET2_DEMONS, ...SET1_DEMONS_IN_SET2, ...SET2_NEUTRAL, ...SET1_NEUTRALS_IN_SET2, ...SET1_SPELLS_IN_SET2, ...SET2_SPELLS, ...SET1_TIER7_IN_SET2, ...SET2_DWARF_TOKENS, ...SET2_DWARF_RUNE_MINIONS_IN_SET2, ...SET2_DRAGON_RUNE_MINIONS, ...SET3_KOBOLDS_IN_SET2, ...SET1_DEMONS_LATE_IN_SET2, ...SET3_DWARVES_IN_SET2, ...SET2_DWARVES_LATE, ...SET2_DEMONS_LATE, ...SET2_DEMON_RUNE_MINIONS, ...SET2_DEMONS_1011, ...SET2_BEASTS_LATE, ...SET2_KOBOLDS_LATE, ...SET2_DWARVES_1125, ...SET3_PICKLES_IN_SET2, ...SET3_NEUTRALS_IN_SET2], // → packages/content/src/cards/set2/*.ts (WIP). The two cross-set adds (2026-10-07) and the 2026-10-10 adds (Striker, Drunk Daniel, Hydraskus, then the rune-only Ruinous Lord, then Gasket and Rad Rachel) are APPENDED so no existing set-2 position moves.
   },
   set3: {
     id: 'set3',
@@ -507,19 +501,56 @@ export const SETS: Record<SetId, SetDef> = {
     // Opts cards IN, the manifest pattern sets 2 and 3 use. Append new cards; never insert (pool order seeds the shop).
     own: [...SET4_CARDS, ...SET4_SHARED_SPELLS, ...SET4_SPELLS], // → packages/content/src/cards/set4/*.ts (Beasts, then the Celestials + Starform), then Set 3's generic neutral spells by reference (owner 2026-10-14), then Set 4's own Celestial spells
   },
+  set5: {
+    id: 'set5',
+    name: 'Set 5',
+    location: 'Cascades',
+    blurb: 'In development.',
+    // NOT LIVE (owner 2026-11-29): Set 2 stays the live set. `activeSet()` is first-enabled-wins, so this must stay off
+    // until the owner ships it. How to play it meanwhile: `docs/card-sets.md`, "Playing a set that is not live".
+    enabled: false,
+    tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Set 2's five
+    // "The Outskirts' rules with a different roster": Set 2's runes, run-level quests, Ancients and every other
+    // set-gated rule, through `rulesLike`. Its own rune corrections: no Zoo (Beardsley is not here), and the three
+    // Equipment runes that are otherwise Set 3's (Cascades has Equip minions). The runes built for this roster carry
+    // `sets: ['set5']` themselves.
+    rulesLike: 'set2',
+    runes: {
+      include: ['rune_efficient_tooling', 'rune_overcharge', 'rune_empty_hands'],
+      exclude: ['rune_zoo'],
+    },
+    // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
+    // (`cards/set5/`). Append only: pool order seeds the Shop.
+    inherits: 'set2',
+    excludes: CASCADES_LEFT_IDS,
+    own: [...CASCADES_JOINED, ...SET5_NEW_CARDS],
+  },
 };
 
+/** The set whose set-gated RULES `setId` follows: itself, unless its def names another (`SetDef.rulesLike`). */
+export const rulesSetOf = (setId: SetId): SetId => SETS[setId]?.rulesLike ?? setId;
+
 /**
- * What the sets contribute to the GLOBAL card index (`ALL_CARDS` / `CARD_INDEX` in index.ts), in the order the index has
- * always been assembled. NOT a pool: nothing draws from this. It differs from "every set's `own`" in one way: set 2
- * contributes its manifest BEFORE the 2026-11-29 leavers were filtered out, because leaving a set is not archiving and
- * `CARD_INDEX` must keep resolving those ids (old saves, replays, snapshots, Gauntlet stages, the runes that grant
- * them). Set 2's live `own` is appended last as a catch-all (the index keeps the first copy of an id, so it adds
- * nothing while every card set 2 holds is also in the list above).
+ * THE ONE READER of a `sets` gate (a rune's, a run-level quest's, anything shaped "the sets that offer this").
+ * Absent = every set. Otherwise the set must be listed, or the set whose rules it follows must be (`rulesLike`):
+ * Cascades is offered everything Set 2 is. Something built for Cascades alone lists `'set5'`, which Set 2 does not
+ * follow, so it never reaches Set 2.
  */
-export const SET_INDEX_CARDS: readonly CardDef[] = [
-  ...SETS.set1.own, ...SET2_OWN_THROUGH_1125, ...SETS.set3.own, ...SETS.set4.own, ...SETS.set2.own,
-];
+export function gatedIn(sets: readonly string[] | undefined, setId: SetId): boolean {
+  return !sets || sets.includes(setId) || sets.includes(rulesSetOf(setId));
+}
+
+/**
+ * Whether a run in `setId` can be offered this rune, by set alone (the tribe, Duos and hero filters are the
+ * caller's). `gatedIn` on the rune's `sets`, then the set's own `runes.include` / `runes.exclude`. Every forge,
+ * Compendium, preload and balance tool reads this, so a set's rune pool is decided in one place.
+ */
+export function runeOfferedIn(rune: { id?: string; sets?: readonly string[] }, setId: SetId): boolean {
+  const own = SETS[setId]?.runes;
+  if (rune.id !== undefined && own?.exclude?.includes(rune.id)) return false;
+  if (rune.id !== undefined && own?.include?.includes(rune.id)) return true;
+  return gatedIn(rune.sets, setId);
+}
 
 /** A set's name as PLAYERS read it: its location, else its internal name (R-LOCATION-10). */
 export const setPlaceName = (d: SetDef): string => d.location ?? d.name;

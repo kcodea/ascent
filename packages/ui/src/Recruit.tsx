@@ -5427,7 +5427,7 @@ export function Recruit() {
       if (equipFirstUid !== null) setEquipFirstUid(null); // the aim ended: a held first pick goes with it
       return;
     }
-    // THE OUTSKIRTS 32 (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
+    // CASCADES (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
     // that type; a TWO-AIM Equipment (`secondTarget`, Culling Knife) takes its first pick, holds it lit, and fires on
     // the second. The picker asks the reducer's own aim rule (`equipmentAimLegal`), so the two cannot disagree.
     const equipDef = equipArmed ? selectedEquipmentDef(run) : undefined;
@@ -9506,7 +9506,7 @@ export function Recruit() {
           {targetPromptSegs.map((seg, i) => (seg.tone ? <b key={i} className={`tp-${seg.tone}`}>{seg.t}</b> : <span key={i}>{seg.t}</span>))}
         </div>
       )}
-      {/* An aimed Equipment that names its picks (Outskirts Beasts): the same pill, one line per aim, so the Culling
+      {/* An aimed Equipment that names its picks (Cascades Beasts): the same pill, one line per aim, so the Culling
           Knife says which of its two picks is being made. */}
       {equipAimPrompt && !inCombat && !pendingTarget && (
         <div className="targetprompt" aria-live="polite"><span>{equipAimPrompt}</span></div>

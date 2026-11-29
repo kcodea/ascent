@@ -1,11 +1,11 @@
 import { EQUIPMENT_INDEX, type EquipmentDefinition } from '@game/content';
 import { isTribe } from './recruit';
 import { selectedEquipment } from './equipment';
-import { shopOfferIsMinion } from './outskirtsDemonsDragons';
+import { shopOfferIsMinion } from './cascadesDemonsDragons';
 import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
 
 /**
- * ── THE ONE EQUIPMENT AIM RULE (The Outskirts 32, 2026-11-29) ────────────────────────────────────────────────────
+ * ── THE ONE EQUIPMENT AIM RULE (Cascades, 2026-11-29) ────────────────────────────────────────────────────
  *
  * What an aimed Equipment may be pointed at, in ONE place. The reducer's `activateEquipment`, the Shop's aim picker,
  * the bots' view of the board and the out-of-slot random fire (`fireEquipmentFree`) all ask `equipmentAimStepLegal`,

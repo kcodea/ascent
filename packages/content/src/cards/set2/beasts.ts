@@ -152,7 +152,7 @@ export const SET2_BEASTS: CardDef[] = [
     // neighbours' Shouts fire again (golden fires each twice) — exactly the shared primitive.
     // Owner balance 2026-10-10: back to BOTH neighbours (the `one: true` single seeded pick is gone); gilded = twice.
     // Owner balance 2026-11-06: ONE adjacent Shout again (`one: true`, a seeded pick); gilded = both neighbours, once each.
-    // Owner Outskirts roster 2026-11-29: BOTH neighbours again (no `one`, no seeded pick); gilded = each twice.
+    // Owner card notes 2026-11-29 (every set): BOTH neighbours again (no `one`, no seeded pick); gilded = each twice.
     id: 'b2_dawnclaw',
     name: 'Dawnclaw',
     tribe: 'beast',
@@ -334,7 +334,7 @@ export const SET2_BEASTS: CardDef[] = [
     tier: 5,
     attack: 2,
     health: 9,
-    // Owner Outskirts roster 2026-11-29: gains Ward, and the Avenge is 5 (was 4).
+    // Owner card notes 2026-11-29 (every set): gains Ward, and the Avenge is 5 (was 4).
     keywords: ['DS'],
     effects: [{ on: 'avenge', do: 'avengeGrantKeywordRandomTribe', params: { count: 5, tribe: 'beast', keyword: 'V' } }],
     text: '**Ward.** **Avenge (5):** give another **Beast** **Execute**.',
@@ -356,7 +356,7 @@ export const SET2_BEASTS: CardDef[] = [
     // Owner 2026-10-08: "flo rida should add the word permanently to its text so it does not reset per round". The
     // improve rides the per-instance `summonBonus`, which already persists: Shop summons write the board card, and
     // combat summons carry back at settle (`playerSummonBonus`). The word makes that contract explicit (R-FLORIDA-01).
-    // Owner Outskirts roster 2026-11-29: the buff is +3/+4 (was +5/+5). Each improve still adds the base grant again, so
+    // Owner card notes 2026-11-29 (every set): the buff is +3/+4 (was +5/+5). Each improve still adds the base grant again, so
     // it runs 3/4, 6/8, 9/12… (`improve` is the Attack step, `improveHealth` the Health step). Gilded doubles both.
     effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 3, health: 4, improve: 3, improveHealth: 4, every: 1 } }],
     text: 'When you summon a **Beast**, give it **+3/+4** and permanently improve this.',
@@ -410,193 +410,9 @@ export const SET2_BEASTS_LATE: CardDef[] = [
     attack: 9,
     health: 9,
     keywords: [],
-    // Owner Outskirts roster 2026-11-29: every 5 minions bought (was 4).
+    // Owner card notes 2026-11-29 (every set): every 5 minions bought (was 4).
     effects: [{ on: 'cardsBought', do: 'goldSpentGrantTribeMinion', params: { every: 5, minionsOnly: true, tribe: 'beast', count: 1 } }],
     text: 'When you buy **5 minions**, get a random **Beast**.',
     goldenText: 'When you buy **5 minions**, get **2** random **Beasts**.',
-  },
-];
-
-/**
- * ── THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29) ────────────────────────────────────────────────────────────
- * Ten new Set 2 Beasts plus the two cards they hand out (Griff, Kong). A list of its own, APPENDED last in
- * `sets.ts`, so no earlier Set 2 position moves. None has art yet. Stats and numbers are the owner's placeholders.
- * The four Equipment are in `content/equipment.ts` (Treat Bag, Leash, Culling Knife, Call of the Wild); the
- * cross-phase effect bodies are in `core/src/effects/outskirtsBeasts1129.ts`.
- */
-export const SET2_BEASTS_1129: CardDef[] = [
-  {
-    // "When you summon a Beast": a Beast played or summoned in the Shop, or summoned in a fight (a hand-summon, a
-    // Rise or Rebirth return included). Never its own arrival. Permanent in both phases (the combat gain carries back).
-    id: 'b2_cluck',
-    name: 'Cluck',
-    tribe: 'beast',
-    tier: 1,
-    attack: 1,
-    health: 2,
-    keywords: [],
-    effects: [{ on: 'onSummon', do: 'onSummonTribeGainSelf', params: { tribe: 'beast', attack: 1, health: 1 } }],
-    text: 'When you summon a **Beast**, gain **+1/+1** permanently.',
-    goldenText: 'When you summon a **Beast**, gain **+2/+2** permanently.',
-  },
-  {
-    // The count is the RUN's "Beasts played this game" tally (`tribeUnionPlays`, counted from the start of the game
-    // whether or not a War Colt is owned; its own play counts). The live total is folded into the text (`warColtText`).
-    id: 'b2_warcolt',
-    name: 'War Colt',
-    tribe: 'beast',
-    tier: 3,
-    attack: 3,
-    health: 4,
-    keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyBuffRightPerTribePlayedGame', params: { tribes: ['beast'], attack: 1, health: 2 } }],
-    text: '**Rally:** give the minion to the right **+1/+2** for every **Beast** you played this game.',
-    goldenText: '**Rally:** give the minion to the right **+2/+4** for every **Beast** you played this game.',
-  },
-  {
-    // Equip minion: Treat Bag (1 Gold), aimed at a friendly Beast. One +4/+3, then one more for every Beast played
-    // this turn (the "give. Repeat for every" shape: separate instances). The live repeat count rides the text.
-    id: 'b2_fetch',
-    name: 'Fetch',
-    tribe: 'beast',
-    tier: 3,
-    attack: 3,
-    health: 3,
-    keywords: [],
-    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'treat_bag' } }],
-    text: '**Equip Treat Bag (1):** give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn.',
-    goldenText: '**Equip Treat Bag (1):** give a friendly **Beast** **+8/+6**. Repeat for every **Beast** you played this turn.',
-  },
-  {
-    // QUEST (minion keyword): Beasts summoned on your side in combat. Reward: a Tier 6 Beast Discover (Gilded: two).
-    id: 'b2_packmother',
-    name: 'Pack Mother',
-    tribe: 'beast',
-    tier: 3,
-    attack: 3,
-    health: 4,
-    keywords: [],
-    effects: [],
-    quest: { goal: { kind: 'summonCombat', tribe: 'beast', count: 15 }, reward: { kind: 'discover', tier: 6, tribe: 'beast' } },
-    text: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover** a **Tier 6 Beast**.',
-    goldenText: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover 2 Tier 6 Beasts**.',
-  },
-  {
-    // QUEST: play 6 Beasts. The reward is a NEW CARD in hand, Griff (below), not a transformation. A Gilded Hibernator
-    // gives ONE Gilded Griff (the Quest engine's card rule, owner 2026-11-29).
-    id: 'b2_hibernator',
-    name: 'Hibernator',
-    tribe: 'beast',
-    tier: 4,
-    attack: 3,
-    health: 3,
-    keywords: [],
-    effects: [],
-    quest: { goal: { kind: 'play', tribe: 'beast', count: 6 }, reward: { kind: 'card', cardId: 'b2_griff' } },
-    text: '**Quest:** play **6** Beasts. **Reward:** get **Griff**.',
-    goldenText: '**Quest:** play **6** Beasts. **Reward:** get a **Gilded Griff**.',
-  },
-  {
-    // Equip minion: Leash (2 Gold), aimed at a friendly Beast: it returns to your hand, whole, and gains +3/+3 there.
-    id: 'b2_houndmaster',
-    name: 'Houndmaster',
-    tribe: 'beast',
-    tier: 4,
-    attack: 4,
-    health: 4,
-    keywords: [],
-    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'leash' } }],
-    text: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+3/+3**.',
-    goldenText: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
-  },
-  {
-    // Equip minion: Culling Knife (3 Gold), TWO aims: the Beast to destroy, then the minion that takes its stats. The
-    // destroy is a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
-    id: 'b2_packelder',
-    name: 'Pack Elder',
-    tribe: 'beast',
-    tier: 5,
-    attack: 5,
-    health: 6,
-    keywords: [],
-    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'culling_knife' } }],
-    text: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give its stats to a friendly minion.',
-    goldenText: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give **double** its stats to a friendly minion.',
-  },
-  {
-    // Equip minion: Call of the Wild (1 Gold): a Discover of exactly Tier 6 Beasts, whatever your Shop tier.
-    id: 'b2_beastmaster',
-    name: 'Beastmaster',
-    tribe: 'beast',
-    tier: 6,
-    attack: 6,
-    health: 7,
-    keywords: [],
-    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'call_of_the_wild' } }],
-    text: '**Equip Call of the Wild (1):** **Discover** a **Tier 6 Beast**.',
-    goldenText: '**Equip Call of the Wild (1):** **Discover 2 Tier 6 Beasts**.',
-  },
-  {
-    // QUEST: Rally triggers on your side, every fire, Shop and combat. Reward: it becomes Kong (an evolve: the body,
-    // its stats, buffs and Gilding stay; Kong's keywords and Rally are added), mid-fight too.
-    id: 'b2_silverback',
-    name: 'Silverback',
-    tribe: 'beast',
-    tier: 6,
-    attack: 7,
-    health: 9,
-    keywords: [],
-    effects: [],
-    quest: { goal: { kind: 'rally', count: 10 }, reward: { kind: 'evolve', into: 'b2_kong' } },
-    text: '**Quest:** trigger **10 Rallies**. **Reward:** evolve into **Kong**.',
-    goldenText: '**Quest:** trigger **10 Rallies**. **Reward:** evolve into **Kong**.',
-  },
-  {
-    // "After a friendly Beast attacks" (this one included): once the swing has resolved, every living friendly Beast
-    // gains +4/+6. Combat-only in a fight; a Shop Rally pays it permanently, like every Shop buff.
-    id: 'b2_bloodmoon',
-    name: 'Bloodmoon Alpha',
-    tribe: 'beast',
-    tier: 7,
-    attack: 10,
-    health: 8,
-    keywords: [],
-    effects: [{ on: 'onAttack', do: 'afterTribeAttackBuffTribe', params: { tribe: 'beast', attack: 4, health: 6 } }],
-    text: 'After a friendly **Beast** attacks, give your **Beasts** **+4/+6**.',
-    goldenText: 'After a friendly **Beast** attacks, give your **Beasts** **+8/+12**.',
-  },
-
-  // ── The cards those hand out. `token: true`: they resolve by id but are never sold, Discovered or rolled. ──
-  {
-    // GRIFF: Hibernator's Quest reward and the Griff's Nest rune's grant. It works FROM THE HAND: while it is in your
-    // hand, a friendly Beast dying in combat summons a copy of it (the Spirit hand-summon: the card stays in hand and
-    // keeps its hand buffs; the copy is a real Beast summon). Once per combat; Griff's Nest makes it twice. Played to
-    // the board it is a plain 3/3. `passive`: the marker is read at combat's death site, never dispatched.
-    id: 'b2_griff',
-    name: 'Griff',
-    tribe: 'beast',
-    tier: 4,
-    attack: 3,
-    health: 3,
-    keywords: [],
-    token: true,
-    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: 'When a friendly **Beast** dies, summon this from your hand. (Once per combat)',
-    goldenText: 'When a friendly **Beast** dies, summon this from your hand. (Once per combat)',
-  },
-  {
-    // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally
-    // lands on the right-most living friendly Beast, Kong itself when it is the one.
-    id: 'b2_kong',
-    name: 'Kong',
-    tribe: 'beast',
-    tier: 6,
-    attack: 7,
-    health: 9,
-    keywords: ['W', 'C', 'RL'],
-    token: true,
-    effects: [{ on: 'onAttack', do: 'rallyBuffRightmostTribe', params: { tribe: 'beast', attack: 8, health: 8 } }],
-    text: '**Flurry. Cleave. Rally:** give your right-most **Beast** **+8/+8**.',
-    goldenText: '**Flurry. Cleave. Rally:** give your right-most **Beast** **+16/+16**.',
   },
 ];

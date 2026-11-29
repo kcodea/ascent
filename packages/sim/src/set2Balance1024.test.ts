@@ -54,7 +54,7 @@ describe('Tunneller Rik: Rally: get a random Ruby (2026-10-24, was 2)', () => {
   });
 });
 
-// The Ruby branch became 2 Special Rubies on 2026-11-29 (owner Outskirts roster; it was 4 plain Rubies).
+// The Ruby branch became 2 Special Rubies on 2026-11-29 (owner card notes, every set; it was 4 plain Rubies).
 describe('Cave Cutter: Choose One: give your Rubies +1/+1, or get 2 Special Rubies', () => {
   it.each([[false, { attack: 1, health: 1 }], [true, { attack: 2, health: 2 }]] as const)('golden=%s: the strength branch is %o', (golden, gain) => {
     let s = act(run({ hand: [body('c', 'k_veinbreaker', { golden })] }), { type: 'play', uid: 'c' });
@@ -75,7 +75,7 @@ describe('Cave Cutter: Choose One: give your Rubies +1/+1, or get 2 Special Rubi
   });
 });
 
-// Owner Outskirts roster 2026-11-29: T3 5/1, +2 Attack (Gilded +4). It was T2 3/1, +1 Attack from 2026-10-24.
+// Owner card notes 2026-11-29 (every set): T3 5/1, +2 Attack (Gilded +4). It was T2 3/1, +1 Attack from 2026-10-24.
 describe('Scrapper: T3 5/1, Echo: your Rubies gain +2 Attack (2026-11-29)', () => {
   it('is a buyable T3 5/1 Kobold in Set 2 with the new text', () => {
     expect(stats('k_faultline')).toEqual(['kobold', 3, 5, 1, []]);

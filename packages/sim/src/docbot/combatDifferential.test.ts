@@ -34,7 +34,7 @@ describe('Doc Bot — combat presence differential', () => {
     // in a staged variant, so it is no longer inert (Reflector + Kindled Sprite remain).
     // 2 → 3 on 2026-11-29: Griff (b2_griff) — a HAND card: its marker is read off the side's hand when a friendly Beast
     // dies, and on the board it is a plain body. The staged variants carry no hand minions (the Seedling backlog);
-    // packages/sim/src/outskirtsBeasts1129.test.ts drives it, both sides.
+    // packages/sim/src/cascadesBeasts.test.ts drives it, both sides.
     const PIN = 3;
     expect(scan.inert.length, `${scan.inert.length} combat-effect card(s) changed NOTHING in any staged variant (pin ${PIN}): ${scan.inert.join(', ')} — a NEW card here means its effect never acted: stage its trigger (add a variant) or fix the effect. This is Doc Bot's staging backlog, not an owner queue.`).toBeLessThanOrEqual(PIN);
     expect(scan.inert.length, `only ${scan.inert.length} inert now (pin ${PIN}) — you staged or fixed some; lower the pin.`).toBeGreaterThanOrEqual(PIN);

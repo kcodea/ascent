@@ -1,5 +1,5 @@
 /**
- * THE ONE EQUIPMENT AIM RULE (The Outskirts 32, 2026-11-29; `equipmentAim.ts`).
+ * THE ONE EQUIPMENT AIM RULE (Cascades, 2026-11-29; `equipmentAim.ts`).
  *
  * Two batches each taught Equipment a new way to aim: the Beasts a tribe gate, a second aim and a hand-room rule
  * (Treat Bag, Leash, Culling Knife), the Demons a tribe gate and the Shop row (Soul Jar, Napkin). They are one model

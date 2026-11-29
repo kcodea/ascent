@@ -32,7 +32,7 @@ const BOOL_FLAGS = (
   + 'runeMatriarch runeMammoth runeVaultkeeper runeWarpath runeCounterpoint runeDeepeningVein runeFinalGate runeDreamedGraves '
   + 'runeOpenHand runeWakingReserve runeEchoingKobolds runeRubywire runeCombatativeRubies runeBodyCounting runeAggressiveGolems '
   + 'runeRupturedRubies runeWake runeSecondWind runeSoulToll runeSoulFurnace runeRestless runeHeraldingStar runeStellarEchoes '
-  + 'runeSharpened ' // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
+  + 'runeSharpened ' // Cascades, Dwarves + Kobolds (2026-11-29)
   + 'runeStarsong runeGuidingStar runeMeteorStorm runeCallAndAnswer runeAnvil runeSatchel runeGemCrypt runePallbearer runeStarTap '
   + 'runeGrimToast runeGemStar runeKeepsakeGem runeHeavyHand runeUnity runeSunpony candlelightToll gemheartCharge runeRallying '
   + 'runeForthcoming runeSpellstone runeFullMeasure runeRisingGraves runeBroodpit runeSpearline runeAppraisal runeSoulTaxes '
@@ -51,7 +51,7 @@ const BOOL_FLAGS = (
   + 'runeDoubleBill runeBulwarkLine runeBastion runeMirrorSheen ' // Set 2 rune batch, Epic neutral (2026-11-12)
   + 'runeFeralReturn runePackTactics runeBloodFrenzy runeHellfire runeWildfire runeGemRain ' // Set 2 Epic tribal runes (2026-11-12)
   + 'runeUninvitedGuests ' // Set 2 Epic rune (2026-11-23)
-  + 'runeGriffsNest ' // Outskirts Beasts Epic rune (2026-11-29)
+  + 'runeGriffsNest ' // Cascades Beasts Epic rune (2026-11-29)
   + 'runeWizenedGems ' // Set 2 + 3 Basic rune (2026-11-23)
   + 'runeKindredRally runeDeepSlumber ' // Set 3 new-concept Spirit runes (2026-11-23)
   + 'runeSequencing' // Set 2 Epic Dragon rune Sequencing (2026-11-14)

@@ -625,7 +625,7 @@ export type EffectFactoryId =
   | 'onSummonBuffTribeAll' // Flo Rida: when you summon a Beast, buff your Beasts
   | 'onFriendlyDemonDamageBuffSelf' // Set 2 — Impossible Todd / Leech / Axeman: buff self (and maybe Imps) when a friendly Demon deals damage
   | 'onFriendlyDemonDamageBuffTribe' // Set 2 — Ruinous Lord (2026-10-10): when a friendly Demon deals damage, give your living `tribe` minions +a/+h for this combat
-  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   | 'equipmentDemonConsumesShopTarget' // Napkin (Fine Dining): a random friendly Demon Consumes the AIMED Shop minion (`payload.offerUid`; none aimed = a random one). Shop only
   | 'equipmentTargetConsumesShopAll' // Soul Jar (Pit Warden): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Hoardkeeper): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
@@ -1034,7 +1034,7 @@ export type EffectFactoryId =
   | 'avengeGetRubies' // Set 2 — Gemline Martyr: Avenge (X) get N Rubies
   | 'avengePlayRubiesLeftmost' // Set 2 — Gemline Martyr: Avenge (X) play N Rubies on your left-most minion
   | 'rubyPlayedBounce' // Set 2 — Resonance Idol: a Ruby played on this bounces to both adjacent minions
-  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
   | 'battlecryRollRubies' // Gem Gambler: Shout, roll a die (`sides`), get that many Rubies (the Gamble spell's die). Both phases
   | 'rubyPlayedRegainWard' // Gem Bastion: `onRubyPlayed`, a Ruby cast on this while it has no Ward gives the Ward back. Both phases
   | 'handRubyCastAllTribe' // Hot Hands: passive marker. Every `every`th Ruby CARD cast from hand also lands on each board minion of `tribe` (Shop)
@@ -1129,7 +1129,7 @@ export type EffectFactoryId =
   | 'discoverSpellShareTeammate' // cast: Discover a spell; your teammate gets a copy of the pick (Double Down). Shop only (a Discover)
   | 'discoverMateTribePass' // Shout: Discover a minion of your teammate's most common type and pass it to them (Matchmaker). Combat: a random one, gifted at settle
   | 'dealtDamageGoldNextTurn' // Goldvein: "Pummel (6): Gain 3 Gold next turn. (Once per combat)" — Han Gover's damage-dealt meter (`noteDamageDealt`) with a Gold-next-turn body (`grantBonusGold`), latched once per combat on the instance (`pummelFired`); the tally is LIFETIME (seeded from the run card, carried back whole — carry-over ruling 2026-09-21), a payout per multiple of 6 crossed, one per combat; gilded doubles G (combat)
-  // ── OUTSKIRTS BEASTS (owner 2026-11-29; bodies in `effects/outskirtsBeasts1129.ts`) ──
+  // ── CASCADES BEASTS (owner 2026-11-29; bodies in `effects/cascadesBeasts.ts`) ──
   | 'onSummonTribeGainSelf' // Cluck: another friendly `tribe` minion is summoned (Shop play / Shop summon / combat summon) -> this gains +attack/+health PERMANENTLY, both phases
   | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
   | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
@@ -1138,7 +1138,7 @@ export type EffectFactoryId =
   | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
   | 'equipmentReturnToHandBuff' // Leash: the aimed `tribe` minion returns to hand and gains +attack/+health (recruit)
   | 'equipmentDestroyGiveStats' // Culling Knife: destroy the aimed `tribe` minion and give its stats to the second aimed minion (recruit)
-  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
   | 'spellGainGoldIfTypes' // Pocket Change: cast, gain `amount` Gold if you control minions of `types` different types (Shop only)
   | 'armNextAleExtraCast' // Last Orders: cast, your next Dwarven Ale cast from hand this turn casts an additional time (Shop only)
   | 'spellTuneUp' // Tune-Up: cast, refresh the selected Equipment's own charges; its next use costs `less` less (Shop only)
@@ -1283,10 +1283,10 @@ export interface CardDef {
    *  of them are three different cards wearing one id, and a triple would have to silently pick one spell and
    *  bin the other two (owner ruling 2026-07-24: Mage-Pups cannot be tripled in any circumstance). */
   noTriple?: boolean;
-  /** "This card can't be Gilded" (Triple Seeker, Outskirts 32): copies never combine (it implies `noTriple`) and every
+  /** "This card can't be Gilded" (Triple Seeker, Cascades): copies never combine (it implies `noTriple`) and every
    *  effect that Gilds a minion skips it (`gildMinion` is a no-op on it; Golden Touch never picks its offer). */
   noGild?: boolean;
-  /** A SPELL that only does something with an Equipment (Tune-Up, Outskirts 32): the Shop, spell Discovers and random
+  /** A SPELL that only does something with an Equipment (Tune-Up, Cascades): the Shop, spell Discovers and random
    *  spell grants offer it only while the player holds an Equipment or a board minion grants one (`runSpells`). */
   needsEquipment?: boolean;
   /** A REWARD SPELL (Copycat): a token that is NOT a Shop spell — the reducer resolves it once, with no cast
@@ -2231,11 +2231,11 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // random friendly non-Kobold.
   | 'runeBloodscent' | 'runeLastHowl' | 'runeTrophyHunter' | 'runePitchforks' | 'runeImpLegion' | 'runeCollections'
   | 'runeFlamekeeper' | 'runeHatchlingRoost' | 'runeRubyDust' | 'runeRoughCut'
-  // The Outskirts 32, Dwarf + Kobold Basic runes (owner 2026-11-29): sharpened = a Dwarf's Attack gain also gives it +2
+  // Cascades, Dwarf + Kobold Basic runes (owner 2026-11-29): sharpened = a Dwarf's Attack gain also gives it +2
   // Health (both phases); pawnTicket = your Dwarves Sell for 1 more Gold (Shop); sleightOfHand = every 3rd Ruby card cast
   // from hand returns to hand (Shop); looseChange = every 4th Ruby card cast from hand gives 1 Gold (Shop).
   | 'runeSharpened' | 'runePawnTicket' | 'runeSleightOfHand' | 'runeLooseChange'
-  // Outskirts 32 (2026-11-29): toolBelt = every Equipment has 1 more own charge each turn (per copy; `equipmentOwnCapacity`);
+  // Cascades (2026-11-29): toolBelt = every Equipment has 1 more own charge each turn (per copy; `equipmentOwnCapacity`);
   // bountyBoard = completing a minion Quest gives 3 Gold (per copy; `settleMinionQuests`).
   | 'runeToolBelt' | 'runeBountyBoard'
   // Set 2 Epic Dragon rune Sequencing (owner 2026-11-14): 3 different spells cast (any phase) = a copy of the first one.
@@ -2267,7 +2267,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   | 'runeDeepBond' | 'runeUninvitedGuests' | 'runeDoubleTap'
   // High King (owner 2026-11-29): your Brills trigger every 8 Gold spent (Shop-only; sim `goldSpentEvery`).
   | 'runeHighKing'
-  // Griff's Nest (Outskirts Beasts, owner 2026-11-29): a Griff in hand can be summoned twice per combat (combat).
+  // Griff's Nest (Cascades Beasts, owner 2026-11-29): a Griff in hand can be summoned twice per combat (combat).
   | 'runeGriffsNest'
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): every 3 Shop spells, Rubies +1/+1 and a Ruby (both phases).
   | 'runeWizenedGems';
@@ -2861,7 +2861,7 @@ export interface QuestCombatMods {
   runeCallAndAnswer?: boolean;
   /** Rune of the Anvil: an Attack gain on a friendly Dwarf also gives that much Health (a Health gain never re-fires). */
   runeAnvil?: boolean;
-  /** Sharpened (The Outskirts, 2026-11-29): an Attack gain on a friendly Dwarf also gives it +2 Health per copy (the
+  /** Sharpened (Cascades, 2026-11-29): an Attack gain on a friendly Dwarf also gives it +2 Health per copy (the
    *  Health it gives never re-fires it). */
   runeSharpened?: boolean;
   /** Rune of the Satchel: every card reaching this side's hand gives its living Dwarves +1/+1 (for the fight). */
@@ -3219,7 +3219,7 @@ export interface QuestCombatMods {
   /** Uninvited Guests (Set 2 Epic, owner 2026-11-23): this side's Party Crashers also cast their Avenge Rubies on its
    *  Beasts (a Kobold Beast counted once). Either side; rides a snapshot (`questMods`). */
   runeUninvitedGuests?: boolean;
-  /** Griff's Nest (Set 2 Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat
+  /** Griff's Nest (Cascades Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat
    *  (`handSummonOnTribeDeath`). Either side; rides a snapshot (`questMods`). */
   runeGriffsNest?: boolean;
   /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
@@ -3242,7 +3242,7 @@ export interface QuestDef {
    * the set-1 and set-2 quest lists are DIFFERENT (owner 2026-07-29), and a quest whose objective names another
    * set's mechanics — Fodder, Attachments, Rubies, Ales — can never be completed in this run.
    */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
   reward: QuestReward;
   /** Which quest turn this quest is offered on (owner's two-bucket table). Absent = derived from `tier`
    *  (Capstone → turn 11, else → turn 5); set explicitly only when a quest's bucket differs from that default
@@ -3295,7 +3295,7 @@ export interface RuneDef {
    * one of the forge's few offer slots on something the run can never use (owner report 2026-07-29).
    */
   /** Mirrors `SetId` in `@game/content`, spelled out because content depends on core and not the reverse. */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
   /**
    * TRIBE GATE (owner 2026-09-10: "tribe-gated runes and heroes are important"): the forge offers this rune only
    * when at least one of these is one of the RUN's rolled tribes. Absent = tribe-agnostic. Distinct from `sets`
@@ -4093,7 +4093,7 @@ export interface EnemyScalers {
   spiritsPlayed: number;
   /** Per-tribe cards played on the capture turn (Bicycle Bob's live text on a served board). */
   tribesPlayed: Partial<Record<Tribe, number>>;
-  /** The side's run-wide "played this game" tallies (War Colt, Outskirts Beasts 2026-11-29). Absent = none. */
+  /** The side's run-wide "played this game" tallies (War Colt, Cascades Beasts 2026-11-29). Absent = none. */
   tribeUnionPlays?: Readonly<Record<string, number>>;
   revelerX: number;
   impAura: { attack: number; health: number };

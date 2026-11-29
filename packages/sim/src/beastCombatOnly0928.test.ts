@@ -45,7 +45,7 @@ const settleOnto = (board: BoardCard[], r: CombatResult, over: Partial<RunState>
 describe('R-AURA-03 texts: "Give all Friendly and summoned Beasts +X/+Y" replaces the Beast Aura', () => {
   const TEXT: Record<string, [string, string | undefined]> = {
     // Kennelmaster left this family on 2026-11-14 (owner rework, R-KENNEL-01): pinned in kennelmasterSummon1114.test.ts.
-    // Grim gained "Improves with Spell Power." on 2026-11-29 (owner Outskirts roster); the template sentence is unchanged.
+    // Grim gained "Improves with Spell Power." on 2026-11-29 (owner card notes, every set); the template sentence is unchanged.
     grim: ['**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.', '**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.'],
     b2_armadiyo: ['**Taunt. Echo:** Give all Friendly and summoned Beasts **+2/+4**.', '**Taunt. Echo:** Give all Friendly and summoned Beasts **+4/+8**.'],
     trophystalker: ['**Rally:** Give all Friendly and summoned Beasts **+5/+5**. Improve this by **+5/+5** whenever Trophy Stalker attacks.', undefined],

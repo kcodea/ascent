@@ -47,7 +47,7 @@ export const SET3_KOBOLDS: CardDef[] = [
     id: 'k3_splitpick',
     name: 'Pickles', // 'Splitpick Apprentice' until 2026-09-14 (owner rename handoff; id + art unchanged)
     tribe: 'kobold',
-    tier: 3, // owner balance 2026-09-09: T2 2/3 → T3 5/3; 2026-09-24: T3 5/3 → T2 3/3; 2026-11-29 (Outskirts roster): T2 3/3 → T3 3/4
+    tier: 3, // owner balance 2026-09-09: T2 2/3 → T3 5/3; 2026-09-24: T3 5/3 → T2 3/3; 2026-11-29 (owner card notes, every set): T2 3/3 → T3 3/4
     attack: 3,
     health: 4,
     keywords: [],
@@ -371,8 +371,8 @@ export const SET3_KOBOLDS: CardDef[] = [
     keywords: [],
     // Owner balance 2026-10-10: the meal is the HIGHEST-HEALTH Shop minion (was random). `pick` names the target
     // rule; ties go to the right-most (the shared `pickShopMinionFor`). Gilded eats twice, re-picking each time.
-    // Owner Outskirts roster 2026-11-29: a RANDOM Shop minion again (no `pick`: the factory's seeded draw on the run
-    // cursor). Gilded eats 2, each drawn separately. It joined set 2 the same day (shared; it stays in set 3).
+    // Owner card notes 2026-11-29 (every set): a RANDOM Shop minion again (no `pick`: the factory's seeded draw on the run
+    // cursor). Gilded eats 2, each drawn separately. Cascades (set 5) draws it too, as a shared card; it stays in set 3 and is not a set-2 card.
     effects: [{ on: 'rubyCast', do: 'rubyCastConsumeShop', params: { every: 3 } }],
     text: 'When you cast **3 spells**, Consume a random minion in the Shop.',
     goldenText: 'When you cast **3 spells**, Consume **2** random minions in the Shop.',

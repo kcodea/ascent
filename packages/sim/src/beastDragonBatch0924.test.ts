@@ -168,7 +168,7 @@ describe('Raven: Rally: give another Beast Execute', () => {
 });
 
 // ── 11. Tort ──────────────────────────────────────────────────────────────────────────────────────────────
-// Owner Outskirts roster 2026-11-29: Tort gains Ward and its Avenge is 5 (was 4).
+// Owner card notes 2026-11-29 (every set): Tort gains Ward and its Avenge is 5 (was 4).
 describe('Tort: Ward. Avenge (5): give another Beast Execute', () => {
   it('is a set-2 T5 2/9 Beast', () => {
     const d = CARD_INDEX['b2_tort']!;
@@ -201,7 +201,7 @@ describe('Tort: Ward. Avenge (5): give another Beast Execute', () => {
 // ── 12. Flo Rida ──────────────────────────────────────────────────────────────────────────────────────────
 // RE-PINNED 2026-10-07 (owner batch): "When you summon a Beast, give it +5/+5 and improve this." Each Beast
 // summoned with Flo out gets the current grant (5, 10, 15 ...), and Flo itself is not buffed. Every phase still fires.
-// RE-PINNED 2026-11-29 (owner Outskirts roster): the buff is +3/+4, improving by +3/+4 (3/4, 6/8, 9/12 ...).
+// RE-PINNED 2026-11-29 (owner card notes, every set): the buff is +3/+4, improving by +3/+4 (3/4, 6/8, 9/12 ...).
 describe('Flo Rida (Vicious): when you summon a Beast, give it +3/+4 and improve this', () => {
   it('is a set-2 T6 7/5 Beast', () => {
     const d = CARD_INDEX['b2_florida']!;
@@ -253,10 +253,10 @@ describe('Flo Rida (Vicious): when you summon a Beast, give it +3/+4 and improve
 
 // ── 13. Beev ──────────────────────────────────────────────────────────────────────────────────────────────
 describe('Beev: when a Beast attacks, give it and this +2/+1 (owner balance 2026-10-24, was +2/+2)', () => {
-  it('is a T3 4/4 Beast; it left set 2 on 2026-11-29 (owner Outskirts roster) and still resolves', () => {
+  it('is a set-2 T3 4/4 Beast', () => {
     const d = CARD_INDEX['b2_beev']!;
     expect([d.tribe, d.tier, d.attack, d.health]).toEqual(['beast', 3, 4, 4]);
-    expect(set2Pool.has('b2_beev')).toBe(false);
+    expect(set2Pool.has('b2_beev')).toBe(true);
   });
 
   it('COMBAT: another Beast attacking buffs it AND Beev; a Dragon attacking buffs nobody', () => {

@@ -56,6 +56,10 @@ const ROLES: Record<string, CardRole> = {
   d2_chronicler: R(1, 'Scalefeather: a Tier-1 spell on Shout', { filler: true }),
   d2_voicekeeper: R(1, 'a plain copy of the first Dragon sold each turn', { fromWave: 7 }),
   d2_blazingkeeper: R(1, 'Commander Warpath: a Brood Whelp', { fromWave: 8 }),
+  d2_roarcollector: R(1, 'Rally: a random Shout minion', { fromWave: 7 }),
+  d2_cinderchef: R(1, 'Cinderchef: a Rally body the survivors keep early', { filler: true }),
+  d2_riverdrake: R(1, 'a spell when sold', { filler: true }),
+  d2_embermouth: R(0, 'the study: 4% survival past wave 6', { filler: true }),
   karwind: R(1, 'Karwind', { fromWave: 10 }),
   // Neutral engines the recorded Dragon boards carried.
   n2_spellsword: R(2, 'Spellsword: spell power on Shout'),

@@ -35,7 +35,7 @@ import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
 import { duosMemberView } from './versus/duos';
 import type { BoardSnapshot } from './snapshot';
-import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor } from '@game/content';
+import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor, runeOfferedIn } from '@game/content';
 const STAR_DESTROYER_ID = STAR_DESTROYER.id;
 import {
   equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
@@ -65,10 +65,10 @@ import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurn
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
 import { unusedEquipmentCount } from './equipment';
-import { resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (The Outskirts 32)
+import { resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
-import { handRubyCast1129 } from './outskirtsDwarvesKobolds1129'; // The Outskirts 32: Hot Hands, Sleight of Hand, Loose Change
+import { handRubyCastCascades } from './cascadesDwarvesKobolds'; // Cascades: Hot Hands, Sleight of Hand, Loose Change
 import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { HUM_PER_TURN, castWhisperFromHand, expireWhisperBuffs, grantWhispersOnPlay, mergeWhisperBuffs, seedEchoMerge, vanishWhispers, whisperTargetLegal } from './whisper';
 import { MATCHMAKING } from './matchmaking';
@@ -2658,7 +2658,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // way a multiplied Shop spell notes each cast.
         if (def) for (let n = 0; n < landings; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
-        if (def) handRubyCast1129(s, card, def, casts, boardTarget); // The Outskirts 32: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
+        if (def) handRubyCastCascades(s, card, def, casts, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
       }
 
@@ -3496,7 +3496,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const cost = equipmentCostOf(s, def);
       if (s.embers < cost) return state; // unaffordable — visible but disabled, never a half-activation
       // A targeted Equipment needs a real, legal target. No legal aim → the activation never happened: no Gold, no
-      // allowance, nothing to undo. THE ONE AIM RULE (`resolveEquipmentAim`, equipmentAim.ts; The Outskirts 32, owner
+      // allowance, nothing to undo. THE ONE AIM RULE (`resolveEquipmentAim`, equipmentAim.ts; Cascades, owner
       // 2026-11-29) decides it, and the aim UI + the bots ask the same rule, so they cannot disagree:
       //  - a friendly aim is a board minion, of the Equipment's `targetTribe` when it names one ("a friendly Beast",
       //    "a friendly Demon"; All-types and added types count);
@@ -6463,7 +6463,7 @@ function advanceCombat(s: RunState): void {
   s.openTreasuryUsed = undefined;        // Rune of the Open Treasury: the first spell bought of the new turn is copied
   // Batch-4 per-turn gates (Shared Pour / Aftermarket read "the first … each turn").
   s.sharedPourUsedThisTurn = undefined;
-  s.lastOrdersArmed = undefined; // Last Orders (Outskirts 32): "your next Ale THIS TURN" never outlives the turn
+  s.lastOrdersArmed = undefined; // Last Orders (Cascades): "your next Ale THIS TURN" never outlives the turn
   s.aftermarketUsedThisTurn = undefined;
   // Aug-11 economy runes' per-turn latches.
   s.windowShopRolls = 0;
@@ -7177,7 +7177,7 @@ export function runeforgePool(s: RunState): string[] {
   const runSet = setIdOf(s);
   return set
     .filter((rn) => !rn.requiresDoublePower || canDouble)
-    .filter((rn) => !rn.sets || rn.sets.includes(runSet))
+    .filter((rn) => runeOfferedIn(rn, runSet))
     // DUOS-ONLY RUNES (R-DUOS-RUNES-01): only a Duos run's forge (Versus Duos, Ranked Duos) offers them.
     .filter((rn) => !rn.duos || !!s.duos)
     // TRIBE GATE (owner 2026-09-10): a rune whose text names a tribe on the board is offered only when that tribe
@@ -8201,7 +8201,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       const owned = new Set(s.ownedRunes ?? []);
       const runSet = setIdOf(s);
       const pool = (r.rarity === 'epic' ? EPIC_RUNES : RUNES)
-        .filter((rn) => !rn.sets || rn.sets.includes(runSet))
+        .filter((rn) => runeOfferedIn(rn, runSet))
         .filter((rn) => !rn.duos || !!s.duos) // Duos-only runes: a Duos run only (R-DUOS-RUNES-01)
         .filter((rn) => !owned.has(rn.id));
       if (pool.length === 0) break; // owns every rune of the rarity — a no-op beats granting a duplicate
@@ -9109,7 +9109,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     // ── tranche 3: Spirit + Dwarf ──
     runeCallAndAnswer: f?.runeCallAndAnswer,         // a Spirit Shout / Rally buffs the left-most hand minion
     runeAnvil: f?.runeAnvil,                         // a Dwarf's Attack gain also gives that much Health
-    runeSharpened: f?.runeSharpened,                 // The Outskirts: a Dwarf's Attack gain also gives +2 Health
+    runeSharpened: f?.runeSharpened,                 // Cascades: a Dwarf's Attack gain also gives +2 Health
     runeSatchel: f?.runeSatchel,                     // a card to hand gives the living Dwarves +1/+1
     // ── tranche 4: hybrids ──
     runeGemCrypt: f?.runeGemCrypt,                   // a Rise keeps its Rubies

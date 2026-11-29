@@ -63,11 +63,11 @@ describe('set 2 — Beast spell payoffs', () => {
 });
 
 describe('set 2 — Dawnclaw', () => {
-  it('is wired to the shared adjacent-Battlecry re-fire, BOTH neighbours again (owner Outskirts roster 2026-11-29; one from 2026-11-06)', () => {
+  it('is wired to the shared adjacent-Battlecry re-fire, BOTH neighbours again (owner card notes 2026-11-29, every set; one from 2026-11-06)', () => {
     // Dawnclaw's Echo reuses `deathrattleReplayAdjacentBattlecry` — the SAME factory Ryme uses — with no `one`
     // param again, so the ungilded card re-fires BOTH neighbours' Shouts (no seeded pick) and golden fires each
     // TWICE. That both/×2 behaviour is covered in simulate.test.ts / rymeWayfinder.test.ts and
-    // outskirtsRoster1129.test.ts. What's pinned here is the card wiring.
+    // cascadesRoster.test.ts. What's pinned here is the card wiring.
     const dc = CARD_INDEX['b2_dawnclaw']!;
     expect([dc.tier, dc.attack, dc.health]).toEqual([4, 5, 3]);
     expect(dc.effects).toContainEqual({ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} });

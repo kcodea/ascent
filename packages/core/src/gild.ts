@@ -1,5 +1,5 @@
 /**
- * THE Gild guard (Outskirts 32): may this card become Gilded at all?
+ * THE Gild guard (Cascades): may this card become Gilded at all?
  *
  * A card marked `noGild` ("This card can't be Gilded", Triple Seeker) is never Gilded by anything: three copies do not
  * combine, no Shop or combat effect Gilds it, no reward hands out a Gilded copy of it and no Gilded Discover offers it.

@@ -136,8 +136,7 @@ describe('ARCHIVED FROM SET 3: Coinfire, Striker, Billings, Lieutenant Thane', (
     const p2 = poolFor('set2');
     for (const id of ARCHIVED) {
       expect(p3.all.some((c) => c.id === id), `${id} out of set 3`).toBe(false);
-      // Striker left set 2 too on 2026-11-29 (owner Outskirts roster); the other three are still set-2 cards.
-      expect(p2.buyable.some((c) => c.id === id), `${id} set-2 membership`).toBe(id !== 'dw3_striker');
+      expect(p2.buyable.some((c) => c.id === id), `${id} still a set-2 card`).toBe(true);
       expect(CARD_INDEX[id], `${id} still resolves`).toBeTruthy();
     }
   });
@@ -176,11 +175,12 @@ describe('ARCHIVED FROM SET 3: Coinfire, Striker, Billings, Lieutenant Thane', (
 });
 
 describe('DWARF KING, BRILL joins Set 3; Rune of the High King leaves it', () => {
-  it('Brill is a buyable Set 3 Dwarf at its existing T6 5/8; set 2 sells it too since 2026-11-29 (owner Outskirts roster)', () => {
+  it('Brill is a buyable Set 3 Dwarf at its existing T6 5/8, and set 2 still never sells it', () => {
     expect(CARD_INDEX['dw_brill']).toMatchObject({ name: 'Dwarf King, Brill', tribe: 'dwarf', tier: 6, attack: 5, health: 8 });
     expect(CARD_INDEX['dw_brill']!.token).toBeFalsy();
     expect(poolFor('set3').buyable.some((c) => c.id === 'dw_brill')).toBe(true);
-    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_brill'), 'set 2 sells it now (it was forge-only there)').toBe(true);
+    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_brill'), 'set 2 keeps it forge-only').toBe(false);
+    expect(poolFor('set2').all.some((c) => c.id === 'dw_brill')).toBe(false);
   });
 
   it('Rune of the High King is no longer offered by a Set 3 forge, still is by Set 2, and still grants Brill', () => {

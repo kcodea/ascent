@@ -4,7 +4,7 @@ import type { CardDef, Tribe } from '@game/core';
 import { poolOf } from './cardPool';
 import { defIsTribe, isTribe, offerIsTribe } from './recruit';
 import type { BoardCard, RunState } from './state';
-import { distinctTypesControlled, tuneUpTargetOf } from './outskirtsNeutrals1129';
+import { distinctTypesControlled, tuneUpTargetOf } from './cascadesNeutrals';
 
 /**
  * ── WOULD THIS SPELL DO NOTHING? ───────────────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ const NO_OP: Record<string, (s: RunState, def: CardDef, params: Record<string, u
     return !poolOf(s).buyable.some((c) => defIsTribe(c, tribe as Tribe, s)); // R-ALL-TYPES-EVERYWHERE-01: the conjure's own pool
   },
 
-  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
   spellGainGoldIfTypes: (s, _d, p) => distinctTypesControlled(s) < (typeof p.types === 'number' ? p.types : 3), // Pocket Change: the condition is on the board, so a cast that cannot pay is refused
   spellTuneUp: (s) => tuneUpTargetOf(s) === undefined, // Tune-Up: no Equipment held, nothing to refresh
 

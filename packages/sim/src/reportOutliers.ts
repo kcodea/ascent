@@ -18,7 +18,7 @@
  * The NEVER / RARELY PICKED lists read the same rows' offer and take counts; NEVER OFFERED compares them with the set's
  * pool (`reportUniverse`), which is how a pool bug shows up. Pure functions over the rows the panel already scoped.
  */
-import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, QUEST_INDEX, RUNE_INDEX, RUNES, SETS, poolFor, type SetId } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, QUEST_INDEX, RUNE_INDEX, RUNES, SETS, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { ANCIENTS, ANCIENT_IDS, ancientOfferFor, type AncientId } from './ancients';
 import { ancientsSetSupported } from './ancientsRelease';
 import { HEROES, playableHeroes } from './heroes';
@@ -480,13 +480,13 @@ export function reportUniverse(setId: SetId): UniverseEntry[] {
   const heroes = playableHeroes(set.tribes);
   for (const h of heroes) out.push({ kind: 'hero', id: h.id, name: h.name });
   for (const rn of [...RUNES, ...EPIC_RUNES]) {
-    if (rn.sets && !rn.sets.includes(setId)) continue;
+    if (!runeOfferedIn(rn, setId)) continue;
     if (rn.duos) continue;
     if (rn.tribes && !rn.tribes.some((t) => tribes.has(t))) continue;
     out.push({ kind: 'rune', id: rn.id, name: rn.name });
   }
   for (const q of QUEST_DEFS) {
-    if (q.heroQuest || (q.sets && !q.sets.includes(setId)) || !tribes.has(q.tribe)) continue;
+    if (q.heroQuest || !gatedIn(q.sets, setId) || !tribes.has(q.tribe)) continue;
     out.push({ kind: 'quest', id: q.id, name: q.name });
   }
   if (ancientsSetSupported(setId)) {

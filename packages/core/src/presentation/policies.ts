@@ -65,7 +65,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryStarformConsumeShop:onPlay': { policy: 'ownBeat', family: 'shout' }, // Accretion Warden
   'factory:battlecryBuffThisShopPerSpellsThisTurn:onPlay': { policy: 'ownBeat', family: 'shout' }, // Rocket Power (was Shooting Star)
   'factory:collapseExtraTargets:passive': { policy: 'passive', family: 'passive' }, // Nova Herald — a marker read at Collapse time, never a beat
-  'factory:equipmentUsesAndDiscount:passive': { policy: 'passive', family: 'passive' }, // Grand Architect (Outskirts 32): a marker read by the Equipment charge and cost rules, never a beat
+  'factory:equipmentUsesAndDiscount:passive': { policy: 'passive', family: 'passive' }, // Grand Architect (Cascades): a marker read by the Equipment charge and cost rules, never a beat
   'factory:equipmentAmplifyAll:passive': { policy: 'passive', family: 'passive' }, // Amplification Agnus — a marker read at Equipment activation, never a beat
   'factory:battlecryCollapseStarform:onSell': { policy: 'ownBeat', family: 'economy' }, // Solburn (2026-10-13): Sell, Collapse your Starform
   'factory:deathrattleGiveMaxStatsRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Lodestar
@@ -332,7 +332,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // `foldedCue` until 2026-10-11; Todd's Imp buff is the same family as Rachel's, so all three now take the beat.
   'factory:onFriendlyDemonDamageBuffSelf:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react', reason: 'a reaction to a landed Demon hit: its own beat right after the hit (R-DEMON-DMG-BEATS-01)' }, // Impossible Todd / Leech / Axeman
   'factory:onFriendlyDemonDamageBuffTribe:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react' }, // Ruinous Lord / Rad Rachel: one tendril beat per hit (per Gasket pass), from the source to each minion it buffs
-  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
   'factory:onFriendlyDemonDamageBuffVictim:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react', reason: 'a reaction to a landed Demon hit: its own beat right after the hit (R-DEMON-DMG-BEATS-01)' }, // Backdraft
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
@@ -447,7 +447,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rubyCastConsumeShop:rubyCast': { policy: 'ownBeat', family: 'economy' },
   'factory:rubyGainedCast:onGetRuby': { policy: 'foldedCue', family: 'economyReact' },
   'factory:rubyPlayedBounce:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' },
-  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
   'factory:battlecryRollRubies:onPlay': { policy: 'ownBeat', family: 'shout' },                 // Gem Gambler: roll a die, get that many Rubies
   'factory:rubyPlayedRegainWard:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Gem Bastion: the Ward comes back with the Ruby that landed
   'factory:handRubyCastAllTribe:passive': { policy: 'passive', family: 'passive' },             // Hot Hands: a marker the hand-Ruby cast reads, never a beat
@@ -620,7 +620,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellWeakenNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellSkeletonsNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:stealTavernMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
-  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
   'factory:spellGainGoldIfTypes:cast': { policy: 'ownBeat', family: 'spellCast' }, // Pocket Change
   'factory:armNextAleExtraCast:cast': { policy: 'ownBeat', family: 'spellCast' }, // Last Orders
   'factory:spellTuneUp:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tune-Up
@@ -1397,8 +1397,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_pitchforks:combat': { policy: 'foldedCue', family: 'combatModifier' },   // a summoned Imp deals 3 damage to 2 enemies
   'rune:rune_imp_legion:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Imps carry "Echo: deal 3 to the lowest-Health enemy"
   'rune:rune_guels_apprentice:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // a Staff of Guel now + every Start of Turn
-  'rune:rune_tool_belt:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Outskirts 32: +1 own charge on every Equipment (Shop; read by the charge rule, the slot's number shows it)
-  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Outskirts 32: a completed minion Quest pays 3 Gold (Shop, or the next Shop's start)
+  'rune:rune_tool_belt:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: +1 own charge on every Equipment (Shop; read by the charge rule, the slot's number shows it)
+  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: a completed minion Quest pays 3 Gold (Shop, or the next Shop's start)
   'rune:rune_collections:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Demon sold: the Shop +3/+2 permanently (Shop)
   'rune:rune_flamekeeper:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Dragonflame cast: your Dragons +2/+2 permanently
   'rune:rune_hatchling_roost:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shout Dragons cost 1 Gold (Shop price)
@@ -1437,7 +1437,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_high_king:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Brill; Shop-only flag: Brills every 8 Gold (rides the Brill's own spend beat), owner 2026-11-29
   'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
   'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
-  // ── OUTSKIRTS BEASTS (owner 2026-11-29) ──
+  // ── CASCADES BEASTS (owner 2026-11-29) ──
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffRightPerTribePlayedGame:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt

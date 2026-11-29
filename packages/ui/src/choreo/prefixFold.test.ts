@@ -20,7 +20,7 @@ import { grantsShownThrough, handBuffsShownThrough, handSummonedShownThrough } f
  *  4. the readouts rewritten onto those lists equal a plain reference loop over the whole log.
  */
 
-const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 const fp = (set: SetId): FuzzPool => ({ ...poolFor(set), tribes: SETS[set].tribes });
 const SEEDS = Number(process.env.FRAME_FOLD_SEEDS ?? 12);
 

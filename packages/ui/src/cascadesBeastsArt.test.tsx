@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE OUTSKIRTS BEASTS have no art yet (owner 2026-11-29: do not wire or guess any). A card with no art file must
+ * THE CASCADES BEASTS have no art yet (owner 2026-11-29: do not wire or guess any). A card with no art file must
  * fail soft: the real `Card` mounts and shows the tribe placeholder sprite in the art window instead of an image,
  * with its stat badges. When a master is wired the placeholder assertion here is the one to delete.
  */

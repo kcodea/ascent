@@ -200,7 +200,15 @@ export const TERYS_GATE_BY_RESULT: Readonly<Record<ResultBand, LocationDef>> = {
 /** Any place by its id. */
 export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : LOCATIONS[id]);
 
-/** The location a set is played at, or null for a set that has none yet (the gate then opens as before). */
+/**
+ * The location a set is played at, or null for a set that has none here yet.
+ *
+ * A SET WITH A NAME AND NO PLACE FAILS SOFT (Cascades, Set 5, 2026-11-29: `SetDef.location` is 'Cascades' and it has no
+ * painting, parchments or sound, so it has no entry above). Every reader takes the null: the gate opens straight onto
+ * hero select with no reveal and no announcer line, hero select stands on its plain backdrop with no parchments, and the
+ * quick Compendium opens without a parchment row. It never borrows another location's art. To give it a place, add an
+ * entry above with its own files (docs/locations.md): nothing else changes.
+ */
 export function locationOfSet(setId: SetId): LocationDef | null {
   return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? null;
 }

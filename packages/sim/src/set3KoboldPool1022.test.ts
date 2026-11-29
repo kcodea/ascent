@@ -71,8 +71,8 @@ describe('Shardluck, Delver and Cavern Fiend return to Set 3', () => {
     expect(CARD_INDEX['k_gemgorge']).toMatchObject({ name: 'Cavern Fiend', tribe: 'kobold', tribe2: 'demon', tier: 6, attack: 6, health: 6 });
   });
 
-  it('Delver / Shardluck stay Set 3 only; Cavern Fiend rejoined Set 2 on 2026-11-29 (owner Outskirts roster)', () => {
-    for (const id of BACK) expect(poolFor('set2').all.some((c) => c.id === id), id).toBe(id === 'k_gemgorge');
+  it('Set 2 does not regain Cavern Fiend, and Delver / Shardluck stay Set 3 only', () => {
+    for (const id of BACK) expect(poolFor('set2').all.some((c) => c.id === id), id).toBe(false);
   });
 
   it('Delver: its Echo hands a Veinstorm home from a Set 3 combat (granted by id; Veinstorm resolves globally)', () => {

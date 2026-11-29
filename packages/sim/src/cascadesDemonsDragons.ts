@@ -5,10 +5,10 @@ import { runSpells } from './spellPool';
 import type { BoardCard, RunState } from './state';
 
 /**
- * ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): the Shop halves ─────────────────────────────────
+ * ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): the Shop halves ─────────────────────────────────
  *
  * One home for this batch's Shop-side bodies, so each chokepoint in `recruit.ts` / `reducer.ts` is a one-line call.
- * The cross-phase bodies (the Lantern Light casts, Sunscale's gain) are in `core/effects/outskirtsDemonsDragons.ts`;
+ * The cross-phase bodies (the Lantern Light casts, Sunscale's gain) are in `core/effects/cascadesDemonsDragons.ts`;
  * the combat halves are in `core/effects/factories.ts` and `simulate.ts` under the same heading.
  *
  *  - Napkin (Fine Dining), Soul Jar (Pit Warden), Hoard (Hoardkeeper): the three Equipment effects.

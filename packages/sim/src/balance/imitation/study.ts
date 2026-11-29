@@ -9,7 +9,7 @@
  * Every number is descriptive: counts, medians, quantiles, rates. No model here — the fitter (`model.ts`) turns the
  * same counts into weights.
  */
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, type SetId } from '@game/content';
 import type { Tribe } from '@game/core';
 import type { BoardSnapshot } from '../../snapshot';
 import {
@@ -209,7 +209,7 @@ function bandStudy(band: Band, runs: readonly RunTrajectory[], horizon: number, 
 }
 
 export interface StudyOptions {
-  setId?: 'set2' | 'set3' | 'set1' | 'set4';
+  setId?: SetId;
   horizon?: number;
   bands?: readonly Band[];
   /** A card / pair needs at least this many boards in a band to be listed. */

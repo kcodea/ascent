@@ -1,5 +1,5 @@
 /**
- * THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): nine Demons, seven Dragons, four Equipment and the Roost
+ * CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): nine Demons, seven Dragons, four Equipment and the Roost
  * rune. Each card is driven through the real reducer (and a real fight where it acts in combat), in every phase its
  * trigger can fire in. The Quest keyword's own engine is covered by `minionQuest.test.ts`; here each Quest card is
  * checked against the goal it counts and the reward it pays.
@@ -36,7 +36,7 @@ const armed = (uid: string, cardId: string, progress = 0, over: Partial<BoardCar
   bc(uid, cardId, { minionQuestOwner: uid, minionQuestProgress: progress, ...over });
 const act = (s: RunState, a: Action): RunState => reduce(s, a) as RunState;
 const run = (over: Partial<RunState> = {}): RunState => ({
-  ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, 'set2'),
+  ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, 'set5'),
   tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], wave: 7, tier: 4, phase: 'recruit', embers: 40,
   hand: [], board: [], shop: [], discover: undefined, discoverQueue: undefined, ...over,
 } as RunState);
@@ -65,14 +65,14 @@ const equipped = (cardId: string, over: Partial<RunState> = {}, golden = false):
   return s;
 };
 
-describe('Outskirts 32 Demons + Dragons: the roster', () => {
-  it('all sixteen are drawable Set 2 cards with a plain and a Gilded text; the three forms are tokens', () => {
-    const own = new Set(SETS.set2.own.map((c) => c.id));
-    const buyable = new Set(poolFor('set2').buyable.map((c) => c.id));
+describe('Cascades Demons + Dragons: the roster', () => {
+  it('all sixteen are drawable Cascades cards with a plain and a Gilded text; the three forms are tokens', () => {
+    const own = new Set(SETS.set5.own.map((c) => c.id));
+    const buyable = new Set(poolFor('set5').buyable.map((c) => c.id));
     for (const id of [...DEMONS, ...DRAGONS]) {
       const d = CARD_INDEX[id]!;
       expect(d, id).toBeTruthy();
-      expect(own.has(id), `${id} is in Set 2`).toBe(true);
+      expect(own.has(id), `${id} is in Cascades`).toBe(true);
       expect(buyable.has(id), `${id} can be drawn`).toBe(true);
       expect(d.token, id).toBeFalsy();
       expect(d.goldenText, `${id} has a Gilded text`).toBeTruthy();
@@ -101,10 +101,10 @@ describe('Outskirts 32 Demons + Dragons: the roster', () => {
     expect(eq('soul_jar')).toEqual(['Soul Jar', 3, 'friendly', 'demon', true]);
     expect(eq('hoard')).toEqual(['Hoard', 2, 'none', undefined, true]);
   });
-  it('Roost is a Basic Dragon rune for Set 2', () => {
+  it('Roost is a Basic Dragon rune for Cascades', () => {
     const r = RUNES.find((x) => x.id === 'rune_roost')!;
     expect(r, 'in the Basic pool').toBeTruthy();
-    expect([r.name, r.tribes, r.sets, r.epic]).toEqual(['Roost', ['dragon'], ['set2'], undefined]);
+    expect([r.name, r.tribes, r.sets, r.epic]).toEqual(['Roost', ['dragon'], ['set5'], undefined]);
     expect(r.text).toBe('After you play a **Dragon**, give your Dragons **+1/+2**.');
   });
 });

@@ -47,7 +47,7 @@ const threeRounds = (seed: number) => {
 describe('Flo Rida: "...and permanently improve this" (owner 2026-10-08)', () => {
   it('prints the word permanently on both faces; the summoned Beast grant itself is unchanged', () => {
     const d = CARD_INDEX['b2_florida']!;
-    // The grant is +3/+4 since 2026-11-29 (owner Outskirts roster; it was +5/+5); the word "permanently" stays.
+    // The grant is +3/+4 since 2026-11-29 (owner card notes, every set; it was +5/+5); the word "permanently" stays.
     expect(d.text).toBe('When you summon a **Beast**, give it **+3/+4** and permanently improve this.');
     expect(d.goldenText).toBe('When you summon a **Beast**, give it **+6/+8** and permanently improve this.');
     expect(d.effects).toEqual([{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 3, health: 4, improve: 3, improveHealth: 4, every: 1 } }]);

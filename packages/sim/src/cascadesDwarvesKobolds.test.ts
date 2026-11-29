@@ -1,5 +1,5 @@
 /**
- * THE OUTSKIRTS 32, DWARVES + KOBOLDS (owner roster 2026-11-29): five Dwarves, six Kobolds, their three Equipment and
+ * CASCADES, DWARVES + KOBOLDS (owner roster 2026-11-29): five Dwarves, six Kobolds, their three Equipment and
  * four Basic runes. One block per card, through the real reducer wherever an action exists, in every phase the card
  * works in. The Quest engine itself is covered by `minionQuest.test.ts`; these prove the real cards are wired to it.
  */
@@ -9,9 +9,9 @@ import { CARD_INDEX, CardDefSchema, EQUIPMENT_INDEX, RUNES, SETS, equipmentOf, v
 import { createRun, reduce, sellValueOf, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
 import { equipmentCostOf, equipmentState } from './equipment';
 import { addBuff, restoreVaultkeeper, stampVaultkeeper } from './recruit';
-import { handRubyCast1129 } from './outskirtsDwarvesKobolds1129';
+import { handRubyCastCascades } from './cascadesDwarvesKobolds';
 
-const SET = 'set2';
+const SET = 'set5';
 const fresh = (): RunState => createRun(11, 'warden', 'ascent', undefined, SET);
 const card = (id: string, uid: string, over: Partial<BoardCard> = {}): BoardCard => {
   const c = CARD_INDEX[id]!;
@@ -50,14 +50,14 @@ const NEW_MINIONS = ['dw_piggy', 'dw_goldminer', 'dw_recruiter', 'dw_youngthane'
 const FORMS = ['dw_warthane', 'dw_vaultlord'];
 const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change'];
 
-describe('The Outskirts 32, Dwarves + Kobolds: the data', () => {
-  it('every new minion is valid card data, sold by Set 2, with a plain and a Gilded text', () => {
-    const own = new Set(SETS.set2!.own.map((c) => c.id));
+describe('Cascades, Dwarves + Kobolds: the data', () => {
+  it('every new minion is valid card data, sold by Cascades, with a plain and a Gilded text', () => {
+    const own = new Set(SETS.set5.own.map((c) => c.id));
     for (const id of [...NEW_MINIONS, ...FORMS]) {
       const def = CARD_INDEX[id]!;
       expect(def, id).toBeDefined();
       expect(() => CardDefSchema.parse(def), id).not.toThrow();
-      expect(own.has(id), `${id} is in Set 2's manifest`).toBe(true);
+      expect(own.has(id), `${id} is in Cascades' manifest`).toBe(true);
       expect(def.text.length, id).toBeGreaterThan(0);
       expect(def.goldenText, id).toBeTruthy();
       for (const t of [def.text, def.goldenText!]) expect(/—|--|\bOath\b|\bclimb\b/i.test(t), `${id}: ${t}`).toBe(false);
@@ -84,12 +84,12 @@ describe('The Outskirts 32, Dwarves + Kobolds: the data', () => {
     expect(CARD_INDEX.k_jewelsmith!.name).toBe('Jeweler');
     expect(Object.values(CARD_INDEX).filter((c) => c?.name === 'Jeweler').map((c) => c!.id)).toEqual(['k_jewelsmith']);
   });
-  it('the four runes are Basic, Set 2 only, gated to their tribe, and pass the rune validator', () => {
+  it('the four runes are Basic, Cascades only, gated to their tribe, and pass the rune validator', () => {
     expect(() => validateRunes()).not.toThrow();
     const by = (id: string) => RUNES.find((r) => r.id === id)!;
     for (const id of NEW_RUNES) {
       expect(by(id), `${id} is in the Basic pool`).toBeDefined();
-      expect(by(id).sets).toEqual(['set2']);
+      expect(by(id).sets).toEqual(['set5']);
       expect(by(id).epic).toBeFalsy();
     }
     expect(by('rune_sharpened').tribes).toEqual(['dwarf']);
@@ -527,7 +527,7 @@ describe('Loose Change: every 4th Ruby you cast from your hand gives you 1 Gold'
   });
   it('a Ruby that casts twice is still one Ruby', () => {
     const s = withFlag(run([card('sandbag', 'n')], [ruby('r1')]), 'runeLooseChange');
-    handRubyCast1129(s, s.hand[0]!, CARD_INDEX.ruby!, 2, at(s, 'n'));
+    handRubyCastCascades(s, s.hand[0]!, CARD_INDEX.ruby!, 2, at(s, 'n'));
     expect(s.runeLooseChangeTick).toBe(1);
   });
   it('without the rune there is no Gold', () => {

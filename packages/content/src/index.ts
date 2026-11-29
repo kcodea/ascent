@@ -8,7 +8,7 @@ import { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 import { SET3_WHISPERS as RAW_SET3_WHISPERS } from './cards/set3/whispers';
 import { SET2_TOKENS } from './cards/set2/tokens';
 import { ENEMY } from './cards/set1/enemy';
-import { SETS, SET_INDEX_CARDS, poolFor, DUOS_CARDS } from './sets';
+import { SETS, poolFor, DUOS_CARDS } from './sets';
 import { EQUIPMENT_INDEX } from './equipment';
 import { DUOS_WHISPERS } from './cards/duos';
 
@@ -37,7 +37,7 @@ export { ARCHIVED_CARDS } from './cards/archive'; // resolvable by id, member of
  * the HERO that names them (`HeroDef.henchman`), never from a pool.
  */
 const RAW_ALL_CARDS: CardDef[] = [
-  ...SET_INDEX_CARDS, // every set's cards, plus the ones that have LEFT a set without being archived (see sets.ts)
+  ...Object.values(SETS).flatMap((s) => s.own),
   ...TOKENS,
   ...SET2_TOKENS,
   ...HENCHMEN,
@@ -131,8 +131,8 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   rallyCastSpell: 'spellId',
   rallyCastNamedSpell: 'spellId',              // Flamebeat Drake -> Dragonflame
   rallyCastNamedSpellOnRight: 'spellId',       // Choosey Dragon -> Tribes Choice (set 3, 2026-10-27)
-  rallyCastNamedSpellOnSelf: 'spellId',        // Sparkscale -> Lantern Light (Outskirts 32, 2026-11-29)
-  deathrattleCastNamedSpellOnRandomTribe: 'spellId', // Spark -> Lantern Light (Outskirts 32, 2026-11-29)
+  rallyCastNamedSpellOnSelf: 'spellId',        // Sparkscale -> Lantern Light (Cascades, 2026-11-29)
+  deathrattleCastNamedSpellOnRandomTribe: 'spellId', // Spark -> Lantern Light (Cascades, 2026-11-29)
   battlecryCastNamedSpell: 'spellId',          // Facetbound Martyr -> Veinstorm
   onBattlecryCastNamedSpell: 'spellId',       // Firebird -> Dragonflame (2026-10-07)
   onTribeAttackCastNamedSpell: 'spellId',      // Warflame -> Dragonflame

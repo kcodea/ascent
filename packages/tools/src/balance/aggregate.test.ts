@@ -50,7 +50,7 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-10-27: the Set 3 list (Gramps, Zapdash, Goldvein, Whispwarder T4, Falx + Doubletap Brewer out, four new minions).
     // Regenerated 2026-10-30: Scroll Drake joins the Set 3 Dragons (pool order + the extra row spell).
     // Regenerated 2026-11-01: owner hero balance (eleven hero Armor changes, Tradesman upgrade surcharge 2 -> 1).
-    // Regenerated 2026-11-29: the Outskirts roster (15 minions out of Set 2, 15 in; Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the other card changes).
+    // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
     expect(heroes).toMatchInlineSnapshot(`
       [
         "drakko:30:5.07",

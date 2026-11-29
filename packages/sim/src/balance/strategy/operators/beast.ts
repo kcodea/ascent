@@ -45,6 +45,7 @@ const ROLES: Record<string, CardRole> = {
   sylus: R(3, 'every Echo once more', { fromWave: 8 }),
   b2_elderhorn: R(3, 'Beast Rallies and Echoes an additional time while on board', { fromWave: 12 }),
   kennel: R(3, 'Kennelmaster: +1 Attack to each Beast you summon, improving per Avenge'),
+  b2_beardsley: R(3, 'Beardsley: +3/+3 per summon, improving', { fromWave: 6 }),
   b2_oona: R(2, 'King Oona: summoned Beasts double', { fromWave: 8 }),
   b2_mammoth: R(3, 'Echo: three random Beasts — the left-most Echo', { fromWave: 8 }),
   b2_bullseye: R(2, 'Echo: a random Beast at 7/7'),
@@ -58,6 +59,7 @@ const ROLES: Record<string, CardRole> = {
   b2_quil: R(1, 'casts the left-most hand spell on adjacent Beasts', { fromWave: 10 }),
   b2_voidmother: R(1, 'Echo: a Void Panther', { fromWave: 10 }),
   b2_stonehorn: R(1, 'a copy of the left-most hand card every 2 turns', { fromWave: 8 }),
+  b2_packstrider: R(1, 'Rally body', { filler: true }),
   manasaber: R(1, 'Void Panther', { filler: true }),
   seaurchin: R(1, 'Sea Urchin', { filler: true }),
   beetle: R(1, 'Runic Beetle', { filler: true }),
@@ -73,6 +75,7 @@ const ROLES: Record<string, CardRole> = {
   dm_velvet: R(1, 'Big Huggies: Taunt + a Staff', { fromWave: 6 }),
   chronos: R(1, 'End of Turn twice', { fromWave: 10 }),
   drummer: R(1, 'Drakko', { fromWave: 10 }),
+  d2_embermouth: R(0, 'the study: 4% survival past wave 6', { filler: true }),
 };
 
 /** How good an Echo is to sit LEFT-MOST (fired by Echohorn / Hawkus / Spots). 0 = not an Echo. */
@@ -83,7 +86,7 @@ function echoRank(c: BotCardView): number {
   return (table[c.cardId] ?? 2) + (c.golden ? 1 : 0);
 }
 
-const RALLY_BODIES = new Set(['b2_echohorn', 'n2_standardbearer', 'b2_sunmane', 'n2_abomination']); // Packstrider left set 2 on 2026-11-29
+const RALLY_BODIES = new Set(['b2_echohorn', 'n2_standardbearer', 'b2_sunmane', 'b2_packstrider', 'n2_abomination']);
 
 export const BEAST_OPERATOR: LineOperator = {
   id: 'beast',
@@ -91,7 +94,7 @@ export const BEAST_OPERATOR: LineOperator = {
   tribe: 'beast',
   tierByWave: [undefined, undefined, 2, 4, 6, 8, 10],
   roles: ROLES,
-  engineIds: ['b2_echohorn', 'b2_hawkus', 'kennel', 'b2_spots', 'sylus', 'n2_paragon'], // Beardsley left set 2 on 2026-11-29
+  engineIds: ['b2_echohorn', 'b2_hawkus', 'kennel', 'b2_beardsley', 'b2_spots', 'sylus', 'n2_paragon'],
   defaultWant: (cardId, v) => {
     const d = CARD_INDEX[cardId];
     if (!d || d.spell) return 0;
@@ -119,7 +122,7 @@ export const BEAST_OPERATOR: LineOperator = {
     if (echoes[0]?.uid === c.uid) return 0;
     if (echoes[1]?.uid === c.uid) return 1;
     if (RALLY_BODIES.has(c.cardId)) return 2;
-    if (['kennel', 'b2_oona', 'b2_hawkus', 'b2_spots', 'sylus', 'n2_paragon'].includes(c.cardId)) return 9;
+    if (['kennel', 'b2_beardsley', 'b2_oona', 'b2_hawkus', 'b2_spots', 'sylus', 'n2_paragon'].includes(c.cardId)) return 9;
     if (echoRank(c) > 0) return 4;
     return 5;
   },

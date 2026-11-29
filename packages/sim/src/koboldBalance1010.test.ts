@@ -174,7 +174,7 @@ describe('Crownvein, Scrapper, Portsmith, Kobe, Cavern Fiend', () => {
   it('Crownvein Rally params are +1/+2', () => {
     expect(CARD_INDEX['k_crownvein']!.effects[0]!.params).toMatchObject({ attack: 1, health: 2 });
   });
-  it('Scrapper Echo is +2 Attack (owner Outskirts roster 2026-11-29; +1 Attack from 2026-10-24)', () => {
+  it('Scrapper Echo is +2 Attack (owner card notes 2026-11-29, every set; +1 Attack from 2026-10-24)', () => {
     expect(CARD_INDEX['k_faultline']!.effects[0]!.params).toMatchObject({ attack: 2, health: 0 });
   });
   // Owner rework 2026-11-06: the Avenge pair is gone. Every friendly Kobold attack takes a permanent Ruby.
@@ -205,7 +205,7 @@ describe('Crownvein, Scrapper, Portsmith, Kobe, Cavern Fiend', () => {
     expect(d.keywords).toEqual(['T', 'DS']);
     expect(d.effects[0]!.do).toBe('dealtDamageGetRandomRuby');
   });
-  // Owner Outskirts roster 2026-11-29: a RANDOM Shop minion again (it was the highest-Health one from 2026-10-10).
+  // Owner card notes 2026-11-29 (every set): a RANDOM Shop minion again (it was the highest-Health one from 2026-10-10).
   it('Cavern Fiend consumes a RANDOM Shop minion on the run cursor; Gilded eats two', () => {
     const shop = [
       { uid: 'lo', cardId: 'sandbag', hp: 0 },

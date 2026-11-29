@@ -72,9 +72,7 @@ describe('the shop-side machinery', () => {
   });
 
   it('the Foundry hands over a Dragon every 5 sells', () => {
-    // Shop Tier 2: the Dragon is drawn at or below the Shop Tier, and Set 2 has no Tier 1 Dragon since Embermouth
-    // left it on 2026-11-29 (owner Outskirts roster).
-    let s = withRune('rune_foundry', { board: [], embers: 20, tier: 2 });
+    let s = withRune('rune_foundry', { board: [], embers: 20 });
     expect(s.runeFoundry).toEqual({ per: 5, sold: 0 });
     for (let i = 0; i < 5; i++) {
       s = { ...s, board: [bm(`x${i}`, 'stray')] };

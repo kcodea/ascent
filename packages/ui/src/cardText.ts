@@ -171,7 +171,7 @@ export function shopBuffImproveText(cardId: string, summonBonus: number, golden 
 }
 
 /**
- * Sunscale (Outskirts 32, 2026-11-29) — "After you trigger a Shout, this gains +2/+2. When you play 4 cards, improve
+ * Sunscale (Cascades, 2026-11-29) — "After you trigger a Shout, this gains +2/+2. When you play 4 cards, improve
  * this by +2/+2." The gain it takes RIGHT NOW is (base + its improve tally) x golden; the tally rides `summonBonus`
  * (raised by `cardsPlayedImproveSelf`). Replaces only the FIRST magnitude: the second is the improve step, which
  * never changes. The countdown to the next improve is the cards-played counter on the card. Null until it has
@@ -1584,7 +1584,7 @@ export function stepProgress(
     const step = cyc(Math.max(0, p.goldSpentTurn), Math.max(1, n((perGold.params as { perGold?: number }).perGold, 10)));
     return { ...step, label: `${step.current}/${step.total}` }; // owner 2026-10-13: plain "x/y", no "Gold"
   }
-  // Hot Hands (The Outskirts, 2026-11-29): "Every 4th Ruby you cast from your hand", counted per copy while it stands
+  // Hot Hands (Cascades, 2026-11-29): "Every 4th Ruby you cast from your hand", counted per copy while it stands
   // on the board (its own `rubyCastTick`), N/4. A Shop accrual: combat passes no tick (no Ruby is cast from hand
   // mid-fight) and shows none. Keyed on the effect SHAPE (a passive marker with an `every` cadence and a `tribe`), the
   // Astral Spellcore reason: this card's live surface is the counter, not its text.
@@ -1924,7 +1924,7 @@ export function seedEchoNote(stacks: number | undefined): string {
 }
 
 /**
- * WAR COLT (`rallyBuffRightPerTribePlayedGame`, Outskirts Beasts, owner 2026-11-29): "Rally: give the minion to the
+ * WAR COLT (`rallyBuffRightPerTribePlayedGame`, Cascades Beasts, owner 2026-11-29): "Rally: give the minion to the
  * right +1/+2 for every Beast you played this game". The "for every" LUMP form (R-REPEAT-01), so the printed rate stays
  * and the ONE grant its next Rally lands right now is appended green, Humphry's and Cinderchef's house style:
  * `(+N/+2N)`, N = Beasts played this game (the run tally, resolved by `runTallyFor` into the tally slot on every
@@ -1947,7 +1947,7 @@ export function equipRepeatTribe(effectId: string | undefined, params: Record<st
 }
 
 /**
- * FETCH (Equip Treat Bag, `equipmentBuffTribeTargetPerPlayed`, Outskirts Beasts, owner 2026-11-29): "give a friendly
+ * FETCH (Equip Treat Bag, `equipmentBuffTribeTargetPerPlayed`, Cascades Beasts, owner 2026-11-29): "give a friendly
  * Beast +4/+3. Repeat for every Beast you played this turn": the REPEAT form (R-REPEAT-01), so the per-tick rate stays
  * as printed and how many times it lands right now is folded into the Repeat sentence, `(xN)` with N = 1 + Beasts
  * played this turn (Rocket Power's and Mother Moss's house style), once a Beast has been played; null before (the

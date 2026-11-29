@@ -139,7 +139,7 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     attack: 4,
     health: 12,
     keywords: [],
-    // Owner Outskirts roster 2026-11-29: +4 Health (was +3); Gilded +8.
+    // Owner card notes 2026-11-29 (every set): +4 Health (was +3); Gilded +8.
     effects: [{ on: 'spellCast', do: 'spellCastBuffAll', params: { attack: 0, health: 4, includeRubies: true } }],
     text: 'When you cast a spell, give your minions **+4 Health**.',
     goldenText: 'When you cast a spell, give your minions **+8 Health**.',

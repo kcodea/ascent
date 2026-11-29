@@ -50,7 +50,7 @@ describe('the switch (R-ANCIENTS-RELEASE-01)', () => {
   });
 
   it('Sets 2 and 3 have Ancients; the others do not', () => {
-    expect(['set1', 'set2', 'set3', 'set4'].map(ancientsSetSupported)).toEqual([false, true, true, false]);
+    expect(['set1', 'set2', 'set3', 'set4', 'set5'].map(ancientsSetSupported)).toEqual([false, true, true, false, true]); // set5 (Cascades) follows Set 2's rules (SetDef.rulesLike)
   });
 
   it('switch OFF (forced): lobby, Practice, Gauntlet and every Versus mode start without Ancients', () => withAncientsLive(false, () => {

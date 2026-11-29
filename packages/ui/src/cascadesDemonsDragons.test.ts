@@ -5,10 +5,10 @@ import { liveCardText, type LiveTextParams } from './instView';
 import { artFor } from './art';
 
 /**
- * THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): the live-text surfaces. `liveCardText` is the one chain
+ * CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): the live-text surfaces. `liveCardText` is the one chain
  * the Shop, board, hand, Discover and end screen read, and the combat `Unit` threads the same per-instance fields
  * (`summonBonus`, the Quest counter) into it. The mechanics are pinned in
- * `packages/sim/src/outskirtsDemonsDragons1129.test.ts`.
+ * `packages/sim/src/cascadesDemonsDragons.test.ts`.
  */
 const base: LiveTextParams = {
   tier: 1, golden: false,

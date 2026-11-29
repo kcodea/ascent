@@ -116,7 +116,7 @@ export const BEASTS: CardDef[] = [
     attack: 7,
     health: 1,
     keywords: [],
-    // Owner Outskirts roster 2026-11-29: "Improves with Spell Power." `spellPower: true` adds the run's Shop-spell power
+    // Owner card notes 2026-11-29 (every set): "Improves with Spell Power." `spellPower: true` adds the run's Shop-spell power
     // to the base grant, per stat, when the Echo fires (Gilded doubles the total). The printed +8/+8 is the live value on
     // both text chains (`spellPowerEchoText`).
     effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8, spellPower: true } }],
@@ -266,7 +266,7 @@ export const BEASTS: CardDef[] = [
     // Choose One battlecry: pick a branch, THEN pick a friendly Beast to receive it — the Choose One defers to
     // targeting (reducer sets `pendingTarget` after the option). `target: 'friendly'` + `targetTribe: 'beast'` drive
     // the pick; each branch's factories land on the chosen minion. A tempo enabler for a go-wide Beast board.
-    // Owner Outskirts roster 2026-11-29: Rise and +2/+1 (was +1/+1), and the Flurry and +3 Attack branch became
+    // Owner card notes 2026-11-29 (every set): Rise and +2/+1 (was +1/+1), and the Flurry and +3 Attack branch became
     // "Echo: summon a T-Rex Baby with Taunt" (`battlecryGrantSummonEcho`: a grafted Echo, permanent from the Shop).
     // Gilded: +4/+2, or the Echo summons a Gilded T-Rex Baby (T-Rex's own Gilded line).
     id: 'beetle',

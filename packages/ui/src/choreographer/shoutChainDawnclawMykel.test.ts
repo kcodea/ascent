@@ -14,7 +14,7 @@ import { SHOP_CHAIN_SLOT_MS, isShoutChainTrigger, planShoutChain } from '../chor
  * neighbour first, each with the trigger-er's tribe tendril: in the beat batch (End of Turn + Beat Lab), in the
  * Shop's mid-turn chain (`shoutLinkFx`), and in combat (one moment per `shout` fire). Presentation only.
  *
- * Owner Outskirts roster 2026-11-29: a plain Dawnclaw triggers BOTH neighbours once each (left, then right) and a Gilded
+ * Owner card notes 2026-11-29 (every set): a plain Dawnclaw triggers BOTH neighbours once each (left, then right) and a Gilded
  * one triggers each twice (L, L, R, R), exactly as Ryme does. (From 2026-11-06 a plain one triggered ONE seeded
  * neighbour and a Gilded one both, once each.)
  */

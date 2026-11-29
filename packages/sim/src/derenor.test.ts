@@ -1,4 +1,4 @@
-/** R-DERENOR-01: Derenor (Set 2 Beast, T6 9/9): "When you buy 5 minions, get a random Beast." (owner 2026-11-23; 4 minions until the Outskirts roster of 2026-11-29). */
+/** R-DERENOR-01: Derenor (Set 2 Beast, T6 9/9): "When you buy 5 minions, get a random Beast." (owner 2026-11-23; 4 minions until the owner card notes of 2026-11-29). */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, poolFor } from '@game/content';
 import { runeforgePool } from './reducer';

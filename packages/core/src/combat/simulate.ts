@@ -25,7 +25,7 @@ import type {
   Side,
   Tribe,
 } from '../types';
-import { OUTSKIRTS_DK_RUNES } from '../outskirtsDwarvesKobolds1129';
+import { CASCADES_DK_RUNES } from '../cascadesDwarvesKobolds';
 import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
 import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
@@ -37,7 +37,7 @@ import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RAN
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
 import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
-import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons
+import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
@@ -48,7 +48,7 @@ import { SET3_UNDEAD_RUNES, SKELETON_TOKEN_ID, SPEAR_WARDEN_ID, rankAndFileTaunt
 import { advanceSequence } from '../runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { advanceWizenedGems, WIZENED_GEMS } from '../runeWizenedGems'; // Set 2 + 3 Basic (2026-11-23)
 import { applyBankedOpeners, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
-import { tallyKey } from '../effects/outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
+import { tallyKey } from '../effects/cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 
 /** Rune of Enchantment's combat grant (balance 9/23: +4/+6 → +6/+8, and the rune is combat-only). */
 export const ENCHANTMENT_COMBAT = { attack: 6, health: 8 } as const;
@@ -398,7 +398,7 @@ export function simulate(
   // a body the pass left at <=0 but has not killed yet still counts as living (`pendingCountsLiving`), so Rad Rachel
   // and her kind buff it before its death is checked: it dies only if the damage beat its Health after the buffs.
   // Side-neutral: both sides' passes queue and flush the same way. Outside a wave nothing is queued.
-  // Each entry also names the VICTIM (Outskirts 32: Backdraft answers a Demon's hit on its own side's minion).
+  // Each entry also names the VICTIM (Cascades: Backdraft answers a Demon's hit on its own side's minion).
   let demonReactQueue: { dealer: Minion; victim: Minion }[] | null = null;
   // Has any body in this fight ever carried Flashover's marker? `ctx.buff` is the hottest path in a fight, so its
   // Flashover read is skipped outright until one has (set at effect registration, which an evolve goes through).
@@ -683,7 +683,7 @@ export function simulate(
   const handSummonedUids = new Set<string>(); // hand minions taken by Rope Wrangler's Echo (per-fight, both sides; keyed `handKey`)
   const handSummoned = sideReset(() => (perSide<string[]>(() => []))); // per side, carried back so settle removes them from the hand
   const handCopiedUids = new Set<string>(); // set 3 Spirits: hand cards a COPY was summoned from this fight — NOT consumed, just spent as a summon source
-  /** GRIFF (Outskirts Beasts, owner 2026-11-29): times each hand card's own `handSummonOnTribeDeath` has summoned it
+  /** GRIFF (Cascades Beasts, owner 2026-11-29): times each hand card's own `handSummonOnTribeDeath` has summoned it
    *  this fight (keyed `handKey`). 1 is the cap; Griff's Nest makes it 2. */
   const handDeathSummons = new Map<string, number>();
   /** Bloodmoon Alpha's after-the-swing reactions, one frame per attack in progress (see `resolveAttack`). */
@@ -1636,7 +1636,7 @@ export function simulate(
   // Sable's Soulbind re-entrancy guard — declared beside `ctx` because `ctx.buff` mirrors onto its partner by
   // calling itself. See the mirror block inside `buff`.
   let soulbindMirroring = false;
-  let sharpening = false; // Sharpened (The Outskirts): its own Health grant never Sharpens again (see ctx.buff)
+  let sharpening = false; // Sharpened (Cascades): its own Health grant never Sharpens again (see ctx.buff)
   let xeroxBondMirroring = false; // Xerox × Ancient of Bonds: the one-hop guard (see ctx.buff)
   let duosLinkMirroring = false; // Cindy × Ancient of Bonds: the one-hop guard (see ctx.buff)
   /** ANCIENT OF BONDS: set while its own +Attack lands, so that grant can never trigger Bonds again. */
@@ -1750,7 +1750,7 @@ export function simulate(
     // The per-tribe channel (2026-09-18). `combatSide()` reconciles the map with the legacy scalars, so a side built
     // from `{ spiritsPlayed: 2 }` answers 2 here for 'spirit' exactly as `spiritsPlayedFor` does.
     playedThisTurnFor: (side, tribe) => (side === 'player' ? playerState : enemyState).tribesPlayed?.[tribe] ?? 0,
-    // War Colt (Outskirts Beasts, 2026-11-29): the side's run-wide "played this game" tally, frozen at combat start.
+    // War Colt (Cascades Beasts, 2026-11-29): the side's run-wide "played this game" tally, frozen at combat start.
     playedThisGameFor: (side, tribes) => stateOf(side).tribeUnionPlays?.[tallyKey(tribes)] ?? 0,
     // Bloodmoon Alpha: "After a friendly Beast attacks" waits for the swing now resolving (see `resolveAttack`).
     afterSwing: (fn) => {
@@ -1874,17 +1874,17 @@ export function simulate(
         fireTrigger('runeAnvil', target.side);
         ctx.buff(target, 0, attack * flagCopiesOf(target.side, 'runeAnvil'), 'Anvil');
       }
-      // SHARPENED (The Outskirts, owner 2026-11-29): "When a Dwarf gains Attack, it also gains +2 Health" (per copy).
+      // SHARPENED (Cascades, owner 2026-11-29): "When a Dwarf gains Attack, it also gains +2 Health" (per copy).
       // Health-only, so it never re-emits `onGainAttack`. The latch covers the one way back in: a watcher that answers
       // this Health with Attack on a Dwarf (a "gains Health, gains that much Attack" body) is not Sharpened again.
       if (attack > 0 && !target.dead && !sharpening && modsFor(target.side).runeSharpened && isTribeOf(target, 'dwarf', cards)) {
         sharpening = true;
         try {
           fireTrigger('runeSharpened', target.side);
-          ctx.buff(target, 0, OUTSKIRTS_DK_RUNES.sharpenedHealth * flagCopiesOf(target.side, 'runeSharpened'), 'Sharpened');
+          ctx.buff(target, 0, CASCADES_DK_RUNES.sharpenedHealth * flagCopiesOf(target.side, 'runeSharpened'), 'Sharpened');
         } finally { sharpening = false; }
       }
-      // FLASHOVER, its becomes-form (Outskirts 32, 2026-11-29): "When a friendly Dragon gains Health, it gains that much
+      // FLASHOVER, its becomes-form (Cascades, 2026-11-29): "When a friendly Dragon gains Health, it gains that much
       // Attack." Read here, where every combat stat gain lands, off the LIVING bodies' live effect lists (so a
       // Flashover that evolves mid-fight counts from that moment). One per copy, two for a Gilded one. The grant is
       // Attack only and runs under `withHealthToAttack`, so nothing it sets off (the Anvil's Health on a body that is
@@ -4759,7 +4759,7 @@ export function simulate(
   }
 
   /**
-   * GRIFF (Outskirts Beasts, owner 2026-11-29): "When a friendly Beast dies, summon Griff. (Once per combat)". A HAND
+   * GRIFF (Cascades Beasts, owner 2026-11-29): "When a friendly Beast dies, summon Griff. (Once per combat)". A HAND
    * watcher: the card carries the passive marker `handSummonOnTribeDeath` and, while it sits in this side's hand, a
    * friendly `tribe` death summons a COPY of it beside the fallen body through the Spirit hand-summon
    * (`summonCopyFromHand`: current hand stats, keywords and gilding; the card stays in hand; a real summon, so every
@@ -4900,7 +4900,7 @@ export function simulate(
    *  last-minion checks only on a true death (`trueDeath`): a Rise / Rebirth body is about to return. */
   function avengePacedDeathWatchers(minion: Minion, trueDeath: boolean): void {
     runeFireOnDeath(minion); // Set 2 Epic tribal runes (2026-11-12): Hellfire's death half, Wildfire
-    handSummonOnDeath(minion); // Griff (Outskirts Beasts, 2026-11-29): a hand card that summons itself on this death
+    handSummonOnDeath(minion); // Griff (Cascades Beasts, 2026-11-29): a hand card that summons itself on this death
     const side = minion.side; // per-side quest/rune death effects — a served enemy runs its own
     // The Bone Throne: every N friendly deaths, trigger your leftmost living Echo (like Echoing Coop, but
     // paced by the death counter). Fires the leftmost minion that HAS a Deathrattle — its own doublers apply.
@@ -5251,7 +5251,7 @@ export function simulate(
     for (const t of targets) dealDamage(t, b.minion.attack, false, false, b.minion);
   }
 
-  // ── AFTER THE SWING (Bloodmoon Alpha + Pit Lord, The Outskirts 32, 2026-11-29) ────────────────────────────────
+  // ── AFTER THE SWING (Bloodmoon Alpha + Pit Lord, Cascades, 2026-11-29) ────────────────────────────────
   // "After a friendly Beast attacks" / "After this attacks" resolves once the swing that raised it has landed (damage,
   // deaths, Slaughters and their cascades done), as its own step. The swing settles its frame at its own end (see the
   // Pit Lord block in `performAttack`); `resolveAttack` settles whatever a swing that ended early left behind.
@@ -5893,7 +5893,7 @@ export function simulate(
           }
         }
       }
-      // PIT LORD (Outskirts 32, 2026-11-29): "After this attacks, deal N damage to all enemies." The swing's clash and
+      // PIT LORD (Cascades, 2026-11-29): "After this attacks, deal N damage to all enemies." The swing's clash and
       // its deaths and Slaughters have resolved; a Pit Lord still standing now deals its volley to every living enemy
       // minion, as its own step. Dealt BY the Pit Lord, so it is Demon damage (the `sourcedVolley` shape: hits, then
       // their reactions, then deaths). A Pit Lord the clash felled deals nothing. Gilded doubles the damage.

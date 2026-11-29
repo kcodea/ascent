@@ -1,8 +1,8 @@
 /**
- * THE OUTSKIRTS 32, Dwarf + Kobold Basic runes (owner roster 2026-11-29): the printed numbers, in one place, read by
- * both phases and by the rune badges. Engines: `sim/outskirtsDwarvesKobolds1129.ts` (Shop) and `simulate.ts` (Sharpened).
+ * CASCADES, Dwarf + Kobold Basic runes (owner roster 2026-11-29): the printed numbers, in one place, read by
+ * both phases and by the rune badges. Engines: `sim/cascadesDwarvesKobolds.ts` (Shop) and `simulate.ts` (Sharpened).
  */
-export const OUTSKIRTS_DK_RUNES = {
+export const CASCADES_DK_RUNES = {
   /** Sharpened: "When a Dwarf gains Attack, it also gains +2 Health." */
   sharpenedHealth: 2,
   /** Pawn Ticket: "Your Dwarves Sell for 1 more Gold." */

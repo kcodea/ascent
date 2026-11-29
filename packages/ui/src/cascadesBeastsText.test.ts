@@ -5,7 +5,7 @@ import { equipRepeatPerPlayedText, warColtText } from './cardText';
 import { liveCardText, liveBoardView } from './instView';
 
 /**
- * THE OUTSKIRTS BEASTS, live text (the CLAUDE.md hard rule: a card prints the CURRENT value of what it does, on both
+ * THE CASCADES BEASTS, live text (the CLAUDE.md hard rule: a card prints the CURRENT value of what it does, on both
  * chains). War Colt's Rally grant is the run tally "Beasts played this game"; Fetch's Treat Bag repeats per Beast
  * played this turn; the three Quest minions print their counter through the Quest engine's own text.
  */
@@ -21,7 +21,7 @@ describe('War Colt: the printed Rally grant is the current one', () => {
   it('both chains read the tally slot: the Shop / board / hand chain from the run, the combat chain from the body', () => {
     expect(liveCardText('b2_warcolt', { ...base, spiritTally: 4 }).text).toContain('{{(+4/+8)}}');
     expect(liveCardText('b2_warcolt', { ...base, golden: true, spiritTally: 4 }).goldenText).toContain('{{(+8/+16)}}');
-    const run = { ...createRun(3, 'warden', 'ascent', undefined, 'set2'), tribeUnionPlays: { beast: 6 } } as RunState;
+    const run = { ...createRun(3, 'warden', 'ascent', undefined, 'set5'), tribeUnionPlays: { beast: 6 } } as RunState;
     const view = liveBoardView({ uid: 'w', cardId: 'b2_warcolt', tribe: 'beast', attack: 3, health: 4, keywords: ['RL'], golden: false }, run);
     expect(view.text).toContain('{{(+6/+12)}}');
   });

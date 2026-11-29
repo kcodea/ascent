@@ -13,7 +13,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { EPIC_RUNES, RUNES, SETS, setPlaceName, activeSet, poolFor, type SetId } from '@game/content';
+import { EPIC_RUNES, RUNES, SETS, setPlaceName, activeSet, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { MinionBook } from './MinionBook';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -43,7 +43,7 @@ describe('Compendium set picker', () => {
 
   it('lists every set in the registry and defaults to the ACTIVE set', () => {
     const live = activeSet();
-    expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers']); // R-LOCATION-10: by location
+    expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades']); // R-LOCATION-10: by location
     expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setPlaceName(live));
     const selected = options(m.container).filter((o) => o.getAttribute('aria-selected') === 'true');
     expect(selected).toHaveLength(1);
@@ -108,7 +108,7 @@ describe('Compendium set picker', () => {
   it('the Runes tab has a NEUTRAL pill: exactly the untribed runes, ORed with the tribe pills, scoped to the picked set', () => {
     const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
     const runeCount = (): number => m.container.querySelectorAll('.book-grid .book-cell').length;
-    const setRunes = (id: SetId) => [...RUNES, ...EPIC_RUNES].filter((r) => !r.duos && (!r.sets || r.sets.includes(id))); // Duos-only runes ride the Duos toggle (off)
+    const setRunes = (id: SetId) => [...RUNES, ...EPIC_RUNES].filter((r) => !r.duos && runeOfferedIn(r, id)); // the forge's own set rule; Duos-only runes ride the Duos toggle (off)
     click(m.container.querySelector('.book-rail .book-cat[aria-label="Runes"]'));
     const pills = (): HTMLElement[] => [...m.container.querySelectorAll<HTMLElement>('.book-runetribe:not(.book-runeforge)')];
     const neutralPill = (): HTMLElement => pills().find((b) => b.getAttribute('aria-label') === 'Runes with no tribe')!;

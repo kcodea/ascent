@@ -1,5 +1,5 @@
 /**
- * THE GILD GUARD (Outskirts 32): a card marked `noGild` ("This card can't be Gilded", Triple Seeker) is never Gilded.
+ * THE GILD GUARD (Cascades): a card marked `noGild` ("This card can't be Gilded", Triple Seeker) is never Gilded.
  *
  * Every place a board, hand or Shop body BECOMES Gilded asks one function, `canBeGilded` (@game/core): the Shop's
  * `gildMinion` / `markGilded`, the triple scan, the Gilded grants and Discovers, and combat's own Gilds. This file
@@ -26,8 +26,9 @@ const card = (id: string, uid: string, over: Partial<BoardCard> = {}): BoardCard
   const c = CARD_INDEX[id]!;
   return { uid, cardId: id, tribe: c.tribe, attack: c.attack, health: c.health, keywords: [...c.keywords], golden: false, ...over } as BoardCard;
 };
+/** A CASCADES run (Set 5): Triple Seeker is a Cascades card, so the pool-drawing cases (a Gilded Discover, Golden Splinter) need its pool. */
 const run = (board: BoardCard[] = [], hand: BoardCard[] = [], over: Partial<RunState> = {}): RunState =>
-  ({ ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, 'set2'), tribes: [...TRIBES], phase: 'recruit', tier: 6, embers: 60, discover: undefined, discoverQueue: undefined, board, hand, ...over } as RunState);
+  ({ ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, 'set5'), tribes: [...TRIBES], phase: 'recruit', tier: 6, embers: 60, discover: undefined, discoverQueue: undefined, board, hand, ...over } as RunState);
 const act = (s: RunState, a: Action): RunState => reduce(s, a);
 const gilded = (s: RunState): BoardCard[] => [...s.board, ...s.hand].filter((c) => c.golden);
 

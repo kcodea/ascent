@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, SPECIAL_RUBY_IDS, type BoardMinion, type CardDef, type CombatEvent } from '@game/core';
-import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX, poolFor } from '@game/content';
 import { CONFIG, createRun, reduce, spellAttackBonus, spellHealthBonus, type Action, type BoardCard, type RunState } from './index';
 import { equipmentCostOf } from './equipment';
 import { fireRecruitDeathrattlesForTest } from './recruit';
 
 /**
- * THE OUTSKIRTS ROSTER, PHASE 1 (owner roster plan 2026-11-29): what the membership moves and the card changes have to
- * DO in a set 2 run. The membership and count pins live in `packages/content/src/outskirtsRoster1129.test.ts`.
+ * THE CASCADES ROSTER, PHASE 1 (owner roster plan 2026-11-29): what the membership moves and the card changes have to
+ * DO in a Cascades run. The membership and count pins live in `packages/content/src/cascadesRoster.test.ts`.
  */
 
 const body = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard => {
@@ -16,15 +16,15 @@ const body = (uid: string, cardId: string, over: Partial<BoardCard> = {}): Board
 };
 const act = (s: RunState, a: Action): RunState => reduce(s, a) as RunState;
 const run = (over: Partial<RunState> = {}): RunState =>
-  ({ ...createRun(7, 'warden', 'ascent', undefined, 'set2'), phase: 'recruit', embers: 40, tier: 6, hand: [], board: [], shop: [], ...over } as RunState);
+  ({ ...createRun(7, 'warden', 'ascent', undefined, 'set5'), phase: 'recruit', embers: 40, tier: 6, hand: [], board: [], shop: [], ...over } as RunState);
 const at = (s: RunState, uid: string): BoardCard => s.board.find((c) => c.uid === uid)!;
 const bm = (cardId: string, attack: number, health: number, extra: Partial<BoardMinion> = {}): BoardMinion =>
   ({ cardId, attack, health, keywords: [...(CARD_INDEX[cardId]?.keywords ?? [])], ...extra });
 const summons = (events: CombatEvent[], cardId: string) =>
   events.flatMap((e) => (e.type === 'summon' && e.side === 'player' && e.minion.cardId === cardId ? [e.minion] : []));
 
-describe('the joining Equip minions work in a set 2 run', () => {
-  it('the run is a set 2 run', () => expect(run().setId).toBe('set2'));
+describe('the joining Equip minions work in a Cascades run', () => {
+  it('the run is a Cascades run', () => expect(run().setId).toBe('set5'));
 
   it('Vellum grants Royal Edict; using it costs 2 Gold and improves Shop spells by +2/+2', () => {
     let s = act(run({ hand: [body('v', 'd3_vellum')] }), { type: 'play', uid: 'v', toIndex: 0 });
@@ -35,7 +35,7 @@ describe('the joining Equip minions work in a set 2 run', () => {
     expect([spellAttackBonus(s), spellHealthBonus(s)]).toEqual([a + 2, h + 2]);
   });
 
-  it("Pourman grants the Keg; using it casts one real Dwarven Ale from set 2's own spell pool", () => {
+  it("Pourman grants the Keg; using it casts one real Dwarven Ale from Cascades' own spell pool", () => {
     let s = act(run({ hand: [body('p', 'dw3_pourman')] }), { type: 'play', uid: 'p', toIndex: 0 });
     expect(s.equipment?.available.map((g) => g.equipmentId)).toEqual(['pourmans_keg']);
     s = act(s, { type: 'activateEquipment' });
@@ -52,17 +52,19 @@ describe('the joining Equip minions work in a set 2 run', () => {
   });
 });
 
-describe('the three Equipment runes work in a set 2 run', () => {
+describe('the three Equipment runes work in a Cascades run', () => {
   const forged = (id: string, over: Partial<RunState> = {}): RunState => act(
-    { ...createRun(3, 'runesmith', 'ascent', CONFIG.defaultLine, 'set2'), wave: 7, tier: 6, phase: 'recruit', embers: 40, runeforgeOffer: [id], ...over } as RunState,
+    { ...createRun(3, 'runesmith', 'ascent', CONFIG.defaultLine, 'set5'), wave: 7, tier: 6, phase: 'recruit', embers: 40, runeforgeOffer: [id], ...over } as RunState,
     { type: 'buyRune', index: 0 },
   );
 
-  it.each([1, 2, 3, 4, 5, 6, 7])('Empty Hands Discovers Equip minions set 2 sells (seed %i); the pick costs 0', (seed) => {
+  it.each([1, 2, 3, 4, 5, 6, 7])('Empty Hands Discovers Equip minions Cascades sells (seed %i); the pick costs 0', (seed) => {
     let s = forged('rune_empty_hands', { rngCursor: seed * 7919 });
     expect(s.discover?.length, 'something to Discover').toBeGreaterThan(0);
-    const sold = new Set(['e3_frank', 'dw3_pourman', 'e3_sculptor', 'd3_vellum']);
-    for (const id of s.discover!) expect(sold.has(id), `${id} is a set 2 Equip minion`).toBe(true);
+    // The sixteen Equip minions Cascades sells (pinned by id in content's cascadesRoster.test.ts).
+    const sold = new Set(poolFor('set5').buyable.filter((c) => c.effects.some((e) => e.on === 'equip')).map((c) => c.id));
+    expect(sold.size).toBe(16);
+    for (const id of s.discover!) expect(sold.has(id), `${id} is a Cascades Equip minion`).toBe(true);
     const pick = s.discover![0]!;
     s = act(s, { type: 'discover', index: 0 });
     const taken = s.hand.find((c) => c.cardId === pick)!;
@@ -213,7 +215,7 @@ describe('Runic Beetle: Rise and +2/+1, or a grafted "Echo: summon a T-Rex Baby 
   it('COMBAT: the Shout itself, re-fired mid-fight, grafts onto a random OTHER Beast for that fight', () => {
     // A probe that carries the branch as a plain Shout (a Choose One body keeps its branches off `effects`), beside a
     // Dawnclaw whose Echo re-fires it. The only other Beast is the Sea Urchin, which then dies and leaves a Baby.
-    const probe: CardDef = { id: 'dbg_1129_grafter', name: 'Grafter (probe)', tribe: 'beast', tier: 1, attack: 1, health: 1, keywords: [], targetTribe: 'beast',
+    const probe: CardDef = { id: 'dbg_cascades_grafter', name: 'Grafter (probe)', tribe: 'beast', tier: 1, attack: 1, health: 1, keywords: [], targetTribe: 'beast',
       effects: [{ on: 'onPlay', do: 'battlecryGrantSummonEcho', params: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' } }], text: '' };
     const cards = { ...CARD_INDEX, [probe.id]: probe };
     const r = simulate(

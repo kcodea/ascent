@@ -13,7 +13,7 @@ import { holdFlurry, isFlurryHeld } from '../../fx/flurryHold';
  * "ON FLURRY GIVEN" (R-FX-FLURRY-GIVEN-01, owner 2026-11-13): Runic Beetle sends its bound beam to the Beast it gives
  * Flurry, and Flurry from a spell, a hero power or a rune travels like Rise, Execute and Ward do.
  *
- * 2026-11-29 (owner Outskirts roster): Runic Beetle's Flurry branch became "Echo: summon a T-Rex Baby with Taunt", so
+ * 2026-11-29 (owner card notes, every set): Runic Beetle's Flurry branch became "Echo: summon a T-Rex Baby with Taunt", so
  * no live minion gives Flurry through a targeted Shout today. The channel is still the rule for the next card that
  * does, so a probe card with Beetle's old branch keeps it under test. Beetle's `flurryGiven` binding is still on file.
  */

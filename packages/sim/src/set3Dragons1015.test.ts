@@ -168,7 +168,7 @@ describe('R-WHISPER-08: Well Watcher grants Well of Dragons, "Discover a Dragon"
   });
 });
 
-// Owner Outskirts roster 2026-11-29: +4 Health (was +3), Gilded +8.
+// Owner card notes 2026-11-29 (every set): +4 Health (was +3), Gilded +8.
 describe('R-SPELL-MATRIARCH-01: Matriarch, "When you cast a spell, give your minions +4 Health."', () => {
   it('Shop: a Whisper and a Ruby both count; permanent; Gilded +8', () => {
     for (const golden of [false, true]) {

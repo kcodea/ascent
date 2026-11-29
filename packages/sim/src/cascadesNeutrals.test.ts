@@ -1,10 +1,10 @@
 /**
- * OUTSKIRTS 32, NEUTRALS + SPELLS (owner roster 2026-11-29): five neutrals, five Shop spells, two Basic runes.
+ * CASCADES, NEUTRALS + SPELLS (owner roster 2026-11-29): five neutrals, five Shop spells, two Basic runes.
  *
  * Every test drives the REAL reducer wherever an action exists (a buy, a play, a cast, a sale, an Equipment activation,
  * a Runeforge purchase, a turn). One block per card, plus the Equipment charge and cost combinations: Tool Belt, Grand
  * Architect and Tune-Up are terms of the two existing rules (`equipmentOwnCapacity`, `equipmentCostOf`), so they are
- * tested together with the three Equipment runes that joined Set 2 (Efficient Tooling, Overcharge, Empty Hands).
+ * tested together with the three Equipment runes that joined Cascades (Efficient Tooling, Overcharge, Empty Hands).
  */
 import { describe, expect, it } from 'vitest';
 import type { CardDef, Tribe } from '@game/core';
@@ -13,11 +13,11 @@ import { CONFIG, createRun, deserialize, reduce, serialize, spellCasts, type Act
 import { equipmentAuraOf, equipmentChargesOf, equipmentCostOf, equipmentOwnCapacity, equipmentState } from './equipment';
 import { gildMinion, hasEquip } from './recruit';
 import { BOUNTY_BOARD_GOLD } from './minionQuest';
-import { distinctTypesControlled } from './outskirtsNeutrals1129';
+import { distinctTypesControlled } from './cascadesNeutrals';
 import { runSpells } from './spellPool';
 import { spellFizzles } from './spellFizzle';
 
-const SET = 'set2';
+const SET = 'set5';
 const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
 const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect'];
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'];
@@ -63,14 +63,14 @@ const withRune = (id: string, s: RunState): RunState => act({ ...s, runeforgeOff
 const procs = (s: RunState, id: string): number => s.runeProcs?.[id] ?? 0;
 const CONTRACT = EQUIPMENT_INDEX['contract']!;
 
-describe('Outskirts 32 neutrals + spells: the roster', () => {
-  it('every new card is valid data, in Set 2, with a Gilded text where it can be Gilded', () => {
-    const own = new Set(SETS.set2.own.map((c) => c.id));
+describe('Cascades neutrals + spells: the roster', () => {
+  it('every new card is valid data, in Cascades, with a Gilded text where it can be Gilded', () => {
+    const own = new Set(SETS.set5.own.map((c) => c.id));
     for (const id of [...NEW_MINIONS, ...NEW_SPELLS, 'n2_stopwatch_done']) {
       const def = CARD_INDEX[id]!;
       expect(def, id).toBeDefined();
       expect(() => CardDefSchema.parse(def), id).not.toThrow();
-      expect(own.has(id), `${id} is in Set 2`).toBe(true);
+      expect(own.has(id), `${id} is in Cascades`).toBe(true);
       expect(`${def.text} ${def.goldenText ?? ''}`, `${id} text`).not.toMatch(/—|--|\bOath\b|\bclimb\b/i);
     }
     for (const id of NEW_MINIONS.filter((x) => x !== 'n2_tripleseeker')) expect(CARD_INDEX[id]!.goldenText, `${id} Gilded text`).toBeTruthy();
@@ -78,11 +78,11 @@ describe('Outskirts 32 neutrals + spells: the roster', () => {
     expect(CARD_INDEX['n2_stopwatch_done']!.token, 'the reward form is never drawable').toBe(true);
     expect(SETS.set3.own.some((c) => NEW_SPELLS.includes(c.id) || NEW_MINIONS.includes(c.id)), 'none leaked into Set 3').toBe(false);
   });
-  it('Tool Belt and Bounty Board are Basic runes, Set 2 only, with no tribe gate', () => {
+  it('Tool Belt and Bounty Board are Basic runes, Cascades only, with no tribe gate', () => {
     for (const id of ['rune_tool_belt', 'rune_bounty_board']) {
       const r = RUNES.find((x) => x.id === id)!;
       expect(r, id).toBeDefined();
-      expect(r.sets).toEqual(['set2']);
+      expect(r.sets).toEqual(['set5']);
       expect(r.tribes).toBeUndefined();
       expect(EPIC_RUNES.some((x) => x.id === id)).toBe(false);
     }
@@ -212,7 +212,7 @@ describe('Mercenary and the Contract', () => {
   });
 });
 
-describe('Equipment charges and cost: Grand Architect, Tool Belt, Tune-Up and the Set 2 Equipment runes', () => {
+describe('Equipment charges and cost: Grand Architect, Tool Belt, Tune-Up and the Cascades Equipment runes', () => {
   /** Frank (Bloodpot, 1 Gold) and the Sculptor (Titan Hammer, 3 Gold) on the board, both held, plus a target. */
   const smiths = (extra: BoardCard[] = [], over: Partial<RunState> = {}): RunState => {
     let s = run([card('o32_filler', 'x'), ...extra], [card('e3_frank', 'f'), card('e3_sculptor', 't')], over);

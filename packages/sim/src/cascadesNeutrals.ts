@@ -5,7 +5,7 @@ import { conjureToHand, gainGold, isTribe } from './recruit';
 import type { BoardCard, RunState } from './state';
 
 /**
- * ── OUTSKIRTS 32, NEUTRALS + SPELLS (owner roster 2026-11-29) — the Shop bodies ────────────────────────────────────
+ * ── CASCADES, NEUTRALS + SPELLS (owner roster 2026-11-29) — the Shop bodies ────────────────────────────────────
  *
  * One home for this batch's new behaviour, so `recruit.ts` carries only one-line factory entries:
  *

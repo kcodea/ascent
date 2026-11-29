@@ -19,7 +19,7 @@ const bm = (cardId: string, attack: number, health: number): BoardMinion => ({ c
  * choreography compiler must give each of those events its own timed beat — narrations, the Ruby wave with
  * the live magnitude — so the replay shows the cascade as it happens, never "after combat resolves".
  *
- * Dawnclaw is PLAIN here again (owner Outskirts roster 2026-11-29): a plain Dawnclaw fires both adjacent Shouts, once
+ * Dawnclaw is PLAIN here again (owner card notes 2026-11-29, every set): a plain Dawnclaw fires both adjacent Shouts, once
  * each, in the left-to-right order this suite times. (From 2026-11-06 a plain one triggered ONE seeded neighbour, so
  * the fixture was Gilded; a Gilded one now fires each neighbour twice.)
  */

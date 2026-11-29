@@ -1,18 +1,18 @@
 import { CARD_INDEX } from '@game/content';
-import { OUTSKIRTS_DK_RUNES, SPECIAL_RUBY_IDS, makeRng, type CardDef, type Tribe } from '@game/core';
+import { CASCADES_DK_RUNES, SPECIAL_RUBY_IDS, makeRng, type CardDef, type Tribe } from '@game/core';
 import { RUBY_ID, addBuff, fireOnRubyPlayed, gainGold, isTribe, mintRandomRubies, mintRubies } from './recruit';
 import { runeStacksOf } from './runeDup';
 import { handCap, procRuneId, recordBounceFx, type BoardCard, type RunState } from './state';
 
 /**
- * ── THE OUTSKIRTS 32, DWARVES + KOBOLDS (owner roster 2026-11-29): the Shop halves ─────────────────────────────────
+ * ── CASCADES, DWARVES + KOBOLDS (owner roster 2026-11-29): the Shop halves ─────────────────────────────────
  *
  * One home for the Shop-side bodies of this batch, so each chokepoint in `recruit.ts` / `reducer.ts` is a single call.
  * The combat halves are `battlecryRollRubies` / `rubyPlayedRegainWard` in core's factories and Sharpened in `simulate.ts`.
  *
  *  - Gem Gambler      `rollRubiesShop`: the Gamble spell's die, then that many Rubies.
  *  - Loupe (Lapidary) `rubiesBecomeSpecial`: plain Rubies in hand become Special Rubies.
- *  - Hot Hands, Sleight of Hand, Loose Change: `handRubyCast1129`, ONE call where a Ruby CARD is cast from hand. All
+ *  - Hot Hands, Sleight of Hand, Loose Change: `handRubyCastCascades`, ONE call where a Ruby CARD is cast from hand. All
  *    three count Ruby cards (one per card played; a Ruby that casts twice is still one Ruby), never the Rubies a minion,
  *    a rune or a spell casts.
  *  - Pawn Ticket      `pawnTicketGold`: read by the one sell-value helper.
@@ -64,7 +64,7 @@ export function rubiesBecomeSpecial(state: RunState, params: Record<string, unkn
 /** PAWN TICKET: the extra Gold this body sells for (0 without the rune or for a non-Dwarf), per copy held. */
 export function pawnTicketGold(card: BoardCard, state?: Partial<Pick<RunState, 'questFlags' | 'runeStacks'>>): number {
   if (!state?.questFlags?.runePawnTicket || !isTribe(card, 'dwarf')) return 0;
-  return OUTSKIRTS_DK_RUNES.pawnTicketGold * runeStacksOf(state, 'rune_pawn_ticket');
+  return CASCADES_DK_RUNES.pawnTicketGold * runeStacksOf(state, 'rune_pawn_ticket');
 }
 
 /** Hot Hands's marker effect on a board card, if it carries one. */
@@ -88,7 +88,7 @@ const hotHandsOf = (card: BoardCard): { every: number; tribe: Tribe } | undefine
  *  3. SLEIGHT OF HAND: every 3rd returns to hand. The card itself comes back (same uid, so it is not a new card and
  *     nothing that hears "get a Ruby" fires); each further copy held adds one fresh copy of it.
  */
-export function handRubyCast1129(state: RunState, ruby: BoardCard, def: CardDef, casts: number, direct?: BoardCard): void {
+export function handRubyCastCascades(state: RunState, ruby: BoardCard, def: CardDef, casts: number, direct?: BoardCard): void {
   for (const hot of [...state.board]) {
     const hh = hotHandsOf(hot);
     if (!hh || !state.board.includes(hot)) continue;
@@ -106,15 +106,15 @@ export function handRubyCast1129(state: RunState, ruby: BoardCard, def: CardDef,
   }
   if (state.questFlags?.runeLooseChange) {
     const tick = (state.runeLooseChangeTick ?? 0) + 1;
-    if (tick >= OUTSKIRTS_DK_RUNES.looseChangeEvery) {
+    if (tick >= CASCADES_DK_RUNES.looseChangeEvery) {
       state.runeLooseChangeTick = 0;
       procRuneId(state, 'rune_loose_change');
-      gainGold(state, OUTSKIRTS_DK_RUNES.looseChangeGold * runeStacksOf(state, 'rune_loose_change'));
+      gainGold(state, CASCADES_DK_RUNES.looseChangeGold * runeStacksOf(state, 'rune_loose_change'));
     } else state.runeLooseChangeTick = tick;
   }
   if (state.questFlags?.runeSleightOfHand) {
     const tick = (state.runeSleightOfHandTick ?? 0) + 1;
-    if (tick >= OUTSKIRTS_DK_RUNES.sleightOfHandEvery) {
+    if (tick >= CASCADES_DK_RUNES.sleightOfHandEvery) {
       state.runeSleightOfHandTick = 0;
       procRuneId(state, 'rune_sleight_of_hand');
       if (state.hand.length < handCap(state)) state.hand.push(ruby);

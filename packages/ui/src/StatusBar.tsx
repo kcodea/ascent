@@ -320,7 +320,7 @@ export function StatusBar() {
   const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost;
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
-  // Treat Bag (Outskirts Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
+  // Treat Bag (Cascades Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
   const equipRepeatOf = selectedEquipDef ? equipRepeatTribe(selectedEquipDef.effectId, selectedEquipDef.params) : null;
   const equipRepeatPlays = equipRepeatOf ? playedThisTurnFor(run, equipRepeatOf) : 0;
   const equipRule = selectedEquipDef && selectedEquip

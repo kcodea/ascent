@@ -4,7 +4,7 @@ import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } fro
 import { liveCardText, type LiveTextParams } from './instView';
 
 /**
- * GRIM "Improves with Spell Power" (owner Outskirts roster 2026-11-29). The printed +8/+8 is the grant the Echo would
+ * GRIM "Improves with Spell Power" (owner card notes 2026-11-29, every set). The printed +8/+8 is the grant the Echo would
  * make RIGHT NOW: (8 + the side's Shop-spell power) per stat, doubled when Gilded. One helper (`spellPowerEchoText`) on
  * the one chain (`liveCardText`) that the Shop / board / hand surfaces and the combat card (`Unit.tsx`, which passes the
  * fighting side's live spell power as `spellBonus` / `spellBonusH`) both read.

@@ -10,7 +10,7 @@
  */
 import { create } from 'zustand';
 import { ANCIENT_IDS, buildMatchDetails, poolOf, type RunState } from '@game/sim';
-import { RUNE_INDEX } from '@game/content';
+import { RUNE_INDEX, runeOfferedIn } from '@game/content';
 import { announceEndLine } from '../announcer';
 import { onPostGameRelease } from '../locationReveal/postGameHold';
 import type { ProgressionResult } from '@game/progression';
@@ -122,7 +122,7 @@ const END_ROUND = 14;
  *  and an Ancient. Made up, like the rank; nothing reads it but this screen. */
 function dressTable(d: NonNullable<ReturnType<typeof buildMatchDetails>>, run: RunState): typeof d {
   const minions = poolOf(run).buyable.filter((c) => !c.spell && !c.token && !c.ruby && c.tier >= 3);
-  const runes = Object.keys(RUNE_INDEX).filter((id) => { const r = RUNE_INDEX[id]!; return !r.sets || (run.setId ? r.sets.includes(run.setId) : true); });
+  const runes = Object.keys(RUNE_INDEX).filter((id) => { const r = RUNE_INDEX[id]!; return run.setId ? runeOfferedIn(r, run.setId) : true; });
   let k = 7;
   const pick = <T,>(xs: readonly T[]): T => { k = (k * 1103515245 + 12345) & 0x7fffffff; return xs[k % xs.length]!; };
   const n = d.seats.length;

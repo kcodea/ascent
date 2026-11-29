@@ -131,7 +131,7 @@ export function evolveBoardCard(card: BoardCard, into: string): boolean {
 export const BOUNTY_BOARD_GOLD = 3;
 
 /**
- * BOUNTY BOARD (Outskirts 32 Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
+ * BOUNTY BOARD (Cascades Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
  * one place a Quest completes, once per completion (a Gilded Quest minion still completes once), times the copies of
  * the rune held. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
  * `evolve` settles then) banks it for the start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).

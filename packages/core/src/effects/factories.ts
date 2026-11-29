@@ -5,8 +5,8 @@ import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTrigg
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
-import { BEASTS_1129_EFFECTS } from './outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
-import { OUTSKIRTS_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons
+import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
+import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -1422,7 +1422,7 @@ export function castNamedSpellInCombat(ctx: CombatContext, self: Minion, spellId
  *  implementation, fizzles without counting. */
 export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spellId: string, target: Minion, fromEcho = false): void {
   const def = spellId ? ctx.getCard(spellId) : undefined;
-  // `fromEcho` (Spark, Outskirts 32): the caster's own Echo casts, so the caster being dead is the normal case.
+  // `fromEcho` (Spark, Cascades): the caster's own Echo casts, so the caster being dead is the normal case.
   if (!def?.spell || (self.dead && !fromEcho) || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
   const arena = combatArena(ctx, self);
   if (def.targetTribe && !arena.isTribe(target, def.targetTribe)) return;
@@ -1838,7 +1838,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyCastNamedSpellOnRight(combatArena(ctx, self), params);
   },
 
-  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `outskirtsDemonsDragons.ts`. ──
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `cascadesDemonsDragons.ts`. ──
   // The two passive markers are stubs written on three lines: Doc Bot's source scans read an entry up to its own
   // closing `},` line, and a one-line `() => {},` would swallow the entry after it.
   /** Pit Lord: a passive marker `simulate` reads after its swing (`performAttack`), never dispatched. */
@@ -1853,17 +1853,17 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
-    OUTSKIRTS_DD_EFFECTS.rallyCastNamedSpellOnSelf(combatArena(ctx, self), params);
+    CASCADES_DD_EFFECTS.rallyCastNamedSpellOnSelf(combatArena(ctx, self), params);
   },
   /** Spark (Echo): cast the named spell (Lantern Light) on a random other friendly `tribe` minion. Its own death only. */
   deathrattleCastNamedSpellOnRandomTribe: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    OUTSKIRTS_DD_EFFECTS.deathrattleCastNamedSpellOnRandomTribe(combatArena(ctx, self), params);
+    CASCADES_DD_EFFECTS.deathrattleCastNamedSpellOnRandomTribe(combatArena(ctx, self), params);
   },
   /** Sunscale: a friendly Shout fired, this gains its current (improved) size. Combat-only stats (R-BUFF-PHASE-01). */
   onBattlecryBuffSelfImproving: (ctx, self, params, payload) => {
     if (self.dead || (payload as { side?: Side }).side !== self.side) return;
-    OUTSKIRTS_DD_EFFECTS.onBattlecryBuffSelfImproving(combatArena(ctx, self), params);
+    CASCADES_DD_EFFECTS.onBattlecryBuffSelfImproving(combatArena(ctx, self), params);
   },
   /** Backdraft: a friendly Demon's landed hit fell on one of THIS side's minions (`payload.target`: Gasket's Rally,
    *  Fel Spikes' Echo). That minion gains +a/+h PERMANENTLY (the card says so: `buffPermanent` carries it home whether
@@ -3079,7 +3079,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     flagged.reflectorSpread = true;
   },
 
-  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
   /** GEM GAMBLER's Shout re-fired in a fight: one die on the combat rng, that many Rubies (Gilded: twice as many)
    *  through the combat hand channel every "get N Rubies" Shout uses (minted for real at settle). */
   battlecryRollRubies: (ctx, self, params) => {
@@ -4736,7 +4736,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     // RNG roll; the no-param path is untouched.
     const one = !!params.one;
     let repeats = drakkoRepeats(ctx, self.side); // Drakko doubles each trigger
-    // Owner Outskirts roster 2026-11-29: Dawnclaw is on the no-param branch (both neighbours, Gilded twice each), so no
+    // Owner card notes 2026-11-29 (every set): Dawnclaw is on the no-param branch (both neighbours, Gilded twice each), so no
     // live card passes `one` today; the branch stays for recorded games.
     if (one) {
       if (!self.golden && neighbors.length > 1) neighbors = [ctx.rng.pick(neighbors)];
@@ -5665,24 +5665,24 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyDoubleSelf(combatArena(ctx, self), params);
   },
 
-  // ── OUTSKIRTS BEASTS (owner 2026-11-29): one body each in `outskirtsBeasts1129.ts`; the payload guards stay here ──
+  // ── CASCADES BEASTS (owner 2026-11-29): one body each in `cascadesBeasts.ts`; the payload guards stay here ──
   /** Cluck: ANOTHER friendly Beast summoned mid-fight grows this, permanently (carried back). */
   onSummonTribeGainSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
-    BEASTS_1129_EFFECTS.onSummonTribeGainSelf(combatArena(ctx, self), { ...params, arriver: minion });
+    CASCADES_BEAST_EFFECTS.onSummonTribeGainSelf(combatArena(ctx, self), { ...params, arriver: minion });
   },
   /** War Colt (Rally, own attack): the minion to the right gains +A/+H per Beast played this game. */
   rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
-    BEASTS_1129_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
+    CASCADES_BEAST_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
   },
   /** Kong (Rally, own attack): your right-most Beast gains +A/+H. */
   rallyBuffRightmostTribe: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
-    BEASTS_1129_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
+    CASCADES_BEAST_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
   },
   /** Bloodmoon Alpha: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
    *  dropped if the Alpha died in it. A dead attacker still attacked. */
@@ -5691,7 +5691,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || !minion || minion.side !== self.side) return;
     const pay = (): void => {
       if (self.dead || self.health <= 0) return;
-      BEASTS_1129_EFFECTS.afterTribeAttackBuffTribe(combatArena(ctx, self), { ...params, attacker: minion });
+      CASCADES_BEAST_EFFECTS.afterTribeAttackBuffTribe(combatArena(ctx, self), { ...params, attacker: minion });
     };
     if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
   },

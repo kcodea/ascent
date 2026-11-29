@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_CARDS, CARD_INDEX, EPIC_RUNES, RUNES, SETS, activeSet, poolFor, runeOfferedIn, type SetId } from './index';
+import { fingerprintPools, type PoolFingerprint } from './setPoolFingerprint.testkit';
+import fixture from './fixtures/originMainPools.json';
+
+/**
+ * THE CASCADES SPLIT, PROVEN (owner 2026-11-29: "fix it so the outskirts remains as is and this is for a location
+ * called cascades", then "the changes for minions in the cascades and outskirts should take the changes made here").
+ *
+ * `fixtures/originMainPools.json` is the fingerprint of a CLEAN `origin/main` tree (its `source` names the commit),
+ * written by `packages/tools/src/set-pool-fixture.ts`: every set's pool (ids in order), every set's rune ids, and a
+ * hash of every card def in the global index. This test takes the same fingerprint of the working tree and asserts
+ * that Sets 1 to 4 are what `main` has, with two NAMED exceptions and nothing else.
+ *
+ * If this fails because `main` itself moved a pool (a merge), regenerate the fixture from `origin/main`, never from a
+ * branch, and never widen the allow-lists to make it pass.
+ */
+
+/** The thirteen existing cards the owner changed for every set (shared defs, one design each). */
+const CHANGED_CARDS: Readonly<Record<string, string>> = {
+  b2_florida: 'Vicious: +3/+4, improving by +3/+4 each Beast',
+  b2_tort: 'Tort: Ward, Avenge (5)',
+  b2_derenor: 'Derenor: every 5 minions bought',
+  k3_splitpick: 'Pickles: Tier 3, 3/4',
+  k_faultline: 'Scrapper: Tier 3, 5/1, Rubies +2 Attack',
+  k_veinbreaker: 'Cave Cutter: the second branch gets 2 Special Rubies',
+  b2_dawnclaw: 'Dawnclaw: both adjacent Shouts',
+  k_gemgorge: 'Cavern Fiend: Consumes a random Shop minion',
+  d3_matriarch: 'Matriarch: +4 Health',
+  dw3_pourman: 'Pourman: Tier 3',
+  dw3_valyou: 'Valyou: Tier 6',
+  grim: 'Grim: improves with Spell Power',
+  beetle: 'Runic Beetle: Rise and +2/+1, or a granted Echo',
+};
+/** The one rune change that is not tied to a location: its DEF changed, its set membership did not. Named here so the
+ *  exception is on the record; the id-list comparison below needs no carve-out for it. */
+const CHANGED_RUNES: readonly string[] = ['rune_high_king'];
+
+const MAIN = fixture as PoolFingerprint;
+const MAIN_SETS = ['set1', 'set2', 'set3', 'set4'] as const;
+
+const now = fingerprintPools({
+  source: 'working tree',
+  setIds: Object.keys(SETS),
+  poolIds: (id) => poolFor(id as SetId).all.map((c) => c.id),
+  runeIds: (id) => ({
+    basic: RUNES.filter((r) => runeOfferedIn(r, id as SetId)).map((r) => r.id),
+    epic: EPIC_RUNES.filter((r) => runeOfferedIn(r, id as SetId)).map((r) => r.id),
+  }),
+  cards: ALL_CARDS,
+});
+
+describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
+  it('the fixture is main\'s four sets', () => {
+    expect(Object.keys(MAIN.sets)).toEqual([...MAIN_SETS]);
+    expect(MAIN.source).toMatch(/^origin\/main [0-9a-f]{7,}$/);
+  });
+
+  for (const id of MAIN_SETS) {
+    it(`${id}: the same card ids in the same order`, () => {
+      expect(now.sets[id]!.pool).toEqual(MAIN.sets[id]!.pool);
+    });
+    it(`${id}: the same Basic and Epic rune ids in the same order`, () => {
+      expect(now.sets[id]!.basicRunes).toEqual(MAIN.sets[id]!.basicRunes);
+      expect(now.sets[id]!.epicRunes).toEqual(MAIN.sets[id]!.epicRunes);
+    });
+  }
+
+  it('every card def main has is unchanged, except exactly the thirteen', () => {
+    const missing = Object.keys(MAIN.defs).filter((id) => !CARD_INDEX[id]);
+    expect(missing, 'a card main has no longer resolves').toEqual([]);
+    const changed = Object.keys(MAIN.defs).filter((id) => now.defs[id] !== MAIN.defs[id]).sort();
+    expect(changed).toEqual(Object.keys(CHANGED_CARDS).sort());
+  });
+
+  it('the allow-lists name real things', () => {
+    for (const id of Object.keys(CHANGED_CARDS)) expect(CARD_INDEX[id], id).toBeDefined();
+    const runeIds = new Set([...RUNES, ...EPIC_RUNES].map((r) => r.id));
+    for (const id of CHANGED_RUNES) expect(runeIds.has(id), id).toBe(true);
+    // High King is where it was: a Set 2 Epic, in the same slot.
+    expect(now.sets.set2!.epicRunes.indexOf('rune_high_king')).toBe(MAIN.sets.set2!.epicRunes.indexOf('rune_high_king'));
+    expect(EPIC_RUNES.find((r) => r.id === 'rune_high_king')!.text).toBe('Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.');
+  });
+
+  it('the new set is not live, and adds no card to an older set', () => {
+    expect(activeSet().id).toBe('set2');
+    expect(SETS.set5.enabled).toBe(false);
+    const older = new Set(MAIN_SETS.flatMap((id) => now.sets[id]!.pool));
+    const added = Object.keys(now.defs).filter((id) => !(id in MAIN.defs));
+    expect(added.filter((id) => older.has(id))).toEqual([]);
+  });
+});

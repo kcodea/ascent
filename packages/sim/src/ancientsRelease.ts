@@ -30,7 +30,7 @@
  *  · The Scene Builder keeps its own toggle (`createLobbyRun(..., { ancients: false })`, then `enableAncients` when
  *    its toggle is on), so it can test Ancients with the switch off.
  */
-import type { SetId } from '@game/content';
+import { SETS, rulesSetOf, type SetId } from '@game/content';
 import { ANCIENT_IDS, ANCIENT_PAIRINGS, enableAncients } from './ancients';
 import { setHeroReleaseArchiveGate } from './heroes';
 import type { RunState } from './state';
@@ -61,7 +61,9 @@ export function withAncientsLive<T>(live: boolean, fn: () => T): T {
 
 /** The card sets whose runs can play Ancients (the Scene Builder's `sceneAncientsSet` reads this too). */
 export function ancientsSetSupported(setId: string | undefined): boolean {
-  return setId === 'set2' || setId === 'set3';
+  if (!setId || !(setId in SETS)) return false;
+  const rules = rulesSetOf(setId as SetId); // Cascades follows Set 2's rules (`SetDef.rulesLike`)
+  return rules === 'set2' || rules === 'set3';
 }
 
 /** Does this hero have its Ancient pairings written (all six)? A hero without them gets no meter. */

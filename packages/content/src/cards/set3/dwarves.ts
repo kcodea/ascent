@@ -57,7 +57,7 @@ export const SET3_DWARVES: CardDef[] = [
     id: 'dw3_pourman',
     name: 'Pourman',
     tribe: 'dwarf',
-    tier: 3, // owner Outskirts roster 2026-11-29 (was 2)
+    tier: 3, // owner card notes 2026-11-29, every set (was 2)
     attack: 2,
     health: 4,
     keywords: [],
@@ -295,7 +295,7 @@ export const SET3_DWARVES: CardDef[] = [
     id: 'dw3_valyou',
     name: 'Valyou',
     tribe: 'dwarf',
-    tier: 6, // owner Outskirts roster 2026-11-29 (was 5)
+    tier: 6, // owner card notes 2026-11-29, every set (was 5)
     attack: 6,
     health: 9,
     keywords: [],

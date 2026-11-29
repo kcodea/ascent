@@ -1499,7 +1499,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Your first **Equipment** activation each turn costs **2** less.',
     reward: { kind: 'runeEfficientTooling', less: 2 },
-    sets: ['set2', 'set3'], // joined set 2 with its Equip minions (owner Outskirts roster 2026-11-29)
+    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // Armed by the sell path, spent by the next activation of an OTHER Equipment (owner 2026-09-18: the sold minion's
@@ -2533,19 +2533,19 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeRoughCut' },
     sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
   },
-  // ── THE OUTSKIRTS 32, Dwarf + Kobold Basic runes (owner roster 2026-11-29). Numbers: core `OUTSKIRTS_DK_RUNES`;
-  //    Shop engines: sim `outskirtsDwarvesKobolds1129.ts`. The owner gave no Gold costs: these are placeholders. ──
+  // ── CASCADES, Dwarf + Kobold Basic runes (owner roster 2026-11-29). Numbers: core `CASCADES_DK_RUNES`;
+  //    Shop engines: sim `cascadesDwarvesKobolds.ts`. The owner gave no Gold costs: these are placeholders. ──
   {
     // Both phases, once per Attack gain on a BOARD Dwarf, +2 Health per copy. Health-only and latched, so it cannot loop
     // with Kneel / Tankerchief (they answer the Attack gain, never the Health). Set 3's Anvil is its cousin (Health equal
-    // to the Attack gained); Anvil is not in Set 2.
+    // to the Attack gained); Anvil is not in Cascades.
     id: 'rune_sharpened',
     tribes: ['dwarf'],
     name: 'Sharpened',
     cost: 2,
     text: 'When a **Dwarf** gains Attack, it also gains **+2 Health**.',
     reward: { kind: 'combatFlag', flag: 'runeSharpened' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
   {
     // Shop-only flag, read by the one sell-value helper (`sellValueOf`), so the sell coin shows it. On top of every
@@ -2556,7 +2556,7 @@ export const RUNES: RuneDef[] = [
     cost: 1,
     text: 'Your **Dwarves** **Sell** for **1** more Gold.',
     reward: { kind: 'combatFlag', flag: 'runePawnTicket' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
   {
     // Shop-only flag. Counts Ruby CARDS cast from hand (one per card, however many times it casts). The 3rd comes back
@@ -2568,7 +2568,7 @@ export const RUNES: RuneDef[] = [
     text: 'Every **3rd Ruby** you cast from your hand returns to your hand.',
     previewCards: ['ruby'],
     reward: { kind: 'combatFlag', flag: 'runeSleightOfHand' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
   {
     // Shop-only flag. The same count as Sleight of Hand, on its own meter. The badge prints x/4.
@@ -2579,7 +2579,7 @@ export const RUNES: RuneDef[] = [
     text: 'Every **4th Ruby** you cast from your hand gives you **1 Gold**.',
     previewCards: ['ruby'],
     reward: { kind: 'combatFlag', flag: 'runeLooseChange' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
   {
     // Owner addition 2026-11-13 (Set 2 batch). Shop-only. On pickup: +3/+3 to the permanent run-wide Shop buff (every
@@ -2687,7 +2687,7 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['b2_petah'] },
     sets: ['set2'],
   },
-  // ── THE OUTSKIRTS 32, DRAGONS (owner batch 2026-11-29) ──
+  // ── CASCADES, DRAGONS (owner batch 2026-11-29) ──
   {
     // Data only: the `playDragon` meter at `per: 1` paying the `tribeBoard` buff (Gator's Bite's shape). Every Dragon
     // PLAYED from hand gives the Dragons on your BOARD +1/+2 (the played Dragon included, it has landed), permanent.
@@ -2698,9 +2698,9 @@ export const RUNES: RuneDef[] = [
     cost: 2,
     text: 'After you play a **Dragon**, give your Dragons **+1/+2**.',
     reward: { kind: 'runeThreshold', meter: 'playDragon', per: 1, buff: { target: 'tribeBoard', tribe: 'dragon', attack: 1, health: 2 } },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
-  // ── Outskirts 32, Neutrals (owner roster 2026-11-29) ──
+  // ── CASCADES, Neutrals (owner roster 2026-11-29) ──
   {
     // One more OWN charge on every Equipment each turn, per copy held. A term of the one charge rule
     // (`equipmentOwnCapacity` in sim/equipment.ts), beside Grand Architect's aura; the shared bonus pool and
@@ -2710,7 +2710,7 @@ export const RUNES: RuneDef[] = [
     cost: 2,
     text: 'Each of your **Equipment** can be used **1** more time each turn.',
     reward: { kind: 'combatFlag', flag: 'runeToolBelt' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
   {
     // A MINION Quest (the keyword), paid where a Quest completes (`settleMinionQuests`): 3 Gold per copy held. A Quest
@@ -2720,7 +2720,7 @@ export const RUNES: RuneDef[] = [
     cost: 2,
     text: 'When you complete a **Quest**, gain **3 Gold**.',
     reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
 ];
 
@@ -3129,8 +3129,8 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'High King',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    // Owner 2026-11-29 ("make the high king rune give a brill and brills only require 8 gold to trigger"): Brill is
-    // buyable in Set 2 now, so the rune also makes EVERY Brill the run owns pay on 8 Gold spent instead of 10
+    // Owner 2026-11-29 ("make the high king rune give a brill and brills only require 8 gold to trigger"), for every set
+    // that offers the rune: it also makes EVERY Brill the run owns pay on 8 Gold spent instead of 10
     // (`goldSpentEvery`, the same rule Deep Bond uses for Mountainbond).
     text: 'Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.',
     previewCards: ['dw_brill'],
@@ -3781,7 +3781,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Beardsley**. Your **Beardsleys** trigger **1 more time** for every summon in combat.',
     previewCards: ['b2_beardsley'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_beardsley'] }, { kind: 'combatFlag', flag: 'runeZoo' }] },
-    sets: [], // LEFT SET 2 with Beardsley (owner Outskirts roster 2026-11-29): was Set-2-only, so it is now offered in no set (never archived; a run that already holds it keeps it)
+    sets: ['set2'], // not in Cascades (no Beardsley there): `SETS.set5.runes.exclude`
   },
 
   // ── 2026-08-19 owner rune batch: EPIC ─────────────────────────────────────────────────────────────────
@@ -4321,7 +4321,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: "Your first **Equipment** activation each turn is **free** and doesn't consume its charge.",
     reward: { kind: 'runeOvercharge' },
-    sets: ['set2', 'set3'], // joined set 2 with its Equip minions (owner Outskirts roster 2026-11-29)
+    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // The sell path fires the sold minion's Equipment through `fireEquipmentTriggers` — no Gold, no charge — a
@@ -4358,7 +4358,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
     reward: { kind: 'runeEmptyHands' },
-    sets: ['set2', 'set3'], // joined set 2 (owner Outskirts roster 2026-11-29): its Equip minions there are Alchemist Frank, Pourman, Titan Sculptor and Vellum
+    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // A GRAFT (`grantedEffects`, like Contract Rewrite / Rune of Rebirth): every Equip minion on the board carries
@@ -5412,9 +5412,9 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['n2_huntsman'] },
     sets: ['set2', 'set3'],
   },
-  // ── THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29). Set 2 only. Append only. ──
+  // ── CASCADES, BEASTS (owner design 2026-11-29). Cascades only. Append only. ──
   {
-    // A Griff now (`b2_griff`, cards/set2/beasts.ts: it summons itself from your hand when a friendly Beast dies in
+    // A Griff now (`b2_griff`, cards/set5/beasts.ts: it summons itself from your hand when a friendly Beast dies in
     // combat), and a RUN-WIDE widen: every Griff in your hand may be summoned TWICE per combat instead of once
     // (`handSummonOnDeath` in simulate.ts reads the flag; it rides the snapshot's `questMods`, so an opponent's Griff
     // gets it too). A second copy adds a second Griff; the cap stays two.
@@ -5426,7 +5426,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Griff**. **Griff** can be summoned **twice** per combat.',
     previewCards: ['b2_griff'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_griff'] }, { kind: 'combatFlag', flag: 'runeGriffsNest' }] },
-    sets: ['set2'],
+    sets: ['set5'], // Cascades only
   },
 ];
 

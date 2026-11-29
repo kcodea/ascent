@@ -185,7 +185,7 @@ export interface EffectArena {
    *  shop counts the live `playedThisTurn` through the shared tribe predicate — an all-types card counts). */
   playedThisTurn(tribe: string): number;
   /** Minions of ANY of `tribes` played THIS GAME, for THIS side (the run tally `tribeUnionPlays`; combat reads the
-   *  side's frozen copy). Optional so a hand-built test arena reads 0. War Colt (Outskirts Beasts, 2026-11-29). */
+   *  side's frozen copy). Optional so a hand-built test arena reads 0. War Colt (Cascades Beasts, 2026-11-29). */
   playedThisGame?(tribes: readonly string[]): number;
   /** Grant `count` copies of a NAMED card to hand. Combat rides `grantToHand` (announced + flown in the
    *  replay); the shop conjures (run-buff bake + hand cap). */
@@ -288,7 +288,7 @@ export interface EffectArena {
   /** Cast a NAMED TARGETED spell for real ON `target` (Choosey Dragon, owner 2026-10-27). Combat:
    *  `castNamedSpellOnInCombat`; shop: the shop's cast pipeline with that target. Golden casts twice in both. A target
    *  the spell cannot legally take (its `targetTribe`, a Gilded body for `targetNoGolden`) is a quiet no-op.
-   *  `fromEcho` (Spark, Outskirts 32): the caster's own Echo is casting, so a caster that is dead in combat still
+   *  `fromEcho` (Spark, Cascades): the caster's own Echo is casting, so a caster that is dead in combat still
    *  casts. Without it a dead combat caster casts nothing (a Rally from a body that already fell). */
   castNamedSpellOn(spellId: string, target: ArenaBody, fromEcho?: boolean): void;
   /** A card definition by id (combat: `ctx.getCard`; shop: `CARD_INDEX`). Read-only. */
@@ -857,7 +857,7 @@ export const ARENA_EFFECTS = {
    *  picked, so another Kobold can take the Kobold slot). OWNER RULING 2026-11-23: Rubies cast by a Furlboggen never
    *  trigger any Furlboggen. Held as a latch for the whole fan (a Ruby some OTHER effect casts in answer to one of
    *  these Rubies does not trigger one either), which is what bounds every Ruby chain through it. */
-  /** GEM BASTION (The Outskirts, owner 2026-11-29): "When this loses Ward, it gains Ward again the next time a Ruby is
+  /** GEM BASTION (Cascades, owner 2026-11-29): "When this loses Ward, it gains Ward again the next time a Ruby is
    *  cast on it." The card is printed with Ward, so a Bastion with no Ward has lost it: a Ruby CAST on it (every landing
    *  site tells its target; a bounce hop is not a cast) gives the Ward back. With its Ward up, nothing happens. Each
    *  adapter owns its Ward: combat's live flag (a `shieldUp` beat), the Shop's `DS` keyword. */
@@ -1499,7 +1499,7 @@ export const ARENA_EFFECTS = {
     }
   },
 
-  /** Runic Beetle (owner Outskirts roster 2026-11-29): "give a friendly Beast Echo: summon a T-Rex Baby with Taunt."
+  /** Runic Beetle (owner card notes 2026-11-29, every set): "give a friendly Beast Echo: summon a T-Rex Baby with Taunt."
    *  Grafts a `deathrattleSummon` Echo (`tokenId` x `count`, with `keyword`) onto the chosen friend through
    *  `graftEffect`, the channel Grave Body and Sunmane use: permanent in the Shop (`grantedEffects`, so it fights with
    *  the body and shows the Echo badge), for the fight in combat (R-BUFF-PERM). A real Echo in both phases, so every

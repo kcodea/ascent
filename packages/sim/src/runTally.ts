@@ -10,7 +10,7 @@ import type { RunState } from './state';
  */
 
 /** The factories whose `tribes` union is counted run-wide: Vaultkeeper's, and War Colt's Rally ("for every Beast you
- *  played this game", Outskirts Beasts 2026-11-29). */
+ *  played this game", Cascades Beasts 2026-11-29). */
 export const RUN_TALLY_FACTORIES: ReadonlySet<string> = new Set(['tribePlayedGainSelfImproving', 'rallyBuffRightPerTribePlayedGame']);
 
 /** The map key for a `tribes` union: sorted, `+`-joined (`dragon+dwarf`), so the order a card lists them never matters. */

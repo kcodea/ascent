@@ -234,11 +234,9 @@ describe("the owner's Set 3 rune list (2026-09-25)", () => {
     for (const r of out) {
       expect(inSet3(r), `${r.id} left set 3`).toBe(false);
       expect(RUNE_INDEX[r.id], `${r.id} still resolves`).toBe(r);
-      // Rune of the Zoo was SET-2-only and left Set 2 with Beardsley on 2026-11-29 (owner Outskirts roster): offered in no set.
-      if (!NOWHERE.includes(r.id) && r.id !== 'rune_zoo') expect(r.sets!.length, `${r.id} keeps another set`).toBeGreaterThan(0);
+      if (!NOWHERE.includes(r.id)) expect(r.sets!.length, `${r.id} keeps another set`).toBeGreaterThan(0);
     }
     for (const id of NOWHERE) expect(RUNE_INDEX[id]!.sets, `${id} was Set-3-only: now offered in no set`).toEqual([]);
-    expect(RUNE_INDEX['rune_zoo']!.sets, 'was Set-2-only: now offered in no set').toEqual([]);
   });
 
   it('the 2026-10-14 swap: the Celestial runes are Set 4 only and still Celestial-gated; the hybrids are parked', () => {

@@ -2,11 +2,11 @@ import type { EffectArena } from './arena';
 import { pickAutoTarget } from './arena';
 
 /**
- * ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): the cross-phase effect bodies ─────────────────
+ * ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): the cross-phase effect bodies ─────────────────
  *
  * One body per effect, written against `EffectArena` like everything in `arena.ts`, so the Shop and combat run the
  * same sentence. Kept in its own module (the batch's shared-file edits are one-line wrappers). The combat wrappers are
- * in `factories.ts`, the Shop wrappers in `sim/recruit.ts`, both under "THE OUTSKIRTS 32, DEMONS + DRAGONS".
+ * in `factories.ts`, the Shop wrappers in `sim/recruit.ts`, both under "CASCADES, DEMONS + DRAGONS".
  */
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
@@ -66,7 +66,7 @@ export function healthToAttackRate<T extends { golden?: boolean }>(
   return rate;
 }
 
-export const OUTSKIRTS_DD_EFFECTS = {
+export const CASCADES_DD_EFFECTS = {
   /** SPARK — Echo: cast the NAMED spell for real on a random OTHER friendly `tribe` minion (one seeded draw off the
    *  phase's stream, R-TARGET-07; never the caster, R-TARGET-03). No such minion, nothing is cast. Golden = two casts
    *  on that minion (inside `castNamedSpellOn`). The caster is usually dead in combat, which the verb is told. */

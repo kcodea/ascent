@@ -3,7 +3,7 @@ export * from './rng';
 export * from './events';
 export * from './effects/factories';
 export * from './effects/arena';
-export * from './effects/outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons (2026-11-29)
+export * from './effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
 export * from './combat/minion';
 export * from './combat/side';
 export * from './combat/simulate';
@@ -21,9 +21,9 @@ export * from './randomPool'; // the legal random minion (R-RANDOM-POOL-01)
 export * from './whisperTier'; // Whisper tiers (owner 2026-10-16, R-WHISPER-TIER-01)
 export * from './set2RunesBasicNeutral'; // Set 2 rune batch, Basic neutral (owner 2026-11-12)
 export * from './set2TribalRunes'; // Set 2 rune batch, Basic tribal (2026-11-13)
-export * from './outskirtsDwarvesKobolds1129'; // The Outskirts 32, Dwarf + Kobold Basic runes (2026-11-29)
+export * from './cascadesDwarvesKobolds'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 export * from './set3UndeadRunes'; // Set 3 new-concept runes, Undead (2026-11-23)
 export * from './runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 export * from './runeWizenedGems'; // Set 2 + 3 Basic Kobold rune Wizened Gems (2026-11-23)
-export * from './effects/outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
+export * from './effects/cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 export * from './effects/echo'; // what counts as an Echo (R-ECHO-WATCHER-01)

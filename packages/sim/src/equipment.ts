@@ -67,7 +67,7 @@ export function equipmentPool(run: Pick<RunState, 'equipment'>): number {
 export type EquipmentChargeRun = Pick<RunState, 'equipment'> & Partial<Pick<RunState, 'board' | 'questFlags' | 'flagCopies'>>;
 
 /**
- * GRAND ARCHITECT (Outskirts 32): "Your Equipment can be used twice per turn and costs (1) less." A board AURA, read
+ * GRAND ARCHITECT (Cascades): "Your Equipment can be used twice per turn and costs (1) less." A board AURA, read
  * off the `equipmentUsesAndDiscount` passive marker: it applies only while the card is on your board. `uses` = the
  * extra own charges, `less` = the Gold off every activation. Gilded doubles both (three times per turn, (2) less).
  * Several Architects do NOT stack: the best one applies ("twice" is a number of uses, not "+1 each").
@@ -137,7 +137,7 @@ export function spendEquipmentCharge(run: RunState, equipmentId: string): boolea
   return true;
 }
 
-/** TUNE-UP (Outskirts 32): "Refresh your Equipment charge. Its next use costs 1 less." Gives `equipmentId` (a held
+/** TUNE-UP (Cascades): "Refresh your Equipment charge. Its next use costs 1 less." Gives `equipmentId` (a held
  *  Equipment) all its own charges back and banks `less` Gold off its next use. Returns false when it is not held. */
 export function tuneUpEquipment(run: RunState, equipmentId: string, less: number): boolean {
   const e = ensure(run);
@@ -308,7 +308,7 @@ export function equipmentStandingCost(run: EquipmentCostRun, def: EquipmentDefin
 }
 
 /**
- * THE ONE COST RULE (Outskirts 32 added the Architect and Tune-Up terms). Every reduction is a flat amount, so they add:
+ * THE ONE COST RULE (Cascades added the Architect and Tune-Up terms). Every reduction is a flat amount, so they add:
  *    base
  *    - the temporary reduction
  *    - Grand Architect's aura (1, Gilded 2, while it is on the board)
@@ -352,7 +352,7 @@ export function equipmentText(
   // Choose One will take both effects. The charges are the run's one pool (`chooseBothCharges`), whatever armed them.
   const armed = Math.max(0, opts?.chooseBothCharges ?? 0);
   if (armed > 0 && def.chooseOne?.some((b) => b.effectId === 'grantChooseBothCharges')) text = `${text} **(${armed} armed)**`;
-  // TREAT BAG (Outskirts Beasts, owner 2026-11-29): the REPEAT form prints how many times it lands right now, `(xN)`
+  // TREAT BAG (Cascades Beasts, owner 2026-11-29): the REPEAT form prints how many times it lands right now, `(xN)`
   // with N = 1 + plays, folded into the Repeat sentence once there is a repeat (the card's own text does the same).
   const plays = Math.max(0, opts?.repeatPlays ?? 0);
   if (plays > 0 && def.effectId === 'equipmentBuffTribeTargetPerPlayed') {

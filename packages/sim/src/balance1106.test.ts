@@ -75,7 +75,7 @@ describe('Portsmith: when a Kobold attacks, cast a permanent Ruby on it', () => 
   });
 });
 
-// Owner Outskirts roster 2026-11-29: back to BOTH neighbours, Gilded twice each (the 2026-11-06 one-neighbour pick is gone).
+// Owner card notes 2026-11-29 (every set): back to BOTH neighbours, Gilded twice each (the 2026-11-06 one-neighbour pick is gone).
 describe('Dawnclaw: both adjacent Shouts, Gilded twice each', () => {
   const fire = (golden: boolean, seed: number): number => {
     const s = run({ board: [body('l', 'dw_pimm'), body('d', 'b2_dawnclaw', { golden }), body('r', 'dw_pimm')], bonusEmbersNextTurn: 0, rngCursor: seed });

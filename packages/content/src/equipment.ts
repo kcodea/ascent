@@ -25,7 +25,7 @@ export type EquipmentTargetMode =
   | 'none'
   /** Arms, then takes one friendly BOARD minion. */
   | 'friendly'
-  /** Arms, then takes one MINION standing in the SHOP row (never a spell or a Ruby offer). Outskirts 32, 2026-11-29:
+  /** Arms, then takes one MINION standing in the SHOP row (never a spell or a Ruby offer). Cascades, 2026-11-29:
    *  Fine Dining's Napkin. The reducer resolves `targetUid` against `state.shop`, and the effect reads the pick as
    *  `payload.offerUid`. A fire with no aimed offer (a repeat after the meal is gone, a free re-fire) picks its own. */
   | 'shop';
@@ -43,7 +43,7 @@ export interface EquipmentDefinition {
   /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
    *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
   mayTargetSelf?: true;
-  /** THE AIM IS TRIBE-GATED (The Outskirts 32, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
+  /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
    *  board minion of this type (All-types, dual-type and added types count, the shared tribe predicate) is a legal
    *  FIRST aim. An aim at anything else is REFUSED before any Gold or charge is spent, and the aim picker does not
    *  light it. Absent = any friendly minion (the older Equipment, whose factories no-op on a wrong aim). One field,
@@ -626,7 +626,7 @@ export const GOLD_GIFTER: EquipmentDefinition = {
 };
 
 /**
- * -- THE OUTSKIRTS 32, DWARVES + KOBOLDS (owner roster 2026-11-29) ---------------------------------------------------
+ * -- CASCADES, DWARVES + KOBOLDS (owner roster 2026-11-29) ---------------------------------------------------
  * Three untargeted Equipment. An activation passes the real source body, and the two grant factories below multiply by
  * that body's own gilding, so `gildedParams` restates the plain count (the Magnifying Glass / Revelmaker convention).
  */
@@ -673,8 +673,8 @@ export const LOUPE: EquipmentDefinition = {
 };
 
 /**
- * ── THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29) ───────────────────────────────────────────────────────────
- * Four Equipment for the Set 2 Beasts (`cards/set2/beasts.ts`, `SET2_BEASTS_1129`). None has an authored use def or
+ * ── CASCADES, BEASTS (owner design 2026-11-29) ───────────────────────────────────────────────────────────
+ * Four Equipment for the Cascades Beasts (`cards/set5/beasts.ts`, `SET5_BEASTS`). None has an authored use def or
  * clip yet, so each plays the generic Equipment cue. The three aimed ones are the first to gate their aim by type
  * (`targetTribe`); the Culling Knife is the first with a second aim (`secondTarget`).
  */
@@ -749,8 +749,8 @@ export const CALL_OF_THE_WILD: EquipmentDefinition = {
 };
 
 /**
- * ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──────────────────────────────────────────
- * Four Equipment for the new Set 2 Equip minions. None has an authored use effect or clip yet.
+ * ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──────────────────────────────────────────
+ * Four Equipment for the new Cascades Equip minions. None has an authored use effect or clip yet.
  */
 
 /** NAPKIN — Fine Dining's Equipment: "choose a minion in the Shop. A random friendly Demon Consumes it." The first
@@ -818,7 +818,7 @@ export const HOARD: EquipmentDefinition = {
   gildedParams: { count: 2 },
 };
 
-/** CONTRACT — Mercenary's Equipment (Outskirts 32, 2026-11-29): Discover a minion of a type you do not control, at the
+/** CONTRACT — Mercenary's Equipment (Cascades, 2026-11-29): Discover a minion of a type you do not control, at the
  *  Shop tier. The Wayfinder Discover (`battlecryDiscoverMinion` with `tribe: 'uncontrolled'`): a spread across every
  *  run type absent from your board; with every type on your board it offers the All-types minions instead. Gilded:
  *  twice (the Coffin Flop convention). */
@@ -835,10 +835,10 @@ export const CONTRACT: EquipmentDefinition = {
 };
 
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
-  ENLISTMENT, CHISEL, LOUPE, // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
-  TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Outskirts Beasts (owner 2026-11-29)
-  NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Outskirts 32: Demons + Dragons (2026-11-29)
-  CONTRACT, // Outskirts 32, Neutrals (2026-11-29)
+  ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
+  TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
+  NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Cascades: Demons + Dragons (2026-11-29)
+  CONTRACT, // Cascades, Neutrals (2026-11-29)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

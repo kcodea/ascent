@@ -10,7 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { CARD_INDEX, EPIC_RUNES, RUNES, SETS, setPlaceName, type SetId } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, RUNES, SETS, runeOfferedIn, setPlaceName, type SetId } from '@game/content';
 import { MinionBook } from './MinionBook';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { useGame } from './store';
@@ -31,7 +31,7 @@ describe('runeRewardCardsFor: only what the set\'s runes can hand you', () => {
 
   it('every listed card is the named grant of a rune offered in that set, in every set', () => {
     for (const setId of Object.keys(SETS) as SetId[]) {
-      const runes = [...RUNES, ...EPIC_RUNES].filter((r) => !r.sets || r.sets.includes(setId));
+      const runes = [...RUNES, ...EPIC_RUNES].filter((r) => runeOfferedIn(r, setId)); // the forge's own set rule
       const blob = JSON.stringify(runes.map((r) => r.reward));
       for (const id of ids(setId)) expect(blob.includes(`"${id}"`), `${setId}: ${id}`).toBe(true);
     }

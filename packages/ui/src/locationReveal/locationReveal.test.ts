@@ -10,7 +10,7 @@ import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, 
 import { versusHeroSelectMs } from '@game/sim/versus/server';
 import { isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, postersFor, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
 import { postGameLocation } from './postGame';
-import { pendingLocation, pendingReveal, practiceLocation } from './pendingLocation';
+import { pendingLocation, pendingReveal, pendingSetId, practiceLocation } from './pendingLocation';
 import { LEAN, leanAt, mountAtmosphere } from './atmosphereGl';
 import { openAt, OPEN_FREE, OPEN_S, primeRipple, readyRipple, rippleFar, rippleR, rippleReach, RIPPLE_S, STILL_S } from './heroRipple';
 import { sparkPath } from '../hero-select/launchCharge';
@@ -97,6 +97,23 @@ describe('the locations', () => {
     expect(at('practice', { setId: 'set1' })).toBe('scrapyard');
     expect(practiceLocation(cfg({ setId: 'set3', godMode: true }))?.id).toBe('outskirts');
     for (const m of ['gauntlet', 'versus', 'rift', 'tutorial']) expect(at(m)).toBeNull();
+  });
+
+  it('CASCADES (Set 5) has a name and no place yet: no reveal, no parchments, and no other location\'s art', () => {
+    expect(SETS.set5.location).toBe('Cascades');
+    expect(locationOfSet('set5')).toBeNull();
+    expect(Object.values(LOCATIONS).some((l) => l.setId === 'set5')).toBe(false);
+    const s = { pendingMode: 'practice', pendingSeed: 7, practiceDraft: cfg({ setId: 'set5' }) };
+    expect(practiceLocation(cfg({ setId: 'set5' }))).toBeNull();
+    expect(pendingLocation(s)).toBeNull();
+    expect(pendingReveal(s), 'the gate opens straight onto hero select').toBeNull();
+    // It is still its own set: what reads the pending game's cards (the quick Compendium) gets Cascades, not the live set.
+    expect(pendingSetId(s)).toBe('set5');
+    expect(pendingSetId({ ...s, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set2');
+    expect(pendingSetId({ ...s, practiceDraft: cfg({ setId: 'set5', godMode: true }) }), 'God Mode plays the live set').toBe('set2');
+    // A Cascades game still knows its tribes (hero select gates the heroes by them).
+    expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
+    expect(versusLocation('set5')).toBeNull();
   });
 
   it('the parchments are the tribes in that game, in the location\'s order', () => {

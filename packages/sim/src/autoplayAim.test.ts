@@ -1,5 +1,5 @@
 /**
- * THE AUTO-PLAYER ANSWERS EVERY PENDING AIM (Outskirts 32 integration, 2026-11-29).
+ * THE AUTO-PLAYER ANSWERS EVERY PENDING AIM (Cascades integration, 2026-11-29).
  *
  * `autoplayRun` records the boards a generated lobby seat fields. It used to answer a pending aim with the left-most
  * board body only, so an aim with its own legality rule (Baby Gastrid: a friendly DWARF) was refused and the recording

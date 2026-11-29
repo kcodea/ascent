@@ -33,11 +33,7 @@ describe('findings (synthetic fixture)', () => {
     expect(nullF.fdr.families[0]).toEqual({ family: 'heroes', tested: 8, flagged: 0 });
 
     // Planted: warden 1.5 places better on average → OVERPOWERED, ranked first in "what to test next".
-    // Seed window 200 since 2026-11-29, the same fixture artefact as the null scan above: the Outskirts roster moved the
-    // Set 2 pool (15 minions out, 15 in), the stream reshuffled, and at window 1 the null SPELL scan flagged four spells
-    // and drakko, which filled the five "what to test next" slots before the planted never-bought card got one. Windows
-    // 200 and 300 leave room for it (warden is flagged overpowered at every window tried: 1/100/200/300/500/1000).
-    const { records, id } = plantNeverBought(job(30, { heroBias: { warden: -1.5 } }, 200));
+    const { records, id } = plantNeverBought(job(30, { heroBias: { warden: -1.5 } }));
     const f = computeFindings(records, { bootstrapReps: 400 });
     const warden = f.heroes.find((h) => h.heroId === 'warden')!;
     expect(warden.verdict).toBe('overpowered');

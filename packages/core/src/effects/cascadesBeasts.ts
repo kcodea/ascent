@@ -1,7 +1,7 @@
 import type { ArenaBody, EffectArena } from './arena';
 
 /**
- * ── OUTSKIRTS BEASTS (owner 2026-11-29) — the cross-phase bodies ────────────────────────────────────────────────
+ * ── CASCADES BEASTS (owner 2026-11-29) — the cross-phase bodies ────────────────────────────────────────────────
  *
  * One body per card, written against `EffectArena` so the Shop and combat run the SAME rule (the `arena.ts`
  * contract). They live in their own module only so this batch does not collide with the other Outskirts batches in
@@ -33,7 +33,7 @@ export function warColtGrant(params: Record<string, unknown> | undefined, golden
   return { attack: num(params?.attack, 1) * g * n, health: num(params?.health, 2) * g * n };
 }
 
-export const BEASTS_1129_EFFECTS = {
+export const CASCADES_BEAST_EFFECTS = {
   /** CLUCK — "When you summon a Beast, gain +1/+1 permanently." ANOTHER friendly `tribe` minion arriving (played or
    *  summoned in the Shop, summoned in combat, a hand-summon included) grows this body for good in both phases: a Shop
    *  buff is permanent by nature, a combat gain is booked on the carry-back (`buffPermanent`). Golden doubles. */

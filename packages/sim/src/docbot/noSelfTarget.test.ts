@@ -175,7 +175,7 @@ describe('R-TARGET-03 — every aimed Equipment refuses its granting body', () =
       continue;
     }
     it(`${eq.id} (${eq.name}, from ${granter.name}): aiming at the granter is refused, at another body it lands`, () => {
-      // A tribe-gated aim (`targetTribe`, Outskirts Beasts 2026-11-29) needs another body OF THAT TYPE to land on; a
+      // A tribe-gated aim (`targetTribe`, Cascades Beasts 2026-11-29) needs another body OF THAT TYPE to land on; a
       // two-aim Equipment (`secondTarget`, Culling Knife) also names a second minion, which is never the granter either.
       const other = eq.targetTribe ? (eq.targetTribe === 'beast' ? 'pup' : ALL_CARDS.find((c) => c.tribe === eq.targetTribe && !c.spell && c.id !== granter.id)!.id) : 'knit';
       const s = run({ board: [body('src', granter.id), body('t', other), body('h', 'knit')] });

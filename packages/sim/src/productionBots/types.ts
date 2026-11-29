@@ -103,11 +103,11 @@ export interface BotEquipmentView {
   cost: number;
   /** Charges it can fire right now: its own remaining charge + the shared pool. */
   charges: number;
-  /** `shop` (Outskirts 32): it aims at a MINION offer in the Shop row instead of a board minion. */
+  /** `shop` (Cascades): it aims at a MINION offer in the Shop row instead of a board minion. */
   targetMode: 'none' | 'friendly' | 'shop';
   /** The board uids that GRANTED this Equipment — illegal aim targets (R-TARGET-03: never itself). */
   sourceUids: readonly string[];
-  /** The LEGAL first aims right now, from the one aim rule (`equipmentAim.ts`, The Outskirts 32): board uids for a
+  /** The LEGAL first aims right now, from the one aim rule (`equipmentAim.ts`, Cascades): board uids for a
    *  `friendly` Equipment (never its granting body unless the def opts out, only its `targetTribe` when it names one,
    *  none at all for a hand-bound Equipment with a full hand), Shop MINION offer uids for a `shop` one, empty for an
    *  untargeted one. */

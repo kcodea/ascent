@@ -1,9 +1,9 @@
 /**
- * THE OUTSKIRTS 32, BEASTS (owner design 2026-11-29): ten Set 2 Beasts, the two cards they hand out (Griff, Kong),
+ * CASCADES, BEASTS (owner design 2026-11-29): ten Cascades Beasts, the two cards they hand out (Griff, Kong),
  * four Equipment (Treat Bag, Leash, Culling Knife, Call of the Wild) and the Epic rune Griff's Nest.
  *
  * Every block drives the real engine: the reducer's `play` / `activateEquipment` / `faceOmen`, the Shop Rally
- * dispatcher, and `simulate()` with both sides. The live-text half is packages/ui/src/outskirtsBeasts1129Text.test.ts.
+ * dispatcher, and `simulate()` with both sides. The live-text half is packages/ui/src/cascadesBeastsText.test.ts.
  */
 import { describe, expect, it } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent, type CombatSideState, type QuestCombatMods } from '@game/core';
@@ -19,10 +19,10 @@ const card = (id: string, uid: string, over: Partial<BoardCard> = {}): BoardCard
   const c = CARD_INDEX[id]!;
   return { uid, cardId: id, tribe: c.tribe, attack: c.attack, health: c.health, keywords: [...c.keywords], golden: false, ...over } as BoardCard;
 };
-const fresh = (seed = 11): RunState => createRun(seed, 'warden', 'ascent', CONFIG.defaultLine, 'set2');
+const fresh = (seed = 11): RunState => createRun(seed, 'warden', 'ascent', CONFIG.defaultLine, 'set5');
 const run = (board: BoardCard[], hand: BoardCard[] = [], over: Partial<RunState> = {}): RunState => ({
-  ...fresh(), tribes: [...SETS.set2.tribes], phase: 'recruit', tier: 6, embers: 60, discover: undefined, discoverQueue: undefined,
-  pool: Object.fromEntries(poolFor('set2').buyable.map((c) => [c.id, 5])), board, hand, ...over,
+  ...fresh(), tribes: [...SETS.set5.tribes], phase: 'recruit', tier: 6, embers: 60, discover: undefined, discoverQueue: undefined,
+  pool: Object.fromEntries(poolFor('set5').buyable.map((c) => [c.id, 5])), board, hand, ...over,
 } as RunState);
 const act = (s: RunState, a: Action): RunState => reduce(s, a);
 const play = (s: RunState, uid: string, toIndex = s.board.length): RunState => act(s, { type: 'play', uid, toIndex });
@@ -51,15 +51,15 @@ const uidOf = (r: ReturnType<typeof fight>, cardId: string, side: 'player' | 'en
   (side === 'player' ? r.initial.player : r.initial.enemy).find((m) => m.cardId === cardId)!.uid;
 const buffsOn = (events: readonly CombatEvent[], uid: string): [number, number][] => of(events, 'buff').filter((e) => e.target === uid).map((e) => [e.attack, e.health]);
 
-describe('the Outskirts Beasts as content', () => {
-  it('ten buyable Set 2 Beasts with the planned tier and stats', () => {
+describe('the Cascades Beasts as content', () => {
+  it('ten buyable Cascades Beasts with the planned tier and stats', () => {
     const rows: [string, string, number, number, number][] = [
       ['b2_cluck', 'Cluck', 1, 1, 2], ['b2_warcolt', 'War Colt', 3, 3, 4], ['b2_fetch', 'Fetch', 3, 3, 3],
       ['b2_packmother', 'Pack Mother', 3, 3, 4], ['b2_hibernator', 'Hibernator', 4, 3, 3], ['b2_houndmaster', 'Houndmaster', 4, 4, 4],
       ['b2_packelder', 'Pack Elder', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 6, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
       ['b2_bloodmoon', 'Bloodmoon Alpha', 7, 10, 8],
     ];
-    const buyable = poolFor('set2').buyable.map((c) => c.id);
+    const buyable = poolFor('set5').buyable.map((c) => c.id);
     for (const [id, name, tier, attack, health] of rows) {
       const c = CARD_INDEX[id]!;
       expect([c.name, c.tribe, c.tier, c.attack, c.health, !!c.token], id).toEqual([name, 'beast', tier, attack, health, false]);
@@ -71,7 +71,7 @@ describe('the Outskirts Beasts as content', () => {
   });
 
   it('Griff and Kong are tokens: they resolve by id and are never sold', () => {
-    const buyable = poolFor('set2').buyable.map((c) => c.id);
+    const buyable = poolFor('set5').buyable.map((c) => c.id);
     for (const id of ['b2_griff', 'b2_kong']) {
       expect(CARD_INDEX[id]!.token, id).toBe(true);
       expect(buyable, id).not.toContain(id);
@@ -409,9 +409,9 @@ describe('Griff: summons itself from your hand when a friendly Beast dies', () =
 });
 
 describe("Griff's Nest (Epic Beast rune)", () => {
-  it('Epic pool, Set 2, Beast-gated, and the text', () => {
+  it('Epic pool, Cascades, Beast-gated, and the text', () => {
     const r = EPIC_RUNES.find((x) => x.id === 'rune_griffs_nest')!;
-    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set2'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
+    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set5'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
     expect(RUNES.some((x) => x.id === 'rune_griffs_nest')).toBe(false);
   });
 

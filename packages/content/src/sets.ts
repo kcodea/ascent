@@ -7,8 +7,8 @@ import { MECHS } from './cards/set1/mechs';
 import { DEMONS } from './cards/set1/demons';
 import { SPELLS } from './cards/set1/spells';
 import { TIER7 } from './cards/set1/tier7';
-import { SET2_KOBOLDS, SET2_KOBOLDS_LATE } from './cards/set2/kobolds';
-import { SET2_DWARVES, SET2_DWARF_TOKENS, SET2_DWARF_RUNE_MINIONS, SET2_DWARVES_LATE, SET2_DWARVES_1125 } from './cards/set2/dwarves';
+import { SET2_KOBOLDS, SET2_KOBOLDS_LATE, SET2_KOBOLDS_1129 } from './cards/set2/kobolds';
+import { SET2_DWARVES, SET2_DWARF_TOKENS, SET2_DWARF_RUNE_MINIONS, SET2_DWARVES_LATE, SET2_DWARVES_1125, SET2_DWARVES_1129, SET2_DWARF_FORMS_1129 } from './cards/set2/dwarves';
 import { SET2_DEMONS, SET2_DEMONS_LATE, SET2_DEMON_RUNE_MINIONS, SET2_DEMONS_1011 } from './cards/set2/demons';
 import { SET2_NEUTRAL } from './cards/set2/neutral';
 import { SET2_DRAGONS, SET2_DRAGON_RUNE_MINIONS } from './cards/set2/dragons';
@@ -447,7 +447,11 @@ export const SETS: Record<SetId, SetDef> = {
     // dropped in, so an explicit `own` list is the manifest. Add `inherits: 'set1'` (+ `excludes`) instead
     // if you'd rather start from set 1 and trim; both compose, and `own` always appends last.
     // Kobolds (this set's minions) + Set 1's carried-over neutral spell toolkit + Set 2's own Ruby spells.
-    own: [...SET2_OWN_THROUGH_1125, ...SET2_JOINED_1129].filter((c) => !SET2_LEFT_1129.has(c.id)), // → packages/content/src/cards/set2/*.ts. The 2026-11-29 roster: fifteen out by filter, fifteen in, appended last.
+    own: [
+      ...[...SET2_OWN_THROUGH_1125, ...SET2_JOINED_1129].filter((c) => !SET2_LEFT_1129.has(c.id)),
+      // -- The Outskirts 32, 2026-11-29: new cards, one batch per line, each APPENDED last. --
+      ...SET2_DWARVES_1129, ...SET2_DWARF_FORMS_1129, ...SET2_KOBOLDS_1129, // Dwarves + Kobolds batch
+    ], // → packages/content/src/cards/set2/*.ts. The 2026-11-29 roster: fifteen out by filter, fifteen in, appended last.
   },
   set3: {
     id: 'set3',

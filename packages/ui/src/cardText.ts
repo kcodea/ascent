@@ -1564,6 +1564,12 @@ export function stepProgress(
     const step = cyc(Math.max(0, p.goldSpentTurn), Math.max(1, n((perGold.params as { perGold?: number }).perGold, 10)));
     return { ...step, label: `${step.current}/${step.total}` }; // owner 2026-10-13: plain "x/y", no "Gold"
   }
+  // Hot Hands (The Outskirts, 2026-11-29): "Every 4th Ruby you cast from your hand", counted per copy while it stands
+  // on the board (its own `rubyCastTick`), N/4. A Shop accrual: combat passes no tick (no Ruby is cast from hand
+  // mid-fight) and shows none. Keyed on the effect SHAPE (a passive marker with an `every` cadence and a `tribe`), the
+  // Astral Spellcore reason: this card's live surface is the counter, not its text.
+  const handRuby = def.effects.find((e) => e.on === 'passive' && typeof (e.params as { every?: unknown } | undefined)?.every === 'number' && typeof (e.params as { tribe?: unknown } | undefined)?.tribe === 'string');
+  if (handRuby) return p.rubyCastTick === undefined ? null : cyc(p.rubyCastTick, Math.max(1, n((handRuby.params as { every?: number })?.every, 4)));
   // Gemgorge Fiend: its Consume re-fires every N spell+Ruby casts witnessed WHILE ON THE BOARD — a
   // per-instance meter (`rubyCastTick`), so a freshly bought copy reads 0/3 instead of inheriting the run.
   const rubyCast = def.effects.find((e) => e.on === 'rubyCast');

@@ -2533,6 +2533,54 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeRoughCut' },
     sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
   },
+  // ── THE OUTSKIRTS 32, Dwarf + Kobold Basic runes (owner roster 2026-11-29). Numbers: core `OUTSKIRTS_DK_RUNES`;
+  //    Shop engines: sim `outskirtsDwarvesKobolds1129.ts`. The owner gave no Gold costs: these are placeholders. ──
+  {
+    // Both phases, once per Attack gain on a BOARD Dwarf, +2 Health per copy. Health-only and latched, so it cannot loop
+    // with Kneel / Tankerchief (they answer the Attack gain, never the Health). Set 3's Anvil is its cousin (Health equal
+    // to the Attack gained); Anvil is not in Set 2.
+    id: 'rune_sharpened',
+    tribes: ['dwarf'],
+    name: 'Sharpened',
+    cost: 2,
+    text: 'When a **Dwarf** gains Attack, it also gains **+2 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeSharpened' },
+    sets: ['set2'],
+  },
+  {
+    // Shop-only flag, read by the one sell-value helper (`sellValueOf`), so the sell coin shows it. On top of every
+    // other sell value.
+    id: 'rune_pawn_ticket',
+    tribes: ['dwarf'],
+    name: 'Pawn Ticket',
+    cost: 1,
+    text: 'Your **Dwarves** **Sell** for **1** more Gold.',
+    reward: { kind: 'combatFlag', flag: 'runePawnTicket' },
+    sets: ['set2'],
+  },
+  {
+    // Shop-only flag. Counts Ruby CARDS cast from hand (one per card, however many times it casts). The 3rd comes back
+    // as the same card. The badge prints x/3.
+    id: 'rune_sleight_of_hand',
+    tribes: ['kobold'],
+    name: 'Sleight of Hand',
+    cost: 2,
+    text: 'Every **3rd Ruby** you cast from your hand returns to your hand.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeSleightOfHand' },
+    sets: ['set2'],
+  },
+  {
+    // Shop-only flag. The same count as Sleight of Hand, on its own meter. The badge prints x/4.
+    id: 'rune_loose_change',
+    tribes: ['kobold'],
+    name: 'Loose Change',
+    cost: 1,
+    text: 'Every **4th Ruby** you cast from your hand gives you **1 Gold**.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeLooseChange' },
+    sets: ['set2'],
+  },
   {
     // Owner addition 2026-11-13 (Set 2 batch). Shop-only. On pickup: +3/+3 to the permanent run-wide Shop buff (every
     // offer now and every one that enters later, per copy). While held the row holds 6 MINIONS at every Tier and refills

@@ -32,6 +32,7 @@ const BOOL_FLAGS = (
   + 'runeMatriarch runeMammoth runeVaultkeeper runeWarpath runeCounterpoint runeDeepeningVein runeFinalGate runeDreamedGraves '
   + 'runeOpenHand runeWakingReserve runeEchoingKobolds runeRubywire runeCombatativeRubies runeBodyCounting runeAggressiveGolems '
   + 'runeRupturedRubies runeWake runeSecondWind runeSoulToll runeSoulFurnace runeRestless runeHeraldingStar runeStellarEchoes '
+  + 'runeSharpened ' // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
   + 'runeStarsong runeGuidingStar runeMeteorStorm runeCallAndAnswer runeAnvil runeSatchel runeGemCrypt runePallbearer runeStarTap '
   + 'runeGrimToast runeGemStar runeKeepsakeGem runeHeavyHand runeUnity runeSunpony candlelightToll gemheartCharge runeRallying '
   + 'runeForthcoming runeSpellstone runeFullMeasure runeRisingGraves runeBroodpit runeSpearline runeAppraisal runeSoulTaxes '

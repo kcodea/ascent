@@ -433,6 +433,15 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rubyCastConsumeShop:rubyCast': { policy: 'ownBeat', family: 'economy' },
   'factory:rubyGainedCast:onGetRuby': { policy: 'foldedCue', family: 'economyReact' },
   'factory:rubyPlayedBounce:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' },
+  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  'factory:battlecryRollRubies:onPlay': { policy: 'ownBeat', family: 'shout' },                 // Gem Gambler: roll a die, get that many Rubies
+  'factory:rubyPlayedRegainWard:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Gem Bastion: the Ward comes back with the Ruby that landed
+  'factory:handRubyCastAllTribe:passive': { policy: 'passive', family: 'passive' },             // Hot Hands: a marker the hand-Ruby cast reads, never a beat
+  'factory:spellCastBuffSelf:goldSpent': { policy: 'foldedCue', family: 'economyReact' },       // Vault Lord: every 10 Gold spent, +5/+5 on itself
+  'rune:rune_sharpened:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a Dwarf's Attack gain also gives +2 Health (rides the gain)
+  'rune:rune_pawn_ticket:combat': { policy: 'foldedCue', family: 'combatModifier' },      // Shop-only flag: Dwarves Sell for 1 more Gold (a price, no beat)
+  'rune:rune_sleight_of_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: every 3rd hand Ruby returns to hand (rides the cast)
+  'rune:rune_loose_change:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop-only flag: every 4th hand Ruby gives 1 Gold (rides the cast)
   'factory:rubyPlayedGold:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' },
   'factory:rubyStatGain:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:rubyStatGain:onPlay': { policy: 'ownBeat', family: 'shout' },

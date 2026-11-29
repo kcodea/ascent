@@ -25,6 +25,7 @@ import type {
   Side,
   Tribe,
 } from '../types';
+import { OUTSKIRTS_DK_RUNES } from '../outskirtsDwarvesKobolds1129';
 import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
 import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
@@ -1622,6 +1623,7 @@ export function simulate(
   // Sable's Soulbind re-entrancy guard — declared beside `ctx` because `ctx.buff` mirrors onto its partner by
   // calling itself. See the mirror block inside `buff`.
   let soulbindMirroring = false;
+  let sharpening = false; // Sharpened (The Outskirts): its own Health grant never Sharpens again (see ctx.buff)
   let xeroxBondMirroring = false; // Xerox × Ancient of Bonds: the one-hop guard (see ctx.buff)
   let duosLinkMirroring = false; // Cindy × Ancient of Bonds: the one-hop guard (see ctx.buff)
   /** ANCIENT OF BONDS: set while its own +Attack lands, so that grant can never trigger Bonds again. */
@@ -1843,6 +1845,16 @@ export function simulate(
       if (attack > 0 && !target.dead && modsFor(target.side).runeAnvil && isTribeOf(target, 'dwarf', cards)) {
         fireTrigger('runeAnvil', target.side);
         ctx.buff(target, 0, attack * flagCopiesOf(target.side, 'runeAnvil'), 'Anvil');
+      }
+      // SHARPENED (The Outskirts, owner 2026-11-29): "When a Dwarf gains Attack, it also gains +2 Health" (per copy).
+      // Health-only, so it never re-emits `onGainAttack`. The latch covers the one way back in: a watcher that answers
+      // this Health with Attack on a Dwarf (a "gains Health, gains that much Attack" body) is not Sharpened again.
+      if (attack > 0 && !target.dead && !sharpening && modsFor(target.side).runeSharpened && isTribeOf(target, 'dwarf', cards)) {
+        sharpening = true;
+        try {
+          fireTrigger('runeSharpened', target.side);
+          ctx.buff(target, 0, OUTSKIRTS_DK_RUNES.sharpenedHealth * flagCopiesOf(target.side, 'runeSharpened'), 'Sharpened');
+        } finally { sharpening = false; }
       }
       // Sable's Soulbind: a stat gain on one bound body is gained by the other, in full and ONCE. The mirrored
       // grant re-enters this very function, so `soulbindMirroring` is the load-bearing guard — without it the

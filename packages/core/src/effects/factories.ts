@@ -3013,6 +3013,21 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     flagged.reflectorSpread = true;
   },
 
+  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  /** GEM GAMBLER's Shout re-fired in a fight: one die on the combat rng, that many Rubies (Gilded: twice as many)
+   *  through the combat hand channel every "get N Rubies" Shout uses (minted for real at settle). */
+  battlecryRollRubies: (ctx, self, params) => {
+    const roll = 1 + ctx.rng.int(Math.max(1, num(params.sides, 6)));
+    ctx.mintRubies(roll * mul(self), self.side, self.uid);
+  },
+  /** GEM BASTION, combat half: a Ruby cast on it while its Ward is down gives the Ward back. One body for both phases. */
+  rubyPlayedRegainWard: (ctx, self) => {
+    if (self.dead || self.health <= 0) return;
+    ARENA_EFFECTS.rubyPlayedRegainWard(combatArena(ctx, self));
+  },
+  /** HOT HANDS's passive marker. Rubies are cast from hand in the Shop only, so there is nothing to do in a fight. */
+  handRubyCastAllTribe: () => {},
+
   /** FURLBOGGEN (rune-only token, owner design 2026-11-23), combat half: `playRubyOn` tells the Ruby's target, with how many
    *  Rubies the cast was. One body for both phases: `ARENA_EFFECTS.onRubyPlayedRubyEachType`. */
   onRubyPlayedRubyEachType: (ctx, self, params, payload) => {

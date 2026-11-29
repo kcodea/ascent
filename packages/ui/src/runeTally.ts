@@ -2,7 +2,7 @@ import { RETURN_CUSTOMERS_PER_TURN, CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, 
 import { countedGoldSpentThisTurn } from '@game/sim';
 import { requiemLeftThisTurn } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
-import { COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS } from '@game/core';
+import { OUTSKIRTS_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS } from '@game/core';
 
 /**
  * LIVE RUNE TALLIES (owner ask 2026-08-03: "make sure our runes/quests all have tally trackers like the
@@ -72,6 +72,9 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // RUNE OF UNITY (tranche 5): the minion types the board controls right now, out of the active 5 (the full house is on
   // at 5/5). Plain integers, no "types" word (owner 2026-10-22: "we dont want to show 'refreshes' etc in our counter text").
   if (runeId === 'rune_unity' && run.questFlags?.runeUnity) { const u = unityTypeCount(run); return `${u.have}/${u.of}`; }
+  // THE OUTSKIRTS 32, Kobold Basic runes (2026-11-29): Ruby cards cast from hand toward the next payout.
+  if (runeId === 'rune_sleight_of_hand' && run.questFlags?.runeSleightOfHand) return `${run.runeSleightOfHandTick ?? 0}/${OUTSKIRTS_DK_RUNES.sleightOfHandEvery}`;
+  if (runeId === 'rune_loose_change' && run.questFlags?.runeLooseChange) return `${run.runeLooseChangeTick ?? 0}/${OUTSKIRTS_DK_RUNES.looseChangeEvery}`;
   // WIZENED GEMS: Shop spells cast toward the next +1/+1 and Ruby (it carries across turns and fights).
   if (runeId === 'rune_wizened_gems' && run.questFlags?.runeWizenedGems) return `${run.runeWizenedGemsTick ?? 0}/${WIZENED_GEMS.per}`;
   // RUNE OF THE GEM STAR: the turn's Rubies that already fed the Starform, out of the cap ("the first 4 each turn").

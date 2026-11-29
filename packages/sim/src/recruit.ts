@@ -1,6 +1,7 @@
 import { DEATH_WATCHER_FACTORIES, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { OUTSKIRTS_DK_RUNES } from '@game/core'; // The Outskirts 32, Dwarf + Kobold Basic runes (2026-11-29)
 import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -44,6 +45,7 @@ import { runeStacksOf } from './runeDup';
 import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastShop } from './dragonRunesBasic';
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
 import { collectionsOnSale, drunkShopkeeperOnCast, flamekeeperOnCast, impLegionGraft, roughCutShop } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal
+import { pawnTicketGold, rollRubiesShop, rubiesBecomeSpecial } from './outskirtsDwarvesKobolds1129'; // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
 import { deadWeightOnOverflow, rankAndFileGraft, requiemOnAuraRise, secondBurialNoteRise, secondBurialOnShopDeath, set3UndeadSocReplays, shallowGravesOnBuy } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { sequencingOnCast } from './runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { wizenedGemsOnCast } from './wizenedGems'; // Set 2 + 3 Basic Kobold rune Wizened Gems (2026-11-23)
@@ -864,6 +866,7 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // VAULTKEEPER (owner 2026-10-10): EVERY separate Attack gain is a gain — this buff is one instance, so it fires here,
   // at the one chokepoint every Shop stat gain crosses, rather than once per action off the reducer's board diff.
   if (attack > 0) vaultkeeperShopPulse(card);
+  if (attack > 0 && source !== 'Gild') sharpenedShopPulse(card); // Sharpened (The Outskirts): a Dwarf's Attack gain, per gain
   return slumber;
 }
 
@@ -919,6 +922,22 @@ export function restoreVaultkeeper(prev: RunState | null): void {
  * adjacent Vaultkeepers settle. Each pulse is its own source-attributed beat (`factory:…:onGainAttack`). The reducer's
  * per-action diff does not re-dispatch it (`PER_GAIN_INSTANCE` in `fireOnGainAttack`).
  */
+/** SHARPENED (The Outskirts 32, Set 2 Basic Dwarf rune, owner 2026-11-29): "When a Dwarf gains Attack, it also gains +2
+ *  Health." The Shop half, called from `addBuff` for each Attack gain (the Vaultkeeper rule: every separate gain is a
+ *  gain, as in combat) on a BOARD Dwarf, +2 Health per copy held. Health-only, so it never re-enters as an Attack gain;
+ *  the latch covers a watcher that answers this Health with Attack, so no chain of reactions can loop through it. Kneel
+ *  and Tankerchief react to the same Attack gain on their own and gain nothing from the Health. */
+let SHARPENING = false;
+function sharpenedShopPulse(card: BoardCard): void {
+  const state = VAULT;
+  if (SHARPENING || !state?.questFlags?.runeSharpened || !state.board.includes(card) || !isTribe(card, 'dwarf')) return;
+  SHARPENING = true;
+  try {
+    procRuneId(state, 'rune_sharpened');
+    addBuff(card, 'Sharpened', 0, OUTSKIRTS_DK_RUNES.sharpenedHealth * runeStacksOf(state, 'rune_sharpened'));
+  } finally { SHARPENING = false; }
+}
+
 function vaultkeeperShopPulse(card: BoardCard): void {
   const state = VAULT;
   if (!state || vaultPulseActive() || !state.board.includes(card)) return;
@@ -1686,13 +1705,15 @@ export function allInPayoutOf(state: RunState): number {
 
 /** The Gold a minion sells for: Hoarder a flat 2 (golden 4), everything else `CONFIG.sellValue`. Shared by
  *  the reducer's sell case and the UI's sell-amount float so the two never drift. */
-export function sellValueOf(card: BoardCard, state?: Pick<RunState, 'runeBartering' | 'runeStacks'> & Partial<Pick<RunState, 'ancientsEnabled' | 'ancients' | 'heroId' | 'sellBonusWindow'>>): number {
+export function sellValueOf(card: BoardCard, state?: Pick<RunState, 'runeBartering' | 'runeStacks'> & Partial<Pick<RunState, 'ancientsEnabled' | 'ancients' | 'heroId' | 'sellBonusWindow' | 'questFlags'>>): number {
   // THYMEPIECE (owner rework 2026-10-21): "cards sell for +1 Gold for the next 8 seconds" — a flat bonus ON TOP of
   // whatever the card sells for (the Bargain Bin's override and Fortune's Clearance price included), read at the
   // moment of the sale. Folded HERE, the one helper every sale path calls (the sell action, Dissipate, Parting
   // Gifts, Fodder Treatment, Feed the Alpha, Rune of the Altar), so it stacks with every other sell bonus and the
   // sell float shows the Gold actually paid. The window closes on its own expiry action (`sellWindowExpired`).
-  const window = state?.sellBonusWindow?.amount ?? 0;
+  // PAWN TICKET (The Outskirts, 2026-11-29): "Your Dwarves Sell for 1 more Gold", folded with the Thymepiece bonus so it
+  // is on top of whatever the Dwarf sells for, on every sale path and in the sell coin.
+  const window = (state?.sellBonusWindow?.amount ?? 0) + pawnTicketGold(card, state);
   // Rune of the Bargain Bin: a bin-bought minion sells for its overridden value (0) — checked first so it wins.
   if (card.sellOverride !== undefined) return card.sellOverride + window;
   // ANCIENT OF FORTUNE × Frantic Frank: a Clearance minion sells for 2 Gold (never below what it would sell for anyway).
@@ -4396,6 +4417,16 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (from && !id) return;
     ARENA_EFFECTS.giftTeammate(shopArena(ctx.state, self ?? untargetedCastSelf()), params, id);
   },
+
+  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29). Bodies: `outskirtsDwarvesKobolds1129.ts`. ──
+  /** Gem Gambler: Shout, roll the Gamble die, get that many Rubies. */
+  battlecryRollRubies: (ctx, self) => { rollRubiesShop(ctx.state, self); },
+  /** Gem Bastion: a Ruby cast on it while it has no Ward gives the Ward back. One body for both phases. */
+  rubyPlayedRegainWard: (ctx, self) => { ARENA_EFFECTS.rubyPlayedRegainWard(shopArena(ctx.state, self)); },
+  /** Hot Hands: a passive marker the hand-Ruby cast reads (`handRubyCast1129`), never dispatched. */
+  handRubyCastAllTribe: () => {},
+  /** Loupe (Lapidary's Equipment): the plain Rubies in hand become Special Rubies. */
+  equipmentRubiesBecomeSpecial: (ctx, _self, params) => { rubiesBecomeSpecial(ctx.state, params); },
 
   /** Give your teammate Gold / a Triple Reward (Duos runes). */
   giftTeammateGold: (ctx, self, params) => {

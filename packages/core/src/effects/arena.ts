@@ -852,6 +852,14 @@ export const ARENA_EFFECTS = {
    *  picked, so another Kobold can take the Kobold slot). OWNER RULING 2026-11-23: Rubies cast by a Furlboggen never
    *  trigger any Furlboggen. Held as a latch for the whole fan (a Ruby some OTHER effect casts in answer to one of
    *  these Rubies does not trigger one either), which is what bounds every Ruby chain through it. */
+  /** GEM BASTION (The Outskirts, owner 2026-11-29): "When this loses Ward, it gains Ward again the next time a Ruby is
+   *  cast on it." The card is printed with Ward, so a Bastion with no Ward has lost it: a Ruby CAST on it (every landing
+   *  site tells its target; a bounce hop is not a cast) gives the Ward back. With its Ward up, nothing happens. Each
+   *  adapter owns its Ward: combat's live flag (a `shieldUp` beat), the Shop's `DS` keyword. */
+  rubyPlayedRegainWard(arena: EffectArena): void {
+    if (!arena.hasShield(arena.self)) arena.grantShield(arena.self);
+  },
+
   onRubyPlayedRubyEachType(arena: EffectArena, params: Record<string, unknown>): void {
     if (furlboggenCasting) return;
     const per = num(params.count, 1) * gold(arena);

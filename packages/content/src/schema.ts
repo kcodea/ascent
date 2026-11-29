@@ -606,6 +606,11 @@ export const EffectFactoryIdSchema = z.enum([
   'avengeGetRubies', // Gemline Martyr: Avenge (X) get N Rubies
   'avengePlayRubiesLeftmost', // Gemline Martyr: Avenge (X) play N Rubies on your left-most minion
   'rubyPlayedBounce', // Resonance Idol: a Ruby played on this bounces to both adjacent minions
+  // The Outskirts 32, Dwarves + Kobolds (owner roster 2026-11-29)
+  'battlecryRollRubies',          // Gem Gambler: roll a die, get that many Rubies
+  'rubyPlayedRegainWard',         // Gem Bastion: a Ruby cast on it gives a lost Ward back
+  'handRubyCastAllTribe',         // Hot Hands: every 4th hand Ruby also lands on your Kobolds (passive marker)
+  'equipmentRubiesBecomeSpecial', // Loupe: plain Rubies in hand become Special Rubies
   'rubyPlayedGold',   // Ruby Broker: a Ruby played on this gives Gold (capped per turn)
   'rubyGainedCast',   // Candle Conduit: getting a Ruby casts one on a random friendly Kobold
   'damagedGainRubyBonus', // Faultline Scrapper: on-damage, buff your Rubies +X/+Y
@@ -858,6 +863,7 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Set 2 rune batch, Basic tribal (owner review 2026-11-12)
   'runeBloodscent', 'runeLastHowl', 'runeTrophyHunter', 'runePitchforks', 'runeImpLegion', 'runeCollections',
   'runeFlamekeeper', 'runeHatchlingRoost', 'runeRubyDust', 'runeRoughCut',
+  'runeSharpened', 'runePawnTicket', 'runeSleightOfHand', 'runeLooseChange', // The Outskirts 32, Dwarf + Kobold Basic runes (2026-11-29)
   'runeSequencing', // Set 2 Epic Dragon rune (2026-11-14)
   // Set 2 rune batch, Epic neutral (owner 2026-11-12)
   'runeTopShelf', 'runeDoubleBill', 'runeBulwarkLine', 'runeWholesale', 'runeGrudge', 'runeBastion', 'runeMirrorSheen',

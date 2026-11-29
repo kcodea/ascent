@@ -66,6 +66,7 @@ import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit'
 import { unusedEquipmentCount } from './equipment';
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
+import { handRubyCast1129 } from './outskirtsDwarvesKobolds1129'; // The Outskirts 32: Hot Hands, Sleight of Hand, Loose Change
 import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { HUM_PER_TURN, castWhisperFromHand, expireWhisperBuffs, grantWhispersOnPlay, mergeWhisperBuffs, seedEchoMerge, vanishWhispers, whisperTargetLegal } from './whisper';
 import { MATCHMAKING } from './matchmaking';
@@ -2654,6 +2655,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // way a multiplied Shop spell notes each cast.
         if (def) for (let n = 0; n < landings; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
+        if (def) handRubyCast1129(s, card, def, casts, boardTarget); // The Outskirts 32: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
       }
 
@@ -9095,6 +9097,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     // ── tranche 3: Spirit + Dwarf ──
     runeCallAndAnswer: f?.runeCallAndAnswer,         // a Spirit Shout / Rally buffs the left-most hand minion
     runeAnvil: f?.runeAnvil,                         // a Dwarf's Attack gain also gives that much Health
+    runeSharpened: f?.runeSharpened,                 // The Outskirts: a Dwarf's Attack gain also gives +2 Health
     runeSatchel: f?.runeSatchel,                     // a card to hand gives the living Dwarves +1/+1
     // ── tranche 4: hybrids ──
     runeGemCrypt: f?.runeGemCrypt,                   // a Rise keeps its Rubies

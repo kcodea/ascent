@@ -603,7 +603,56 @@ export const GOLD_GIFTER: EquipmentDefinition = {
   params: { amount: 3 },
 };
 
-export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER];
+/**
+ * -- THE OUTSKIRTS 32, DWARVES + KOBOLDS (owner roster 2026-11-29) ---------------------------------------------------
+ * Three untargeted Equipment. An activation passes the real source body, and the two grant factories below multiply by
+ * that body's own gilding, so `gildedParams` restates the plain count (the Magnifying Glass / Revelmaker convention).
+ */
+
+/** ENLISTMENT: Recruiter's Equipment. A random Dwarf from the run's pool at or below your Shop Tier (Dwarf King
+ *  Brill's grant, the game's one "get a random Dwarf"). Gilded: two. */
+export const ENLISTMENT: EquipmentDefinition = {
+  id: 'enlistment',
+  name: 'Enlistment',
+  text: 'Get a random **Dwarf**.',
+  goldenText: 'Get **2** random **Dwarves**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'goldSpentGrantTribeMinion',
+  params: { tribe: 'dwarf', count: 1 },
+  gildedParams: { tribe: 'dwarf', count: 1 },
+};
+
+/** CHISEL: Jeweler's Equipment. Four plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: eight. */
+export const CHISEL: EquipmentDefinition = {
+  id: 'chisel',
+  name: 'Chisel',
+  text: 'Get **4 Rubies**.',
+  goldenText: 'Get **8 Rubies**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'getRubies',
+  params: { count: 4 },
+  gildedParams: { count: 4 },
+};
+
+/** LOUPE: Lapidary's Equipment. Every PLAIN Ruby in your hand becomes a Special Ruby, each drawn separately on the run
+ *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies. */
+export const LOUPE: EquipmentDefinition = {
+  id: 'loupe',
+  name: 'Loupe',
+  text: 'The **Rubies** in your hand become **Special Rubies**.',
+  goldenText: 'The **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'equipmentRubiesBecomeSpecial',
+  params: { bonus: 0 },
+  gildedParams: { bonus: 1 },
+};
+
+export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
+  ENLISTMENT, CHISEL, LOUPE, // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
+];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =
   Object.fromEntries(EQUIPMENT.map((e) => [e.id, e]));

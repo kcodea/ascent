@@ -1021,6 +1021,11 @@ export type EffectFactoryId =
   | 'avengeGetRubies' // Set 2 — Gemline Martyr: Avenge (X) get N Rubies
   | 'avengePlayRubiesLeftmost' // Set 2 — Gemline Martyr: Avenge (X) play N Rubies on your left-most minion
   | 'rubyPlayedBounce' // Set 2 — Resonance Idol: a Ruby played on this bounces to both adjacent minions
+  // ── THE OUTSKIRTS 32, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  | 'battlecryRollRubies' // Gem Gambler: Shout, roll a die (`sides`), get that many Rubies (the Gamble spell's die). Both phases
+  | 'rubyPlayedRegainWard' // Gem Bastion: `onRubyPlayed`, a Ruby cast on this while it has no Ward gives the Ward back. Both phases
+  | 'handRubyCastAllTribe' // Hot Hands: passive marker. Every `every`th Ruby CARD cast from hand also lands on each board minion of `tribe` (Shop)
+  | 'equipmentRubiesBecomeSpecial' // Loupe (Lapidary's Equipment): plain Rubies in hand become Special Rubies, then `bonus` more (Shop)
   | 'rubyPlayedGold' // Set 2 — Ruby Broker: a Ruby played on this gives Gold (capped per turn)
   | 'rubyGainedCast' // Set 2 — Candle Conduit: getting a Ruby casts one on a random friendly Kobold
   | 'damagedGainRubyBonus' // Set 2 — Faultline Scrapper: on-damage, buff your Rubies +X/+Y
@@ -2192,6 +2197,10 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // random friendly non-Kobold.
   | 'runeBloodscent' | 'runeLastHowl' | 'runeTrophyHunter' | 'runePitchforks' | 'runeImpLegion' | 'runeCollections'
   | 'runeFlamekeeper' | 'runeHatchlingRoost' | 'runeRubyDust' | 'runeRoughCut'
+  // The Outskirts 32, Dwarf + Kobold Basic runes (owner 2026-11-29): sharpened = a Dwarf's Attack gain also gives it +2
+  // Health (both phases); pawnTicket = your Dwarves Sell for 1 more Gold (Shop); sleightOfHand = every 3rd Ruby card cast
+  // from hand returns to hand (Shop); looseChange = every 4th Ruby card cast from hand gives 1 Gold (Shop).
+  | 'runeSharpened' | 'runePawnTicket' | 'runeSleightOfHand' | 'runeLooseChange'
   // Set 2 Epic Dragon rune Sequencing (owner 2026-11-14): 3 different spells cast (any phase) = a copy of the first one.
   | 'runeSequencing'
   // Set 2 rune batch, Epic neutral (owner 2026-11-12): topShelf = every Refresh offers 1 minion from the Tier above;
@@ -2813,6 +2822,9 @@ export interface QuestCombatMods {
   runeCallAndAnswer?: boolean;
   /** Rune of the Anvil: an Attack gain on a friendly Dwarf also gives that much Health (a Health gain never re-fires). */
   runeAnvil?: boolean;
+  /** Sharpened (The Outskirts, 2026-11-29): an Attack gain on a friendly Dwarf also gives it +2 Health per copy (the
+   *  Health it gives never re-fires it). */
+  runeSharpened?: boolean;
   /** Rune of the Satchel: every card reaching this side's hand gives its living Dwarves +1/+1 (for the fight). */
   runeSatchel?: boolean;
   // ── Set 3 rune design pass (owner 2026-09-27), tranche 4: hybrids ──

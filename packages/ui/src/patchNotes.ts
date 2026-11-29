@@ -104,6 +104,7 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Turn it on in Settings (Cosmetics). It is off by default.',
           'Every tribe has its own painted pointer, from a Dragon claw to a Dwarf with his mug.',
+          'When your cursor changes to a new tribe, it flashes with a small burst in that tribe\'s colour.',
           'A tie goes to whichever tied tribe has the minion furthest left. Dual-tribe minions count for both tribes, and All-types minions count for every tribe.',
           'Menus, replays and spectating keep the normal gauntlet.',
         ],

@@ -18217,4 +18217,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-17',
+    title: 'A pack card picks its item with every item of the rolled rarity equally likely, whatever its category',
+    statement:
+      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely. There is no '
+      + 'category step: a category with few items at a rarity does not make those items more likely, and a category with many '
+      + 'items does not make each of them rarer. A Category or style pack\x27s card 5 follows the same rule inside its own pool. '
+      + 'The client roll (rollPack) and the server roll (progression_pack_draw) pick the same item from the same draws.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'ive seen these cards like in nearly every pack. are we sure the randomized rolls are totally random?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing equal odds per item over per category)', quote: 'ok lets do it' },
+      { kind: 'code', ref: 'feat/pack-roll-per-item: packages/progression/src/packRoll.ts (drawCard, PACK_ROLL_VERSION 3); supabase/migrations/2026-12-06-pack-roll-per-item.sql (progression_pack_draw, open_pack)' },
+    ],
+    currentBehaviour:
+      'Conforms in code as of 2026-11-29 (feat/pack-roll-per-item, roll version 3). Replaces the 2026-11-27 rule "any category '
+      + 'has equal odds", under which the lone Common card plate (8 Bit Storm) was 9% of every card. The live server rolls the '
+      + 'old way until 2026-12-06-pack-roll-per-item.sql is run; packs already opened keep their cards and roll_version 2.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

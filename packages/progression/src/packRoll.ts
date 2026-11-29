@@ -17,7 +17,7 @@ import { DEFAULT_PACK_ECONOMY, type PackEconomy } from './packEconomy';
 import { STYLE_PACK_IDS, type PackCard, type PackLook } from './packs';
 
 export const PACK_CARD_COUNT = 5;
-/** Three draws per card: rarity, category, item. */
+/** Three draws per card: rarity, item, and one unused (roll version 3; it was rarity, category, item). */
 export const PACK_DRAW_COUNT = PACK_CARD_COUNT * 3;
 
 export type PoolKind = 'all' | { category: CosmeticCategory } | { style: string };
@@ -56,7 +56,13 @@ function drawRarity(u: number, odds: Record<CrateRarity, number>, floor: CrateRa
   return last;
 }
 
-/** One card from `pool`: rarity (odds, then fall-back), an equal-odds category, an equal-odds item in id order. */
+/**
+ * One card from `pool`: rarity (odds, then fall-back), then an equal-odds ITEM among every item of that rarity, in id
+ * order (roll version 3, owner 2026-11-29: "ok lets do it", every item equally likely, R-PROG-PACK-17). Before it a
+ * category was picked at equal odds first, so a category with one item at a rarity handed that item out far more often
+ * (the lone Common card plate: 9% of every card). The second draw picks the item; the third is unused (kept so a card
+ * is still three draws and the SQL signature is unchanged).
+ */
 function drawCard(
   pool: readonly CosmeticDef[], draws: readonly [number, number, number], odds: Record<CrateRarity, number>, floor: CrateRarity,
 ): CosmeticDef {
@@ -64,11 +70,8 @@ function drawCard(
   const rolled = drawRarity(draws[0], odds, floor);
   const rarity = crateRarityFallback(rolled).find((r) => COSMETIC_RARITIES.indexOf(r) >= at && pool.some((c) => c.rarity === r));
   if (!rarity) throw new Error('rollPack: nothing in the pool at or above the floor');
-  const ofRarity = pool.filter((c) => c.rarity === rarity);
-  const cats = COSMETIC_CATEGORIES.filter((cat) => ofRarity.some((c) => c.category === cat));
-  const cat = cats[pick(draws[1], cats.length)]!;
-  const items = ofRarity.filter((c) => c.category === cat); // pool is id-sorted, so this is too
-  return items[pick(draws[2], items.length)]!;
+  const items = pool.filter((c) => c.rarity === rarity); // pool is id-sorted, so this is too
+  return items[pick(draws[1], items.length)]!;
 }
 
 /** The pool a pack's own guaranteed card draws from (whole catalog for a rarity pack). Throws on a pack not sellable. */

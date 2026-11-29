@@ -346,7 +346,11 @@ export function LobbyReveal(): JSX.Element | null {
       // The dim lifts from the round slice to the last lock, so the rail builds on the live board.
       const lastLock = t.lockAt.length ? t.lockAt[t.lockAt.length - 1]! : t.endAt;
       const dimSpan = reduced ? 300 : Math.max(200, lastLock - t.dimOutAt);
-      push(anim(dimRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: dimSpan, delay: Math.max(0, t.dimOutAt - offset), easing: 'ease-in-out', fill: 'forwards' }));
+      const dimDelay = Math.max(0, t.dimOutAt - offset);
+      push(anim(dimRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: dimSpan, delay: dimDelay, easing: 'ease-in-out', fill: 'forwards' }));
+      // The Good Luck intro's own dim comes up under this one as it lifts (a crossfade), so the board is never lit between the
+      // two (R-START-FLASH-01). The player's own copy only: the stands play no Good Luck.
+      if (!play.spectator) lobbyReveal.liftDim(performance.now() + dimDelay, dimSpan);
 
       // THE ROUND SLICE FIRST (owner 2026-10-31: "the round button should be the first piece to appear, then the heroes
       // slot in"): it opens out of the Refresh pill (scaleX from its left edge, where it ties into the pill) as the
@@ -373,9 +377,10 @@ export function LobbyReveal(): JSX.Element | null {
     // shows a blank disc) AND it stands in rail order. At most ~500 ms; the cards sit invisible meanwhile.
     const urls = play.entries.map((e) => portraitOf(e)).filter((u): u is string => !!u);
     const t0 = performance.now();
-    // THE FRAME OPENS (R-LOCATION-06): held, the board is lit and clear as the ring opens on it; the dim and the line-up follow.
+    // THE FRAME OPENS (R-LOCATION-06): held, the line-up waits for the ring to open. The dim does NOT wait: it stands from the
+    // first frame, under the launch canvas, so the ring opens onto a board that is already dimmed. A board shown lit and then
+    // dimmed a moment later read as a flash (R-START-FLASH-01).
     const held = lobbyReveal.isHeld();
-    if (held && dimRef.current) dimRef.current.style.opacity = '0';
     let waits = held ? 3 : 2;
     let started = false;
     const ready = (): void => {
@@ -404,8 +409,6 @@ export function LobbyReveal(): JSX.Element | null {
     if (held) {
       lobbyReveal.whenReleased(() => {
         if (dead) return;
-        if (dimRef.current) dimRef.current.style.opacity = '';
-        push(anim(dimRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
         at(500, giveUp);
         ready();
       });

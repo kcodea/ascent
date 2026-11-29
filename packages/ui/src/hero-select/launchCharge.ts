@@ -41,6 +41,8 @@ export class LaunchCharge {
   private cam: HTMLElement;
   private lights: HTMLElement[] = [];
   private halo: HTMLElement;
+  /** The halo's heartbeat: cancelled when the frame opens, so the halo is never moved by two animations at once. */
+  private beat: Animation | null = null;
   private c: Point;
   private r: number;
   private bits: { e: HTMLElement; frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = [];
@@ -95,7 +97,7 @@ export class LaunchCharge {
     ].map((k) => ({ ...k, easing: 'ease-in-out', offset: ((k as { offset?: number }).offset ?? 0) * (CHARGE_MS / LONG_MS) }));
     const n = Math.round((LONG_MS - CHARGE_MS) / 110);
     for (let i = 1; i <= n; i++) beat.push({ opacity: i % 2 ? 0.8 : 1, transform: `scale(${i % 2 ? 1.03 : 1.09})`, easing: 'ease-in-out', offset: CHARGE_MS / LONG_MS + (i / n) * (1 - CHARGE_MS / LONG_MS) });
-    this.halo.animate(beat, { duration: LONG_MS, fill: 'forwards' });
+    this.beat = this.halo.animate(beat, { duration: LONG_MS, fill: 'forwards' });
     for (const b of this.bits) b.e.animate(b.frames, b.opts);
   }
 
@@ -126,7 +128,14 @@ export class LaunchCharge {
 
   /** The frame opens: everything that was going in goes out. */
   release(): void {
-    this.halo.animate([{ opacity: 1, transform: 'scale(1.09)' }, { opacity: 0, transform: 'scale(1.9)' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)', fill: 'forwards' });
+    // The halo goes out from wherever its beat is (one style read, once): the beat is cancelled first, so the going-out is the
+    // halo's only animation and the browser runs it on its own. Two at once were run by the page, which is busy with the opening
+    // here, and the halo jumped out in a frame (R-START-FLASH-01).
+    const cs = getComputedStyle(this.halo);
+    const from: Keyframe = { opacity: cs.opacity || '1', transform: cs.transform && cs.transform !== 'none' ? cs.transform : 'scale(1.09)' };
+    this.beat?.cancel();
+    this.beat = null;
+    this.halo.animate([from, { opacity: 0, transform: 'scale(1.9)' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)', fill: 'forwards' });
     this.root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
     window.setTimeout(() => this.destroy(), 320);
   }

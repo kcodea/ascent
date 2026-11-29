@@ -1,13 +1,15 @@
 // Build the Reactive Cursor's tribe cursors (R-CURSOR-REACTIVE-01) from the owner's painted pointers.
 //
-//   node scripts/build-tribe-cursors.mjs [--src "<folder>"] [--size 40] [--alpha 48] [--only dragon,dwarf]
+//   node scripts/build-tribe-cursors.mjs [--src "<folder>"] [--size 46] [--glow 0.9] [--blur 2] [--alpha 48] [--only dragon,dwarf]
 //
 // Reads `<src>/<tribe> pointer.png` (default: the owner's Reference Art folder), and for each tribe:
 //  1. clears near-transparent pixels (alpha < --alpha): the background removal left a faint coloured fringe that would
 //     read as a halo round the cursor;
 //  2. trims to the art and fits it into a --size square (1x) and a 2x square, transparent padding, art top-left aligned
 //     so the tip stays near the corner;
-//  3. finds the HOTSPOT: the opaque pixel (alpha >= 128) nearest the top-left corner (min x + y) of the 1x image, i.e.
+//  3. bakes a soft glow round it in the tribe's colour (--glow opacity, --blur sigma; --glow 0 for none), padding
+//     the canvas so the blur is not clipped;
+//  4. finds the HOTSPOT: the opaque pixel (alpha >= 128) nearest the top-left corner (min x + y) of the 1x image, i.e.
 //     the fingertip / claw / mug rim, in CSS px.
 // Writes apps/web/public/cursors/tribes/<tribe>.png + <tribe>@2x.png and packages/ui/src/reactiveCursor/tribeCursorArt.json
 // ({ tribe: [x, y] }). reactiveCursor.test.ts checks every tribe in the JSON has both files.
@@ -16,7 +18,20 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const SRC = arg('src', 'C:/Users/micha/Desktop/Reference Art');
-const SIZE = Number(arg('size', '40'));
+const SIZE = Number(arg('size', '46'));
+// A glow in the tribe's colour, baked into the PNG (a CSS cursor cannot take a filter): opacity (0 = none) and blur
+// sigma in 1x px. The colour is the tribe's shipped `--t-<tribe>` token in styles.css, so it matches the cards.
+const GLOW = Number(arg('glow', '0.9'));
+const GLOW_BLUR = Number(arg('blur', '2'));
+const PAD = GLOW > 0 ? Math.ceil(GLOW_BLUR * 2.5) : 0; // room for the glow on every side
+const CANVAS = SIZE + PAD * 2;
+const STYLES = readFileSync('packages/ui/src/styles.css', 'utf8');
+const tribeRgb = (t) => {
+  const m = STYLES.match(new RegExp(`--t-${t}:[ \\t]*#([0-9a-fA-F]{6})`));
+  if (!m) throw new Error(`no --t-${t} colour in styles.css`);
+  const n = parseInt(m[1], 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+};
 const ALPHA_MIN = Number(arg('alpha', '48'));
 const TRIBES = ['beast', 'undead', 'mech', 'dragon', 'demon', 'kobold', 'dwarf', 'celestial', 'spirit'];
 const only = arg('only', '') ? arg('only', '').split(',') : TRIBES;
@@ -36,14 +51,33 @@ for (const tribe of only) {
   const fit = (px) => sharp(trimmed)
     .resize(px, px, { fit: 'contain', position: 'northwest', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
     .png({ compressionLevel: 9 });
-  await fit(SIZE).toFile(`${OUT}/${tribe}.png`);
-  await fit(SIZE * 2).toFile(`${OUT}/${tribe}@2x.png`);
-  const small = await sharp(`${OUT}/${tribe}.png`).raw().toBuffer({ resolveWithObject: true });
+  // The art at 1x (hotspot source) and the padded, shadowed cursor images at 1x and 2x.
+  const art1 = await fit(SIZE).raw().toBuffer({ resolveWithObject: true });
+  for (const k of [1, 2]) {
+    const art = k === 1 ? art1 : await fit(SIZE * 2).raw().toBuffer({ resolveWithObject: true });
+    const W = CANVAS * k;
+    const layers = [];
+    if (GLOW > 0) {
+      const [r, g, b] = tribeRgb(tribe);
+      const sh = Buffer.alloc(art.data.length);
+      for (let i = 0; i < sh.length; i += 4) { sh[i] = r; sh[i + 1] = g; sh[i + 2] = b; sh[i + 3] = Math.round(art.data[i + 3] * GLOW); }
+      const shadow = await sharp({ create: { width: W, height: W, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        .composite([{ input: sh, raw: art.info, left: PAD * k, top: PAD * k }])
+        .png().toBuffer();
+      layers.push({ input: await sharp(shadow).blur(GLOW_BLUR * k).png().toBuffer(), left: 0, top: 0 });
+    }
+    layers.push({ input: art.data, raw: art.info, left: PAD * k, top: PAD * k });
+    await sharp({ create: { width: W, height: W, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(layers).png({ compressionLevel: 9 })
+      .toFile(`${OUT}/${tribe}${k === 2 ? '@2x' : ''}.png`);
+  }
+  const small = art1;
   let best = null;
   for (let y = 0; y < small.info.height; y++) for (let x = 0; x < small.info.width; x++) {
     if (small.data[(y * small.info.width + x) * 4 + 3] < 128) continue;
     if (!best || x + y < best[0] + best[1]) best = [x, y];
   }
+  if (best) best = [best[0] + PAD, best[1] + PAD];
   hotspots[tribe] = best ?? [0, 0];
   console.log(`${tribe}: cleared ${cleared} fringe px, hotspot ${hotspots[tribe].join(',')}`);
 }

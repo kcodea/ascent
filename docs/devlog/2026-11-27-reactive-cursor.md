@@ -27,8 +27,10 @@ not make it a drop"). Oracle rule `R-CURSOR-REACTIVE-01`.
 
 The owner painted one pointer per tribe (`Reference Art/<tribe> pointer.png`, 1254 px, full colour), not the three white
 vector states first planned, so **one image paints all three cursor states**. `node scripts/build-tribe-cursors.mjs`
-builds them: clears the near-transparent fringe the background removal left (`--alpha 48`), trims, fits a 40 px square
-(`--size`) and its 2x, top-left aligned, and finds each hotspot (the opaque pixel nearest the top-left corner: the tip).
+builds them: clears the near-transparent fringe the background removal left (`--alpha 48`), trims, fits a 46 px square
+(`--size`; the owner asked for 15% over the first 40 px) and its 2x, bakes a soft glow round it in the tribe's
+colour (its `--t-<tribe>` token in styles.css; `--glow` opacity, `--blur` sigma, `--glow 0` for none; the owner's
+pick over a black drop shadow, since a CSS cursor cannot take a `filter`) on a 56 px canvas, and finds each hotspot (the opaque pixel nearest the top-left corner: the tip).
 It writes `apps/web/public/cursors/tribes/<tribe>.png` + `@2x.png` and `packages/ui/src/reactiveCursor/tribeCursorArt.json`
 (tribe → hotspot), which is the list of tribes with art. The cursor is an `image-set()` of the two, so it is crisp on a
 high-DPI screen (checked: Chromium accepts it in `cursor`; Electron 44). To change one: replace its PNG and run the script

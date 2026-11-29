@@ -76,10 +76,16 @@ describe('tribe cursor art', () => {
       expect(existsSync(pub + tribeCursorPath(t, scale, '')), `${t} ${scale}x`).toBe(true);
     }
   });
-  it('a hotspot sits inside its image (40 CSS px)', () => {
+  it('a hotspot sits inside its 1x image, and the 2x image is exactly twice its size', () => {
+    // PNG width/height are the big-endian u32s at bytes 16 and 20 of the file.
+    const size = (p: string) => { const b = readFileSync(p); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
     for (const t of TRIBES_WITH_CURSOR_ART) {
+      const [w, h] = size(pub + tribeCursorPath(t, 1, ''));
+      const [w2, h2] = size(pub + tribeCursorPath(t, 2, ''));
+      expect([w2, h2], t).toEqual([w * 2, h * 2]);
+      expect(w <= 64 && h <= 64, `${t} ${w}x${h} too big for a cursor`).toBe(true);
       const [x, y] = TRIBE_CURSOR_HOTSPOTS[t]!;
-      expect(x >= 0 && y >= 0 && x < 40 && y < 40, t).toBe(true);
+      expect(x >= 0 && y >= 0 && x < w && y < h, t).toBe(true);
     }
   });
   const fakeRoot = (set: Map<string, string>) =>

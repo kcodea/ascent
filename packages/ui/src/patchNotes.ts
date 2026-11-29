@@ -56,6 +56,21 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-29',
+    label: 'Instant Pack Buys',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you buy in the Pack Shop now lands on your counter the moment you let go, and the Aether leaves your wallet straight away.',
+        details: [
+          'You can buy the next pack right away, without waiting for the last one to go through.',
+          'A pack you just bought can be opened once its purchase goes through, usually well under a second. Drop it on the pedestal early and it opens by itself when it is ready.',
+          'If a purchase does not go through (sold out, a new price, the shop refreshed), the pack leaves your counter, your Aether comes back, and the shop tells you why.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-28',
     label: 'Ranked Ladder',
     changes: [

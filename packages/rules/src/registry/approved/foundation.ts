@@ -18100,4 +18100,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-11-28',
     },
   },
+  {
+    id: 'R-PROG-PACK-13',
+    title: 'A pack bought in the Pack Shop lands on the counter at once; the server confirms it behind it',
+    statement:
+      'Buying a pack never waits for the server. Once the shop has checked what it can see (room on the counter, the balance, '
+      + 'sold out), the pack joins the counter and its price leaves the wallet the moment it is bought, and the purchase is sent '
+      + 'behind it. Purchases are sent one at a time, in order, so each answer\x27s balance is exact and the wallet shows it less '
+      + 'the prices still waiting. A confirmed purchase changes nothing on screen. A refused one (or one with no answer) is '
+      + 'taken back: the pack leaves the counter, its price returns, and the reason is said. A pack whose purchase is not yet '
+      + 'confirmed cannot be opened: a play of it waits and starts by itself when the purchase is confirmed, or is dropped if '
+      + 'the purchase is refused. A purchase is still never charged twice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'there is some pretty sizeable delay when purchasing a card pack from shop and it registering and actually being added to the counter. is there a way to improve this so its immediate?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing between landing at once and a faster server)', quote: 'Yes, land instantly' },
+      { kind: 'code', ref: 'feat/pack-buy-instant: packages/ui/src/progression/packShop/PackShop.tsx (purchase: the provisional pack and the wallet drain at once; queueRef + sendNext: one server call at a time; answered: confirm or take back; playAfterRef: a play of a provisional pack waits)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-buy-instant). PARTIAL on one point: a refused pack leaves the counter where it '
+      + 'stands (the wallet pulses, the refuse sound plays, the reason is said); it does not yet fly back to the shelf.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

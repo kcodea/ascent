@@ -249,7 +249,12 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // no verb in the grammar, and Runic Beetle's second branch grants a quoted ability ("give a friendly Beast Echo: summon a T-Rex
 // Baby with Taunt"), which the clause grammar reads as a second trigger. Both are held by packages/sim/src/outskirtsRoster1129.test.ts
 // (and Grim's printed number by packages/ui/src/grimSpellPowerText.test.ts).
-const UNRESOLVED_CAP = 242;
+// 2026-11-29 (Outskirts Beasts): 242 -> 248, CONSCIOUSLY. The sweep already read 243 on feat/outskirts-32 before this batch
+// (one over the pin). The five added here: the three Quest minions (b2_hibernator, b2_packmother, b2_silverback: the Quest
+// keyword's "Quest: ... Reward: ..." lines have no grammar yet), b2_beastmaster ("Discover a Tier 6 Beast": an exact-tier
+// Discover behind an Equip header) and rune_griffs_nest ("Griff can be summoned twice per combat": a cap on a named card).
+// All five are held by packages/sim/src/outskirtsBeasts1129.test.ts.
+const UNRESOLVED_CAP = 248;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

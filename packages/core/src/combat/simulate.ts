@@ -679,7 +679,7 @@ export function simulate(
   /** GRIFF (Outskirts Beasts, owner 2026-11-29): times each hand card's own `handSummonOnTribeDeath` has summoned it
    *  this fight (keyed `handKey`). 1 is the cap; Griff's Nest makes it 2. */
   const handDeathSummons = new Map<string, number>();
-  /** Bloodmoon Alpha's after-the-swing reactions, one frame per attack in progress (see `performAttack`). */
+  /** Bloodmoon Alpha's after-the-swing reactions, one frame per attack in progress (see `resolveAttack`). */
   const afterSwingFrames: (() => void)[][] = [];
   /** The two hands' bookkeeping key: a hand uid is only unique within its own side (two captured hands, or the two
    *  sides' mid-fight grants `hg0`, can share one). */
@@ -1744,10 +1744,18 @@ export function simulate(
     playedThisTurnFor: (side, tribe) => (side === 'player' ? playerState : enemyState).tribesPlayed?.[tribe] ?? 0,
     // War Colt (Outskirts Beasts, 2026-11-29): the side's run-wide "played this game" tally, frozen at combat start.
     playedThisGameFor: (side, tribes) => stateOf(side).tribeUnionPlays?.[tallyKey(tribes)] ?? 0,
-    // Bloodmoon Alpha: "After a friendly Beast attacks" waits for the swing now resolving (see `performAttack`).
+    // Bloodmoon Alpha: "After a friendly Beast attacks" waits for the swing now resolving (see `resolveAttack`).
     afterSwing: (fn) => {
       const frame = afterSwingFrames[afterSwingFrames.length - 1];
-      if (frame) frame.push(fn); else fn();
+      if (!frame) { fn(); return; }
+      // The deferred half keeps its effect's presentation stamp (`withEffect`): the events it emits later still name
+      // the factory and card that raised them.
+      const owner = effectCtx;
+      frame.push(() => {
+        const prev = effectCtx;
+        effectCtx = owner;
+        try { fn(); } finally { effectCtx = prev; }
+      });
     },
     cardsBoughtThisTurnFor: (side) => (side === 'player' ? playerState.cardsBoughtThisTurn : enemyState.cardsBoughtThisTurn),
     fodderConsumedFor: (side) => (side === 'player'
@@ -4737,7 +4745,8 @@ export function simulate(
       if (h.locked) continue;
       const eff = cards[h.cardId]?.effects.find((e) => e.do === 'handSummonOnTribeDeath');
       if (!eff) continue;
-      const tribe = typeof eff.params?.tribe === 'string' ? eff.params.tribe : '';
+      const want = eff.params?.tribe;
+      const tribe = typeof want === 'string' ? want : '';
       if (tribe && !isTribeOf(dead, tribe, cards)) continue;
       const key = handKey(side, h.uid);
       const nest = !!modsFor(side).runeGriffsNest;
@@ -5221,14 +5230,15 @@ export function simulate(
     nextStep();
     for (const fn of run) fn();
   }
-  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  /** Every attack enters here: it opens the attack's after-the-swing frame around `performAttack` (the swings). */
+  function resolveAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
     afterSwingFrames.push([]);
     try {
-      performAttackSwings(attacker, defenderSide, depth, forcedTarget);
+      performAttack(attacker, defenderSide, depth, forcedTarget);
       flushAfterSwing();
     } finally { afterSwingFrames.pop(); }
   }
-  function performAttackSwings(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
     if (attacker.dead || attacker.health <= 0) return;
     // STOLEN INITIATIVE (spell): after the OPPONENT'S FIRST attack, the caster's right-most body strikes out of
     // turn order. Queued through the existing `attackNow` lane (the same one Solaris Fang / attack-on-summon
@@ -5312,7 +5322,7 @@ export function simulate(
           // is standing there alive again. Without this the settle reads `target.dead === false` and Porkbelly
           // swings at a body his vanguard already killed (owner ruling 2026-09-01: he should NOT).
           const risesBefore = risesOf(target);
-          if (golem && !golem.dead && golem.health > 0) performAttack(golem, defenderSide, depth + 1, target);
+          if (golem && !golem.dead && golem.health > 0) resolveAttack(golem, defenderSide, depth + 1, target);
           if (risesOf(target) !== risesBefore) vanguardKilled = true;
         }
       }
@@ -5853,7 +5863,7 @@ export function simulate(
         targetWasAlive &&
         (target.dead || target.health <= 0 || risesOf(target) !== targetRises0);
       if (killed && attacker.reAttackOnKill && !attacker.dead && attacker.health > 0 && depth < REATTACK_GUARD) {
-        performAttack(attacker, defenderSide, depth + 1);
+        resolveAttack(attacker, defenderSide, depth + 1);
       }
       // Bleed (Bloodbinder): this swing is one more combat attack — every `everyN`, the armed bleeder(s) fire.
       // Counted after the clash (and any reattack) resolves, so the AoE lands between exchanges, not mid-clash.
@@ -5920,7 +5930,7 @@ export function simulate(
         // Only a body that actually landed strikes — an overflowed summon (full board) returns unplaced.
         if (boards[m.side].includes(m) && !m.dead && m.health > 0 && m.attack > 0 && countLiving(OTHER[m.side]) > 0) {
           nextStep();
-          performAttack(m, OTHER[m.side], 0);
+          resolveAttack(m, OTHER[m.side], 0);
         }
         continue;
       }
@@ -5938,7 +5948,7 @@ export function simulate(
       }
       if (m.dead || m.health <= 0 || m.attack <= 0) continue;
       if (countLiving(OTHER[m.side]) === 0) continue;
-      performAttack(m, OTHER[m.side], 0, forcedTarget);
+      resolveAttack(m, OTHER[m.side], 0, forcedTarget);
     }
   }
 
@@ -8738,7 +8748,7 @@ export function simulate(
     // What stood to the attacker's LEFT before the swing (dead bodies stay in the board array, so this
     // reference stays put whatever the swing does). Read by the return rewind below.
     const leftBeforeSwing: Minion | null = boards[turn][boards[turn].indexOf(attacker) - 1] ?? null;
-    performAttack(attacker, defenderSide, 0);
+    resolveAttack(attacker, defenderSide, 0);
     // Reborn-on-attack: a minion that died to retaliation and Reborned keeps its place — it's next to
     // attack again for its side rather than going to the back.
     // A REBIRTH return gets the same rewind (owner 2026-09-16: "it acts like rise, so copy that" — pinned by

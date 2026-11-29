@@ -175,11 +175,16 @@ describe('R-TARGET-03 — every aimed Equipment refuses its granting body', () =
       continue;
     }
     it(`${eq.id} (${eq.name}, from ${granter.name}): aiming at the granter is refused, at another body it lands`, () => {
-      const s = run({ board: [body('src', granter.id), body('t', 'knit')] });
+      // A tribe-gated aim (`targetTribe`, Outskirts Beasts 2026-11-29) needs another body OF THAT TYPE to land on; a
+      // two-aim Equipment (`secondTarget`, Culling Knife) also names a second minion, which is never the granter either.
+      const other = eq.targetTribe ? (eq.targetTribe === 'beast' ? 'pup' : ALL_CARDS.find((c) => c.tribe === eq.targetTribe && !c.spell && c.id !== granter.id)!.id) : 'knit';
+      const s = run({ board: [body('src', granter.id), body('t', other), body('h', 'knit')] });
       rebuildEquipment(s);
       const before = s;
-      expect(act(s, { type: 'activateEquipment', targetUid: 'src' }), 'refused').toBe(before);
-      expect(act(s, { type: 'activateEquipment', targetUid: 't' }), 'another body is fine').not.toBe(before);
+      const second = eq.secondTarget ? { targetUid2: 'h' } : {};
+      expect(act(s, { type: 'activateEquipment', targetUid: 'src', ...second }), 'refused').toBe(before);
+      expect(act(s, { type: 'activateEquipment', targetUid: 't', ...second }), 'another body is fine').not.toBe(before);
+      if (eq.secondTarget) expect(act(s, { type: 'activateEquipment', targetUid: 't', targetUid2: 'src' }), 'the second aim never lands on the granter').toBe(before);
     });
   }
 });

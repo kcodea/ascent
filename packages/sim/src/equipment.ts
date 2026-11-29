@@ -266,7 +266,9 @@ export function equipmentParams(
 export function equipmentText(
   def: EquipmentDefinition,
   version: 'plain' | 'gilded',
-  opts?: { amplified?: boolean; chooseBothCharges?: number },
+  opts?: { amplified?: boolean; chooseBothCharges?: number;
+    /** A "give. Repeat for every X you played this turn" Equipment (Treat Bag): how many X were played this turn. */
+    repeatPlays?: number },
 ): string {
   let text = version === 'gilded' ? def.goldenText ?? def.text : def.text;
   if (opts?.amplified) text = text.replace(/\*\*(\d+) seconds\*\*/g, (_m, n: string) => `**${Number(n) * 2} seconds**`);
@@ -275,6 +277,14 @@ export function equipmentText(
   // Choose One will take both effects. The charges are the run's one pool (`chooseBothCharges`), whatever armed them.
   const armed = Math.max(0, opts?.chooseBothCharges ?? 0);
   if (armed > 0 && def.chooseOne?.some((b) => b.effectId === 'grantChooseBothCharges')) text = `${text} **(${armed} armed)**`;
+  // TREAT BAG (Outskirts Beasts, owner 2026-11-29): the REPEAT form prints how many times it lands right now, `(xN)`
+  // with N = 1 + plays, folded into the Repeat sentence once there is a repeat (the card's own text does the same).
+  const plays = Math.max(0, opts?.repeatPlays ?? 0);
+  if (plays > 0 && def.effectId === 'equipmentBuffTribeTargetPerPlayed') {
+    const m = /(Repeat for every [^.]*?)(\.)(?!.*Repeat for every)/.exec(text);
+    const live = `**(\u00d7${1 + plays})**`;
+    text = m ? text.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${text} ${live}`;
+  }
   return text;
 }
 

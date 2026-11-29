@@ -5616,6 +5616,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     };
     if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
   },
+  /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
+   *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
+  handSummonOnTribeDeath: () => {},
 };
 
 /**

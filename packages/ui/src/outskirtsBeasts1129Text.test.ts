@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import { EQUIPMENT_INDEX } from '@game/content';
+import { createRun, equipmentText, type RunState } from '@game/sim';
+import { equipRepeatPerPlayedText, warColtText } from './cardText';
+import { liveCardText, liveBoardView } from './instView';
+
+/**
+ * THE OUTSKIRTS BEASTS, live text (the CLAUDE.md hard rule: a card prints the CURRENT value of what it does, on both
+ * chains). War Colt's Rally grant is the run tally "Beasts played this game"; Fetch's Treat Bag repeats per Beast
+ * played this turn; the three Quest minions print their counter through the Quest engine's own text.
+ */
+const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0, undeadBuyAtk: 0, soulsmanGold: 0 };
+
+describe('War Colt: the printed Rally grant is the current one', () => {
+  it('helper: the lump (+N/+2N) for N Beasts played this game, printed at zero too, Gilded doubled', () => {
+    expect(warColtText('b2_warcolt', false, 0)).toBe('**Rally:** give the minion to the right **+1/+2** for every **Beast** you played this game. {{(+0/+0)}}');
+    expect(warColtText('b2_warcolt', false, 7)).toContain('{{(+7/+14)}}');
+    expect(warColtText('b2_warcolt', true, 7)).toBe('**Rally:** give the minion to the right **+2/+4** for every **Beast** you played this game. {{(+14/+28)}}');
+    expect(warColtText('b2_cluck', false, 7), 'other cards fall through').toBeNull();
+  });
+  it('both chains read the tally slot: the Shop / board / hand chain from the run, the combat chain from the body', () => {
+    expect(liveCardText('b2_warcolt', { ...base, spiritTally: 4 }).text).toContain('{{(+4/+8)}}');
+    expect(liveCardText('b2_warcolt', { ...base, golden: true, spiritTally: 4 }).goldenText).toContain('{{(+8/+16)}}');
+    const run = { ...createRun(3, 'warden', 'ascent', undefined, 'set2'), tribeUnionPlays: { beast: 6 } } as RunState;
+    const view = liveBoardView({ uid: 'w', cardId: 'b2_warcolt', tribe: 'beast', attack: 3, health: 4, keywords: ['RL'], golden: false }, run);
+    expect(view.text).toContain('{{(+6/+12)}}');
+  });
+});
+
+describe('Fetch: Treat Bag prints how many times it lands right now', () => {
+  it('helper: null with no Beast played this turn; (xN) folded into the Repeat sentence after', () => {
+    expect(equipRepeatPerPlayedText('b2_fetch', false, () => 0)).toBeNull();
+    expect(equipRepeatPerPlayedText('b2_fetch', false, (t) => (t === 'beast' ? 2 : 0))).toBe(
+      '**Equip Treat Bag (1):** give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn {{(×3)}}.');
+    expect(equipRepeatPerPlayedText('b2_fetch', true, () => 1)).toContain('**+8/+6**');
+    expect(equipRepeatPerPlayedText('b2_houndmaster', false, () => 3), 'other Equip cards fall through').toBeNull();
+  });
+  it('the card chain counts the run played ids (a Mech does not count), and a per-side map wins in combat', () => {
+    expect(liveCardText('b2_fetch', { ...base, playedThisTurn: ['nanobot'] }).text).not.toContain('{{');
+    expect(liveCardText('b2_fetch', { ...base, playedThisTurn: ['b2_fetch', 'pup', 'nanobot'] }).text).toContain('{{(×3)}}');
+    expect(liveCardText('b2_fetch', { ...base, playedThisTurn: 0, tribesPlayed: { beast: 4 } }).text).toContain('{{(×5)}}');
+  });
+  it('the Equipment slot prints the same count', () => {
+    const def = EQUIPMENT_INDEX['treat_bag']!;
+    expect(equipmentText(def, 'plain')).toBe(def.text);
+    expect(equipmentText(def, 'plain', { repeatPlays: 2 })).toBe('Give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn **(×3)**.');
+    expect(equipmentText(def, 'gilded', { repeatPlays: 1 })).toContain('**+8/+6**');
+    expect(equipmentText(EQUIPMENT_INDEX['leash']!, 'plain', { repeatPlays: 5 }), 'only the Repeat shape').toBe(EQUIPMENT_INDEX['leash']!.text);
+  });
+});
+
+describe('the Quest minions print their counter', () => {
+  it('Hibernator, Pack Mother and Silverback: the live (n/N) sits before the Reward, and a paid Quest says so', () => {
+    const rows: [string, number, number][] = [['b2_hibernator', 4, 6], ['b2_packmother', 9, 15], ['b2_silverback', 3, 10]];
+    for (const [id, progress, count] of rows) {
+      const text = liveCardText(id, { ...base, minionQuestProgress: progress }).text;
+      expect(text, id).toContain(`${progress}/${count}`);
+      expect(text.indexOf(`${progress}/${count}`), id).toBeLessThan(text.indexOf('Reward'));
+    }
+    expect(liveCardText('b2_hibernator', { ...base, minionQuestProgress: 6, minionQuestDone: true }).text).toBe('**Quest:** complete.');
+  });
+});

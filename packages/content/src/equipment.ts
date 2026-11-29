@@ -52,6 +52,9 @@ export interface EquipmentDefinition {
   /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
    *  hand: the activation is refused before anything is paid. */
   needsHandRoom?: true;
+  /** The pill shown over the board while this Equipment is being aimed: what the pick will do, one entry per aim (a
+   *  two-aim Equipment has two). Absent = no pill (the older Equipment). */
+  aimPrompt?: readonly [string, string?];
   /** The recruit factory that resolves one TRIGGER of this Equipment. */
   effectId: string;
   /** Params for `effectId`. A Gilded source uses `gildedParams` when present. */
@@ -635,6 +638,7 @@ export const TREAT_BAG: EquipmentDefinition = {
   baseCost: 1,
   targetMode: 'friendly',
   targetTribe: 'beast',
+  aimPrompt: ['Select a Beast to buff'],
   effectId: 'equipmentBuffTribeTargetPerPlayed',
   params: { tribe: 'beast', attack: 4, health: 3 },
   gildedParams: { tribe: 'beast', attack: 8, health: 6 },
@@ -652,6 +656,7 @@ export const LEASH: EquipmentDefinition = {
   targetMode: 'friendly',
   targetTribe: 'beast',
   needsHandRoom: true,
+  aimPrompt: ['Select a Beast to return to your hand'],
   effectId: 'equipmentReturnToHandBuff',
   params: { tribe: 'beast', attack: 3, health: 3 },
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
@@ -670,6 +675,7 @@ export const CULLING_KNIFE: EquipmentDefinition = {
   targetMode: 'friendly',
   targetTribe: 'beast',
   secondTarget: 'friendly',
+  aimPrompt: ['Select a Beast to destroy', 'Select a minion to take its stats'],
   effectId: 'equipmentDestroyGiveStats',
   params: { tribe: 'beast', mult: 1 },
   gildedParams: { tribe: 'beast', mult: 2 },

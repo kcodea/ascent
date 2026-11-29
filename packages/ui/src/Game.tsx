@@ -4,6 +4,7 @@ import './uiTheme.css'; // the shared colour tokens (--ui-*) for tooltips + HUD 
 import { keyCaptureActive, useKeyLabel } from './keybinds/keybinds';
 import { hoverSoundsOn } from './audio/hoverSounds';
 import { FpsCounter } from './FpsCounter';
+import { ReactiveCursor } from './reactiveCursor/ReactiveCursorDriver';
 import './tooltips.css';
 import './touchUi.css'; // THE TOUCH UI: every rule keyed off html[data-touch-ui] (touch devices only, R-TOUCH-UISCALE-01)
 import './phoneMenus.css'; // THE PHONE MENUS: each menu page laid out for a phone (html[data-touch-small][data-page-scale], R-PHONE-MENUS-03)
@@ -140,6 +141,7 @@ import { OwnSkins, RunSkins } from './skins/skins';
 import { CloudMovedModal } from './CloudMovedModal';
 import { GiftNotice } from './progression/GiftNotice';
 import { AetherGiftNotice } from './progression/AetherGiftNotice';
+import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { LiveGames } from './live/LiveGames';
@@ -739,6 +741,7 @@ export function Game() {
       {/* Frame-health HUD. Ships in production but stays dormant unless opted into (?perf=1 /
           localStorage / the dev menu) — a slowness report is only trustworthy against the prod build. */}
       {perfOn && <PerfHud onClose={() => { setPerfFlag(false); setPerfOn(false); }} />}
+      <ReactiveCursor />{/* Settings > Reactive Cursor: re-skins the cursor to the board's main tribe; nothing while off */}
       <FpsCounter />{/* Settings > Video > Show FPS counter: nothing while off */}
       {/* DEV-ONLY (owner 2026-08-24): the Balance Report reads dev/session telemetry and must not ship in the
           exe or itch repacks, which are production `build:web` bundles where `import.meta.env.DEV` is false. */}
@@ -838,6 +841,8 @@ export function Game() {
       {preRun && <GiftNotice />}
       {/* AETHER GIFTS (owner 2026-11-20): "you've been gifted N Aether from the Ascent team for: …", one per gift. */}
       {preRun && <AetherGiftNotice />}
+      {/* THE PACK SHOP (2026-12-01): its one-time announcement, once packs are on. Self-gates (and waits for the gift notices). */}
+      {preRun && <PackShopIntro />}
       {/* REPLAY VIEWER: the round rail (left) + the transport bar. Both self-gate on `replaySession`;
           the overlay mounts LAST so the transport controls float above everything (salvaged v1 order). */}
       {/* The drag ghost self-gates on `replayDragGhost` (only ever set mid-replay) and sits UNDER the

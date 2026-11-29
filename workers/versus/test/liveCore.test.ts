@@ -83,6 +83,23 @@ describe('a live game (R-LIVE-CF-01)', () => {
     expect(c.meta.end).toMatchObject({ placement: null, abandoned: true });
   });
 
+  it('R-SESSION-SAVE-MOVED-01: its owner may reopen a game that ended ABANDONED (a resumed save); never one with a placement, never someone else', () => {
+    const c = fresh();
+    c.publish(P, T0);
+    c.listing(P, info, T0);
+    c.end(P, null, T0 + 1); // the player left it on the title
+    expect(c.reopenAbandoned(W(1), T0 + 2)).toBe(false);
+    expect(c.reopenAbandoned(P, T0 + 2)).toBe(true);
+    c.publish(P, T0 + 3); // Continue: live again
+    expect(c.meta.end).toBeNull();
+    expect(c.listingRow()).not.toBeNull();
+    const done = fresh();
+    done.publish(P, T0);
+    done.end(P, 2, T0);
+    expect(done.reopenAbandoned(P, T0 + 1)).toBe(false);
+    expect(codeOf(() => done.publish(P, T0 + 1))).toBe('game_ended');
+  });
+
   it('forgets itself when nobody is here (idle), at once when ended, never while a row write is owed', () => {
     const c = fresh();
     expect(c.idle(T0 + LIVE_IDLE_MS - 1, 0, false)).toBe(false);

@@ -57,6 +57,46 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-28',
+    label: 'Card Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs replace chests. Every pack holds 5 cards, and you buy them in the Shop.',
+        details: [
+          'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
+          'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170.',
+          'The odds are shown on Rarity packs.',
+          'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
+          'Every 15 packs you buy earns you a free Epic pack.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Playing pays five times the Aether it did.',
+        details: [
+          'Ranked pays 250 Aether per game, win or lose, plus a placement bonus: 1st +700, 2nd +400, 3rd +225, 4th +175, 5th +125, 6th +75, 7th +50.',
+          'Versus pays 125 for a finished match, and the winner gets 225 more.',
+          'The first clear of each Gauntlet stage pays 1,000.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New accounts start with nine packs, and you earn a Legendary pack every 5 levels from now on.',
+        details: [
+          'The nine starting packs are 5 Common, 2 Rare, 1 Epic and 1 Legendary.',
+          'Level packs start with the levels you reach from now on; the levels you had already passed do not count.',
+          'Players here at launch also get a one-time Aether gift.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Chests you already hold are kept, sealed, until they are exchanged in a later update.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
     changes: [
       {
         category: 'Systems',
@@ -74,6 +114,15 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         category: 'Systems',
         text: 'Fixed: a Ranked Duos game where both players lost their connection could get stuck and never finish.',
+      },
+      {
+        category: 'Systems',
+        text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
+        details: [
+          'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
+          'Switching windows while you play no longer pops up "Your game moved" either.',
+          'A game you come back to is live again, so friends can watch it.',
+        ],
       },
     ],
   },

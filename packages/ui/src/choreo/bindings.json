@@ -1392,6 +1392,11 @@
         "gain": 0.3
       }
     },
+    "n2_stopwatch_done": {
+      "sell": {
+        "def": "sell"
+      }
+    },
     "n2_salesman": {
       "minionPlayed": {
         "def": "sfx-vo-n2-salesman",

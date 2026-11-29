@@ -48,6 +48,7 @@ import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastS
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
 import { collectionsOnSale, drunkShopkeeperOnCast, flamekeeperOnCast, impLegionGraft, roughCutShop } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal
 import { pawnTicketGold, rollRubiesShop, rubiesBecomeSpecial } from './outskirtsDwarvesKobolds1129'; // The Outskirts 32, Dwarves + Kobolds (2026-11-29)
+import { mirrorImageCast, pocketChangeCast, tuneUpCast } from './outskirtsNeutrals1129'; // Outskirts 32, Neutrals + spells
 import { deadWeightOnOverflow, rankAndFileGraft, requiemOnAuraRise, secondBurialNoteRise, secondBurialOnShopDeath, set3UndeadSocReplays, shallowGravesOnBuy } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { sequencingOnCast } from './runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { wizenedGemsOnCast } from './wizenedGems'; // Set 2 + 3 Basic Kobold rune Wizened Gems (2026-11-23)
@@ -1810,6 +1811,7 @@ export function noteGilded(state: RunState | undefined): void {
  *  held offer omits it. */
 export function gildMinion(card: BoardCard, state?: RunState): void {
   if (card.golden) return;
+  if (CARD_INDEX[card.cardId]?.noGild) return; // "This card can't be Gilded" (Triple Seeker): every Gild skips it
   noteGilded(state);
   const def = CARD_INDEX[card.cardId];
   withoutDeepSlumber(() => addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0)); // a Gild's base is not a stat gain
@@ -2392,6 +2394,9 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
     // per copy held ("casts twice" with one copy). READ-ONLY here, like Shared Pour: the cast site spends the charge
     // (`spendLastCall`) after its whole loop, so the UI's x N badge previews it without side effects.
     if (state.lastCallArmed && !off.has(LAST_CALL_ID)) mult += Math.max(1, runeStacksOf(state, LAST_CALL_ID));
+    // LAST ORDERS (Outskirts 32 spell): "Your next Ale this turn casts twice." One additional cast per charge armed,
+    // ADDED like every "additional time" source. READ-ONLY here; spent beside Last Call (`spendLastCall`).
+    mult += state.lastOrdersArmed ?? 0;
   }
   // RUNE OF STORMING VEINS (owner 2026-09-25): "Veinstorms cast 2 additional times from hand" — ADDED, like every
   // "additional time" source, after the multipliers above (R-MULT-06: only the hand-cast path reads `spellCasts`).
@@ -2578,7 +2583,9 @@ export const LAST_CALL_ID = 'rune_last_call_set3';
  *  Pour spend, AFTER the cast loop (the charge was already folded into the cast count by `spellCastsWithout`). A
  *  `singleCast` spell never multiplies, so it never spends the charge. */
 export function spendLastCall(state: RunState, def: CardDef): void {
-  if (!state.lastCallArmed || def.singleCast || !ALE_IDS.includes(def.id)) return;
+  if (def.singleCast || !ALE_IDS.includes(def.id)) return;
+  state.lastOrdersArmed = undefined; // Last Orders (Outskirts 32): its "next Ale" was this one
+  if (!state.lastCallArmed) return;
   state.lastCallArmed = undefined;
   procRuneId(state, LAST_CALL_ID);
 }
@@ -7081,7 +7088,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  qualifies (Haven Drake — "abides by the shop tier"). A `tribe` param filters to that tribe,
    *  dual-types included (Haven Drake → 'dragon'). Honors the hand cap. */
   battlecryGainRandomMinion: (ctx, self, params) => {
-    const tier = num(params.tier, 0); // 0 = any tier ≤ the current tavern tier
+    // `currentTier` (Stopwatch's reward form, Outskirts 32): EXACTLY your Shop Tier, read when it fires.
+    const tier = params.currentTier === true ? ctx.state.tier : num(params.tier, 0); // 0 = any tier ≤ the current tavern tier
     const tribe = (str(params.tribe) || undefined) as Tribe | undefined;
     const reps = num(params.count, 1) * gold(self);
     // `filter: 'shout'` narrows to minions with a real Battlecry (Muckslinger). A CLASS filter rather than a
@@ -10819,7 +10827,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   },
 
   spellGildRandomTavern: (ctx) => {
-    const offers = ctx.state.shop.filter((o) => !o.golden && !o.starform); // the Starform is never gilded (rule 5)
+    const offers = ctx.state.shop.filter((o) => !o.golden && !o.starform && !CARD_INDEX[o.cardId]?.noGild); // the Starform is never gilded (rule 5), nor a card that can't be Gilded
     if (offers.length === 0) return;
     const rng = makeRng(ctx.state.rngCursor);
     offers[rng.int(offers.length)]!.golden = true;
@@ -11249,6 +11257,18 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       target.health = newDef.health + bonusH;
     }
   },
+
+  // ═══ OUTSKIRTS 32, NEUTRALS + SPELLS (owner roster 2026-11-29). Bodies: `outskirtsNeutrals1129.ts`. ═══
+  /** Pocket Change: gain `amount` Gold if you control minions of `types` different types. */
+  spellGainGoldIfTypes: (ctx, _self, params) => { pocketChangeCast(ctx.state, num(params.types, 3), num(params.amount, 3)); },
+  /** Last Orders: your next Dwarven Ale cast from hand this turn casts an additional time (one charge per cast). */
+  armNextAleExtraCast: (ctx) => { ctx.state.lastOrdersArmed = (ctx.state.lastOrdersArmed ?? 0) + 1; },
+  /** Tune-Up: refresh the selected Equipment's own charges; its next use costs `less` less. */
+  spellTuneUp: (ctx, _self, params) => { tuneUpCast(ctx.state, num(params.less, 1)); },
+  /** Mirror Image: a plain copy of the target friendly minion, to hand. */
+  spellCopyTargetPlain: (ctx, self) => { mirrorImageCast(ctx.state, self); },
+  /** Grand Architect: a PASSIVE marker, never dispatched. `equipment.ts` reads it (`equipmentAuraOf`). */
+  equipmentUsesAndDiscount: () => {},
 
   /** ARCANE BEHEMOTH — "When you sell a Demon, this gains its stats." (owner rework 2026-08-20)
    *

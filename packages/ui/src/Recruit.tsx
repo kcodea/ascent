@@ -1484,7 +1484,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // Every scaling offer (Grim, Guel, Taragosa, Spirit Worgen, …) shows its live value in the tavern, not just
   // on the board — the same live-text chain the board uses (instView), via the shared liveCardText.
   const offerKeywords = [...c.keywords, ...(card.keywords ?? []).filter((k) => !c.keywords.includes(k))];
-  const lt = liveCardText(c.id, { ...offerLiveTextParams(!!card.golden, opts, c.id), keywords: offerKeywords }); // an offer granted Rise says so
+  const lt = liveCardText(c.id, { ...offerLiveTextParams(!!card.golden, opts, c.id), keywords: offerKeywords, minionQuestTribe: card.minionQuestTribe }); // an offer granted Rise says so; a Triple Seeker offer prints the type it rolled
   // Itemize the buy-time buffs the offer previews (Fortify, run enchant, Staff of Guel, tribe buy-aura) so the
   // tavern inspect shows WHERE the boosted stats come from — the same sources the reducer's buy path records.
   const offerBuffs: { source: string; attack: number; health: number; count: number }[] = [];

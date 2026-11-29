@@ -2700,6 +2700,28 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'runeThreshold', meter: 'playDragon', per: 1, buff: { target: 'tribeBoard', tribe: 'dragon', attack: 1, health: 2 } },
     sets: ['set2'],
   },
+  // ── Outskirts 32, Neutrals (owner roster 2026-11-29) ──
+  {
+    // One more OWN charge on every Equipment each turn, per copy held. A term of the one charge rule
+    // (`equipmentOwnCapacity` in sim/equipment.ts), beside Grand Architect's aura; the shared bonus pool and
+    // Overcharge's free activation sit on top, unchanged.
+    id: 'rune_tool_belt',
+    name: 'Tool Belt',
+    cost: 2,
+    text: 'Each of your **Equipment** can be used **1** more time each turn.',
+    reward: { kind: 'combatFlag', flag: 'runeToolBelt' },
+    sets: ['set2'],
+  },
+  {
+    // A MINION Quest (the keyword), paid where a Quest completes (`settleMinionQuests`): 3 Gold per copy held. A Quest
+    // that completes at End of Turn or in a fight pays its Gold at the start of the next Shop.
+    id: 'rune_bounty_board',
+    name: 'Bounty Board',
+    cost: 2,
+    text: 'When you complete a **Quest**, gain **3 Gold**.',
+    reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
+    sets: ['set2'],
+  },
 ];
 
 /**

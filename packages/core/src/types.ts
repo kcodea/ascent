@@ -1138,6 +1138,12 @@ export type EffectFactoryId =
   | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
   | 'equipmentReturnToHandBuff' // Leash: the aimed `tribe` minion returns to hand and gains +attack/+health (recruit)
   | 'equipmentDestroyGiveStats' // Culling Knife: destroy the aimed `tribe` minion and give its stats to the second aimed minion (recruit)
+  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  | 'spellGainGoldIfTypes' // Pocket Change: cast, gain `amount` Gold if you control minions of `types` different types (Shop only)
+  | 'armNextAleExtraCast' // Last Orders: cast, your next Dwarven Ale cast from hand this turn casts an additional time (Shop only)
+  | 'spellTuneUp' // Tune-Up: cast, refresh the selected Equipment's own charges; its next use costs `less` less (Shop only)
+  | 'spellCopyTargetPlain' // Mirror Image: cast, get a plain copy of the target friendly minion (Shop only)
+  | 'equipmentUsesAndDiscount' // Grand Architect: a PASSIVE marker (never dispatched). While on board every Equipment has `uses` more own charges and costs `less` less (`equipmentAuraOf`)
   | 'deathrattleDamageLowestEnemy'; // Set 2 rune Imp Legion's graft: Echo — deal `amount` to the lowest-Health living enemy, `hits` times (both phases; the Shop has no enemies, so it is inert there by membership)
 
 export interface EffectDef {
@@ -1180,7 +1186,7 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  * Goal kinds (where each is counted: `tickMinionQuests` in sim/minionQuest.ts for the Shop, `tickMinionQuests` in
  * simulate.ts for combat):
  *  - `play`         minions you play from hand. `tribe` narrows it; `ownType` narrows it to the type this copy rolled
- *                   when it entered the board (`minionQuestTribe`).
+ *                   when it showed up: in the Shop row, or on reaching the hand or board (`minionQuestTribe`).
  *  - `summonCombat` minions summoned on your side during combat (`tribe` narrows it).
  *  - `rally`        Rally triggers on your side (every fire, re-fires included), Shop Rallies too.
  *  - `consume`      minions you Consume (Fodder and Shop minions).
@@ -1277,6 +1283,12 @@ export interface CardDef {
    *  of them are three different cards wearing one id, and a triple would have to silently pick one spell and
    *  bin the other two (owner ruling 2026-07-24: Mage-Pups cannot be tripled in any circumstance). */
   noTriple?: boolean;
+  /** "This card can't be Gilded" (Triple Seeker, Outskirts 32): copies never combine (it implies `noTriple`) and every
+   *  effect that Gilds a minion skips it (`gildMinion` is a no-op on it; Golden Touch never picks its offer). */
+  noGild?: boolean;
+  /** A SPELL that only does something with an Equipment (Tune-Up, Outskirts 32): the Shop, spell Discovers and random
+   *  spell grants offer it only while the player holds an Equipment or a board minion grants one (`runSpells`). */
+  needsEquipment?: boolean;
   /** A REWARD SPELL (Copycat): a token that is NOT a Shop spell — the reducer resolves it once, with no cast
    *  bookkeeping and no multipliers. Narrower than `token` on purpose: Implosion is a token AND a real
    *  Shop spell, so gating on `token` alone silenced its Nimbus doubling (caught by test 2026-08-02).
@@ -1427,8 +1439,8 @@ export interface DiscoverOnPlay {
   exactCurrentTier?: boolean;
   /** Added to the current tavern tier to choose the offer tier, engine-capped (Triple Reward = +1). */
   tierOffset?: number;
-  /** Narrow the pool to minions with this trigger. */
-  filter?: 'battlecry' | 'deathrattle';
+  /** Narrow the pool to minions with this trigger (`equip`: a minion that grants Equipment, Dig Site). */
+  filter?: 'battlecry' | 'deathrattle' | 'equip';
   /** Restrict to one tribe; `'dominant'` resolves to the player's most-common board tribe at play time
    *  (Tribe Portal). A tribe-less board falls back to an unfiltered Discover. */
   tribe?: Tribe | 'dominant';
@@ -2223,6 +2235,9 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Health (both phases); pawnTicket = your Dwarves Sell for 1 more Gold (Shop); sleightOfHand = every 3rd Ruby card cast
   // from hand returns to hand (Shop); looseChange = every 4th Ruby card cast from hand gives 1 Gold (Shop).
   | 'runeSharpened' | 'runePawnTicket' | 'runeSleightOfHand' | 'runeLooseChange'
+  // Outskirts 32 (2026-11-29): toolBelt = every Equipment has 1 more own charge each turn (per copy; `equipmentOwnCapacity`);
+  // bountyBoard = completing a minion Quest gives 3 Gold (per copy; `settleMinionQuests`).
+  | 'runeToolBelt' | 'runeBountyBoard'
   // Set 2 Epic Dragon rune Sequencing (owner 2026-11-14): 3 different spells cast (any phase) = a copy of the first one.
   | 'runeSequencing'
   // Set 2 rune batch, Epic neutral (owner 2026-11-12): topShelf = every Refresh offers 1 minion from the Tier above;
@@ -3421,7 +3436,7 @@ export interface BoardMinion {
   minionQuestProgress?: number;
   /** QUEST: this copy's Quest already paid (display: the card prints "Quest complete"). */
   minionQuestDone?: boolean;
-  /** QUEST (`goal.ownType`): the type this copy rolled when it entered the board. */
+  /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (Shop offer, hand or board). */
   minionQuestTribe?: Tribe;
   /** Guel: spells cast while this card has been on the run board — seeds the live combat card text
    *  (his per-instance improvement). Display-only in combat; no combat behavior reads it. */

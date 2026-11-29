@@ -62,22 +62,60 @@ export function equipmentPool(run: Pick<RunState, 'equipment'>): number {
   return Math.max(0, e.bonusActivations - e.bonusSpent);
 }
 
-/** One Equipment's OWN remaining charge this turn (1 or 0). An Equipment the player does not hold has none. */
-export function equipmentOwnChargeOf(run: Pick<RunState, 'equipment'>, equipmentId: string): number {
+/** The run fields the CHARGE rule reads. `board` / `questFlags` / `flagCopies` are optional so a caller holding only
+ *  the Equipment state (an older save, a test fixture) reads the baseline of one own charge. */
+export type EquipmentChargeRun = Pick<RunState, 'equipment'> & Partial<Pick<RunState, 'board' | 'questFlags' | 'flagCopies'>>;
+
+/**
+ * GRAND ARCHITECT (Outskirts 32): "Your Equipment can be used twice per turn and costs (1) less." A board AURA, read
+ * off the `equipmentUsesAndDiscount` passive marker: it applies only while the card is on your board. `uses` = the
+ * extra own charges, `less` = the Gold off every activation. Gilded doubles both (three times per turn, (2) less).
+ * Several Architects do NOT stack: the best one applies ("twice" is a number of uses, not "+1 each").
+ */
+export function equipmentAuraOf(run: Partial<Pick<RunState, 'board'>>): { uses: number; less: number } {
+  let uses = 0;
+  let less = 0;
+  for (const c of run.board ?? []) {
+    const eff = CARD_INDEX[c.cardId]?.effects.find((x) => x.on === 'passive' && x.do === 'equipmentUsesAndDiscount');
+    if (!eff) continue;
+    const g = c.golden ? 2 : 1;
+    uses = Math.max(uses, Number(eff.params?.uses ?? 1) * g);
+    less = Math.max(less, Number(eff.params?.less ?? 1) * g);
+  }
+  return { uses, less };
+}
+
+/**
+ * THE ONE CHARGE RULE: how many OWN charges every held Equipment has each turn.
+ *   1 (the baseline) + 1 per Tool Belt held (the rune, additive per copy) + Grand Architect's aura (+1, Gilded +2).
+ * Read live, so an Architect played mid-turn adds its charge at once and one that leaves takes its unused charge with
+ * it. The shared bonus pool (Equipment Charger) and Overcharge's free activations sit ON TOP of this and are untouched.
+ */
+export function equipmentOwnCapacity(run: EquipmentChargeRun): number {
+  const toolBelt = run.questFlags?.runeToolBelt ? Math.max(1, run.flagCopies?.runeToolBelt ?? 1) : 0;
+  return BASE_EQUIPMENT_ACTIVATIONS + toolBelt + equipmentAuraOf(run).uses;
+}
+
+/** Own charges this entry has used this turn: the first (`ownChargeSpent`) plus any beyond it (`ownExtraUses`). */
+const ownUsesOf = (g: GrantedEquipment): number => (g.ownChargeSpent ? 1 : 0) + (g.ownExtraUses ?? 0);
+
+/** One Equipment's OWN remaining charges this turn (`equipmentOwnCapacity` minus what it has used). An Equipment the
+ *  player does not hold has none. */
+export function equipmentOwnChargeOf(run: EquipmentChargeRun, equipmentId: string): number {
   const g = equipmentState(run).available.find((x) => x.equipmentId === equipmentId);
-  return g && !g.ownChargeSpent ? BASE_EQUIPMENT_ACTIVATIONS : 0;
+  return g ? Math.max(0, equipmentOwnCapacity(run) - ownUsesOf(g)) : 0;
 }
 
 /** What one Equipment can fire RIGHT NOW — and the number its slot prints: its own remaining charge + the
  *  shared pool (owner ruling 2026-09-11, point 3). With one bonus charge every held Equipment reads 2. */
-export function equipmentChargesOf(run: Pick<RunState, 'equipment'>, equipmentId: string): number {
+export function equipmentChargesOf(run: EquipmentChargeRun, equipmentId: string): number {
   return equipmentOwnChargeOf(run, equipmentId) + equipmentPool(run);
 }
 
 /** The SELECTED Equipment's charges — what the slot's button and tally are about. Kept under its original
  *  name so every reader of "can the slot fire?" (StatusBar readiness, the empty cue, tests) keeps its
  *  meaning across the per-item-charge change. Zero with nothing selected. */
-export function equipmentUsesLeft(run: Pick<RunState, 'equipment'>): number {
+export function equipmentUsesLeft(run: EquipmentChargeRun): number {
   const id = equipmentState(run).selectedEquipmentId;
   return id ? equipmentChargesOf(run, id) : 0;
 }
@@ -92,10 +130,32 @@ export function spendEquipmentCharge(run: RunState, equipmentId: string): boolea
   const e = ensure(run);
   const g = e.available.find((x) => x.equipmentId === equipmentId);
   if (e.bonusActivations - e.bonusSpent > 0) { e.bonusSpent += 1; if (g) g.usedThisTurn = true; return true; }
-  if (!g || g.ownChargeSpent) return false;
-  g.ownChargeSpent = true;
+  if (!g || equipmentOwnCapacity(run) - ownUsesOf(g) <= 0) return false;
+  // The first own charge is the `ownChargeSpent` mark; every one beyond it (Tool Belt, Grand Architect) is counted.
+  if (!g.ownChargeSpent) g.ownChargeSpent = true; else g.ownExtraUses = (g.ownExtraUses ?? 0) + 1;
   g.usedThisTurn = true; // Rune of Amplification: this Equipment WAS activated this turn
   return true;
+}
+
+/** TUNE-UP (Outskirts 32): "Refresh your Equipment charge. Its next use costs 1 less." Gives `equipmentId` (a held
+ *  Equipment) all its own charges back and banks `less` Gold off its next use. Returns false when it is not held. */
+export function tuneUpEquipment(run: RunState, equipmentId: string, less: number): boolean {
+  const e = ensure(run);
+  const g = e.available.find((x) => x.equipmentId === equipmentId);
+  if (!g) return false;
+  g.ownChargeSpent = false;
+  delete g.ownExtraUses;
+  if (less > 0) e.nextUseDiscount = { ...(e.nextUseDiscount ?? {}), [equipmentId]: (e.nextUseDiscount?.[equipmentId] ?? 0) + less };
+  return true;
+}
+
+/** An activation of `equipmentId` happened: its banked next-use discount (Tune-Up) is spent, whatever priced it. */
+export function spendEquipmentDiscount(run: RunState, equipmentId: string): void {
+  const d = run.equipment?.nextUseDiscount;
+  if (!d || !(equipmentId in d)) return;
+  const next = { ...d };
+  delete next[equipmentId];
+  if (Object.keys(next).length > 0) run.equipment!.nextUseDiscount = next; else delete run.equipment!.nextUseDiscount;
 }
 
 // ── AMPLIFIED (owner design 2026-09-16; set 3 batch 2, tranche C) ───────────────────────────────────────
@@ -214,7 +274,7 @@ export function unusedEquipmentCount(run: Pick<RunState, 'equipment'>): number {
 /** The run fields the price reads — the same helper the rail prints, so a rune discount is what the slot shows. */
 export type EquipmentCostRun = Pick<RunState,
   'equipment' | 'runeEfficientTooling' | 'equipmentActivationsThisTurn' | 'quickReleaseArmed' | 'runeOvercharge'
-  | 'equipmentFreeCards' | 'equipmentFreeThisTurn'>;
+  | 'equipmentFreeCards' | 'equipmentFreeThisTurn'> & Partial<Pick<RunState, 'board'>>;
 
 /** Is `equipmentId` priced at 0 by a run-long rune right now? Rune of Empty Hands (by the granting CARD — sold and
  *  re-bought included) or Rune of the Last Tool (the Echo banked it free for this turn). */
@@ -239,11 +299,26 @@ export function overchargeFree(run: Pick<RunState, 'runeOvercharge' | 'equipment
   return (run.runeOvercharge ?? 0) > (run.equipmentActivationsThisTurn ?? 0);
 }
 
-/** What this Equipment costs RIGHT NOW: base minus every stacked reduction, floored at 0 — the temporary
- *  reduction, then the tranche-B rune prices (Set 3 batch 2, 2026-09-16): Efficient Tooling's first-activation
- *  discount, Quick Release's armed 0, Overcharge's free first activation, Empty Hands / the Last Tool's 0. */
+/** The price before Efficient Tooling and the "costs 0" runes: base, minus the temporary reduction, minus Grand
+ *  Architect's aura, minus Tune-Up's banked next-use discount for THIS Equipment. May be below 0 (the caller floors).
+ *  The activation reads it to credit Efficient Tooling only when it still had Gold to cut. */
+export function equipmentStandingCost(run: EquipmentCostRun, def: EquipmentDefinition): number {
+  const e = equipmentState(run);
+  return def.baseCost - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
+}
+
+/**
+ * THE ONE COST RULE (Outskirts 32 added the Architect and Tune-Up terms). Every reduction is a flat amount, so they add:
+ *    base
+ *    - the temporary reduction
+ *    - Grand Architect's aura (1, Gilded 2, while it is on the board)
+ *    - Tune-Up's next-use discount for THIS Equipment
+ *    - Efficient Tooling (2 per copy, on the first activation each turn)
+ * then the "costs 0" rules override the sum (Quick Release's arm, Overcharge's free first activation, Empty Hands /
+ * the Last Tool), and the result is floored at 0.
+ */
 export function equipmentCostOf(run: EquipmentCostRun, def: EquipmentDefinition): number {
-  let cost = def.baseCost - equipmentState(run).temporaryCostReduction;
+  let cost = equipmentStandingCost(run, def);
   if ((run.equipmentActivationsThisTurn ?? 0) === 0 && run.runeEfficientTooling) cost -= run.runeEfficientTooling;
   if (quickReleaseApplies(run, def.id) || overchargeFree(run) || equipmentIsFree(run, def.id)) cost = 0;
   return Math.max(0, cost);
@@ -505,7 +580,8 @@ export function expireEquipmentTurn(run: RunState): void {
   run.equipment.bonusActivations = 0;
   run.equipment.bonusSpent = 0;
   run.equipment.temporaryCostReduction = 0;
-  for (const g of run.equipment.available) { g.ownChargeSpent = false; g.usedThisTurn = false; }
+  delete run.equipment.nextUseDiscount; // Tune-Up's discount never outlives the turn
+  for (const g of run.equipment.available) { g.ownChargeSpent = false; delete g.ownExtraUses; g.usedThisTurn = false; }
 }
 
 /** Swap what the slot shows. Free by contract: no Gold, no activation, no cooldown change. */

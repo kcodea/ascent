@@ -695,6 +695,12 @@ export const EffectFactoryIdSchema = z.enum([
   'whisperGetTribeOfTier',        // Hatcher's Whisper (2026-10-15): get a random Dragon of the Whisper's tier
   'whisperGrantKeyword',          // Warding Call (Whispwarder's Whisper, 2026-10-15): Ward until your next turn (Gilded: Resilient Ward)
   'deathrattleDamageLowestEnemy', // Set 2 rune Imp Legion's graft (2026-11-13): Echo, deal N to the lowest-Health enemy
+  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  'spellGainGoldIfTypes',     // Pocket Change
+  'armNextAleExtraCast',      // Last Orders
+  'spellTuneUp',              // Tune-Up
+  'spellCopyTargetPlain',     // Mirror Image
+  'equipmentUsesAndDiscount', // Grand Architect (passive marker, never dispatched)
 ]);
 
 export const EffectDefSchema = z.object({
@@ -758,6 +764,8 @@ export const CardDefSchema = z.object({
   celestial: z.boolean().optional(), // alignment-bearing (Dawn/Dusk/Eclipse) — drives the alignment HUD
   henchman: z.boolean().optional(), // hero-bound recruit — never shop-offered (see cards/henchmen.ts)
   noTriple: z.boolean().optional(),
+  noGild: z.boolean().optional(), // Triple Seeker: can't be Gilded
+  needsEquipment: z.boolean().optional(), // Tune-Up: offered only with an Equipment
   rewardSpell: z.boolean().optional(),
   ascendAt: z.number().int().positive().optional(),
   attackImmuneTurns: z.number().int().positive().optional(),
@@ -873,6 +881,7 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   'runeBloodscent', 'runeLastHowl', 'runeTrophyHunter', 'runePitchforks', 'runeImpLegion', 'runeCollections',
   'runeFlamekeeper', 'runeHatchlingRoost', 'runeRubyDust', 'runeRoughCut',
   'runeSharpened', 'runePawnTicket', 'runeSleightOfHand', 'runeLooseChange', // The Outskirts 32, Dwarf + Kobold Basic runes (2026-11-29)
+  'runeToolBelt', 'runeBountyBoard', // Outskirts 32 (2026-11-29)
   'runeSequencing', // Set 2 Epic Dragon rune (2026-11-14)
   // Set 2 rune batch, Epic neutral (owner 2026-11-12)
   'runeTopShelf', 'runeDoubleBill', 'runeBulwarkLine', 'runeWholesale', 'runeGrudge', 'runeBastion', 'runeMirrorSheen',

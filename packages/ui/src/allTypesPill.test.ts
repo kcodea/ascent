@@ -93,6 +93,10 @@ const ART_PENDING = new Set<string>([
   'd3_studioussteven', 'd3_choosey', 'd3_riftwalker', 'dw3_beergutbud',
   // Owner design 2026-10-30: Scroll Drake (placeholder name) ships ahead of its art.
   'd3_scrolldrake',
+  // THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): authored ahead of their art (none is wired until the
+  // owner names it). The three evolved forms are listed too; Flashover's becomes-form wants Flashover's own art.
+  'dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_pitlord', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant',
+  'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_herald', 'd2_hoardkeeper', 'd2_flashover', 'd2_flashover_lit', 'd2_sunscale',
 ]);
 
 describe('art coverage for live cards', () => {

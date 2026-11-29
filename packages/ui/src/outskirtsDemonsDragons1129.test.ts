@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import { CARD_INDEX } from '@game/content';
+import { shoutGainImprovingText } from './cardText';
+import { liveCardText, type LiveTextParams } from './instView';
+import { artFor } from './art';
+
+/**
+ * THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): the live-text surfaces. `liveCardText` is the one chain
+ * the Shop, board, hand, Discover and end screen read, and the combat `Unit` threads the same per-instance fields
+ * (`summonBonus`, the Quest counter) into it. The mechanics are pinned in
+ * `packages/sim/src/outskirtsDemonsDragons1129.test.ts`.
+ */
+const base: LiveTextParams = {
+  tier: 1, golden: false,
+  spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0,
+  spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0,
+  undeadBuyAtk: 0, soulsmanGold: 0,
+};
+
+describe('Sunscale prints the gain a Shout gives it right now', () => {
+  it('the printed base until it improves, then (base + its tally) x golden; the improve step never changes', () => {
+    expect(shoutGainImprovingText('d2_sunscale', false, 0)).toBeNull();
+    expect(liveCardText('d2_sunscale', base).text).toBe(CARD_INDEX['d2_sunscale']!.text);
+    const live = liveCardText('d2_sunscale', { ...base, summonBonus: 4 }).text;
+    expect(live).toBe('After you trigger a **Shout**, this gains {{+6/+6}}. When you play **4 cards**, improve this by **+2/+2**.');
+    const gilded = liveCardText('d2_sunscale', { ...base, summonBonus: 4, golden: true }).goldenText;
+    expect(gilded).toBe('After you trigger a **Shout**, this gains {{+12/+12}}. When you play **4 cards**, improve this by **+4/+4**.');
+    expect(shoutGainImprovingText('d2_embermouth', false, 4), 'only the improving effect').toBeNull();
+  });
+});
+
+describe('the Quest cards print their live counter, and "complete" once paid', () => {
+  const QUESTS: [string, number][] = [['dm_smallprint', 4], ['dm_moshmellows', 5], ['dm_sparky', 60], ['d2_towncrier', 3], ['d2_flashover', 12]];
+  it.each(QUESTS)('%s counts toward %i before its Reward', (id, goal) => {
+    const fresh = liveCardText(id, base).text;
+    expect(fresh).toContain(`(**0/${goal}**) **Reward:**`);
+    const mid = liveCardText(id, { ...base, minionQuestProgress: goal - 1 }).text;
+    expect(mid).toContain(`(**${goal - 1}/${goal}**) **Reward:**`);
+    expect(liveCardText(id, { ...base, golden: true, minionQuestProgress: 1 }).goldenText).toContain(`(**1/${goal}**) **Reward:**`);
+    expect(liveCardText(id, { ...base, minionQuestProgress: goal, minionQuestDone: true }).text).toBe('**Quest:** complete.');
+  });
+  it('an evolved form prints its own text, with no Quest line', () => {
+    for (const id of ['dm_pitlord', 'd2_herald', 'd2_flashover_lit']) {
+      expect(liveCardText(id, { ...base, minionQuestProgress: 3 }).text).toBe(CARD_INDEX[id]!.text);
+    }
+  });
+});
+
+describe('a card with no art file fails soft', () => {
+  it('none of the new cards has art, and the lookup answers undefined (the card draws its tribe sprite)', () => {
+    for (const id of ['dm_smallprint', 'dm_hellfiretyrant', 'dm_pitlord', 'd2_spark', 'd2_sunscale', 'd2_flashover_lit']) {
+      expect(artFor(id), id).toBeUndefined();
+    }
+  });
+});

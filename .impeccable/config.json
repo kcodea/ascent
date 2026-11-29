@@ -74,6 +74,33 @@
         ],
         "createdAt": "2026-11-17T21:59:03.181Z",
         "reason": "Owner confirmed 2026-11-17: silence these items"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
       }
     ]
   }

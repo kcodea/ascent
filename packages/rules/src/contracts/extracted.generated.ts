@@ -773,6 +773,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onSummonTribeBuffFlat.tribe"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 4,
     "tribes": [
       "beast"
@@ -826,7 +829,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -869,6 +872,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onTribeAttackBuffAttackerAndSelf.tribe"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 3,
     "tribes": [
       "beast"
@@ -919,7 +925,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 7,
     "tribes": [
@@ -1023,7 +1029,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -1255,7 +1261,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -1355,7 +1361,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -1445,7 +1451,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -1477,7 +1483,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -1522,7 +1528,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -1746,7 +1752,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -1787,7 +1793,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -1818,6 +1824,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyBuffSelfPerTribe.tribe"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 1,
     "tribes": [
       "beast"
@@ -2014,7 +2023,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -2437,7 +2446,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -6044,6 +6053,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyBuffSelf.perShopSpell"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 1,
     "tribes": [
       "dragon"
@@ -6093,6 +6105,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 1,
     "tribes": [
       "dragon"
@@ -6231,7 +6246,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -6263,7 +6278,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -6410,7 +6425,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -6516,7 +6531,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -6685,6 +6700,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 3,
     "tribes": [
       "dragon"
@@ -6732,6 +6750,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "low"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 4,
     "tribes": [
       "dragon"
@@ -6928,7 +6949,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -7023,7 +7044,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -7067,7 +7088,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -7161,7 +7182,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -7226,7 +7247,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -7432,8 +7453,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -7734,8 +7755,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -7784,8 +7805,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -8053,8 +8074,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 7,
     "tribes": [
@@ -8754,7 +8775,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -8898,6 +8919,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 5,
     "tribes": [
       "demon"
@@ -8949,7 +8973,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -9054,7 +9078,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -9400,7 +9424,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 7,
     "tribes": [
@@ -9772,7 +9796,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -9866,7 +9890,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -9920,7 +9944,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -10129,7 +10153,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -10161,7 +10185,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -10202,7 +10226,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -11579,8 +11603,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -11681,8 +11705,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -11892,8 +11916,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -12113,8 +12137,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -12255,6 +12279,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 2,
     "tribes": [
       "dwarf"
@@ -12304,8 +12331,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 7,
     "tribes": [
@@ -12447,8 +12474,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -12498,6 +12525,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 4,
     "tribes": [
       "dwarf",
@@ -12644,6 +12674,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 2,
     "tribes": [
       "dwarf"
@@ -12884,8 +12917,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -13358,6 +13391,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "endOfTurnBuffEndsTribePerCard.tribe"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 5,
     "tribes": [
       "dwarf"
@@ -13457,7 +13493,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -13689,7 +13725,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -13770,7 +13806,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -13852,6 +13888,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 4,
     "tribes": [
       "dwarf"
@@ -14031,7 +14070,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -14064,7 +14103,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -14167,7 +14206,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -14201,7 +14240,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -14280,8 +14319,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -20825,8 +20864,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -21656,7 +21695,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -21702,7 +21741,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -21749,8 +21788,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
-      "set3"
+      "set3",
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -22066,7 +22105,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 5,
     "tribes": [
@@ -22116,7 +22155,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -22266,7 +22305,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -22309,6 +22348,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onFriendlyAttackPlayRubies.tribe"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 5,
     "tribes": [
       "kobold"
@@ -22454,7 +22496,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -22535,6 +22577,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyGetRubies.random"
       ]
     },
+    "setIds": [
+      "set2"
+    ],
     "tier": 3,
     "tribes": [
       "kobold"
@@ -24034,7 +24079,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 7,
     "tribes": [
@@ -24184,7 +24229,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -24699,7 +24744,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -24731,7 +24776,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -24778,7 +24823,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -24807,7 +24852,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [
@@ -32674,7 +32719,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tags": [
       "runeforge:basic",
@@ -35203,7 +35248,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2",
       "set3"
     ],
     "tags": [
@@ -35320,7 +35364,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
-      "set2",
       "set3"
     ],
     "tags": [
@@ -37625,7 +37668,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "beast"
@@ -39454,7 +39497,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "kobold"
@@ -40591,7 +40634,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
-      "set2",
       "set3"
     ],
     "tags": [
@@ -40897,7 +40939,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "dwarf"
@@ -42041,7 +42083,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "dragon"
@@ -43265,7 +43307,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "dwarf"
@@ -43496,7 +43538,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tribes": [
       "kobold"
@@ -44700,7 +44742,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tags": [
       "runeforge:basic",
@@ -46208,7 +46250,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "reward:combatFlag.flag"
       ]
     },
-    "setIds": [],
+    "setIds": [
+      "set2"
+    ],
     "tribes": [
       "beast"
     ],
@@ -48526,7 +48570,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 4,
     "tribes": [
@@ -48697,7 +48741,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "medium"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 2,
     "tribes": [
@@ -48747,7 +48791,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 6,
     "tribes": [
@@ -48884,7 +48928,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 1,
     "tribes": [
@@ -48932,7 +48976,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
-      "set2"
+      "set5"
     ],
     "tier": 3,
     "tribes": [

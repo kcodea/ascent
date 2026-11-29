@@ -245,16 +245,29 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // the behaviour is pinned by packages/sim/src/wizenedRunes1123.test.ts. Furlboggen's "cast on this" grew the grammar instead.
 // 2026-11-25 (Reflektion): 239 -> 240, CONSCIOUSLY. "it bounces once" has no verb in the grammar (the bounce is a hop, not a cast);
 // R-REFLEKTION-01 and reflektion.test.ts hold it.
-// 2026-11-29 (owner Outskirts roster): 240 -> 242, CONSCIOUSLY. Grim's "Improves with Spell Power." is a modifier sentence with
+// 2026-11-29 (owner card notes, every set): 240 -> 242, CONSCIOUSLY. Grim's "Improves with Spell Power." is a modifier sentence with
 // no verb in the grammar, and Runic Beetle's second branch grants a quoted ability ("give a friendly Beast Echo: summon a T-Rex
-// Baby with Taunt"), which the clause grammar reads as a second trigger. Both are held by packages/sim/src/outskirtsRoster1129.test.ts
+// Baby with Taunt"), which the clause grammar reads as a second trigger. Both are held by packages/sim/src/cascadesRoster.test.ts
 // (and Grim's printed number by packages/ui/src/grimSpellPowerText.test.ts).
-// 2026-11-29 (Outskirts Beasts): 242 -> 248, CONSCIOUSLY. The sweep already read 243 on feat/outskirts-32 before this batch
+// 2026-11-29 (Cascades Beasts): 242 -> 248, CONSCIOUSLY. The sweep already read 243 on feat/outskirts-32 before this batch
 // (one over the pin). The five added here: the three Quest minions (b2_hibernator, b2_packmother, b2_silverback: the Quest
 // keyword's "Quest: ... Reward: ..." lines have no grammar yet), b2_beastmaster ("Discover a Tier 6 Beast": an exact-tier
 // Discover behind an Equip header) and rune_griffs_nest ("Griff can be summoned twice per combat": a cap on a named card).
-// All five are held by packages/sim/src/outskirtsBeasts1129.test.ts.
-const UNRESOLVED_CAP = 248;
+// All five are held by packages/sim/src/cascadesBeasts.test.ts.
+// 2026-11-29 (Cascades, the other three batches, raised ONCE at integration): 248 -> 275, CONSCIOUSLY. The 27 added:
+//  - 12 Quest minions and one Quest form, 13 objects ("Quest: ... Reward: ..." has no grammar yet): d2_flashover, d2_towncrier, dm_moshmellows,
+//    dm_smallprint, dm_sparky, dw_goldminer, dw_piggy, dw_youngthane, k_rookieminer, n2_stopwatch, n2_timecapsule,
+//    n2_tripleseeker, plus d2_flashover_lit (the form Flashover becomes: "gains that much Attack", a mirrored amount).
+//  - 8 minions with a bespoke clause: d2_spark ("on a random friendly Dragon"), dm_backdraft and dm_hellfiretyrant (a
+//    Demon damaging / a Demon taking damage as the trigger), k_gembastion ("again the next time a Ruby is cast on it"),
+//    k_gemgambler ("roll a die"), k_hothands ("Every 4th Ruby you cast from your hand"), k_lapidary (Rubies in hand become
+//    Special Rubies), n2_grandarchitect (Equipment uses per turn and cost).
+//  - 5 runes: rune_bounty_board ("When you complete a Quest"), rune_loose_change and rune_sleight_of_hand ("Every Nth
+//    Ruby you cast from your hand"), rune_pawn_ticket (a sell-value rider), rune_tool_belt (Equipment uses per turn).
+//  - 1 spell: sp_tuneup (refresh an Equipment charge, next use costs less).
+// Held by packages/sim/src/cascadesDemonsDragons.test.ts, cascadesDwarvesKobolds.test.ts and
+// cascadesNeutrals.test.ts. 275 of 1330 objects is 20.7%, under the 35% hard ceiling below.
+const UNRESOLVED_CAP = 275;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

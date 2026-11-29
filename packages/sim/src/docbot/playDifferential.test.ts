@@ -88,7 +88,9 @@ describe('Doc Bot — play differential', () => {
     // whaloo.test.ts, and the entry-path lane reaches it with a Shout aim (entryPaths.ts `SHOUT_AIM`).
     // 20 → 19 on 2026-10-21: Undead Army casts in the fixture's set now, because an All-types minion belongs to the Undead
     // pool (R-ALL-TYPES-EVERYWHERE-01), so the set has an Undead-counting card to conjure.
-    const PIN = 19;
+    // 19 → 20 on 2026-11-29 (Cascades): Tune-Up needs an Equipment in the slot (`needsEquipment`), and the fixture
+    // holds none; its cast is driven in cascadesNeutrals.test.ts.
+    const PIN = 20;
     expect(scan.refusedSpells.length, `${scan.refusedSpells.length} spell(s) the fixture cannot cast (pin ${PIN}): ${scan.refusedSpells.join(', ')} — above the pin: a NEW spell the differential can't reach; extend playFixture so it can, or the spell ships untested by this lane.`).toBeLessThanOrEqual(PIN);
     expect(scan.refusedSpells.length, `only ${scan.refusedSpells.length} refused now (pin ${PIN}) — the fixture improved; lower the pin.`).toBeGreaterThanOrEqual(PIN);
   });

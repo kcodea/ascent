@@ -926,11 +926,14 @@ export function restoreVaultkeeper(prev: RunState | null): void {
  *  Health." The Shop half, called from `addBuff` for each Attack gain (the Vaultkeeper rule: every separate gain is a
  *  gain, as in combat) on a BOARD Dwarf, +2 Health per copy held. Health-only, so it never re-enters as an Attack gain;
  *  the latch covers a watcher that answers this Health with Attack, so no chain of reactions can loop through it. Kneel
- *  and Tankerchief react to the same Attack gain on their own and gain nothing from the Health. */
+ *  and Tankerchief react to the same Attack gain on their own and gain nothing from the Health.
+ *  Never while a fight is being SETTLED: the carry-back writes home gains the fight already Sharpened (combat's own
+ *  +2 Health is a combat buff: it comes home only on a body that keeps its combat stats, as its own row). */
 let SHARPENING = false;
 function sharpenedShopPulse(card: BoardCard): void {
   const state = VAULT;
   if (SHARPENING || !state?.questFlags?.runeSharpened || !state.board.includes(card) || !isTribe(card, 'dwarf')) return;
+  if (state.phase === 'combat' && !state.combatSettled) return;
   SHARPENING = true;
   try {
     procRuneId(state, 'rune_sharpened');

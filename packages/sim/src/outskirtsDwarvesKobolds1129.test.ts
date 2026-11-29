@@ -429,6 +429,12 @@ describe('Sharpened: when a Dwarf gains Attack, it also gains +2 Health', () => 
     expect([at(s, 'n').health, at(s, 'h').health]).toEqual([n0, h0]);
     expect(at(s, 'd').buffs?.find((b) => b.source === 'Sharpened')).toMatchObject({ attack: 0, health: 4 });
   });
+  it('a fight being settled is not a new gain: the carry-back of a combat gain does not Sharpen again', () => {
+    const s = withFlag(run([card('dw_orin', 'd')], [], { phase: 'combat', combatSettled: false }), 'runeSharpened');
+    const h0 = at(s, 'd').health;
+    gain(s, 'd', 3, 0);
+    expect(at(s, 'd').health).toBe(h0);
+  });
   it('Shop: without the rune nothing happens, and two copies give +4', () => {
     const plain = run([card('dw_orin', 'd')]);
     const h0 = at(plain, 'd').health;

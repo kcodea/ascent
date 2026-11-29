@@ -9,8 +9,8 @@
 //     so the tip stays near the corner;
 //  3. bakes a soft glow round it in the tribe's colour (--glow strength, --blur sigma; --glow 0 for none), padding
 //     the canvas so the blur is not clipped;
-//  4. finds the HOTSPOT: the opaque pixel (alpha >= 128) nearest the top-left corner (min x + y) of the 1x image, i.e.
-//     the fingertip / claw / mug rim, in CSS px.
+//  4. places the HOTSPOT (the click point, in CSS px of the 1x image): the owner's pick in OWNER_HOTSPOTS when the tribe
+//     has one, else the opaque pixel (alpha >= 128) nearest the top-left corner of the art (the tip).
 // Writes apps/web/public/cursors/tribes/<tribe>.png + <tribe>@2x.png and packages/ui/src/reactiveCursor/tribeCursorArt.json
 // ({ tribe: [x, y] }). reactiveCursor.test.ts checks every tribe in the JSON has both files.
 import sharp from 'sharp';
@@ -40,6 +40,12 @@ const only = arg('only', '') ? arg('only', '').split(',') : TRIBES;
 const OUT = 'apps/web/public/cursors/tribes';
 const JSON_OUT = 'packages/ui/src/reactiveCursor/tribeCursorArt.json';
 mkdirSync(OUT, { recursive: true });
+// The owner's click points (2026-11-28, marked on a preview: "make the click point here"), as fractions of the trimmed
+// art's square, so they survive a --size or --glow change.
+const OWNER_HOTSPOTS = {
+  beast: [0.218, 0.174], undead: [0.188, 0.127], mech: [0.156, 0.107], dragon: [0.209, 0.129], demon: [0.186, 0.094],
+  kobold: [0.283, 0.162], dwarf: [0.165, 0.166], celestial: [0.209, 0.157], spirit: [0.18, 0.141],
+};
 const hotspots = existsSync(JSON_OUT) ? JSON.parse(readFileSync(JSON_OUT, 'utf8')) : {};
 
 for (const tribe of only) {
@@ -81,6 +87,8 @@ for (const tribe of only) {
     if (small.data[(y * small.info.width + x) * 4 + 3] < 128) continue;
     if (!best || x + y < best[0] + best[1]) best = [x, y];
   }
+  const pick = OWNER_HOTSPOTS[tribe];
+  if (pick) best = [Math.round(pick[0] * SIZE), Math.round(pick[1] * SIZE)];
   if (best) best = [best[0] + PAD, best[1] + PAD];
   hotspots[tribe] = best ?? [0, 0];
   console.log(`${tribe}: cleared ${cleared} fringe px, hotspot ${hotspots[tribe].join(',')}`);

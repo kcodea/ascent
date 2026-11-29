@@ -29,7 +29,7 @@ import './packOpening.css';
  * had its time (`turning`), whatever else happens meanwhile (Reveal all chaining the next flip in the same task, a
  * fast click); only then does it settle as the pile's top (`featured`) or tuck under it (`tray`).
  *
- * THE BIG PULL (bigPull.ts): a Legendary / Ancient card's edge event plays the chest's tier burst, shakes the theatre
+ * THE BIG PULL (bigPull.ts): a Legendary / Ancient card's edge event plays its big-pull sound, shakes the theatre
  * content once (`.pkop-quake`, a one-shot CSS transform; never on the reduced-motion path) and HOLDS the next flip until
  * its face has turned in plus `bigPullHoldMs` (slow-mo scaled): a click or key in the hold does nothing (it is not
  * queued) and Reveal all waits it out. The scene plays the light burst itself.

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ ctx: null as unknown, clips: [] as { category: string; gain: number; rate: number }[], buf: null as unknown }));
+const h = vi.hoisted(() => ({ ctx: null as unknown, clips: [] as { clip?: string; category: string; gain: number; rate: number }[], buf: null as unknown }));
 vi.mock('../../sfx', () => ({
   audioContext: () => h.ctx,
   fxBusTarget: () => ({ connect: () => undefined }),
   getFxClipBuffer: () => h.buf,
-  playTailedClip: (_clip: string, category: string, o: { gain: number; rate: number }) => { h.clips.push({ category, gain: o.gain, rate: o.rate }); return null; },
+  playTailedClip: (clip: string, category: string, o: { gain: number; rate: number }) => { h.clips.push({ clip, category, gain: o.gain, rate: o.rate }); return null; },
 }));
 
-import { createPackSounds } from './packSounds';
+import { CARD_CUES, createPackSounds, FOIL, PACK_CUES } from './packSounds';
 
 interface FakeParam { value: number; targets: number[]; setTargetAtTime(v: number): void; setValueAtTime(v: number): void; exponentialRampToValueAtTime(v: number): void; linearRampToValueAtTime(v: number): void; cancelScheduledValues(): void }
 const param = (v = 0): FakeParam => {
@@ -71,7 +71,7 @@ describe('packSounds', () => {
     expect(f.counts.sources).toBe(n);
   });
 
-  it("bigPull plays the chest's tierBurst cue on a big pull (Ancient louder and brighter), never on a common card", () => {
+  it("bigPull plays the big-pull layers on a big pull (Ancient's own slam and swoosh), never on a common card", () => {
     h.ctx = fakeCtx().ctx;
     const s = createPackSounds();
     s.bigPull('none');
@@ -81,14 +81,24 @@ describe('packSounds', () => {
     h.clips.length = 0;
     s.bigPull('legendary');
     s.bigPull('ancient');
-    const tier = h.clips.filter((c) => c.category === 'crateTierBurst');
-    expect(tier).toHaveLength(2);
-    // each big pull also layers recorded impacts and a shimmer over the tier burst
-    expect(h.clips.filter((c) => c.category === 'crateBurst').length).toBeGreaterThanOrEqual(2);
-    expect(h.clips.some((c) => c.category === 'crateTierShimmer')).toBe(true);
-    const [leg, anc] = tier;
-    expect(anc!.gain).toBeGreaterThan(leg!.gain);
-    expect(anc!.rate).toBeGreaterThan(leg!.rate);
+    // R-PROG-PACK-15: no chest tier burst (the cinematic swoosh impact); Legendary a shimmer, Ancient its slam + swoosh + shimmer
+    expect(h.clips.filter((c) => c.category === 'crateTierBurst')).toEqual([]);
+    expect(h.clips.map((c) => c.clip)).toEqual(['fx/reveal-shimmer', 'fx/ancient-slam', 'fx/ancient-explosion-swoosh', 'fx/reveal-shimmer']);
+  });
+
+  it('R-PROG-PACK-15: the cinematic swoosh impact never plays anywhere in the pack ceremony', () => {
+    const BANNED = 'fx/universfield-cinematic-swoosh-impact-454392';
+    h.ctx = fakeCtx().ctx;
+    h.buf = { duration: 3 };
+    const s = createPackSounds();
+    s.pop(); s.tear(6); s.crackle(9, 1); s.rip(); s.sleeveFree(); s.slide(5); s.drop(); s.whoosh(); s.squeeze(); s.handle(1); s.press();
+    for (let st = 0; st < 5; st++) { s.tease(st); s.heartbeat(st); }
+    for (const r of ['common', 'rare', 'epic', 'legendary', 'ancient'] as const) { s.flip(r, true); s.land(r); }
+    s.bigPull('legendary'); s.bigPull('ancient'); s.stamp(); s.dissolve(0); s.shatter(0); s.stream(); s.tally(0.5); s.aetherLand(); s.aether(); s.summary();
+    expect(h.clips.length).toBeGreaterThan(10);
+    expect(h.clips.filter((c) => c.clip === BANNED || c.category === 'crateTierBurst')).toEqual([]);
+    // and no table names it, so a later edit cannot slip it back in through a cue
+    expect(JSON.stringify([PACK_CUES, CARD_CUES, FOIL])).not.toContain('universfield-cinematic-swoosh-impact');
   });
 
   it('the wrapper plays RECORDED foil once it has decoded: one standing loop per recording, grains throttled', () => {

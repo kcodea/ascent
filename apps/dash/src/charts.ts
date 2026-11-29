@@ -158,3 +158,31 @@ export function meter(value: number, limit: number, width = 320): string {
   const cls = k >= 0.85 ? 'bad' : k >= 0.6 ? 'warn' : 'ok';
   return `<svg class="meter ${cls}" viewBox="0 0 ${width} 12" width="${width}" height="12" aria-hidden="true"><rect class="bg" width="${width}" height="12" rx="6"/><rect class="fg" width="${Math.max(6, Math.round(k * width))}" height="12" rx="6"/></svg>`;
 }
+
+/**
+ * PLACEMENTS, GAME BY GAME (the player panel): one dot per game, oldest on the left, 1st at the top and 8th at the bottom.
+ * Top 4 finishes take the "good" colour, the rest the muted one; a dashed line marks the average. Hover columns carry
+ * `data-i` (the game's index) like every other chart, so the page's tooltip can name the game.
+ */
+export function placementChart(places: number[], width: number, height = 190): string {
+  const P = { top: 12, right: 14, bottom: 22, left: 34 };
+  const n = places.length;
+  const iw = Math.max(10, width - P.left - P.right), ih = height - P.top - P.bottom;
+  const y = (p: number) => P.top + ((Math.min(8, Math.max(1, p)) - 1) / 7) * ih;
+  const col = iw / Math.max(1, n);
+  const x = (i: number) => P.left + col * i + col / 2;
+  let grid = '';
+  for (let p = 1; p <= 8; p++) {
+    grid += `<line class="gridline${p === 4 ? ' mid' : ''}" x1="${P.left}" x2="${P.left + iw}" y1="${y(p)}" y2="${y(p)}"/>`;
+    grid += `<text x="${P.left - 6}" y="${y(p) + 4}" text-anchor="end">${p}</text>`;
+  }
+  const avg = n ? places.reduce((a, b) => a + b, 0) / n : 0;
+  const path = places.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join(' ');
+  const r = Math.max(1.6, Math.min(4.5, col * 0.32));
+  const dots = places.map((p, i) => `<circle class="pc-dot ${p <= 4 ? 'top' : 'low'}${p === 1 ? ' win' : ''}" cx="${x(i).toFixed(1)}" cy="${y(p).toFixed(1)}" r="${r.toFixed(1)}"/>`).join('');
+  let hit = '';
+  for (let i = 0; i < n; i++) hit += `<rect class="hit" data-i="${i}" x="${P.left + col * i}" y="0" width="${col}" height="${height - P.bottom}"/>`;
+  const avgLine = n ? `<line class="pc-avg" x1="${P.left}" x2="${P.left + iw}" y1="${y(avg)}" y2="${y(avg)}"/>` : '';
+  const ends = n ? `<text x="${P.left}" y="${height - 5}" text-anchor="start">oldest</text><text x="${P.left + iw}" y="${height - 5}" text-anchor="end">newest</text>` : '';
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Placement in each game, oldest to newest. ${n} games, average ${avg.toFixed(2)}.">${grid}${avgLine}<path class="pc-line" d="${path}"/>${dots}${hit}${ends}</svg>`;
+}

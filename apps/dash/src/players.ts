@@ -1,7 +1,7 @@
 // The Players view (owner 2026-11-28: "show playtime by players etc and average game length by players"): the roster
 // table (sortable, searchable, per mode) and the one-player panel. Pure helpers at the top are unit tested; the
 // renderers return HTML strings in the page's kit, every player-written value escaped.
-import { stackedBars } from './charts';
+import { placementChart, stackedBars } from './charts';
 import { MODE_LABEL, bucketLabel, esc, int, place } from './format';
 import { cardHtml, type ArtUrl } from './shareCard';
 import { dayOf, duration, handleOf, playerInsights, type Insight, type MinionName } from './fun';
@@ -162,6 +162,15 @@ export function renderPlayer(p: PlayerDetail, c: PlayersCtx): string {
   const ins = playerInsights(p, c.minionName, c.rangeLabel);
   c.keep(ins);
   const series = p.series.length > 1 ? `<div class="dk-chart">${stackedBars(p.series.map((x) => bucketLabel(x.t, p.bucket)), p.series.map((x) => [Math.round(x.ms / 60000)]), [1], Math.max(280, c.chartWidth), 150, 'Minutes played')}</div>` : '';
+  // PLACEMENTS + MMR over the selected range (owner 2026-11-29).
+  const games = p.games ?? [];
+  const placeChart = games.length > 1
+    ? `<div class="dk-chart pd-places" id="pd-places">${placementChart(games.map((g) => g.placement), Math.max(280, c.chartWidth))}</div>
+      <p class="dk-hint"><span class="pc-key top"></span>Top 4 <span class="pc-key low"></span>5th to 8th <span class="pc-key avg"></span>average ${place(t.avgPlace)}. ${int(games.length)} games, oldest on the left${games.length >= 400 ? ' (the 400 most recent)' : ''}.</p>`
+    : games.length === 1 ? `<p class="dk-hint">One game in this range: ${ORD(games[0]!.placement)} place.</p>` : '<p class="dk-empty">No lobby or Practice games in this range.</p>';
+  const mmr = p.mmr;
+  const mmrVal = !mmr || mmr.games === 0 ? 'n/a' : `${mmr.net > 0 ? '+' : ''}${int(mmr.net)}`;
+  const mmrCls = !mmr || mmr.games === 0 || mmr.net === 0 ? '' : mmr.net > 0 ? ' pos' : ' neg';
   const recordRow = (label: string, value: string, sub: string) => `<div class="pd-rec"><span class="dk-statlbl">${esc(label)}</span><span class="pd-recval">${value}</span><span class="dk-sub">${sub}</span></div>`;
   const r = p.records;
   const records = [
@@ -185,8 +194,12 @@ export function renderPlayer(p: PlayerDetail, c: PlayersCtx): string {
       <div><span class="dk-statval">${duration(t.ms)}</span><span class="dk-statlbl">played</span></div>
       <div><span class="dk-statval">${t.timed ? duration(t.ms / t.timed) : 'n/a'}</span><span class="dk-statlbl">avg game</span></div>
       <div><span class="dk-statval">${t.best ?? 'n/a'}</span><span class="dk-statlbl">best place</span></div>
+      <div><span class="dk-statval">${place(t.avgPlace)}</span><span class="dk-statlbl">avg place</span></div>
+      <div><span class="dk-statval${mmrCls}">${mmrVal}</span><span class="dk-statlbl">net MMR${mmr && mmr.games ? ` · ${int(mmr.games)} ranked` : ''}</span></div>
     </div>
     <p class="dk-hint">${int(t.firsts)} wins and ${int(t.top4)} Top 4 finishes · average place ${place(t.avgPlace)} (lobby and Practice). ${esc(c.rangeLabel)}.</p>
+    <h3 class="dk-h3">Placements <span class="dk-sub">every lobby and Practice game, ${esc(c.rangeLabel)}</span></h3>
+    ${placeChart}
     ${series ? `<h3 class="dk-h3">Minutes played per ${esc(p.bucket)}</h3>${series}` : ''}
     ${ins.length ? `<h3 class="dk-h3">Their cards</h3><div class="fx-grid fx-grid-sm">${ins.map((x) => cardHtml(x, c.artUrl, 'sm')).join('')}</div>` : '<p class="dk-empty">No fun stats in this range yet.</p>'}
     ${records ? `<h3 class="dk-h3">Records</h3><div class="pd-recs">${records}</div>` : ''}

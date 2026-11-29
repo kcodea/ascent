@@ -148,3 +148,25 @@ describe('division names follow the MMR ladder', () => {
     expect(p.divisions[23]!.medal).toBe('Ascendant');
   });
 });
+
+describe('the placement chart (player panel)', () => {
+  it('one dot per game, 1st at the top and 8th at the bottom, with the average line', async () => {
+    const { placementChart } = await import('./charts');
+    const svg = placementChart([1, 8, 4, 5], 400, 190);
+    expect((svg.match(/class="pc-dot/g) ?? []).length).toBe(4);
+    const ys = [...svg.matchAll(/class="pc-dot[^"]*" cx="[\d.]+" cy="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(ys[0]).toBeLessThan(ys[2]!); // 1st sits above 4th
+    expect(ys[1]).toBeGreaterThan(ys[3]!); // 8th sits below 5th
+    expect((svg.match(/pc-dot top/g) ?? []).length).toBe(2);
+    expect((svg.match(/pc-dot low/g) ?? []).length).toBe(2);
+    expect(svg).toContain('class="pc-avg"');
+    expect(svg).toContain('average 4.50');
+    expect((svg.match(/class="hit"/g) ?? []).length).toBe(4);
+  });
+  it('an empty list draws the frame and nothing else', async () => {
+    const { placementChart } = await import('./charts');
+    const svg = placementChart([], 300);
+    expect(svg).not.toContain('pc-dot');
+    expect(svg).not.toContain('pc-avg');
+  });
+});

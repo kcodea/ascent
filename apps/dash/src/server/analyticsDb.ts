@@ -90,4 +90,6 @@ export const STUB_V3 = `
 `;
 
 export const readMigrationV3 = (): string =>
-  readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-01-analytics-players-fun.sql', import.meta.url)), 'utf8');
+  readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-01-analytics-players-fun.sql', import.meta.url)), 'utf8')
+  // the player panel's games + MMR (2026-12-03): re-creates analytics.player on top of round three
+  + '\n' + readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-03-analytics-player-games.sql', import.meta.url)), 'utf8');

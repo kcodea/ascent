@@ -173,6 +173,7 @@ describe('set 3 scaffold', () => {
     // -1 on 2026-10-10: Cavern Fiend (k_gemgorge, a Kobold/Demon) archived (owner).
     // -1 on 2026-10-13: Mineral Master (k_mineralmaster) archived (owner).
     // 2026-11-29 (Outskirts roster): -2 (Portsmith, Tunnel Charger left), +3 (Porkbelly, Livewire, Cavern Fiend joined).
-    expect(poolFor('set2').buyable.filter((c) => c.tribe === 'kobold')).toHaveLength(25); // + Reflektion, Candle Conduit and Pickles (2026-11-25)
+    // 2026-11-29 (Outskirts 32 new cards): +6 (Rookie Miner, Gem Gambler, Jeweler, Lapidary, Gem Bastion, Hot Hands).
+    expect(poolFor('set2').buyable.filter((c) => c.tribe === 'kobold')).toHaveLength(31); // + Reflektion, Candle Conduit and Pickles (2026-11-25)
   });
 });

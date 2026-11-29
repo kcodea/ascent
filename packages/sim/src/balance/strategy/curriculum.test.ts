@@ -104,9 +104,11 @@ describe.each(CURRICULA)('curriculum — $pkg', ({ pkg, ready, engine, forge }) 
     // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.
     // BACK UNDER THE LIVE GUARD 2026-11-29: the Outskirts roster moved the Set 2 pool again (15 out, 15 in) and the
     // pilot keeps Packstrider. Packstrider itself left Set 2 that day; the curriculum still seats it by id.)
+    // spellEngine IS BACK UNDER THE LIVE GUARD TOO, 2026-11-29: the Outskirts 32 new cards moved the Set 2 pool once more
+    // (42 buyable minions and 5 Shop spells appended), the Shop the pilot would roll into changed, and it keeps
+    // Spellsword. No package is pinned to the regression now; if one sells its engine again, pin it here by name.
     const soldEngine = actions.some((a) => a.type === 'sell');
-    if (pkg === 'spellEngine') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
-    else expect(soldEngine, 'the engine was sold').toBe(false);
+    expect(soldEngine, `${pkg}: the engine was sold`).toBe(false);
   });
 
   it('(b) early setup: buys the engine piece over a vanilla body of equal stats — strictly, by utility', () => {

@@ -378,8 +378,10 @@ describe('set 2 — the last three (Overseer / Maw / Malphas)', () => {
     // 22 → 23 on 2026-10-10: the rune-only Ruinous Lord (dm_ruinouslord, Rune of the Ruinous) joined, token: true.
     // 23 → 25 on 2026-10-10: Gasket (dm_gasket) and Rad Rachel (dm_radrachel) joined, both drawable.
     // 25 → 24 on 2026-11-29 (owner Outskirts roster): the Curator (dm_curator) left set 2; it still resolves by id.
-    expect(poolFor('set2').all.filter((c) => c.id.startsWith('dm_')).length).toBe(24);
-    expect(poolFor('set2').buyable.filter((c) => c.id.startsWith('dm_')).length, 'the three rune-only Demons are not drawable').toBe(21);
+    // 24 → 34 on 2026-11-29 (Outskirts 32 new cards): ten new Demons (Small Print, Fine Dining, Soul Broker, Moshmellows,
+    // Pit Warden, Sparky, Feastmaster, Backdraft, Hellfire Tyrant buyable; the Pit Lord a token), so 21 → 30 buyable.
+    expect(poolFor('set2').all.filter((c) => c.id.startsWith('dm_')).length).toBe(34);
+    expect(poolFor('set2').buyable.filter((c) => c.id.startsWith('dm_')).length, 'the four token Demons are not drawable').toBe(30);
     expect(CARD_INDEX['dm_curator'], 'left set 2, still resolvable by id').toBeTruthy();
     expect(poolFor('set2').all.some((c) => c.id === 'dm_chancellor'), 'archived — not in the set').toBe(false);
     expect(CARD_INDEX['dm_chancellor'], 'archived — still resolvable by id').toBeTruthy();

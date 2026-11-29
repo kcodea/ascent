@@ -158,8 +158,17 @@ export function deferClashBuffs(events: CombatEvent[]): CombatEvent[] {
       // beat advances early (its next beat is the buff, not the lead-carrying summon) so a dying ATTACKER is
       // dropped from the DOM before its skull fires at `landed`. Keeping order results→deaths→summons→buffs
       // restores both. (Summons still commute with the buff: a token vs a stat gain on a — usually dead — unit.)
+      // A SILENT RIDER between two of those summons (the Gold a summoned body banked, R-COMBAT-GOLD-EVENT-01) rides along
+      // with them. It used to end the pull, so the deferred buffs landed between the summons with the rider and after
+      // them without it: the rider was moving a beat (found by the goldRider sweep, set 2 seed 92, 2026-11-29).
       const pulled: CombatEvent[] = [];
-      if (buffs.length) while (i < events.length && events[i]!.wave === w0 && events[i]!.type === 'summon') { out.push(events[i]!); pulled.push(events[i]!); i++; }
+      if (buffs.length) {
+        while (i < events.length && events[i]!.wave === w0 && (events[i]!.type === 'summon' || isRider(events[i]!))) {
+          out.push(events[i]!);
+          if (events[i]!.type === 'summon') pulled.push(events[i]!);
+          i++;
+        }
+      }
       const swap = buffs.length ? tagMoved(events.slice(runStart, runEnd), pulled) : new Map<CombatEvent, CombatEvent>();
       if (swap.size > 0) changed = true;
       out.push(...buffs.map((b) => swap.get(b) ?? b), ...reforms);

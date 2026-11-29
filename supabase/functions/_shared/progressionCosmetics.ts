@@ -1608,6 +1608,29 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   cardPlate('plate_8_bit_earth', '8 Bit Earth', 'epic', '8 Bit Earth.png'),
   cardPlate('plate_8_bit_frost', '8 Bit Frost', 'epic', '8 Bit Frost.png'),
   cardPlate('plate_8_bit_standard', '8 Bit Standard', 'legendary', '8 Bit Standard Plate.png'),
+  // Card plates batch 9 (owner 2026-11-29: "i want more to be common", then "here are the cards"): 14 Common, 3 Rare, 2 Epic
+  // and 1 Ancient, rarity from the folder, each on the interior the owner's kit suggested. Stained Glass shares its name
+  // with the Stained Glass portrait frame (like Amethyst).
+  cardPlate('plate_driftwood', 'Driftwood', 'common', 'Driftwood Plate.png'),
+  cardPlate('plate_hearth_brick', 'Hearth Brick', 'common', 'Hearth Brick Plate.png'),
+  cardPlate('plate_tanned_leather', 'Tanned Leather', 'common', 'Tanned Leather Plate.png'),
+  cardPlate('plate_iron_banded', 'Iron Banded', 'common', 'Iron Banded Plate.png'),
+  cardPlate('plate_slate', 'Slate', 'common', 'Slate Plate.png'),
+  cardPlate('plate_wicker', 'Wicker', 'common', 'Wicker Plate.png'),
+  cardPlate('plate_cobblestone', 'Cobblestone', 'common', 'Cobblestone Plate.png'),
+  cardPlate('plate_parchment_scroll', 'Parchment Scroll', 'common', 'Parchment Scroll Plate.png'),
+  cardPlate('plate_pine_log', 'Pine Log', 'common', 'Pine Log Plate.png'),
+  cardPlate('plate_sandstone', 'Sandstone', 'common', 'Sandstone Plate.png'),
+  cardPlate('plate_old_bone', 'Old Bone', 'common', 'Old Bone Plate.png'),
+  cardPlate('plate_copper_pipe', 'Copper Pipe', 'common', 'Copper Pipe Plate.png'),
+  cardPlate('plate_clay_pot', 'Clay Pot', 'common', 'Clay Pot Plate.png'),
+  cardPlate('plate_toadstool', 'Toadstool', 'common', 'Toadstool Plate.png'),
+  cardPlate('plate_coral_reef', 'Coral Reef', 'rare', 'Coral Reef Plate.png'),
+  cardPlate('plate_autumn_leaves', 'Autumn Leaves', 'rare', 'Autumn Leaves Plate.png'),
+  cardPlate('plate_blacksmiths_forge', "Blacksmith's Forge", 'rare', "Blacksmith's Forge Plate.png"),
+  cardPlate('plate_stained_glass', 'Stained Glass', 'epic', 'Stained Glass Plate.png'),
+  cardPlate('plate_clockwork', 'Clockwork', 'epic', 'Clockwork Plate.png'),
+  cardPlate('plate_starfall', 'Starfall', 'ancient', 'Starfall Plate.png'),
   // THE PLUSHIE PLATE (owner 2026-10-27): the first SECRET item, the reward for owning every Plushie Beast skin. Never in
   // a crate, and hidden in the Collection until owned.
   { ...cardPlate(PLUSHIE_PLATE_ID, 'Plushie', 'secret', 'Plushie Plate.png'), acquisition: { type: 'achievement', id: PLUSHIE_BEASTS_COLLECTION_ID } },

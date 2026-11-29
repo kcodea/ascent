@@ -18238,4 +18238,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'old way until 2026-12-06-pack-roll-per-item.sql is run; packs already opened keep their cards and roll_version 2.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PLATE-08',
+    title: 'Card plates batch 9: twenty plates (fourteen Common) join the packs at their folder rarity, layered with no text darkening',
+    statement:
+      'Twenty card plates are targetless crate items at the rarity of the Card Plates folder their master sits in: '
+      + 'Common Driftwood, Hearth Brick, Tanned Leather, Iron Banded, Slate, Wicker, Cobblestone, Parchment Scroll, Pine Log, Sandstone, Old Bone, Copper Pipe, Clay Pot and Toadstool; Rare Coral Reef, Autumn Leaves and Blacksmith\x27s Forge; Epic Stained Glass and Clockwork; Ancient Starfall. '
+      + 'Each is a layered plate on the interior named in the owner\x27s kit (Grey, Dark Brown, Dark, Water or Magma; a Brown pick '
+      + 'wears Dark Brown under the 2026-10-18 ruling). Only Blacksmith\x27s Forge, on Magma, keeps a text darkening (Magma\x27s lighter one).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (the prompt kit)', quote: 'i want more to be common' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'here are the cards' },
+      { kind: 'code', ref: 'feat/card-plates-batch-9: packages/progression/src/cosmetics.ts (card plates batch 9); packages/ui/src/cardPlate/cardPlateLook.ts (SETTINGS); apps/web/public/frames/plates/plate_*' },
+    ],
+    currentBehaviour:
+      'Conforms, built 2026-11-29 (feat/card-plates-batch-9). The seats are the build script fit with frameX centring each '
+      + 'opening where Galaxy\x27s sits, not yet tuned by the owner in the Card Plate Editor. Stained Glass shares its name with the '
+      + 'Stained Glass portrait frame. Reaches the database through the catalog sync; the art ships with the next release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/cosmetics.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

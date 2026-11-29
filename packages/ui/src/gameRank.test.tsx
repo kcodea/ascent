@@ -6,6 +6,7 @@
  * shared list row + detail header print it.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { convertV1Position, rankLabel } from '@game/sim';
 import { careerRunOf } from './careerData';
 import { asRecentGameRow, RECENT_GAMES_FAST_SELECT, RECENT_GAMES_SELECTS } from './remoteBoards';
 import { careerGameRankOf, divisionIndexOf, shortRankLabel, telemetryGameRankOf } from './gameRankData';
@@ -50,11 +51,30 @@ describe('where a game\'s rank comes from', () => {
   });
 
   it('Recent Games: the telemetry rankAtStart division (every player); a medal-only or absent stamp shows nothing', () => {
-    expect(telemetryGameRankOf({ v: 1, medal: 'Platinum', divisionIndex: PLAT_III, division: 'Platinum III', points: 5 })).toBe(PLAT_III);
+    expect(telemetryGameRankOf({ v: 2, medal: 'Platinum', divisionIndex: PLAT_III, division: 'Platinum III', points: 5 })).toBe(PLAT_III);
     expect(telemetryGameRankOf({ v: 1, medal: 'Gold' })).toBeNull();
     expect(telemetryGameRankOf(null)).toBeNull();
-    expect(asRecentGameRow({ id: 9, hero_id: 'sable', rank_at_start: { v: 1, medal: 'Platinum', divisionIndex: PLAT_III } }).rank).toBe(PLAT_III);
+    expect(asRecentGameRow({ id: 9, hero_id: 'sable', rank_at_start: { v: 2, medal: 'Platinum', divisionIndex: PLAT_III, points: 5 } }).rank).toBe(PLAT_III);
     expect(asRecentGameRow({ id: 9, hero_id: 'sable' }).rank).toBeNull();
+  });
+
+  it('Recent Games: a stamp from the old 18-division ladder reads on the new ladder, like its Career row (R-GAME-RANK-02)', () => {
+    // Uploads before 2026-11-28 stamped `v: 1` on the old ladder (3 divisions a medal, 100 points each). Read raw,
+    // old Gold II (index 7) would show as Silver IV and old Ascendant III (17) as Diamond II.
+    const oldGoldII = { v: 1, medal: 'Gold', divisionIndex: 7, division: 'Gold II', points: 50, rating: 750, seasonId: 3 };
+    expect(telemetryGameRankOf(oldGoldII)).toBe(convertV1Position({ divisionIndex: 7, points: 50 }).divisionIndex);
+    expect(rankLabel(telemetryGameRankOf(oldGoldII)!)).toBe('Gold III'); // 750 old = 2500 MMR, the middle of Gold
+    const oldAscIII = { v: 1, medal: 'Ascendant', divisionIndex: 17, division: 'Ascendant III', points: 340, rating: 2040 };
+    expect(rankLabel(telemetryGameRankOf(oldAscIII)!)).toBe('Ascendant IV');
+    // A stamp with no `v` at all is old too.
+    expect(rankLabel(telemetryGameRankOf({ medal: 'Gold', divisionIndex: 7, points: 50 })!)).toBe('Gold III');
+    // The same game's Career row (converted in place by the migration) and its Recent Games row agree.
+    const careerBefore = convertV1Position({ divisionIndex: 7, points: 50 });
+    expect(careerGameRankOf(careerBefore, 'lobby')).toBe(telemetryGameRankOf(oldGoldII));
+    expect(asRecentGameRow({ id: 10, hero_id: 'sable', rank_at_start: oldGoldII }).rank).toBe(careerBefore.divisionIndex);
+    // An old stamp that does not fit the old ladder is unknown, never guessed.
+    expect(telemetryGameRankOf({ v: 1, medal: 'Diamond', divisionIndex: 20, points: 10 })).toBeNull();
+    expect(telemetryGameRankOf({ v: 1, medal: 'Gold', divisionIndex: 7, points: 140 })).toBeNull();
   });
 
   it('the Recent Games selects that already read `derived` also read the rank path', () => {

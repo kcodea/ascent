@@ -1419,4 +1419,29 @@ export const PERSISTENCE_RULES: GameRule[] = [
     example: 'Ann leaves her ranked game at round 6 to play Versus, then presses Continue. She plays rounds 7 to 12 with no interruption, and if she alt-tabs to chat between rounds nothing pops up. Her saved game is at round 12, never back at round 6.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sessionSaveMoved.test.ts', 'workers/versus/test/sessionCore.test.ts', 'workers/versus/test/liveCore.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
+  {
+    id: 'R-GAME-RANK-02',
+    title: 'The rank of a game reads on the current ladder in every game view, whichever ladder it was stamped on',
+    statement:
+      'When the rank ladder changes shape, a game recorded on the old ladder shows the division it maps to on the '
+      + 'current ladder, by the same conversion applied to the rank and Career history, so one game never shows '
+      + 'two different ranks in Recent Games and the Career. A stored rank stamp names the ladder it was written on '
+      + '(run_telemetry derived.rankAtStart v: 2 = the MMR ladder of 2026-11-28, 24 divisions of 250; v: 1 or no v = the '
+      + 'old 18-division ladder), and an old stamp is converted when it is read, never shown raw against the new divisions. '
+      + 'An old stamp that does not fit the old ladder shows no rank (never a guessed one). The stamped medal is the medal '
+      + 'the game was played in and is never rewritten.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner reply 2026-11-28, on the reported MMR-ladder bug (old Recent Games rows read raw on the new ladder: old Gold II as Silver IV)', quote: 'Yes, fix it' },
+      { kind: 'owner-chat', ref: 'MMR ladder rulings 2026-11-28 (R-RANK-MMR-02): existing ranks and history convert in place', quote: 'Convert history too' },
+      { kind: 'fix-pr', ref: 'PR #2914 (feat/mmr-ladder): packages/sim/src/rankAtStart.ts (rankAtStartOf stamps v: 2; parseRankAtStart converts a v: 1 stamp with convertV1Position); packages/ui/src/gameRankData.ts (telemetryGameRankOf reads through parseRankAtStart)' },
+    ],
+    currentBehaviour:
+      'Conforms from PR #2914 (2026-11-28). Before the fix, Recent Games read derived.rankAtStart.divisionIndex raw against '
+      + 'the 4-division medals, so an old Gold II (index 7) showed as Silver IV and an old Ascendant III (17) as Diamond II, '
+      + 'while the Career row of the same game (run_history, converted by the migration) was right. The telemetry rows '
+      + 'themselves are not rewritten; the balance export (playerReport) still exports the raw stamp, documented as old-ladder before 2026-11-28.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameRank.test.tsx', 'packages/ui/src/telemetryRankAtStart.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
 ];

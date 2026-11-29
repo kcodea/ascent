@@ -108,17 +108,21 @@ describe('fetchRunTelemetry — the select ladder', () => {
   });
 
   it('reads the rank at game start as a JSON path (R-TELEMETRY-RANK-01); an old or malformed row reads as unknown, never crashes', async () => {
-    const rank = { v: 1, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 140, seasonId: 3 };
+    const rank = { v: 2, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 290, seasonId: 3 };
+    // An upload from before 2026-11-28 (old 18-division ladder): read onto the MMR ladder (R-GAME-RANK-02).
+    const oldRank = { v: 1, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 140, seasonId: 3 };
     respond = () => ({ data: [
       { ...FLAT[0], derived_rank_at_start: rank },
       { ...FLAT[1], derived_rank_at_start: null },
       { ...FLAT[1], id: 99, derived_rank_at_start: { medal: 'Tin', divisionIndex: 'x' } },
+      { ...FLAT[1], id: 100, derived_rank_at_start: oldRank },
     ], error: null });
     const res = await (await load()).fetchRunTelemetry({ cap: 500 });
     expect(queries[0]!.select).toContain('derived_rank_at_start:derived->rankAtStart');
     expect(res.rows[0]!.rankAtStart).toEqual(rank);
     expect(res.rows[1]!.rankAtStart, 'an old row has no rank: unknown').toBeUndefined();
     expect(res.rows[2]!.rankAtStart, 'a malformed rank is dropped, never guessed').toBeUndefined();
+    expect(res.rows[3]!.rankAtStart, 'an old-ladder stamp: 140 old = 467 MMR = Bronze II 217').toEqual({ v: 2, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 217, rating: 467, seasonId: 3 });
   });
 
   it('filters the date range ON THE SERVER: created_at >= from and < to (exclusive), on every page', async () => {

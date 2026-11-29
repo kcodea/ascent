@@ -14,6 +14,7 @@
  * A row without one (older games, a stamp that missed, Practice, Versus, an unrated all-generated table) shows NO
  * rank: never a guessed one.
  */
+import { parseRankAtStart } from '@game/sim';
 import { RANK_MEDALS, rankLabel, rankTopDivision, type RankMedal } from './rank/types';
 
 /** A stored division index (0 = Bronze I ... 23 = Ascendant IV), or null for anything else. */
@@ -30,11 +31,13 @@ export function careerGameRankOf(before: unknown, mode?: string | null): number 
   return divisionIndexOf((before as { divisionIndex?: unknown }).divisionIndex);
 }
 
-/** The division a RECENT GAMES row was played at: its telemetry `rankAtStart.divisionIndex`. A medal-only stamp (a
- *  run resumed from a pre-2026-10-06 save) carries no division, so it shows nothing rather than a guessed numeral. */
+/** The division a RECENT GAMES row was played at: its telemetry `rankAtStart.divisionIndex`, read through
+ *  `parseRankAtStart` so a stamp from the old 18-division ladder (uploads before 2026-11-28) lands on the same MMR-ladder
+ *  division as the game's converted Career row (R-GAME-RANK-02). A medal-only stamp (a run resumed from a pre-2026-10-06
+ *  save) carries no division, so it shows nothing rather than a guessed numeral. */
 export function telemetryGameRankOf(rankAtStart: unknown): number | null {
-  if (!rankAtStart || typeof rankAtStart !== 'object') return null;
-  return divisionIndexOf((rankAtStart as { divisionIndex?: unknown }).divisionIndex);
+  const stamp = parseRankAtStart(rankAtStart);
+  return stamp ? divisionIndexOf(stamp.divisionIndex) : null;
 }
 
 const SHORT_MEDAL: Record<RankMedal, string> = {

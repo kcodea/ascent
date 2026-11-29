@@ -38,7 +38,7 @@ function topRounded(x: number, y: number, w: number, h: number, r: number): stri
 }
 
 /** Stacked daily bars. `values[i][s]` = series s on day i; `slots[s]` = the colour slot of series s. */
-export function stackedBars(days: string[], values: number[][], slots: number[], width: number, height = 220): string {
+export function stackedBars(days: string[], values: number[][], slots: number[], width: number, height = 220, label = 'Games finished, stacked by mode'): string {
   const totals = values.map((v) => v.reduce((a, b) => a + b, 0));
   const f = frame(width, height, Math.max(...totals, 1), days);
   const bw = Math.max(2, Math.min(28, f.col - 3));
@@ -60,7 +60,7 @@ export function stackedBars(days: string[], values: number[][], slots: number[],
       if (acc > n) bars += `<line class="seg-gap" x1="${x}" x2="${x + bw}" y1="${f.y(acc - n)}" y2="${f.y(acc - n)}"/>`;
     });
   });
-  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Games finished, stacked by mode">${f.grid}${bars}${f.xl}${hits(days.length, f.col, height)}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}">${f.grid}${bars}${f.xl}${hits(days.length, f.col, height)}</svg>`;
 }
 
 let gradSeq = 0;

@@ -68,6 +68,10 @@ export interface RunHistoryEntry {
    *  pool key and fight-ledger key carry (`author|heroId|seed`), so the Hall of Champions can join a run's own
    *  career row by its full run key. Absent on older rows, which the Hall joins by seed + hero as before. */
   author?: string;
+  /** THE PEAK MINION (dev dashboard fun stats, 2026-11-28): the biggest minion (Attack + Health) the board held at any
+   *  point of the Shop and the round it got there (`AchTally.peak` in achievementMetrics.ts), stamped at upload. A fact
+   *  for the dashboard only; nothing in the game reads it. Absent on every entry before it existed. */
+  peak?: { cardId: string; attack: number; health: number; golden?: true; wave: number };
 }
 
 /** 1st / 2nd / 3rd / 4th … — English ordinals, including the 11th/12th/13th exceptions that a naive

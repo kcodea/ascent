@@ -7,18 +7,26 @@ import { bucketLabel, esc, int, pct, shortDay, titleCase } from './format';
 import type { GameData, GameNames, HealthData, PlayersData, ProgressionData, SocialData } from './types';
 
 // ── The parts and the URL ─────────────────────────────────────────────────────────────────────────────────────
-export const SECTIONS = ['overview', 'players', 'social', 'progression', 'health', 'balance'] as const;
+// Round three (owner 2026-11-28: "much cleaner and fun to navigate"): one nav row, Overview | Live | Players | Fun stats |
+// Balance | Health | Moderation. Retention and the ladder live under Players; Live carries the old "Live & social".
+export const SECTIONS = ['overview', 'live', 'players', 'fun', 'balance', 'health'] as const;
 export type Section = (typeof SECTIONS)[number];
 export const SECTION_LABEL: Record<Section, string> = {
-  overview: 'Overview', players: 'Players', social: 'Live & social', progression: 'Progression', health: 'Health', balance: 'Balance',
+  overview: 'Overview', live: 'Live', players: 'Players', fun: 'Fun stats', balance: 'Balance', health: 'Health',
 };
-/** The game medallion (apps/web/public/medallions) each part wears on its tab. */
-export const SECTION_MEDALLION: Record<Section, string> = {
-  overview: 'startCombat', players: 'rebirth', social: 'mode-versus', progression: 'mode-ranked', health: 'health', balance: 'chooseOne',
+/** The game's gold menu icon each part wears in the nav (public/art/fun/<icon>.webp, synced from apps/web/public/menu). */
+export const SECTION_ICON: Record<Section, string> = {
+  overview: 'career', live: 'live', players: 'friends', fun: 'trophy', balance: 'mechanics', health: 'settings',
 };
 
-/** Old keys that still open a part: the combined Health & balance tab was `sec=health`, which stays Health. */
-const SECTION_ALIAS: Record<string, Section> = { healthbalance: 'health', 'health-balance': 'health' };
+/** The Players part's own tabs: the table, retention + engagement, the ladder + progression. */
+export const PLAYER_TABS = ['roster', 'retention', 'ladder'] as const;
+export type PlayerTab = (typeof PLAYER_TABS)[number];
+export const PLAYER_TAB_LABEL: Record<PlayerTab, string> = { roster: 'All players', retention: 'Retention', ladder: 'Ladder and progression' };
+
+/** Old keys that still open a part: `sec=social` (Live & social) is Live, `sec=progression` is the Players ladder, and
+ *  the combined Health & balance tab was `sec=health`, which stays Health. */
+const SECTION_ALIAS: Record<string, Section> = { healthbalance: 'health', 'health-balance': 'health', social: 'live', progression: 'players' };
 
 /** `&sec=players` in the hash; anything else (or none) is the overview. */
 export function sectionOfHash(hash: string): Section {
@@ -26,10 +34,19 @@ export function sectionOfHash(hash: string): Section {
   const s = SECTION_ALIAS[raw] ?? raw;
   return (SECTIONS as readonly string[]).includes(s ?? '') ? (s as Section) : 'overview';
 }
-export function withSection(hash: string, sec: Section): string {
+/** `&tab=retention` in the hash (Players only); an old `sec=progression` link opens the ladder. */
+export function playerTabOfHash(hash: string): PlayerTab {
+  const q = new URLSearchParams(hash.replace(/^#/, ''));
+  if (q.get('sec') === 'progression') return 'ladder';
+  const t = q.get('tab') ?? '';
+  return (PLAYER_TABS as readonly string[]).includes(t) ? (t as PlayerTab) : 'roster';
+}
+export function withSection(hash: string, sec: Section, tab: PlayerTab = 'roster'): string {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   if (sec === 'overview') q.delete('sec');
   else q.set('sec', sec);
+  if (sec === 'players' && tab !== 'roster') q.set('tab', tab);
+  else q.delete('tab');
   const s = q.toString();
   return s ? `#${s}` : '';
 }
@@ -102,7 +119,7 @@ export function renderPlayers(p: PlayersData, c: Ctx): string {
 // ── Live now + social ───────────────────────────────────────────────────────────────────────────────────────
 const VERSUS: Array<[string, string, number]> = [['versus_duel', 'Versus 1v1', 1], ['versus_group', 'Versus group', 2], ['versus_duos', 'Versus Duos', 3], ['ranked_duos', 'Ranked Duos', 4]];
 
-export function renderSocial(s: SocialData, c: Ctx): string {
+export function renderSocial(s: SocialData, c: Ctx, opts: { now?: boolean } = {}): string {
   const labels = s.series.map((p) => bucketLabel(p.t, s.bucket));
   const per = s.bucket;
   const at = new Date(s.now.at);
@@ -115,7 +132,8 @@ export function renderSocial(s: SocialData, c: Ctx): string {
     { label: 'Game invites', values: s.series.map((p) => (p.counts.invite_versus ?? 0) + (p.counts.invite_duos ?? 0)), slot: 2, area: false },
   ], c.chartWidth);
   const dmSince = s.dmOldest ? `kept since ${new Date(s.dmOldest).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'none kept';
-  return `
+  // The Live tab names who is on (views.ts) and draws these charts under it without the counts block.
+  const now = opts.now === false ? '' : `
     <div class="dk-now dk-in">
       <div class="dk-nowhead"><span class="dk-live"><i aria-hidden="true"></i>Right now</span><span class="dk-sub">as of ${esc(at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}: online = seen by the friends hub in the last 5 minutes</span></div>
       <div class="dk-stats dk-stats-3">
@@ -123,7 +141,8 @@ export function renderSocial(s: SocialData, c: Ctx): string {
         ${stat('In a game', int(s.now.inGame), modes || 'Nobody in a game')}
         ${stat('Watching', int(s.now.watching), 'Spectating a live game')}
       </div>
-    </div>
+    </div>`;
+  return `${now}
     ${section(`Versus matches per ${per}`, `<b>${int(VERSUS.reduce((a, [k]) => a + ((t as Record<string, number>)[k] ?? 0), 0))}</b> finished`,
       `${legend(VERSUS.map(([, l, slot]) => [slot, l]))}<div class="dk-chart">${versus}</div>`)}
     ${section(`Friends and invites per ${per}`, '', `${legend([[1, 'Friend requests'], [3, 'Friends made'], [2, 'Game invites']])}<div class="dk-chart">${social}</div>`)}

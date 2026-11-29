@@ -125,6 +125,62 @@ opening Health never pays for the balance scans.
 | Database size, biggest tables | `pg_database_size`, `pg_total_relation_size` vs the Free plan's 500 MB |
 | Retention cleanup | `ops.retention_rules` (last run, deleted, errors) + the last 7 `ops.events` where `source = 'retention'` |
 
+## Round three: Live, Players, Fun stats (`supabase/migrations/2026-12-01-analytics-players-fun.sql`)
+
+Owner 2026-11-28: player names live and in game, play time and average game length by player, a cleaner page, and fun
+insights that are shareable. The nav is one row: **Overview | Live | Players | Fun stats | Balance | Health | Moderation**
+(each wears the game's gold menu icon). Old links still land: `sec=social` opens Live, `sec=progression` opens the Players
+ladder tab. Players has three tabs (`&tab=`): All players, Retention (the old Players part), Ladder and progression.
+Any name opens the player panel (`&player=<uuid>` in the URL).
+
+| Route | RPC | What |
+|---|---|---|
+| `GET /api/live?tz=` | `analytics_live(tz)` | Everyone the hub saw in the last 5 minutes by handle (`profiles.author` + `discriminator`), status, presence mode, the client's game status (`player_presence.game`: mode, hero, round, step, place, Health, tier) or screen (`act`), and who is watching (`spectate_presence`). Never an email. |
+| `GET /api/roster` | `analytics_roster(from, to, tz)` | The 300 accounts with the most games in the range: games, play time, average game, best and average place, per mode (`[games, timed, ms, best, place sum, placed]`, so the mode filter needs no read), first game ever, last game, last seen, rank now. |
+| `GET /api/player?user=<uuid>` | `analytics_player(user, from, to, tz)` | One player: totals, minutes per bucket, modes, top heroes and tribes, their fun stats, records, recent games. A bad id is a 400 before any database call; a test account is "not found". |
+| `GET /api/fun` | `analytics_fun(from, to, tz)` | Each counter lobby-wide (total, players, top 5, the best single game with its date) and Career records (biggest final-board minion, peak minion, longest games, most rounds, MVP damage, most play time). |
+
+**Play time and game length.** The game's active play clock (`packages/ui/src/activePlayClock.ts`: a game on screen with
+the window focused, no step over 60 s). Lobby: `run_history.entry.activeMs` (since 2026-10-09). Practice:
+`practice_games.tp_active_ms`. Versus, Ranked Duos and the tutorial record **no clock**: they count as games, never as
+time (the page says "no clock"). A clock over 4 hours is left out as an error. Average game = play time / games with a clock.
+
+**Fun stats, live now** (from `progression_results.facts.metrics`, the achievement observer's run counters sent with every
+settled Ranked, Practice and Versus game since 2026-09-28; tutorial and unrated lobbies excluded): Dwarven Ales cast,
+Rubies played, Shop minions Consumed, Shouts, Shop spells, Echoes, Rallies, Imps and Beasts summoned, minions Gilded, Gold
+spent, Shop refreshes, minions sold, Discover picks, hero power uses, Runes and Epic Runes forged, enemy minions destroyed,
+players knocked out, damage to players, flawless fights; and the per-turn / per-fight records (most Gold, Ales, Rubies,
+Shouts and spells in one turn, biggest hit, biggest board, biggest minion Consumed, longest win streak, biggest hit on a
+player, most kills in one fight). Some counters arrived later (the mechanic batch on 2026-11-20); a card says "Tracked
+since" when its counter starts inside the range. From Career rows: biggest final-board minion (card, stats, who, when),
+longest game, most rounds, top MVP damage, most play time.
+**Tracking from 2026-11-28 (needs the new game build):** the **peak minion**, the biggest minion a board held at any point
+of the Shop (`entry.peak`, from `AchTally.peak` in `packages/sim/src/achievementMetrics.ts`, an observer only).
+
+**Share cards.** Every insight is a card with **Save image** (a 1200 x 630 PNG drawn on a canvas in the page: same-origin
+art and the page's Outfit, no library, no new host, so the CSP is unchanged) and **Copy** (its sentence). The Overview
+opens with a Highlights strip of the range's best cards.
+
+**Polling.** Live re-reads every 60 s while visible (whatever the range). The players table and the fun stats are the
+heaviest reads, so a live poll skips them; they re-read on Refresh or a range change.
+
+**Cost** (`BENCH_ROUND3=1 npx tsx apps/dash/scripts/bench-analytics.mts 50000`, PGlite single-threaded WASM, so an upper
+bound; ~50k games, a ~3 kB fact document each; `BENCH_PROFILE3=1` adds the pieces):
+
+| Range | live | roster | player | fun | payload (roster / fun) |
+|---|---:|---:|---:|---:|---:|
+| today | 46 ms | 121 ms | 59 ms | 107 ms | 35 / 27 kB |
+| 7 days | | 143 ms | 51 ms | 493 ms | 104 / 27 kB |
+| 30 days | | 212 ms | 58 ms | 1.9 s | 110 / 27 kB |
+| all time | | 0.9 s | 0.3 s | 9.2 s | 154 / 27 kB |
+
+Temp: 0 for fun at every range, under 1 MB for roster. The fun read aggregates one row per account with a column per
+counter (an unpivot-first draft multiplied the rows by the counters and spilled ~1 GB of temp at 15k games). All time
+fun is the slow one; at today's volume (a few thousand games) it is well under a second. If it ever matters, the next
+step is a nightly per-day rollup like `balance_daily`, not a cap. Apply: run the file once (SQL editor or
+`supabase db query --linked -f supabase/migrations/2026-12-01-analytics-players-fun.sql`); it is additive and idempotent,
+writes no rows and needs no backfill. Check with `select public.analytics_live('UTC');` as the database admin.
+
 ## The dev balance view (the Balance tab)
 
 Owner 2026-11-22: "add minion, spell, and rune balance data to the balance page ... this will become our new dev

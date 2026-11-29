@@ -100,7 +100,9 @@ describe('the lobby reveal', () => {
     railDom();
     m = mount(<><LobbyReveal /><GoodLuckIntro /></>);
     act(gameStart);
-    expect(m.container.querySelector('.gli')).toBeNull();
+    // Only the Good Luck dim waits under the reveal, at zero (R-START-FLASH-01): no words yet.
+    expect(m.container.querySelector('.gli-stage')).toBeNull();
+    expect((m.container.querySelector('.gli-dim') as HTMLElement | null)?.style.opacity).toBe('0');
     // Recruit folds the Good Luck store into the clock gate: it stays held for the whole reveal.
     expect(goodLuckIntro.isActive()).toBe(true);
     expect(turnClockMayTick({ ...shopTurn, introPlaying: goodLuckIntro.isActive() })).toBe(false);
@@ -180,7 +182,7 @@ describe('the owner\x27s game-start rulings (2026-10-31)', () => {
     window.removeEventListener('keydown', menu);
     expect(lobbyReveal.isActive()).toBe(true);
     expect(menu).not.toHaveBeenCalled();
-    expect(m.container.querySelector('.gli')).toBeNull(); // the words still wait behind it
+    expect(m.container.querySelector('.gli-word')).toBeNull(); // the words still wait behind it (only their dim is there, at zero)
   });
 
   it('reduced motion: the short plain fade, still unskippable', () => {
@@ -248,5 +250,49 @@ describe('the owner\x27s game-start rulings (2026-10-31)', () => {
     const { join } = await import('node:path');
     const css = readFileSync(join(__dirname, 'lobbyReveal.css'), 'utf8');
     expect(css).not.toMatch(/\.lhr-card\.you[^{]*\{[^}]*--lhr-px/);
+  });
+});
+
+describe('the game start never flashes (R-START-FLASH-01)', () => {
+  it('held for the frame opening, the dim stands from the first frame; only the line-up waits for the release', () => {
+    vi.useFakeTimers();
+    railDom();
+    m = mount(<><LobbyReveal /><GoodLuckIntro /></>);
+    act(() => { lobbyReveal.hold(); gameStart(); });
+    const dim = m.container.querySelector('.lhr-dim') as HTMLElement;
+    expect(dim).not.toBeNull();
+    expect(dim.style.opacity).toBe(''); // never zeroed: the ring opens onto a dimmed board
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(lobbyReveal.dimLift()).toBeNull(); // still held: the line-up (and so the lift) has not begun
+    act(() => { lobbyReveal.release(); });
+    expect(dim.style.opacity).toBe('');
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(lobbyReveal.dimLift()).not.toBeNull();
+  });
+
+  it('the reveal hands its dim to the Good Luck dim: the lift is published, and the Good Luck dim node waits under it and stays', () => {
+    vi.useFakeTimers();
+    railDom();
+    m = mount(<><LobbyReveal /><GoodLuckIntro /></>);
+    act(gameStart);
+    act(() => { vi.advanceTimersByTime(600); });
+    const lift = lobbyReveal.dimLift();
+    expect(lift).not.toBeNull();
+    expect(lift!.ms).toBeGreaterThan(0);
+    const gliDim = m.container.querySelector('.gli-dim');
+    expect(gliDim).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(revealTimeline(LHR_DEFAULTS, 4, false).endAt + 20); });
+    expect(lobbyReveal.isActive()).toBe(false);
+    // The same node carries on under the words (its hand-off animation is not restarted), and it is no longer held at zero.
+    expect(m.container.querySelector('.gli-dim')).toBe(gliDim);
+    expect((gliDim as HTMLElement).style.opacity).toBe('');
+    expect(m.container.querySelector('.gli-word')).not.toBeNull();
+  });
+
+  it('a new reveal forgets the lift of the last one', () => {
+    lobbyReveal.liftDim(123, 456);
+    expect(lobbyReveal.dimLift()).toEqual({ at: 123, ms: 456 });
+    beginLobbyRevealFor(useGame.getState().run as never);
+    expect(lobbyReveal.dimLift()).toBeNull();
   });
 });

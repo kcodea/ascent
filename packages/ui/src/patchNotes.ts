@@ -124,11 +124,30 @@ export const PATCH_NOTES: PatchNote[] = [
           'A game you come back to is live again, so friends can watch it.',
         ],
       },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
+        details: [
+          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
+          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
+          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
+        ],
+      },
     ],
   },
   {
     date: '2026-11-27',
     changes: [
+      {
+        category: 'Systems',
+        text: 'Fixed: Rune of Combat Prowess now replays your Ancient\'s Start of Combat effect at End of Turn.',
+        details: [
+          'Before, no Ancient Start of Combat effect triggered at End of Turn, so Combat Prowess did nothing for them.',
+          'Like every Shop effect, the result is permanent: stats and keywords stay, a Gild is a real Gild, Shouts really trigger, and a copy is a real card.',
+          'A copy that would be summoned onto a full board goes to your hand instead.',
+          'Magician with the Ancient of War is the one exception, since it needs your teammate\'s board.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',

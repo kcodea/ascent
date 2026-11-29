@@ -26,10 +26,14 @@ let play: RevealPlay | null = null;
 /** Set by a skip (click, Esc, a key): the visuals ended early. Kept for tests and telemetry; nothing else changes. */
 let skipped = false;
 let safety: ReturnType<typeof setTimeout> | null = null;
-/** THE FRAME OPENS (R-LOCATION-06): while held, the reveal is up (the shop waits behind it) but its dim and its line-up wait
+/** THE FRAME OPENS (R-LOCATION-06): while held, the reveal is up (the shop waits behind it, already dimmed) but its line-up waits
  *  for the board to be the player's. */
 let held = false;
 let onRelease: (() => void)[] = [];
+/** When (performance.now() ms) the reveal's dim starts to lift, and for how long: the Good Luck intro brings its own dim up
+ *  under it over the same span, so the board is never lit between the two (R-START-FLASH-01). Null until it is scheduled. */
+export interface DimLift { at: number; ms: number }
+let lift: DimLift | null = null;
 const listeners = new Set<() => void>();
 const emit = (): void => listeners.forEach((l) => l());
 
@@ -46,6 +50,7 @@ export const lobbyReveal = {
     active = true;
     skipped = false;
     play = p;
+    lift = null;
     seq += 1;
     if (safety) clearTimeout(safety);
     safety = setTimeout(() => lobbyReveal.end(), REVEAL_SAFETY_MS);
@@ -60,6 +65,9 @@ export const lobbyReveal = {
     emit();
   },
   hold: (): void => { held = true; },
+  /** The reveal has scheduled its dim's lift (see `DimLift`). */
+  liftDim: (at: number, ms: number): void => { lift = { at, ms }; emit(); },
+  dimLift: (): DimLift | null => lift,
   isHeld: (): boolean => held,
   /** Let a held reveal go on (a no-op when it is not held). */
   release: (): void => {
@@ -82,6 +90,11 @@ export function useLobbyRevealActive(): boolean {
   return useSyncExternalStore(lobbyReveal.subscribe, lobbyReveal.isActive, lobbyReveal.isActive);
 }
 
+/** When the reveal's dim lifts (null until it is scheduled). */
+export function useLobbyRevealDimLift(): DimLift | null {
+  return useSyncExternalStore(lobbyReveal.subscribe, lobbyReveal.dimLift, lobbyReveal.dimLift);
+}
+
 export function useLobbyRevealSeq(): number {
   return useSyncExternalStore(lobbyReveal.subscribe, lobbyReveal.seq, lobbyReveal.seq);
 }
@@ -94,6 +107,7 @@ export function resetLobbyRevealForTests(): void {
   skipped = false;
   held = false;
   onRelease = [];
+  lift = null;
   play = null;
   seq = 0;
   listeners.clear();

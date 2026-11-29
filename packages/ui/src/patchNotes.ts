@@ -71,6 +71,15 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
   {
+    date: '2026-11-29',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'With the Swap hero, Equipment can now target your Gilded minions. Before, only Swap itself was meant to skip them, but Equipment like Bloodpot was blocked too.',
+      },
+    ],
+  },
+  {
     date: '2026-11-28',
     label: 'Ranked Ladder',
     changes: [

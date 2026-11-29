@@ -18259,4 +18259,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Stained Glass portrait frame. Reaches the database through the catalog sync; the art ships with the next release.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/cosmetics.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-18',
+    title: 'The pack end screen offers Equip under each new wearable card, never on a duplicate or an emote',
+    statement:
+      'When a pack opens in the shop, the end screen shows a button under each pulled card that is new and can be worn: '
+      + 'a hero skin, minion skin, title, hero attack, portrait frame, card plate or announcer. A duplicate never gets one, '
+      + 'and neither does an emote (emotes are placed in the eight-position emote menu in the Collection). The button wears '
+      + 'the item through the same calls as the Collection Equip, reads Equipped (and is disabled) while that item is the one '
+      + 'worn in its slot, and reads Try again when the server refuses. A guest, and the Pack Lab, show no buttons.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'under each card a button to say Equip (not for dupes)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (asked about emotes)', quote: 'No button on emotes' },
+      { kind: 'code', ref: 'feat/pack-summary-equip: packages/ui/src/progression/packOpening/packEquip.ts; PackOpener.tsx (.pkop-equips); packShop/PackShopEntry.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-summary-equip). The Equipped state reads the live progression mirror, so it '
+      + 'flips as soon as the server confirms the equip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

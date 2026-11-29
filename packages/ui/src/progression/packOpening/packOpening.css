@@ -76,6 +76,14 @@
 .pkop-btns-end { bottom: 4%; gap: 22px; }
 .pkop-btns-end.pkop-btns-high { bottom: 16%; }
 .pkop-btns-end .crate-btn { font-size: 24px; padding: 18px 56px; border-radius: 14px; }
+/* EQUIP UNDER EACH NEW CARD (owner 2026-11-29: "under each card a button to say Equip (not for dupes)"). Placed by
+   PackOpener from the summary row's pose (left / top in stage px, centred here); a one-shot fade once the row is dealt. */
+.pkop-equips { position: absolute; inset: 0; pointer-events: none; }
+.pkop-equip { position: absolute; translate: -50% 0; pointer-events: auto; font-size: 16px; padding: 9px 26px; border-radius: 10px; white-space: nowrap;
+  opacity: 0; animation: pkop-equip-in calc(0.3s * var(--pk-slow, 1)) ease-out var(--pkop-equip-delay, 0ms) forwards; }
+.pkop-equip:disabled { cursor: var(--cursor-default), default; }
+@keyframes pkop-equip-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pkop-equip { animation: none; opacity: 1; } }
 .pkop-corner { position: absolute; top: 24px; right: 28px; }
 .pkop-row { position: absolute; left: 0; right: 0; top: 26%; display: flex; justify-content: center; gap: 18px; }
 .pkop-back, .pkop-pack { position: relative; width: 150px; height: 225px; box-sizing: border-box; border-radius: 12px; overflow: hidden;

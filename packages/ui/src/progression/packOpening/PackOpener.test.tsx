@@ -664,3 +664,48 @@ describe('PackOpener: exitFadeMs (the way back to the shop)', () => {
     expect(onClosed).not.toHaveBeenCalled();
   });
 });
+
+describe('end screen Equip buttons (R-PROG-PACK-18)', () => {
+  // card 0 can be worn, card 1 is worn already, card 2 is a duplicate, card 3 has no button (an emote), card 4 can be worn
+  const reach = async (equip: PackOpenerProps['equip']): Promise<void> => {
+    render({ reducedMotion: true, equip });
+    click(btn('Open'));
+    await settle(ok(mk(5, [2])));
+    const row = document.querySelector('.pkop-row')!;
+    for (let i = 0; i < 5; i++) click(row);
+    key('Enter');
+  };
+  const fakeEquip = (worn: Set<string>, result = true) => {
+    const equipped: string[] = [];
+    return {
+      equipped,
+      equip: {
+        state: (c: { rewardId: string; duplicate: unknown }) => (c.duplicate || c.rewardId === 'unknown-3' ? null : worn.has(c.rewardId) ? 'equipped' as const : 'equip' as const),
+        equip: (c: { rewardId: string }) => { equipped.push(c.rewardId); return Promise.resolve(result); },
+      },
+    };
+  };
+  const equips = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.pkop-equip')];
+
+  it('one button under each wearable new card, none on a duplicate or a card the shop refuses', async () => {
+    const f = fakeEquip(new Set(['unknown-1']));
+    await reach(f.equip);
+    expect(equips().map((b) => b.textContent)).toEqual(['Equip', 'Equipped', 'Equip']);
+    expect(equips()[1]!.disabled).toBe(true);
+    for (const b of equips()) expect(b.hasAttribute('title')).toBe(false);
+  });
+
+  it('Equip wears that card; a refusal reads Try again', async () => {
+    const f = fakeEquip(new Set(), false);
+    await reach(f.equip);
+    await act(async () => { equips()[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true })); await Promise.resolve(); });
+    expect(f.equipped).toEqual(['unknown-4']);
+    expect(equips()[2]!.textContent).toBe('Try again');
+  });
+
+  it('no equip prop = no buttons (the Pack Lab)', async () => {
+    await reach(undefined);
+    expect(document.querySelectorAll('.pkop-summary li')).toHaveLength(5);
+    expect(equips()).toHaveLength(0);
+  });
+});

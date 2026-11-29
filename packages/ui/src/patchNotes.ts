@@ -57,6 +57,20 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-29',
+    label: 'Equip From Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "After opening a pack, each new item has an Equip button under it, so you can wear it straight away.",
+        details: [
+          "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
+          "Duplicates have no button, and neither do emotes: place those in the Collection's emote menu.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'New Card Plates',
     changes: [
       {

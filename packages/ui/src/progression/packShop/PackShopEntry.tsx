@@ -13,6 +13,7 @@ import { useLabReward } from './useLabReward';
 import { useGame } from '../../store';
 import { CrateSignInGate } from '../CrateSignInGate';
 import { buyPack, claimPackReward, openPack, packsVisible, refreshPackShop, useProgression } from '../progressionStore';
+import { packEquipFor } from '../packOpening/packEquip';
 
 /**
  * THE WAY INTO THE PACK SHOP FROM THE MENU (owner 2026-11-26: "when clicking shop. i want to use the return to shop
@@ -234,6 +235,10 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
     return out;
   }, []);
   const onRefresh = useCallback((): void => { void refreshPackShop(); }, []);
+  // the end screen's Equip buttons read the live loadout, so a card shows Equipped the moment the server takes it (a guest
+  // opens nothing, so gets none)
+  const mirror = useProgression((s) => s.mirror);
+  const equip = useMemo(() => (anonymous ? undefined : packEquipFor(mirror && mirror.userId === userId ? mirror : null)), [anonymous, mirror, userId]);
   // the reward's size and rarity are the server's (pack_config); the constants only stand in for an older server
   const meter = shop?.packMeter;
   const reward = useMemo(() => (meter ? {
@@ -246,7 +251,7 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
   return (
     <>
       <PackShop shelves={shop.shelves} offers={shop.offers} refreshesAt={shop.nextRefreshAt} onRefresh={onRefresh} hand={shop.packs} aether={shop.aether}
-        reward={reward} claimReward={claim} buy={buy} open={open} onClose={onClose} modalAbove={gate && anonymous} />
+        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} onClose={onClose} modalAbove={gate && anonymous} />
       {/* over the shop on the stage (the shop is portalled there at z 690; the gate's scrim sits at 720) */}
       {createPortal(<div className="pks-gatehost"><CrateSignInGate open={gate} onClose={closeGate} /></div>, stageHost())}
     </>

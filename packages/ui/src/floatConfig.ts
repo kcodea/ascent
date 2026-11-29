@@ -115,6 +115,11 @@ export function publicAssetUrl(relPath: string, baseURI?: string): string {
 export function publicAssetCssUrl(relPath: string, baseURI?: string): string {
   return `url('${publicAssetUrl(relPath, baseURI)}')`;
 }
+/** The same, for a url that already carries `BASE_URL` (e.g. `${BASE_URL}frames/plates/x.webp`). R-ASSET-CSSVAR-01. */
+export function absoluteCssUrl(url: string, baseURI?: string): string {
+  const base = baseURI ?? (typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
+  return `url('${new URL(url, base).href}')`;
+}
 
 /** The two burst PNGs the picker chooses between (served from `apps/web/public/fx/`). */
 const SPLASH_IMG_SRC: Record<string, string> = {

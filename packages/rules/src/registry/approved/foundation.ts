@@ -17473,6 +17473,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts', 'packages/ui/src/progression/GiftNotice.test.tsx'], lastVerifiedAt: '2026-11-25' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-02',
+    title: 'Game Breaker has a second gift version painted as a chess rook',
+    statement:
+      'There is a second Game Breaker title, its own item (title_game_breaker_rook) with the same name. Like the first it comes from no chest, '
+      + 'level or achievement, only from being handed to an account (R-PROG-GIFT-01), and it is Secret. It paints the rook look everywhere a '
+      + 'title shows: an ebony pill in an ivory frame, the name in ivory, a faint board at the far end, and one ivory rook over the top right '
+      + 'corner. The rook does not move; only the light does.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-29 (Game Breaker, the rook)', quote: 'Create a new game breaker title with a rook chest piece flair, and grant it to Rooks' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (GAME_BREAKER_ROOK_TITLE_ID, look rook); packages/ui/src/styles.css (.tb-look-rook); packages/ui/src/titles/TitleBadge.tsx' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-29 (feat/game-breaker-rook). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:

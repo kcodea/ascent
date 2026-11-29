@@ -37,7 +37,7 @@ import type { BoardSnapshot } from './snapshot';
 import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor } from '@game/content';
 const STAR_DESTROYER_ID = STAR_DESTROYER.id;
 import {
-  equipmentChargesOf, equipmentCostOf, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
+  equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
 import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, GOLD_SCALED_ACCRUAL_CARDS, withoutDeepSlumber, stampDeepSlumber } from './recruit';
@@ -2314,6 +2314,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ...(offer.namedSpreadUsedThisTurn ? { namedSpreadUsedThisTurn: true } : {}),
         boughtWave: s.wave, // Hoarder's sell value climbs from the wave it was bought
         ...(offer.sellZero ? { sellOverride: 0 } : {}), // Rune of the Bargain Bin: bought from the bin → sells for 0
+        ...(offer.minionQuestTribe ? { minionQuestTribe: offer.minionQuestTribe } : {}), // QUEST (`ownType`, Triple Seeker): the type the Shop card showed
         ...(clearanceBuy ? { clearanceBuy: true } : {}), // ANCIENTS × Frank: a "Clearance minion" (Fortune / Bonds)
       };
       // Tavern buffs on the offer (Apples / Fortify / Fried Circuits / next-shop) bake in under their REAL
@@ -3506,14 +3507,17 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // (Coinfire, Acid, Banksly, …), Gold runes and "Spend N Gold" quests all see it. A free (0) use spends nothing.
       if (cost > 0) spendGold(s, cost);
       const eq = s.equipment!;
+      // Efficient Tooling is credited only when it still had Gold to cut (read before Tune-Up's discount is spent).
+      const toolingHadGoldToCut = equipmentStandingCost(s, def) > 0;
       if (!overcharged) spendEquipmentCharge(s, def.id); // the pool first, then this Equipment's own charge — checked above
+      spendEquipmentDiscount(s, def.id); // Tune-Up: "its next use costs 1 less" is this use
       eq.lastUsedEquipmentId = def.id; // "last used" means last successfully ACTIVATED, not last viewed
       // ── Set 3 batch 2 rune bookkeeping for this activation (the price was read through `equipmentCostOf`) ──
       const firstThisTurn = (s.equipmentActivationsThisTurn ?? 0) === 0;
       const quickReleased = quickReleaseApplies(s, def.id);
       if (overcharged) procRuneId(s, 'rune_overcharge');
       else if (quickReleased) procRuneId(s, 'rune_quick_release');
-      else if (firstThisTurn && s.runeEfficientTooling && def.baseCost - eq.temporaryCostReduction > 0) procRuneId(s, 'rune_efficient_tooling');
+      else if (firstThisTurn && s.runeEfficientTooling && toolingHadGoldToCut) procRuneId(s, 'rune_efficient_tooling');
       // Quick Release's arm is spent by the next activation it APPLIES to, whatever priced it; the sold minion's own
       // Equipment passes it by untouched (owner 2026-09-18).
       if (quickReleased) s.quickReleaseArmed = undefined;
@@ -4387,7 +4391,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         for (const c of [...s.board, ...s.hand]) {
           if (c.golden) continue;
           const gd = CARD_INDEX[c.cardId];
-          if (!gd || gd.spell || gd.ruby || gd.noTriple) continue;
+          if (!gd || gd.spell || gd.ruby || gd.noTriple || gd.noGild) continue;
           counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
         }
         let pick: string | undefined; let pickTier = -1;
@@ -4855,7 +4859,7 @@ function checkTriples(s: RunState): void {
       // interchangeable and a combine would destroy information. Excluded from the COUNT, not just from the
       // combine, so three Pups don't sit at a permanent phantom 3/3 triple that never fires.
       const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
+      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple && !cd?.noGild) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
     }
     // Rune of Twin Gilding AND Midas' Touch both Gild at 2 — either one is enough, so they cannot stack into 1.
     // Shared with the shop's "this completes a Gild" indicator via `gildCopiesNeeded` so the two cannot drift.
@@ -6450,6 +6454,7 @@ function advanceCombat(s: RunState): void {
   s.openTreasuryUsed = undefined;        // Rune of the Open Treasury: the first spell bought of the new turn is copied
   // Batch-4 per-turn gates (Shared Pour / Aftermarket read "the first … each turn").
   s.sharedPourUsedThisTurn = undefined;
+  s.lastOrdersArmed = undefined; // Last Orders (Outskirts 32): "your next Ale THIS TURN" never outlives the turn
   s.aftermarketUsedThisTurn = undefined;
   // Aug-11 economy runes' per-turn latches.
   s.windowShopRolls = 0;

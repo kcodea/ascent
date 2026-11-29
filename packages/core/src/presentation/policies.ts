@@ -65,6 +65,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryStarformConsumeShop:onPlay': { policy: 'ownBeat', family: 'shout' }, // Accretion Warden
   'factory:battlecryBuffThisShopPerSpellsThisTurn:onPlay': { policy: 'ownBeat', family: 'shout' }, // Rocket Power (was Shooting Star)
   'factory:collapseExtraTargets:passive': { policy: 'passive', family: 'passive' }, // Nova Herald — a marker read at Collapse time, never a beat
+  'factory:equipmentUsesAndDiscount:passive': { policy: 'passive', family: 'passive' }, // Grand Architect (Outskirts 32): a marker read by the Equipment charge and cost rules, never a beat
   'factory:equipmentAmplifyAll:passive': { policy: 'passive', family: 'passive' }, // Amplification Agnus — a marker read at Equipment activation, never a beat
   'factory:battlecryCollapseStarform:onSell': { policy: 'ownBeat', family: 'economy' }, // Solburn (2026-10-13): Sell, Collapse your Starform
   'factory:deathrattleGiveMaxStatsRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Lodestar
@@ -597,6 +598,11 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellWeakenNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellSkeletonsNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:stealTavernMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
+  // ── Outskirts 32, Neutrals + spells (2026-11-29) ──
+  'factory:spellGainGoldIfTypes:cast': { policy: 'ownBeat', family: 'spellCast' }, // Pocket Change
+  'factory:armNextAleExtraCast:cast': { policy: 'ownBeat', family: 'spellCast' }, // Last Orders
+  'factory:spellTuneUp:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tune-Up
+  'factory:spellCopyTargetPlain:cast': { policy: 'ownBeat', family: 'spellCast' }, // Mirror Image
   'factory:summonBuffSelfTribe:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeAsym:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeImprove:onSummon': { policy: 'foldedCue', family: 'summonReact' },
@@ -1369,6 +1375,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_pitchforks:combat': { policy: 'foldedCue', family: 'combatModifier' },   // a summoned Imp deals 3 damage to 2 enemies
   'rune:rune_imp_legion:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Imps carry "Echo: deal 3 to the lowest-Health enemy"
   'rune:rune_guels_apprentice:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // a Staff of Guel now + every Start of Turn
+  'rune:rune_tool_belt:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Outskirts 32: +1 own charge on every Equipment (Shop; read by the charge rule, the slot's number shows it)
+  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Outskirts 32: a completed minion Quest pays 3 Gold (Shop, or the next Shop's start)
   'rune:rune_collections:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Demon sold: the Shop +3/+2 permanently (Shop)
   'rune:rune_flamekeeper:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Dragonflame cast: your Dragons +2/+2 permanently
   'rune:rune_hatchling_roost:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shout Dragons cost 1 Gold (Shop price)

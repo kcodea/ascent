@@ -603,7 +603,25 @@ export const GOLD_GIFTER: EquipmentDefinition = {
   params: { amount: 3 },
 };
 
-export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER];
+/** CONTRACT — Mercenary's Equipment (Outskirts 32, 2026-11-29): Discover a minion of a type you do not control, at the
+ *  Shop tier. The Wayfinder Discover (`battlecryDiscoverMinion` with `tribe: 'uncontrolled'`): a spread across every
+ *  run type absent from your board; with every type on your board it offers the All-types minions instead. Gilded:
+ *  twice (the Coffin Flop convention). */
+export const CONTRACT: EquipmentDefinition = {
+  id: 'contract',
+  name: 'Contract',
+  text: 'Discover a minion of a type you do not control.',
+  goldenText: 'Discover a minion of a type you do not control, twice.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'uncontrolled' },
+  gildedParams: { tribe: 'uncontrolled', count: 2 },
+};
+
+export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
+  CONTRACT, // Outskirts 32, Neutrals (2026-11-29)
+];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =
   Object.fromEntries(EQUIPMENT.map((e) => [e.id, e]));

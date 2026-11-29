@@ -2056,6 +2056,15 @@ collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.
   from green 2 to plain 1, and A can still be activated once more on its own charge. Only when the pool is 0
   does an activation spend that Equipment's own charge (it then reads 0 and its button disables; the others
   still read 1).
+- **More own charges (Outskirts 32, 2026-11-29).** An Equipment's own charges per turn = 1 + 1 per **Tool Belt**
+  rune held + **Grand Architect**'s aura while it is on your board (+1, Gilded +2; several Architects do not
+  stack). Read live: an Architect played mid-turn adds its charge at once, one that leaves takes its unused charge
+  with it. The shared pool and Overcharge's free first activation sit on top, unchanged. One rule:
+  `equipmentOwnCapacity`.
+- **Cost (one rule, `equipmentCostOf`).** Flat reductions add: base, minus Grand Architect's aura (1, Gilded 2),
+  minus **Tune-Up**'s discount on that Equipment's next use, minus Efficient Tooling (2 per copy, first activation
+  each turn). Then the "costs 0" rules override (Quick Release, Overcharge's free first activation, Empty Hands,
+  the Last Tool). Never below 0. **Tune-Up** gives the selected Equipment all its own charges back.
 - Swapping the selected Equipment is **free** (no Gold, no charge). Activation is **atomic** (validate, pay,
   spend, resolve in one action — a cancel costs nothing by construction). Gold cost, temporary cost
   reductions, extra-trigger repeats and Choose One on an Equipment are unaffected by charges.
@@ -3183,7 +3192,7 @@ Goal kinds (`CardDef.quest.goal`, each counted at the one place the event alread
 
 | kind | counts | where |
 |---|---|---|
-| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled) | Shop |
+| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled when it showed up: on its Shop card, where it is printed before you buy, else on reaching your hand or board; never re-rolled after) | Shop |
 | `summonCombat` | minions summoned on your side in combat (`tribe` narrows it; a Rise return is a summon) | combat |
 | `rally` | Rally triggers on your side, every fire | Shop and combat |
 | `consume` | minions you Consume (Fodder and Shop minions) | Shop |

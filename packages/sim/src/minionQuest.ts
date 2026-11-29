@@ -20,8 +20,8 @@
 import { minionQuestTribe, makeRng } from '@game/core';
 import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
-import type { BoardCard, RunState } from './state';
-import { applyRunShopBuff, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
+import { procRuneId, type BoardCard, type RunState } from './state';
+import { applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
 
 /** The Quest this board / hand card's def carries, if any. */
 export function minionQuestOf(card: Pick<BoardCard, 'cardId'>): MinionQuestDef | undefined {
@@ -33,25 +33,49 @@ export function minionQuestArmed(card: BoardCard): boolean {
   return card.minionQuestOwner === card.uid && !card.minionQuestDone && !!minionQuestOf(card);
 }
 
-/** Arm every Quest minion that entered the board since the last boundary: progress 0, the paid mark cleared, and for
- *  an `ownType` goal a type rolled from the run's tribes on the run cursor. A card already armed (or a Gilded one a
- *  triple stamped) is left alone, so progress persists across turns and fights. O(board). */
+/** Does this card's Quest count "minions of its type" (an `ownType` goal: Triple Seeker)? */
+const hasOwnTypeQuest = (cardId: string): boolean => {
+  const goal = CARD_INDEX[cardId]?.quest?.goal;
+  return goal?.kind === 'play' && !!goal.ownType;
+};
+
+/**
+ * "HAS A RANDOM TYPE EVERY TIME IT SHOWS UP" (Triple Seeker, owner 2026-11-29): an `ownType` Quest's type is rolled
+ * the moment the card SHOWS UP, not when it enters the board, so the Shop card already prints which type it wants
+ * and the player sees it before buying. Every Shop offer, hand card and board card of such a card that has no type yet
+ * rolls one from the run's types on the run cursor (Shop row first, then hand, then board, each left to right). The
+ * buy carries the offer's type onto the minion (`minionQuestTribe`), and it stays through hand and board. A card that
+ * arrives another way (a Discover, a grant) rolls here at the same action boundary. A card that already has a type is
+ * never re-rolled; a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
+ */
+export function syncMinionQuestTypes(state: RunState): void {
+  const pool = state.tribes.filter((t) => t !== 'neutral');
+  if (pool.length === 0) return;
+  let rng: ReturnType<typeof makeRng> | undefined;
+  const roll = (c: { cardId: string; minionQuestTribe?: Tribe }): void => {
+    if (c.minionQuestTribe || !hasOwnTypeQuest(c.cardId)) return;
+    rng ??= makeRng(state.rngCursor);
+    c.minionQuestTribe = pool[rng.int(pool.length)]!;
+  };
+  for (const o of state.shop) roll(o);
+  for (const c of state.hand) roll(c);
+  for (const c of state.board) roll(c);
+  if (rng) state.rngCursor = rng.state();
+}
+
+/** Arm every Quest minion that entered the board since the last boundary: progress 0 and the paid mark cleared. An
+ *  `ownType` goal keeps the type the card rolled when it showed up (`syncMinionQuestTypes`, which also runs here so a
+ *  card that reached the board with no type gets one). A card already armed (or a Gilded one a triple stamped) is left
+ *  alone, so progress persists across turns and fights. O(board). */
 export function syncMinionQuests(state: RunState): void {
+  syncMinionQuestTypes(state);
   for (const card of state.board) {
     const q = minionQuestOf(card);
     if (!q || card.minionQuestOwner === card.uid) continue;
     card.minionQuestOwner = card.uid;
     card.minionQuestProgress = 0;
     card.minionQuestDone = undefined;
-    card.minionQuestTribe = undefined;
-    if (q.goal.kind === 'play' && q.goal.ownType) {
-      const pool = state.tribes.filter((t) => t !== 'neutral');
-      if (pool.length > 0) {
-        const rng = makeRng(state.rngCursor);
-        card.minionQuestTribe = pool[rng.int(pool.length)]!;
-        state.rngCursor = rng.state();
-      }
-    }
+    if (!hasOwnTypeQuest(card.cardId)) card.minionQuestTribe = undefined;
   }
 }
 
@@ -101,6 +125,23 @@ export function evolveBoardCard(card: BoardCard, into: string): boolean {
   card.minionQuestTribe = undefined;
   card.minionQuestOwner = undefined;
   return true;
+}
+
+/** BOUNTY BOARD's Gold per completed Quest, per copy of the rune held. */
+export const BOUNTY_BOARD_GOLD = 3;
+
+/**
+ * BOUNTY BOARD (Outskirts 32 Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
+ * one place a Quest completes, once per completion (a Gilded Quest minion still completes once), times the copies of
+ * the rune held. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
+ * `evolve` settles then) banks it for the start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).
+ */
+export function bountyBoardOnQuest(state: RunState, shopOpen: boolean): void {
+  if (!state.questFlags?.runeBountyBoard) return;
+  const gold = BOUNTY_BOARD_GOLD * Math.max(1, state.flagCopies?.runeBountyBoard ?? 1);
+  procRuneId(state, 'rune_bounty_board');
+  if (shopOpen) gainGold(state, gold);
+  else state.bonusEmbersNextTurn = (state.bonusEmbersNextTurn ?? 0) + gold;
 }
 
 export interface MinionQuestSettleOpts {
@@ -164,7 +205,7 @@ export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts)
       if (reward.kind !== 'evolve') card.minionQuestDone = true; // marked first: a reward can never pay itself again
       (REWARDS[reward.kind] as (s: RunState, c: BoardCard, r: MinionQuestReward, g: number, o: MinionQuestSettleOpts) => void)(state, card, reward, card.golden ? 2 : 1, opts);
     };
-    if (opts.wrap) opts.wrap(card, pay); else pay();
+    if (opts.wrap) opts.wrap(card, () => { pay(); bountyBoardOnQuest(state, opts.shop); }); else { pay(); bountyBoardOnQuest(state, opts.shop); }
     done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind });
   }
   if (done.length > 0) {

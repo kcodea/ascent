@@ -772,7 +772,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_hatchery:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_herald:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_herzog:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_high_king:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_hoardcalling:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // ── owner batch 2026-10-07: the Dragon runes + the Wise Armory ──
   'rune:rune_echoing_shouts:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // every Shout: your Dragons +3/+2
@@ -1405,6 +1404,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_end_of_quarter:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: each card entering the Shop may cost 1 less (a price, no beat)
   'rune:rune_sequencing:combat': { policy: 'ownBeat', family: 'runeMechanic' }, // 3 different spells cast (any phase): the rune pulses and a copy of the first flies to hand (owner 2026-11-14)
   // ── Set 2 Epic runes, owner design 2026-11-23 ──
+  'rune:rune_high_king:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Brill; Shop-only flag: Brills every 8 Gold (rides the Brill's own spend beat), owner 2026-11-29
   'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
   'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
   'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)

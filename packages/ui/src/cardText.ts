@@ -1,6 +1,6 @@
 import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
-import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID } from '@game/sim';
+import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -409,6 +409,7 @@ export function asymSummonBuffText(cardId: string, summonBonus: number, golden =
  */
 export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livingTreasure?: boolean; /** Rune of Gambling: Gamble prints "minion AND spell". */ gambling?: boolean; /** Rune of the Vaultkeeper: each Vaultkeeper gain also lands on an adjacent Dragon. */ vaultkeeper?: boolean;
   /** Deep Bond (Set 2 Epic, 2026-11-23): Mountainbond prints its live 5 Gold threshold (`runeRewrittenText`). */ deepBond?: boolean;
+  /** High King (owner 2026-11-29): Dwarf King, Brill prints its live 8 Gold threshold (`runeRewrittenText`). */ highKing?: boolean;
   /** Uninvited Guests (Set 2 Epic, 2026-11-23): Party Crasher prints "your Kobolds and Beasts" (`runeRewrittenText`). */ uninvitedGuests?: boolean;
   /** Spellmaiden (Set 2, 2026-11-23): the run's banked Shop spell power, so the card prints what its sale gives NOW.
    *  Rides this channel because every surface (shop, board, hand, combat) already threads it. */ bankedSpellPower?: { attack: number; health: number } }
@@ -437,6 +438,11 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
   if (cardId === MOUNTAINBOND_ID && flags.deepBond) {
     const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 8);
     const every = goldSpentEvery(cardId, printed, true);
+    return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
+  }
+  if (cardId === BRILL_ID && flags.highKing) {
+    const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 10);
+    const every = goldSpentEvery(cardId, printed, false, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
   if (cardId === 'k_gemstorm' && flags.uninvitedGuests) return text.replace('your **Kobolds**', 'your {{Kobolds and Beasts}}');
@@ -1431,7 +1437,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1518,7 +1524,7 @@ export function stepProgress(
   // Gold-meter payoffs re-fire every N Gold SPENT while on the board (the `goldTick` meter). SHOP-phase —
   // `goldTick` is a recruit accrual (undefined in combat, where no Gold is spent), so it shows on the shop board.
   const goldSpent = def.effects.find((e) => e.on === 'goldSpent' && (e.params as { every?: number } | undefined)?.every !== undefined);
-  if (goldSpent) return p.goldTick === undefined ? null : cyc(p.goldTick, goldSpentEvery(cardId, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)), !!p.deepBond));
+  if (goldSpent) return p.goldTick === undefined ? null : cyc(p.goldTick, goldSpentEvery(cardId, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)), !!p.deepBond, !!p.highKing));
   // Rope Wrangler (any End-of-Turn `castSpell` with a `perGold` repeat): "Repeat for every 10 Gold spent this turn".
   // The readout under the minion is the turn's Gold spent toward the NEXT repeat, N/10, cyclic like the gold
   // meter above (owner ask 2026-10-13: "needs a gold spent counter under him in recruit phase"). Read off the run's

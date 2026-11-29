@@ -3046,8 +3046,12 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'High King',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: 'Get a **Dwarf King, Brill**.',
-    reward: { kind: 'grant', cards: ['dw_brill'] },
+    // Owner 2026-11-29 ("make the high king rune give a brill and brills only require 8 gold to trigger"): Brill is
+    // buyable in Set 2 now, so the rune also makes EVERY Brill the run owns pay on 8 Gold spent instead of 10
+    // (`goldSpentEvery`, the same rule Deep Bond uses for Mountainbond).
+    text: 'Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.',
+    previewCards: ['dw_brill'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_brill'] }, { kind: 'combatFlag', flag: 'runeHighKing' }] },
     // Left set 3 on 2026-10-21 (owner: "add dwarf king brill to set 3's dwarf pool, archive the rune from set 3"): Brill
     // is buyable there now. Still a set-2 rune; an old set-3 run holding it resolves it by id through RUNE_INDEX.
     sets: ['set2'], // Rubies / Ales / set-2 cards

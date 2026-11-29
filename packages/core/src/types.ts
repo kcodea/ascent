@@ -2159,6 +2159,8 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // sim `goldSpentEvery`); uninvitedGuests = Party Crasher's Avenge Rubies also land on your Beasts (combat);
   // doubleTap = the first 3 targeted spells cast from hand each turn cast twice (Shop-only; sim `doubleTapCastMult`).
   | 'runeDeepBond' | 'runeUninvitedGuests' | 'runeDoubleTap'
+  // High King (owner 2026-11-29): your Brills trigger every 8 Gold spent (Shop-only; sim `goldSpentEvery`).
+  | 'runeHighKing'
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): every 3 Shop spells, Rubies +1/+1 and a Ruby (both phases).
   | 'runeWizenedGems';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +

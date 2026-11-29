@@ -11234,14 +11234,19 @@ export function goldSpentScalerValue(cardId: string, goldSpent: number, golden =
 /** DEEP BOND (Set 2 Epic, owner 2026-11-23): "Your Mountainbonds only need 5 Gold spent to trigger." */
 export const DEEP_BOND_EVERY = 5;
 export const MOUNTAINBOND_ID = 'dw_mountainbond';
+/** HIGH KING (owner 2026-11-29): "make the high king rune give a brill and brills only require 8 gold to trigger". */
+export const HIGH_KING_EVERY = 8;
+export const BRILL_ID = 'dw_brill';
 /**
  * The Gold a `goldSpent` card needs per payout: its printed `every`, or Deep Bond's 5 for a Mountainbond while the rune
  * is held. RUN-WIDE, so it covers every Mountainbond the run owns (board, hand, found later), read at the moment of
  * the spend. THE ONE RULE: `applyGoldSpent` pays on it and both live-text chains print it (`stepProgress`, the card
  * text), so the badge, the text and the payout cannot drift.
  */
-export function goldSpentEvery(cardId: string, printed: number, deepBond: boolean): number {
-  return deepBond && cardId === MOUNTAINBOND_ID ? Math.min(printed, DEEP_BOND_EVERY) : printed;
+export function goldSpentEvery(cardId: string, printed: number, deepBond: boolean, highKing = false): number {
+  if (deepBond && cardId === MOUNTAINBOND_ID) return Math.min(printed, DEEP_BOND_EVERY);
+  if (highKing && cardId === BRILL_ID) return Math.min(printed, HIGH_KING_EVERY); // the High King's Brills
+  return printed;
 }
 
 export function applyGoldSpent(state: RunState, amount: number): void {
@@ -11265,13 +11270,14 @@ export function applyGoldSpent(state: RunState, amount: number): void {
     if (!effect) continue;
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    const every = goldSpentEvery(card.cardId, Math.max(1, num(effect.params?.every, 7)), !!state.questFlags?.runeDeepBond);
+    const every = goldSpentEvery(card.cardId, Math.max(1, num(effect.params?.every, 7)), !!state.questFlags?.runeDeepBond, !!state.questFlags?.runeHighKing);
     card.goldTick = (card.goldTick ?? 0) + amount;
     // ANCIENT OF GENESIS × Rascal (owner 2026-11-16: "your Spend minions trigger twice"): each threshold fires `reps` times.
     const reps = ancientSpendRepeats(state);
     while (card.goldTick >= every) {
       card.goldTick -= every;
       if (card.cardId === MOUNTAINBOND_ID && state.questFlags?.runeDeepBond) procRune(state, 'runeDeepBond'); // Deep Bond's pulse, per payout
+      if (card.cardId === BRILL_ID && state.questFlags?.runeHighKing) procRune(state, 'runeHighKing'); // the High King's pulse, per payout
       // Captured (2026-09-16): a Gold-spent grant to OTHER minions (Billings, Coinfire Forewoman) used to land
       // with no cue at all — the only shop path that had no capture around it. Display metadata only.
       for (let r = 0; r < reps; r++) captureBuffFx(state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: card }));

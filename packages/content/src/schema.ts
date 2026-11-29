@@ -869,6 +869,7 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   'runeEndOfQuarter', 'runeDrunkShopkeeper',
   // Set 2 Epic runes, owner design 2026-11-23 (Deep Bond + Double Tap Shop-only; Uninvited Guests combat)
   'runeDeepBond', 'runeUninvitedGuests', 'runeDoubleTap',
+  'runeHighKing', // High King (owner 2026-11-29): Shop-only
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
   'runeWizenedGems']);
 

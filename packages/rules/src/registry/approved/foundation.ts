@@ -18178,4 +18178,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'stands (the wallet pulses, the refuse sound plays, the reason is said); it does not yet fly back to the shelf.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-15',
+    title: 'The cinematic swoosh impact never plays in the pack opening ceremony',
+    statement:
+      'No sound in the pack opening ceremony is the cinematic swoosh impact (fx/universfield-cinematic-swoosh-impact), at any '
+      + 'rarity or moment: not on the wrapper, the tease, the flip, the big pull, the landing or the summary. A Legendary or '
+      + 'Ancient big pull plays its own recorded layers instead. Other places that use the clip (the chest opener, hero attacks) '
+      + 'are not covered by this rule.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'this is the sound i want removed from ANYTHING involving the card pack opening ceremony. its the worst' },
+      { kind: 'code', ref: 'fix/pack-no-swoosh-impact: packages/ui/src/progression/packOpening/packSounds.ts (PACK_CUES has no bigPull slot; bigPull plays only CARD_CUES.bigLegendary / bigAncient)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (fix/pack-no-swoosh-impact). Before it, every Legendary and Ancient big pull borrowed the chest '
+      + 'opener\x27s tier burst, which is this clip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packSounds.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

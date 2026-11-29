@@ -13,7 +13,7 @@ import type { GameRule } from '../../schema';
 export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-RANK-01',
-    title: 'Ranked: a won promotion lands at 10 points, never 0',
+    title: 'RETIRED 2026-11-28 (R-RANK-MMR-01): Ranked: a won promotion lands at 10 points, never 0',
     statement:
       'Winning a promotion game puts the player at 10 of 100 in the new division, not 0. The landing is a fixed '
       + 'constant and is never the game\'s own award, so one loss straight after a promotion can never demote. A '
@@ -26,7 +26,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: 'PR #1611 — packages/sim/src/rank.ts RANK_RULES.promotionLanding; supabase/functions/_shared/lobbyRating.ts RANK_PROMOTION_LANDING; the settle_rank migration' },
     ],
     currentBehaviour:
-      'Conforms — 2026-09-21 (PR #1611). It was 0 the day before. Domain note: the ladder is a structural contract '
+      'SUPERSEDED 2026-11-28 by R-RANK-MMR-01: the MMR ladder has no promotion games and no landing; a division is '
+      + 'simply every 250 MMR. Was: Conforms — 2026-09-21 (PR #1611). It was 0 the day before. Domain note: the ladder is a structural contract '
       + 'of the lobby rather than an in-run resource, so it files under `foundation`, not `economy` (which covers '
       + 'Gold, embers and the shop economy inside a run).',
     enforcement: {
@@ -37,7 +38,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RANK-02',
-    title: 'Ranked: no instant demotions, a demotion game stands in the way',
+    title: 'RETIRED 2026-11-28 (R-RANK-MMR-01): Ranked: no instant demotions, a demotion game stands in the way',
     statement:
       'A loss that would take a player below 0 points in any division above the floor clamps at 0 and ARMS a '
       + 'demotion game instead of demoting. Only a bottom-4 finish in that next game demotes, by one division, '
@@ -51,7 +52,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: 'PR #1611 — packages/sim/src/rank.ts resolveRank/settleRank (`demotionReady`); supabase/functions/_shared/lobbyRating.ts resolveRankOutcome' },
     ],
     currentBehaviour:
-      'Conforms — 2026-09-21 (PR #1611). The gate was first (2026-09-20) only across a MEDAL boundary; the owner '
+      'SUPERSEDED 2026-11-28 by R-RANK-MMR-01: no demotion games, no padding, a loss below a division line demotes at '
+      + 'once. Was: Conforms — 2026-09-21 (PR #1611). The gate was first (2026-09-20) only across a MEDAL boundary; the owner '
       + 'widened it to every division above Bronze I the next day. Same domain note as R-RANK-01.',
     enforcement: {
       kind: 'scenario',
@@ -87,9 +89,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANK-03',
     title: 'Ranked: the division numerals ascend with the climb',
     statement:
-      'Within a medal the divisions read I, II, III from lowest to highest, so a player climbs Bronze I to '
-      + 'Bronze II to Bronze III and then Silver I. The stored division INDEX is unchanged by this: 0 is still '
-      + 'the floor and 17 still the top, and nothing compares, settles, promotes or demotes by the numeral. The '
+      'Within a medal the divisions read I, II, III, IV from lowest to highest, so a player climbs Bronze I to '
+      + 'Bronze II to Bronze III to Bronze IV and then Silver I. The stored division INDEX is unchanged by this: 0 is '
+      + 'the floor and 23 the top (17 before the MMR ladder of 2026-11-28 added a fourth division a medal), and nothing compares, settles, promotes or demotes by the numeral. The '
       + 'numeral is a label derived from the index, and every surface derives it from the one helper.',
     domain: 'foundation',
     status: 'approved',
@@ -262,7 +264,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RANK-04',
-    title: 'Ranked: a top-4 finish in a hard lobby earns a bonus of up to 15 points, scaled by placement and strength; 5th to 8th never scale',
+    title: 'RETIRED 2026-11-28 (R-RANK-MMR-01): Ranked: a top-4 finish in a hard lobby earns a bonus of up to 15 points, scaled by placement and strength; 5th to 8th never scale',
     statement:
       'A top-4 finish in a lobby of strength s adds round(15 × placementWeight × strengthFactor) rating points on '
       + 'top of the normal placement award, where placementWeight is 1.0 for 1st, 0.8 for 2nd, 0.62 for 3rd and 0.47 '
@@ -289,7 +291,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/rank.ts resolveRank (the strength argument) + packages/sim/src/lobbyStrength.ts strengthBonusOf / STRENGTH_PLACEMENT_WEIGHTS; supabase/functions/_shared/lobbyRating.ts resolveRankOutcome(bonus); settle_rank in supabase/migrations/2026-09-22-fight-ledger.sql (c_bonus_weights, v_bonus, p_seat_keys); packages/ui/src/rank/rankFormat.ts deltaText' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-09-22 (the feature branch, after the owner\'s same-day revision from a 1st-only bonus '
+      'SUPERSEDED 2026-11-28 by R-RANK-MMR-01: the owner removed the strength bonus with the MMR ladder; lobby strength '
+      + 'is still computed and recorded (lobbyStrength), strength_bonus is always 0. Was: '
+      + 'Conforms as of 2026-09-22 (the feature branch, after the owner\'s same-day revision from a 1st-only bonus '
       + 'to the top-4 rule). The anchor table is pinned in packages/sim/src/lobbyStrength.test.ts, '
       + 'packages/sim/src/rank.test.ts and packages/ui/src/lobbyRatingParity.test.ts; the three copies multiply '
       + 'in the same order (max × weight × factor) so the doubles agree before the round. cappedPoints is honest '
@@ -3725,7 +3729,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Giving up an unfinished RATED game (Clear on the title, starting any new game (Play, Practice, the tutorial) '
       + 'over the save, or a cloud copy of another run adopted over it) settles it as a finish in the lowest place '
       + 'still open: the number of seats alive (8th with nobody out, 7th with one out), with that place\x27s normal '
-      + 'award and gates. Only the Rating moves: no Career row, no Recent Games row, no XP. Save & Quit + Continue is '
+      + 'award (there are no gates since the MMR ladder, 2026-11-28). Only the Rating moves: no Career row, no Recent Games row, no XP. Save & Quit + Continue is '
       + 'not an abandon: the game settles once, at its real end. Practice, the tutorial, a sandbox run and an '
       + 'all-generated (offline) lobby cost nothing. The player is warned before any of this can happen (R-RANK-06). '
       + 'HISTORY: live 2026-09-29, switched off 2026-10-02 (nothing warned the player), on again 2026-10-11 with the '
@@ -10126,18 +10130,19 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RANKED-DUOS-RATING-01',
-    title: 'Ranked Duos: the rating, medal and promotion state belong to the PAIR; +34 / +11 / -11 / -34 by team place',
+    title: 'Ranked Duos: the rating and medal belong to the PAIR; the MMR ladder with a per-medal team-place table',
     statement:
-      'A Ranked Duos team is the unordered pair of accounts, so two different pairs have two different ratings. The team climbs the same medal ladder: 1st +34, 2nd +11, 3rd -11, 4th -34; a division promotion game needs a top-2 finish and a medal promotion game 1st (2nd holds at 100); a demotion game demotes on 3rd or 4th; a won promotion lands at 10; no instant demotions; Bronze I floors. The server settles it from its own placement, once per game; no client sends a placement. A table with a generated member (it fields no board until server-side recordings exist), a test bot or a forced dev match is unrated. The team\x27s own medal sets its opponents\x27 strength band. XP stays per player.',
+      'A Ranked Duos team is the unordered pair of accounts, so two different pairs have two different ratings. The team climbs the same MMR ladder as solo (R-RANK-MMR-01: 250 MMR a division, 1000 a medal, no promotion or demotion games, no padding, 0 floors), and the award depends on the medal the team is in, by team place 1st / 2nd / 3rd / 4th: Bronze +85 / +28 / -17 / -51, Silver +77 / +25 / -20 / -60, Gold +68 / +22 / -22 / -68, Platinum +60 / +20 / -25 / -77, Diamond +51 / +17 / -28 / -85, Ascendant +43 / +14 / -31 / -94 (each team place is the mean of the two solo places it spans, rounded away from zero). The server settles it from its own placement, once per game; no client sends a placement. A table with a generated member (it fields no board until server-side recordings exist), a test bot or a forced dev match is unrated. The team\x27s own medal sets its opponents\x27 strength band. XP stays per player.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (Ranked Duos)', quote: 'the team gets their own matchmaking rating i think, so me and lemon have a different duos rating than me and ionlime' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: Ranked Duos)', quote: 'Duos too, same brackets' },
       { kind: 'code', ref: 'packages/sim/src/rank.ts (DUOS_RANK_RULES); supabase/migrations/2026-10-29-ranked-duos.sql (settle_duos_rank, versus_ranked_duos__place_team)' },
     ],
-    currentBehaviour: 'Server built 2026-10-26 (feat/ranked-duos, P1): the round commit places teams and settles the team; the rating UI comes with phase 3.',
-    example: 'Kevin and Lemon finish 2nd at Bronze I 90: +11 takes the team to 100 and its next game is a promotion game. Kevin and Ionlime keep their own rating.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/rankedDuos.test.ts', 'packages/sim/src/versus/rankedDuos.db.test.ts'], lastVerifiedAt: '2026-10-26' },
+    currentBehaviour: 'Server built 2026-10-26 (feat/ranked-duos, P1). AMENDED 2026-11-28 (feat/mmr-ladder): the owner moved Ranked Duos onto the MMR ladder with the same brackets; the Duos table values are the implementation\x27s pairing of the solo table, pending the owner\x27s correction. Every team rank and result was converted in place (2026-12-02-mmr-ladder-duos.sql); settle_duos_rank matches DUOS_RANK_RULES (mmrLadder.db.test.ts).',
+    example: 'Kevin and Lemon finish 2nd at Bronze IV 240 (MMR 990): +28 takes the team to 1018, Silver I 18. Kevin and Ionlime keep their own rating.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/rankedDuos.test.ts', 'packages/sim/src/versus/rankedDuos.db.test.ts', 'packages/sim/src/mmrLadder.db.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
   {
     id: 'R-RANKED-DUOS-NAME-01',
@@ -17596,7 +17601,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-27', quote: 'If it puts a player into a demotion or promotion setup have the bar "lock" and turn red or gold. Then show experience / account related gains after that, then Into the post game rows.' },
       { kind: 'code', ref: 'packages/ui/src/postGame/PostGameScreen.tsx; packages/ui/src/announcer.ts (placeEvent, pendingEnd); packages/ui/src/rank/RankScreen.tsx' },
     ],
-    currentBehaviour: 'Built 2026-11-27 (feat/postgame-portal), the two-beat layout, a line pool per place and all boards expanded by the owner\x27s picks. Rewatch is on the lobby beat (the 2026-09-20 rank screen had none). Not yet seen or heard by the owner.',
+    currentBehaviour: 'Built 2026-11-27 (feat/postgame-portal), the two-beat layout, a line pool per place and all boards expanded by the owner\x27s picks. Rewatch is on the lobby beat (the 2026-09-20 rank screen had none). Not yet seen or heard by the owner. Since the MMR ladder (2026-11-28, R-RANK-MMR-01) no game sets up a promotion or demotion game, so the bar never locks.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/postGame/postGameScreen.test.ts', 'packages/ui/src/announcer.test.ts'], lastVerifiedAt: '2026-11-27' },
   },
   {
@@ -18028,5 +18033,71 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms, built 2026-11-28 (fix/start-game-flash). Measured on a production build (average brightness, 0 to 255): before, the board went from about 50 up to 146 as the frame opened and down to 45 within 0.3 s, then lit to 117 and dimmed again for Good Luck; after, the board stays at about 43 under the opening, and about 82 to 86 through the hand-off, until it lights once to 116 as the words end.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyReveal/LobbyReveal.test.tsx'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: 'R-RANK-MMR-01',
+    title: 'Ranked: the MMR ladder: 1000 MMR a medal, 250 a division, the award set by the medal you are in, no gates and no padding',
+    statement:
+      'A ranked player has one MMR number. Every medal spans 1000 MMR (Bronze 0 to 1000, Silver 1000 to 2000, Gold 2000 '
+      + 'to 3000, then Platinum, Diamond, Ascendant) and has four divisions, I to IV, one every 250 MMR; the division is '
+      + 'always the MMR over 250 (capped at Ascendant IV, which is open-ended). A finish adds the award for the medal the '
+      + 'game STARTED in: 1st / 8th is +100 / -60 in Bronze, +90 / -70 Silver, +80 / -80 Gold, +70 / -90 Platinum, +60 / '
+      + '-100 Diamond, +50 / -110 Ascendant; 2nd to 4th pay 0.7, 0.4 and 0.15 of the 1st award, 5th to 7th cost 0.15, 0.4 '
+      + 'and 0.7 of the 8th, rounded half away from zero. There are no promotion games, no demotion games, no landing '
+      + 'points and no floor inside the ladder: crossing a line promotes or demotes at once, so a new Diamond who loses '
+      + 'the next game can be Platinum again. MMR never goes below 0. Lobby strength no longer changes the award. The '
+      + 'sim, the Edge Function / Versus Worker mirror and the SQL settle compute the same result.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (the MMR ladder)', quote: 'There will no longer be promotion games, and instead we will have every rank be equivalent to 1000 MMR.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (the MMR ladder)', quote: 'if you are in bronze, you will earn 100 MMR for coming in first, and you will lose only 60 MMR if you come in 8th.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (the MMR ladder)', quote: 'we\'re going to change our divisions to have 4 divisions per rank so that they can cleanly happen at the 250 MMR mark.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (the MMR ladder)', quote: 'There is no padding or floor for any of the ranks. So if you become diamond and you lose your next game, you may drop back down into platinum' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: 2nd to 7th)', quote: 'Keep today\'s curve' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: the lobby-strength bonus)', quote: 'Remove it' },
+      { kind: 'code', ref: 'feat/mmr-ladder: packages/sim/src/rank.ts (RANK_RULES v2, resolveRank, positionFromMmr); supabase/functions/_shared/lobbyRating.ts (resolveRankOutcome, RANK_PLACEMENT_AWARDS_BY_MEDAL); supabase/migrations/2026-12-02-mmr-ladder.sql (settle_rank)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-28 (feat/mmr-ladder), rulesVersion 2, once 2026-12-02-mmr-ladder.sql and '
+      + '2026-12-02-mmr-ladder-duos.sql are applied. The server refuses a v1 submission (unsupported_rules), so an old '
+      + 'client is told to update. The 2nd to 7th curve and the rounding are the owner\'s "keep today\'s curve" answer '
+      + 'applied to each medal\'s 1st / 8th. Retires R-RANK-01, R-RANK-02 and R-RANK-04.',
+    example:
+      'Platinum IV 240 (MMR 3990), 1st: +70 to 4060, Diamond I 60. Next game 8th: Diamond pays -100, back to 3960, '
+      + 'Platinum IV 210. Bronze I 20, 8th: -60 stops at 0.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/rank.test.ts', 'packages/ui/src/lobbyRatingParity.test.ts', 'packages/sim/src/mmrLadder.db.test.ts'],
+      lastVerifiedAt: '2026-11-28',
+    },
+  },
+  {
+    id: 'R-RANK-MMR-02',
+    title: 'Ranked: the MMR ladder converted every existing rank and history row in place, keeping each player\'s place on the ladder',
+    statement:
+      'When the ladder moved to 1000 MMR a medal, every stored rank (solo profiles, Ranked Duos teams), every rank '
+      + 'result and every run-history rank stamp was converted in place rather than reset: the old position as a '
+      + 'fraction of its medal maps to the same fraction of the new medal, MMR = round((100 × old division index + old '
+      + 'points) × 10 / 3), so a player keeps their medal and their progress through it. Old promotion / demotion gate '
+      + 'flags are cleared and promoted / demoted are re-derived from the converted numbers. The conversion runs once; '
+      + 'running the migration again changes nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: existing ranks)', quote: 'Convert in place' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: history)', quote: 'Convert history too' },
+      { kind: 'code', ref: 'feat/mmr-ladder: supabase/migrations/2026-12-02-mmr-ladder.sql (mmr_v1_to_v2, the profile / rank_results / run_history conversion); 2026-12-02-mmr-ladder-duos.sql; packages/sim/src/rank.ts convertV1Position + parseRankedProfile' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-28 (feat/mmr-ladder). A cached v1 profile on a client converts with the same formula '
+      + '(parseRankedProfile), and mmrLadder.db.test.ts plays real v1 games, migrates twice and checks every row against '
+      + 'convertV1Position. lobby_live_games rows are transient and not converted.',
+    example: 'Gold II 50 (old index 7, 750 old scalar) becomes MMR 2500, Gold III 0; Ascendant III 340 becomes 6800.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/mmrLadder.db.test.ts', 'packages/sim/src/rank.test.ts'],
+      lastVerifiedAt: '2026-11-28',
+    },
   },
 ];

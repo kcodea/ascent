@@ -409,15 +409,14 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — medals and divisions (season 3, owner rules 2026-09-20 and 2026-09-21)
+## Ranked ladder — the MMR ladder (season 3; owner rules 2026-09-20, the MMR ladder 2026-11-28)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
 route) moves it; Practice, the tutorial and sandbox runs never do.
 
 - **Offline = unrated** (owner 2026-09-28, verbatim: *"offline = unrated"*; R-LOBBY-06). A lobby whose seven
   opponent seats are ALL generated (no recorded player run at the table: "Play anyway" after the opponent pool
-  could not be reached, or any other path to an all-bot table) is **unrated**: no points, no division change, no
-  promotion or demotion, and no Ranked XP or Ranked achievements (streaks included). It is marked at creation
+  could not be reached, or any other path to an all-bot table) is **unrated**: no MMR, no division change, and no Ranked XP or Ranked achievements (streaks included). It is marked at creation
   from the seat kinds (`lobbyIsUnrated`), the end screen reads **"Unrated · No opponents reached"**, and the
   client submits no rank request. The server enforces it too: `submit-rating` refuses to settle a request whose
   seat keys are all generated (`bot:…`, `allSeatsGenerated`). A lobby with at least one real run is rated as usual.
@@ -506,81 +505,57 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   replaced rated game like any abandonment (the rank server settles a run once). Guests stay local-only. Replay
   frames stay on the device that recorded them, so a game moved between devices has a partial recording.
 
-- **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — three divisions each**, ordered
-  **I → II → III** and then the next medal's I (18 divisions, `Bronze I` lowest, `Ascendant III` highest).
-  Each division is **100 points** wide.
-- **Points by final placement** (`RANK_RULES.placementAwards`): 1st **+40**, 2nd **+28**, 3rd **+16**, 4th
-  **+6**, 5th **−6**, 6th **−16**, 7th **−28**, 8th **−40**. No round-wins modifier. The one other thing that
-  moves the ladder is the **lobby-strength bonus** (owner 2026-09-22, revised the same day: *"the strength bonus
-  applies to any TOP-4 finish, scaled by BOTH placement and lobby strength"*): a **top-4** finish in a lobby of
-  strength `s` adds `round(15 × placementWeight × strengthFactor)` points on top of its award, where
-  `placementWeight` is **1.0 / 0.8 / 0.62 / 0.47** for 1st / 2nd / 3rd / 4th and
-  `strengthFactor = clamp((s − 50) / 50, 0, 1)` (0 at strength 50, an even lobby, and below; 1 at 100; the floor
-  was 30 until the owner's 2026-09-22 ruling that a 45% lobby must pay nothing). The anchors: 1st at 100 = **+15**,
-  1st at 75 = +8, 4th at 100 = +7, 2nd at 100 = +12, 3rd at 100 = +9, 1st at 50 = 0, 4th at 50 = 0. Never on 5th–8th, never negative, losses untouched. The bonus is folded into the award BEFORE
-  the gate rules below, so a 1st at 90/100 still caps at 100, a top-4 at a division gate still lands on 10 and
-  a 4th at a medal gate still holds at 100. The result records it apart (`strengthBonus`; the rank screen
-  prints "+52 MMR" (one summed number, owner 2026-09-22)). The SERVER computes the strength itself at settle time from the fight ledger
-  (`settle_rank(p_seat_keys)`), mirrored in `packages/sim/src/lobbyStrength.ts` (the weights and the 50 / 50
-  line live in ONE place per copy) and `supabase/functions/_shared/lobbyRating.ts`.
+- **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
+  instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.
+  **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — of 1000 MMR each** (Bronze 0–1000, Silver
+  1000–2000, Gold 2000–3000, Platinum 3000–4000, Diamond 4000–5000, Ascendant 5000 and up), each split into **four
+  divisions, I → II → III → IV, one every 250 MMR** (24 divisions, `Bronze I` lowest, `Ascendant IV` highest and
+  open-ended). The division is always just the MMR over 250 (`positionFromMmr`); the stored division index runs 0–23
+  and the points within a division 0–249 (uncapped at Ascendant IV).
+- **The award depends on the medal you are in** when the game starts (`RANK_RULES.placementAwardsByMedal`). The
+  owner set 1st and 8th; 2nd–7th keep the old curve (owner: *"Keep today's curve"*): 2nd / 3rd / 4th pay 0.7 / 0.4 /
+  0.15 of the 1st award, 5th / 6th / 7th cost 0.15 / 0.4 / 0.7 of the 8th, rounded half away from zero.
+
+  | Medal | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th |
+  |---|---|---|---|---|---|---|---|---|
+  | Bronze | +100 | +70 | +40 | +15 | −9 | −24 | −42 | −60 |
+  | Silver | +90 | +63 | +36 | +14 | −11 | −28 | −49 | −70 |
+  | Gold | +80 | +56 | +32 | +12 | −12 | −32 | −56 | −80 |
+  | Platinum | +70 | +49 | +28 | +11 | −14 | −36 | −63 | −90 |
+  | Diamond | +60 | +42 | +24 | +9 | −15 | −40 | −70 | −100 |
+  | Ascendant | +50 | +35 | +20 | +8 | −17 | −44 | −77 | −110 |
+
+  No round-wins modifier, and **no lobby-strength bonus** (removed by the owner 2026-11-28: *"Remove it"*; the
+  2026-09-22 top-4 bonus, R-RANK-04, is retired).
+- **No promotion games, no demotion games, no padding** (owner 2026-11-28: *"There is no padding or floor for any of
+  the ranks. So if you become diamond and you lose your next game, you may drop back down into platinum"*). Crossing
+  a 250 line promotes or demotes at once, in either direction: Platinum IV 240 (MMR 3990) → 1st (+70) → Diamond I 60
+  (4060) → 8th (Diamond's −100) → Platinum IV 210 (3960). There is no landing cushion and no stored gate state (the
+  retired R-RANK-01 / R-RANK-02). **MMR never goes below 0**: Bronze I 20 → 8th → Bronze I 0. A game moves at most
+  one division (no award reaches 250).
 - **Lobby strength** (0–100, `packages/sim/src/lobbyStrength.ts`): the average win rate of the seven opponent
   runs, as a percentage, where each run's rate is smoothed as `(wins + 10) / (fights + 20)` over its record in
   the fight ledger (an unserved run counts as 50) and a generated seat (a bot) counts as 25. It is the field GOING IN:
-  the fights of the lobby being stamped are excluded on both copies (server by `lobby_seed`, client by subtracting
-  the rows it uploads), so the Career and Recent Games stamps agree and never depend on the game itself. Tiers (`STRENGTH_TIERS`, one place, stored
-  with the stamp but NOT printed anywhere): Easy below 35, Even 35–54, Hard 55–69, Brutal 70 and up. Rank is NOT a factor
-  (owner 2026-09-22: *"rank is not important right now as a factor in this small playtest. eventually it will
-  be"*). It is computed at run end and stamped on the run's replay result (the Recent Games row); the history
-  entry (the Career row) carries the server's own computation, stamped at settle time, because the history
-  insert never waits on the client's fetch. Shown as a percentage, e.g. "47%" (no tier word, owner 2026-09-22), on the **Career match rows and the Recent
-  Games rows only** — never on the post-game screen, never on the rail before or during a game (owner answers
-  4 and 5). **Currently HIDDEN** (owner 2026-09-30: *"we can hide the lobby% number for now since it doesnt seem
-  to be working too well at the moment"*): one flag, `SHOW_LOBBY_STRENGTH` in `packages/ui/src/lobbyStrengthDisplay.ts`,
-  switches the readout off on every surface; the value is still computed, stamped, uploaded and still drives the
-  strength bonus.
-- **Promotion games.** Reaching **100** does not promote; it makes the **next** rated game a promotion game
-  (overflow past 100 is discarded; the delta shown is the delta applied). To move up **a division** (Gold I
-  → Gold II) the promotion game needs a **top-4 finish**; to move up **a medal** (Gold III → Platinum I) it
-  needs **1st place**. A won promotion game starts the next division at **10 / 100** — not the game's award
-  (owner 2026-09-21; it was 0 / 100 the day before). The 10-point landing is a cushion so a narrow loss
-  straight after promoting does not drop the player back down: a 5th (−6) leaves them at 4, still in the new
-  division; a bigger loss crosses 0 and follows the demotion rule below (it stops at 0 and arms the demotion
-  game; it never drops the division on its own). The applied delta of a won promotion is therefore +10 on
-  the scalar (`100 × division + points`), whatever the finish; the game's award is reported as converted
-  into the promotion, not as capped. A lost promotion
-  game (5th–8th) applies its normal negative points from 100; the gate reopens when the player gets back
-  to 100. At a **medal** gate, a 2nd–4th finish neither promotes nor gains — the player stays at 100, still
-  promotion-ready.
-- **There are no instant demotions** (owner ruling 2026-09-21: *"Hitting 0 MMR should halt the loss and put
-  you in a demotion game. You need to then bottom-4 that game to demote."* This widened the 2026-09-20 rule,
-  which gated only the drop out of a medal, to every division). In **any division above Bronze I**, a loss
-  that would take the player below 0 **stops at 0** and *arms* the demotion gate (a stored `demotionReady`
-  flag — set only by a loss that lands on 0, by clamp or by exact subtraction; cleared by any non-negative
-  result; never set by a promotion landing: 10/100 after a won promotion is not armed; the first loss of 10 or
-  more there clamps at 0 and arms it, the second demotes). Gold II 10 → 8th → **Gold II 0, armed** (not Gold
-  III 70); Gold II 6 → 5th → Gold II 0, armed as well. Standing at 0 without such a loss is not armed, and
-  a top-4 from there is an ordinary gain.
-- **Demotion games.** While armed, the **next** rated game is a demotion game: a **bottom-4 finish (5th–8th)
-  demotes one division** to **`100 + that game's award`** in the division below (5th → 94, 6th → 84, 7th →
-  72, 8th → 60 — the mirror of the promotion landing rule): Gold II armed → 8th → Gold I 60. Across a medal
-  boundary the division below is the previous medal's division III: Gold I armed → 8th → Silver III 60. A
-  **top-4 finish escapes**, applies its positive award normally from 0 (3rd → Gold II 16), and disarms the
-  gate (reaching 100 that way unlocks the promotion gate as usual).
-- **Bronze I floors at 0** with no gate (nothing below it). **Ascendant III is uncapped** (points keep
-  rising past 100, no promotion gate); a loss that hits 0 there arms a demotion game like everywhere else
-  (its demotion game drops to Ascendant II).
-- **Career best** (division first, then points) never decreases. **Leaderboards sort by division, then
-  points** — the reporting scalar `100 × division + points` still exists (`profile.rating`) but ties Gold II
-  100 with Gold III 0, so it is never the sort key.
-- **The server is the authority.** A finished rated lobby submits `{ run id, placement, season, rules
-  version }` and the `settle_rank` transaction (lock → dedupe → resolve → commit) returns the immutable
-  result the post-game screen animates plus the account's current rank; the client only mirrors it. A result
-  that cannot be sent (offline) is kept and retried; it never resolves locally. **Season 3 started everyone at
-  Bronze I 0/100.**
+  the fights of the lobby being stamped are excluded on both copies. Tiers (`STRENGTH_TIERS`, stored with the stamp
+  but not printed): Easy below 35, Even 35–54, Hard 55–69, Brutal 70 and up. It is still computed and recorded (the
+  server stamps it on the result with `strength_bonus` 0) but **no longer moves MMR**. Shown as a percentage on the
+  Career match rows and Recent Games rows only, and **currently HIDDEN** (`SHOW_LOBBY_STRENGTH` in
+  `packages/ui/src/lobbyStrengthDisplay.ts`, owner 2026-09-30).
+- **Career best** never decreases. **Leaderboards sort by MMR** (`profile.rating` = the MMR, which under this ladder
+  is the same order as division-then-points).
+- **The server is the authority.** A finished rated lobby submits `{ run id, placement, season, rules version }`
+  and the `settle_rank` transaction (lock → dedupe → resolve → commit) returns the immutable result the post-game
+  screen animates plus the account's current rank; the client only mirrors it. A result that cannot be sent
+  (offline) is kept and retried; it never resolves locally. The MMR ladder is **rules version 2**: the server refuses
+  a version-1 submission (`unsupported_rules`), so an old client is told to update.
+- **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
+  history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
+  same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0.
 
-Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`), `supabase/functions/
-_shared/lobbyRating.ts`, `supabase/migrations/2026-09-20-medal-rank.sql` (`settle_rank`),
-`packages/ui/src/rank/` (submission states + the durable pending queue).
+Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
+`convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`
+(`settle_rank`, the conversion), `packages/ui/src/rank/` (submission states + the durable pending queue).
 
 ---
 
@@ -1749,9 +1724,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   live teammates, switching between them, never a recorded team's boards or fights. (Versus Duos is unchanged:
   spectators watch any live player.)
 - **Team rating and team names** (owner: "me and lemon have a different duos rating than me and ionlime"). The Duos
-  rating, medal, promotion / demotion games and leaderboard entry belong to the PAIR. Points by team place: 1st +34,
-  2nd +11, 3rd -11, 4th -34; a division promotion game needs top 2, a medal promotion game 1st; a demotion game
-  demotes on 3rd or 4th. The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
+  rating (MMR), medal and leaderboard entry belong to the PAIR. Since 2026-11-28 the team climbs the same MMR ladder as
+  solo (1000 a medal, 250 a division, no promotion or demotion games; owner: *"Duos too, same brackets"*), and the
+  award by team place depends on the team's medal. Each team place is the mean of the two solo places it spans,
+  rounded away from zero (an implementation choice, open to the owner's correction): 1st / 2nd / 3rd / 4th = Bronze
+  +85 / +28 / −17 / −51, Silver +77 / +25 / −20 / −60, Gold +68 / +22 / −22 / −68, Platinum +60 / +20 / −25 / −77,
+  Diamond +51 / +17 / −28 / −85, Ascendant +43 / +14 / −31 / −94 (`DUOS_RANK_RULES`, `settle_duos_rank`). The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
   letters, digits and spaces, the handle word filter, not unique; either teammate renames it between games from the
   party's Team name button, accounts only; default "Name1 & Name2"). XP stays per player. The Leaderboard's Duos tab
   lists teams. Resets with the season.

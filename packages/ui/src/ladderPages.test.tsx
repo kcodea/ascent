@@ -273,7 +273,7 @@ describe('Rankings — the ranked table', () => {
 describe('Rankings — the medal rank rides into the Career page', () => {
   it('a row that carries a rank hands it to openCareer (so the Career card paints the SAME crest + bar, not a bare number)', async () => {
     // Bronze I 46: the "46 MMR" the owner saw on a viewed Career (rating = 100 × division + points).
-    const rank = { seasonId: 3, rulesVersion: 1, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
+    const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
     fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rating: 46, rank }, PLAYERS[1]!, PLAYERS[2]!]);
     useGame.setState({ showRankings: true });
     ui = mount(<Rankings />);
@@ -302,7 +302,7 @@ describe('Rankings — the medal rank rides into the Career page', () => {
 
 describe('Rankings — the MMR column', () => {
   it('a table with medal ranks adds MMR between Rank and Games: the number per row, and Unranked in a rankless rank cell', async () => {
-    const rank = { seasonId: 3, rulesVersion: 1, revision: 2, position: { divisionIndex: 6, points: 10, demotionReady: false }, highest: { divisionIndex: 6, points: 10, demotionReady: false } };
+    const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 2, points: 110, demotionReady: false }, highest: { divisionIndex: 2, points: 110, demotionReady: false } }; // Bronze III 110 = 610 MMR
     fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rating: 610, rank }, PLAYERS[1]!, PLAYERS[2]!]);
     useGame.setState({ showRankings: true });
     ui = mount(<Rankings />);
@@ -331,12 +331,12 @@ describe('Rankings — the MMR column', () => {
 });
 
 describe('Rankings — portrait skins and the rank crest ring (owner 2026-10-12)', () => {
-  const rankAt = (divisionIndex: number) => ({ seasonId: 3, rulesVersion: 1, revision: 2, position: { divisionIndex, points: 10, demotionReady: false }, highest: { divisionIndex, points: 10, demotionReady: false } });
+  const rankAt = (divisionIndex: number) => ({ seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex, points: 10, demotionReady: false }, highest: { divisionIndex, points: 10, demotionReady: false } });
   const portraitSrc = (): string[] => [...ui.container.querySelectorAll('.lb-trow-btn .heroimg')].map((n) => n.getAttribute('src') ?? '');
   const frames = (): Array<string | null> => [...ui.container.querySelectorAll('.lb-trow-btn .lb-heroframe')].map((n) => n.querySelector('.pframe-box')?.getAttribute('data-frame') ?? null);
 
   it('each ranked row’s RANK crest is its medal with no ring; the hero portrait keeps its own outline; no Rank #1 ring on #1', async () => {
-    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rank: rankAt(9) }, { ...PLAYERS[1]!, rank: rankAt(6) }, { ...PLAYERS[2]!, rank: rankAt(15) }]);
+    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rank: rankAt(13) }, { ...PLAYERS[1]!, rank: rankAt(9) }, { ...PLAYERS[2]!, rank: rankAt(21) }]);
     useGame.setState({ showRankings: true });
     ui = mount(<Rankings />);
     await flush();
@@ -602,7 +602,7 @@ describe('RecentGames — layout B: the game list + the selected game in full (o
   });
 
   it('the profile fetch that opens a Career hands its medal rank over too', async () => {
-    const rank = { seasonId: 3, rulesVersion: 1, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
+    const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
     fetchPlayerById.mockResolvedValue({ userId: 'u-top', author: 'Nadja', rating: 46, gamesPlayed: 46, favoriteHero: 'brackus', rank });
     click(ui.container.querySelector('.lb-career'));
     await flush();

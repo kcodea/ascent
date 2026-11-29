@@ -35,7 +35,8 @@ export type LobbyStrengthTier = 'Easy' | 'Even' | 'Hard' | 'Brutal';
  *  69, Brutal 70 and up. */
 export const STRENGTH_TIERS: { readonly even: number; readonly hard: number; readonly brutal: number } = Object.freeze({ even: 35, hard: 55, brutal: 70 });
 
-/** THE BONUS (owner 2026-09-22, revised the same day: "the strength bonus applies to any TOP-4 finish, scaled
+/** RETIRED 2026-11-28 (the MMR ladder, R-RANK-MMR-01): no longer applied to MMR; kept for the record and old results.
+ *  THE BONUS (owner 2026-09-22, revised the same day: "the strength bonus applies to any TOP-4 finish, scaled
  *  by BOTH placement and lobby strength"): a top-4 finish in a lobby of strength `s` adds
  *
  *      bonus = round(15 × placementWeight × strengthFactor)

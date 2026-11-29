@@ -30,7 +30,7 @@ import type { LobbyState } from '../lobby/types';
 import type { SeatDriver } from '../lobby/types';
 import type { BoardSnapshot } from '../snapshot';
 import { LOBBY_PLACEMENT_DELTAS, initialProfile, resolveLobbyRating } from '../playerRating';
-import { RANK_RULES, compareRank, hasDemotionGate, initialRankedProfile, isDemotionReady, isPromotionReady, rankTopDivision, resolveRank, settleRank, type RankPosition } from '../rank';
+import { RANK_RULES, compareRank, initialRankedProfile, positionFromMmr, rankScalar, resolveRank, settleRank, type RankPosition } from '../rank';
 
 /** A recorded seat that fields the same synthetic board every round — strength scales with `power`.
  *  (`sandbag` at attack=power: the same stub the shipped lobby tests drive the loop with.) */
@@ -86,65 +86,38 @@ describe('Doc Bot — Rating monotonicity across placements', () => {
   });
 });
 
-describe('Doc Bot — MEDAL RANK monotonicity + gate properties (season 3)', () => {
+describe('Doc Bot — MMR LADDER monotonicity + line properties (owner 2026-11-28, R-RANK-MMR-01)', () => {
   const starts: RankPosition[] = [];
-  for (let d = 0; d <= rankTopDivision(); d++) for (const p of [0, 6, RANK_RULES.promotionLanding, 40, 94, 100, 160]) {
-    if (d < rankTopDivision() && p > RANK_RULES.divisionPoints) continue;
-    starts.push({ divisionIndex: d, points: p });
-    if (p === 0 && hasDemotionGate(d)) starts.push({ divisionIndex: d, points: p, demotionReady: true }); // an ARMED demotion game, every division above Bronze I
-  }
+  for (let mmr = 0; mmr <= 6400; mmr += 11) starts.push(positionFromMmr(mmr));
 
-  it('the award table covers all 8 seats and is strictly decreasing (1st best … 8th worst)', () => {
-    expect(RANK_RULES.placementAwards).toHaveLength(8);
-    for (let i = 1; i < 8; i++) expect(RANK_RULES.placementAwards[i]!).toBeLessThan(RANK_RULES.placementAwards[i - 1]!);
+  it('every medal\'s table covers all 8 seats and is strictly decreasing (1st best … 8th worst)', () => {
+    for (const row of RANK_RULES.placementAwardsByMedal) {
+      expect(row).toHaveLength(8);
+      for (let k = 1; k < 8; k++) expect(row[k]!).toBeLessThan(row[k - 1]!);
+    }
   });
 
-  it('a better placement never lands LOWER by the explicit rank order, from any start — gates included', () => {
+  it('a better placement never lands LOWER, from any start; never more than one division moved', () => {
     for (const start of starts) {
       let prev: RankPosition | null = null;
       for (let placement = 1; placement <= 8; placement++) {
         const r = resolveRank(start, placement);
-        if (prev) expect(compareRank(prev, r.after), `division ${start.divisionIndex} @ ${start.points}: ${placement - 1} vs ${placement}`).toBeGreaterThanOrEqual(0);
+        if (prev) expect(compareRank(prev, r.after), `MMR ${rankScalar(start)}: ${placement - 1} vs ${placement}`).toBeGreaterThanOrEqual(0);
         expect(Math.abs(r.after.divisionIndex - start.divisionIndex), 'never more than one division').toBeLessThanOrEqual(1);
         prev = r.after;
       }
     }
   });
 
-  it('a gate is only ever entered by reaching exactly 100 and only ever leaves by exactly one division', () => {
+  it('no gates, no padding: the division is always the MMR over 250, and the only absorbed loss is the 0 floor', () => {
     for (const start of starts) for (let placement = 1; placement <= 8; placement++) {
       const r = resolveRank(start, placement);
-      if (r.promoted) {
-        expect(isPromotionReady(start), 'no same-game promotion').toBe(true);
-        expect(r.after, 'a won gate lands at the 10-point cushion (owner 2026-09-21), never the award').toEqual({ divisionIndex: start.divisionIndex + 1, points: RANK_RULES.promotionLanding, demotionReady: false });
-        expect(r.appliedDelta).toBe(RANK_RULES.promotionLanding);
-        expect(r.cappedPoints).toBe(0);
-      }
-      if (r.promotionUnlocked) expect(r.after.points).toBe(RANK_RULES.divisionPoints);
-    }
-  });
-
-  it('a division is only ever left downward through a demotion game: a loss that hits 0 halts there and arms (owner 2026-09-21)', () => {
-    expect(starts.filter((s) => s.demotionReady).map((s) => s.divisionIndex), 'an armed start in every division above Bronze I').toEqual([...Array(rankTopDivision()).keys()].map((i) => i + 1));
-    for (const start of starts) for (let placement = 1; placement <= 8; placement++) {
-      const r = resolveRank(start, placement);
-      const label = `division ${start.divisionIndex} @ ${start.points}${start.demotionReady ? ' armed' : ''}, placement ${placement}`;
-      if (r.demoted) {
-        expect(r.wasDemotionGame, `${label}: a demotion outside a demotion game`).toBe(true);
-        expect(isDemotionReady(start), label).toBe(true);
-        expect(r.after.divisionIndex, label).toBe(start.divisionIndex - 1);
-        expect(r.after.points, 'the landing is 100 + the award').toBe(RANK_RULES.divisionPoints + r.baseDelta);
-      }
-      if (r.baseDelta < 0 && !r.wasDemotionGame) {
-        expect(r.after.divisionIndex, `${label}: a loss never changes the division on its own`).toBe(start.divisionIndex);
-        expect(r.after.points, label).toBeGreaterThanOrEqual(0);
-        if (start.divisionIndex > 0 && start.points + r.baseDelta <= 0) {
-          expect(r.after, `${label}: hitting 0 halts the loss and arms`).toEqual({ divisionIndex: start.divisionIndex, points: 0, demotionReady: true });
-          expect(r.demotionUnlocked, label).toBe(true);
-        }
-      }
-      if (r.demotionUnlocked) expect(r.baseDelta, `${label}: only a loss arms`).toBeLessThan(0);
-      if (r.wasDemotionGame) expect(r.after.demotionReady, `${label}: a demotion game always disarms`).toBe(false);
+      const label = `MMR ${rankScalar(start)}, placement ${placement}`;
+      expect(r.after, label).toEqual(positionFromMmr(rankScalar(start) + r.baseDelta));
+      expect(r.promoted, label).toBe(r.after.divisionIndex > start.divisionIndex);
+      expect(r.demoted, label).toBe(r.after.divisionIndex < start.divisionIndex);
+      expect(r.wasPromotionGame || r.wasDemotionGame || r.promotionUnlocked || r.demotionUnlocked, label).toBe(false);
+      if (r.cappedPoints > 0) expect(rankScalar(r.after), label).toBe(0);
     }
   });
 
@@ -155,7 +128,7 @@ describe('Doc Bot — MEDAL RANK monotonicity + gate properties (season 3)', () 
       const table = standings(state);
       let prevPlacement = 0;
       let prevAfter: RankPosition | null = null;
-      const profile = settleRank(initialRankedProfile(), 1, 'warm').profile; // Bronze I 40 — off the floor
+      const profile = settleRank(initialRankedProfile(), 1, 'warm').profile; // Bronze I 100 — off the floor
       for (const row of table) {
         const placement = row.placement ?? 0;
         expect(placement, 'every seat of a finished lobby holds a placement').toBeGreaterThanOrEqual(1);

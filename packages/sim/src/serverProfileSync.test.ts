@@ -58,8 +58,8 @@ describe('resolveServerProfile — reconciling the local mirror with the server'
  */
 describe('resolveServerRank / adoptServerRank — the medal mirror', () => {
   const fresh = initialProfile();
-  const two = settleRank(settleRank(initialRankedProfile(), 1, 'a').profile, 1, 'b'); // rev 2, Bronze I 80
-  const three = settleRank(two.profile, 2, 'c');                                     // rev 3, Bronze I 100 (gate)
+  const two = settleRank(settleRank(initialRankedProfile(), 1, 'a').profile, 1, 'b'); // rev 2, Bronze I 200
+  const three = settleRank(two.profile, 2, 'c');                                     // rev 3, Bronze II 20 (crossed 250)
   const mirrorAt2 = adoptServerRank(fresh, two.profile)!;
 
   it('KEEPS the local mirror when we could not ask', () => {
@@ -103,12 +103,12 @@ describe('resolveServerRank / adoptServerRank — the medal mirror', () => {
   });
 
   it('legacyRatingChangeOf projects the APPLIED delta + scalars for the surfaces still reading numbers', () => {
-    const won = settleRank(three.profile, 1, 'd'); // gate won → Bronze II 10 (the landing cushion, owner 2026-09-21)
-    const change = legacyRatingChangeOf(won.result, adoptServerRank(fresh, won.profile)!);
-    expect(change.ratingBefore).toBe(100);
-    expect(change.ratingAfter).toBe(110);
-    expect(change.ratingDelta, 'the scalar moved by the landing, not the award').toBe(10);
+    // MMR ladder (R-RANK-MMR-01): 2nd in Bronze is +70, 200 -> 270 crosses 250 into Bronze II 20.
+    const change = legacyRatingChangeOf(three.result, adoptServerRank(fresh, three.profile)!);
+    expect(change.ratingBefore).toBe(200);
+    expect(change.ratingAfter).toBe(270);
+    expect(change.ratingDelta, 'the scalar is the MMR, so it moves by the award').toBe(70);
     expect(change.promoted).toBe(true);
-    expect(change.profile.rating).toBe(110);
+    expect(change.profile.rating).toBe(270);
   });
 });

@@ -30,7 +30,7 @@ import {
   type SessionClearBody, type SessionRateBody, type SessionSaveBody, type SessionState, type SessionTableBody, type SessionWriteBody,
 } from './sessionProtocol';
 import type { HubStoreEnv } from './dmStore';
-import { RANK_RULES_VERSION, resolveRankOutcome, sameRankOutcome, strengthBonusOf } from '../../../supabase/functions/_shared/lobbyRating';
+import { RANK_DIVISION_POINTS, RANK_RULES_VERSION, resolveRankOutcome, sameRankOutcome } from '../../../supabase/functions/_shared/lobbyRating';
 
 export const SESSION_OP_HEADER = 'X-Session-Op';
 
@@ -109,7 +109,7 @@ export class LocalFlushSink implements FlushSink {
       const first = !this.ranked.has(k);
       const before = { divisionIndex: 3, points: 20, demotionReady: false };
       const placement = Number(a.p_rating.placement);
-      const out = resolveRankOutcome(before, placement, 0);
+      const out = resolveRankOutcome(before, placement);
       const result = { ...out, lobbyStrength: null };
       if (first) this.ranked.set(k, result);
       rating = { status: first ? 'confirmed' : 'deduped', result: this.ranked.get(k), profile: { position: out.after } };
@@ -138,10 +138,10 @@ export function rateAnswerOf(settled: unknown): { status: number; body: unknown 
   if (!out || !out.result || !out.profile) return { status: 500, body: { error: 'settle_malformed' } };
   let parity = true;
   try {
-    const r = out.result as never as Parameters<typeof sameRankOutcome>[1] & { lobbyStrength?: number | null; strengthBonus?: number };
-    const bonus = typeof r.lobbyStrength === 'number' ? strengthBonusOf(r.lobbyStrength, r.placement) : (r.strengthBonus ?? 0);
-    const expected = resolveRankOutcome(r.before, r.placement, bonus);
-    parity = sameRankOutcome(expected, { ...r, strengthBonus: r.strengthBonus ?? 0, promotionKind: r.promotionKind ?? null, requiredFinish: r.requiredFinish ?? null, wasDemotionGame: r.wasDemotionGame === true, demotionUnlocked: r.demotionUnlocked === true });
+    const r = out.result as never as Parameters<typeof sameRankOutcome>[1] & { lobbyStrength?: number | null; strengthBonus?: number; rulesVersion?: number };
+    // A deduped row settled under the retired v1 gate ladder is stored verbatim; only a current-rules row re-derives.
+    const expected = resolveRankOutcome(r.before, r.placement);
+    parity = (r.rulesVersion ?? RANK_RULES_VERSION) < RANK_RULES_VERSION || sameRankOutcome(expected, { ...r, strengthBonus: r.strengthBonus ?? 0, promotionKind: r.promotionKind ?? null, requiredFinish: r.requiredFinish ?? null, wasDemotionGame: r.wasDemotionGame === true, demotionUnlocked: r.demotionUnlocked === true });
     if (!parity) console.error(JSON.stringify({ ev: 'session_rank_parity_mismatch', sql: out.result, ts: expected }));
   } catch (e) {
     parity = false;
@@ -152,7 +152,7 @@ export function rateAnswerOf(settled: unknown): { status: number; body: unknown 
     status: 200,
     body: {
       status: 'confirmed', deduped: out.status === 'deduped', result: out.result, profile: out.profile,
-      rating: position ? 100 * position.divisionIndex + position.points : null, parity, via: 'session',
+      rating: position ? RANK_DIVISION_POINTS * position.divisionIndex + position.points : null, parity, via: 'session',
     },
   };
 }

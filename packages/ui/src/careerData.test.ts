@@ -545,14 +545,15 @@ describe('the trend window tabs + the MMR axis', () => {
 
   it('the MMR axis snaps to whole 100-point divisions: at least one tall, a rating on a promotion gate never on an edge, 0 the floor, a reset widens down to 0', () => {
     const s = (ys: number[]): TrendSeries => ({ points: ys.map((y, i) => ({ atMs: i, y })), avg: ys.at(-1) ?? null });
-    expect(mmrAxisOf(s([]))).toEqual({ yMin: 0, yMax: 100 });
-    expect(mmrAxisOf(s([0, 0, 0]))).toEqual({ yMin: 0, yMax: 100 });        // the Bronze I floor rows
-    expect(mmrAxisOf(s([40, 46]))).toEqual({ yMin: 0, yMax: 100 });         // a wobble inside one division is not inflated
-    expect(mmrAxisOf(s([86, 100, 110]))).toEqual({ yMin: 0, yMax: 200 });   // the gate at 100 sits on the middle grid line
-    expect(mmrAxisOf(s([100]))).toEqual({ yMin: 0, yMax: 200 });
-    expect(mmrAxisOf(s([1201, 1234]))).toEqual({ yMin: 1200, yMax: 1300 }); // Diamond reads within its own division
-    expect(mmrAxisOf(s([1200, 1234]))).toEqual({ yMin: 1100, yMax: 1300 });
-    expect(mmrAxisOf(s([1234, 0, 16]))).toEqual({ yMin: 0, yMax: 1300 });   // a season reset inside the window
+    // 250 MMR per division (the MMR ladder, 2026-11-28).
+    expect(mmrAxisOf(s([]))).toEqual({ yMin: 0, yMax: 250 });
+    expect(mmrAxisOf(s([0, 0, 0]))).toEqual({ yMin: 0, yMax: 250 });        // the Bronze I floor rows
+    expect(mmrAxisOf(s([40, 46]))).toEqual({ yMin: 0, yMax: 250 });         // a wobble inside one division is not inflated
+    expect(mmrAxisOf(s([230, 250, 270]))).toEqual({ yMin: 0, yMax: 500 });  // the Bronze II line at 250 sits on the middle grid line
+    expect(mmrAxisOf(s([250]))).toEqual({ yMin: 0, yMax: 500 });            // a fresh crossing never sits on a box edge
+    expect(mmrAxisOf(s([4251, 4300]))).toEqual({ yMin: 4250, yMax: 4500 }); // Diamond II reads within its own division
+    expect(mmrAxisOf(s([4250, 4300]))).toEqual({ yMin: 4000, yMax: 4500 });
+    expect(mmrAxisOf(s([4300, 0, 16]))).toEqual({ yMin: 0, yMax: 4500 });   // a season reset inside the window
   });
 });
 

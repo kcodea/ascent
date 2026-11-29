@@ -16,9 +16,9 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'placement-and-rating',
     topic: 'lobby',
     q: 'How does my Rating go up or down?',
-    a: "It's all about where you **place**. In rated games, 1st gets you **+40**, 2nd **+28**, 3rd **+16**, 4th **+6**, and 5th–8th lose you 6, 16, 28 and 40. Finishing top 4 in a tough lobby adds a small bonus. Fill the bar to 100 and your next game is a **promotion** game. Win it and you start the new division at 10, so one bad game right after can't knock you straight back down.",
-    aliases: ['rank', 'ladder', 'mmr', 'points', 'promotion', 'demotion', 'medal'],
-    seeAlso: ['goal-of-the-game'],
-    covers: [{ rule: 'R-RANK-01', fp: '739d650f' }],
+    a: "It's all about where you **place**, and what each place is worth depends on the **medal you started the game in**: the higher the medal, the less a win pays and the more a loss costs. From 1st to 8th: **Bronze** +100, +70, +40, +15, -9, -24, -42, -60. **Silver** +90, +63, +36, +14, -11, -28, -49, -70. **Gold** +80, +56, +32, +12, -12, -32, -56, -80. **Platinum** +70, +49, +28, +11, -14, -36, -63, -90. **Diamond** +60, +42, +24, +9, -15, -40, -70, -100. **Ascendant** +50, +35, +20, +8, -17, -44, -77, -110. Every division is **250 MMR** and every medal is **1000 MMR**. There are no promotion or demotion games: cross a line and you move up or down a division **straight away**.",
+    aliases: ['rank', 'ladder', 'mmr', 'points', 'promotion', 'demotion', 'medal', 'rating table', 'how much mmr'],
+    seeAlso: ['goal-of-the-game', 'rank-medals', 'promotion-game', 'demotion-game'],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }],
   },
 ];

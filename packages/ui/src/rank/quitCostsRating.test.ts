@@ -54,6 +54,7 @@ import { enqueuePendingRank, flushPendingRanks } from './rankSubmission';
 import { ABANDON_PENALTY_ENABLED, abandonWarningOf, rankedAbandonOf, withAbandonWarning } from './ratedRun';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+// Silver I 50 MMR (1050): the Silver table applies (row 1: 8th −70, 7th −49).
 const MID = { divisionIndex: 4, points: 50, demotionReady: false };
 
 /** A RATED lobby (one recorded run seated, the `runEndUploadOrder` recipe) in the shop, `out` seats already out. */
@@ -105,7 +106,8 @@ describe('quitting a rated game settles it at the lowest open place', () => {
     expect(req).toMatchObject({ runId: 'r-11', placement: 8, seed: 11 });
     expect(req.seatKeys).toHaveLength(7);
     expect(vi.mocked(flushPendingRanks)).toHaveBeenCalled();
-    expect(resolveRank(MID, req.placement).appliedDelta).toBe(RANK_RULES.placementAwards[7]);
+    expect(resolveRank(MID, req.placement).appliedDelta).toBe(RANK_RULES.placementAwardsByMedal[1]![7]);
+    expect(RANK_RULES.placementAwardsByMedal[1]![7]).toBe(-70);
     expect(useGame.getState().savedRun).toBeNull();
   });
 
@@ -115,7 +117,7 @@ describe('quitting a rated game settles it at the lowest open place', () => {
     useGame.getState().clearRun();
     expect(queued()).toHaveLength(1);
     expect(queued()[0]).toMatchObject({ runId: 'r-12', placement: 7 });
-    expect(resolveRank(MID, 7).appliedDelta).toBe(RANK_RULES.placementAwards[6]);
+    expect(resolveRank(MID, 7).appliedDelta).toBe(RANK_RULES.placementAwardsByMedal[1]![6]);
   });
 
   it('starting a new game over the save abandons it the same way', () => {

@@ -265,7 +265,7 @@ function simulateLobbies(pool: LivePool, strength: Map<string, number | null>, e
   // perspective covers newcomer, LazerLemon and Orangez alike.
   for (const who of ['any player (own runs included)']) {
     const out: string[] = [];
-    for (const [medal, division] of [['Bronze', 0], ['Silver', 3], ['Gold', 6], ['Platinum', 9], ['Diamond', 12], ['Ascendant', 15]] as const) {
+    for (const [medal, division] of [['Bronze', 0], ['Silver', 4], ['Gold', 8], ['Platinum', 12], ['Diamond', 16], ['Ascendant', 20]] as const) { // each medal's division I (4 per medal since 2026-11-28)
       const hist = new Map<number, number>();
       let generated = 0; let meanStrength = 0; let n = 0; let top = 0; let bottom = 0; let tables = 0; let ll = 0; let oz = 0;
       let earlySum = 0; let earlyN = 0; let scoreSum = 0; let scoreN = 0;

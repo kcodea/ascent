@@ -45,23 +45,17 @@ describe('the end-turn gate (owner 2026-10-26, R-RANKED-DUOS-GATE-01)', () => {
 
 describe('the Duos rating (owner 2026-10-26, R-RANKED-DUOS-RATING-01)', () => {
   const at = (divisionIndex: number, points: number, demotionReady = false) => ({ divisionIndex, points, demotionReady });
-  it('places 1-4 award +34 / +11 / -11 / -34', () => {
-    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([34, 11, -11, -34]);
+  it('the award by team place depends on the team\'s medal (MMR ladder 2026-11-28, R-RANK-MMR-01)', () => {
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([85, 28, -17, -51]);
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(20, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([43, 14, -31, -94]);
     expect(() => resolveRank(at(1, 50), 5, DUOS_RANK_RULES)).toThrow();
   });
-  it('a division promotion game needs a top-2 finish; a medal one needs 1st (2nd holds at 100)', () => {
-    expect(resolveRank(at(0, 100), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 1, points: 10 } });
-    expect(resolveRank(at(0, 100), 3, DUOS_RANK_RULES)).toMatchObject({ promoted: false, after: { divisionIndex: 0, points: 89 } });
-    expect(resolveRank(at(2, 100), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: false, after: { divisionIndex: 2, points: 100 } });
-    expect(resolveRank(at(2, 100), 1, DUOS_RANK_RULES)).toMatchObject({ promoted: true, promotionKind: 'medal' });
+  it('no promotion or demotion games: crossing a 250 line moves the division at once', () => {
+    expect(resolveRank(at(3, 240), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 4, points: 18 } });
+    expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 200 } });
+    expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES).wasDemotionGame).toBe(false);
   });
-  it('a demotion game demotes on 3rd / 4th and is escaped by a top 2', () => {
-    expect(resolveRank(at(4, 0, true), 3, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 89 } });
-    expect(resolveRank(at(4, 0, true), 4, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 66 } });
-    expect(resolveRank(at(4, 0, true), 2, DUOS_RANK_RULES)).toMatchObject({ demoted: false, after: { divisionIndex: 4, points: 11 } });
-  });
-  it('a loss to 0 arms the demotion gate (no instant demotion); Bronze I floors', () => {
-    expect(resolveRank(at(4, 20), 4, DUOS_RANK_RULES).after).toEqual({ divisionIndex: 4, points: 0, demotionReady: true });
+  it('MMR floors at 0', () => {
     expect(resolveRank(at(0, 20), 4, DUOS_RANK_RULES).after).toEqual({ divisionIndex: 0, points: 0, demotionReady: false });
   });
 });

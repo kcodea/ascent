@@ -8,44 +8,48 @@ computes a rank locally: the server's `settle_rank` transaction is the only auth
 
 ```ts
 import {
-  RANK_RULES, RANK_SEASON, RANK_MEDALS,           // config: awards [40,28,16,6,-6,-16,-28,-40], gates 4 / 1, 100 pts
-  rankLabel, medalOf, divisionTierOf, rankScalar, // "Gold II", 'Gold', 2 (II), 100*division+points
-  compareRank, isPromotionReady, isDemotionReady, hasDemotionGate, promotionKindAt, requiredFinishFor,
-  resolveRank, settleRank,                        // the pure resolver (for previews / fixtures — never as authority)
-  type RankPosition, type RankedProfile, type RankResult, type PromotionKind,
+  RANK_RULES, DUOS_RANK_RULES, RANK_SEASON, RANK_MEDALS, // config: 4 divisions × 250 MMR per medal, placementAwardsByMedal
+  rankLabel, medalOf, divisionTierOf, rankScalar,        // "Gold II", 'Gold', 2 (II), 250*division+points (= the MMR)
+  positionFromMmr, placementAwardsAt, compareRank, rankRulesFor,
+  resolveRank, settleRank,                               // the pure resolver (for previews / fixtures — never as authority)
+  type RankPosition, type RankedProfile, type RankResult,
 } from '@game/sim';
 ```
 
-- 18 divisions, index `0` = Bronze I … `17` = Ascendant III; order within a medal is **I → II → III** (owner 2026-09-22: the numerals ascend as you rank up).
-- `RankResult` (blueprint §4 plus `promotionKind: 'division' | 'medal' | null`, `requiredFinish: 4 | 1 | null`,
-  `wasDemotionGame`, `demotionUnlocked`, `highestAfter`) is what the screen animates. `appliedDelta` is
-  **the number to show** — it is `+10` on a won promotion (the `RANK_RULES.promotionLanding` cushion: 10/100
-  in the new division, owner 2026-09-21; it was 0/100 before) and `0` on a held medal gate (2nd–4th at Gold III
-  100 stays at 100). `cappedPoints` is what the base award lost to the cap / floor / hold; it is `0` on a won
-  promotion (the award converted into the promotion). The screen's `deltaText` prints the base award on a
-  promotion, not the +10.
-- **Demotion gate** (owner 2026-09-20, widened to EVERY division 2026-09-21: there are no instant demotions):
-  a **STORED** flag, `position.demotionReady` (read it through `isDemotionReady(pos)`; absent = false). It is
-  armed ONLY by a loss that lands on 0 in any division above Bronze I (`hasDemotionGate(d)` = `d > 0`),
-  cleared by any non-negative result, and never set by a promotion landing — 10/100 after a won promotion is
-  NOT armed (the first loss of 10 or more there clamps at 0 and arms, the second demotes).
-  Show *"Demotion game. Finish top 4 to stay in Gold II."* (`demotionGateText` names the division at stake)
-  when `isDemotionReady(profile.rank.position)` before the next ranked game; after a game,
-  `result.demotionUnlocked` (= `result.after.demotionReady`) means THIS game armed it, `result.wasDemotionGame`
-  means this game WAS the demotion game (`requiredFinish` 4 = the worst finish that escapes; `demoted` says
-  whether they dropped — ONE division, to `100 + award`: Gold II → Gold I 60 on an 8th, Gold I → Silver III
-  60 across the medal boundary). `demoted` is therefore only ever true together with `wasDemotionGame` on a
-  result settled under the current rules; the sequence planner keeps an instant-demotion plan (drain →
-  transition → retreat from 100) only for results settled before 2026-09-21. A promotion game never coincides
-  with a demotion game. `highest` never carries the flag.
+**The MMR ladder** (owner 2026-11-28, rules version 2; replaced the 2026-09-20 gate ladder):
+
+- 24 divisions, index `0` = Bronze I … `23` = Ascendant IV; order within a medal is **I → II → III → IV** (the
+  numerals ascend as you rank up). Each division is **250 MMR**, so each medal is **1000 MMR** (Bronze 0–999 …
+  Ascendant 5000+). A position's MMR is `rankScalar(pos)` = `250 × divisionIndex + points`; Ascendant IV is uncapped.
+- The award is the placement's entry in the table for the medal the game **started** in
+  (`placementAwardsAt(result.before)`): Bronze +100 … −60, Silver +90 … −70, Gold +80 … −80, Platinum +70 … −90,
+  Diamond +60 … −100, Ascendant +50 … −110. Ranked Duos uses `DUOS_RANK_RULES` (four team places, the solo table
+  averaged in pairs).
+- **No promotion games, no demotion games, no landing cushion, no lobby-strength bonus.** Crossing a 250 line moves the
+  division at once, either way; `result.promoted` / `result.demoted` mean "crossed a division line". The only floor
+  is 0 at Bronze I (`cappedPoints` = the part of a loss it absorbed). No game can move more than one division (the
+  largest award is under 250).
+- `RankResult` keeps the retired gate fields (`wasPromotionGame`, `promotionKind`, `requiredFinish`,
+  `promotionUnlocked`, `wasDemotionGame`, `demotionUnlocked`) and `strengthBonus` for compatibility; under rules
+  version 2 they are always false / null / 0, so every gate path in the presentation (the gate line, the gold / red
+  lock, the gate beat) is dead-safe and never shows. `appliedDelta` is what actually moved; the screen's `deltaText`
+  prints the table award (`baseDelta`).
+- Stored history was converted to the new coordinates by migration; a v1 profile cached on a device is converted on
+  read (`parseRankedProfile`). Read any stored result's numbers with `rankRulesFor(result.rulesVersion)`.
 - `rankLabel` is the ONE index→label mapping; do not hand-roll medal names anywhere else.
+
+**The post-game sequence** (`rankSequence.ts` plans it, `rankTimeline.ts` plays it): a plain gain / loss is one bar
+travel inside the division. A crossing promotion fills the bar to the END of the old division, plays the `rank-up`
+transition (medal fanfare when the medal changes), then fills the new division from 0 to the landed points. A crossing
+demotion is the mirror: drain to 0, the `down-rank` transition, then drain the division below from full to the landed
+points. Landing in Ascendant IV switches straight to the uncapped MMR counter.
 
 ## Store slice (`useGame`)
 
 ```ts
 profile.rank: RankedProfile            // authoritative mirror: seasonId, rulesVersion, revision, position, highest
-profile.rank.position.demotionReady    // REAL, server-stored (profiles.rank_demotion_ready) — the armed demotion gate; never derived client-side
-profile.rating: number                 // = rankScalar(profile.rank.position) — legacy numeric surfaces keep reading it
+profile.rank.position.demotionReady    // RETIRED with the gates: always false on the MMR ladder
+profile.rating: number                 // = rankScalar(profile.rank.position), the MMR (250 × division + points)
 rankRunId: string | null               // the ranked identity of the run the slice describes (null before any finish)
 rankResult: RankResult | null          // the SERVER-confirmed result of that run; null until 'confirmed'
 rankSubmission: 'pending' | 'confirmed' | 'retryable' | 'unrated' | 'rejected'

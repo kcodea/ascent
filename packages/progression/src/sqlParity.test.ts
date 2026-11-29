@@ -82,12 +82,15 @@ const duosXp = readFileSync(join(root, 'supabase/migrations/2026-10-25-versus-du
  *  10-13, the newest settle_progression, buy_crate, open_crate, aether_quote and result / profile JSON. NOT in
  *  schema.sql (that file's last block is the Duos XP file), so the schema.sql checks compare with `schemaFnBody`. */
 const packs = readFileSync(join(root, 'supabase/migrations/2026-12-01-packs.sql'), 'utf8');
+/** The MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + rebuild"): the newest settle_progression (the packs one with
+ *  Ascendant at division 20 and demotionEscape always 0). NOT in schema.sql either, so it rides the packs file's flag. */
+const mmrAch = readFileSync(join(root, 'supabase/migrations/2026-12-03-mmr-ladder-achievements.sql'), 'utf8');
 const schema = readFileSync(join(root, 'schema.sql'), 'utf8');
 
-/** The body of a function's LATEST definition (the packs file, else the Duos XP file, else the spectator XP file, else the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
+/** The body of a function's LATEST definition (the MMR ladder achievements file, else the packs file, else the Duos XP file, else the spectator XP file, else the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
 function newestDefining(name: string, withPacks = true): string {
   const defines = (t: string): boolean => t.includes(`create or replace function public.${name}(`);
-  return withPacks && defines(packs) ? packs : defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql;
+  return withPacks && defines(mmrAch) ? mmrAch : withPacks && defines(packs) ? packs : defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql;
 }
 function fnBody(name: string, from?: string): string {
   const text = from ?? newestDefining(name);
@@ -97,7 +100,7 @@ function fnBody(name: string, from?: string): string {
   const close = text.indexOf('$$', open + 2);
   return text.slice(open + 2, close);
 }
-/** The newest definition a paste of schema.sql leaves (every migration but the packs file, which schema.sql omits). */
+/** The newest definition a paste of schema.sql leaves (every migration but the packs and MMR ladder achievements files, which schema.sql omits). */
 const schemaFnBody = (name: string): string => fnBody(name, newestDefining(name, false));
 function constOf(body: string, name: string): string {
   const m = new RegExp(`${name}\\s+constant\\s+[a-z]+\\s*:=\\s*([^;]+);`).exec(body);
@@ -903,5 +906,27 @@ describe('the pack economy grants, the retired Chest Shop and the rollout (2026-
     // the runbook line is commented out: a re-run of the file never flips the switch
     expect(packs).toMatch(/^-- select public\.pack_rollout\(\);$/m);
     expect(packs).not.toMatch(/^update public\.progression_config set packs_enabled/m);
+  });
+});
+
+describe('the MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + rebuild")', () => {
+  it('settle_progression is the packs body with only Ascendant at division 20 and demotionEscape always 0', () => {
+    const lf = (t: string): string => t.replace(/\r\n/g, '\n');
+    const mine = lf(fnBody('settle_progression', mmrAch));
+    expect(fnBody('settle_progression')).toBe(fnBody('settle_progression', mmrAch)); // it is the newest definition
+    expect(n(mine, 'c_ascendant_div')).toBe(ASCENDANT_DIVISION);
+    expect(ASCENDANT_DIVISION).toBe(20);
+    expect(mine).toContain("      'demotionEscape', 0,\n");
+    const back = mine
+      .replace('  c_ascendant_div     constant int := 20;', '  c_ascendant_div     constant int := 15;')
+      .replace("      'demotionEscape', 0,\n", "      'demotionEscape', case when p_mode = 'ranked' and v_demo_game and not v_demoted and v_placement <= 4 then 1 else 0 end,\n");
+    expect(back).toBe(lf(fnBody('settle_progression', packs)));
+    expect(mmrAch).toContain('grant execute on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) to service_role;');
+  });
+
+  it('the retired demotion-escape achievements are written inactive, so the settlement never grants them', () => {
+    const rows = achievementCatalogPayload().items.filter((r) => r.metric === 'demotionEscape');
+    expect(rows.map((r) => r.achievementId).sort()).toEqual(['ranked.demotion_escape', 'ranked.demotion_escapes_10']);
+    for (const r of rows) expect(r.active, r.achievementId).toBe(false);
   });
 });

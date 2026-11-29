@@ -11,9 +11,9 @@ import { isPromotionReady, medalOf, type RankPosition } from './types';
  *
  *  • `RankCrest` — the medal itself, a shaped cutout shown whole with NO ring around it (owner 2026-11-19:
  *    "Drop the ring"; the tier rings of 2026-10-12 are gone from the crest), keeping the `.portring` box for its
- *    size and the in-run `.hero > .f > img.heroimg` markup, plus a small division PLATE (I / II / III) on its
- *    bottom edge (owner decision 2026-09-20: the marker is composited, not eighteen paintings).
- *  • `RankBar` — crest + label + the division progress bar + points, with the promotion-ready line when the
+ *    size and the in-run `.hero > .f > img.heroimg` markup, plus a small division PLATE (I to IV) on its
+ *    bottom edge (owner decision 2026-09-20: the marker is composited, not one painting per division).
+ *  • `RankBar` — crest + label + the division progress bar + points, with the (retired, never shown on the MMR ladder) gate line when the
  *    player sits on the gate. `size` picks the footprint; `anim` hands the end screen the refs GSAP drives.
  *
  * The fill is a `scaleX` transform (compositor-only) so the end screen can animate it without a repaint;

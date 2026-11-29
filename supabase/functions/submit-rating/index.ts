@@ -30,7 +30,7 @@
  */
 // @ts-nocheck — Deno globals + remote imports aren't visible to the repo's Node TypeScript config.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { RANK_RULES_VERSION, RANK_SEASON, allSeatsGenerated, isValidPlacement, resolveRankOutcome, sameRankOutcome, strengthBonusOf } from '../_shared/lobbyRating.ts';
+import { RANK_RULES_VERSION, RANK_SEASON, allSeatsGenerated, isValidPlacement, resolveRankOutcome, sameRankOutcome, RANK_DIVISION_POINTS } from '../_shared/lobbyRating.ts';
 
 /** At most seven opponent keys, each a bounded string (an `author|hero|seed` or a `bot:kind:hero`). */
 const MAX_SEAT_KEYS = 7;
@@ -122,18 +122,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let parity = true;
   try {
     const r = out.result as {
-      placement: number;
+      placement: number; rulesVersion?: number;
       before: { divisionIndex: number; points: number; demotionReady?: boolean };
       after: { divisionIndex: number; points: number; demotionReady?: boolean };
       baseDelta: number; strengthBonus?: number; lobbyStrength?: number | null; appliedDelta: number; cappedPoints: number; wasPromotionGame: boolean;
       promotionKind: 'division' | 'medal' | null; requiredFinish: number | null;
       promotionUnlocked: boolean; promoted: boolean; wasDemotionGame: boolean; demotionUnlocked: boolean; demoted: boolean;
     };
-    // The bonus is re-derived from the strength the SQL computed (the view is the SQL's to read); a pre-bonus row
-    // carries neither key and reads 0.
-    const bonus = typeof r.lobbyStrength === 'number' ? strengthBonusOf(r.lobbyStrength, r.placement) : (r.strengthBonus ?? 0);
-    const expected = resolveRankOutcome(r.before, r.placement, bonus);
-    parity = sameRankOutcome(expected, {
+    // The MMR ladder (2026-11-28) has no bonus: the strength is recorded only. A deduped row settled under the
+    // retired v1 gate ladder is stored verbatim and is not re-derived.
+    const expected = resolveRankOutcome(r.before, r.placement);
+    parity = (r.rulesVersion ?? RANK_RULES_VERSION) < RANK_RULES_VERSION || sameRankOutcome(expected, {
       placement: r.placement, before: r.before, after: r.after, baseDelta: r.baseDelta, strengthBonus: r.strengthBonus ?? 0, appliedDelta: r.appliedDelta,
       cappedPoints: r.cappedPoints, wasPromotionGame: r.wasPromotionGame, promotionKind: r.promotionKind ?? null,
       requiredFinish: r.requiredFinish ?? null, promotionUnlocked: r.promotionUnlocked, promoted: r.promoted,
@@ -152,7 +151,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     result: out.result,
     profile: out.profile,
     /** The derived reporting scalar, for anything still reading a number. */
-    rating: position ? 100 * position.divisionIndex + position.points : null,
+    rating: position ? RANK_DIVISION_POINTS * position.divisionIndex + position.points : null,
     parity,
   });
 });

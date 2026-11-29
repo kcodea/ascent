@@ -6,15 +6,15 @@
  * formatting helper) and adds the few presentation-only helpers the rules module has no reason to carry.
  */
 import {
-  RANK_MEDALS, RANK_RULES, divisionTierOf, isRankPosition, medalOf as medalOfRules, promotionKindAt, rankTopDivision,
+  RANK_MEDALS, RANK_RULES, divisionTierOf, isRankPosition, medalOf as medalOfRules, rankTopDivision,
   type RankPosition, type RankResult, type RankedProfile,
 } from '@game/sim';
 
 // ── The rules contract, re-exported so every presentation file imports through here ──────────────────────
 export type { RankPosition, RankedProfile, RankResult, PromotionKind, RankMedal } from '@game/sim';
 export {
-  RANK_RULES, RANK_MEDALS, rankLabel, rankScalar, medalOf, divisionTierOf, isPromotionReady, hasDemotionGate,
-  promotionKindAt, requiredFinishFor, rankTopDivision,
+  RANK_RULES, RANK_MEDALS, rankLabel, rankScalar, medalOf, divisionTierOf, isPromotionReady, rankTopDivision,
+  rankRulesFor, positionFromMmr,
 } from '@game/sim';
 
 /** Where the run-just-finished's rank settlement stands (blueprint §7 "Submission states"):
@@ -70,7 +70,7 @@ export const DIVISION_COUNT = TOP_DIVISION + 1;
 /** Lowest first: the numerals ASCEND with the climb (owner 2026-09-22), and the CREST PLATE prints them as plain
  *  digits (owner 2026-09-22, "1/2/3 on crest") while the spoken label (`rankLabel`, "Bronze II") keeps its Roman
  *  numeral. Indexed by `divisionTierOf - 1`. */
-export const DIVISION_NUMERALS = ['1', '2', '3'] as const;
+export const DIVISION_NUMERALS = ['1', '2', '3', '4'] as const;
 export type DivisionNumeral = (typeof DIVISION_NUMERALS)[number];
 
 /** The numeral within its medal as a string plate ("II" for Gold II). */
@@ -78,11 +78,8 @@ export function divisionNumeralOf(divisionIndex: number): DivisionNumeral {
   return DIVISION_NUMERALS[divisionTierOf(divisionIndex) - 1] ?? '1';
 }
 
-/** Ascendant III has no cap. */
+/** Ascendant IV (the top division) has no cap. */
 export const isUncapped = (divisionIndex: number): boolean => divisionIndex >= TOP_DIVISION;
-
-/** Promoting OUT of a medal's division III is a MEDAL step (needs 1st); any other step is a division step. */
-export const isMedalGate = (divisionIndex: number): boolean => promotionKindAt(divisionIndex) === 'medal';
 
 /**
  * Whether a STANDING (profile / position) is demotion-ready — the rules' STORED flag, read off the profile

@@ -3,8 +3,8 @@
  * mmr and it is just a simulated experience so i can see the full workflow").
  *
  * The Scene Builder's "Play ending" runs the REAL presentation, start to finish, on a copy of the table: the gate shuts, the crystal
- * forms, the journey to Terys Gate in the place's colour, the result, a rank change of the chosen kind (its bar animating, a set-up
- * locking gold or red), an Account XP gain, then the lobby rows. It goes nowhere near the reducer's run end: no rating is submitted,
+ * forms, the journey to Terys Gate in the place's colour, the result, a rank change of the chosen kind (its bar animating, and for
+ * a rank up / down the bar crossing the line and the crest changing), an Account XP gain, then the lobby rows. It goes nowhere near the reducer's run end: no rating is submitted,
  * no match, career, replay or ledger record is written, nothing is uploaded (the Scene Builder run is `sandbox` besides). The rank and
  * the XP shown are made up here and live only in this module and the progression store's on-screen slot until the screen is left.
  */
@@ -19,34 +19,51 @@ import { useProgression } from '../progression/progressionStore';
 import { requestRankedGate } from '../rankedGate/rankedGateController';
 import { holdPostGame, postGameJourney } from '../locationReveal/postGame';
 import { currentRankOf } from '../rank/rankSource';
-import type { RankPosition, RankResult } from '../rank/types';
+import { placementAwardsAt } from '@game/sim';
+import { POINTS_PER_DIVISION, RANK_RULES, TOP_DIVISION, positionFromMmr, rankScalar, type RankPosition, type RankResult } from '../rank/types';
 import { playPlacementTone } from '../placementTone';
 import { closeSceneBuilderPanel } from '../sceneBuilderPanel';
 
 export type SimRank = 'none' | 'gain' | 'loss' | 'promotion' | 'demotion';
 export const SIM_RANKS: readonly { id: SimRank; label: string }[] = [
   { id: 'none', label: 'Unrated' }, { id: 'gain', label: 'Gain' }, { id: 'loss', label: 'Loss' },
-  { id: 'promotion', label: 'Promotion set-up' }, { id: 'demotion', label: 'Demotion set-up' },
+  { id: 'promotion', label: 'Rank up' }, { id: 'demotion', label: 'Rank down' },
 ];
 
 /** The simulated ending on screen, if any: the end screen reads its rank from here instead of the store's real one. */
 export const useSimEnding = create<{ active: boolean; rank: RankResult | null; capability?: string }>(() => ({ active: false, rank: null }));
 
-/** A made-up rank result of the chosen kind, from `pos` (the player's real standing, or Gold II 60). */
+/**
+ * A made-up rank result of the chosen kind on the MMR ladder (2026-11-28), from `pos` (the player's real standing, or
+ * Gold II 120). The award is the real table's for `place` in the player's medal when its sign matches the kind, else
+ * that medal's 1st (a gain / rank up) or 8th (a loss / rank down). A gain / loss stays inside the division; a rank up
+ * starts just under the next line and crosses it, a rank down starts just over its own line and drops through it (never
+ * from Bronze I, never up out of Ascendant IV).
+ */
 export function simRankResult(kind: SimRank, place: number, pos: RankPosition): RankResult | null {
   if (kind === 'none') return null;
-  const at = (p: number): RankPosition => ({ divisionIndex: pos.divisionIndex, points: Math.max(0, Math.min(100, Math.round(p))) });
-  const before = kind === 'promotion' ? at(88) : kind === 'demotion' ? at(10) : at(Math.min(80, Math.max(20, pos.points)));
-  const after = kind === 'promotion' ? at(100) : kind === 'demotion' ? at(0) : kind === 'gain' ? at(before.points + 18) : at(before.points - 18);
-  const baseDelta = kind === 'promotion' ? 40 : kind === 'demotion' ? -40 : kind === 'gain' ? 18 : -18;
-  const appliedDelta = after.points - before.points;
+  const up = kind === 'gain' || kind === 'promotion';
+  const division = kind === 'promotion' ? Math.min(TOP_DIVISION - 1, pos.divisionIndex)
+    : kind === 'demotion' ? Math.max(1, pos.divisionIndex)
+    : pos.divisionIndex;
+  const table = placementAwardsAt(division);
+  const own = table[Math.max(0, Math.min(table.length - 1, Math.round(place) - 1))]!;
+  const baseDelta = up === (own > 0) ? own : up ? table[0]! : table[table.length - 1]!;
+  const size = Math.abs(baseDelta);
+  const points = kind === 'promotion' ? POINTS_PER_DIVISION - Math.ceil(size / 2)
+    : kind === 'demotion' ? Math.floor(size / 2)
+    : Math.max(size, Math.min(POINTS_PER_DIVISION - 1 - size, pos.points));
+  const before: RankPosition = { divisionIndex: division, points };
+  const after = positionFromMmr(rankScalar(before) + baseDelta);
+  const appliedDelta = rankScalar(after) - rankScalar(before);
   return {
-    runId: `sim-${Date.now()}`, seasonId: 0, rulesVersion: 1, revisionBefore: 0, revisionAfter: 0, placement: place,
-    before, after, baseDelta, appliedDelta, cappedPoints: Math.abs(baseDelta - appliedDelta),
-    wasPromotionGame: false, promotionKind: null, requiredFinish: null, promotionUnlocked: kind === 'promotion', promoted: false, demoted: false,
-    wasDemotionGame: false, demotionUnlocked: kind === 'demotion', strengthBonus: 0, lobbyStrength: null,
+    runId: `sim-${Date.now()}`, seasonId: 0, rulesVersion: RANK_RULES.rulesVersion, revisionBefore: 0, revisionAfter: 0, placement: place,
+    before, after, baseDelta, appliedDelta, cappedPoints: Math.max(0, size - Math.abs(appliedDelta)),
+    wasPromotionGame: false, promotionKind: null, requiredFinish: null, promotionUnlocked: false,
+    promoted: after.divisionIndex > before.divisionIndex, demoted: after.divisionIndex < before.divisionIndex,
+    wasDemotionGame: false, demotionUnlocked: false, strengthBonus: 0, lobbyStrength: null,
     highestAfter: { ...(appliedDelta >= 0 ? after : before) },
-  } as RankResult;
+  };
 }
 
 /** The table as it would stand if the game had just ended with the player at `place`: every other seat given a place around it. */
@@ -85,7 +102,7 @@ export function playSimulatedEnding(place: number, rank: SimRank): string | null
   // Its end line, as the results come in (a sandbox run's own announcer queue stays off).
   const seatsN = ended.lobby!.seats.length;
   const off = onPostGameRelease(() => { off(); announceEndLine(p, seatsN); });
-  const result = simRankResult(rank, p, currentRankOf(st) ?? { divisionIndex: 7, points: 60 });
+  const result = simRankResult(rank, p, currentRankOf(st) ?? { divisionIndex: 9, points: 120 });
   const xp = simXp(p, String(ended.seed));
   const journey = postGameJourney(ended, () => { playPlacementTone(useGame.getState().run, 260); });
   if (!journey) return 'No journey to play.';

@@ -80,10 +80,10 @@ const FULL_TEAM = {
   wave: 15, heroId: 'sable', runes: ['rune_broodpit', 'rune_epic_forge'],
 } as never;
 const RUNS: CareerRun[] = [
-  // The settled ratings: 1193 → 1234, so the newest run's MMR IS the profile's 1234 the crest prints.
-  run({ id: 12, heroId: 'sable', atMs: NOW - 1 * DAY, wins: 9, losses: 4, placement: 1, goldSpent: 120, apt: 26.1, wave: 15, ratingDelta: 41, ratingAfter: 1234, dominantTribe: 'beast', replayRowId: 97, durationMs: 883_179,
+  // The settled ratings: 3993 → 4034, so the newest run's MMR IS the profile's 4034 the crest prints.
+  run({ id: 12, heroId: 'sable', atMs: NOW - 1 * DAY, wins: 9, losses: 4, placement: 1, goldSpent: 120, apt: 26.1, wave: 15, ratingDelta: 41, ratingAfter: 4034, dominantTribe: 'beast', replayRowId: 97, durationMs: 883_179,
     board: FULL_TEAM, runes: ['rune_broodpit', 'rune_epic_forge'], lobbyStrength: { value: 74, tier: 'Brutal', inputs: [] }, boardStrength: 72 }),
-  run({ id: 11, heroId: 'brackus', atMs: NOW - 2 * DAY, wins: 5, losses: 5, draws: 2, placement: 3, goldSpent: 90, apt: null, durationMs: 690_108, board: null, runes: [], dominantTribe: 'mech', ratingAfter: 1193 }), // no APT → no APM point, length still known
+  run({ id: 11, heroId: 'brackus', atMs: NOW - 2 * DAY, wins: 5, losses: 5, draws: 2, placement: 3, goldSpent: 90, apt: null, durationMs: 690_108, board: null, runes: [], dominantTribe: 'mech', ratingAfter: 3993 }), // no APT → no APM point, length still known
   run({ id: 10, heroId: 'brackus', atMs: NOW - 40 * DAY, wins: 2, losses: 5, placement: 7, goldSpent: null, apt: null, durationMs: null, board: null, runes: [], dominantTribe: 'beast', detailed: false }), // no settle stamp → no MMR point
 ];
 
@@ -118,7 +118,7 @@ beforeEach(async () => {
   useGame.setState({
     showCareer: true, careerOf: null, careerCache: null, playerName: 'Kev',
     account: { userId: 'me-1', email: null, anonymous: true, discriminator: null },
-    profile: { ...useGame.getState().profile, rating: 1234, rank: { ...useGame.getState().profile.rank, position: { divisionIndex: 12, points: 34 }, highest: { divisionIndex: 12, points: 34 } } },
+    profile: { ...useGame.getState().profile, rating: 4034, rank: { ...useGame.getState().profile.rank, position: { divisionIndex: 16, points: 34 }, highest: { divisionIndex: 16, points: 34 } } },
   });
   ui = mount(<Career />);
   await flush();
@@ -345,8 +345,8 @@ describe('the right column', () => {
     expect(card.querySelector('.rankcrest.portring .hero .f img.heroimg')).not.toBeNull();
     expect(card.querySelector('.rankcrest-plate')).toBeNull(); // no division pill on the crest (owner 2026-11-20)
     expect(card.querySelector('.rankbar-label')?.textContent).toBe('Diamond I');
-    expect(card.querySelector('.rankbar-points')?.textContent).toBe('34 / 100');
-    expect(card.querySelector('.rankbar-caption')?.textContent).toBe('1234 MMR');
+    expect(card.querySelector('.rankbar-points')?.textContent).toBe('34 / 250');
+    expect(card.querySelector('.rankbar-caption')?.textContent).toBe('4034 MMR');
     // The card stacks: crest → bar → points → name → caption (owner 2026-09-20).
     expect(card.querySelector('.rankbar')!.className).toContain('rankbar-stack');
     expect(card.querySelector('.rankbar-track')!.compareDocumentPosition(card.querySelector('.rankbar-label')!) & 4).toBe(4);
@@ -383,9 +383,9 @@ describe('the right column', () => {
     expect(seg.map((b) => b.textContent)).toEqual(['7d', '30d', '90d', 'All time']);
     expect(seg.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
     // 30 days: the two recent runs, placements 3 and 1 (avg 2.0), both top 4, APM from run 12 only.
-    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['1234']);
+    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['4034']);
     expect(smallV()).toEqual(['2.0', '100%', '26.6', '2']);
-    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('1234 MMR');
+    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('4034 MMR');
     // Every placed game is its own mark, the 1st a diamond (shape as well as colour).
     expect(ui.container.querySelectorAll('.ct-small .ct-pt.won')).toHaveLength(1);
     expect(ui.container.querySelectorAll('.ct-small .ct-pt.top4')).toHaveLength(1);
@@ -415,7 +415,7 @@ describe('the right column', () => {
     expect(seg[3]!.textContent).toBe('All time');
     expect(smallV()[3]).toBe('4');
     expect(smallV()[1]).toBe('50%'); // 1st, 3rd (W) · 7th, 5th (L)
-    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['1234']);
+    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['4034']);
 
     ui.unmount();
     fetchMyRuns.mockResolvedValue([run({ id: 3, atMs: NOW - DAY, placement: 2, ratingAfter: null })]);
@@ -423,21 +423,21 @@ describe('the right column', () => {
     ui = mount(<Career />);
     await flush();
     // The headline is the LIVE rating the crest prints (owner 2026-10-03), even with no stamped point to draw.
-    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['1234']);
+    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['4034']);
     expect(ui.container.querySelector('.ct-empty')?.textContent).toBe('No rated runs in this window');
     expect(ui.container.querySelector('.ct-line')).toBeNull();
-    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('1234 MMR');
+    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('4034 MMR');
   });
 
   it('a stale last stamp: the MMR chart ENDS on the crest number with a closing "now" point (owner 2026-10-03)', async () => {
     ui.unmount();
-    // The newest stamped run says 1250, but the live profile rating (the crest) is 1234.
-    fetchMyRuns.mockResolvedValue([run({ id: 3, atMs: NOW - DAY, placement: 2, ratingAfter: 1250 })]);
+    // The newest stamped run says 4050, but the live profile rating (the crest) is 4034.
+    fetchMyRuns.mockResolvedValue([run({ id: 3, atMs: NOW - DAY, placement: 2, ratingAfter: 4050 })]);
     useGame.setState({ careerCache: null });
     ui = mount(<Career />);
     await flush();
-    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['1234']);
-    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('1234 MMR');
+    expect(text('.ct-mmr-head .cv2-trend-avg')).toEqual(['4034']);
+    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('4034 MMR');
     // run point → now point: a line of two points, not a lone dot.
     expect(ui.container.querySelector('.ct-line')?.getAttribute('points')?.split(' ')).toHaveLength(2);
   });
@@ -595,7 +595,7 @@ describe('states', () => {
     expect(none!.querySelector('.cv2-state-title')?.textContent).toBe('No runs yet');
     expect(none!.querySelector('.cv2-state-ico svg')).not.toBeNull();
     expect(ui.container.querySelector('.cv2-row')).toBeNull();
-    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('1234 MMR');
+    expect(ui.container.querySelector('.cv2-ranked .rankbar-caption')?.textContent).toBe('4034 MMR');
     expect(text('.cv2-left .cv2-stat-v')).toEqual(['0', '—', '0', '—', '—']);
   });
 
@@ -618,7 +618,7 @@ describe('states', () => {
 
   it('a viewed player whose rank rode in on careerOf (a Rankings row) gets the SAME crest + bar card as the own page: no bare MMR, no fetch', async () => {
     ui.unmount();
-    // "46 MMR" on the server is Bronze I 46 (rating = 100 × division + points; owner report 2026-09-21).
+    // "46 MMR" on the server is Bronze I 46 (rating = 250 × division + points on the MMR ladder; owner report 2026-09-21).
     const rank = { ...useGame.getState().profile.rank, position: { divisionIndex: 0, points: 46 }, highest: { divisionIndex: 0, points: 46 } };
     useGame.setState({ careerOf: { userId: 'them-7', author: 'LazerLemon', rating: 46, gamesPlayed: 9, rank, avatar: 'av_knight' }, careerCache: null }); // rank AND avatar rode in: nothing left to read
     ui = mount(<Career />);
@@ -628,7 +628,7 @@ describe('states', () => {
     expect(card.querySelector('.rankcrest.portring .hero .f img.heroimg')).not.toBeNull();
     expect(card.querySelector('.rankcrest-plate')).toBeNull(); // no division pill on the crest (owner 2026-11-20)
     expect(card.querySelector('.rankbar-label')?.textContent).toBe('Bronze I');
-    expect(card.querySelector('.rankbar-points')?.textContent).toBe('46 / 100');
+    expect(card.querySelector('.rankbar-points')?.textContent).toBe('46 / 250');
     expect(card.querySelector('.rankbar-caption')?.textContent).toBe('46 MMR');
     expect(card.querySelector('.rankbar')!.className).toContain('rankbar-stack');
     expect(card.querySelector('.rankbar-track')!.compareDocumentPosition(card.querySelector('.rankbar-label')!) & 4).toBe(4);
@@ -647,7 +647,7 @@ describe('states', () => {
     const card = ui.container.querySelector('.cv2-ranked')!;
     expect(card.querySelector('.cv2-mmr')).toBeNull();
     expect(card.querySelector('.rankbar-label')?.textContent).toBe('Bronze I');
-    expect(card.querySelector('.rankbar-points')?.textContent).toBe('46 / 100');
+    expect(card.querySelector('.rankbar-points')?.textContent).toBe('46 / 250');
     expect(card.querySelector('.rankbar-caption')?.textContent).toBe('46 MMR');
     // Re-rendering the open page never re-asks: the answer is remembered per user id while the page is open.
     act(() => { useGame.setState({ playerName: 'Kev2' }); });

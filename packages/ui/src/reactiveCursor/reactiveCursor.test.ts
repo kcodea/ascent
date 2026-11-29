@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { CardDef, Tribe } from '@game/core';
 import { TRIBES } from '@game/core';
-import { CURSOR_STATES, TRIBES_WITH_CURSOR_ART, applyTribeCursor, dominantTribe, tribeCursorPath, type CursorState } from './reactiveCursor';
+import { CURSOR_STATES, TRIBES_WITH_CURSOR_ART, TRIBE_CURSOR_HOTSPOTS, applyTribeCursor, dominantTribe, tribeCursorPath } from './reactiveCursor';
 
 // R-CURSOR-REACTIVE-01: the Reactive Cursor's tribe pick.
 const def = (id: string, tribe: Tribe, extra: Partial<CardDef> = {}): CardDef => ({ id, name: id, tribe, ...extra }) as CardDef;
@@ -64,25 +64,39 @@ describe('one cursor source', () => {
     }
     expect(raw, 'use var(--cursor-default | open | closed) so the Reactive Cursor reaches it').toEqual([]);
     const styles = readFileSync(join(src, 'styles.css'), 'utf8');
-    for (const s of Object.keys(CURSOR_STATES)) expect(styles).toMatch(new RegExp(`--cursor-${s}: url\\(`));
+    for (const s of CURSOR_STATES) expect(styles).toMatch(new RegExp(`--cursor-${s}: url\\(`));
   });
 });
 
 describe('tribe cursor art', () => {
-  it('every tribe listed as having art has all three files', () => {
-    const pub = fileURLToPath(new URL('../../../../apps/web/public/', import.meta.url));
-    for (const t of TRIBES_WITH_CURSOR_ART) {
-      for (const s of Object.keys(CURSOR_STATES) as CursorState[]) {
-        expect(existsSync(pub + tribeCursorPath(t, s, '')), `${t} ${s}`).toBe(true);
-      }
+  const pub = fileURLToPath(new URL('../../../../apps/web/public/', import.meta.url));
+  it('every non-Neutral tribe has art, and every listed tribe has its 1x and 2x files', () => {
+    expect([...TRIBES_WITH_CURSOR_ART].sort()).toEqual(TRIBES.filter((t) => t !== 'neutral').sort());
+    for (const t of TRIBES_WITH_CURSOR_ART) for (const scale of [1, 2] as const) {
+      expect(existsSync(pub + tribeCursorPath(t, scale, '')), `${t} ${scale}x`).toBe(true);
     }
   });
-  it('a tribe with no art leaves the gauntlet (no custom properties written)', () => {
+  it('a hotspot sits inside its image (40 CSS px)', () => {
+    for (const t of TRIBES_WITH_CURSOR_ART) {
+      const [x, y] = TRIBE_CURSOR_HOTSPOTS[t]!;
+      expect(x >= 0 && y >= 0 && x < 40 && y < 40, t).toBe(true);
+    }
+  });
+  const fakeRoot = (set: Map<string, string>) =>
+    ({ style: { setProperty: (k: string, v: string) => set.set(k, v), removeProperty: (k: string) => set.delete(k) } }) as unknown as HTMLElement;
+  it('a tribe with art writes all three states with its image-set and hotspot', () => {
     const set = new Map<string, string>();
-    const root = { style: { setProperty: (k: string, v: string) => set.set(k, v), removeProperty: (k: string) => set.delete(k) } } as unknown as HTMLElement;
+    applyTribeCursor('dragon', fakeRoot(set), './');
+    const [x, y] = TRIBE_CURSOR_HOTSPOTS.dragon!;
+    const want = `image-set(url('./cursors/tribes/dragon.png') 1x, url('./cursors/tribes/dragon@2x.png') 2x) ${x} ${y}`;
+    expect(Object.fromEntries(set)).toEqual(Object.fromEntries(CURSOR_STATES.map((s) => [`--cursor-${s}`, want])));
+  });
+  it('no tribe (or Neutral) puts the gauntlet back (the custom properties are removed)', () => {
+    const set = new Map<string, string>([['--cursor-open', 'stale']]);
+    applyTribeCursor(null, fakeRoot(set), '/');
+    expect(set.size).toBe(0);
     set.set('--cursor-open', 'stale');
-    const noArt = TRIBES.find((t) => t !== 'neutral' && !TRIBES_WITH_CURSOR_ART.includes(t))!;
-    applyTribeCursor(noArt, root, '/');
+    applyTribeCursor('neutral', fakeRoot(set), '/');
     expect(set.size).toBe(0);
   });
 });

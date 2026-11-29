@@ -91,6 +91,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'New setting, Reactive Cursor: your cursor takes the look of the tribe you have the most of on your board.',
+        details: [
+          'Turn it on in Settings (Cosmetics). It is off by default.',
+          'Every tribe has its own painted pointer, from a Dragon claw to a Dwarf with his mug.',
+          'A tie goes to whichever tied tribe has the minion furthest left. Dual-tribe minions count for both tribes, and All-types minions count for every tribe.',
+          'Menus, replays and spectating keep the normal gauntlet.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [
           'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',

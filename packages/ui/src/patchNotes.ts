@@ -100,6 +100,23 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Versus rounds now give you 20% more time to shop, in every Versus mode.',
+        details: [
+          'Versus and Versus Group: round 1 is now 29 seconds (was 24), round 6 is 91 (was 76), round 9 is 107 (was 89).',
+          'Versus Duos and Ranked Duos: round 1 is now 32 seconds (was 27), round 6 is 98 (was 82), round 9 is 118 (was 98).',
+          'Ranked solo games and Practice keep their usual timer.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: in Versus, picking a hero while the game was paused could be refused and give everyone a random hero.',
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: a Ranked Duos game where both players lost their connection could get stuck and never finish.',
+      },
+      {
+        category: 'Systems',
         text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
         details: [
           'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',

@@ -480,8 +480,8 @@ describe('Versus Room (Cloudflare) — guards', () => {
   });
 });
 
-describe('Versus Room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02)', () => {
-  it('the server deadline gives rounds 6 and 9 25 more seconds; 5 and 10 are unchanged', async () => {
+describe('Versus Room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02), +20% (R-VERSUS-TURN-TIME-03)', () => {
+  it('the server deadline is the +20% Versus clock: rounds 6 and 9 keep their bonus on top', async () => {
     const h = await inShop();
     const lengths: number[] = [];
     for (let round = 1; round <= 10; round++) {
@@ -492,6 +492,42 @@ describe('Versus Room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-
       await h.op(U1, 'combat_ready', { matchId: h.id, round });
       await h.op(U2, 'combat_ready', { matchId: h.id, round });
     }
-    expect(lengths).toEqual([24, 25, 30, 35, 39, 76, 55, 60, 89, 69]);
+    expect(lengths).toEqual([29, 30, 36, 42, 47, 91, 66, 72, 107, 83]);
+  });
+});
+
+describe('Versus Room (Cloudflare) — a pause freezes Hero Select (R-VERSUS-PAUSE-HERO-01)', () => {
+  it('a pick made while paused, after the unpaused deadline would have passed, is taken; nobody is auto-picked', async () => {
+    const h = new Harness();
+    h.core.connect(U1, h.now);
+    h.core.connect(U2, h.now);
+    await h.op(U2, 'join', JOIN);
+    await h.op(U1, 'start');
+    await h.op(U1, 'gate');
+    await h.op(U2, 'gate');
+    await h.op(U1, 'register_offer', { matchId: h.id, offer: HERO_IDS.slice(0, 3) });
+    await h.op(U2, 'register_offer', { matchId: h.id, offer: HERO_IDS.slice(3, 6) });
+    const deadline = h.m.hero_deadline!;
+    h.core.disconnect(U2, h.now);
+    await h.advance(DISCONNECT_GRACE_MS);
+    expect(h.m.paused_seat).toBe('p2');
+    const left = deadline - h.m.paused_at!;
+    expect(left).toBeGreaterThan(0);
+    // Past the deadline on the wall clock, still inside it on the frozen Hero Select clock.
+    await h.advance(deadline - h.now + 10_000);
+    expect(h.m.phase).toBe('hero_select');
+    await h.op(U1, 'pick_hero', { matchId: h.id, index: 2 });
+    expect(h.m.phase).toBe('hero_select');
+    expect(h.core.state.priv.p1!.hero_index).toBe(2);
+    expect(h.core.state.priv.p1!.hero_auto).toBe(false);
+    expect(h.core.state.priv.p2!.hero_index).toBeNull();
+    // Back: the 3-2-1, then the clock runs again from where it froze, and the other player still gets to pick.
+    h.core.connect(U2, h.now);
+    await h.advance(3_000);
+    expect(h.m.paused_at).toBeNull();
+    expect(h.m.hero_deadline! - h.now).toBe(left);
+    await h.op(U2, 'pick_hero', { matchId: h.id, index: 1 });
+    expect(h.m.phase).toBe('shop');
+    expect(h.core.state.priv.p2!.hero_auto).toBe(false);
   });
 });

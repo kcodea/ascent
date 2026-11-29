@@ -329,7 +329,8 @@ export function seededPick(seed: number, label: string, n: number): number {
 }
 
 /** `versus_turn_seconds`: the round's shop length for the room's mode (the 1v1 here; the group modes read the same
- *  `versusTurnSeconds` in groupMatch). Owner 2026-10-30: +15% Versus / Group, +30% Duos / Ranked Duos. */
+ *  `versusTurnSeconds` in groupMatch). Owner 2026-10-30: +15% Versus / Group, +30% Duos / Ranked Duos; 2026-11-28: the
+ *  whole round x1.20 on top (R-VERSUS-TURN-TIME-03). */
 export function turnSeconds(round: number, mode: string = 'duel'): number {
   return versusTurnSeconds(round, mode);
 }
@@ -1169,7 +1170,7 @@ export class RoomCore {
     const seat = this.requireSeat(m, userId);
     if (m.phase !== 'hero_select') fail('wrong_phase');
     if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 2) fail('bad_index');
-    if (this.now >= (m.hero_deadline ?? 0)) {
+    if (this.heroClockAt(m) >= (m.hero_deadline ?? 0)) {
       this.maybeStart();
       fail('hero_deadline_passed');
     }
@@ -1191,7 +1192,7 @@ export class RoomCore {
     const seat = this.requireSeat(m, userId);
     if (m.phase !== 'hero_select') fail('wrong_phase');
     if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 2) fail('bad_index');
-    if (this.now >= (m.hero_deadline ?? 0)) fail('hero_deadline_passed');
+    if (this.heroClockAt(m) >= (m.hero_deadline ?? 0)) fail('hero_deadline_passed');
     const p = this.state.priv[seat]!;
     if (!p.hero_offer) fail('no_offer');
     if (p.hero_index != null) fail('already_picked');
@@ -1230,12 +1231,18 @@ export class RoomCore {
     return out;
   }
 
+  /** Where the Hero Select clock stands: frozen at the pause while paused (`resume` moves the deadline later by the
+   *  pause), so a pick made during a pause is judged by the clock the players see (R-VERSUS-PAUSE-HERO-01). */
+  private heroClockAt(m: { paused_at: number | null }): number {
+    return m.paused_at ?? this.now;
+  }
+
   /** `versus__maybe_start`: both picked (or the deadline): reveal the heroes and open round 1's shop. */
   private maybeStart(): void {
     const m = this.state.match!;
     if (m.phase !== 'hero_select') return;
     const unpicked = SEATS.some((s) => this.state.priv[s]!.hero_index == null);
-    if (this.now < (m.hero_deadline ?? 0) && unpicked) return;
+    if (this.heroClockAt(m) < (m.hero_deadline ?? 0) && unpicked) return;
     for (const s of SEATS) {
       const p = this.state.priv[s]!;
       if (p.hero_index == null) {

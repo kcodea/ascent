@@ -1220,9 +1220,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   stall it). There is no countdown anywhere.
 - **Rounds.** Both players shop at the same time on the normal round-by-round timer made longer for Versus (no Gold
   Fuse; owner 2026-10-30: "let's do a 15% increase in versus/group and a 30% increase for duos", R-VERSUS-TURN-TIME-01):
-  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds
-  (`versusTurnSeconds`; 1v1 rounds 1-15: 24, 25, 30, 35, 39, 51, 55, 60, 64, 69, 74, 92, 97, 101, 106; Duos: 27, 29,
-  34, 39, 44, 57, 62, 68, 73, 78, 83, 104, 109, 114, 120), counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
+  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds,
+  then +25 s on rounds 6 and 9 (R-VERSUS-TURN-TIME-02), then the whole round x1.20 rounded half up (owner 2026-11-28:
+  "add 20% more time to versus game mode rounds across the board", R-VERSUS-TURN-TIME-03). `versusTurnSeconds`; 1v1 /
+  Group rounds 1-15: 29, 30, 36, 42, 47, 91, 66, 72, 107, 83, 89, 110, 116, 121, 127; Duos / Ranked Duos: 32, 35, 41,
+  47, 53, 98, 74, 82, 118, 94, 100, 125, 131, 137, 144. Hero Select, the combat view, pause and reconnect graces and the
+  Ranked Duos overtime are not stretched. Counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
   (owner 2026-10-26: "it's a ready signal, not a 'i cant do anything anymore'"; R-VERSUS-READY-01, every Versus mode):
   the gem shows pressed with "Players ready 1/2" (then 2/2), and while the clock is above 0:00 you can still buy, sell,
   roll, play, tier up, re-order, freeze and inspect, and you stay ready. Every change after End Turn is sent again as

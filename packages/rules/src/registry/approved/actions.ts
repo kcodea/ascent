@@ -112,8 +112,29 @@ export const ACTIONS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-01 (live turn length)', quote: 'Add 25 seconds to turn 6 and 9 in all live modes, aka all but ranked solos' },
       { kind: 'code', ref: 'packages/sim/src/versus/constants.ts (LIVE_SHOP_BONUS_SECONDS, versusTurnSeconds)' },
     ],
-    currentBehaviour: 'Conforms (2026-11-01). Before, rounds 6 and 9 had only the mode percent.',
+    currentBehaviour: 'Conforms (2026-11-01). Before, rounds 6 and 9 had only the mode percent. (Since 2026-11-28 the whole round, bonus included, is x1.20: R-VERSUS-TURN-TIME-03.)',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusTurnSeconds.test.ts', 'workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-01' },
+  },
+  {
+    id: 'R-VERSUS-TURN-TIME-03',
+    title: 'Versus: every round is 20% longer again, in every live mode',
+    statement:
+      'Every live mode\x27s shop clock (Versus 1v1, Versus Group, Versus Duos, Ranked Duos) is its R-VERSUS-TURN-TIME-01 / -02 '
+      + 'length (the mode percent, then the round 6 / 9 bonus) times 1.20, rounded half up to whole seconds '
+      + '(`VERSUS_TURN_UPLIFT_PERCENT` = 120 inside `versusTurnSeconds`). Rounds 1-15: 1v1 / Group 29, 30, 36, 42, 47, 91, 66, '
+      + '72, 107, 83, 89, 110, 116, 121, 127; Duos / Ranked Duos 32, 35, 41, 47, 53, 98, 74, 82, 118, 94, 100, 125, 131, 137, '
+      + '144. The Worker stamps every shop deadline with it and the HUD shows the same number before a deadline exists. Hero '
+      + 'Select, the intro cap, the combat view, pause grace, the reconnect grace and the Ranked Duos 30 s overtime are '
+      + 'unchanged. The ranked solo lobby, Practice and the solo modes keep the plain schedule.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus round time)', quote: 'add 20% more time to versus game mode rounds across the board' },
+      { kind: 'code', ref: 'packages/sim/src/versus/constants.ts (VERSUS_TURN_UPLIFT_PERCENT, versusTurnSeconds)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-28 once the Versus Worker is redeployed (the server owns the deadline). Before, 1v1 round 1 was 24 s and Duos round 1 was 27 s.',
+    example: 'Versus 1v1 round 6: the lobby\x27s 44 s x1.15 = 51 s, +25 s = 76 s, x1.20 = 91 s.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusTurnSeconds.test.ts', 'workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
   {
     id: 'R-TRANSFORM-01',

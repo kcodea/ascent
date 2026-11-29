@@ -46,19 +46,27 @@ export const VERSUS_TURN_PERCENT: Readonly<Record<VersusMode, number>> = { duel:
 export const LIVE_SHOP_BONUS_SECONDS: Readonly<Record<number, number>> = { 6: 25, 9: 25 };
 
 /**
+ * 20% MORE TIME IN VERSUS (owner 2026-11-28, R-VERSUS-TURN-TIME-03): "add 20% more time to versus game mode rounds
+ * across the board". The whole round (the mode's percent AND the round 6 / 9 bonus) times this percent, rounded half up
+ * to whole seconds, in every Versus mode. A whole percent so the math stays exact integers, like the mode percent.
+ */
+export const VERSUS_TURN_UPLIFT_PERCENT = 120;
+
+/**
  * A Versus round's shop length in whole seconds: the ONE source the Worker's deadlines (`roomCore` 1v1,
  * `groupMatch` group / Duos / Ranked Duos) and the client's pre-deadline face read. The base is the lobby schedule
  * (`standardTurnSeconds` in packages/ui/src/turnClock.ts, pinned equal by `versusTurnSeconds.test.ts`): +4 s a round
  * from 18 s, +6 s from round 6, capped at 80 s, +12 s from round 12, floored at 21 s. Then the mode's percent,
- * rounded half up to whole seconds, then the live bonus (`LIVE_SHOP_BONUS_SECONDS`: +25 s on rounds 6 and 9).
- * An unknown mode reads as the 1v1.
+ * rounded half up to whole seconds, then the live bonus (`LIVE_SHOP_BONUS_SECONDS`: +25 s on rounds 6 and 9), then the
+ * whole round times `VERSUS_TURN_UPLIFT_PERCENT` (+20%), rounded half up again. An unknown mode reads as the 1v1.
  */
 export function versusTurnSeconds(round: number, mode: unknown): number {
   const base = Math.max(21, Math.min(80, 18 + (round - 1) * 4 + (round >= 6 ? 6 : 0)) + (round >= 12 ? 12 : 0));
   const pct = typeof mode === 'string' && Object.prototype.hasOwnProperty.call(VERSUS_TURN_PERCENT, mode)
     ? VERSUS_TURN_PERCENT[mode as VersusMode] : VERSUS_TURN_PERCENT.duel;
   const bonus = Object.prototype.hasOwnProperty.call(LIVE_SHOP_BONUS_SECONDS, round) ? LIVE_SHOP_BONUS_SECONDS[round]! : 0;
-  return Math.floor((base * pct + 50) / 100) + bonus;
+  const round1 = Math.floor((base * pct + 50) / 100) + bonus;
+  return Math.floor((round1 * VERSUS_TURN_UPLIFT_PERCENT + 50) / 100);
 }
 
 /**

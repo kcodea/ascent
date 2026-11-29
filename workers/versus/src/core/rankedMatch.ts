@@ -231,7 +231,11 @@ export class RankedEngine extends GroupEngine {
     if (m.phase === 'hero_select') out.push(m.hero_deadline);
     else if (m.phase === 'shop') out.push(m.shop_deadline == null ? m.intro_deadline : this.closeAt());
     else if (m.phase === 'combat') out.push(m.combat_deadline);
-    // The abandon backstop: every live player silent for 10 minutes.
+    // The abandon backstop: every live player silent for 10 minutes (R-RANKED-DUOS-ALARM-01: it needs its own alarm, or
+    // a room nobody is connected to only ever learns it is abandoned from some other wake).
+    const silent = this.liveSeats().filter((s) => s.left_at == null);
+    const goneFor = silent.map((s) => this.rh.goneFor(s.user_id));
+    if (silent.length && goneFor.every((g) => g > 0)) out.push(this.rh.now() - Math.min(...goneFor) + ABANDON_MS);
     return out;
   }
 
@@ -629,7 +633,12 @@ export class RankedEngine extends GroupEngine {
     else if (m.phase === 'shop' && m.shop_deadline == null) {
       if (now >= (m.intro_deadline ?? 0)) this.startClock(); else this.maybeClock();
     } else if (m.phase === 'shop') this.maybeResolve();
-    else if (m.phase === 'combat' && now >= (m.combat_deadline ?? Infinity)) this.openShop(m.round + 1);
+    else if (m.phase === 'combat' && now >= (m.combat_deadline ?? Infinity)) {
+      this.openShop(m.round + 1);
+      // R-RANKED-DUOS-ALARM-01: with every live seat on auto (or gone) the new shop's close time is already past, so no
+      // alarm would ever be set for it: close it now, in this same wake, or the match stalls in the shop for good.
+      this.maybeResolve();
+    }
   }
 
   /** `versus_ranked_duos__json`. */

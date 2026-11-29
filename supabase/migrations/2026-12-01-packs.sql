@@ -63,7 +63,7 @@ grant select on public.pack_config to anon, authenticated;
 -- KEEP THIS EXACT SHAPE: `parsePackEconomy` rejects a malformed document WHOLE, and the server's reads
 -- (`aether_economy_int`) refuse a bad value per field (`pack_config_missing`).
 insert into public.pack_config (id, economy) values (1,
-  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"duplicateAether":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
+  '{"version":1,"rarityPackPrice":{"common":100,"rare":175,"epic":300,"legendary":500,"ancient":850},"themedPackPrice":200,"duplicateAether":{"common":20,"rare":35,"epic":60,"legendary":100,"ancient":170},"standardOdds":{"common":35,"rare":31,"epic":22,"legendary":9,"ancient":3},"rewardEvery":15,"rewardRarity":"epic","levelPackEvery":5,"levelPackRarity":"legendary","welcomePacks":{"common":5,"rare":2,"epic":1,"legendary":1,"ancient":0},"freePackRarity":"rare","counterTypes":5,"stackMax":8,"refreshHours":6,"refreshZone":"America/New_York","featuredDeals":4,"dealOff":{"min":20,"max":60,"step":5},"dealStock":{"min":2,"max":5}}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── 3. New columns: the level baseline, the style packs, and the catalog sync that writes them ──────────────

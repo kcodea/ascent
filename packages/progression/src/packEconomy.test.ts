@@ -10,7 +10,7 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect(e.version).toBe(1);
     expect(e.rarityPackPrice).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
     expect(e.themedPackPrice).toBe(200);
-    expect(e.duplicateAether).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
+    expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
     expect(e.standardOdds).toEqual({ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3 });
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
     expect(e.welcomePacks).toEqual({ common: 5, rare: 2, epic: 1, legendary: 1, ancient: 0 });

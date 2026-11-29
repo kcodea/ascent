@@ -46,7 +46,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   version: 1,
   rarityPackPrice: byRarity([100, 175, 300, 500, 850]),
   themedPackPrice: 200,
-  duplicateAether: byRarity([100, 175, 300, 500, 850]),
+  duplicateAether: byRarity([20, 35, 60, 100, 170]),
   standardOdds: byRarity([35, 31, 22, 9, 3]),
   rewardEvery: 15,
   rewardRarity: 'epic',

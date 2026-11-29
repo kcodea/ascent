@@ -65,10 +65,19 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
           'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
-          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170.',
           'The odds are shown on Rarity packs.',
           'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
           'Every 15 packs you buy earns you a free Epic pack.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Playing pays five times the Aether it did.',
+        details: [
+          'Ranked pays 250 Aether per game, win or lose, plus a placement bonus: 1st +700, 2nd +400, 3rd +225, 4th +175, 5th +125, 6th +75, 7th +50.',
+          'Versus pays 125 for a finished match, and the winner gets 225 more.',
+          'The first clear of each Gauntlet stage pays 1,000.',
         ],
       },
       {

@@ -2044,6 +2044,14 @@ reductions, Amplified). A rune is never gilded, so it is always the plain versio
 collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.ts` (`grantRuneEquipment`,
 `syncRuneEquipment`), `GrantedEquipment.sourceKind: 'rune'` (R-RUNE-EQUIP-01).
 
+**What an Equipment aims at (Outskirts 32, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
+`none` (fires on the press), `friendly` (arm, then pick a minion on your board) and `shop` (arm, then pick a
+**minion in the Shop row**, never a spell or a Ruby offer: Fine Dining's Napkin). A `friendly` Equipment may also
+name a `targetTribe` (Pit Warden's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
+activation at all: no Gold, no charge. The reducer enforces it and the aim lights up exactly the legal picks
+(`equipmentAimLegal`, `sim/outskirtsDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
+Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) picks a random legal target.
+
 **Charges (2026-09-11):**
 - **Every Equipment has its OWN charge, once per turn.** Holding Bloodpot and Titan Hammer, you may activate
   each once per turn. Own charges reset at Start of Turn; nothing carries across turns.

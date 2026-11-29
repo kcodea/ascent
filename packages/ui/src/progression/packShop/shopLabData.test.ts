@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PACK_LAB_LOOKS } from '../packOpening/packLabSamples';
-import { saleOff } from '@game/progression';
+import { CATEGORY_PACK_ORDER, saleOff } from '@game/progression';
 import { DEAL_OFF, DEAL_STOCK, FEATURED_DEALS, labNextRefresh, labShopDay, SHOP_LAB_OFFERS, SHOP_LAB_SHELVES, featuredOffers, shopLabOffers, labRewardCount, labRewardPack, makeLabBuy, type LabBuyMode, type LabState } from './shopLabData';
 
 const setup = (aether: number, mode: LabBuyMode = 'ok') => {
@@ -13,7 +13,13 @@ const byId = (id: string) => SHOP_LAB_OFFERS.find((o) => o.offerId === id)!;
 describe('shop lab data', () => {
   // owner 2026-11-27: "remove the season, boxes, and chests categories ... featured ... then category, and then rarity"
   it('has Featured, Category, Rarity in that order and every offer stands on a listed one', () => {
-    expect(SHOP_LAB_SHELVES.map((s) => s.id)).toEqual(['featured', 'category', 'rarity']);
+    expect(SHOP_LAB_SHELVES.map((s) => s.id)).toEqual(['featured', 'themed', 'category', 'rarity']);
+    expect(SHOP_LAB_SHELVES.map((s) => s.name)).toEqual(['Daily Featured', 'Themed Packs', 'Category Packs', 'Rarity Packs']);
+    // the Category Packs shelf holds the category packs, the Themed Packs shelf the style packs
+    const on = (shelf: string) => SHOP_LAB_OFFERS.filter((o) => o.shelf === shelf);
+    // in the owner's order, the server's (CATEGORY_PACK_ORDER)
+    expect(on('category').map((o) => o.look.id)).toEqual(CATEGORY_PACK_ORDER.map((c) => `category-${c}`));
+    expect(on('themed').every((o) => o.look.kind === 'themed')).toBe(true);
     const ids = new Set(SHOP_LAB_SHELVES.map((s) => s.id));
     for (const o of SHOP_LAB_OFFERS) expect(ids.has(o.shelf)).toBe(true);
   });
@@ -85,12 +91,13 @@ describe('makeLabBuy', () => {
 
 // owner 2026-11-27: the rarity prices and the flat themed price
 describe('pack prices', () => {
-  it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack a flat 200', () => {
+  it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack 200, but Card Plate 350 and Attack Animation 800', () => {
     const price = (id: string) => SHOP_LAB_OFFERS.find((o) => o.look.id === id && o.shelf !== 'featured')!.price;
     expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([100, 175, 300, 500, 850]);
-    const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category');
+    const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category' || o.shelf === 'themed');
     expect(themed.length).toBeGreaterThan(10);
-    for (const o of themed) expect(o.price, o.look.id).toBe(200);
+    const own: Record<string, number> = { 'category-card_plate': 350, 'category-hero_attack': 800 }; // owner 2026-11-28
+    for (const o of themed) expect(o.price, o.look.id).toBe(own[o.look.id] ?? 200);
   });
 });
 
@@ -130,6 +137,24 @@ describe('the featured window', () => {
 
 // owner 2026-11-27: "lets change the shop refresh timer from 24 hours to every 6 hours", anchored to midnight Eastern
 // ("day rolls over at Midnight Eastern Time"): 12am, 6am, 12pm and 6pm Eastern, daylight saving included
+describe('the featured counts (owner 2026-11-28, when the Featured deals lost their N/N counts: "i need you to bring back those counts")', () => {
+  it('every themed featured deal carries an N/N count, the same as its pack on the shelf when the shelf has it', () => {
+    let onShelf = 0, offShelf = 0;
+    for (let d = 1; d <= 28; d++) {
+      for (const h of ['00', '06', '12', '18']) {
+        for (const deal of featuredOffers(`2026-11-${String(d).padStart(2, '0')}T${h}`).slice(1)) {
+          if (deal.look.kind === 'rarity') continue;
+          expect(deal.newToYou, deal.look.id).toBeDefined();
+          const shelf = SHOP_LAB_OFFERS.find((o) => o.shelf !== 'featured' && o.look.id === deal.look.id);
+          if (shelf?.newToYou) { onShelf++; expect(deal.newToYou).toEqual(shelf.newToYou); } else offShelf++;
+        }
+      }
+    }
+    expect(onShelf).toBeGreaterThan(0);
+    expect(offShelf).toBeGreaterThan(0);
+  });
+});
+
 describe('the shop window', () => {
   it('is the Eastern date and its 6-hour block', () => {
     expect(labShopDay(new Date('2026-01-16T04:59:00Z'))).toBe('2026-01-15T18'); // 23:59 EST

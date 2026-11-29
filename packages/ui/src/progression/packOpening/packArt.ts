@@ -60,6 +60,10 @@ export const CATEGORY_PACKS: readonly { id: string; file: string; name: string }
   { id: 'category-minion_skin', file: 'minionskin', name: 'Minion Skin Pack' },
   { id: 'category-emote', file: 'emote', name: 'Emote Pack' },
   { id: 'category-card_plate', file: 'cardplate', name: 'Card Plate Pack' },
+  // (owner 2026-11-28, the Portrait Frame, Title and Attack Animation wrappers)
+  { id: 'category-portrait_frame', file: 'portraitframe', name: 'Portrait Frame Pack' },
+  { id: 'category-title', file: 'title', name: 'Title Pack' },
+  { id: 'category-hero_attack', file: 'heroattack', name: 'Attack Animation Pack' },
 ];
 const CATEGORY_PACK_ART: Readonly<Record<string, string>> = Object.fromEntries(CATEGORY_PACKS.map((p) => [p.id, `${BASE}packs/${p.file}-pack.webp`]));
 

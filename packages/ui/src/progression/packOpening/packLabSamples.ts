@@ -31,10 +31,14 @@ const categoryLook = (id: CosmeticCategory, name: string, floor: CrateRarity = '
 /** The look picker's options: a pack per rarity, a few category packs, and themed placeholders. */
 export const PACK_LAB_LOOKS: readonly PackLook[] = [
   ...COSMETIC_RARITIES.map(rarityLook),
-  categoryLook('hero_skin', 'Hero Skin Pack'),
-  categoryLook('minion_skin', 'Minion Skin Pack'),
+  // the Category Packs shelf's order (CATEGORY_PACK_ORDER in @game/progression, owner 2026-11-28)
   categoryLook('emote', 'Emote Pack'),
+  categoryLook('minion_skin', 'Minion Skin Pack'),
+  categoryLook('hero_attack', 'Attack Animation Pack'),
   categoryLook('card_plate', 'Card Plate Pack', 'epic'),
+  categoryLook('hero_skin', 'Hero Skin Pack'),
+  categoryLook('portrait_frame', 'Portrait Frame Pack'),
+  categoryLook('title', 'Title Pack'),
   { kind: 'themed', id: LAUNCH_PACK_LOOK_ID, name: 'Launch Pack', guaranteedFloor: 'epic' },
   { kind: 'themed', id: SCRIBBLE_PACK_LOOK_ID, name: 'Scribble Pack', guaranteedFloor: 'rare' },
   ...STYLE_PACKS.map((p): PackLook => ({ kind: 'themed', id: p.id, name: p.name, guaranteedFloor: 'rare' })),

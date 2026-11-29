@@ -1,4 +1,4 @@
-import { DEFAULT_PACK_ECONOMY, nextShopRefresh, PACK_REWARD_RARITY, shopWindowId, windowOffers, type BuyPackOutcome, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
+import { DEFAULT_PACK_ECONOMY, nextShopRefresh, PACK_REWARD_RARITY, shopWindowId, windowOffers, type BuyPackOutcome, type CosmeticCategory, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
 import { SCRIBBLE_PACK_LOOK_ID, STYLE_PACKS } from '../packOpening/packArt';
 import { PACK_LAB_LOOKS, type LabTimers } from '../packOpening/packLabSamples';
 
@@ -13,7 +13,9 @@ import { PACK_LAB_LOOKS, type LabTimers } from '../packOpening/packLabSamples';
 export const SHOP_LAB_SHELVES: readonly PackShelf[] = [
   // (owner 2026-11-27: renamed: "Daily Featured", "Themed Packs", "Rarity Packs")
   { id: 'featured', name: 'Daily Featured' },
-  { id: 'category', name: 'Themed Packs' },
+  { id: 'themed', name: 'Themed Packs' },
+  // (owner 2026-11-28: "i want to create another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack, Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live")
+  { id: 'category', name: 'Category Packs' },
   { id: 'rarity', name: 'Rarity Packs' },
 ];
 
@@ -29,7 +31,10 @@ export const THEMED_PACK_PRICE = 200;
 const offer = (look: PackLook, shelf: string, extra: Partial<PackOffer> = {}, suffix = ''): PackOffer => ({
   offerId: `lab-${look.id}${suffix}`,
   look,
-  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? 100 : THEMED_PACK_PRICE,
+  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? 100
+    // a Category pack may carry its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
+    : look.kind === 'category' ? DEFAULT_PACK_ECONOMY.categoryPackPrice[look.id.slice('category-'.length) as CosmeticCategory] ?? THEMED_PACK_PRICE
+    : THEMED_PACK_PRICE,
   shelf,
   contains: 1,
   ...extra,
@@ -39,7 +44,7 @@ const offer = (look: PackLook, shelf: string, extra: Partial<PackOffer> = {}, su
 const STYLE_IDS = new Set<string>([SCRIBBLE_PACK_LOOK_ID, ...STYLE_PACKS.map((p) => p.id)]);
 /** A look's shelf, or null: themed packs other than the style packs (Launch, Season, Secret) stand on no shelf for now. */
 const shelfOfLook = (look: PackLook): string | null =>
-  look.kind === 'rarity' ? 'rarity' : look.kind === 'category' || STYLE_IDS.has(look.id) ? 'category' : null;
+  look.kind === 'rarity' ? 'rarity' : look.kind === 'category' ? 'category' : STYLE_IDS.has(look.id) ? 'themed' : null;
 
 /** The Category and Rarity shelves: every look that has a shelf, a few carrying the states the shop has to draw. */
 const SHELF_OFFERS: readonly PackOffer[] = PACK_LAB_LOOKS.flatMap((look, i): PackOffer[] => {
@@ -88,7 +93,16 @@ export const DEAL_OFF = DEFAULT_PACK_ECONOMY.dealOff;
 export function featuredOffers(day: string): PackOffer[] {
   const rnd = dayRng(day);
   const draws = Array.from({ length: 3 * DEFAULT_PACK_ECONOMY.featuredDeals }, () => rnd());
-  return windowOffers(day, draws).filter((o) => o.shelf === 'featured');
+  // A deal keeps its pack's collection count from the shelf (the server's window rule carries none; owner 2026-11-28, when the Featured deals lost their N/N counts: "i need you to bring back those counts")
+  return windowOffers(day, draws).filter((o) => o.shelf === 'featured').map((o) => {
+    if (o.newToYou || o.look.kind === 'rarity') return o;
+    // the shelf's own count, or (a pack the lab's shelves do not stand, like the Announcer Pack) a placeholder of the same
+    // shape, steady per pack
+    const twin = SHELF_OFFERS.find((s) => s.look.id === o.look.id)?.newToYou;
+    let h = 0;
+    for (const ch of o.look.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { ...o, newToYou: twin ?? { unowned: 3 + (h % 30), total: 40 } };
+  });
 }
 
 /** Every offer in the shop on a shop day: the featured window, then the Category and Rarity shelves. */

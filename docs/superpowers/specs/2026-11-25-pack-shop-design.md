@@ -323,3 +323,20 @@ chest). so level 5, 10, 15, and so on. change the free legendary after 15 purcha
 - A new account gets a free Legendary pack in place of the Welcome Crate. Economy-project behaviour.
 - Crate Focus is removed. The Category and themed packs take its place (they are how a player aims at a kind of
   cosmetic). The shop and opener never offered Focus, so nothing in them changes.
+
+**Four shelves, and no Close under the nav (owner 2026-11-28).** "i want to create another category up top and rest it
+next to Themed Packs and call it Category Packs. This is where the Hero Pack, Minion Pack, Portrait Frame Pack, Emote
+Pack, Card Plate Pack will live"; then "we can remove the close button in the top right as well, and shieft the epic
+pack unlock section over".
+- The tabs: Daily Featured, Themed Packs (shelf `themed`: the style packs), Category Packs (shelf `category`: one pack
+  per cosmetic category), Rarity Packs. `shelfOffers` in `packages/progression/src/packShop.ts` puts each pack on its
+  shelf.
+- Under the main menu's nav the shop has no Close (the nav's tabs and Escape leave it); the reward gauge takes the bar's
+  right end. Without the nav, Close stays.
+
+**The Category Packs' order and prices (owner 2026-11-28).** "the order left to right should be emote pack, minion pack,
+attack animatoin pack, card plate pack, hero pack, portrait frame pack, and emote pack" (the Title Pack, unnamed there,
+takes the last place; `CATEGORY_PACK_ORDER`), and "as far as pricing goes. i want them all to be 200, except card plate
+pack should be 350 and attack animation pack should be 800" (`categoryPackPrice` in the pack economy document; every
+other Category and Themed pack stays at `themedPackPrice`, 200). The shelf tabs sit 90px left of centre ("can we slide
+this section over to the left a bit?").

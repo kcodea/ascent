@@ -1646,6 +1646,11 @@
         "def": "sell"
       }
     },
+    "d2_scrollrunt": {
+      "sell": {
+        "def": "sell"
+      }
+    },
     "d2_warflame": {
       "minionPlayed": {
         "def": "sfx-vo-d2-warflame",

@@ -64,6 +64,7 @@ import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurn
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
 import { unusedEquipmentCount } from './equipment';
+import { resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (The Outskirts 32)
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
 import { handRubyCast1129 } from './outskirtsDwarvesKobolds1129'; // The Outskirts 32: Hot Hands, Sleight of Hand, Loose Change
@@ -3492,24 +3493,20 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       s.chooseOnePick = undefined; // the pick is consumed by this activation, whatever happens below
       const cost = equipmentCostOf(s, def);
       if (s.embers < cost) return state; // unaffordable — visible but disabled, never a half-activation
-      // A targeted Equipment needs a real, legal target. No target → the activation never happened: no Gold,
-      // no allowance, nothing to undo.
-      const target = def.targetMode === 'friendly'
-        ? s.board.find((c) => c.uid === action.targetUid)
-        : undefined;
-      if (def.targetMode === 'friendly' && !target) return state;
-      // OUTSKIRTS BEASTS (owner 2026-11-29). A TRIBE-GATED aim ("a friendly Beast", `targetTribe`) at any other type
-      // never happened: no Gold, no charge. A SECOND aim (`secondTarget`, Culling Knife's heir) must name a different
-      // board minion. A hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot.
-      if (target && def.targetTribe && !isTribe(target, def.targetTribe)) return state;
-      const target2 = def.secondTarget ? s.board.find((c) => c.uid === action.targetUid2) : undefined;
-      if (def.secondTarget && (!target2 || target2.uid === target?.uid)) return state;
-      if (def.needsHandRoom && s.hand.length >= handCap(s)) return state;
-      // R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it — EMS
-      // cannot Deathfibrillate itself. `mayTargetSelf` opts a definition out (Bloodpot: Frank may buff himself,
-      // owner 2026-09-18). The aim UI + bot view mirror this.
-      if (target && !def.mayTargetSelf && granted.sourceUids.includes(target.uid)) return state;
-      if (target2 && !def.mayTargetSelf && granted.sourceUids.includes(target2.uid)) return state; // the second aim too
+      // A targeted Equipment needs a real, legal target. No legal aim → the activation never happened: no Gold, no
+      // allowance, nothing to undo. THE ONE AIM RULE (`resolveEquipmentAim`, equipmentAim.ts; The Outskirts 32, owner
+      // 2026-11-29) decides it, and the aim UI + the bots ask the same rule, so they cannot disagree:
+      //  - a friendly aim is a board minion, of the Equipment's `targetTribe` when it names one ("a friendly Beast",
+      //    "a friendly Demon"; All-types and added types count);
+      //  - a SHOP aim (`targetMode: 'shop'`, Napkin) is a real MINION offer standing in the Shop row;
+      //  - a SECOND aim (`secondTarget`, Culling Knife's heir) is a different board minion;
+      //  - a hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot;
+      //  - R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it (EMS
+      //    cannot Deathfibrillate itself), neither aim of two. `mayTargetSelf` opts a definition out (Bloodpot: Frank
+      //    may buff himself, owner 2026-09-18).
+      const aim = resolveEquipmentAim(s, def, granted.sourceUids, action);
+      if (!aim) return state;
+      const { target, target2, shopTarget } = aim;
 
       // R-EQUIP-02 (owner 2026-09-29): Gold paid to use an Equipment IS Gold spent, so it goes through the one
       // Gold-spend chokepoint like a buy / roll / tier-up: the run + per-turn tallies, every `goldSpent` meter
@@ -3573,7 +3570,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // press. A stand-in source (the granter was sold) is not a living minion → the descend plays instead.
       let fired = true;
       const fxMark = equipmentFxMark(s);
-      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, target2); };
+      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, target2, shopTarget?.uid); };
       const sentBefore = s.duos?.outbox.length ?? 0;
       if (fireDef.useFxId) fire();
       else captureBuffFx(s, src, src ? 'minion' : 'spell', fire);

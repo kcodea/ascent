@@ -266,6 +266,11 @@ export const EffectFactoryIdSchema = z.enum([
   'rallyGrantKeywordRandomTribe', 'avengeGrantKeywordRandomTribe', 'onTribeAttackBuffAttackerAndSelf', 'onSummonBuffTribeAll', // owner beast/dragon batch 2026-09-24
   'onFriendlyDemonDamageBuffSelf',
   'onFriendlyDemonDamageBuffTribe', // Ruinous Lord (2026-10-10)
+  // The Outskirts 32, Demons + Dragons (owner batch 2026-11-29)
+  'equipmentDemonConsumesShopTarget', 'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
+  'onConsumeBuffOthers', 'onFriendlyDemonDamageBuffVictim', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
+  'deathrattleCastNamedSpellOnRandomTribe', 'rallyCastNamedSpellOnSelf', 'tribeHealthGainAlsoAttack',
+  'onBattlecryBuffSelfImproving', 'cardsPlayedImproveSelf',
   'scPlayRubiesSelfAndAdjacentTribe',
   'onDamagedPlayRubiesSelfAndAdjacentTribe', // Kobe (2026-09-18)
   'rallyPlayRubiesSelf',

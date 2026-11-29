@@ -96,6 +96,10 @@ const ART_PENDING = new Set<string>([
   // THE OUTSKIRTS 32, BEASTS (owner 2026-11-29): the ten new Set 2 Beasts, Griff and Kong ship ahead of their art
   // (owner: wire none, guess none). They render the tribe placeholder (`outskirtsBeasts1129Art.test.tsx`).
   'b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon', 'b2_griff', 'b2_kong',
+  // THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29): authored ahead of their art (none is wired until the
+  // owner names it). The three evolved forms are listed too; Flashover's becomes-form wants Flashover's own art.
+  'dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_pitlord', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant',
+  'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_herald', 'd2_hoardkeeper', 'd2_flashover', 'd2_flashover_lit', 'd2_sunscale',
 ]);
 
 describe('art coverage for live cards', () => {

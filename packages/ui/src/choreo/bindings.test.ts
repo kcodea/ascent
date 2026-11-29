@@ -450,6 +450,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   sp3_grovereveler: { sell: { def: 'sell' } },
   ce3_coronadevotee: { sell: { def: 'sell' } },
   quicksale: { sell: { def: 'sell' } }, // Quick Sale: on the unit whose sale cashes its bonus Gold
+  d2_scrollrunt: { sell: { def: 'sell' } }, // Scroll Runt (Outskirts 32, 2026-11-29): the Sell medallion's effect (R-FX-SELL-01)
 };
 
 /** Bindings that FAN OUT rather than playing once at the moment's own pair. `attackExchange` is in here for a

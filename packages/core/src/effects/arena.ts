@@ -287,8 +287,10 @@ export interface EffectArena {
   castNamedSpell(spellId: string): void;
   /** Cast a NAMED TARGETED spell for real ON `target` (Choosey Dragon, owner 2026-10-27). Combat:
    *  `castNamedSpellOnInCombat`; shop: the shop's cast pipeline with that target. Golden casts twice in both. A target
-   *  the spell cannot legally take (its `targetTribe`, a Gilded body for `targetNoGolden`) is a quiet no-op. */
-  castNamedSpellOn(spellId: string, target: ArenaBody): void;
+   *  the spell cannot legally take (its `targetTribe`, a Gilded body for `targetNoGolden`) is a quiet no-op.
+   *  `fromEcho` (Spark, Outskirts 32): the caster's own Echo is casting, so a caster that is dead in combat still
+   *  casts. Without it a dead combat caster casts nothing (a Rally from a body that already fell). */
+  castNamedSpellOn(spellId: string, target: ArenaBody, fromEcho?: boolean): void;
   /** A card definition by id (combat: `ctx.getCard`; shop: `CARD_INDEX`). Read-only. */
   cardDef(id: string): CardDef | undefined;
   /** Permanently buff everything you BUY (the Staff of Guel channel). Combat carries it back through

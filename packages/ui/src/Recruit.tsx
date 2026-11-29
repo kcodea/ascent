@@ -76,7 +76,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipment, selectedEquipmentDef, runTallyFor } from '@game/sim';
+import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -5427,9 +5427,9 @@ export function Recruit() {
       if (equipFirstUid !== null) setEquipFirstUid(null); // the aim ended: a held first pick goes with it
       return;
     }
-    // OUTSKIRTS BEASTS (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
+    // THE OUTSKIRTS 32 (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
     // that type; a TWO-AIM Equipment (`secondTarget`, Culling Knife) takes its first pick, holds it lit, and fires on
-    // the second. The reducer refuses the same aims, so the picker and the rule cannot disagree.
+    // the second. The picker asks the reducer's own aim rule (`equipmentAimLegal`), so the two cannot disagree.
     const equipDef = equipArmed ? selectedEquipmentDef(run) : undefined;
     const equipFirst = equipDef?.secondTarget ? equipFirstUid : null;
     let moved = false;
@@ -5438,28 +5438,27 @@ export function Recruit() {
     let pressedSinceArm = false;
     // Fortify may buff a tavern offer; Gild / Encore are warband-only (you can't gild or replay an
     // unbought offer), so they only accept warband targets.
+    // An Equipment aims at YOUR board (Bloodpot, Soul Jar) or, for a Shop-aimed one (Napkin), at the Shop row.
+    const equipAimsShop = equipArmed && selectedEquipmentDef(run)?.targetMode === 'shop';
     const sel = equipArmed
-      ? '[data-zone="warband"] .row .card[data-uid]' // Bloodpot (and every Equipment so far) buffs YOUR board
+      ? (equipAimsShop ? `[data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}` : '[data-zone="warband"] .row .card[data-uid]')
       : heroTargetsTavernOnly
       ? `[data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}` // Albus upgrades the SHOP, never your board
       : heroTargetsTavern
         ? `[data-zone="warband"] .row .card[data-uid], [data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}`
         : '[data-zone="warband"] .row .card[data-uid]';
     // R-TARGET-03 (owner 2026-09-18): an aimed Equipment never lands on the body that granted it — the reducer
-    // refuses the self-aim, so the picker must not light it up either.
-    const equipSourceUids = equipArmed && !selectedEquipmentDef(run)?.mayTargetSelf ? (selectedEquipment(run)?.sourceUids ?? []) : [];
+    // refuses the self-aim, so the picker must not light it up either. `equipmentAimLegal` is the whole rule the
+    // reducer enforces (its own body, the Equipment's tribe, a Shop MINION for a Shop-aimed one), in one place.
     // Hit-tested against rects measured ONCE per aim (refreshed off the input path), never `elementFromPoint` per
     // move: a hit test is a layout read, 1,813 of them in the owner's 2026-09-30 capture (`aimRectCache.ts`).
     const rects = createAimRectCache(sel);
     const minionAt = (x: number, y: number): { uid: string } | null => {
       const uid = rects.hit(x, y);
       if (!uid || uid === run.spell?.uid) return null; // a minion, never the spell
-      if (equipArmed && equipSourceUids.includes(uid)) return null; // never its own granting body
-      if (equipFirst !== null && uid === equipFirst) return null; // the second aim is a different minion
-      if (equipDef?.targetTribe && equipFirst === null) {
-        const body = run.board.find((c) => c.uid === uid);
-        if (!body || !isTribe(body, equipDef.targetTribe)) return null; // the first aim is tribe-gated
-      }
+      // The ONE aim rule (`equipmentAimLegal`, sim): never its own granting body, an off-tribe first pick, a Shop
+      // spell, a full hand for a hand-bound Equipment; with a first pick held, the second aim is a different minion.
+      if (equipArmed && !equipmentAimLegal(run, uid, equipFirst)) return null;
       // Displace can't target a golden (triple) — it never lights up as a valid pick.
       // Swap's own rule, never an Equipment's (R-TARGET-EQUIP-GOLDEN-01).
       if (heroAimRefusesGolden(equipArmed, heroTargetsNoGolden, !!run.board.find((c) => c.uid === uid)?.golden)) return null;
@@ -5592,7 +5591,7 @@ export function Recruit() {
       window.removeEventListener('contextmenu', rightClick, true);
       window.removeEventListener('keydown', escape, true);
     };
-  }, [heroArmed, equipArmed, equipFirstUid, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
+  }, [heroArmed, equipArmed, equipFirstUid, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.shop, run.equipment, run.hand.length, run.runeforgeOffer, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
 
   // Targeted Battlecry (Toxin Tender): the dropped minion stands in its slot, still in `run.hand`, with a pending
   // target — aim a glowing line from it to a friendly minion and click to grant the keyword (mirrors the Hero Power).

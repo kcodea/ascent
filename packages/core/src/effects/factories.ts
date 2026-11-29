@@ -5,6 +5,7 @@ import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTrigg
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { BEASTS_1129_EFFECTS } from './outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
+import { OUTSKIRTS_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -633,7 +634,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       });
     },
     castNamedSpell: (spellId) => castNamedSpellInCombat(ctx, self, spellId),
-    castNamedSpellOn: (spellId, target) => castNamedSpellOnInCombat(ctx, self, spellId, target as Minion),
+    castNamedSpellOn: (spellId, target, fromEcho) => castNamedSpellOnInCombat(ctx, self, spellId, target as Minion, fromEcho),
     cardDef: (id) => ctx.getCard(id),
     gainShopBuff: (a, h, source) => ctx.gainTavernBuy(a, h, self.side, self.uid, source),
     grantUndeadAura: (a, h) => {
@@ -1418,9 +1419,10 @@ export function castNamedSpellInCombat(ctx: CombatContext, self: Minion, spellId
  *  a GIVEN friendly body instead of a random legal one. Same pipeline (`castInCombat` + `resolveCombatSpellCast`: it
  *  counts, wakes spell watchers, golden = two casts). A dead or illegal target, or a spell with no combat
  *  implementation, fizzles without counting. */
-export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spellId: string, target: Minion): void {
+export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spellId: string, target: Minion, fromEcho = false): void {
   const def = spellId ? ctx.getCard(spellId) : undefined;
-  if (!def?.spell || self.dead || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
+  // `fromEcho` (Spark, Outskirts 32): the caster's own Echo casts, so the caster being dead is the normal case.
+  if (!def?.spell || (self.dead && !fromEcho) || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
   const arena = combatArena(ctx, self);
   if (def.targetTribe && !arena.isTribe(target, def.targetTribe)) return;
   if (def.targetNoGolden && target.golden) return;
@@ -1833,6 +1835,67 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyCastNamedSpellOnRight(combatArena(ctx, self), params);
+  },
+
+  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `outskirtsDemonsDragons.ts`. ──
+  // The two passive markers are stubs written on three lines: Doc Bot's source scans read an entry up to its own
+  // closing `},` line, and a one-line `() => {},` would swallow the entry after it.
+  /** Pit Lord: a passive marker `simulate` reads after its swing (`performAttack`), never dispatched. */
+  afterAttackDamageAllEnemies: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Flashover (evolved): a passive marker `ctx.buff` reads, never dispatched. */
+  tribeHealthGainAlsoAttack: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
+  rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    OUTSKIRTS_DD_EFFECTS.rallyCastNamedSpellOnSelf(combatArena(ctx, self), params);
+  },
+  /** Spark (Echo): cast the named spell (Lantern Light) on a random other friendly `tribe` minion. Its own death only. */
+  deathrattleCastNamedSpellOnRandomTribe: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    OUTSKIRTS_DD_EFFECTS.deathrattleCastNamedSpellOnRandomTribe(combatArena(ctx, self), params);
+  },
+  /** Sunscale: a friendly Shout fired, this gains its current (improved) size. Combat-only stats (R-BUFF-PHASE-01). */
+  onBattlecryBuffSelfImproving: (ctx, self, params, payload) => {
+    if (self.dead || (payload as { side?: Side }).side !== self.side) return;
+    OUTSKIRTS_DD_EFFECTS.onBattlecryBuffSelfImproving(combatArena(ctx, self), params);
+  },
+  /** Backdraft: a friendly Demon's landed hit fell on one of THIS side's minions (`payload.target`: Gasket's Rally,
+   *  Fel Spikes' Echo). That minion gains +a/+h PERMANENTLY (the card says so: `buffPermanent` carries it home whether
+   *  or not it is Engraved). Inside a spray pass the reaction is flushed before the pass's death checks
+   *  (R-DEMON-DMG-DEATH-01), so a minion the hit left at 0 or less is buffed first and dies only if the hit still
+   *  beats its Health. A minion already dead gains nothing. Gilded doubles. */
+  onFriendlyDemonDamageBuffVictim: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const { minion, target } = payload as MinionPayload & { target?: Minion };
+    if (!minion || minion.side !== self.side || !target || target.side !== self.side || target.dead) return;
+    const a = num(params.attack, 0) * mul(self);
+    const h = num(params.health, 0) * mul(self);
+    if (!a && !h) return;
+    combatArena(ctx, self).buffPermanent(target, a, h);
+  },
+  /** Hellfire Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
+   *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
+   *  dealer, so each landed hit is Demon damage (Leech, Axeman, Rad Rachel, Pummel, Sparky's Quest), and it deals it
+   *  even when the hit that woke the Tyrant was lethal to it. One volley per damage instance, per living Tyrant;
+   *  Gilded doubles the damage. The spray shape: every hit lands, the hits' reactions flush, then the deaths.
+   *  LOOP GUARD (`withRetaliateHits`): a hit dealt by this effect never wakes a Hellfire Tyrant, on either side. */
+  onTribeDamagedRetaliate: (ctx, self, params, payload) => {
+    if (retaliateHitsLanding() || !friendlyTribeHit(ctx, self, params, payload)) return;
+    const dealer = (payload as MinionPayload).minion;
+    const pool = ctx.living(self.side === 'player' ? 'enemy' : 'player');
+    const amount = num(params.amount, 3) * mul(self);
+    if (pool.length === 0 || amount <= 0) return;
+    const targets: Minion[] = [];
+    for (let i = 0; i < num(params.targets, 3) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    ctx.wave(() => {
+      withRetaliateHits(() => { for (const t of targets) ctx.damageDeferred(t, amount, dealer); });
+      for (const t of targets) ctx.resolveEchoDeath(t, dealer);
+    });
   },
 
   /** Set 2 — Warflame (combat): whenever a friendly minion of `tribe` attacks, cast a NAMED spell (Dragonflame).

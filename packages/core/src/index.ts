@@ -3,6 +3,7 @@ export * from './rng';
 export * from './events';
 export * from './effects/factories';
 export * from './effects/arena';
+export * from './effects/outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons (2026-11-29)
 export * from './combat/minion';
 export * from './combat/side';
 export * from './combat/simulate';

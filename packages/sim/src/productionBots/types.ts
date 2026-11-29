@@ -103,9 +103,18 @@ export interface BotEquipmentView {
   cost: number;
   /** Charges it can fire right now: its own remaining charge + the shared pool. */
   charges: number;
-  targetMode: 'none' | 'friendly';
+  /** `shop` (Outskirts 32): it aims at a MINION offer in the Shop row instead of a board minion. */
+  targetMode: 'none' | 'friendly' | 'shop';
   /** The board uids that GRANTED this Equipment — illegal aim targets (R-TARGET-03: never itself). */
   sourceUids: readonly string[];
+  /** The LEGAL first aims right now, from the one aim rule (`equipmentAim.ts`, The Outskirts 32): board uids for a
+   *  `friendly` Equipment (never its granting body unless the def opts out, only its `targetTribe` when it names one,
+   *  none at all for a hand-bound Equipment with a full hand), Shop MINION offer uids for a `shop` one, empty for an
+   *  untargeted one. */
+  aimUids: readonly string[];
+  /** A two-aim Equipment (`secondTarget`, Culling Knife) only: the board uids its SECOND aim may take. The second
+   *  pick must also differ from the first. Absent = a one-aim Equipment. */
+  aim2Uids?: readonly string[];
   /** The recruit factory one trigger resolves through (a Choose One Equipment lists its branches instead). */
   effectId: string;
   /** Branch effect ids when the Equipment opens a Choose One on use (Prismatic Pick). */

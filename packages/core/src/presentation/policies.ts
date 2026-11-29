@@ -331,6 +331,19 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // `foldedCue` until 2026-10-11; Todd's Imp buff is the same family as Rachel's, so all three now take the beat.
   'factory:onFriendlyDemonDamageBuffSelf:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react', reason: 'a reaction to a landed Demon hit: its own beat right after the hit (R-DEMON-DMG-BEATS-01)' }, // Impossible Todd / Leech / Axeman
   'factory:onFriendlyDemonDamageBuffTribe:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react' }, // Ruinous Lord / Rad Rachel: one tendril beat per hit (per Gasket pass), from the source to each minion it buffs
+  // ── THE OUTSKIRTS 32, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
+  'factory:onFriendlyDemonDamageBuffVictim:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react', reason: 'a reaction to a landed Demon hit: its own beat right after the hit (R-DEMON-DMG-BEATS-01)' }, // Backdraft
+  'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
+  'factory:afterAttackDamageAllEnemies:passive': { policy: 'passive', family: 'passive' }, // Pit Lord: a marker read by simulate after its swing, never dispatched
+  'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
+  'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
+  'factory:rallyCastNamedSpellOnSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Sparkscale -> Lantern Light
+  'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)
+  'factory:cardsPlayedImproveSelf:cardsPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Sunscale (the improve)
+  'factory:battlecryGrantRandomSpell:onSell': { policy: 'ownBeat', family: 'economy' }, // Scroll Runt: Sell, get a random Tier 1 spell
+  'factory:battlecryGrantMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Herald (Town Crier evolved): End of Turn, get a Brood Whelp
+  'rune:rune_roost:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Roost: every Dragon played, your board Dragons +1/+2
   // Kobe (owner rework 2026-09-18): "when this takes damage" — the Rubies land through the standard Ruby-landed
   // cue inside the hit that caused them, the Target Dummy / Faultline Scrapper shape (a damage reaction, not a beat).
   'factory:rallyPlayRubiesSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Boulderdash

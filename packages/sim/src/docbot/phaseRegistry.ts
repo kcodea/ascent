@@ -43,6 +43,7 @@ export const TRIGGER_PHASES: Readonly<Record<string, 'recruit' | 'combat' | 'bot
   onGainCard: 'both',
   onGetRuby: 'both',
   cardsBought: 'recruit',
+  cardsPlayed: 'recruit', // Outskirts 32 (Sunscale): a card PLAYED from hand, the reducer's `play` -> `applyCardsPlayed`; nothing is played in combat
   goldSpent: 'recruit',
   minionSold: 'recruit',
   onRise: 'both', // a friendly Rise — combat's `bus.emit('onRise')` and the shop's `fireOnRise` (owner 2026-09-09)

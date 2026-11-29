@@ -4,6 +4,7 @@ import { offerBuyPrice, refreshCostOf, upgradeCostOf } from '../reducer';
 import { ancientEnchantedSpellCut } from '../ancients';
 import { effectiveTargetTribe, isTribe, offerBuyStats, spellAttackBonus, spellCostReduction, spellHealthBonus } from '../recruit';
 import { equipmentChargesOf, equipmentCostOf, equipmentState } from '../equipment';
+import { equipmentAimTargets } from '../equipmentAim';
 import type { BoardCard, RunState, ShopCard } from '../state';
 import { friendlyCombatSideOf } from './combatContext';
 import type {
@@ -165,6 +166,7 @@ function equipmentOf(s: RunState): BotEquipmentView[] {
   return e.available.flatMap((g): BotEquipmentView[] => {
     const def = EQUIPMENT_INDEX[g.equipmentId];
     if (!def) return [];
+    const aims = equipmentAimTargets(s, def, g.sourceUids); // the ONE aim rule, the reducer's own
     return [{
       equipmentId: g.equipmentId,
       name: def.name,
@@ -173,6 +175,8 @@ function equipmentOf(s: RunState): BotEquipmentView[] {
       charges: equipmentChargesOf(s, g.equipmentId),
       targetMode: def.targetMode,
       sourceUids: [...g.sourceUids], // R-TARGET-03: an aimed Equipment never lands on its own granting body
+      aimUids: aims.first,
+      ...(def.secondTarget ? { aim2Uids: aims.second } : {}),
       effectId: def.effectId,
       chooseOne: (def.chooseOne ?? []).map((o) => o.effectId),
       selected: e.selectedEquipmentId === g.equipmentId,

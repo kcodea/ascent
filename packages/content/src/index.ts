@@ -131,6 +131,8 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   rallyCastSpell: 'spellId',
   rallyCastNamedSpell: 'spellId',              // Flamebeat Drake -> Dragonflame
   rallyCastNamedSpellOnRight: 'spellId',       // Choosey Dragon -> Tribes Choice (set 3, 2026-10-27)
+  rallyCastNamedSpellOnSelf: 'spellId',        // Sparkscale -> Lantern Light (Outskirts 32, 2026-11-29)
+  deathrattleCastNamedSpellOnRandomTribe: 'spellId', // Spark -> Lantern Light (Outskirts 32, 2026-11-29)
   battlecryCastNamedSpell: 'spellId',          // Facetbound Martyr -> Veinstorm
   onBattlecryCastNamedSpell: 'spellId',       // Firebird -> Dragonflame (2026-10-07)
   onTribeAttackCastNamedSpell: 'spellId',      // Warflame -> Dragonflame

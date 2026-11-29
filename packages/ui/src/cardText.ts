@@ -170,6 +170,26 @@ export function shopBuffImproveText(cardId: string, summonBonus: number, golden 
   return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${m}/+${m}}}`);
 }
 
+/**
+ * Sunscale (Outskirts 32, 2026-11-29) — "After you trigger a Shout, this gains +2/+2. When you play 4 cards, improve
+ * this by +2/+2." The gain it takes RIGHT NOW is (base + its improve tally) x golden; the tally rides `summonBonus`
+ * (raised by `cardsPlayedImproveSelf`). Replaces only the FIRST magnitude: the second is the improve step, which
+ * never changes. The countdown to the next improve is the cards-played counter on the card. Null until it has
+ * improved (the printed base is accurate until then).
+ */
+export function shoutGainImprovingText(cardId: string, golden: boolean, summonBonus: number): string | null {
+  if (summonBonus <= 0) return null;
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onBattlecryBuffSelfImproving');
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number } | undefined;
+  const mult = golden ? 2 : 1;
+  const a = (Number(p?.attack ?? 1) + summonBonus) * mult;
+  const h = (Number(p?.health ?? 1) + summonBonus) * mult;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
+}
+
 export function summonImproveText(cardId: string, summonBonus: number, golden: boolean): string | null {
   if (summonBonus <= 0) return null;
   const def = CARD_INDEX[cardId];

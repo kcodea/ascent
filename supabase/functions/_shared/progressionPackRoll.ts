@@ -89,8 +89,8 @@ function ownPoolKind(look: PackLook): PoolKind {
 /**
  * Roll a pack: exactly 5 cards, the guaranteed one last. Cards 1-4 draw from the whole catalog at the Standard odds.
  * Card 5: a rarity pack draws the whole catalog at the odds restricted to its rarity and above; a category / style
- * pack draws its own pool minus everything owned so far (cards 1-4 included), and when that is empty draws its own
- * pool again as a duplicate. A card is a duplicate if owned before the pack or granted by an earlier card.
+ * pack draws its own pool at the Standard odds. No card is protected from duplicates (owner 2026-11-28: "remove all
+ * duplicate protection"). A card is a duplicate if owned before the pack or granted by an earlier card.
  */
 export function rollPack(input: {
   look: PackLook; owned: Iterable<string>; draws: readonly number[]; catalog?: readonly CosmeticDef[]; eco?: PackEconomy;
@@ -111,10 +111,7 @@ export function rollPack(input: {
     let c: CosmeticDef;
     if (!last) c = drawCard(all, d, eco.standardOdds, 'common');
     else if (look.kind === 'rarity') c = drawCard(all, d, eco.standardOdds, look.guaranteedFloor);
-    else {
-      const fresh = own.filter((x) => !have.has(x.id));
-      c = drawCard(fresh.length > 0 ? fresh : own, d, eco.standardOdds, 'common');
-    }
+    else c = drawCard(own, d, eco.standardOdds, 'common');
     const rarity = c.rarity as CrateRarity;
     cards.push({ rewardId: c.id, rarity, guaranteed: last, duplicate: have.has(c.id) ? { aether: eco.duplicateAether[rarity] } : null });
     have.add(c.id);

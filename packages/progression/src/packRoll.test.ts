@@ -38,16 +38,20 @@ describe('rollPack', () => {
       expect(rollPack({ look: rarityLook('ancient'), owned: [], draws: d, catalog })[4]!.rarity).toBe('ancient');
     }
   });
-  it('a category pack card 5 is in its category and unowned while one remains', () => {
+  it('a category pack card 5 is in its category, and may be one already owned while new ones remain (owner 2026-11-28: "remove all duplicate protection")', () => {
     const r = rand(11);
     for (let i = 0; i < 100; i++) {
       const c5 = rollPack({ look: categoryLook('emote'), owned: [], draws: drawSet(r), catalog })[4]!;
       expect(c5.rewardId.startsWith('emote-')).toBe(true);
-      expect(c5.duplicate).toBeNull();
     }
     const cat = [item('emote-a', 'emote', 'common'), item('emote-b', 'emote', 'common'), item('title-a', 'title', 'common')];
     const c5 = rollPack({ look: categoryLook('emote'), owned: ['emote-a'], draws: zeros, catalog: cat })[4]!;
-    expect(c5).toMatchObject({ rewardId: 'emote-b', duplicate: null });
+    expect(c5).toMatchObject({ rewardId: 'emote-a', duplicate: { aether: DUP.common } });
+  });
+  it('a style pack card 5 may also be one already owned while new ones remain', () => {
+    const cat = [item('s-a', 'emote', 'common', { packStyles: ['themed-scribble'] }), item('s-b', 'emote', 'common', { packStyles: ['themed-scribble'] })];
+    const c5 = rollPack({ look: { kind: 'themed', id: 'themed-scribble', name: 'Scribble Pack', guaranteedFloor: 'common' }, owned: ['s-a'], draws: zeros, catalog: cat })[4]!;
+    expect(c5).toMatchObject({ rewardId: 's-a', duplicate: { aether: DUP.common } });
   });
   it('Review Focus 4: cards 1-2 grant both unowned emotes, card 5 is an owned emote paying its own rarity', () => {
     const cat = [item('emote-a', 'emote', 'common'), item('emote-b', 'emote', 'common'), item('title-a', 'title', 'common')];

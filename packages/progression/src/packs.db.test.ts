@@ -721,7 +721,7 @@ describe('pack_shop_json', () => {
       else expect(o.odds, o.offerId).toBeUndefined();
     }
     expect(s.offers.find((o) => o.look.id === 'rarity-rare' && o.shelf === 'rarity')!.odds!.last)
-      .toEqual({ common: 0, rare: 47.7, epic: 33.8, legendary: 13.8, ancient: 4.6 });
+      .toEqual({ common: 0, rare: 58.2, epic: 27.3, legendary: 10.9, ancient: 3.6 });
     const emote = s.offers.find((o) => o.offerId === `${w}:category-emote`)!;
     expect(emote.newToYou).toEqual({ unowned: 0, total: packPool(CATALOG, { category: 'emote' }).length });
     const all = packPool(CATALOG, 'all').length;

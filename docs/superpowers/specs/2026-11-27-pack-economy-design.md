@@ -157,7 +157,7 @@ interface PackEconomy {
   themedPackPrice: number;                          // 200
   categoryPackPrice: Partial<Record<CosmeticCategory, number>>;   // card_plate 350, hero_attack 800
   duplicateAether: Record<CrateRarity, number>;     // 20 / 35 / 60 / 100 / 170
-  standardOdds: Record<CrateRarity, number>;        // 35 / 31 / 22 / 9 / 3, sums to 100
+  standardOdds: Record<CrateRarity, number>;        // 45 / 32 / 15 / 6 / 2, sums to 100 (owner 2026-11-29; was 35 / 31 / 22 / 9 / 3)
   rewardEvery: number;                              // 15
   rewardRarity: CrateRarity;                        // 'epic'
   levelPackEvery: number;                           // 5
@@ -270,7 +270,7 @@ refused for room. Guests: a guest buys nothing, so they never have a reward read
 - **Odds on the Rarity pack tags** (owner 2026-11-27: "pack odds can show on the rarity packs. the other packs dont
   need it. o nthe pack tag"). Each Rarity pack offer carries `odds: { cards: Record<CrateRarity, number>, last:
   Record<CrateRarity, number> }`: cards 1-4 at the Standard odds, and card 5 at the odds restricted to the pack's rarity
-  and above, renormalized (a Rare pack's card 5: Rare 47.7, Epic 33.8, Legendary 13.8, Ancient 4.6; percent to one
+  and above, renormalized (a Rare pack's card 5: Rare 58.2, Epic 27.3, Legendary 10.9, Ancient 3.6; an Epic pack's: Epic 65.2, Legendary 26.1, Ancient 8.7; percent to one
   decimal, the `tierOddsPercent` rounding). The server computes them from `pack_config.standardOdds`, the same numbers
   the roll reads, so what the tag shows is what is rolled. The shop's tag shows them on Rarity packs only; Category and
   style pack offers carry no `odds` and their tags show none. Where on the tag, and how it opens, is the shop's

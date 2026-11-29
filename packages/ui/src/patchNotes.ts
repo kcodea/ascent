@@ -57,6 +57,21 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-29',
+    label: 'Pack Odds',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs now roll Legendary and Ancient cosmetics less often, so the big pulls feel rarer.',
+        details: [
+          'Cards 1-4 of every pack: Common 45%, Rare 32%, Epic 15%, Legendary 6%, Ancient 2% (were 35%, 31%, 22%, 9%, 3%).',
+          "A Rarity pack's last card still guarantees its rarity or better, at these odds above that rarity: an Epic pack's last card is now Epic 65.2%, Legendary 26.1%, Ancient 8.7%.",
+          "The odds on each Rarity pack's tag in the Pack Shop show the new numbers.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'Instant Pack Buys',
     changes: [
       {

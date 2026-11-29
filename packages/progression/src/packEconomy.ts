@@ -81,7 +81,7 @@ export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): numbe
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
 /** The version of the roll the server runs (bumped when the roll's rules change). */
-export const PACK_ROLL_VERSION = 1;
+export const PACK_ROLL_VERSION = 2;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

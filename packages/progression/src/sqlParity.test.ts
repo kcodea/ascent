@@ -595,8 +595,16 @@ describe('the Aether migration (2026-10-18): the wallet, the Crate Shop and the 
     return JSON.parse(lit);
   };
 
-  it('aether_config seed equals DEFAULT_AETHER_ECONOMY (a re-run never overwrites a retuned row)', () => {
-    expect(seed()).toEqual(JSON.parse(JSON.stringify(DEFAULT_AETHER_ECONOMY)));
+  it('aether_config seed is DEFAULT_AETHER_ECONOMY before the 2026-11-28 retune: the play payouts a fifth, the rest equal (a re-run never overwrites a retuned row)', () => {
+    const PLAY = ['rankedBase', 'versusComplete', 'versusWin', 'gauntletFirstClear'] as const;
+    const s = seed() as Record<string, unknown>;
+    const d = JSON.parse(JSON.stringify(DEFAULT_AETHER_ECONOMY)) as Record<string, unknown>;
+    for (const k of PLAY) expect((s[k] as number) * 5, k).toBe(d[k]);
+    expect((s.rankedPlacementBonus as number[]).map((x) => x * 5)).toEqual(d.rankedPlacementBonus);
+    expect(s.version).toBe(1);
+    expect(d.version).toBe(2);
+    const rest = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => ![...PLAY, 'rankedPlacementBonus', 'version'].includes(k)));
+    expect(rest(s)).toEqual(rest(d));
     const at = aether.indexOf('insert into public.aether_config (id, economy) values (1,');
     expect(aether.slice(at, aether.indexOf(';', at))).toMatch(/on conflict \(id\) do nothing$/);
   });

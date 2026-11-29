@@ -17,15 +17,15 @@ describe('shopModel', () => {
     expect(packTag(offer('a', {}, 'ancient'), 0).floor).toBe('4 random cards + 1 Ancient');
   });
 
-  it('packTag: a Category or style pack promises its guaranteed new fifth card, not a rarity floor (owner 2026-11-27)', () => {
+  it('packTag: a Category or style pack promises a fifth card from its theme, never a new one (owner 2026-11-28: "remove all duplicate protection")', () => {
     const cat = offer('h', { look: { kind: 'category', id: 'category-hero_skin', name: 'Hero Skin Pack', guaranteedFloor: 'rare' }, newToYou: { unowned: 5, total: 40 } });
-    expect(packTag(cat, 500).floor).toBe('4 random cards + 1 guaranteed new Hero Skin');
+    expect(packTag(cat, 500).floor).toBe('4 random cards + 1 Hero Skin');
     expect(packGuarantee(cat.look)).toEqual({ kind: 'category', category: 'hero_skin', label: 'Hero Skin' });
     const style = offer('s', { look: { kind: 'themed', id: 'themed-scribble', name: 'Scribble Pack', guaranteedFloor: 'rare' } });
-    expect(packTag(style, 500).floor).toBe('4 random cards + 1 guaranteed new Scribble cosmetic');
-    expect(srLine(style, 500)).toBe('Scribble Pack, 200 Aether, 4 random cards + 1 guaranteed new Scribble cosmetic');
-    // owning the whole category: the fifth card can only be a duplicate, so the line stops promising "new"
-    expect(packTag({ ...cat, newToYou: { unowned: 0, total: 40 } }, 500).floor).toBe('4 random cards + 1 Hero Skin (you own them all)');
+    expect(packTag(style, 500).floor).toBe('4 random cards + 1 Scribble cosmetic');
+    expect(srLine(style, 500)).toBe('Scribble Pack, 200 Aether, 4 random cards + 1 Scribble cosmetic');
+    // owning the whole category changes nothing on the line: it never promised "new"
+    expect(packTag({ ...cat, newToYou: { unowned: 0, total: 40 } }, 500).floor).toBe('4 random cards + 1 Hero Skin');
     // themed looks with no ruling (Launch) and unknown categories keep their rarity floor
     expect(packTag(offer('l', { look: { kind: 'themed', id: 'themed-launch', name: 'Launch Pack', guaranteedFloor: 'epic' } }), 0).floor).toBe('4 random cards + 1 Epic or better');
     expect(packGuarantee({ kind: 'category', id: 'category-nope', name: 'Nope Pack', guaranteedFloor: 'rare' })).toEqual({ kind: 'rarity', rarity: 'rare' });
@@ -34,7 +34,7 @@ describe('shopModel', () => {
   it('ownedCount: a themed pack shows owned/total; a Rarity pack, or a quote with no count, shows none', () => {
     const cat = offer('h', { look: { kind: 'category', id: 'category-hero_skin', name: 'Hero Skin Pack', guaranteedFloor: 'rare' }, newToYou: { unowned: 30, total: 40 } });
     expect(ownedCount(cat)).toEqual({ owned: 10, total: 40, text: '10/40' });
-    expect(srLine(cat, 500)).toBe('Hero Skin Pack, 200 Aether, 4 random cards + 1 guaranteed new Hero Skin, 10 of 40 collected');
+    expect(srLine(cat, 500)).toBe('Hero Skin Pack, 200 Aether, 4 random cards + 1 Hero Skin, 10 of 40 collected');
     expect(ownedCount({ ...cat, newToYou: { unowned: 0, total: 40 } })!.text).toBe('40/40');
     expect(ownedCount(offer('r', { newToYou: { unowned: 3, total: 40 } }))).toBeNull();
     expect(ownedCount({ ...cat, newToYou: undefined })).toBeNull();

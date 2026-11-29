@@ -280,8 +280,8 @@ $$;
 -- duplicate: {aether} | null}). THE POOL is the chest pool's filter without "not owned" (active, not admin_off,
 -- crate-sourced, a crate rarity, in an enabled category that is not admin_off; the TS cannot know admin_off), in id
 -- order. Cards 1-4 draw the whole pool at the Standard odds. Card 5: a rarity pack draws the whole pool at the odds
--- restricted to `p_floor` and above; a category / style pack draws its own pool minus everything owned so far (cards
--- 1-4 included), or, when that is empty, its own pool again as a duplicate. A card is a duplicate if it was owned
+-- restricted to `p_floor` and above; a category / style pack draws its own pool (no duplicate protection, owner
+-- 2026-11-28). A card is a duplicate if it was owned
 -- before the pack (`player_cosmetics`) or an earlier card gave it; it pays `duplicateAether[its rarity]`. The odds
 -- and payouts are `pack_config`'s. Reads ownership, writes nothing. Raises `bad_draws` (not exactly 15 finite draws in
 -- [0, 1)), `unknown_pack` (a look kind, category or style pack that does not exist), `bad_floor`, `pack_config_missing`
@@ -310,7 +310,6 @@ declare
   v_g       int;
   v_all_ids text[]; v_all_rar text[]; v_all_cat text[];
   v_own_ids text[]; v_own_rar text[]; v_own_cat text[];
-  v_new_ids text[]; v_new_rar text[]; v_new_cat text[];
   v_have    text[];
   v_i       int;
   v_pick    text;
@@ -374,15 +373,7 @@ begin
     elsif p_look_kind = 'rarity' then
       v_pick := public.progression_pack_draw(v_all_ids, v_all_rar, v_all_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, v_floor);
     else
-      select coalesce(array_agg(x.i order by x.o), '{}'), coalesce(array_agg(x.r order by x.o), '{}'), coalesce(array_agg(x.c order by x.o), '{}')
-        into v_new_ids, v_new_rar, v_new_cat
-        from unnest(v_own_ids, v_own_rar, v_own_cat) with ordinality as x(i, r, c, o)
-        where not (x.i = any(v_have));
-      if cardinality(v_new_ids) > 0 then
-        v_pick := public.progression_pack_draw(v_new_ids, v_new_rar, v_new_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
-      else
-        v_pick := public.progression_pack_draw(v_own_ids, v_own_rar, v_own_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
-      end if;
+      v_pick := public.progression_pack_draw(v_own_ids, v_own_rar, v_own_cat, v_d[v_i * 3 - 2], v_d[v_i * 3 - 1], v_d[v_i * 3], v_odds, 1);
     end if;
     if v_pick is null then raise exception 'pack_pool_empty'; end if;
     v_rar := v_all_rar[array_position(v_all_ids, v_pick)];
@@ -603,7 +594,8 @@ $$;
 
 -- THE SHELVES (mirror of shelfOffers): the Rarity Packs (common to ancient, shelf 'rarity', with their `odds`), then a
 -- pack per category in COSMETIC_CATEGORIES order, then a pack per style in STYLE_PACK_IDS order (both shelf
--- 'category'), each only while its pool is not empty, at its price, offerId `<window>:<look id>`.
+-- 'category'), each only while it can be opened (R-PROG-PACK-07): a Rarity pack while the pool holds an item AT OR ABOVE
+-- its rarity, a themed pack while its own pool is not empty; at its price, offerId `<window>:<look id>`.
 create or replace function public.progression_pack_shelf(p_window text, p_eco jsonb)
 returns jsonb
 language plpgsql
@@ -619,14 +611,14 @@ declare
   v_themed int := public.progression_pack_config_int(p_eco, array['themedPackPrice']);
   v_x      text;
 begin
-  if exists (select 1 from public.progression_pack_pool()) then
-    foreach v_x in array c_rarities loop
-      v_out := v_out || jsonb_build_array(jsonb_build_object(
-        'offerId', p_window || ':rarity-' || v_x, 'look', public.progression_pack_look_json('rarity', 'rarity-' || v_x, v_x),
-        'price', public.progression_pack_config_int(p_eco, array['rarityPackPrice', v_x]), 'shelf', 'rarity', 'contains', 1,
-        'odds', public.progression_pack_odds(p_eco, v_x)));
-    end loop;
-  end if;
+  foreach v_x in array c_rarities loop
+    continue when not exists (select 1 from public.progression_pack_pool() p
+      where array_position(c_rarities, p.rarity) >= array_position(c_rarities, v_x));
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'offerId', p_window || ':rarity-' || v_x, 'look', public.progression_pack_look_json('rarity', 'rarity-' || v_x, v_x),
+      'price', public.progression_pack_config_int(p_eco, array['rarityPackPrice', v_x]), 'shelf', 'rarity', 'contains', 1,
+      'odds', public.progression_pack_odds(p_eco, v_x)));
+  end loop;
   foreach v_x in array c_categories loop
     continue when not exists (select 1 from public.progression_pack_pool() p where p.category = v_x);
     v_out := v_out || jsonb_build_array(jsonb_build_object(
@@ -916,9 +908,12 @@ begin
     return jsonb_build_object('status', 'error', 'reason', 'expired', 'aether', v_balance,
       'offers', public.pack_shop_json(p_user) -> 'offers');
   end if;
-  -- an offer whose pool emptied mid-window (a category switched off or admin_off) is gone, never sold
+  -- an offer whose pool emptied mid-window (a category switched off or admin_off) is gone, never sold: a Rarity pack
+  -- needs an item AT OR ABOVE its rarity (R-PROG-PACK-07), a themed pack anything in its own pool
   if not exists (select 1 from public.progression_pack_pool() p
-      where v_offer -> 'look' ->> 'kind' = 'rarity'
+      where (v_offer -> 'look' ->> 'kind' = 'rarity'
+             and array_position(array['common', 'rare', 'epic', 'legendary', 'ancient'], p.rarity)
+                 >= array_position(array['common', 'rare', 'epic', 'legendary', 'ancient'], v_offer -> 'look' ->> 'guaranteedFloor'))
          or (v_offer -> 'look' ->> 'kind' = 'category' and p.category = substr(v_offer -> 'look' ->> 'id', 10))
          or (v_offer -> 'look' ->> 'kind' = 'themed' and (v_offer -> 'look' ->> 'id') = any(p.pack_styles))) then
     return jsonb_build_object('status', 'error', 'reason', 'expired', 'aether', v_balance,
@@ -1001,7 +996,7 @@ security definer
 set search_path = public
 as $$
 declare
-  c_roll_version constant int := 1;   -- PACK_ROLL_VERSION (packEconomy.ts)
+  c_roll_version constant int := 2;   -- PACK_ROLL_VERSION (packEconomy.ts)
   v_pack    public.packs%rowtype;
   v_enabled boolean;
   v_cards   jsonb;
@@ -1142,6 +1137,12 @@ begin
         - (select count(*) from public.packs p where p.user_id = p_user and p.offer_id = v_o ->> 'offerId')::int);
       v_o := v_o || jsonb_build_object('stock', v_left) || case when v_left = 0 then jsonb_build_object('soldOut', true) else '{}'::jsonb end;
     end if;
+    -- the free pack is one per player per window: once this player has `free:<window>` it is taken (a re-read must
+    -- never show it buyable again, or a "buy" would hand back the pack already made, perhaps already opened)
+    if v_o ->> 'offerId' = v_window || ':free'
+       and exists (select 1 from public.packs p where p.user_id = p_user and p.source = 'free:' || v_window) then
+      v_o := v_o || jsonb_build_object('soldOut', true);
+    end if;
     if v_look ->> 'kind' = 'rarity' then
       v_o := v_o || jsonb_build_object('odds', public.progression_pack_odds(v_eco, v_look ->> 'guaranteedFloor'));
     end if;
@@ -1158,7 +1159,10 @@ begin
       jsonb_build_object('id', 'rarity', 'name', 'Rarity Packs')),
     'offers', v_offers,
     'packs', public.progression_pack_hand_json(p_user),
-    'packMeter', public.progression_pack_meter_json(p_user),
+    -- the meter, plus the reward's size and rarity from pack_config, so the shop's label follows a retune
+    'packMeter', public.progression_pack_meter_json(p_user) || jsonb_build_object(
+      'every', public.progression_pack_config_int(v_eco, array['rewardEvery']),
+      'rarity', public.progression_pack_config_rarity(v_eco, 'rewardRarity')),
     'aether', public.progression_aether_balance(p_user));
 end;
 $$;

@@ -203,6 +203,11 @@ export interface UnitFrame {
   bleedAttacks?: number;
   /** Tara: how many stat-grants have accumulated toward ascension this combat. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): the counter (seeded from the snapshot, then each `minionQuestProgress` event), the paid
+   *  mark (`minionQuestComplete`) and the rolled type, for the live combat text. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
   /** Guel: spells cast while on the run board (seeded from the snapshot) — for the live combat text. */
   spellProgress?: number;
   /** Spells this unit's SIDE has cast so far THIS combat (stamped on every unit by `computeFrame` from the
@@ -282,6 +287,9 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   golden: s.golden ?? false, summonBonus: s.summonBonus ?? 0, overflowBonus: s.overflowBonus,
   hpGrantBonus: s.hpGrantBonus, // Sergeant: seed the live combat text from the run-board accrual (frame 1)
   ascendProgress: s.ascendProgress, // Tara: seed the ascend tracker from the run-board total, then count up
+  ...(s.minionQuestProgress !== undefined ? { minionQuestProgress: s.minionQuestProgress } : {}), // QUEST (minion keyword)
+  ...(s.minionQuestDone ? { minionQuestDone: true } : {}),
+  ...(s.minionQuestTribe ? { minionQuestTribe: s.minionQuestTribe } : {}),
   spellProgress: s.spellProgress, // Guel: seed his on-board spell tally for the live combat text
   spiritTally: s.spiritTally, // Set 3 Spirits: the carried tally, so Forest Colossus / Keeper / Aspect print live in combat
   damageDealt: s.damageDealt, // Pummel (Han Gover, Goldvein): the snapshot's seed (the run card's lifetime tally), then count each landed hit it deals on top
@@ -703,6 +711,12 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
   } else if (e.type === 'spellProgress') {
     const u = find(e.target);
     if (u) u.spellProgress = e.amount; // Archmagus Guel: on-board spell tally after a combat cast → live countdown
+  } else if (e.type === 'minionQuestProgress') {
+    const u = find(e.target);
+    if (u) u.minionQuestProgress = e.progress; // QUEST (minion keyword): the absolute counter → live card text
+  } else if (e.type === 'minionQuestComplete') {
+    const u = find(e.target);
+    if (u) u.minionQuestDone = true; // QUEST: it paid (an `evolve` then swaps the card on the `ascend` that follows)
   } else if (e.type === 'improve') {
     const u = find(e.target);
     if (u) u.summonBonus += e.amount; // Kennelmaster's aura climbs mid-fight → live card text
@@ -988,6 +1002,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
+    case 'minionQuestComplete': return { [e.target]: 'buffed' }; // QUEST (minion keyword): a plain pulse until its own animation is authored
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
     case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };

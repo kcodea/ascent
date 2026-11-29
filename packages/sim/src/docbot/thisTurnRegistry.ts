@@ -90,5 +90,6 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   'hero:mimic': { kind: 'conforms', why: 'the adopted power is the run\'s power until the next turn-start Discover replaces it, so it is live through this turn\'s combat' },
 
   // ── Set 3 batch 2, tranche B (2026-09-16) ──
+  sp_lastorders: { kind: 'no-combat-meaning', why: 'Last Orders (Outskirts 32): "your next Ale this turn casts twice" multiplies an Ale CAST FROM HAND (`lastOrdersArmed`, read by `spellCasts`, the hand-cast count); a fight never casts from hand, and the turn rollover clears the charge (the Last Call rune shape)' },
   rune_quick_release: { kind: 'no-combat-meaning', why: 'Quick Release: "your next Equipment activation costs 0 this turn" — an Equipment PRICE, and Equipment activates only in the shop; the arm (`quickReleaseArmed`) is spent by the next activation or cleared at the rollover (R-TURN-01 conform)' },
 };

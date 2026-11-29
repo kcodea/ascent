@@ -34,6 +34,7 @@ const THRESHOLD = /(?:Every|every|When you|Whenever you|After you|After every|im
  */
 const NOT_A_METER: Record<string, string> = {
   rune_bone_pile: 'a Start of Combat COUNT (a Skeleton per 2 Undead, read once when it fires); nothing accrues toward a threshold (Set 3 Undead runes, 2026-11-23)',
+  rune_bounty_board: 'pays on EVERY completed minion Quest; the 3 is the Gold, not a count-up (each Quest minion prints its own counter)',
   rune_drunk_shopkeeper: 'pays on EVERY Ale cast; the 2/2 is the step, and the running total is printed in its live text ("(Now +X/+X.)")',
   rune_spell_appetite: 'bites on EVERY spell cast (a per: 1 meter); nothing to count toward, so runeTally returns null',
   rune_end_of_quarter: 'the 30% is a per-card chance and the 1 a price cut; nothing counts up (each card shows its own green price)',

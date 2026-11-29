@@ -81,6 +81,7 @@ function factoriesOf(def: CardDef): string[] {
 type Exclusion = string | { param: string; expect: boolean; why: string };
 const SELF_EXCLUDING: Record<string, Exclusion> = {
   // ── Always excludes ────────────────────────────────────────────────────────────────────────────────────
+  spellGainGoldIfTypes: 'Pocket Change (Outskirts 32) is a SPELL: "3 different types" counts board minions and the spell is never one, so there is no source body to exclude',
   battlecryBuffTribeOthersAttack: 'arena skips `f.uid === arena.self.uid` before buffing',
   onTribeDamagedBuffRandomTribe: 'Alan (Set 4): the arena draws its pick from `others(arena, isBeast)` (R-TARGET-03), driven in noSelfTarget ARENA_PICKERS',
   battlecryBuffTarget: 'R-TARGET-03: the reducer refuses an aim at the source and the auto-pick draws from `others(arena, …)`; Humphry\'s "every other Dragon played" also never counts its own play (2026-10-10, perPlayedTribe)',

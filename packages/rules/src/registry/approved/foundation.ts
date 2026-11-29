@@ -18197,4 +18197,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'opener\x27s tier burst, which is this clip.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packSounds.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-16',
+    title: 'Card packs roll at the owner\x27s Standard odds: Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2',
+    statement:
+      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 45%, Rare 32%, Epic 15%, '
+      + 'Legendary 6%, Ancient 2%. A Rarity pack\x27s guaranteed last card rolls the same odds limited to its rarity and above, '
+      + 'renormalized (an Epic pack\x27s last card: Epic 65.2%, Legendary 26.1%, Ancient 8.7%). The client default, the server\x27s '
+      + 'live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, relayed to a Claude Code session 2026-11-29', quote: 'too high right now for good stuff' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'lets do common 45, rare 32, epic 15, legendary 6, ancient 2' },
+      { kind: 'code', ref: 'feat/pack-odds-retune: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY.standardOdds); supabase/migrations/2026-12-05-pack-odds-retune.sql (the live row); 2026-12-01-packs.sql (the seed)' },
+    ],
+    currentBehaviour:
+      'Conforms in code as of 2026-11-29 (feat/pack-odds-retune). The live database keeps 35 / 31 / 22 / 9 / 3 until '
+      + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

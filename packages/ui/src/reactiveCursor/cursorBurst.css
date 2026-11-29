@@ -5,7 +5,7 @@
   width: 0;
   height: 0;
   pointer-events: none;
-  z-index: 100000;
+  z-index: 2990; /* over the game, under the combat <-> shop curtain (z3000, R-PRESENT-17) */
 }
 .cursor-burst > i {
   position: absolute;

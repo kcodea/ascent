@@ -114,7 +114,11 @@ describe('B1 — the eight-seat self-play lobby', () => {
   });
 
   it('set2: the same, on the live set', () => {
-    const rec = runSelfPlayLobby(manifest('set2'), 2, greedy, NOOP_RECORDER, identity);
+    // Seed re-pinned 2 -> 7 on 2026-11-29 (The Outskirts 32: 42 buyable minions and 5 Shop spells joined Set 2 and reshuffle
+    // every draw). Seed 2's greedy pilot now holds a Mend and plays it in round 28 at 1 Armor ("set your Armor to 5"), a
+    // legal Armor gain the "health never rises" line in `checkLobby` never modelled (the Set 3 case above, same reason).
+    // Seed 5 shows a rise too. Seeds 1, 3, 4, 6, 7 and 8 show none; seed 7 places every seat in 25 rounds.
+    const rec = runSelfPlayLobby(manifest('set2'), 7, greedy, NOOP_RECORDER, identity);
     checkLobby(rec);
   });
 

@@ -70,7 +70,7 @@ import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPair
 import {
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
-  softDead, staggerArrivals, stepShake, stepSwing, type HandFan,
+  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, CHARGE_ENERGY, type HandFan,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
@@ -117,8 +117,18 @@ export interface ShopScene {
   setInputEnabled(on: boolean): void;
   /** The handoff to the opener. */
   setVisible(on: boolean, fadeMs: number): void;
+  /**
+   * The played pack charges up on the pedestal (on: from rest, once it has parked, over `SHOP_PLAY_CHARGE_MS`, then it
+   * holds at full strength; off: it stops and settles). Leaving the pedestal clears it too.
+   */
+  charge(on: boolean): void;
+  /** The charge lets go into the opener: the glow pops to full and the tremble stops (the hide fades it out). */
+  releaseCharge(): void;
   destroy(): void;
 }
+
+/** The least time a played pack charges on the pedestal before the opener takes over (owner 2026-11-29: "Charge-up"). */
+export const SHOP_PLAY_CHARGE_MS = 800;
 
 // ---------------------------------------------------------------- constants (dt = 60 Hz frames)
 
@@ -492,6 +502,17 @@ class ShopSceneImpl implements ShopScene {
   private readonly sample = { x: 0, y: 0 };
   /** A played pack resting on the pedestal after its travel (the shell hides the scene). */
   private parkedId: string | null = null;
+  /**
+   * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-15): a played pack winds up on the pedestal
+   * before the opener takes over. `chargeOn` from `charge(true)`; `chargeP` (0..1) runs over `SHOP_PLAY_CHARGE_MS` once
+   * the pack is parked, then holds at 1 (the purchase may still be unconfirmed). `chargeFlash`: `releaseCharge()` popped
+   * the glow to full for the hand-off. Cleared whenever the pack leaves the pedestal.
+   */
+  private chargeOn = false;
+  private chargeP = 0;
+  private chargeFlash = false;
+  private chargeTint = 0xffd27a;
+  private readonly chargePose = newChargePose();
   /** `setVisible(true)` landed while a played pack was still travelling: it must not park when it arrives. */
   private shownAgain = false;
   private rackAlpha = 1;
@@ -746,6 +767,7 @@ class ShopSceneImpl implements ShopScene {
 
     // the held pack, its price tag tied to its top-left corner (drawn over it)
     this.heldPack = new ShelfPack(webgl, this.bandTex);
+    this.heldPack.enableGlow(glowTex); // lit only by the charge on the pedestal (R-PROG-PACK-15)
     app.stage.addChild(this.heldPack.view);
     this.heldTag = new Placard(Texture.EMPTY, FONT);
     app.stage.addChild(this.heldTag.view);
@@ -1029,6 +1051,7 @@ class ShopSceneImpl implements ShopScene {
     const app = this.app;
     if (on) {
       this.parkedId = null; // back from the opener: the played pack leaves the pedestal, the shelf returns
+      this.clearCharge();
       if (f.alpha < 1) this.enter = 0; // and the shop sets itself up again: the shelf settles, the hand rises
       if (this.drag.phase === 'toPedestal') this.shownAgain = true; // (still on its way: it must not park on arrival)
     }
@@ -1036,6 +1059,29 @@ class ShopSceneImpl implements ShopScene {
     app.canvas.style.pointerEvents = on ? 'auto' : 'none';
     if (!on) { this.pointerOn = false; this.endScrollDrag(); this.cancelHold(); }
     this.wake();
+  }
+
+  charge(on: boolean): void {
+    if (this.destroyed) return;
+    if (!on) { this.clearCharge(); this.wake(); return; }
+    const was = this.chargeOn;
+    this.chargeOn = true; this.chargeP = 0; this.chargeFlash = false;
+    // already resting on the pedestal: the wind-up sounds now (otherwise when it parks, `finishTravel`)
+    if (!was && this.parkedId !== null) this.sounds.charge();
+    this.wake();
+  }
+
+  releaseCharge(): void {
+    if (this.destroyed || !this.chargeOn) return;
+    this.chargeFlash = true;
+    this.wake();
+  }
+
+  /** The charge stops: no tremble, no glow, the stage's light back to its breath. */
+  private clearCharge(): void {
+    this.chargeOn = false; this.chargeP = 0; this.chargeFlash = false;
+    this.chargePose.energy = 0;
+    this.heldPack?.setGlow(0, this.chargeTint);
   }
 
   /** Swap the rack's offers in place. `keepCentre`: the same shelf updated, so the pedestal keeps its offer. */
@@ -1708,6 +1754,8 @@ class ShopSceneImpl implements ShopScene {
     if (!app || !id || !look || !this.heldPack) return;
     if (!pickUp(this.drag, from, id)) return;
     this.parkedId = null;
+    this.clearCharge(); // a pack charging on the pedestal is put down by any new pick-up
+    this.chargeTint = shelfGlowTint(look);
     this.shownAgain = false;
     const H = this.held, q = from === 'shelf' ? this.lifted : this.handPlacePose(at); // the shelf hit left its pose in `lifted`
     H.pointerId = e.pointerId; H.touch = e.pointerType === 'touch'; H.from = from;
@@ -1937,6 +1985,13 @@ class ShopSceneImpl implements ShopScene {
     if (arrivedNow && found) { H.x = g.x; H.y = g.y; H.h = g.h; H.rot = g.rot; }
     const P = this.heldPose;
     P.x = H.x; P.y = H.y; P.h = H.h; P.rot = H.rot; P.alpha = H.alpha;
+    // the charge, on top of the parked pose (so the opener's crossfade still meets the sealed pose underneath)
+    if (parked && this.chargeOn) {
+      if (!this.chargeFlash) this.chargeP = Math.min(1, this.chargeP + (dt * FRAME_MS) / SHOP_PLAY_CHARGE_MS);
+      const c = chargePoseInto(this.chargePose, this.chargeFlash ? 0 : this.chargeP, this.time, H.h);
+      P.x += c.dx; P.y += c.dy; P.rot += c.rot;
+      hp.setGlow(this.chargeFlash ? 1 : c.glow, this.chargeTint);
+    }
     hp.pose(P, aimX, aimY, 0);
 
     // the price tag hangs from the pack's bottom, behind it, on its spring: it fades in at a pick-up and out at a drop
@@ -1968,7 +2023,11 @@ class ShopSceneImpl implements ShopScene {
     arrived(d);
     const shownAgain = this.shownAgain;
     this.shownAgain = false;
-    if (parksOnArrival(ph, shownAgain)) { this.parkedId = id; return; }
+    if (parksOnArrival(ph, shownAgain)) {
+      this.parkedId = id;
+      if (this.chargeOn) this.sounds.charge(); // the wind-up starts as the pack settles on the pedestal
+      return;
+    }
     if (ph === 'toHand') this.sounds.land();
     const H = this.held;
     if (ph === 'toShelf' && id !== null) {
@@ -2050,7 +2109,9 @@ class ShopSceneImpl implements ShopScene {
     if (!st) return;
     const u = st.u;
     u.uTime = this.time / 60;
-    u.uEnergy = STAGE_ENERGY + 0.1 * Math.sin(this.time * 0.03);
+    // the charge gathers the stage's light on the pedestal pack (and holds it through the release flash)
+    const charge = this.chargeOn && this.parkedId !== null ? (this.chargeFlash ? CHARGE_ENERGY : this.chargePose.energy) : 0;
+    u.uEnergy = STAGE_ENERGY + 0.1 * Math.sin(this.time * 0.03) + charge;
     const tint = u.uTint, to = this.tintTo, e = Math.min(1, 0.06 * dt);
     for (let c = 0; c < 3; c++) tint[c] = tint[c]! + (to[c]! - tint[c]!) * e;
   }

@@ -255,3 +255,36 @@ export function staggerArrivals(
   for (const p of next) if (!prev.has(p.packId)) out.set(p.packId, now + step * k++);
   return k;
 }
+
+// ---------------------------------------------------------------- the charge (a played pack winding up on the pedestal)
+
+/** The lift at full charge, a share of the pack's height (up). */
+export const CHARGE_LIFT = 0.035;
+/** The tremble's reach at full charge, a share of the pack's height, on each axis. */
+export const CHARGE_SHAKE = 0.012;
+/** The tremble's turn at full charge, radians. */
+export const CHARGE_ROT = 0.03;
+/** The rarity glow at full charge (0..1). */
+export const CHARGE_GLOW = 0.9;
+/** What the charge adds to the stage's light at full charge. */
+export const CHARGE_ENERGY = 0.35;
+
+/** Offsets on top of the parked pose (px, radians) and the glow / stage energy to show, from `chargePoseInto`. */
+export interface ChargePose { dx: number; dy: number; rot: number; glow: number; energy: number }
+
+export const newChargePose = (): ChargePose => ({ dx: 0, dy: 0, rot: 0, glow: 0, energy: 0 });
+
+/**
+ * The charge at progress `p` (0..1; held at 1 while the purchase is still unconfirmed), clock `t` (60 Hz frames) and pack
+ * height `h` (px). The pack lifts with `p`; the tremble grows with `p` squared (it starts gently and builds), from two
+ * incommensurate sines per axis (deterministic, never `Math.random`), well under the 30 Hz Nyquist of a 60 Hz frame.
+ */
+export function chargePoseInto(out: ChargePose, p: number, t: number, h: number): ChargePose {
+  const q = Math.min(1, Math.max(0, p)), e = q * q, a = CHARGE_SHAKE * h * e;
+  out.dx = a * (0.6 * Math.sin(t * 1.31) + 0.4 * Math.sin(t * 1.87 + 1.3));
+  out.dy = -CHARGE_LIFT * h * q + a * (0.6 * Math.sin(t * 1.53 + 0.7) + 0.4 * Math.sin(t * 1.17 + 2.1));
+  out.rot = CHARGE_ROT * e * (0.55 * Math.sin(t * 1.41 + 0.4) + 0.45 * Math.sin(t * 1.73 + 2.6));
+  out.glow = CHARGE_GLOW * (0.35 * q + 0.65 * e);
+  out.energy = CHARGE_ENERGY * q;
+  return out;
+}

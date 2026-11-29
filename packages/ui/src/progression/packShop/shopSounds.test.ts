@@ -11,7 +11,7 @@ vi.mock('../../sfx', () => ({
 import { SHOP_CUES, createShopSounds, type ShopSounds } from './shopSounds';
 
 const callAll = (s: ShopSounds): void => {
-  s.pickUp(); s.shake(); s.overLine(); s.till(); s.land(); s.refuse(); s.rack(); s.play(); s.dispose();
+  s.pickUp(); s.shake(); s.overLine(); s.till(); s.land(); s.refuse(); s.rack(); s.play(); s.charge(); s.dispose();
 };
 
 describe('shopSounds', () => {

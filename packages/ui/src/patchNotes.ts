@@ -57,6 +57,20 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-29',
+    label: 'Pack Charge-Up',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you drop on the pedestal now charges up before it opens: it lifts, trembles and glows in its rarity colour while the stage brightens around it.',
+        details: [
+          'The charge lasts under a second, then the pack bursts into the opening.',
+          'If a pack you just bought is still going through, it keeps charging at full strength and opens the moment it is ready.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'Instant Pack Buys',
     changes: [
       {

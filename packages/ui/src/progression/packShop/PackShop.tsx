@@ -10,7 +10,9 @@ import { packArtFor } from '../packOpening/packArt';
 import { packPalette } from '../packOpening/packTextures';
 import { AetherIcon } from '../AetherIcon';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
-import { createShopScene, type ScreenRect, type ShopScene } from './shopScene';
+import { SHOP_PLAY_CHARGE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
+
+export { SHOP_PLAY_CHARGE_MS };
 import { createShopSounds, type ShopSounds } from './shopSounds';
 import { isLoopRack, shopLayout } from './shopLayout';
 import { setNavAether } from '../../partyHome/shell/shellStore';
@@ -50,6 +52,12 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  * announced. A provisional pack cannot be opened until its purchase is confirmed: a play of one waits for it (the pack
  * stays on the pedestal) and starts by itself when the answer comes, or the pack goes back if it was refused. While a
  * purchase is in flight the reward cannot be claimed and Esc / Close do not close.
+ *
+ * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-15). Every pack dropped on the pedestal charges
+ * up there before the opener takes over: `scene.charge(true)` at the drop, and the opener mounts no sooner than
+ * `SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS` after it (`chargeReadyRef`), with `releaseCharge()` as the hand-off. A
+ * provisional pack's wait runs inside the charge: confirmed early, it waits out the rest; confirmed late, it opens on the
+ * answer. A refusal or a new pick-up stops the charge. Button plays have no pedestal and no charge.
  *
  * The hand shown is `hand`, plus packs bought here that the parent has not passed yet (by `packId`), minus packs opened
  * here. Playing a pack hides the scene and mounts `PackOpener` with that pack first and the rest of the hand after it;
@@ -332,6 +340,8 @@ export function PackShop(props: PackShopProps) {
   const queueRef = useRef<InFlight[]>([]);
   /** A play of a provisional pack, waiting for its purchase to be confirmed (`viaScene`: it waits on the pedestal). */
   const playAfterRef = useRef<{ packId: string; viaScene: boolean } | null>(null);
+  /** When the pedestal charge has had its minimum (`Date.now()` ms): travel + `SHOP_PLAY_CHARGE_MS` from the drop. */
+  const chargeReadyRef = useRef<number | null>(null);
   const setTally = useCallback((v: number): void => {
     tallyTargetRef.current = v; tallyRef.current?.setTarget(v);
     if (navRef.current) setNavAether(Math.round(v));
@@ -494,7 +504,11 @@ export function PackShop(props: PackShopProps) {
         soundsRef.current?.refuse();
         sayRefusal(b.offer, out);
         // a play waiting on it: the pack leaves the pedestal and the shelf comes back
-        if (waiting?.viaScene && !openingRef.current) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+        if (waiting?.viaScene && !openingRef.current) {
+          chargeReadyRef.current = null;
+          sceneRef.current?.charge(false);
+          sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+        }
       }
     }
     if (q.length > 0) { sendNext(); return; }
@@ -626,6 +640,13 @@ export function PackShop(props: PackShopProps) {
     const all = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
     const first = all.find((p) => p.packId === packId);
     if (!first || openingRef.current || playTimerRef.current !== null) return false;
+    // every pedestal play charges up first (R-PROG-PACK-15), timed from the drop: a purchase confirmed meanwhile waits
+    // only for what is left of it, a slow one holds the charge at full strength until it lands
+    const scene = viaScene ? sceneRef.current : null;
+    if (scene && chargeReadyRef.current === null) {
+      chargeReadyRef.current = Date.now() + SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS;
+      scene.charge(true);
+    }
     if (isProvisional(packId)) { playAfterRef.current = { packId, viaScene }; return true; }
     playAfterRef.current = null;
     setSel(null);
@@ -633,6 +654,8 @@ export function PackShop(props: PackShopProps) {
     // The scene carries the pack to the opener's pose itself; only then does the scene hide and the opener mount.
     const mountOpener = (): void => {
       playTimerRef.current = null;
+      chargeReadyRef.current = null;
+      sceneRef.current?.releaseCharge();
       playedRef.current = packId;
       setTravel(false);
       sceneRef.current?.setVisible(false, SHOP_HANDOFF_MS);
@@ -647,7 +670,7 @@ export function PackShop(props: PackShopProps) {
     // the bars leave NOW, with the room's fade, not when the opener mounts (owner 2026-11-27: "have them fade out at the same
     // time the other background fades in")
     setTravel(true);
-    playTimerRef.current = setTimeout(mountOpener, SHOP_PLAY_TRAVEL_MS);
+    playTimerRef.current = setTimeout(mountOpener, Math.max(0, (chargeReadyRef.current ?? Date.now()) - Date.now()));
     return true;
   }, []);
   useEffect(() => () => { if (playTimerRef.current !== null) clearTimeout(playTimerRef.current); playTimerRef.current = null; }, []);
@@ -738,6 +761,7 @@ export function PackShop(props: PackShopProps) {
         // a pack waiting on the pedestal for its purchase is put down by any new pick-up (the scene unparks it): it no
         // longer opens by itself
         playAfterRef.current = null;
+        chargeReadyRef.current = null; // (the scene stops its charge itself)
         setSel(null);
         setHover(null);
         setHeld(from === 'shelf' ? id : null);

@@ -18178,4 +18178,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'stands (the wallet pulses, the refuse sound plays, the reason is said); it does not yet fly back to the shelf.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-15',
+    title: 'Every pack played onto the Pack Shop pedestal charges up before it opens, and holds the charge until its purchase is confirmed',
+    statement:
+      'A pack carried onto the pedestal never opens the instant it arrives. It charges up there first (it lifts, trembles '
+      + 'harder and harder, glows in its colour and the stage brightens round it) for at least a fixed minimum timed from the '
+      + 'drop, then lets go into the opener. A pack whose purchase is not yet confirmed keeps charging at full strength until '
+      + 'the answer comes, and opens at once on it; a refused one stops charging and never opens. Putting the pack down (a '
+      + 'new pick-up) stops the charge too. Only the pedestal charges: an Open button opens with no charge.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'perhaps we can make an animation that adds buffer to when selecting a pack to open' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (only while waiting, or every opening?)', quote: 'Every opening' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing the look)', quote: 'Charge-up' },
+      { kind: 'code', ref: 'feat/pack-open-buffer: packages/ui/src/progression/packShop/PackShop.tsx (chargeReadyRef, play), shopScene.ts (charge, releaseCharge, SHOP_PLAY_CHARGE_MS), shopMotion.ts (chargePoseInto)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-open-buffer): 800 ms minimum after the 420 ms travel. Reduced motion and the '
+      + 'no-Pixi fallback have no pedestal, so no charge.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
 ];

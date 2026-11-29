@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
   parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, softDead, staggerArrivals,
-  stepShake, stepSwing,
+  stepShake, stepSwing, chargePoseInto, newChargePose, CHARGE_LIFT, CHARGE_SHAKE, CHARGE_ROT,
 } from './shopMotion';
 
 describe('stepShake', () => {
@@ -253,5 +253,55 @@ describe('staggerArrivals', () => {
     const out = new Map<string, number>();
     expect(staggerArrivals(new Set(['a']), [{ packId: 'a' }, { packId: 'b' }], 0, 4, out)).toBe(0);
     expect(out.size).toBe(0);
+  });
+});
+
+describe('chargePoseInto (the pack charging on the pedestal before it opens)', () => {
+  const H = 300;
+  const peak = (p: number): { x: number; y: number; r: number } => {
+    const o = newChargePose(), lift = CHARGE_LIFT * H * p;
+    let x = 0, y = 0, r = 0;
+    for (let t = 0; t < 600; t += 0.37) {
+      chargePoseInto(o, p, t, H);
+      x = Math.max(x, Math.abs(o.dx)); y = Math.max(y, Math.abs(o.dy + lift)); r = Math.max(r, Math.abs(o.rot));
+    }
+    return { x, y, r };
+  };
+
+  it('at rest (p = 0) nothing moves, glows or brightens', () => {
+    const o = chargePoseInto(newChargePose(), 0, 123, H);
+    expect([o.dx, o.dy, o.rot, o.glow, o.energy].map((v) => Math.abs(v))).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('the tremble stays inside its amplitude and grows with progress', () => {
+    const a = peak(0.3), b = peak(0.7), c = peak(1);
+    expect(a.x).toBeLessThan(b.x); expect(b.x).toBeLessThan(c.x);
+    expect(a.r).toBeLessThan(c.r);
+    expect(c.x).toBeLessThanOrEqual(CHARGE_SHAKE * H + 1e-9);
+    expect(c.y).toBeLessThanOrEqual(CHARGE_SHAKE * H + 1e-9);
+    expect(c.r).toBeLessThanOrEqual(CHARGE_ROT + 1e-9);
+    expect(c.x).toBeGreaterThan(0.5 * CHARGE_SHAKE * H);
+  });
+
+  it('the pack lifts (up is negative y) more as it charges', () => {
+    const lift = (p: number): number => {
+      const o = newChargePose(); let s = 0, n = 0;
+      for (let t = 0; t < 600; t += 0.37) { chargePoseInto(o, p, t, H); s += o.dy; n++; }
+      return s / n;
+    };
+    expect(lift(0.5)).toBeLessThan(0);
+    expect(lift(1)).toBeLessThan(lift(0.5));
+  });
+
+  it('glow and stage energy rise with progress and never pass 1', () => {
+    const g = [0.25, 0.5, 1].map((p) => chargePoseInto(newChargePose(), p, 0, H));
+    expect(g[0]!.glow).toBeLessThan(g[1]!.glow); expect(g[1]!.glow).toBeLessThan(g[2]!.glow);
+    expect(g[0]!.energy).toBeLessThan(g[2]!.energy);
+    expect(g[2]!.glow).toBeLessThanOrEqual(1); expect(g[2]!.energy).toBeLessThanOrEqual(1);
+  });
+
+  it('is deterministic: the same progress, clock and size give the same pose', () => {
+    const a = chargePoseInto(newChargePose(), 0.8, 42.5, H), b = chargePoseInto(newChargePose(), 0.8, 42.5, H);
+    expect(a).toEqual(b);
   });
 });

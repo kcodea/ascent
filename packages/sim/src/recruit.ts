@@ -6655,8 +6655,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const board = ctx.state.board;
     const i = board.findIndex((c) => c.uid === self.uid);
     if (i < 0) return;
-    // `one` (Dawnclaw, owner 2026-11-06): ONE seeded neighbour, and Gilded widens that to both once each. The combat
-    // factory's branch, mirrored. No `one` (Ryme): both neighbours, Gilded twice each.
+    // `one` (Dawnclaw from 2026-11-06 until 2026-11-29): ONE seeded neighbour, and Gilded widens that to both once
+    // each. The combat factory's branch, mirrored. No `one` (Ryme, and Dawnclaw since 2026-11-29): both neighbours,
+    // Gilded twice each.
     const one = !!params.one;
     const reps = one ? 1 : gold(self);
     // Left neighbour first, then right; a gilded fire's two triggers of one neighbour stay together (L, L, R, R),

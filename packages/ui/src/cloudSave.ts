@@ -123,6 +123,20 @@ export function noteRunEnded(runKey: string): void {
   } catch { /* storage refused: the server-side clear still holds */ }
 }
 
+/**
+ * How far on a raw local save string (`ascent.save`) is: its round, plus a half for combat (the board was committed).
+ * Null when it cannot be read. Pure; used by the title to never adopt an older copy of this device's own game
+ * (R-SESSION-SAVE-MOVED-01).
+ */
+export function saveProgress(raw: string): number | null {
+  try {
+    const o = JSON.parse(raw) as { run?: unknown };
+    const run = (typeof o.run === 'string' ? JSON.parse(o.run) : o.run) as { wave?: unknown; phase?: unknown } | null;
+    if (!run || typeof run.wave !== 'number' || !Number.isFinite(run.wave)) return null;
+    return run.wave + (run.phase === 'combat' ? 0.5 : 0);
+  } catch { return null; }
+}
+
 // ── The title decision (pure) ─────────────────────────────────────────────────────────────────────────────
 export type TitleDecision =
   | 'none'
@@ -173,6 +187,9 @@ export interface CloudSaveDeps {
    * session may write it later. Its end must still send the clear (R-SESSION-CLEAR-02). Optional: absent = never.
    */
   heldBySession?(runKey: string): boolean;
+  /** How far on a raw save string is (its round, with the phase as a half step), or null when unreadable. Optional:
+   *  absent = the title never compares a copy's progress. */
+  progressOf?(raw: string): number | null;
 }
 
 export const RETRY_MS = [2000, 5000, 15000, 30000, 60000] as const;
@@ -220,19 +237,24 @@ export function createCloudSave(deps: CloudSaveDeps): CloudSave {
    * minimizing the game and coming back. it shows an error"). iOS freezes a backgrounded page with its save upload
    * still in flight: the server commits it, the page never hears back (`Load failed`), so the lease keeps the old
    * revision. The next upload, or the tab-return check, then finds the row one revision ahead and read it as "you
-   * continued this game on another device". It was this device. So a write that went unanswered is remembered, and a
-   * row that is exactly that write landing (same run, this device, the next revision) is adopted, not reported.
+   * continued this game on another device". It was this device.
+   *
+   * THIS DEVICE'S OWN LINEAGE (R-SESSION-SAVE-MOVED-01, player report 2026-11-28: a resumed ranked game showed "Your game
+   * moved" a few rounds in and rolled back to where he had left, then again every round). The same thing happens without a
+   * lost answer: a SESSION game's save is held on the hub, which writes the row itself (on Save & Quit, or a minute after
+   * the player goes quiet) under THIS device's id and answers the row's old revision, so the lease trails the row. So any
+   * row of the SAME run last written by THIS device is ours: its revision is taken, never reported as moved. Another
+   * device's write (another id), another run, or the row gone are still reported.
    */
-  let unanswered: { runKey: string; expected: number } | null = null;
   const adoptOwnLostWrite = (m: CloudRowMeta | null, uid: string, lease: Lease): boolean => {
-    const u = unanswered;
-    if (!m || !u || u.runKey !== lease.runKey || u.expected !== lease.revision) return false;
-    if (m.runKey !== lease.runKey || m.deviceId !== deviceId() || m.revision !== u.expected + 1) return false;
-    unanswered = null;
+    if (!m || m.runKey !== lease.runKey || m.deviceId !== deviceId() || m.revision <= lease.revision) return false;
     const now = loadLease();
     if (now && now.runKey === lease.runKey) saveLease({ ...now, userId: uid, revision: m.revision });
     return true;
   };
+  /** Own-lineage retries in a row (a row that keeps moving under us is not chased forever). */
+  let ownRetries = 0;
+  const MAX_OWN_RETRIES = 3;
   const scheduleRetry = (): void => {
     if (retryTimer) return;
     retryTimer = true;
@@ -255,14 +277,15 @@ export function createCloudSave(deps: CloudSaveDeps): CloudSave {
         payload: { v: 1, save: raw, ...(deps.seatRuns() ? { seatRuns: deps.seatRuns() } : {}), ...(deps.seatHybrids?.()?.length ? { seatHybrids: deps.seatHybrids() } : {}) },
       });
       if (res.status === 'absent') { disabled = true; return; }
-      if (res.status === 'unavailable') { unanswered = { runKey: lease.runKey, expected: lease.revision }; scheduleRetry(); return; }
+      if (res.status === 'unavailable') { scheduleRetry(); return; }
       retryIdx = 0;
       if (res.status === 'conflict') {
         // Our own earlier write landed after all: take its revision and send this save on top of it.
-        if (adoptOwnLostWrite(res.current, uid, lease)) { void svc.requestUpload(); return; }
+        if (ownRetries < MAX_OWN_RETRIES && adoptOwnLostWrite(res.current, uid, lease)) { ownRetries++; void svc.requestUpload(); return; }
+        ownRetries = 0;
         deps.onMoved(res.current); return;
       }
-      unanswered = null;
+      ownRetries = 0;
       // Only clear DIRTY if nothing was saved locally while the upload was in flight.
       const now = loadLease();
       if (now && now.runKey === lease.runKey) saveLease({ ...now, userId: uid, revision: res.revision, dirty: now.savedAt !== savedAt });
@@ -279,16 +302,24 @@ export function createCloudSave(deps: CloudSaveDeps): CloudSave {
       }
       const res = await deps.api.put({ runKey: lease.runKey, expected: lease.revision, deviceId: deviceId(), payload: null });
       if (res.status === 'absent') { disabled = true; return 'inactive' as const; }
-      if (res.status === 'unavailable') { unanswered = { runKey: lease.runKey, expected: lease.revision }; return 'offline' as const; }
+      if (res.status === 'unavailable') return 'offline' as const;
       if (res.status === 'conflict') {
-        if (adoptOwnLostWrite(res.current, uid, lease)) return 'ok' as const; // our own claim landed unanswered
+        // Our own claim landed unanswered, or the row moved under this device (its session wrote it): ours. Take it.
+        if (adoptOwnLostWrite(res.current, uid, lease)) return 'ok' as const;
         deps.onMoved(res.current); return 'moved' as const;
       }
-      unanswered = null;
       const now = loadLease();
       if (now && now.runKey === lease.runKey) saveLease({ ...now, userId: uid, revision: res.revision });
       return 'ok' as const;
-    }).then((r) => { if (r === 'offline') void svc.requestUpload(); return r; }),
+    }).then((r) => {
+      // A SESSION game's claim went to Supabase directly, past its session (R-SESSION-SAVE-MOVED-01): send the save to the
+      // session now, so it learns the claimed revision before its next write of the row (which expected the old one, was
+      // refused, and marked the game moved).
+      const l = r === 'ok' ? loadLease() : null;
+      if (l && deps.heldBySession?.(l.runKey)) saveLease({ ...l, dirty: true });
+      if (r === 'offline' || (l && deps.heldBySession?.(l.runKey))) void svc.requestUpload();
+      return r;
+    }),
     endRun: (runKey) => {
       const uid = deps.userId();
       const lease = uid ? leaseFor(uid) : null;
@@ -322,6 +353,19 @@ export function createCloudSave(deps: CloudSaveDeps): CloudSave {
       }
       const row = await deps.api.fetchRow();
       if (!row || row === 'absent' || row === 'unavailable' || row.payload?.v !== 1 || typeof row.payload.save !== 'string') return { decision: 'none' as TitleDecision };
+      // NEVER AN OLDER COPY OF OUR OWN (R-SESSION-SAVE-MOVED-01): a row of this same run that THIS device wrote (its session
+      // wrote it under our id) can carry a newer revision yet an OLDER save than the local slot, which is written every
+      // round. Adopting it rolled the player back. When the local save is further on, it is pushed over that row instead.
+      if (row.runKey === localRunKey && row.deviceId === deviceId() && deps.progressOf) {
+        const raw = deps.readLocal();
+        const mine = raw ? deps.progressOf(raw) : null;
+        const theirs = deps.progressOf(row.payload.save);
+        if (mine != null && theirs != null && mine > theirs) {
+          const l = loadLease();
+          saveLease({ userId: uid, runKey: row.runKey, revision: row.revision, dirty: true, savedAt: l?.runKey === row.runKey ? l.savedAt : Date.now() });
+          return { decision: 'push' as TitleDecision };
+        }
+      }
       return { decision, row };
     }),
     adopted: (row) => {

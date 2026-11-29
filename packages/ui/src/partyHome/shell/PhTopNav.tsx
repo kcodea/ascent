@@ -16,7 +16,8 @@ import { levelProgress } from '@game/progression';
 import { TITLE_LOGO_SRC } from '../../AscentLogo';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
 import { AetherIcon } from '../../progression/AetherIcon';
-import { aetherVisible, cratesVisible, mirrorFor, useProgression } from '../../progression/progressionStore';
+import { aetherVisible, cratesVisible, mirrorFor, packsVisible, useProgression } from '../../progression/progressionStore';
+import { shopTabTarget } from '../../progression/packShop/shopTabTarget';
 import { useHasNewRewards } from '../../progression/NewRewardsPopup';
 import { sfx } from '../../sfx';
 import { PAGES_CLOSED, useGame, type MenuDest } from '../../store';
@@ -26,7 +27,7 @@ import { getTitleText } from '../../titleTextConfig';
 import { warmPhPages } from './phWarm';
 import { useLiveCount } from '../../live/liveCount';
 import { clearDevToolsSlot, setDevToolsSlot } from './devToolsSlot';
-import { leaveCrates, openCrates, setFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
+import { leaveCrates, openCrates, openPackShopDoor, setFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
 import { unreadLabel, useFriendsBadge } from './friendsBadge';
 import './shell.css';
 
@@ -36,6 +37,12 @@ const PhFriends = lazy(() => import('./PhFriends').then((m) => ({ default: m.PhF
 export type PhNavCurrent = 'home' | 'compendium' | Exclude<MenuDest, 'menu' | 'friends'> | null;
 
 type PageDest = 'career' | 'collection' | 'rankings' | 'recent' | 'live' | 'patchnotes';
+
+/** The nav's Aether number: the account's, or the one a screen is showing (the pack shop's rolling count). Only this re-renders as it rolls. */
+function NavAether({ value }: { value: number }) {
+  const shown = usePhShell((s) => s.aetherShown);
+  return <b>{shown ?? value}</b>;
+}
 
 export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = false, extra }: {
   current: PhNavCurrent; friendsDocked?: boolean;
@@ -53,7 +60,9 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
   const progressionOn = useProgression((s) => s.capability === 'on');
   const mirror = useProgression((s) => mirrorFor(userId, s.mirror));
   const aetherOn = useProgression(aetherVisible);
-  const collectionOn = useProgression(cratesVisible) || import.meta.env.DEV;
+  const packsOn = useProgression(packsVisible);
+  // The Pack Shop follows packs_enabled alone: with packs on, the Shop (and the Collection) show whatever the crate switch says.
+  const collectionOn = useProgression(cratesVisible) || packsOn || import.meta.env.DEV;
   const friendsBadge = useFriendsBadge();
   const newRewards = useHasNewRewards();
   // LIVE GAMES (owner 2026-11-20): the tab glows green while anyone is playing, with the count on its icon's foot.
@@ -95,6 +104,12 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
       if (st.settingsOpen) { st.closeSettings(); return; }
       if (showBook) closeBook();
       st.openSettings();
+      return;
+    }
+    if (dest === 'crates' && shopTabTarget(packsOn, import.meta.env.DEV) !== 'chests') {
+      // The Shop tab goes through the shop's door into the pack shop (PackShopEntry.tsx; owner 2026-11-26): the real one once
+      // the server's `packs_enabled` is on, the lab's in a DEV build before that. Otherwise the Chest Shop below.
+      setFriendsOpen(false); if (showBook) closeBook(); openPackShopDoor();
       return;
     }
     if (dest === 'crates') {
@@ -171,11 +186,11 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
               // The Aether count is a way into the shop (owner 2026-11-06: "make the aether count clickable, link it to shop").
               <button type="button" className={`ph-coin ph-coinbtn${aetherOn ? '' : ' offline'}`} onClick={() => hop('crates')}
                 aria-label={aetherOn ? `${aether} Aether. Open the shop` : 'Aether, offline. Open the shop'} data-tip={aetherOn ? 'Aether: open the shop' : 'Aether (offline)'}>
-                <AetherIcon className="ph-aether" /><b>{aether}</b>
+                <AetherIcon className="ph-aether" /><NavAether value={aether} />
               </button>
             ) : (
               <span className={`ph-coin${aetherOn ? '' : ' offline'}`} aria-label={aetherOn ? `${aether} Aether` : 'Aether, offline'} data-tip={aetherOn ? 'Aether' : 'Aether (offline)'}>
-                <AetherIcon className="ph-aether" /><b>{aether}</b>
+                <AetherIcon className="ph-aether" /><NavAether value={aether} />
               </span>
             )
           )}

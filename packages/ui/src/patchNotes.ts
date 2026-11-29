@@ -56,8 +56,64 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-28',
+    label: 'Card Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs replace chests. Every pack holds 5 cards, and you buy them in the Shop.',
+        details: [
+          'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
+          'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850.',
+          'The odds are shown on Rarity packs.',
+          'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
+          'Every 15 packs you buy earns you a free Epic pack.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New accounts start with nine packs, and you earn a Legendary pack every 5 levels from now on.',
+        details: [
+          'The nine starting packs are 5 Common, 2 Rare, 1 Epic and 1 Legendary.',
+          'Level packs start with the levels you reach from now on; the levels you had already passed do not count.',
+          'Players here at launch also get a one-time Aether gift.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Chests you already hold are kept, sealed, until they are exchanged in a later update.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
+        details: [
+          'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
+          'Switching windows while you play no longer pops up "Your game moved" either.',
+          'A game you come back to is live again, so friends can watch it.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-27',
     changes: [
+      {
+        category: 'Systems',
+        text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',
+        details: [
+          'The same journey as the start of a game takes you to a new place, Terys Gate. It glows gold for a win, green for the top four, and red otherwise.',
+          'A brand new results screen: your place, your rank change and your Account XP, then Match Info to see every player\'s final board, runes, hero power and Ancient, and when they went out.',
+          'The announcer has new lines for every place, in every announcer voice.',
+          'Arriving at Terys Gate, the portal flares awake and its runes light up.',
+          'Terys Gate is also the new backdrop of the main menu.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'Fixed: a spell granted while your hand was full (for example a Dragonflame from Rune of Dragon Hoard) could land on your board in a minion slot.',

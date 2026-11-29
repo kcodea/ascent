@@ -1388,4 +1388,35 @@ export const PERSISTENCE_RULES: GameRule[] = [
     currentBehaviour: 'Conforms once 2026-11-30-analytics-exclude-test-guests.sql is applied. Before, 44 nameless test guests showed as new and ranked players, and the health card read "52 checks failing" for 4.',
     enforcement: { kind: 'scenario', refs: ['apps/dash/src/server/analytics.db.test.ts'], lastVerifiedAt: '2026-11-23' },
   },
+  {
+    id: 'R-SESSION-SAVE-MOVED-01',
+    title: 'A resumed game is never told it moved to another device when only this device played it',
+    statement:
+      'A saved ranked, casual or Practice game that this device left and resumed is never stopped with "Your game moved" '
+      + 'and never rolled back, unless another device really continued it. The account\x27s cloud row of the same run that '
+      + 'THIS device wrote (directly, or through the game\x27s session, which writes it under this device\x27s id) is this '
+      + 'device\x27s own: its revision is taken, never reported as a move. Continue\x27s claim is passed on to the game\x27s '
+      + 'session at once, and a session whose write is refused by a row this same device wrote on the same run takes that '
+      + 'revision and writes again. A session that did mark the run moved lets it go as soon as the client saves at or past '
+      + 'the revision it moved to. The title never adopts a cloud copy this device wrote over a local save that is further on '
+      + 'in the game (it pushes the local one). The owner of a game that ended abandoned (left on the title) may reopen its '
+      + 'live link on Continue, so the resumed game is live and watchable again. Every "Your game moved" screen is reported '
+      + '(client_crash_reports, kind cloud_moved).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Rooks, Discord), 2026-11-28', quote: 'I played a few rounds then it essentially errored out ... took me back to the few rounds before' },
+      { kind: 'owner-chat', ref: 'Owner via coordinator, 2026-11-28', quote: 'Owner approved: fix the Rooks issue.' },
+      { kind: 'code', ref: 'packages/ui/src/cloudSave.ts (adoptOwnLostWrite, claim, checkAtTitle, saveProgress); packages/ui/src/store.ts (onCloudMoved); workers/versus/src/core/sessionCore.ts (save, flushed, ownLineage); workers/versus/src/core/liveCore.ts (reopenAbandoned); workers/versus/src/session.ts (reopensAbandoned)' },
+    ],
+    currentBehaviour:
+      'Conforms from this PR (client) once the hub worker is deployed (the session and live-link parts). Before it, a '
+      + 'session game\x27s save was held on the hub, which answered the row\x27s old revision, while Continue\x27s claim bumped '
+      + 'the row on Supabase past it. The session\x27s next write was refused, it marked the run moved for good, and every '
+      + 'later save of the game showed "Your game moved"; loading "the newer game" brought back the row, which still held '
+      + 'the save from when the player left. Leaving to the title also ended the live link for good, so the resumed game '
+      + 'was never watchable and the session wrote every save to Supabase a minute after it arrived.',
+    example: 'Ann leaves her ranked game at round 6 to play Versus, then presses Continue. She plays rounds 7 to 12 with no interruption, and if she alt-tabs to chat between rounds nothing pops up. Her saved game is at round 12, never back at round 6.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sessionSaveMoved.test.ts', 'workers/versus/test/sessionCore.test.ts', 'workers/versus/test/liveCore.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
 ];

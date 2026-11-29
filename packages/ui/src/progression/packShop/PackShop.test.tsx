@@ -118,7 +118,7 @@ describe('PackShop', () => {
   const provisionalIn = (call: string | undefined): string[] => (call ?? '').replace(/^setHand:/, '').split(',').filter((id) => id.startsWith('pending:'));
   const lastHand = (): string | undefined => fake().calls.filter((c) => c.startsWith('setHand')).at(-1);
 
-  it('a drop across the line LANDS AT ONCE (R-PROG-PACK-13): the wallet drains, the pack joins the hand, one request id; the answer only confirms it', async () => {
+  it('a drop across the line LANDS AT ONCE (R-PROG-PACK-14): the wallet drains, the pack joins the hand, one request id; the answer only confirms it', async () => {
     render();
     expect(fake().calls.slice(0, 3)).toEqual(['setShelf:rare,epic', 'setHand:h1', 'setAffordable:rare,epic,box']);
     fire((e) => { e.onPickUp('shelf', 'rare'); });

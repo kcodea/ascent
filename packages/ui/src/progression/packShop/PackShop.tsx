@@ -40,7 +40,7 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  *
  * THE PURCHASE LANDS AT ONCE (owner 2026-11-29: "there is some pretty sizeable delay when purchasing a card pack from shop
  * and it registering and actually being added to the counter ... is there a way to improve this so its immediate?",
- * then "Yes, land instantly"; R-PROG-PACK-13). Everything the server checks that the shop can see (room on the counter,
+ * then "Yes, land instantly"; R-PROG-PACK-14). Everything the server checks that the shop can see (room on the counter,
  * the balance, sold out) is checked first; then, with no wait, the pack joins the hand as a PROVISIONAL pack
  * (`pending:<request id>:<n>`), `buySettled(true)` sends a carried pack in, and `payAether` drains the price from the
  * wallet. The server call runs behind it. Purchases are sent ONE AT A TIME, in order (`queueRef`): a second pack can be

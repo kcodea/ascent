@@ -18102,6 +18102,25 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-13',
+    title: 'Every pack price the code ships is on the live pack_config row: a new or retuned price lands by an UPDATE migration, never by the seed alone',
+    statement:
+      'The shop prices every pack from the live pack_config row. A Category pack costs its own categoryPackPrice when it has '
+      + 'one (Card Plate 350, Attack Animation 800) and themedPackPrice (200) otherwise. The seed in the packs file only writes '
+      + 'a row that is not there yet, so a price added or changed after a database was seeded reaches it only through its own '
+      + 'idempotent UPDATE migration, shipped in the same change. The live row and DEFAULT_PACK_ECONOMY never disagree on a price.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (PR #2906, the Category Packs shelf prices)', quote: 'i want them all to be 200, except card plate pack should be 350 and attack animation pack should be 800' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-29 (Claude Code session; the live row was missing the prices, asked to fix it as a migration PR)', quote: 'Yes, open the PR' },
+      { kind: 'fix-pr', ref: 'fix/pack-category-prices-live — supabase/migrations/2026-12-04-pack-category-prices.sql' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-01-packs.sql (pack_config seed, on conflict do nothing; progression_pack_shelf)' },
+    ],
+    currentBehaviour: 'Found 2026-11-29: the live row had no categoryPackPrice (seeded before #2906), so Card Plate and Attack Animation packs sold for 200. Fixed by 2026-12-04-pack-category-prices.sql, run on the live database the same day. Only categoryPackPrice is pinned; nothing yet checks other later-added pack fields against the live row.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-14',
     title: 'A pack bought in the Pack Shop lands on the counter at once; the server confirms it behind it',
     statement:
       'Buying a pack never waits for the server. Once the shop has checked what it can see (room on the counter, the balance, '

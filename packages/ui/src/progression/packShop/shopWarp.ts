@@ -12,9 +12,9 @@ import { Filter, GlProgram, UniformGroup } from 'pixi.js';
 
 export const WARP_VERT = `in vec2 aPosition;
 out vec2 vTextureCoord;
-uniform vec4 uInputSize;
-uniform vec4 uOutputFrame;
-uniform vec4 uOutputTexture;
+uniform highp vec4 uInputSize;
+uniform highp vec4 uOutputFrame;
+uniform highp vec4 uOutputTexture;
 void main(void) {
   vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;
   position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;
@@ -23,11 +23,13 @@ void main(void) {
   vTextureCoord = aPosition * (uOutputFrame.zw * uInputSize.zw);
 }`;
 
+// highp on the frame uniforms: they are shared with the vertex stage (highp), and a precision that differs between the
+// two stages fails the LINK (the stage then draws nothing: the whole shop vanished at the pulse, owner 2026-11-29)
 export const WARP_FRAG = `in vec2 vTextureCoord;
 out vec4 finalColor;
 uniform sampler2D uTexture;
-uniform vec4 uInputSize;
-uniform vec4 uOutputFrame;
+uniform highp vec4 uInputSize;
+uniform highp vec4 uOutputFrame;
 uniform vec2 uCentre;   // stage px
 uniform float uH;       // stage height px (the ring's unit)
 uniform vec4 uRing;     // r, strength, echo r, echo strength (stage heights)

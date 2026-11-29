@@ -18218,7 +18218,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms as of 2026-11-29 (feat/pack-open-buffer): a 750 ms rise after the 420 ms travel, then a 620 ms pulse and '
       + 'settle. The warp aura needs WebGL (the shop asks for it); without it the pulse and settle play with no aura. Reduced '
-      + 'motion and the no-Pixi fallback have no pedestal, so no charge.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-11-29' },
+      + 'motion and the no-Pixi fallback have no pedestal, so no charge. Found in review 2026-11-29 (owner: "it goes invisible when it '
+      + 'goes to pulse"): the warp shader declared its frame uniforms at a different precision from its vertex stage, failed to '
+      + 'link, and the whole shop drew nothing while the pulse played; both stages now declare them highp (shopWarp.test.ts).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts', 'packages/ui/src/progression/packShop/shopWarp.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
 ];

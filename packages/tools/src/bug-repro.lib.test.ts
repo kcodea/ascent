@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, createRun, reduce, runQaScenario, serialize, setIdOf, snapshotBoard, validateQaScenario, type Action, type BoardSnapshot, type BugIncidentCapsule, type BugReportEnvelope, type RunState } from '@game/sim';
 import { buildStarterTest, combatEventLines, reconstructFromSeed, reproEnvelope, validateContentIds } from './bug-repro.lib';
 import { buildQaScenarioFromEnvelope, compareCapturedCombat, qaScenarioRepro, untrustedClaimQuestion } from './bug-qa-scenario.lib';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 /** Drive a tiny deterministic run with the same greedy loop the replay harness uses, recording ONLY
  *  accepted (state-changing) actions — exactly what the reporter's capture stores. `pinBoard` pre-pins the
@@ -34,7 +35,7 @@ function recordRun(seed: number, untilCombat: boolean, pinBoard?: BoardSnapshot)
     if (s.questOffer) { act({ type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { act({ type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { act({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { act({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { act(pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { act({ type: 'resolveCombat' }); continue; }
     if (s.hand.length > 0 && s.board.length < CONFIG.boardMax) { act({ type: 'play', uid: s.hand[0]!.uid }); continue; }
     if (s.embers >= CONFIG.minionCost && s.shop.length > 0 && s.board.length + s.hand.length < CONFIG.boardMax && act({ type: 'buy', uid: s.shop[0]!.uid })) continue;

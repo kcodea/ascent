@@ -33,6 +33,7 @@ export * from './beatProbe';
 export { currentCollector, withActiveCollector } from './activeCollector';
 export * from './odds';
 export * from './snapshot';
+export { pendingAimAnswer } from './aimAnswer'; // the one answer a scripted driver gives a pending aim
 export * from './runBuffRows';
 export * from './emotes';
 export * from './boardSide';

@@ -55,6 +55,7 @@ import type { BoardMinion } from '@game/core';
 import { applyCardsBought, applyEndOfTurn, conjuredStats, implosionCasts, queueDiscover, spellCasts, spellCostReduction, weldMagnetic } from './recruit';
 import { rollShop } from './shop';
 import { pinSet1Era } from './testPin';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 // This suite predates set 2 going live (2026-07-31) and tests set-1-era content + the quest-era run loop —
 // still-shipped mechanics. Pin the era rather than rewrite the fixtures. See `testPin.ts`.
@@ -70,7 +71,7 @@ function playToEnd(seed: number): RunState {
     } else if (s.chooseOne) {
       s = reduce(s, { type: 'chooseOne', index: 0 }); // resolve a pending Choose One (Runic Beetle / Wildwood Shaper)
     } else if (s.pendingTarget) {
-      s = reduce(reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }), { type: 'resolveShopDeath' }); // pick a target (Runic Beetle / Toxin Tender)
+      s = reduce(reduce(s, pendingAimAnswer(s)!), { type: 'resolveShopDeath' }); // pick a target (Runic Beetle / Toxin Tender)
     } else if (s.discover) {
       s = reduce(s, { type: 'discover', index: 0 }); // resolve a pending Discover (triple reward / Discover spell)
     } else if (s.phase === 'combat') {

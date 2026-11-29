@@ -20,6 +20,7 @@ import { createRun, type Action, type RunState, type ShopCard, type RunMode } fr
 import { ancientOfferOpen, ancientPairingHeroId, type AncientId } from './ancients';
 import { releaseAncients } from './ancientsRelease';
 import { reduce, playerCombatSideState } from './reducer';
+import { pendingAimAnswer } from './aimAnswer';
 import { handCardLocked, rubyStatBonus, spellAttackBonus, spellHealthBonus, tribesPlayedThisTurn } from './recruit';
 import { unusedEquipmentCount } from './equipment';
 import { gatherRunBuffs, type BuffRow } from './runBuffRows';
@@ -646,6 +647,9 @@ export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, ma
   const botRng: Rng | null = opts?.preferTribe || opts?.cardWeight ? makeRng(seed ^ 0xb07b07) : null;
   const snaps: BoardSnapshot[] = [];
   let steps = 0;
+  // Hand cards whose aim found no legal answer this turn (see the pending-aim branch): not replayed until the next wave.
+  const aimSkip = new Set<string>();
+  let aimSkipWave = -1;
   // Every branch below goes through `step`, which reports whether the action actually moved the state. That
   // report is load-bearing: a blocked action used to `continue` regardless, and a hand card that could never be
   // played (a targeted set-2 spell with no legal target, a Ruby on an empty board) spun the loop until the
@@ -690,7 +694,24 @@ export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, ma
       break;
     }
     if (s.chooseOne) { if (step({ type: 'chooseOne', index: 0 })) continue; break; }
-    if (s.pendingTarget) { if (step({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid })) continue; break; }
+    // A PENDING AIM (an aimed Shout, a targeted Choose One, Common Ground's second pick). The aim has its own legality
+    // rule (Baby Gastrid takes a friendly DWARF, a spell may take a Shop minion), so the left-most body is not always a
+    // legal answer, and a refused pick used to end the recording right there (`autoplayRun(11, 'soren')` stopped at
+    // wave 6 on a Baby Gastrid). `pendingAimAnswer` is the first body the reducer accepts (the left-most board body is
+    // still tried first, so every recording that already worked is unchanged). Nothing accepted: it backs out (the card
+    // stays in hand, unplayed for the rest of this turn so the loop cannot reopen the same aim), and a committed aim an
+    // older save holds is left for End Turn, which resolves it on a random legal target (R-TARGET-07).
+    if (s.pendingTarget) {
+      const aimUid = s.pendingTarget.uid;
+      const answer = pendingAimAnswer(s)!;
+      if (answer.type === 'cancelChoice') {
+        if (aimSkipWave !== s.wave) { aimSkipWave = s.wave; aimSkip.clear(); }
+        aimSkip.add(aimUid);
+      }
+      if (step(answer)) continue;
+      if (step({ type: 'faceOmen' })) { if (s.lastCombat) snaps.push(snapshotBoard(s)); continue; }
+      break;
+    }
     // THE ANCIENTS AWAKENING (R-ANCIENTS-RELEASE-02): the offer refuses End Turn, so a recording that never answered it
     // ended at the awakening and the seat went boardless. Answered after the other modals (the reducer takes the pick
     // only once they are closed). The offer is a seeded draw of three, so its first option is a seeded pick.
@@ -699,7 +720,7 @@ export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, ma
     if (s.hand.length > 0 && s.board.length < 7) {
       // First PLAYABLE card, not blindly hand[0] — an unplayable card in slot 0 must not wedge the whole hand.
       let played = false;
-      for (const c of s.hand) { if (step({ type: 'play', uid: c.uid })) { played = true; break; } }
+      for (const c of s.hand) { if (aimSkipWave === s.wave && aimSkip.has(c.uid)) continue; if (step({ type: 'play', uid: c.uid })) { played = true; break; } }
       if (played) continue; // otherwise fall through: nothing in hand can be played right now
     }
     if (s.embers >= 3 && s.board.length + s.hand.length < 7 && s.shop.length > 0) {

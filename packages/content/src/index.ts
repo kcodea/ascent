@@ -206,6 +206,9 @@ const IMPLICIT_REF_EFFECTS: Record<string, readonly string[]> = {
 export function referencedCardIds(card: CardDef): string[] {
   const ids = new Set<string>();
   if (card.ascendInto) ids.add(card.ascendInto);
+  // QUEST (minion keyword): the card its reward names (the granted card, the form it evolves into).
+  if (card.quest?.reward.kind === 'card') ids.add(card.quest.reward.cardId);
+  if (card.quest?.reward.kind === 'evolve') ids.add(card.quest.reward.into);
   const effects = [...card.effects, ...(card.chooseOne?.flatMap((o) => o.effects) ?? [])];
   for (const effect of effects) {
     const params = (effect.params ?? {}) as Record<string, unknown>;
@@ -244,6 +247,9 @@ export function validateCards(cards: CardDef[] = ALL_CARDS): void {
     if (card.ascendInto && !has(card.ascendInto)) {
       throw new Error(`${card.id}: ascendInto references missing card "${card.ascendInto}"`);
     }
+    // A minion Quest's reward card (the granted card, the form it evolves into) must resolve too.
+    const questRef = card.quest?.reward.kind === 'card' ? card.quest.reward.cardId : card.quest?.reward.kind === 'evolve' ? card.quest.reward.into : undefined;
+    if (questRef && !has(questRef)) throw new Error(`${card.id}: quest reward references missing card "${questRef}"`);
     for (const effect of card.effects) {
       const params = (effect.params ?? {}) as Record<string, unknown>;
       if (TOKEN_REF_EFFECTS.has(effect.do)) {

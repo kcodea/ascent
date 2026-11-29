@@ -222,6 +222,8 @@ export function combatEventLines(result: CombatResult): CombatEventLine[] {
       case 'proccrit': text = `${n(e.source)} rolls ×${e.mult}`; break;
       case 'hpGrant': text = `${n(e.target)} HP-grant now ${e.amount}`; break;
       case 'spellProgress': text = `${n(e.target)} spell tally ${e.amount}`; break;
+      case 'minionQuestProgress': text = `${n(e.target)} Quest counter ${e.progress}`; break;
+      case 'minionQuestComplete': text = `${n(e.target)} completes its Quest (${e.reward}, ${e.side})`; break;
       case 'questTrigger': text = `${e.flag} fires (${e.side})`; break;
       case 'questComplete': text = `quest ${e.questId} completes (${e.side})`; break;
       case 'pummelTrigger': text = `${n(e.source)}'s Pummel triggers (${e.marker}, ${e.side})`; break;

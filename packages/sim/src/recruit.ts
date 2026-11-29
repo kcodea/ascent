@@ -218,6 +218,7 @@ import { SPELL_POWER_EXCUSED } from './docbot/historyRegistry';
 import { COLLAPSE_ORIGINALS, buffStarform, collapseHits, collapseStarform, createStarform, destroyStarform, hasStarform, starformConsumeShopMinion, starformFollowShopBuff, starformRefreshLand } from './starform';
 import { syncStarDestroyer } from './equipment';
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
+import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
 
@@ -781,6 +782,11 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   const slumber = deepSlumberExtra(card, attack, health);
   card.attack += slumber.attack;
   card.health += slumber.health;
+  // QUEST (minion keyword): "buff this minion N times" counts each stat gain that lands on it while it stands on the
+  // board (a Gild's base is not a gain). Counted here, the one chokepoint every run-side gain crosses.
+  if ((attack > 0 || health > 0) && source !== 'Gild' && card.minionQuestOwner === card.uid && (!VAULT || VAULT.board.includes(card))) {
+    for (let i = 0; i < Math.max(1, count); i++) tickMinionQuestBuffed(card);
+  }
   // AN ANCIENT'S GRANT LEAVES THE HERO-POWER BUTTON (owner 2026-11-16, R-FX-ANCIENT-TENDRIL-01): the one Shop tag. A
   // board minion gaining stats from an Ancient's name gets its own `fromHeroPower` record, the moment it lands, whatever
   // capture (or none) the grant was made inside; `captureBuffFx` leaves that share to it (see there). Display only.
@@ -1794,6 +1800,7 @@ export function noteFodderConsumed(state: RunState, fa: number, fh: number, eate
   state.fodderConsumedThisTurn.health += fh;
   state.runFodderConsumed ??= { count: 0, stats: 0 };
   state.runFodderConsumed.count += 1;
+  tickMinionQuests(state, 'consume', 1); // QUEST (minion keyword): "Consume N minions" (a Fodder)
   state.runFodderConsumed.stats += fa + fh;
   // Rune of Consumption (reworked 2026-07-21): every Fodder Consumed permanently improves your run-wide Fodder
   // aura by +1 Attack OR +1 Health, chosen at RANDOM (was a flat +2/+1). One coin flip per improve, so Rune of
@@ -3428,6 +3435,7 @@ export function mintRubies(
   // Set 2 — Candle Conduit: "when you get a Ruby" fires once per Ruby actually minted. A reaction only PLAYS a
   // Ruby (never mints), so this can't recurse.
   if (!silent) for (let r = 0; r < minted; r++) fireOnRubyGained(state);
+  tickMinionQuests(state, 'rubies', minted); // QUEST (minion keyword): "get N Rubies", per Ruby that landed in hand
   // Gangplank: a minted Ruby is a card added to hand. Watchers add no card, so no recursion.
   // Same contract as `conjureToHand`: fire per minted Ruby and stamp the ledger against the reduce-level diff.
   for (let i = 0; i < minted; i++) {
@@ -13108,6 +13116,7 @@ function bankSpoils(state: RunState, sold: BoardCard): void {
 }
 
 export function settleMinionSale(state: RunState, sold: BoardCard): void {
+  tickMinionQuests(state, 'sell', 1, minionQuestTypeOf(sold), sold.uid); // QUEST (minion keyword): "Sell N minions"
   ancientOnSale(state, sold); // ANCIENT OF FORTUNE: a gilded sale gets a plain copy (a no-op unless the run has it)
   // Hoarder sells for a flat 2 Gold (golden 4); everything else for the base sell value. Rune of
   // Bartering (Shout minions sell for 2) is folded into the shared helper, so the UI coin matches.
@@ -13409,6 +13418,7 @@ function shoutFireCount(state: RunState, def: CardDef, _uid?: string): number {
   // writer won and the rest vanished from the tally. A REPLAYED Shout counts exactly like a played one (owner
   // report 2026-07-21: a quest whose own reward re-fires Shouts couldn't advance itself).
   if (isShout) state.lastShoutFires = (state.lastShoutFires ?? 0) + n;
+  if (isShout) tickMinionQuests(state, 'shout', n); // QUEST (minion keyword): "trigger N Shouts", the same fire count
   return n;
 }
 
@@ -14406,6 +14416,7 @@ export function consumeShopOffer(
   const { attack: fa, health: fh } = offerBuyStats(state, offer);
   state.shop.splice(offerIndex, 1); // eaten — leaves the tavern
   state.shopMinionsEaten = (state.shopMinionsEaten ?? 0) + 1; // Bottomless Banquet's objective meter
+  tickMinionQuests(state, 'consume', 1); // QUEST (minion keyword): "Consume N minions" (a Shop minion)
   const ctx = makeContext(state);
   const gainA = fa * times;
   const gainH = fh * times;
@@ -15534,6 +15545,7 @@ export function fireShopRally(state: RunState, card: BoardCard): void {
   }
   for (let f = 0; f < 1 + extras; f++) {
     state.lastRallyFires = (state.lastRallyFires ?? 0) + 1;
+    tickMinionQuests(state, 'rally', 1); // QUEST (minion keyword): a Shop Rally is a Rally trigger
     if (isTribe(card, 'spirit')) runeCallAndAnswerShop(state); // RUNE OF CALL AND ANSWER: a Spirit's Shop Rally
     // One free refresh per copy held (boolean-flag family, owner 2026-08-27 — `flagCopies` is the copy channel).
     if (state.questFlags?.runeHerdingHorn) { procRuneId(state, 'rune_herding_horn'); state.freeRolls += Math.max(1, state.flagCopies?.runeHerdingHorn ?? 1); }
@@ -17893,6 +17905,8 @@ function withPlayTrigger(ctx: RecruitContext, played: BoardCard, effect: EffectD
 }
 
 export function playCard(state: RunState, played: BoardCard): void {
+  // QUEST (minion keyword): "play N <type>" on every Quest minion already on the board (never its own play).
+  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
   noteEldersVoicePlay(state, played); // Elder's Voice: the turn's first PLAYED Shout card is remembered
   syncRunTribes(state); // Rune of Drakko: the played body (and every other copy) carries the run's type overrides before any trigger reads tribes
   syncUnity(state); // Rune of Unity: the played body may complete the full house, before any of its triggers read tribes

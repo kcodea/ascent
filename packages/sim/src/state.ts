@@ -5,7 +5,7 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import { makeRng } from '@game/core';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
@@ -413,6 +413,17 @@ export interface BoardCard {
   /** Tara: accumulated stat-grants across combats (from `CombatResult.playerAscendCount`). At the card's
    *  `ascendAt` threshold it ascends to `ascendInto` in settleCombat, keeping its stats. */
   ascendProgress?: number;
+  /** QUEST, THE MINION KEYWORD (`CardDef.quest`; nothing to do with `activeQuests`). This copy's progress toward its
+   *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
+  minionQuestProgress?: number;
+  /** QUEST: this copy's Quest has paid. It never pays again (a Gilded combine keeps the mark). */
+  minionQuestDone?: boolean;
+  /** QUEST (`goal.ownType`): the type this copy rolled when it entered the board. */
+  minionQuestTribe?: Tribe;
+  /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
+   *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
+   *  original's progress: it starts its own Quest at 0 at the next action boundary. */
+  minionQuestOwner?: string;
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -2435,6 +2446,11 @@ export interface RunState {
    *  your drag from hand, Crownvein's board-wide play, End of Turn mints, all of it — so one delta covers
    *  every source without touching a single play site. */
   rubyLandedFxSeq?: number;
+  /** QUEST (minion keyword), PRESENTATION ONLY: the Quest minions that completed in the Shop on the action that last
+   *  bumped `minionQuestFxSeq`, with the reward kind. Seq-gated like the payloads above; never read by the sim. For an
+   *  `evolve` reward `cardId` is the form it became. A Quest that completes mid-fight logs `minionQuestComplete`. */
+  minionQuestFxSeq?: number;
+  minionQuestFx?: { uid: string; cardId: string; reward: MinionQuestReward['kind'] }[];
   /** Every card a Ruby landed on this action — board minions first, then TAVERN OFFERS (a Ruby targets `any`,
    *  so it can buff a minion before you buy it). A LIST, not a single uid, because one card can play Rubies
    *  across the whole board (Frenzied Excavator, Ruby Excavation); the UI staggers the cue down this list so a

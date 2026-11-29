@@ -26,6 +26,7 @@ import { gatherRunBuffs, type BuffRow } from './runBuffRows';
 import type { ThreatId } from './threats';
 import type { RecordedEmote } from './emotes';
 import { countedGoldSpentThisTurn } from './goldSpent';
+import { minionQuestCombatFields } from './minionQuest';
 
 /** Where a pool board came from. 'self' = your own captured run; 'friend' = a friend's imported board;
  *  'house' = a board shipped with the game (seeded bot runs); 'synthetic' = computer-generated within a
@@ -347,6 +348,7 @@ function cleanBoard(s: RunState): BoardMinion[] {
     // rule text and fought weaker than the real board did.
     ...(c.hpGrantBonus ? { hpGrantBonus: c.hpGrantBonus } : {}),
     ...(c.ascendProgress ? { ascendProgress: c.ascendProgress } : {}),
+    ...minionQuestCombatFields(c), // QUEST (minion keyword): a served copy keeps counting from its real progress (or stays paid)
     ...(c.spellProgress ? { spellProgress: c.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(c.spiritTally ? { spiritTally: c.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's Spirits-since-played (SoC reads it)
     // Vaultkeeper: its improve is a RUN-WIDE tally (`tribeUnionPlays`), not a per-copy one, so a served copy carries

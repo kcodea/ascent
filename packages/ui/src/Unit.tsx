@@ -156,6 +156,7 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
         grantedRallyShout: u.grantedRallyShout, // Auctioneer × War: the granted Rally prints in combat too
         taughtSpellId: u.taughtSpellId, // a Mage-Pup names the spell it was taught
         spellProgress: u.spellProgress, spiritTally: spiritTallyShown, ascendProgress: u.ascendProgress, summonBonus: u.summonBonus,
+        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, // QUEST (minion keyword): ticks live mid-fight
         overflowBonus: u.overflowBonus, hpGrantBonus: u.hpGrantBonus, eotBonus: u.eotBonus, eotTick: u.eotTick,
         sellBonus: u.sellBonus, attackSeen: u.attackSeen, permaGain: u.permaGain,
         // Squirl Scout's snowball LIVE (R-TEXT-11): a combat Squirl Scout Shout grows it mid-fight, and the replay's
@@ -310,6 +311,8 @@ export const Unit = memo(UnitInner, (a, b) =>
   // compared below for bleed cards only.)
   a.u.avengeSeen === b.u.avengeSeen &&
   a.u.ascendProgress === b.u.ascendProgress &&
+  a.u.minionQuestProgress === b.u.minionQuestProgress && // QUEST (minion keyword): only its own ticks move it
+  a.u.minionQuestDone === b.u.minionQuestDone &&
   a.u.hpGrantBonus === b.u.hpGrantBonus &&
   a.u.spellProgress === b.u.spellProgress &&
   a.u.shopSpellsLive === b.u.shopSpellsLive && // ticks only on a Shop-spell cast mid-fight (rare) — Cinderchef's live gain

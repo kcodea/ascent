@@ -72,6 +72,7 @@ import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
+import { carryBackMinionQuests, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -113,6 +114,7 @@ function spendGold(s: RunState, amount: number): void {
     }
   }
   applyGoldSpent(s, amount);
+  tickMinionQuests(s, 'goldSpent', amount); // QUEST (minion keyword): "spend N Gold", counted Gold like every spend meter
   ancientOnGoldSpent(s, amount); // ANCIENTS × Brackus: Fortune's 50 Gold Discover, Genesis' Gild (a no-op unless picked)
   advanceQuestsBy(s, (o) => o.event === 'spendGold', amount); // Coin Hoard: "Spend N Gold" (counted, Big Spender included)
   // ANCIENT OF BONDS × Nadja (a no-op unless picked): every spend of 1+ Gold gives 2 random minions +2/+4. Placed above
@@ -1704,6 +1706,16 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     const eatenDelta = (next.shopMinionsEaten ?? 0) - (state.shopMinionsEaten ?? 0);
     if (eatenDelta > 0) advanceQuestsBy(next, (o) => o.event === 'consumeShopMinion', eatenDelta);
     if (fcAfter.stats > fcBefore.stats) advanceQuestsBy(next, (o) => o.event === 'consumeStats', fcAfter.stats - fcBefore.stats);
+  }
+  // QUEST, THE MINION KEYWORD (2026-11-25): the one place a filled Quest pays. Everything this action counted is in
+  // (the ticks sit at each event's own chokepoint), so pay what is full: an `evolve` in any phase, every other reward
+  // only while the Shop is open (a Quest filled at End of Turn or in a fight waits for the next Shop's Start of Turn
+  // beat). THEN arm the Quest minions that entered the board this action, so a minion never counts its own arrival.
+  if (next !== state) {
+    const handBeforeQuests = next.hand.length;
+    settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
+    syncMinionQuests(next);
+    if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
   }
   // Bump the FX sequence once per action that actually buffed OTHERS (including the Hunter reaction wrapped
   // above, which runs before this). The UI fires the shop-buff replay once per bump; a no-op / non-buffing
@@ -4504,6 +4516,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
 
     case 'faceOmen': {
       endRecruitTurn(s);
+      // QUEST (minion keyword): a Quest that End of Turn filled EVOLVES now, before the fight is prepared, so the
+      // new form fights. Its other rewards wait for the next Shop.
+      settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
       // Resolve combat now (deterministic) but don't apply the outcome yet —
       // the UI replays the event log, then dispatches `resolveCombat`.
       // Serve a strength-matched real board from the opponent pool when one exists (getting off the
@@ -5068,6 +5083,8 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
   // Respect the hard 10-card hand cap. If the hand is full the golden goes onto the board rather than
   // over-capping the hand — the reward is never lost. Board copies are consumed FIRST (see `pullCopies`), so a
   // full hand next to any board copy always has a freed slot; an all-hand triple frees hand room instead.
+  // QUEST (minion keyword): the furthest copy's progress; already paid if any copy had paid.
+  Object.assign(goldenCard, minionQuestGildCarry(def, combined, goldenCard.uid));
   if (s.hand.length < handCap(s)) s.hand.push(goldenCard);
   else s.board.push(goldenCard);
   carrySableBond(s, combined, goldenCard.uid);
@@ -5259,6 +5276,7 @@ export function playerBoardMinions(board: readonly BoardCard[]): BoardMinion[] {
     overflowBonus: b.overflowBonus, // Flowing Monk: flat grant bonus from the triple combine
     hpGrantBonus: b.hpGrantBonus ?? 0, // Sergeant: seed the Deathrattle HP-grant accrual into combat
     ascendProgress: b.ascendProgress ?? 0, // Tara: seed the prior ascend tally so the live tracker shows the total
+    ...minionQuestCombatFields(b), // QUEST (minion keyword): the counter (while it counts), the paid mark, the rolled type
     spellProgress: b.spellProgress, // Guel: seed his on-board spell tally so the live combat text scales (not stuck at base)
     spiritTally: b.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Festival Keeper / Aspect print it
     // Pummel (Han Gover, Goldvein): the LIFETIME damage tally, seeded into the fight so the meter continues from
@@ -5665,11 +5683,14 @@ function settleCombat(s: RunState, result: CombatResult): void {
       card.ascendProgress = (card.ascendProgress ?? 0) + count;
       const def = CARD_INDEX[card.cardId];
       if (def?.ascendAt && def.ascendInto && card.ascendProgress >= def.ascendAt && card.cardId !== def.ascendInto) {
-        card.cardId = def.ascendInto;
-        card.tribe = CARD_INDEX[def.ascendInto]?.tribe ?? card.tribe;
+        evolveBoardCard(card, def.ascendInto); // the ONE run-side evolve (a minion Quest's `evolve` reward uses it too)
       }
     }
   }
+  // QUEST (minion keyword): each tracking body's counter comes home (a body that died reports what it counted before
+  // dying). A Quest the fight filled EVOLVES its board card now; any other reward is paid at the next Shop's start.
+  carryBackMinionQuests(s, result.playerMinionQuests);
+  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
   // Permanent mid-combat gains carry back to the run board (recorded as a buff so the inspect view shows
   // the source), win or lose. `engraved` comes from the *combat* minion's live keywords — so a minion
   // Engraved only at Start of Combat (Taurus's neighbor) carries its gains back and is labelled "Engraved",
@@ -6896,6 +6917,15 @@ function advanceCombat(s: RunState): void {
   // here as the shop opens, alongside the Start-of-Turn rune rewards below.
   // Each board minion's Start of Turn is its OWN beat (its medallion pulses, then what it made lands), left to right.
   applyStartOfTurn(s, (card, fire) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, fire, { always: true }));
+  // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
+  // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
+  // filled at End of Turn or mid-fight hands over its Discover / card / max Gold / Shop buff / Triple Reward.
+  tickMinionQuestTurns(s);
+  settleMinionQuests(s, {
+    shop: true,
+    tripleReward: grantGoldenDiscover,
+    wrap: (card, pay) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, pay, { always: true }),
+  });
   // ANCIENT OF TIME x Lord of the Risen (a no-op unless the run has it): Start of Turn, +3/+2 to your minions for each
   // minion you summoned in the last combat.
   ancientStartOfTurn(s);

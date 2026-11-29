@@ -3140,6 +3140,85 @@ The fire is a combat event (`pummelTrigger`, one per payout, emitted after the `
 the multiple and before the payout's own events), which the replay presents with the owner-authored
 `pummel-trigger` FX on the body's medallion (see `docs/combat-events.md`).
 
+### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
+
+**Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
+the `journey` counter are untouched. This is a keyword on a MINION: one goal, counted on that copy, and one reward,
+paid once. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
+`tickMinionQuests` function in `simulate.ts`) so the two are never confused.
+
+**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The counter is printed on the
+card.** Printed form: `Quest: play 6 Beasts. (4/6) Reward: get Griff.`
+
+Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed by the owner 2026-11-29):
+
+- **One-time payout.** A Quest completes exactly once. Its progress shows on the card on every surface.
+- **Progress is per board instance.** It starts at 0 when the minion enters your board, counts only while the
+  minion is on your board (never in hand, never in the Shop), and persists across turns and fights. A copy of the
+  card is another instance and starts its own Quest at 0.
+- **A minion never counts its own arrival.** It starts counting once the action that put it on the board has
+  finished, so its own play, its own Shout and the buffs it received on the way in do not count.
+- **Death stops tracking for that fight.** A Quest minion that dies in combat stops counting combat tasks for the
+  rest of the fight. What it counted before dying is kept and comes home. A Risen or Rebirth body does not track,
+  and neither does a copy or a summoned body.
+- **Both sides are the same.** An enemy Quest minion counts, completes and evolves in combat exactly like yours
+  (a recorded or bot seat's Shop-side rewards have no bot logic; its board snapshot carries its counter).
+- **"Spend N Gold"** counts Gold spent while the minion is on your board, through the one Gold-spend chokepoint
+  (`spendGold`), at the counted amount every other spend meter reads.
+- **When the reward lands.** An **evolve** happens the moment the Quest completes, in the Shop, at End of Turn or
+  mid-fight (on the combat body, and it carries back to the board card). Every other reward (a Discover, max Gold,
+  a card, a Shop buff, a Triple Reward) is given the moment the Quest completes in the Shop, and at the **start of
+  the next Shop** when it completes at End of Turn or in a fight, as that minion's own Start of Turn beat.
+- **Evolve keeps the body.** Current stats, buffs, Gilded and keywords stay; only the card changes (the new form's
+  printed keywords are added). It is the same swap as Tara's ascend, and both now run through one function
+  (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
+  or effect) is an evolve into a form with the same name and art.
+- **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
+  three. If any copy had already completed, the Gilded one is complete and never pays again. The goal count does
+  not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
+  the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
+  gives ONE Gilded copy of the card, not two plain copies.**
+
+Goal kinds (`CardDef.quest.goal`, each counted at the one place the event already happens):
+
+| kind | counts | where |
+|---|---|---|
+| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled) | Shop |
+| `summonCombat` | minions summoned on your side in combat (`tribe` narrows it; a Rise return is a summon) | combat |
+| `rally` | Rally triggers on your side, every fire | Shop and combat |
+| `consume` | minions you Consume (Fodder and Shop minions) | Shop |
+| `damageDealt` | damage THIS minion deals (overkill counts, a hit that does not land does not) | combat |
+| `shout` | Shout triggers on your side, every fire | Shop, End of Turn and combat |
+| `spellCombat` | spells your side casts in combat | combat |
+| `goldSpent` | Gold you spend | Shop |
+| `buffed` | stat gains landing on THIS minion, one per gain (a Gild is not a gain) | Shop and combat |
+| `rubies` | Rubies you get, per Ruby that lands in hand (Rubies earned in a fight count when they arrive) | Shop |
+| `sell` | minions you Sell (`tribe` narrows it) | Shop |
+| `turns` | turns this minion starts on your board | Start of Turn |
+
+Reward kinds (`CardDef.quest.reward`): `card` (get a named card), `discover` (a minion Discover at an exact tier
+and optional tribe; no tier = your Shop tier), `evolve` (become a named form), `shopBuff` (minions in the Shop get
++A/+H for good, the same channel as "give minions in the Shop"), `maxGold` (above the cap), `tripleReward` (the
+reward a triple gives).
+
+Details as built:
+
+- An **`ownType`** Quest ("play 6 minions of its type") rolls its type from the run's tribes, on the run's seeded
+  cursor, when the copy enters the board. Until then the card reads "minions of its type"; afterwards it names the
+  type. The roll does not change the minion's own tribe.
+- A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights.
+- The counter is written back from a fight whether the fight was won or lost.
+- In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). Both
+  are silent riders: they never add or split a beat. The completing unit plays the plain buff pulse; an evolve is
+  the ordinary `ascend` beat. In the Shop a completion stamps `RunState.minionQuestFx`. A bespoke animation is the
+  owner's to author.
+- Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
+  own text instead).
+
+Not built: no real Quest cards ship with the keyword (they are data, added separately), Consume and Sell and the
+other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
+mid-fight does not track.
+
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 
 The "**Sell:**" lead is the printed form of the `onSell` trigger — an effect that

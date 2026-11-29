@@ -16,6 +16,7 @@ import type {
   EffectDef,
   Keyword,
   Minion,
+  MinionQuestGoal,
   MinionSnapshot,
   QuestCombatMods,
   PendingCombatQuest,
@@ -34,7 +35,7 @@ import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RAN
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
 import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES } from '../types'; // Set 2 Epic tribal runes (2026-11-12)
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -621,6 +622,7 @@ export function simulate(
   bus.on('battlecryTriggered', (payload) => {
     const { side } = payload as { side: Side };
     shoutFires[side] += 1;
+    tickMinionQuests(side, 'shout', 1); // QUEST (minion keyword): "trigger N Shouts", per fire
     if (duosMeters[side].length > 0) tickDuosMeters(side, 'shout', 1);
     const sideState = stateOf(side);
     for (const meter of shoutMeters[side]) {
@@ -1437,6 +1439,46 @@ export function simulate(
     }
     checkPendingQuests(side);
   };
+  // --- QUEST, THE MINION KEYWORD (2026-11-25; not the run quests above) ---
+  // `minionQuestLive` = the bodies still counting: a Quest minion that STARTED the fight on its side's board with an
+  // unfinished Quest (armed below, after the boards are built). A body leaves the set for good the moment it dies
+  // (owner ruling: a Quest minion that dies stops tracking combat tasks for the rest of the fight, and what it
+  // counted is kept), so a Rise / Rebirth return does not track, and a copy or a summon never enters it. Both sides,
+  // one code path (R-SYMMETRY-01). `minionQuestTracked` keeps every body that ever counted, for the carry-back.
+  const minionQuestLive = new Set<Minion>();
+  const minionQuestTracked: Minion[] = [];
+  function armMinionQuest(m: Minion): void {
+    const q = cards[m.cardId]?.quest;
+    if (m.minionQuestProgress === undefined || m.minionQuestDone || !q) return;
+    // Already full coming in (it filled at End of Turn, after the Shop closed): nothing left to count. Its reward is
+    // due at the next Shop; an `evolve` the run has not applied yet happens here, before the first attack.
+    if (m.minionQuestProgress >= q.goal.count) { if (q.reward.kind === 'evolve') queueAscension(m, q.reward.into); return; }
+    minionQuestLive.add(m);
+    minionQuestTracked.push(m);
+  }
+  /** Count `n` of `kind` for `side`'s live Quest minions. `subject` = the minion the thing happened to (the summoned
+   *  body), for the goal's tribe; `only` = the one body a personal goal belongs to (`damageDealt`, `buffed`). Every
+   *  tick logs the body's absolute counter; the tick that fills the goal logs `minionQuestComplete` once and, for an
+   *  `evolve` reward, queues the transform on the shared ascension queue (it lands at the next clean beat). Every
+   *  other reward is paid by the run at the start of the next Shop, from the counter carried back. O(board). */
+  function tickMinionQuests(side: Side, kind: MinionQuestGoal['kind'], n: number, subject?: Minion, only?: Minion): void {
+    if (minionQuestLive.size === 0 || n <= 0) return;
+    for (const m of boards[side]) {
+      if (!minionQuestLive.has(m) || (only && m !== only)) continue;
+      const q = cards[m.cardId]?.quest;
+      if (!q || q.goal.kind !== kind) continue;
+      const want = minionQuestTribe(q.goal, m.minionQuestTribe);
+      if (subject && want !== undefined && (want === false || !isTribeOf(subject, want, cards))) continue;
+      m.minionQuestProgress = (m.minionQuestProgress ?? 0) + n;
+      emit({ type: 'minionQuestProgress', target: m.uid, progress: m.minionQuestProgress });
+      if (m.minionQuestProgress < q.goal.count) continue;
+      minionQuestLive.delete(m);
+      m.minionQuestDone = true;
+      emit({ type: 'minionQuestComplete', target: m.uid, side, reward: q.reward.kind });
+      if (q.reward.kind === 'evolve') queueAscension(m, q.reward.into);
+    }
+  }
+
   // Deathrattle triggers (Echo objective + Grim tally) — increment + record for the live-tick timeline.
   const bumpDeathrattles = (n: number, side: Side): void => {
     if (n <= 0) return;
@@ -1452,6 +1494,7 @@ export function simulate(
     // RUNE OF CALL AND ANSWER (Set 3 design pass): each Rally fire of a friendly SPIRIT pays the left-most hand minion.
     if (rallier && modsFor(side).runeCallAndAnswer && isTribeOf(rallier, 'spirit', cards)) for (let i = 0; i < n; i++) callAndAnswer(side, rallier.uid);
     ralliesFired[side] += n;
+    tickMinionQuests(side, 'rally', n); // QUEST (minion keyword): "trigger N Rallies"
     for (let i = 0; i < n; i++) questEventsFor[side].push({ step: stepN, kind: 'rally', tribes: [] });
     // RUNE OF THE HERDING HORN: every Rally banks a free Shop refresh, carried back at settle. Hooked HERE
     // rather than at each Rally site so it counts exactly what the `rally` quest objective counts — every
@@ -1514,6 +1557,10 @@ export function simulate(
     overflowBonus: m.overflowBonus,
     hpGrantBonus: m.hpGrantBonus,
     ascendProgress: m.ascendProgress,
+    // QUEST (minion keyword): the counter, the paid mark and the rolled type, for the live combat text.
+    ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
+    ...(m.minionQuestDone ? { minionQuestDone: true } : {}),
+    ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
     spellProgress: m.spellProgress, // Guel: the live combat text reads his on-board spell tally
     spiritTally: m.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Keeper / Aspect print it
     damageDealt: m.damageDealt, // Pummel (Han Gover, Goldvein): the seeded lifetime damage tally (the replay counts this fight's hits on top)
@@ -1778,6 +1825,8 @@ export function simulate(
       // the next clean beat). No `sc` narration here: the live "N to ascend" tracker counts buff events in the
       // replay, and a per-buff `sc` would fire a phantom Start-of-Combat cast in the UI (the old Ember Whelp bug).
       const ascendDef = cards[target.cardId];
+      // QUEST (minion keyword): "buff this minion N times" counts each stat GAIN that lands on it.
+      if (attack > 0 || health > 0) tickMinionQuests(target.side, 'buffed', 1, undefined, target);
       if ((attack !== 0 || health !== 0) && ascendDef?.ascendAt) {
         const n = (buffCounts.get(target.uid) ?? 0) + 1;
         buffCounts.set(target.uid, n);
@@ -2385,6 +2434,7 @@ export function simulate(
     castSpell: (side) => {
       spellTotals[side] += 1; // count the cast first (the triggering spell is included, like recruit-phase Guel)
       combatSpells[side] += 1; // carried back → permanently bumps the run's spellsCast
+      tickMinionQuests(side, 'spellCombat', 1); // QUEST (minion keyword): "cast N spells in combat"
       emit({ type: 'spellcast', side, count: spellTotals[side] }); // the replay's live-counter beat
       // Rune of Enchantment (balance 9/23: "When you cast a Shop Spell in combat, give your minions +6/+8" — the
       // rune is COMBAT-ONLY now; the +2/+3 shop half was retired). Temporary like any combat buff.
@@ -3144,6 +3194,7 @@ export function simulate(
     summonOrdinal[side] += 1; // before onSummon fires, so Rune of the Zoo reads THIS summon's ordinal
     {
       bumpQuestTally('summonCombat', minion, side); // "Summon N minions in combat" quests
+      tickMinionQuests(side, 'summonCombat', 1, minion); // QUEST (minion keyword): the same summons, per Quest minion
       // Rune of the Remains / Rune of Reinvestment both key off friendly summons. Counted here, at the single
       // entry chokepoint, so a token, a Rise and a resummon all count exactly once each.
       if (minion.side === side) {
@@ -3593,7 +3644,7 @@ export function simulate(
   }
 
   for (const side of SIDES) {
-    for (const minion of boards[side]) registerEffects(minion);
+    for (const minion of boards[side]) { registerEffects(minion); armMinionQuest(minion); }
   }
 
   const initial = {
@@ -3799,6 +3850,7 @@ export function simulate(
    * badge keeps printing `total mod X` toward the multiple that pays next combat.
    */
   function noteDamageDealt(dealer: Minion, amount: number, struck?: Minion): void {
+    tickMinionQuests(dealer.side, 'damageDealt', amount, undefined, dealer); // QUEST (minion keyword): "this deals N damage"
     noteAncientPummel(dealer, amount, struck);
     noteWarmUp(dealer, amount);
     // ONE meter, several bodies (`DAMAGE_METER_DOS`): the tally advances the same way for every marker; the
@@ -4088,6 +4140,7 @@ export function simulate(
       const slot = arr.indexOf(minion);
       const body = { attack: minion.attack, maxHealth: Math.max(1, minion.maxHealth), keywords: [...minion.keywords] };
       minion.dead = true;
+      minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight, a return included
       minion.health = 0;
       emit({ type: 'death', target: minion.uid, side: minion.side, rise: true });
       nextStep();
@@ -4173,6 +4226,7 @@ export function simulate(
       const before = new Set(arr.map((m) => m.uid));
       const slot = arr.indexOf(minion);
       minion.dead = true;
+      minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight, a return included
       minion.health = 0;
       emit({ type: 'death', target: minion.uid, side: minion.side, rise: true });
       nextStep(); // the rattle's effects are a separate resolution from the death itself
@@ -4375,6 +4429,7 @@ export function simulate(
       return;
     }
     minion.dead = true;
+    minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight
     minion.health = 0;
     emit({ type: 'death', target: minion.uid, side: minion.side });
     // RUNE OF THE FINAL GATE's graveyard: every Undead that really dies, printed body, in death order.
@@ -8284,6 +8339,11 @@ export function simulate(
     const ascendCount = carriers
       .filter(({ v }) => v.buffCount > 0)
       .map(({ m, v }) => ({ sourceUid: m.sourceUid!, count: v.buffCount }));
+    // QUEST (minion keyword): every body that tracked reports its counter (frozen at its death, so never the
+    // returned body's). The run writes it back and pays what is due.
+    const minionQuests = minionQuestTracked
+      .filter((m) => m.side === side && m.sourceUid !== undefined)
+      .map((m) => ({ sourceUid: m.sourceUid!, progress: m.minionQuestProgress ?? 0 }));
     // Permanent gains carry back to the run board (only real minions — summoned tokens have no sourceUid
     // and are gone after combat). Two flavors, both recorded as `permaGain`: an Engraved minion keeps the
     // stats it gained this fight (native EG, or EG granted at Start of Combat by Taurus), and Flowing Monk's
@@ -8356,6 +8416,7 @@ export function simulate(
       spellProgress: spellProgress.length > 0 ? spellProgress : undefined,
       damageMeters: damageMeters.length > 0 ? damageMeters : undefined,
       ascendCount: ascendCount.length > 0 ? ascendCount : undefined,
+      minionQuests: minionQuests.length > 0 ? minionQuests : undefined,
       permaBuffs: permaBuffs.length > 0 ? permaBuffs : undefined,
       permaKeywords: permaKeywords.length > 0 ? permaKeywords : undefined,
       handGrants: handGrants[side].length > 0 ? handGrants[side] : undefined,
@@ -8775,6 +8836,7 @@ export function simulate(
     playerSpellProgress: pc.spellProgress,
     playerDamageMeters: pc.damageMeters,
     playerAscendCount: pc.ascendCount,
+    playerMinionQuests: pc.minionQuests,
     playerPermaBuffs: pc.permaBuffs,
     playerPermaKeywords: pc.permaKeywords,
     playerHandGrants: pc.handGrants,

@@ -1144,6 +1144,64 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
 }
 
 /** Immutable card definition (data). Never mutated — cloned into Minions. */
+/**
+ * QUEST, THE MINION KEYWORD (owner design 2026-11-25). Not the run-level quests (`QUEST_DEFS`, hero quests, the
+ * `journey` counter): this is a per-minion counter printed on the card. A Quest minion tracks ONE behaviour toward
+ * `goal.count` while it stands on its owner's board and pays `reward` exactly once. Everything about it is named
+ * `minionQuest*` in code so the two systems never get confused. Rules: docs/GAME-RULES.md, "Quest (minion keyword)".
+ *
+ * Goal kinds (where each is counted: `tickMinionQuests` in sim/minionQuest.ts for the Shop, `tickMinionQuests` in
+ * simulate.ts for combat):
+ *  - `play`         minions you play from hand. `tribe` narrows it; `ownType` narrows it to the type this copy rolled
+ *                   when it entered the board (`minionQuestTribe`).
+ *  - `summonCombat` minions summoned on your side during combat (`tribe` narrows it).
+ *  - `rally`        Rally triggers on your side (every fire, re-fires included), Shop Rallies too.
+ *  - `consume`      minions you Consume (Fodder and Shop minions).
+ *  - `damageDealt`  damage THIS minion deals in combat.
+ *  - `shout`        Shout triggers on your side (every fire), Shop, End of Turn and combat.
+ *  - `spellCombat`  spells your side casts during combat.
+ *  - `goldSpent`    Gold you spend (counted Gold, the `spendGold` chokepoint).
+ *  - `buffed`       stat gains landing on THIS minion (one per gain), Shop and combat.
+ *  - `rubies`       Rubies you get.
+ *  - `sell`         minions you Sell (`tribe` narrows it).
+ *  - `turns`        turns this minion starts on your board.
+ */
+export type MinionQuestGoal =
+  | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
+  | { kind: 'summonCombat'; count: number; tribe?: Tribe }
+  | { kind: 'sell'; count: number; tribe?: Tribe }
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'turns'; count: number };
+/**
+ * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
+ * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
+ * given, not two plain ones (owner 2026-11-29).
+ *  - `card`         get `cardId` in hand (`count` copies, default 1).
+ *  - `discover`     Discover a minion: `tier` (exact tier; absent = your Shop tier), `tribe`, `count` Discovers (default 1).
+ *  - `evolve`       this minion becomes `into`, keeping its stats, buffs and keywords (Tara's ascend). Happens mid-fight.
+ *                   A "becomes" reward (the minion gains a new text) is an `evolve` into a form with the same name and art.
+ *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
+ *  - `maxGold`      +`amount` max Gold.
+ *  - `tripleReward` a Triple Reward (`count`, default 1).
+ */
+export type MinionQuestReward =
+  | { kind: 'card'; cardId: string; count?: number }
+  | { kind: 'discover'; tier?: number; tribe?: Tribe; count?: number }
+  | { kind: 'evolve'; into: string }
+  | { kind: 'shopBuff'; attack: number; health: number }
+  | { kind: 'maxGold'; amount: number }
+  | { kind: 'tripleReward'; count?: number };
+export interface MinionQuestDef {
+  goal: MinionQuestGoal;
+  reward: MinionQuestReward;
+}
+/** The type a counted minion (the one played / summoned / sold) must be for `goal`, for a copy that rolled `rolled`:
+ *  a tribe, `undefined` = any minion counts, `false` = nothing counts yet (an `ownType` goal with no type rolled).
+ *  The ONE tribe rule; each phase applies it with its own "is this body that type" predicate. */
+export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe | false | undefined {
+  if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
+  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
+}
+
 export interface CardDef {
   id: string;
   name: string;
@@ -1232,6 +1290,8 @@ export interface CardDef {
    *  to them in both phases, rather than multiplying with them as a `triggerMultiplier` would in combat. */
   shoutExtraAura?: number;
   ascendInto?: string;
+  /** QUEST (minion keyword, 2026-11-25): this minion's per-instance goal and one-time reward. See `MinionQuestDef`. */
+  quest?: MinionQuestDef;
   /** Combat: this minion attacks immediately when summoned mid-fight, out of turn order — then joins the
    *  normal rotation (Twilight Whelp's 3/3 Whelp). Drained by the immediate-attack queue in `simulate`. */
   attackOnSummon?: boolean;
@@ -3317,6 +3377,13 @@ export interface BoardMinion {
   /** Tara: accrued stat-grant count toward ascension, seeded from the run board so the live in-combat
    *  "N to ascend" tracker reflects the TOTAL (prior combats + this one), not just this fight. Default 0. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): this body's progress toward its card's `quest.goal`. DEFINED = this body tracks in
+   *  combat (the run-board original, not yet complete); absent = it does not (a hand copy, a completed Quest). */
+  minionQuestProgress?: number;
+  /** QUEST: this copy's Quest already paid (display: the card prints "Quest complete"). */
+  minionQuestDone?: boolean;
+  /** QUEST (`goal.ownType`): the type this copy rolled when it entered the board. */
+  minionQuestTribe?: Tribe;
   /** Guel: spells cast while this card has been on the run board — seeds the live combat card text
    *  (his per-instance improvement). Display-only in combat; no combat behavior reads it. */
   spellProgress?: number;
@@ -3519,6 +3586,10 @@ export interface Minion {
   /** Tara: prior accumulated ascend grant-count seeded from the run board, so the live "N to ascend"
    *  tracker reads the TOTAL across combats rather than just this fight's grants. Absent = 0. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): seeded progress, ticked live by `tickMinionQuests` (simulate.ts) while this body tracks. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: Tribe;
   /** Brood Matron: how many Imps it has bred this combat — caps its friend-death summons. Absent = 0. */
   bredCount?: number;
   /** Whaloo (Set 3): how many Whispers it has cast this combat (its "3 times per combat" cap). Absent = 0. */
@@ -3597,6 +3668,10 @@ export interface MinionSnapshot {
   /** Tara's prior ascend progress (seeded from the run board) — so the live combat "N to ascend" tracker
    *  starts from the real total and counts up, matching the shop card. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): the seeded counter (the replay follows `minionQuestProgress` events), for the live text. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: Tribe;
   /** Guel's spells-cast-while-on-board (seeded from the run board) — for the live combat card text. */
   spellProgress?: number;
   spiritTally?: number;
@@ -3699,6 +3774,12 @@ export type CombatEvent = (
   | { type: 'hpGrant'; target: string; amount: number } // Sergeant: live HP-grant amount after each Attack-gain improvement
   | { type: 'spellProgress'; target: string; amount: number } // Archmagus Guel: on-board spell tally after a combat cast (live countdown)
   | { type: 'questTrigger'; flag: string; side: Side; from?: string } // a completed quest / owned rune's COMBAT effect fired — `flag` maps to its badge id so the UI can pulse the node. `from` (presentation only, R-RUNE-SPIKE-FX-01): the board body the rune's effect visibly comes FROM (Hellfire's Demon, Wildfire's dying enemy, the Pitchforks Imp), where its authored hit effect launches
+  // QUEST (minion keyword). Both are SILENT RIDERS (`RIDER_TYPES`): they never form or split a beat.
+  // `minionQuestProgress`: `target`'s Quest counter is now `progress` (absolute), for the live card text.
+  // `minionQuestComplete`: `target`'s Quest just completed (once per body); `reward` is its reward kind. An `evolve`
+  // reward follows as an ordinary `ascend`; every other reward is paid at the start of the owner's next Shop.
+  | { type: 'minionQuestProgress'; target: string; progress: number }
+  | { type: 'minionQuestComplete'; target: string; side: Side; reward: MinionQuestReward['kind'] }
   | { type: 'questComplete'; questId: string; side: Side } // a quest completed MID-COMBAT (its objective crossed): the UI lights its node + its reward activates from this beat (see PendingCombatQuest)
   | { type: 'pummelTrigger'; source: string; side: Side; marker: string } // PUMMEL (X) fired (2026-09-21, `DAMAGE_METER_MARKERS`): the body's lifetime damage meter crossed a multiple of X and PAID OUT. `source` = the body whose meter fired, `marker` = the meter's `do` (`dealtDamageAleMeter` / `dealtDamageGoldNextTurn` / `dealtDamageGrantRandomTribe`). ONE event per PAYOUT, at most the marker's `maxPerCombat` per body per combat (default 1 — Goldvein, Maestro Lux; Han Gover 5, owner 2026-09-24): a hit crossing several multiples emits one per multiple paid, up to the cap; a meter that pays nothing (a set with no Ales) emits nothing. Emitted AFTER the `dmg` that reached X (and after the victim's `onDamaged` reactors, which `applyDamage` runs before the meter — a Target Dummy's `buff` or a Hearth Whisperer's `handBuff` can sit between) and BEFORE the payout's own events (`toHand`), so the replay plays the trigger flash on the hit and the Ale's flight follows. Presentation only — the payout is already carried by `toHand` / `playerBonusGold`.
 ) & { step?: number; avenge?: true; key?: string; srcCard?: string; wave?: number };
@@ -4015,6 +4096,7 @@ export interface CombatCarryBacks {
   spellProgress?: CombatResult['playerSpellProgress'];
   damageMeters?: CombatResult['playerDamageMeters'];
   ascendCount?: CombatResult['playerAscendCount'];
+  minionQuests?: CombatResult['playerMinionQuests'];
   permaBuffs?: CombatResult['playerPermaBuffs'];
   permaKeywords?: CombatResult['playerPermaKeywords'];
   handGrants?: string[];
@@ -4253,6 +4335,9 @@ export interface CombatResult {
   /** Tara's stat-grant tally this combat, per board card uid — accumulated onto `ascendProgress` and, at the
    *  threshold, transformed to its ascend form in settleCombat. */
   playerAscendCount?: { sourceUid: string; count: number }[];
+  /** QUEST (minion keyword): each tracking body's counter after this combat, per board card uid (seeded value plus
+   *  this fight's ticks; a body that died reports what it counted before dying). The settle writes it back and pays. */
+  playerMinionQuests?: { sourceUid: string; progress: number }[];
   /** The Pummel bodies' (Han Gover, Goldvein) LIFETIME "damage this minion has dealt" tally after this combat,
    *  per board card uid: the seeded run-card value plus this fight's landed hits (a dead body reports too — it
    *  is still on the run board). The settle writes it back whole, so the shop reads `total mod X` and the next

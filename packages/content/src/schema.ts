@@ -749,6 +749,7 @@ export const CardDefSchema = z.object({
   attackImmuneTurns: z.number().int().positive().optional(),
   attackImmuneTurnsGilded: z.number().int().positive().optional(),
   ascendInto: z.string().optional(),
+  quest: z.lazy(() => MinionQuestSchema).optional(), // QUEST, the minion keyword (see `MinionQuestDef` in core)
   attackOnSummon: z.boolean().optional(),
   spell: z.boolean().optional(),
   gift: z.boolean().optional(),
@@ -1197,3 +1198,22 @@ export const QuestDefSchema = z.object({
   heroQuest: z.string().min(1).optional(),
   variantGroup: z.string().min(1).optional(),
 }).strict();
+
+/** QUEST, THE MINION KEYWORD (2026-11-25): `CardDef.quest`. Mirrors `MinionQuestDef` in core/types.ts exactly;
+ *  nothing to do with the run-level quest schema above. Strict, so a typo in a goal or reward fails `npm test`. */
+const questCount = z.number().int().positive();
+export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
+  z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'turns']), count: questCount }).strict(),
+]);
+export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), tribe: TribeSchema.optional(), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
+  z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
+  z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
+  z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
+]);
+export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();

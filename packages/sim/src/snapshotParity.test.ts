@@ -52,6 +52,7 @@ const MINION_FIELDS: { [K in keyof Required<BoardMinion>]: Carried | Excluded } 
   overflowBonus: 'carried', hpGrantBonus: 'carried', ascendProgress: 'carried', spellProgress: 'carried', spiritTally: 'carried',
   damageDealt: 'carried', soldProgress: 'carried', boardFirstSpellId: 'carried', sourceUid: 'carried', resummon: 'carried',
   partingCry: 'carried', closedCasket: 'carried', buffs: 'carried',
+  minionQuestProgress: 'carried', minionQuestDone: 'carried', minionQuestTribe: 'carried', // QUEST (minion keyword)
   text: { excluded: 'display-only, baked on the final leaderboard / Career board, never on a combat board' },
   goldenText: { excluded: 'display-only (see text)' },
   name: { excluded: 'display-only (see text)' },
@@ -73,6 +74,7 @@ const fullCard = (): BoardCard => ({
   copiedEcho: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   grantedEffects: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   impBank: { attack: 2, health: 1 }, seedEchoes: 1, seedEchoesTemp: 1, whisperTick: 2,
+  minionQuestProgress: 4, minionQuestDone: true, minionQuestTribe: 'beast', minionQuestOwner: 'a', // QUEST: owned by this uid
   buffs: [{ source: 'Growth', attack: 1, health: 1, count: 1 }],
 } as unknown as BoardCard);
 

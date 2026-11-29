@@ -18120,6 +18120,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
   {
+    id: 'R-ASSET-CSSVAR-01',
+    title: 'A picture handed to a CSS variable shows in every build, not only in dev',
+    statement:
+      'When the game hands a picture to a CSS variable (a mask, a plate, a backdrop layer), the picture loads the same in the '
+      + 'desktop app, on itch and in dev. The browser reads a relative address inside a CSS variable from the stylesheet\x27s '
+      + 'folder, not the page\x27s, so the address is made absolute before it is handed over. A mask that fails to load hides '
+      + 'everything it masks, so a missing mask reads as missing art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-29 (an Ancient minion skin from a pack: plain navy window, no art, no foil)', quote: 'i dont see the images on my rewards' },
+      { kind: 'code', ref: 'packages/ui/src/floatConfig.ts (publicAssetUrl: the same trap blanked the damage-number burst in the itch and desktop builds, 2026-09-02)' },
+      { kind: 'fix-pr', ref: 'fix/pack-card-mask-url — packages/ui/src/progression/packOpening/packFaces.tsx (holoMask, plateCssUrl); packages/ui/src/Card.tsx (--plate-frost-mask); packages/ui/src/floatConfig.ts (absoluteCssUrl)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-29 (fix/pack-card-mask-url). Before, the pack cards\x27 window mask and plate (--pkf-window, --pkf-plate) and the Simple Glass plate\x27s frosted mask (--plate-frost-mask) were relative in the production build (./packs/…, ./frames/…), so they 404\x27d from assets/ and the pack cards showed no skin art, tint or foil (dev was fine: its base is /). Exempt by name in the tripwire: a Vite-imported asset (absolute at runtime) and the /-rooted backdrop textures.',
+    example: 'A player opens a pack in the desktop app and pulls an Ancient minion skin. The card shows the skin\x27s art over the opal foil, as it does in dev.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cssVarUrlTripwire.test.ts', 'packages/ui/src/publicAssetCssUrl.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
     id: 'R-PROG-PACK-14',
     title: 'A pack bought in the Pack Shop lands on the counter at once; the server confirms it behind it',
     statement:

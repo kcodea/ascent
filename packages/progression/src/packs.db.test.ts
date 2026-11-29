@@ -810,3 +810,28 @@ describe('grants', () => {
     expect((await buy(u, `${w}:rarity-common`, 100)).status).toBe('ok');
   });
 });
+
+describe('R-PROG-PACK-13: the category pack prices reach a row seeded before them', () => {
+  it('2026-12-04-pack-category-prices.sql merges categoryPackPrice into an old row and the shelf prices Card Plate 350, Attack Animation 800', async () => {
+    const before = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+    try {
+      // the live row as it was: seeded by a packs file older than #2906, so no categoryPackPrice
+      await db.query("update public.pack_config set economy = economy - 'categoryPackPrice' where id = 1");
+      const migration = read('2026-12-04-pack-category-prices.sql');
+      await db.exec(migration);
+      await db.exec(migration); // idempotent
+      const after = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+      expect(after.categoryPackPrice).toEqual(DEFAULT_PACK_ECONOMY.categoryPackPrice);
+      expect(after).toEqual(before); // nothing else moved
+      const w = '2030-02-01T12';
+      const offers = (await one<{ o: PackOffer[] }>('select public.pack_shop_window($1) as o', [w])).o.filter((o) => o.shelf !== 'featured');
+      expect(offers).toEqual(json(windowOffers(w, zeros(12), CATALOG).filter((o) => o.shelf !== 'featured')));
+      const price = (id: string): number | undefined => offers.find((o) => o.look.id === id)?.price;
+      expect(price('category-card_plate')).toBe(350);
+      expect(price('category-hero_attack')).toBe(800);
+      expect(price('category-emote')).toBe(DEFAULT_PACK_ECONOMY.themedPackPrice);
+    } finally {
+      await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
+    }
+  });
+});

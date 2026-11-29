@@ -17490,6 +17490,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-03',
+    title: 'Happy Birthday is a gift title with a party look',
+    statement:
+      'Happy Birthday (title_happy_birthday) comes from no chest, level or achievement, only from being handed to an account (R-PROG-GIFT-01), '
+      + 'and it is Secret. It paints the birthday look everywhere a title shows, and the pill is a birthday cake: strawberry frosting with white icing dripping from '
+      + 'the top edge, a band of sponge along the bottom, sprinkles, the name in chocolate, and three lit candles on the top right corner.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (Happy Birthday title)', quote: 'Create a happy birthday title for shadow lynx and gift it to him' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (after the first look)', quote: 'Can you make it look like a birthday cake' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (HAPPY_BIRTHDAY_TITLE_ID, look birthday); packages/ui/src/styles.css (.tb-look-birthday); packages/ui/src/titles/TitleBadge.tsx' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-30 (feat/birthday-title). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:

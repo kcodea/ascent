@@ -48,6 +48,21 @@ describe('rollPack', () => {
     const c5 = rollPack({ look: categoryLook('emote'), owned: ['emote-a'], draws: zeros, catalog: cat })[4]!;
     expect(c5).toMatchObject({ rewardId: 'emote-a', duplicate: { aether: DUP.common } });
   });
+  it('every item of the rolled rarity is equally likely, whatever its category (roll version 3, R-PROG-PACK-17)', () => {
+    // one Common card plate beside nine Common minion skins: each of the ten is one tenth of the item draw
+    const cat = [item('plate-a', 'card_plate', 'common'), ...Array.from({ length: 9 }, (_, i) => item(`skin-${i}`, 'minion_skin', 'common'))];
+    const seen = new Map<string, number>();
+    for (let k = 0; k < 10; k++) {
+      const u = (k + 0.5) / 10;
+      const cards = rollPack({ look: rarityLook('common'), owned: [], draws: Array.from({ length: 15 }, (_, j) => (j % 3 === 1 ? u : 0)), catalog: cat });
+      for (const c of cards) seen.set(c.rewardId, (seen.get(c.rewardId) ?? 0) + 1);
+    }
+    expect([...seen.values()]).toEqual(Array.from({ length: 10 }, () => 5));
+    // the third draw of a card no longer changes anything
+    const a = rollPack({ look: rarityLook('common'), owned: [], draws: Array.from({ length: 15 }, (_, j) => (j % 3 === 1 ? 0.35 : 0)), catalog: cat });
+    const b = rollPack({ look: rarityLook('common'), owned: [], draws: Array.from({ length: 15 }, (_, j) => (j % 3 === 1 ? 0.35 : j % 3 === 2 ? 0.99 : 0)), catalog: cat });
+    expect(b.map((c) => c.rewardId)).toEqual(a.map((c) => c.rewardId));
+  });
   it('a style pack card 5 may also be one already owned while new ones remain', () => {
     const cat = [item('s-a', 'emote', 'common', { packStyles: ['themed-scribble'] }), item('s-b', 'emote', 'common', { packStyles: ['themed-scribble'] })];
     const c5 = rollPack({ look: { kind: 'themed', id: 'themed-scribble', name: 'Scribble Pack', guaranteedFloor: 'common' }, owned: ['s-a'], draws: zeros, catalog: cat })[4]!;
@@ -55,8 +70,8 @@ describe('rollPack', () => {
   });
   it('Review Focus 4: cards 1-2 grant both unowned emotes, card 5 is an owned emote paying its own rarity', () => {
     const cat = [item('emote-a', 'emote', 'common'), item('emote-b', 'emote', 'common'), item('title-a', 'title', 'common')];
-    // cards 1-2: COSMETIC_CATEGORIES puts title before emote, so a category draw of 0.99 picks emote; item draws 0 then 0.9
-    const draws = [0, 0.99, 0, 0, 0.99, 0.9, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    // cards 1-2: the item draw picks among every Common in id order (emote-a, emote-b, title-a): 0 then 0.5
+    const draws = [0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const cards = rollPack({ look: categoryLook('emote'), owned: [], draws, catalog: cat });
     expect(cards[0]).toMatchObject({ rewardId: 'emote-a', duplicate: null });
     expect(cards[1]).toMatchObject({ rewardId: 'emote-b', duplicate: null });

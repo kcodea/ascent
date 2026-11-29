@@ -54,9 +54,9 @@ shown is the price charged, a repeated request is charged once).
 |---|---|
 | Packs vs chests | Packs REPLACE the Chest Shop. |
 | Size | Every pack has 5 cards. |
-| Rarity packs | Cards 1-4 roll like any card at the Standard odds (Common 35, Rare 31, Epic 22, Legendary 9, Ancient 3). Only card 5 is guaranteed, at the pack's rarity or higher ("they are just guaranteeing that the final pull is of that tier or higher"). |
+| Rarity packs | Cards 1-4 roll like any card at the Standard odds (Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2; owner 2026-11-29, was 35/31/22/9/3). Only card 5 is guaranteed, at the pack's rarity or higher ("they are just guaranteeing that the final pull is of that tier or higher"). |
 | Category and style packs | Cards 1-4 at the Standard odds from the whole catalog. Card 5 comes from the pack's category or style and is never a duplicate. When that pool is fully owned the pack greys out but stays buyable. |
-| Within a rarity | "When that rarity is determined or drawn, then from there, any category has equal odds of showing up." |
+| Within a rarity | Every item of the rolled rarity is equally likely (roll version 3, owner 2026-11-29: "ok lets do it", R-PROG-PACK-17). It replaced the owner's first rule, "When that rarity is determined or drawn, then from there, any category has equal odds of showing up.", which made a category with one item at a rarity hand that item out far more often. |
 | Prices | Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850. Category packs: Card Plate 350, Attack Animation 800, every other category 200 (`categoryPackPrice`, owner 2026-11-28). Every style pack is a flat 200. |
 | Duplicates | A duplicate pays 20% of its OWN rarity's Rarity-pack price: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170. |
 | Shop refresh | Every 6 hours: 12am, 6am, 12pm and 6pm Eastern (daylight saving included). |
@@ -113,12 +113,14 @@ A category pack for a disabled or `admin_off` category is not offered either.
 
 ### 6.2 One card
 Three draws in [0, 1) per card, from the server's `random()`:
-1. **Rarity.** Cards 1-4: the Standard odds, 35/31/22/9/3. Card 5 of a rarity pack: the same odds restricted to the
+1. **Rarity.** Cards 1-4: the Standard odds, 45/32/15/6/2. Card 5 of a rarity pack: the same odds restricted to the
    pack's rarity and above, renormalized (an Ancient pack's card 5 is always Ancient; a Common pack is five Standard
    cards). Card 5 of a category or style pack: the Standard odds.
-2. **Category.** Equal odds among the categories that have at least one item of that rarity in the pool (owner: "any
-   category has equal odds"). For a category pack's card 5 this step is a single choice.
-3. **Item.** Equal odds among that rarity-and-category's items, in id order (the chest roll's uniform pick).
+2. **Item.** Equal odds among EVERY item of that rarity in the pool, in id order (roll version 3, owner 2026-11-29,
+   R-PROG-PACK-17). The third draw is unused, kept so a card is still three draws.
+   *(Version 2 picked a category at equal odds first, then an item inside it: the lone Common card plate was 9% of
+   every card, about 165 times a given Common minion skin. Replaced by
+   `supabase/migrations/2026-12-06-pack-roll-per-item.sql`.)*
 
 If the drawn rarity has nothing in the pool, it falls to the nearest rarity that has something, ties toward the more
 common one (`crateRarityFallback`), never below the pack's floor on a rarity pack's card 5. *(My call: today's chest
@@ -427,7 +429,7 @@ oracle rules).
 
 - Odds: a Rarity pack offer's `odds` equal what `rollPack` uses for that floor (from the same config), each set sums to
   100 within rounding, and Category and style offers carry none.
-- `packRoll.test.ts`: every pack kind, the floor, the renormalized card-5 odds, the equal-category step, the fall-back,
+- `packRoll.test.ts`: every pack kind, the floor, the renormalized card-5 odds, the equal-item step, the fall-back,
   fully-owned category, a duplicate inside one pack, Secret never rolled.
 - `packRoll.db.test.ts`: SQL equals TS draw for draw.
 - `packs.db.test.ts`: buy (each refusal, including `no_room` and `expired`), a repeated request charged once, open paid

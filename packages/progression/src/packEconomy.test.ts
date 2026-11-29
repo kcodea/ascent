@@ -18,7 +18,7 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
-    expect(PACK_ROLL_VERSION).toBe(2);
+    expect(PACK_ROLL_VERSION).toBe(3);
   });
 });
 

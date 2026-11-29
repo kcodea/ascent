@@ -57,6 +57,21 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-29',
+    label: 'Fairer Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Every cosmetic of a rarity is now equally likely to come out of a pack, so you stop pulling the same few items again and again.",
+        details: [
+          "Before, a pack card picked a category first and then an item inside it, so a category with only one or two items at a rarity handed those out far more often (the Common card plate 8 Bit Storm turned up in almost every pack).",
+          "Now the card picks straight from every item of its rarity. The rarity odds themselves are unchanged by this.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'Pack Odds',
     changes: [
       {

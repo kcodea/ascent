@@ -39,6 +39,8 @@ const LATER = ['2026-10-18-aether.sql', '2026-10-19-aether-launch-grant.sql', '2
   '2026-10-25-versus-duos.sql', '2026-10-25-versus-duos-xp.sql'];
 const SECRET = read('2026-11-03-secret-plushie-plate.sql');
 const PACKS = read('2026-12-01-packs.sql');
+/** Roll version 3 (every item of the rolled rarity equally likely, R-PROG-PACK-17): runs right after the packs file. */
+const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -117,6 +119,7 @@ beforeAll(async () => {
   for (const f of LATER) { await db.exec(read(f)); await db.exec(API_GRANTS); }
   await db.exec(SECRET);
   await db.exec(PACKS);
+  await db.exec(PER_ITEM);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -371,6 +374,7 @@ describe('the pack tables', () => {
     await insertPack(u, 'shop:d:1');
     await db.exec("update public.pack_config set economy = jsonb_set(economy, '{themedPackPrice}', '250') where id = 1;");
     await db.exec(PACKS);
+    await db.exec(PER_ITEM);
     await db.exec(API_GRANTS);
     expect((await one<{ n: number }>("select (economy->>'themedPackPrice')::int as n from public.pack_config where id = 1")).n).toBe(250);
     expect((await one<{ n: number }>('select count(*)::int as n from public.packs where user_id = $1', [u])).n).toBe(1);

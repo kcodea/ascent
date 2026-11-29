@@ -27,8 +27,8 @@ vi.mock('../packOpening/PackOpener', () => ({
   },
 }));
 
-/** A pedestal play opens after the pack's travel and its charge-up's minimum (R-PROG-PACK-16). */
-const OPEN_MS = SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS;
+/** A pedestal play opens after the pack's travel, its rise's minimum and its pulse and settle (R-PROG-PACK-16). */
+const OPEN_MS = SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS + SHOP_PLAY_PULSE_MS;
 
 /** Every target the wallet counter was given, in order (the real tally rolls toward them on rAF). */
 const tallyTargets: number[] = [];
@@ -45,7 +45,7 @@ vi.mock('../packOpening/AetherTally', async () => {
 });
 
 import { NO_ROOM_NOTE } from './shopModel';
-import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_CHARGE_MS, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
+import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
 import type { ShopScene, ShopSceneEvents } from './shopScene';
 
 const look = (id: string, name: string) => ({ kind: 'rarity', id, name, guaranteedFloor: 'rare' } as const);
@@ -619,13 +619,18 @@ describe('PackShop', () => {
       expect(fake().calls.at(-1)).toBe('visible:true:200');
     });
 
-    it('every pedestal play charges up: it starts at the drop, and lets go into the opener only after travel + the charge minimum', () => {
+    it('every pedestal play charges up: it starts at the drop, lets go (the pulse) after travel + the rise, and the opener takes over after the settle', () => {
       render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
       fire((e) => { e.onPickUp('hand', 'h2'); e.onDrop('play', 'h2', R); });
       expect(fake().calls).toContain('charge:true');
       act(() => { vi.advanceTimersByTime(SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS - 1); });
       expect(opener()).toBeNull();
       expect(fake().calls).not.toContain('releaseCharge');
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(fake().calls).toContain('releaseCharge');
+      expect(opener()).toBeNull(); // the pulse and the settle play first
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_PULSE_MS - 1); });
+      expect(opener()).toBeNull();
       act(() => { vi.advanceTimersByTime(1); });
       const c = fake().calls;
       expect(c.indexOf('releaseCharge')).toBeGreaterThan(-1);
@@ -648,7 +653,7 @@ describe('PackShop', () => {
       expect(opener()?.getAttribute('data-queue')).toBe('n1');
     });
 
-    it('a slow confirmation holds the charge, and the opener takes over the moment it lands', async () => {
+    it('a slow confirmation holds the charge at the top; on the answer it pulses at once and the opener follows the settle', async () => {
       render({ hand: [owned('h1', 'Epic Pack')] });
       fire((e) => { e.onDrop('buy', 'rare', R); });
       const temp = provisionalIn(lastHand())[0]!;
@@ -656,8 +661,12 @@ describe('PackShop', () => {
       act(() => { vi.advanceTimersByTime(OPEN_MS + 2000); });
       expect(opener()).toBeNull();
       expect(fake().calls).not.toContain('charge:false');
+      expect(fake().calls).not.toContain('releaseCharge');
       await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
       act(() => { vi.advanceTimersByTime(0); });
+      expect(fake().calls).toContain('releaseCharge');
+      expect(opener()).toBeNull();
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_PULSE_MS); });
       expect(opener()?.getAttribute('data-queue')).toBe('n1');
     });
 

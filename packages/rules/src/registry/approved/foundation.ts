@@ -18199,24 +18199,26 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-16',
-    title: 'Every pack played onto the Pack Shop pedestal charges up before it opens, and holds the charge until its purchase is confirmed',
+    title: 'Every pack played onto the Pack Shop pedestal rises, then pulses with a warp aura and settles, before it opens',
     statement:
-      'A pack carried onto the pedestal never opens the instant it arrives. It charges up there first (it lifts, trembles '
-      + 'harder and harder, glows in its colour and the stage brightens round it) for at least a fixed minimum timed from the '
-      + 'drop, then lets go into the opener. A pack whose purchase is not yet confirmed keeps charging at full strength until '
-      + 'the answer comes, and opens at once on it; a refused one stops charging and never opens. Putting the pack down (a '
-      + 'new pick-up) stops the charge too. Only the pedestal charges: an Open button opens with no charge.',
+      'A pack carried onto the pedestal never opens the instant it arrives. It rises there slowly with a gentle sway (never '
+      + 'a vibration) while its glow builds, for at least a fixed minimum timed from the drop. Then it pulses: it swells once, '
+      + 'a warp aura (the hero-select ripple) goes out from it across the shop, and it settles back to rest; only then does '
+      + 'the opener take over. A pack whose purchase is not yet confirmed hovers at the top of its rise until the answer '
+      + 'comes and pulses on it; a refused one stops and never opens. A new pick-up stops it too. Only the pedestal charges: '
+      + 'an Open button opens with no charge.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'perhaps we can make an animation that adds buffer to when selecting a pack to open' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (only while waiting, or every opening?)', quote: 'Every opening' },
-      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing the look)', quote: 'Charge-up' },
-      { kind: 'code', ref: 'feat/pack-open-buffer: packages/ui/src/progression/packShop/PackShop.tsx (chargeReadyRef, play), shopScene.ts (charge, releaseCharge, SHOP_PLAY_CHARGE_MS), shopMotion.ts (chargePoseInto)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (on the first cut, a growing tremble)', quote: 'lets have it slowly rise and wiggle and then pulse with a warping aura that goes out (look at how we do the warp effect in the enter match animation when selecting  ahero). it shoudl pulse and then settle' },
+      { kind: 'code', ref: 'feat/pack-open-buffer: packages/ui/src/progression/packShop/PackShop.tsx (chargeReadyRef, play: release then SHOP_PLAY_PULSE_MS), shopScene.ts (charge, releaseCharge, warpStep), shopMotion.ts (chargePoseInto, pulsePoseInto, warpRingInto), shopWarp.ts (the ring of locationReveal/heroRipple.ts)' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-11-29 (feat/pack-open-buffer): 800 ms minimum after the 420 ms travel. Reduced motion and the '
-      + 'no-Pixi fallback have no pedestal, so no charge.',
+      'Conforms as of 2026-11-29 (feat/pack-open-buffer): a 750 ms rise after the 420 ms travel, then a 620 ms pulse and '
+      + 'settle. The warp aura needs WebGL (the shop asks for it); without it the pulse and settle play with no aura. Reduced '
+      + 'motion and the no-Pixi fallback have no pedestal, so no charge.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
 ];

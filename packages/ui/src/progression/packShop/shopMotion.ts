@@ -257,34 +257,87 @@ export function staggerArrivals(
 }
 
 // ---------------------------------------------------------------- the charge (a played pack winding up on the pedestal)
+//
+// Owner 2026-11-29 on the first cut ("it gets all wiggly and vibrates and suddenly stops once its ready"): "have it slowly
+// rise and wiggle and then pulse with a warping aura that goes out ... it should pulse and then settle". So: a slow RISE with
+// a gentle sway (never a vibration), held at the top while the purchase is still in flight; then the PULSE (the pack swells
+// once and the warp ring of the hero-select ripple goes out from it) and the SETTLE (it springs back down to rest, where the
+// opener's sealed pack takes over).
 
-/** The lift at full charge, a share of the pack's height (up). */
-export const CHARGE_LIFT = 0.035;
-/** The tremble's reach at full charge, a share of the pack's height, on each axis. */
-export const CHARGE_SHAKE = 0.012;
-/** The tremble's turn at full charge, radians. */
-export const CHARGE_ROT = 0.03;
-/** The rarity glow at full charge (0..1). */
-export const CHARGE_GLOW = 0.9;
-/** What the charge adds to the stage's light at full charge. */
-export const CHARGE_ENERGY = 0.35;
+/** The rise at its top, a share of the pack's height (up). */
+export const CHARGE_LIFT = 0.06;
+/** The sway's turn at the top of the rise (radians), and its drift sideways (a share of the height). */
+export const CHARGE_SWAY = 0.045;
+export const CHARGE_DRIFT = 0.01;
+/** The sway's rate (radians per 60 Hz frame: about 1.4 swings a second). */
+const SWAY_RATE = 0.15;
+/** The rarity glow at the top of the rise (0..1), and what the charge adds to the stage's light there. */
+export const CHARGE_GLOW = 0.7;
+export const CHARGE_ENERGY = 0.3;
+/** The pulse's swell (a share of the pack's size at its peak). */
+export const PULSE_POP = 0.09;
 
-/** Offsets on top of the parked pose (px, radians) and the glow / stage energy to show, from `chargePoseInto`. */
-export interface ChargePose { dx: number; dy: number; rot: number; glow: number; energy: number }
+/** Offsets on top of the parked pose (px, radians), its size factor, and the glow / stage energy to show. */
+export interface ChargePose { dx: number; dy: number; rot: number; scale: number; glow: number; energy: number }
 
-export const newChargePose = (): ChargePose => ({ dx: 0, dy: 0, rot: 0, glow: 0, energy: 0 });
+export const newChargePose = (): ChargePose => ({ dx: 0, dy: 0, rot: 0, scale: 1, glow: 0, energy: 0 });
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+/** The pulse's shape: 0 at the start, 1 at u = 1/9, then it dies away (the hero-select light's own pop). */
+export const pulseAt = (u: number): number => (u <= 0 ? 0 : u * 9 * Math.exp(1 - u * 9));
 
 /**
- * The charge at progress `p` (0..1; held at 1 while the purchase is still unconfirmed), clock `t` (60 Hz frames) and pack
- * height `h` (px). The pack lifts with `p`; the tremble grows with `p` squared (it starts gently and builds), from two
- * incommensurate sines per axis (deterministic, never `Math.random`), well under the 30 Hz Nyquist of a 60 Hz frame.
+ * The RISE at progress `p` (0..1, eased; it holds at 1 while the purchase is in flight), clock `t` (60 Hz frames), pack
+ * height `h` (px). Slow sines only: the sway is about 1.4 swings a second and grows from nothing as it rises.
  */
 export function chargePoseInto(out: ChargePose, p: number, t: number, h: number): ChargePose {
-  const q = Math.min(1, Math.max(0, p)), e = q * q, a = CHARGE_SHAKE * h * e;
-  out.dx = a * (0.6 * Math.sin(t * 1.31) + 0.4 * Math.sin(t * 1.87 + 1.3));
-  out.dy = -CHARGE_LIFT * h * q + a * (0.6 * Math.sin(t * 1.53 + 0.7) + 0.4 * Math.sin(t * 1.17 + 2.1));
-  out.rot = CHARGE_ROT * e * (0.55 * Math.sin(t * 1.41 + 0.4) + 0.45 * Math.sin(t * 1.73 + 2.6));
-  out.glow = CHARGE_GLOW * (0.35 * q + 0.65 * e);
-  out.energy = CHARGE_ENERGY * q;
+  const q = clamp01(p), rise = q * q * (3 - 2 * q), a = Math.sqrt(rise);
+  out.rot = CHARGE_SWAY * a * Math.sin(t * SWAY_RATE);
+  out.dx = CHARGE_DRIFT * h * a * Math.sin(t * SWAY_RATE + 0.6);
+  out.dy = -CHARGE_LIFT * h * rise + 0.008 * h * a * Math.sin(t * SWAY_RATE * 2 + 1.1);
+  out.scale = 1;
+  out.glow = CHARGE_GLOW * rise;
+  out.energy = CHARGE_ENERGY * rise;
+  return out;
+}
+
+/**
+ * The PULSE and SETTLE at `u` (0..1 over `SHOP_PLAY_PULSE_MS`), from the top of the rise: the pack swells once (`pulseAt`),
+ * the sway dies, and it springs back down to rest (a damped spring: it dips a touch below its rest and comes back). At
+ * u >= 1 it is exactly at rest.
+ */
+export function pulsePoseInto(out: ChargePose, u: number, t: number, h: number): ChargePose {
+  if (u >= 1) { out.dx = 0; out.dy = 0; out.rot = 0; out.scale = 1; out.glow = 0; out.energy = 0; return out; }
+  const x = clamp01(u), spring = Math.exp(-x * 5) * Math.cos(x * 7), sway = Math.max(0, 1 - x * 2.5), pop = pulseAt(x);
+  out.rot = CHARGE_SWAY * sway * Math.sin(t * SWAY_RATE);
+  out.dx = CHARGE_DRIFT * h * sway * Math.sin(t * SWAY_RATE + 0.6);
+  out.dy = -CHARGE_LIFT * h * spring;
+  out.scale = 1 + PULSE_POP * pop;
+  const fade = 1 - x * x * (3 - 2 * x);
+  out.glow = clamp01(CHARGE_GLOW * fade + (1 - CHARGE_GLOW) * pop);
+  out.energy = CHARGE_ENERGY * fade + 0.25 * pop;
+  return out;
+}
+
+/** The warp ring's reach at the end of the pulse (stage heights), its strength, and how far the echo ring trails (0..1 of u). */
+export const WARP_REACH = 1.15;
+export const WARP_STRENGTH = 0.05;
+export const WARP_ECHO = 0.16;
+const WARP_ECHO_STRENGTH = 0.022;
+
+export interface WarpRing { r: number; s: number; r2: number; s2: number }
+export const newWarpRing = (): WarpRing => ({ r: -1, s: 0, r2: -1, s2: 0 });
+
+/**
+ * The warp aura of the pulse at `u` (0..1): the hero-select ripple's two rings (`heroRipple.ts`): a front that leaves the
+ * pack fast and eases out, swelling then fading as it goes, and a softer echo `WARP_ECHO` behind it. Radii in stage heights
+ * (-1: not out yet); strength 0 when it is not drawing.
+ */
+export function warpRingInto(out: WarpRing, u: number): WarpRing {
+  const reach = (x: number): number => (x <= 0 ? -1 : WARP_REACH * x * (0.55 + 0.45 * x * (2 - x)));
+  const swell = (x: number): number => (x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 0.6 : 0);
+  const x = clamp01(u), x2 = clamp01((u - WARP_ECHO) / (1 - WARP_ECHO));
+  out.r = reach(x); out.s = WARP_STRENGTH * swell(x);
+  out.r2 = u > WARP_ECHO ? reach(x2) : -1; out.s2 = WARP_ECHO_STRENGTH * swell(x2);
   return out;
 }

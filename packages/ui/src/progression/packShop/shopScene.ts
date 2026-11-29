@@ -70,10 +70,11 @@ import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPair
 import {
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
-  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, CHARGE_ENERGY, type HandFan,
+  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, newWarpRing, pulsePoseInto, warpRingInto, type HandFan,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
+import { createShopWarp, type ShopWarp } from './shopWarp';
 
 // ---------------------------------------------------------------- public contract
 
@@ -118,17 +119,19 @@ export interface ShopScene {
   /** The handoff to the opener. */
   setVisible(on: boolean, fadeMs: number): void;
   /**
-   * The played pack charges up on the pedestal (on: from rest, once it has parked, over `SHOP_PLAY_CHARGE_MS`, then it
-   * holds at full strength; off: it stops and settles). Leaving the pedestal clears it too.
+   * The played pack charges up on the pedestal (on: once it has parked it rises slowly and sways over
+   * `SHOP_PLAY_CHARGE_MS`, then hovers at the top; off: it stops). Leaving the pedestal clears it too.
    */
   charge(on: boolean): void;
-  /** The charge lets go into the opener: the glow pops to full and the tremble stops (the hide fades it out). */
+  /** The charge lets go: the pack pulses, the warp aura goes out from it and it settles to rest, over `SHOP_PLAY_PULSE_MS`. */
   releaseCharge(): void;
   destroy(): void;
 }
 
-/** The least time a played pack charges on the pedestal before the opener takes over (owner 2026-11-29: "Charge-up"). */
-export const SHOP_PLAY_CHARGE_MS = 800;
+/** The least time a played pack rises on the pedestal before it may let go (owner 2026-11-29: "slowly rise and wiggle"). */
+export const SHOP_PLAY_CHARGE_MS = 750;
+/** The pulse, its warp aura and the settle back to rest, before the opener takes over ("it should pulse and then settle"). */
+export const SHOP_PLAY_PULSE_MS = 620;
 
 // ---------------------------------------------------------------- constants (dt = 60 Hz frames)
 
@@ -505,12 +508,18 @@ class ShopSceneImpl implements ShopScene {
   /**
    * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-16): a played pack winds up on the pedestal
    * before the opener takes over. `chargeOn` from `charge(true)`; `chargeP` (0..1) runs over `SHOP_PLAY_CHARGE_MS` once
-   * the pack is parked, then holds at 1 (the purchase may still be unconfirmed). `chargeFlash`: `releaseCharge()` popped
-   * the glow to full for the hand-off. Cleared whenever the pack leaves the pedestal.
+   * the pack is parked, then holds at 1 (the purchase may still be unconfirmed). `pulseU` (0..1, -1 before it):
+   * `releaseCharge()` started the pulse and settle (`pulsePoseInto`) and the warp aura (`warp`). Cleared whenever the
+   * pack leaves the pedestal.
    */
   private chargeOn = false;
   private chargeP = 0;
-  private chargeFlash = false;
+  private pulseU = -1;
+  private readonly warpRing = newWarpRing();
+  /** The pulse's warp aura over the whole stage (WebGL only; enabled only while it plays). */
+  private warp: ShopWarp | null = null;
+  /** The warp filter is drawn (unseen) for its first frames so its program is built with the scene, never mid-pulse. */
+  private warpWarm = 0;
   private chargeTint = 0xffd27a;
   private readonly chargePose = newChargePose();
   /** `setVisible(true)` landed while a played pack was still travelling: it must not park when it arrives. */
@@ -607,6 +616,13 @@ class ShopSceneImpl implements ShopScene {
   private build(app: Application): void {
     const webgl = (app.renderer as { name?: string }).name === 'webgl';
     this.stage = makeStage(webgl);
+    if (webgl) {
+      this.warp = createShopWarp();
+      app.stage.filters = [this.warp.filter];
+      app.stage.filterArea = app.screen;
+      this.warp.filter.enabled = true; // drawn at strength 0 for its first frames: its program is built now (`warpWarm`)
+      this.warpWarm = 2;
+    }
     if (this.stage) { app.stage.addChildAt(this.stage.mesh, 0); this.stage.mesh.visible = true; this.stage.u.uTint.set(this.tintTo); }
     this.bandTex = new Texture({ source: new CanvasSource({ resource: paintGlossBand() }) });
     // THE DRESSING: the hand's pool of light, and (further down) the price placards
@@ -830,6 +846,9 @@ class ShopSceneImpl implements ShopScene {
     app.renderer.off('resize', this.layout);
     app.ticker.remove(this.tick);
     app.ticker.stop();
+    app.stage.filters = null;
+    this.warp?.filter.destroy();
+    this.warp = null;
     for (const p of this.packs) p.destroy();
     this.packs.length = 0;
     for (const p of this.handPacks) p.destroy();
@@ -1065,23 +1084,24 @@ class ShopSceneImpl implements ShopScene {
     if (this.destroyed) return;
     if (!on) { this.clearCharge(); this.wake(); return; }
     const was = this.chargeOn;
-    this.chargeOn = true; this.chargeP = 0; this.chargeFlash = false;
+    this.chargeOn = true; this.chargeP = 0; this.pulseU = -1;
     // already resting on the pedestal: the wind-up sounds now (otherwise when it parks, `finishTravel`)
     if (!was && this.parkedId !== null) this.sounds.charge();
     this.wake();
   }
 
   releaseCharge(): void {
-    if (this.destroyed || !this.chargeOn) return;
-    this.chargeFlash = true;
+    if (this.destroyed || !this.chargeOn || this.pulseU >= 0) return;
+    this.pulseU = 0;
     this.wake();
   }
 
-  /** The charge stops: no tremble, no glow, the stage's light back to its breath. */
+  /** The charge stops: no sway, no glow, no aura, the stage's light back to its breath. */
   private clearCharge(): void {
-    this.chargeOn = false; this.chargeP = 0; this.chargeFlash = false;
+    this.chargeOn = false; this.chargeP = 0; this.pulseU = -1;
     this.chargePose.energy = 0;
     this.heldPack?.setGlow(0, this.chargeTint);
+    if (this.warp && this.warpWarm <= 0) this.warp.filter.enabled = false;
   }
 
   /** Swap the rack's offers in place. `keepCentre`: the same shelf updated, so the pedestal keeps its offer. */
@@ -1117,6 +1137,7 @@ class ShopSceneImpl implements ShopScene {
     if (this.fadeStep(dt)) moving = true;
     if (this.enterStep(dt)) moving = true;
     this.stageStep(dt);
+    if (this.warpWarm > 0 && --this.warpWarm === 0 && this.warp && !(this.pulseU >= 0 && this.pulseU < 1)) this.warp.filter.enabled = false;
     if (this.backdrop?.step(easeK(LOOK_EASE, dt))) moving = true;
     this.backdrop?.tickLamps(dt); // (the shelf's idle wave of light keeps the ticker running, so the lanterns always flicker)
     if (this.aether?.count) { this.aether.step(dt); moving = true; }
@@ -1987,10 +2008,17 @@ class ShopSceneImpl implements ShopScene {
     P.x = H.x; P.y = H.y; P.h = H.h; P.rot = H.rot; P.alpha = H.alpha;
     // the charge, on top of the parked pose (so the opener's crossfade still meets the sealed pose underneath)
     if (parked && this.chargeOn) {
-      if (!this.chargeFlash) this.chargeP = Math.min(1, this.chargeP + (dt * FRAME_MS) / SHOP_PLAY_CHARGE_MS);
-      const c = chargePoseInto(this.chargePose, this.chargeFlash ? 0 : this.chargeP, this.time, H.h);
-      P.x += c.dx; P.y += c.dy; P.rot += c.rot;
-      hp.setGlow(this.chargeFlash ? 1 : c.glow, this.chargeTint);
+      let c;
+      if (this.pulseU >= 0) {
+        this.pulseU = Math.min(1, this.pulseU + (dt * FRAME_MS) / SHOP_PLAY_PULSE_MS);
+        c = pulsePoseInto(this.chargePose, this.pulseU, this.time, H.h);
+      } else {
+        this.chargeP = Math.min(1, this.chargeP + (dt * FRAME_MS) / SHOP_PLAY_CHARGE_MS);
+        c = chargePoseInto(this.chargePose, this.chargeP, this.time, H.h);
+      }
+      P.x += c.dx; P.y += c.dy; P.rot += c.rot; P.h *= c.scale;
+      hp.setGlow(c.glow, this.chargeTint);
+      this.warpStep(P.x, P.y);
     }
     hp.pose(P, aimX, aimY, 0);
 
@@ -2103,14 +2131,26 @@ class ShopSceneImpl implements ShopScene {
     return true;
   }
 
+  /** The pulse's warp aura, centred on the pack (stage px); off outside the pulse (`warpWarm` keeps it on, unseen, at first). */
+  private warpStep(cx: number, cy: number): void {
+    const w = this.warp, app = this.app;
+    if (!w || !app) return;
+    const on = this.pulseU >= 0 && this.pulseU < 1;
+    if (on) {
+      const r = warpRingInto(this.warpRing, this.pulseU);
+      w.set(cx, cy, app.screen.height, r.r, r.s, r.r2, r.s2, this.chargeTint);
+    } else if (this.warpWarm <= 0) w.set(cx, cy, app.screen.height, -1, 0, -1, 0, this.chargeTint);
+    w.filter.enabled = on || this.warpWarm > 0;
+  }
+
   /** The stage's clock, its slow breath and its pool of light easing to the pedestal pack's colour. Uniforms only. */
   private stageStep(dt: number): void {
     const st = this.stage;
     if (!st) return;
     const u = st.u;
     u.uTime = this.time / 60;
-    // the charge gathers the stage's light on the pedestal pack (and holds it through the release flash)
-    const charge = this.chargeOn && this.parkedId !== null ? (this.chargeFlash ? CHARGE_ENERGY : this.chargePose.energy) : 0;
+    // the charge gathers the stage's light on the pedestal pack, and the pulse flares it
+    const charge = this.chargeOn && this.parkedId !== null ? this.chargePose.energy : 0;
     u.uEnergy = STAGE_ENERGY + 0.1 * Math.sin(this.time * 0.03) + charge;
     const tint = u.uTint, to = this.tintTo, e = Math.min(1, 0.06 * dt);
     for (let c = 0; c < 3; c++) tint[c] = tint[c]! + (to[c]! - tint[c]!) * e;

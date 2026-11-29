@@ -10,9 +10,9 @@ import { packArtFor } from '../packOpening/packArt';
 import { packPalette } from '../packOpening/packTextures';
 import { AetherIcon } from '../AetherIcon';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
-import { SHOP_PLAY_CHARGE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
+import { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
 
-export { SHOP_PLAY_CHARGE_MS };
+export { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS };
 import { createShopSounds, type ShopSounds } from './shopSounds';
 import { isLoopRack, shopLayout } from './shopLayout';
 import { setNavAether } from '../../partyHome/shell/shellStore';
@@ -54,10 +54,12 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  * purchase is in flight the reward cannot be claimed and Esc / Close do not close.
  *
  * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-16). Every pack dropped on the pedestal charges
- * up there before the opener takes over: `scene.charge(true)` at the drop, and the opener mounts no sooner than
- * `SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS` after it (`chargeReadyRef`), with `releaseCharge()` as the hand-off. A
- * provisional pack's wait runs inside the charge: confirmed early, it waits out the rest; confirmed late, it opens on the
- * answer. A refusal or a new pick-up stops the charge. Button plays have no pedestal and no charge.
+ * up there before the opener takes over: `scene.charge(true)` at the drop (it rises and sways), and it lets go no sooner than
+ * `SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS` after it (`chargeReadyRef`); then `releaseCharge()` plays the pulse, its warp aura
+ * and the settle, and the opener mounts `SHOP_PLAY_PULSE_MS` later (owner: "slowly rise and wiggle and then pulse with a
+ * warping aura that goes out ... it should pulse and then settle"). A provisional pack's wait runs inside the charge:
+ * confirmed early, it waits out the rest of the rise; confirmed late, it hovers at the top and lets go on the answer. A
+ * refusal or a new pick-up stops the charge. Button plays have no pedestal and no charge.
  *
  * The hand shown is `hand`, plus packs bought here that the parent has not passed yet (by `packId`), minus packs opened
  * here. Playing a pack hides the scene and mounts `PackOpener` with that pack first and the rest of the hand after it;
@@ -655,7 +657,6 @@ export function PackShop(props: PackShopProps) {
     const mountOpener = (): void => {
       playTimerRef.current = null;
       chargeReadyRef.current = null;
-      sceneRef.current?.releaseCharge();
       playedRef.current = packId;
       setTravel(false);
       sceneRef.current?.setVisible(false, SHOP_HANDOFF_MS);
@@ -670,7 +671,12 @@ export function PackShop(props: PackShopProps) {
     // the bars leave NOW, with the room's fade, not when the opener mounts (owner 2026-11-27: "have them fade out at the same
     // time the other background fades in")
     setTravel(true);
-    playTimerRef.current = setTimeout(mountOpener, Math.max(0, (chargeReadyRef.current ?? Date.now()) - Date.now()));
+    // risen (and confirmed): the pack pulses, its warp aura goes out and it settles, and only then does the opener take over
+    const release = (): void => {
+      sceneRef.current?.releaseCharge();
+      playTimerRef.current = setTimeout(mountOpener, SHOP_PLAY_PULSE_MS);
+    };
+    playTimerRef.current = setTimeout(release, Math.max(0, (chargeReadyRef.current ?? Date.now()) - Date.now()));
     return true;
   }, []);
   useEffect(() => () => { if (playTimerRef.current !== null) clearTimeout(playTimerRef.current); playTimerRef.current = null; }, []);

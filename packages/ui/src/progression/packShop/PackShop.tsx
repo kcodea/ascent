@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackOffer, type PackShelf } from '@game/progression';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
@@ -34,14 +34,22 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  * NEVER CHARGED TWICE (as the Chest Shop, `CrateShop.tsx`): every purchase attempt sends a request id, kept per
  * `buyKey(offer)` (the offer AND its quote) until a DEFINITE answer: `ok`, or a refusal (`insufficient`,
  * `price_changed`, `sold_out`, `no_room`, `expired`, `guest`). An attempt that threw or answered `failed` may have landed, so a retry of the
- * same quote sends the SAME id. One purchase at a time: while one is pending, another drop goes back, a Buy does
- * nothing, no pack is played and Esc does not close. Behind the opener the shop is `inert` and buys nothing. A purchase with no answer after `BUY_TIMEOUT_MS` settles as `failed` (the id kept); its late answer is
- * ignored.
+ * same quote sends the SAME id (a second purchase of the same quote while the first is still in flight is a NEW purchase,
+ * with its own id). Behind the opener the shop is `inert` and buys nothing. A purchase with no answer after
+ * `BUY_TIMEOUT_MS` settles as `failed` (the id kept); its late answer is ignored.
  *
- * The purchase from a drag: `onDrop('buy')` -> `buy`. On ok, in this order: `payAether` from the wallet gem (measured
- * once, now) with the counter rolling down as the light lands, `buySettled(true)`, then the bought packs join the hand.
- * On a refusal `buySettled(false)` sends the pack back and the reason is announced. A keyboard / tap buy (spec 14.7) has
- * no held pack: the same call, then `payAether` and the hand; never `buySettled`.
+ * THE PURCHASE LANDS AT ONCE (owner 2026-11-29: "there is some pretty sizeable delay when purchasing a card pack from shop
+ * and it registering and actually being added to the counter ... is there a way to improve this so its immediate?",
+ * then "Yes, land instantly"; R-PROG-PACK-14). Everything the server checks that the shop can see (room on the counter,
+ * the balance, sold out) is checked first; then, with no wait, the pack joins the hand as a PROVISIONAL pack
+ * (`pending:<request id>:<n>`), `buySettled(true)` sends a carried pack in, and `payAether` drains the price from the
+ * wallet. The server call runs behind it. Purchases are sent ONE AT A TIME, in order (`queueRef`): a second pack can be
+ * bought while the first is still in flight, and is sent when the first answers, so each answer's balance is exact and
+ * the wallet shows that balance less the prices still in flight. On ok the provisional pack is swapped for the real one
+ * (the hand stacks by look, so nothing moves). On a refusal it leaves the hand, the price comes back and the reason is
+ * announced. A provisional pack cannot be opened until its purchase is confirmed: a play of one waits for it (the pack
+ * stays on the pedestal) and starts by itself when the answer comes, or the pack goes back if it was refused. While a
+ * purchase is in flight the reward cannot be claimed and Esc / Close do not close.
  *
  * The hand shown is `hand`, plus packs bought here that the parent has not passed yet (by `packId`), minus packs opened
  * here. Playing a pack hides the scene and mounts `PackOpener` with that pack first and the rest of the hand after it;
@@ -136,16 +144,47 @@ const DEFINITE = new Set(['insufficient', 'price_changed', 'sold_out', 'no_room'
 /** The offer has left the shelf (the window turned over): the parent swaps in the new offers. */
 export const EXPIRED_NOTE = 'That offer has ended. The shop has new packs';
 
+/** A provisional pack's id: a purchase that has landed in the hand but not yet been confirmed by the server. */
+export const PROVISIONAL_PREFIX = 'pending:';
+export const isProvisional = (packId: string): boolean => packId.startsWith(PROVISIONAL_PREFIX);
+
+/** A purchase that has landed in the hand and waits for (or is waiting to send) its server call. */
+interface InFlight { offer: PackOffer; key: string; requestId: string; temp: readonly OwnedPack[] }
+
 function mintRequestId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c && typeof c.randomUUID === 'function') return c.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-/** The hand shown: the parent's hand, plus packs bought here it does not have yet, minus packs opened here. */
-export function shownHandOf(hand: readonly OwnedPack[], bought: readonly OwnedPack[], opened: ReadonlySet<string>): OwnedPack[] {
+const lookKey = (look: OwnedPack['look']): string => `${look.kind}:${look.id}`;
+
+/**
+ * The hand shown: the parent's hand, plus packs bought here it does not have yet, minus packs opened here.
+ *
+ * `bases` maps each provisional pack to the pack ids shown when it was bought. The parent can pass the real pack before
+ * the shop has heard its purchase's answer (the store adds it, then answers): a new parent pack of the same look, not in
+ * that base, stands for the provisional one, which is then not shown as well (the counter never ticks up and back).
+ */
+export function shownHandOf(
+  hand: readonly OwnedPack[], bought: readonly OwnedPack[], opened: ReadonlySet<string>,
+  bases?: ReadonlyMap<string, ReadonlySet<string>>,
+): OwnedPack[] {
   const inProp = new Set(hand.map((p) => p.packId));
-  return [...hand, ...bought.filter((b) => !inProp.has(b.packId))].filter((p) => !opened.has(p.packId));
+  let extra = bought.filter((b) => !inProp.has(b.packId));
+  if (bases && bases.size > 0) {
+    const covered = new Set<string>();
+    extra = extra.filter((p) => {
+      const base = bases.get(p.packId);
+      if (!base) return true;
+      const k = lookKey(p.look);
+      const real = hand.find((h) => !base.has(h.packId) && !covered.has(h.packId) && lookKey(h.look) === k);
+      if (!real) return true;
+      covered.add(real.packId);
+      return false;
+    });
+  }
+  return [...hand, ...extra].filter((p) => !opened.has(p.packId));
 }
 
 const buyLabel = (offer: PackOffer): string => (offer.price === 0 ? 'Take for free' : `Buy for ${offer.price} Aether`);
@@ -203,7 +242,9 @@ export function PackShop(props: PackShopProps) {
   const [balance, setBalance] = useState(aether);
   const [bought, setBought] = useState<readonly OwnedPack[]>([]);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const shownHand = useMemo(() => shownHandOf(hand, bought, opened), [hand, bought, opened]);
+  /** Each provisional pack's base (see `shownHandOf`); it changes only together with `bought`. */
+  const basesRef = useRef(new Map<string, ReadonlySet<string>>());
+  const shownHand = useMemo(() => shownHandOf(hand, bought, opened, basesRef.current), [hand, bought, opened]);
   const [pending, setPending] = useState(false);
   const [announce, setAnnounce] = useState('');
   /** The refund's "+N" floating up beside the wallet's gem (owner 2026-11-27: "when the aether is refunded and you return to shop, the ticker goes up, but i want to see the flat +N number float up too, signifying how much was refunded from that entire pack"): the pack's whole refund, at the gem's stage spot. */
@@ -285,7 +326,12 @@ export function PackShop(props: PackShopProps) {
    * answered balance the stream rolls toward.
    */
   const tallyTargetRef = useRef(aether);
-  const streamRef = useRef<{ active: boolean; deferred: number | null; to: number }>({ active: false, deferred: null, to: aether });
+  /** `gen` counts streams: a stream started over another (a second purchase mid-drain) retires the first's callbacks. */
+  const streamRef = useRef<{ active: boolean; deferred: number | null; to: number; gen: number }>({ active: false, deferred: null, to: aether, gen: 0 });
+  /** Purchases that have landed in the hand, in order; the first is the one sent (or being sent) to the server. */
+  const queueRef = useRef<InFlight[]>([]);
+  /** A play of a provisional pack, waiting for its purchase to be confirmed (`viaScene`: it waits on the pedestal). */
+  const playAfterRef = useRef<{ packId: string; viaScene: boolean } | null>(null);
   const setTally = useCallback((v: number): void => {
     tallyTargetRef.current = v; tallyRef.current?.setTarget(v);
     if (navRef.current) setNavAether(Math.round(v));
@@ -308,19 +354,30 @@ export function PackShop(props: PackShopProps) {
   const finishStream = useCallback((): void => {
     const st = streamRef.current;
     st.active = false;
+    st.gen++;
     const end = st.deferred ?? st.to;
     st.deferred = null;
     setTally(end);
   }, [setTally]);
 
-  // The parent's balance is the truth whenever it changes.
+  /**
+   * The balance the shop shows and prices against becomes `v`. The counter follows at once, unless a stream is rolling
+   * it (it lands there when the stream ends) or the opener is up (a refund from its duplicates is shown arriving once the
+   * shop is back).
+   */
+  const applyBalance = useCallback((v: number): void => {
+    balanceRef.current = v;
+    setBalance(v);
+    if (streamRef.current.active || openingRef.current) streamRef.current.deferred = v;
+    else setTally(v);
+  }, [setTally]);
+
+  // The parent's balance is the truth whenever it changes, except while purchases are in flight: then each answer
+  // carries the exact balance (and the parent cannot say whether its number already includes the purchase in flight).
   useEffect(() => {
-    balanceRef.current = aether;
-    setBalance(aether);
-    // (also while the opener is up: a refund from its duplicates is shown arriving once the shop is back)
-    if (pendingRef.current || streamRef.current.active || openingRef.current) streamRef.current.deferred = aether;
-    else setTally(aether);
-  }, [aether, setTally]);
+    if (queueRef.current.length > 0) return;
+    applyBalance(aether);
+  }, [aether, applyBalance]);
 
   const say = useCallback((text: string): void => { setAnnounce(text); }, []);
   /**
@@ -357,109 +414,154 @@ export function PackShop(props: PackShopProps) {
 
   // ------------------------------------------------------------------ the purchase
 
-  /**
-   * After a keyboard / tap purchase answers: keep focus in the dialog. The Buy button keeps it (it is only
-   * `aria-disabled` while pending, so it never drops focus); anything else returns focus to the pack's item.
-   */
-  const keepFocus = useCallback((offerId: string): void => {
-    const root = dialogRef.current;
-    const active = document.activeElement;
-    if (root && active && active !== document.body && root.contains(active)) return;
-    for (const el of root?.querySelectorAll<HTMLElement>('[data-offer]') ?? []) if (el.dataset.offer === offerId) el.focus();
+  /** The prices of the purchases still in flight (landed in the hand, not yet answered). */
+  const inFlightSpent = (): number => queueRef.current.reduce((s, b) => s + b.offer.price, 0);
+
+  /** Put the hand as it now stands (`bought`) into state and the scene. */
+  const showBought = useCallback((next: readonly OwnedPack[]): void => {
+    boughtRef.current = next;
+    setBought(next);
+    sceneRef.current?.setHand(counterSplit(shownHandOf(handRef.current, next, openedRef.current, basesRef.current)).counter);
   }, []);
 
-  /** Buy `offer`. `viaScene`: the scene is holding the pack at the hand and waits for `buySettled`. */
-  const purchase = useCallback((offer: PackOffer, viaScene: boolean): void => {
-    // never behind the opener (the shop is inert under it, and nothing is bought until it has gone)
-    if (pendingRef.current || playTimerRef.current !== null || openingRef.current) return;
-    // no place for it on the counter: nothing is bought (owner 2026-11-26)
-    if (!counterHasRoom(shownHandRef.current, offer.look)) { if (viaScene) sceneRef.current?.buySettled(false); setAnnounce(NO_ROOM_NOTE); return; }
-    const key = buyKey(offer);
-    let requestId = idsRef.current.get(key);
-    if (!requestId) { requestId = mintRequestId(); idsRef.current.set(key, requestId); }
-    pendingRef.current = true;
-    setPending(true);
-    // An empty region in between, so the same outcome twice is still spoken twice.
-    setAnnounce('');
-    priceWaitRef.current = null;
-    // A keyboard / tap buy: nothing may be picked up until it answers.
-    if (!viaScene) sceneRef.current?.setInputEnabled(false);
-    const settle = (out: BuyPackOutcome): void => {
-      pendingRef.current = false;
-      if (out.status === 'ok' || DEFINITE.has(out.reason)) idsRef.current.delete(key);
-      if (!mountedRef.current) return;
-      setPending(false);
-      const scene = sceneRef.current;
-      const stream = streamRef.current;
-      if (!viaScene) scene?.setInputEnabled(true);
-      if (out.status !== 'ok') {
-        if (viaScene) scene?.buySettled(false);
-        // no stream: a balance the parent sent meanwhile shows now
-        if (stream.deferred !== null) { const d = stream.deferred; stream.deferred = null; setTally(d); }
-        switch (out.reason) {
-          case 'insufficient': say(`Need ${aetherShort(offer, out.aether ?? balanceRef.current)} more Aether`); break;
-          case 'price_changed': {
-            // the new quote may already be here (the parent re-rendered first); else it is announced when it arrives
-            const cur = offersRef.current.find((o) => o.offerId === offer.offerId);
-            if (!cur || cur.price !== offer.price) say(priceChangedText(offer.offerId));
-            else { say('The price changed'); priceWaitRef.current = { id: offer.offerId, was: offer.price }; }
-            break;
-          }
-          case 'sold_out': say('Sold out'); break;
-          // the server's counter was fuller than the one shown (a pack granted meanwhile): the pack goes back, nothing charged
-          case 'no_room': say(NO_ROOM_NOTE); break;
-          case 'expired': say(EXPIRED_NOTE); break;
-          case 'guest': say('Sign in to buy packs'); break; // the caller's own `buy` shows its sign-in gate
-          default: say(FAILED_NOTE);
-        }
-        if (!viaScene) keepFocus(offer.offerId);
-        return;
+  /** A refused (or never answered) purchase: the reason, said. */
+  const sayRefusal = useCallback((offer: PackOffer, out: Extract<BuyPackOutcome, { status: 'error' }>): void => {
+    switch (out.reason) {
+      case 'insufficient': say(`Need ${aetherShort(offer, out.aether ?? balanceRef.current)} more Aether`); break;
+      case 'price_changed': {
+        // the new quote may already be here (the parent re-rendered first); else it is announced when it arrives
+        const cur = offersRef.current.find((o) => o.offerId === offer.offerId);
+        if (!cur || cur.price !== offer.price) say(priceChangedText(offer.offerId));
+        else { say('The price changed'); priceWaitRef.current = { id: offer.offerId, was: offer.price }; }
+        break;
       }
-      // From what the counter shows now (the parent's new balance may already be deferred) to the answer.
-      const before = tallyTargetRef.current, after = out.aether;
-      balanceRef.current = after;
-      setBalance(after);
-      // The gem is measured once, here, never per frame.
-      const g = gemRect();
-      stream.to = after;
-      const finish = finishStream;
-      if (scene && g) {
-        stream.active = true;
-        scene.payAether({ left: g.left, top: g.top, width: g.width, height: g.height }, offer.offerId, (frac, done) => {
-          if (!stream.active) return;
-          if (done) { finish(); return; }
-          // never back up: a stream's progress only rolls the counter down toward the answer
-          const v = before + (after - before) * Math.max(0, Math.min(1, frac));
-          if ((after <= before && v < tallyTargetRef.current) || (after > before && v > tallyTargetRef.current)) setTally(v);
-        });
-      } else finish();
-      if (viaScene) scene?.buySettled(true);
-      const nextBought = [...boughtRef.current, ...out.packs];
-      boughtRef.current = nextBought;
-      setBought(nextBought);
-      scene?.setHand(counterSplit(shownHandOf(handRef.current, nextBought, openedRef.current)).counter);
-      say(offer.contains > 1 ? `Bought ${out.packs.length} packs` : `Bought ${offer.look.name}`);
-      if (!viaScene) {
-        setSel(null);
-        const items = dialogRef.current?.querySelectorAll<HTMLElement>('[data-offer]') ?? [];
-        for (const el of items) if (el.dataset.offer === offer.offerId) el.focus();
-      }
-    };
-    // ONE answer per attempt: the first of the real answer and the shell's timeout. A purchase that never answers would
-    // hold the pack and the shop (no Close, no Esc) for good, so after BUY_TIMEOUT_MS it settles as `failed` (the id is
-    // kept: a retry sends the same one) and a late answer is ignored.
+      case 'sold_out': say('Sold out'); break;
+      // the server's counter was fuller than the one shown (a pack granted meanwhile): the pack goes back, nothing charged
+      case 'no_room': say(NO_ROOM_NOTE); break;
+      case 'expired': say(EXPIRED_NOTE); break;
+      case 'guest': say('Sign in to buy packs'); break; // the caller's own `buy` shows its sign-in gate
+      default: say(FAILED_NOTE);
+    }
+  }, [say]);
+
+  /**
+   * Send the purchase at the head of the queue. ONE answer per attempt: the first of the real answer and the shell's
+   * timeout. A purchase that never answers would hold the queue for good, so after BUY_TIMEOUT_MS it settles as `failed`
+   * (the id is kept: a retry sends the same one) and a late answer is ignored.
+   */
+  const sendNext = useCallback((): void => {
+    const b = queueRef.current[0];
+    if (!b) return;
     let done = false;
     const once = (out: BuyPackOutcome): void => {
       if (done) return;
       done = true;
       if (buyTimerRef.current !== null) { clearTimeout(buyTimerRef.current); buyTimerRef.current = null; }
-      settle(out);
+      answeredRef.current(b, out);
     };
     buyTimerRef.current = setTimeout(() => { buyTimerRef.current = null; once({ status: 'error', reason: 'failed' }); }, BUY_TIMEOUT_MS);
     let p: Promise<BuyPackOutcome>;
-    try { p = buyRef.current(offer.offerId, requestId); } catch (e) { p = Promise.reject(e); }
+    try { p = buyRef.current(b.offer.offerId, b.requestId); } catch (e) { p = Promise.reject(e); }
     Promise.resolve(p).then(once, () => once({ status: 'error', reason: 'failed' }));
-  }, [finishStream, keepFocus, say, setTally]);
+  }, []);
+
+  /** The server answered the purchase at the head of the queue: confirm it or take it back, then send the next. */
+  const answered = (b: InFlight, out: BuyPackOutcome): void => {
+    const q = queueRef.current;
+    if (q[0] === b) q.shift();
+    if ((out.status === 'ok' || DEFINITE.has(out.reason)) && idsRef.current.get(b.key) === b.requestId) idsRef.current.delete(b.key);
+    const tempIds = new Set(b.temp.map((p) => p.packId));
+    for (const id of tempIds) basesRef.current.delete(id);
+    const waiting = playAfterRef.current && tempIds.has(playAfterRef.current.packId) ? playAfterRef.current : null;
+    if (waiting) playAfterRef.current = null;
+    if (mountedRef.current) {
+      const cur = boughtRef.current;
+      if (out.status === 'ok') {
+        // the provisional pack(s) become the real one(s), in the same place (the hand stacks by look: nothing moves)
+        const at = cur.findIndex((p) => tempIds.has(p.packId));
+        const rest = cur.filter((p) => !tempIds.has(p.packId));
+        showBought(at < 0 ? [...rest, ...out.packs] : [...rest.slice(0, at), ...out.packs, ...rest.slice(at)]);
+        applyBalance(out.aether - inFlightSpent());
+        if (waiting) {
+          const real = out.packs[b.temp.findIndex((p) => p.packId === waiting.packId)]?.packId ?? out.packs[0]?.packId;
+          if (real && !playRef.current(real, waiting.viaScene) && waiting.viaScene && !openingRef.current) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+        }
+      } else {
+        // taken back: the pack leaves the hand and its price returns to the wallet
+        showBought(cur.filter((p) => !tempIds.has(p.packId)));
+        applyBalance(out.aether !== undefined ? out.aether - inFlightSpent() : balanceRef.current + b.offer.price);
+        gulp();
+        soundsRef.current?.refuse();
+        sayRefusal(b.offer, out);
+        // a play waiting on it: the pack leaves the pedestal and the shelf comes back
+        if (waiting?.viaScene && !openingRef.current) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+      }
+    }
+    if (q.length > 0) { sendNext(); return; }
+    pendingRef.current = false;
+    if (mountedRef.current) setPending(false);
+  };
+  const answeredRef = useRef(answered); answeredRef.current = answered;
+
+  /**
+   * Buy `offer`: it lands at once (see the header), and its server call joins the queue. `viaScene`: the scene is
+   * holding the pack at the hand and waits for `buySettled`.
+   */
+  const purchase = useCallback((offer: PackOffer, viaScene: boolean): void => {
+    // never behind the opener (the shop is inert under it, and nothing is bought until it has gone)
+    if (playTimerRef.current !== null || openingRef.current) { if (viaScene) sceneRef.current?.buySettled(false); return; }
+    // what the server would refuse and the shop can already see: nothing is bought (owner 2026-11-26 for the counter)
+    // (the hand read fresh: a purchase a moment ago may not have rendered yet)
+    const handNow = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
+    if (!counterHasRoom(handNow, offer.look)) { if (viaScene) sceneRef.current?.buySettled(false); setAnnounce(NO_ROOM_NOTE); return; }
+    if (offer.soldOut || aetherShort(offer, balanceRef.current) > 0) { if (viaScene) sceneRef.current?.buySettled(false); refuseShort(offer); return; }
+    const key = buyKey(offer);
+    let requestId = idsRef.current.get(key);
+    // a retry after no answer reuses its id; a second purchase of the same quote while the first is in flight is a new one
+    if (!requestId || queueRef.current.some((b) => b.requestId === requestId)) { requestId = mintRequestId(); idsRef.current.set(key, requestId); }
+    const temp: OwnedPack[] = Array.from({ length: Math.max(1, offer.contains) }, (_, i) => ({ packId: `${PROVISIONAL_PREFIX}${requestId}:${i + 1}`, look: offer.look }));
+    const b: InFlight = { offer, key, requestId, temp };
+    const base: ReadonlySet<string> = new Set(handNow.map((p) => p.packId));
+    for (const p of temp) basesRef.current.set(p.packId, base);
+    // An empty region in between, so the same outcome twice is still spoken twice (flushed: the landing says its words
+    // in this same turn, and a batched clear would never reach the page).
+    flushSync(() => setAnnounce(''));
+    priceWaitRef.current = null;
+    pendingRef.current = true;
+    setPending(true);
+    queueRef.current.push(b);
+
+    // THE LANDING, at once: the price drains from the wallet into the pack, which joins the hand.
+    const before = tallyTargetRef.current, after = balanceRef.current - offer.price;
+    balanceRef.current = after;
+    setBalance(after);
+    const scene = sceneRef.current;
+    const stream = streamRef.current;
+    // The gem is measured once, here, never per frame.
+    const g = gemRect();
+    stream.to = after;
+    stream.deferred = null;
+    if (scene && g) {
+      stream.active = true;
+      const gen = ++stream.gen;
+      scene.payAether({ left: g.left, top: g.top, width: g.width, height: g.height }, offer.offerId, (frac, done) => {
+        if (!stream.active || stream.gen !== gen) return;
+        if (done) { finishStream(); return; }
+        // never back up: a stream's progress only rolls the counter down toward the answer
+        const v = before + (after - before) * Math.max(0, Math.min(1, frac));
+        if ((after <= before && v < tallyTargetRef.current) || (after > before && v > tallyTargetRef.current)) setTally(v);
+      });
+    } else finishStream();
+    if (viaScene) scene?.buySettled(true);
+    showBought([...boughtRef.current, ...temp]);
+    say(offer.contains > 1 ? `Bought ${temp.length} packs` : `Bought ${offer.look.name}`);
+    if (!viaScene) {
+      setSel(null);
+      const items = dialogRef.current?.querySelectorAll<HTMLElement>('[data-offer]') ?? [];
+      for (const el of items) if (el.dataset.offer === offer.offerId) el.focus();
+    }
+    if (queueRef.current.length === 1) sendNext();
+  }, [finishStream, refuseShort, say, sendNext, setTally, showBought]);
   useEffect(() => () => { if (buyTimerRef.current !== null) clearTimeout(buyTimerRef.current); buyTimerRef.current = null; }, []);
 
   // ------------------------------------------------------------------ claiming the pack reward
@@ -501,7 +603,7 @@ export function PackShop(props: PackShopProps) {
         const nextBought = [...boughtRef.current, ...out.packs];
         boughtRef.current = nextBought;
         setBought(nextBought);
-        sceneRef.current?.setHand(counterSplit(shownHandOf(handRef.current, nextBought, openedRef.current)).counter);
+        sceneRef.current?.setHand(counterSplit(shownHandOf(handRef.current, nextBought, openedRef.current, basesRef.current)).counter);
         const name = out.packs[0]?.look.name ?? 'Pack';
         say(fits ? `${name} received` : `${name} received. No room on the counter, so it waits beside it`);
       };
@@ -514,12 +616,18 @@ export function PackShop(props: PackShopProps) {
 
   // ------------------------------------------------------------------ playing a pack
 
-  /** `viaScene`: the drag-drop on the pedestal, where the scene carries the pack to the opener's pose (so we wait for it). */
-  const play = useCallback((packId: string, viaScene = false): void => {
-    const all = shownHandRef.current;
+  /**
+   * `viaScene`: the drag-drop on the pedestal, where the scene carries the pack to the opener's pose (so we wait for it).
+   * A provisional pack (its purchase not yet confirmed) waits for its answer and plays then (`answered`). False when
+   * nothing will play (a carried pack must then leave the pedestal).
+   */
+  const play = useCallback((packId: string, viaScene = false): boolean => {
+    // (read fresh, not from the last render: a purchase just confirmed has swapped its pack in this same turn)
+    const all = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
     const first = all.find((p) => p.packId === packId);
-    // never during a purchase: its answer would pull focus out of the opener
-    if (!first || openingRef.current || playTimerRef.current !== null || pendingRef.current) return;
+    if (!first || openingRef.current || playTimerRef.current !== null) return false;
+    if (isProvisional(packId)) { playAfterRef.current = { packId, viaScene }; return true; }
+    playAfterRef.current = null;
     setSel(null);
     setHover(null);
     // The scene carries the pack to the opener's pose itself; only then does the scene hide and the opener mount.
@@ -533,13 +641,14 @@ export function PackShop(props: PackShopProps) {
       setOpening([first]);
     };
     // Only a drop on the pedestal makes the scene carry a pack (and no scene, no travel): every other path goes at once.
-    if (!viaScene || !sceneRef.current) { mountOpener(); return; }
+    if (!viaScene || !sceneRef.current) { mountOpener(); return true; }
     // The shop is busy until the opener closes: nothing else may be picked up or bought while the pack travels.
     sceneRef.current.setInputEnabled(false);
     // the bars leave NOW, with the room's fade, not when the opener mounts (owner 2026-11-27: "have them fade out at the same
     // time the other background fades in")
     setTravel(true);
     playTimerRef.current = setTimeout(mountOpener, SHOP_PLAY_TRAVEL_MS);
+    return true;
   }, []);
   useEffect(() => () => { if (playTimerRef.current !== null) clearTimeout(playTimerRef.current); playTimerRef.current = null; }, []);
 
@@ -554,7 +663,7 @@ export function PackShop(props: PackShopProps) {
     setLeaving(true);
     const scene = sceneRef.current;
     // The hand as it now stands FIRST, then the scene comes back.
-    scene?.setHand(counterSplit(shownHandOf(handRef.current, boughtRef.current, openedRef.current)).counter);
+    scene?.setHand(counterSplit(shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current)).counter);
     scene?.setVisible(true, SHOP_HANDOFF_MS);
     // Aether that arrived while the opener was up (its duplicates' refund) streams into the wallet now
     const st = streamRef.current;
@@ -590,8 +699,8 @@ export function PackShop(props: PackShopProps) {
   const openerGone = useCallback((): void => {
     setOpening(null);
     setLeaving(false);
-    // (a purchase still pending keeps the scene's input off until it answers)
-    sceneRef.current?.setInputEnabled(!pendingRef.current);
+    // (a purchase still in flight no longer holds the scene: it has already landed)
+    sceneRef.current?.setInputEnabled(true);
   }, []);
 
   // ------------------------------------------------------------------ the scene
@@ -626,6 +735,9 @@ export function PackShop(props: PackShopProps) {
       onPickUp: (from, id) => {
         if (!live || playTimerRef.current !== null) return;
         pickRef.current = { id, at: performance.now() };
+        // a pack waiting on the pedestal for its purchase is put down by any new pick-up (the scene unparks it): it no
+        // longer opens by itself
+        playAfterRef.current = null;
         setSel(null);
         setHover(null);
         setHeld(from === 'shelf' ? id : null);
@@ -643,13 +755,14 @@ export function PackShop(props: PackShopProps) {
         setHeld(null);
         setOverLine(false);
         if (action === 'buy') {
-          // the shop is busy (a pack travelling, a purchase pending, the opener up): the pack goes back, never stuck
+          // the shop is busy (a pack travelling, the opener up): the pack goes back, never stuck
           const offer = offersRef.current.find((o) => o.offerId === id);
-          if (!offer || playTimerRef.current !== null || pendingRef.current || openingRef.current) { sceneRef.current?.buySettled(false); return; }
+          if (!offer || playTimerRef.current !== null || openingRef.current) { sceneRef.current?.buySettled(false); return; }
           purchaseRef.current(offer, true);
           return;
         }
-        if (action === 'play') { playRef.current(id, true); return; }
+        // a play that will not happen sends the pack back off the pedestal (never parked there for good)
+        if (action === 'play') { if (!playRef.current(id, true)) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS); return; }
         // A click does nothing more (owner 2026-11-26: "remove the sticky nature of clicking and having the window show up.
         // only have the window show on hover. remove the option to purchase with the click"): a pack is bought by carrying
         // it over the counter line, and its card shows while the pointer is on it.
@@ -831,9 +944,8 @@ export function PackShop(props: PackShopProps) {
         {full && t.short <= 0 && <div className={`${cls}-short`}>Open packs to make room</div>}
         {withButton && (
           <button type="button" className="crate-btn pressable pks-buy" ref={cls === 'pks-tag' ? buyBtnRef : undefined}
-                  aria-disabled={pending || t.soldOut || t.short > 0 || full}
+                  aria-disabled={t.soldOut || t.short > 0 || full}
                   onClick={() => {
-                    if (pending) return;
                     if (t.soldOut || t.short > 0 || full) refuseShort(o); else purchase(o, false);
                   }}>{buyLabel(o)}</button>
         )}

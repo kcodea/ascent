@@ -167,9 +167,9 @@ export interface CosmeticDef {
 /** The themed title looks (`CosmeticDef.look`). Tribe looks name their tribe; the rest name what the feat is about. */
 export type TitleLookKey =
   | 'dwarf' | 'demon' | 'spirit' | 'dragon' | 'beast' | 'undead' | 'kobold' | 'celestial'
-  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon';
+  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon' | 'rook';
 export const TITLE_LOOK_KEYS: readonly TitleLookKey[] = Object.freeze([
-  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon',
+  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon', 'rook',
 ] as const);
 
 /** Owner 2026-09-27: the MVP's Level 2 title. A level milestone, so it is never in the crate pool. */
@@ -356,6 +356,12 @@ export const FIRSTS_100_TITLE_ID = 'title_ascenteerianologist';
  * handed to one account (R-PROG-GIFT-01, R-PROG-TITLE-GIFT-01). Secret, so nobody else's Collection shows it. Permanent id.
  */
 export const GAME_BREAKER_TITLE_ID = 'title_game_breaker';
+/**
+ * GAME BREAKER, THE ROOK (owner 2026-11-29: "Create a new game breaker title with a rook chest piece flair, and grant it to
+ * Rooks"). A second gift title with the same name and its own look: a chess rook where the lemon has its leaf
+ * (R-PROG-TITLE-GIFT-02). Gift only, Secret. Permanent id.
+ */
+export const GAME_BREAKER_ROOK_TITLE_ID = 'title_game_breaker_rook';
 /** The `event` acquisition of an item that is only ever handed to an account. */
 export const GIFT_EVENT_ID = 'gift';
 /** A secret title's catalog id, and the hidden achievement that grants it. Permanent. */
@@ -1610,6 +1616,8 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   ...SECRET_TITLE_COSMETICS,
   // GAME BREAKER (owner 2026-11-25): a gift, never earned.
   { id: GAME_BREAKER_TITLE_ID, category: 'title', name: 'Game Breaker', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'lemon' },
+  // GAME BREAKER, THE ROOK (owner 2026-11-29): the same gift title with a chess rook.
+  { id: GAME_BREAKER_ROOK_TITLE_ID, category: 'title', name: 'Game Breaker', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'rook' },
 ]));
 
 /** The ACTIVE members of a collection, in catalog order (the achievement's target is their count). */

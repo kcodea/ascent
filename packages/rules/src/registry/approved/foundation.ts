@@ -17473,6 +17473,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts', 'packages/ui/src/progression/GiftNotice.test.tsx'], lastVerifiedAt: '2026-11-25' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-02',
+    title: 'Game Breaker has a second gift version painted as a chess rook',
+    statement:
+      'There is a second Game Breaker title, its own item (title_game_breaker_rook) with the same name. Like the first it comes from no chest, '
+      + 'level or achievement, only from being handed to an account (R-PROG-GIFT-01), and it is Secret. It paints the rook look everywhere a '
+      + 'title shows: an ebony pill in an ivory frame, the name in ivory, a faint board at the far end, and one ivory rook over the top right '
+      + 'corner. The rook does not move; only the light does.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-29 (Game Breaker, the rook)', quote: 'Create a new game breaker title with a rook chest piece flair, and grant it to Rooks' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (GAME_BREAKER_ROOK_TITLE_ID, look rook); packages/ui/src/styles.css (.tb-look-rook); packages/ui/src/titles/TitleBadge.tsx' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-29 (feat/game-breaker-rook). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:
@@ -18137,5 +18154,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-29 (fix/pack-card-mask-url). Before, the pack cards\x27 window mask and plate (--pkf-window, --pkf-plate) and the Simple Glass plate\x27s frosted mask (--plate-frost-mask) were relative in the production build (./packs/…, ./frames/…), so they 404\x27d from assets/ and the pack cards showed no skin art, tint or foil (dev was fine: its base is /). Exempt by name in the tripwire: a Vite-imported asset (absolute at runtime) and the /-rooted backdrop textures.',
     example: 'A player opens a pack in the desktop app and pulls an Ancient minion skin. The card shows the skin\x27s art over the opal foil, as it does in dev.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cssVarUrlTripwire.test.ts', 'packages/ui/src/publicAssetCssUrl.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-14',
+    title: 'A pack bought in the Pack Shop lands on the counter at once; the server confirms it behind it',
+    statement:
+      'Buying a pack never waits for the server. Once the shop has checked what it can see (room on the counter, the balance, '
+      + 'sold out), the pack joins the counter and its price leaves the wallet the moment it is bought, and the purchase is sent '
+      + 'behind it. Purchases are sent one at a time, in order, so each answer\x27s balance is exact and the wallet shows it less '
+      + 'the prices still waiting. A confirmed purchase changes nothing on screen. A refused one (or one with no answer) is '
+      + 'taken back: the pack leaves the counter, its price returns, and the reason is said. A pack whose purchase is not yet '
+      + 'confirmed cannot be opened: a play of it waits and starts by itself when the purchase is confirmed, or is dropped if '
+      + 'the purchase is refused. A purchase is still never charged twice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'there is some pretty sizeable delay when purchasing a card pack from shop and it registering and actually being added to the counter. is there a way to improve this so its immediate?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing between landing at once and a faster server)', quote: 'Yes, land instantly' },
+      { kind: 'code', ref: 'feat/pack-buy-instant: packages/ui/src/progression/packShop/PackShop.tsx (purchase: the provisional pack and the wallet drain at once; queueRef + sendNext: one server call at a time; answered: confirm or take back; playAfterRef: a play of a provisional pack waits)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-buy-instant). PARTIAL on one point: a refused pack leaves the counter where it '
+      + 'stands (the wallet pulses, the refuse sound plays, the reason is said); it does not yet fly back to the shelf.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
 ];

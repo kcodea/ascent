@@ -1,6 +1,18 @@
 // Pure formatting + grouping helpers for the page (no DOM), so they can be unit tested.
 import type { Bucket, GameMode, SeriesPoint } from './types';
 
+/**
+ * THE LADDER'S SHAPE (the MMR ladder, R-RANK-MMR-01, 2026-11-28): six medals of four divisions, index 0 = Bronze 1 .. 23 =
+ * Ascendant 4. Mirrors `DIVISIONS_PER_MEDAL` in @game/progression and `analytics.medal_of` in SQL; `format.test.ts` pins it.
+ */
+export const MEDALS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'] as const;
+export const DIVISIONS_PER_MEDAL = 4;
+export const DIVISION_COUNT = MEDALS.length * DIVISIONS_PER_MEDAL;
+export const medalOfDivision = (d: number): string => MEDALS[Math.min(MEDALS.length - 1, Math.max(0, Math.floor(d / DIVISIONS_PER_MEDAL)))]!;
+/** "Gold 2": the fallback name when the build's own names (`game.divisions`) are missing or from an older ladder. */
+export const divisionLabel = (d: number, names?: readonly string[]): string =>
+  (names && names.length === DIVISION_COUNT ? names[d] : undefined) ?? `${medalOfDivision(d)} ${(Math.max(0, d) % DIVISIONS_PER_MEDAL) + 1}`;
+
 export const MODE_LABEL: Record<GameMode, string> = {
   ranked: 'Ranked lobby',
   unrated_lobby: 'Unrated lobby',

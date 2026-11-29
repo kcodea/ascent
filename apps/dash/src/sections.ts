@@ -3,7 +3,7 @@
 // page's kit (dk-section / dk-stat / dk-row / tables) with the game's own art from the synced data. No inline style
 // attributes (the CSP forbids them). Pure helpers at the top are unit tested.
 import { heatmap, lines, meter, miniBar, stackedBars } from './charts';
-import { bucketLabel, esc, int, pct, shortDay, titleCase } from './format';
+import { DIVISIONS_PER_MEDAL, DIVISION_COUNT, MEDALS, bucketLabel, divisionLabel, esc, int, pct, shortDay, titleCase } from './format';
 import type { GameData, GameNames, HealthData, PlayersData, ProgressionData, SocialData } from './types';
 
 // ── The parts and the URL ─────────────────────────────────────────────────────────────────────────────────────
@@ -155,15 +155,13 @@ export function renderSocial(s: SocialData, c: Ctx, opts: { now?: boolean } = {}
 }
 
 // ── Progression + ladder ────────────────────────────────────────────────────────────────────────────────────
-const MEDALS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'];
-
 export function renderProgression(p: ProgressionData, c: Ctx): string {
-  const divName = (d: number) => c.game?.divisions?.[d] ?? `${MEDALS[Math.min(5, Math.floor(d / 3))]} ${(d % 3) + 1}`;
+  const divName = (d: number) => divisionLabel(d, c.game?.divisions);
   const total = p.divisions.reduce((a, d) => a + d.players, 0);
   const max = Math.max(1, ...p.divisions.map((d) => d.players));
   const ladder = total === 0 ? '<p class="dk-empty">No ranked players this season yet.</p>' : `<div class="dk-ladder">${MEDALS.map((m, mi) => {
     const art = c.game?.medals[m];
-    const divs = [0, 1, 2].map((k) => mi * 3 + k).filter((d) => d < 18);
+    const divs = Array.from({ length: DIVISIONS_PER_MEDAL }, (_, k) => mi * DIVISIONS_PER_MEDAL + k).filter((d) => d < DIVISION_COUNT);
     const n = p.divisions.filter((d) => d.medal === m).reduce((a, d) => a + d.players, 0);
     return `<div class="dk-rung"><div class="dk-rungmedal">${art ? c.img(art, 'dk-crest', 48) : ''}<span class="dk-rowtitle">${esc(m)}</span><span class="dk-sub">${int(n)} · ${total ? pct(n / total, 0) : ''}</span></div>
       <div class="dk-rungdivs">${divs.map((d) => { const v = p.divisions.find((x) => x.division === d)?.players ?? 0; return `<div class="dk-bar"><span class="dk-barlbl">${esc(divName(d))}</span>${miniBar(v, max, 160)}<span class="dk-barn">${int(v)}</span></div>`; }).join('')}</div></div>`;
@@ -181,15 +179,15 @@ export function renderProgression(p: ProgressionData, c: Ctx): string {
     ${section(`Ladder now, season ${p.season ?? 'n/a'}`, `<b>${int(total)}</b> ranked players this season`, ladder)}
     <div class="dk-stats dk-stats-4">
       ${stat('Ranked games', int(mv.games), `${int(mv.players)} players in this range`)}
-      ${stat('Net points', `${mv.netPoints >= 0 ? '+' : ''}${int(mv.netPoints)}`, `Average ${mv.avgDelta == null ? 'n/a' : `${mv.avgDelta >= 0 ? '+' : ''}${mv.avgDelta}`} a game`)}
-      ${stat('Promotions', int(mv.promotions), 'Division or medal gates passed')}
+      ${stat('Net MMR', `${mv.netPoints >= 0 ? '+' : ''}${int(mv.netPoints)}`, `Average ${mv.avgDelta == null ? 'n/a' : `${mv.avgDelta >= 0 ? '+' : ''}${mv.avgDelta}`} a game`)}
+      ${stat('Promotions', int(mv.promotions), 'Moved up a division')}
       ${stat('Demotions', int(mv.demotions), 'Dropped a division')}
     </div>
     <div class="dk-split">
       ${section(`Ranked games per ${p.bucket}`, '', `${legend([[1, 'Ranked games'], [3, 'Promotions']])}<div class="dk-chart">${lines(labels, [
         { label: 'Ranked games', values: mv.series.map((x) => x.games), slot: 1 },
         { label: 'Promotions', values: mv.series.map((x) => x.promotions), slot: 3, area: false }], Math.round(c.chartWidth / 2 - 12) < 300 ? c.chartWidth : Math.round(c.chartWidth / 2 - 12))}</div>`)}
-      ${section('Points by medal', 'Average points a game, by the medal going in', `<div class="dk-rows">${mv.byMedal.map((m) => {
+      ${section('MMR by medal', 'Average MMR a game, by the medal going in', `<div class="dk-rows">${mv.byMedal.map((m) => {
         const art = c.game?.medals[m.medal];
         return `<div class="dk-row slim"><div class="dk-rowmain"><span class="dk-rowlead">${art ? c.img(art, 'dk-crest sm', 36) : ''}</span><div class="dk-rowwho"><span class="dk-rowtitle">${esc(m.medal)}</span><span class="dk-rowsub">${int(m.games)} games</span></div></div>
           <div class="dk-rowright"><span class="dk-rownum ${m.avgDelta >= 0 ? 'pos' : 'neg'}">${m.avgDelta >= 0 ? '+' : ''}${m.avgDelta}</span><span class="dk-rownumlbl">a game</span></div></div>`;

@@ -42,7 +42,7 @@ vi.mock('../packOpening/AetherTally', async () => {
 });
 
 import { NO_ROOM_NOTE } from './shopModel';
-import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_TRAVEL_MS, refreshClock, type PackShopProps } from './PackShop';
+import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
 import type { ShopScene, ShopSceneEvents } from './shopScene';
 
 const look = (id: string, name: string) => ({ kind: 'rarity', id, name, guaranteedFloor: 'rare' } as const);
@@ -114,22 +114,35 @@ beforeEach(() => { fakes = []; buys = []; answer = null; openerProps = null; ope
 afterEach(() => { m?.unmount(); m = null; });
 
 describe('PackShop', () => {
-  it('a drop across the line buys once, with one request id, and adds the pack to the hand', async () => {
+  /** The provisional ids in a `setHand` call (a purchase landed, its answer not yet back). */
+  const provisionalIn = (call: string | undefined): string[] => (call ?? '').replace(/^setHand:/, '').split(',').filter((id) => id.startsWith('pending:'));
+  const lastHand = (): string | undefined => fake().calls.filter((c) => c.startsWith('setHand')).at(-1);
+
+  it('a drop across the line LANDS AT ONCE (R-PROG-PACK-14): the wallet drains, the pack joins the hand, one request id; the answer only confirms it', async () => {
     render();
     expect(fake().calls.slice(0, 3)).toEqual(['setShelf:rare,epic', 'setHand:h1', 'setAffordable:rare,epic,box']);
     fire((e) => { e.onPickUp('shelf', 'rare'); });
     expect(document.querySelector('.pks-line-words')).toBeNull(); // the line does not repeat the price (owner 2026-11-26)
+    const before = fake().calls.length;
     fire((e) => { e.onDrop('buy', 'rare', R); });
     expect(buys).toHaveLength(1);
     expect(buys[0]!.offerId).toBe('rare');
     expect(buys[0]!.requestId).toMatch(/\S{8,}/);
     expect(document.querySelector('.pks-line-words')).toBeNull();
-    const before = fake().calls.length;
+    // with no answer yet: the stream, then the pack into the hand, then the hand that holds it (a provisional pack)
+    const landed = fake().calls.slice(before);
+    expect(landed.slice(0, 2)).toEqual(['payAether:rare', 'buySettled:true']);
+    expect(landed[2]).toBe(`setHand:h1,pending:${buys[0]!.requestId}:1`);
+    expect(landed).toContain('setAffordable:rare,epic');
+    expect(balance()).toBe('800 Aether');
+    expect(live()).toBe('Bought Rare Pack');
+    expect(handLabels()).toEqual(['Rare Pack, Open', 'Rare Pack, Open']);
+    // the answer swaps the provisional pack for the real one; nothing else moves
+    const mid = fake().calls.length;
     await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
-    const after = fake().calls.slice(before);
-    // the order the scene needs: the stream, then the pack into the hand, then the hand that holds it
-    expect(after.slice(0, 3)).toEqual(['payAether:rare', 'buySettled:true', 'setHand:h1,n1']);
-    expect(after).toContain('setAffordable:rare,epic');
+    expect(fake().calls.slice(mid).filter((c) => c.startsWith('setHand')).every((c) => c === 'setHand:h1,n1')).toBe(true);
+    expect(lastHand()).toBe('setHand:h1,n1');
+    expect(fake().calls.slice(mid).some((c) => c.startsWith('payAether') || c.startsWith('buySettled'))).toBe(false);
     expect(balance()).toBe('800 Aether');
     expect(live()).toBe('Bought Rare Pack');
     expect(handLabels()).toEqual(['Rare Pack, Open', 'Rare Pack, Open']);
@@ -139,33 +152,73 @@ describe('PackShop', () => {
     expect(buys).toHaveLength(1);
   });
 
-  it('a second drop while a purchase is pending never calls buy again', async () => {
+  it('packs bought while one is in flight land at once too, and are SENT one at a time, in order; the wallet shows the answer less what is still in flight', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     fire((e) => { e.onDrop('buy', 'epic', R); });
-    fire((e) => { e.onDrop('buy', 'rare', R); });
-    expect(buys).toHaveLength(1);
-    // each extra drop goes straight back to the shelf (never left hanging as "buying")
-    expect(fake().calls.filter((c) => c.startsWith('buySettled'))).toEqual(['buySettled:false', 'buySettled:false']);
-    // Esc does not close mid-purchase, nor does the Close button
+    expect(fake().calls.filter((c) => c.startsWith('buySettled'))).toEqual(['buySettled:true', 'buySettled:true']);
+    expect(handLabels()).toHaveLength(3);
+    expect(balance()).toBe('300 Aether');
+    // only the first is sent until it answers
+    expect(buys.map((b) => b.offerId)).toEqual(['rare']);
+    // a pack the wallet no longer covers (300 left) is not bought
+    fire((e) => { e.onDrop('buy', 'epic', R); });
+    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(live()).toBe('Need 200 more Aether');
+    // Esc does not close while purchases are in flight, nor does the Close button
     const onClose = vi.fn();
     render({ onClose });
     key('Escape');
     expect(btn('Close')!.disabled).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
+    // the parent's balance mid-flight is not the shop's (it cannot say what it includes)
+    render({ onClose, aether: 1000 });
+    expect(balance()).toBe('300 Aether');
     await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
-    expect(fake().calls.filter((c) => c.startsWith('buySettled'))).toEqual(['buySettled:false', 'buySettled:false', 'buySettled:true']);
-    fire((e) => { e.onDrop('buy', 'epic', R); });
     expect(buys.map((b) => b.offerId)).toEqual(['rare', 'epic']);
+    expect(balance()).toBe('300 Aether'); // 800 answered, 500 still in flight
+    await settle({ status: 'ok', packs: [owned('n2', 'Epic Pack')], aether: 300 });
+    expect(balance()).toBe('300 Aether');
+    expect(provisionalIn(lastHand())).toEqual([]);
+    expect(lastHand()).toBe('setHand:h1,n1,n2');
+    expect(btn('Close')!.disabled).toBe(false);
+    key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('a purchase that rejects keeps its request id: buying the same offer at the same price sends the same id', async () => {
+  it('the parent passing the real pack before the answer never shows it twice: the provisional pack stands aside for it', async () => {
+    render();
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    expect(handLabels()).toHaveLength(2);
+    // the store adds the bought pack to the parent's hand, then answers
+    render({ hand: [owned('h1'), owned('n1')] });
+    expect(handLabels()).toHaveLength(2);
+    expect(provisionalIn(lastHand())).toEqual([]);
+    await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+    expect(handLabels()).toHaveLength(2);
+    expect(lastHand()).toBe('setHand:h1,n1');
+  });
+
+  it('a second purchase of the same quote while the first is in flight is a new purchase with its own request id', async () => {
+    render();
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+    expect(buys).toHaveLength(2);
+    expect(buys[1]!.requestId).not.toBe(buys[0]!.requestId);
+    await settle({ status: 'ok', packs: [owned('n2')], aether: 600 });
+    expect(lastHand()).toBe('setHand:h1,n1,n2');
+    expect(balance()).toBe('600 Aether');
+  });
+
+  it('a purchase that rejects is taken back (the pack leaves the hand, the price returns) and keeps its request id: buying the same quote again sends the same id', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await fail();
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe('Could not buy the pack. Try again.');
     expect(balance()).toBe('1000 Aether');
+    expect(handLabels()).toEqual(['Rare Pack, Open']);
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'error', reason: 'failed' });
     expect(live()).toBe('Could not buy the pack. Try again.');
@@ -182,7 +235,7 @@ describe('PackShop', () => {
     beforeEach(() => { vi.useFakeTimers(); });
     afterEach(() => { vi.useRealTimers(); });
 
-    it('settles as failed after BUY_TIMEOUT_MS: the pack returns, Close and Esc work again, a retry sends the same id, a late answer changes nothing', async () => {
+    it('settles as failed after BUY_TIMEOUT_MS: the pack is taken back, Close and Esc work again, a retry sends the same id, a late answer changes nothing', async () => {
       const onClose = vi.fn();
       render({ onClose });
       fire((e) => { e.onDrop('buy', 'rare', R); });
@@ -191,10 +244,11 @@ describe('PackShop', () => {
       expect(onClose).not.toHaveBeenCalled();
       expect(btn('Close')!.disabled).toBe(true);
       act(() => { vi.advanceTimersByTime(BUY_TIMEOUT_MS - 1); });
-      expect(fake().calls.some((c) => c.startsWith('buySettled'))).toBe(false);
+      expect(handLabels()).toHaveLength(2);
       act(() => { vi.advanceTimersByTime(1); });
-      expect(fake().calls.at(-1)).toBe('buySettled:false');
+      expect(lastHand()).toBe('setHand:h1');
       expect(live()).toBe('Could not buy the pack. Try again.');
+      expect(balance()).toBe('1000 Aether');
       expect(btn('Close')!.disabled).toBe(false);
       key('Escape');
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -210,10 +264,11 @@ describe('PackShop', () => {
       expect(buys).toHaveLength(2);
       expect(buys[1]!.requestId).toBe(buys[0]!.requestId);
       await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
-      expect(fake().calls.filter((c) => c.startsWith('buySettled'))).toEqual(['buySettled:false', 'buySettled:true']);
+      expect(fake().calls.filter((c) => c.startsWith('buySettled'))).toEqual(['buySettled:true', 'buySettled:true']);
       // a real answer clears its timeout: nothing fires later
       act(() => { vi.advanceTimersByTime(BUY_TIMEOUT_MS * 2); });
       expect(live()).toBe('Bought Rare Pack');
+      expect(lastHand()).toBe('setHand:h1,n1');
     });
 
     it('unmounting with a purchase pending leaves no timeout behind', () => {
@@ -225,11 +280,11 @@ describe('PackShop', () => {
     });
   });
 
-  it('a definite refusal drops the id: the next attempt sends a new one', async () => {
+  it('a definite refusal takes the pack back and drops the id: the next attempt sends a new one', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'error', reason: 'sold_out' });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe('Sold out');
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
@@ -239,11 +294,12 @@ describe('PackShop', () => {
     expect(new Set(buys.map((b) => b.requestId)).size).toBe(3);
   });
 
-  it('price_changed returns the pack, shows the new price from props, and announces it', async () => {
+  it('price_changed takes the pack back, shows the new price from props, and announces it', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'error', reason: 'price_changed' });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
+    expect(balance()).toBe('1000 Aether');
     // said at once, before the new quote is here
     expect(live()).toBe('The price changed');
     // new offers quoting the same price (a fresh array, as the lab sends): nothing new is said
@@ -265,7 +321,7 @@ describe('PackShop', () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     render({ offers: OFFERS.map((o) => (o.offerId === 'rare' ? { ...o, price: 250 } : o)) });
-    expect(live()).toBe('');
+    expect(live()).toBe('Bought Rare Pack');
     await settle({ status: 'error', reason: 'price_changed' });
     expect(live()).toBe('The price changed. It is now 250 Aether');
     fire((e) => { e.onDrop('buy', 'epic', R); });
@@ -274,15 +330,14 @@ describe('PackShop', () => {
     expect(live()).toBe('The price changed');
   });
 
-  it('insufficient announces how much is missing and leaves the wallet unchanged', async () => {
+  it("insufficient takes the pack back, announces how much is missing and shows the server's balance", async () => {
     render();
     const handBefore = handLabels();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'error', reason: 'insufficient', aether: 150 });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe('Need 50 more Aether');
-    expect(balance()).toBe('1000 Aether');
-    expect(fake().calls.some((c) => c.startsWith('payAether'))).toBe(false);
+    expect(balance()).toBe('150 Aether');
     expect(handLabels()).toEqual(handBefore);
     // a carried pack the wallet cannot cover says so at the line
     render({ aether: 150 });
@@ -309,37 +364,32 @@ describe('PackShop', () => {
     expect(live()).toBe('Sold out');
   });
 
-  it('a guest outcome returns the pack and changes nothing in the hand', async () => {
+  it('a guest outcome takes the pack back: the hand and the wallet are as they were', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
-    const handCalls = fake().calls.filter((c) => c.startsWith('setHand')).length;
     await settle({ status: 'error', reason: 'guest' });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe('Sign in to buy packs');
-    expect(fake().calls.filter((c) => c.startsWith('setHand'))).toHaveLength(handCalls);
     expect(handLabels()).toEqual(['Rare Pack, Open']);
     expect(balance()).toBe('1000 Aether');
   });
 
-  it("a server no_room (its counter fuller than the one shown) sends the pack back to the shelf with the counter's note; the id is spent", async () => {
+  it("a server no_room (its counter fuller than the one shown) takes the pack back with the counter's note; the id is spent", async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
-    const handCalls = fake().calls.filter((c) => c.startsWith('setHand')).length;
     await settle({ status: 'error', reason: 'no_room', aether: 1000 });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe(NO_ROOM_NOTE);
-    expect(fake().calls.filter((c) => c.startsWith('setHand'))).toHaveLength(handCalls);
-    expect(fake().calls.some((c) => c.startsWith('payAether'))).toBe(false);
     expect(balance()).toBe('1000 Aether');
     fire((e) => { e.onDrop('buy', 'rare', R); });
     expect(new Set(buys.map((b) => b.requestId)).size).toBe(2);
   });
 
-  it('an expired offer (the window turned over) returns the pack and says the shop has new packs; the id is spent', async () => {
+  it('an expired offer (the window turned over) takes the pack back and says the shop has new packs; the id is spent', async () => {
     render();
     fire((e) => { e.onDrop('buy', 'rare', R); });
     await settle({ status: 'error', reason: 'expired', aether: 1000 });
-    expect(fake().calls.at(-1)).toBe('buySettled:false');
+    expect(lastHand()).toBe('setHand:h1');
     expect(live()).toBe(EXPIRED_NOTE);
     fire((e) => { e.onDrop('buy', 'rare', R); });
     expect(new Set(buys.map((b) => b.requestId)).size).toBe(2);
@@ -501,23 +551,67 @@ describe('PackShop', () => {
       expect(buys.map((b) => b.offerId)).toEqual(['epic']);
     });
 
-    it('no pack is played while a purchase is pending: not from the hand item, nor from Open in the reduced grid', async () => {
+    it('a confirmed pack plays while a purchase is in flight; a provisional one waits for its answer, then opens as the real pack', async () => {
       render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
       act(() => { shelfItem('epic').focus(); });
       click(shelfItem('epic'));
       click(btn('Buy for 500 Aether'));
       expect(buys).toHaveLength(1);
+      // the pack already in the hand opens at once
       click(btns('Rare Pack, Open')[0]);
-      expect(opener()).toBeNull();
+      expect(opener()?.getAttribute('data-queue')).toBe('h1');
+      act(() => { openerProps!.onClose!(); openerProps!.onClosed!(); });
       await settle({ status: 'ok', packs: [owned('n1', 'Epic Pack')], aether: 500 });
       m!.unmount(); m = null;
+      // reduced grid: the just-bought pack's Open waits for the purchase, then opens it under its real id
       render({ reducedMotion: true, hand: [owned('h1')] });
       click(btn('Buy for 200 Aether'));
-      click(btns('Open')[0]);
+      click(btns('Open')[1]);
       expect(opener()).toBeNull();
       await settle({ status: 'ok', packs: [owned('n2')], aether: 800 });
-      click(btns('Open')[0]);
-      expect(opener()?.getAttribute('data-queue')).toBe('h1');
+      expect(opener()?.getAttribute('data-queue')).toBe('n2');
+    });
+
+    it('a provisional pack dropped on the pedestal waits there; it travels to the opener once confirmed, or leaves the pedestal if refused', async () => {
+      render({ hand: [owned('h1', 'Epic Pack')] });
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      const temp = provisionalIn(lastHand())[0]!;
+      fire((e) => { e.onPickUp('hand', temp); e.onDrop('play', temp, R); });
+      expect(fake().calls).not.toContain('input:false');
+      const sent = fake().calls.length;
+      await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+      expect(fake().calls.slice(sent)).toContain('input:false');
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_TRAVEL_MS); });
+      expect(opener()?.getAttribute('data-queue')).toBe('n1');
+      act(() => { openerProps!.onClose!(); openerProps!.onClosed!(); });
+      // refused: the pack leaves the hand and the pedestal, and nothing opens
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      const temp2 = provisionalIn(lastHand())[0]!;
+      fire((e) => { e.onPickUp('hand', temp2); e.onDrop('play', temp2, R); });
+      const before = fake().calls.length;
+      await settle({ status: 'error', reason: 'sold_out' });
+      expect(fake().calls.slice(before)).toContain('visible:true:200');
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_TRAVEL_MS * 2); });
+      expect(opener()).toBeNull();
+      expect(live()).toBe('Sold out');
+    });
+
+    it('a pick-up while a provisional pack waits on the pedestal puts it down: it no longer opens by itself', async () => {
+      render({ hand: [owned('h1', 'Epic Pack')] });
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      const temp = provisionalIn(lastHand())[0]!;
+      fire((e) => { e.onPickUp('hand', temp); e.onDrop('play', temp, R); });
+      fire((e) => { e.onPickUp('hand', 'h1'); e.onDrop('return', 'h1', R); });
+      await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+      act(() => { vi.advanceTimersByTime(SHOP_PLAY_TRAVEL_MS * 2); });
+      expect(opener()).toBeNull();
+    });
+
+    it('a play that will not happen (the shop busy) sends the carried pack back off the pedestal', () => {
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
+      fire((e) => { e.onDrop('play', 'h2', R); });
+      fire((e) => { e.onDrop('play', 'h1', R); });
+      expect(fake().calls.at(-1)).toBe('visible:true:200');
     });
 
     it('unmounting during the wait leaves no timer firing', () => {
@@ -532,7 +626,7 @@ describe('PackShop', () => {
     });
   });
 
-  it('keyboard: Enter selects, Enter on Buy purchases; Escape does nothing while a purchase is pending', async () => {
+  it('keyboard: Enter selects, Enter on Buy purchases and the pack lands at once; Escape does nothing while it is in flight', async () => {
     const onClose = vi.fn();
     render({ onClose });
     // focus looks at the pack (scrolling it onto the pedestal) and Enter (a button's click) selects it
@@ -544,22 +638,20 @@ describe('PackShop', () => {
     const buyBtn = btn('Buy for 500 Aether');
     expect(buyBtn).toBeTruthy();
     expect(document.activeElement).toBe(buyBtn);
-    // Enter on Buy: the purchase, with the scene's input held until it answers
+    // Enter on Buy: the purchase lands now (no carried pack: never buySettled), the scene's input stays on
+    const before = fake().calls.length;
     click(buyBtn);
     expect(buys.map((b) => b.offerId)).toEqual(['epic']);
-    expect(fake().calls.at(-1)).toBe('input:false');
-    click(buyBtn);
-    expect(buys).toHaveLength(1);
+    const after = fake().calls.slice(before);
+    expect(after).toContain('payAether:epic');
+    expect(after.some((c) => c.startsWith('buySettled') || c.startsWith('input:'))).toBe(false);
+    expect(provisionalIn(lastHand())).toHaveLength(1);
+    expect(live()).toBe('Bought Epic Pack');
+    expect(document.activeElement).toBe(shelfItem('epic'));
     key('Escape');
     expect(onClose).not.toHaveBeenCalled();
-    const before = fake().calls.length;
     await settle({ status: 'ok', packs: [owned('n1', 'Epic Pack')], aether: 500 });
-    const after = fake().calls.slice(before);
-    expect(after).toContain('input:true');
-    expect(after).toContain('payAether:epic');
-    expect(after.some((c) => c.startsWith('buySettled'))).toBe(false);
-    expect(after).toContain('setHand:h1,n1');
-    expect(live()).toBe('Bought Epic Pack');
+    expect(lastHand()).toBe('setHand:h1,n1');
     expect(document.activeElement).toBe(shelfItem('epic'));
     key('Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -785,19 +877,32 @@ describe('PackShop', () => {
 
   it('two identical outcomes in a row are both spoken: the region empties when a purchase starts', async () => {
     render();
-    fire((e) => { e.onDrop('buy', 'rare', R); });
-    await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
-    expect(live()).toBe('Bought Rare Pack');
-    fire((e) => { e.onDrop('buy', 'rare', R); });
-    expect(live()).toBe('');
-    await settle({ status: 'ok', packs: [owned('n2')], aether: 600 });
-    expect(live()).toBe('Bought Rare Pack');
-    fire((e) => { e.onDrop('buy', 'rare', R); });
-    await fail();
-    fire((e) => { e.onDrop('buy', 'rare', R); });
-    expect(live()).toBe('');
-    await fail();
-    expect(live()).toBe('Could not buy the pack. Try again.');
+    const region = document.querySelector('.pks-live')!;
+    const seen: string[] = [];
+    // every change the region goes through (records, not its text when the observer runs: that is only the last one)
+    const obs = new MutationObserver((recs) => {
+      for (const rec of recs) {
+        if (rec.type === 'characterData') seen.push((rec.target as Text).data);
+        else seen.push(rec.addedNodes.length ? (rec.addedNodes[0]!.textContent ?? '') : '');
+      }
+    });
+    obs.observe(region, { childList: true, characterData: true, subtree: true });
+    try {
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      await settle({ status: 'ok', packs: [owned('n2')], aether: 600 });
+      await act(async () => { await flush(); });
+      // "Bought Rare Pack" twice, with the region emptied in between (so the second is heard)
+      expect(seen.filter((s) => s === 'Bought Rare Pack')).toHaveLength(2);
+      expect(seen.join('|')).toMatch(/Bought Rare Pack\|\|+Bought Rare Pack/);
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      await fail();
+      fire((e) => { e.onDrop('buy', 'rare', R); });
+      await fail();
+      await act(async () => { await flush(); });
+      expect(seen.filter((s) => s === 'Could not buy the pack. Try again.')).toHaveLength(2);
+    } finally { obs.disconnect(); }
   });
 
   it("Escape is the shop's own key: it closes the shop and the game's Esc listener (Settings) never hears it", () => {
@@ -813,24 +918,22 @@ describe('PackShop', () => {
     } finally { window.removeEventListener('keydown', game); }
   });
 
-  it('keyboard: a failed buy keeps focus on the Buy button (never disabled under it), so the keys still work', async () => {
+  it('keyboard: after a buy focus stays on the bought pack; a refused one keeps it there, the keys still work, and a retry sends the same id', async () => {
     render();
     act(() => { shelfItem('rare').focus(); });
     click(shelfItem('rare'));
     const buyBtn = btn('Buy for 200 Aether')!;
     expect(document.activeElement).toBe(buyBtn);
     click(buyBtn);
-    expect(buyBtn.disabled).toBe(false);
-    expect(buyBtn.getAttribute('aria-disabled')).toBe('true');
-    expect(document.activeElement).toBe(buyBtn);
+    expect(document.activeElement).toBe(shelfItem('rare'));
     await fail();
-    expect(document.activeElement).toBe(buyBtn);
-    expect(buyBtn.getAttribute('aria-disabled')).toBe('false');
+    expect(document.activeElement).toBe(shelfItem('rare'));
     // the dialog's arrow keys still reach the scene
-    act(() => { buyBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+    act(() => { shelfItem('rare').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
     expect(fake().calls.at(-1)).toBe('scrollBy:1');
-    // and a retry from the same button sends the same request id
-    click(buyBtn);
+    // and a retry from the same pack sends the same request id
+    click(shelfItem('rare'));
+    click(btn('Buy for 200 Aether'));
     expect(buys.map((b) => b.requestId)).toEqual([buys[0]!.requestId, buys[0]!.requestId]);
   });
 
@@ -857,6 +960,19 @@ describe('PackShop', () => {
 });
 
 // owner 2026-11-27: "a 'Shop refreshes in: HH:MM:SS' ticker in the top left"
+describe('shownHandOf', () => {
+  it('a provisional pack stands aside for a new parent pack of its look, one for one; an old pack or another look never covers it', () => {
+    const p1 = owned('pending:a:1'), p2 = owned('pending:b:1');
+    const base = new Set(['h1']);
+    const bases = new Map([[p1.packId, base], [p2.packId, base]]);
+    const ids = (xs: readonly OwnedPack[]): string => xs.map((x) => x.packId).join(',');
+    expect(ids(shownHandOf([owned('h1')], [p1, p2], new Set(), bases))).toBe('h1,pending:a:1,pending:b:1');
+    expect(ids(shownHandOf([owned('h1'), owned('n1')], [p1, p2], new Set(), bases))).toBe('h1,n1,pending:b:1');
+    expect(ids(shownHandOf([owned('h1'), { packId: 'e1', look: look('epic', 'Epic Pack') }], [p1], new Set(), bases))).toBe('h1,e1,pending:a:1');
+    expect(ids(shownHandOf([owned('h1')], [p1], new Set()))).toBe('h1,pending:a:1');
+  });
+});
+
 describe('the refresh countdown', () => {
   it('reads HH:MM:SS and never goes negative', () => {
     expect(refreshClock(0)).toBe('00:00:00');

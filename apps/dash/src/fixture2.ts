@@ -2,6 +2,7 @@
 // preview server answers /api/<section> with these (vite.config.ts). Every number is invented; the shapes are the real
 // contract (src/types.ts, supabase/migrations/2026-11-29-analytics-v2.sql). Ids come from the synced game data.
 import { fixtureOverview } from './fixture';
+import { medalOfDivision } from './format';
 import type { BalanceData, BalanceRow, HealthData, PlayersData, ProgressionData, SocialData, TrendItem } from './types';
 
 function rng(seed: number): () => number {
@@ -76,8 +77,8 @@ export function fixtureSocial(p: Range = {}, now = new Date()): SocialData {
 export function fixtureProgression(p: Range = {}, now = new Date(), ids: Fixture2Ids = FALLBACK): ProgressionData {
   const o = fixtureOverview(p, now);
   const r = rng(53);
-  const medal = (d: number) => ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'][Math.min(5, Math.floor(d / 3))]!;
-  const shape = [6, 9, 12, 14, 15, 13, 12, 10, 8, 7, 5, 4, 3, 2, 2, 1, 1, 1];
+  const medal = medalOfDivision;
+  const shape = [5, 7, 9, 11, 13, 14, 13, 12, 11, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 1, 1, 1];
   const series = o.series.map((s) => { const games = Math.round((s.byMode.ranked ?? 0) * 0.9); return { t: s.t, games, net: Math.round(games * (r() * 6 - 1)), promotions: Math.round(games * 0.06), demotions: Math.round(games * 0.03) }; });
   const games = series.reduce((a, s) => a + s.games, 0);
   return {

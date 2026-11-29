@@ -50,6 +50,7 @@ const ARENA_PICKERS: Record<string, Record<string, unknown>> = {
   onGainCardBuffTribe: { attack: 1, health: 2 },
   battlecryBuffTarget: { attack: 2, health: 2 },
   battlecryGrantKeyword: { keywords: ['DS'] },
+  battlecryGrantSummonEcho: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' }, // Runic Beetle's Echo branch (2026-11-29): un-aimed, a random OTHER friend
   battlecryPlayRubiesRandomTribe: { count: 3, tribe: 'dwarf' }, // Shardluck (Ruby batch 2026-09-24) — the fake arena's bodies are Dwarves
   rallyGrantKeywordRandomTribe: { keyword: 'V' }, // Raven / Tort (2026-09-24)
   onTribeDamagedBuffRandomTribe: { tribe: 'dwarf', attack: 1, health: 2 }, // Alan (Set 4, 2026-10-13): "another friendly Beast" — the fake bodies are Dwarves

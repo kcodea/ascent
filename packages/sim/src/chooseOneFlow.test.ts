@@ -199,7 +199,7 @@ describe('(Both) — the prompt is skipped when every branch is already on', () 
     const s = reduce(s0, { type: 'play', uid: 'v' });
     expect(s.chooseOne).toBeUndefined();
     expect(s.rubyBonus, 'branch A — Rubies grew').toEqual({ attack: 1, health: 1 }); // re-pin 2026-10-11: Cave Cutter +2/+2 -> +2/+1; 2026-10-24: -> +1/+1
-    expect(s.hand.filter((c) => CARD_INDEX[c.cardId]?.ruby).length, 'branch B — four Rubies').toBe(4);
+    expect(s.hand.filter((c) => CARD_INDEX[c.cardId]?.ruby).length, 'branch B — two Special Rubies (2026-11-29; was four plain)').toBe(2);
   });
 });
 
@@ -237,12 +237,12 @@ describe('Choose One — old recordings still reproduce', () => {
     };
     const s = replay(s0, [
       { type: 'play', uid: 'rb', toIndex: 0 },
-      { type: 'chooseOne', index: 0 }, // Rise + +1/+1
+      { type: 'chooseOne', index: 0 }, // Rise + +2/+1 (re-pin 2026-11-29: was +1/+1)
       { type: 'battlecryTarget', targetUid: 'ally' },
     ]);
     expect(s.board.map((c) => c.uid), 'landed at the recorded slot').toEqual(['rb', 'ally']);
     const ally = s.board.find((c) => c.uid === 'ally')!;
-    expect(ally.attack).toBe(4);
+    expect(ally.attack).toBe(5);
     expect(ally.health).toBe(4);
     expect(ally.keywords).toContain('R');
     expect(s.playedThisTurn).toEqual(['beetle']);

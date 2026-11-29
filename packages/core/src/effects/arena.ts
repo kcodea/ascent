@@ -753,8 +753,12 @@ export const ARENA_EFFECTS = {
   // ── ARENA-MIGRATED (2026-08-20): one body in arena.ts serves both phases.
   deathrattleBuffTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = gold(arena);
-    const a = num(params.attack) * g;
-    const h = num(params.health) * g;
+    // `spellPower: true` (Grim, owner 2026-11-29: "Improves with Spell Power"): the side's Shop-spell power is added to
+    // the BASE grant, per stat, read live when the Echo fires (`arena.spellPower()`, the fold every cast-a-spell minion
+    // uses: Taragosa, Watcher, Ashen Broodlord). Gilded doubles the whole grant, so (base + spell power) x 2.
+    const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
+    const a = (num(params.attack) + sp.attack) * g;
+    const h = (num(params.health) + sp.health) * g;
     const many = Array.isArray(params.tribes) ? (params.tribes as string[]) : null;
     if (many) {
       const hit = new Set<ArenaBody>();
@@ -977,7 +981,9 @@ export const ARENA_EFFECTS = {
     if (!id) return;
     const total = (typeof params.count === 'number' ? params.count : 1)
       * (params.fixed ? 1 : arena.self.golden ? 2 : 1);
-    const golden = !!params.goldenTokens && arena.self.golden === true;
+    // `goldenTokens: 'always'` (the Echo a GILDED Runic Beetle grafts, 2026-11-29): the token is gilded whatever the
+    // carrier is, because the gild belongs to the Beetle that granted the Echo, not to the body that carries it.
+    const golden = params.goldenTokens === 'always' || (!!params.goldenTokens && arena.self.golden === true);
     const kw = typeof params.keyword === 'string' && params.keyword ? params.keyword : undefined;
     for (let i = 0; i < total; i++) arena.summonToken(id, { keyword: kw, golden });
   },
@@ -1478,6 +1484,40 @@ export const ARENA_EFFECTS = {
     for (const k of kws) {
       if (!target.keywords.includes(k)) arena.grantKeywordTo(target, k);
     }
+  },
+
+  /** Runic Beetle (owner Outskirts roster 2026-11-29): "give a friendly Beast Echo: summon a T-Rex Baby with Taunt."
+   *  Grafts a `deathrattleSummon` Echo (`tokenId` x `count`, with `keyword`) onto the chosen friend through
+   *  `graftEffect`, the channel Grave Body and Sunmane use: permanent in the Shop (`grantedEffects`, so it fights with
+   *  the body and shows the Echo badge), for the fight in combat (R-BUFF-PERM). A real Echo in both phases, so every
+   *  Echo multiplier and strip applies. Unchosen (a Dawnclaw / Shrieker re-fire, or combat) it takes a RANDOM other
+   *  friend honouring `targetTribe` (R-TARGET-07), never itself (R-TARGET-03).
+   *
+   *  The grafted Echo is `fixed`: one summon whatever the carrier is. A GILDED granter grafts the Gilded form instead
+   *  (`goldenTokens: 'always'`, T-Rex's own Gilded line: "summon a Gilded T-Rex Baby"). Each grant is its own graft, so
+   *  two Beetles on one body are two Echoes. */
+  battlecryGrantSummonEcho(arena: EffectArena, params: Record<string, unknown>): void {
+    const tokenId = typeof params.tokenId === 'string' ? params.tokenId : '';
+    if (!tokenId) return;
+    let target = params.target as ArenaBody | undefined;
+    if (!target) {
+      const restrict = arena.targetTribe();
+      const ok = (f: ArenaBody): boolean => !restrict || arena.isTribe(f, restrict);
+      target = pickAutoTarget(arena.rng(), others(arena, ok));
+      if (!target) return;
+    }
+    const kw = typeof params.keyword === 'string' ? params.keyword : '';
+    arena.graftEffect(target, {
+      on: 'onDeath',
+      do: 'deathrattleSummon',
+      params: {
+        tokenId,
+        count: typeof params.count === 'number' ? params.count : 1,
+        fixed: true,
+        ...(kw ? { keyword: kw } : {}),
+        ...(arena.self.golden ? { goldenTokens: 'always' } : {}),
+      },
+    });
   },
 
   /** Oathshield Orin's Shout: THIS minion gains a keyword (golden re-grants the same one — no stronger). */

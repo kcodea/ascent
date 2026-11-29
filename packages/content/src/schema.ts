@@ -353,6 +353,7 @@ export const EffectFactoryIdSchema = z.enum([
   'buffOnBuy',
   'buffBoardOnBuy',
   'battlecryGrantKeyword',
+  'battlecryGrantSummonEcho', // Runic Beetle (2026-11-29): graft "Echo: summon <token>" onto the chosen friend
   'battlecryBuffTarget',
   'battlecryGainRandomMinion',
   'battlecryDiscoverSpell',

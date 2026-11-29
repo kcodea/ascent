@@ -71,8 +71,8 @@ describe('Shardluck, Delver and Cavern Fiend return to Set 3', () => {
     expect(CARD_INDEX['k_gemgorge']).toMatchObject({ name: 'Cavern Fiend', tribe: 'kobold', tribe2: 'demon', tier: 6, attack: 6, health: 6 });
   });
 
-  it('Set 2 does not regain Cavern Fiend, and Delver / Shardluck stay Set 3 only', () => {
-    for (const id of BACK) expect(poolFor('set2').all.some((c) => c.id === id), id).toBe(false);
+  it('Delver / Shardluck stay Set 3 only; Cavern Fiend rejoined Set 2 on 2026-11-29 (owner Outskirts roster)', () => {
+    for (const id of BACK) expect(poolFor('set2').all.some((c) => c.id === id), id).toBe(id === 'k_gemgorge');
   });
 
   it('Delver: its Echo hands a Veinstorm home from a Set 3 combat (granted by id; Veinstorm resolves globally)', () => {
@@ -83,7 +83,7 @@ describe('Shardluck, Delver and Cavern Fiend return to Set 3', () => {
     expect(JSON.stringify(r.playerHandGrants ?? [])).toContain('veinstorm');
   });
 
-  it('Cavern Fiend in a Set 3 run: every 3 casts it Consumes the highest-Health Shop minion', () => {
+  it('Cavern Fiend in a Set 3 run: every 3 casts it Consumes a random Shop minion (2026-11-29; the highest-Health one before)', () => {
     let s = run({
       board: [body('cf', 'k_gemgorge')],
       shop: [{ uid: 'o1', cardId: 'u3_poochy' }, { uid: 'o2', cardId: 'k3_porkbelly' }] as never,
@@ -93,7 +93,7 @@ describe('Shardluck, Delver and Cavern Fiend return to Set 3', () => {
       s.hand.push(body(`r${i}`, 'ruby'));
       s = act(s, { type: 'play', uid: `r${i}`, targetUid: 'cf' });
     }
-    expect(s.shop.some((o) => o.cardId === 'k3_porkbelly'), 'the highest-Health offer was eaten').toBe(false);
+    expect(s.shop, 'one of the two offers was eaten').toHaveLength(1);
     expect(s.board[0]!.health).toBeGreaterThan(before + 3);
   });
 });

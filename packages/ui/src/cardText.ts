@@ -1015,6 +1015,25 @@ export function watcherText(_cardId: string, _golden: boolean, _spellBonusAttack
 }
 
 /**
+ * Grim (owner 2026-11-29: "Improves with Spell Power"): an Echo tribe buff that adds the side's Shop-spell power to its
+ * base grant (`deathrattleBuffTribe` with `spellPower: true`; Gilded doubles the total). Prints the grant the Echo
+ * would make RIGHT NOW in place of the printed "+8/+8", on every surface: the Shop chain passes the run's spell power,
+ * the combat chain the fighting side's live value. Null for other cards, and at zero spell power (the print is exact).
+ */
+export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAttack: number, spellBonusHealth: number): string | null {
+  if (!spellBonusAttack && !spellBonusHealth) return null;
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number };
+  const g = golden ? 2 : 1;
+  const a = (Number(p?.attack ?? 0) + spellBonusAttack) * g;
+  const h = (Number(p?.health ?? 0) + spellBonusHealth) * g;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
+}
+
+/**
  * Thundering Abomination (Engraved): shows how many permanent stats it has gained mid-combat.
  * Appends "{{+A/+H so far}}" (green) once it starts accumulating. Returns null with no accrual.
  */

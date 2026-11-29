@@ -85,6 +85,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryCastNamedSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGildTarget:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantKeyword:onPlay': { policy: 'ownBeat', family: 'shout' },
+  'factory:battlecryGrantSummonEcho:onPlay': { policy: 'ownBeat', family: 'shout' }, // Runic Beetle's granted Echo (2026-11-29)
   'factory:battlecryGrantMinion:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantRandomSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   // factory:battlecryGrantRandomSpell:onSell — its one user (Riverback) now gets a Dragonflame (2026-10-10); entry removed so the registry carries no ghost.
@@ -267,6 +268,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:getRandomRubies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:getRubies:onPlay': { policy: 'ownBeat', family: 'shout' }, // Prospector: plain Rubies again (balance 2026-10-20; was getRandomRubies from 2026-10-10)
   'factory:onGetRubyRandomRuby:onGetRuby': { policy: 'foldedCue', family: 'economyReact' }, // Gem Sage (2026-09-24)
+  'factory:getRandomRubies:onPlay': { policy: 'ownBeat', family: 'shout' }, // Cave Cutter's burst branch: 2 Special Rubies (2026-11-29; was battlecryGetRubies, 4 plain)
   'factory:getRandomRubies:chooseOnePlayed': { policy: 'foldedCue', family: 'economyReact' }, // Dealski (rework 2026-10-22: a random Ruby; was getRubies, 2 plain): Ruby Roach's trigger
   'factory:onSummonCardPlayRubiesSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gemheart Legionnaire (2026-09-24)
   'factory:goldSpentBuffFodder:cardsBought': { policy: 'foldedCue', family: 'economyReact' },

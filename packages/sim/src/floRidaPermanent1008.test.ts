@@ -47,14 +47,15 @@ const threeRounds = (seed: number) => {
 describe('Flo Rida: "...and permanently improve this" (owner 2026-10-08)', () => {
   it('prints the word permanently on both faces; the summoned Beast grant itself is unchanged', () => {
     const d = CARD_INDEX['b2_florida']!;
-    expect(d.text).toBe('When you summon a **Beast**, give it **+5/+5** and permanently improve this.');
-    expect(d.goldenText).toBe('When you summon a **Beast**, give it **+10/+10** and permanently improve this.');
-    expect(d.effects).toEqual([{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 5, health: 5, improve: 5, every: 1 } }]);
+    // The grant is +3/+4 since 2026-11-29 (owner Outskirts roster; it was +5/+5); the word "permanently" stays.
+    expect(d.text).toBe('When you summon a **Beast**, give it **+3/+4** and permanently improve this.');
+    expect(d.goldenText).toBe('When you summon a **Beast**, give it **+6/+8** and permanently improve this.');
+    expect(d.effects).toEqual([{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 3, health: 4, improve: 3, improveHealth: 4, every: 1 } }]);
   });
 
-  it('a Shop improve persists across 3 rounds: 5, then 10, then 15, never back to 5', () => {
+  it('a Shop improve persists across 3 rounds: 3, then 6, then 9 Attack, never back to 3', () => {
     const { gains, bonusAfterRound } = threeRounds(1);
-    expect(gains).toEqual([5, 10, 15]);
+    expect(gains).toEqual([3, 6, 9]);
     // The fight may add combat summons on top (carried back); it never takes the Shop count away.
     for (let i = 0; i < 3; i++) expect(bonusAfterRound[i]!, `after round ${i + 1}`).toBeGreaterThanOrEqual(i + 1);
   });
@@ -70,7 +71,7 @@ describe('Flo Rida: "...and permanently improve this" (owner 2026-10-08)', () =>
       if (!carried || carried <= 3) continue;
       expect(flo(s).summonBonus, `seed ${seed}: the board card keeps the combat improve`).toBe(carried);
       const [, gain] = playBeast(s, 'next');
-      expect(gain, `seed ${seed}: the next Shop Beast reads the carried value`).toBe(5 + 5 * carried);
+      expect(gain, `seed ${seed}: the next Shop Beast reads the carried value`).toBe(3 + 3 * carried);
       checked++;
     }
     expect(checked, 'at least one seed exercised the combat carry-back').toBeGreaterThan(0);
@@ -87,7 +88,7 @@ describe('Flo Rida: "...and permanently improve this" (owner 2026-10-08)', () =>
   it('Gilded follows the existing rule: the grant AND the earned step both double at read time', () => {
     const s = recruit(1, { board: [bc('flo', 'b2_florida', { golden: true, summonBonus: 2 })] });
     const [after, gain] = playBeast(s, 'g');
-    expect(gain).toBe((5 + 5 * 2) * 2);
+    expect(gain).toBe((3 + 3 * 2) * 2);
     expect(flo(after).summonBonus).toBe(3);
   });
 
@@ -108,7 +109,7 @@ const bm = (cardId: string, uid: string, attack: number, health: number, extra: 
 // Same mechanism as Kennelmaster / Sovereign / Pack Leader (`GOLD_SCALED_ACCRUAL_CARDS` halves the count at gild time).
 describe('Gilding Flo Rida / Beardsley in place keeps earned growth at face value (owner 2026-10-08)', () => {
   const cases = [
-    { id: 'b2_florida', base: 5, improve: 5 },
+    { id: 'b2_florida', base: 3, improve: 3 }, // Attack half of its +3/+4, improving +3/+4 (owner 2026-11-29)
     { id: 'b2_beardsley', base: 2, improve: 2 }, // Attack half of its +2/+1, improving +2/+1 (owner balance 2026-11-18)
   ];
   for (const { id, base, improve } of cases) {
@@ -129,8 +130,8 @@ describe('Gilding Flo Rida / Beardsley in place keeps earned growth at face valu
     const s = recruit(1, { board: [bc('f1', 'b2_florida', { summonBonus: 2 }), bc('f2', 'b2_florida', { summonBonus: 1 })], hand: [bc('f3', 'b2_florida')] });
     const after = reduce(s, { type: 'play', uid: 'f3' }) as RunState;
     const gold = [...after.board, ...after.hand].find((c) => c.cardId === 'b2_florida' && c.golden);
-    // The third Flo is itself a Beast: f1 and f2 each count it first (2 -> 3, 1 -> 2), so the copies grant +20 and +15.
-    // The golden stores the half-sum 2.5, so its x2 read is (5 + 5 x 2.5) x 2 = +35 = +20 + +15.
+    // The third Flo is itself a Beast: f1 and f2 each count it first (2 -> 3, 1 -> 2), so the copies grant +12 and +9 Attack.
+    // The golden stores the half-sum 2.5, so its x2 read is (3 + 3 x 2.5) x 2 = +21 = +12 + +9.
     expect(gold?.summonBonus).toBe(2.5);
   });
 });
@@ -156,14 +157,14 @@ describe('Rise resets the improve count in combat only; the board card keeps the
   it('growth earned BEFORE the Rise is kept; growth the risen copy earns AFTER it is combat only', () => {
     const enemy = [bm('sandbag', 'e1', 1, 1, { keywords: ['T'] }), bm('sandbag', 'e2', 5, 90000)];
     const player = () => [bm('b2_florida', 'flo', 7, 1, { keywords: ['R'], summonBonus: 4 }), bm('pack', 'p', 1, 1)];
-    // Seed 5: Pack Leader's Pups arrive first (+25, +30: the count 4 -> 6), then Flo dies and Rises: the board keeps 6.
+    // Seed 5: Pack Leader's Pups arrive first (+15, +18 Attack: the count 4 -> 6), then Flo dies and Rises: the board keeps 6.
     const before = fight(player(), enemy, 5);
-    expect(before.events.filter((e) => e.type === 'buff' && e.source === before.initial.player[0]!.uid).map((e) => (e as { attack: number }).attack)).toEqual([25, 30]);
+    expect(before.events.filter((e) => e.type === 'buff' && e.source === before.initial.player[0]!.uid).map((e) => (e as { attack: number }).attack)).toEqual([15, 18]);
     expect(before.playerSummonBonus).toEqual([{ sourceUid: 'flo', bonus: 6 }]);
-    // Seed 7: Flo Rises first, then the Pups arrive: the risen copy fights FRESH (grants +5 then +10, its count 0 -> 2),
+    // Seed 7: Flo Rises first, then the Pups arrive: the risen copy fights FRESH (grants +3 then +6 Attack, its count 0 -> 2),
     // but that growth is the fresh copy's, so the board card keeps the original's 4.
     const after = fight(player(), enemy, 7);
-    expect(after.events.filter((e) => e.type === 'buff' && e.source === after.initial.player[0]!.uid).map((e) => (e as { attack: number }).attack)).toEqual([5, 10]);
+    expect(after.events.filter((e) => e.type === 'buff' && e.source === after.initial.player[0]!.uid).map((e) => (e as { attack: number }).attack)).toEqual([3, 6]);
     expect(after.playerSummonBonus).toEqual([{ sourceUid: 'flo', bonus: 4 }]);
   });
 

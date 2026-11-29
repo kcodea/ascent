@@ -46,7 +46,7 @@ describe('Faultline Scrapper borrowed from Funeral on Loan', () => {
     const s: RunState = { ...createRun(4), board: [], hand: [borrowed('f', 'k_faultline')], embers: 20 };
     const before = s.rubyBonus?.attack ?? 0;
     const after = reduce(reduce(s, { type: 'play', uid: 'f' }), { type: 'resolveShopDeath' });
-    expect(after.rubyBonus?.attack ?? 0, 'the Echo must raise Ruby Attack').toBe(before + 1);
+    expect(after.rubyBonus?.attack ?? 0, 'the Echo must raise Ruby Attack').toBe(before + 2); // +2 Attack since 2026-11-29
   });
 
   it('fires the Ruby-POWER cue, so the flourish plays', () => {
@@ -60,6 +60,6 @@ describe('Faultline Scrapper borrowed from Funeral on Loan', () => {
     const g: BoardCard = { ...borrowed('f', 'k_faultline'), golden: true };
     const s: RunState = { ...createRun(4), board: [], hand: [g], embers: 20 };
     const after = reduce(reduce(s, { type: 'play', uid: 'f' }), { type: 'resolveShopDeath' });
-    expect(after.rubyBonus?.attack ?? 0).toBe((s.rubyBonus?.attack ?? 0) + 2);
+    expect(after.rubyBonus?.attack ?? 0).toBe((s.rubyBonus?.attack ?? 0) + 4);
   });
 });

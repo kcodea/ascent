@@ -60,7 +60,7 @@ describe('Choose One hold — the card keeps its board slot through the targetin
     expect(done.hand).toHaveLength(0);
     const b = done.board.find((c) => c.uid === 'b')!;
     const base = CARD_INDEX['alley']!;
-    expect([b.attack, b.health], 'Rise + +1/+1 landed on the picked target').toEqual([base.attack + 1, base.health + 1]);
+    expect([b.attack, b.health], 'Rise + +2/+1 landed on the picked target (2026-11-29; was +1/+1)').toEqual([base.attack + 2, base.health + 1]);
     expect(done.board.find((c) => c.uid === 'a')!.attack, 'the other Beast is untouched').toBe(base.attack);
     expect(b.keywords).toContain('R');
     expect(done.playedThisTurn).toEqual(['beetle']);

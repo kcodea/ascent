@@ -708,6 +708,7 @@ export type EffectFactoryId =
   | 'buffOnBuy'
   | 'buffBoardOnBuy' // On buy: buff your whole board (Brightwing Broker)
   | 'battlecryGrantKeyword'
+  | 'battlecryGrantSummonEcho' // Runic Beetle (2026-11-29): Shout — graft "Echo: summon <token>" onto a chosen friendly minion
   | 'battlecryGainRandomMinion' // Battlecry: add a random minion of a tier to your hand (Buddy Buddy)
   | 'battlecryDiscoverSpell' // Battlecry: Discover a spell (golden: grants the pick + a second random spell) (Black Belt Brian)
   | 'onBattlecryBuffTribe' // when any Battlecry resolves, buff your tribe (Karwind)

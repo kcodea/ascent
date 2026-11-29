@@ -152,6 +152,7 @@ export const SET2_BEASTS: CardDef[] = [
     // neighbours' Shouts fire again (golden fires each twice) — exactly the shared primitive.
     // Owner balance 2026-10-10: back to BOTH neighbours (the `one: true` single seeded pick is gone); gilded = twice.
     // Owner balance 2026-11-06: ONE adjacent Shout again (`one: true`, a seeded pick); gilded = both neighbours, once each.
+    // Owner Outskirts roster 2026-11-29: BOTH neighbours again (no `one`, no seeded pick); gilded = each twice.
     id: 'b2_dawnclaw',
     name: 'Dawnclaw',
     tribe: 'beast',
@@ -161,9 +162,9 @@ export const SET2_BEASTS: CardDef[] = [
     // Taunt (owner 2026-07-25): it has to be attacked INTO for its Echo to pay, so guarding the line is what
     // makes the card do its own job.
     keywords: ['T'],
-    effects: [{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }],
-    text: "**Taunt. Echo:** trigger an adjacent minion's **Shout**.",
-    goldenText: "**Taunt. Echo:** trigger **both** adjacent minions' **Shouts**.",
+    effects: [{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} }],
+    text: "**Taunt. Echo:** trigger adjacent minions' **Shouts**.",
+    goldenText: "**Taunt. Echo:** trigger adjacent minions' **Shouts** twice.",
   },
   {
     // A go-wide Rally payoff: the more Beasts you field, the harder it hits. Buffs ITSELF (not the board) so
@@ -333,10 +334,11 @@ export const SET2_BEASTS: CardDef[] = [
     tier: 5,
     attack: 2,
     health: 9,
-    keywords: [],
-    effects: [{ on: 'avenge', do: 'avengeGrantKeywordRandomTribe', params: { count: 4, tribe: 'beast', keyword: 'V' } }],
-    text: '**Avenge (4):** give another **Beast** **Execute**.',
-    goldenText: '**Avenge (4):** give **2** other **Beasts** **Execute**.',
+    // Owner Outskirts roster 2026-11-29: gains Ward, and the Avenge is 5 (was 4).
+    keywords: ['DS'],
+    effects: [{ on: 'avenge', do: 'avengeGrantKeywordRandomTribe', params: { count: 5, tribe: 'beast', keyword: 'V' } }],
+    text: '**Ward.** **Avenge (5):** give another **Beast** **Execute**.',
+    goldenText: '**Ward.** **Avenge (5):** give **2** other **Beasts** **Execute**.',
   },
   {
     // HISTORY until 2026-10-07: a summon payoff that pumped the whole pack, this one and the new arrival included. Its own arrival does
@@ -354,9 +356,11 @@ export const SET2_BEASTS: CardDef[] = [
     // Owner 2026-10-08: "flo rida should add the word permanently to its text so it does not reset per round". The
     // improve rides the per-instance `summonBonus`, which already persists: Shop summons write the board card, and
     // combat summons carry back at settle (`playerSummonBonus`). The word makes that contract explicit (R-FLORIDA-01).
-    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 5, health: 5, improve: 5, every: 1 } }],
-    text: 'When you summon a **Beast**, give it **+5/+5** and permanently improve this.',
-    goldenText: 'When you summon a **Beast**, give it **+10/+10** and permanently improve this.',
+    // Owner Outskirts roster 2026-11-29: the buff is +3/+4 (was +5/+5). Each improve still adds the base grant again, so
+    // it runs 3/4, 6/8, 9/12… (`improve` is the Attack step, `improveHealth` the Health step). Gilded doubles both.
+    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 3, health: 4, improve: 3, improveHealth: 4, every: 1 } }],
+    text: 'When you summon a **Beast**, give it **+3/+4** and permanently improve this.',
+    goldenText: 'When you summon a **Beast**, give it **+6/+8** and permanently improve this.',
   },
   {
     // Any friendly Beast attacking (Beev itself included) buffs the attacker AND Beev. When Beev is the attacker
@@ -406,8 +410,9 @@ export const SET2_BEASTS_LATE: CardDef[] = [
     attack: 9,
     health: 9,
     keywords: [],
-    effects: [{ on: 'cardsBought', do: 'goldSpentGrantTribeMinion', params: { every: 4, minionsOnly: true, tribe: 'beast', count: 1 } }],
-    text: 'When you buy **4 minions**, get a random **Beast**.',
-    goldenText: 'When you buy **4 minions**, get **2** random **Beasts**.',
+    // Owner Outskirts roster 2026-11-29: every 5 minions bought (was 4).
+    effects: [{ on: 'cardsBought', do: 'goldSpentGrantTribeMinion', params: { every: 5, minionsOnly: true, tribe: 'beast', count: 1 } }],
+    text: 'When you buy **5 minions**, get a random **Beast**.',
+    goldenText: 'When you buy **5 minions**, get **2** random **Beasts**.',
   },
 ];

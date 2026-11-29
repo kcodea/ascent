@@ -82,8 +82,8 @@ describe('Rune of the Unbroken Vein', () => {
     const next = reduce(s, { type: 'play', uid: 'v' }) as RunState;
     expect(next.chooseOne, 'no prompt should open').toBeUndefined();
     expect(next.board.some((c) => c.cardId === 'k_veinbreaker'), 'the body should be on the board').toBe(true);
-    // Option B is "get 4 Rubies" — their arrival is the visible proof option B fired alongside option A.
-    expect(next.hand.filter((c) => CARD_INDEX[c.cardId]?.ruby).length, 'option B (4 Rubies) never fired').toBe(4);
+    // Option B is "get 2 Special Rubies" (2026-11-29; was 4 plain) — their arrival is the visible proof option B fired alongside option A.
+    expect(next.hand.filter((c) => CARD_INDEX[c.cardId]?.ruby).length, 'option B (2 Special Rubies) never fired').toBe(2);
   });
 
   it('without the rune the prompt still opens', () => {

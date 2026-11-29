@@ -6951,6 +6951,12 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     ARENA_EFFECTS.battlecryBuffTarget(shopArena(ctx.state, self), { ...params, target: payload.target });
   },
 
+  /** Runic Beetle (owner 2026-11-29): give the chosen friend a summon ECHO. The shared arena body; in the Shop the graft
+   *  rides the card's `grantedEffects`, so it is permanent and fights with the body (`instanceEffects`, the snapshot). */
+  battlecryGrantSummonEcho: (ctx, self, params, payload) => {
+    ARENA_EFFECTS.battlecryGrantSummonEcho(shopArena(ctx.state, self), { ...params, target: payload.target });
+  },
+
   /** Buddy Buddy / Haven Drake: Battlecry — add `count` random minions to your hand (golden doubles
    *  the count). Drawn from the run's buyable pool (active tribes + neutral). A `tier` param pins the
    *  pick to exactly that tier (Buddy Buddy → 1); absent, any tier up to the CURRENT tavern tier
@@ -15863,7 +15869,8 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   if (f?.runeDawnclaw) out.push({ id: 'rune_dawnclaw', kind: 'rune', label: 'Dawnclaw', fire: (st) => {
     const ctx = makeContext(st);
     for (const m of [...st.board]) {
-      if (m.cardId === 'b2_dawnclaw') fireRecruitDeathrattles(ctx, m, [{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }]);
+      // The card's OWN Echo effect (both neighbours since 2026-11-29), never a copy that can drift from the print.
+      if (m.cardId === 'b2_dawnclaw') fireRecruitDeathrattles(ctx, m, (CARD_INDEX['b2_dawnclaw']?.effects ?? []).filter((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry'));
     }
   } });
   // Rune of Sylus: your Sylus double their own Health. SEVERE COMPOUNDING (exponential per turn).

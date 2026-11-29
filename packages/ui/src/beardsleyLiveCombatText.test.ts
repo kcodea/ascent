@@ -72,8 +72,8 @@ describe('R-IMPROVE-LIVE-TEXT-01: the combat text shows the improved value on th
     expect(walk('b2_beardsley', 'enemy')).toEqual(['+2/+1', '+4/+2', '+6/+3', '+8/+4']);
   });
   it('Flo Rida (same factory) climbs mid-fight on both sides', () => {
-    expect(walk('b2_florida', 'player')).toEqual(['+5/+5', '+10/+10', '+15/+15', '+20/+20']);
-    expect(walk('b2_florida', 'enemy')).toEqual(['+5/+5', '+10/+10', '+15/+15', '+20/+20']);
+    expect(walk('b2_florida', 'player')).toEqual(['+3/+4', '+6/+8', '+9/+12', '+12/+16']);
+    expect(walk('b2_florida', 'enemy')).toEqual(['+3/+4', '+6/+8', '+9/+12', '+12/+16']);
   });
   it('each counted Beast logs one improve of 1 on the watcher', () => {
     const r = fight('b2_beardsley', 'player');

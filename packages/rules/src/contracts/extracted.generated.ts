@@ -773,9 +773,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onSummonTribeBuffFlat.tribe"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 4,
     "tribes": [
       "beast"
@@ -828,9 +825,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onTribeAttackBuffAttackerAndSelf.tribe"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 3,
     "tribes": [
       "beast"
@@ -927,10 +921,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "low",
-      "unparsed": [
-        "deathrattleReplayAdjacentBattlecry.one"
-      ]
+      "confidence": "low"
     },
     "setIds": [
       "set2"
@@ -1004,7 +995,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           "kind": "const",
           "plain": {
             "count": 1,
-            "every": 4
+            "every": 5
           }
         }
       }
@@ -1138,10 +1129,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 5,
+            "attack": 3,
             "every": 1,
-            "health": 5,
-            "improve": 5
+            "health": 4,
+            "improve": 3,
+            "improveHealth": 4
           }
         }
       }
@@ -1377,9 +1369,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyBuffSelfPerTribe.tribe"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 1,
     "tribes": [
       "beast"
@@ -1780,6 +1769,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tribes": [
       "beast"
     ],
+    "keywords": [
+      "DS"
+    ],
     "tags": [
       "tier:5"
     ],
@@ -1788,7 +1780,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "event": "avenge",
         "phase": "combat",
         "phaseBasis": "derived:phaseRegistry",
-        "threshold": 4
+        "threshold": 5
       }
     ],
     "effects": [
@@ -2386,7 +2378,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
-        "battlecryGrantKeyword.keywords"
+        "battlecryGrantKeyword.keywords",
+        "battlecryGrantSummonEcho.keyword"
       ]
     },
     "setIds": [
@@ -2411,40 +2404,38 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "effects": [
       {
         "kind": "battlecryGrantKeyword",
-        "note": "Choose One branch 1: \"Give a friendly Beast Rise and +1/+1.\""
+        "note": "Choose One branch 1: \"Give a friendly Beast Rise and +2/+1.\""
       },
       {
         "kind": "battlecryBuffTarget",
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 1,
+            "attack": 2,
             "health": 1
           }
         },
-        "note": "Choose One branch 1: \"Give a friendly Beast Rise and +1/+1.\""
+        "note": "Choose One branch 1: \"Give a friendly Beast Rise and +2/+1.\""
       },
       {
-        "kind": "battlecryGrantKeyword",
-        "note": "Choose One branch 2: \"Give a friendly Beast Flurry and +3 Attack.\""
-      },
-      {
-        "kind": "battlecryBuffTarget",
+        "kind": "battlecryGrantSummonEcho",
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
-            "health": 0
+            "count": 1
           }
         },
-        "note": "Choose One branch 2: \"Give a friendly Beast Flurry and +3 Attack.\""
+        "refs": [
+          "b2_trexbaby"
+        ],
+        "note": "Choose One branch 2: \"Give a friendly Beast Echo: summon a T-Rex Baby with Taunt.\""
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"
@@ -5519,9 +5510,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyBuffSelf.perShopSpell"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 1,
     "tribes": [
       "dragon"
@@ -5571,9 +5559,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 1,
     "tribes": [
       "dragon"
@@ -5999,9 +5984,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 3,
     "tribes": [
       "dragon"
@@ -6049,9 +6031,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "low"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 4,
     "tribes": [
       "dragon"
@@ -6516,6 +6495,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 3,
@@ -6817,6 +6797,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 6,
@@ -6840,7 +6821,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           "kind": "const",
           "plain": {
             "attack": 0,
-            "health": 3
+            "health": 4
           }
         }
       }
@@ -6866,6 +6847,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 5,
@@ -7134,6 +7116,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 7,
@@ -7929,9 +7912,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 5,
     "tribes": [
       "demon"
@@ -10237,6 +10217,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 5,
@@ -10338,6 +10319,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 5,
@@ -10548,6 +10530,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 2,
@@ -10768,14 +10751,15 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
-    "tier": 2,
+    "tier": 3,
     "tribes": [
       "dwarf"
     ],
     "tags": [
-      "tier:2"
+      "tier:3"
     ],
     "triggers": [
       {
@@ -10909,9 +10893,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 2,
     "tribes": [
       "dwarf"
@@ -10961,6 +10942,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 7,
@@ -11103,14 +11085,15 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
-    "tier": 5,
+    "tier": 6,
     "tribes": [
       "dwarf"
     ],
     "tags": [
-      "tier:5"
+      "tier:6"
     ],
     "triggers": [
       {
@@ -11153,9 +11136,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 4,
     "tribes": [
       "dwarf",
@@ -11302,9 +11282,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 2,
     "tribes": [
       "dwarf"
@@ -11545,6 +11522,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 6,
@@ -12018,9 +11996,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "endOfTurnBuffEndsTribePerCard.tribe"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 5,
     "tribes": [
       "dwarf"
@@ -12412,9 +12387,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "high"
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 4,
     "tribes": [
       "dwarf"
@@ -12692,6 +12664,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 6,
@@ -14599,6 +14572,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
+        "deathrattleBuffTribe.spellPower",
         "deathrattleBuffTribe.tribe"
       ]
     },
@@ -19235,6 +19209,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       ]
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 5,
@@ -19286,12 +19261,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "set2",
       "set3"
     ],
-    "tier": 2,
+    "tier": 3,
     "tribes": [
       "kobold"
     ],
     "tags": [
-      "tier:2",
+      "tier:3",
       "choose-one"
     ],
     "triggers": [
@@ -19971,12 +19946,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set2"
     ],
-    "tier": 2,
+    "tier": 3,
     "tribes": [
       "kobold"
     ],
     "tags": [
-      "tier:2"
+      "tier:3"
     ],
     "triggers": [
       {
@@ -19991,7 +19966,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 1,
+            "attack": 2,
             "health": 0
           }
         }
@@ -20062,12 +20037,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "medium",
-      "unparsed": [
-        "rubyCastConsumeShop.pick"
-      ]
+      "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tier": 6,
@@ -20488,9 +20461,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "onFriendlyAttackPlayRubies.tribe"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 5,
     "tribes": [
       "kobold"
@@ -20688,9 +20658,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "rallyGetRubies.random"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
     "tier": 3,
     "tribes": [
       "kobold"
@@ -20769,14 +20736,14 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "note": "Choose One branch 1: \"Give your Rubies +1/+1.\""
       },
       {
-        "kind": "battlecryGetRubies",
+        "kind": "getRandomRubies",
         "amount": {
           "kind": "const",
           "plain": {
-            "count": 4
+            "count": 2
           }
         },
-        "note": "Choose One branch 2: \"Get 4 Rubies.\""
+        "note": "Choose One branch 2: \"Get 2 Special Rubies.\""
       }
     ],
     "gildedDelta": {
@@ -33102,6 +33069,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "high"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tags": [
@@ -33218,6 +33186,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tags": [
@@ -38414,6 +38383,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "confidence": "low"
     },
     "setIds": [
+      "set2",
       "set3"
     ],
     "tags": [
@@ -43871,9 +43841,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "reward:combatFlag.flag"
       ]
     },
-    "setIds": [
-      "set2"
-    ],
+    "setIds": [],
     "tribes": [
       "beast"
     ],

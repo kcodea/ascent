@@ -6847,7 +6847,9 @@ export function simulate(
         nextStep(); fireTrigger('runeDawnclaw', rside);
         // A Dawnclaw firing its own Echo without dying is still an Echo TRIGGER (see `asEcho`).
         asEcho(rside, () => {
-          FACTORIES['deathrattleReplayAdjacentBattlecry']?.(ctx, m, { one: true }, { minion: m, side: rside });
+          // The card's OWN params (both neighbours since 2026-11-29), never a copy that can drift from the print.
+          const own = m.effects.find((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry')?.params ?? {};
+          FACTORIES['deathrattleReplayAdjacentBattlecry']?.(ctx, m, own, { minion: m, side: rside });
         }, m);
       }
     }

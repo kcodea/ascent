@@ -116,9 +116,12 @@ export const BEASTS: CardDef[] = [
     attack: 7,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8 } }],
-    text: '**Echo:** Give all Friendly and summoned Beasts **+8/+8**.',
-    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+16/+16**.',
+    // Owner Outskirts roster 2026-11-29: "Improves with Spell Power." `spellPower: true` adds the run's Shop-spell power
+    // to the base grant, per stat, when the Echo fires (Gilded doubles the total). The printed +8/+8 is the live value on
+    // both text chains (`spellPowerEchoText`).
+    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8, spellPower: true } }],
+    text: '**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.',
+    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.',
   },
   {
     id: 'shaper',
@@ -260,10 +263,12 @@ export const BEASTS: CardDef[] = [
 
   // --- 2026-07-06 content batch ---
   {
-    // Choose One battlecry: pick a buff (Rise or Flurry), THEN pick a friendly Beast to receive it — the
-    // Choose One defers to targeting (reducer sets `pendingTarget` after the option). `target: 'friendly'`
-    // + `targetTribe: 'beast'` drive the pick; `battlecryGrantKeyword` grants to the chosen minion. With no
-    // other Beast on board it auto-grants to itself. A tempo enabler for a go-wide Beast board.
+    // Choose One battlecry: pick a branch, THEN pick a friendly Beast to receive it — the Choose One defers to
+    // targeting (reducer sets `pendingTarget` after the option). `target: 'friendly'` + `targetTribe: 'beast'` drive
+    // the pick; each branch's factories land on the chosen minion. A tempo enabler for a go-wide Beast board.
+    // Owner Outskirts roster 2026-11-29: Rise and +2/+1 (was +1/+1), and the Flurry and +3 Attack branch became
+    // "Echo: summon a T-Rex Baby with Taunt" (`battlecryGrantSummonEcho`: a grafted Echo, permanent from the Shop).
+    // Gilded: +4/+2, or the Echo summons a Gilded T-Rex Baby (T-Rex's own Gilded line).
     id: 'beetle',
     name: 'Runic Beetle',
     tribe: 'beast',
@@ -275,18 +280,18 @@ export const BEASTS: CardDef[] = [
     targetTribe: 'beast',
     effects: [],
     chooseOne: [
-      { text: 'Give a friendly Beast **Rise** and **+1/+1**.', goldenText: 'Give a friendly Beast **Rise** and **+2/+2**.',
+      { text: 'Give a friendly Beast **Rise** and **+2/+1**.', goldenText: 'Give a friendly Beast **Rise** and **+4/+2**.',
         effects: [
           { on: 'onPlay', do: 'battlecryGrantKeyword', params: { keywords: ['R'] } },
-          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 1, health: 1 } },
+          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 2, health: 1 } },
         ] },
-      { text: 'Give a friendly Beast **Flurry** and **+3 Attack**.', goldenText: 'Give a friendly Beast **Flurry** and **+6 Attack**.',
+      { text: 'Give a friendly Beast **Echo:** summon a **T-Rex Baby** with **Taunt**.', goldenText: 'Give a friendly Beast **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
         effects: [
-          { on: 'onPlay', do: 'battlecryGrantKeyword', params: { keywords: ['W'] } },
-          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 3, health: 0 } },
+          { on: 'onPlay', do: 'battlecryGrantSummonEcho', params: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' } },
         ] },
     ],
-    text: '**Choose One:** give a friendly Beast **Rise** and **+1/+1**, or **Flurry** and **+3 Attack**.',
+    text: '**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Echo:** summon a **T-Rex Baby** with **Taunt**.',
+    goldenText: '**Choose One:** give a friendly Beast **Rise** and **+4/+2**, or **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
   },
   {
     // Dual-type Beast/Mech finisher. Avenge shields it and sends it in for a bonus swing. The Rally Beast

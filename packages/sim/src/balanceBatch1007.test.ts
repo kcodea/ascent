@@ -159,7 +159,7 @@ describe('2026-10-07 Set 3 changes', () => {
 });
 
 describe('2026-10-07 Set 2 minions', () => {
-  it('Flo Rida: +5/+5 to the summoned Beast, improving +5/+5 each time (5, 10, 15)', () => {
+  it('Flo Rida (Vicious): +3/+4 to the summoned Beast since 2026-11-29, improving by the same each time (Attack 3, 6, 9)', () => {
     // Three DIFFERENT vanilla Beasts (three copies of one card would triple).
     const ids = ['stray', 'pup', 'b2_trexbaby'];
     let s = recruit({ board: [body('b2_florida', 'flo')], hand: ids.map((id, i) => body(id, `b${i}`)) });
@@ -170,7 +170,7 @@ describe('2026-10-07 Set 2 minions', () => {
       gains.push(c.attack - CARD_INDEX[id]!.attack);
     });
     expect(CARD_INDEX['stray']!.tribe).toBe('beast');
-    expect(gains).toEqual([5, 10, 15]);
+    expect(gains).toEqual([3, 6, 9]);
   });
 
   it('Beardsley: +2/+1 improving +2/+1 each Beast, and no Ward (step re-pinned 2026-11-18)', () => {
@@ -214,13 +214,13 @@ describe('2026-10-07 Set 2 minions', () => {
     // pair's run and that every later add sits behind it, not the tail.
     const at = all.indexOf('k3_jeweler');
     expect(all.slice(at, at + 2)).toEqual(['k3_jeweler', 'brood']);
-    expect(all.indexOf('dw3_striker')).toBeGreaterThan(at + 1);
+    expect(all.indexOf('dw_drunkdaniel')).toBeGreaterThan(at + 1); // Striker, which sat between them, left set 2 on 2026-11-29
   });
 
-  it('Big Brain Billy: T2 Dwarf 2/2 in Set 2, +2/+2 per Shop spell since 2026-10-24 (gilded +4/+4), a Ruby does not count', () => {
+  it('Big Brain Billy: T2 Dwarf 2/2 (out of Set 2 since 2026-11-29), +2/+2 per Shop spell since 2026-10-24 (gilded +4/+4), a Ruby does not count', () => {
     const def = CARD_INDEX['dw_bigbrainbilly']!;
     expect([def.tier, def.attack, def.health, def.tribe, !!def.token]).toEqual([2, 2, 2, 'dwarf', false]);
-    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_bigbrainbilly')).toBe(true);
+    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_bigbrainbilly'), 'left set 2 (owner Outskirts roster 2026-11-29)').toBe(false);
     for (const [golden, step] of [[false, 2], [true, 4]] as const) {
       const s = recruit({ board: [body('dw_bigbrainbilly', 'bb', { golden })], hand: [{ uid: 'p', cardId: 'emberpouch', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }] });
       const after = (reduce(s, { type: 'play', uid: 'p' }) as RunState).board[0]!;

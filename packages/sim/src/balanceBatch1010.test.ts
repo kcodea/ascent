@@ -60,16 +60,21 @@ describe('2026-10-10 archives: out of every set, still resolvable', () => {
 });
 
 describe('2026-10-10 set membership: Striker, Drunk Daniel and Hydraskus appended to set 2', () => {
-  it('Striker joins set 2 (it left set 3 on 2026-10-21); the three adds sit at the very END of set 2\'s own list', () => {
-    // Striker stayed in set 3 until the owner's 2026-10-21 Dwarf rework took it out; it is still a set-2 card.
+  it('Drunk Daniel and Hydraskus sit together near the END of set 2\'s own list; Striker left set 2 on 2026-11-29', () => {
+    // Striker joined set 2 on 2026-10-10, left set 3 on 2026-10-21 (owner Dwarf rework) and left set 2 on 2026-11-29
+    // (owner Outskirts roster). It is in no set now, and still resolves by id.
     expect(poolFor('set3').all.some((c) => c.id === 'dw3_striker')).toBe(false);
+    expect(poolFor('set2').all.some((c) => c.id === 'dw3_striker')).toBe(false);
+    expect(CARD_INDEX['dw3_striker']).toBeDefined();
     const own = SETS.set2.own.map((c) => c.id);
-    // Later adds (Gasket, 2026-10-10) append AFTER these three, so pin their run, not the tail.
-    const at = own.indexOf('dw3_striker');
-    expect(own.slice(at, at + 3)).toEqual(['dw3_striker', 'dw_drunkdaniel', 'dm_hydraskus']);
-    expect(own.slice(-11)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel', 'b2_derenor', 'k_reflektion', 'k_candleconduit', 'dw_aleus', 'k3_splitpick', 'e3_frank', 'n3_defender', 'n3_indy']); // then the rune-only Ruinous Lord, then Gasket + Rad Rachel
+    // Later adds (Gasket, 2026-10-10) append AFTER these two, so pin their run, not the tail.
+    const at = own.indexOf('dw_drunkdaniel');
+    expect(own.slice(at, at + 2)).toEqual(['dw_drunkdaniel', 'dm_hydraskus']);
+    // Then the rune-only Ruinous Lord, then Gasket + Rad Rachel, the 2026-11-25 adds (less Aleus, which left on
+    // 2026-11-29), and last the fifteen 2026-11-29 joiners (pinned in outskirtsRoster1129.test.ts).
+    expect(own.slice(-25, -15)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel', 'b2_derenor', 'k_reflektion', 'k_candleconduit', 'k3_splitpick', 'e3_frank', 'n3_defender', 'n3_indy']);
     const buyable = poolFor('set2').buyable.map((c) => c.id);
-    for (const id of ['dw3_striker', 'dw_drunkdaniel', 'dm_hydraskus']) expect(buyable, id).toContain(id);
+    for (const id of ['dw_drunkdaniel', 'dm_hydraskus']) expect(buyable, id).toContain(id);
   });
 
   it('the new cards: Drunk Daniel 6/6 Dwarf (T5 since 2026-11-25), Hydraskus T6 6/8 Demon', () => {
@@ -181,24 +186,24 @@ describe('Kennelmaster: "When you summon a Beast, give it +1 Attack. Avenge (3):
   });
 });
 
-describe('Dawnclaw: "Taunt. Echo: Trigger an adjacent minion\'s Shout." (owner balance 2026-11-06)', () => {
-  it('picks one neighbour, and keeps Taunt', () => {
-    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }]);
+describe('Dawnclaw: "Taunt. Echo: trigger adjacent minions\' Shouts." (owner Outskirts roster 2026-11-29; one neighbour from 2026-11-06)', () => {
+  it('fires both neighbours, and keeps Taunt', () => {
+    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} }]);
     expect(CARD_INDEX['b2_dawnclaw']!.keywords).toEqual(['T']);
   });
 
-  it('SHOP Echo: one neighbouring Shout fires; gilded fires both neighbours, once each', () => {
+  it('SHOP Echo: both neighbouring Shouts fire; gilded fires each twice', () => {
     const fire = (left: string, golden: boolean): number => {
       const s = recruit({ board: [body(left, 'l'), body('b2_dawnclaw', 'd', { golden }), body('dw_pimm', 'r')], bonusEmbersNextTurn: 0 });
       fireRecruitDeathrattlesForTest(s, s.board[1]!);
       return s.bonusEmbersNextTurn ?? 0;
     };
     // Pimm on both sides: each Shout that fires is +1 Gold next turn, so the Gold IS the fire count.
-    expect(fire('dw_pimm', false), 'plain: ONE of the two Pimms fires').toBe(1);
-    expect(fire('dw_pimm', true), 'gilded: both Pimms').toBe(2);
-    // One Shout neighbour: gilded widens to both neighbours, it never fires a neighbour twice.
-    expect(fire('sandbag', false), 'the lone Shout is the pick').toBe(1);
-    expect(fire('sandbag', true), 'gilded: still once').toBe(1);
+    expect(fire('dw_pimm', false), 'plain: both Pimms fire').toBe(2);
+    expect(fire('dw_pimm', true), 'gilded: both Pimms, twice each').toBe(4);
+    // One Shout neighbour: it fires once plain, twice gilded.
+    expect(fire('sandbag', false), 'the lone Shout fires once').toBe(1);
+    expect(fire('sandbag', true), 'gilded: twice').toBe(2);
   });
 });
 

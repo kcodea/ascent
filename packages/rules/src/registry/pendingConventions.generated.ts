@@ -444,7 +444,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'shout' family · 71 cards",
     "statement": "All 71 'shout' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "63 effect factories across 71 cards dispatch through the 'shout' presentation family, all on the single trigger 'onPlay' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "65 effect factories across 71 cards dispatch through the 'shout' presentation family, all on the single trigger 'onPlay' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Pennycat: \"Battlecry: summon a 1/1 Stray next to it.\" · Members: Pennycat · Mage-Pup · Hawg · Black Belt Brian · Buddy Buddy · The Great Attractor · Plummet · Rocket Power · Star Seed · Sugarnova · Wishing Star · Cinderwing Matron · … and 59 more",
     "example": "Pennycat follows the 'shout' convention — its trigger fires on onPlay. its printed numbers double when the card is gilded.",
     "contentIds": [
@@ -939,7 +939,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "Gilding default: ×2",
     "statement": "A gilded card doubles its printed numbers. Outliers instead gild the summoned token, reshape the effect, or add a proc; spells never gild. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "gilding",
-    "currentBehaviour": "430 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
+    "currentBehaviour": "431 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
     "cardText": "Exemplar — Wolves Den: \"Deathrattle: Summon 3 Crypt Wolves.\" → gilded: \"Deathrattle: Summon 6 Crypt Wolves.\"",
     "example": "Wolves Den's gilded text just writes the ×2 out in full — while gilded Dunkey instead summons ONE gilded Armadiyo."
   },
@@ -1167,13 +1167,14 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-ds",
-    "title": "Ward [DS] · 14 carriers",
+    "title": "Ward [DS] · 15 carriers",
     "statement": "Ward means: negates the first damage this minion would take, then breaks — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Ward for all 14 carriers.",
-    "cardText": "Exemplar — Guardian Drake: \"(vanilla body with the keyword)\" · Carriers: Guardian Drake · Transcendant · Warding Drone · Foamguard · Mountainbond · Commander Impala · Mechanical Jouster · Kobe · Portsmith · Karthus · Karwind · Perfect Core · … and 2 more",
-    "example": "Guardian Drake carries Ward — in play, negates the first damage this minion would take, then breaks.",
+    "currentBehaviour": "One shared engine path implements Ward for all 15 carriers.",
+    "cardText": "Exemplar — Tort: \"Ward. Avenge (5): give another Beast Execute.\" · Carriers: Tort · Guardian Drake · Transcendant · Warding Drone · Foamguard · Mountainbond · Commander Impala · Mechanical Jouster · Kobe · Portsmith · Karthus · Karwind · … and 3 more",
+    "example": "Tort carries Ward — in play, negates the first damage this minion would take, then breaks.",
     "contentIds": [
+      "b2_tort",
       "bronzewarden",
       "d2_transcendence",
       "drone",

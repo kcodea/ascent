@@ -1938,6 +1938,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   battlecryGrantKeyword: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryGrantKeyword(combatArena(ctx, self), params);
   },
+  /** Runic Beetle's Echo branch in combat (a Shout replay): the shared arena body. No one aims mid-fight, so it grafts
+   *  onto a random other legal friend, for this fight only (R-BUFF-PERM). */
+  battlecryGrantSummonEcho: (ctx, self, params) => {
+    ARENA_EFFECTS.battlecryGrantSummonEcho(combatArena(ctx, self), params);
+  },
   battlecryGainKeyword: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryGainKeyword(combatArena(ctx, self), params);
   },
@@ -4645,12 +4650,13 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (neighbors.length === 0) return;
     // Ryme (no param): triggers BOTH neighbours, golden each TWICE — consumes no RNG on the base card (a
     // seeded-replay-visible property, so its combat goldens were baked with it).
-    // Dawnclaw (`one: true`, owner 2026-08-11): triggers ONE adjacent (a seeded pick), and GOLDEN widens that
-    // to BOTH neighbours once each — NOT the same neighbour twice. The `one` branch does consume an RNG roll,
-    // but only on Dawnclaw; Ryme's no-param path is untouched.
+    // `one: true` (Dawnclaw from 2026-08-11 and again from 2026-11-06): triggers ONE adjacent (a seeded pick), and
+    // GOLDEN widens that to BOTH neighbours once each — NOT the same neighbour twice. The `one` branch does consume an
+    // RNG roll; the no-param path is untouched.
     const one = !!params.one;
     let repeats = drakkoRepeats(ctx, self.side); // Drakko doubles each trigger
-    // Owner balance 2026-11-06: Dawnclaw is back on the `one` branch.
+    // Owner Outskirts roster 2026-11-29: Dawnclaw is on the no-param branch (both neighbours, Gilded twice each), so no
+    // live card passes `one` today; the branch stays for recorded games.
     if (one) {
       if (!self.golden && neighbors.length > 1) neighbors = [ctx.rng.pick(neighbors)];
     } else {

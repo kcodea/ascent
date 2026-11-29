@@ -14,8 +14,9 @@ import { SHOP_CHAIN_SLOT_MS, isShoutChainTrigger, planShoutChain } from '../chor
  * neighbour first, each with the trigger-er's tribe tendril: in the beat batch (End of Turn + Beat Lab), in the
  * Shop's mid-turn chain (`shoutLinkFx`), and in combat (one moment per `shout` fire). Presentation only.
  *
- * Owner balance 2026-11-06: a plain Dawnclaw triggers ONE seeded neighbour and a Gilded one both, once each, so the
- * two-neighbour cases below use the Gilded body. Ryme keeps both neighbours, Gilded twice: it carries the L, L, R, R case.
+ * Owner Outskirts roster 2026-11-29: a plain Dawnclaw triggers BOTH neighbours once each (left, then right) and a Gilded
+ * one triggers each twice (L, L, R, R), exactly as Ryme does. (From 2026-11-06 a plain one triggered ONE seeded
+ * neighbour and a Gilded one both, once each.)
  */
 const bc = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard => {
   const d = CARD_INDEX[cardId]!;
@@ -47,18 +48,18 @@ const mykel = (golden: boolean) => set2({
 const castGrowth: Action = { type: 'play', uid: 'g', targetUid: 'bf1' } as Action;
 
 describe('Dawnclaw (Shop Echo): each adjacent Shout is its own beat, left first, beast tendril', () => {
-  it('plain (one seeded neighbour): one chain beat, still from Dawnclaw', () => {
+  it('plain (both neighbours, once each): two chain beats, left then right, never overlapping, from Dawnclaw', () => {
     const l = links(compile(dawnclaw(), castRite));
-    expect(l).toHaveLength(1);
-    expect(['bf1', 'bf2']).toContain(l[0]!.source.uid);
-    expect(l[0]!.chainLink!.from.uid).toBe('dc');
-  });
-  it('gilded (both neighbours, once each): two chain beats, left then right, never overlapping, from Dawnclaw', () => {
-    const l = links(compile(dawnclaw(true), castRite));
     expect(l.map((b) => b.source.uid)).toEqual(['bf1', 'bf2']);
     expect(l[1]!.startMs).toBeGreaterThanOrEqual(l[0]!.recoveryEndMs);
     expect(l.every((b) => b.chainLink!.from.uid === 'dc')).toBe(true);
     expect(CARD_INDEX['b2_dawnclaw']!.tribe).toBe('beast'); // → `tendril-trail-beast`
+  });
+  it('gilded (each neighbour twice): L, L, R, R, each its own beat, never overlapping, from Dawnclaw', () => {
+    const l = links(compile(dawnclaw(true), castRite));
+    expect(l.map((b) => b.source.uid)).toEqual(['bf1', 'bf1', 'bf2', 'bf2']);
+    for (let i = 1; i < l.length; i++) expect(l[i]!.startMs).toBeGreaterThanOrEqual(l[i - 1]!.recoveryEndMs);
+    expect(l.every((b) => b.chainLink!.from.uid === 'dc')).toBe(true);
   });
   it('a gilded Ryme triggers each neighbour twice: L, L, R, R (the engine order, both phases), each its own beat', () => {
     const l = links(compile(ryme(true), castRite));
@@ -66,7 +67,7 @@ describe('Dawnclaw (Shop Echo): each adjacent Shout is its own beat, left first,
     for (let i = 1; i < l.length; i++) expect(l[i]!.startMs).toBeGreaterThanOrEqual(l[i - 1]!.recoveryEndMs);
   });
   it('the Shop chain records one link per fire, each owning ITS buff records, one slot apart', () => {
-    const s = reduce(dawnclaw(true), castRite);
+    const s = reduce(dawnclaw(), castRite);
     expect(s.shoutLinkFx!.map((x) => [x.fromUid, x.toUid])).toEqual([['dc', 'bf1'], ['dc', 'bf2']]);
     const plan = planShoutChain(s.shoutLinkFx!, s.recruitBuffFx);
     for (const p of plan.links) {
@@ -103,11 +104,14 @@ describe('presentation only: outcomes and determinism unchanged', () => {
       expect(JSON.stringify(compile(s, a))).toBe(JSON.stringify(compile(s, a)));
     }
   });
-  it('each fire still pays: a gilded Dawnclaw fires both Broodfire Shouts once, each giving every Dragon +3', () => {
-    const s = reduce(dawnclaw(true), castRite);
-    const from = (uid: string) => (s.board.find((c) => c.uid === uid)!.buffs ?? []).filter((b) => b.source === 'Broodfire').reduce((t, b) => t + b.attack, 0);
-    expect(from('bf1')).toBe(6); // its own fire + bf2's
-    expect(from('bf2')).toBe(6);
+  it('each fire still pays: a plain Dawnclaw fires both Broodfire Shouts once, each giving every Dragon +3; a Gilded one twice', () => {
+    const from = (s: RunState, uid: string) => (s.board.find((c) => c.uid === uid)!.buffs ?? []).filter((b) => b.source === 'Broodfire').reduce((t, b) => t + b.attack, 0);
+    const plain = reduce(dawnclaw(), castRite);
+    expect(from(plain, 'bf1')).toBe(6); // its own fire + bf2's
+    expect(from(plain, 'bf2')).toBe(6);
+    const gilded = reduce(dawnclaw(true), castRite);
+    expect(from(gilded, 'bf1')).toBe(12); // each Broodfire fired twice
+    expect(from(gilded, 'bf2')).toBe(12);
   });
 });
 
@@ -116,23 +120,13 @@ describe('Dawnclaw in COMBAT: one moment per Shout fire, left neighbour first, t
     const d = CARD_INDEX[cardId]!;
     return { cardId, attack: d.attack, health: d.health, keywords: [...d.keywords], ...over } as unknown as BoardMinion;
   };
-  it('plain: its Echo fires ONE adjacent Shout', () => {
-    const r = simulate(
-      [bm('d2_broodfire', { health: 60 }), bm('b2_dawnclaw', { keywords: ['T'] }), bm('d2_broodfire', { health: 60 })],
-      [{ cardId: 'sandbag', attack: 30, health: 200, keywords: [] } as unknown as BoardMinion],
-      makeRng(3), CARD_INDEX, combatSide({ tier: 6, poolIds: Object.keys(CARD_INDEX) } as never), combatSide({ tier: 6 }),
-    );
-    const uids = r.initial.player.map((m) => m.uid);
-    const shouts = r.events.filter((e): e is Extract<CombatEvent, { type: 'shout' }> => e.type === 'shout' && e.source === uids[1]);
-    expect(shouts).toHaveLength(1);
-    expect([uids[0], uids[2]]).toContain(shouts[0]!.target);
-  });
-  it('gilded: its Echo fires the left Shout, then the right, each in its OWN moment', () => {
-    const r = simulate(
-      [bm('d2_broodfire', { health: 60 }), bm('b2_dawnclaw', { keywords: ['T'], golden: true }), bm('d2_broodfire', { health: 60 })],
-      [{ cardId: 'sandbag', attack: 30, health: 200, keywords: [] } as unknown as BoardMinion],
-      makeRng(3), CARD_INDEX, combatSide({ tier: 6, poolIds: Object.keys(CARD_INDEX) } as never), combatSide({ tier: 6 }),
-    );
+  const fight = (golden: boolean) => simulate(
+    [bm('d2_broodfire', { health: 60 }), bm('b2_dawnclaw', { keywords: ['T'], golden }), bm('d2_broodfire', { health: 60 })],
+    [{ cardId: 'sandbag', attack: 30, health: 200, keywords: [] } as unknown as BoardMinion],
+    makeRng(3), CARD_INDEX, combatSide({ tier: 6, poolIds: Object.keys(CARD_INDEX) } as never), combatSide({ tier: 6 }),
+  );
+  it('plain: its Echo fires the left Shout, then the right, each in its OWN moment', () => {
+    const r = fight(false);
     const uids = r.initial.player.map((m) => m.uid);
     const dc = uids[1]!;
     const shouts = r.events.map((e, i) => [e, i] as const).filter(([e]) => e.type === 'shout' && (e as Extract<CombatEvent, { type: 'shout' }>).source === dc);
@@ -140,6 +134,16 @@ describe('Dawnclaw in COMBAT: one moment per Shout fire, left neighbour first, t
     const moments = compileMoments(r.events);
     const momentOf = (i: number) => moments.findIndex((m) => i >= m.start && i < m.end);
     expect(momentOf(shouts[1]![1])).toBeGreaterThan(momentOf(shouts[0]![1]));
+  });
+  it('gilded: its Echo fires L, L, R, R, each in its OWN moment', () => {
+    const r = fight(true);
+    const uids = r.initial.player.map((m) => m.uid);
+    const dc = uids[1]!;
+    const shouts = r.events.map((e, i) => [e, i] as const).filter(([e]) => e.type === 'shout' && (e as Extract<CombatEvent, { type: 'shout' }>).source === dc);
+    expect(shouts.map(([e]) => (e as Extract<CombatEvent, { type: 'shout' }>).target)).toEqual([uids[0], uids[0], uids[2], uids[2]]);
+    const moments = compileMoments(r.events);
+    const momentOf = (i: number) => moments.findIndex((m) => i >= m.start && i < m.end);
+    for (let k = 1; k < shouts.length; k++) expect(momentOf(shouts[k]![1]), `fire ${k + 1}`).toBeGreaterThan(momentOf(shouts[k - 1]![1]));
     expect(isShoutChainTrigger('b2_dawnclaw')).toBe(true);
     expect(isShoutChainTrigger('dw_brisbane')).toBe(true);
     expect(isShoutChainTrigger('d2_shrieker')).toBe(true);

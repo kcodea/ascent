@@ -117,10 +117,12 @@ describe('R-GILD-SUM-01: the other (base + accrual) x golden improvers', () => {
     expect(summonEscalatingText('b2_beardsley', true, g.summonBonus)).toContain('+14/+7');
   });
 
-  it('Vicious: +20/+20 and +10/+10 copies gild to +30/+30', () => {
+  // Vicious is +3/+4 improving +3/+4 since 2026-11-29 (owner Outskirts roster): the copies were +20/+20 and +10/+10.
+  it('Vicious: +12/+16 and +6/+8 copies gild to +18/+24', () => {
     const g = tripleOf('b2_florida', [3, 1, 0], 'set2');
-    expect((5 + 5 * (g.summonBonus ?? 0)) * 2).toBe(30);
-    expect(summonEscalatingText('b2_florida', true, g.summonBonus)).toContain('+30/+30');
+    expect((3 + 3 * (g.summonBonus ?? 0)) * 2).toBe(18);
+    expect((4 + 4 * (g.summonBonus ?? 0)) * 2).toBe(24);
+    expect(summonEscalatingText('b2_florida', true, g.summonBonus)).toContain('+18/+24');
   });
 
   it('Alchemist Brisbane: +4/+4 and +2/+2 copies gild to +6/+6', () => {

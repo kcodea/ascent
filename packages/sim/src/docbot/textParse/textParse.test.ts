@@ -245,7 +245,11 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // the behaviour is pinned by packages/sim/src/wizenedRunes1123.test.ts. Furlboggen's "cast on this" grew the grammar instead.
 // 2026-11-25 (Reflektion): 239 -> 240, CONSCIOUSLY. "it bounces once" has no verb in the grammar (the bounce is a hop, not a cast);
 // R-REFLEKTION-01 and reflektion.test.ts hold it.
-const UNRESOLVED_CAP = 240;
+// 2026-11-29 (owner Outskirts roster): 240 -> 242, CONSCIOUSLY. Grim's "Improves with Spell Power." is a modifier sentence with
+// no verb in the grammar, and Runic Beetle's second branch grants a quoted ability ("give a friendly Beast Echo: summon a T-Rex
+// Baby with Taunt"), which the clause grammar reads as a second trigger. Both are held by packages/sim/src/outskirtsRoster1129.test.ts
+// (and Grim's printed number by packages/ui/src/grimSpellPowerText.test.ts).
+const UNRESOLVED_CAP = 242;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

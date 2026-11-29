@@ -144,6 +144,11 @@ export const TARGET_VERBS: Partial<Record<string, Verb>> = {
     const ks = Array.isArray(c.p.keywords) ? (c.p.keywords as string[]) : typeof c.p.keyword === 'string' ? [c.p.keyword] : [];
     return ks.length ? words('grant', ...kwList(ks)) : null;
   },
+  // Runic Beetle's second branch (2026-11-29): the pick gets a grafted Echo. Gilded grafts the Gilded Baby.
+  battlecryGrantSummonEcho: (c) => {
+    const token = typeof c.p.tokenId === 'string' ? CARD_INDEX[c.p.tokenId]?.name : undefined;
+    return token ? words('grant', { t: 'Echo', tone: 'kw' }, { t: `: summon a ${c.golden ? 'Gilded ' : ''}${token}` }) : null;
+  },
   battlecryGildTarget: () => words('make', { t: 'Golden', tone: 'kw' }),
   battlecryDestroyForSpell: (c) => words('destroy', { t: c.golden ? ' for 2 spells' : ' for a spell' }),
   battlecryDestroyForDiscover: (c) => words('destroy', { t: ' and Discover' }, ...(c.golden ? [{ t: ' twice' }] : [])),

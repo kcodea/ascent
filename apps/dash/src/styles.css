@@ -612,7 +612,15 @@ body.pd-open { overflow: hidden; }
 .pd-close:hover { background: var(--ph-plate-hover); color: var(--ph-ink); }
 .pd-close:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ui-edge-hi); }
 .pd-body > .pd-close { position: absolute; top: 18px; right: 22px; }
-.pd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pd-tiles .dk-statval.pos { color: var(--ph-teal); } .pd-tiles .dk-statval.neg { color: #ff9a9a; }
+/* The placement chart (one dot per game; 1st at the top). */
+.pd-places .pc-line { fill: none; stroke: var(--grid); stroke-width: 1.5; }
+.pd-places .pc-dot.top { fill: var(--ph-teal); } .pd-places .pc-dot.low { fill: #8a93a8; } .pd-places .pc-dot.win { stroke: #ffe9b0; stroke-width: 1.5; }
+.pd-places .pc-avg { stroke: #ffe9b0; stroke-width: 1; stroke-dasharray: 5 4; }
+.pd-places .gridline.mid { stroke-dasharray: 2 3; }
+.pc-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 10px; vertical-align: baseline; }
+.pc-key.top { background: var(--ph-teal); margin-left: 0; } .pc-key.low { background: #8a93a8; } .pc-key.avg { width: 16px; height: 0; border-radius: 0; border-top: 1px dashed #ffe9b0; vertical-align: middle; }
 .pd-tiles > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--ph-well); box-shadow: var(--ph-gild-s); clip-path: var(--ph-clip-s); }
 .pd-tiles .dk-statval { font-size: 28px; }
 .pd-recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }

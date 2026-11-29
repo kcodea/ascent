@@ -150,6 +150,8 @@ export function fixturePlayer(user: string, p: Range = {}, now = new Date(), x?:
       rounds: { wave: 14 + Math.floor(r() * 5), at: new Date(now.getTime() - r() * 6 * 86_400_000).toISOString(), heroId: heroes[0]!.heroId, mode: 'ranked' },
       mvp: { name: 'Gemheart Golem', damage: 300 + Math.floor(r() * 900), at: new Date(now.getTime() - r() * 6 * 86_400_000).toISOString(), heroId: heroes[0]!.heroId },
     },
+    games: Array.from({ length: Math.min(60, row.games) }, (_, k) => ({ at: new Date(now.getTime() - (Math.min(60, row.games) - k + r()) * 6 * 3_600_000).toISOString(), mode: (k % 5 === 3 ? 'practice' : 'ranked') as GameMode, placement: 1 + Math.floor(r() * 8) })),
+    mmr: { games: Math.round(Math.min(60, row.games) * 0.8), net: Math.round((r() - 0.4) * 400) },
     recent: Array.from({ length: Math.min(12, row.games) }, (_, k) => {
       const mode = (k % 5 === 3 ? 'practice' : k % 7 === 4 ? 'versus_duos' : 'ranked') as GameMode;
       const seats = mode === 'versus_duos' ? 4 : 8;

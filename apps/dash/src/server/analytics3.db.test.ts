@@ -168,6 +168,12 @@ describe('analytics_player', () => {
     expect(p.records.rounds).toMatchObject({ wave: 15 });
     expect(p.records.mvp).toMatchObject({ name: 'Big Kobold', damage: 340 });
     expect(p.recent).toHaveLength(5);
+    // the placement chart + net MMR (2026-12-03): 8-seat games only, oldest first; MMR is the sum of rank_results in the range
+    expect(p.games.length).toBeGreaterThan(0);
+    expect(p.games.every((g: Json) => g.placement >= 1 && g.placement <= 8)).toBe(true);
+    expect(p.games.map((g: Json) => g.at)).toEqual([...p.games.map((g: Json) => g.at)].sort());
+    expect(p.games.length).toBeLessThanOrEqual(p.totals.games);
+    expect(p.mmr).toEqual({ games: 1, net: 0 });
     expect(p.series.reduce((a: number, s: Json) => a + s.games, 0)).toBe(5);
     expect(new Date(p.firstAt).getTime()).toBeLessThan(Date.now());
   });

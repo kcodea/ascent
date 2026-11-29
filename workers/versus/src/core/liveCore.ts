@@ -115,6 +115,19 @@ export class LiveCore {
     m.activeAt = now;
   }
 
+  /**
+   * The owner comes back to a game that ended ABANDONED (they left it on the title, or the grace ran out) and is still
+   * theirs to play: a parked lobby game resumed with Continue (R-SESSION-SAVE-MOVED-01). The end is lifted so the game
+   * is live again. A game that ended with a placement stays over. Returns true when it reopened.
+   */
+  reopenAbandoned(userId: string, now: number): boolean {
+    const m = this.meta;
+    if (!m.end || !m.end.abandoned || !m.owner || m.owner !== userId) return false;
+    m.end = null;
+    m.activeAt = now;
+    return true;
+  }
+
   /** A watcher joins (or re-joins: a reconnect never counts twice against the cap). */
   watch(userId: string, name: unknown, profile: unknown, now: number): LiveWatcher {
     const m = this.meta;

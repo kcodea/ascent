@@ -137,7 +137,8 @@ import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { practiceGameOf } from './practiceGames';
 import { initIdentity, currentIdentity, currentUserId as currentProgressionUserId, type Identity } from './identity';
 import { createAccountStartupGate } from './identityGate';
-import { createCloudSave, deviceId, noteLocalClear, noteLocalSave, runKeyOf, type CloudRow, type CloudRowMeta } from './cloudSave';
+import { createCloudSave, deviceId, loadLease, noteLocalClear, noteLocalSave, runKeyOf, saveProgress, type CloudRow, type CloudRowMeta } from './cloudSave';
+import { reportEvent } from './errorReport';
 import { supabaseCloudSaveApi } from './cloudSaveRemote';
 import { sessionCloudSaveApi } from './session/sessionCloudSave';
 import { sessionGameForRunKey } from './session/sessionRemote';
@@ -1360,6 +1361,7 @@ const cloudSave = createCloudSave({
   seatHybrids: () => seatRecordingsFor(useGame.getState().savedRun)?.hybrids,
   onMoved: (current) => onCloudMoved(current),
   heldBySession: (runKey) => sessionGameForRunKey(runKey) !== null, // R-SESSION-CLEAR-02: its end always sends the clear
+  progressOf: saveProgress, // R-SESSION-SAVE-MOVED-01: the title never adopts an older copy of this device's own game
 });
 // THE GAME SESSION's table pin (R-SESSION-CF-01) sends the same bundle the save carries.
 setSessionSeatProvider((run) => { const r = seatRecordingsFor(run); return r ? { runs: r.runs, hybrids: r.hybrids } : undefined; });
@@ -3813,6 +3815,24 @@ export async function syncCloudAtTitle(): Promise<void> {
 function onCloudMoved(current: CloudRowMeta | null): void {
   if (atTitle()) { void syncCloudAtTitle(); return; }
   if (useGame.getState().showTitle) return; // a menu over the title: the next title visit reconciles
+  // TELEMETRY (R-SESSION-SAVE-MOVED-01): the screen opening is reported (`client_crash_reports`, kind `cloud_moved`) with
+  // what this device knew, so a false "Your game moved" is visible without a player report. Ids never leave the device:
+  // only whether the row was this device's and this run's.
+  try {
+    const run = useGame.getState().run;
+    const lease = loadLease();
+    const key = runKeyOf(run);
+    reportEvent('cloud_moved', current ? 'moved' : 'ended', {
+      ended: current === null,
+      cloudRevision: current?.revision ?? -1,
+      leaseRevision: lease?.runKey === key ? lease.revision : -1,
+      sameDevice: !!current && current.deviceId === deviceId(),
+      sameRun: !!current && current.runKey === key,
+      sessionGame: sessionGameForRunKey(key) !== null,
+      round: run.wave,
+      phase: run.phase,
+    });
+  } catch { /* best-effort */ }
   cloudMovedLock = true;
   autosave.cancel();
   useGame.setState({ cloudMoved: { ended: current === null } });

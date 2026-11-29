@@ -100,6 +100,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'New setting, Reactive Cursor: your cursor takes the look of the tribe you have the most of on your board.',
+        details: [
+          'Turn it on in Settings (Cosmetics). It is off by default.',
+          'Every tribe has its own painted pointer, from a Dragon claw to a Dwarf with his mug.',
+          'A tie goes to whichever tied tribe has the minion furthest left. Dual-tribe minions count for both tribes, and All-types minions count for every tribe.',
+          'Menus, replays and spectating keep the normal gauntlet.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Versus rounds now give you 20% more time to shop, in every Versus mode.',
         details: [
           'Versus and Versus Group: round 1 is now 29 seconds (was 24), round 6 is 91 (was 76), round 9 is 107 (was 89).',

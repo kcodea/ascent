@@ -17730,7 +17730,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-11-27', quote: 'A tie is broken by whichever of the tied tribes unit is furthest left on the board' },
       { kind: 'code', ref: 'feat/reactive-cursor: packages/ui/src/reactiveCursor/reactiveCursor.ts (dominantTribe, applyTribeCursor); ReactiveCursor.tsx; styles.css :root --cursor-default/open/closed' },
     ],
-    currentBehaviour: 'PARTIAL since 2026-11-27 (feat/reactive-cursor): the pick, the settings and the one-source cursor variables ship, but no tribe has art yet (TRIBES_WITH_CURSOR_ART is empty), so the switch is hidden and every cursor is the gauntlet. Each tribe goes live when its three SVGs land and it is listed. The All-types and multi-tribe tie details and the gauntlet outside your own game are engineering calls the owner approved in the design.',
+    currentBehaviour: 'Conforms since 2026-11-28 (feat/tribe-cursor-art): all nine tribes have the painted pointer the owner made (one image paints all three states, a 1x / 2x image-set), and the switch shows. 2026-11-27 (#2899) shipped the pick, the settings and the one-source cursor variables with no art, the switch hidden. The All-types and multi-tribe tie details and the gauntlet outside your own game are engineering calls the owner approved in the design.',
     example: 'Your board, left to right: a Dwarf, a Beast, a Dragon, a Beast, a Dragon. Beasts and Dragons tie at two; the Beast is further left, so your cursor is the paw.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-11-27' },
   },

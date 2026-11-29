@@ -5,6 +5,7 @@ import { cosmeticOf, type PackCard } from '@game/progression';
 import { HeroAttackPreview, heroAttackPreviewKnown } from '../../heroBlast/HeroAttackPreview';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
 import { TitleBadge } from '../../titles/TitleBadge';
+import { publicAssetCssUrl } from '../../floatConfig';
 import { stageViewport, type StageRect } from '../../stage';
 import { rewardPreview, type RewardEmblem } from '../rewardPreview';
 import { CARD_PLATE_SRC, CARD_WINDOW_MASK_SRC, cardPlateSrc, packRarityLabel, rarityIconSrc } from './packRarity';
@@ -156,8 +157,15 @@ function categoryLabel(kind: string, known: boolean): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The foil's cut-out: the plate's window, its real outline (packRarity.ts CARD_WINDOW_MASK_SRC), read by `.pkf-holo`. */
-const HOLO_MASK = `url("${CARD_WINDOW_MASK_SRC}")`;
+/**
+ * The foil's cut-out: the plate's window, its real outline (packRarity.ts CARD_WINDOW_MASK_SRC), read by `.pkf-holo`,
+ * `.pkf-tint` and `.pkf-fullart`. ABSOLUTE (`publicAssetCssUrl`): it rides a custom property, and Chromium resolves a
+ * relative url() there against the stylesheet (`assets/`), so the production build's `./packs/…` 404'd and the mask hid
+ * the skin art, the tint and the foil (owner report 2026-11-29: "i dont see the images on my rewards"). R-ASSET-CSSVAR-01.
+ */
+const holoMask = (): string => publicAssetCssUrl('packs/card-plate-window.webp');
+/** A rarity's plate as an absolute url() for the `--pkf-plate` custom property (same trap as `holoMask`). */
+const plateCssUrl = (r: PackCard['rarity']): string => publicAssetCssUrl(`packs/card-plate-${r}.webp`);
 
 const STROKE = { fill: 'none', stroke: 'currentColor', strokeWidth: 3.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -403,10 +411,10 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         )}
         <img src={cardPlateSrc(card.rarity)} alt="" decoding="sync" draggable={false} className="pkf-plate" />
         {/* the rarity tint over the navy: cut to the plate's real window (the notch too), so it has no straight top edge */}
-        <div className="pkf-tint" data-testid="pkf-tint" style={{ '--pkf-window': HOLO_MASK } as CSSProperties} />
+        <div className="pkf-tint" data-testid="pkf-tint" style={{ '--pkf-window': holoMask() } as CSSProperties} />
         {/* the foil is the card's BACKGROUND: over the plate's window, under the item, the text and the rarity */}
         {holo > 0 && (
-          <div className="pkf-holo" data-testid="pkf-holo" style={{ opacity: Math.min(1, holo), '--pkf-window': HOLO_MASK } as CSSProperties}>
+          <div className="pkf-holo" data-testid="pkf-holo" style={{ opacity: Math.min(1, holo), '--pkf-window': holoMask() } as CSSProperties}>
             <div className="pkf-holo-move" ref={follow.layer}>
               {/* a distinct class (and animation name) per landing, so the top face sweeps again when it joins the row */}
               <div className={`pkf-holo-sheet${lands && !still ? (phase === 'summary' ? ' pkf-holo-sweep-row' : ' pkf-holo-sweep') : ''}`} />
@@ -415,7 +423,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         )}
         {/* a skin's art is a layer of the CARD, cut to the plate's traced window (the top notch too), over the foil */}
         {fullArt && (
-          <div className="pkf-fullart" style={{ '--pkf-window': HOLO_MASK } as CSSProperties}>
+          <div className="pkf-fullart" style={{ '--pkf-window': holoMask() } as CSSProperties}>
             <img src={fullArt.url} alt="" decoding="sync" draggable={false} className={`pkf-img-${fullArt.kind}`} />
           </div>
         )}
@@ -442,8 +450,8 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         {/* in the summary row NEW floats ABOVE the card, outside the window's clip, glowing and bobbing (owner 2026-11-27:
             "lets put the new pill up here, make it a bit larger and add a subtle pulsing glow and slight up and down bob. very slight") */}
         {!card.duplicate && phase === 'summary' && <div className="pkf-new pkf-new-above"><span>New</span></div>}
-        {dissolve && phase === 'summary' && <div className="pkf-aglow" style={{ '--pkf-plate': `url("${cardPlateSrc(card.rarity)}")` } as CSSProperties} />}
-        {revealed && <div className="pkf-flash" data-testid="pkf-flash" style={{ '--pkf-plate': `url("${cardPlateSrc(card.rarity)}")` } as CSSProperties} />}
+        {dissolve && phase === 'summary' && <div className="pkf-aglow" style={{ '--pkf-plate': plateCssUrl(card.rarity) } as CSSProperties} />}
+        {revealed && <div className="pkf-flash" data-testid="pkf-flash" style={{ '--pkf-plate': plateCssUrl(card.rarity) } as CSSProperties} />}
       </div>
     </div>
   );

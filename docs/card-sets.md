@@ -111,6 +111,7 @@ those fields when a set wants its own — the seam is there, the wiring isn't.
 | Which set a run plays | `RunState.setId` → `poolOf(state)` / `setIdOf(state)` |
 | Drawing cards | `poolOf(state).buyable` / `.spells` — ~20 sites in `shop.ts`, `recruit.ts`, `reducer.ts` |
 | Resolving an id → def | `CARD_INDEX` — **global on purpose**, no set awareness needed (~500 sites) |
+| A card that LEFT a set | `SET_INDEX_CARDS` (`sets.ts`) — what the sets feed the global index. A leaver stays in it, so its id keeps resolving; it is filtered out of the set's `own` (set 2's `SET2_LEFT_1129`) |
 | Opponent boards | `BoardSnapshot.setId`, filtered in `pickOpponent` |
 | Synthetic boards | `CurveSynthOptions.setId`, via `SET=… npm run pool` |
 | Broken save | `missingCardIds(state)` — refuse Continue instead of crashing on a dangling id |

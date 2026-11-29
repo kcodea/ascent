@@ -181,9 +181,26 @@ export type EntryPathRef =
 
 /** Non-shop cards nobody names in ACTIVE content, runes, heroes, quests, equipment or the run engine — with
  *  the reason each is legitimately unreachable. A card that gains a path makes its entry stale. */
+const OUTSKIRTS_LEFT_1129 = "left Set 2 on 2026-11-29 (owner Outskirts roster) and is in no other set: not offered, granted or summoned by anything live. Kept in CARD_INDEX (never archived) so old saves, replays and snapshots that hold it still resolve";
 export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
   b2_ninjapal: "an authored token of the Learn Ascent tutorial's seats (packages/sim/src/tutorial/learnAscent.ts) — never minted, summoned or offered in a normal run",
   w3_ripple: "Falx's Whisper: Falx was archived 2026-10-27 (owner Set 3 list), so no active card grants Ripple and random Whisper rolls skip it (its only owner is in no set). Old saves holding Falx still grant it through CARD_INDEX",
+  // THE OUTSKIRTS ROSTER (owner 2026-11-29): fourteen of the fifteen minions that left Set 2 are named by nothing else
+  // (Beardsley still is, by Rune of the Zoo). Leaving a set is not archiving, so each carries the reason here.
+  k_tunnelcharger: OUTSKIRTS_LEFT_1129,
+  k_portsmith: OUTSKIRTS_LEFT_1129,
+  dw_foreman: OUTSKIRTS_LEFT_1129,
+  d2_embermouth: OUTSKIRTS_LEFT_1129,
+  d2_cinderchef: OUTSKIRTS_LEFT_1129,
+  d2_roarcollector: OUTSKIRTS_LEFT_1129,
+  d2_riverdrake: OUTSKIRTS_LEFT_1129,
+  b2_packstrider: OUTSKIRTS_LEFT_1129,
+  b2_beev: OUTSKIRTS_LEFT_1129,
+  dm_curator: OUTSKIRTS_LEFT_1129,
+  dw_sharpshooter: OUTSKIRTS_LEFT_1129,
+  dw_bigbrainbilly: OUTSKIRTS_LEFT_1129,
+  dw3_striker: OUTSKIRTS_LEFT_1129,
+  dw_aleus: OUTSKIRTS_LEFT_1129,
   raysesprout: "Rayse × Ancient of Death's Sprout (owner 2026-10-09): summoned only by the Ancient (ancients.ts `ancientHeroAvengeShopDeath` in the Shop, the `ancientSproutAvenge` combat mod), and ancients.ts is not an entry-site file; Ancients are dev-only (the Scene Builder's Set 3 flag)",
 };
 

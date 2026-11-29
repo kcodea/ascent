@@ -42,7 +42,6 @@ const ROLES: Record<string, CardRole> = {
   dm_tormentor: R(3, 'Shout: +4/+5 to the right-most slot, permanent, stacks', { fromWave: 6 }),
   dm_glutton: R(3, 'eats whenever a Demon is played', { fromWave: 8 }),
   dm_jumbo: R(2, 'every consume buffs the Shop +6/+7 for the turn', { fromWave: 8 }),
-  dm_curator: R(2, 'escalating End-of-Turn Shop buff', { fromWave: 8 }),
   dm_butcher: R(2, 'Shout: +2/+1 to the Shop, permanent — bought for the Shout, sold when the seat is needed', { filler: true }),
   dm_agent: R(2, 'targeted eat — aim it at the biggest Blart'),
   dm_velvet: R(2, 'Taunt + a Staff of Guel (Shop +3/+3) on death', { fromWave: 6 }),
@@ -63,7 +62,6 @@ const ROLES: Record<string, CardRole> = {
   chronos: R(3, 'End of Turn twice — Blart eats twice', { fromWave: 9 }),
   n2_bellringer: R(1, 'a plain copy of its left neighbour every 2 turns', { fromWave: 8 }),
   b2_echohorn: R(1, 'Rally: the left-most Echo (Hank) again', { fromWave: 9 }),
-  d2_embermouth: R(0, 'the study: 4% survival past wave 6'),
 };
 
 /** The biggest fielded eater (Blart first, then Chipper, then any Demon) — where a targeted eat goes. */

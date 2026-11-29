@@ -52,7 +52,9 @@ describe('roster', () => {
   it('the shared carry-overs leave set 3 only; set 2 keeps every set-2 one', () => {
     const left = ['k_beggy', 'k_geode', 'veinstorm', 'dw_mountainbond', 'dw_pimm', 'dw_foreman', 'dw_bladethrower', 'dw_gangplank', 'anubis'];
     for (const id of left) expect(set3, id).not.toContain(id);
-    for (const id of left.filter((i) => i !== 'anubis')) expect(set2, `${id} stays in set 2`).toContain(id);
+    // Kringle (dw_foreman) left set 2 as well on 2026-11-29 (owner Outskirts roster).
+    for (const id of left.filter((i) => i !== 'anubis' && i !== 'dw_foreman')) expect(set2, `${id} stays in set 2`).toContain(id);
+    expect(set2, 'Kringle left set 2 on 2026-11-29').not.toContain('dw_foreman');
   });
 
   it('the tier / stat moves', () => {

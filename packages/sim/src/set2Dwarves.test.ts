@@ -56,10 +56,13 @@ describe('the tribe itself', () => {
 
   it('every tranche-A Dwarf is in the set 2 pool', () => {
     // dw_runekeg + dw_chirurgeon (Ayves) archived 2026-08-18 (ARCHIVED_CARDS) — no longer in the pool.
+    // Kringle (dw_foreman) left set 2 on 2026-11-29 (owner Outskirts roster); it still resolves by id.
     const ids = ['dw_orin', 'dw_ironlung', 'dw_brunni', 'dw_wardkeeper', 'dw_coinfire', 'dw_brakka',
-      'dw_dorrin', 'dw_foreman', 'dw_brewer', 'dw_tapkeeper', 'dw_runemaster'];
+      'dw_dorrin', 'dw_brewer', 'dw_tapkeeper', 'dw_runemaster'];
     const pool = new Set(poolFor('set2').all.map((c) => c.id));
     for (const id of ids) expect(pool.has(id), `${id} is missing from set 2`).toBe(true);
+    expect(pool.has('dw_foreman'), 'Kringle left set 2').toBe(false);
+    expect(CARD_INDEX['dw_foreman']).toBeDefined();
   });
 
   it('the token and the rune minion exist but are NOT buyable', () => {
@@ -396,8 +399,11 @@ describe('tranche C — the five that needed machinery', () => {
     // 30 → 29 on 2026-10-21: Brill (`dw_brill`) is a buyable Set 3 Dwarf now (no longer a token), so set 2 keeps it
     // forge-only by leaving it out of its manifest; Rune of the High King still grants it by id.
     // 29 → 30 on 2026-11-25: Aleus (`dw_aleus`, Dwarf and Demon, owner add).
-    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(30);
-    expect(dwarfIds).not.toContain('dw_brill');
+    // 30 → 27 on 2026-11-29 (owner Outskirts roster): Big Brain Billy, Sharpshooter, Aleus and Kringle (dw_foreman)
+    // left; Brill joined as a BUYABLE Tier 6 (it was forge-only here). The seven joining set-3 Dwarves are `dw3_` ids.
+    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(27);
+    expect(dwarfIds).toContain('dw_brill');
+    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_brill'), 'Brill is buyable in set 2 now').toBe(true);
     expect(poolFor('set2').buyable.some((c) => c.id === 'dw_kegheart'), 'rune-only: in the set, never drawable').toBe(false);
     expect(dwarfIds).not.toContain('dw_chickenbrawl'); // archived 2026-10-10
     expect(dwarfIds).toContain('dw_drunkdaniel');
@@ -464,7 +470,8 @@ describe('Set 2 runes — the grant-shaped ones', () => {
   it('the rune-granted minions are NOT buyable from the shop', () => {
     // Their whole point is being forge-only; leaking into the tavern would undercut the rune.
     const buyable = new Set(poolFor('set2').buyable.map((c) => c.id));
-    for (const id of ['dw_brill', 'dw_exgalloper', 'dw_brisbane']) {
+    // Brill left this list on 2026-11-29 (owner Outskirts roster): it is a buyable Tier 6 in set 2 now.
+    for (const id of ['dw_exgalloper', 'dw_brisbane']) {
       expect(buyable.has(id), `${id} is buyable`).toBe(false);
     }
   });

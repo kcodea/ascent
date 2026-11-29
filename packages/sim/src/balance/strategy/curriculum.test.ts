@@ -101,9 +101,11 @@ describe.each(CURRICULA)('curriculum — $pkg', ({ pkg, ready, engine, forge }) 
     // the guard stays live for every other package and the spellEngine case is pinned to what it does today.
     // ('rally' carried the same pin from the Kobold balance of 2026-10-20, Blazer 2/7 -> 2/5, until Blazer went to
     // 3/4 on 2026-11-06: the pilot keeps Packstrider again, so rally is back under the live guard. PINNED AGAIN 2026-11-25:
-    // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.)
+    // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.
+    // BACK UNDER THE LIVE GUARD 2026-11-29: the Outskirts roster moved the Set 2 pool again (15 out, 15 in) and the
+    // pilot keeps Packstrider. Packstrider itself left Set 2 that day; the curriculum still seats it by id.)
     const soldEngine = actions.some((a) => a.type === 'sell');
-    if (pkg === 'spellEngine' || pkg === 'rally') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
+    if (pkg === 'spellEngine') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
     else expect(soldEngine, 'the engine was sold').toBe(false);
   });
 

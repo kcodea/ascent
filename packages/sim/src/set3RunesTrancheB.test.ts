@@ -61,10 +61,13 @@ const EPIC: [string, number][] = [
  *  and the Celestial hybrids whose other tribe stayed in Set 3 are parked (offered nowhere, never archived). */
 const TO_SET4 = new Set(['rune_basic_celestial', 'rune_falling_embers', 'rune_first_light', 'rune_accretion', 'rune_eventide', 'rune_heralding_star', 'rune_stellar_echoes', 'rune_scattered_light', 'rune_gravity', 'rune_afterglow', 'rune_red_giant', 'rune_epic_celestial', 'rune_meteor_shower', 'rune_open_constellation', 'rune_supernova', 'rune_stolen_constellations', 'rune_spellweaving', 'rune_starsong', 'rune_meteor_storm', 'rune_guiding_star']);
 const PARKED = new Set(['rune_soul_script', 'rune_star_tap', 'rune_gem_star', 'rune_festival_circuit']);
-const afterSwap = (id: string, otherwise: readonly string[]): readonly string[] => (TO_SET4.has(id) ? ['set4'] : PARKED.has(id) ? [] : otherwise);
+/** Owner Outskirts roster 2026-11-29: three Equipment runes are offered in Set 2 as well (they stay in Set 3). */
+const ALSO_SET2 = new Set(['rune_efficient_tooling', 'rune_overcharge', 'rune_empty_hands']);
+const afterSwap = (id: string, otherwise: readonly string[]): readonly string[] =>
+  (TO_SET4.has(id) ? ['set4'] : PARKED.has(id) ? [] : ALSO_SET2.has(id) && otherwise.includes('set3') ? ['set2', ...otherwise] : otherwise);
 
 describe('tranche B — the roster', () => {
-  it('8 Basic in RUNES, 11 Epic in EPIC_RUNES, at the sheet costs, every one set-3 only', () => {
+  it('8 Basic in RUNES, 11 Epic in EPIC_RUNES, at the sheet costs, every one set-3 only (three also in Set 2 since 2026-11-29)', () => {
     for (const [id, cost] of BASIC) {
       const r = RUNE_INDEX[id]!;
       expect(RUNES.some((x) => x.id === id), `${id} lives in RUNES`).toBe(true);

@@ -1499,7 +1499,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Your first **Equipment** activation each turn costs **2** less.',
     reward: { kind: 'runeEfficientTooling', less: 2 },
-    sets: ['set3'],
+    sets: ['set2', 'set3'], // joined set 2 with its Equip minions (owner Outskirts roster 2026-11-29)
   },
   {
     // Armed by the sell path, spent by the next activation of an OTHER Equipment (owner 2026-09-18: the sold minion's
@@ -3694,7 +3694,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Beardsley**. Your **Beardsleys** trigger **1 more time** for every summon in combat.',
     previewCards: ['b2_beardsley'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_beardsley'] }, { kind: 'combatFlag', flag: 'runeZoo' }] },
-    sets: ['set2'],
+    sets: [], // LEFT SET 2 with Beardsley (owner Outskirts roster 2026-11-29): was Set-2-only, so it is now offered in no set (never archived; a run that already holds it keeps it)
   },
 
   // ── 2026-08-19 owner rune batch: EPIC ─────────────────────────────────────────────────────────────────
@@ -4234,7 +4234,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: "Your first **Equipment** activation each turn is **free** and doesn't consume its charge.",
     reward: { kind: 'runeOvercharge' },
-    sets: ['set3'],
+    sets: ['set2', 'set3'], // joined set 2 with its Equip minions (owner Outskirts roster 2026-11-29)
   },
   {
     // The sell path fires the sold minion's Equipment through `fireEquipmentTriggers` — no Gold, no charge — a
@@ -4271,7 +4271,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
     reward: { kind: 'runeEmptyHands' },
-    sets: ['set3'],
+    sets: ['set2', 'set3'], // joined set 2 (owner Outskirts roster 2026-11-29): its Equip minions there are Alchemist Frank, Pourman, Titan Sculptor and Vellum
   },
   {
     // A GRAFT (`grantedEffects`, like Contract Rewrite / Rune of Rebirth): every Equip minion on the board carries

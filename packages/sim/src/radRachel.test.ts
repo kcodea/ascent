@@ -126,11 +126,11 @@ describe('Rad Rachel in the SHOP: a Demon dealing damage in the Recruit phase gi
   });
 });
 
-describe('Cavern Fiend: archived 2026-10-10, restored to SET 3 ONLY 2026-10-22 (owner Kobold pool call)', () => {
-  it('is out of the archive, drawable in set 3 alone, and still resolves by id', () => {
+describe('Cavern Fiend: archived 2026-10-10, restored to Set 3 2026-10-22 (owner Kobold pool call), back in Set 2 2026-11-29 (owner Outskirts roster)', () => {
+  it('is out of the archive, drawable in set 2 and set 3, and still resolves by id', () => {
     expect(ARCHIVED_CARDS.some((c) => c.id === 'k_gemgorge')).toBe(false);
     for (const id of Object.keys(SETS) as (keyof typeof SETS)[]) {
-      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3');
+      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set2' || id === 'set3');
     }
     expect(CARD_INDEX['k_gemgorge']?.name).toBe('Cavern Fiend');
   });

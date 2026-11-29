@@ -15,9 +15,10 @@ const play = (s: RunState, i: number): RunState => {
 };
 
 describe('Aleus', () => {
-  it('is a Tier 4 1/7 Dwarf and Demon of Set 2, in the Shop', () => {
+  it('is a Tier 4 1/7 Dwarf and Demon; it left Set 2 on 2026-11-29 (owner Outskirts roster) and still resolves', () => {
     expect(CARD_INDEX.dw_aleus).toMatchObject({ name: 'Aleus', tribe: 'dwarf', tribe2: 'demon', tier: 4, attack: 1, health: 7 });
-    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_aleus')).toBe(true);
+    expect(CARD_INDEX.dw_aleus!.token).toBeFalsy();
+    expect(poolFor('set2').buyable.some((c) => c.id === 'dw_aleus')).toBe(false);
   });
 
   it('SHOP: every Ale, +2/+2 to the Shop for good (Gilded +4/+4), and no other spell', () => {

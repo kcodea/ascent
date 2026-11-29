@@ -32,12 +32,13 @@ describe('the roster', () => {
   it('every new Dwarf is a set-3 card, and Dwarf is a set-3 tribe', () => {
     const ids = ['dw3_shiftbroker', 'dw3_striker', 'dw3_pourman', 'dw3_hankpepe', 'dw3_tromboneer', 'dw3_kneel', 'dw3_thymes', 'dw3_tankerchief', 'dw3_hangover'];
     const pool = poolFor('set3');
-    // Striker left set 3 on 2026-10-21 (owner Dwarf rework); it stays a set-2 card (asserted just below).
+    // Striker left set 3 on 2026-10-21 (owner Dwarf rework), and set 2 on 2026-11-29 (asserted just below).
     for (const id of ids) expect(pool.buyable.some((c) => c.id === id), id).toBe(id !== 'dw3_striker');
     expect(SETS.set3.tribes).toContain('dwarf');
     // …and none of them leaked into set 2 — new set-3 cards live in set-3 files only.
-    // Striker is the exception: the owner added it to set 2 as a SHARED card on 2026-10-10 (it stays in set 3).
-    for (const id of ids) expect(poolFor('set2').all.some((c) => c.id === id), id + ' leaked into set 2').toBe(id === 'dw3_striker');
+    // The exceptions are owner SHARED cards (each stays in set 3): Pourman and Tankerchief joined set 2 on 2026-11-29
+    // (owner Outskirts roster). Striker was one from 2026-10-10 until it left set 2 on 2026-11-29.
+    for (const id of ids) expect(poolFor('set2').all.some((c) => c.id === id), id + ' set 2 membership').toBe(id === 'dw3_pourman' || id === 'dw3_tankerchief');
   });
 
   it('the Keg and the Thymepiece resolve as Equipment, named by their sources', () => {

@@ -43,7 +43,6 @@ const ROLES: Record<string, CardRole> = {
   dw_coinfire: R(3, '+2 Attack to every Dwarf per 5 Gold spent', { core: true }),
   dw_gangplank: R(3, '+1/+2 to a Dwarf per card gained (every Ale, every buy)', { core: true }),
   dw_billings: R(2, '+5/+5 to two Dwarves per 5 Gold spent', { fromWave: 8 }),
-  dw_foreman: R(2, 'Kringle: the end Dwarves +1/+2 per card played', { fromWave: 8 }),
   dw_mountainbond: R(2, 'a Ruby on every minion per 8 Gold spent', { fromWave: 8 }),
   dw_thane: R(3, 'Rally: its Attack to two friends', { fromWave: 10 }),
   dw_brakka: R(2, 'Cleave — the body the Attack lands on'),
@@ -56,7 +55,6 @@ const ROLES: Record<string, CardRole> = {
   dw_ironlung: R(1, 'Warhorn Captain: +3 Attack to the other Dwarves once', { filler: true }),
   dw_pimm: R(1, 'Paymaster Pimm: 1 Gold next turn', { filler: true }),
   dw_orin: R(1, 'Oathshield Orin: a Warded 2/2', { filler: true }),
-  dw_sharpshooter: R(1, 'a Deep Delve Writ (steal a Dwarf from the Shop)'),
   dw_runemaster: R(2, 'Gild a minion', { fromWave: 12 }),
   // Neutral engines the recorded Dwarf boards carried.
   n2_standardbearer: R(2, 'Rally +3/+3 to one of each type', { fromWave: 5 }),
@@ -66,7 +64,6 @@ const ROLES: Record<string, CardRole> = {
   n2_bellringer: R(1, 'a plain copy of its left neighbour every 2 turns', { fromWave: 8 }),
   dm_gourmand: R(2, 'Bob Blart — the recorded Dwarf boards fed one too', { fromWave: 5 }),
   n2_abomination: R(2, 'Rally: doubles itself', { fromWave: 10 }),
-  d2_embermouth: R(0, 'the study: 4% survival past wave 6'),
 };
 
 const ALE_SOURCES = ['dw_brunni', 'dw_tapkeeper', 'dw_bladethrower', 'dw_brewer'];

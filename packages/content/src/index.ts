@@ -8,7 +8,7 @@ import { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 import { SET3_WHISPERS as RAW_SET3_WHISPERS } from './cards/set3/whispers';
 import { SET2_TOKENS } from './cards/set2/tokens';
 import { ENEMY } from './cards/set1/enemy';
-import { SETS, poolFor, DUOS_CARDS } from './sets';
+import { SETS, SET_INDEX_CARDS, poolFor, DUOS_CARDS } from './sets';
 import { EQUIPMENT_INDEX } from './equipment';
 import { DUOS_WHISPERS } from './cards/duos';
 
@@ -37,7 +37,7 @@ export { ARCHIVED_CARDS } from './cards/archive'; // resolvable by id, member of
  * the HERO that names them (`HeroDef.henchman`), never from a pool.
  */
 const RAW_ALL_CARDS: CardDef[] = [
-  ...Object.values(SETS).flatMap((s) => s.own),
+  ...SET_INDEX_CARDS, // every set's cards, plus the ones that have LEFT a set without being archived (see sets.ts)
   ...TOKENS,
   ...SET2_TOKENS,
   ...HENCHMEN,
@@ -112,7 +112,7 @@ export const BUYABLE_CARDS: CardDef[] = [...poolFor(SETS.set1.id).buyable];
 export const SPELL_CARDS: CardDef[] = [...poolFor(SETS.set1.id).spells];
 
 /** Effect ids whose params carry a token id (a summoned token that must exist in the pool). */
-const TOKEN_REF_EFFECTS = new Set(['deathrattleSummon', 'battlecrySummon', 'avengeBuffImps', 'deathrattleSummonOverflowBuff', 'dealtDamageSummonToken' /* Impossible Todd's Pummel (2026-10-10) */]);
+const TOKEN_REF_EFFECTS = new Set(['deathrattleSummon', 'battlecrySummon', 'avengeBuffImps', 'deathrattleSummonOverflowBuff', 'dealtDamageSummonToken' /* Impossible Todd's Pummel (2026-10-10) */, 'battlecryGrantSummonEcho' /* Runic Beetle's granted Echo names its token (2026-11-29) */]);
 /** Effect ids whose params carry a card id (a granted/transformed card that must exist in the pool), by param key.
  *  (The CardDef-level `ascendInto` transform target is checked separately — it's a field, not an effect param.) */
 const CARD_REF_EFFECTS: Record<string, string> = {

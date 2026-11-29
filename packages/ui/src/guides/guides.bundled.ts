@@ -54,7 +54,7 @@ export const BUNDLED_GUIDE_DATA: readonly BundledGuide[] = [
     // The owner's text, verbatim (2026-10-09). "Oona" is King Oona.
     body: 'Oona comp utilizes various Beast buffs to then multiply their stat gains using Oona. Look out for early enablers and commit once you find Grim and Oona, or Sylus.',
     core: ['b2_oona', 'grim', 'b2_florida'],
-    enablers: ['b2_armadiyo', 'b2_bullseye', 'b2_beardsley'],
+    enablers: ['b2_armadiyo', 'b2_bullseye'], // Beardsley left Set 2 on 2026-11-29 (owner Outskirts roster)
     mentions: ['sylus'],
     aliases: { oona: 'b2_oona' },
   },
@@ -81,7 +81,7 @@ export const BUNDLED_GUIDE_DATA: readonly BundledGuide[] = [
     // The owner's text, verbatim (2026-10-09).
     body: 'Shout Dragons is an APM comp that has extremely high tempo, but a difficult time scaling into late game without Rune support or multiple Gilded Karwinds. Look for Eyes of Aresmar late game to Gild Karwinds, and cycle using Drakko and any token creation methods to go full APM.',
     core: ['karwind', 'drummer', 'd2_voicekeeper'],
-    enablers: ['karwind', 'd2_roarcollector'], // owner's list ended in a trailing comma (2026-10-09): may be unfinished
+    enablers: ['karwind'], // owner's list ended in a trailing comma (2026-10-09): may be unfinished. Roar Collector left Set 2 on 2026-11-29 (owner Outskirts roster)
     mentions: ['aresmar'],
   },
   {
@@ -131,7 +131,7 @@ export const BUNDLED_GUIDE_DATA: readonly BundledGuide[] = [
     // The owner's text, verbatim (2026-10-09).
     body: 'APM Spend comp uses "Spend x gold" or Chef Gary Toast to scale your board. This typically relies on Drakko and other economy enablement to cycle as many cards as you can per turn.',
     core: ['dw_billings', 'drummer', 'dw_chef'],
-    enablers: ['dw_gangplank', 'dw_coinfire', 'dw_foreman'],
+    enablers: ['dw_gangplank', 'dw_coinfire'], // Kringle left Set 2 on 2026-11-29 (owner Outskirts roster)
   },
   {
     id: 'set2-demon-consume',
@@ -142,7 +142,7 @@ export const BUNDLED_GUIDE_DATA: readonly BundledGuide[] = [
     tagline: 'Feed the Shop to your Demons.',
     // The owner's text (2026-10-09), card-name fix only ("Grevlin & Co" -> "Grevlin & Co.").
     body: 'Consume comp leverages shop stat buffs to consume onto your board. There are multiple variations of this comp, but the straightforward versions use minions that grant or cast Staff of Guel to grow the shop, with Chipper, Bob Blart, and Grevlin & Co. as your consuming mechanic. Look for Shop Spell buffs to scale up your Staff of Guel casts.',
-    core: ['dm_glutton', 'dm_grevlin', 'dm_curator'],
+    core: ['dm_glutton', 'dm_grevlin'], // the Curator left Set 2 on 2026-11-29 (owner Outskirts roster)
     enablers: ['dm_gourmand', 'dm_hungerling', 'dm_velvet'],
     mentions: ['staffofguel'],
   },

@@ -62,7 +62,7 @@ const P = (ids: string | readonly string[], role: ComboRole, extra: Partial<Comb
 /** Any Echo body worth seating LEFT-MOST for Echohorn / Hawkus / Spots (best first). */
 const ECHO_BODIES = ['b2_mammoth', 'b2_bullseye', 'dm_felspikes', 'b2_armadiyo', 'b2_trex', 'b2_dawnclaw'] as const;
 /** Bodies with a Rally — what Paragon cashes. */
-const RALLY_BODIES = ['n2_standardbearer', 'd2_chorus', 'b2_echohorn', 'dm_hungerling', 'd2_cinderchef', 'd2_flamebeat', 'dw_thane'] as const;
+const RALLY_BODIES = ['n2_standardbearer', 'd2_chorus', 'b2_echohorn', 'dm_hungerling', 'd2_flamebeat', 'dw_thane'] as const; // Cinderchef left set 2 on 2026-11-29
 
 export const ENGINE_COMBOS: readonly EngineCombo[] = [
   // ── Demon consume: Blart eats the right-most Shop minion every End of Turn; Hank's Echo and Horse's Rally grow it ──

@@ -46,8 +46,10 @@ describe('a borrowed minion occupies its drop slot while the Echo fires', () => 
   });
 
   it("Menagerie Mammoth's Echo summons Beasts (was a silent no-op — no shop body)", () => {
+    // Shop Tier 4: the Echo draws Beasts at or below the Shop Tier, and since 2026-11-29 (Packstrider left Set 2) the
+    // only Tier 1 Beast is Mana Saber, so a Tier 1 fixture summons three of one card and they combine into a Gilded one.
     const s: RunState = {
-      ...createRun(11), embers: 30, shop: [],
+      ...createRun(11), embers: 30, shop: [], tier: 4,
       board: [body('f1', 'sandbag')], hand: [borrowed('m', 'b2_mammoth')],
     };
     const after = playBorrowed(s, 'm', 1);

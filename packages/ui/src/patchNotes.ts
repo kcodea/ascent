@@ -64,7 +64,7 @@ export const PATCH_NOTES: PatchNote[] = [
         text: "After opening a pack, each new item has an Equip button under it, so you can wear it straight away.",
         details: [
           "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
-          "Duplicates have no button, and neither do emotes: place those in the Collection's emote menu.",
+          "Duplicates have no button. A new emote has an Assign emote button instead, which takes you to your new emotes in the Collection.",
         ],
       },
     ],

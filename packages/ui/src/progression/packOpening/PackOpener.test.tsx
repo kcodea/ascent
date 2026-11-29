@@ -709,3 +709,25 @@ describe('end screen Equip buttons (R-PROG-PACK-18)', () => {
     expect(equips()).toHaveLength(0);
   });
 });
+
+describe('end screen Assign emote (R-PROG-PACK-19)', () => {
+  it('a new emote reads Assign emote and its press calls the shop\x27s assignEmote', async () => {
+    const assignEmote = vi.fn();
+    const equip = {
+      state: (c: { rewardId: string; duplicate: unknown }) => (c.rewardId === 'unknown-3' && !c.duplicate ? 'assign' as const : null),
+      equip: () => Promise.resolve(true),
+      assignEmote,
+    };
+    render({ reducedMotion: true, equip });
+    click(btn('Open'));
+    await settle(ok(mk(5, [2])));
+    const row = document.querySelector('.pkop-row')!;
+    for (let i = 0; i < 5; i++) click(row);
+    key('Enter');
+    const b = [...document.querySelectorAll<HTMLButtonElement>('.pkop-equip')];
+    expect(b.map((x) => x.textContent)).toEqual(['Assign emote']);
+    expect(b[0]!.disabled).toBe(false);
+    click(b[0]);
+    expect(assignEmote).toHaveBeenCalledTimes(1);
+  });
+});

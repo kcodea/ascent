@@ -1157,3 +1157,27 @@ describe('the Collection screen with packs on (the pack economy, 2026-12-01)', (
     act(() => { resetNewRewardsForTests(); });
   });
 });
+
+describe('the pack end screen\x27s Assign emote lands here (R-PROG-PACK-19)', () => {
+  afterEach(() => { usePhShell.setState({ collectionIntent: null }); });
+  const PULLED = ['Nervous Jensen', 'Depressed Hank', 'Nervous Voss', 'Tara Sad'];
+  const EMOTES = ['emote_nervous_jensen', 'emote_depressed_hank', 'emote_nervous_voss', 'emote_tara_sad'];
+  it('opens on the Emotes tab with the New filter, and clears the request', () => {
+    usePhShell.setState({ collectionIntent: 'newEmotes' });
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', ...EMOTES] }, { seen: ['alpha_tester', 'emote_zen_brian', ...COMMS_IDS] });
+    expect(tab('Emotes').getAttribute('aria-selected')).toBe('true');
+    expect(text('.colls-seg .colls-chip.on')).toMatch(/^New/);
+    // the pulled emotes the menu had no room for (one that filled an empty position is worn, so not NEW)
+    expect(tileNames().length).toBeGreaterThan(0);
+    for (const n of tileNames()) expect(PULLED).toContain(n);
+    expect(usePhShell.getState().collectionIntent).toBeNull();
+  });
+  it('switches an already open page to the new emotes', () => {
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', 'emote_nervous_jensen'] }, { seen: ['alpha_tester'] });
+    expect(tab('Emotes').getAttribute('aria-selected')).not.toBe('true');
+    act(() => { usePhShell.setState({ collectionIntent: 'newEmotes' }); });
+    expect(tab('Emotes').getAttribute('aria-selected')).toBe('true');
+    expect(text('.colls-seg .colls-chip.on')).toMatch(/^New/);
+    expect(usePhShell.getState().collectionIntent).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { PACK_REWARD_EVERY, PACK_REWARD_RARITY, packDuplicateAether } from '@game/progression';
-import { closePackShopDoor, usePhShell } from '../../partyHome/shell/shellStore';
+import { closePackShopDoor, leaveCrates, setCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { getScreenWipeConfig } from '../../screenWipeConfig';
 import { sfx } from '../../sfx';
 import { stageHost } from '../../stage';
@@ -238,7 +238,15 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
   // the end screen's Equip buttons read the live loadout, so a card shows Equipped the moment the server takes it (a guest
   // opens nothing, so gets none)
   const mirror = useProgression((s) => s.mirror);
-  const equip = useMemo(() => (anonymous ? undefined : packEquipFor(mirror && mirror.userId === userId ? mirror : null)), [anonymous, mirror, userId]);
+  // ASSIGN EMOTE (owner 2026-11-29): a new emote's button leaves the shop for the Collection's emotes on the New tab.
+  const assignEmote = useCallback((): void => {
+    sfx.pulse();
+    onClose();
+    leaveCrates();
+    setCollectionIntent('newEmotes');
+    useGame.getState().goTo('collection');
+  }, [onClose]);
+  const equip = useMemo(() => (anonymous ? undefined : packEquipFor(mirror && mirror.userId === userId ? mirror : null, assignEmote)), [anonymous, mirror, userId, assignEmote]);
   // the reward's size and rarity are the server's (pack_config); the constants only stand in for an older server
   const meter = shop?.packMeter;
   const reward = useMemo(() => (meter ? {

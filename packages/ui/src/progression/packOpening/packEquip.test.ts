@@ -61,4 +61,14 @@ describe('pack end screen Equip (R-PROG-PACK-18)', () => {
       ['title', 'title_wanderer'],
     ]);
   });
+
+  it('R-PROG-PACK-19: with an assign action, a NEW emote reads assign; a duplicate emote still gets nothing', () => {
+    const go = vi.fn();
+    const eq = packEquipFor(null, go);
+    expect(eq.state(card('emote_hi'))).toBe('assign');
+    expect(eq.state(card('emote_hi', true))).toBeNull();
+    expect(eq.state(card('plate_8_bit_standard'))).toBe('equip');
+    expect(eq.assignEmote).toBe(go);
+    expect(packEquipFor(null).state(card('emote_hi'))).toBeNull();
+  });
 });

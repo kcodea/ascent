@@ -289,6 +289,28 @@ const SETTINGS: Readonly<Record<string, LookSettings>> = {
   plate_8_bit_earth: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.017, interiorSx: 1.026, interiorSy: 1.006, interiorY: 0.0281, darken: false },
   plate_8_bit_frost: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.004, interiorSy: 0.992, interiorY: 0.0328, darken: false },
   plate_8_bit_standard: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.009, interiorSx: 1.026, interiorSy: 0.999, interiorY: 0.0169, darken: false },
+  // Card plates batch 9 (owner 2026-11-29): the build script's fit, frameX centring each opening where Galaxy's sits. Brown
+  // becomes Dark Brown with no darkening (owner 2026-10-18); Magma keeps Magma's lighter darkening; the others need none.
+  plate_driftwood: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.008, interiorSx: 1.036, interiorSy: 1.014, interiorY: 0.0019, darken: false },
+  plate_hearth_brick: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.058, interiorSy: 1.018, interiorY: 0.0019, darken: false },
+  plate_tanned_leather: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 1.011, interiorY: 0.0066, darken: false },
+  plate_iron_banded: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.997, interiorSy: 0.983, interiorY: 0.0075, darken: false },
+  plate_slate: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.008, interiorSx: 1.022, interiorSy: 0.983, interiorY: -0.0019, darken: false },
+  plate_wicker: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.032, interiorSy: 1.009, interiorY: 0.0047, darken: false },
+  plate_cobblestone: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.01, interiorSx: 1.042, interiorSy: 1.01, interiorY: 0.0056, darken: false },
+  plate_parchment_scroll: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.011, interiorSx: 1.015, interiorSy: 1.002, interiorY: 0, darken: false },
+  plate_pine_log: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 1.002, interiorY: 0.0038, darken: false },
+  plate_sandstone: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.009, interiorSx: 1.022, interiorSy: 1.003, interiorY: 0.0028, darken: false },
+  plate_old_bone: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.058, interiorSy: 1.023, interiorY: 0.0028, darken: false },
+  plate_copper_pipe: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.007, interiorSx: 1.015, interiorSy: 1.013, interiorY: 0.0066, darken: false },
+  plate_clay_pot: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 0.995, interiorY: 0, darken: false },
+  plate_toadstool: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.009, interiorSx: 1.029, interiorSy: 1.001, interiorY: -0.0047, darken: false },
+  plate_coral_reef: { ...AQUARIUM_ROCKS, layered: true, interior: 'water', frameX: 0.006, interiorSx: 1.037, interiorSy: 0.971, interiorY: -0.0084, darken: false },
+  plate_autumn_leaves: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.004, interiorSy: 0.993, interiorY: 0.0113, darken: false },
+  plate_blacksmiths_forge: { ...AQUARIUM_ROCKS, boxA: 0.315, layered: true, interior: 'magma', frameX: 0.005, interiorSx: 1.066, interiorSy: 1.024, interiorY: 0.0075 },
+  plate_stained_glass: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.015, interiorSy: 0.996, interiorY: -0.0028, darken: false },
+  plate_clockwork: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.005, interiorSx: 0.987, interiorSy: 0.997, interiorY: 0.0056, darken: false },
+  plate_starfall: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.994, interiorSy: 1.012, interiorY: -0.0131, darken: false },
   plate_plushie: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.008, interiorSx: 0.983, interiorSy: 0.958, interiorY: -0.0075, darken: false },
 };
 

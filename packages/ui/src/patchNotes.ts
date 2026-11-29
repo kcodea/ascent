@@ -57,6 +57,20 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-29',
+    label: 'New Card Plates',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Twenty new card plates in packs, most of them Common, so plain plates are finally easy to come by.',
+        details: [
+          "Common (14): Driftwood, Hearth Brick, Tanned Leather, Iron Banded, Slate, Wicker, Cobblestone, Parchment Scroll, Pine Log, Sandstone, Old Bone, Copper Pipe, Clay Pot and Toadstool.",
+          "Rare: Coral Reef, Autumn Leaves and Blacksmith's Forge. Epic: Stained Glass and Clockwork. Ancient: Starfall.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'Fairer Packs',
     changes: [
       {

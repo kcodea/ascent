@@ -140,6 +140,10 @@ export function opponentBoard(snap: BoardSnapshot): BoardMinion[] {
     // (the old bug) made every served enemy read its base rule text + fight weaker than the real board.
     ...(m.hpGrantBonus ? { hpGrantBonus: m.hpGrantBonus } : {}), // Sergeant: improved Deathrattle HP grant
     ...(m.ascendProgress ? { ascendProgress: m.ascendProgress } : {}), // Tara: ascend progress toward Taragosa
+    // QUEST (minion keyword): the counter (defined, 0 included, = this body tracks), the paid mark, the rolled type.
+    ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
+    ...(m.minionQuestDone ? { minionQuestDone: true as const } : {}),
+    ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
     ...(m.spellProgress ? { spellProgress: m.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(m.spiritTally ? { spiritTally: m.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's tally
     ...(m.damageDealt ? { damageDealt: m.damageDealt } : {}), // Han Gover: the damage meter

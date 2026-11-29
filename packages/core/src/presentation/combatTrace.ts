@@ -112,6 +112,8 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   handBuff: { source: 'sometimes', target: 'always', amount: 'never', note: 'target = the HAND card (its run uid + cardId); the +atk/+hp ride detail; granter uid when stamped (R-HAND-02)' },
   hpGrant: { source: 'never', target: 'always', amount: 'always', note: 'live text tick on the target itself' },
   spellProgress: { source: 'never', target: 'always', amount: 'always', note: 'live tally tick on the target itself' },
+  minionQuestProgress: { source: 'never', target: 'always', amount: 'always', note: 'QUEST (minion keyword): the absolute counter on the target itself; a silent rider' },
+  minionQuestComplete: { source: 'never', target: 'always', amount: 'never', note: 'QUEST (minion keyword): the target finished its Quest; detail.reward = the reward kind; a silent rider' },
   questTrigger: { source: 'never', target: 'never', amount: 'never', note: 'a badge-pulse marker — flag + side in detail; the quest/rune id resolves via content, post-hoc' },
   questComplete: { source: 'never', target: 'never', amount: 'never', note: 'questId + side in detail' },
   pummelTrigger: { source: 'always', target: 'never', amount: 'never', note: 'PUMMEL (X) fired and PAID OUT (the damage-meter keyword): source = the body whose meter reached X; marker (the meter factory) + side in detail; one event per body per combat' },
@@ -194,6 +196,10 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
     case 'hpGrant':
     case 'spellProgress':
       return { target: { uid: e.target }, amount: e.amount };
+    case 'minionQuestProgress':
+      return { target: { uid: e.target }, amount: e.progress };
+    case 'minionQuestComplete':
+      return { target: { uid: e.target, side: e.side }, detail: { reward: e.reward, side: e.side } };
     case 'questTrigger':
       return { detail: { flag: e.flag, side: e.side } };
     case 'questComplete':

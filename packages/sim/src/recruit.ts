@@ -3,6 +3,7 @@ import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCar
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { OUTSKIRTS_DK_RUNES } from '@game/core'; // The Outskirts 32, Dwarf + Kobold Basic runes (2026-11-29)
 import { BEASTS_1129_EFFECTS } from '@game/core'; // Outskirts Beasts (owner 2026-11-29)
+import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -312,7 +313,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       if (!made) return undefined;
       if (opts?.keyword && !made.keywords.includes(opts.keyword as Keyword)) made.keywords = [...made.keywords, opts.keyword as Keyword];
       if (opts?.keywords) for (const k of opts.keywords) { if (!made.keywords.includes(k as Keyword)) made.keywords = [...made.keywords, k as Keyword]; }
-      if (opts?.golden && !made.golden) { made.golden = true; made.attack *= 2; made.health *= 2; } // gilded token: doubled base + the flag
+      if (opts?.golden && markGilded(made)) { made.attack *= 2; made.health *= 2; } // gilded token: doubled base + the flag
       // Explicit stats. `rubyLabel` (Gemheart): the above-base share is a RUBY buff + watcher notify — the
       // legacy shop bookkeeping, so a Resonance Idol bounces and the breakdown attributes. Otherwise the
       // stats apply DIRECTLY (the Smith's inherited Attack is the body's value, not a buff entry).
@@ -1807,18 +1808,28 @@ export function noteGilded(state: RunState | undefined): void {
   goldenHandshakeOnGild(state); // Golden Handshake (Set 2 batch, 2026-11-12): every Gild gives your board +2/+2
 }
 
+/** Set the Gilded FLAG on a board, hand or Shop body, behind the one Gild guard (`canBeGilded`): a card that can't be
+ *  Gilded (Triple Seeker) and a body that already is are left alone. Returns whether the flag was set. The flag only: the
+ *  caller owns the stats (`gildMinion` adds the printed stats; a combat Gild that came home through the Engraved rule
+ *  already carries them). Every Shop-side write of `golden = true` goes through here (`gildEntryPoints.test.ts`). */
+export function markGilded(card: { cardId: string; golden?: boolean }): boolean {
+  if (card.golden || !canBeGilded(CARD_INDEX[card.cardId])) return false;
+  card.golden = true;
+  return true;
+}
+
 /** Gild `card`. Pass `state` when this is a NEW gild (it ticks the run's gild count); a restore of an already-gilded
  *  held offer omits it. */
 export function gildMinion(card: BoardCard, state?: RunState): void {
   if (card.golden) return;
-  if (CARD_INDEX[card.cardId]?.noGild) return; // "This card can't be Gilded" (Triple Seeker): every Gild skips it
+  if (!canBeGilded(CARD_INDEX[card.cardId])) return; // "This card can't be Gilded" (Triple Seeker): every Gild skips it
   noteGilded(state);
   const def = CARD_INDEX[card.cardId];
   withoutDeepSlumber(() => addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0)); // a Gild's base is not a stat gain
   if (GOLD_SCALED_ACCRUAL_CARDS.has(card.cardId) && (card.summonBonus ?? 0) > 0) {
     card.summonBonus = card.summonBonus! / 2;
   }
-  card.golden = true;
+  markGilded(card);
 }
 
 /**
@@ -2872,7 +2883,7 @@ export function gainGold(state: RunState, amount: number): void {
     // still once per run).
     const splinters = runeStacksOf(state, 'rune_golden_splinter');
     state.runeGoldenSplinter = undefined;
-    const pool = poolOf(state).all.filter((c) => !c.spell && !c.token && !c.ruby && c.tier === gs.tier);
+    const pool = poolOf(state).all.filter((c) => !c.spell && !c.token && !c.ruby && c.tier === gs.tier && canBeGilded(c)); // a Gilded grant: never a card that can't be Gilded
     for (let k = 0; k < splinters; k++) {
       if (pool.length > 0 && state.hand.length < handCap(state)) {
         const rng = makeRng(state.rngCursor);
@@ -10827,10 +10838,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   },
 
   spellGildRandomTavern: (ctx) => {
-    const offers = ctx.state.shop.filter((o) => !o.golden && !o.starform && !CARD_INDEX[o.cardId]?.noGild); // the Starform is never gilded (rule 5), nor a card that can't be Gilded
+    const offers = ctx.state.shop.filter((o) => !o.golden && !o.starform && canBeGilded(CARD_INDEX[o.cardId])); // the Starform is never gilded (rule 5), nor a card that can't be Gilded
     if (offers.length === 0) return;
     const rng = makeRng(ctx.state.rngCursor);
-    offers[rng.int(offers.length)]!.golden = true;
+    markGilded(offers[rng.int(offers.length)]!);
     ctx.state.rngCursor = rng.state();
   },
 
@@ -11754,7 +11765,8 @@ export function openDiscover(state: RunState, spec: DiscoverSpec): void {
       tribe: spec.tribe,
       tribes: spec.tribes,
       exclude: spec.exclude,
-      filter: spec.filter ? discoverFilter(spec.filter) : undefined,
+      // A GILDED Discover never offers a card that can't be Gilded (the one Gild guard): the pick would arrive plain.
+      filter: spec.golden ? ((f) => (c: CardDef): boolean => canBeGilded(c) && (!f || f(c)))(spec.filter ? discoverFilter(spec.filter) : undefined) : spec.filter ? discoverFilter(spec.filter) : undefined,
       topTierFirst: spec.topTierFirst,
       maxTier: spec.maxTier,
     });

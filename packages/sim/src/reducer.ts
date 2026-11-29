@@ -1,6 +1,7 @@
 import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandEvery, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { ancientInvestmentPassive, ancientInvestmentTime, ancientRunInvestmentTime, ancientInvestmentDiscovers, ancientRunInvestmentGenesis, ancientOnTripleReward, ancientOnDiscoverPick } from './ancients'; // Braum
@@ -4398,7 +4399,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         for (const c of [...s.board, ...s.hand]) {
           if (c.golden) continue;
           const gd = CARD_INDEX[c.cardId];
-          if (!gd || gd.spell || gd.ruby || gd.noTriple || gd.noGild) continue;
+          if (!gd || gd.spell || gd.ruby || gd.noTriple || !canBeGilded(gd)) continue;
           counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
         }
         let pick: string | undefined; let pickTier = -1;
@@ -4866,7 +4867,7 @@ function checkTriples(s: RunState): void {
       // interchangeable and a combine would destroy information. Excluded from the COUNT, not just from the
       // combine, so three Pups don't sit at a permanent phantom 3/3 triple that never fires.
       const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple && !cd?.noGild) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
+      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple && canBeGilded(cd)) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
     }
     // Rune of Twin Gilding AND Midas' Touch both Gild at 2 — either one is enough, so they cannot stack into 1.
     // Shared with the shop's "this completes a Gild" indicator via `gildCopiesNeeded` so the two cannot drift.

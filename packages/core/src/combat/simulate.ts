@@ -31,6 +31,7 @@ import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
 import { inRunTribes } from '../tribeGate';
+import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
@@ -6316,7 +6317,7 @@ export function simulate(
       // gild reverts after the fight. First in the Start-of-Combat pass so its own Start of Combat fires gilded.
       if (smods.ancientTimeGild) {
         const tail = [...boards[scSide]].reverse().find((m) => !m.dead && m.health > 0);
-        if (tail && !tail.golden) {
+        if (tail && !tail.golden && canBeGilded(cards[tail.cardId])) {
           const def = cards[tail.cardId];
           nextStep();
           ancientProc(scSide); // INDY × TIME fires (R-FX-ANCIENT-PROC-01)
@@ -6336,7 +6337,7 @@ export function simulate(
       // through the Engraved rule (`kept`) and its run uid comes home in `ancientGildKept`, so settle keeps it Gilded.
       if (smods.ancientSocGildLeftmost) {
         const head = boards[scSide].find((m) => !m.dead && m.health > 0);
-        if (head && !head.golden) {
+        if (head && !head.golden && canBeGilded(cards[head.cardId])) {
           const def = cards[head.cardId];
           nextStep();
           ancientProc(scSide); // CINDY × WAR fires (R-FX-ANCIENT-PROC-01)
@@ -7860,7 +7861,7 @@ export function simulate(
       // The combat hand entry is gilded the way settle gilds it (`gildMinion`: + the printed stats, Gilded).
       const e = grantedEntry(side, idx);
       const def = e ? cards[e.cardId] : undefined;
-      if (e && def && !e.golden) { e.attack += def.attack; e.health += def.health; e.golden = true; }
+      if (e && def && !e.golden && canBeGilded(def)) { e.attack += def.attack; e.health += def.health; e.golden = true; }
     }
   });
   // ANCIENT OF DEATH × Brackus (owner 2026-10-06): "Avenge (3) Give all Tier 7 minions +6/+6." (owner: "this works in
@@ -8908,7 +8909,7 @@ export function simulate(
       (shoutCarry[side].handGilds ??= []).push(idx);
       const e = grantedEntry(side, idx);
       const def = e ? cards[e.cardId] : undefined;
-      if (e && def && !e.golden) { e.attack += def.attack; e.health += def.health; e.golden = true; }
+      if (e && def && !e.golden && canBeGilded(def)) { e.attack += def.attack; e.health += def.health; e.golden = true; }
     }
   }
 

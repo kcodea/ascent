@@ -4,6 +4,7 @@ import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, runVault
 import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
+import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { BEASTS_1129_EFFECTS } from './outskirtsBeasts1129'; // Outskirts Beasts (owner 2026-11-29)
 import { OUTSKIRTS_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './outskirtsDemonsDragons'; // The Outskirts 32, Demons + Dragons
 
@@ -2370,7 +2371,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Ancient of Time combat gild: golden flag + its printed stats again, the run card untouched). A combat gain,
    *  like every other combat Shout's stats (R-REALTIME-04). */
   battlecryGildTarget: (ctx, self) => {
-    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => !m.golden)); // R-TARGET-07
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => !m.golden && canBeGilded(ctx.getCard(m.cardId)))); // R-TARGET-07
     if (!target) return;
     const def = ctx.getCard(target.cardId);
     target.golden = true;

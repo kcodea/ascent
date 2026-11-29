@@ -2149,7 +2149,9 @@ function commitResolvedAction(
         // rides along (the same value the run's pool key and fight-ledger key carry) so the Hall can join a
         // run's own career row by its full run key, never by seed + hero alone.
         const entry = buildRunHistoryEntry(next, { date, at: nowIso, boardsContributed: fresh.length, board: finalBoard, apt, cardsPlayed });
-        void uploadRunHistory({ ...entry, ...(endedActiveMs != null ? { activeMs: endedActiveMs } : {}), ...(match ? { match } : {}), ...(unratedLobby ? { unrated: 'all-generated' } : {}), ...(boardStrength?.value != null ? { boardStrength: boardStrength.value } : {}), author, placement: lobbyPlacement ?? undefined, mode: next.mode, patch: `${__APP_VERSION__}+${__BUILD_SHA__}` })
+        // `peak` (dev dashboard fun stats, 2026-11-28): the biggest minion the board held at any point, a fact only.
+        const peak = deriveState.ach?.peak;
+        void uploadRunHistory({ ...entry, ...(peak ? { peak } : {}), ...(endedActiveMs != null ? { activeMs: endedActiveMs } : {}), ...(match ? { match } : {}), ...(unratedLobby ? { unrated: 'all-generated' } : {}), ...(boardStrength?.value != null ? { boardStrength: boardStrength.value } : {}), author, placement: lobbyPlacement ?? undefined, mode: next.mode, patch: `${__APP_VERSION__}+${__BUILD_SHA__}` })
           .then(() => fetchCareerTotals())
           .then((career) => {
             // A FAILED read returns null, and we skip the profile write entirely rather than upserting

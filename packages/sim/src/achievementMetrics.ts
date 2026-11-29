@@ -69,6 +69,24 @@ export interface AchTally {
   undeadWaves?: number[];
   /** Tribes and mechanics (2026-11-20): the last round the Shop was frozen on (a freeze counts once per turn). */
   freezeWave?: number;
+  /** THE PEAK MINION (dev dashboard fun stats, 2026-11-28): the biggest minion (Attack + Health) seen on the board at
+   *  any point of the Shop, with the round it was first that big. A fact for the Career entry (`entry.peak`), never a
+   *  rule: nothing reads it during the game. Optional: a tally saved before it existed starts it on its next action. */
+  peak?: PeakMinion;
+}
+
+/** See `AchTally.peak`. */
+export interface PeakMinion { cardId: string; attack: number; health: number; golden?: true; wave: number }
+
+/** Fold the board into the peak (allocates only when a new peak is set). O(board). */
+export function notePeakMinion(t: AchTally, board: readonly BoardCard[], wave: number): void {
+  let best = t.peak ? t.peak.attack + t.peak.health : -1;
+  for (const c of board) {
+    const s = c.attack + c.health;
+    if (!(s > best) || !Number.isFinite(s)) continue;
+    best = s;
+    t.peak = { cardId: c.cardId, attack: c.attack, health: c.health, ...(c.golden ? { golden: true as const } : {}), wave };
+  }
 }
 
 export const emptyAchTally = (): AchTally => ({
@@ -151,6 +169,7 @@ export function observeAchAction(t: AchTally, before: RunState, action: Action, 
   observeMoreAction(t, before, action, after, sameTurn);
 
   // ── Run-wide strengths.
+  notePeakMinion(t, after.board, after.wave);
   if (after.tier >= 6 && after.wave <= 9) bump(t, 'tierSixByRound9', 1);
   bump(t, 'gildsMade', after.triplesMade ?? 0);
   bump(t, 'gildedOnBoardMax', after.board.reduce((n, c) => n + (c.golden ? 1 : 0), 0));

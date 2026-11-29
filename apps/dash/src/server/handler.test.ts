@@ -195,7 +195,26 @@ describe('rpcArgs', () => {
       expect(rpcArgs(e, u)).toEqual({ p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
       expect(existsSync(join(__dirname, `../../functions/api/${e}.ts`)), e).toBe(true);
     }
-    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance']);
+    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun']);
+  });
+
+  it('round three: live takes only the tz, roster and fun a range, player a range and a uuid (else 400, no database call)', async () => {
+    const u = new URL('https://x/?from=2026-11-01&to=2026-11-22&tz=Europe/London&user=0000000A-0000-0000-0000-00000000000A');
+    for (const e of ['live', 'roster', 'player', 'fun'] as const) expect(existsSync(join(__dirname, `../../functions/api/${e}.ts`)), e).toBe(true);
+    expect(rpcArgs('live', u)).toEqual({ p_tz: 'Europe/London' });
+    expect(rpcArgs('roster', u)).toEqual({ p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
+    expect(rpcArgs('fun', u)).toEqual({ p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
+    expect(rpcArgs('player', u)).toEqual({ p_user: '0000000a-0000-0000-0000-00000000000a', p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
+    expect(rpcArgs('player', new URL("https://x/?user=1'; drop")).p_user).toBeNull();
+    const { f, calls } = certsFetch([good.jwk]);
+    const token = await sign(good.privateKey, 'k1', claims());
+    const bad = await handleApi(req('api/player?user=nope', token), ENV, 'player', { fetch: f, nowMs: NOW });
+    expect(bad.status).toBe(400);
+    expect(calls.some((c) => c.includes('/rest/v1/'))).toBe(false);
+    const ok = await handleApi(req('api/player?user=0000000a-0000-0000-0000-00000000000a', token), ENV, 'player', { fetch: f, nowMs: NOW });
+    expect(((await ok.json()) as { rpc: string }).rpc).toBe('analytics_player');
+    const none = await handleApi(req('api/live'), ENV, 'live', { fetch: f, nowMs: NOW });
+    expect(none.status).toBe(401);
   });
 
   it('balance takes the range plus an allow-listed mode and set (its own call, apart from health)', () => {

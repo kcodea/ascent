@@ -118,3 +118,33 @@ describe('the page', () => {
     expect(readFileSync(join(root, 'public/_headers'), 'utf8')).toMatch(/img-src 'self' data:;/);
   });
 });
+
+// The MMR ladder (R-RANK-MMR-01, 2026-11-28): six medals of FOUR divisions. The page read index / 3 until 2026-11-29, so a
+// Silver 1 player (index 4) showed as Silver 2 and every Ascendant 3 or 4 fell off the ladder chart.
+describe('division names follow the MMR ladder', () => {
+  it('24 divisions, four to a medal, and the SQL medal_of agrees', async () => {
+    const { DIVISIONS_PER_MEDAL: D, DIVISION_COUNT, MEDALS, divisionLabel, medalOfDivision } = await import('./format');
+    const prog = await import('@game/progression');
+    expect(D).toBe(prog.DIVISIONS_PER_MEDAL);
+    expect(DIVISION_COUNT).toBe(24);
+    for (let d = 0; d < DIVISION_COUNT; d++) expect(divisionLabel(d)).toBe(prog.divisionName(d));
+    expect([0, 3, 4, 7, 8, 20, 23].map(medalOfDivision)).toEqual(['Bronze', 'Bronze', 'Silver', 'Silver', 'Gold', 'Ascendant', 'Ascendant']);
+    expect(divisionLabel(4)).toBe('Silver 1');
+    expect(divisionLabel(23)).toBe('Ascendant 4');
+    // names baked by an older build (18 entries, the old ladder) are ignored, never read by index
+    const old = Array.from({ length: 18 }, (_, i) => MEDALS[Math.floor(i / 3)] + ' ' + ((i % 3) + 1));
+    expect(divisionLabel(4, old)).toBe('Silver 1');
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const sql = readFileSync(join(__dirname, '../../../supabase/migrations/2026-12-02-mmr-ladder.sql'), 'utf8');
+    expect(sql.slice(sql.indexOf('function analytics.medal_of'))).toContain('least(p_division / 4, 5)');
+  });
+
+  it('the ladder chart draws four bars a medal', async () => {
+    const { fixtureProgression } = await import('./fixture2');
+    const p = fixtureProgression();
+    expect(p.divisions).toHaveLength(24);
+    expect(p.divisions[4]!.medal).toBe('Silver');
+    expect(p.divisions[23]!.medal).toBe('Ascendant');
+  });
+});

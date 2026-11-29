@@ -14,7 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
 import { ALL_CARDS, ARCHIVED_RUNES, EPIC_RUNES, RUNES, SETS, activeSet, poolFor } from '@game/content';
 import { ANCIENTS, HEROES, RANK_MEDALS, isArchivedHero, playableHeroes } from '@game/sim';
-import { ACHIEVEMENTS, COSMETICS, TITLES, divisionName } from '@game/progression';
+import { ACHIEVEMENTS, COSMETICS, DIVISIONS_PER_MEDAL, TITLES, divisionName } from '@game/progression';
 import { TRIBE_ICON } from '../../../packages/ui/src/gauntlet/tribeIcon';
 import { TRIBE_LABEL } from '../../../packages/ui/src/careerData';
 
@@ -110,7 +110,7 @@ for (const a of Object.values(ANCIENTS)) {
 const achievements = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.name]));
 const cosmetics = Object.fromEntries(COSMETICS.map((c) => [c.id, { name: c.name, category: c.category }]));
 const titles = Object.fromEntries(Object.values(TITLES).map((t) => [t.id, t.name]));
-const divisions = Array.from({ length: RANK_MEDALS.length * 3 }, (_, i) => divisionName(i));
+const divisions = Array.from({ length: RANK_MEDALS.length * DIVISIONS_PER_MEDAL }, (_, i) => divisionName(i));
 
 for (const c of ['gauntlet_default.svg', 'gauntlet_open.svg']) await put(`apps/web/public/cursors/${c}`, `cursors/${c}`);
 

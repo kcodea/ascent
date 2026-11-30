@@ -24,9 +24,9 @@ export const RICOCHET_FX = {
   /** The kick at the target: its flash's length. */
   kickMs: 130,
   /** The arc's height, as a share of the flight's length (capped by `arcMaxPx`, floored by `arcMinPx`). */
-  arcShare: 0.42,
-  arcMinPx: 46,
-  arcMaxPx: 170,
+  arcShare: 0.3,
+  arcMinPx: 40,
+  arcMaxPx: 120,
   /** Chips thrown out at each landing, sparks at each landing, chips kicked off the target at contact. */
   landChips: 5,
   landSparks: 6,

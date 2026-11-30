@@ -72,7 +72,7 @@ export function flightPoint(a: { x: number; y: number }, b: { x: number; y: numb
 interface Chip { s: Sprite; ang: number; speed: number; spin: number; size: number; delay: number; life: number }
 interface Spark { s: Sprite; ang: number; reach: number; len: number; delay: number; life: number }
 interface Fragment {
-  trail: Sprite[]; body: Sprite; glow: Sprite; followers: { s: Sprite; lag: number; off: number; size: number; spin: number }[];
+  trail: Sprite[]; streak: Sprite; body: Sprite; glow: Sprite; followers: { s: Sprite; lag: number; off: number; size: number; spin: number }[];
   glance: Sprite;
   flashEdge: Sprite; flashCore: Sprite; bloom: Sprite; ring: Sprite;
   chips: Chip[]; sparks: Spark[];
@@ -88,6 +88,7 @@ export class RicochetScene {
   private end = 0;
   private shot: RicochetShot | null = null;
   private readonly p = { x: 0, y: 0 };
+  private readonly q = { x: 0, y: 0 };
   private readonly kickEdge: Sprite; private readonly kickCore: Sprite;
   private readonly kickChips: Chip[] = [];
   private readonly frags: Fragment[] = [];
@@ -113,8 +114,9 @@ export class RicochetScene {
       const glance = mk(this.over, tex.streak, true); glance.anchor.set(0.15, 0.5);
       const followers = Array.from({ length: FOLLOWERS }, (_, i) => ({
         s: mk(this.over, tex.chips[(k + i + 1) % tex.chips.length]!, false), lag: 0.05 + i * 0.05 + R() * 0.02,
-        off: (i % 2 === 0 ? 1 : -1) * (5 + R() * 5), size: 6 + R() * 2, spin: (R() - 0.5) * 30,
+        off: (i % 2 === 0 ? 1 : -1) * (7 + R() * 6), size: 9 + R() * 3, spin: (R() - 0.5) * 30,
       }));
+      const streak = mk(this.over, tex.streak, true); streak.anchor.set(0.92, 0.5);
       const body = mk(this.over, tex.chips[k % tex.chips.length]!, false);
       const glow = mk(this.over, tex.glow, true);
       const bloom = mk(this.over, tex.glow, true);
@@ -128,7 +130,7 @@ export class RicochetScene {
         const ang = -Math.PI + ((i + 0.5) / RICOCHET_FX.landSparks) * Math.PI + (R() - 0.5) * 0.3;
         sparks.push({ s, ang, reach: 26 + R() * 22, len: 14 + R() * 10, delay: R() * 18, life: 140 + R() * 60 });
       }
-      this.frags.push({ trail, body, glow, followers, glance, flashEdge, flashCore, bloom, ring: under, chips, sparks, spin: (k % 2 ? -1 : 1) * (14 + R() * 6), size: 13 + R() * 2 });
+      this.frags.push({ trail, streak, body, glow, followers, glance, flashEdge, flashCore, bloom, ring: under, chips, sparks, spin: (k % 2 ? -1 : 1) * (14 + R() * 6), size: 20 + R() * 3 });
     }
     this.kickEdge = mk(this.over, tex.glow, true);
     this.kickCore = mk(this.over, tex.glow, true);
@@ -162,7 +164,7 @@ export class RicochetScene {
     for (const f of this.frags) {
       f.trail.forEach((s, i) => { s.tint = i < 3 ? P.hot : i < 6 ? P.gold : P.amber; });
       f.body.tint = stone; for (const fo of f.followers) fo.s.tint = stone;
-      f.glow.tint = P.gold; f.glance.tint = P.hot;
+      f.glow.tint = P.gold; f.glance.tint = P.hot; f.streak.tint = P.gold;
       f.flashEdge.tint = P.gold; f.flashCore.tint = P.hot; f.bloom.tint = P.amber; f.ring.tint = P.gold;
       for (const c of f.chips) c.s.tint = stone;
       f.sparks.forEach((sp, i) => { sp.s.tint = i % 3 === 1 ? P.gold : P.hot; });
@@ -218,7 +220,7 @@ export class RicochetScene {
 
     this.frags.forEach((f, k) => {
       const b = sh.targets[k];
-      if (!b) { for (const s of [...f.trail, f.body, f.glow, f.glance, f.flashEdge, f.flashCore, f.bloom, f.ring, ...f.followers.map((x) => x.s), ...f.chips.map((x) => x.s), ...f.sparks.map((x) => x.s)]) s.visible = false; return; }
+      if (!b) { for (const s of [...f.trail, f.streak, f.body, f.glow, f.glance, f.flashEdge, f.flashCore, f.bloom, f.ring, ...f.followers.map((x) => x.s), ...f.chips.map((x) => x.s), ...f.sparks.map((x) => x.s)]) s.visible = false; return; }
       const D = ricochetDepartAt(k), L = ricochetLandAt(k);
       const B = landPoint(b);
       const arc = arcHeight(Math.hypot(B.x - A.x, B.y - A.y));
@@ -249,19 +251,27 @@ export class RicochetScene {
         if (!on) continue;
         const p = flightPoint(A, B, arc, lagS, this.p);
         const fade = 1 - i / TRAIL;
-        RicochetScene.glowAt(bead, p.x, p.y, (lite ? 18 : 22) * k0 * (0.45 + 0.55 * fade), 0.65 * fade * fade);
+        RicochetScene.glowAt(bead, p.x, p.y, (lite ? 26 : 34) * k0 * (0.4 + 0.6 * fade), 0.85 * fade * fade);
       }
       // The fragment: a stone chip (normal) under a tight glow (additive), and two smaller chips riding beside it.
       {
         const p = flightPoint(A, B, arc, s, this.p);
         f.body.visible = flying;
         f.glow.visible = flying;
+        f.streak.visible = flying;
         if (flying) {
+          // A motion streak behind the fragment, along its heading (stretches with its speed: long off the bounce).
+          const q = flightPoint(A, B, arc, Math.max(0, s - 0.04), this.q);
+          const vx = p.x - q.x, vy = p.y - q.y, v = Math.hypot(vx, vy);
+          f.streak.position.set(p.x, p.y);
+          f.streak.rotation = Math.atan2(vy, vx);
+          f.streak.scale.set(Math.min(110, 18 + v * 3.2) * k0 / 64, (13 * k0) / 18);
+          f.streak.alpha = 0.85;
           f.body.position.set(p.x, p.y);
           f.body.rotation = f.spin * (t - D) / 1000;
           f.body.scale.set((f.size * k0) / (CHIP_D * 0.8));
           f.body.alpha = 1;
-          RicochetScene.glowAt(f.glow, p.x, p.y, 34 * k0, 0.75);
+          RicochetScene.glowAt(f.glow, p.x, p.y, 58 * k0, 0.8);
         }
         for (const fo of f.followers) {
           const fs = s - fo.lag;
@@ -282,8 +292,8 @@ export class RicochetScene {
       {
         const on = since >= 0 && since < 120;
         const a = since < 34 ? 1 : 1 - easeOutCubic(span(since, 34, 120));
-        RicochetScene.glowAt(f.flashEdge, B.x, B.y, b.w * 0.95, on ? 0.75 * a : 0, 0.9);
-        RicochetScene.glowAt(f.flashCore, B.x, B.y, b.w * 0.5, on ? 0.95 * a : 0, 0.9);
+        RicochetScene.glowAt(f.flashEdge, B.x, B.y, b.w * 0.8, on ? 0.45 * a : 0, 0.9);
+        RicochetScene.glowAt(f.flashCore, B.x, B.y, b.w * 0.42, on ? 0.95 * a : 0, 0.9);
         const bl = since >= 0 && since < 200 ? (1 - span(since, 0, 200)) : 0;
         RicochetScene.glowAt(f.bloom, B.x, B.y, b.w * 1.7, quiet ? 0 : 0.28 * bl);
         const ra = since >= 0 && since < 280 ? span(since, 0, 280) : -1;

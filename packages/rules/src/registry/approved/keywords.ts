@@ -549,11 +549,12 @@ export const KEYWORDS_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-04",
     title: "Evolve keeps the body: stats, buffs, Gilded and keywords stay, and it happens mid-fight",
-    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward worded \"becomes\" is an evolve into a form with the same name. The evolved card carries no Quest.",
+    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward that changes what the minion does is always an evolve and is worded \"evolve\" (\"evolve into X\", or \"evolve:\" when the form keeps the same name), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
     domain: "keywords",
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (on Flashover)", quote: "a minion like should \"becomes xyz\" should always be considered evolve, instead." },
       { kind: "code", ref: "packages/sim/src/minionQuest.ts evolveBoardCard (the same swap as an ascend); packages/core/src/combat/simulate.ts (the ascension queue)" },
     ],
     currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",

@@ -19,8 +19,8 @@ export const SET5_NEUTRALS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'sell', count: 6 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } },
-    text: '**Quest:** **Sell 6** minions. **Reward:** becomes: **Sell:** get a random minion of your **Shop Tier**.',
-    goldenText: '**Quest:** **Sell 6** minions. **Reward:** becomes: **Sell:** get **2** random minions of your **Shop Tier**.',
+    text: '**Quest:** **Sell 6** minions. **Reward:** evolve: **Sell:** get a random minion of your **Shop Tier**.',
+    goldenText: '**Quest:** **Sell 6** minions. **Reward:** evolve: **Sell:** get **2** random minions of your **Shop Tier**.',
   },
   {
     // Stopwatch's reward form. `currentTier`: EXACTLY the Shop Tier, read when it is sold. Gilded: 2 minions

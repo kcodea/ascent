@@ -104,8 +104,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'spellCombat', count: 12 }, reward: { kind: 'evolve', into: 'd2_flashover_lit' } },
-    text: '**Quest:** cast **12 spells** in combat. **Reward:** becomes: When a friendly Dragon gains Health, it gains that much Attack.',
-    goldenText: '**Quest:** cast **12 spells** in combat. **Reward:** becomes: When a friendly Dragon gains Health, it gains **double** that much Attack.',
+    text: '**Quest:** cast **12 spells** in combat. **Reward:** evolve: When a friendly Dragon gains Health, it gains that much Attack.',
+    goldenText: '**Quest:** cast **12 spells** in combat. **Reward:** evolve: When a friendly Dragon gains Health, it gains **double** that much Attack.',
   },
   {
     // FLASHOVER'S BECOMES-FORM (same name). `tribeHealthGainAlsoAttack` is a passive marker read at the one place each

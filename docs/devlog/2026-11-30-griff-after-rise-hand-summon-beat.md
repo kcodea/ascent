@@ -76,3 +76,26 @@ Jank found by stepping the frames (a per-frame metric of every unit's box, the h
 
 Real time on the production bench (vsync on, no fake clock): 68 to 69 frames at 16.7 ms through the effect, none over
 20 ms, in three of four runs (the first run of a session had one 33 ms frame).
+
+## Round 5: "a 6/10, please clean it up and make it a AAA experience"
+
+The owner and a second critic pass both scored round 4 a 6. Done in the critic's priority order:
+- **The enemy token looked summoned twice.** Not this effect: the foe board's opening arrival rule (`enemyarrive`)
+  matched any foe unit without `.summoned`, so when a mid-fight summon's beat ended the arrival replayed on it (sank to
+  20 %, jumped 64 px, bounced back in). Every foe summon did it. Scoped to before `.fighting`
+  (R-COMBAT-ENTER-ONCE-01, `enemyArriveOnce.test.ts`); the capture rig now flags any re-fade of the token.
+- **The light had no colour or value.** It is now stacked additive light in the card's TRIBE colour (Beast green for
+  Griff, `tribeColorConfig.ts`; neutral gold): an outer glow hugging the card shape, a face lit brightest at its leading
+  edge, a white-hot rim, the card's own art faint inside (where it has art), a streak ribbon tied to the hand card,
+  twinkles. It fills with light as it becomes the oval, so no empty ring ever waits.
+- **One throw:** a 50 ms peel, then 280 ms on `cubic-bezier(0.55, 0, 0.65, 0.9)` (the critic's `0.2, 1` braked so hard
+  it sat still over the slot), a 24 px bow and a slight tilt, morphing in the last 40 %, arriving at 0.9 so the token
+  takes over at the same size. The neighbours slide on the same clock.
+- **Impact:** a filled flash inside the portrait for two frames, 12 rays kept clear of the stat badges, the pop 0.9,
+  1.12, 0.96, 1, a 3 px drop and a 3 px nudge of the neighbours.
+- **Aftermath on the tan board:** two thicker rings 60 ms apart centred on the foot line, 12 sparks falling with
+  gravity, a warm brown dust kick below the token that fades within 300 ms.
+- **Hand card:** a glow hugging its shape and a sheen instead of the rectangle; it holds the pose until the impact, then
+  drops and greys. The foe's face-down card swells 1.3 then holds 1.15.
+- **The beat** is the effect, 690 ms: trigger to impact 490 ms. The capture rig steps 16 ms (the fake clock's rAF
+  interval), so it no longer shows a double step every 25 frames.

@@ -13,33 +13,39 @@
  * owner's copied values are pasted in here.
  */
 export interface HandSummonConfig {
-  /** The hand card's FIRE POSE: how long it takes to rise (ms), then to settle back (ms). */
+  /** The hand card's FIRE POSE: how long it takes to rise (ms; its glow flares at the top), and how long it takes to
+   *  drop back once the minion has landed (ms). It HOLDS in between, until the impact. */
   ackMs: number;
   ackBackMs: number;
   /** How far it rises toward the board (px at 1080p) and how much it swells (×). The foe's face-down card swells more
-   *  (`foeScale`), so the source reads at its size. */
+   *  (`foeScale`, then settles to `foeHold`), so the source reads at its small size. */
   ackLiftPx: number;
   ackScale: number;
   foeScale: number;
-  /** The rim flash round the hand card at the top of the pose (opacity, 0 hides). */
+  foeHold: number;
+  /** The glow hugging the hand card at the top of its pose (opacity, 0 hides). */
   rimFlash: number;
-  /** When the card-shaped light peels off the hand card's edge (ms after the beat starts), and how long it travels to
-   *  the slot (ms). The minion lands the moment it arrives. */
+  /** When the card-shaped light starts its throw (ms after the beat starts; it peels off `peelMs` before), and how
+   *  long the throw takes (ms). The minion lands the moment it arrives. */
+  peelMs: number;
   departAt: number;
   travelMs: number;
-  /** How far the path bows sideways (share of the distance). */
-  arc: number;
-  /** The travelling light's size (× the shape it morphs between: the hand card, then the token). */
+  /** How far the throw bows sideways (px). */
+  arcPx: number;
+  /** The travelling light's size (× the card and token shapes it morphs between). */
   carrierSize: number;
-  /** How long the neighbours take to make room (ms). The slide ENDS as the light arrives. */
+  /** How long the neighbours take to make room (ms). The slide ends on the impact frame. */
   slideMs: number;
-  /** The landing pop: its length (ms), the scale it lands at, the dip it settles through (×), and how far it drops (px). */
+  /** The landing pop: how long it takes (ms); the size it is cut in at, the peak, the dip (×); how far it drops (px);
+   *  and how far the neighbours are nudged away by the impact (px). */
   settleMs: number;
+  popFrom: number;
   popScale: number;
   popDip: number;
   dropPx: number;
-  /** The landing: the token-sized bloom and the ground ring (opacity, 0 hides), sparks and dust puffs (counts; always 0
-   *  on phones). */
+  nudgePx: number;
+  /** The landing: the flash and rays, the ground rings (opacity, 0 hides), sparks and dust puffs (counts; always 0 on
+   *  phones). */
   landGlow: number;
   landWave: number;
   landSparks: number;
@@ -52,27 +58,31 @@ export interface HandSummonConfig {
 }
 
 const DEFAULTS: HandSummonConfig = {
-  // Owner 2026-11-30 on the first rebuild: "it is rushed and kinda janky". So the beat has room (about 1 s): the pose
-  // holds before anything leaves, the card travels at a pace the eye follows, and the landing settles.
-  ackMs: 170,
-  ackBackMs: 380,
+  // Round 5 (owner: "a 6/10, please clean it up and make it a AAA experience"; a critic's frame-by-frame review): one
+  // continuous throw, no hover and no empty ring waiting; a real impact; the beat about 0.9 s with nothing idle.
+  ackMs: 130,
+  ackBackMs: 140,
   ackLiftPx: 16,
   ackScale: 1.06,
   foeScale: 1.3,
+  foeHold: 1.15,
   rimFlash: 1,
-  departAt: 270,
-  travelMs: 430,
-  arc: 0,
+  peelMs: 50,
+  departAt: 210,
+  travelMs: 280,
+  arcPx: 24,
   carrierSize: 1,
-  slideMs: 300,
-  settleMs: 300,
+  slideMs: 180,
+  settleMs: 200,
+  popFrom: 0.9,
   popScale: 1.12,
-  popDip: 0.97,
+  popDip: 0.96,
   dropPx: 3,
+  nudgePx: 3,
   landGlow: 1,
-  landWave: 0.85,
-  landSparks: 8,
-  landDust: 6,
+  landWave: 1,
+  landSparks: 12,
+  landDust: 4,
   sound: 1,
   staggerMs: 90,
 };
@@ -80,25 +90,29 @@ export { DEFAULTS as HAND_SUMMON_DEFAULTS };
 
 /** The most sparks / dust puffs a scene is built with (the tuner's ceiling: a scene never grows after it is built). */
 export const HAND_SUMMON_MAX_SPARKS = 12;
-export const HAND_SUMMON_MAX_DUST = 10;
+export const HAND_SUMMON_MAX_DUST = 6;
 
 type NumKey = keyof HandSummonConfig;
 export const HAND_SUMMON_RANGES: Record<NumKey, [number, number, number]> = {
   ackMs: [40, 400, 10],
-  ackBackMs: [80, 800, 10],
+  ackBackMs: [40, 600, 10],
   ackLiftPx: [0, 40, 1],
   ackScale: [1, 1.2, 0.005],
   foeScale: [1, 1.6, 0.02],
+  foeHold: [1, 1.5, 0.01],
   rimFlash: [0, 1, 0.05],
-  departAt: [0, 500, 10],
+  peelMs: [16, 200, 2],
+  departAt: [60, 500, 10],
   travelMs: [120, 900, 10],
-  arc: [-0.4, 0.4, 0.02],
+  arcPx: [-60, 60, 2],
   carrierSize: [0.5, 1.5, 0.05],
-  slideMs: [40, 300, 10],
-  settleMs: [120, 600, 10],
+  slideMs: [40, 400, 10],
+  settleMs: [80, 600, 10],
+  popFrom: [0.6, 1, 0.01],
   popScale: [1, 1.3, 0.01],
   popDip: [0.85, 1, 0.01],
   dropPx: [0, 12, 1],
+  nudgePx: [0, 10, 1],
   landGlow: [0, 1, 0.05],
   landWave: [0, 1, 0.05],
   landSparks: [0, HAND_SUMMON_MAX_SPARKS, 1],
@@ -143,18 +157,18 @@ export function handSummonLandAt(c: HandSummonConfig = cfg): number {
 }
 /** How long (1x ms) one hand summon runs, from the hand card's pose to a settled minion. */
 export function handSummonDurationMs(c: HandSummonConfig = cfg): number {
-  return Math.max(Math.max(c.ackMs, c.departAt + 60) + c.ackBackMs, handSummonLandAt(c) + c.settleMs);
+  return handSummonLandAt(c) + Math.max(c.settleMs, c.ackBackMs);
 }
-/** How long the landing's ring, sparks and dust outlive the landing (1x ms). The picture is gone by `landAt` + this. */
-export const HAND_SUMMON_LAND_TAIL_MS = 420;
+/** How long the landing's rings, sparks and dust outlive the landing (1x ms). The picture is gone by `landAt` + this. */
+export const HAND_SUMMON_LAND_TAIL_MS = 480;
 
 /**
  * THE COMBAT BEAT (R-HANDSUMMON-BEAT-01). A hold is the wait BEFORE the next beat shows (`choreo/clock.ts`), so:
  *  - `HAND_SUMMON_LEAD_MS` is the least a hand summon waits after the beat before it (the death, the Echo's summons,
  *    the Rise return), so that beat reads first;
- *  - `handSummonBeatMs()` is how long the hand-summon beat itself holds the screen: exactly the effect, from the
- *    hand card's pose to the minion at rest. No padding: the ring and dust that outlive it play under the next
- *    swing's wind-up, and nothing resolves over them.
+ *  - `handSummonBeatMs()` is how long the hand-summon beat itself holds the screen: the effect until the minion is at
+ *    rest. The rings, sparks and dust that outlive it play on the board under the next swing's wind-up, and nothing
+ *    resolves over them.
  */
 // Long enough for the Rise return before it to finish its re-entry (`.unit.reborn`, 0.4 s): at 300 the new beat cut it
 // short and the risen minion snapped about 10 px into place (round 4 capture, frame 12).

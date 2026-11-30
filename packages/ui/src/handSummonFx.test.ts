@@ -28,7 +28,7 @@ vi.mock('./sfx', () => ({ sfx: { summon: (id?: string) => { fx.sounds.push(id); 
 vi.mock('./handSummonTextures', () => ({ handSummonTextures: () => null, handSummonTextureList: () => [] }));
 
 import {
-  HAND_SUMMON_MAX_SPEED, ackCurve, ackLengthMs, clearHandSummonFx, combatHandSummonOrigins, handSummonFxLive, landingPop, unspentFilter,
+  HAND_SUMMON_MAX_SPEED, ackCurve, ackLengthMs, clearHandSummonFx, combatHandSummonOrigins, handSummonFxLive, landingPop, poseCentre, poseScale, unspentFilter,
   handSummonLaunchAt, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, setHandSummonSource,
   shopHandSummonFlights,
 } from './handSummonFx';
@@ -100,35 +100,45 @@ describe('shop: the commit that grows handCopiedThisTurn', () => {
 describe('the timeline and the curves', () => {
   const C = HAND_SUMMON_DEFAULTS;
 
-  it('the landing pop: lands large and high, drops and dips once, eases back to exactly 1 with no velocity', () => {
-    const xs = Array.from({ length: 101 }, (_, i) => landingPop(i / 100, C));
-    expect(xs[0]!.scale).toBeCloseTo(C.popScale, 5);
+  it('the landing pop SLAMS: cut in small, up to the peak in two frames, a dip, eased to exactly 1 with no velocity', () => {
+    const xs = Array.from({ length: 201 }, (_, i) => landingPop(i / 200, C));
+    expect(xs[0]!.scale).toBeCloseTo(C.popFrom, 5);
     expect(xs[0]!.dy).toBeCloseTo(-C.dropPx, 5);
-    expect(xs[100]).toEqual({ scale: 1, dy: 0 });
-    expect(Math.min(...xs.map((x) => x.scale))).toBeCloseTo(C.popDip, 2);
-    let turns = 0;
-    for (let i = 2; i < xs.length; i++) if ((xs[i]!.scale - xs[i - 1]!.scale) * (xs[i - 1]!.scale - xs[i - 2]!.scale) < 0) turns++;
-    expect(turns, 'one dip, no second bounce').toBe(1);
-    // continuous: no frame-to-frame jump bigger than a small share of the pop
-    for (let i = 1; i < xs.length; i++) expect(Math.abs(xs[i]!.scale - xs[i - 1]!.scale)).toBeLessThan(0.02);
-    expect(Math.abs(xs[100]!.scale - xs[99]!.scale)).toBeLessThan(0.001);
+    expect(xs[200]).toEqual({ scale: 1, dy: 0 });
+    const peakAt = xs.findIndex((x) => x.scale === Math.max(...xs.map((y) => y.scale)));
+    expect(xs[peakAt]!.scale).toBeCloseTo(C.popScale, 2);
+    expect((peakAt / 200) * C.settleMs).toBeLessThanOrEqual(40); // about two frames
+    expect(Math.min(...xs.slice(peakAt).map((x) => x.scale))).toBeCloseTo(C.popDip, 2);
+    expect(Math.abs(xs[200]!.scale - xs[199]!.scale)).toBeLessThan(0.001);
   });
 
-  it('the fire pose rises, HOLDS while the light peels off, and comes back to exactly 0: it never leaves the hand', () => {
+  it('the fire pose rises, HOLDS until the impact, then drops back to exactly 0: it never leaves the hand', () => {
+    const land = C.departAt + C.travelMs;
     expect(ackCurve(0, C)).toBe(0);
     expect(ackCurve(C.ackMs, C)).toBeCloseTo(1, 5);
-    expect(ackCurve(C.departAt, C), 'still up as the light leaves').toBeCloseTo(1, 5);
+    expect(ackCurve(C.departAt, C), 'still up as the throw leaves').toBeCloseTo(1, 5);
+    expect(ackCurve(land - 1, C), 'still up just before the impact').toBeCloseTo(1, 5);
     expect(ackCurve(ackLengthMs(C), C)).toBe(0);
-    expect(ackCurve(5000, C)).toBe(0);
+    // the foe's face-down card swells further, settles, holds
+    expect(poseScale(C.ackMs, C, true)).toBeCloseTo(C.foeScale, 2);
+    expect(poseScale(C.departAt, C, true)).toBeCloseTo(C.foeHold, 2);
+    expect(poseScale(ackLengthMs(C), C, true)).toBeCloseTo(1, 5);
   });
 
-  it('room to read (owner: "rushed"): the light travels for over 0.4 s and the whole beat is about a second', () => {
+  it('unrushed, nothing idle: the throw is ~280 ms, impact under half a second, the beat under a second', () => {
     expect(handSummonLandAt(C)).toBe(C.departAt + C.travelMs);
-    expect(C.travelMs).toBeGreaterThanOrEqual(400);
-    expect(handSummonDurationMs(C)).toBeGreaterThanOrEqual(950);
-    expect(handSummonDurationMs(C)).toBeLessThanOrEqual(1200);
+    expect(C.travelMs).toBeGreaterThanOrEqual(260);
+    expect(handSummonLandAt(C)).toBeLessThanOrEqual(500);
+    expect(handSummonDurationMs(C)).toBeGreaterThanOrEqual(650);
+    expect(handSummonDurationMs(C)).toBeLessThanOrEqual(1000);
     expect(handSummonBeatMs(C), 'no padding: the beat is the effect').toBe(handSummonDurationMs(C));
     expect(handSummonLaunchAt(2)).toBe(2 * C.staggerMs);
+  });
+
+  it('the pose centre follows the swell about the transform origin of the card', () => {
+    // a 100x140 card scaled 1.1 about its bottom centre rises by 7 px (plus its lift)
+    expect(poseCentre(500, 800, 100, 140, '50px 140px', 1, 1.1, 10, 1)).toEqual({ x: 500, y: 800 - 7 - 10 });
+    expect(poseCentre(500, 800, 100, 140, '50px 70px', 2, 1.1, 10, -1)).toEqual({ x: 500, y: 820 });
   });
 
   it('a spent card is held at its unspent look until the impact', () => {

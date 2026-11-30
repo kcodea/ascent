@@ -76,9 +76,9 @@ attacker's Attack badge (500+) changes the effect. This must be fed the `dmg` am
   large, about 150 ms at 150 damage, 350 ms at 500 and up to 450 ms at 5,000 (1x, divided by combat speed). The card stays
   in its slot, clattering, then plays its unchanged death. The beat holds by the same amount, so an Echo, Rise, summon or
   the next swing never starts while the card is still ringing. Several deaths in one beat wait together for the longest.
-  A death that already waits (Echo, Rise, returning) uses the longer of the two waits, never both added. Damage still
-  lands at contact, and the fight's result and event order are unchanged. During a Skip there is no wait until the
-  deciding hit. The clatter stays front-loaded (hardest tumble in the first ~120 ms).
+  An Echo or Rise plays its own unchanged death after the wait. An attacker that dies keeps its existing pull-home wait and
+  gets no extra one. Damage still lands at contact, and the fight's result and event order are unchanged. During a Skip
+  the wait races with everything else. The clatter stays front-loaded (hardest tumble in the first ~120 ms).
 
 ### The motion
 

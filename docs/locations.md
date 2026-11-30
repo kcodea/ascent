@@ -1,6 +1,6 @@
 # Locations: how a place is made
 
-A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live). Set 5 is Cascades, which has a name and no place yet (below).
+A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live). Set 5 is Cascades, whose place is provisional (below).
 Nothing in the engine knows about it. This is the playbook for adding one, and the rules the two we have taught us. History and
 measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LOCATION-01..08`, `R-COMPENDIUM-QUICK-01` and
 `R-GOODLUCK-STAR-01` in `packages/rules/src/registry/approved/foundation.ts`.
@@ -23,13 +23,12 @@ measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LO
 Live modes go through one seam (`versus/versusStore.ts` `driveGates`, pure part `versusReveal.ts`). The server holds the pick clock
 for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change to its length**.
 
-## A location with a name and no art (Cascades)
+## A location that is not finished (Cascades)
 
-A set can be given its name (`SetDef.location`) before its painting exists. **It fails soft, and it never borrows another
-place's art.** With no entry in `locationReveal/locations.ts`, `locationOfSet(setId)` answers `null`, and every reader
-takes the null:
+A set can be given its name (`SetDef.location`) before its place is finished. **In a player build it fails soft, and it never borrows
+another place's art**: `locationOfSet(setId)` answers `null`, and every reader takes the null:
 
-| Moment | With a place | With a name only (Cascades today) |
+| Moment | With a place | With a name only (Cascades in a player build) |
 |---|---|---|
 | The gate | the crystal breaks and travels to the place | the gate closes and opens as it did before locations: no travel, no name, no announcer line |
 | Hero select | the painting, alive, behind the heroes | the plain hero-select backdrop |
@@ -37,11 +36,31 @@ takes the null:
 | Quick Compendium | opens from a parchment, on its tribe | no parchment to open it from; the full Compendium is unchanged |
 | In the game | nothing differs | nothing differs |
 
-The name itself shows wherever a set is named for a developer: Practice's dev-only Locations row and the Compendium's
-dev-only picker read "Cascades". Nothing in a player build names it, because it is not the live set.
+**Cascades is PROVISIONAL (2026-11-29).** Its painting is cut and its place is written (`CASCADES` in `locationReveal/locations.ts`,
+kept out of `LOCATIONS`), so a developer build (`showsProvisional()`: `import.meta.env.DEV`) shows it from Practice's dev-only
+Locations row. What it has, and what it waits for:
 
-Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) has a name and no place yet"). To give it its place, follow the
-steps below: the entry in `locations.ts` is the switch, and nothing else has to change.
+- **Has:** the pieces (`cascades_specs` in `layers.py`: rigid, the Rune Barriers' way), every cut proofed on magenta, the water map,
+  the lights, the hovering islands, the wind, and its own idea (below). The three maps and the prompt are with the owner
+  (`Locations/TheCascades/parallax/`, `Locations/background-prompts.md`).
+- **Waits for the owner's background.** Until `TheCascades/parallax/TheCascadesBG.jpg` exists, `layers.py c` stands the blurry map in
+  for it and says so. The layers in `public/locations/cascades/` today are that stand-in: what shows behind the hillside when it moves is
+  a blur. **Do not ship them.** When the background is saved, run `python scripts/locations/layers.py c <proof-dir>` once and proof again.
+- **Waits for** its parchments (it hangs none, so its reveal plays as a journey: no name, a flare on the landing), its announcer line and
+  its three sounds. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
+- **Piece 1 is empty.** The aqueduct bridge, with the ruin on it, the sand ramp and the rune cliff under it, is the candidate: a plane
+  receding from the mountain (`row.slope`, depth 0 where it joins), so nothing slides at the joint. It is pale stone against pale cloud
+  and stands on the far mountain, so it was left in the ground in the first pass.
+- **Known:** the thin vines hanging in the right arch's opening are in the ground, not on the arch (too pale to cut; seen at 21:9 only).
+  The dark plants in the bottom left corner are a colour `key` (`violet`): a few ragged patches of soil are left between the blades.
+
+**A sky that turns (`LocationDef.vortex`, the Cascades' own idea).** The vortex over the citadel goes round its eye for ever. The mask
+is data.webp's blue (free in a place with no `energy`), drawn in `cascades()` as the open sky around the eye and feathered inwards, so
+neither the spire, the ring arch nor an island is ever inside it. `turned()` in `revealShaders.ts` samples the ground twice, each copy
+carried a little way along the turn and taken back while the other shows: the picture is never wound up, and at any moment it is close
+to its rest. Hero select's blurred ground does not turn yet.
+
+Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) is PROVISIONAL", "the Cascades ships the layers it was cut into").
 
 ## Adding a location
 

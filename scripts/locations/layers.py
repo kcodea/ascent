@@ -3,8 +3,8 @@
    piece's own colour is carried out under its soft edge, so no rim of background travels with it.
  - BEHIND: what a piece hides continues as the mirror of what is beside it (real texture), easing into a smooth fill.
  - FEET: where a piece stands on something it is faded in, and the ground under it has the piece's own depth, so nothing slides.
-python scripts/locations/layers.py [o|u|s|r|p] [proof-dir]      (from the repo root; see docs/locations.md)
-python scripts/locations/layers.py [o|u|s|r] [proof-dir] maps   (before there is a background: the maps the owner makes it from, into proof-dir)"""
+python scripts/locations/layers.py [o|u|s|r|p|c] [proof-dir]      (from the repo root; see docs/locations.md)
+python scripts/locations/layers.py [o|u|s|r|p|c] [proof-dir] maps   (before there is a background: the maps the owner makes it from, into proof-dir)"""
 import os
 import sys
 import numpy as np
@@ -878,6 +878,128 @@ def terys():
     master.resize((W, H), Image.LANCZOS).save(PUB + 'terys/full.webp', quality=88, method=6)
 
 
-PLACES = {'o': outskirts, 'u': underbelly, 's': scrapyard, 'r': runebarriers, 'p': terys}
+
+
+
+
+
+
+def violet(I, lum):
+    """the Cascades' plants: blade and vine are violet (blue well over green) and dark; what is behind them is olive ground, pale stone or pale mist"""
+    r, g, b = I[..., 0], I[..., 1], I[..., 2]
+    return (b - g > .14) & (lum < .42), (g - b > -.035) | (lum > .56)
+
+
+def cascades_specs():
+    """THE CASCADES' pieces (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have").
+    Rigid pieces and a ground that never bends (the Rune Barriers' way: carved stone stands everywhere, and the far mountain is one thing):
+     ground  the sky and its vortex, the citadel, the terraces and their falls, the floating islands, the cloud sea. It never moves; the
+             islands hover (`floats`), the falls run (`water`), the vortex turns (the place's own idea, a mask in data.webp's blue).
+     2 (middle) the near hillside, whole: the rune pillar at the left edge, the stair, the three pillars and the rune arch, the stone
+             blocks, the dune slope down to the frame's foot; and, on the right, the rune arch on its ledge with the falls under it.
+     3 (near) the cracked rock and the plants in the bottom left corner; the fallen rune slab with its rocks and plants, bottom centre.
+    Piece 1 is empty in this pass (see docs/locations.md: the aqueduct bridge is the candidate)."""
+    a1 = view(0.0, 0.0, 0.12, 0.2, 1500, 1062)
+    a2 = view(0.0, 0.16, 0.12, 0.36, 1500, 1062)
+    a3 = view(0.03, 0.26, 0.17, 0.5, 1500, 1091)
+    b1 = view(0.13, 0.0, 0.31, 0.3, 1500, 1061)
+    b2 = view(0.13, 0.27, 0.31, 0.57, 1500, 1061)
+    b3 = view(0.26, 0.34, 0.4, 0.58, 1500, 1091)
+    h1 = view(0.34, 0.52, 0.5, 0.78, 1500, 1034)
+    h2 = view(0.44, 0.66, 0.62, 0.92, 1500, 920)
+    h3 = view(0.58, 0.74, 0.76, 1.0, 1500, 920)
+    h4 = view(0.72, 0.8, 0.9, 1.0, 1500, 708)
+    c1 = view(0.86, 0.26, 1.0, 0.5, 1500, 1091)
+    c2 = view(0.86, 0.46, 1.0, 0.7, 1500, 1092)
+    c3 = view(0.8, 0.6, 1.0, 0.86, 1500, 828)
+    c4 = view(0.8, 0.8, 1.0, 1.0, 1500, 637)
+    e1 = view(0.0, 0.72, 0.17, 1.0, 1500, 1049)
+    e2 = view(0.15, 0.72, 0.32, 1.0, 1500, 1048)
+    f1 = view(0.5, 0.74, 0.66, 1.0, 1500, 1034)
+    # ── 2: the near hillside, along its skyline from the left edge to the frame's foot ──
+    hill = ([(-.04, -.04)]
+            + a1([(498, -30), (500, 150), (503, 330), (508, 480), (516, 512), (522, 600), (527, 700), (532, 800), (538, 900)])
+            + a2([(545, 100), (548, 200), (556, 300), (572, 365), (600, 375), (605, 420), (600, 470), (610, 520), (625, 600), (640, 690)])
+            + a3([(238, 150), (250, 205), (290, 165), (340, 135), (400, 120), (425, 130), (445, 170), (440, 230), (432, 275), (470, 272), (540, 268), (610, 275), (630, 300), (645, 350), (665, 410), (685, 450), (692, 478),
+                  (700, 440), (715, 432), (725, 455), (760, 460), (790, 470), (830, 470), (860, 485), (880, 520), (895, 535), (930, 540), (990, 535), (1000, 500), (1010, 440), (1030, 400), (1035, 340), (1060, 325), (1150, 300),
+                  (1200, 290), (1222, 286), (1215, 200), (1210, 100), (1208, 0)])
+            + b1([(108, 900), (112, 700), (118, 600), (125, 520), (140, 440), (150, 400), (165, 330), (180, 300), (195, 265), (190, 200), (200, 140), (215, 105), (240, 90), (300, 70), (340, 55), (400, 40), (430, 37), (445, 45),
+                  (520, 72), (522, 95), (570, 125), (572, 60), (580, 30), (600, 10), (640, -30), (1000, -30), (1000, 150), (1040, 150), (1075, 165), (1100, 200), (1125, 230), (1130, 300), (1132, 400), (1138, 480), (1142, 545),
+                  (1180, 590), (1230, 640), (1260, 668), (1300, 690), (1350, 715), (1400, 740), (1438, 758), (1440, 800), (1436, 850), (1434, 950)])
+            + b2([(1447, 40), (1450, 100), (1445, 160), (1438, 205), (1422, 250), (1418, 300)])
+            + b3([(432, 200), (440, 300), (448, 400), (452, 470), (462, 480), (465, 560), (468, 640), (470, 712), (520, 705), (600, 700), (680, 698), (720, 690), (790, 692), (850, 700), (900, 725), (960, 722), (1000, 728),
+                  (1003, 800), (1006, 900), (1008, 1040)])
+            + h1([(142, 215), (170, 210), (215, 205), (250, 225), (270, 260), (285, 300), (290, 333), (380, 338), (470, 342), (540, 350), (548, 400), (560, 470), (568, 520), (575, 530), (600, 510), (640, 520), (650, 545),
+                  (700, 562), (745, 580), (760, 570), (800, 560), (850, 545), (870, 560), (900, 565), (960, 580), (1000, 600), (1010, 615), (1050, 620), (1100, 625), (1110, 640), (1180, 648), (1240, 655), (1262, 675), (1258, 692)])
+            + h2([(290, 118), (300, 128), (400, 112), (500, 105), (600, 108), (660, 118), (680, 125), (688, 180), (685, 240), (695, 300), (698, 355), (740, 350), (790, 365), (850, 368), (880, 365), (960, 375), (1010, 385),
+                  (1025, 400), (1030, 440), (1050, 465), (1090, 455), (1160, 430), (1250, 405), (1350, 385), (1420, 375), (1480, 378)])
+            + h3([(300, 92), (325, 100), (340, 150), (365, 185), (368, 230), (345, 270), (342, 292), (420, 300), (465, 305), (470, 285), (540, 290), (570, 270), (600, 295), (650, 315), (700, 320), (745, 345), (760, 350),
+                  (830, 345), (880, 343), (960, 355), (1030, 372), (1075, 385), (1088, 420), (1095, 475), (1125, 470), (1160, 458), (1200, 490), (1215, 505), (1260, 515), (1300, 530), (1340, 548)])
+            + h4([(175, 345), (240, 350), (290, 322), (325, 325), (350, 360), (380, 385), (400, 390), (430, 420), (450, 400), (480, 398), (520, 430), (560, 478), (580, 500), (660, 524), (800, 566), (1000, 626), (1270, 708), (1400, 760)])
+            + [(.90, 1.04), (-.04, 1.04)])
+    arch_hole = b2([(1003, 8), (1050, 15), (1100, 42), (1140, 88), (1165, 150), (1183, 220), (1192, 300), (1188, 400), (1184, 500), (1180, 600), (1176, 700), (1174, 765), (1150, 760), (1128, 715), (1105, 640), (1085, 585), (1060, 560), (1000, 540), (940, 545), (930, 548),
+                    (935, 500), (948, 400), (958, 300), (962, 210), (952, 172), (975, 100), (1000, 40)])
+    far_rock = b3([(474, 636), (500, 650), (530, 678), (548, 706), (520, 703), (476, 709)])
+    # ── 2: the right arch on its ledge ──
+    ledge = (c1([(620, 520), (640, 510), (700, 490), (800, 460), (900, 440), (915, 432), (930, 420), (960, 400), (1000, 405), (1040, 395), (1080, 375), (1120, 345), (1160, 320), (1200, 318), (1250, 300), (1300, 298), (1350, 280),
+                 (1400, 295), (1450, 290), (1540, 270)])
+             + [(1.04, 1.04)]
+             + c4([(130, 680), (130, 460), (160, 385), (200, 385), (240, 360), (260, 300), (275, 200), (290, 90), (300, 0)])
+             + c3([(310, 620), (350, 580), (360, 500), (370, 430), (380, 372), (420, 335), (440, 325), (500, 310), (560, 305), (585, 300), (580, 280), (600, 270), (625, 262), (640, 240), (660, 200),
+                   (680, 130), (690, 105), (730, 92), (770, 95), (780, 120), (800, 130), (820, 128), (832, 80), (850, 65)])
+             + c2([(590, 700), (585, 600), (590, 500), (600, 480), (615, 400), (625, 300), (630, 180), (620, 100), (615, 0)])
+             + c1([(600, 850), (615, 800), (620, 740), (630, 650), (640, 600), (625, 560)]))
+    ledge_hole = (c1([(925, 900), (960, 830), (1010, 785), (1060, 765), (1100, 762), (1150, 775), (1200, 800), (1240, 850), (1265, 900), (1285, 960)])
+                  + c2([(1295, 100), (1300, 200), (1305, 350), (1312, 440), (1290, 445), (1230, 432), (1180, 450), (1120, 490), (1110, 560), (1065, 570), (1040, 610), (1000, 660), (990, 700), (975, 690), (960, 650),
+                        (920, 640), (880, 650), (872, 560), (868, 450), (872, 300), (880, 160), (897, 75), (915, 10)]))
+    # ── 3: the near corner and the fallen slab ──
+    corner = (e1([(100, 450), (180, 440), (260, 430), (330, 440), (400, 430), (430, 445), (470, 500), (490, 545), (560, 520), (650, 480), (750, 450), (850, 430), (900, 420), (960, 415), (1050, 400), (1150, 385),
+                  (1220, 385), (1250, 400), (1330, 392), (1400, 400), (1450, 420)])
+              + e2([(150, 470), (205, 560), (225, 640), (300, 760), (420, 800), (600, 840), (800, 880), (1000, 930), (1150, 980), (1230, 1048), (1260, 1080)]) + [(.30, 1.04), (-.04, 1.04), (-.04, .845)])
+    slab = f1([(0, 425), (60, 400), (150, 365), (250, 320), (345, 265), (420, 250), (450, 262), (520, 238), (600, 210), (700, 180), (800, 150), (900, 125), (1000, 100), (1030, 97), (1100, 105), (1120, 125), (1140, 180),
+               (1165, 230), (1160, 280), (1140, 320), (1135, 400), (1140, 500), (1145, 590), (1200, 610), (1250, 630), (1290, 680), (1300, 740), (1310, 780), (1260, 800), (1230, 840), (1300, 900), (1340, 930), (1400, 930), (1430, 1000), (1440, 1060),
+               (530, 1060), (530, 900), (545, 860), (530, 800), (420, 800), (300, 790), (180, 730), (135, 690), (130, 610), (70, 575), (100, 540), (110, 490), (60, 470), (0, 445)])
+    spikes = e2([(95, 350), (195, 330), (255, 285), (300, 290), (470, 255), (520, 270), (560, 330), (640, 440), (820, 530), (900, 640), (1010, 650), (1080, 700), (1200, 820), (1290, 950), (1300, 1060), (1230, 1048), (1150, 980),
+                 (1000, 930), (800, 880), (600, 840), (420, 800), (300, 760), (225, 640), (205, 560), (150, 470)])
+    return {
+        1: dict(groups=[([[(-.5, -.5), (-.49, -.5), (-.49, -.49)]], None, 2)]),  # empty
+        2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=44,
+                mist=[(c4([(300, 470), (1540, 470), (1540, 700), (900, 700), (300, 500)]), 14)]),
+        3: dict(groups=[([corner], None, 8), ([slab], None, 8)], key=[(spikes, violet)]),
+        'snap': True, 'tone': .06, 'planes': lambda x: [.075 + 0 * x, .130, .250],
+    }
+
+
+def cascades():
+    """THE CASCADES (owner 2026-11-29). `cascades_specs` are its pieces. Wind on plants and vines only; its own idea is the sky: the vortex
+    over the citadel turns about its eye (a mask in data.webp's blue, feathered well inside the sky so nothing but cloud moves).
+    PROVISIONAL until the owner's background is painted (Locations/background-prompts.md): without `TheCascades/parallax/TheCascadesBG.jpg`
+    this runs on the blurry map as a stand-in, which is good enough to proof the cuts and to look at in the game, and is NOT shippable."""
+    global VP
+    VP = [.558, .158]
+    file = 'TheCascades/TheCascades4k.jpg'
+    back = next((b for b in ('TheCascades/parallax/TheCascadesBG.jpg', 'TheCascades/parallax/TheCascadesBG.png', 'TheCascades/parallax/background.png') if os.path.exists(ART + b)), None)
+    if not back and not MAPS:
+        back = 'TheCascades/parallax/1-background-blurry.png'
+        print('c PROVISIONAL: no owner background yet, standing in the blurry map. Do not ship these layers.', flush=True)
+    # wind: plants and vines only, never stone
+    wind = soft([([(0, .845), (.07, .85), (.075, 1), (0, 1)], .6),                                                     # the leafy plant in the corner
+                 ([(.155, .78), (.215, .78), (.25, .86), (.30, .93), (.30, 1), (.16, 1)], .8),                            # the blade plants beside the cracked rock
+                 ([(.575, .86), (.655, .87), (.665, 1), (.575, 1)], .7),                                                 # the plants under the fallen slab
+                 ([(.02, .36), (.075, .36), (.085, .45), (.02, .47)], .5),                                                # lavender on the hillside
+                 ([(.27, .685), (.31, .685), (.31, .74), (.27, .74)], .5),
+                 ([(.495, .815), (.535, .815), (.535, .86), (.495, .86)], .45), ([(.625, .805), (.67, .81), (.67, .835), (.625, .83)], .4),
+                 ([(.935, .365), (1, .345), (1, .40), (.94, .415)], .5)], 9)                                                 # the growth on the right arch
+    # ITS OWN IDEA: the vortex over the citadel turns. The mask is the open sky around its eye, feathered inwards so neither the spire, the
+    # ring arch nor an island is ever inside it; revealShaders.ts turns what is under it about the eye (data.webp's blue, `LocationDef.vortex`).
+    sky = raster([[(.30, -.02), (.82, -.02), (.82, .07), (.74, .095), (.655, .095), (.62, .085), (.59, .065), (.575, .02), (.545, .02), (.53, .06), (.49, .05), (.455, .065), (.43, .095), (.41, .135), (.397, .135), (.392, .025),
+                   (.355, .015), (.33, .05)]], 12 * S)
+    yy, xx = np.mgrid[0:H, 0:W]
+    r = np.hypot((xx / W - .552) * W / H, yy / H - .075)
+    e = np.clip(sky * 2 - 1, 0, 1) * np.clip(1.25 - r / .42, 0, 1)
+    make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back)
+
+
+PLACES = {'o': outskirts, 'u': underbelly, 's': scrapyard, 'r': runebarriers, 'p': terys, 'c': cascades}
 for k in (ARGS[:1] or list(PLACES)):
     PLACES[k]()

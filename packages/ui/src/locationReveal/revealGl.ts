@@ -415,6 +415,7 @@ export class RevealGl {
     if (u.SECOND) gl.uniform3fv(u.SECOND, loc.second);
     if (u.PLN) gl.uniform3f(u.PLN, loc.row?.depth ?? 0.075, loc.row?.slope ?? 0, loc.row ? 0 : 1);
     if (u['FLT[0]']) gl.uniform4fv(u['FLT[0]'], fourOf(loc.floats));
+    if (u.VX) gl.uniform3f(u.VX, (loc.vortex?.[0] ?? 0) + this.ofs[0], (loc.vortex?.[1] ?? 0) + this.ofs[1], loc.vortex ? 1 : 0);
     if (u.EN) gl.uniform1f(u.EN, loc.energy ? 1 : 0);
     if (u['EC[0]']) gl.uniform4fv(u['EC[0]'], fourOf(loc.energy));
     for (const n in vals) {

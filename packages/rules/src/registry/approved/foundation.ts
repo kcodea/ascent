@@ -8912,8 +8912,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'none, for bots, or with opponent cosmetics off) with no art, name, text or stats, and no card identity anywhere in '
       + 'the page. It starts from the hand their recorded board carried in (minions, then spells; none for an older '
       + 'recording). A card the opponent gains mid-fight joins it the moment it arrives. A minion they summon from hand '
-      + 'lifts out of that face-down card with the shared lift-and-land (R-HANDSUMMON-FX-01); a copy summon greys the card '
-      + 'for the fight, as the player\'s does, and a consuming summon removes it. Presentation only.',
+      + 'comes out of that face-down card with the shared summon-from-hand effect (R-HANDSUMMON-FX-01); a copy summon greys '
+      + 'the card once it is spent, as the player\'s does, and a consuming summon removes it. Presentation only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

@@ -7,32 +7,31 @@ import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV 🃏 HAND SUMMON tuner (owner asks 2026-10-23: "put the hand summon options in a tuner for me", then "use the lift
- * and land animation, but smooth it out"): every timing and size of the one seamless lift-and-land a minion summoned
- * from the hand plays, and of its landing. Live: the runtime reads the config at every launch. ▶ Preview plays it on
+ * DEV 🃏 HAND SUMMON tuner (owner ask 2026-10-23: "put the hand summon options in a tuner for me"; the effect itself was
+ * reworked 2026-11-30): every timing and size of what a minion summoned from the hand plays: the hand card's lift, the
+ * light's travel, the minion forming and its landing. Live: the runtime reads the config at every launch. ▶ Preview plays it on
  * the screen as it is (the first hand card to the right-most board minion); ▶ Preview ×3 checks the stagger. Copy
  * values → paste into `handSummonConfig.ts` DEFAULTS to bake.
  */
 type Key = keyof HandSummonConfig;
 const ROWS: [Key, string, TunerUnit | undefined, string, string, 'toggle'?][] = [
-  ['pathMs', 'Copy path time', 'ms', 'How long the hand card copy takes from its hand slot until it has dissolved.', 'The card leaves'],
-  ['riseHeight', 'Lift height', '×', 'How high it lifts straight up first, as a share of the card height.', 'The card leaves'],
-  ['riseScale', 'Lift swell', '×', 'How much larger it swells as it lifts.', 'The card leaves'],
-  ['drift', 'Travel toward slot', '×', 'How far toward the board slot it carries on before it has dissolved.', 'The card leaves'],
-  ['endScale', 'Size when gone', '×', 'How small it is when it has dissolved.', 'The card leaves'],
-  ['liftGlow', 'Lift glow', 'opacity', 'The soft glow behind the card as it lifts. 0 hides it.', 'The card leaves'],
-  ['appearAt', 'Minion appears at', 'ms', 'When the minion starts to form in its slot, after the lift starts. The copy starts to dissolve just after.', 'The minion forms'],
-  ['settleMs', 'Form time', 'ms', 'How long the minion takes to form and settle. It is solid at 40% of this.', 'The minion forms'],
+  ['ackMs', 'Lift time', 'ms', 'How long the hand card takes to lift.', 'The hand card'],
+  ['ackBackMs', 'Settle time', 'ms', 'How long it takes to settle back into the hand.', 'The hand card'],
+  ['ackLift', 'Lift height', '×', 'How far it lifts toward the board, as a share of the card height.', 'The hand card'],
+  ['ackScale', 'Lift swell', '×', 'How much larger it swells at the top of the lift.', 'The hand card'],
+  ['departAt', 'Light leaves at', 'ms', 'When the streak of light leaves the hand card, after the lift starts.', 'The light'],
+  ['travelMs', 'Travel time', 'ms', 'How long the light takes to reach the board slot. The minion starts to form as it arrives.', 'The light'],
+  ['arc', 'Path bow', '×', 'How far the path bows sideways, as a share of the distance. 0 is a straight line.', 'The light'],
+  ['streakSize', 'Light size', '×', 'The size of the streak, against the board card width.', 'The light'],
+  ['settleMs', 'Form time', 'ms', 'How long the minion takes to form and settle. It is solid early, as it comes out of the landing flash.', 'The minion forms'],
   ['formFrom', 'Starts at size', '×', 'How small the minion is as it starts to form.', 'The minion forms'],
   ['overshoot', 'Overshoot', '×', 'The one slight overshoot it eases back from. 1 = none.', 'The minion forms'],
-  ['pulseSize', 'Ring size', '×', 'Landing ring radius, as a share of the card width. 0 hides the ring.', 'Landing'],
-  ['pulseAlpha', 'Ring opacity', 'opacity', 'Peak opacity of the landing ring.', 'Landing'],
-  ['pulseMs', 'Ring time', 'ms', 'How long the landing ring and its core glow last.', 'Landing'],
-  ['pulseCore', 'Core glow', '×', 'The warm glow at the centre of the landing, as a share of the card width. 0 hides it.', 'Landing'],
-  ['pulseSparks', 'Sparks', undefined, 'Sparks off the landing. Always 0 on phones.', 'Landing'],
-  ['dust', 'Landing dust', undefined, 'The game’s arrival dust under the minion.', 'Landing', 'toggle'],
+  ['landGlow', 'Light behind the card', 'opacity', 'The light behind the minion as it lands. 0 hides it.', 'Landing'],
+  ['landWave', 'Ground wave', 'opacity', 'The low wave under the minion as it lands. 0 hides it.', 'Landing'],
+  ['landSparks', 'Sparks', undefined, 'Sparks off the landing. Always 0 on phones.', 'Landing'],
+  ['landDust', 'Dust puffs', undefined, 'Pale dust pushed out along the ground. Always 0 on phones.', 'Landing'],
   ['sound', 'Summon sound', undefined, 'The summon sound on the landing.', 'Landing', 'toggle'],
-  ['staggerMs', 'Stagger', 'ms', 'Between several minions summoned at once. Shorter than the motion, so a chain flows.', 'Several at once'],
+  ['staggerMs', 'Stagger', 'ms', 'Between several minions summoned on one frame (the Shop). In combat each one is its own beat.', 'Several at once'],
 ];
 
 const controls: TunerControl<Key>[] = ROWS.map(([key, label, unit, hint, group, kind]): TunerControl<Key> => {

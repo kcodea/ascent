@@ -133,7 +133,8 @@ describe('the locations', () => {
     for (const l of CASCADES.lights) {
       expect(l).toHaveLength(7);
       expect(l[0]! > 0 && l[0]! < 1 && l[1]! > 0 && l[1]! < 1).toBe(true);
-      expect([0, 0.13, 0.25]).toContain(l[3]);
+      // the ground, piece 2, piece 3, or piece 1's plane where the light stands on it
+      expect([0, 0.13, 0.25, Math.round(Math.max(0, 0.2 * (l[0]! - 0.615)) * 1000) / 1000]).toContain(l[3]);
     }
     for (const [w, h] of [[3440, 1440], [1600, 900], [1280, 1024]] as const) {
       const [x, y] = slideFor(CASCADES, w, h);

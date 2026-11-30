@@ -395,13 +395,15 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
             a = matte(I, ~unk, val)
             a = np.clip((a - .07) / .85, 0, 1)
         a = np.where(near > .5, np.maximum(a, solid), a)
+        a0 = a if specs.get('faded') else None   # `faded`: what a mist fades out keeps the painting's own colour (wide fades; the Cascades)
         a = a * (1 - np.clip(fade * 1.02, 0, 1))
+        af = a if a0 is None else a0
         mine = gaussian_filter(fade, 9 * S)
         free &= ~((a > .015) & (mine < .10))
         clean = (a > .94) & (near < .03)
         clean = binary_erosion(clean, iterations=1, border_value=1)
         if specs.get('snap'):              # a piece's colour never comes from its own soft edge
-            clean = binary_erosion(a > .9, iterations=2, border_value=1) & (near < .03) | ((a > .97) & ~binary_dilation(a < .5, iterations=2) & (near < .03))
+            clean = binary_erosion(af > .9, iterations=2, border_value=1) & (near < .03) | ((af > .97) & ~binary_dilation(af < .5, iterations=2) & (near < .03))
         F = mirror(I, clean, sp.get('reach', 34))
         if sp.get('misty'):                # what is behind a nearer piece here is mist: the light around it, with no crease and no stone
             acc, got = np.zeros_like(I), np.zeros((H, W))
@@ -884,21 +886,31 @@ def terys():
 
 
 
+
+
+
+
 def violet(I, lum):
     """the Cascades' plants: blade and vine are violet (blue well over green) and dark; what is behind them is olive ground, pale stone or pale mist"""
     r, g, b = I[..., 0], I[..., 1], I[..., 2]
-    return (b - g > .14) & (lum < .42), (g - b > -.035) | (lum > .56)
+    return (b - g > .14) & (r - b < -.02) & (lum < .42), (g - b > -.035) | (r - b > .035) | (lum > .56)
+
+
+def drip(I, lum):
+    """what hangs in an opening against cloud: vines and drips of sand are violet and mid-dark; the cloud behind is pale"""
+    g, b = I[..., 1], I[..., 2]
+    return (lum < .63) & (b - g > .17), lum > .72
 
 
 def cascades_specs():
     """THE CASCADES' pieces (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have").
     Rigid pieces and a ground that never bends (the Rune Barriers' way: carved stone stands everywhere, and the far mountain is one thing):
-     ground  the sky and its vortex, the citadel, the terraces and their falls, the floating islands, the cloud sea. It never moves; the
+     ground  the sky and its vortex, the citadel, the terraces and their falls, the far aqueducts, the floating islands, the cloud sea. It never moves; the
              islands hover (`floats`), the falls run (`water`), the vortex turns (the place's own idea, a mask in data.webp's blue).
      2 (middle) the near hillside, whole: the rune pillar at the left edge, the stair, the three pillars and the rune arch, the stone
              blocks, the dune slope down to the frame's foot; and, on the right, the rune arch on its ledge with the falls under it.
      3 (near) the cracked rock and the plants in the bottom left corner; the fallen rune slab with its rocks and plants, bottom centre.
-    Piece 1 is empty in this pass (see docs/locations.md: the aqueduct bridge is the candidate)."""
+     1 (far middle) the aqueduct bridge, the ruin on it, the sand ramp and the rune bluff it lands on: a plane receding from its joint."""
     a1 = view(0.0, 0.0, 0.12, 0.2, 1500, 1062)
     a2 = view(0.0, 0.16, 0.12, 0.36, 1500, 1062)
     a3 = view(0.03, 0.26, 0.17, 0.5, 1500, 1091)
@@ -916,6 +928,14 @@ def cascades_specs():
     e1 = view(0.0, 0.72, 0.17, 1.0, 1500, 1049)
     e2 = view(0.15, 0.72, 0.32, 1.0, 1500, 1048)
     f1 = view(0.5, 0.74, 0.66, 1.0, 1500, 1034)
+    v1 = view(0.945, 0.415, 0.985, 0.48, 1500, 1032)
+    k1 = view(0.61, 0.43, 0.73, 0.63, 1500, 1060)
+    k2 = view(0.7, 0.4, 0.82, 0.6, 1500, 1060)
+    k3 = view(0.78, 0.44, 0.9, 0.64, 1500, 1060)
+    k4 = view(0.72, 0.58, 0.88, 0.84, 1500, 1034)
+    k5 = view(0.61, 0.6, 0.75, 0.84, 1500, 1091)
+    r1 = view(0.725, 0.385, 0.79, 0.5, 1500, 1128)
+    r2 = view(0.725, 0.47, 0.8, 0.62, 1500, 1276)
     # ── 2: the near hillside, along its skyline from the left edge to the frame's foot ──
     hill = ([(-.04, -.04)]
             + a1([(498, -30), (500, 150), (503, 330), (508, 480), (516, 512), (522, 600), (527, 700), (532, 800), (538, 900)])
@@ -952,21 +972,53 @@ def cascades_specs():
     ledge_hole = (c1([(925, 900), (960, 830), (1010, 785), (1060, 765), (1100, 762), (1150, 775), (1200, 800), (1240, 850), (1265, 900), (1285, 960)])
                   + c2([(1295, 100), (1300, 200), (1305, 350), (1312, 440), (1290, 445), (1230, 432), (1180, 450), (1120, 490), (1110, 560), (1065, 570), (1040, 610), (1000, 660), (990, 700), (975, 690), (960, 650),
                         (920, 640), (880, 650), (872, 560), (868, 450), (872, 300), (880, 160), (897, 75), (915, 10)]))
+    # ── 1 (far middle): the aqueduct bridge from where it leaves the mountain, the ruin on it, the sand ramp, the rune bluff it lands on and the
+    #    ruins on that. One plane receding from the joint (depth 0 there: `planes`), so nothing tears where it meets the mountain. ──
+    bridge = ([(.615, .436)]
+              + k1([(100, 42), (200, 32), (300, 24), (325, 26), (400, 72), (500, 112), (600, 150), (720, 172), (800, 178), (870, 175), (880, 150), (960, 150), (975, 172), (1130, 178), (1150, 176)])
+              + k2([(90, 320), (110, 290), (125, 300), (175, 300), (180, 245), (215, 245), (218, 300), (232, 300), (235, 262), (252, 262), (255, 100), (262, 82), (345, 78)])
+              + r1([(60, 291), (95, 300), (150, 250), (145, 210), (165, 160), (250, 145), (440, 150), (470, 115), (490, 150), (630, 145), (650, 125), (660, 145), (1000, 130), (1140, 125), (1260, 150), (1290, 200), (1305, 300),
+                    (1310, 500), (1300, 700), (1310, 840), (1340, 850), (1360, 960), (1400, 1060), (1440, 1128)])
+              + k2([(1110, 520), (1150, 495), (1165, 520), (1190, 505), (1220, 510), (1235, 440), (1250, 360), (1262, 345), (1400, 340), (1420, 350), (1440, 440), (1465, 560), (1475, 590)])
+              + k3([(500, 372), (560, 310), (640, 300), (668, 290), (672, 150), (680, 130), (930, 128), (935, 160), (905, 185), (940, 200), (960, 260), (955, 290), (1000, 285), (1050, 300), (1060, 330), (1055, 480), (1045, 650),
+                    (1040, 800), (1060, 900)])
+              + k4([(1400, 200), (1400, 330), (1250, 400), (1150, 440), (1100, 500), (900, 570), (700, 620), (500, 660), (300, 700), (150, 720), (40, 780)])
+              + [(.72, .78), (.615, .78)])
+    arch2 = (k1([(865, 1060), (868, 640), (862, 600), (872, 520), (900, 440), (950, 380), (1010, 335), (1080, 315), (1150, 320), (1210, 350), (1260, 410), (1295, 500), (1305, 600), (1298, 640), (1292, 700), (1290, 1060)])
+             + k5([(1095, 300), (1098, 620), (1100, 1091)]) + [(.70, .80), (.68, .80)] + k5([(762, 1091), (760, 900), (755, 500), (745, 200)]))
+    under = (r2([(175, 1276), (175, 690), (185, 600), (200, 500), (240, 400), (300, 320), (360, 270), (400, 245), (430, 245), (480, 330), (520, 400), (560, 440), (620, 540), (700, 640), (800, 740), (900, 830), (950, 900),
+                 (900, 960), (760, 1000), (640, 1040), (560, 1080), (530, 1110)])
+             + k4([(290, 85), (270, 200), (255, 300), (215, 330), (200, 400), (190, 480), (170, 540), (130, 552)]))
+    windows = [r1(q) for q in [[(72, 740), (70, 480), (80, 400), (92, 385), (102, 420), (104, 740)],
+                               [(250, 770), (248, 480), (255, 400), (280, 330), (320, 290), (350, 278), (385, 295), (420, 340), (438, 400), (440, 480), (435, 700), (430, 760), (400, 755), (370, 775), (300, 780)],
+                               [(600, 775), (598, 480), (610, 400), (640, 330), (680, 290), (715, 272), (760, 290), (800, 340), (822, 410), (825, 480), (820, 700), (818, 770), (700, 770), (640, 780)],
+                               [(975, 720), (972, 470), (980, 400), (1000, 340), (1030, 305), (1045, 300), (1075, 330), (1095, 400), (1100, 440), (1098, 700), (1090, 740), (1060, 770), (1010, 750)]]]
+    windows.append(k3([(822, 440), (820, 300), (835, 240), (870, 205), (905, 215), (925, 260), (935, 330), (925, 400), (920, 445), (880, 440)]))
+    drips = r2([(380, 245), (480, 330), (560, 440), (620, 540), (720, 640), (720, 900), (540, 900), (460, 760), (385, 420)])        # the sand's drips under the ramp
+    vines2 = k1([(1000, 325), (1100, 318), (1095, 460), (1010, 450)])                                                           # and the vines in the bridge's arch
+    vines = v1([(540, 240), (640, 205), (720, 205), (860, 285), (1000, 470), (1060, 530), (1062, 880), (960, 880), (950, 800), (540, 680)])   # the vines in the right arch's opening
+    p1_mist = [([(.598, .40), (.634, .40), (.634, .82), (.598, .82)], 8),                                                        # in from the joint
+               ([(.60, .715), (.745, .715), (.745, .84), (.60, .84)], 14),                                                       # the piers, down into the gorge's mist
+               (k4([(-40, 640), (200, 600), (450, 600), (650, 520), (900, 450), (1100, 370), (1250, 300), (1300, 235), (1540, 215), (1540, 900), (-40, 900)]), 10),   # the bluff's faces, into the cloud
+               (r2([(600, 520), (960, 780), (1000, 900), (900, 960), (760, 900), (620, 700)]), 5),                               # the ramp's hazy underside
+               (k3([(1015, 185), (1080, 185), (1080, 300), (1015, 300)]), 3),
+               ([(.705, .59), (.738, .59), (.738, .82), (.705, .82)], 8)]                                                        # the third pier, lost in cloud below its arch                                                    # where the far aqueduct (the ground's) meets it
     # ── 3: the near corner and the fallen slab ──
     corner = (e1([(100, 450), (180, 440), (260, 430), (330, 440), (400, 430), (430, 445), (470, 500), (490, 545), (560, 520), (650, 480), (750, 450), (850, 430), (900, 420), (960, 415), (1050, 400), (1150, 385),
                   (1220, 385), (1250, 400), (1330, 392), (1400, 400), (1450, 420)])
               + e2([(150, 470), (205, 560), (225, 640), (300, 760), (420, 800), (600, 840), (800, 880), (1000, 930), (1150, 980), (1230, 1048), (1260, 1080)]) + [(.30, 1.04), (-.04, 1.04), (-.04, .845)])
     slab = f1([(0, 425), (60, 400), (150, 365), (250, 320), (345, 265), (420, 250), (450, 262), (520, 238), (600, 210), (700, 180), (800, 150), (900, 125), (1000, 100), (1030, 97), (1100, 105), (1120, 125), (1140, 180),
                (1165, 230), (1160, 280), (1140, 320), (1135, 400), (1140, 500), (1145, 590), (1200, 610), (1250, 630), (1290, 680), (1300, 740), (1310, 780), (1260, 800), (1230, 840), (1300, 900), (1340, 930), (1400, 930), (1430, 1000), (1440, 1060),
-               (530, 1060), (530, 900), (545, 860), (530, 800), (420, 800), (300, 790), (180, 730), (135, 690), (130, 610), (70, 575), (100, 540), (110, 490), (60, 470), (0, 445)])
+               (530, 1060), (530, 900), (545, 860), (530, 800), (420, 800), (300, 790), (277, 767), (225, 745), (176, 726), (135, 696), (131, 680), (202, 678), (225, 655), (251, 618), (262, 588), (279, 558), (277, 528),
+               (262, 509), (244, 494), (210, 490), (176, 501), (150, 528), (135, 546), (112, 543), (101, 528), (105, 485), (49, 458), (15, 451), (0, 440)])
     spikes = e2([(95, 350), (195, 330), (255, 285), (300, 290), (470, 255), (520, 270), (560, 330), (640, 440), (820, 530), (900, 640), (1010, 650), (1080, 700), (1200, 820), (1290, 950), (1300, 1060), (1230, 1048), (1150, 980),
                  (1000, 930), (800, 880), (600, 840), (420, 800), (300, 760), (225, 640), (205, 560), (150, 470)])
     return {
-        1: dict(groups=[([[(-.5, -.5), (-.49, -.5), (-.49, -.49)]], None, 2)]),  # empty
-        2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=44,
-                mist=[(c4([(300, 470), (1540, 470), (1540, 700), (900, 700), (300, 500)]), 14)]),
+        1: dict(groups=[([bridge], [arch2, under] + windows, 4)], key=[(drips, drip), (vines2, drip)], mist=p1_mist, reach=22),
+        2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=44, key=[(vines, drip)],
+                mist=[(c4([(95, 445), (175, 445), (175, 512), (95, 500)]), 5)]),      # the foot of the ledge's left cliff, in haze
         3: dict(groups=[([corner], None, 8), ([slab], None, 8)], key=[(spikes, violet)]),
-        'snap': True, 'tone': .06, 'planes': lambda x: [.075 + 0 * x, .130, .250],
+        'snap': True, 'faded': True, 'tone': .06, 'planes': lambda x: [np.clip(.2 * (x - .615), 0, .2), .130, .250],
     }
 
 

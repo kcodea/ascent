@@ -133,7 +133,7 @@ make('terys', [
 
 
 # THE CASCADES (2026-11-29): every fall by its two edges, traced on crops gridded in this map's own units. The falls on the far mountain
-# are the ground's; the three under the right arch are on piece 2 and travel with it (the shader reads this map in each piece's own space).
+# are the ground's; the two on the bluff are on piece 1 and the three under the right arch on piece 2, and travel with them (the shader reads this map in each piece's own space).
 make('cascades', [
     # the citadel's own fall, and the lips under it
     raw([(969, 183), (973, 210), (971, 242)], [(1012, 181), (1011, 210), (1009, 237)], 3, 14, 1),
@@ -163,6 +163,8 @@ make('cascades', [
     raw([(1572, 200), (1573, 290)], [(1580, 200), (1581, 290)], 2, 40, .5),
     raw([(1438, 212), (1437, 320)], [(1448, 212), (1447, 320)], 2, 50, .7),
     raw([(1284, 170), (1284, 250)], [(1290, 170), (1290, 250)], 2, 40, .5),
+    # on the bluff (piece 1)
+    raw([(1479, 498), (1477, 530)], [(1487, 498), (1487, 530)], 2, 10, .8), raw([(1545, 507), (1545, 544)], [(1553, 507), (1554, 544)], 2, 14, .8),
     # under the right arch (piece 2)
     raw([(1622, 588), (1608, 650), (1603, 745)], [(1650, 592), (1648, 650), (1650, 745)], 3, 40, 1),
     raw([(1657, 596), (1655, 660), (1652, 745)], [(1682, 598), (1680, 660), (1680, 745)], 3, 40, 1),

@@ -41,24 +41,37 @@ kept out of `LOCATIONS`), so a developer build (`showsProvisional()`: `import.me
 Locations row. What it has, and what it waits for:
 
 - **Has:** the pieces (`cascades_specs` in `layers.py`: rigid, the Rune Barriers' way), every cut proofed on magenta, the water map,
-  the lights, the hovering islands, the wind, and its own idea (below). The three maps and the prompt are with the owner
-  (`Locations/TheCascades/parallax/`, `Locations/background-prompts.md`).
+  the lights (each overlaid on the painting and corrected), the hovering islands, the wind, and its own idea (below). The three maps and
+  the prompt are with the owner (`Locations/TheCascades/parallax/`, `Locations/background-prompts.md`).
+- **Its pieces.** 1: the aqueduct bridge from where it leaves the mountain, the ruin on it, the sand ramp, the rune bluff it lands on. It
+  is a plane receding from that joint (`row: { depth: -0.011, slope: 0.2 }`, so depth 0 at x = 0.615 and left of it, clamped), which is
+  why nothing tears where bridge meets mountain; its lights carry the plane's depth at their own x. 2: the near hillside whole, and the
+  right arch on its ledge. 3: the corner plants and the fallen slab. Everything else is the ground.
 - **Waits for the owner's background.** Until `TheCascades/parallax/TheCascadesBG.jpg` exists, `layers.py c` stands the blurry map in
-  for it and says so. The layers in `public/locations/cascades/` today are that stand-in: what shows behind the hillside when it moves is
+  for it and says so. The layers in `public/locations/cascades/` today are that stand-in: what shows behind a piece when it moves is
   a blur. **Do not ship them.** When the background is saved, run `python scripts/locations/layers.py c <proof-dir>` once and proof again.
 - **Waits for** its parchments (it hangs none, so its reveal plays as a journey: no name, a flare on the landing), its announcer line and
   its three sounds. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
-- **Piece 1 is empty.** The aqueduct bridge, with the ruin on it, the sand ramp and the rune cliff under it, is the candidate: a plane
-  receding from the mountain (`row.slope`, depth 0 where it joins), so nothing slides at the joint. It is pale stone against pale cloud
-  and stands on the far mountain, so it was left in the ground in the first pass.
-- **Known:** the thin vines hanging in the right arch's opening are in the ground, not on the arch (too pale to cut; seen at 21:9 only).
-  The dark plants in the bottom left corner are a colour `key` (`violet`): a few ragged patches of soil are left between the blades.
+- **Refused, and why.** The lowest front terrace (the cliff with the falls, centre left, under the bridge's level) is not a piece: its
+  river runs unbroken from the terrace above and into the bridge's first pier, so a cut there has no edge that is not water or mist, and
+  the falls would shear at the lip. The far aqueducts (left, and behind the right arch) and the bridge's first pier with the sand
+  spilling down it stay in the ground: they are the mountain's.
+- **`faded`** (new in `layers.py`, the Cascades only): where a `mist` fades a piece out, the piece keeps the painting's own colour
+  under the fade. Without it a wide fade gave the piece the mirror fill there, which showed at rest (`lost-c.png`).
+- **Known.** Piece 1's piers and the bluff's faces fade into the cloud rather than end at an edge (there is none in the painting): with
+  the stand-in background the fade reads soft; judge it again on the owner's. Vines and sand drips in an opening are colour `key`
+  zones (`drip`): the darker ones travel with their arch, the palest strands stay in the ground. The dark plants in the bottom left
+  corner are a `key` (`violet`).
 
 **A sky that turns (`LocationDef.vortex`, the Cascades' own idea).** The vortex over the citadel goes round its eye for ever. The mask
 is data.webp's blue (free in a place with no `energy`), drawn in `cascades()` as the open sky around the eye and feathered inwards, so
-neither the spire, the ring arch nor an island is ever inside it. `turned()` in `revealShaders.ts` samples the ground twice, each copy
-carried a little way along the turn and taken back while the other shows: the picture is never wound up, and at any moment it is close
-to its rest. Hero select's blurred ground does not turn yet.
+neither the spire, the ring arch nor an island is ever inside it. `turned()` in `revealShaders.ts` (shared with hero select's blurred
+ground in `placeGl.ts`) samples the picture twice, each copy carried a little way along the turn and taken back while the other shows:
+the picture is never wound up, and at any moment it is close to its rest. It is deliberately slow and small; if it is to be the moment
+someone remembers, it wants more (the bright inner band of the swirl is outside the mask today, to keep clear of the spire).
+
+**Showing it.** A developer build only: Practice's dev-only Locations row, Cascades. A production build (a bench build too) takes the
+null, because both the provisional place and the Practice set pick are DEV-only, so its frames have been measured on a dev server only.
 
 Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) is PROVISIONAL", "the Cascades ships the layers it was cut into").
 

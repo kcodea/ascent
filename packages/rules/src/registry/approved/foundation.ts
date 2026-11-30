@@ -5675,7 +5675,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'gone once you leave the tab or the Collection; selecting an item clears its badge at once. A tab you have not '
       + 'opened keeps its count, so the count still leads you to it. While anything is NEW the Collection offers "Mark '
       + 'all as seen": one press clears every badge on every tab at once (and on every device), and the button leaves '
-      + 'with the last badge. The item you are wearing never wears NEW. Looking '
+      + 'with the last badge. The item you are wearing never wears NEW, except an emote in the emote menu: a new emote that '
+      + 'dropped into an empty menu position by itself still wears NEW (and is on the New tab) until looked at; a starter '
+      + 'emote never wears NEW. Looking '
       + 'at an item you do not own never spends its badge. Everything owned when the account-level list was introduced '
       + 'counted as seen. On a server from before that change the list is the device\x27s own, with a one-time baseline '
       + 'of what is owned. A player can only ever mark their own items seen. This holds for every category, present and '
@@ -5703,7 +5705,13 @@ export const FOUNDATION_RULES: GameRule[] = [
         ref: 'Claude Code session, 2026-10-11 (follow-up, same PR)',
         quote: 'we should also create a button that "Marks all as seen". when a player clicks that, all "new" pills go away.',
       },
+      {
+        kind: 'owner-chat',
+        ref: 'Mike, Claude Code session 2026-11-29 (emotes that filled an empty menu position were hidden from the New tab)',
+        quote: 'yes make the new tab show them too',
+      },
       { kind: 'fix-pr', ref: 'PR #2030 fix/collection-new-baseline (2026-10-11)' },
+      { kind: 'code', ref: 'feat/new-tab-placed-emotes: packages/ui/src/progression/CollectionScreen.tsx (`fresh`: an emote in the menu still counts, starters never)' },
       { kind: 'code', ref: 'supabase/migrations/2026-10-11-cosmetics-seen.sql (player_cosmetics.seen_at, the baseline, mark_cosmetics_seen); packages/ui/src/progression/progressionRemote.ts (fetchSeenCosmeticIds, markCosmeticsSeenRemote); packages/ui/src/progression/progressionStore.ts (refreshSeenList on the probe, markCosmeticsSeen, `seenKnown`); packages/ui/src/progression/collectionSeen.ts (the device copy, hasSeenBaseline, the pre-migration ensureSeenBaseline); packages/ui/src/progression/CollectionScreen.tsx (`seenFor` snapshot, `seenReady`, the clear-on-view effect, `fresh`, `markAllSeen`)' },
     ],
     currentBehaviour:
@@ -5713,7 +5721,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'client keeps the list per device with the one-time baseline (PARTIAL there: an item earned on one device shows '
       + 'NEW once on each other device). Before 2026-10-11 the list was device-only, started empty in every browser storage '
       + '(each dev port, the desktop app and the web build keep their own) and only a click on one tile added that one '
-      + 'item, so every owned item wore NEW on each new address, the equipped one included.',
+      + 'item, so every owned item wore NEW on each new address, the equipped one included. The emote exception from '
+      + '2026-11-29 (feat/new-tab-placed-emotes); before it an emote that filled an empty menu position was never NEW.',
     enforcement: {
       kind: 'scenario',
       refs: [
@@ -5722,7 +5731,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         'packages/ui/src/progression/progressionStore.test.ts',
         'packages/progression/src/cosmeticsSeen.db.test.ts',
       ],
-      lastVerifiedAt: '2026-10-11',
+      lastVerifiedAt: '2026-11-29',
     },
   },
   {
@@ -18312,8 +18321,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/pack-assign-emote: packages/ui/src/progression/packOpening/packEquip.ts (assign); packShop/PackShopEntry.tsx (assignEmote); partyHome/shell/shellStore.ts (collectionIntent newEmotes); progression/CollectionScreen.tsx' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-11-29 (feat/pack-assign-emote). The New filter lists only emotes that are unseen and not in the '
-      + 'emote menu, so an emote that filled an empty menu position by itself is worn and does not appear there.',
+      'Conforms as of 2026-11-29 (feat/pack-assign-emote). Since feat/new-tab-placed-emotes the New filter also lists a new '
+      + 'emote that filled an empty menu position by itself (R-PROG-COLLECTION-05).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/CollectionScreen.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
 ];

@@ -398,7 +398,7 @@ export function simulate(
   // a body the pass left at <=0 but has not killed yet still counts as living (`pendingCountsLiving`), so Rad Rachel
   // and her kind buff it before its death is checked: it dies only if the damage beat its Health after the buffs.
   // Side-neutral: both sides' passes queue and flush the same way. Outside a wave nothing is queued.
-  // Each entry also names the VICTIM (Cascades: Backdraft answers a Demon's hit on its own side's minion).
+  // Each entry also names the VICTIM (passed to the emit as `target`).
   let demonReactQueue: { dealer: Minion; victim: Minion }[] | null = null;
   // Has any body in this fight ever carried Flashover's marker? `ctx.buff` is the hottest path in a fight, so its
   // Flashover read is skipped outright until one has (set at effect registration, which an evolve goes through).
@@ -5121,7 +5121,7 @@ export function simulate(
   /** A friendly-relative Demon's hit LANDED: fire the `friendlyDemonDealtDamage` reactions and Rune of Ruins. Called at
    *  the hit, or from `flushDemonReactions` once a wave pass's damage is all dealt (R-DEMON-DMG-DEATH-01). */
   function emitDemonDealtDamage(poisoner: Minion, victim: Minion): void {
-    // `target` = the body the hit landed on (Backdraft reads it; every older reactor ignores it).
+    // `target` = the body the hit landed on (no reactor reads it since the 2026-11-30 Backdraft rework).
     bus.emit('friendlyDemonDealtDamage', { minion: poisoner, side: poisoner.side, target: victim });
     // RUNE OF RUINS: the same landed hit pumps that side's whole board. Run-wide (no minion source), so it
     // rides the emit rather than a card effect. NOT permanent by itself — the gains carry back only for a

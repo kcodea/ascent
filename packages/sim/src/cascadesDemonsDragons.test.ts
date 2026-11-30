@@ -299,28 +299,124 @@ describe('Feast Master: after a friendly Demon consumes, your other minions get 
   });
 });
 
-describe('Backdraft: a Demon damaging a friendly minion gives it +4/+4 permanently', () => {
-  it('combat: Gasket hits your own non-Demon, which keeps +4/+4 after the fight; the enemy gets nothing', () => {
-    let s = fight(run({ board: [bc('g', 'dm_gasket', { health: 500 }), bc('b', 'dm_backdraft', { health: 500 }), bc('n', 'oq_plain', { health: 300 })] }),
-      [{ cardId: 'oq_wall', attack: 0, health: 20 }]);
+describe('Backdraft: when a friendly minion takes damage, give it +4/+4 permanently (rework 2026-11-30)', () => {
+  /** Every landed hit (`dmg`) on `uid`, and every Backdraft gift from `src`. */
+  const hitsOn = (evs: CombatEvent[], uid: string) => evs.filter((e) => e.type === 'dmg' && e.target === uid);
+  const giftsTo = (evs: CombatEvent[], src: string, uid: string) => evs.filter((e) => e.type === 'buff' && e.source === src && e.target === uid);
+  const brute = (attack = 3, health = 60) => ({ cardId: 'oq_brute', attack, health });
+
+  it('combat: an enemy attack on your minion gives it +4/+4 after each hit, and the buff comes home', () => {
+    let s = fight(run({ board: [bc('b', 'dm_backdraft', { health: 500 }), bc('n', 'oq_plain', { health: 300, keywords: ['T'] })] }), [brute()]);
     const n = combatUid(s, 'oq_plain');
     const back = combatUid(s, 'dm_backdraft');
     const evs = events(s);
-    const gifts = evs.filter((e) => e.type === 'buff' && e.source === back);
-    expect(gifts.length).toBeGreaterThan(0);
-    expect(gifts.every((e) => e.type === 'buff' && e.target === n && e.attack === 4 && e.health === 4), 'only the friendly victim, +4/+4 each').toBe(true);
+    const hits = hitsOn(evs, n);
+    expect(hits.length, 'the Taunt took enemy hits').toBeGreaterThan(0);
+    const gifts = giftsTo(evs, back, n);
+    expect(gifts.length, 'one gift per landed hit').toBe(hits.length);
+    expect(gifts.every((e) => e.type === 'buff' && e.attack === 4 && e.health === 4)).toBe(true);
+    // Each gift lands right after its hit, before the next hit on that minion.
+    for (const h of hits) {
+      const i = evs.indexOf(h);
+      const next = evs.findIndex((e, k) => k > i && e.type === 'buff' && e.source === back && e.target === n);
+      expect(next).toBeGreaterThan(i);
+      expect(evs.slice(i + 1, next).some((e) => e.type === 'dmg' && e.target === n), 'no second hit before the gift').toBe(false);
+    }
     s = settle(s);
-    expect(stats(s, 'n'), 'permanent: it came home').toEqual([1 + 4 * gifts.length, 300 + 4 * gifts.length]);
+    expect(stats(s, 'n'), 'permanent: it came home to the Shop board').toEqual([1 + 4 * hits.length, 300 + 4 * hits.length]);
   });
-  it('Shop: a Shop-fired Gasket Rally hits your non-Demon, which gains +4/+4 (Gilded +8/+8)', () => {
+
+  it('combat: Backdraft is a friendly minion too, so its own hits buff it', () => {
+    const s = fight(run({ board: [bc('b', 'dm_backdraft', { health: 500, keywords: ['T'] })] }), [brute()]);
+    const back = combatUid(s, 'dm_backdraft');
+    const evs = events(s);
+    const hits = hitsOn(evs, back);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(giftsTo(evs, back, back).length).toBe(hits.length);
+  });
+
+  it('combat: a Ward-absorbed hit is not damage taken (no gift); the next, landed hit is', () => {
+    const s = fight(run({ board: [bc('b', 'dm_backdraft', { health: 500 }), bc('n', 'oq_plain', { health: 300, keywords: ['T', 'DS'] })] }), [brute()]);
+    const n = combatUid(s, 'oq_plain');
+    const back = combatUid(s, 'dm_backdraft');
+    const evs = events(s);
+    const pop = evs.findIndex((e) => e.type === 'shield' && e.target === n);
+    expect(pop, 'the Ward popped').toBeGreaterThanOrEqual(0);
+    const firstHit = evs.findIndex((e) => e.type === 'dmg' && e.target === n);
+    expect(firstHit, 'a later hit landed').toBeGreaterThan(pop);
+    expect(giftsTo(evs.slice(0, firstHit), back, n).length, 'no gift for the absorbed hit').toBe(0);
+    expect(giftsTo(evs, back, n).length).toBe(hitsOn(evs, n).length);
+  });
+
+  it('combat: the gift lands BEFORE the death check, so a hit up to 4 over its Health is survived (open owner question)', () => {
+    // A 0/3 Taunt hit for 5 each swing: 3 -> -2 +4 = 2, then 2 -> -3 +4 = 1, then 1 -> -4 +4 = 0: dies on the THIRD hit.
+    const foes = [brute(5, 400)];
+    const s = fight(run({ board: [bc('b', 'dm_backdraft', { attack: 0, health: 500 }), bc('n', 'oq_plain', { attack: 0, health: 3, keywords: ['T'] })] }), foes);
+    const n = combatUid(s, 'oq_plain');
+    const evs = events(s);
+    const death = evs.findIndex((e) => e.type === 'death' && e.target === n);
+    expect(death).toBeGreaterThan(0);
+    expect(hitsOn(evs.slice(0, death), n).length, 'it survived two lethal-looking hits').toBe(3);
+    // Control: without Backdraft the first hit kills it.
+    const c = fight(run({ board: [bc('x', 'oq_wall'), bc('n', 'oq_plain', { attack: 0, health: 3, keywords: ['T'] })] }), foes);
+    const cn = combatUid(c, 'oq_plain');
+    const ce = events(c);
+    expect(hitsOn(ce.slice(0, ce.findIndex((e) => e.type === 'death' && e.target === cn)), cn).length).toBe(1);
+  });
+
+  it('combat: two Backdrafts each give a gift per hit; a Gilded one gives +8/+8', () => {
+    const s = fight(run({ board: [
+      bc('b1', 'dm_backdraft', { health: 500 }), bc('b2', 'dm_backdraft', { health: 500, golden: true }), bc('n', 'oq_plain', { health: 300, keywords: ['T'] }),
+    ] }), [brute()]);
+    const n = combatUid(s, 'oq_plain');
+    const [u1, u2] = s.lastCombat!.initial.player.filter((m) => m.cardId === 'dm_backdraft').map((m) => m.uid);
+    const evs = events(s);
+    const hits = hitsOn(evs, n).length;
+    expect(hits).toBeGreaterThan(0);
+    const g1 = giftsTo(evs, u1!, n);
+    const g2 = giftsTo(evs, u2!, n);
+    expect(g1.length).toBe(hits);
+    expect(g2.length).toBe(hits);
+    expect(g1.every((e) => e.type === 'buff' && e.attack === 4 && e.health === 4)).toBe(true);
+    expect(g2.every((e) => e.type === 'buff' && e.attack === 8 && e.health === 8), 'Gilded').toBe(true);
+  });
+
+  it('combat: the enemy side\'s Backdraft works the same (side-symmetric) and never buffs the other side', () => {
+    const s = fight(run({ board: [bc('p', 'oq_brute', { attack: 3, health: 400 })] }),
+      [{ cardId: 'dm_backdraft', attack: 0, health: 500 }, { cardId: 'oq_plain', attack: 0, health: 300, keywords: ['T'] }]);
+    const eBack = s.lastCombat!.initial.enemy.find((m) => m.cardId === 'dm_backdraft')!.uid;
+    const eN = s.lastCombat!.initial.enemy.find((m) => m.cardId === 'oq_plain')!.uid;
+    const p = combatUid(s, 'oq_brute');
+    const evs = events(s);
+    const hits = hitsOn(evs, eN).length;
+    expect(hits).toBeGreaterThan(0);
+    expect(giftsTo(evs, eBack, eN).filter((e) => e.type === 'buff' && e.attack === 4 && e.health === 4).length).toBe(hits);
+    expect(hitsOn(evs, p).length, 'my attacker took retaliation').toBeGreaterThan(0);
+    expect(giftsTo(evs, eBack, p).length, 'but it is not their friend').toBe(0);
+  });
+
+  it('combat is deterministic: the same fight replays to the same log', () => {
+    const go = () => events(fight(run({ board: [bc('b', 'dm_backdraft'), bc('n', 'oq_plain', { keywords: ['T'] })] }), [brute(3, 40), brute(3, 40)]));
+    expect(go()).toEqual(go());
+  });
+
+  it('Shop: your own self-damage (Hawg\'s Shout) gives the hit minion +4/+4 (Gilded Backdraft +8/+8)', () => {
     for (const [golden, gain] of [[false, 4], [true, 8]] as const) {
-      const s = run({ board: [bc('g', 'dm_gasket'), bc('b', 'dm_backdraft', { golden }), bc('n', 'oq_plain')] });
-      const prev = stampVaultkeeper(s);
-      try { fireShopRally(s, by(s, 'g')); } finally { restoreVaultkeeper(prev); }
-      expect(stats(s, 'n'), 'the 2 damage, then the gift').toEqual([1 + gain, 30 - 2 + gain]);
-      expect(stats(s, 'b'), 'a Demon is spared the hit, so no gift').toEqual(golden ? [5, 8] : [5, 8]);
+      let s = run({ board: [bc('b', 'dm_backdraft', { golden })], hand: [bc('h', 'b4_hawg')] });
+      s = play(s, 'h');
+      // Hawg 1/2: takes 1, Backdraft's gift, then Hawg's own +1 Health.
+      expect(stats(s, 'h')).toEqual([1 + gain, 2 - 1 + gain + 1]);
+      expect(stats(s, 'b'), 'Backdraft was not hit').toEqual([5, 8]);
     }
   });
+
+  it('Shop: a Shop-fired Gasket Rally hits your non-Demon, which gains +4/+4', () => {
+    const s = run({ board: [bc('g', 'dm_gasket'), bc('b', 'dm_backdraft'), bc('n', 'oq_plain')] });
+    const prev = stampVaultkeeper(s);
+    try { fireShopRally(s, by(s, 'g')); } finally { restoreVaultkeeper(prev); }
+    expect(stats(s, 'n'), 'the 2 damage, then the gift').toEqual([1 + 4, 30 - 2 + 4]);
+  });
+
   it('without Backdraft the victim only takes the damage', () => {
     const s = run({ board: [bc('g', 'dm_gasket'), bc('n', 'oq_plain')] });
     fireShopRally(s, by(s, 'g'));

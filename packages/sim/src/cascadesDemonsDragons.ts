@@ -103,11 +103,12 @@ export function onConsumeBuffOthers(state: RunState, self: BoardCard, params: Re
   for (const c of state.board) if (c.uid !== self.uid) addBuff(c, nameOf(self), a, h);
 }
 
-/** BACKDRAFT, Shop half: a friendly Demon's landed hit fell on board minion `victim` (a Shop-fired Gasket Rally or Fel
- *  Spikes Echo, which only ever hit your own board). That minion gains +a/+h, permanent like every Shop buff. It lands
- *  right after the hit, before the spray's deaths are checked, so a minion the hit took to 0 is buffed first. */
-export function onFriendlyDemonDamageBuffVictim(state: RunState, self: BoardCard, params: Record<string, unknown>, victim: BoardCard | undefined): void {
-  if (!victim || !state.board.includes(victim)) return;
+/** BACKDRAFT, Shop half (owner rework 2026-11-30): a landed hit on board minion `victim` (any Shop damage: a Fel Spikes
+ *  Echo, a Hawg / Eatah self-wound, Backdraft itself, all through `fireShopDamaged`). That minion gains +a/+h, permanent
+ *  like every Shop buff. It lands right after the hit, before the Shop's death check, so a minion the hit took to 0 is
+ *  buffed first (R-BACKDRAFT-01). The Backdraft must still be on the board; a hit on a hand card never counts. */
+export function onFriendlyDamagedBuffVictim(state: RunState, self: BoardCard, params: Record<string, unknown>, victim: BoardCard | undefined, amount: number | undefined): void {
+  if (!victim || (amount ?? 1) <= 0 || !state.board.includes(self) || !state.board.includes(victim)) return;
   const g = self.golden ? 2 : 1;
   const a = num(params.attack, 0) * g;
   const h = num(params.health, 0) * g;

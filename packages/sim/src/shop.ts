@@ -551,8 +551,18 @@ export function elevateShop(state: RunState): void {
  * Top up a *frozen* tavern that carried over with empty slots (you bought some) or a missing spell.
  * Keeps every frozen offer in place (they stay out of the pool) and only fills the gaps from the
  * pool. Reproducible via the shop RNG cursor.
+ *
+ * THE RIGHT-MOST / LEFT-MOST SLOT ENCHANTS (owner ruling 2026-11-30, Right Hand Hank: "the minion that fills the empty
+ * slot on right-most should have the buff"). They land AFTER the new Shop is fully assembled (frozen kept + gap
+ * fillers), on whatever then sits in that slot:
+ *  - a gap-filler in the slot is a fresh offer, so it takes the slot's full running total (`inPlace` below), exactly
+ *    as a fresh roll's right-most does. A frozen offer that is no longer right-most never takes it.
+ *  - a FROZEN offer still in the slot (a full frozen row, or a dry pool) already wore the total it was rolled or
+ *    buffed with, so it takes only `slotGain`: what the slot grew by since (this combat's Right Hand Hank Echo).
+ * The bug (Discord report 2026-11-30) was that the top-up stamped its fillers without the slot enchant and the
+ * combat's carry-back never landed anywhere, so a frozen Shop opened with a bare right-most.
  */
-export function topUpTavern(state: RunState): void {
+export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number; health: number } } = {}): void {
   const rng = makeRng(state.rngCursor);
   const slots = tierSlots(state.tier);
   const added: ShopCard[] = [];
@@ -575,6 +585,13 @@ export function topUpTavern(state: RunState): void {
     if (extra) added.push(extra);
   }
   state.rngCursor = rng.state();
-  // The one new-offer stamp — the frozen offers already wore theirs; only the gap-fillers are new.
-  stampNewShopOffers(state, added, { onRefresh: true, cia: true });
+  // The one new-offer stamp — the frozen offers already wore theirs; only the gap-fillers are new. `inPlace`: the row
+  // is fully assembled here, so a filler sitting in the right-most / left-most slot takes that slot's enchant.
+  stampNewShopOffers(state, added, { onRefresh: true, cia: true, inPlace: true });
+  const gain = opts.slotGain;
+  if (gain && (gain.attack !== 0 || gain.health !== 0)) {
+    const i = rightmostShopMinion(state);
+    const r = i >= 0 ? state.shop[i]! : undefined;
+    if (r && !added.includes(r)) addOfferBuff(r, 'Market Tormentor', gain.attack, gain.health);
+  }
 }

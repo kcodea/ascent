@@ -82,6 +82,49 @@ export const PATCH_NOTES: PatchNote[] = [
   },
   {
     date: '2026-11-29',
+    label: 'Equip From Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "After opening a pack, each new item has an Equip button under it, so you can wear it straight away.",
+        details: [
+          "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
+          "Duplicates have no button. A new emote has an Assign emote button instead, which takes you to your new emotes in the Collection.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'New Card Plates',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Twenty new card plates in packs, most of them Common, so plain plates are finally easy to come by.',
+        details: [
+          "Common (14): Driftwood, Hearth Brick, Tanned Leather, Iron Banded, Slate, Wicker, Cobblestone, Parchment Scroll, Pine Log, Sandstone, Old Bone, Copper Pipe, Clay Pot and Toadstool.",
+          "Rare: Coral Reef, Autumn Leaves and Blacksmith's Forge. Epic: Stained Glass and Clockwork. Ancient: Starfall.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Fairer Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Every cosmetic of a rarity is now equally likely to come out of a pack, so you stop pulling the same few items again and again.",
+        details: [
+          "Before, a pack card picked a category first and then an item inside it, so a category with only one or two items at a rarity handed those out far more often (the Common card plate 8 Bit Storm turned up in almost every pack).",
+          "Now the card picks straight from every item of its rarity. The rarity odds themselves are unchanged by this.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
     label: 'Pack Odds',
     changes: [
       {

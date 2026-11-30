@@ -17490,6 +17490,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-03',
+    title: 'Happy Birthday is a gift title with a party look',
+    statement:
+      'Happy Birthday (title_happy_birthday) comes from no chest, level or achievement, only from being handed to an account (R-PROG-GIFT-01), '
+      + 'and it is Secret. It paints the birthday look everywhere a title shows, and the pill is a birthday cake: strawberry frosting with white icing dripping from '
+      + 'the top edge, a band of sponge along the bottom, sprinkles, the name in chocolate, and three lit candles on the top right corner.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (Happy Birthday title)', quote: 'Create a happy birthday title for shadow lynx and gift it to him' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (after the first look)', quote: 'Can you make it look like a birthday cake' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (HAPPY_BIRTHDAY_TITLE_ID, look birthday); packages/ui/src/styles.css (.tb-look-birthday); packages/ui/src/titles/TitleBadge.tsx' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-11-30 (feat/birthday-title). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:
@@ -18247,5 +18264,87 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-11-29. Before, fifteen call sites read a gate inline (sets.includes(setId)). Cascades has 176 Basic and 150 Epic runes (Set 2: 168 and 148).",
     contentIds: ["rune_zoo", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
     enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: 'R-PROG-PACK-17',
+    title: 'A pack card picks its item with every item of the rolled rarity equally likely, whatever its category',
+    statement:
+      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely. There is no '
+      + 'category step: a category with few items at a rarity does not make those items more likely, and a category with many '
+      + 'items does not make each of them rarer. A Category or style pack\x27s card 5 follows the same rule inside its own pool. '
+      + 'The client roll (rollPack) and the server roll (progression_pack_draw) pick the same item from the same draws.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'ive seen these cards like in nearly every pack. are we sure the randomized rolls are totally random?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing equal odds per item over per category)', quote: 'ok lets do it' },
+      { kind: 'code', ref: 'feat/pack-roll-per-item: packages/progression/src/packRoll.ts (drawCard, PACK_ROLL_VERSION 3); supabase/migrations/2026-12-06-pack-roll-per-item.sql (progression_pack_draw, open_pack)' },
+    ],
+    currentBehaviour:
+      'Conforms in code as of 2026-11-29 (feat/pack-roll-per-item, roll version 3). Replaces the 2026-11-27 rule "any category '
+      + 'has equal odds", under which the lone Common card plate (8 Bit Storm) was 9% of every card. The live server rolls the '
+      + 'old way until 2026-12-06-pack-roll-per-item.sql is run; packs already opened keep their cards and roll_version 2.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PLATE-08',
+    title: 'Card plates batch 9: twenty plates (fourteen Common) join the packs at their folder rarity, layered with no text darkening',
+    statement:
+      'Twenty card plates are targetless crate items at the rarity of the Card Plates folder their master sits in: '
+      + 'Common Driftwood, Hearth Brick, Tanned Leather, Iron Banded, Slate, Wicker, Cobblestone, Parchment Scroll, Pine Log, Sandstone, Old Bone, Copper Pipe, Clay Pot and Toadstool; Rare Coral Reef, Autumn Leaves and Blacksmith\x27s Forge; Epic Stained Glass and Clockwork; Ancient Starfall. '
+      + 'Each is a layered plate on the interior named in the owner\x27s kit (Grey, Dark Brown, Dark, Water or Magma; a Brown pick '
+      + 'wears Dark Brown under the 2026-10-18 ruling). Only Blacksmith\x27s Forge, on Magma, keeps a text darkening (Magma\x27s lighter one).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (the prompt kit)', quote: 'i want more to be common' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'here are the cards' },
+      { kind: 'code', ref: 'feat/card-plates-batch-9: packages/progression/src/cosmetics.ts (card plates batch 9); packages/ui/src/cardPlate/cardPlateLook.ts (SETTINGS); apps/web/public/frames/plates/plate_*' },
+    ],
+    currentBehaviour:
+      'Conforms, built 2026-11-29 (feat/card-plates-batch-9). The seats are the build script fit with frameX centring each '
+      + 'opening where Galaxy\x27s sits, not yet tuned by the owner in the Card Plate Editor. Stained Glass shares its name with the '
+      + 'Stained Glass portrait frame. Reaches the database through the catalog sync; the art ships with the next release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/cosmetics.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-18',
+    title: 'The pack end screen offers Equip under each new wearable card, never on a duplicate or an emote',
+    statement:
+      'When a pack opens in the shop, the end screen shows a button under each pulled card that is new and can be worn: '
+      + 'a hero skin, minion skin, title, hero attack, portrait frame, card plate or announcer. A duplicate never gets one, '
+      + 'and neither does an emote (emotes are placed in the eight-position emote menu in the Collection). The button wears '
+      + 'the item through the same calls as the Collection Equip, reads Equipped (and is disabled) while that item is the one '
+      + 'worn in its slot, and reads Try again when the server refuses. A guest, and the Pack Lab, show no buttons.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'under each card a button to say Equip (not for dupes)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (asked about emotes)', quote: 'No button on emotes' },
+      { kind: 'code', ref: 'feat/pack-summary-equip: packages/ui/src/progression/packOpening/packEquip.ts; PackOpener.tsx (.pkop-equips); packShop/PackShopEntry.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-summary-equip). The Equipped state reads the live progression mirror, so it '
+      + 'flips as soon as the server confirms the equip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-19',
+    title: 'A new emote on the pack end screen offers Assign emote, which opens the Collection emotes on the New tab',
+    statement:
+      'When a pack opens in the shop, the end screen shows an Assign emote button under each pulled emote that is new (never '
+      + 'under a duplicate). Pressing it closes the shop and opens the Collection on its Emotes category with the New filter '
+      + 'selected, whether or not the Collection page was already open. The button equips nothing itself. A guest, and the '
+      + 'Pack Lab, show no button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'a button under emotes that says "assign emote" which brings the player simply to the emote section with the "new" tab selected' },
+      { kind: 'code', ref: 'feat/pack-assign-emote: packages/ui/src/progression/packOpening/packEquip.ts (assign); packShop/PackShopEntry.tsx (assignEmote); partyHome/shell/shellStore.ts (collectionIntent newEmotes); progression/CollectionScreen.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-assign-emote). The New filter lists only emotes that are unseen and not in the '
+      + 'emote menu, so an emote that filled an empty menu position by itself is worn and does not appear there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/CollectionScreen.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
 ];

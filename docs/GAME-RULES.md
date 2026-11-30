@@ -3261,8 +3261,11 @@ Details as built:
   other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
   summoned or Risen body, a body that died) wears none, and a paid Quest wears none.
 - **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
-  need an evolve animation"). Quest complete: the tally pours up into the minion, which flashes gold, with the words
-  "Quest complete". Evolve: a gather, the card swap, then a column of light; Quest complete chains straight into it.
+  need an evolve animation"). Quest complete: an exclamation point pops in over the minion, holds a beat, and bursts into sparks and dust (about
+  0.7 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
+  ring going out, and lands (about 1.2 s). The first look (a gold streak and a light column) was rejected by the owner
+  on 2026-11-30 and rebuilt to his description. The evolve is its OWN combat beat, held for its full length, after the
+  Quest complete beat; an evolve earned at End of Turn plays on the Shop board before the fight starts.
   In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat
   (`choreo/questBeats.ts`): right before that minion's `ascend` when the reward is an evolve, else before the next
   swing. A minion that dies as it completes keeps the silent rider. One table of times (`questFxConfig.ts`

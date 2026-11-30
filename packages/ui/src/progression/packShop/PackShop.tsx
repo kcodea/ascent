@@ -4,6 +4,7 @@ import { aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, typ
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
+import type { PackEquip } from '../packOpening/packEquip';
 import { AetherTally, type AetherTallyHandle } from '../packOpening/AetherTally';
 import { packRarityLabel, rarityIconSrc } from '../packOpening/packRarity';
 import { packArtFor } from '../packOpening/packArt';
@@ -76,6 +77,8 @@ export interface PackShopProps {
   buy: (offerId: string, requestId: string) => Promise<BuyPackOutcome>;
   /** Passed straight to `PackOpener`. */
   open: (packId: string) => Promise<PackOpenOutcome>;
+  /** The opener's end-screen Equip buttons (owner 2026-11-29); omitted = none. */
+  equip?: PackEquip;
   onClose?: () => void;
   /** A modal stands over the shop (the sign-in gate): its Esc is that modal's, so the shop ignores Esc meanwhile. */
   modalAbove?: boolean;
@@ -230,7 +233,7 @@ const PackOddsLines = memo(function PackOddsLines({ offer, cls }: { offer: PackO
 let browseHintSeen = false;
 
 export function PackShop(props: PackShopProps) {
-  const { shelves, offers, hand, aether, reward, claimReward, buy, open, onClose, reducedMotion, sceneFactory = createShopScene } = props;
+  const { shelves, offers, hand, aether, reward, claimReward, buy, open, equip, onClose, reducedMotion, sceneFactory = createShopScene } = props;
   const [pixiFailed, setPixiFailed] = useState(false);
   const reduced = (reducedMotion ?? prefersReducedMotion()) || pixiFailed;
 
@@ -1173,7 +1176,7 @@ export function PackShop(props: PackShopProps) {
         stageHost(),
       )}
       {opening && (
-        <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => onOpened(r.packId)} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop"
+        <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => onOpened(r.packId)} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
                     exitFadeMs={SHOP_HANDOFF_MS} onClose={openerLeaving} onClosed={openerGone} />
       )}
     </>

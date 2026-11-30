@@ -38,6 +38,8 @@ const LATER = ['2026-10-18-aether.sql', '2026-10-19-aether-launch-grant.sql', '2
   '2026-10-15-lobby-live.sql', '2026-10-15-lobby-live-watcher-identity.sql', '2026-10-24-versus-group.sql', '2026-10-24-versus-spectator-xp.sql',
   '2026-10-25-versus-duos.sql', '2026-10-25-versus-duos-xp.sql', '2026-11-03-secret-plushie-plate.sql'];
 const PACKS = read('2026-12-01-packs.sql');
+/** Roll version 3 (every item of the rolled rarity equally likely, R-PROG-PACK-17): runs right after the packs file. */
+const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -132,6 +134,7 @@ beforeAll(async () => {
   await db.exec(STARTER_CHECK);
   for (const f of LATER) { await db.exec(read(f)); await db.exec(API_GRANTS); }
   await db.exec(PACKS);
+  await db.exec(PER_ITEM);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload();
   await db.query('select public.sync_cosmetic_catalog($1::jsonb, $2)', [JSON.stringify(c), catalogHash(c)]);
@@ -467,6 +470,7 @@ describe('after the flip: the Chest Shop is retired and sealed chests are frozen
 describe('the migration', () => {
   it('is safe to run again after the rollout', async () => {
     await db.exec(PACKS);
+    await db.exec(PER_ITEM);
     expect(await switchOn()).toBe(true);
     expect((await one<{ j: { status: string } }>('select public.pack_rollout() as j')).j.status).toBe('already_rolled_out');
     const u = await newUser();

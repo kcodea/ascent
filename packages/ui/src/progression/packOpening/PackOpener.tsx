@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { COSMETIC_RARITIES, packDuplicateAether, type PackCard, type PackLook, type PackOpenResult } from '@game/progression';
-import { rectToStage, stageHost, type StageRect } from '../../stage';
+import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { rewardPreview } from '../rewardPreview';
 import { createPackScene, type PackScene } from './packScene';
 import { createPackSounds, type PackSounds } from './packSounds';
 import { packRarityLabel } from './packRarity';
 import { AetherTally, type AetherTallyHandle } from './AetherTally';
-import { PackFace, SUMMARY_DEAL_MS, slotBox, warmFaceArt, type PackFacePhase } from './packFaces';
+import { FACE_H, PackFace, SLOT_X, SLOT_Y, SUMMARY_DEAL_MS, facePose, slotBox, warmFaceArt, type PackFacePhase } from './packFaces';
+import type { PackEquip } from './packEquip';
 import { flipHalfMs } from './cardFlip';
 import { bigPullShakePx, bigPullTier, FACE_PLATE_H } from './bigPull';
 import { getPackFeel } from './packFxConfig';
@@ -57,6 +58,11 @@ export interface PackOpenerProps {
   exitFadeMs?: number;
   /** The end screen's close button (default "Done"): the shop says "Return to shop". */
   doneLabel?: string;
+  /**
+   * The end screen's Equip buttons (owner 2026-11-29: "under each card a button to say Equip (not for dupes)"): one
+   * under each new card the shop says can be worn (`packEquip.ts`). Omitted = no buttons (the Pack Lab).
+   */
+  equip?: PackEquip;
   /** Tests inject a fake. */
   sceneFactory?: typeof createPackScene;
 }
@@ -100,7 +106,7 @@ export function summaryBest(cards: readonly PackCard[]): number[] {
     .map((x) => x.i);
 }
 
-export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', sceneFactory = createPackScene }: PackOpenerProps) {
+export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', equip, sceneFactory = createPackScene }: PackOpenerProps) {
   /** The scene said Pixi is unavailable (not allowed, or init failed): the reduced-motion path from then on. */
   const [pixiFailed, setPixiFailed] = useState(false);
   const reduced = (reducedMotion ?? prefersReducedMotion()) || pixiFailed;
@@ -138,6 +144,9 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   const [announce, setAnnounce] = useState('');
   /** The summary's duplicates that have begun to dissolve into Aether, and whether the Aether tally is up. */
   const [dissolved, setDissolved] = useState<readonly number[]>([]);
+  /** The end screen's Equip buttons, by card index: a request in flight, or one the server refused. */
+  const [equipBusy, setEquipBusy] = useState<ReadonlySet<number>>(new Set());
+  const [equipFailed, setEquipFailed] = useState<ReadonlySet<number>>(new Set());
   const [tallyOn, setTallyOn] = useState(false);
   const tallyRef = useRef<AetherTallyHandle | null>(null);
 
@@ -417,6 +426,8 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
 
   const openNext = useCallback((): void => {
     stopTimer();
+    setEquipBusy(new Set());
+    setEquipFailed(new Set());
     revealAllRef.current = false;
     poppedRef.current = false;
     closeWantedRef.current = false;
@@ -637,6 +648,45 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
             {cards.map((c, i) => <li key={i}>{cardText(c)}</li>)}
           </ul>
           {aetherTotal > 0 && <div className="pkop-summary-total">{`Duplicates: +${aetherTotal} Aether`}</div>}
+        </div>
+      )}
+      {phase === 'summary' && result && equip && (
+        // EQUIP (owner 2026-11-29): a button under each new card that can be worn, never on a duplicate or an emote.
+        // Placed from the summary row's own pose (facePose), so it sits under its card at any theatre size; it fades in
+        // once the row has been dealt.
+        <div className="pkop-equips" style={{ '--pkop-equip-delay': `${reduced ? 0 : (cards.length * SUMMARY_DEAL_MS + 450) * (speed > 0 ? 1 / speed : 1)}ms` } as CSSProperties}>
+          {cards.map((c, i) => {
+            const st = equip.state(c);
+            if (!st) return null;
+            const vp = stageViewport();
+            const pose = facePose('summary', { index: i, count: cards.length }, froms[i], vp);
+            const left = vp.w * SLOT_X + pose.x;
+            const top = vp.h * SLOT_Y + pose.y + (pose.sy * FACE_H) / 2 + 16;
+            const busy = equipBusy.has(i);
+            const label = st === 'assign' ? 'Assign emote' : st === 'equipped' ? 'Equipped' : busy ? 'Equipping' : equipFailed.has(i) ? 'Try again' : 'Equip';
+            const name = rewardPreview(c.rewardId).label.name;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`crate-btn crate-btn-quiet pressable pkop-equip${st === 'equipped' ? ' pkop-equip-on' : ''}`}
+                style={{ left, top }}
+                disabled={st === 'equipped' || busy}
+                aria-label={st === 'assign' ? `Assign ${name} in your emotes` : st === 'equipped' ? `${name} is equipped` : `Equip ${name}`}
+                onClick={() => {
+                  if (st === 'assign') { equip.assignEmote?.(); return; }
+                  setEquipBusy((b) => new Set(b).add(i));
+                  setEquipFailed((f) => { const n = new Set(f); n.delete(i); return n; });
+                  void equip.equip(c).then((ok) => {
+                    setEquipBusy((b) => { const n = new Set(b); n.delete(i); return n; });
+                    if (!ok) setEquipFailed((f) => new Set(f).add(i));
+                  });
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       )}
       {phase === 'summary' && result && aetherTotal > 0 && (

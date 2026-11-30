@@ -125,10 +125,10 @@ Counters and Progress, **Quest FX** (Scene Builder runs only).
 
 ### Known gaps of the Quest animations
 
-- An evolve earned at End of Turn has no animation: the fight opens with the new form.
+- An evolve earned at End of Turn now plays on the Shop board before the fight (it had none in the first version).
 - A reward paid at the start of the next Shop is wired to that minion's Start of Turn beat, but that path was never
   watched.
-- At 2560x1440 while recording, the Pixi effects did not draw in combat. They did at 1600x900 and 1920x1080.
+  - The "effects do not draw at 2560x1440" report was really a load-order bug: a def read before the Pixi primitives had loaded was cached empty for the session. Fixed in `fx/playDef.ts`.
 - Skip and accelerated playback are covered by tests only.
 - The Pixi effects have no reduced-motion handling (the same as the existing defs).
 - Frames above the 4.17 ms budget were measured during the chain: up to 15 ms in the Shop and up to 17.6 ms in
@@ -156,7 +156,8 @@ Collected from code comments and tests. Each is built and pinned as described; n
     arrive in hand.
 11. Stopwatch's own sale never counts. Its sold form gives a minion of exactly your Shop Tier.
 12. Bounty Board pays per copy held, and at the start of the next Shop when the Quest completed out of the Shop.
-13. Quest complete shows the words "Quest complete"; its timings are one table (`QUEST_FX`).
+13. Quest complete is an exclamation point that bursts into sparks and dust; evolve is shake, lift, flip, land. Both were
+    rebuilt to the owner's description after he rated the first look 1/10. Timings are one table (`QUEST_FX`).
 
 **Equipment**
 14. Two Grand Architects do not stack. A Gilded one is three uses and (2) less.

@@ -9,7 +9,7 @@ import { evolveCardElement, playEvolve, playQuestComplete, setQuestSfxOverride, 
 import { QUEST_SFX_CUES, type QuestSfxCue } from './questFx/questFxConfig';
 import sfxReport from './questFx/sfxReport.json';
 
-/** The three takes of every sound cue (`scripts/quest-fx/process.mjs` wrote them), by `<cue>-<a|b|c>`. DEV only. */
+/** Every take of every sound cue (`scripts/quest-fx/process.py` wrote them), by `<cue>-<a..f>`. DEV only. */
 const SFX_TAKES = import.meta.glob('./questFx/sfxCandidates/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const takeUrl = (cue: QuestSfxCue, v: string): string | undefined => SFX_TAKES[`./questFx/sfxCandidates/${cue}-${v}.mp3`];
 /** Every candidate this cue has (round 6: five takes, A to E, plus F, two takes layered, where one was made). */

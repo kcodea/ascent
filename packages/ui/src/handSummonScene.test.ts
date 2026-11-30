@@ -96,7 +96,7 @@ describe('HandSummonScene', () => {
   it('reduced motion: no travel and no particles', () => {
     const s = new HandSummonScene(tex, 3);
     s.play(shot({ quiet: true }));
-    const moving = 1 + 4 + 1; // the tether, the card and oval plates (4), the bloom; sparks follow
-    for (let t = 0; t < 1200; t += 8) { s.update(8); expect(s.over.children.slice(1, 1 + moving).every((c) => !c.visible)).toBe(true); expect(s.over.children.slice(1 + moving).every((c) => !c.visible)).toBe(true); }
+    const travel = s.under.children.slice(3); // after the halo and the ring: the ribbon, the plates, the dust
+    for (let t = 0; t < 1200; t += 8) { s.update(8); expect(travel.every((c) => !c.visible)).toBe(true); expect(s.over.children.slice(2).every((c) => !c.visible)).toBe(true); }
   });
 });

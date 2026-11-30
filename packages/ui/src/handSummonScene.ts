@@ -17,9 +17,9 @@
  * varied; nothing allocated per frame.
  *
  * RULES THIS FILE KEEPS:
- *  - NOTHING LINGERS OVER CARD ART. Over the cards: the rim flash (the hand card's EDGE only), the travelling card and
- *    its tether, the impact bloom (gone within five frames) and sparks born outside the token's outline. Everything
- *    that lasts (the ring, the dust, the glow round the token) is drawn UNDER the cards.
+ *  - NOTHING LINGERS OVER CARD ART. Over the cards: the rim flash (the hand card's EDGE only), the impact bloom (gone
+ *    within five frames) and sparks born outside the token's outline. The travelling card, its ribbon and everything
+ *    that lasts (the ring, the dust, the glow round the token) are drawn UNDER the cards.
  *  - NOTHING DARK: the dust is paler than the board and it moves.
  *
  * POOLED. A scene is built ONCE (at boot) and reused: `play()` aims it and rewinds it. No sprite is created per play.
@@ -95,9 +95,9 @@ interface Spark { s: Sprite; delay: number; life: number; ang: number; speed: nu
 interface Puff { s: Sprite; delay: number; life: number; side: number; reach: number; rise: number; s0: number; s1: number; spin: number; off: number }
 
 export class HandSummonScene {
-  /** Above the cards: the rim flash, the travelling card and its tether, the impact bloom, the sparks. */
+  /** Above the cards: the rim flash, the impact bloom, the sparks. */
   readonly over = new Container();
-  /** Beneath the cards: the glow round the landed token, the ground ring, the dust. */
+  /** Beneath the cards: the travelling card and its ribbon, the glow round the landed token, the ground ring, the dust. */
   readonly under = new Container();
   private t = 0;
   private end = 0;
@@ -134,14 +134,17 @@ export class HandSummonScene {
         reach: 0.3 + R() * 0.35, rise: 0.06 + R() * 0.12, s0: 0.26 + R() * 0.1, s1: 0.5 + R() * 0.2, spin: (R() - 0.5) * 1.2, off: R(),
       });
     }
+    // THE TRAVELLING CARD IS UNDER THE CARDS too (round 4b): the hand sits right under the board row, so a light over
+    // the cards crossed the neighbours' stat medallions on its way. Under them it peels out from BEHIND the hand card's
+    // top edge, passes behind any card in its way, and shows on the board between them, in the slot opening for it.
+    this.tether = mk(this.under, tex.comet, true, GOLD);
+    this.tether.anchor.set(COMET_HEAD, 0.5);
+    this.cardBody = mk(this.under, tex.card, false, CREAM);
+    this.cardGlow = mk(this.under, tex.card, true, PALE);
+    this.ovalBody = mk(this.under, tex.oval, false, CREAM);
+    this.ovalGlow = mk(this.under, tex.oval, true, PALE);
     // OVER, back to front.
     this.rim = mk(this.over, tex.rim, true, HOT);
-    this.tether = mk(this.over, tex.comet, true, GOLD);
-    this.tether.anchor.set(COMET_HEAD, 0.5);
-    this.cardBody = mk(this.over, tex.card, false, CREAM);
-    this.cardGlow = mk(this.over, tex.card, true, PALE);
-    this.ovalBody = mk(this.over, tex.oval, false, CREAM);
-    this.ovalGlow = mk(this.over, tex.oval, true, PALE);
     this.bloom = mk(this.over, tex.oval, true, HOT);
     for (let i = 0; i < HAND_SUMMON_MAX_SPARKS; i++) {
       // Thrown up and out, born on the token's outline: none starts over its art, none flies down through its stats.

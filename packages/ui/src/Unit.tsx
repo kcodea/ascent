@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { damageMeterOf } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { grantedTriggersOfSnapshot } from './grantedTriggers';
@@ -13,7 +13,7 @@ import { perfMonitor } from './perfMonitor';
 import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import type { UnitFrame } from './useCombatReplay';
 import { questEvolveSource } from './questFx/questFxConfig';
-import { awaitEvolveSwap } from './questFx/evolveHold';
+import { awaitEvolveSwap, evolveAddedKeywords } from './questFx/evolveHold';
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the
@@ -50,20 +50,39 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   // into the Quest form OF the card it was, it keeps drawing the old face (Quest paid) until the flip releases it
   // (`evolveHold.ts`: the evolve beat claims and releases; unclaimed, it releases itself in a moment). State adjusted
   // during render, only on a card change, so an ordinary beat costs one comparison. Stats are never held.
-  const [face, setFace] = useState<{ uid: string; cardId: string; heldFrom: string | null }>({ uid: live.uid, cardId: live.cardId, heldFrom: null });
+  // …AND THE NEW FORM'S KEYWORDS WAIT FOR THE LANDING (owner 2026-11-30: "dont grant it the ward etc until the new
+  // minion plops down"): what the evolve added (the Ward dome, Taunt, Flurry, Cleave, ...) stays off the card until the
+  // flip has put the new minion down, a stage later than the face. The old form's own keywords are never touched.
+  const [face, setFace] = useState<{ uid: string; cardId: string; heldFrom: string | null; heldKw: readonly string[] | null; heldDs: boolean }>(
+    { uid: live.uid, cardId: live.cardId, heldFrom: null, heldKw: null, heldDs: false });
+  /** What the last committed render drew (keywords, Ward): the "before" of an evolve. Written after commit only. */
+  const drawnRef = useRef<{ keywords: readonly string[]; ds: boolean }>({ keywords: live.keywords, ds: !!live.divineShield });
   if (face.uid !== live.uid || face.cardId !== live.cardId) {
     const evolved = face.uid === live.uid && questEvolveSource(live.cardId) === face.cardId;
-    setFace({ uid: live.uid, cardId: live.cardId, heldFrom: evolved ? face.cardId : null });
+    const was = drawnRef.current;
+    const added = evolved ? evolveAddedKeywords(was.keywords, live.keywords) : [];
+    const ds = evolved && !!live.divineShield && !was.ds;
+    setFace({ uid: live.uid, cardId: live.cardId, heldFrom: evolved ? face.cardId : null, heldKw: evolved && (added.length > 0 || ds) ? added : null, heldDs: ds });
   }
-  const heldFrom = face.uid === live.uid && face.cardId === live.cardId ? face.heldFrom : null;
+  const current = face.uid === live.uid && face.cardId === live.cardId;
+  const heldFrom = current ? face.heldFrom : null;
+  const heldKw = current ? face.heldKw : null;
+  const heldDs = current && face.heldDs;
+  const holding = !!heldFrom || !!heldKw || heldDs;
   useEffect(() => {
-    if (!heldFrom) return;
-    return awaitEvolveSwap(live.uid, () => setFace((f) => (f.heldFrom ? { ...f, heldFrom: null } : f)));
-  }, [heldFrom, live.uid]);
+    if (!holding) return;
+    return awaitEvolveSwap(live.uid, {
+      swap: () => setFace((f) => (f.heldFrom ? { ...f, heldFrom: null } : f)),
+      land: () => setFace((f) => (f.heldFrom || f.heldKw || f.heldDs ? { ...f, heldFrom: null, heldKw: null, heldDs: false } : f)),
+    });
+  }, [holding, live.uid]);
   const heldDef = heldFrom ? CARD_INDEX[heldFrom] : undefined;
+  const shownKw = heldKw?.length ? live.keywords.filter((k) => !heldKw.includes(k)) : live.keywords;
+  const kwLive: UnitFrame = heldKw || heldDs ? { ...live, keywords: shownKw, divineShield: heldDs ? false : live.divineShield } : live;
+  useLayoutEffect(() => { drawnRef.current = { keywords: kwLive.keywords, ds: !!kwLive.divineShield }; });
   const u: UnitFrame = heldDef
-    ? { ...live, cardId: heldDef.id, name: heldDef.name, tribe: heldDef.tribe, tribe2: heldDef.tribe2, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true, minionQuestStopped: undefined }
-    : live;
+    ? { ...kwLive, cardId: heldDef.id, name: heldDef.name, tribe: heldDef.tribe, tribe2: heldDef.tribe2, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true, minionQuestStopped: undefined }
+    : kwLive;
   // How many units actually re-rendered this second — the memo above is supposed to keep this at 1–3 per
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');

@@ -55,7 +55,7 @@ import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
-import { claimEvolveSwap, releaseEvolveSwap } from './questFx/evolveHold';
+import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
 import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
@@ -3484,15 +3484,16 @@ export function useCombatReplay(
       },
       // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
       // lifts and flips; `Unit` is still drawing the old face (`evolveHold.ts`) and shows the new one when the flip
-      // is edge-on. A Skip finishes it at once: the new form, flat on the board. Tara's ascension and Spirit Pup's
+      // is edge-on, and the new form's keywords (its Ward, Taunt, ...) when it lands. A Skip finishes it at once: the
+      // new form, flat on the board, every keyword on. Tara's ascension and Spirit Pup's
       // transform still go through `onAscend` below and play exactly what they did.
       onQuestEvolve: (uid, into) => {
         const el = findEl(uid);
         const box = el ? layoutRectOf(el) : null;
-        if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveSwap(uid); return; }
+        if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveHold(uid); return; }
         claimEvolveSwap(uid);
         const fromCard = questEvolveSource(into);
-        playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid) });
+        playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid), onLand: () => releaseEvolveHold(uid) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       onAscend: (uids) => {

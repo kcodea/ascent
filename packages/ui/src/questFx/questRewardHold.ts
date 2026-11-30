@@ -1,6 +1,7 @@
 import { CARD_INDEX } from '@game/content';
 import type { BoardCard, RunState } from '@game/sim';
-import { QUEST_FX } from './questFxConfig';
+import type { Keyword } from '@game/core';
+import { QUEST_FX, questEvolveSource } from './questFxConfig';
 
 /**
  * THE QUEST GOES OFF FIRST, THEN ITS REWARD (owner 2026-11-30: "For quest rewards, I want the quest animation to go off
@@ -91,9 +92,48 @@ export interface QuestStamp {
   hold: QuestRewardHold;
   /** Uids of this stamp whose evolve has passed its edge-on swap. */
   swapped: ReadonlySet<string>;
+  /**
+   * The keywords each evolve of this stamp ADDED (the Ward, Taunt, ...), held off the card until its evolve LANDS
+   * (owner 2026-11-30: "dont grant it the ward etc until the new minion plops down"). Read off the board the player saw
+   * just before the commit (`evolveKeywordHold`). An entry leaves when its evolve lands.
+   */
+  evolveKw: ReadonlyMap<string, readonly Keyword[]>;
   sot: boolean;
 }
 export const NO_QUEST_STAMPS: readonly QuestStamp[] = [];
+export const NO_EVOLVE_KW: ReadonlyMap<string, readonly Keyword[]> = new Map();
+
+/**
+ * What each evolve in `stamp` added to its card: its keywords on `after` (the commit) that it did not have on `before`
+ * (the board the player was looking at). A card that was not on that board (it evolved the moment it landed) falls
+ * back to what the new form prints over the old. Pure.
+ */
+export function evolveKeywordHold(before: readonly BoardCard[], after: readonly BoardCard[], stamp: readonly Stamp[]): ReadonlyMap<string, readonly Keyword[]> {
+  let out: Map<string, readonly Keyword[]> | null = null;
+  for (const q of stamp) {
+    if (q.reward !== 'evolve') continue;
+    const now = after.find((c) => c.uid === q.uid);
+    if (!now) continue;
+    const was = before.find((c) => c.uid === q.uid);
+    const from = CARD_INDEX[questEvolveSource(q.cardId) ?? ''];
+    const had: readonly Keyword[] = was && was.cardId !== now.cardId ? was.keywords : (from?.keywords ?? []);
+    const added = now.keywords.filter((k) => !had.includes(k));
+    if (added.length > 0) (out ??= new Map()).set(q.uid, added);
+  }
+  return out ?? NO_EVOLVE_KW;
+}
+
+/** Every keyword still held off an evolving card across the live stamps (uid -> the keywords not to draw yet). */
+export function heldEvolveKeywords(stamps: readonly QuestStamp[]): ReadonlyMap<string, readonly Keyword[]> {
+  let out: Map<string, readonly Keyword[]> | null = null;
+  for (const st of stamps) {
+    for (const [uid, kw] of st.evolveKw) {
+      const prev = out?.get(uid);
+      (out ??= new Map()).set(uid, prev ? [...prev, ...kw] : kw);
+    }
+  }
+  return out ?? NO_EVOLVE_KW;
+}
 
 /** One hold for every live stamp (the union of what each holds back). */
 export function mergeQuestRewardHolds(holds: readonly QuestRewardHold[]): QuestRewardHold {

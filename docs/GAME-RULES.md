@@ -3264,7 +3264,11 @@ Details as built:
   need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
   the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
-  ring going out, and lands (about 1.2 s). The first look (a gold streak and a light column) was rejected by the owner
+  ring going out, and lands (about 1.2 s). The card is its old form, with its old keywords, until the swap at
+  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Ward, Kong's Flurry, Cleave,
+  Rally and the rest) appear only when the new minion lands (owner, Claude Code session, 2026-11-30: "dont grant it
+  the ward etc until the new minion plops down"), in the Shop, at End of Turn and in a fight on either side. The
+  engine grants them when it always has; only the drawing waits, and a skip shows everything at once. The first look (a gold streak and a light column) was rejected by the owner
   on 2026-11-30 and rebuilt to his description. The evolve is its OWN combat beat, held for its full length, after the
   Quest complete beat; an evolve earned at End of Turn plays on the Shop board before the fight starts.
   In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat

@@ -252,7 +252,7 @@ import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
-import { NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
+import { NO_EVOLVE_KW, NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, evolveKeywordHold, heldEvolveKeywords, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -2495,6 +2495,9 @@ export function Recruit() {
   // reward or a new form early. A stamp made as the Shop opens (with this commit's Start of Turn batch) is `sot`: its
   // minion's Start of Turn beat plays it and holds what it pays.
   const questFxSeq = run.minionQuestFxSeq ?? 0;
+  /** The run the screen last COMMITTED (written after commit): the board an evolve's added keywords are read against. */
+  const committedRunRef = useRef(run);
+  useLayoutEffect(() => { committedRunRef.current = run; }, [run]);
   const [questSeqSeen, setQuestSeqSeen] = useSwapState(questFxSeq, swapped);
   const [questLive, setQuestLive] = useSwapState<readonly QuestStamp[]>(NO_QUEST_STAMPS, swapped);
   if (!swapped && questFxSeq !== questSeqSeen) {
@@ -2503,7 +2506,9 @@ export function Recruit() {
     if (run.phase !== 'combat' && list.length > 0) {
       const sot = (run.sotBeatFxSeq ?? 0) !== sotSeqSeen && (run.sotBeatFx?.length ?? 0) > 0;
       const hold = sot ? NO_QUEST_REWARD_HOLD : questRewardHold(run, list.filter((q) => q.reward !== 'evolve'));
-      setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, sot }]);
+      const was = committedRunRef.current;
+      const evolveKw = evolveKeywordHold([...was.board, ...was.hand], run.board, list);
+      setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, evolveKw, sot }]);
     }
   }
   if (run.phase === 'combat' && questLive.length > 0) setQuestLive(NO_QUEST_STAMPS); // the Shop's moments end with it
@@ -2563,6 +2568,8 @@ export function Recruit() {
   // A Quest that FILLS during End of Turn: its tally reads full (and done) from the moment its completion starts,
   // before the turn commits, so the exclamation point never plays over a counter that says "14/15".
   const [eotQuestPaid, setEotQuestPaid] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  /** End of Turn Quest evolves past their swap but not yet landed: the new face, without the keywords it adds. */
+  const [eotEvolveAloft, setEotEvolveAloft] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
   // Shop resource deltas delivered so far this End of Turn (upgrade price, free Refreshes, next-turn Gold), folded
   // onto the HUD props so the price on the Tier stone drops on its beat (R-EOT-ECON-01). Null outside playback.
   const [eotResources, setEotResources] = useSwapState<Readonly<Record<string, number>> | null>(null, swapped);
@@ -2718,6 +2725,9 @@ export function Recruit() {
     }
     return out ?? EMPTY_TRANSFORMS;
   }, [inCombat, questLive]);
+  // ...and the keywords each of those evolves ADDED stay off the card until it lands (owner 2026-11-30: "dont grant it the
+  // ward etc until the new minion plops down"), a stage after the face: `questLand` lets them on.
+  const questEvolveKw = useMemo(() => (inCombat ? NO_EVOLVE_KW : heldEvolveKeywords(questLive)), [inCombat, questLive]);
   // END-TURN SOFT LOCK (owner ask 2026-07-27). For the first few seconds of a recruit round the End Turn
   // button is inert, so the second half of a double-click that ended the LAST round can't immediately end the
   // new one. Keyed on the wave so it re-arms every round, and only while the shop is up — in combat the button
@@ -4738,22 +4748,26 @@ export function Recruit() {
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
       return out;
     }
-    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !eotQuestPaid.size) return board;
+    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !questEvolveKw.size && !eotQuestPaid.size) return board;
     const withKw = board.map((m0) => {
       // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
       const heldFrom = questEvolveHold.get(m0.uid);
       const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
       const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? CARD_INDEX[m0.cardId]?.quest?.goal.count : undefined;
+      // ...and the keywords that evolve added wait for its landing (its old keywords stay as they were).
+      const kwHeld = questEvolveKw.get(m0.uid);
+      const m1: BoardCard = kwHeld ? { ...m0, keywords: m0.keywords.filter((k) => !kwHeld.includes(k)) } : m0;
       const m: BoardCard = heldDef
-        ? { ...m0, cardId: heldDef.id, tribe: heldDef.tribe, minionQuestOwner: m0.uid, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true }
-        : paidGoal !== undefined ? { ...m0, minionQuestOwner: m0.minionQuestOwner ?? m0.uid, minionQuestProgress: paidGoal, minionQuestDone: true } : m0;
+        ? { ...m1, cardId: heldDef.id, tribe: heldDef.tribe, minionQuestOwner: m0.uid, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true }
+        : paidGoal !== undefined ? { ...m1, minionQuestOwner: m1.minionQuestOwner ?? m1.uid, minionQuestProgress: paidGoal, minionQuestDone: true } : m1;
       // TRANSFORMED THIS BEAT (Skybound Ascendant): swap the identity IN PLACE, keeping the uid and slot, so
       // the new card is rendered from the frame its beat lands rather than snapping in at the commit. Stats
       // are NOT taken from the new def — `eotAnimStats` already carries the projected absolute values (the
       // base-stat change arrived as this beat's `statsChanged`), so reading them here would double-count.
       const became = eotTransforms.get(m.uid);
       const def = became && became !== m.cardId ? CARD_INDEX[became] : undefined;
-      const base = def ? { ...m, cardId: def.id, tribe: def.tribe, keywords: [...new Set([...m.keywords, ...def.keywords])] as Keyword[] } : m;
+      // A Quest evolve still in the air (End of Turn, `eotEvolveAloft`) wears the new face but not yet its keywords.
+      const base = def ? { ...m, cardId: def.id, tribe: def.tribe, keywords: eotEvolveAloft.has(m.uid) ? m.keywords : [...new Set([...m.keywords, ...def.keywords])] as Keyword[] } : m;
       const add = eotKeywords.get(m.uid);
       if (!add || add.size === 0 || [...add].every((k) => base.keywords.includes(k as Keyword))) return base;
       return { ...base, keywords: [...new Set([...base.keywords, ...add])] as Keyword[] };
@@ -4770,7 +4784,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold, eotQuestPaid, questRewardHeld.board]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, questRewardHeld.board]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -6873,6 +6887,15 @@ export function Recruit() {
   const questSwap = (seq: number, uid: string): void => {
     setQuestLive((prev) => prev.map((st) => (st.seq === seq && !st.swapped.has(uid) ? { ...st, swapped: new Set([...st.swapped, uid]) } : st)));
   };
+  /** The evolve on `uid` has landed: the keywords it added are drawn from now on. */
+  const questLand = (seq: number, uid: string): void => {
+    setQuestLive((prev) => prev.map((st) => {
+      if (st.seq !== seq || !st.evolveKw.has(uid)) return st;
+      const evolveKw = new Map(st.evolveKw);
+      evolveKw.delete(uid);
+      return { ...st, evolveKw };
+    }));
+  };
   const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number; cardId: string }) => void>(() => undefined);
   playQuestSequenceRef.current = (q) => {
     const boxNow = (): QuestFxBox | null => {
@@ -6893,8 +6916,9 @@ export function Recruit() {
       const b = boxNow();
       const el = findEl(q.uid);
       const swap = (): void => questSwap(q.seq, q.uid);
-      if (!b || !el) { swap(); finish(); return; }
-      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, from: questCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onDone: finish, locate });
+      const land = (): void => questLand(q.seq, q.uid);
+      if (!b || !el) { swap(); land(); finish(); return; }
+      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, from: questCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onLand: land, onDone: finish, locate });
     }, QUEST_FX.completeMs));
   };
   /**
@@ -6918,15 +6942,20 @@ export function Recruit() {
     list.forEach((q, i) => {
       questTimersRef.current.push(window.setTimeout(() => {
         setEotQuestPaid((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid])));
-        const swap = (): void => setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
+        // The face swaps at the edge with the new form's keywords still held (`eotEvolveAloft`); they land with it.
+        const swap = (): void => {
+          setEotEvolveAloft((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid])));
+          setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
+        };
+        const land = (): void => setEotEvolveAloft((prev) => { if (!prev.has(q.uid)) return prev; const next = new Set(prev); next.delete(q.uid); return next; });
         questTimersRef.current.push(window.setTimeout(() => {
           const el = findEl(q.uid) as HTMLElement | null;
           const box = el ? questBoxOf(el) : null;
-          if (!el || !box) { swap(); one(); return; }
+          if (!el || !box) { swap(); land(); one(); return; }
           const fromCard = questEvolveSource(q.cardId) ?? q.cardId;
           playQuestComplete(q.uid, box, { card: evolveCardElement(el), cardId: fromCard });
           questTimersRef.current.push(window.setTimeout(() => {
-            playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, from: fromCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onDone: one });
+            playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, from: fromCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onLand: land, onDone: one });
           }, QUEST_FX.completeMs));
         }, QUEST_FX.eotTallyLeadMs));
       }, i * 140));
@@ -8433,6 +8462,7 @@ export function Recruit() {
         setEotKeywords(EMPTY_KW); // the real keywords are on run.board after commit
         setEotTransforms(EMPTY_TRANSFORMS); // the real (transformed) cards are on run.board after commit
         setEotQuestPaid(EMPTY_UIDS);
+        setEotEvolveAloft(EMPTY_UIDS);
         eotCancelRef.current = null;
         eotFodderCleanupRef.current = []; // the crumbles have played; their cleanups are spent
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }

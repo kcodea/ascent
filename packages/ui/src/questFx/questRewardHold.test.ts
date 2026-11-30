@@ -128,7 +128,7 @@ describe('the reward waits for the Quest (owner 2026-11-30)', () => {
     expect(mergeQuestRewardHolds([])).toBe(NO_QUEST_REWARD_HOLD);
     // Source pins (no jsdom Recruit): a new stamp never clears the timers of one still playing, and each stamp leaves on its own.
     const R = readFileSync(fileURLToPath(new URL('../Recruit.tsx', import.meta.url)), 'utf8');
-    expect(R).toContain('setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, sot }]);');
+    expect(R).toContain('setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, evolveKw, sot }]);');
     expect(R).toContain('if (left <= 0) setQuestLive((prev) => (prev.some((st) => st.seq === seq) ? prev.filter((st) => st.seq !== seq) : prev));');
     expect(R).not.toContain('questSotPendingRef.current.clear();');
     expect(R).toContain("keepUnderRapidInput: true");

@@ -83,6 +83,13 @@ Hero select's blurred ground has no rune light (the blur leaves no colour to fin
 shows it too, so its frames are measured on a production bundle: `showsProvisional()` and the store's `devPracticeSet` both allow it,
 and `window.__bench.locationReveal()` starts Practice through its gate. A player build takes the null.
 
+**Measuring it (2026-11-29, bench build, headless Chrome, RTX 4080 SUPER).** Measure with the frame rate CAPPED by vsync. Uncapped
+(`--disable-frame-rate-limit --disable-gpu-vsync`) hero select draws about 4,000 frames a second and stalls for 20 to 140 ms a few
+times a second, in every location: a CPU profile of those seconds has no script in it (the time is in `(program)` and in `uniform*`
+calls waiting on the GPU process), so it is the command buffer backing up, not the page. Capped at the panel's 240 Hz, the Cascades'
+reveal and hero select hold 4.2 ms frames at 16:9 and 21:9 (p99 4.3 ms in hero select; one or two frames over 16.7 ms in twelve
+seconds, the same as the Outskirts).
+
 Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) is PROVISIONAL", "the Cascades ships the layers it was cut into").
 
 ## Adding a location

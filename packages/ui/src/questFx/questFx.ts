@@ -1,6 +1,6 @@
 import { pixiFx } from '../pixiFx';
 import { EVOLVE_AT, QUEST_FX, QUEST_SFX_AT, QUEST_SFX_CUES, type QuestSfxCue } from './questFxConfig';
-import { QuestScene, evolvePose, type EvolvePose, type QuestSceneKind } from './questFxScene';
+import { QuestScene, S, evolvePose, type EvolvePose, type MarkRoom, type QuestSceneKind } from './questFxScene';
 import { questFxTextureList, questFxTextures } from './questFxTextures';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
@@ -145,6 +145,8 @@ export const questScenesPooled = (): number => Object.values(pool).reduce((n, l)
 interface Run {
   kind: QuestSceneKind;
   box: QuestFxBox;
+  /** Where the emblem may stand (Quest complete), measured once. */
+  room?: MarkRoom | null;
   tribe?: number;
   /** ms of scene time the play lasts (1x). */
   length: number;
@@ -166,6 +168,7 @@ function run(r: Run): () => void {
   let unOver: (() => void) | null = null, unUnder: (() => void) | null = null;
   if (scene) {
     scene.place(r.box);
+    if (r.room) scene.fitMark(r.room);
     if (r.tribe !== undefined) scene.setTribe(r.tribe);
     unOver = pixiFx.mountLayer(scene.over);
     unUnder = pixiFx.mountLayer(scene.under, 'under');
@@ -206,6 +209,38 @@ const paused = (el: HTMLElement | null, frames: Keyframe[], duration: number): A
 };
 
 /**
+ * WHERE THE EMBLEM MAY STAND over `card` (round 6), read ONCE as the play starts (the caller has just measured the
+ * card, so layout is clean and these reads are cheap). In scene units (card centre 0, card height `S`):
+ *   rim    its foot's highest rest: on the card's top rim (the tier plate's upper edge, the gem behind the dot)
+ *   face   its foot's lowest rest: the plate's lower edge, where the minion's face begins (never below it)
+ *   ceil   nothing may stand above this: the lowest edge (badges included) of any card above whose column the emblem
+ *          shares (the Shop row over the board, the enemy row over yours), else the top of the card's own row (the
+ *          board's frame and its gem, over the top row in a fight)
+ */
+export function markRoom(card: HTMLElement | null): MarkRoom | null {
+  if (!card || typeof document === 'undefined') return null;
+  const r = card.getBoundingClientRect();
+  if (r.height < 1) return null;
+  const toS = (y: number): number => ((y - r.top) / r.height - 0.5) * S;
+  const plate = card.querySelector<HTMLElement>('.tierbadge')?.getBoundingClientRect();
+  const rimY = plate && plate.height > 0 ? plate.top + plate.height * 0.25 : r.top;
+  const faceY = plate && plate.height > 0 ? plate.bottom : r.top + r.height * 0.12;
+  const cx = r.left + r.width / 2, half = r.width * 0.3;
+  const row = card.closest<HTMLElement>('.row')?.getBoundingClientRect();
+  let ceil = Number.NEGATIVE_INFINITY;
+  for (const el of document.querySelectorAll<HTMLElement>('.unit, [data-zone] .card')) {
+    if (el === card || el.contains(card) || card.contains(el)) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.right < cx - half || b.left > cx + half || b.top >= r.top) continue;
+    let bottom = b.bottom;
+    for (const k of el.querySelectorAll<HTMLElement>('[class*="badge"]')) { const kb = k.getBoundingClientRect(); if (kb.right >= cx - half && kb.left <= cx + half) bottom = Math.max(bottom, kb.bottom); }
+    if (bottom <= rimY + 2) ceil = Math.max(ceil, bottom);
+  }
+  if (!Number.isFinite(ceil)) ceil = row ? row.top : r.top - r.height * 0.6;
+  return { rim: toS(rimY), face: toS(faceY), ceil: toS(ceil + 4) };
+}
+
+/**
  * QUEST COMPLETE on the minion in `box`. `card` (optional) recoils as the mark lands. `speed` is the fight's live
  * speed (1 in the Shop). Returns the finish (idempotent): everything is removed at once and no further sound fires.
  */
@@ -222,7 +257,7 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
   const anims: Animation[] = [];
   const card = opts.card ?? null, h = toStage(box.h);
   return run({
-    kind: 'complete', box, length, speed: rate(opts.speed), anims,
+    kind: 'complete', box, room: markRoom(card), length, speed: rate(opts.speed), anims,
     cues: [
       ...QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
       { at: QUEST_FX.arriveAtMs - 34, fn: () => { const recoil = still ? null : paused(card, recoilKeyframes(h), length); if (recoil) anims.push(recoil); } },

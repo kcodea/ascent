@@ -1,524 +1,998 @@
 {
- "targetPeakDb": -1.5,
- "refs": [
+ "family": [
   {
-   "f": "cardlanding.mp3",
+   "file": "castspell.mp3",
+   "lvl": -22.7,
    "ms": 758,
-   "leadMs": 33,
-   "onsetMs": 110,
-   "peakAtMs": 115,
-   "soundEndsMs": 670,
-   "peakDb": 0.8,
-   "rmsDb": -13.2,
-   "clipped": 115
+   "soundingMs": 565,
+   "attackMs": 95,
+   "peakAtMs": 105,
+   "peakDb": -8.9,
+   "centroidHz": 897,
+   "above4k": 0.073,
+   "below250": 0.716,
+   "lufsI": -27.4,
+   "lufsMmax": -24.5,
+   "truePeak": -10.3
   },
   {
-   "f": "achievement.mp3",
-   "ms": 1280,
-   "leadMs": 0,
-   "onsetMs": 10,
+   "file": "oona-powerup.mp3",
+   "lvl": -16.4,
+   "ms": 1123,
+   "soundingMs": 900,
+   "attackMs": 45,
+   "peakAtMs": 65,
+   "peakDb": -7.1,
+   "centroidHz": 1190,
+   "above4k": 0.001,
+   "below250": 0.036,
+   "lufsI": -23.3,
+   "lufsMmax": -19.7,
+   "truePeak": -8.4
+  },
+  {
+   "file": "prismaticpick.mp3",
+   "lvl": -14.8,
+   "ms": 1176,
+   "soundingMs": 445,
+   "attackMs": 180,
+   "peakAtMs": 185,
+   "peakDb": 1.3,
+   "centroidHz": 3791,
+   "above4k": 0.44,
+   "below250": 0.375,
+   "lufsI": -19.7,
+   "lufsMmax": -17.6,
+   "truePeak": -1.4
+  },
+  {
+   "file": "equipmentsheen.mp3",
+   "lvl": -24.9,
+   "ms": 1752,
+   "soundingMs": 1200,
+   "attackMs": 55,
    "peakAtMs": 55,
-   "soundEndsMs": 980,
-   "peakDb": -4.2,
-   "rmsDb": -17.8,
-   "clipped": 0
+   "peakDb": -11.4,
+   "centroidHz": 3461,
+   "above4k": 0.005,
+   "below250": 0.01,
+   "lufsI": -31.5,
+   "lufsMmax": -27.0,
+   "truePeak": -13.4
   },
   {
-   "f": "reveal-shimmer.mp3",
-   "ms": 3000,
-   "leadMs": 221,
-   "onsetMs": 675,
-   "peakAtMs": 810,
-   "soundEndsMs": 1990,
-   "peakDb": -25.1,
-   "rmsDb": -45.4,
-   "clipped": 0
+   "file": "divineshieldbreak.mp3",
+   "lvl": -12.6,
+   "ms": 1358,
+   "soundingMs": 1060,
+   "attackMs": 30,
+   "peakAtMs": 35,
+   "peakDb": 2.7,
+   "centroidHz": 182,
+   "above4k": 0.013,
+   "below250": 0.983,
+   "lufsI": -14.0,
+   "lufsMmax": -11.7,
+   "truePeak": 0.2
   },
   {
-   "f": "blue-impact-hit.mp3",
+   "file": "blue-impact-hit.mp3",
+   "lvl": -11.6,
    "ms": 3135,
-   "leadMs": 74,
-   "onsetMs": 80,
+   "soundingMs": 1945,
+   "attackMs": 90,
    "peakAtMs": 235,
-   "soundEndsMs": 2090,
    "peakDb": 1.1,
-   "rmsDb": -16.1,
-   "clipped": 19
+   "centroidHz": 71,
+   "above4k": 0.0,
+   "below250": 0.979,
+   "lufsI": -16.2,
+   "lufsMmax": -11.9,
+   "truePeak": -1.2
   },
   {
-   "f": "pack-card-flip.mp3",
+   "file": "rebornshatter.mp3",
+   "lvl": -14.5,
+   "ms": 1750,
+   "soundingMs": 1615,
+   "attackMs": 40,
+   "peakAtMs": 40,
+   "peakDb": 1.9,
+   "centroidHz": 1399,
+   "above4k": 0.044,
+   "below250": 0.075,
+   "lufsI": -19.4,
+   "lufsMmax": -16.8,
+   "truePeak": -1.0
+  },
+  {
+   "file": "freezetavern.mp3",
+   "lvl": -14.6,
+   "ms": 1500,
+   "soundingMs": 1295,
+   "attackMs": 1065,
+   "peakAtMs": 1065,
+   "peakDb": 3.2,
+   "centroidHz": 3318,
+   "above4k": 0.294,
+   "below250": 0.128,
+   "lufsI": -15.5,
+   "lufsMmax": -13.4,
+   "truePeak": 4.7
+  },
+  {
+   "file": "crit.mp3",
+   "lvl": -14.3,
+   "ms": 1176,
+   "soundingMs": 745,
+   "attackMs": 45,
+   "peakAtMs": 65,
+   "peakDb": -5.6,
+   "centroidHz": 941,
+   "above4k": 0.068,
+   "below250": 0.674,
+   "lufsI": -19.6,
+   "lufsMmax": -15.4,
+   "truePeak": -7.5
+  },
+  {
+   "file": "pack-card-flip.mp3",
+   "lvl": -15.6,
    "ms": 480,
-   "leadMs": 0,
-   "onsetMs": 75,
+   "soundingMs": 105,
+   "attackMs": 75,
    "peakAtMs": 75,
-   "soundEndsMs": 105,
    "peakDb": -0.5,
-   "rmsDb": -23.4,
-   "clipped": 0
+   "centroidHz": 4751,
+   "above4k": 0.491,
+   "below250": 0.127,
+   "lufsI": -19.6,
+   "lufsMmax": -19.6,
+   "truePeak": -3.2
+  },
+  {
+   "file": "achievement.mp3",
+   "lvl": -12.2,
+   "ms": 1280,
+   "soundingMs": 980,
+   "attackMs": 10,
+   "peakAtMs": 55,
+   "peakDb": -4.2,
+   "centroidHz": 2119,
+   "above4k": 0.038,
+   "below250": 0.0,
+   "lufsI": -14.7,
+   "lufsMmax": -13.5,
+   "truePeak": -6.2
+  },
+  {
+   "file": "triplereward.mp3",
+   "lvl": -15.1,
+   "ms": 1567,
+   "soundingMs": 1280,
+   "attackMs": 105,
+   "peakAtMs": 110,
+   "peakDb": -4.7,
+   "centroidHz": 2485,
+   "above4k": 0.187,
+   "below250": 0.0,
+   "lufsI": -20.1,
+   "lufsMmax": -15.8,
+   "truePeak": -6.3
+  },
+  {
+   "file": "tavernupgrade.mp3",
+   "lvl": -12.6,
+   "ms": 1570,
+   "soundingMs": 1175,
+   "attackMs": 230,
+   "peakAtMs": 330,
+   "peakDb": -1.1,
+   "centroidHz": 781,
+   "above4k": 0.017,
+   "below250": 0.464,
+   "lufsI": -17.8,
+   "lufsMmax": -14.1,
+   "truePeak": -0.6
+  },
+  {
+   "file": "cardlanding.mp3",
+   "lvl": -17.2,
+   "ms": 758,
+   "soundingMs": 640,
+   "attackMs": 110,
+   "peakAtMs": 115,
+   "peakDb": 0.8,
+   "centroidHz": 56,
+   "above4k": 0.0,
+   "below250": 0.991,
+   "lufsI": -14.8,
+   "lufsMmax": -12.6,
+   "truePeak": -0.3
+  },
+  {
+   "file": "discover.mp3",
+   "lvl": -14.5,
+   "ms": 1480,
+   "soundingMs": 830,
+   "attackMs": 80,
+   "peakAtMs": 190,
+   "peakDb": -3.8,
+   "centroidHz": 6148,
+   "above4k": 0.523,
+   "below250": 0.211,
+   "lufsI": -16.8,
+   "lufsMmax": -14.2,
+   "truePeak": -3.4
+  },
+  {
+   "file": "smack2.mp3",
+   "lvl": -11.0,
+   "ms": 1045,
+   "soundingMs": 760,
+   "attackMs": 105,
+   "peakAtMs": 110,
+   "peakDb": 1.0,
+   "centroidHz": 102,
+   "above4k": 0.002,
+   "below250": 0.981,
+   "lufsI": -16.3,
+   "lufsMmax": -13.3,
+   "truePeak": -1.6
   }
  ],
  "cues": {
   "quest-shimmer": {
    "want": {
     "kind": "rise",
-    "fit": 250
+    "fit": 240,
+    "m": -19,
+    "cen": [
+     2500,
+     6000
+    ],
+    "body": 0.0
    },
-   "pick": "b",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 600,
-      "leadMs": 0,
-      "peakDb": -4.3
-     },
-     "after": {
-      "ms": 250,
-      "leadMs": 0,
-      "onsetMs": 40,
-      "peakAtMs": 110,
-      "soundEndsMs": 245,
-      "peakDb": -2,
-      "rmsDb": -15.3,
-      "clipped": 0
-     },
-     "score": 336
+   "pick": "e",
+   "layered": null,
+   "takes": {
+    "a": {
+     "file": "quest-shimmer-a.mp3",
+     "lvl": -19.4,
+     "ms": 240,
+     "soundingMs": 230,
+     "attackMs": 60,
+     "peakAtMs": 65,
+     "peakDb": -7.6,
+     "centroidHz": 8578,
+     "above4k": 0.986,
+     "below250": 0.002,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -7.6,
+     "score": 163.2
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 600,
-      "leadMs": 0,
-      "peakDb": -4.6
-     },
-     "after": {
-      "ms": 250,
-      "leadMs": 0,
-      "onsetMs": 100,
-      "peakAtMs": 240,
-      "soundEndsMs": 245,
-      "peakDb": -2.1,
-      "rmsDb": -14.1,
-      "clipped": 0
-     },
-     "score": 24
+    "b": {
+     "file": "quest-shimmer-b.mp3",
+     "lvl": -19.5,
+     "ms": 240,
+     "soundingMs": 220,
+     "attackMs": 130,
+     "peakAtMs": 190,
+     "peakDb": -11.6,
+     "centroidHz": 2048,
+     "above4k": 0.042,
+     "below250": 0.0,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -11.6,
+     "score": 37.2
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 600,
-      "leadMs": 0,
-      "peakDb": -0.5
-     },
-     "after": {
-      "ms": 250,
-      "leadMs": 0,
-      "onsetMs": 165,
-      "peakAtMs": 225,
-      "soundEndsMs": 245,
-      "peakDb": -2,
-      "rmsDb": -14.8,
-      "clipped": 0
-     },
-     "score": 60
+    "c": {
+     "file": "quest-shimmer-c.mp3",
+     "lvl": -19.4,
+     "ms": 240,
+     "soundingMs": 235,
+     "attackMs": 65,
+     "peakAtMs": 75,
+     "peakDb": -10.8,
+     "centroidHz": 387,
+     "above4k": 0.0,
+     "below250": 0.0,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -10.8,
+     "score": 141.0
+    },
+    "d": {
+     "file": "quest-shimmer-d.mp3",
+     "lvl": -19.4,
+     "ms": 240,
+     "soundingMs": 240,
+     "attackMs": 50,
+     "peakAtMs": 170,
+     "peakDb": -5.0,
+     "centroidHz": 8854,
+     "above4k": 0.878,
+     "below250": 0.013,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -3.8,
+     "score": 138.7
+    },
+    "e": {
+     "file": "quest-shimmer-e.mp3",
+     "lvl": -19.4,
+     "ms": 240,
+     "soundingMs": 230,
+     "attackMs": 115,
+     "peakAtMs": 200,
+     "peakDb": -8.1,
+     "centroidHz": 5778,
+     "above4k": 0.858,
+     "below250": 0.0,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -8.1,
+     "score": 15.0
     }
-   ]
+   }
   },
   "quest-arrive": {
    "want": {
     "kind": "hit",
-    "fit": 700
+    "fit": 600,
+    "m": -13,
+    "cen": [
+     700,
+     3500
+    ],
+    "body": 0.25
    },
-   "pick": "a",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": -23.9
-     },
-     "after": {
-      "ms": 630,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 15,
-      "soundEndsMs": 570,
-      "peakDb": -2.3,
-      "rmsDb": -15.5,
-      "clipped": 0
-     },
-     "score": 35
+   "pick": "b",
+   "layered": [
+    "a",
+    "b",
+    0.0
+   ],
+   "takes": {
+    "a": {
+     "file": "quest-arrive-a.mp3",
+     "lvl": -13.4,
+     "ms": 600,
+     "soundingMs": 170,
+     "attackMs": 5,
+     "peakAtMs": 10,
+     "peakDb": -3.9,
+     "centroidHz": 389,
+     "above4k": 0.005,
+     "below250": 0.672,
+     "lufsI": -19.2,
+     "lufsMmax": -19.2,
+     "truePeak": -3.9,
+     "score": 36.4
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": -1
-     },
-     "after": {
-      "ms": 770,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 0,
-      "soundEndsMs": 710,
-      "peakDb": -1.7,
-      "rmsDb": -14.9,
-      "clipped": 0
-     },
-     "score": 35
+    "b": {
+     "file": "quest-arrive-b.mp3",
+     "lvl": -14.0,
+     "ms": 600,
+     "soundingMs": 470,
+     "attackMs": 0,
+     "peakAtMs": 0,
+     "peakDb": -1.4,
+     "centroidHz": 3414,
+     "above4k": 0.24,
+     "below250": 0.018,
+     "lufsI": -22.0,
+     "lufsMmax": -18.4,
+     "truePeak": -1.3,
+     "score": 32.7
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": -2.9
-     },
-     "after": {
-      "ms": 570,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 5,
-      "soundEndsMs": 510,
-      "peakDb": -2.9,
-      "rmsDb": -17.1,
-      "clipped": 0
-     },
-     "score": 65
+    "c": {
+     "file": "quest-arrive-c.mp3",
+     "lvl": -14.9,
+     "ms": 600,
+     "soundingMs": 165,
+     "attackMs": 0,
+     "peakAtMs": 0,
+     "peakDb": -1.4,
+     "centroidHz": 477,
+     "above4k": 0.002,
+     "below250": 0.088,
+     "lufsI": -21.3,
+     "lufsMmax": -21.3,
+     "truePeak": -1.2,
+     "score": 52.6
+    },
+    "d": {
+     "file": "quest-arrive-d.mp3",
+     "lvl": -16.7,
+     "ms": 600,
+     "soundingMs": 510,
+     "attackMs": 5,
+     "peakAtMs": 10,
+     "peakDb": -1.4,
+     "centroidHz": 8236,
+     "above4k": 0.979,
+     "below250": 0.01,
+     "lufsI": -20.1,
+     "lufsMmax": -17.4,
+     "truePeak": -1.0,
+     "score": 230.3
+    },
+    "e": {
+     "file": "quest-arrive-e.mp3",
+     "lvl": -13.4,
+     "ms": 675,
+     "soundingMs": 610,
+     "attackMs": 0,
+     "peakAtMs": 15,
+     "peakDb": -2.3,
+     "centroidHz": 4136,
+     "above4k": 0.534,
+     "below250": 0.002,
+     "lufsI": -18.7,
+     "lufsMmax": -15.8,
+     "truePeak": -2.2,
+     "score": 51.9
+    },
+    "f": {
+     "file": "quest-arrive-f.mp3",
+     "lvl": -13.4,
+     "ms": 600,
+     "soundingMs": 355,
+     "attackMs": 10,
+     "peakAtMs": 10,
+     "peakDb": -2.5,
+     "centroidHz": 3247,
+     "above4k": 0.227,
+     "below250": 0.054,
+     "lufsI": -21.1,
+     "lufsMmax": -18.6,
+     "truePeak": -2.4,
+     "score": 35.6
     }
-   ]
+   }
   },
   "quest-burst": {
    "want": {
     "kind": "hit",
-    "fit": 900
+    "fit": 650,
+    "m": -14,
+    "cen": [
+     1800,
+     5500
+    ],
+    "body": 0.05
    },
-   "pick": "c",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 1080,
-      "leadMs": 0,
-      "peakDb": -8.7
-     },
-     "after": {
-      "ms": 775,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 25,
-      "soundEndsMs": 715,
-      "peakDb": -1.5,
-      "rmsDb": -17.3,
-      "clipped": 0
-     },
-     "score": 63
+   "pick": "f",
+   "layered": [
+    "b",
+    "c",
+    0.0
+   ],
+   "takes": {
+    "a": {
+     "file": "quest-burst-a.mp3",
+     "lvl": -15.0,
+     "ms": 650,
+     "soundingMs": 460,
+     "attackMs": 10,
+     "peakAtMs": 60,
+     "peakDb": -1.4,
+     "centroidHz": 9209,
+     "above4k": 0.932,
+     "below250": 0.024,
+     "lufsI": -17.0,
+     "lufsMmax": -15.8,
+     "truePeak": -0.4,
+     "score": 166.0
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 1080,
-      "leadMs": 0,
-      "peakDb": -4.2
-     },
-     "after": {
-      "ms": 980,
-      "leadMs": 0,
-      "onsetMs": 25,
-      "peakAtMs": 185,
-      "soundEndsMs": 920,
-      "peakDb": -1.4,
-      "rmsDb": -16.9,
-      "clipped": 0
-     },
-     "score": 140
+    "b": {
+     "file": "quest-burst-b.mp3",
+     "lvl": -15.1,
+     "ms": 650,
+     "soundingMs": 435,
+     "attackMs": 70,
+     "peakAtMs": 75,
+     "peakDb": -1.4,
+     "centroidHz": 1655,
+     "above4k": 0.091,
+     "below250": 0.051,
+     "lufsI": -24.8,
+     "lufsMmax": -21.1,
+     "truePeak": -1.4,
+     "score": 37.3
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 1080,
-      "leadMs": 0,
-      "peakDb": -0.2
-     },
-     "after": {
-      "ms": 915,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 10,
-      "soundEndsMs": 855,
-      "peakDb": -1.5,
-      "rmsDb": -17.2,
-      "clipped": 0
-     },
-     "score": 8
+    "c": {
+     "file": "quest-burst-c.mp3",
+     "lvl": -14.5,
+     "ms": 705,
+     "soundingMs": 545,
+     "attackMs": 175,
+     "peakAtMs": 270,
+     "peakDb": -1.4,
+     "centroidHz": 4116,
+     "above4k": 0.398,
+     "below250": 0.012,
+     "lufsI": -19.1,
+     "lufsMmax": -18.6,
+     "truePeak": -1.1,
+     "score": 54.3
+    },
+    "d": {
+     "file": "quest-burst-d.mp3",
+     "lvl": -21.3,
+     "ms": 650,
+     "soundingMs": 200,
+     "attackMs": 145,
+     "peakAtMs": 145,
+     "peakDb": -1.4,
+     "centroidHz": 1419,
+     "above4k": 0.057,
+     "below250": 0.126,
+     "lufsI": -27.4,
+     "lufsMmax": -26.9,
+     "truePeak": -1.4,
+     "score": 95.9
+    },
+    "e": {
+     "file": "quest-burst-e.mp3",
+     "lvl": -14.4,
+     "ms": 685,
+     "soundingMs": 610,
+     "attackMs": 0,
+     "peakAtMs": 55,
+     "peakDb": -4.3,
+     "centroidHz": 7339,
+     "above4k": 0.914,
+     "below250": 0.004,
+     "lufsI": -18.7,
+     "lufsMmax": -15.7,
+     "truePeak": -3.3,
+     "score": 81.4
+    },
+    "f": {
+     "file": "quest-burst-f.mp3",
+     "lvl": -14.5,
+     "ms": 705,
+     "soundingMs": 540,
+     "attackMs": 75,
+     "peakAtMs": 75,
+     "peakDb": -1.5,
+     "centroidHz": 3744,
+     "above4k": 0.353,
+     "below250": 0.022,
+     "lufsI": -18.4,
+     "lufsMmax": -16.9,
+     "truePeak": -1.4,
+     "score": 28.6
     }
-   ]
+   }
   },
   "evolve-charge": {
    "want": {
     "kind": "rise",
-    "fit": 500
+    "fit": 400,
+    "m": -17,
+    "cen": [
+     900,
+     5000
+    ],
+    "body": 0.0
    },
-   "pick": "b",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": 1.6
-     },
-     "after": {
-      "ms": 500,
-      "leadMs": 51,
-      "onsetMs": 340,
-      "peakAtMs": 480,
-      "soundEndsMs": 495,
-      "peakDb": -1.8,
-      "rmsDb": -17.6,
-      "clipped": 0
-     },
-     "score": 279
+   "pick": "d",
+   "layered": null,
+   "takes": {
+    "a": {
+     "file": "evolve-charge-a.mp3",
+     "lvl": -17.5,
+     "ms": 400,
+     "soundingMs": 345,
+     "attackMs": 290,
+     "peakAtMs": 340,
+     "peakDb": -6.2,
+     "centroidHz": 273,
+     "above4k": 0.0,
+     "below250": 0.726,
+     "lufsI": -22.5,
+     "lufsMmax": -22.5,
+     "truePeak": -6.2,
+     "score": 41.3
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": 2.3
-     },
-     "after": {
-      "ms": 500,
-      "leadMs": 9,
-      "onsetMs": 270,
-      "peakAtMs": 415,
-      "soundEndsMs": 495,
-      "peakDb": -1.8,
-      "rmsDb": -16.3,
-      "clipped": 0
-     },
-     "score": 147
+    "b": {
+     "file": "evolve-charge-b.mp3",
+     "lvl": -17.6,
+     "ms": 400,
+     "soundingMs": 350,
+     "attackMs": 45,
+     "peakAtMs": 45,
+     "peakDb": -1.3,
+     "centroidHz": 2931,
+     "above4k": 0.18,
+     "below250": 0.198,
+     "lufsI": -20.5,
+     "lufsMmax": -20.5,
+     "truePeak": -1.2,
+     "score": 75.3
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 880,
-      "leadMs": 0,
-      "peakDb": 0.8
-     },
-     "after": {
-      "ms": 500,
-      "leadMs": 129,
-      "onsetMs": 300,
-      "peakAtMs": 425,
-      "soundEndsMs": 495,
-      "peakDb": -1.6,
-      "rmsDb": -16.2,
-      "clipped": 0
-     },
-     "score": 735
+    "c": {
+     "file": "evolve-charge-c.mp3",
+     "lvl": -17.4,
+     "ms": 400,
+     "soundingMs": 395,
+     "attackMs": 45,
+     "peakAtMs": 75,
+     "peakDb": -10.1,
+     "centroidHz": 4693,
+     "above4k": 0.668,
+     "below250": 0.001,
+     "lufsI": -19.0,
+     "lufsMmax": -19.0,
+     "truePeak": -10.0,
+     "score": 66.4
+    },
+    "d": {
+     "file": "evolve-charge-d.mp3",
+     "lvl": -17.4,
+     "ms": 400,
+     "soundingMs": 395,
+     "attackMs": 55,
+     "peakAtMs": 370,
+     "peakDb": -6.3,
+     "centroidHz": 4060,
+     "above4k": 0.38,
+     "below250": 0.058,
+     "lufsI": -18.3,
+     "lufsMmax": -18.3,
+     "truePeak": -5.9,
+     "score": 7.4
+    },
+    "e": {
+     "file": "evolve-charge-e.mp3",
+     "lvl": -17.4,
+     "ms": 400,
+     "soundingMs": 345,
+     "attackMs": 330,
+     "peakAtMs": 335,
+     "peakDb": -7.7,
+     "centroidHz": 4318,
+     "above4k": 0.554,
+     "below250": 0.001,
+     "lufsI": -21.4,
+     "lufsMmax": -21.4,
+     "truePeak": -7.6,
+     "score": 16.9
     }
-   ]
+   }
   },
   "evolve-whoosh": {
    "want": {
     "kind": "swell",
-    "fit": 450
+    "fit": 380,
+    "m": -19,
+    "cen": [
+     500,
+     3500
+    ],
+    "body": 0.0
    },
-   "pick": "c",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 600,
-      "leadMs": 0,
-      "peakDb": 1.4
-     },
-     "after": {
-      "ms": 245,
-      "leadMs": 0,
-      "onsetMs": 10,
-      "peakAtMs": 45,
-      "soundEndsMs": 185,
-      "peakDb": -1.9,
-      "rmsDb": -11.3,
-      "clipped": 0
-     },
-     "score": 209
+   "pick": "d",
+   "layered": null,
+   "takes": {
+    "a": {
+     "file": "evolve-whoosh-a.mp3",
+     "lvl": -19.5,
+     "ms": 380,
+     "soundingMs": 105,
+     "attackMs": 65,
+     "peakAtMs": 65,
+     "peakDb": -2.1,
+     "centroidHz": 1175,
+     "above4k": 0.034,
+     "below250": 0.283,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -2.1,
+     "score": 15.2
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 600,
-      "leadMs": 0,
-      "peakDb": 2
-     },
-     "after": {
-      "ms": 145,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 5,
-      "soundEndsMs": 85,
-      "peakDb": -1.5,
-      "rmsDb": -18.7,
-      "clipped": 0
-     },
-     "score": 319
+    "b": {
+     "file": "evolve-whoosh-b.mp3",
+     "lvl": -23.1,
+     "ms": 380,
+     "soundingMs": 175,
+     "attackMs": 70,
+     "peakAtMs": 75,
+     "peakDb": -1.4,
+     "centroidHz": 463,
+     "above4k": 0.014,
+     "below250": 0.543,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.4,
+     "score": 24.0
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 600,
-      "leadMs": 18,
-      "peakDb": 2.6
-     },
-     "after": {
-      "ms": 365,
-      "leadMs": 18,
-      "onsetMs": 125,
-      "peakAtMs": 145,
-      "soundEndsMs": 305,
-      "peakDb": -2.1,
-      "rmsDb": -17.5,
-      "clipped": 0
-     },
-     "score": 154
+    "c": {
+     "file": "evolve-whoosh-c.mp3",
+     "lvl": -19.4,
+     "ms": 440,
+     "soundingMs": 365,
+     "attackMs": 5,
+     "peakAtMs": 50,
+     "peakDb": -10.2,
+     "centroidHz": 5127,
+     "above4k": 0.626,
+     "below250": 0.006,
+     "lufsI": -22.3,
+     "lufsMmax": -22.3,
+     "truePeak": -10.2,
+     "score": 67.0
+    },
+    "d": {
+     "file": "evolve-whoosh-d.mp3",
+     "lvl": -19.7,
+     "ms": 380,
+     "soundingMs": 285,
+     "attackMs": 5,
+     "peakAtMs": 155,
+     "peakDb": -1.4,
+     "centroidHz": 1757,
+     "above4k": 0.046,
+     "below250": 0.003,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.4,
+     "score": 6.8
+    },
+    "e": {
+     "file": "evolve-whoosh-e.mp3",
+     "lvl": -19.5,
+     "ms": 380,
+     "soundingMs": 260,
+     "attackMs": 70,
+     "peakAtMs": 85,
+     "peakDb": -7.4,
+     "centroidHz": 1130,
+     "above4k": 0.005,
+     "below250": 0.301,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -7.4,
+     "score": 7.5
     }
-   ]
+   }
   },
   "evolve-reveal": {
    "want": {
     "kind": "hit",
-    "fit": 1000
+    "fit": 900,
+    "m": -12,
+    "cen": [
+     500,
+     3500
+    ],
+    "body": 0.35
    },
-   "pick": "a",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 1280,
-      "leadMs": 0,
-      "peakDb": 1.3
-     },
-     "after": {
-      "ms": 605,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 10,
-      "soundEndsMs": 545,
-      "peakDb": -2.2,
-      "rmsDb": -15.2,
-      "clipped": 0
-     },
-     "score": 198
+   "pick": "f",
+   "layered": [
+    "c",
+    "d",
+    0.0
+   ],
+   "takes": {
+    "a": {
+     "file": "evolve-reveal-a.mp3",
+     "lvl": -13.8,
+     "ms": 900,
+     "soundingMs": 630,
+     "attackMs": 45,
+     "peakAtMs": 90,
+     "peakDb": -1.3,
+     "centroidHz": 53,
+     "above4k": 0.0,
+     "below250": 1.0,
+     "lufsI": -17.0,
+     "lufsMmax": -13.7,
+     "truePeak": -1.3,
+     "score": 48.0
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 1280,
-      "leadMs": 0,
-      "peakDb": 2
-     },
-     "after": {
-      "ms": 670,
-      "leadMs": 0,
-      "onsetMs": 20,
-      "peakAtMs": 135,
-      "soundEndsMs": 610,
-      "peakDb": -1.8,
-      "rmsDb": -12,
-      "clipped": 0
-     },
-     "score": 245
+    "b": {
+     "file": "evolve-reveal-b.mp3",
+     "lvl": -12.5,
+     "ms": 900,
+     "soundingMs": 780,
+     "attackMs": 0,
+     "peakAtMs": 5,
+     "peakDb": -1.4,
+     "centroidHz": 7819,
+     "above4k": 0.962,
+     "below250": 0.002,
+     "lufsI": -13.5,
+     "lufsMmax": -10.5,
+     "truePeak": -1.0,
+     "score": 215.1
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 1280,
-      "leadMs": 0,
-      "peakDb": -3.2
-     },
-     "after": {
-      "ms": 655,
-      "leadMs": 0,
-      "onsetMs": 20,
-      "peakAtMs": 30,
-      "soundEndsMs": 595,
-      "peakDb": -2.1,
-      "rmsDb": -18.5,
-      "clipped": 0
-     },
-     "score": 253
+    "c": {
+     "file": "evolve-reveal-c.mp3",
+     "lvl": -12.9,
+     "ms": 900,
+     "soundingMs": 635,
+     "attackMs": 5,
+     "peakAtMs": 60,
+     "peakDb": -1.4,
+     "centroidHz": 738,
+     "above4k": 0.071,
+     "below250": 0.848,
+     "lufsI": -20.1,
+     "lufsMmax": -15.9,
+     "truePeak": -1.0,
+     "score": 17.2
+    },
+    "d": {
+     "file": "evolve-reveal-d.mp3",
+     "lvl": -12.4,
+     "ms": 900,
+     "soundingMs": 505,
+     "attackMs": 0,
+     "peakAtMs": 50,
+     "peakDb": -8.8,
+     "centroidHz": 1791,
+     "above4k": 0.0,
+     "below250": 0.173,
+     "lufsI": -21.7,
+     "lufsMmax": -17.7,
+     "truePeak": -8.8,
+     "score": 38.7
+    },
+    "e": {
+     "file": "evolve-reveal-e.mp3",
+     "lvl": -14.3,
+     "ms": 900,
+     "soundingMs": 715,
+     "attackMs": 0,
+     "peakAtMs": 70,
+     "peakDb": -1.4,
+     "centroidHz": 48,
+     "above4k": 0.0,
+     "below250": 1.0,
+     "lufsI": -18.8,
+     "lufsMmax": -14.5,
+     "truePeak": -1.4,
+     "score": 34.2
+    },
+    "f": {
+     "file": "evolve-reveal-f.mp3",
+     "lvl": -12.4,
+     "ms": 900,
+     "soundingMs": 710,
+     "attackMs": 0,
+     "peakAtMs": 60,
+     "peakDb": -1.5,
+     "centroidHz": 803,
+     "above4k": 0.068,
+     "below250": 0.811,
+     "lufsI": -19.8,
+     "lufsMmax": -16.4,
+     "truePeak": -1.3,
+     "score": 10.7
     }
-   ]
+   }
   },
   "evolve-land": {
    "want": {
     "kind": "hit",
-    "fit": 500
+    "fit": 380,
+    "m": -13,
+    "cen": [
+     80,
+     900
+    ],
+    "body": 0.55
    },
-   "pick": "c",
-   "takes": [
-    {
-     "v": "a",
-     "before": {
-      "ms": 680,
-      "leadMs": 0,
-      "peakDb": -26.2
-     },
-     "after": {
-      "ms": 605,
-      "leadMs": 0,
-      "onsetMs": 10,
-      "peakAtMs": 10,
-      "soundEndsMs": 545,
-      "peakDb": -1.9,
-      "rmsDb": -22.5,
-      "clipped": 0
-     },
-     "score": 93
+   "pick": "f",
+   "layered": [
+    "a",
+    "e",
+    0.0
+   ],
+   "takes": {
+    "a": {
+     "file": "evolve-land-a.mp3",
+     "lvl": -15.4,
+     "ms": 380,
+     "soundingMs": 290,
+     "attackMs": 10,
+     "peakAtMs": 220,
+     "peakDb": -1.4,
+     "centroidHz": 280,
+     "above4k": 0.0,
+     "below250": 0.754,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.4,
+     "score": 14.2
     },
-    {
-     "v": "b",
-     "before": {
-      "ms": 680,
-      "leadMs": 14,
-      "peakDb": -0.3
-     },
-     "after": {
-      "ms": 175,
-      "leadMs": 4,
-      "onsetMs": 15,
-      "peakAtMs": 15,
-      "soundEndsMs": 100,
-      "peakDb": -1.9,
-      "rmsDb": -23.8,
-      "clipped": 0
-     },
-     "score": 243
+    "b": {
+     "file": "evolve-land-b.mp3",
+     "lvl": -15.9,
+     "ms": 380,
+     "soundingMs": 205,
+     "attackMs": 30,
+     "peakAtMs": 70,
+     "peakDb": -1.5,
+     "centroidHz": 330,
+     "above4k": 0.0,
+     "below250": 0.48,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.5,
+     "score": 32.0
     },
-    {
-     "v": "c",
-     "before": {
-      "ms": 680,
-      "leadMs": 10,
-      "peakDb": -15.4
-     },
-     "after": {
-      "ms": 420,
-      "leadMs": 1,
-      "onsetMs": 5,
-      "peakAtMs": 155,
-      "soundEndsMs": 360,
-      "peakDb": -1.9,
-      "rmsDb": -19.6,
-      "clipped": 0
-     },
-     "score": 65
+    "c": {
+     "file": "evolve-land-c.mp3",
+     "lvl": -18.0,
+     "ms": 485,
+     "soundingMs": 435,
+     "attackMs": 5,
+     "peakAtMs": 65,
+     "peakDb": -1.3,
+     "centroidHz": 26,
+     "above4k": 0.0,
+     "below250": 1.0,
+     "lufsI": -19.6,
+     "lufsMmax": -19.6,
+     "truePeak": -1.3,
+     "score": 21.2
+    },
+    "d": {
+     "file": "evolve-land-d.mp3",
+     "lvl": -14.2,
+     "ms": 380,
+     "soundingMs": 240,
+     "attackMs": 10,
+     "peakAtMs": 10,
+     "peakDb": -1.5,
+     "centroidHz": 85,
+     "above4k": 0.0,
+     "below250": 0.992,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.5,
+     "score": 13.1
+    },
+    "e": {
+     "file": "evolve-land-e.mp3",
+     "lvl": -16.6,
+     "ms": 380,
+     "soundingMs": 100,
+     "attackMs": 55,
+     "peakAtMs": 55,
+     "peakDb": -1.4,
+     "centroidHz": 1265,
+     "above4k": 0.065,
+     "below250": 0.478,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.3,
+     "score": 60.4
+    },
+    "f": {
+     "file": "evolve-land-f.mp3",
+     "lvl": -14.4,
+     "ms": 380,
+     "soundingMs": 295,
+     "attackMs": 10,
+     "peakAtMs": 220,
+     "peakDb": -1.5,
+     "centroidHz": 312,
+     "above4k": 0.002,
+     "below250": 0.739,
+     "lufsI": -70.0,
+     "lufsMmax": -120.7,
+     "truePeak": -1.3,
+     "score": 11.0
     }
-   ]
+   }
   }
  }
 }

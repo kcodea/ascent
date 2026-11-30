@@ -9,9 +9,11 @@ import { evolveCardElement, playEvolve, playQuestComplete, setQuestSfxOverride, 
 import { QUEST_SFX_CUES, type QuestSfxCue } from './questFx/questFxConfig';
 import sfxReport from './questFx/sfxReport.json';
 
-/** The three takes of every sound cue (`scripts/quest-fx/process.mjs` wrote them), by `<cue>-<a|b|c>`. DEV only. */
+/** Every take of every sound cue (`scripts/quest-fx/process.py` wrote them), by `<cue>-<a..f>`. DEV only. */
 const SFX_TAKES = import.meta.glob('./questFx/sfxCandidates/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const takeUrl = (cue: QuestSfxCue, v: string): string | undefined => SFX_TAKES[`./questFx/sfxCandidates/${cue}-${v}.mp3`];
+/** Every candidate this cue has (round 6: five takes, A to E, plus F, two takes layered, where one was made). */
+const takeLetters = (cue: QuestSfxCue): string[] => ['a', 'b', 'c', 'd', 'e', 'f'].filter((v) => !!takeUrl(cue, v));
 const defaultTake = (cue: QuestSfxCue): string => (sfxReport as { cues: Record<string, { pick: string }> }).cues[cue]?.pick ?? 'a';
 const takeEls = new Map<string, HTMLAudioElement>();
 /** Audition a take: the effects play it for this cue until another is picked. The default take clears the override. */
@@ -217,11 +219,11 @@ export function QuestFxLab(): JSX.Element {
             {arted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div style={{ fontWeight: 700 }}>Sounds (click a take to hear it; the effects then use it)</div>
+        <div style={{ fontWeight: 700 }}>Sounds (click a take to hear it; the effects then use it. F is two takes layered.)</div>
         {QUEST_SFX_CUES.map((cue) => (
           <div key={cue} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span style={{ flex: 1 }}>{cue}</span>
-            {['a', 'b', 'c'].map((v) => {
+            {takeLetters(cue).map((v) => {
               const on = (takes[cue] ?? defaultTake(cue)) === v;
               return (
                 <button key={v} type="button" className="btn" data-questlab={`sfx-${cue}-${v}`} style={on ? { outline: '2px solid var(--acc)' } : undefined}

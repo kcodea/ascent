@@ -13,13 +13,14 @@
  *   spark      a tapered streak, white-hot head to a soft tail.     flare   a soft six-point core flash.
  *   lens       a soft streak that tapers to nothing at both ends.   edge    a card's edge: a metal strip with a specular.
  *   glow / star / shade / rim   soft radial light, a four-point glint, a soft dark disc, a hollow band for a card's rim.
+ *   drop       a lifted card's drop shadow (a full body, then a soft edge).
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { seededRng } from '../heroAttack/easing';
 import { heroBlastTextures } from '../heroBlast/heroBlastTextures';
 
 export interface QuestFxTextures {
-  glow: Texture; star: Texture; shade: Texture; rim: Texture;
+  glow: Texture; star: Texture; shade: Texture; rim: Texture; drop: Texture;
   emblem: Texture; emblemWhite: Texture; sheen: Texture[];
   shard: Texture[]; shock: Texture[]; smoke: Texture[];
   spark: Texture; flare: Texture; lens: Texture; edge: Texture;
@@ -253,6 +254,16 @@ function paintEdge(): HTMLCanvasElement | null {
   return k.c;
 }
 
+/** A lifted card's drop shadow: a soft disc with a FULL body out to 60% of its radius, then a quick soft edge (round 6:
+ *  the evolve's lift shadow; the plain `shade` falls off so early that the card hid all of it). */
+function paintDrop(D: number): HTMLCanvasElement | null {
+  const k = canvas(D, D); if (!k) return null;
+  const r = D / 2, gr = k.g.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.8, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  k.g.fillStyle = gr; k.g.fillRect(0, 0, D, D);
+  return k.c;
+}
+
 function paintShade(D: number): HTMLCanvasElement | null {
   const k = canvas(D, D); if (!k) return null;
   const r = D / 2;
@@ -283,16 +294,16 @@ export function questFxTextures(): QuestFxTextures | null {
   unavailable = true; // set back below on success: a page with no 2D canvas is asked once, not on every play
   const base = heroBlastTextures();
   const emblem = paintEmblem(), white = paintEmblemWhite(), lens = paintLens(), spark = paintSpark(), edge = paintEdge();
-  const shade = paintShade(96), star = paintStar(48), rim = paintRim(192);
+  const shade = paintShade(96), drop = paintDrop(96), star = paintStar(48), rim = paintRim(192);
   const flare = lens ? paintFlare(lens) : null;
-  if (!base || !emblem || !white || !lens || !spark || !edge || !shade || !star || !rim || !flare) return null;
+  if (!base || !emblem || !white || !lens || !spark || !edge || !shade || !drop || !star || !rim || !flare) return null;
   const list = <T>(n: number, f: (i: number) => T | null): T[] | null => { const out: T[] = []; for (let i = 0; i < n; i++) { const v = f(i); if (!v) return null; out.push(v); } return out; };
   const sheen = list(6, (i) => paintSheen(i / 5)), shard = list(4, paintShard), smoke = list(3, (i) => paintSmoke(11 + i * 7));
   const shock = list(2, (i) => paintShock(256, i === 0 ? 0.2 : 0.06, 3 + i * 5));
   if (!sheen || !shard || !smoke || !shock) return null;
   unavailable = false;
   cached = {
-    glow: base.glow, star: tex(star), shade: tex(shade), rim: tex(rim), emblem: tex(emblem.c), emblemWhite: tex(white), sheen: sheen.map(tex),
+    glow: base.glow, star: tex(star), shade: tex(shade), drop: tex(drop), rim: tex(rim), emblem: tex(emblem.c), emblemWhite: tex(white), sheen: sheen.map(tex),
     shard: shard.map(tex), shock: shock.map(tex), smoke: smoke.map(tex), spark: tex(spark), flare: tex(flare), lens: tex(lens), edge: tex(edge),
     markW: MARK_W, markH: MARK_H, glyphH: emblem.glyphH,
   };
@@ -301,5 +312,5 @@ export function questFxTextures(): QuestFxTextures | null {
 
 /** Every texture, for the boot warm-up (uploading them before the first play). */
 export function questFxTextureList(t: QuestFxTextures): Texture[] {
-  return [t.glow, t.star, t.shade, t.rim, t.emblem, t.emblemWhite, ...t.sheen, ...t.shard, ...t.shock, ...t.smoke, t.spark, t.flare, t.lens, t.edge];
+  return [t.glow, t.star, t.shade, t.drop, t.rim, t.emblem, t.emblemWhite, ...t.sheen, ...t.shard, ...t.shock, ...t.smoke, t.spark, t.flare, t.lens, t.edge];
 }

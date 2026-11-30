@@ -39,6 +39,9 @@ export interface LocationDef {
   lights: readonly (readonly number[])[];
   /** The order the parchments hang in (left to right); a game shows the ones it plays with. */
   posters: readonly Poster[];
+  /** Whose parchment files it hangs, when it shares another place's (the Cascades hangs The Outskirts', owner 2026-11-30: "it's the
+   *  same tribes as the outskirts, use the same parchments"). Absent = its own (`poster-*`, `sheet-*` in its own folder). */
+  parchments?: SetLocationId;
   /** RIGID PIECES (the Rune Barriers): the first piece is a plane receding across the picture, its depth linear in x (`depth` at `vp`,
    *  `slope` a painting's width), and the ground behind never bends. Absent = the ground bends by the depth map. */
   row?: { depth: number; slope: number };
@@ -190,9 +193,10 @@ export const TERYS_GATE: LocationDef = {
 
 /**
  * THE CASCADES (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have"), Set 5.
- * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut over the owner's background and proofed, but it has no parchments, announcer
- * line or sounds yet (docs/locations.md). A developer build shows it; a player build takes the null (`locationOfSet`). To ship it: its
- * posters and sound, then move it into `LOCATIONS` with its measured mix.
+ * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut over the owner's background and proofed; it hangs The Outskirts' parchments
+ * (same tribes, same order, the same files: owner 2026-11-30) and the announcer says "The Great Cascades!", but it has no travel or
+ * ambience sound yet (docs/locations.md). A developer build shows it; a player build takes the null (`locationOfSet`). To ship it: its
+ * two sounds, then move it into `LOCATIONS` with its measured mix.
  *
  * Rigid pieces over a ground that never bends (`row`): the far mountain, the citadel and the sky are the ground; the aqueduct bridge with
  * its ruin and the rune bluff it lands on are piece 1, a plane receding from its joint; the near hillside with its rune arch, and the right
@@ -211,14 +215,17 @@ export const CASCADES: LocationDef & { setId: SetId } = {
   cool: [0.5, 0.86, 1],
   warm: [0.8, 0.6, 1],
   warmth: 0.35,
-  posters: [],
+  posters: ['dragon', 'beast', 'kobold', 'dwarf', 'demon'],
+  parchments: 'outskirts',
   // Piece 1 (the bridge and its bluff) is a plane receding from where the bridge leaves the mountain (x = 0.615, depth 0 there and left of it).
   row: { depth: -0.011, slope: 0.2 },
   floats: [[0.873, 0.225, 0.09, 0.28], [0.751, 0.24, 0.065, 0.135], [0.662, 0.177, 0.052, 0.115], [0.098, 0.065, 0.028, 0.075]],
   vortex: [0.552, 0.075],
   runes: true,
-  line: '',
-  mix: { ride: 0.8, ambience: 1.2, line: 1 },
+  line: 'The Great Cascades!',
+  // `line` measured (loudness.mjs, -14.9 LUFS) and trimmed to the others'. No ride or ambience clip yet: those cues fetch nothing and
+  // stay silent (`loadRevealSound`), so its travel and hero select are heard by the shared clips alone.
+  mix: { ride: 0.8, ambience: 1.2, line: 0.93 },
   lights: [
     // the citadel: its halo, its spire, the ends of the ring
     [0.561, 0.148, 3.2, 0, ...LILAC], [0.561, 0.085, 1.6, 0, ...LILAC], [0.559, 0.188, 1.4, 0, ...LILAC], [0.514, 0.159, 0.7, 0, ...LILAC], [0.604, 0.14, 0.7, 0, ...LILAC], [0.584, 0.124, 0.8, 0, ...LILAC],
@@ -291,6 +298,8 @@ export const locationName = (l: LocationDef): string => l.name ?? (l.setId ? SET
 
 /** A file of the location's own art (BASE_URL-relative: itch serves the game from a sub-path). */
 export const locationArt = (id: LocationId, file: string): string => `${import.meta.env.BASE_URL}locations/${id}/${file}.webp`;
+/** A file of the parchments a location hangs: its own, or the place it shares them with (`parchments`). */
+export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchments ?? l.id, file);
 export const locationSound = (file: string): string => `${import.meta.env.BASE_URL}locations/sfx/${file}.mp3`;
 
 /** What the parchments are called. */

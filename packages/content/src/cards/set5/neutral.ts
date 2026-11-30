@@ -67,7 +67,7 @@ export const SET5_NEUTRALS: CardDef[] = [
     noTriple: true,
     noGild: true,
     quest: { goal: { kind: 'play', count: 6, ownType: true }, reward: { kind: 'tripleReward' } },
-    text: "Has a random type every time it shows up. **Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)",
+    text: "**Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)",
   },
   {
     // MERCENARY: the Wayfinder Discover (`tribe: 'uncontrolled'`) on an Equipment. See `CONTRACT` in equipment.ts.

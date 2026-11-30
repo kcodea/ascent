@@ -569,7 +569,8 @@ export const KEYWORDS_RULES: GameRule[] = [
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "Has a random type every time it shows up" },
-      { kind: "card-text", ref: "n2_tripleseeker", quote: "Has a random type every time it shows up. **Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "remove the \"has a different type every time it shows up\" text so it just says the quest" },
+      { kind: "card-text", ref: "n2_tripleseeker", quote: "**Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)" },
       { kind: "code", ref: "packages/sim/src/minionQuest.ts syncMinionQuestTypes" },
     ],
     currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder reading the owner has not confirmed: a copy that reaches the hand without a Shop offer rolls there.",

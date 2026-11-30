@@ -268,7 +268,7 @@ export const EffectFactoryIdSchema = z.enum([
   'onFriendlyDemonDamageBuffTribe', // Ruinous Lord (2026-10-10)
   // Cascades, Demons + Dragons (owner batch 2026-11-29)
   'equipmentDemonConsumesShopTarget', 'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
-  'onConsumeBuffOthers', 'onFriendlyDemonDamageBuffVictim', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
+  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
   'deathrattleCastNamedSpellOnRandomTribe', 'rallyCastNamedSpellOnSelf', 'tribeHealthGainAlsoAttack',
   'onBattlecryBuffSelfImproving', 'cardsPlayedImproveSelf',
   'scPlayRubiesSelfAndAdjacentTribe',

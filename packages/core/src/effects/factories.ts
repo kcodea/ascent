@@ -1865,15 +1865,18 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || (payload as { side?: Side }).side !== self.side) return;
     CASCADES_DD_EFFECTS.onBattlecryBuffSelfImproving(combatArena(ctx, self), params);
   },
-  /** Backdraft: a friendly Demon's landed hit fell on one of THIS side's minions (`payload.target`: Gasket's Rally,
-   *  Fel Spikes' Echo). That minion gains +a/+h PERMANENTLY (the card says so: `buffPermanent` carries it home whether
-   *  or not it is Engraved). Inside a spray pass the reaction is flushed before the pass's death checks
-   *  (R-DEMON-DMG-DEATH-01), so a minion the hit left at 0 or less is buffed first and dies only if the hit still
-   *  beats its Health. A minion already dead gains nothing. Gilded doubles. */
-  onFriendlyDemonDamageBuffVictim: (ctx, self, params, payload) => {
+  /** Backdraft (owner rework 2026-11-30): "When a friendly minion takes damage, give it +4/+4 permanently." `onDamaged`
+   *  on ANY of this side's minions (Backdraft itself included; an enemy attack or effect or your own self-damage), so a
+   *  Ward-absorbed or 0-damage hit, which never reaches the emit, is not damage taken. That minion gains +a/+h
+   *  PERMANENTLY (`buffPermanent` carries it home whether or not it is Engraved). The emit runs BEFORE the hit's death
+   *  check (R-BACKDRAFT-01, as the old Backdraft did): a minion the hit left at 0 or less is buffed first and dies only
+   *  if the hit still beats its Health (an Execute / Venomous kill sticks regardless). A resolved-dead minion gains
+   *  nothing. Gilded doubles. The buff is not damage, so it cannot re-trigger. */
+  onFriendlyDamagedBuffVictim: (ctx, self, params, payload) => {
     if (self.dead) return;
-    const { minion, target } = payload as MinionPayload & { target?: Minion };
-    if (!minion || minion.side !== self.side || !target || target.side !== self.side || target.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    const target = p?.minion;
+    if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
     const a = num(params.attack, 0) * mul(self);
     const h = num(params.health, 0) * mul(self);
     if (!a && !h) return;

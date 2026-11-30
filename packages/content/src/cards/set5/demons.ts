@@ -6,8 +6,7 @@ import type { CardDef } from '@game/core';
  *
  *  - Quest minions (`quest`, the minion keyword): Small Print, Moshmellows, Sparky.
  *  - Equip minions (Equipment in `equipment.ts`): Fine Dining (Napkin), Soul Broker (Summons), Pit Warden (Soul Jar).
- *  - Feast Master, Backdraft and Hellfire Tyrant are triggers on existing events (`onConsume`,
- *    `friendlyDemonDealtDamage`, `onDamaged`).
+ *  - Feast Master, Backdraft and Hellfire Tyrant are triggers on existing events (`onConsume`, `onDamaged`).
  */
 export const SET5_DEMONS: CardDef[] = [
   {
@@ -124,8 +123,9 @@ export const SET5_DEMONS: CardDef[] = [
     goldenText: 'After a friendly Demon **Consumes**, give your other minions **+8/+12**.',
   },
   {
-    // A friendly Demon's landed hit on one of YOUR OWN minions (Gasket's Rally, Fel Spikes' Echo) gives that minion
-    // +4/+4 for good, in both phases. The buff lands before the hit's death check, as Rad Rachel's does.
+    // Any landed hit on one of YOUR minions (an enemy attack or effect, your own self-damage, Backdraft itself), in both
+    // phases, gives that minion +4/+4 for good (owner rework 2026-11-30). A Ward-absorbed hit is not damage taken. The
+    // buff lands before the hit's death check, as the old Backdraft's did (an open owner question, see the rule).
     id: 'dm_backdraft',
     name: 'Backdraft',
     tribe: 'demon',
@@ -133,9 +133,9 @@ export const SET5_DEMONS: CardDef[] = [
     attack: 5,
     health: 8,
     keywords: [],
-    effects: [{ on: 'friendlyDemonDealtDamage', do: 'onFriendlyDemonDamageBuffVictim', params: { attack: 4, health: 4 } }],
-    text: 'When a Demon damages a friendly minion, that minion gains **+4/+4** permanently.',
-    goldenText: 'When a Demon damages a friendly minion, that minion gains **+8/+8** permanently.',
+    effects: [{ on: 'onDamaged', do: 'onFriendlyDamagedBuffVictim', params: { attack: 4, health: 4 } }],
+    text: 'When a friendly minion takes damage, give it **+4/+4** permanently.',
+    goldenText: 'When a friendly minion takes damage, give it **+8/+8** permanently.',
   },
   {
     // A friendly Demon that takes a landed hit throws 3 damage at 3 random enemy minions. The damaged Demon is the

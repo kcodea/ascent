@@ -8786,14 +8786,14 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "triggers": [
       {
-        "event": "friendlyDemonDealtDamage",
+        "event": "onDamaged",
         "phase": "combat",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
     "effects": [
       {
-        "kind": "onFriendlyDemonDamageBuffVictim",
+        "kind": "onFriendlyDamagedBuffVictim",
         "amount": {
           "kind": "const",
           "plain": {

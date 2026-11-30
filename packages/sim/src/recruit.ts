@@ -5042,9 +5042,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   onConsumeBuffOthers: (ctx, self, params, payload) => {
     cascadesDD.onConsumeBuffOthers(ctx.state, self, params, payload.minion);
   },
-  /** Backdraft: a friendly Demon's Shop hit landed on board minion `payload.target`. */
-  onFriendlyDemonDamageBuffVictim: (ctx, self, params, payload) => {
-    cascadesDD.onFriendlyDemonDamageBuffVictim(ctx.state, self, params, payload.target);
+  /** Backdraft (Shop): a landed hit on board minion `payload.minion` (any Shop damage, `fireShopDamaged`). */
+  onFriendlyDamagedBuffVictim: (ctx, self, params, payload) => {
+    cascadesDD.onFriendlyDamagedBuffVictim(ctx.state, self, params, payload.minion, payload.amount);
   },
   /** Napkin (Fine Dining): a random friendly Demon Consumes the aimed Shop minion (`payload.offerUid`). */
   equipmentDemonConsumesShopTarget: (ctx, _self, params, payload) => {
@@ -12913,7 +12913,7 @@ export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pas
           trigger: 'friendlyDemonDealtDamage',
           ...beatIdentity(`factory:${effect.do}:friendlyDemonDealtDamage`),
         },
-        // `target` = the board minion the hit landed on (Backdraft reads it; the older reactors ignore it).
+        // `target` = the board minion the hit landed on (no reactor reads it since the 2026-11-30 Backdraft rework).
         () => captureBuffFx(state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: source, ...(victim ? { target: victim } : {}) })),
         { discardIfEmpty: true },
       );

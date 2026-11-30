@@ -2109,4 +2109,29 @@ export const TRIGGERS_RULES: GameRule[] = [
     contentIds: ["beetle"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/chooseOneFlow.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
+  {
+    id: 'R-BACKDRAFT-01',
+    title: 'Backdraft: any landed hit on a friendly minion (itself included, any source, both phases) gives that minion +4/+4 permanently, before its death check',
+    statement:
+      'Backdraft reads "When a friendly minion takes damage, give it +4/+4 permanently." (Gilded +8/+8). It answers every '
+      + 'LANDED hit on any minion on its own side: an enemy attack or retaliation, an enemy effect, your own self-damage '
+      + '(Hawg, Eatah, a Gasket Rally, a Fel Spikes Echo), and hits on Backdraft itself. It rides the same `onDamaged` '
+      + 'trigger as Apua and Alan, so a hit a Ward (or Resilient Ward) absorbs, an Immune body, or a 0-damage hit is not '
+      + 'damage taken and gives nothing. It works in the Shop and in combat, the same on both combat sides, and never buffs '
+      + 'the other side. Each Backdraft answers each hit (two Backdrafts give two gifts). In combat the gift is permanent '
+      + '(it carries back to the Shop board copy whether or not the minion is Engraved); in the Shop it is a Shop buff. '
+      + 'ORDERING: the gift lands right after the hit and BEFORE the death check of that hit, as the old Backdraft did, so a '
+      + 'hit up to 4 (Gilded 8) over the Health of a minion is survived; an Execute or Venomous kill still sticks. The gift is '
+      + 'not damage, so it cannot re-trigger anything that answers damage. Presentation: each fire is its own reaction '
+      + 'beat after the hit (ownBeat, the Apua / Alan family).',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'change backdraft -> when a friendly minion takes damage, give it +4/+4 permanently.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onFriendlyDamagedBuffVictim; packages/sim/src/recruit.ts RECRUIT_FACTORIES.onFriendlyDamagedBuffVictim + fireShopDamaged; packages/sim/src/cascadesDemonsDragons.ts onFriendlyDamagedBuffVictim' },
+    ],
+    contentIds: ['dm_backdraft'],
+    currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). OPEN OWNER QUESTION: the before-death-check ordering was kept from the old card; R-WOUND-01 says Apua does not save itself from a lethal hit with its own gain, so the owner may prefer "after the death check".',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

@@ -55,7 +55,7 @@ export const opponentHandSource: HandSummonSource = (uid) => {
   const rot = parseFloat(el.style.getPropertyValue('--fan-rot')) || 0;
   const o: HandSummonOrigin = {
     el, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
-    w: el.offsetWidth || toStage(r.width), h: el.offsetHeight || toStage(r.height), rotateDeg: rot,
+    w: el.offsetWidth || toStage(r.width), h: el.offsetHeight || toStage(r.height), rotateDeg: rot, rectW: r.width, rectH: r.height,
   };
   return o;
 };

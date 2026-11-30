@@ -6,15 +6,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Texture } from 'pixi.js';
-import { HandSummonScene, streakPoint, streakProgress, type HandSummonShot } from './handSummonScene';
+import { BLOOM_END_MS, BLOOM_HOLD_MS, HandSummonScene, launchPoint, streakPoint, streakProgress, type HandSummonShot } from './handSummonScene';
 import type { HandSummonTextures } from './handSummonTextures';
 import { HAND_SUMMON_LAND_TAIL_MS } from './handSummonConfig';
 
 const T = Texture.WHITE;
-const tex: HandSummonTextures = { glow: T, comet: T, spark: T, wave: T, puff: [T, T, T] };
+const tex: HandSummonTextures = { glow: T, card: T, oval: T, rim: T, comet: T, spark: T, wave: T, puff: [T, T, T] };
 const shot = (over: Partial<HandSummonShot> = {}): HandSummonShot => ({
-  from: { x: 900, y: 1000 }, fromH: 200, to: { x: 700, y: 600 }, w: 120, h: 160, lift: 1, liftPx: 12,
-  departAt: 70, landAt: 320, arc: 0, streakSize: 1, landGlow: 0.6, landWave: 0.7, sparks: 7, dust: 6, ...over,
+  from: { x: 900, y: 1000 }, fromW: 140, fromH: 200, to: { x: 700, y: 600 }, w: 120, h: 160, lift: 1, liftPx: 16, fireScale: 1.06, fireAt: 170,
+  departAt: 270, landAt: 700, arc: 0, carrierSize: 1, rimFlash: 1, landGlow: 1, landWave: 0.85, sparks: 8, dust: 6, ...over,
 });
 const visible = (s: HandSummonScene, layer: 'over' | 'under'): number => s[layer].children.filter((c) => c.visible).length;
 
@@ -33,23 +33,45 @@ describe('HandSummonScene', () => {
     }
   });
 
-  it('nothing OVER the cards outlives the landing flash: what lingers is under them', () => {
+  it('nothing over the cards lingers on the token: after the bloom only sparks, and only OUTSIDE its outline', () => {
+    const sh = shot();
     const s = new HandSummonScene(tex, 3);
-    s.play(shot());
-    let lateUnder = 0;
-    for (let t = 0; t < 1200; t += 8) {
+    s.play(sh);
+    let lateUnder = 0, sparks = 0;
+    for (let t = 0; t < 1400; t += 8) {
       s.update(8);
-      if (s.time > shot().landAt + 60) expect(visible(s, 'over'), `over-layer sprite at ${s.time} ms`).toBe(0);
-      if (s.time > shot().landAt + 100) lateUnder += visible(s, 'under');
+      if (s.time > sh.landAt + BLOOM_END_MS) {
+        for (const c of s.over.children) {
+          if (!c.visible) continue;
+          sparks++;
+          // outside the token's oval: (dx/rx)^2 + (dy/ry)^2 > 1
+          const dx = (c.x - sh.to.x) / (sh.w / 2), dy = (c.y - sh.to.y) / (sh.h / 2);
+          expect(dx * dx + dy * dy, `an over-layer sprite on the token at ${s.time} ms`).toBeGreaterThan(1);
+        }
+      }
+      if (s.time > sh.landAt + 100) lateUnder += visible(s, 'under');
     }
-    expect(lateUnder, 'the landing (glow, wave, sparks, dust) plays under the cards').toBeGreaterThan(0);
+    expect(sparks, 'sparks are thrown out past the outline').toBeGreaterThan(0);
+    expect(lateUnder, 'the ring, glow and dust play under the cards').toBeGreaterThan(0);
+  });
+
+  it('the impact bloom is token-sized and held at full strength for two frames', () => {
+    const sh = shot();
+    const s = new HandSummonScene(tex, 3);
+    s.play(sh);
+    s.update(sh.landAt + 1);
+    const full = s.over.children.filter((c) => c.visible && c.alpha > 0.99);
+    expect(full.length).toBeGreaterThan(0);
+    s.update(BLOOM_HOLD_MS - 2);
+    expect(s.over.children.some((c) => c.visible && c.alpha > 0.99)).toBe(true);
   });
 
   it('the light leaves the hand card and arrives straight into the slot, never across the row', () => {
     const sh = shot();
     const a = streakPoint(sh, 0), b = streakPoint(sh, 1), near = streakPoint(sh, 0.92);
     expect(a.x).toBeCloseTo(sh.from.x, 5);
-    expect(a.y).toBeCloseTo(sh.from.y - sh.liftPx, 5);
+    expect(a).toEqual(launchPoint(sh));
+    expect(a.y, 'it leaves from the card edge, above its art').toBeLessThan(sh.from.y - sh.fromH / 2);
     expect(b).toEqual(sh.to);
     // The last stretch is close to vertical: it drifts sideways less than a fifth of a card across its final 8 %.
     expect(Math.abs(near.x - b.x)).toBeLessThan(sh.w * 0.2);
@@ -71,9 +93,10 @@ describe('HandSummonScene', () => {
     expect(pose(4)).toBe(pose(4));
   });
 
-  it('reduced motion: no travel and no particles, only the soft light', () => {
+  it('reduced motion: no travel and no particles', () => {
     const s = new HandSummonScene(tex, 3);
     s.play(shot({ quiet: true }));
-    for (let t = 0; t < 1000; t += 8) { s.update(8); expect(visible(s, 'over')).toBe(0); }
+    const travel = s.under.children.slice(3); // after the halo and the ring: the ribbon, the plates, the dust
+    for (let t = 0; t < 1200; t += 8) { s.update(8); expect(travel.every((c) => !c.visible)).toBe(true); expect(s.over.children.slice(2).every((c) => !c.visible)).toBe(true); }
   });
 });

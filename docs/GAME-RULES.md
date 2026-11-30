@@ -2825,7 +2825,7 @@ have none, for bots, or with opponent cosmetics off), with no art, name, text or
   recording without a hand shows none).
 - A card the opponent gains mid-fight joins it **the moment it arrives**, as yours do (R-HAND-01).
 - A minion they summon from hand comes out of **that** card with the shared summon-from-hand effect: the face-down
-  card dips toward their board and a streak of light drops into the slot (R-HANDSUMMON-FX-01, rebuilt 2026-11-30);
+  card swells toward their board and a card-shaped light travels into the slot (R-HANDSUMMON-FX-01, rebuilt 2026-11-30);
   a copy summon greys the card once it is spent, exactly as yours does.
 
 Presentation only: nothing here changes the fight.

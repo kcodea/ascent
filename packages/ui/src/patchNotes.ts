@@ -56,6 +56,15 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-11-30',
+    changes: [
+      {
+        category: 'Systems',
+        text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it.",
+      },
+    ],
+  },
+  {
     date: '2026-11-29',
     label: 'Equip From Packs',
     changes: [

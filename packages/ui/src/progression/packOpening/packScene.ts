@@ -65,7 +65,7 @@ import {
 import { projInto, unprojInto, type Pt, type StripSurface } from './stripMesh';
 import {
   aimInto, glossBandInto, glossD, newGlossBand, newTilt, newTiltPose, setTiltPose, stepTilt, tiltEaseK, tiltInto,
-  cornerCalm, tiltTargetInto, tiltedCornerHit, untiltInto,
+  cornerCalm, tiltTargetInto, tearGrabHit, untiltInto,
 } from './packTilt';
 
 // ---------------------------------------------------------------- public contract
@@ -166,8 +166,6 @@ const SLEEVE_CLEAR = CARDS_Y + CARD_H / 2 - H + 14;
  * never binds.
  */
 const REVEAL_FIT = 0.9;
-/** Grab radius at the strip's corner, sealed / once started. */
-const GRAB_R_SEALED = 45, GRAB_R_STARTED = 55;
 /** The calm zone round the tear corner (base units): flat within NEAR (the grab ring and a margin), full tilt from FAR. */
 const CALM_NEAR = 60, CALM_FAR = 170;
 const DIM_TINT = 0xb8bccc;
@@ -1258,7 +1256,8 @@ class PackSceneImpl implements PackScene {
       if (this.tear.done || this.flying) return;
       const c = this.edgeScreen(this.pt2);
       // hit-test the corner where the tilt DRAWS it (the pinch ring), not where the flat pack has it
-      if (!tiltedCornerHit(p.x, p.y, c.x, c.y, this.tiltPose, this.tear.started ? GRAB_R_STARTED : GRAB_R_SEALED, this.pt3)) {
+      // (once started the hitbox is much wider, so a let-go flap is easy to catch again: R-PROG-PACK-20)
+      if (!tearGrabHit(p.x, p.y, c.x, c.y, this.tiltPose, this.tear.started, W, H, this.pt3)) {
         // not the corner: a press on the sealed wrapper squeezes it (its sides draw in, and it is heard to crinkle)
         if (!this.tear.started && p.x > 0 && p.x < W && p.y > H && p.y < H + BODY_H) {
           this.packPressed = true;
@@ -1297,7 +1296,7 @@ class PackSceneImpl implements PackScene {
       if (this.phase === 'sleeve') grab = this.inSleeveGrab(p, 0);
       else if (this.phase === 'peel' && !this.tear.done && !this.flying) {
         const c = this.edgeScreen(this.pt2);
-        grab = tiltedCornerHit(p.x, p.y, c.x, c.y, this.tiltPose, GRAB_R_SEALED, this.pt3);
+        grab = tearGrabHit(p.x, p.y, c.x, c.y, this.tiltPose, this.tear.started, W, H, this.pt3);
       }
       this.setCursor(grab ? CURSOR_GRAB : '');
       return;

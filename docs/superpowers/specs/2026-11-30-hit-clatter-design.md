@@ -46,8 +46,9 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
 ### Who reacts, and how hard
 
 - **[proposed]** Each card reacts to the damage **it** takes. Retaliation rattles the attacker.
-- **[call]** Damage is the `amount` on that card's `dmg` event (what the player sees float), overkill included. The
-  attack's `swing` is not used for the clatter.
+- **[call]** Damage is the `amount` on that card's `dmg` event, overkill included. The attack's `swing` is not used for
+  the clatter. This is not always the printed float: an attacker's retaliation has none, and a Fel Spikes style spray
+  prints a running total while each volley clatters at its own amount.
 - **[proposed]** Strength climbs smoothly with damage. **[call]** `strength = min(1, log(1 + dmg) / log(1 + 5000))`:
 
   | damage | 5 | 12 | 50 | 150 | 500 | 2000 | 5000 |
@@ -59,7 +60,9 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
   `dmg` and no Ward event (an immune target, or zero damage) gives no clatter.
 - **[call]** Every damage source clatters, not just melee: Cleave splash, ricochet, spells, Echo damage. Several hits on
   one card in one beat play once at the largest amount. Separate beats each play.
-- **[call]** A killing blow clatters until the card's own death animation removes it. Death timing is unchanged.
+- **[call]** A killing blow: death timing is unchanged, and a plain death shrinks and fades the card in 320 ms. The clatter
+  is front-loaded (its hardest tumble in the first ~120 ms) so it still reads, then goes with the card. The aftershock
+  carries the rest of a massive kill.
 
 ### The motion
 
@@ -72,16 +75,18 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
   2026-07-21), so its tilt comes from the blow's **direction**; the attacker's comes from its leading corner. Hits with
   no visible source use straight down.
 - **[call]** Seeded variation from unit uid + event index, so a rewatch matches. No `Math.random`.
-- **[call]** The clatter replaces only the `struck` card squash (`@keyframes struck`). The HP flash on `.unit.struck`,
-  the GSAP shove and spin on the `.unit` wrapper, and the attacker's rebound and settle all stay.
-- It plays on the inner `.card` as an additive Web Animation with no inline styles, as `questFx.ts` does. GSAP owns the
+- **[call]** The clatter replaces the `struck` card squash (`@keyframes struck`) on damage. A stripped keyword
+  (`keywordLost`) shares that class and keeps today's squash. The HP flash on `.unit.struck`, the GSAP shove and spin on the `.unit` wrapper, and the attacker's rebound and settle all stay.
+- It plays on the inner `.card` as a paused, additive Web Animation with no inline styles, its playhead written from the
+  FX clock at the live combat speed, as `questFx.ts` does (so a Skip's ramp and a pause carry it along). GSAP owns the
   `.unit` wrapper. It must add to whatever CSS animation the card is running (death, buff, summon), never replace it.
 - **[call]** A new clatter on a card still ringing adds on top; at most two per card, the oldest dropped.
 
 ### Timing
 
-Starts on the existing contact/impact moment for melee, and when the number lands for everything else. A parked attack
-(Echohorn) starts its clatter when its strike finally lands.
+Starts on the existing impact moment for melee, and when the number lands for everything else. **[call]** On Cleave every
+struck card starts at the impact, after the hit-stop, and the attacker's own clatter waits until it starts home, so the
+held pose stays still. A parked attack (Echohorn) starts its clatter when its strike finally lands.
 
 ### Aftershock
 
@@ -105,15 +110,27 @@ Starts on the existing contact/impact moment for melee, and when the number land
 
 ### Safety
 
-- Skip, End Combat, a seek and unmount cancel every clatter. Cancelling restores the card exactly.
-- Reduced motion: no clatter, aftershock or shake.
+- End Combat, a seek and unmount cancel every clatter (new hooks: nothing existing cancels a Web Animation on `.card`).
+  Cancelling restores the card exactly.
+- **[call]** Skip is a fast-forward: clatters race with it, but no aftershock, shake or thud plays until the deciding hit,
+  which gets everything.
+- **[call]** Reduced motion: keep today's squash (combat feedback is information; see the note in `styles.css`), with no
+  clatter or aftershock.
 - Transform only. No layout reads per frame, no React state per hit, capped at one batch per beat.
-- Ward and Reborn domes and damage floats are anchored to the unit, not the card; check they do not drift visibly.
+- Ward and Reborn domes and the stat badges are children of `.card`, so they tumble with it. Pixi break effects stay flat
+  on screen. Check that this looks right and that numbers stay readable at peak tilt.
 
 ### Tuning
 
 A dev panel "Hit Clatter" using the shared draggable frame, with every number above and buttons for small, large and
 massive hits. The owner tunes feel by eye at 1x.
+
+## Open: waiting on the owner
+
+1. **Back-to-back massive hits.** Aftershock on every 500+ hit, or limited when they come in a row?
+2. **Milestone hits.** Attackers showing 500+ Attack use the pink / purple / blue hit effects, which replace the default
+   burst. So the default burst's growth above covers roughly 12 to 499. Keep those effects at their authored size (dust,
+   ring, shake and thud carry massive hits), or scale them with damage too?
 
 ## Verification
 

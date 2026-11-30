@@ -9,7 +9,7 @@
 import { publicArt } from '../phoneArt';
 import { TRIBE_COLOR_DEFAULTS } from '../tribeColorConfig';
 import { RANKED_GATE_ART } from '../rankedGate/rankedGateTiming';
-import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, type LocationDef, type Poster } from './locations';
+import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, posterArt, type LocationDef, type Poster } from './locations';
 import * as SH from './revealShaders';
 import {
   A, clamp, distAt, GEM_SIZE, GEM_Y, heartAt, inCubic, inOut, kick, L, mix, NAME, outCubic, outroAt, POST, POSTER_H, POSTER_W, posterPose, seg, simEnd,
@@ -341,7 +341,8 @@ export class RevealGl {
   pictures(): { name: string; url: string }[] {
     return [
       { name: 'gate-left', url: publicArt('frames/ranked-gate-left.webp') }, { name: 'gate-right', url: publicArt('frames/ranked-gate-right.webp') }, { name: 'gem', url: publicArt('frames/ranked-gate-crystal.webp') },
-      ...['flat', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3', ...this.loc.posters.map((t) => `poster-${t}`)].map((n) => ({ name: n, url: locationArt(this.loc.id, n) })),
+      ...['flat', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3'].map((n) => ({ name: n, url: locationArt(this.loc.id, n) })),
+      ...this.loc.posters.map((t) => ({ name: `poster-${t}`, url: posterArt(this.loc, `poster-${t}`) })),
     ];
   }
 

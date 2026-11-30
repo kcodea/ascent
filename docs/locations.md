@@ -26,7 +26,8 @@ for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change
 ## A location that is not finished (Cascades)
 
 A set can be given its name (`SetDef.location`) before its place is finished. **In a player build it fails soft, and it never borrows
-another place's art**: `locationOfSet(setId)` answers `null`, and every reader takes the null:
+another place's art**: `locationOfSet(setId)` answers `null`, and every reader takes the null (the Cascades' parchments, shared with
+The Outskirts on the owner's word, are part of its place, so a player build shows none of them either):
 
 | Moment | With a place | With a name only (Cascades in a player build) |
 |---|---|---|
@@ -53,8 +54,16 @@ Locations row. What it has, and what it waits for:
   because the ground is the painting wherever no piece covers it and the background only shows where a piece has moved away; but what a
   piece uncovers is the repaint's version, so a few pixels of a differently placed aqueduct can show beside the left pillar and inside
   the right arch at the far end of a lean. `clean` zones give the ground to the background where a drip or vine left pale strands.
-- **Waits for** its parchments (it hangs none, so its reveal plays as a journey: no name, a flare on the landing), its announcer line and
-  its three sounds. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
+- **Has The Outskirts' parchments** (2026-11-30, owner: "it's the same tribes as the outskirts, use the same parchments"): the same
+  five tribes in the same order, and the same files, by reference (`LocationDef.parchments: 'outskirts'`; every reader of a `poster-*` or
+  `sheet-*` goes through `posterArt`), so no bytes are copied. With parchments its reveal is a full one: the name "Cascades" rises (the
+  set's `location`, as every place's name is), the announcer says **"The Great Cascades!"** (`vo-cascades.mp3`, measured -14.9 LUFS,
+  `mix.line` 0.93), and the parchments drop. The name stays the place's own name and the line dresses it, as the Rune Barriers' does
+  ("Rune Barriers" shown, "The great Rune Barriers." said). Two other takes of the line are kept outside the build for the owner to swap
+  (`.local/cascades-location/announcer-takes/` in the main checkout, with their trims). Not heard by the owner yet.
+- **Waits for** its travel and ambience sounds (`ride-cascades`, `ambience-cascades`). Until they exist those two cues fetch nothing and
+  stay silent (`loadRevealSound` lets a missing clip go): the travel is heard by the shared clips alone, and hero select has no place
+  sound. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
 - **Refused, and why.** The lowest front terrace (the cliff with the falls, centre left, under the bridge's level) is not a piece: its
   river runs unbroken from the terrace above and into the bridge's first pier, so a cut there has no edge that is not water or mist, and
   the falls would shear at the lip. The far aqueducts (left, and behind the right arch) and the bridge's first pier with the sand

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * THE CASCADES BEASTS have no art yet (owner 2026-11-29: do not wire or guess any). A card with no art file must
- * fail soft: the real `Card` mounts and shows the tribe placeholder sprite in the art window instead of an image,
- * with its stat badges. When a master is wired the placeholder assertion here is the one to delete.
+ * THE CASCADES BEASTS shipped ahead of their art (owner 2026-11-29) and were wired 2026-11-30 (owner: "wire art for
+ * the cascades minions"). Each now mounts in the real `Card` with its illustration in the art window, not the tribe
+ * placeholder sprite, and keeps its stat badges. Their four Equipment have icons too. The one Beast rune, Griff's
+ * Nest, still has no emblem, so it resolves to undefined and the forge draws its own fallback.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -17,10 +18,10 @@ const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBac
 const m = mount(null);
 afterAll(() => m.unmount());
 
-describe('a card with no art renders a placeholder, never a crash', () => {
+describe('the Cascades Beasts render their wired art', () => {
   it.each(IDS)('%s', (id) => {
     const def = CARD_INDEX[id]!;
-    expect(artFor(id), 'no art is wired for this batch').toBeUndefined();
+    expect(artFor(id), 'art is wired for this card').toBeTruthy();
     const view: CardView = {
       name: def.name, cardId: id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: def.keywords,
       text: liveCardText(id, base).text, tier: def.tier, baseAttack: def.attack, baseHealth: def.health,
@@ -28,13 +29,12 @@ describe('a card with no art renders a placeholder, never a crash', () => {
     m.render(<Card card={view} uid={`t-${id}`} />);
     const art = m.container.querySelector('.archbox .art')!;
     expect(art, 'the art window exists').toBeTruthy();
-    expect(art.querySelector('img.artimg'), 'no broken image').toBeNull();
-    expect(art.querySelector('canvas'), 'the tribe placeholder sprite').toBeTruthy();
+    expect(art.querySelector('img.artimg'), 'the illustration').toBeTruthy();
     expect(badgeValuesOf(m.container), 'the stat badges still draw').toEqual({ attack: String(def.attack), health: String(def.health) });
   });
 
-  it('the four Equipment and the rune have no art either, and resolve to undefined (the slot and the forge draw their own fallback)', () => {
-    for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) expect(equipmentArtFor(id), id).toBeUndefined();
+  it('the four Equipment have icons; the rune has no emblem yet and resolves to undefined', () => {
+    for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) expect(equipmentArtFor(id), id).toBeTruthy();
     expect(runeArt('rune_griffs_nest')).toBeUndefined();
   });
 });

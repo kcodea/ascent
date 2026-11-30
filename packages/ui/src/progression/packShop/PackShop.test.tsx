@@ -15,7 +15,7 @@ vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unkn
 vi.mock('./shopSounds', () => ({
   createShopSounds: () => {
     const nop = (): void => undefined;
-    return { pickUp: nop, shake: nop, overLine: nop, till: nop, land: nop, refuse: nop, rack: nop, play: nop, charge: nop, dispose: nop };
+    return { pickUp: nop, shake: nop, overLine: nop, till: nop, land: nop, refuse: nop, rack: nop, play: nop, charge: nop, pulse: nop, dispose: nop };
   },
 }));
 

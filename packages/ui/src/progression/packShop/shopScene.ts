@@ -1095,6 +1095,7 @@ class ShopSceneImpl implements ShopScene {
   releaseCharge(): void {
     if (this.destroyed || !this.chargeOn || this.pulseU >= 0) return;
     this.pulseU = 0;
+    this.sounds.pulse(); // the boom goes out with the aura
     this.wake();
   }
 

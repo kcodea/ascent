@@ -336,7 +336,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
-  'factory:afterAttackDamageAllEnemies:passive': { policy: 'passive', family: 'passive' }, // Pit Lord: a marker read by simulate after its swing, never dispatched
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
   'factory:rallyCastNamedSpellOnSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Sparkscale -> Lantern Light

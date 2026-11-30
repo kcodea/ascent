@@ -18325,4 +18325,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'emote that filled an empty menu position by itself (R-PROG-COLLECTION-05).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/CollectionScreen.test.tsx'], lastVerifiedAt: '2026-11-29' },
   },
+  {
+    id: 'R-PROG-PACK-20',
+    title: 'A pack tear let go mid-way is easy to grab again: the invisible hitbox is much wider than the flap',
+    statement:
+      'Once a pack tear has started, a press grabs the flap anywhere within a wide radius of its drawn corner, or anywhere over '
+      + 'the tear strip plus a margin. Only the invisible hitbox is wide: the flap looks and moves the same, and it never jumps '
+      + 'to the finger. The hover cursor shows the grab over that same area. A sealed pack keeps its tight corner ring, so a '
+      + 'press on the sealed body still squeezes the wrapper.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we have complaints that re-grabbing the edge is too challenging, can we make this more user friendly? make the area that is accepted as grabbable much larger' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'not physically - mind you. just widen the invisible hitbox of the area' },
+      { kind: 'code', ref: 'fix/pack-regrab-edge: packages/ui/src/progression/packOpening/packTilt.ts (tearGrabHit, TEAR_REGRAB_R, TEAR_REGRAB_BAND); packScene.ts (onDown, onMove)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (fix/pack-regrab-edge). Started: 120 base units round the corner (was 55), or the strip band '
+      + '(40 to the sides, 90 above, 40 below the tear line). The test pins the hit function; that the scene calls it on press '
+      + 'and hover is read from the code, not tested.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packTilt.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

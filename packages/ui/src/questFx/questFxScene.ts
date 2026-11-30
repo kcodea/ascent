@@ -20,6 +20,7 @@ import { Container, Sprite, type Texture } from 'pixi.js';
 import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuint, mixColor, seededRng } from '../heroAttack/easing';
 import { EVOLVE_AT, QUEST_FX } from './questFxConfig';
 import type { QuestFxTextures } from './questFxTextures';
+import type { QuestPalette } from './questPalette';
 
 export interface QuestBox { cx: number; cy: number; w: number; h: number }
 
@@ -149,6 +150,9 @@ export class QuestScene {
   private readonly pose: EvolvePose = { x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 };
   /** Sprites that wear the minion's tribe colour (set per play), with how far toward white each is mixed. */
   private readonly tribal: { s: Sprite; white: number }[] = [];
+  /** Every sprite with its authored tint, for `setPalette`. `phase` is which tribe it wears in an evolve. */
+  private readonly recolor: { s: Sprite; base: number; phase: 'from' | 'to'; material: boolean; dust: boolean }[] = [];
+  private phase: 'from' | 'to' = 'to';
   /**
    * The Quest complete's emblem and everything that bursts from it are drawn in these two containers, whose origin
    * is the emblem's centre (`mark.my`): fitting the emblem to a card (`fitMark`) moves them, never a sprite.
@@ -210,6 +214,22 @@ export class QuestScene {
   setTribe(color: number): void {
     for (const x of this.tribal) x.s.tint = mixColor(color, WHITE, x.white);
   }
+  /**
+   * TRIBE COLOUR (owner 2026-11-30, `questPalette.ts`): every sprite authored in a palette role (white-hot, gold,
+   * amber, blaze, deep, the cool accent) takes that role in the tribe's light; dust is tinted toward it, subtly. The
+   * evolve's charge (built as phase `from`) wears the old form's tribe and everything from the turn on the new one's.
+   * The emblem's gold metal, its sheen and its shards are never recoloured. null = the authored gold. Per play.
+   */
+  setPalette(from: QuestPalette | null, to: QuestPalette | null): void {
+    for (const r of this.recolor) {
+      if (r.material) continue;
+      const p = r.phase === 'from' ? from : to;
+      if (!p) { r.s.tint = r.base; continue; }
+      if (r.dust) { r.s.tint = mixColor(r.base, p.dust, 0.4); continue; }
+      const b = r.base;
+      r.s.tint = b === HOT ? p.hot : b === GOLD ? p.gold : b === AMBER ? p.amber : b === BLAZE ? p.blaze : b === DEEP ? p.deep : b === CYAN ? p.cool : b;
+    }
+  }
   /** Call `fn` once as the clock crosses `at` (the sounds and the swap ride the same clock as the picture). */
   cue(at: number, fn: () => void): void { this.cues.push({ at, fn, done: false }); }
 
@@ -217,8 +237,11 @@ export class QuestScene {
     const s = new Sprite(t);
     s.anchor.set(0.5); s.blendMode = add ? 'add' : 'normal'; s.tint = tint; s.visible = false;
     layer.addChild(s);
+    this.recolor.push({ s, base: tint, phase: this.phase, material: false, dust: false });
     return s;
   }
+  /** The last sprite made is part of the emblem's material (never recoloured) or dust (tinted subtly). */
+  private markLast(kind: 'material' | 'dust'): void { const r = this.recolor[this.recolor.length - 1]; if (r) r[kind] = true; }
   private track(layer: Container, t: Texture, add: boolean, tint: number, from: number, to: number, fn: (t: number, s: Sprite) => void): Sprite {
     const s = this.sprite(layer, t, add, tint);
     this.tracks.push({ s, from, to, fn });
@@ -294,6 +317,7 @@ export class QuestScene {
         vx0: Math.cos(a) * v, vy0: Math.sin(a) * v - rise * drag * 0.5, g: -rise * 2, drag,
         s0, s1: s0 * 1.6, sy: 0.85, spin: (R() - 0.5) * 1.4, a: alpha, tw: 0, streak: 0, fadeIn: 0.1, shrink: 0, ...(clip ? { clip: true as const } : {}),
       });
+      this.markLast('dust');
     });
   }
 
@@ -353,6 +377,7 @@ export class QuestScene {
     const S0 = A + 120, S1 = A + 330; // the sheen: six baked frames of a band crossing the mark, crossfaded
     T.sheen.forEach((sh, i) => {
       this.track(O, sh, true, HOT, S0, S1, (t, s) => { poseMark(t, s); const u = span(t, S0, S1) * 5; s.alpha = 0.4 * Math.max(0, 1 - Math.abs(u - i)); });
+      this.markLast('material'); // the light on the gold metal stays warm
     });
     // The impact flash is an additive copy of the SAME silhouette, gone in four frames: the shape is never lost.
     this.track(O, T.emblemWhite, true, HOT, A, B, (t, s) => {
@@ -413,6 +438,7 @@ export class QuestScene {
     /** How far off the board the card is, 0..1 (read from its scale: it rises by growing). */
     const lifted = (t: number): number => clamp01((at(t).sy - 1) / (K - 1));
     const END = A.land + 450;
+    this.phase = 'from'; // the charge wears the OLD form's tribe (setPalette); from the turn on, the new form's
 
     // ── UNDER THE CARD ──
     // Light leaking out from BEHIND the card: it builds through the charge, peaks at the turn, and lets go.
@@ -456,6 +482,7 @@ export class QuestScene {
     }
 
     // ── THE TURN ──
+    this.phase = 'to';
     // The face darkens as it turns away (50 to 90 degrees) and the new one lightens as it comes round.
     this.track(this.over, T.shade, false, 0x0d0a12, A.flipOut, A.aloft, (t, s) => {
       const p = at(t), deg = Math.abs(p.flip), c = Math.cos((deg * Math.PI) / 180);
@@ -509,6 +536,7 @@ export class QuestScene {
           at: A.land - 6 + j * 5, life: 200 + j * 12 + R() * 30, x0: side * S * (0.16 + 0.05 * j), y0: S * (0.64 - 0.02 * j), vx0: side * reach * drag, vy0: -14 - R() * 20, g: -320, drag,
           s0, s1: s0 * 1.7, sy: 0.8, spin: side * (0.5 + R()), a: 0.6, tw: 0, streak: 0, fadeIn: 0, shrink: 0,
         });
+        this.markLast('dust');
       }
     }
     this.track(this.under, T.lens, true, HOT, A.land, A.land + 120, (t, s) => { const u = span(t, A.land, A.land + 120); s.position.set(0, S * 0.52); s.scale.set((S * (1.2 + 1.2 * easeOutQuint(u))) / 256, 0.8); s.alpha = 0.7 * (1 - easeOutCubic(u)); });

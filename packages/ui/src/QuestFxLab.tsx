@@ -12,8 +12,28 @@ import sfxReport from './questFx/sfxReport.json';
 /** Every take of every sound cue (`scripts/quest-fx/process.py` wrote them), by `<cue>-<a..f>`. DEV only. */
 const SFX_TAKES = import.meta.glob('./questFx/sfxCandidates/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const takeUrl = (cue: QuestSfxCue, v: string): string | undefined => SFX_TAKES[`./questFx/sfxCandidates/${cue}-${v}.mp3`];
-/** Every candidate this cue has (round 6: five takes, A to E, plus F, two takes layered, where one was made). */
-const takeLetters = (cue: QuestSfxCue): string[] => ['a', 'b', 'c', 'd', 'e', 'f'].filter((v) => !!takeUrl(cue, v));
+/** Every candidate this cue has. */
+const takeLetters = (cue: QuestSfxCue): string[] => ['a', 'b', 'c', 'd', 'e', 'f', 'g'].filter((v) => !!takeUrl(cue, v));
+/** Round 7 (owner 2026-11-30): shimmer and arrive are LOCKED ("the quest shimmer and arrive is fine"); the other five were
+ *  rebuilt from sounds the game already ships (existing / composite) plus two generated takes each. */
+const LOCKED: readonly QuestSfxCue[] = ['quest-shimmer', 'quest-arrive'];
+type R7 = { cues: Record<string, { takes: Record<string, { kind: string; label: string }> }>; evolveFull: Record<string, { label: string }> };
+const r7 = (sfxReport as unknown as { round7?: R7 }).round7;
+const takeInfo = (cue: QuestSfxCue, v: string): { kind: string; label: string } | undefined => r7?.cues[cue]?.takes[v];
+/** EVOLVE AS ONE CLIP: one file covering the whole evolve, played on the evolve's first cue; the other three are muted. */
+const FULL_TAKES = Object.keys(r7?.evolveFull ?? {});
+const fullUrl = (v: string): string | undefined => SFX_TAKES[`./questFx/sfxCandidates/evolve-full-${v}.mp3`];
+function chooseFull(v: string | null): void {
+  const rest: QuestSfxCue[] = ['evolve-whoosh', 'evolve-reveal', 'evolve-land'];
+  if (!v) { setQuestSfxOverride('evolve-charge', null); for (const c of rest) setQuestSfxOverride(c, null); return; }
+  const url = fullUrl(v);
+  if (!url) return;
+  let el = takeEls.get(url);
+  if (!el) { el = new Audio(url); el.preload = 'auto'; takeEls.set(url, el); }
+  setQuestSfxOverride('evolve-charge', el);
+  for (const c of rest) setQuestSfxOverride(c, 'mute');
+  try { el.currentTime = 0; el.volume = 0.7; void el.play(); } catch { /* not ready yet */ }
+}
 const defaultTake = (cue: QuestSfxCue): string => (sfxReport as { cues: Record<string, { pick: string }> }).cues[cue]?.pick ?? 'a';
 const takeEls = new Map<string, HTMLAudioElement>();
 /** Audition a take: the effects play it for this cue until another is picked. The default take clears the override. */
@@ -145,7 +165,9 @@ const anyLabCard = (run: RunState): BoardCard | undefined => run.board.find((c) 
 function replayComplete(): string | null {
   const t = labTarget();
   if (!t) return 'Put a minion on the board first.';
-  playQuestComplete(t.uid, t.box, { card: evolveCardElement(t.el) });
+  const run = useGame.getState().run;
+  const mine = run ? anyLabCard(run) : undefined;
+  playQuestComplete(t.uid, t.box, { card: evolveCardElement(t.el), ...(mine ? { cardId: mine.cardId } : {}) });
   return null;
 }
 
@@ -165,7 +187,8 @@ function replayEvolve(into?: string): string | null {
   };
   const run = useGame.getState().run;
   const tribe = def?.tribe ?? (run && anyLabCard(run)?.tribe) ?? undefined;
-  playEvolve(t.uid, evolveCardElement(t.el), t.box, { ...(def ? { into: def.id } : {}), ...(tribe ? { tribe } : {}), onEdge: swap });
+  const fromId = run ? anyLabCard(run)?.cardId : undefined;
+  playEvolve(t.uid, evolveCardElement(t.el), t.box, { into: def?.id ?? fromId, ...(fromId ? { from: fromId } : {}), ...(tribe ? { tribe } : {}), onEdge: swap });
   return null;
 }
 
@@ -181,6 +204,7 @@ export function QuestFxLab(): JSX.Element {
   const [cardId, setCardId] = useState(() => cards.find((c) => CARD_INDEX[c.id]?.quest?.reward.kind === 'evolve' && CARD_INDEX[c.id]?.quest?.goal.kind === 'damageDealt')?.id ?? cards[0]?.id ?? '');
   const [note, setNote] = useState<string | null>(null);
   const [takes, setTakes] = useState<Record<string, string>>({});
+  const [full, setFull] = useState<string | null>(null);
   const [into, setInto] = useState('');
   const arted = useMemo(artedMinions, []);
   // The floating, draggable DEV panel frame every tuner uses (the key MUST match DevMenu's, so its close button works).
@@ -219,21 +243,35 @@ export function QuestFxLab(): JSX.Element {
             {arted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div style={{ fontWeight: 700 }}>Sounds (click a take to hear it; the effects then use it. F is two takes layered.)</div>
+        <div style={{ fontWeight: 700 }}>Sounds (click a take to hear it; the effects then use it)</div>
         {QUEST_SFX_CUES.map((cue) => (
-          <div key={cue} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span style={{ flex: 1 }}>{cue}</span>
-            {takeLetters(cue).map((v) => {
-              const on = (takes[cue] ?? defaultTake(cue)) === v;
+          <div key={cue} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ flex: '1 0 120px' }}>{cue}</span>
+            {LOCKED.includes(cue) ? <span style={{ opacity: 0.8 }}>locked: {defaultTake(cue).toUpperCase()}</span> : takeLetters(cue).map((v) => {
+              const on = !full && (takes[cue] ?? defaultTake(cue)) === v;
+              const info = takeInfo(cue, v);
               return (
                 <button key={v} type="button" className="btn" data-questlab={`sfx-${cue}-${v}`} style={on ? { outline: '2px solid var(--acc)' } : undefined}
-                  onClick={() => { chooseTake(cue, v); setTakes((t) => ({ ...t, [cue]: v })); }}>
-                  {v.toUpperCase()}{v === defaultTake(cue) ? ' (default)' : ''}
+                  aria-label={info ? `${info.kind}: ${info.label}` : undefined}
+                  onClick={() => { if (full) { chooseFull(null); setFull(null); } chooseTake(cue, v); setTakes((t) => ({ ...t, [cue]: v })); }}>
+                  {v.toUpperCase()} {info?.kind ?? ''}
                 </button>
               );
             })}
           </div>
         ))}
+        {FULL_TAKES.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ flex: '1 0 120px' }}>evolve as ONE clip</span>
+            <button type="button" className="btn" data-questlab="sfx-evolve-full-off" style={!full ? { outline: '2px solid var(--acc)' } : undefined} onClick={() => { chooseFull(null); setFull(null); }}>Off (four clips)</button>
+            {FULL_TAKES.map((v) => (
+              <button key={v} type="button" className="btn" data-questlab={`sfx-evolve-full-${v}`} style={full === v ? { outline: '2px solid var(--acc)' } : undefined}
+                aria-label={r7?.evolveFull[v]?.label} onClick={() => { chooseFull(v); setFull(v); }}>
+                {v.toUpperCase()} composite
+              </button>
+            ))}
+          </div>
+        )}
         {note && <div style={{ fontWeight: 700 }}>{note}</div>}
       </div>
     </div>

@@ -3287,6 +3287,12 @@ Details as built:
   reaches the same state.
   Reduced motion: the exclamation point fades in and out where it stands, and the evolve dissolves through a soft
   veil of light (no shake, lift or flip).
+- **The light wears the minion's tribe colour** (owner, Claude Code session, 2026-11-30: "can you also make the
+  animation assets colored based on their tribe?"). Glows, bloom, sparks, rings, rim light, the charge and reveal light
+  and (subtly) the dust take the game's own tribe colour (`--t-<tribe>`), lifted into a bright light so dark hues still
+  read on the board (`questFx/questPalette.ts`). The exclamation point's gold metal, its sheen and its shards stay gold.
+  Neutral and All-types keep the gold; a dual-tribe minion uses its first tribe. An evolve charges in the old form's
+  colour and reveals in the new form's.
 - Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
   own text instead).
 

@@ -10,6 +10,7 @@ import { artFor } from '../art';
 import { decodeAhead } from '../decodeAhead';
 import { hexToNum, prefersReducedMotion } from '../heroAttack/easing';
 import { getTribeColorConfig } from '../tribeColorConfig';
+import { questPaletteOf, type QuestPalette } from './questPalette';
 import { partElements } from '../fx/reactTargets';
 import type { Tribe } from '@game/core';
 
@@ -41,8 +42,9 @@ const live = new Set<() => void>();
 
 // ───────────────────────────────────────────── sound ─────────────────────────────────────────────
 /** DEV (the Quest FX lab): play this element for a cue instead of the default clip, to audition a candidate take. */
-const sfxOverride = new Map<QuestSfxCue, HTMLAudioElement>();
-export function setQuestSfxOverride(cue: QuestSfxCue, el: HTMLAudioElement | null): void {
+const sfxOverride = new Map<QuestSfxCue, HTMLAudioElement | 'mute'>();
+/** `'mute'` silences the cue (the lab's "evolve as one clip" plays the whole evolve from its first cue). */
+export function setQuestSfxOverride(cue: QuestSfxCue, el: HTMLAudioElement | 'mute' | null): void {
   if (el) sfxOverride.set(cue, el); else sfxOverride.delete(cue);
 }
 /** Every sound a play has started, in order (tests, and the lab's readout): `[cue, scene ms]`. */
@@ -52,6 +54,7 @@ function playCue(cue: QuestSfxCue, gain: number, atMs: number): void {
   questSfxLog.push([cue, atMs]);
   if (combatHeld()) return;
   const over = sfxOverride.get(cue);
+  if (over === 'mute') return;
   if (over) { try { over.currentTime = 0; over.volume = Math.min(1, gain); void over.play(); } catch { /* not ready */ } return; }
   playFxSound(`fx/${cue}`, { gain, bus: 'combat' });
 }
@@ -148,6 +151,8 @@ interface Run {
   /** Where the emblem may stand (Quest complete), measured once. */
   room?: MarkRoom | null;
   tribe?: number;
+  /** The tribe light the scene wears (`questPalette.ts`): [the evolve's charge, everything else]. null = gold. */
+  palette?: [QuestPalette | null, QuestPalette | null];
   /** ms of scene time the play lasts (1x). */
   length: number;
   speed: number;
@@ -169,6 +174,7 @@ function run(r: Run): () => void {
   if (scene) {
     scene.place(r.box);
     if (r.room) scene.fitMark(r.room);
+    scene.setPalette(r.palette?.[0] ?? null, r.palette?.[1] ?? null);
     if (r.tribe !== undefined) scene.setTribe(r.tribe);
     unOver = pixiFx.mountLayer(scene.over);
     unUnder = pixiFx.mountLayer(scene.under, 'under');
@@ -244,7 +250,7 @@ export function markRoom(card: HTMLElement | null): MarkRoom | null {
  * QUEST COMPLETE on the minion in `box`. `card` (optional) recoils as the mark lands. `speed` is the fight's live
  * speed (1 in the Shop). Returns the finish (idempotent): everything is removed at once and no further sound fires.
  */
-export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: number; card?: HTMLElement | null } = {}): () => void {
+export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: number; card?: HTMLElement | null; /** The Quest minion's card id: its tribe colours the light. */ cardId?: string } = {}): () => void {
   void uid;
   if (combatHeld()) return () => undefined;
   const length = QUEST_FX.completeSceneMs;
@@ -257,7 +263,7 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
   const anims: Animation[] = [];
   const card = opts.card ?? null, h = toStage(box.h);
   return run({
-    kind: 'complete', box, room: markRoom(card), length, speed: rate(opts.speed), anims,
+    kind: 'complete', box, room: markRoom(card), palette: [null, questPaletteOf(opts.cardId ?? card?.closest<HTMLElement>('[data-card]')?.dataset.card)], length, speed: rate(opts.speed), anims,
     cues: [
       ...QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
       { at: QUEST_FX.arriveAtMs - 34, fn: () => { const recoil = still ? null : paused(card, recoilKeyframes(h), length); if (recoil) anims.push(recoil); } },
@@ -277,6 +283,8 @@ export interface EvolveOpts {
   into?: string;
   /** The minion's tribe: its colour joins the gold on the reveal. */
   tribe?: Tribe;
+  /** The form it evolves FROM (its tribe colours the charge; the new form's colours the rest). */
+  from?: string;
 }
 
 /**
@@ -308,9 +316,11 @@ export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBo
       for (const el of partElements(unit, part)) { const a = paused(el, popKeyframes(at, length), length); if (a) anims.push(a); }
     }
   }
-  const tribe = hexToNum(getTribeColorConfig()[opts.tribe ?? 'neutral'] ?? '#ffffff');
+  // Tribe colour: the charge in the form it WAS (`from`), the turn, reveal and landing in the form it becomes.
+  const to = questPaletteOf(opts.into), from = opts.from ? questPaletteOf(opts.from) : to;
+  const tribe = to ? to.gold : hexToNum(getTribeColorConfig()[opts.tribe ?? 'neutral'] ?? '#ffffff');
   return run({
-    kind: 'evolve', box, tribe, length, speed: rate(opts.speed), anims,
+    kind: 'evolve', box, tribe, palette: [from, to], length, speed: rate(opts.speed), anims,
     cues: [
       ...QUEST_SFX_AT.evolve.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
       { at: EVOLVE_AT.swap, fn: edge },

@@ -275,7 +275,7 @@ export const HEROES: HeroDef[] = [
     name: 'Drakko',
     blurb: 'Every entrance is a downbeat. Buy enough, and he joins the band.',
     resolve: 30,
-    armor: 5, // owner balance 2026-11-30: 8 -> 5 (2026-11-01: 13 -> 8)
+    armor: 10, // owner balance 2026-11-30: 8 -> 10 (2026-11-01: 13 -> 8)
     power: {
       name: 'Drumline',
       kind: 'quest',

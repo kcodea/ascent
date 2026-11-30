@@ -66,7 +66,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'Gorun: Blade Mastery now gives +1 Attack (was +3), and improves by +1 every 5 attacks (was +3 every 8).',
           'Midas now starts with 8 Armor (was 11).',
           'Emerald Warden now starts with 1 Armor (was 3).',
-          'Drakko now starts with 5 Armor (was 8).',
+          'Drakko now starts with 10 Armor (was 8).',
         ],
       },
       {

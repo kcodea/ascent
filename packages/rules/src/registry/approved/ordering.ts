@@ -592,7 +592,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/choreo/channels/flurryGiven.ts; packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.W, the per-card def); packages/ui/src/fx/flurryHold.ts; packages/ui/src/Card.tsx (the held swirl); packages/ui/src/Recruit.tsx (the mid-turn board read); packages/ui/src/fx/runeKeywordBeams.ts' },
     ],
     contentIds: ['beetle'],
-    currentBehaviour: 'PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
+    currentBehaviour: 'NOTE 2026-11-29: Runic Beetle no longer has a Flurry option (R-CARDNOTES-1129-13), so no minion sends this effect today. PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
       + 'R-FX-KEYWORD-ORIGIN-01 covers them. No card gives another minion Flurry in combat today, so there is no combat '
       + 'minion path. In combat a rune-given Flurry is matched only when the grant names no source. The pure parts are '
       + 'pinned (the giver, a real play through the reducer, the call sites); none of it had been seen in game by the '
@@ -815,5 +815,34 @@ export const ORDERING_RULES: GameRule[] = [
       + "returned landing time adds the landing layer's Stagger x k. Sound layers do not stagger, and the no-stacking "
       + "rule still lets only the first tendril of a burst sound.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/ancientTendrilReadiness.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  // ── Cascades, 2026-11-29: the Quest complete and evolve moments, and "after ... attacks" ──
+  {
+    id: "R-FX-MINIONQUEST-01",
+    title: "Quest complete and evolve play as their own moments, in the Shop and in a fight",
+    statement: "When a Quest completes, the minion plays a Quest complete moment: its tally pours up into it, it flashes gold, and the words \"Quest complete\" float over it. When the Reward is an evolve, Quest complete chains straight into the evolve: a gather, the card swap, then the new form holds. In a fight the completion is staged as its own beat at the next clean boundary: right before that minion's evolve, else before the next swing. A minion that dies as it completes plays none. Normal, accelerated and skipped playback reach the same final state as the raw log, and a skip leaves nothing scheduled. The Shop and the fight read one table of times. Tara's ascension and Spirit Pup's transform are untouched.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
+      { kind: "code", ref: "packages/ui/src/choreo/questBeats.ts; packages/ui/src/choreo/replayOrder.ts; packages/ui/src/choreo/clock.ts questHoldMs; packages/ui/src/questFxConfig.ts QUEST_FX; packages/ui/src/questFx.ts; packages/ui/src/Recruit.tsx (RunState.minionQuestFx); packages/ui/src/fx/defs/minion-quest-complete.json, minion-evolve-gather.json, minion-evolve.json" },
+    ],
+    currentBehaviour: "PARTIAL, built 2026-11-29 and 2026-11-30 (Cascades, not live); the owner has not seen it. Known gaps: an evolve earned at End of Turn has no animation (the fight opens with the new form); a Reward paid at the start of the next Shop is wired to that minion's Start of Turn beat but that path was never watched; at 2560x1440 while recording, the Pixi effects did not draw in combat (they did at 1600x900 and 1920x1080); skip and accelerated playback are covered by tests only; the Pixi effects have no reduced-motion handling (the same as the existing defs); frames above the 4.17 ms budget were measured during the chain, up to 15 ms in the Shop and up to 17.6 ms in combat, with ordinary combat swings spiking similarly, cause not profiled.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/questBeats.test.ts", "packages/ui/src/questTally.test.tsx"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-AFTER-SWING-01",
+    title: "\"After ... attacks\" waits for the swing to finish",
+    statement: "An effect worded \"After a friendly Beast attacks\" or \"After this attacks\" lands once the attack that raised it has fully resolved (its damage, the deaths and what they set off), as its own step. So the attacker swings at its old Attack. Each swing of a Flurry settles its own. A minion that died attacking still attacked; an effect whose owner is dead pays nothing. In the Shop a Rally firing counts as that minion's attack.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_bloodmoon", quote: "After a friendly **Beast** attacks, give your **Beasts** **+4/+6**." },
+      { kind: "card-text", ref: "dm_pitlord", quote: "**Cleave.** After this attacks, deal **4** damage to all enemies." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the after-the-swing queue, drained when a swing has resolved); packages/core/src/effects/cascadesBeasts.ts" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: a Shop Rally counts as an attack, and the buff reaches the Beasts alive at that moment only.",
+    contentIds: ["b2_bloodmoon", "dm_pitlord"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
 ];

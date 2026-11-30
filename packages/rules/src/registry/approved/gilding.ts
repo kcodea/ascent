@@ -211,4 +211,35 @@ export const GILDING_RULES: GameRule[] = [
       + 'countdown, which starts fresh by its 2026-07-03 ruling.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/gildKeepsProgress1118.test.ts'], lastVerifiedAt: '2026-11-18' },
   },
+  // ── Cascades, 2026-11-29: a Gilded Quest minion, and the card that can't be Gilded ──
+  {
+    id: "R-MINIONQUEST-GILD-01",
+    title: "A Gilded Quest minion keeps the highest progress of its three copies and doubles numeric Rewards; a card Reward is one Gilded copy",
+    statement: "Three copies of a Quest minion combine into a Gilded one whose progress is the highest of the three. If any copy had already paid, the Gilded one is complete and never pays again. The goal count does not change. A Gilded Quest minion doubles its Reward's numbers: two Discovers, twice the max Gold, twice the Shop buff, two Triple Rewards. A card Reward is the exception: a Gilded Quest minion gives ONE Gilded copy of the card, not two plain copies. An evolve is the same for a Gilded copy.",
+    domain: "gilding",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts minionQuestGildCarry, settleMinionQuests" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",
+    example: "Three Hibernators at 1/6, 4/6 and 2/6 combine: the Gilded Hibernator reads 4/6. Its sixth Beast gives one Gilded Griff.",
+    contentIds: ["b2_hibernator", "b2_griff"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-NOGILD-01",
+    title: "A card that says it can't be Gilded is never Gilded, by any path",
+    statement: "A card marked \"This card can't be Gilded\" (Triple Seeker) is never Gilded by anything. Three copies do not combine. No Shop or combat effect Gilds it. No reward hands out a Gilded copy of it. No Gilded Discover offers it. A fight never brings a Gilded flag home onto it. Every place a card becomes Gilded asks one guard first, in both phases.",
+    domain: "gilding",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "n2_tripleseeker", quote: "(This card can't be Gilded.)" },
+      { kind: "fix-pr", ref: "feat/outskirts-32 commit 325b31790 (one Gild guard): Triple Seeker was skipped by triples, Gildmaster, gildMinion and Golden Touch, but the two Ancients settle paths, the combat Gilds, the Golden Splinter grant, a Gilded token summon and a Gilded Discover pool wrote the flag on their own" },
+      { kind: "code", ref: "packages/core/src/gild.ts canBeGilded; packages/sim/src/recruit.ts markGilded (the one Shop write of the flag); packages/core/src/types.ts CardDef.noGild" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. Triple Seeker (Cascades, not live) is the only card marked so. The test lists every file that writes the Gilded flag from the source, so a new write fails until it is listed and guarded.",
+    contentIds: ["n2_tripleseeker"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/gildEntryPoints.test.ts", "packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
 ];

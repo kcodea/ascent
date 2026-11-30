@@ -3869,4 +3869,20 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-11-27. Before, no Ancient Start of Combat was on the End of Turn replay list, so Combat Prowess did nothing for any pairing. Builder readings the owner has not confirmed yet: Nadja x War grows one Rally graft each End of Turn rather than stacking a new Rally; Twilight does not repeat these replays (the rune-replay rule).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/prowessAncientSoc.test.ts'], lastVerifiedAt: '2026-11-27' },
   },
+  // ── Rune of the High King, the 8 Gold rider (owner 2026-11-29) ──
+  {
+    id: "R-RUNE-HIGHKING-01",
+    title: "Rune of the High King: get a Dwarf King, Brill, and your Brills pay every 8 Gold spent",
+    statement: "Rune of the High King gives a Dwarf King, Brill. While you hold it, every Brill you own pays on 8 Gold spent instead of the printed 10: the one it gave, any other, and a Gilded one. No other card's meter moves, and Deep Bond does not touch Brill. Brill prints 8 while the rune is held. This holds in every set that offers the rune.",
+    domain: "runes",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "Make the high king rune give a brill and brills only require 8 gold to trigger" },
+      { kind: "card-text", ref: "rune_high_king", quote: "Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger." },
+      { kind: "code", ref: "packages/content/src/runes.ts rune_high_king (grant + the runeHighKing flag); packages/sim/src/recruit.ts goldSpentEvery (the one threshold rule)" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. Before, the rune only gave the Brill. It is a Set 2 Epic rune, so it reaches live players; Cascades offers it too, by following Set 2.",
+    contentIds: ["rune_high_king", "dw_brill"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/highKingRune.test.ts", "packages/ui/src/highKingRuneText.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
 ];

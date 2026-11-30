@@ -384,4 +384,34 @@ export const TARGETING_RULES: GameRule[] = [
       + 'Equipment could be aimed at a Gilded minion. The reducer never refused it; only the picker did.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aimTargetRules.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
+  // ── Cascades, 2026-11-29: the one Equipment aim rule, and scripted players answering an aim ──
+  {
+    id: "R-EQUIP-AIM-01",
+    title: "One rule says what an Equipment may be aimed at, and the picker, the reducer and the bots all ask it",
+    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), and never the minion that granted the Equipment unless that Equipment says so (Soul Jar). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (Culling Knife) takes a Beast, then a different friendly minion of any type, and nothing is paid until both are picked. An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_fetch", quote: "**Equip Treat Bag (1):** give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn." },
+      { kind: "card-text", ref: "dm_finedining", quote: "**Equip Napkin (1):** choose a minion in the Shop. A random friendly **Demon Consumes** it." },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly **Beast**. Give its stats to a friendly minion." },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal, resolveEquipmentAim, equipmentAimLegal; packages/content/src/equipment.ts EquipmentDefinition (targetMode, targetTribe, secondTarget, needsHandRoom, mayTargetSelf); packages/sim/src/reducer.ts activateEquipment" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The Equipment that already existed keep their aims (R-TARGET-03, R-TARGET-EQUIP-GOLDEN-01). Builder readings the owner has not confirmed: Soul Jar may be aimed at Pit Warden itself; an Amplified second trigger with nothing left to aim at picks a random legal target.",
+    contentIds: ["b2_fetch", "b2_houndmaster", "b2_packelder", "dm_finedining", "dm_pitwarden"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-AIM-ANSWER-01",
+    title: "A scripted player answers an open aim with a target the game accepts",
+    statement: "Every scripted player (the lobby seat recorder, the tools harnesses, the test play-outs) answers an open aim through one function: the first body the reducer accepts, board left to right, then the Shop, then the hand; with none, it backs out of the aim. It draws no random number. The left-most body is still tried first, so recordings that worked do not move. The seat recorder also stops replaying a card whose aim found nothing this turn.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "fix-pr", ref: "feat/outskirts-32 commit 5a1c2e731: autoplayRun answered every aim with the left-most board body; an aim with its own rule (Baby Gastrid: a friendly Dwarf) refused it, the state did not move, and the recording ended (autoplayRun(11, soren) stopped at wave 6)" },
+      { kind: "code", ref: "packages/sim/src/aimAnswer.ts pendingAimAnswer; packages/sim/src/snapshot.ts autoplayRun" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. This reaches live games through generated lobby seats: a seat that used to stall on such an aim now plays on.",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/autoplayAim.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
 ];

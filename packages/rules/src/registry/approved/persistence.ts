@@ -865,7 +865,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/beasts.ts b2_florida; packages/sim/src/recruit.ts onSummonTribeBuffFlat (shop half); packages/core/src/effects/factories.ts onSummonTribeBuffFlat (combat half); packages/core/src/combat/simulate.ts carryBacksFor summonBonus; packages/sim/src/reducer.ts settleCombat playerSummonBonus; packages/sim/src/recruit.ts GOLD_SCALED_ACCRUAL_CARDS + gildMinion; packages/core/src/combat/simulate.ts riseCarry (R-RISE-06)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-08. The engine already persisted the improve (per-instance summonBonus, carried back from '
+      'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-01: the grant is now +3/+4, improving by +3/+4. Conforms from 2026-10-08. The engine already persisted the improve (per-instance summonBonus, carried back from '
       + 'combat); the printed text gained the word "permanently". Two fixes landed with it: an in-place gild used to double '
       + 'earned growth, and a risen body that saw no Beast afterwards carried back nothing, so the board card kept its '
       + 'pre-combat count (the carry-back now includes every risen body, for every summonBonus card). AMENDED 2026-10-12 '

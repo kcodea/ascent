@@ -374,4 +374,21 @@ export const SUMMONING_RULES: GameRule[] = [
     example: 'Eight friends die next to your Brood Matron: it summons an Imp on deaths 2, 4 and 6 and gives your Imps +1/+1 each time. On death 8 it summons nothing and still gives your Imps +1/+1.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodMatronSummonCap.test.ts', 'packages/ui/src/broodMatronCapText.test.ts'], lastVerifiedAt: '2026-11-22' },
   },
+  // ── Griff (Cascades Beasts, 2026-11-29) ──
+  {
+    id: "R-GRIFF-01",
+    title: "Griff summons itself from your hand when a friendly Beast dies: once per combat, twice with Griff's Nest",
+    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts, after the dying minion's own Echo; a non-Beast death does not. On a full board nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does nothing special. It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
+    domain: "summoning",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_griff", quote: "When a friendly **Beast** dies, summon this from your hand. (Once per combat)" },
+      { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts handSummonOnDeath (reads runeGriffsNest from the side); packages/content/src/cards/set5/beasts.ts b2_griff" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two.",
+    contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
 ];

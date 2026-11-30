@@ -1,6 +1,6 @@
 # Hit clatter: attack and be-hit reactions that scale with damage
 
-Status: awaiting owner approval. Branch `feat/hit-clatter`.
+Status: approved by the owner 2026-11-30. Branch `feat/hit-clatter`.
 
 Each point is marked **[owner]** (said by the owner), **[proposed]** (shown to the owner and not corrected), or
 **[call]** (decided here by the author; the owner should check these).
@@ -27,7 +27,7 @@ attacker's Attack badge (500+) changes the effect. This must be fed the `dmg` am
 - No change to outcomes, event order, or when damage lands. The clatter is a tail the clock never waits on, except the
   death wait below.
 - No change to the lunge (wind-up, strike, settle), or to the hero attack on a portrait.
-- Cleave, Flurry, Execute, crit and milestone hit effects keep their authored look.
+- Cleave, Flurry, Execute and crit hit effects keep their authored look.
 
 ## Anti-goals
 
@@ -65,8 +65,8 @@ attacker's Attack badge (500+) changes the effect. This must be fed the `dmg` am
   |---|---|---|
   | small | short rattle | none |
   | medium | a firmer tumble, one clear bounce | a little more dust |
-  | large | deep tumble, several bounces | heavier dust, death wait |
-  | massive | full clatter | dust ring, aftershock, board shake, thud, longest death wait |
+  | large | deep tumble, several bounces | heavier dust, small aftershock, death wait |
+  | massive | full clatter | dust ring, big aftershock, board shake, thud, longest death wait |
 
 - **[proposed]** A hit blocked by a Ward: a light rattle (**[call]** strength 0.15) and no aftershock. A hit with no
   `dmg` and no Ward event (an immune target, or zero damage) gives no clatter.
@@ -106,12 +106,16 @@ Its authored hit-stop and held pose are otherwise unchanged; the attacker clatte
 
 ### Aftershock
 
-- **[owner]** Massive hits make nearby units slightly clatter.
-- **[proposed]** Both rows, fading with distance; motion only, with no numbers or hit flash on bystanders.
-- **[call]** Reach about three card widths. Nearest card gets about 35% of the source's strength, falling to 0 at the
-  edge. Delay grows with distance (about 45 ms per card width) so a wave travels outward. Cards tip away from the source.
-- **[call]** One aftershock per beat, from the strongest massive hit. Cards hit in that beat and dying cards do not also
-  get it. It fires even if the target dies. Never re-triggers itself.
+- **[owner]** Large and massive hits both send an aftershock, of different sizes. Large affects only the two units adjacent
+  to the struck one. Massive is much larger.
+- **[call]** Large: the left and right neighbours in the same row, at about 25% of the source's strength (an end card has one).
+- **[call]** Massive: every card in both rows within about five card widths. The nearest gets about 45% of the source's
+  strength, falling to 0 at the edge.
+- **[proposed]** Motion only: no numbers or hit flash on bystanders. **[call]** Delay grows with distance (about 45 ms per
+  card width), so a wave travels outward. Cards tip away from the source.
+- **[call]** One aftershock per beat, from its strongest large or massive hit. Cards hit in that beat and dying cards do not
+  also get it. It fires even if the target dies, and never re-triggers itself.
+- **[call]** The dust ring, board shake and thud stay massive only.
 - Card positions are read once, together, before any animation is written.
 
 ### Effects that grow with damage
@@ -120,7 +124,7 @@ Its authored hit-stop and held pose are otherwise unchanged; the attacker clatte
   hits, climbing with strength to 2.0 at 5,000 (the ceiling `hitPower` was written for). A Ward-blocked hit keeps 0.9.
 - **[call]** Large: a heavier dust billow. Massive: plus one low dust ring along the aftershock, a short board shake and a
   low thud layered under the hit. Reuse existing defs, shake keyframes and clips; author no new art.
-- **[call]** Authored keyword, crit and milestone effects keep their size. They still get the clatter, aftershock, shake
+- **[call]** Authored keyword and crit effects keep their size. They still get the clatter, aftershock, shake
   and thud. Shakes never stack: the stronger wins (crit, then massive, then kill).
 
 ### Safety
@@ -144,9 +148,9 @@ massive hits. The owner tunes feel by eye at 1x.
 
 Two questions were asked and answered with one "B". **[call]** It is read as the first question:
 
-1. **Back-to-back massive hits: every 500+ hit sends a full aftershock.** No fade, cooldown or higher bar (one per beat
+1. **Back-to-back massive hits: every large or massive hit sends its full aftershock.** No fade, cooldown or higher bar (one per beat
    still applies). The worst case to profile is therefore an aftershock on every swing of a full 7v7.
-2. **Milestone (pink / purple / blue) hit effects: the owner is considering retiring them for now.** They play on a melee
+2. **Milestone (pink / purple / blue) hit effects: retired for now (owner-approved 2026-11-30).** They play on a melee
    hit, on the attacker's shown Attack badge at contact (500 / 2,000 / 5,000), not on damage dealt, and only when Execute,
    Cleave, Flurry or crit does not outrank them. Retiring = unbinding the three `attackHitMilestone4/5/6` rows, keeping the
    defs, so the default burst (which scales) plays at every size. The coloured damage-number burst is separate and stays.

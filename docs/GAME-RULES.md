@@ -3337,10 +3337,12 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **A tribe-gated Equipment aim.** Treat Bag, Leash and the Culling Knife name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
   the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
-- **A two-aim Equipment.** The Culling Knife takes two picks in one activation (`secondTarget`): the Beast to
-  destroy, then a different friendly minion that takes its current stats. Nothing is paid until both are picked, so
-  backing out after the first pick costs nothing. The destroy is a real Shop death: the Beast's Echo fires, death
-  watchers hear it and a Rise or Rebirth body returns.
+- **The Culling Knife aims once, and the heir is random** (owner 2026-11-30). You pick only the Beast to destroy. A
+  random other friendly minion (the run's seeded RNG, `randomSecond`) takes its current stats, doubled when Gilded.
+  The heir is never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion on the board the Beast
+  is not a legal aim, so nothing lights and nothing is paid. The stats land first, then the destroy is a real Shop
+  death: the Beast's Echo fires, death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim,
+  `secondTarget`, stays as a general capability; no Equipment uses it.)
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,

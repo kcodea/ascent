@@ -3,7 +3,7 @@ import { lines, miniBar, sparkline, stackedBars } from './charts';
 import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, divisionLabel, medalOfDivision, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
 import type { BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
-import { DEFAULT_FILTER, renderBalance, type BalFilter, type BalView } from './balance';
+import { DEFAULT_FILTER, balanceItems, defaultSort, evidenceOf, itemBody, nextSort, renderBalance, type BalFilter, type BalView } from './balance';
 import { PLAYER_TABS, PLAYER_TAB_LABEL, SECTIONS, SECTION_LABEL, playerTabOfHash, renderHealth, renderPlayers, renderProgression, sectionOfHash, withSection, type PlayerTab, type Section } from './sections';
 import { showModeration, wireModeration } from './moderation';
 import { viewOfHash, withView, type View } from './modLogic';
@@ -49,6 +49,8 @@ const state = {
     live?: LiveData; roster?: RosterData; fun?: FunData;
   },
   bal: { ...DEFAULT_FILTER } as BalFilter,
+  /** Each Balance view's last sort, kept for the session (the dashboard stores nothing in the browser). */
+  balSorts: {} as Partial<Record<BalView, { sort: string; dir: number }>>,
   balMode: 'ranked',
   balSet: null as string | null, // null = not chosen yet: the live set once the game data is in; '' = all sets
   roster: { ...DEFAULT_ROSTER } as RosterState,
@@ -659,11 +661,15 @@ function wire(): void {
     const mode = t.closest('#bal-mode button')?.getAttribute('data-v');
     if (mode && mode !== state.balMode) { state.balMode = mode; void refresh(); return; }
     const v = t.closest('#bal-view button')?.getAttribute('data-v') as BalView | null;
-    if (v && v !== state.bal.view) { state.bal = { ...state.bal, view: v, sort: 'taken', dir: -1 }; renderPart(); return; }
+    if (v && v !== state.bal.view) { state.bal = { ...state.bal, view: v, q: '', ...(state.balSorts[v] ?? defaultSort(v)) }; renderPart(); return; }
     const sort = t.closest('button[data-bsort]')?.getAttribute('data-bsort');
     if (sort) {
-      state.bal = { ...state.bal, sort, dir: state.bal.sort === sort ? -state.bal.dir : sort === 'name' || sort === 'takenAvg' || sort === 'tier' ? 1 : -1 };
+      const next = nextSort(state.bal, sort);
+      state.balSorts[state.bal.view] = next;
+      state.bal = { ...state.bal, ...next };
       renderPart();
+      // keep the keyboard on the header that was pressed (the table is re-rendered)
+      $('sec-balance').querySelector<HTMLButtonElement>(`button[data-bsort="${sort}"]`)?.focus();
     }
   });
   $('sec-balance').addEventListener('change', (ev) => {
@@ -672,6 +678,24 @@ function wire(): void {
     else if (t.id === 'bal-tribe') { state.bal = { ...state.bal, tribe: t.value }; renderPart(); }
     else if (t.id === 'bal-tier') { state.bal = { ...state.bal, tier: Number(t.value) || 0 }; renderPart(); }
     else if (t.id === 'bal-min') { state.bal = { ...state.bal, min: Number(t.value) || 0 }; renderPart(); }
+  });
+  // The card / rune search: only the rows re-render while typing, so the field keeps its focus.
+  let balSearchRaf = 0;
+  $('sec-balance').addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.id !== 'bal-q') return;
+    state.bal = { ...state.bal, q: t.value };
+    cancelAnimationFrame(balSearchRaf);
+    balSearchRaf = requestAnimationFrame(() => {
+      const d = state.part.balance;
+      const body = document.getElementById('bal-body');
+      if (!d || !body) return;
+      const c = playersCtx($('sec-balance'));
+      const items = balanceItems(d, c, state.bal, state.balSet ?? '');
+      body.innerHTML = itemBody(state.bal.view, items, state.bal, c, c.names?.cards);
+      $('bal-shown').textContent = int(items.length);
+      $('bal-enough').textContent = int(items.filter((i) => evidenceOf(i) !== 'insufficient').length);
+    });
   });
   // The Players part: its tabs, the table's sort, mode and search.
   $('sec-players').addEventListener('click', (ev) => {

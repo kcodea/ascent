@@ -152,7 +152,8 @@ export function fixtureBalance(p: Range & { mode?: string | null; set?: string |
   return {
     tz: 'UTC', from: o.from, to: o.to, trendBucket, mode, set: p.set ?? null,
     games: runs, runs, field: { n: runs, avg: 4.5, var: 5.25, top4: 0.5 },
-    trends: { hero: trend(ids.heroes.slice(0, 12), 6), tribe: trend(ids.tribes, 12), ancient: trend(ids.ancients, 4) },
+    trends: { hero: trend(ids.heroes.slice(0, Math.max(1, ids.heroes.length - 3)), 6), // the last three unplayed: the page adds them, dimmed
+      tribe: trend(ids.tribes, 12), ancient: trend(ids.ancients, 4) },
     items: { card: cards, rune: runes },
   };
 }

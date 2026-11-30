@@ -174,7 +174,14 @@ const setCards: Record<string, string[]> = {};
 for (const id of Object.keys(SETS)) { const p = poolFor(id as keyof typeof SETS); setCards[id] = [...p.buyable, ...p.spells].map((c) => c.id); }
 const sets = Object.fromEntries(Object.entries(SETS).map(([id, d]) => [id, { name: (d as { name?: string }).name ?? id, enabled: !!d.enabled }]));
 
-const names = { runes, ancients, achievements, cosmetics, titles, cards, setCards, sets, minions };
+// The Balance tab lists every playable hero / tribe even with no game in the range (owner 2026-11-30: "i cant see all
+// heroes"): each set's playable heroes and tribes, and for "All sets" every hero a lobby can deal (any tribes).
+const setHeroes: Record<string, string[]> = {};
+const setTribes: Record<string, string[]> = {};
+for (const [id, d] of Object.entries(SETS)) { setTribes[id] = [...d.tribes]; setHeroes[id] = playableHeroes(d.tribes).map((h) => h.id); }
+const allHeroes = playableHeroes().map((h) => h.id);
+
+const names = { runes, ancients, achievements, cosmetics, titles, cards, setCards, sets, minions, setHeroes, setTribes, allHeroes };
 mkdirSync(PUB, { recursive: true });
 writeFileSync(resolve(PUB, 'game-data.json'), `${JSON.stringify(data)}\n`);
 writeFileSync(resolve(PUB, 'game-names.json'), `${JSON.stringify(names)}\n`);

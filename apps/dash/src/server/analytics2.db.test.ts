@@ -228,6 +228,22 @@ describe('analytics_balance', () => {
     expect(b.trends.tribe[0]).toMatchObject({ id: 'kobold', games: 2 });
     expect(b.trends.ancient).toEqual([expect.objectContaining({ id: 'death', games: 1, avgPlacement: 2 })]);
   });
+  it('every hero, tribe and Ancient with a game comes back: no top-12 / top-8 cut (owner 2026-11-30)', async () => {
+    await db.exec('begin');
+    try {
+      const vals = Array.from({ length: 15 }, (_, i) =>
+        `('${A}', 'p', 'h${i}', ${(i % 8) + 1}, 'lobby', '{"seed": ${100 + i}, "dominantTribe": "t${i}", "board": {"ancient": {"id": "a${i % 11}"}}}', now() - interval '1 day')`).join(', ');
+      await db.exec(`insert into public.run_history (user_id, patch, hero_id, placement, mode, entry, created_at) values ${vals}`);
+      const b = (await db.query<{ j: Json }>("select analytics.balance(current_date - 29, null, 'UTC', 'ranked', null) as j")).rows[0]!.j;
+      expect(b.trends.hero).toHaveLength(16); // warden + 15 new (was cut to 12)
+      expect(b.trends.tribe).toHaveLength(16); // kobold + 15 new (was cut to 12)
+      expect(b.trends.ancient).toHaveLength(12); // death + a0..a10 (was cut to 8)
+      expect(b.trends.hero[0]).toMatchObject({ id: 'warden', games: 2 }); // most played first, then by id
+      expect(b.trends.hero.slice(1).map((x: Json) => x.id)).toEqual([...Array.from({ length: 15 }, (_, i) => `h${i}`)].sort());
+    } finally {
+      await db.exec('rollback');
+    }
+  });
   it('cards: taken vs offered-and-passed at equal access, one observation per run, never the bot or unrated', async () => {
     const b = await balance();
     expect(b.runs).toBe(4); // A 2nd, A 5th, B 3rd, C 7th (set3); not the unrated run, not the Claudebot

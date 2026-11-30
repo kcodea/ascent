@@ -11,7 +11,9 @@ import { createRun, settleMinionQuests, syncMinionQuests, type BoardCard, type R
 import { QUEST_FX } from './questFxConfig';
 import { QuestScene } from './questFxScene';
 import type { QuestFxTextures } from './questFxTextures';
-import { NO_QUEST_REWARD_HOLD, QUEST_REWARD_AT_MS, questRewardHold, questRewardHolding } from './questRewardHold';
+import { NO_QUEST_REWARD_HOLD, QUEST_REWARD_AT_MS, mergeQuestRewardHolds, questRewardHold, questRewardHolding } from './questRewardHold';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { SOT_PULSE_LEAD_MS, planSotBeats } from '../sotBeats';
 import { questHoldMs } from '../choreo/clock';
 
@@ -115,4 +117,21 @@ describe('the reward waits for the Quest (owner 2026-11-30)', () => {
     const next = { kind: 'ascend', primary: { type: 'ascend' } } as unknown as Parameters<typeof questHoldMs>[0];
     for (const spd of [1, 2, 4]) expect(questHoldMs(next, shown, spd)).toBe(QUEST_FX.completeMs / spd);
   });
+
+  it('SEVERAL AT ONCE (round 8): each stamp keeps its own hold, the union is held, and a stamp leaves only with its own beat', () => {
+    const card = paidInShop(rewardCard('card')).after, buff = paidInShop(rewardCard('shopBuff')).after;
+    const a = questRewardHold(card, card.minionQuestFx!), b = questRewardHold(buff, buff.minionQuestFx!);
+    const both = mergeQuestRewardHolds([a, b]);
+    expect([...both.hand]).toEqual([...a.hand]);
+    expect(both.shopBuff).toEqual(b.shopBuff);
+    expect(mergeQuestRewardHolds([b])).toBe(b); // the first stamp's beat ended: only the second still holds
+    expect(mergeQuestRewardHolds([])).toBe(NO_QUEST_REWARD_HOLD);
+    // Source pins (no jsdom Recruit): a new stamp never clears the timers of one still playing, and each stamp leaves on its own.
+    const R = readFileSync(fileURLToPath(new URL('../Recruit.tsx', import.meta.url)), 'utf8');
+    expect(R).toContain('setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, sot }]);');
+    expect(R).toContain('if (left <= 0) setQuestLive((prev) => (prev.some((st) => st.seq === seq) ? prev.filter((st) => st.seq !== seq) : prev));');
+    expect(R).not.toContain('questSotPendingRef.current.clear();');
+    expect(R).toContain("keepUnderRapidInput: true");
+  });
 });
+

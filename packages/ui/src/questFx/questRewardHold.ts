@@ -79,3 +79,34 @@ export function questRewardHold(run: RunState, stamp: readonly Stamp[]): QuestRe
 
 /** Is any of it holding something on screen? */
 export const questRewardHolding = (h: QuestRewardHold): boolean => h.hand.size > 0 || h.board.size > 0 || !!h.shopBuff || h.maxGold > 0 || h.discover;
+
+/**
+ * SEVERAL QUESTS AT ONCE (owner 2026-11-30: rapid play): every Shop stamp is its own live entry with its own hold,
+ * computed when it arrived, so a second Quest completing mid-beat never releases (or re-points) the first one's reward.
+ * Each entry leaves when its own Quest beat (and evolve) has played. `sot`: paid on a Start of Turn beat, held by it.
+ */
+export interface QuestStamp {
+  seq: number;
+  list: readonly Stamp[];
+  hold: QuestRewardHold;
+  /** Uids of this stamp whose evolve has passed its edge-on swap. */
+  swapped: ReadonlySet<string>;
+  sot: boolean;
+}
+export const NO_QUEST_STAMPS: readonly QuestStamp[] = [];
+
+/** One hold for every live stamp (the union of what each holds back). */
+export function mergeQuestRewardHolds(holds: readonly QuestRewardHold[]): QuestRewardHold {
+  const live = holds.filter(questRewardHolding);
+  if (live.length === 0) return NO_QUEST_REWARD_HOLD;
+  if (live.length === 1) return live[0]!;
+  let atk = 0, hp = 0;
+  for (const h of live) if (h.shopBuff) { atk += h.shopBuff.attack; hp += h.shopBuff.health; }
+  return {
+    hand: new Set(live.flatMap((h) => [...h.hand])),
+    board: new Set(live.flatMap((h) => [...h.board])),
+    shopBuff: atk || hp ? { attack: atk, health: hp } : null,
+    maxGold: live.reduce((n, h) => n + h.maxGold, 0),
+    discover: live.some((h) => h.discover),
+  };
+}

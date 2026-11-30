@@ -3289,6 +3289,12 @@ Details as built:
   read on the board (`questFx/questPalette.ts`). The exclamation point's gold metal, its sheen and its shards stay gold.
   Neutral and All-types keep the gold; a dual-tribe minion uses its first tribe. An evolve charges in the old form's
   colour and reveals in the new form's.
+- **They stay with the minion and always finish** (owner, Claude Code session, 2026-11-30: "make sure in combat and in
+  recruit that it stays with the minion and completes cleanly"). The picture follows its minion when the row moves (a
+  buy, sell, play, drag, summon or death); if the minion leaves (sold, consumed, died, picked up by a drag) the picture
+  fades out at once, the card is never left lifted, and an evolve's new form still arrives. Several Quests at once each
+  play fully on their own minion, and each reward waits for its own Quest. Rapid input never shortens them. A sound a
+  Quest started always plays to its end; the same sound from several Quests at the same instant is softened, at most three.
 - Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
   own text instead).
 

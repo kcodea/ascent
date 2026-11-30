@@ -3479,7 +3479,7 @@ export function useCombatReplay(
         const box = layoutRectOf(el);
         if (box.w < 1 || box.h < 1) return;
         const questCard = cardIds.get(uid);
-        playQuestComplete(uid, box, { speed: combatSpeedRef.current, card: evolveCardElement(el), ...(questCard ? { cardId: questCard } : {}) });
+        playQuestComplete(uid, box, { speed: () => combatSpeedRef.current, card: evolveCardElement(el), ...(questCard ? { cardId: questCard } : {}) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.completeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
@@ -3492,7 +3492,7 @@ export function useCombatReplay(
         if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveSwap(uid); return; }
         claimEvolveSwap(uid);
         const fromCard = questEvolveSource(into);
-        playEvolve(uid, evolveCardElement(el), box, { speed: combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid) });
+        playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       onAscend: (uids) => {

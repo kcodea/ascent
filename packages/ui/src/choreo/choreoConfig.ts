@@ -170,6 +170,7 @@ const KIND_TO_KEY: Record<MomentKind, keyof ChoreoConfig> = {
   hpGrant: 'hpGrant', spellProgress: 'hpGrant', reveal: 'summon',
   tribeAura: 'buff', // hold-times like a buff wave — an aura is a buff cue
   questTrigger: 'dmg', questComplete: 'dmg',
+  minionQuestComplete: 'improve', // QUEST (minion keyword): the clock holds it by `QUEST_FX` (clock.ts), this is the kind-facing view
   bankedCast: 'bankedCast', // its own key: the clock keys by primary event TYPE, and the card needs a real read
   boardFallen: 'boardFallen', tagIn: 'tagIn', flyIn: 'flyIn', // VERSUS DUOS: their own keys (the clock keys by primary event TYPE)
   pummelTrigger: 'pummelTrigger', // its own key (= dmg): the clock keys by primary event TYPE, so a leading crossing needs a real entry to hold like damage rather than falling to the 300 default

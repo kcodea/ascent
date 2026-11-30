@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { isQuestBeat } from './questBeats';
 
 /**
  * Presentation KIND of a moment (choreographer phase 2) — a coarser label than the raw event type, keyed to
@@ -15,6 +16,8 @@ export type MomentKind =
   | 'summon' | 'buffWave' | 'reborn' | 'ascend' | 'rally' | 'shout' | 'toHand' | 'handBuff' | 'maxGold' | 'improve'
   | 'keyword' | 'keywordLost' | 'hpGrant' | 'spellProgress' | 'reveal' | 'tribeAura'
   | 'questTrigger' | 'questComplete'
+  // QUEST (minion keyword): a minion's Quest completing, staged as its own beat by the replay order (questBeats.ts).
+  | 'minionQuestComplete'
   | 'pummelTrigger'
   | 'bankedCast'
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): a board falls, then the teammate's board flies in.
@@ -69,7 +72,9 @@ export function momentKind(primary: CombatEvent): MomentKind {
     case 'spellProgress': return 'spellProgress'; // Archmagus Guel's on-board spell tally tick
     case 'teamSend': return 'spellProgress'; // DUOS real-time gift marker (R-DUOS-RUNES-02): silent, zero hold
     case 'minionQuestProgress': return 'spellProgress'; // QUEST (minion keyword): the counter tick, silent, zero hold
-    case 'minionQuestComplete': return 'spellProgress'; // QUEST: the completion mark, a silent rider (the unit pulses)
+    // QUEST: the completion. In the raw log it is a silent rider; the replay order stages it as its own beat
+    // (`questBeats.ts`), and only that staged copy is the `minionQuestComplete` moment with real time.
+    case 'minionQuestComplete': return isQuestBeat(primary) ? 'minionQuestComplete' : 'spellProgress';
     case 'bonusGold': return 'spellProgress'; // Gold banked for next turn (R-COMBAT-GOLD-EVENT-01): ticks the Gold forecast, silent, zero hold
     case 'shopSpellTally': return 'spellProgress'; // Cinderchef's live Shop-spell count (2026-11-15): silent, zero hold
     case 'runeSequence': return 'spellProgress'; // Rune of Sequencing's live meter (2026-11-14): silent, zero hold

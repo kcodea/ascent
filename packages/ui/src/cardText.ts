@@ -1472,6 +1472,12 @@ export interface StepProgress {
    *  (owner 2026-10-22: "we dont want to show 'refreshes' etc in our counter text"). `current`
    *  still drives the keyed re-bump + the shop hide-at-0 gate, so keep it the value that changes per tick. */
   label?: string;
+  /** QUEST (minion keyword): this counter is a Quest's tally. It counts up once and is gone when the Quest is paid, so
+   *  `Card` plays the done flare as it leaves instead of the every-N step burst. */
+  quest?: true;
+  /** QUEST: the Quest on this copy is PAID. Nothing is drawn at rest (a done tally is gone); `Card` plays the done
+   *  flare once, on the change from a live tally to this, and that is the only thing it is for. */
+  done?: true;
 }
 
 /**
@@ -1485,12 +1491,25 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
   const n = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cyc = (v: number, total: number): StepProgress => ({ current: v <= 0 ? 0 : ((v - 1) % total) + 1, total });
+
+  // QUEST (minion keyword, owner ask 2026-11-29: "quest minions need their tallies below them like avenge and other
+  // counters"): the Quest's own counter, current / goal, on every surface that shows a step counter. Only for a copy
+  // that TRACKS: the caller passes `minionQuestProgress` for the instance that owns its Quest and leaves it undefined
+  // for a copy that does not (a Risen, Rebirth or summoned body, a card not on the board yet), which then shows none.
+  // A paid Quest draws none either: it reports `done`, which `Card.tsx` uses only to play the done flare once as the
+  // tally leaves. Counts up once and clamps at the goal, like Tara's ascend. First, so a Quest minion's tally is never hidden behind another meter; a copy
+  // with no tally falls through to whatever other counter the card has.
+  if (def.quest && p.minionQuestProgress !== undefined) {
+    const total = Math.max(1, def.quest.goal.count);
+    if (p.minionQuestDone) return { current: total, total, quest: true, done: true };
+    return { current: Math.min(Math.max(0, p.minionQuestProgress), total), total, quest: true };
+  }
 
   // Living Grimoire: the Shout meter toward its next charge (owner ask 2026-07-24 — 0/3 once SPENT, counting up
   // to 3). While CHARGED there is no counter at all (owner correction: a 3/3 read as a meter you still had to

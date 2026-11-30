@@ -53,7 +53,7 @@ function buffsEqual(a: CardView['buffs'], b: CardView['buffs']): boolean {
 function stepEqual(a: CardView['stepProgress'], b: CardView['stepProgress']): boolean {
   if (a === b) return true;
   if (!a || !b) return !a && !b;
-  return a.current === b.current && a.total === b.total && a.label === b.label;
+  return a.current === b.current && a.total === b.total && a.label === b.label && a.quest === b.quest && a.done === b.done;
 }
 
 /** True when two views would render identically. */

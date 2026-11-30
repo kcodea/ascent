@@ -53,6 +53,8 @@ import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
+import { QUEST_FX, isQuestEvolveForm } from './questFxConfig';
+import { playEvolve, playEvolveGather, playQuestComplete } from './questFx';
 import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
@@ -208,6 +210,9 @@ export interface UnitFrame {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
+  /** QUEST: this body no longer tracks (it died this fight, or it arrived as a summoned copy). Its counter is kept
+   *  for the card text, but the tally under the card is gone: only a counting body wears one. */
+  minionQuestStopped?: true;
   /** Guel: spells cast while on the run board (seeded from the snapshot) — for the live combat text. */
   spellProgress?: number;
   /** Spells this unit's SIDE has cast so far THIS combat (stamped on every unit by `computeFrame` from the
@@ -632,7 +637,7 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     if (u) u.keywords = u.keywords.filter((k) => k !== 'V'); // Venomous spent on its first proc
   } else if (e.type === 'death') {
     const u = find(e.target);
-    if (u) { u.alive = false; u.health = 0; }
+    if (u) { u.alive = false; u.health = 0; if (u.minionQuestProgress !== undefined) u.minionQuestStopped = true; } // QUEST: death stops the tally for the fight
     // ASHEN HEIR's bank, re-derived from the log exactly the way Crypt Drake's `attackSeen` is. The sim banks
     // a dying friendly Imp's stats onto each friendly Heir, and empties the bank when an Imp arrives — both
     // halves are mirrored here (the summon half below) so the Heir's printed text can show what the NEXT Imp
@@ -736,7 +741,9 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, deaths[e.side]); }
   } else if (e.type === 'summon') {
     const arr = e.side === 'player' ? player : enemy;
-    arr.splice(Math.min(e.index, arr.length), 0, fromSnap(e.minion));
+    const arrived = fromSnap(e.minion);
+    if (arrived.minionQuestProgress !== undefined) arrived.minionQuestStopped = true; // QUEST: a summoned copy does not track
+    arr.splice(Math.min(e.index, arr.length), 0, arrived);
     maxHp.set(e.minion.uid, e.minion.health);
     // A SUMMONED body's Avenge counts from its own arrival (rule R-AVWIN-01 "Late entry starts at zero"): the
     // sim stamps `avengeBaseline = deaths[side]` in `placeSummon`, AFTER the death that summoned it was
@@ -1002,7 +1009,9 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
-    case 'minionQuestComplete': return { [e.target]: 'buffed' }; // QUEST (minion keyword): a plain pulse until its own animation is authored
+    // QUEST (minion keyword): the completion plays its own authored effect (`questFx.ts`, the `questCompleteFx` cue),
+    // which moves the card itself, so it wears no stock pulse.
+    case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
     case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };
@@ -1015,7 +1024,9 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
-    case 'ascend': return { [e.target]: 'ascendpop' }; // transform: the new card pops in under the flash bloom (fired by onAscend)
+    // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve lands through its own
+    // authored def instead (`minion-evolve`'s react layer), so it does not also wear Tara's CSS pop.
+    case 'ascend': return !e.gild && isQuestEvolveForm(e.into) ? {} : { [e.target]: 'ascendpop' };
     case 'reveal': return { [e.target]: 'revealed' }; // Stealth breaks (unit attacks) → a quick de-cloak shimmer into full view
     default: return {};
   }
@@ -3459,6 +3470,33 @@ export function useCombatReplay(
       },
       // A transform (Tara→Taragosa, Spirit Pup→Worgen) → bloom a flash over the unit, masking the card swap
       // (owner-tuned `flash` morph). The new card's pop-in rides the CSS `ascendpop` anim (see the anims map).
+      // QUEST (minion keyword): a Quest completes on this beat. The authored completion plays on the minion (either
+      // side); when its evolve is next, the gather follows at the hand-off (`onEvolveGather`, the score's second cue).
+      onQuestComplete: (uid) => {
+        const el = findEl(uid);
+        if (!el) return;
+        const box = layoutRectOf(el);
+        if (box.w < 1 || box.h < 1) return;
+        playQuestComplete(uid, box);
+        consequenceLedgerRef.current.note(performance.now(), defReadMs(QUEST_FX.completeDef));
+      },
+      onEvolveGather: (uid) => {
+        const el = findEl(uid);
+        if (!el) return;
+        const box = layoutRectOf(el);
+        if (box.w >= 1 && box.h >= 1) playEvolveGather(uid, box);
+      },
+      // A QUEST EVOLVE (the `ascendFx` cue routes it here instead of `onAscend`): its own, bigger moment on the same
+      // path. Tara's bloom (white, larger) plus the authored `minion-evolve` (`questFx.ts`). Tara's ascension and
+      // Spirit Pup's transform still go through `onAscend` below and play exactly what they did.
+      onQuestEvolve: (uid) => {
+        const el = findEl(uid);
+        if (!el) return;
+        const box = layoutRectOf(el);
+        if (box.w < 1 || box.h < 1) return;
+        playEvolve(uid, box);
+        consequenceLedgerRef.current.note(performance.now(), defReadMs(QUEST_FX.evolveDef));
+      },
       onAscend: (uids) => {
         for (const uid of uids) {
           const el = findEl(uid);

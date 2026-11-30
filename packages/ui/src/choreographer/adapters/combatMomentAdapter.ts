@@ -64,6 +64,7 @@ export const FAMILY_BY_MOMENT: Record<MomentKind, string> = {
   tribeAura: 'stats',
   questTrigger: 'quest',
   questComplete: 'quest',
+  minionQuestComplete: 'quest', // QUEST (minion keyword): a minion's Quest completing, its own beat (questBeats.ts)
   pummelTrigger: 'reaction', // a damage-meter crossing — a reaction inside the hit that crossed it
   bankedCast: 'startOfCombat', // a next-combat spell cast as the fight opens (2026-10-07)
   boardFallen: 'death', // VERSUS DUOS: a whole board is gone

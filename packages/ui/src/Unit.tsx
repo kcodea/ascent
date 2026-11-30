@@ -242,6 +242,9 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
       ascendProgress: u.ascendProgress, attackSeen: u.attackSeen,
       avengeSeen: u.avengeSeen, bleedAttacks: u.bleedAttacks,
       damageDealt: u.damageDealt, // Pummel (Han Gover 40, Goldvein 6): the lifetime damage meter, seeded from the run card and ticking on each landed hit it deals; prints `total mod X`
+      // QUEST (minion keyword): the tally ticks live off each `minionQuestProgress` event. A body that does not track
+      // (a Risen / summoned copy) carries no counter and shows none; a paid one shows none.
+      minionQuestProgress: u.minionQuestStopped ? undefined : u.minionQuestProgress, minionQuestDone: u.minionQuestDone,
       // orbitTick deliberately absent: Orbits are a shop mechanic, no combat counter (audit 2026-08-06).
     }) ?? undefined,
     // Combat: the counter fades in on each tick and fades out after ~3s (see `.stepcounter.ephemeral`).
@@ -317,6 +320,7 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.ascendProgress === b.u.ascendProgress &&
   a.u.minionQuestProgress === b.u.minionQuestProgress && // QUEST (minion keyword): only its own ticks move it
   a.u.minionQuestDone === b.u.minionQuestDone &&
+  a.u.minionQuestStopped === b.u.minionQuestStopped && // QUEST: the tally leaves a body that stopped tracking (it died)
   a.u.hpGrantBonus === b.u.hpGrantBonus &&
   a.u.spellProgress === b.u.spellProgress &&
   a.u.shopSpellsLive === b.u.shopSpellsLive && // ticks only on a Shop-spell cast mid-fight (rare) — Cinderchef's live gain

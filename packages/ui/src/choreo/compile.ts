@@ -2,6 +2,7 @@ import type { CombatEvent } from '@game/core';
 import { RESULT_TYPES, isRider, type Beat } from '../combatBeats';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart } from './hitReactions';
+import { isQuestBeat } from './questBeats';
 
 /**
  * The Moment Compiler — phase 1 of the combat choreographer (spec: docs/superpowers/specs/
@@ -204,6 +205,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       i++;
       // Both guards: never absorb across a WAVE boundary (partC), and DO absorb a shop-buff flash (Demon Horse).
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else if (t === 'shout') {
       // A SHOUT RE-FIRE and the consequences it produced — the contiguous run of consequence events behind it
@@ -212,6 +214,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       // its own frame commit, its own number roll, its own beat of screen time. MUST mirror `buildBeats`.
       i++;
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else {
       i++;

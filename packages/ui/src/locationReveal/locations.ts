@@ -48,6 +48,8 @@ export interface LocationDef {
   energy?: readonly (readonly number[])[];
   /** A sky that turns (the Cascades; data.webp's blue is where): its eye, as a fraction of the painting. Never with `energy`. */
   vortex?: readonly [number, number];
+  /** Carved runes that light (the Cascades): a wave of it from the landing point as the crystal lands, then a slow band for ever. */
+  runes?: boolean;
   /** Not finished: a developer build shows it, a player build never does (`locationOfSet`). */
   provisional?: boolean;
   /** The announcer's line as the name appears. */
@@ -188,15 +190,15 @@ export const TERYS_GATE: LocationDef = {
 
 /**
  * THE CASCADES (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have"), Set 5.
- * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut and proofed, but the background behind its pieces is a blurred stand-in
- * until the owner's is painted (docs/locations.md), and it has no parchments, announcer line or sounds yet. A developer build shows it;
- * a player build takes the null (`locationOfSet`). To ship it: the owner's background, one `layers.py c` run, its posters and sound,
- * then move it into `LOCATIONS` with its measured mix.
+ * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut over the owner's background and proofed, but it has no parchments, announcer
+ * line or sounds yet (docs/locations.md). A developer build shows it; a player build takes the null (`locationOfSet`). To ship it: its
+ * posters and sound, then move it into `LOCATIONS` with its measured mix.
  *
  * Rigid pieces over a ground that never bends (`row`): the far mountain, the citadel and the sky are the ground; the aqueduct bridge with
  * its ruin and the rune bluff it lands on are piece 1, a plane receding from its joint; the near hillside with its rune arch, and the right
  * arch on its ledge, are piece 2; the corner plants and the fallen rune slab are piece 3. The islands hover,
- * the falls run, every rune wakes, and its own idea is the sky: the vortex over the citadel turns about its eye (`vortex`).
+ * the falls run, and it has two ideas of its own: the vortex over the citadel turns about its eye (`vortex`), and the carved runes light in a
+ * wave from the landing point down the terraces, then in a slow band for ever (`runes`).
  */
 export const CASCADES: LocationDef & { setId: SetId } = {
   id: 'cascades',
@@ -214,6 +216,7 @@ export const CASCADES: LocationDef & { setId: SetId } = {
   row: { depth: -0.011, slope: 0.2 },
   floats: [[0.873, 0.225, 0.09, 0.28], [0.751, 0.24, 0.065, 0.135], [0.662, 0.177, 0.052, 0.115], [0.098, 0.065, 0.028, 0.075]],
   vortex: [0.552, 0.075],
+  runes: true,
   line: '',
   mix: { ride: 0.8, ambience: 1.2, line: 1 },
   lights: [
@@ -259,8 +262,8 @@ export const TERYS_GATE_BY_RESULT: Readonly<Record<ResultBand, LocationDef>> = {
 /** Any place by its id. */
 export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : id === 'cascades' ? CASCADES : LOCATIONS[id]);
 
-/** Whether this build shows places that are not finished: developer builds only (the Practice set pick that reaches one is DEV-only too). */
-export const showsProvisional = (): boolean => import.meta.env.DEV === true;
+/** Whether this build shows places that are not finished: developer builds, and a bench build (`VITE_PERF_BENCH`, never a player's) so its frames can be measured on a production bundle. */
+export const showsProvisional = (): boolean => import.meta.env.DEV === true || import.meta.env.VITE_PERF_BENCH === '1';
 
 /**
  * The location a set is played at, or null for a set that has none here yet.

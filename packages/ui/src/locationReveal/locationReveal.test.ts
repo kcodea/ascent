@@ -128,6 +128,7 @@ describe('the locations', () => {
     expect(CASCADES.row, 'rigid pieces: its ground never bends').toBeTruthy();
     expect(CASCADES.energy, 'the blue of its data is its sky, not a barrier').toBeUndefined();
     expect(CASCADES.vortex).toBeTruthy();
+    expect(CASCADES.runes).toBe(true);
     expect(CASCADES.floats!.length).toBeLessThanOrEqual(4);
     expect(CASCADES.lights.length).toBeGreaterThanOrEqual(36);
     for (const l of CASCADES.lights) {

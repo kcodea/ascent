@@ -890,6 +890,9 @@ def terys():
 
 
 
+
+
+
 def violet(I, lum):
     """the Cascades' plants: blade and vine are violet (blue well over green) and dark; what is behind them is olive ground, pale stone or pale mist"""
     r, g, b = I[..., 0], I[..., 1], I[..., 2]
@@ -1018,6 +1021,8 @@ def cascades_specs():
         2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=44, key=[(vines, drip)],
                 mist=[(c4([(95, 445), (175, 445), (175, 512), (95, 500)]), 5)]),      # the foot of the ledge's left cliff, in haze
         3: dict(groups=[([corner], None, 8), ([slab], None, 8)], key=[(spikes, violet)]),
+        # where the owner's background is the ground whole: the palest strands of a drip or a vine, and a scrap of soil under the slab
+        'clean': [drips, vines2, vines, [(.44, .93), (.50, .93), (.50, 1.02), (.44, 1.02)]],
         'snap': True, 'faded': True, 'tone': .06, 'planes': lambda x: [np.clip(.2 * (x - .615), 0, .2), .130, .250],
     }
 
@@ -1025,12 +1030,13 @@ def cascades_specs():
 def cascades():
     """THE CASCADES (owner 2026-11-29). `cascades_specs` are its pieces. Wind on plants and vines only; its own idea is the sky: the vortex
     over the citadel turns about its eye (a mask in data.webp's blue, feathered well inside the sky so nothing but cloud moves).
-    PROVISIONAL until the owner's background is painted (Locations/background-prompts.md): without `TheCascades/parallax/TheCascadesBG.jpg`
-    this runs on the blurry map as a stand-in, which is good enough to proof the cuts and to look at in the game, and is NOT shippable."""
+    The owner's background (2026-11-29) is `TheCascades/parallax/TheCascadesBG.jpg`, moved onto the painting (`align`). Without it this runs on
+    the blurry map as a stand-in and says so: good enough to proof the cuts, never shippable."""
     global VP
     VP = [.558, .158]
     file = 'TheCascades/TheCascades4k.jpg'
     back = next((b for b in ('TheCascades/parallax/TheCascadesBG.jpg', 'TheCascades/parallax/TheCascadesBG.png', 'TheCascades/parallax/background.png') if os.path.exists(ART + b)), None)
+    owned = bool(back)
     if not back and not MAPS:
         back = 'TheCascades/parallax/1-background-blurry.png'
         print('c PROVISIONAL: no owner background yet, standing in the blurry map. Do not ship these layers.', flush=True)
@@ -1044,12 +1050,12 @@ def cascades():
                  ([(.935, .365), (1, .345), (1, .40), (.94, .415)], .5)], 9)                                                 # the growth on the right arch
     # ITS OWN IDEA: the vortex over the citadel turns. The mask is the open sky around its eye, feathered inwards so neither the spire, the
     # ring arch nor an island is ever inside it; revealShaders.ts turns what is under it about the eye (data.webp's blue, `LocationDef.vortex`).
-    sky = raster([[(.30, -.02), (.82, -.02), (.82, .07), (.74, .095), (.655, .095), (.62, .085), (.59, .065), (.575, .02), (.545, .02), (.53, .06), (.49, .05), (.455, .065), (.43, .095), (.41, .135), (.397, .135), (.392, .025),
-                   (.355, .015), (.33, .05)]], 12 * S)
+    sky = raster([[(.30, -.02), (.82, -.02), (.82, .07), (.74, .085), (.655, .085), (.625, .105), (.60, .10), (.585, .07), (.572, .042), (.55, .042), (.535, .07), (.50, .078), (.47, .082), (.45, .10), (.43, .115), (.41, .135),
+                   (.397, .135), (.392, .025), (.355, .015), (.33, .05)]], 12 * S)
     yy, xx = np.mgrid[0:H, 0:W]
     r = np.hypot((xx / W - .552) * W / H, yy / H - .075)
     e = np.clip(sky * 2 - 1, 0, 1) * np.clip(1.25 - r / .42, 0, 1)
-    make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back)
+    make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back, align=owned and os.environ.get('CASCADES_ALIGN', '1') == '1')
 
 
 PLACES = {'o': outskirts, 'u': underbelly, 's': scrapyard, 'r': runebarriers, 'p': terys, 'c': cascades}

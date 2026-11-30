@@ -47,9 +47,12 @@ Locations row. What it has, and what it waits for:
   is a plane receding from that joint (`row: { depth: -0.011, slope: 0.2 }`, so depth 0 at x = 0.615 and left of it, clamped), which is
   why nothing tears where bridge meets mountain; its lights carry the plane's depth at their own x. 2: the near hillside whole, and the
   right arch on its ledge. 3: the corner plants and the fallen slab. Everything else is the ground.
-- **Waits for the owner's background.** Until `TheCascades/parallax/TheCascadesBG.jpg` exists, `layers.py c` stands the blurry map in
-  for it and says so. The layers in `public/locations/cascades/` today are that stand-in: what shows behind a piece when it moves is
-  a blur. **Do not ship them.** When the background is saved, run `python scripts/locations/layers.py c <proof-dir>` once and proof again.
+- **Has the owner's background** (2026-11-29, `TheCascades/TheCascades4kparallax.jpg`, copied to `parallax/TheCascadesBG.jpg`, which is
+  what `layers.py c` reads; registered onto the painting with `align`: mean drift 1.5 px, most 11). The repaint also CHANGED things that
+  were not cut (both far aqueducts redrawn elsewhere, the lower cliffs repainted, the bridge's first pier gone). That is harmless at rest,
+  because the ground is the painting wherever no piece covers it and the background only shows where a piece has moved away; but what a
+  piece uncovers is the repaint's version, so a few pixels of a differently placed aqueduct can show beside the left pillar and inside
+  the right arch at the far end of a lean. `clean` zones give the ground to the background where a drip or vine left pale strands.
 - **Waits for** its parchments (it hangs none, so its reveal plays as a journey: no name, a flare on the landing), its announcer line and
   its three sounds. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
 - **Refused, and why.** The lowest front terrace (the cliff with the falls, centre left, under the bridge's level) is not a piece: its
@@ -67,11 +70,18 @@ Locations row. What it has, and what it waits for:
 is data.webp's blue (free in a place with no `energy`), drawn in `cascades()` as the open sky around the eye and feathered inwards, so
 neither the spire, the ring arch nor an island is ever inside it. `turned()` in `revealShaders.ts` (shared with hero select's blurred
 ground in `placeGl.ts`) samples the picture twice, each copy carried a little way along the turn and taken back while the other shows:
-the picture is never wound up, and at any moment it is close to its rest. It is deliberately slow and small; if it is to be the moment
-someone remembers, it wants more (the bright inner band of the swirl is outside the mask today, to keep clear of the spire).
+the picture is never wound up, and at any moment it is close to its rest. The mask reaches in to the bright inner band of the swirl and
+stops short of the spire's tip, the ring arch and the halo.
 
-**Showing it.** A developer build only: Practice's dev-only Locations row, Cascades. A production build (a bench build too) takes the
-null, because both the provisional place and the Practice set pick are DEV-only, so its frames have been measured on a dev server only.
+**Rune light (`LocationDef.runes`, its second idea).** The carved runes are the only cyan in a violet painting, so `runelit()` in
+`revealShaders.ts` finds them by their own colour in whichever piece is being drawn: the light stays inside the carving and travels at its
+piece's depth with no mask to trace. As the crystal lands a wave of it runs out from the landing point down the terraces (about 0.6 of
+a painting's height a second); afterwards a slow band goes the same way for ever. The pools and the palest water answer a little too.
+Hero select's blurred ground has no rune light (the blur leaves no colour to find); its lights flicker as everywhere.
+
+**Showing it.** A developer build: Practice's dev-only Locations row, Cascades. A BENCH build (`VITE_PERF_BENCH=1`, never a player's)
+shows it too, so its frames are measured on a production bundle: `showsProvisional()` and the store's `devPracticeSet` both allow it,
+and `window.__bench.locationReveal()` starts Practice through its gate. A player build takes the null.
 
 Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) is PROVISIONAL", "the Cascades ships the layers it was cut into").
 

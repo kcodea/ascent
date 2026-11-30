@@ -860,4 +860,17 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ["b2_griff", "sp3_dreamtide"],
     enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/handSummonBeat.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
+  {
+    id: "R-COMBAT-ENTER-ONCE-01",
+    title: "A minion summoned mid-fight enters once: the opening arrival never replays on it",
+    statement: "The foe board's arrival bounce plays only at the opening of a fight, under the curtain. A minion summoned during the fight (any source, either side) enters with its summon and nothing else; when its summon beat ends it stays exactly where it landed.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (critic review of the hand-summon round 4, relayed)", quote: "the summon from hand animation is a 6/10, please clean it up and make it a AAA experience" },
+      { kind: "code", ref: "packages/ui/src/styles.css (the enemyarrive rule, scoped to :not(.fighting))" },
+    ],
+    currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
 ];

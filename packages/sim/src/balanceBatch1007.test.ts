@@ -159,7 +159,7 @@ describe('2026-10-07 Set 3 changes', () => {
 });
 
 describe('2026-10-07 Set 2 minions', () => {
-  it('Flo Rida: +5/+5 to the summoned Beast, improving +5/+5 each time (5, 10, 15)', () => {
+  it('Flo Rida (Vicious): +3/+4 to the summoned Beast since 2026-11-29, improving by the same each time (Attack 3, 6, 9)', () => {
     // Three DIFFERENT vanilla Beasts (three copies of one card would triple).
     const ids = ['stray', 'pup', 'b2_trexbaby'];
     let s = recruit({ board: [body('b2_florida', 'flo')], hand: ids.map((id, i) => body(id, `b${i}`)) });
@@ -170,7 +170,7 @@ describe('2026-10-07 Set 2 minions', () => {
       gains.push(c.attack - CARD_INDEX[id]!.attack);
     });
     expect(CARD_INDEX['stray']!.tribe).toBe('beast');
-    expect(gains).toEqual([5, 10, 15]);
+    expect(gains).toEqual([3, 6, 9]);
   });
 
   it('Beardsley: +2/+1 improving +2/+1 each Beast, and no Ward (step re-pinned 2026-11-18)', () => {

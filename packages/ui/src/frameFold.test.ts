@@ -20,7 +20,7 @@ import { replayBeats, replayOrder } from './choreo/replayOrder';
  *  4. A NEW FIGHT resets the fold (the hook keeps one folder across fights).
  */
 
-const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 const fp = (set: SetId): FuzzPool => ({ ...poolFor(set), tribes: SETS[set].tribes });
 const SEEDS = Number(process.env.FRAME_FOLD_SEEDS ?? 12); // per set; raise locally for a deeper sweep
 

@@ -31,6 +31,10 @@ export const RENDER_EXCUSED: Readonly<Record<string, RenderExcuse>> = {
   duo_cuebee: { kind: 'accurate-at-any-value', why: 'the Whisper of CueBee (Pass, Duos) passes a minion: no printed magnitude that could go stale; the Gilded "Get 2" is its goldenText (goldenCopies hands over 2 plain Passes)' },
   d3_falx: { kind: 'accurate-at-any-value', why: 'the Whisper of Falx (Ripple) triggers a Shout: no printed magnitude that could go stale; the Gilded "twice" is its goldenText, and a held gilded Ripple prints "twice" live (whisperLiveText)' },
   salvatore: { kind: 'accurate-at-any-value', why: 'a FIXED Tier 6 Sell Discover (onSellDiscover, no tierOffset): the printed tier is the real one at any Shop tier; only the Golden Monkey (tierOffset) reads the live tier (sellDiscoverTierText)' },
+  // Armadiyo shares the `deathrattleBuffTribe` factory with Grim, whose Echo folds spell power since 2026-11-29
+  // (`spellPowerEchoText`, gated on the effect's `spellPower: true` param). Armadiyo carries no such param, so its
+  // grant is the flat printed +2/+4 at every spell power (pinned in grimSpellPowerText.test.ts).
+  b2_armadiyo: { kind: 'accurate-at-any-value', why: 'a flat +2/+4 Echo: it shares deathrattleBuffTribe with Grim but has no spellPower param, so no run state scales it (grimSpellPowerText.test.ts pins that the helper leaves it alone)' },
   // King Oona doubles a summon's stats — the rule carries no printed magnitude that could go stale, and the
   // live surface is the Avenge meter on the card plate, not the rules text. Same exemption, same reason, as
   // liveTextAudit.test.ts's EXEMPT entry for b2_oona.

@@ -70,12 +70,15 @@ export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }
  *  after `SOT_POST_WIPE_PAD_MS`; beats never overlap (each waits for the previous one's tail), and they play in the
  *  batch's order, which is the order the sim applied them. `durationMs` is when the last beat's tail ends: the moment
  *  the turn (and its timer) may start. An empty batch is 0 — no added delay. */
-export function planSotBeats(beats: readonly SotBeatFx[]): { cues: SotCue[]; durationMs: number } {
+export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx) => number | undefined): { cues: SotCue[]; durationMs: number } {
   const cues: SotCue[] = [];
   let t = SOT_POST_WIPE_PAD_MS;
   beats.forEach((b, i) => {
     cues.push({ at: t, kind: 'pulse', beat: i, source: b.source, ...(b.procs ? { procs: b.procs } : {}), ...(b.equipFx?.length ? { equipFx: b.equipFx } : {}) });
-    const first = t + SOT_PULSE_LEAD_MS;
+    // A beat may need longer between its pulse and its payoff: a Quest paid on this beat plays its whole Quest complete
+    // (and evolve) from the pulse, and its reward lands only after that (owner 2026-11-30, `questRewardHold.ts`).
+    const lead = Math.max(SOT_PULSE_LEAD_MS, leadOf?.(b) ?? 0);
+    const first = t + lead;
     let last = -1;
     b.gains.forEach((g, j) => {
       last = first + j * SOT_GAIN_STAGGER_MS;
@@ -92,7 +95,7 @@ export function planSotBeats(beats: readonly SotBeatFx[]): { cues: SotCue[]; dur
       last = arriveFrom + k * SOT_ARRIVE_STAGGER_MS;
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
-    t = last < 0 ? t + SOT_QUIET_TAIL_MS : last + SOT_BEAT_TAIL_MS;
+    t = last < 0 ? t + Math.max(SOT_QUIET_TAIL_MS, lead + (lead > SOT_PULSE_LEAD_MS ? SOT_GAIN_STAGGER_MS : 0)) : last + SOT_BEAT_TAIL_MS;
   });
   return { cues, durationMs: beats.length ? t : 0 };
 }

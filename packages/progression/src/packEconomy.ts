@@ -20,6 +20,8 @@ export interface PackEconomy {
   duplicateAether: Record<CrateRarity, number>;
   /** Percent, sums to 100. */
   standardOdds: Record<CrateRarity, number>;
+  /** Percent, 0 to 100: the most a minion skin can be of any one rarity on a card drawn from the WHOLE pool (owner 2026-11-30, R-PROG-PACK-22). 100, or absent in a document, = no cap. */
+  skinCapPercent: number;
   rewardEvery: number;
   rewardRarity: CrateRarity;
   levelPackEvery: number;
@@ -48,6 +50,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   categoryPackPrice: Object.freeze({ card_plate: 350, hero_attack: 800 }),
   duplicateAether: byRarity([20, 35, 60, 100, 170]),
   standardOdds: byRarity([45, 32, 15, 6, 2]),
+  skinCapPercent: 45,
   rewardEvery: 15,
   rewardRarity: 'epic',
   levelPackEvery: 5,
@@ -83,8 +86,8 @@ export function levelPacksBetween(baseline: number, level: number, eco: PackEcon
 export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): number =>
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
-/** The version of the roll the server runs (bumped when the roll's rules change). 3 = every item of the rolled rarity equally likely, no category step (owner 2026-11-29, R-PROG-PACK-17). */
-export const PACK_ROLL_VERSION = 3;
+/** The version of the roll the server runs (bumped when the roll's rules change). 4 = minion skins capped at `skinCapPercent` of a rarity (owner 2026-11-30, R-PROG-PACK-22); 3 = every item of the rolled rarity equally likely, no category step (R-PROG-PACK-17). */
+export const PACK_ROLL_VERSION = 4;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -128,6 +131,9 @@ export function parsePackEconomy(v: unknown): PackEconomy | null {
       categoryPackPrice[k as CosmeticCategory] = n;
     }
   }
+  // the minion-skin cap: absent = 100 (no cap), present an integer percent
+  const skinCapPercent = v.skinCapPercent === undefined ? 100 : int(v.skinCapPercent);
+  if (skinCapPercent === null || skinCapPercent > 100) return null;
   if (!rarityPackPrice || !duplicateAether || !standardOdds || !welcomePacks) return null;
   if (version === null || themedPackPrice === null || rewardEvery === null || levelPackEvery === null) return null;
   if (counterTypes === null || stackMax === null || refreshHours === null || featuredDeals === null) return null;
@@ -146,7 +152,7 @@ export function parsePackEconomy(v: unknown): PackEconomy | null {
   if (offMin === null || offMax === null || offStep === null || stockMin === null || stockMax === null) return null;
   if (offMax < offMin || offMax > 100 || (offMax - offMin) % offStep !== 0 || stockMax < stockMin) return null;
   return {
-    version, rarityPackPrice, themedPackPrice, categoryPackPrice, duplicateAether, standardOdds,
+    version, rarityPackPrice, themedPackPrice, categoryPackPrice, duplicateAether, standardOdds, skinCapPercent,
     rewardEvery, rewardRarity: v.rewardRarity, levelPackEvery, levelPackRarity: v.levelPackRarity,
     welcomePacks, freePackRarity: v.freePackRarity, counterTypes, stackMax, refreshHours, refreshZone: v.refreshZone,
     featuredDeals, dealOff: { min: offMin, max: offMax, step: offStep }, dealStock: { min: stockMin, max: stockMax },

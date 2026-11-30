@@ -1,4 +1,4 @@
-import type { CardDef } from '@game/core';
+import type { CardDef, Tribe } from '@game/core';
 
 /**
  * ── EQUIPMENT (owner handoff 2026-08-28) ─────────────────────────────────────────────────────────────────
@@ -24,7 +24,11 @@ export type EquipmentTargetMode =
   /** Fires on click, no target (the hero-power `untargeted` shape). */
   | 'none'
   /** Arms, then takes one friendly BOARD minion. */
-  | 'friendly';
+  | 'friendly'
+  /** Arms, then takes one MINION standing in the SHOP row (never a spell or a Ruby offer). Cascades, 2026-11-29:
+   *  Fine Dining's Napkin. The reducer resolves `targetUid` against `state.shop`, and the effect reads the pick as
+   *  `payload.offerUid`. A fire with no aimed offer (a repeat after the meal is gone, a free re-fire) picks its own. */
+  | 'shop';
 
 export interface EquipmentDefinition {
   id: string;
@@ -39,6 +43,31 @@ export interface EquipmentDefinition {
   /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
    *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
   mayTargetSelf?: true;
+  /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
+   *  board minion of this type (All-types, dual-type and added types count, the shared tribe predicate) is a legal
+   *  FIRST aim. An aim at anything else is REFUSED before any Gold or charge is spent, and the aim picker does not
+   *  light it. Absent = any friendly minion (the older Equipment, whose factories no-op on a wrong aim). One field,
+   *  one meaning, read by the one aim rule (`packages/sim/src/equipmentAim.ts`): Treat Bag, Leash and Culling Knife
+   *  gate on Beasts, Soul Jar on Demons. */
+  targetTribe?: Tribe;
+  /** A SECOND AIM (Culling Knife: the Beast to destroy, then the minion that takes its stats). The player picks the
+   *  first target (`targetUid`, gated by `targetTribe`), then a second, DIFFERENT friendly board minion of any type
+   *  (`targetUid2`). Both ride one `activateEquipment`, so nothing is paid until both are picked and a cancel between
+   *  the two picks is a pure no-op. Neither aim may land on the granting body (R-TARGET-03). No Equipment uses it
+   *  since the Culling Knife became one aim plus a random heir (owner 2026-11-30); kept as a general capability. */
+  secondTarget?: 'friendly';
+  /** A RANDOM SECOND BODY (Culling Knife, owner 2026-11-30: "the buff should go to a random friendly minion"): the
+   *  player aims the first target only, and the activation then picks one other friendly board minion with the run's
+   *  seeded RNG to take the effect's second half (`target2`). The pool is every friendly board minion except the
+   *  aimed one and the granting body (R-TARGET-03, unless `mayTargetSelf`). A first aim with an empty pool is not a
+   *  legal aim, so nothing lights and nothing is paid. */
+  randomSecond?: 'friendly';
+  /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
+   *  hand: the activation is refused before anything is paid. */
+  needsHandRoom?: true;
+  /** The pill shown over the board while this Equipment is being aimed: what the pick will do, one entry per aim (a
+   *  two-aim Equipment has two). Absent = no pill (the older Equipment). */
+  aimPrompt?: readonly [string, string?];
   /** The recruit factory that resolves one TRIGGER of this Equipment. */
   effectId: string;
   /** Params for `effectId`. A Gilded source uses `gildedParams` when present. */
@@ -603,7 +632,224 @@ export const GOLD_GIFTER: EquipmentDefinition = {
   params: { amount: 3 },
 };
 
-export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER];
+/**
+ * -- CASCADES, DWARVES + KOBOLDS (owner roster 2026-11-29) ---------------------------------------------------
+ * Three untargeted Equipment. An activation passes the real source body, and the two grant factories below multiply by
+ * that body's own gilding, so `gildedParams` restates the plain count (the Magnifying Glass / Revelmaker convention).
+ */
+
+/** ENLISTMENT: Recruiter's Equipment. A random Dwarf from the run's pool at or below your Shop Tier (Dwarf King
+ *  Brill's grant, the game's one "get a random Dwarf"). Gilded: two. */
+export const ENLISTMENT: EquipmentDefinition = {
+  id: 'enlistment',
+  name: 'Enlistment',
+  text: 'Get a random **Dwarf**.',
+  goldenText: 'Get **2** random **Dwarves**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'goldSpentGrantTribeMinion',
+  params: { tribe: 'dwarf', count: 1 },
+  gildedParams: { tribe: 'dwarf', count: 1 },
+};
+
+/** CHISEL: Jeweler's Equipment. Four plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: eight. */
+export const CHISEL: EquipmentDefinition = {
+  id: 'chisel',
+  name: 'Chisel',
+  text: 'Get **4 Rubies**.',
+  goldenText: 'Get **8 Rubies**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'getRubies',
+  params: { count: 4 },
+  gildedParams: { count: 4 },
+};
+
+/** LOUPE: Lapidary's Equipment. Every PLAIN Ruby in your hand becomes a Special Ruby, each drawn separately on the run
+ *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies. */
+export const LOUPE: EquipmentDefinition = {
+  id: 'loupe',
+  name: 'Loupe',
+  text: 'The **Rubies** in your hand become **Special Rubies**.',
+  goldenText: 'The **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'equipmentRubiesBecomeSpecial',
+  params: { bonus: 0 },
+  gildedParams: { bonus: 1 },
+};
+
+/**
+ * ── CASCADES, BEASTS (owner design 2026-11-29) ───────────────────────────────────────────────────────────
+ * Four Equipment for the Cascades Beasts (`cards/set5/beasts.ts`, `SET5_BEASTS`). None has an authored use def or
+ * clip yet, so each plays the generic Equipment cue. The three aimed ones are the first to gate their aim by type
+ * (`targetTribe`); the Culling Knife is the first with a random second body (`randomSecond`).
+ */
+
+/** TREAT BAG — Fetch's Equipment: "Give a friendly Beast +4/+3. Repeat for every Beast you played this turn." One
+ *  grant, then one more per Beast played this turn (separate buff instances, the "give. Repeat for every" shape; the
+ *  count is `playedThisTurnFor`, the one counting function). Fetch may feed itself? No: R-TARGET-03 holds (never the
+ *  granting body). Gilded doubles the grant; the repeat count is the same. */
+export const TREAT_BAG: EquipmentDefinition = {
+  id: 'treat_bag',
+  name: 'Treat Bag',
+  text: 'Give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn.',
+  goldenText: 'Give a friendly **Beast** **+8/+6**. Repeat for every **Beast** you played this turn.',
+  baseCost: 1,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  aimPrompt: ['Select a Beast to buff'],
+  effectId: 'equipmentBuffTribeTargetPerPlayed',
+  params: { tribe: 'beast', attack: 4, health: 3 },
+  gildedParams: { tribe: 'beast', attack: 8, health: 6 },
+};
+
+/** LEASH — Houndmaster's Equipment: "Return a friendly Beast to your hand. It gains +3/+3." The body goes back whole
+ *  (buffs, Gilding, keywords, the Second Draft rule) and takes the buff as a hand card, so replaying it fires its
+ *  Shout again and counts as a Beast played. Refused with a full hand. Gilded doubles the buff. */
+export const LEASH: EquipmentDefinition = {
+  id: 'leash',
+  name: 'Leash',
+  text: 'Return a friendly **Beast** to your hand. It gains **+3/+3**.',
+  goldenText: 'Return a friendly **Beast** to your hand. It gains **+6/+6**.',
+  baseCost: 2,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  needsHandRoom: true,
+  aimPrompt: ['Select a Beast to return to your hand'],
+  effectId: 'equipmentReturnToHandBuff',
+  params: { tribe: 'beast', attack: 3, health: 3 },
+  gildedParams: { tribe: 'beast', attack: 6, health: 6 },
+};
+
+/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly Beast. Give its stats to a random friendly minion."
+ *  ONE aim, the Beast (owner 2026-11-30: "culling knife should only select the beast to destroy, the buff should go
+ *  to a random friendly minion"). The heir is a seeded random pick (`randomSecond`) among your other board minions,
+ *  never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion the Beast is not a legal aim and
+ *  nothing is paid. The heir takes the Beast's CURRENT Attack and Health, then the Beast dies a real Shop death (the
+ *  Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body returns). Gilded gives
+ *  double the stats (`mult`). */
+export const CULLING_KNIFE: EquipmentDefinition = {
+  id: 'culling_knife',
+  name: 'Culling Knife',
+  text: 'Destroy a friendly **Beast**. Give its stats to a random friendly minion.',
+  goldenText: 'Destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  randomSecond: 'friendly',
+  aimPrompt: ['Select a Beast to destroy'],
+  effectId: 'equipmentDestroyGiveStats',
+  params: { tribe: 'beast', mult: 1 },
+  gildedParams: { tribe: 'beast', mult: 2 },
+};
+
+/** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Tier 6 Beast." The Coffin Flop shape (the shared
+ *  `battlecryDiscoverMinion`), pinned to exactly Tier 6 whatever the Shop tier. Gilded Discovers twice. */
+export const CALL_OF_THE_WILD: EquipmentDefinition = {
+  id: 'call_of_the_wild',
+  name: 'Call of the Wild',
+  text: '**Discover** a **Tier 6 Beast**.',
+  goldenText: '**Discover 2 Tier 6 Beasts**.',
+  baseCost: 1,
+  targetMode: 'none',
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'beast', tier: 6 },
+  gildedParams: { tribe: 'beast', tier: 6, count: 2 },
+};
+
+/**
+ * ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──────────────────────────────────────────
+ * Four Equipment for the new Cascades Equip minions. None has an authored use effect or clip yet.
+ */
+
+/** NAPKIN — Fine Dining's Equipment: "choose a minion in the Shop. A random friendly Demon Consumes it." The first
+ *  Equipment aimed at the SHOP (`targetMode: 'shop'`). The eater is one seeded pick among your board Demons (the
+ *  granting body included: it is a Demon). With no minion in the Shop there is nothing to aim at, so nothing is spent;
+ *  with no Demon left on your board (Fine Dining was sold this turn) a use eats nothing. Gilded: the
+ *  eater gains double the meal's stats (`times`, the Demon tribe's Gilded rider). An Amplified use eats the chosen
+ *  minion, then a random other Shop minion. */
+export const NAPKIN: EquipmentDefinition = {
+  id: 'napkin',
+  name: 'Napkin',
+  text: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it.',
+  goldenText: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it and gains **double** its stats.',
+  baseCost: 1,
+  targetMode: 'shop',
+  effectId: 'equipmentDemonConsumesShopTarget',
+  params: { tribe: 'demon', times: 1 },
+  gildedParams: { tribe: 'demon', times: 2 },
+};
+
+/** SUMMONS — Soul Broker's Equipment: get a random Demon from the run's buyable pool, at or below the Shop tier (the
+ *  shared `battlecryGainRandomMinion`, Haven Drake's factory). That factory multiplies by the SOURCE's gilding, so a
+ *  Gilded Broker gets two with the same params (the Magnifying Glass shape). */
+export const SUMMONS: EquipmentDefinition = {
+  id: 'summons',
+  name: 'Summons',
+  text: 'Get a random **Demon**.',
+  goldenText: 'Get **2** random **Demons**.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'battlecryGainRandomMinion',
+  params: { tribe: 'demon', count: 1 },
+  gildedParams: { tribe: 'demon', count: 1 },
+};
+
+/** SOUL JAR — Pit Warden's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
+ *  (`targetTribe`), who eats every minion standing in the Shop when it fires, left to right (a minion that enters the
+ *  row during the feast is not eaten). The Warden may be the eater (`mayTargetSelf`: it is a Demon, and it is often
+ *  your only one). Gilded: the eater gains double their stats. */
+export const SOUL_JAR: EquipmentDefinition = {
+  id: 'soul_jar',
+  name: 'Soul Jar',
+  text: 'A friendly **Demon Consumes** every minion in the Shop.',
+  goldenText: 'A friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetTribe: 'demon',
+  mayTargetSelf: true,
+  effectId: 'equipmentTargetConsumesShopAll',
+  params: { times: 1 },
+  gildedParams: { times: 2 },
+};
+
+/** HOARD — Hoardkeeper's Equipment: Discover a Shop spell of your Shop Tier. The offer is this run's Shop spells at
+ *  EXACTLY the Shop tier; when that tier has none, the nearest lower tier that does. Gilded: two Discovers. */
+export const HOARD: EquipmentDefinition = {
+  id: 'hoard',
+  name: 'Hoard',
+  text: '**Discover** a Shop spell of your Shop Tier.',
+  goldenText: '**Discover** a Shop spell of your Shop Tier, twice.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'equipmentDiscoverShopSpellOfTier',
+  params: { count: 1 },
+  gildedParams: { count: 2 },
+};
+
+/** CONTRACT — Mercenary's Equipment (Cascades, 2026-11-29): Discover a minion of a type you do not control, at the
+ *  Shop tier. The Wayfinder Discover (`battlecryDiscoverMinion` with `tribe: 'uncontrolled'`): a spread across every
+ *  run type absent from your board; with every type on your board it offers the All-types minions instead. Gilded:
+ *  twice (the Coffin Flop convention). */
+export const CONTRACT: EquipmentDefinition = {
+  id: 'contract',
+  name: 'Contract',
+  text: 'Discover a minion of a type you do not control.',
+  goldenText: 'Discover a minion of a type you do not control, twice.',
+  baseCost: 2,
+  targetMode: 'none',
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'uncontrolled' },
+  gildedParams: { tribe: 'uncontrolled', count: 2 },
+};
+
+export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
+  ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
+  TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
+  NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Cascades: Demons + Dragons (2026-11-29)
+  CONTRACT, // Cascades, Neutrals (2026-11-29)
+];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =
   Object.fromEntries(EQUIPMENT.map((e) => [e.id, e]));

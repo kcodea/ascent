@@ -12,7 +12,7 @@ import type { ShopScene } from './shopScene';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 vi.mock('./shopSounds', () => ({
-  createShopSounds: () => { const nop = (): void => undefined; return { pickUp: nop, shake: nop, overLine: nop, till: nop, land: nop, refuse: nop, rack: nop, play: nop, dispose: nop }; },
+  createShopSounds: () => { const nop = (): void => undefined; return { pickUp: nop, shake: nop, overLine: nop, till: nop, land: nop, refuse: nop, rack: nop, play: nop, charge: nop, pulse: nop, dispose: nop }; },
 }));
 
 const calls: string[] = [];
@@ -23,6 +23,7 @@ const scene: Record<string, (...a: never[]) => unknown> & { setHand(p: readonly 
   setHand: (p) => { calls.push('setHand:' + p.map((x) => x.packId).join(',')); },
   setInputEnabled: (on) => { calls.push('input:' + on); },
   setVisible: (on, ms) => { calls.push(`visible:${on}:${ms}`); },
+  charge: () => undefined, takeBack: () => undefined, releaseCharge: () => undefined,
   destroy: () => undefined,
 };
 

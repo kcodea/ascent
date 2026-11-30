@@ -3137,7 +3137,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    mechanic medallion) lives in a fixed-square .archbox; on a "full" card (.showtext) a text drawer
    drops down below it. The card itself is transparent — the frame is the art's border. --- */
 .card.compact { flex: 0 0 var(--ccw); width: var(--ccw); height: auto; background: transparent; border: none; box-shadow: none; border-radius: var(--arch-radius); }
-.app.compactui .unit { width: var(--ccw); height: var(--ccw); }            /* combat cards match shop size */
+.app.compactui .unit { width: var(--ccw); height: var(--ccw); --unit-w: var(--ccw); }            /* combat cards match shop size */
 .archbox { position: relative; flex: none; width: var(--ccw); height: var(--ccw); display: flex; }
 .card.compact .art {
   flex: 1 1 auto; margin: 0;
@@ -3987,8 +3987,6 @@ body.modalup .app { z-index: auto; }
    slot (`handSummonFx.ts`). A clone of the real hand card's render, positioned by ONE Web Animation over transform +
    opacity (compositor only, nothing loops). The hand's own tuck / fan / hover transforms are dropped on the clone:
    the wrapper owns the motion. The hand zone's card size vars are copied onto the wrapper at launch. */
-.handsummon-ghost { position: fixed; left: 0; top: 0; z-index: 115; pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity; opacity: 0; }
-.handsummon-ghost > .card { width: 100%; height: 100%; margin: 0; animation: none; transition: none; transform: none; translate: none; rotate: none; filter: none; }
 .dragcard.snap { transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1); }
 /* a Magnetic card shrinking straight into its Mech before it merges — snappy, so it reads as an
    "absorb" rather than a slow creep (the target Mech crackles + buff-flashes as it lands) */
@@ -6407,9 +6405,11 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
   100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1, 1); }
 }
 
+/* Grows to the unit's OWN width (`--unit-w`): under `.app.compactui` a unit is `--ccw` wide, and growing to `--cw` made
+   every combat summon and Rise end about 24 px too wide, then snap back (hand-summon round 4 capture, 2026-11-30). */
 @keyframes summonexpand {
   from { width: 0; margin-right: -22px; }
-  to { width: var(--cw); margin-right: 0; }
+  to { width: var(--unit-w, var(--cw)); margin-right: 0; }
 }
 @keyframes summonpop {
   from { opacity: 0; transform: scale(0.6); }
@@ -6677,7 +6677,11 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    enemy survivors wouldn't slide into the gap (player survivors do, since the warband has no arrival rule). */
 /* Arrival bounce now plays under the curtain (.staged.combat — the units mount there), so the reveal shows
    the enemies already seated instead of bouncing in at fight start (owner ask 2026-08-29). */
-.app.staged.combat .zone[data-zone='tavern'] .unit:not(.dying):not(.summoned):not(.tagin) { animation: enemyarrive 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+/* Only BEFORE the fight (`:not(.fighting)`): a foe summoned mid-fight carries `.summoned` for its beat, and when that
+   class dropped this rule matched it afresh and replayed the arrival (drop to nothing, 64 px up, bounce back in): every
+   foe summon looked summoned twice (hand-summon round 5, R-COMBAT-ENTER-ONCE-01). The arrival plays under the curtain
+   and `.fighting` starts 800 ms after the reveal, so every opening arrival has long finished by then. */
+.app.staged.combat:not(.fighting) .zone[data-zone='tavern'] .unit:not(.dying):not(.summoned):not(.tagin) { animation: enemyarrive 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
 @keyframes enemyarrive {
   0% { opacity: 0; transform: translateY(-64px) scale(0.9); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -9551,6 +9555,30 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   45% { transform: translateX(-50%) scale(1.28); }
   100% { transform: translateX(-50%) scale(1); }
 }
+/* QUEST (minion keyword): THE DONE TALLY. The moment a Quest is paid its tally reads N/N in gold and pops,
+   waits for the exclamation point to burst (QUEST_FX.tallyDelayMs), then pops and collapses with it (Card.tsx
+   `questFlare`, removed after QUEST_FX.tallyFlareMs). ONE-SHOT, transform / opacity only: the gold is static. */
+.stepcounter.questdone {
+  color: #ffd95a;
+  /* Its own layer for the pop: a scaling glyph with a text-shadow is otherwise re-rastered every frame (the 20 ms
+     frame measured at the burst, 2026-11-30). One short one-shot, so the layer is gone with the element. */
+  will-change: transform, opacity;
+  animation: questdone 1100ms linear both;
+}
+/* Round 6: it pops ON THE TICK (0 to 180 ms: the cause, before the exclamation lands), holds, then at 640 ms (the
+   burst, QUEST_FX.tallyDelayMs) pops again and collapses with the mark. */
+@keyframes questdone {
+  0% { transform: translateX(-50%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  6% { transform: translateX(-50%) scale(1.45); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  16% { transform: translateX(-50%) scale(1); opacity: 1; }
+  58.2% { transform: translateX(-50%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  69% { transform: translateX(-50%) scale(1.9); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.7); }
+  100% { transform: translateX(-50%) scale(0.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepcounter.questdone { animation: questfade 460ms linear 640ms both; } /* no pop: a fade with the burst */
+}
+@keyframes questfade { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* Repeatable-quest progress (Hoard Spark X/4) — the same combat step-counter numerals, moved ABOVE the badge. */
 .questbadge-step { top: calc(-16 * var(--u)); bottom: auto; font-size: calc(15 * var(--u)); z-index: 5; }
 /* COMBAT ONLY (Unit.tsx sets `.ephemeral`): the counter fades in near-instantly on each tick, holds ~2.5s,

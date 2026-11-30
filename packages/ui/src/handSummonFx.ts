@@ -1,38 +1,50 @@
 import type { CombatEvent, Side } from '@game/core';
 import { inHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { handCardElement } from './handBuffFx';
-import { cardFxScale } from './fx/cardScale';
-import { getHandSummonConfig, type HandSummonConfig } from './handSummonConfig';
-import { canPlayDefs, playDef } from './fx/playDef';
+import { getHandSummonConfig, handSummonDurationMs, handSummonLandAt, type HandSummonConfig } from './handSummonConfig';
+import { Texture } from 'pixi.js';
+import { CARD_INDEX } from '@game/content';
+import { HandSummonScene, accentOf } from './handSummonScene';
+import { getTribeColorConfig } from './tribeColorConfig';
+import { handSummonTextureList, handSummonTextures } from './handSummonTextures';
 import { isPhone } from './deviceClass';
-import { pixiFx, type PulseCfg } from './pixiFx';
+import { pixiFx } from './pixiFx';
 import { sfx } from './sfx';
-import { stageHost, toScreen, toStage } from './stage';
+import { toScreen, toStage } from './stage';
 
 /**
- * SUMMONED FROM HAND (owner ask 2026-10-23: "build an animation for when a minion is summoned from hand").
+ * SUMMONED FROM HAND (owner ask 2026-10-23: "build an animation for when a minion is summoned from hand"; reworked
+ * 2026-11-30: "the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in
+ * combat and be very clean when it triggers").
  *
- * It reads as a SUMMON, not a card travelling a route (owner refinements the same day: "just showing that it came
- * from hand is what we want", then "it should land and have a small pulse ... smooth it out so it feels like a summon
- * and not a path the card took to get there"). A copy of the hand card starts exactly on it (same centre, size and fan
- * tilt, full opacity: no pop), lifts off, drifts a little toward the board and dissolves; meanwhile the minion
- * materialises AT its slot (the slot's FINAL rect, read with the arrival's slot-grow seeked to its end), lands a touch
- * large and settles 1.08 to 1, and one soft glow blooms under it. Ease-out throughout, no arc, no trail, no linear
- * travel; the copy only scales DOWN, so it stays crisp. The real hand card stays (greyed for the fight, as before).
+ * ONE READ: this card in my hand just put a minion there.
+ *  - THE HAND CARD ACKNOWLEDGES. It lifts a little toward the board and settles back, with a soft light behind it. It
+ *    never leaves the hand (the card stays for Griff and for every Spirit summon): no copy flies, nothing in the hand
+ *    moves sideways, and it takes its spent look as the minion lands, not before.
+ *  - ONE TIGHT STREAK OF LIGHT leaves the card and travels a shallow arc to the board slot.
+ *  - THE SLOT IS OPEN BEFORE IT ARRIVES: the arrival's slot-grow is hurried to finish ahead of the landing, so the
+ *    neighbours make room first and nothing shuffles after the minion shows.
+ *  - THE MINION FORMS in its slot as the light arrives: it fades in from a little small, rises through one slight
+ *    overshoot and eases back to rest (the curve the owner tuned on 2026-10-23, unchanged).
+ *  - A SMALL LANDING WITH WEIGHT: light behind the card, a low ground wave, a few sparks, some pale dust. All of it
+ *    that lingers is drawn UNDER the cards (`handSummonScene.ts`).
  *
- * ONE animation for every source and both phases (R-HANDSUMMON-FX-01): a Spirit's hand-summon (Seedling Spirit's
- * Rally, Tide Caller's Echo) and Rune of the Waking Reserve, in combat AND in the Shop, for the player, a replay and a
- * spectator alike. The FROM point is a pluggable SOURCE per side (`setHandSummonSource`): the player's hand now; an
- * opponent hand anchor can register for `'enemy'` later without touching the flight.
+ * ONE animation for every source and both phases (R-HANDSUMMON-FX-01): Griff, a Spirit's hand-summon (Seedling Spirit's
+ * Rally, Tide Caller's Echo), Rune of the Waking Reserve and Undying Legion, in combat AND in the Shop, for the
+ * player, a replay and a spectator alike. The FROM point is a pluggable SOURCE per side (`setHandSummonSource`): the
+ * player's hand, and the foe's face-down hand (`OpponentHand.tsx`), whose card acknowledges the same way.
  *
- * PRESENTATION ONLY. Nothing here decides an outcome or moves a beat. It keys off the moment the summoned body is
- * DRAWN (combat: it enters `visibleFrame`, so a Rally summon withheld by `summonHold` flies when its sparkle releases
- * it; Shop: the commit that grows `handCopiedThisTurn`), and only delays when that body's CARD becomes opaque.
+ * IN COMBAT IT IS ITS OWN BEAT (R-HANDSUMMON-BEAT-01): a `summon` that carries `fromHandUid` compiles to a
+ * `handSummon` moment and the clock holds that moment for the effect's whole length (`choreo/clock.ts`,
+ * `handSummonBeatMs`). This file only draws; it keys off the moment the summoned body is DRAWN.
  *
- * PERF (the north star): the copy is ONE cloned card node with one two-keyframe Web Animation, and the minion's
- * reveal is another, both over `transform` + `opacity` only (compositor). Rects are read ONCE, at launch. The landing
- * glow is one Pixi sprite (`flashBloom`). Nothing loops; every node, animation and timer is torn down by
- * `clearHandSummonFx`.
+ * PRESENTATION ONLY. Nothing here decides an outcome.
+ *
+ * PERF (the north star): the Pixi scene is POOLED and built at boot (`warmHandSummonFx`), so a play creates no sprite
+ * and uploads no texture. The DOM side is three paused Web Animations (the hand card's lift, its spent look, the
+ * minion forming: transform, opacity and one short `filter` hold) whose playheads are written from the FX clock, so
+ * the picture, the cards and the sound cannot drift apart, a Skip races them together and a stepped clock gives every
+ * frame. Rects are read ONCE, at launch. Nothing loops; `clearHandSummonFx` ends everything at once.
  */
 
 /** One flight: the hand card a body came from, the board body it became, and whose hand it left (default player). */
@@ -41,26 +53,10 @@ export interface HandSummonFlight { handUid: string; boardUid: string; side?: Si
 /** A hand card, reduced to what the origin match needs. */
 export interface HandCardLike { uid: string; cardId: string; golden?: boolean; attack: number; health: number }
 
-/**
- * THE MOTION (owner 2026-10-23: "use the lift and land animation, but smooth it out and make it overall less clunky
- * and way more seamless"). ONE continuous movement, no visible steps: the phases OVERLAP instead of chaining.
- *  - The copy of the hand card lifts off its slot and, without stopping, curves on toward the board slot, swelling a
- *    touch then shrinking as it dissolves (one cubic Bézier path, one easing, scale and opacity as smooth curves).
- *  - The minion forms IN its slot while the copy is still dissolving: it fades in from a little small, rises through a
- *    slight overshoot and eases back to rest (one curve, a single overshoot, not a separate bounce).
- *  - The copy is fully gone exactly when the minion is fully formed, and the minion starts to show before the copy
- *    starts to fade: never nothing on screen, never both solid.
- *  - The landing ring starts as the minion arrives, the board slot has finished opening before it shows.
- * Every curve is sampled densely into Web Animation keyframes (transform + opacity only), so position, scale and
- * opacity are continuous and their velocity has no visible kink at any phase boundary.
- */
-
 /** At or above this playback speed (a Skip's turbo, a fast-forward) the flight is dropped: the stock pop reads. */
 export const HAND_SUMMON_MAX_SPEED = 4;
 /** Keyframe density: samples per curve. */
 const SAMPLES = 24;
-/** The lift glow: the Ascend flash's soft disc, pale. ONE Pixi sprite, so it fits every FX budget. */
-const GLOW = { colorGlow: '#fff2cc', blend: 'screen' as const };
 
 /** Smoothstep on [a, b]: 0 before, 1 after, C1-continuous between. */
 export function smooth(a: number, b: number, t: number): number {
@@ -69,69 +65,16 @@ export function smooth(a: number, b: number, t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** The path's progress easing: a gentle ease-in out of the hand, a long soft ease-out into the board. */
-export function pathEase(t: number): number {
-  return (1 - Math.cos(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), 0.75))) / 2;
-}
-
-/** The copy's state at path time `t` (0..1). Screen px. */
-export interface CopySample { t: number; x: number; y: number; scale: number; opacity: number }
-
-/**
- * Pure: the copy's whole path. Starts EXACTLY on the hand card (scale 1, full opacity), lifts straight up first (the
- * Bézier's first control point sits above the hand), then curves on toward the slot. The fade window is given in path
- * time (`fadeFrom`..`fadeTo`), placed by the caller so it overlaps the minion forming.
- */
-export function copyPath(
-  from: { x: number; y: number }, slot: { x: number; y: number }, liftPx: number,
-  c: Pick<HandSummonConfig, 'riseScale' | 'drift' | 'endScale'>, fadeFrom: number, fadeTo: number,
-): CopySample[] {
-  const end = { x: from.x + (slot.x - from.x) * c.drift, y: from.y + (slot.y - from.y) * c.drift - liftPx * 0.4 };
-  const p1 = { x: from.x, y: from.y - liftPx * 1.5 };
-  const p2 = { x: end.x - (slot.x - from.x) * 0.15, y: end.y + liftPx * 0.2 };
-  const out: CopySample[] = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    const t = i / SAMPLES;
-    const s = pathEase(t);
-    const a = (1 - s) ** 3, b = 3 * (1 - s) ** 2 * s, cc = 3 * (1 - s) * s * s, d = s ** 3;
-    const x = a * from.x + b * p1.x + cc * p2.x + d * end.x;
-    const y = a * from.y + b * p1.y + cc * p2.y + d * end.y;
-    const swell = (c.riseScale - 1) * Math.sin(Math.PI * Math.min(1, t * 1.25)) ** 2;
-    const scale = 1 + swell + (c.endScale - 1) * smooth(0.25, 1, t);
-    const opacity = 1 - smooth(fadeFrom, fadeTo, t);
-    out.push({ t, x, y, scale, opacity });
-  }
-  return out;
-}
-
-/**
- * Pure: the minion's forming curve over `u` (0..1): from `formFrom`, up through ONE slight overshoot to `overshoot`,
- * easing back to exactly 1 with zero velocity. g(u) = (1-u)^2 (q0 + q1 u); q1 is solved so the peak hits `overshoot`.
- */
-export function formScale(formFrom: number, overshoot: number): (u: number) => number {
-  const q0 = formFrom - 1;
-  const want = Math.max(0, overshoot - 1);
-  const g = (q1: number, u: number): number => (1 - u) ** 2 * (q0 + q1 * u);
-  const peak = (q1: number): number => { let m = -Infinity; for (let i = 0; i <= 200; i++) m = Math.max(m, g(q1, i / 200)); return m; };
-  let lo = 0, hi = 60;
-  if (want > 0) for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (peak(mid) < want) lo = mid; else hi = mid; }
-  const q1 = want > 0 ? (lo + hi) / 2 : -q0;
-  return (u: number) => 1 + g(q1, Math.min(1, Math.max(0, u)));
-}
-
 /** Pure: which way a hand card lifts (screen y): +1 = up, out of your hand at the bottom; -1 = down, out of the foe's
  *  face-down hand at the top, so both lift toward their own board. */
 export function liftSign(side: Side | undefined): 1 | -1 {
   return side === 'enemy' ? -1 : 1;
 }
 
-/** Pure: how long (1x ms) one flight runs from launch to a settled minion. */
-export function handSummonDurationMs(c: HandSummonConfig = getHandSummonConfig()): number {
-  return Math.max(c.pathMs, c.appearAt + c.settleMs);
-}
+export { handSummonDurationMs };
 
 /**
- * WHERE A FLIGHT STARTS. A source resolves a hand uid to the element the ghost is cloned from, its screen centre, its
+ * WHERE A FLIGHT STARTS. A source resolves a hand uid to the hand card's element, its screen centre, its
  * LAYOUT size (stage px, unaffected by transforms) and its resting tilt. Null = not on screen: no flight, the stock
  * summon plays. Registered per side: the player's hand is the default; the enemy has none yet (an opponent hand area
  * registers one with `setHandSummonSource('enemy', …)` while it is mounted: `OpponentHand.tsx`).
@@ -140,6 +83,9 @@ export interface HandSummonOrigin {
   el: HTMLElement; cx: number; cy: number; w: number; h: number; rotateDeg: number;
   /** The VISIBLE width in screen px (a plated hand card's plate is wider than its box); defaults to the box. */
   visualW?: number;
+  /** The card's box on screen (px), as drawn: the rim flash hugs it and the light leaves its edge. Defaults to the
+   *  layout size, which under the hand's own scale is smaller than what is drawn (round 4: the rim sat low and short). */
+  rectW?: number; rectH?: number;
 }
 export type HandSummonSource = (handUid: string) => HandSummonOrigin | null;
 
@@ -184,9 +130,11 @@ export const playerHandSource: HandSummonSource = (uid) => {
   const rot = parseFloat(getComputedStyle(el).getPropertyValue('--fan-rot')) || 0;
   const plate = el.querySelector<HTMLElement>('.cardplate')?.getBoundingClientRect();
   const w = el.offsetWidth || toStage(r.width);
+  // The DRAWN card is its plate when it has one (wider and taller than the element's own box): measure that.
+  const box = plate && plate.width > 0 ? plate : r;
   return {
-    el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w, h: el.offsetHeight || toStage(r.height), rotateDeg: rot,
-    visualW: Math.max(toScreen(w), plate?.width ?? 0),
+    el, cx: box.left + box.width / 2, cy: box.top + box.height / 2, w, h: el.offsetHeight || toStage(r.height), rotateDeg: rot,
+    visualW: Math.max(toScreen(w), plate?.width ?? 0), rectW: box.width, rectH: box.height,
   };
 };
 
@@ -208,9 +156,9 @@ const WAKING_LOOKBACK = 6;
  *
  *  - A Spirit's hand-summon stamps `fromHandUid` on its `summon` (the same field that greys the hand card).
  *  - Rune of the Waking Reserve copies the highest-stat hand minion but deliberately leaves the card UNMARKED (no
- *    `fromHandUid`, so it does not grey). Its summon follows the rune's `questTrigger`; the ghost then flies from the
+ *    `fromHandUid`, so it does not grey). Its summon follows the rune's `questTrigger`; the light then leaves the
  *    hand card with the summoned body's id (gilding matched first, then the highest Attack + Health, the rune's own
- *    pick rule). No hand card of that id on screen → no ghost, the stock summon plays.
+ *    pick rule). No hand card of that id on screen → no effect, the stock summon plays.
  *
  * The enemy's hand is drawn face down (`OpponentHand`), which registers the `'enemy'` source.
  */
@@ -270,9 +218,8 @@ export function handSummonLaunchAt(i: number, c: HandSummonConfig = getHandSummo
 
 // ── runtime ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const ghosts = new Set<HTMLElement>();
-const anims = new Set<Animation>();
-const timers = new Set<ReturnType<typeof setTimeout>>();
+/** Every play in flight: calling one ends it at once (cards restored, the picture removed). */
+const live = new Set<() => void>();
 /** Board uids whose body is still waiting on its flight: the stock arrival dust and summon sound stand down for them
  *  (the landing plays both). Cleared when the minion has settled, or by the teardown. */
 const inFlight = new Set<string>();
@@ -337,7 +284,7 @@ export function launchHandSummonFlights(
   const spd = opts.speed && opts.speed > 0 ? opts.speed : 1;
   if (spd >= HAND_SUMMON_MAX_SPEED) return;
   const c = getHandSummonConfig(); // read LIVE, so a tuner change applies to the very next summon
-  const ready: { f: HandSummonFlight; from: HandSummonOrigin; card: HTMLElement; to: DOMRect }[] = [];
+  const ready: { f: HandSummonFlight; from: HandSummonOrigin; card: HTMLElement; unit: Element | null; to: DOMRect }[] = [];
   for (const f of flights) {
     const from = sources[f.side ?? 'player']?.(f.handUid) ?? null;
     const unit = findBoardEl(f.boardUid);
@@ -346,132 +293,283 @@ export function launchHandSummonFlights(
     for (const a of card.getAnimations()) if (POPS.has((a as { animationName?: string }).animationName ?? '')) a.finish();
     const to = finalRectOf(card, unit);
     if (to.width <= 0) continue;
-    // The slot finishes OPENING before the minion shows in it: the arrival's grow-in is hurried to end by `appearAt`,
-    // so nothing on the board shuffles after the minion has appeared.
-    if (unit && unit !== card) {
-      for (const a of unit.getAnimations()) {
-        if ((a as { animationName?: string }).animationName !== 'summonexpand') continue;
-        const end = a.effect?.getComputedTiming().endTime;
-        const cur = typeof a.currentTime === 'number' ? a.currentTime : 0;
-        const left = typeof end === 'number' ? end - cur : 0;
-        const budget = Math.max(1, c.appearAt / spd);
-        if (left > budget) a.playbackRate = left / budget;
-      }
-    }
-    ready.push({ f, from, card, to });
+    ready.push({ f, from, card, unit, to });
   }
   // Left to right by the body's slot, so a pair drawn together reads in board order.
   ready.sort((a, b) => a.to.left - b.to.left);
-  ready.forEach((r, i) => launchOne(r.f, r.from, r.card, r.to, handSummonLaunchAt(i, c) / spd, spd, opts.ownSound?.(r.f) ?? true, c));
+  ready.forEach((r, i) => launchOne(r.f, r.from, r.card, r.unit, r.to, handSummonLaunchAt(i, c) / spd, spd, opts.ownSound?.(r.f) ?? true, c));
 }
 
-/** A clone of the origin card's own render, in a positioned wrapper on the stage (not yet animated). */
-function makeGhost(from: HandSummonOrigin): HTMLElement {
-  const ghost = document.createElement('div');
-  ghost.className = 'handsummon-ghost';
-  ghost.setAttribute('aria-hidden', 'true');
-  const clone = from.el.cloneNode(true) as HTMLElement;
-  clone.removeAttribute('data-uid'); // never let a selector for the real hand card find the ghost
-  clone.classList.remove('spent', 'popin', 'dimmed', 'locked');
-  ghost.appendChild(clone);
-  ghost.style.width = `${from.w}px`;
-  ghost.style.height = `${from.h}px`;
-  // The hand zone sizes its cards with its own `--ch` / `--cw` / `--ccw`; the clone leaves that zone, so it carries
-  // them along (one computed-style read, at launch).
-  const hcs = getComputedStyle(from.el);
-  for (const v of ['--ch', '--cw', '--ccw']) {
-    const val = hcs.getPropertyValue(v);
-    if (val) ghost.style.setProperty(v, val);
+// ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
+/**
+ * SCENES ARE BUILT ONCE AND REUSED. `warmHandSummonFx` builds the first at boot, off the play path; a play takes a
+ * free one, aims and rewinds it, and hands it back when it ends. Two summons overlapping (the Shop's stagger) build
+ * one more, which then stays in the pool.
+ */
+const pool: HandSummonScene[] = [];
+let sceneSeed = 1;
+function acquire(): HandSummonScene | null {
+  const free = pool.pop();
+  if (free) return free;
+  const tex = handSummonTextures();
+  return tex ? new HandSummonScene(tex, sceneSeed++) : null;
+}
+function release(scene: HandSummonScene): void {
+  scene.reset();
+  if (pool.length < 3) pool.push(scene); else scene.destroy();
+}
+/** How many scenes wait in the pool (tests). */
+export const handSummonScenesPooled = (): number => pool.length;
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A Web Animation held paused: its playhead is written from the FX clock. Null where the element cannot animate. */
+function paused(el: HTMLElement | null, frames: Keyframe[], duration: number, composite: CompositeOperation = 'replace'): Animation | null {
+  if (!el || !el.isConnected || typeof el.animate !== 'function') return null;
+  const a = el.animate(frames, { duration, composite, fill: 'both', easing: 'linear' });
+  a.pause();
+  return a;
+}
+
+/**
+ * Pure: the hand card's FIRE POSE at `t` (1x ms), 0..1: it rises (eased out), HOLDS until the impact (round 5: it used
+ * to sink back while its light was still in flight), then drops back over `ackBackMs` as it greys.
+ */
+export function ackCurve(t: number, c: Pick<HandSummonConfig, 'ackMs' | 'ackBackMs' | 'departAt' | 'travelMs'>): number {
+  if (t <= 0) return 0;
+  if (t < c.ackMs) { const u = t / c.ackMs; return 1 - (1 - u) * (1 - u) * (1 - u); }
+  const land = c.departAt + c.travelMs;
+  return 1 - smooth(land, land + c.ackBackMs, t);
+}
+/** Pure: how long the fire pose runs (1x ms). */
+export function ackLengthMs(c: Pick<HandSummonConfig, 'ackMs' | 'ackBackMs' | 'departAt' | 'travelMs'>): number {
+  return Math.max(c.ackMs, c.departAt + c.travelMs) + c.ackBackMs;
+}
+/** Pure: the hand card's scale at `t`. Yours swells to `ackScale` and holds; the foe's small face-down card swells to
+ *  `foeScale`, settles to `foeHold` and holds, so the source reads at its size. Both drop back after the impact. */
+export function poseScale(t: number, c: HandSummonConfig, foe: boolean): number {
+  const a = ackCurve(t, c);
+  if (!foe) return 1 + (c.ackScale - 1) * a;
+  const up = t < c.ackMs ? 1 + (c.foeScale - 1) * (1 - (1 - t / c.ackMs) ** 3) : c.foeHold + (c.foeScale - c.foeHold) * (1 - smooth(c.ackMs, c.ackMs + 80, t));
+  const land = c.departAt + c.travelMs;
+  return t < land ? up : 1 + (up - 1) * a;
+}
+
+/**
+ * Pure: the minion's LANDING POP over `u` (0..1 of `settleMs`), round 5: cut in at full strength at `popFrom` a few px
+ * high, up to `popScale` in two frames, down through `popDip`, and eased to rest. It slams, it never deflates.
+ */
+export function landingPop(u: number, c: Pick<HandSummonConfig, 'popFrom' | 'popScale' | 'popDip' | 'dropPx' | 'settleMs'>): { scale: number; dy: number } {
+  const x = Math.min(1, Math.max(0, u));
+  const k1 = Math.min(0.45, 33 / Math.max(1, c.settleMs)), k2 = Math.min(0.8, 100 / Math.max(1, c.settleMs));
+  const ss = (v: number): number => v * v * (3 - 2 * v);
+  const dy = x < k2 ? -c.dropPx * (1 - (x / k2) ** 2) : 0;
+  if (x < k1) { const v = x / k1; return { scale: c.popFrom + (c.popScale - c.popFrom) * (1 - (1 - v) * (1 - v)), dy }; }
+  if (x < k2) return { scale: c.popScale + (c.popDip - c.popScale) * ss((x - k1) / (k2 - k1)), dy };
+  return { scale: c.popDip + (1 - c.popDip) * ss((x - k2) / (1 - k2)), dy };
+}
+
+/** The hand card's spent look waits for the impact, then eases in over this long (ms). */
+const SPENT_EASE_MS = 220;
+/** Pure: a spent card's filter with its spent part taken out (what it looked like a moment ago). Null = not spent. */
+export function unspentFilter(filter: string): string | null {
+  if (!/grayscale\(/.test(filter)) return null;
+  return filter.replace(/grayscale\([^)]*\)/, 'grayscale(0)').replace(/brightness\([^)]*\)/, 'brightness(1)');
+}
+
+/** The card art shown faint inside the travelling card: one texture per image, kept for the session. */
+const artTextures = new Map<string, Texture>();
+function artTextureOf(img: HTMLImageElement | null): Texture | null {
+  if (!img || !img.complete || img.naturalWidth < 2) return null;
+  const key = img.currentSrc || img.src;
+  let t = artTextures.get(key);
+  if (!t) {
+    try { t = Texture.from(img); } catch { return null; }
+    artTextures.set(key, t);
   }
-  stageHost().appendChild(ghost);
-  ghosts.add(ghost);
-  return ghost;
+  return t;
 }
 
-function track(a: Animation, done?: () => void): void {
-  anims.add(a);
-  const end = (): void => { anims.delete(a); done?.(); };
-  a.addEventListener('finish', end);
-  a.addEventListener('cancel', end);
+/** Pure: the hand card's centre at the top of its pose, in screen px: its lift plus the shift its swell makes about
+ *  its own transform origin (`k` = screen px per layout px). */
+export function poseCentre(cx: number, cy: number, layoutW: number, layoutH: number, origin: string, k: number, scale: number, liftLayout: number, sign: number): { x: number; y: number } {
+  const parts = origin.split(/\s+/).map((v) => parseFloat(v));
+  const ox = Number.isFinite(parts[0]) ? parts[0]! : layoutW / 2, oy = Number.isFinite(parts[1]) ? parts[1]! : layoutH / 2;
+  return { x: cx + k * (layoutW / 2 - ox) * (scale - 1), y: cy + k * ((layoutH / 2 - oy) * (scale - 1) - sign * liftLayout) };
 }
 
-function later(ms: number, fn: () => void): void {
-  const t = setTimeout(() => { timers.delete(t); fn(); }, Math.max(0, ms));
-  timers.add(t);
-}
-
-function launchOne(f: HandSummonFlight, from: HandSummonOrigin, card: HTMLElement, to: DOMRect, delay: number, spd: number, ownSound: boolean, c: HandSummonConfig): void {
-  const path = c.pathMs / spd;
-  const appear = c.appearAt / spd;
-  const settle = c.settleMs / spd;
-  const appearAt = delay + appear;
+function launchOne(f: HandSummonFlight, from: HandSummonOrigin, card: HTMLElement, unit: Element | null, to: DOMRect, delay: number, spd: number, ownSound: boolean, c: HandSummonConfig): void {
+  const landAt = handSummonLandAt(c);
+  const length = handSummonDurationMs(c);
+  const sign = liftSign(f.side);
+  const foe = f.side === 'enemy';
   inFlight.add(f.boardUid);
-  settlesAt = Math.max(settlesAt, nowMs() + delay + Math.max(path, appear + settle));
+  settlesAt = Math.max(settlesAt, nowMs() + (delay + length) / spd);
+  const quiet = prefersReducedMotion();
 
-  // ── THE MINION FORMS in its slot: fades in from a little small, through one slight overshoot, back to rest ──
+  // ── THE MINION: hidden until the impact, then cut in at FULL strength (no cross-fade) and the landing pop. ──
   const cs = getComputedStyle(card);
   const base = cs.transform && cs.transform !== 'none' ? ` ${cs.transform}` : '';
-  const form = formScale(c.formFrom, c.overshoot);
-  const solidAt = 0.4; // share of the settle by which the minion is fully opaque
-  const formKf: Keyframe[] = [];
+  const at = (ms: number): number => Math.min(1, Math.max(0, ms / length));
+  const formKf: Keyframe[] = [
+    { offset: 0, opacity: 0, transform: `translateY(0px) scale(1)${base}` },
+    { offset: at(landAt - 0.5), opacity: 0, transform: `translateY(0px) scale(1)${base}` },
+  ];
   for (let i = 0; i <= SAMPLES; i++) {
-    const u = i / SAMPLES;
-    formKf.push({ offset: u, opacity: smooth(0, solidAt, u), transform: `scale(${form(u).toFixed(4)})${base}` });
+    const u = i / SAMPLES, p = quiet ? { scale: 1, dy: 0 } : landingPop(u, c);
+    formKf.push({ offset: at(landAt + u * c.settleMs), opacity: 1, transform: `translateY(${p.dy.toFixed(2)}px) scale(${p.scale.toFixed(4)})${base}` });
   }
-  track(card.animate(formKf, { duration: settle, delay: appearAt, fill: 'backwards', easing: 'linear' }), () => inFlight.delete(f.boardUid));
+  if ((formKf[formKf.length - 1]!.offset as number) < 1) formKf.push({ offset: 1, opacity: 1, transform: `translateY(0px) scale(1)${base}` });
+  const formAnim = paused(card, formKf, length);
+
+  // ── THE NEIGHBOURS MAKE ROOM, on the same clock as the throw: the arrival's slot-grow (`summonexpand`) is held at its
+  // start and its playhead written from the FX clock, ending on the impact frame (linear keyframes, one smoothstep). ──
+  const grow = unit && unit !== card
+    ? unit.getAnimations().filter((a) => (a as { animationName?: string }).animationName === 'summonexpand')
+    : [];
+  const growLen = grow.map((a) => { const end = a.effect?.getComputedTiming().endTime; return typeof end === 'number' && Number.isFinite(end) ? end : 0; });
+  for (const a of grow) {
+    try {
+      a.pause(); a.currentTime = 0;
+      const fx = a.effect as KeyframeEffect | null;
+      if (fx?.setKeyframes) fx.setKeyframes(fx.getKeyframes().map((k) => ({ ...k, easing: 'linear' })));
+    } catch { /* gone */ }
+  }
+  const slideFrom = landAt - c.slideMs;
+  // …and the impact nudges them a few px away, and back (80 ms).
+  const nudgeLen = landAt + 80;
+  const nudges: Animation[] = [];
+  if (!quiet && c.nudgePx > 0 && unit) {
+    for (const [el, dir] of [[unit.previousElementSibling, -1], [unit.nextElementSibling, 1]] as const) {
+      if (!(el instanceof HTMLElement) || !el.classList.contains('unit')) continue;
+      const a = paused(el, [
+        { offset: 0, transform: 'translateX(0px)' }, { offset: landAt / nudgeLen, transform: 'translateX(0px)', easing: 'ease-out' },
+        { offset: (landAt + 35) / nudgeLen, transform: `translateX(${dir * c.nudgePx}px)`, easing: 'ease-in-out' }, { offset: 1, transform: 'translateX(0px)' },
+      ], nudgeLen, 'add');
+      if (a) nudges.push(a);
+    }
+  }
+
+  // ── THE HAND CARD'S FIRE POSE: rises toward the board, swells, HOLDS until the impact, drops. Added to its own
+  // transform (the hand's fan stays). ──
+  const liftStage = foe ? c.ackLiftPx * 0.6 : c.ackLiftPx; // layout px (the 1080p reference); the stage scales it
+  const ackLen = ackLengthMs(c);
+  const ackKf: Keyframe[] = [];
+  const N = SAMPLES * 3;
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * ackLen, a = quiet ? 0 : ackCurve(t, c), s = quiet ? 1 : poseScale(t, c, foe);
+    ackKf.push({ offset: i / N, transform: `translateY(${(-sign * liftStage * a).toFixed(2)}px) scale(${s.toFixed(4)})` });
+  }
+  const ackAnim = paused(from.el, ackKf, ackLen, 'add');
+  // Its spent look waits for the IMPACT: it greys after the card has landed, never while the light is in flight.
+  const filterEl = foe ? (from.el.querySelector<HTMLElement>('img') ?? from.el) : from.el;
+  const unspent = filterEl.isConnected && typeof getComputedStyle === 'function' ? unspentFilter(getComputedStyle(filterEl).filter || '') : null;
+  const spentLen = landAt + 40 + SPENT_EASE_MS;
+  const spentAnim = unspent ? paused(filterEl, [
+    { offset: 0, filter: unspent }, { offset: (landAt + 40) / spentLen, filter: unspent, easing: 'ease-in-out' }, { offset: 1 },
+  ], spentLen) : null;
+
+  // ── THE PICTURE (Pixi). ──
+  const scene = acquire();
   const tc = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
-  // The landing starts AS the minion arrives (a quarter into its forming), not after it.
-  later(appearAt + settle * 0.22, () => {
-    if (c.dust && canPlayDefs()) playDef('landing-dust', { source: tc, target: tc }, { scale: cardFxScale(to.width), uids: { source: f.boardUid, target: f.boardUid } });
-    if (c.pulseSize > 0 || c.pulseCore > 0) pixiFx.pulse(tc.x, tc.y, landPulse(to.width, spd, c));
-    if (ownSound && c.sound) sfx.summon(f.cardId);
-  });
-
-  // ── THE COPY: lifts off the hand slot and curves on toward the board, dissolving as the minion forms ──
-  const { w, h } = from;
-  const ghost = makeGhost(from);
-  // Its fade OVERLAPS the forming: it starts to fade a little after the minion starts to show, and is gone exactly
-  // when the minion is solid. Expressed in path time.
-  const total = Math.max(path, appear + settle * solidAt);
-  const fadeFrom = Math.min(0.95, (appear + settle * 0.08) / total);
-  const fadeTo = Math.min(1, (appear + settle * solidAt) / total);
-  // The lift goes TOWARD the board: up out of your hand, DOWN out of the foe's (its hand sits above its row, R-OPP-HAND-01).
-  const lift = toScreen(h) * c.riseHeight * liftSign(f.side);
-  const samples = copyPath({ x: from.cx, y: from.cy }, tc, lift, c, fadeFrom, fadeTo);
-  const kf: Keyframe[] = samples.map((p) => ({
-    offset: p.t,
-    opacity: +p.opacity.toFixed(4),
-    // centred on the point; screen px → stage px at the write (stage.ts). The hand's fan tilt eases out over the lift.
-    transform: `translate(${(toStage(p.x) - w / 2).toFixed(2)}px, ${(toStage(p.y) - h / 2).toFixed(2)}px) rotate(${(from.rotateDeg * (1 - smooth(0, 0.35, p.t))).toFixed(3)}deg) scale(${p.scale.toFixed(4)})`,
-  }));
-  track(ghost.animate(kf, { duration: total, delay, fill: 'both', easing: 'linear' }), () => { ghosts.delete(ghost); ghost.remove(); });
-  if (c.liftGlow > 0) later(delay, () => pixiFx.flashBloom(from.cx, from.cy - lift * 0.6, { ...GLOW, flashAlpha: c.liftGlow, flashMs: 320 / spd, flashSize: toScreen(w) * 0.6 }));
-
-  // The card LEAVES its hand slot: the real hand card is hidden under the copy and fades back in (greyed in combat)
-  // as the copy clears it, so the two are never seen half-transparent on top of each other.
-  if (from.el.isConnected && typeof from.el.animate === 'function') {
-    const clear = total * 0.3;
-    const back = 160 / spd;
-    track(from.el.animate([
-      { offset: 0, opacity: 0 },
-      { offset: clear / (clear + back), opacity: 0, easing: 'ease-in-out' },
-      { offset: 1, opacity: 1 },
-    ], { duration: clear + back, delay, fill: 'backwards' }));
+  let unOver: (() => void) | null = null, unUnder: (() => void) | null = null;
+  if (scene) {
+    const lite = isPhone();
+    const fire = foe ? c.foeHold : c.ackScale;
+    const layoutH = from.el.offsetHeight || from.h, layoutW = from.el.offsetWidth || from.w;
+    const elH = from.el.getBoundingClientRect().height; // read once: screen px per layout px
+    const k = layoutH > 0 && elH > 0 ? elH / layoutH : 1;
+    const pose = poseCentre(from.cx, from.cy, layoutW, layoutH, getComputedStyle(from.el).transformOrigin || '', k, fire, liftStage, sign);
+    const tribe = f.cardId ? CARD_INDEX[f.cardId]?.tribe : undefined;
+    const { accent, accentLight } = accentOf(tribe ? getTribeColorConfig()[tribe] : undefined);
+    const art = foe ? artTextureOf(from.el.querySelector<HTMLImageElement>('img')) : artTextureOf(from.el.querySelector<HTMLImageElement>('img.artimg'));
+    scene.play({
+      from: { x: from.cx, y: from.cy }, fromW: from.rectW ?? from.visualW ?? toScreen(from.w), fromH: from.rectH ?? toScreen(from.h),
+      poseX: pose.x, poseY: pose.y, fireScale: fire, to: tc, w: to.width, h: to.height, lift: sign,
+      rimAt: c.ackMs, peelMs: c.peelMs, departAt: c.departAt, landAt, arcPx: c.arcPx, carrierSize: c.carrierSize, arriveScale: c.popFrom,
+      accent, accentLight, art, rimFlash: c.rimFlash, landGlow: c.landGlow, landWave: c.landWave,
+      sparks: lite ? 0 : Math.round(c.landSparks), dust: lite ? 0 : Math.round(c.landDust), quiet,
+    });
+    unOver = pixiFx.mountLayer(scene.over);
+    unUnder = pixiFx.mountLayer(scene.under, 'under');
   }
+  const sceneEnd = scene ? scene.length : length;
+  const total = Math.max(length, sceneEnd, ackLen, spentLen, nudgeLen);
+
+  let t = -delay, done = false, rang = false, formed = false;
+  const slide = (): void => {
+    const u = smooth(slideFrom, landAt, t);
+    grow.forEach((a, i) => { try { a.currentTime = u * Math.max(0, (growLen[i] ?? 0) - 0.01); } catch { /* gone */ } });
+  };
+  const settle = (): void => {
+    if (formed) return;
+    formed = true;
+    try { formAnim?.cancel(); } catch { /* gone with its element */ }
+    for (const a of grow) { try { a.finish(); } catch { /* gone */ } }
+    inFlight.delete(f.boardUid);
+  };
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    clearTimeout(wall);
+    stop();
+    settle();
+    for (const a of [ackAnim, spentAnim, ...nudges]) { try { a?.cancel(); } catch { /* gone with its element */ } }
+    unOver?.(); unUnder?.();
+    if (scene) release(scene);
+    live.delete(finish);
+  };
+  const stop = pixiFx.addUpdater((dtMs) => {
+    if (done) return;
+    const before = t;
+    t += dtMs * spd;
+    if (t < 0) return;
+    scene?.update(before < 0 ? t : dtMs * spd);
+    if (!formed) { if (formAnim) formAnim.currentTime = Math.min(t, length - 0.01); slide(); }
+    if (ackAnim) ackAnim.currentTime = Math.min(t, ackLen - 0.01);
+    if (spentAnim) spentAnim.currentTime = Math.min(t, spentLen - 0.01);
+    for (const a of nudges) a.currentTime = Math.min(t, nudgeLen - 0.01);
+    if (!rang && t >= landAt) { rang = true; if (ownSound && c.sound) sfx.summon(f.cardId); }
+    if (t >= length) settle(); // the minion is at rest: the next beat may start while the rings and dust fade under it
+    if (t >= total) finish();
+  });
+  // A hidden tab stops the frame clock: the wall clock guarantees the end either way.
+  const wall = setTimeout(finish, (delay + total) / spd + 600);
+  live.add(finish);
 }
 
-/** The landing ring: a small cut of the game's own self-buff pulse (`PULSE_PRESETS.default`: white ring, warm core,
- *  gold sparks), sized to the card. Sparks are dropped on phones (the FX budget). */
-function landPulse(cardW: number, spd: number, c: HandSummonConfig): PulseCfg {
-  return {
-    style: 'ring', blend: 'add',
-    ringCount: c.pulseSize > 0 ? 1 : 0, ringSize: cardW * c.pulseSize, ringWidth: 7, ringSpeed: 1, ringMs: c.pulseMs / spd, ringStaggerMs: 0,
-    ringAlpha: c.pulseAlpha,
-    coreFlashSize: cardW * c.pulseCore, coreFlashMs: (c.pulseMs * 1.05) / spd,
-    sparkCount: isPhone() ? 0 : Math.round(c.pulseSparks), sparkSpeed: 200, sparkLife: (c.pulseMs * 1.4) / spd, sparkSize: 5,
-    holdMs: 0,
-    colorRing: '#ffffff', colorCore: '#fff3b0', colorSpark: '#fef08a',
-  };
+/**
+ * WARM-UP, once at boot (`Game.tsx`): so the FIRST hand summon has no long frame. Paints the textures, builds one
+ * scene and uploads every texture to each FX canvas as it comes up.
+ */
+let warmed = false;
+export function warmHandSummonFx(): void {
+  if (warmed || typeof document === 'undefined') return;
+  warmed = true;
+  const tex = handSummonTextures();
+  if (!tex) return;
+  const first = acquire();
+  if (first) pool.push(first);
+  const all = handSummonTextureList(tex);
+  pixiFx.onRendererReady((renderer) => {
+    const system = (renderer as unknown as { texture?: { initSource?: (s: unknown) => void } }).texture;
+    if (!system?.initSource) return;
+    // One upload per macrotask, so the warm-up never makes a long frame of its own.
+    let i = 0;
+    const step = (): void => {
+      if (i >= all.length) return;
+      try { system.initSource!(all[i]!.source); } catch { /* a lost context: the first draw uploads it as before */ }
+      i += 1;
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  });
+  void pixiFx.ensureUnderSlot();
+  // End Combat / Return to Shop: nothing from the fight may stay on screen (R-COMBAT-HARDSTOP-01). Registered here, at
+  // boot, and loaded lazily: a static import pulled the hard stop's sfx dependency into every module (and test mock)
+  // that imports this file.
+  void import('./combatHardStop').then((m) => { m.onCombatHardStop(clearHandSummonFx); });
 }
 
 /**
@@ -497,15 +595,20 @@ export function previewHandSummon(n = 1): number {
   return k;
 }
 
-/** Tear every flight down: ghosts removed, reveals cancelled (the card snaps visible), timers dropped. A seek, a Skip,
- *  a phase flip or an unmount calls it, so a stranded flight can never hide a minion. */
+/** End every flight now: the picture removed, the hand card and the minion back to their own look (the minion shows
+ *  at once), no further sound. A seek, a Skip, a phase flip or an unmount calls it, so a stranded flight can never
+ *  hide a minion. */
 export function clearHandSummonFx(): void {
-  for (const t of timers) clearTimeout(t);
-  timers.clear();
-  for (const a of [...anims]) a.cancel();
-  anims.clear();
-  for (const g of ghosts) g.remove();
-  ghosts.clear();
+  for (const end of [...live]) end();
+  live.clear();
   inFlight.clear();
   settlesAt = 0;
+}
+/** How many hand summons are still playing (tests, the capture tool). */
+export function handSummonFxLive(): number {
+  return live.size;
+}
+// DEV / perf bench: the capture rig and the bench read how many hand summons are playing. Stripped from player builds.
+if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') {
+  (window as unknown as { __hsLive?: () => number }).__hsLive = handSummonFxLive;
 }

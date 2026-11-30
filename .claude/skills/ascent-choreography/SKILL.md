@@ -80,6 +80,32 @@ Two failures worth knowing because both shipped here:
   `questTrigger` of `ANCIENT_PROC_FLAG`, or an alias in `sim/src/ancientProcs.ts` when the pairing already pulses a
   per-fire flag). Start / End of Turn: a hero-sourced beat named for an Ancient bursts itself. A new event-fired
   pairing adds its row to `ANCIENT_PROC_PHASES` and a case to `ancientProcs.test.ts`'s table.
+- **A minion Quest completing is its own beat, and so is its evolve** (`choreo/questBeats.ts`, `questFx/`). In the raw
+  log `minionQuestComplete` is a silent rider; `replayOrder` lifts a COPY of it to the next clean boundary (right before
+  that minion's `ascend` when the reward is an evolve, else before the next swing), where it compiles to the
+  `minionQuestComplete` kind. The evolve is the `ascend` beat that follows, routed off `ascendFx` to `onQuestEvolve`;
+  the card shows its new form at the flip's EDGE-ON instant, not when the frame fold lands (`Unit` holds the old face,
+  `questFx/evolveHold.ts`; the Shop holds it in `displayBoard`). ONE table, `questFx/questFxConfig.ts` (`QUEST_FX`,
+  `EVOLVE_AT`, `QUEST_SFX_AT`), times the clock (`clock.ts` `questHoldMs`: each beat is held for its whole length),
+  the Pixi scene (`questFxScene.ts`, hand-built in the hero-attack style, not a def), the card's motion (`evolvePose`,
+  sampled into ONE paused additive Web Animation whose playhead is written from the FX clock: transform only, no
+  inline style, so cancelling it is the restore), the seven sounds, and the Shop's sequence. Everything rides
+  `pixiFx.addUpdater`, so a Skip races it together and a stepped clock gives every frame (the capture rig). An evolve
+  earned at End of Turn plays on the Shop board before the turn commits (`Recruit.tsx` `playEotQuestEvolves`).
+  `warmQuestFx` (boot) loads the font, uploads the textures, decodes the sounds and BUILDS one scene of each kind:
+  scenes are pooled (`place` / `reset`), never built per play. Nothing in a scene may tint or cover card art or the
+  stat medallions: lingering light goes on the under canvas. Reduced motion plays the quiet scenes (a fade, no particles).
+  The evolve lifts by SCALE and shadow, not travel (`LIFT`), so it never covers the row above, and is never exactly
+  edge-on. At End of Turn the order is tally, exclamation, evolve: `eotQuestPaid` (Recruit) ticks the counter full first (the tally pops on the tick; the emblem lands 8 frames later). EVERY REWARD WAITS for the Quest complete beat to end (owner 2026-11-30): the scene's burst is gone by `QUEST_FX.completeMs`; the Shop holds the reward's presentation by deriving it during render (`questFx/questRewardHold.ts`: hand / board cards held out, Shop offer numbers via `holdStat`, the Shop-wide aura delayed, the Gold pill forecast, a Discover via `questFxBusy`); a Start of Turn beat that pays a Quest gets a long lead (`planSotBeats(beats, leadOf)`); in a fight the clock holds the Quest beat before the evolve. A new reward kind needs its line in `questRewardHold` and its case in `questRewardHold.test.ts`. The emblem stands on the card's rim, fitted to the room above it (`questFx.ts` `markRoom`, measured once). The light wears the minion's tribe colour (`questPalette.ts`, `QuestScene.setPalette`, per play: a sprite authored in a palette role takes that role in the tribe's light; mark emblem material with `markLast('material')`, dust with `'dust'`); an evolve's charge is built as phase `from` (old form), the rest `to` (new form). ROUND 8 (owner 2026-11-30, rapid play): a play FOLLOWS its minion (one `getBoundingClientRect` of its `[data-uid]` element per frame while live, first in the updater, its own recoil / lift taken back out; `__questFollowOff` is the bench A/B switch), ends with a `LEAVE_MS` fade when the minion leaves (removed, `dragsrc`), re-binds the evolve's card animations if React replaces the element, and reads combat speed live. Recruit keeps ONE live entry per Shop stamp (`QuestStamp`: its own hold, swaps, end) and never clears an earlier stamp's timers; Quests are exempt from rapid-input shortening (`holdStat keepUnderRapidInput`). No Quest sound is ever stopped by the effect; the same cue within `PILE_MS` is softened and capped at `PILE_MAX`; `window.__questAudio` logs every cue. Tara's ascension is untouched.
+- **A summon from the hand is its own beat** (R-HANDSUMMON-BEAT-01, `handSummonFx.ts` + `handSummonScene.ts`). A `summon`
+  carrying `fromHandUid` compiles to the `handSummon` kind; `clock.ts` gives it a lead in (`HAND_SUMMON_LEAD_MS`) and
+  holds the next beat for the whole effect (`handSummonBeatMs`). The effect launches when the body is DRAWN (a layout
+  effect in `useCombatReplay.ts`), and its scene, the hand card lift and the minion forming all ride
+  `pixiFx.addUpdater`, so a stepped clock gives every frame. The engine stamps `fromHandLeft` when the card has uses left
+  (Griff's Nest), and the hand card greys only on its last. Scenes are pooled and built at boot (`warmHandSummonFx`).
+- **Defs are parsed again once the primitives load** (`fx/playDef.ts` `ensureDefsReady` calls `refreshDefs`). A def
+  read before the primitives registered caches with zero layers; without the re-parse a slow first load left every
+  authored effect dark for the session (`playDef` outcome `empty`).
 - **A CSS animation that must keep pace needs the LIVE speed stamped on its element** (`floatConfig.isSpeedTimedAnim`,
   `Unit.tsx`): `:root` only holds the base slider speed, never the auto-ramp or a Skip.
 

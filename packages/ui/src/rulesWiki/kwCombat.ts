@@ -269,6 +269,26 @@ export const ENTRIES: readonly WikiEntry[] = [
     covers: [{ keyword: 'cleave', fp: '42ce6d41' }],
   },
 
+  // ── Ricochet ───────────────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'ricochet',
+    topic: 'keywords',
+    q: 'What does Ricochet do?',
+    a: "When this minion attacks, **half** the damage it deals its target (rounded up) also hits **2 random other** enemy minions. If only one other enemy is left, it hits that one. It never hits the enemy hero.",
+    aliases: ['bounce damage', 'random splash', 'pit lord'],
+    seeAlso: ['ricochet-shields', 'cleave'],
+    covers: [{ keyword: 'ricochet', fp: 'ffae6016' }],
+  },
+  {
+    id: 'ricochet-shields',
+    topic: 'keywords',
+    q: 'Does Ricochet damage pop a Ward? Do those minions hit back?',
+    a: "Each Ricochet hit is a normal hit, so a **Ward pops** and blocks it. The minions it hits do **not** hit back. Only the main target does.",
+    aliases: ['ricochet ward', 'ricochet retaliation'],
+    seeAlso: ['ricochet', 'ward'],
+    covers: [{ keyword: 'ricochet', fp: 'ffae6016' }],
+  },
+
   // ── Immune ─────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'immune',

@@ -45,7 +45,8 @@ const settleOnto = (board: BoardCard[], r: CombatResult, over: Partial<RunState>
 describe('R-AURA-03 texts: "Give all Friendly and summoned Beasts +X/+Y" replaces the Beast Aura', () => {
   const TEXT: Record<string, [string, string | undefined]> = {
     // Kennelmaster left this family on 2026-11-14 (owner rework, R-KENNEL-01): pinned in kennelmasterSummon1114.test.ts.
-    grim: ['**Echo:** Give all Friendly and summoned Beasts **+8/+8**.', '**Echo:** Give all Friendly and summoned Beasts **+16/+16**.'],
+    // Grim gained "Improves with Spell Power." on 2026-11-29 (owner card notes, every set); the template sentence is unchanged.
+    grim: ['**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.', '**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.'],
     b2_armadiyo: ['**Taunt. Echo:** Give all Friendly and summoned Beasts **+2/+4**.', '**Taunt. Echo:** Give all Friendly and summoned Beasts **+4/+8**.'],
     trophystalker: ['**Rally:** Give all Friendly and summoned Beasts **+5/+5**. Improve this by **+5/+5** whenever Trophy Stalker attacks.', undefined],
   };
@@ -72,10 +73,10 @@ describe('R-AURA-03 texts: "Give all Friendly and summoned Beasts +X/+Y" replace
     expect(RUNE_INDEX['rune_beastial_swarm']!.text).not.toMatch(/this combat/);
   });
 
-  it('Grim keeps its tier and stats, is a flat +8/+8 Echo, and is still in both pools', () => {
+  it('Grim keeps its tier and stats, is a +8/+8 Echo that folds spell power (2026-11-29), and is still in both pools', () => {
     const g = CARD_INDEX['grim']!;
     expect([g.tier, g.attack, g.health]).toEqual([5, 7, 1]);
-    expect(g.effects).toEqual([{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8 } }]);
+    expect(g.effects).toEqual([{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8, spellPower: true } }]);
     expect(poolFor('set1').buyable.some((c) => c.id === 'grim')).toBe(true);
     expect(poolFor('set2').buyable.some((c) => c.id === 'grim')).toBe(true);
   });

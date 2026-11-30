@@ -167,20 +167,20 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(block).toContain('setSotPlaying(true);');
     expect(RECRUIT).toContain('|| !!sotHolds.hand?.has(uid) ||');
     expect(RECRUIT).toContain('displayShop = displayShop.filter((o) => !off.has(o.uid));');
-    expect(RECRUIT).toContain('const board = sotOff?.size || gildOff ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff) : run.board;');
+    expect(RECRUIT).toContain('const board = sotOff?.size || gildOff || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff && !questOff.has(c.uid)) : run.board;');
   });
 
   it('queues the batch on its seq and plays it only when sotBeatsMayPlay (the wipe at rest), source first', () => {
     expect(RECRUIT).toContain('const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped);');
     const i = RECRUIT.indexOf('if (!sotBeatsMayPlay(run.phase, wipe)');
     expect(i).toBeGreaterThan(-1);
-    const block = RECRUIT.slice(i, i + 7000);
+    const block = RECRUIT.slice(i, i + 7600);
     expect(block).toContain('pixiFx.heroPowerBurst(');
     expect(block).toContain('sfx.heroPower(src.id)');
     expect(block).toContain('pulseUnit(src.uid)');
     expect(block).toContain('releaseSotRuneProcs(runKey, cue.procs)');
     expect(block).toContain('setSotHolds((prev) => releaseSotCue(prev, cue));');
-    expect(block).toContain('const plan = planSotBeats(beats);');
+    expect(block).toContain('const plan = planSotBeats(beats, (b) => {');
     expect(block).toContain('setSotPlaying(false);');
     expect(block).toContain('}, [inCombat, wipe, run.phase, sotQueued]);');
   });

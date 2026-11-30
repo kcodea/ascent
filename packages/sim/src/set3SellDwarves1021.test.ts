@@ -44,7 +44,7 @@ describe('the four Sell Dwarves are new Set 3 cards with the owner stats', () =>
   it.each([
     ['dw3_salezarsails', 'Sailsey', 2, 3, 1],
     ['dw3_marketing', 'Mariet', 3, 2, 6],
-    ['dw3_valyou', 'Valyou', 5, 6, 9],
+    ['dw3_valyou', 'Valyou', 6, 6, 9], // T5 -> T6 (owner card notes 2026-11-29, every set)
     ['dw3_leeds', 'Leeds', 6, 6, 8],
   ] as const)('%s', (id, name, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ name, tier, attack, health, tribe: 'dwarf' });

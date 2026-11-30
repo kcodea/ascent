@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { SETS } from '@game/content';
 import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
-import { isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, postersFor, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
+import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
 import { postGameLocation } from './postGame';
-import { pendingLocation, pendingReveal, practiceLocation } from './pendingLocation';
+import { pendingLocation, pendingReveal, pendingSetId, practiceLocation } from './pendingLocation';
 import { LEAN, leanAt, mountAtmosphere } from './atmosphereGl';
 import { openAt, OPEN_FREE, OPEN_S, primeRipple, readyRipple, rippleFar, rippleR, rippleReach, RIPPLE_S, STILL_S } from './heroRipple';
 import { sparkPath } from '../hero-select/launchCharge';
@@ -28,8 +28,8 @@ const cfg = (over: Partial<PracticeConfig> = {}): PracticeConfig => ({ ...DEFAUL
 describe('the locations', () => {
   it('every announcer line is as loud as the others (R-LOCATION-12): each clip at its measured loudness, brought to the same', () => {
     // Integrated loudness of the clips (BS.1770, 2026-11-25). A new line is measured and added here.
-    const lufs: Record<string, number> = { outskirts: -15.5, underbelly: -14.4, scrapyard: -18.4, runebarriers: -14 };
-    for (const l of Object.values(LOCATIONS)) expect(Math.abs(lufs[l.id]! + 20 * Math.log10(l.mix.line) - -15.5), l.id).toBeLessThan(0.3);
+    const lufs: Record<string, number> = { outskirts: -15.5, underbelly: -14.4, scrapyard: -18.4, runebarriers: -14, cascades: -14.9 };
+    for (const l of [...Object.values(LOCATIONS), CASCADES]) expect(Math.abs(lufs[l.id]! + 20 * Math.log10(l.mix.line) - -15.5), l.id).toBeLessThan(0.3);
   });
 
   it('Set 1 is the Scrapyard, 2 the Outskirts, 3 the Underbelly, 4 the Rune Barriers (R-LOCATION-11)', () => {
@@ -51,7 +51,7 @@ describe('the locations', () => {
     for (const l of Object.values(LOCATIONS)) {
       expect(l.posters.filter(isTribePoster).sort()).toEqual([...SETS[l.setId].tribes].sort());
       for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3', ...l.posters.flatMap((t) => [`poster-${t}`, `sheet-${t}`])]) {
-        expect(existsSync(join(PUBLIC, l.id, `${f}.webp`)), `${l.id}/${f}`).toBe(true);
+        expect(existsSync(join(PUBLIC, f.startsWith('poster-') || f.startsWith('sheet-') ? l.parchments ?? l.id : l.id, `${f}.webp`)), `${l.id}/${f}`).toBe(true);
       }
       for (const t of l.posters) expect(POSTER_NAME[t]).toBeTruthy();
       for (const c of revealCues(l.id, 5)) expect(existsSync(join(PUBLIC, 'sfx', `${c.clip}.mp3`)), c.clip).toBe(true);
@@ -97,6 +97,64 @@ describe('the locations', () => {
     expect(at('practice', { setId: 'set1' })).toBe('scrapyard');
     expect(practiceLocation(cfg({ setId: 'set3', godMode: true }))?.id).toBe('outskirts');
     for (const m of ['gauntlet', 'versus', 'rift', 'tutorial']) expect(at(m)).toBeNull();
+  });
+
+  it('CASCADES (Set 5) is PROVISIONAL: a player build has a name and no place (no reveal, no parchments); a developer build shows its own, with The Outskirts\' parchments', () => {
+    expect(SETS.set5.location).toBe('Cascades');
+    expect(Object.values(LOCATIONS).some((l) => l.setId === 'set5'), 'not among the finished places').toBe(false);
+    // A player build: every reader takes the null, and the gate opens straight onto hero select.
+    expect(locationOfSet('set5', false)).toBeNull();
+    for (const s of ['set1', 'set2', 'set3', 'set4'] as const) expect(locationOfSet(s, false)).toBe(locationOfSet(s, true));
+    // A developer build (this one): its own place, never another's.
+    expect(showsProvisional()).toBe(true);
+    expect(locationOfSet('set5', true)).toBe(CASCADES);
+    expect(locationById('cascades')).toBe(CASCADES);
+    expect(CASCADES.provisional).toBe(true);
+    expect(locationName(CASCADES)).toBe('Cascades');
+    const s = { pendingMode: 'practice', pendingSeed: 7, practiceDraft: cfg({ setId: 'set5' }) };
+    expect(pendingLocation(s)).toBe(CASCADES);
+    // The Outskirts' tribes and parchments (owner 2026-11-30: "it's the same tribes as the outskirts, use the same parchments"), so its
+    // reveal writes its name and the announcer says "The Great Cascades!".
+    expect(pendingReveal(s)?.tribes).toEqual(postersFor(CASCADES, runTribesForSeed(7, 'set5')));
+    expect(pendingReveal(s)!.tribes.length).toBeGreaterThan(0);
+    expect(CASCADES.line).toBe('The Great Cascades!');
+    expect(revealCues('cascades', 5).some((c) => c.clip === 'vo-cascades')).toBe(true);
+    // It is still its own set: what reads the pending game's cards (the quick Compendium) gets Cascades, not the live set.
+    expect(pendingSetId(s)).toBe('set5');
+    expect(pendingSetId({ ...s, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set2');
+    expect(pendingSetId({ ...s, practiceDraft: cfg({ setId: 'set5', godMode: true }) }), 'God Mode plays the live set').toBe('set2');
+    // A Cascades game still knows its tribes (hero select gates the heroes by them).
+    expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
+  });
+
+  it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {
+    for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3']) expect(existsSync(join(PUBLIC, 'cascades', `${f}.webp`)), f).toBe(true);
+    // The Outskirts' parchments, the same files in the same order (no copy): every reader goes through `posterArt`.
+    expect(CASCADES.posters).toEqual(LOCATIONS.outskirts.posters);
+    expect(CASCADES.posters.filter(isTribePoster).sort()).toEqual([...SETS.set5.tribes].sort());
+    expect(CASCADES.parchments).toBe('outskirts');
+    expect(posterArt(CASCADES, 'sheet-dragon')).toBe(posterArt(LOCATIONS.outskirts, 'sheet-dragon'));
+    for (const t of CASCADES.posters) for (const f of [`poster-${t}`, `sheet-${t}`]) expect(existsSync(join(PUBLIC, CASCADES.parchments!, `${f}.webp`)), f).toBe(true);
+    // Its line ships; its ride and ambience do not yet (those cues play nothing).
+    expect(existsSync(join(PUBLIC, 'sfx', 'vo-cascades.mp3'))).toBe(true);
+    expect(CASCADES.row, 'rigid pieces: its ground never bends').toBeTruthy();
+    expect(CASCADES.energy, 'the blue of its data is its sky, not a barrier').toBeUndefined();
+    expect(CASCADES.vortex).toBeTruthy();
+    expect(CASCADES.runes).toBe(true);
+    expect(CASCADES.floats!.length).toBeLessThanOrEqual(4);
+    expect(CASCADES.lights.length).toBeGreaterThanOrEqual(36);
+    for (const l of CASCADES.lights) {
+      expect(l).toHaveLength(7);
+      expect(l[0]! > 0 && l[0]! < 1 && l[1]! > 0 && l[1]! < 1).toBe(true);
+      // the ground, piece 2, piece 3, or piece 1's plane where the light stands on it
+      expect([0, 0.13, 0.25, Math.round(Math.max(0, 0.2 * (l[0]! - 0.615)) * 1000) / 1000]).toContain(l[3]);
+    }
+    for (const [w, h] of [[3440, 1440], [1600, 900], [1280, 1024]] as const) {
+      const [x, y] = slideFor(CASCADES, w, h);
+      const [sx, sy] = showOf(w, h);
+      expect(Math.abs(x)).toBeLessThanOrEqual((1 - sx) / 2 + 1e-9);
+      expect(Math.abs(y)).toBeLessThanOrEqual((1 - sy) / 2 + 1e-9);
+    }
   });
 
   it('the parchments are the tribes in that game, in the location\'s order', () => {

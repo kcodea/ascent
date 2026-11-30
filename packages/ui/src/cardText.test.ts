@@ -121,8 +121,8 @@ describe('cardText helpers', () => {
   // card text as-is, whatever the Echo tally.
   it('Grim prints its flat grant on every surface (owner ruling 2026-09-28)', () => {
     const bag = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 9, undeadBuyAtk: 0, soulsmanGold: 0 };
-    expect(liveCardText('grim', bag as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+8/+8**.');
-    expect(liveCardText('grim', { ...bag, golden: true } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+16/+16**.');
+    expect(liveCardText('grim', bag as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.');
+    expect(liveCardText('grim', { ...bag, golden: true } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.');
   });
 
   it('run-wide metric helpers surface live values (Soulsman gold, Eternal Knight tally)', () => {

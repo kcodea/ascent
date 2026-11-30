@@ -145,6 +145,16 @@ const FIXTURES: Record<string, Fixture> = {
     make: () => ({ s: base({ shop: [asOffer(anyMinion(), 'of1')] }) }),
     proof: (next) => expect(next.shop.some((o) => o.golden), 'an offer was gilded').toBe(true),
   },
+  sp_pocketchange: {
+    arms: 'spellGainGoldIfTypes: minions of 3 different types on the board',
+    make: () => ({ s: base({ board: [onBoard(dwarf(), 'm1'), onBoard(demon(), 'm2'), onBoard(findMinion('a Beast', (d) => d.tribe === 'beast' && !d.tribe2), 'm3')] }) }),
+    proof: (next, prev) => expect(next.embers - prev.embers, 'Pocket Change paid its 3 Gold').toBe(3),
+  },
+  sp_tuneup: {
+    arms: 'spellTuneUp: an Equipment held (its own charge spent)',
+    make: () => ({ s: base({ equipment: { available: [{ equipmentId: 'bloodpot', version: 'plain', sourceUids: ['f'], grantedTurn: 1, ownChargeSpent: true }], selectedEquipmentId: 'bloodpot', bonusActivations: 0, bonusSpent: 0, temporaryCostReduction: 0 } }) }),
+    proof: (next) => expect(next.equipment?.available[0]?.ownChargeSpent, 'the charge is back').toBe(false),
+  },
   sp_picnic: {
     arms: 'spellBuffShopRightmost: a minion offer in the tavern to receive the +8/+8',
     make: () => ({ s: base({ shop: [asOffer(anyMinion(), 'of1')] }) }),

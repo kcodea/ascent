@@ -57,10 +57,63 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-30',
+    label: 'Outskirts Balance',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'The Outskirts balance: Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Grim and Runic Beetle.',
+        details: [
+          'Vicious now gives a summoned Beast +3/+4 (was +5/+5). Each improve adds +3/+4.',
+          'Tort gains Ward. Its Avenge is now 5 (was 4).',
+          'Derenor now pays every 5 minions bought (was 4).',
+          'Pickles moves to Tier 3 and is now a 3/4 (was Tier 2, 3/3).',
+          'Scrapper moves to Tier 3 and is now a 5/1 (was Tier 2, 3/1). Its Echo gives your Rubies +2 Attack (was +1).',
+          'Cave Cutter: the second option is now 2 Special Rubies (was 4 Rubies).',
+          "Dawnclaw: its Echo now triggers both adjacent minions' Shouts (was one). Gilded triggers each twice. The Dawnclaw rune follows the card.",
+          'Grim: its Echo now improves with Spell Power.',
+          'Runic Beetle: Choose One is now Rise and +2/+1 (was +1/+1), or give a Beast "Echo: summon a T-Rex Baby with Taunt". The Flurry option is gone.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Rune of the High King is stronger: your Brills now trigger every 8 Gold spent (was 10). It still gives you a Dwarf King, Brill.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    label: 'More Variety In Packs',
     changes: [
       {
         category: 'Systems',
+        text: "Packs give a better mix: minion skins are now at most 45% of the cards of any rarity, so you see more card plates, portrait frames, hero skins, titles, emotes and attack animations.",
+        details: [
+          "Minion skins are by far the biggest group of cosmetics, so picking evenly from everything made about three quarters of all cards minion skins.",
+          "Inside minion skins, and inside everything else, every item of a rarity is still equally likely. The rarity odds are unchanged.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Right Hand Hank's buff now lands on the right-most Shop minion after a frozen Shop refills.",
+        details: [
+          'Freeze a Shop with empty slots and the minion that fills the right-most slot gets the buff.',
+          'If your frozen Shop is full, the frozen right-most minion gets it instead.',
+          'Market Tormentor, Picnic, Showcase and Display Case follow the same rule.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it. The glowing ring comes back to show you where.",
+      },
+      {
+        category: 'Systems',
+        text: "If a pack purchase does not go through, the pack now flies back to its place on the shelf instead of vanishing.",
       },
     ],
   },
@@ -119,6 +172,22 @@ export const PATCH_NOTES: PatchNote[] = [
           'Cards 1-4 of every pack: Common 45%, Rare 32%, Epic 15%, Legendary 6%, Ancient 2% (were 35%, 31%, 22%, 9%, 3%).',
           "A Rarity pack's last card still guarantees its rarity or better, at these odds above that rarity: an Epic pack's last card is now Epic 65.2%, Legendary 26.1%, Ancient 8.7%.",
           "The odds on each Rarity pack's tag in the Pack Shop show the new numbers.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Pack Charge-Up',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you drop on the pedestal now charges up before it opens: it rises and sways as it glows in its rarity colour, then pulses, sends a warping wave across the shop and settles into the opening.',
+        details: [
+          'While it charges, the other packs on the shelf and the counter fade away and the pack hovers in the shop; the shop gives way to the opening only as it pulses.',
+          'The whole wind-up takes under two seconds.',
+          'The pulse lands with a deep cinematic boom, and a Legendary or Ancient card now booms as it lands face up.',
+          'If a pack you just bought is still going through, it hovers at the top of its rise and pulses the moment it is ready.',
         ],
       },
     ],

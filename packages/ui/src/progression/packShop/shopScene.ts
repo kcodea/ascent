@@ -70,10 +70,12 @@ import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPair
 import {
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
-  softDead, staggerArrivals, stepShake, stepSwing, type HandFan,
+  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto,
+  newReturnFlight, refusedFrom, stepReturn, type HandFan, type ReturnFlight,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
+import { createShopWarp, type ShopWarp } from './shopWarp';
 
 // ---------------------------------------------------------------- public contract
 
@@ -100,6 +102,11 @@ export interface ShopScene {
   setAffordable(ids: ReadonlySet<string>): void;
   scrollBy(steps: number): void;
   buySettled(ok: boolean): void;
+  /**
+   * A purchase was refused: its pack(s) `packIds` fly, as one, from wherever they are drawn (the counter, the carry, the
+   * pedestal) back to `offerId`'s place on the shelf. Call it BEFORE the hand drops them (`setHand`).
+   */
+  takeBack(packIds: readonly string[], offerId: string): void;
   /** Measured from the scene's own numbers, never the DOM. Null when the pack is not in view. */
   rectOf(id: string): ScreenRect | null;
   /**
@@ -117,8 +124,20 @@ export interface ShopScene {
   setInputEnabled(on: boolean): void;
   /** The handoff to the opener. */
   setVisible(on: boolean, fadeMs: number): void;
+  /**
+   * The played pack charges up on the pedestal (on: once it has parked it rises slowly and sways over
+   * `SHOP_PLAY_CHARGE_MS`, then hovers at the top; off: it stops). Leaving the pedestal clears it too.
+   */
+  charge(on: boolean): void;
+  /** The charge lets go: the pack pulses, the warp aura goes out from it and it settles to rest, over `SHOP_PLAY_PULSE_MS`. */
+  releaseCharge(): void;
   destroy(): void;
 }
+
+/** The least time a played pack rises on the pedestal before it may let go (owner 2026-11-29: "slowly rise and wiggle"). */
+export const SHOP_PLAY_CHARGE_MS = 750;
+/** The pulse, its warp aura and the settle back to rest, before the opener takes over ("it should pulse and then settle"). */
+export const SHOP_PLAY_PULSE_MS = 620;
 
 // ---------------------------------------------------------------- constants (dt = 60 Hz frames)
 
@@ -156,6 +175,8 @@ const SLIDE_NONE = 0, SLIDE_OUT_PHASE = 1, SLIDE_IN_PHASE = 2;
 
 /** A travelling pack's ease toward its target, per 60 Hz frame, and how close (canvas px) counts as arrived. */
 const TRAVEL_EASE = 0.2;
+/** How many refused packs may fly back to the shelf at once. */
+const RETURNS = 3;
 const ARRIVE_PX = 0.75;
 /** A held pack's size ease toward its carried size (the drag dive's `scale`), per 60 Hz frame. */
 const HELD_SIZE_EASE = 0.3;
@@ -490,11 +511,35 @@ class ShopSceneImpl implements ShopScene {
   private readonly vel = newPointerVel();
   /** A pointer sample in canvas px (scratch). */
   private readonly sample = { x: 0, y: 0 };
+  /**
+   * Refused purchases flying back to the shelf (`takeBack`), apart from the carry so another pack may be held meanwhile.
+   * `offerId` null: free. `fills`: its place stands empty (a ghost) until it lands (one flight per place does).
+   */
+  private readonly returns: { pack: ShelfPack; fly: ReturnFlight; offerId: string | null; fills: boolean; tint: number }[] = [];
   /** A played pack resting on the pedestal after its travel (the shell hides the scene). */
   private parkedId: string | null = null;
+  /**
+   * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-21): a played pack winds up on the pedestal
+   * before the opener takes over. `chargeOn` from `charge(true)`; `chargeP` (0..1) runs over `SHOP_PLAY_CHARGE_MS` once
+   * the pack is parked, then holds at 1 (the purchase may still be unconfirmed). `pulseU` (0..1, -1 before it):
+   * `releaseCharge()` started the pulse and settle (`pulsePoseInto`) and the warp aura (`warp`). Cleared whenever the
+   * pack leaves the pedestal.
+   */
+  private chargeOn = false;
+  private chargeP = 0;
+  private pulseU = -1;
+  private readonly warpRing = newWarpRing();
+  /** The pulse's warp aura over the whole stage (WebGL only; enabled only while it plays). */
+  private warp: ShopWarp | null = null;
+  /** The warp filter is drawn (unseen) for its first frames so its program is built with the scene, never mid-pulse. */
+  private warpWarm = 0;
+  private chargeTint = 0xffd27a;
+  private readonly chargePose = newChargePose();
   /** `setVisible(true)` landed while a played pack was still travelling: it must not park when it arrives. */
   private shownAgain = false;
   private rackAlpha = 1;
+  /** The room (backdrop + the counter's pool of light): it outlasts the cards, fading only at the pulse. */
+  private roomAlpha = 1;
   private readonly shake = newShake();
   private readonly swing = newSwing();
   private readonly lastMove = { x: 0, y: 0 };
@@ -586,6 +631,13 @@ class ShopSceneImpl implements ShopScene {
   private build(app: Application): void {
     const webgl = (app.renderer as { name?: string }).name === 'webgl';
     this.stage = makeStage(webgl);
+    if (webgl) {
+      this.warp = createShopWarp();
+      app.stage.filters = [this.warp.filter];
+      app.stage.filterArea = app.screen;
+      this.warp.filter.enabled = true; // drawn at strength 0 for its first frames: its program is built now (`warpWarm`)
+      this.warpWarm = 2;
+    }
     if (this.stage) { app.stage.addChildAt(this.stage.mesh, 0); this.stage.mesh.visible = true; this.stage.u.uTint.set(this.tintTo); }
     this.bandTex = new Texture({ source: new CanvasSource({ resource: paintGlossBand() }) });
     // THE DRESSING: the hand's pool of light, and (further down) the price placards
@@ -744,8 +796,17 @@ class ShopSceneImpl implements ShopScene {
     this.countLayer = counts;
     app.stage.addChild(counts);
 
+    // refused purchases fly back to the shelf under whatever is carried
+    for (let j = 0; j < RETURNS; j++) {
+      const pack = new ShelfPack(webgl, this.bandTex);
+      pack.enableGlow(glowTex); // (a pack refused while it charges keeps its light as it leaves)
+      pack.view.visible = false;
+      this.returns.push({ pack, fly: newReturnFlight(), offerId: null, fills: false, tint: 0xffd27a });
+      app.stage.addChild(pack.view);
+    }
     // the held pack, its price tag tied to its top-left corner (drawn over it)
     this.heldPack = new ShelfPack(webgl, this.bandTex);
+    this.heldPack.enableGlow(glowTex); // lit only by the charge on the pedestal (R-PROG-PACK-21)
     app.stage.addChild(this.heldPack.view);
     this.heldTag = new Placard(Texture.EMPTY, FONT);
     app.stage.addChild(this.heldTag.view);
@@ -808,10 +869,15 @@ class ShopSceneImpl implements ShopScene {
     app.renderer.off('resize', this.layout);
     app.ticker.remove(this.tick);
     app.ticker.stop();
+    app.stage.filters = null;
+    this.warp?.filter.destroy();
+    this.warp = null;
     for (const p of this.packs) p.destroy();
     this.packs.length = 0;
     for (const p of this.handPacks) p.destroy();
     this.handPacks.length = 0;
+    for (const r of this.returns) r.pack.destroy();
+    this.returns.length = 0;
     this.heldPack?.destroy();
     this.heldPack = null;
     this.aether?.clear();
@@ -956,6 +1022,89 @@ class ShopSceneImpl implements ShopScene {
     this.wake();
   }
 
+  takeBack(packIds: readonly string[], offerId: string): void {
+    if (this.destroyed || !this.app || this.fade.to <= 0 || packIds.length === 0) return;
+    const ids = new Set(packIds), d = this.drag;
+    const first = this.handAll.find((p) => ids.has(p.packId));
+    if (!first) return; // not on the counter
+    const type = lookKeyOf(first.look);
+    let newest = '';
+    for (const p of this.handAll) if (lookKeyOf(p.look) === type) newest = p.packId;
+    const from = refusedFrom(d.phase, d.id, this.parkedId, ids, offerId, ids.has(newest));
+    if (from === 'none') return;
+    let slot = this.returns.find((r) => r.offerId === null);
+    if (!slot) {
+      // all in the air (many refusals at once): the one that set off first makes way
+      slot = this.returns.shift();
+      if (!slot) return;
+      this.returns.push(slot);
+      slot.offerId = null;
+    }
+    const F = slot.fly;
+    if (from === 'carried') {
+      const q = this.heldPose;
+      F.x = q.x; F.y = q.y; F.h = q.h; F.rot = q.rot; F.alpha = q.alpha; F.lie = 0;
+      F.glow = this.chargeOn && this.parkedId !== null ? this.chargePose.glow : 0;
+      const held = this.isHeld(), id = d.id, over = d.overLine;
+      this.parkedId = null;
+      this.clearCharge();
+      arrived(d); // the carry is over: the flight draws the pack from here
+      this.shownAgain = false;
+      this.fanKey = -1; // the reserved place (if any) is released
+      if (held && id !== null) {
+        this.endHold(over);
+        const rect = this.screenRect(q) ?? ZERO_RECT;
+        this.emit('onDrop', () => this.events.onDrop('return', id, rect));
+      }
+    } else {
+      const j = this.handIndexOf(first.packId);
+      if (j < 0) return;
+      this.syncFan();
+      const place = Math.min(j, this.fan.shown);
+      if (place >= this.fan.places) return;
+      const q = this.handPlacePose(place), up = this.liftAt(place);
+      F.x = q.x; F.y = q.y; F.h = q.h; F.rot = q.rot; F.alpha = 1; F.glow = 0;
+      F.lie = HAND_RECLINE * (1 - up);
+    }
+    slot.fills = !this.returningTo(offerId);
+    slot.offerId = offerId;
+    slot.tint = shelfGlowTint(first.look);
+    slot.pack.setLook(first.look);
+    slot.pack.setGlow(F.glow, slot.tint);
+    slot.pack.pose(F, 0, 0, 0, F.lie); // drawn from this frame on
+    this.wake();
+  }
+
+  /** Whether offer `id`'s place stands empty for a refused pack flying back to it. */
+  private returningTo(id: string): boolean {
+    for (const r of this.returns) if (r.fills && r.offerId === id) return true;
+    return false;
+  }
+
+  /** The refused packs' flights back to the shelf. */
+  private returnStep(dt: number): boolean {
+    let moving = false;
+    const ph = this.drag.phase, played = ph === 'toPedestal' || this.parkedId !== null;
+    for (const r of this.returns) {
+      const id = r.offerId;
+      if (id === null) { r.pack.view.visible = false; continue; }
+      moving = true;
+      const i = this.placeOf(id);
+      let g: PackPose | null = null;
+      if (i !== NO_PLACE) { g = shelfPoseInto(this.goal, this.L, i, this.scroll, this.pair); g.x += this.rackX; }
+      // (no landing on a place whose pack is in the player's hand: it fades on its way)
+      const done = stepReturn(r.fly, g, played || (ph === 'heldShelf' && this.drag.id === id), dt);
+      r.pack.setGlow(r.fly.glow, r.tint);
+      r.pack.pose(r.fly, 0, 0, 0, r.fly.lie);
+      if (!done) continue;
+      // (it stays drawn this frame: the place's own pack shows on the next, as in `finishTravel`)
+      const s = r.fills && r.fly.alpha > 0 ? this.slotId.indexOf(id) : -1;
+      if (s >= 0) { this.slotShow[s] = 1; this.slotSettle[s] = this.time; }
+      r.offerId = null;
+    }
+    return moving;
+  }
+
   scrollBy(steps: number): void {
     if (this.destroyed) return;
     const n = Math.round(steps);
@@ -1029,6 +1178,7 @@ class ShopSceneImpl implements ShopScene {
     const app = this.app;
     if (on) {
       this.parkedId = null; // back from the opener: the played pack leaves the pedestal, the shelf returns
+      this.clearCharge();
       if (f.alpha < 1) this.enter = 0; // and the shop sets itself up again: the shelf settles, the hand rises
       if (this.drag.phase === 'toPedestal') this.shownAgain = true; // (still on its way: it must not park on arrival)
     }
@@ -1036,6 +1186,31 @@ class ShopSceneImpl implements ShopScene {
     app.canvas.style.pointerEvents = on ? 'auto' : 'none';
     if (!on) { this.pointerOn = false; this.endScrollDrag(); this.cancelHold(); }
     this.wake();
+  }
+
+  charge(on: boolean): void {
+    if (this.destroyed) return;
+    if (!on) { this.clearCharge(); this.wake(); return; }
+    const was = this.chargeOn;
+    this.chargeOn = true; this.chargeP = 0; this.pulseU = -1;
+    // already resting on the pedestal: the wind-up sounds now (otherwise when it parks, `finishTravel`)
+    if (!was && this.parkedId !== null) this.sounds.charge();
+    this.wake();
+  }
+
+  releaseCharge(): void {
+    if (this.destroyed || !this.chargeOn || this.pulseU >= 0) return;
+    this.pulseU = 0;
+    this.sounds.pulse(); // the boom goes out with the aura
+    this.wake();
+  }
+
+  /** The charge stops: no sway, no glow, no aura, the stage's light back to its breath. */
+  private clearCharge(): void {
+    this.chargeOn = false; this.chargeP = 0; this.pulseU = -1;
+    this.chargePose.energy = 0;
+    this.heldPack?.setGlow(0, this.chargeTint);
+    if (this.warp && this.warpWarm <= 0) this.warp.filter.enabled = false;
   }
 
   /** Swap the rack's offers in place. `keepCentre`: the same shelf updated, so the pedestal keeps its offer. */
@@ -1067,10 +1242,12 @@ class ShopSceneImpl implements ShopScene {
     if (this.rackStep(dt)) moving = true;
     if (this.handStep(dt)) moving = true;
     if (this.heldStep(dt)) moving = true;
+    if (this.returnStep(dt)) moving = true;
     if (this.lineStep(dt)) moving = true;
     if (this.fadeStep(dt)) moving = true;
     if (this.enterStep(dt)) moving = true;
     this.stageStep(dt);
+    if (this.warpWarm > 0 && --this.warpWarm === 0 && this.warp && !(this.pulseU >= 0 && this.pulseU < 1)) this.warp.filter.enabled = false;
     if (this.backdrop?.step(easeK(LOOK_EASE, dt))) moving = true;
     this.backdrop?.tickLamps(dt); // (the shelf's idle wave of light keeps the ticker running, so the lanterns always flicker)
     if (this.aether?.count) { this.aether.step(dt); moving = true; }
@@ -1165,7 +1342,7 @@ class ShopSceneImpl implements ShopScene {
    */
   private slotHit(s: number, x: number, y: number, sticky: boolean): boolean {
     const i = this.slotIdx[s]!;
-    if (i === NO_PLACE || this.slotId[s] === null) return false;
+    if (i === NO_PLACE || this.slotId[s] === null || this.returningTo(this.slotId[s]!)) return false;
     const p = shelfPoseInto(this.pose, this.L, i, this.scroll, this.pair);
     if (p.alpha <= 0) return false;
     p.x += this.rackX;
@@ -1216,7 +1393,7 @@ class ShopSceneImpl implements ShopScene {
         tilt.ax = 0; tilt.ay = 0; this.slotLift[s] = 0; this.slotLean[s] = 0; this.slotSettle[s] = -1;
       }
       this.slotIdx[s] = i;
-      const taken = offer.offerId === takenId;
+      const taken = offer.offerId === takenId || this.returningTo(offer.offerId);
       // A TAKEN PACK LEAVES ITS GHOST (owner 2026-11-25: "instead of a grey box, lets just have a faded ghost of the card pack
       // in that spot"): the place keeps a faint copy of the pack while it is carried or bought. When it is restocked the
       // ghost fills back in with a small pop, then sits down.
@@ -1364,22 +1541,32 @@ class ShopSceneImpl implements ShopScene {
       // the tag's knot rides the pack's own corner, through its tilt (and its settle bob)
       if (pl.view.visible) { const a = pack.pointInto(this.tagPt, TAG_INSET.x, TAG_INSET.y); pl.view.position.set(a.x, a.y); }
     }
-    // the shelf fades while a played pack goes to the pedestal, and comes back with the scene
-    const rackTo = ph === 'toPedestal' || this.parkedId !== null ? 0 : 1;
+    // THE CARDS LEAVE, THE ROOM STAYS (owner 2026-11-29: "have the card hover in the shop background and hold the transition
+    // until the pulse. in the meantime have all the shop and counter cards fade out"): the shelf and the counter's packs fade
+    // as a played pack goes to the pedestal; the room around it (the backdrop, the counter's pool of light) stays while the
+    // pack charges, and fades only once the pulse goes out. Both come back with the scene.
+    const playedNow = ph === 'toPedestal' || this.parkedId !== null;
+    const rackTo = playedNow ? 0 : 1;
+    const roomTo = roomFadeTo(playedNow, this.chargeOn, this.pulseU);
     if (this.rackAlpha !== rackTo) {
       this.rackAlpha += (rackTo - this.rackAlpha) * easeK(RACK_FADE_EASE, dt);
       if (Math.abs(rackTo - this.rackAlpha) < LIFT_SETTLE) this.rackAlpha = rackTo;
       if (this.rack) { this.rack.alpha = this.rackAlpha; this.rack.visible = this.rackAlpha > 0; }
-      // the dressing leaves with the shelf: only the played pack stays, on its way to the opener
+      // the shop's and the counter's packs leave together: only the played pack stays
       const ra = this.rackAlpha;
-      if (this.tray) this.tray.alpha = ra;
-      this.backdrop?.setAlpha(ra);
       if (this.placardLayer) this.placardLayer.alpha = ra;
       if (this.handLayer) this.handLayer.alpha = ra;
       if (this.shadowLayer) this.shadowLayer.alpha = ra;
       if (this.restLayer) this.restLayer.alpha = ra;
       if (this.countLayer) this.countLayer.alpha = ra;
       if (this.lineBase) this.lineBase.visible = ra > 0.02;
+      moving = true;
+    }
+    if (this.roomAlpha !== roomTo) {
+      this.roomAlpha += (roomTo - this.roomAlpha) * easeK(RACK_FADE_EASE, dt);
+      if (Math.abs(roomTo - this.roomAlpha) < LIFT_SETTLE) this.roomAlpha = roomTo;
+      if (this.tray) this.tray.alpha = this.roomAlpha;
+      this.backdrop?.setAlpha(this.roomAlpha);
       moving = true;
     }
     return moving;
@@ -1708,6 +1895,8 @@ class ShopSceneImpl implements ShopScene {
     if (!app || !id || !look || !this.heldPack) return;
     if (!pickUp(this.drag, from, id)) return;
     this.parkedId = null;
+    this.clearCharge(); // a pack charging on the pedestal is put down by any new pick-up
+    this.chargeTint = shelfGlowTint(look);
     this.shownAgain = false;
     const H = this.held, q = from === 'shelf' ? this.lifted : this.handPlacePose(at); // the shelf hit left its pose in `lifted`
     H.pointerId = e.pointerId; H.touch = e.pointerType === 'touch'; H.from = from;
@@ -1937,6 +2126,20 @@ class ShopSceneImpl implements ShopScene {
     if (arrivedNow && found) { H.x = g.x; H.y = g.y; H.h = g.h; H.rot = g.rot; }
     const P = this.heldPose;
     P.x = H.x; P.y = H.y; P.h = H.h; P.rot = H.rot; P.alpha = H.alpha;
+    // the charge, on top of the parked pose (so the opener's crossfade still meets the sealed pose underneath)
+    if (parked && this.chargeOn) {
+      let c;
+      if (this.pulseU >= 0) {
+        this.pulseU = Math.min(1, this.pulseU + (dt * FRAME_MS) / SHOP_PLAY_PULSE_MS);
+        c = pulsePoseInto(this.chargePose, this.pulseU, this.time, H.h);
+      } else {
+        this.chargeP = Math.min(1, this.chargeP + (dt * FRAME_MS) / SHOP_PLAY_CHARGE_MS);
+        c = chargePoseInto(this.chargePose, this.chargeP, this.time, H.h);
+      }
+      P.x += c.dx; P.y += c.dy; P.rot += c.rot; P.h *= c.scale;
+      hp.setGlow(c.glow, this.chargeTint);
+      this.warpStep(P.x, P.y);
+    }
     hp.pose(P, aimX, aimY, 0);
 
     // the price tag hangs from the pack's bottom, behind it, on its spring: it fades in at a pick-up and out at a drop
@@ -1968,7 +2171,11 @@ class ShopSceneImpl implements ShopScene {
     arrived(d);
     const shownAgain = this.shownAgain;
     this.shownAgain = false;
-    if (parksOnArrival(ph, shownAgain)) { this.parkedId = id; return; }
+    if (parksOnArrival(ph, shownAgain)) {
+      this.parkedId = id;
+      if (this.chargeOn) this.sounds.charge(); // the wind-up starts as the pack settles on the pedestal
+      return;
+    }
     if (ph === 'toHand') this.sounds.land();
     const H = this.held;
     if (ph === 'toShelf' && id !== null) {
@@ -2044,13 +2251,27 @@ class ShopSceneImpl implements ShopScene {
     return true;
   }
 
+  /** The pulse's warp aura, centred on the pack (stage px); off outside the pulse (`warpWarm` keeps it on, unseen, at first). */
+  private warpStep(cx: number, cy: number): void {
+    const w = this.warp, app = this.app;
+    if (!w || !app) return;
+    const on = this.pulseU >= 0 && this.pulseU < 1;
+    if (on) {
+      const r = warpRingInto(this.warpRing, this.pulseU);
+      w.set(cx, cy, app.screen.height, r.r, r.s, r.r2, r.s2, this.chargeTint);
+    } else if (this.warpWarm <= 0) w.set(cx, cy, app.screen.height, -1, 0, -1, 0, this.chargeTint);
+    w.filter.enabled = on || this.warpWarm > 0;
+  }
+
   /** The stage's clock, its slow breath and its pool of light easing to the pedestal pack's colour. Uniforms only. */
   private stageStep(dt: number): void {
     const st = this.stage;
     if (!st) return;
     const u = st.u;
     u.uTime = this.time / 60;
-    u.uEnergy = STAGE_ENERGY + 0.1 * Math.sin(this.time * 0.03);
+    // the charge gathers the stage's light on the pedestal pack, and the pulse flares it
+    const charge = this.chargeOn && this.parkedId !== null ? this.chargePose.energy : 0;
+    u.uEnergy = STAGE_ENERGY + 0.1 * Math.sin(this.time * 0.03) + charge;
     const tint = u.uTint, to = this.tintTo, e = Math.min(1, 0.06 * dt);
     for (let c = 0; c < 3; c++) tint[c] = tint[c]! + (to[c]! - tint[c]!) * e;
   }

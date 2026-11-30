@@ -30,7 +30,7 @@ describe('packScene: scaleFeelPx', () => {
   });
 });
 
-describe('R-PROG-PACK-21: the grab ring comes back on a tear let go mid-way', () => {
+describe('R-PROG-PACK-23: the grab ring comes back on a tear let go mid-way', () => {
   const sealed = { started: false, done: false }, torn = { started: true, done: false }, off = { started: true, done: true };
 
   it('shows on a sealed pack and on a let-go tear, and hides while the flap is held', () => {

@@ -1,7 +1,7 @@
 import type { Action } from '../state';
 import type { AncientId } from '../ancients';
 import { ACTION_CATALOG } from './actionCatalog';
-import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
+import { CARD_INDEX } from '@game/content';
 import type { BotVisibleState } from './types';
 
 /**
@@ -115,9 +115,24 @@ export function equipmentCandidates(v: BotVisibleState): Candidate[] {
   const selected = usable.find((e) => e.selected);
   if (selected) {
     if (selected.targetMode === 'friendly') {
+      // THE ONE AIM RULE (`equipmentAim.ts`, Cascades): the view carries the legal picks the rule produced
+      // (`aimUids`: never its own granting body unless the def opts out, R-TARGET-03; the Equipment's tribe; hand
+      // room for a hand-bound one), and a two-aim Equipment's second picks (`aim2Uids`), paired here with a different
+      // first. The reducer runs the same rule, so every candidate is one it accepts.
       for (const c of v.board) {
-        if (!EQUIPMENT_INDEX[selected.equipmentId]?.mayTargetSelf && selected.sourceUids.includes(c.uid)) continue; // R-TARGET-03: never its own granting body (unless the def opts out — Bloodpot)
-        out.push({ action: { type: 'activateEquipment', targetUid: c.uid }, tag: `use ${selected.equipmentId} on ${c.cardId}` });
+        if (!selected.aimUids.includes(c.uid)) continue;
+        if (selected.aim2Uids) {
+          for (const h of v.board) {
+            if (h.uid === c.uid || !selected.aim2Uids.includes(h.uid)) continue;
+            out.push({ action: { type: 'activateEquipment', targetUid: c.uid, targetUid2: h.uid }, tag: `use ${selected.equipmentId} on ${c.cardId} for ${h.cardId}` });
+          }
+        } else out.push({ action: { type: 'activateEquipment', targetUid: c.uid }, tag: `use ${selected.equipmentId} on ${c.cardId}` });
+      }
+    } else if (selected.targetMode === 'shop') {
+      // A Shop-aimed Equipment (Napkin, Cascades): one candidate per MINION offer in the row.
+      for (const o of v.shop) {
+        if (!selected.aimUids.includes(o.uid)) continue; // the one aim rule: a MINION offer, never a spell or a Ruby
+        out.push({ action: { type: 'activateEquipment', targetUid: o.uid }, tag: `use ${selected.equipmentId} on shop ${o.cardId}` });
       }
     } else {
       out.push({ action: { type: 'activateEquipment' }, tag: `use ${selected.equipmentId}` });
@@ -125,7 +140,9 @@ export function equipmentCandidates(v: BotVisibleState): Candidate[] {
   }
   for (const e of usable) {
     if (e.selected) continue;
-    if (e.targetMode === 'friendly' && !EQUIPMENT_INDEX[e.equipmentId]?.mayTargetSelf && !v.board.some((c) => !e.sourceUids.includes(c.uid))) continue;
+    // Nothing it could legally be aimed at (the one aim rule, carried on the view) = not worth selecting. A two-aim
+    // Equipment needs a first pick AND a different second.
+    if (e.targetMode !== 'none' && !e.aimUids.some((a) => !e.aim2Uids || e.aim2Uids.some((b) => b !== a))) continue;
     out.push({ action: { type: 'selectEquipment', equipmentId: e.equipmentId }, tag: `select ${e.equipmentId}` });
   }
   return out;

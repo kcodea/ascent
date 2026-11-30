@@ -9,7 +9,7 @@ import { GAUNTLET_BUFF_FIELDS } from './buffs';
  *  member this list lacks (core exports no runtime keyword list). */
 const KEYWORD_SET: Record<Keyword, true> = {
   T: true, DS: true, V: true, W: true, R: true, C: true, M: true, SC: true, CN: true, FD: true,
-  IMM: true, ST: true, RL: true, SL: true, CR: true, EG: true, RB: true, RW: true,
+  IMM: true, ST: true, RL: true, SL: true, CR: true, EG: true, RB: true, RW: true, RC: true,
 };
 const KEYWORDS = Object.keys(KEYWORD_SET) as [Keyword, ...Keyword[]];
 const STAGE_TRIBES = TRIBES.filter((t) => t !== 'neutral') as [string, ...string[]];

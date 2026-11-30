@@ -5,7 +5,7 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import { makeRng } from '@game/core';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
@@ -47,6 +47,9 @@ export interface ShopCard {
   /** ANCIENTS × Membrance: this offer was made by Memory (a "Memory minion"). Set only on a run with Ancients on; read
    *  when it is bought (Genesis' first-buy copy). */
   memory?: boolean;
+  /** QUEST (`goal.ownType`, Triple Seeker; Cascades): the type this offer rolled when it showed up in the Shop
+   *  (`syncMinionQuestTypes`). Printed on the Shop card and carried onto the bought minion's `minionQuestTribe`. */
+  minionQuestTribe?: Tribe;
   /** Buffs applied to this offer while it's in the tavern (e.g. the hero power targeting
    *  a shop minion) — baked into the minion's stats/keywords when it's bought. */
   atk?: number;
@@ -413,6 +416,18 @@ export interface BoardCard {
   /** Tara: accumulated stat-grants across combats (from `CombatResult.playerAscendCount`). At the card's
    *  `ascendAt` threshold it ascends to `ascendInto` in settleCombat, keeping its stats. */
   ascendProgress?: number;
+  /** QUEST, THE MINION KEYWORD (`CardDef.quest`; nothing to do with `activeQuests`). This copy's progress toward its
+   *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
+  minionQuestProgress?: number;
+  /** QUEST: this copy's Quest has paid. It never pays again (a Gilded combine keeps the mark). */
+  minionQuestDone?: boolean;
+  /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
+   *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
+  minionQuestTribe?: Tribe;
+  /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
+   *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
+   *  original's progress: it starts its own Quest at 0 at the next action boundary. */
+  minionQuestOwner?: string;
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -1636,6 +1651,10 @@ export interface RunState {
   /** Wizened Gems (Set 2 + 3 Basic rune, 2026-11-23): Shop spells cast since the last payout (0-2). ONE running count
    *  across turns, the Shop, End of Turn and combat (`advanceWizenedGems` in core). */
   runeWizenedGemsTick?: number;
+  /** Cascades, Kobold Basic runes (2026-11-29): Ruby CARDS cast from hand since the last payout. Sleight of
+   *  Hand counts to 3 (0-2), Loose Change to 4 (0-3). Each carries across turns; Rubies are cast from hand in the Shop only. */
+  runeSleightOfHandTick?: number;
+  runeLooseChangeTick?: number;
   /** Rune of Clear Voices: the distinct Whisper ids cast from hand THIS turn (reset at turn setup). */
   clearVoicesIds?: string[];
   /** Rune of Clear Voices: paid this turn (its "Once per turn"; reset at turn setup). */
@@ -1905,7 +1924,7 @@ export interface RunState {
   /** Run-wide combat modifiers armed by completed quests (Blood Trail / Echoing Coop / Law of Teeth / The Old
    *  Hunt) — merged with the live Beast aura and threaded into `simulate()` each fight. `oldHunt` stores the
    *  per-Beast-attack aura step. Absent = none armed. */
-  questFlags?: { bloodTrail?: boolean; echoingCoop?: boolean; lawOfTeeth?: boolean; oldHunt?: number; deepHunger?: boolean; contractRewrite?: boolean; doubleLeftmostAttack?: boolean; feedingLine?: boolean; umbralEnergy?: boolean; emptyGraves?: boolean; crateringMissive?: boolean; passingSpears?: boolean; assemblyLine?: number; runeWarding?: boolean; runeFury?: boolean; runeSlaying?: boolean; runeForthcoming?: boolean; runeRallying?: boolean; runeRisingGraves?: boolean; runeBroodpit?: boolean; runeSpearline?: boolean; runeAppraisal?: boolean; runeSoulTaxes?: boolean; runeFirstClaws?: boolean; runePackcraft?: boolean; runeInheritance?: boolean; runeSalvage?: boolean; runeTwilight?: boolean; runeWarden?: boolean; runeRebirth?: boolean; runeAftershocks?: boolean; runeEngraving?: boolean; runeUnderdog?: boolean; runeGemGolem?: boolean; runeChef?: boolean; runeCarrionCoin?: number; runeFiveBanners?: boolean; runeCenterline?: boolean; runeSecondLitter?: boolean; runeDragonscale?: number; runeTemperedTime?: boolean; runeSavagery?: boolean; runeCrucible?: number; runeHerald?: boolean; runeUndertow?: number | boolean; runeMirrorMarch?: boolean; runeTrophy?: boolean; avengeFirstDouble?: boolean; candlelightToll?: boolean; gemheartCharge?: boolean; burningLegion?: number; runeVanguard?: boolean; runeFinality?: number; runeHatchery?: boolean; runeLastCall?: boolean; runeCinderLedger?: number; runeProcession?: boolean; runeGemstorm?: number; runeBloodAndCoin?: number; runeWildHunt?: number; runeLivingTreasure?: boolean; runeRemains?: number; runeReinvestment?: number; runeHuntingBell?: boolean; runeBrood?: number; runeLivingEchoes?: number; runeWarChorus?: boolean; runeFoodChain?: boolean; runeAttackingGems?: number; runeOverflow?: number; runeCounterpoint?: boolean; runeMammoth?: boolean; runeWarpath?: boolean; runeEmberline?: boolean; runeAshenPayroll?: number; runeBackbeat?: boolean; runeSpareChair?: boolean; runeAncestralRoar?: boolean; runeRubyShrapnel?: boolean; runeSharedScripture?: boolean; runeMoonhowl?: boolean; runeFloodedVault?: boolean; runeBattleRefraction?: boolean; runeWrangler?: boolean; runeLivingGeode?: boolean; runeDawnclaw?: boolean; runeSylus?: boolean; oldPack?: boolean; runeJungle?: boolean; runeBurrow?: boolean; runeBeastialSwarm?: boolean; runeZoo?: boolean; runeRuins?: boolean; runeGolems?: boolean; runeEngravingGems?: boolean; runeHerdingHorn?: boolean; runeDeathtouchedApple?: boolean; runeStokedMenagerie?: boolean; runeReturningPack?: number; runeGraveRefreshment?: number; runeShiftingFacets?: boolean; runeDeepeningVein?: boolean; runeFinalGate?: boolean; runeDreamedGraves?: boolean; runeOpenHand?: boolean; runeWakingReserve?: boolean; runeEchoingKobolds?: boolean; runeRubywire?: boolean; runeCombatativeRubies?: boolean; runeBodyCounting?: boolean; runeAggressiveGolems?: boolean; runeRupturedRubies?: boolean; runeWake?: boolean; runeSecondWind?: boolean; runeSoulToll?: boolean; runeGravedigger?: boolean; runeSoulFurnace?: boolean; runeRestless?: boolean; runeOpenGrave?: boolean; runeHeraldingStar?: boolean; runeStellarEchoes?: boolean; runeScatteredLight?: boolean; runeAfterglow?: boolean; runeStarsong?: boolean; runeGuidingStar?: boolean; runeGravity?: boolean; runeMeteorStorm?: boolean; runeCallAndAnswer?: boolean; runeEncore?: boolean; runeKindredHand?: boolean; runeWhetstone?: boolean; runeAnvil?: boolean; runeSatchel?: boolean; runeGemCrypt?: boolean; runePallbearer?: boolean; runeStarTap?: boolean; runeClosingTime?: boolean; runeGrimToast?: boolean; runeGemStar?: boolean; runeKeepsakeGem?: boolean; runeHeavyHand?: boolean; runeUnity?: boolean; runeSunpony?: boolean; runeRunicPrimer?: boolean; runeClearVoices?: boolean; runeSpellFedScales?: boolean; runeBorrowedFlame?: boolean; runeSpellTempering?: boolean; runeOpenTreasury?: boolean; runeDeepBreaths?: boolean; runeDefiantWings?: boolean; runeFinalUtterance?: boolean; runeEmberInheritance?: boolean; runeWarCouncil?: boolean; runeGrowingInferno?: boolean; runeRuneboundBrood?: boolean; runeUnbrokenScales?: boolean; runeRunicTransposition?: boolean; runeLastingWords?: boolean; runeTwinTongues?: boolean; runeOpenedVault?: boolean; runeBequeathedSecrets?: boolean; runeGoleming?: boolean; runeRedStart?: boolean; runeRoseysGarden?: boolean; runeReturnCustomers?: boolean; runeHazardPay?: boolean; runeShieldWall?: boolean; runeShatterproof?: boolean; runeWarmUp?: boolean; runeGoldenHandshake?: boolean; runeLateBloomer?: boolean; runeLoyalCustomer?: boolean; runeBloodscent?: boolean; runeLastHowl?: boolean; runeTrophyHunter?: boolean; runePitchforks?: boolean; runeImpLegion?: boolean; runeCollections?: boolean; runeFlamekeeper?: boolean; runeSequencing?: boolean; runeHatchlingRoost?: boolean; runeRubyDust?: boolean; runeRoughCut?: boolean; runeTopShelf?: boolean; runeDoubleBill?: boolean; runeBulwarkLine?: boolean; runeWholesale?: boolean; runeGrudge?: boolean; runeBastion?: boolean; runeMirrorSheen?: boolean; runeBigSpender?: boolean; runeRoyalTreasury?: boolean; runeFeralReturn?: boolean; runePackTactics?: boolean; runeBloodFrenzy?: boolean; runeHellfire?: boolean; runeWildfire?: boolean; runeEldersVoice?: boolean; runeGemRain?: boolean; runeShopMadness?: boolean; runeEndOfQuarter?: boolean; runeDrunkShopkeeper?: boolean; runeGemWhispers?: boolean; runeBrewedWhispers?: boolean; runeHauntedHand?: boolean; runeShallowGraves?: boolean; runeGraveTithe?: boolean; runeDeadWeight?: boolean; runeRankAndFile?: boolean; runeBonePile?: boolean; runeSecondBurial?: boolean; runeNightWatch?: boolean; runeRequiem?: boolean; runeUndyingLegion?: boolean; runeDeepBond?: boolean; runeUninvitedGuests?: boolean; runeDoubleTap?: boolean; runeWizenedGems?: boolean; runeLastDance?: boolean; runeWelcomeParty?: boolean; runeBonfire?: boolean; runeKindredRally?: boolean; runeDeepSlumber?: boolean };
+  questFlags?: { bloodTrail?: boolean; echoingCoop?: boolean; lawOfTeeth?: boolean; oldHunt?: number; deepHunger?: boolean; contractRewrite?: boolean; doubleLeftmostAttack?: boolean; feedingLine?: boolean; umbralEnergy?: boolean; emptyGraves?: boolean; crateringMissive?: boolean; passingSpears?: boolean; assemblyLine?: number; runeWarding?: boolean; runeFury?: boolean; runeSlaying?: boolean; runeForthcoming?: boolean; runeRallying?: boolean; runeRisingGraves?: boolean; runeBroodpit?: boolean; runeSpearline?: boolean; runeAppraisal?: boolean; runeSoulTaxes?: boolean; runeFirstClaws?: boolean; runePackcraft?: boolean; runeInheritance?: boolean; runeSalvage?: boolean; runeTwilight?: boolean; runeWarden?: boolean; runeRebirth?: boolean; runeAftershocks?: boolean; runeEngraving?: boolean; runeUnderdog?: boolean; runeGemGolem?: boolean; runeChef?: boolean; runeCarrionCoin?: number; runeFiveBanners?: boolean; runeCenterline?: boolean; runeSecondLitter?: boolean; runeDragonscale?: number; runeTemperedTime?: boolean; runeSavagery?: boolean; runeCrucible?: number; runeHerald?: boolean; runeUndertow?: number | boolean; runeMirrorMarch?: boolean; runeTrophy?: boolean; avengeFirstDouble?: boolean; candlelightToll?: boolean; gemheartCharge?: boolean; burningLegion?: number; runeVanguard?: boolean; runeFinality?: number; runeHatchery?: boolean; runeLastCall?: boolean; runeCinderLedger?: number; runeProcession?: boolean; runeGemstorm?: number; runeBloodAndCoin?: number; runeWildHunt?: number; runeLivingTreasure?: boolean; runeRemains?: number; runeReinvestment?: number; runeHuntingBell?: boolean; runeBrood?: number; runeLivingEchoes?: number; runeWarChorus?: boolean; runeFoodChain?: boolean; runeAttackingGems?: number; runeOverflow?: number; runeCounterpoint?: boolean; runeMammoth?: boolean; runeWarpath?: boolean; runeEmberline?: boolean; runeAshenPayroll?: number; runeBackbeat?: boolean; runeSpareChair?: boolean; runeAncestralRoar?: boolean; runeRubyShrapnel?: boolean; runeSharedScripture?: boolean; runeMoonhowl?: boolean; runeFloodedVault?: boolean; runeBattleRefraction?: boolean; runeWrangler?: boolean; runeLivingGeode?: boolean; runeDawnclaw?: boolean; runeSylus?: boolean; oldPack?: boolean; runeJungle?: boolean; runeBurrow?: boolean; runeBeastialSwarm?: boolean; runeZoo?: boolean; runeRuins?: boolean; runeGolems?: boolean; runeEngravingGems?: boolean; runeHerdingHorn?: boolean; runeDeathtouchedApple?: boolean; runeStokedMenagerie?: boolean; runeReturningPack?: number; runeGraveRefreshment?: number; runeShiftingFacets?: boolean; runeDeepeningVein?: boolean; runeFinalGate?: boolean; runeDreamedGraves?: boolean; runeOpenHand?: boolean; runeWakingReserve?: boolean; runeEchoingKobolds?: boolean; runeRubywire?: boolean; runeCombatativeRubies?: boolean; runeBodyCounting?: boolean; runeAggressiveGolems?: boolean; runeRupturedRubies?: boolean; runeWake?: boolean; runeSecondWind?: boolean; runeSoulToll?: boolean; runeGravedigger?: boolean; runeSoulFurnace?: boolean; runeRestless?: boolean; runeOpenGrave?: boolean; runeHeraldingStar?: boolean; runeStellarEchoes?: boolean; runeScatteredLight?: boolean; runeAfterglow?: boolean; runeStarsong?: boolean; runeGuidingStar?: boolean; runeGravity?: boolean; runeMeteorStorm?: boolean; runeCallAndAnswer?: boolean; runeEncore?: boolean; runeKindredHand?: boolean; runeWhetstone?: boolean; runeAnvil?: boolean; runeSatchel?: boolean; runeGemCrypt?: boolean; runePallbearer?: boolean; runeStarTap?: boolean; runeClosingTime?: boolean; runeGrimToast?: boolean; runeGemStar?: boolean; runeKeepsakeGem?: boolean; runeHeavyHand?: boolean; runeUnity?: boolean; runeSunpony?: boolean; runeRunicPrimer?: boolean; runeClearVoices?: boolean; runeSpellFedScales?: boolean; runeBorrowedFlame?: boolean; runeSpellTempering?: boolean; runeOpenTreasury?: boolean; runeDeepBreaths?: boolean; runeDefiantWings?: boolean; runeFinalUtterance?: boolean; runeEmberInheritance?: boolean; runeWarCouncil?: boolean; runeGrowingInferno?: boolean; runeRuneboundBrood?: boolean; runeUnbrokenScales?: boolean; runeRunicTransposition?: boolean; runeLastingWords?: boolean; runeTwinTongues?: boolean; runeOpenedVault?: boolean; runeBequeathedSecrets?: boolean; runeGoleming?: boolean; runeRedStart?: boolean; runeRoseysGarden?: boolean; runeReturnCustomers?: boolean; runeHazardPay?: boolean; runeShieldWall?: boolean; runeShatterproof?: boolean; runeWarmUp?: boolean; runeGoldenHandshake?: boolean; runeLateBloomer?: boolean; runeLoyalCustomer?: boolean; runeBloodscent?: boolean; runeLastHowl?: boolean; runeTrophyHunter?: boolean; runePitchforks?: boolean; runeImpLegion?: boolean; runeCollections?: boolean; runeFlamekeeper?: boolean; runeSequencing?: boolean; runeHatchlingRoost?: boolean; runeRubyDust?: boolean; runeRoughCut?: boolean; runeTopShelf?: boolean; runeDoubleBill?: boolean; runeBulwarkLine?: boolean; runeWholesale?: boolean; runeGrudge?: boolean; runeBastion?: boolean; runeMirrorSheen?: boolean; runeBigSpender?: boolean; runeRoyalTreasury?: boolean; runeFeralReturn?: boolean; runePackTactics?: boolean; runeBloodFrenzy?: boolean; runeHellfire?: boolean; runeWildfire?: boolean; runeEldersVoice?: boolean; runeGemRain?: boolean; runeShopMadness?: boolean; runeEndOfQuarter?: boolean; runeDrunkShopkeeper?: boolean; runeGemWhispers?: boolean; runeBrewedWhispers?: boolean; runeHauntedHand?: boolean; runeShallowGraves?: boolean; runeGraveTithe?: boolean; runeDeadWeight?: boolean; runeRankAndFile?: boolean; runeBonePile?: boolean; runeSecondBurial?: boolean; runeNightWatch?: boolean; runeRequiem?: boolean; runeUndyingLegion?: boolean; runeDeepBond?: boolean; runeHighKing?: boolean; runeUninvitedGuests?: boolean; runeDoubleTap?: boolean; runeWizenedGems?: boolean; runeLastDance?: boolean; runeWelcomeParty?: boolean; runeBonfire?: boolean; runeKindredRally?: boolean; runeDeepSlumber?: boolean; /* Cascades, Dwarves + Kobolds */ runeSharpened?: boolean; runePawnTicket?: boolean; runeSleightOfHand?: boolean; runeLooseChange?: boolean; runeGriffsNest?: boolean; /** Cascades */ runeToolBelt?: boolean; runeBountyBoard?: boolean };
   // ── Runeforge ──
   /** A Runeforge is open: a pending offer of rune ids to buy for their Gold cost. Like `questOffer`, while set
    *  the reducer blocks every non-`buyRune`/`skipRuneforge`/`rerollRuneforge` action and the UI pauses the
@@ -2261,6 +2280,10 @@ export interface RunState {
    *  copy held). One charge waiting at most (the Opened Vault shape): a trip while armed adds nothing. Carries across
    *  turns until spent. */
   lastCallArmed?: boolean;
+  /** LAST ORDERS (Cascades spell): "Your next Ale this turn casts twice." One charge per cast of the spell; the
+   *  next Dwarven Ale cast from hand casts that many additional times (`spellCasts`), then the charges are spent
+   *  (`spendLastCall`). Cleared at the turn boundary. */
+  lastOrdersArmed?: number;
   /** RETURN CUSTOMERS (Set 3 Dwarf Epic, owner 2026-10-23): Dwarves Sold this turn that already returned a plain copy
    *  (the first `RETURN_CUSTOMERS_PER_TURN` each turn do). Reset at the turn flip. */
   returnCustomersThisTurn?: number;
@@ -2435,6 +2458,11 @@ export interface RunState {
    *  your drag from hand, Crownvein's board-wide play, End of Turn mints, all of it — so one delta covers
    *  every source without touching a single play site. */
   rubyLandedFxSeq?: number;
+  /** QUEST (minion keyword), PRESENTATION ONLY: the Quest minions that completed in the Shop on the action that last
+   *  bumped `minionQuestFxSeq`, with the reward kind. Seq-gated like the payloads above; never read by the sim. For an
+   *  `evolve` reward `cardId` is the form it became. A Quest that completes mid-fight logs `minionQuestComplete`. */
+  minionQuestFxSeq?: number;
+  minionQuestFx?: { uid: string; cardId: string; reward: MinionQuestReward['kind'] }[];
   /** Every card a Ruby landed on this action — board minions first, then TAVERN OFFERS (a Ruby targets `any`,
    *  so it can buff a minion before you buy it). A LIST, not a single uid, because one card can play Rubies
    *  across the whole board (Frenzied Excavator, Ruby Excavation); the UI staggers the cue down this list so a
@@ -2953,6 +2981,10 @@ export interface GrantedEquipment {
    *  2026-09-11); the Start-of-Turn rebuild starts every entry fresh. Spent only once the shared bonus pool is
    *  empty — see `equipment.ts`. */
   ownChargeSpent: boolean;
+  /** Own charges spent BEYOND the first (Cascades: Tool Belt and Grand Architect give an Equipment more than one
+   *  own charge a turn). Own charges used = (`ownChargeSpent` ? 1 : 0) + this; what is left is
+   *  `equipmentOwnCapacity` minus that. Absent = 0. Reset with `ownChargeSpent`. */
+  ownExtraUses?: number;
   /** Was this Equipment ACTIVATED this turn (through the pool OR its own charge)? Rune of Amplification reads it
    *  at End of Turn — "Equipment you do not activate" — and the End-of-Turn expiry clears it. */
   usedThisTurn?: boolean;
@@ -2977,6 +3009,9 @@ export interface PlayerEquipmentState {
   bonusSpent: number;
   /** Gold off the next activation. Additive, floored at 0 by `equipmentCostOf`, expires at End of Turn. */
   temporaryCostReduction: number;
+  /** TUNE-UP (Cascades): Gold off the NEXT use of one Equipment, keyed by Equipment id. Additive, read by
+   *  `equipmentCostOf`, spent by that Equipment's next activation (`spendEquipmentDiscount`), gone at the turn boundary. */
+  nextUseDiscount?: Record<string, number>;
   /**
    * AMPLIFIED (owner design 2026-09-16) — per EQUIPMENT (keyed by id), the stack count (0 or 1: "Maximum 1 per
    * Equipment"). An Amplified Equipment TRIGGERS TWICE the next time it is activated, and the stack is consumed by
@@ -3108,7 +3143,7 @@ export type Action =
   /** Activate the SELECTED Equipment. ATOMIC (owner ruling 2026-08-28) — validate, pay, spend one shared
    *  allowance and resolve every trigger in one action, exactly as every hero power does. `targetUid` is
    *  required for a targeting Equipment; cancelling never dispatches this at all. */
-  | { type: 'activateEquipment'; targetUid?: string; /** The turn clock's reading (seconds LEFT) at activation — a
+  | { type: 'activateEquipment'; targetUid?: string; /** The SECOND aim of a two-aim Equipment (`secondTarget`; none since 2026-11-30). */ targetUid2?: string; /** The turn clock's reading (seconds LEFT) at activation — a
    *  clock-window Equipment (Thymepiece) anchors its window to it. The store fills it from `turnClock.get()`;
    *  absent (a test, an old recording) = the window runs to the end of the turn. */ clockSeconds?: number }
   /** A clock-window sell bonus (Thymepiece) ran out: the UI's clock tick dispatches this ONCE when `turnClock`

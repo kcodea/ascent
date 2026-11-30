@@ -340,7 +340,7 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/beasts.ts b2_derenor; packages/sim/src/recruit.ts applyCardsBought (minionsOnly)' },
     ],
     contentIds: ['b2_derenor'],
-    currentBehaviour: 'Conforms as of 2026-11-23 (new card). The Shop Tier ceiling, the count crossing turns and the Gilded payout follow King Brill and the other buy meters; the owner text does not say.',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-03: Derenor now pays every 5 minions bought. Conforms as of 2026-11-23 (new card). The Shop Tier ceiling, the count crossing turns and the Gilded payout follow King Brill and the other buy meters; the owner text does not say.',
     example: 'Derenor on the board, buy three minions and a spell: nothing. Buy a fourth minion: a random Beast.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/derenor.test.ts'], lastVerifiedAt: '2026-11-23' },
   },
@@ -421,7 +421,7 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/sets.ts SET3_PICKLES_IN_SET2' },
     ],
     contentIds: ['k3_splitpick'],
-    currentBehaviour: 'Conforms since 2026-11-25.',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-04: Pickles is now Tier 3 and a 3/4. Conforms since 2026-11-25.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/aleus.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {
@@ -439,5 +439,63 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ['e3_frank', 'n3_defender', 'n3_indy'],
     currentBehaviour: 'Conforms since 2026-11-25. Read as staying in The Underbelly, as the owner said of Pickles the same day.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/aleus.test.ts'], lastVerifiedAt: '2026-11-25' },
+  },
+  // ── Cascades, 2026-11-29: Equipment charges and cost ──
+  {
+    id: "R-EQUIP-CHARGES-01",
+    title: "An Equipment's own charges each turn: 1, plus Tool Belt, plus Grand Architect",
+    statement: "Each Equipment has its own charges each turn: 1, plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",
+    domain: "economy",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "n2_grandarchitect", quote: "Your **Equipment** can be used **twice** per turn and costs **(1)** less." },
+      { kind: "card-text", ref: "rune_tool_belt", quote: "Each of your **Equipment** can be used **1** more time each turn." },
+      { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
+      { kind: "code", ref: "packages/sim/src/equipment.ts equipmentOwnCapacity (the one charge rule), equipmentAuraOf" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: two Grand Architects do not stack; a Gilded Architect is three uses and (2) less; Tune-Up gives back every own charge, not one.",
+    contentIds: ["n2_grandarchitect", "rune_tool_belt", "sp_tuneup", "rune_overcharge"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-EQUIP-COST-01",
+    title: "What an Equipment costs: the flat cuts add up, then a \"costs 0\" rule wins, never below 0",
+    statement: "One rule prices an Equipment use. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
+    domain: "economy",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "n2_grandarchitect", quote: "Your **Equipment** can be used **twice** per turn and costs **(1)** less." },
+      { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
+      { kind: "card-text", ref: "rune_efficient_tooling", quote: "Your first **Equipment** activation each turn costs **2** less." },
+      { kind: "code", ref: "packages/sim/src/equipment.ts equipmentCostOf (the one cost rule)" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Efficient Tooling, Overcharge and Empty Hands already priced Set 3 Equipment this way; the Architect and Tune-Up terms are new. Builder reading the owner has not confirmed: the order (flat cuts first, then the costs-0 rules).",
+    contentIds: ["n2_grandarchitect", "sp_tuneup", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: 'R-SHOP-FREEZE-SLOT-01',
+    title: 'A frozen Shop lands the right-most and left-most slot buffs after it refills',
+    statement:
+      'When a frozen Shop carries into the next turn, the frozen offers are kept and the empty slots are refilled first. '
+      + 'Only then do the right-most and left-most SLOT buffs land (Right Hand Hank, Market Tormentor, Picnic, Showcase, '
+      + 'Display Case), on whatever sits in that slot. A refilled minion in the right-most slot takes the full '
+      + 'running total of the slot, exactly as the right-most of a fresh roll does. A frozen minion that is still the right-most (a '
+      + 'full frozen row) already wore the total, so it takes only what the slot grew by since: the buff from any '
+      + 'Right Hand Hank Echo in the combat just fought. A frozen minion that is no longer in the slot is never paid. A later Refresh '
+      + 'lands the total on the new right-most, as always: the buff belongs to the slot, not the minion.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'branch off and fix this - the minion that fills the empty slot on right-most should have the buff' },
+      { kind: 'code', ref: 'packages/sim/src/shop.ts topUpTavern (slotGain + inPlace stamp); packages/sim/src/reducer.ts advanceCombat frozen branches' },
+    ],
+    contentIds: ['dm_hank', 'dm_tormentor', 'sp_picnic', 'rune_showcase', 'rune_display_case'],
+    currentBehaviour:
+      'Conforms since 2026-11-30. Context: a Discord report (2026-11-30) froze the Shop with 2 minions left; Right Hand '
+      + 'Hank died in combat and the new Shop had no buff on its right-most minion (a tester confirmed: "the refreshed '
+      + 'minion in that slot should have the buff"). Before the fix the frozen top-up never landed the slot buffs at '
+      + 'all: Hank grew the run total but nothing in the new Shop wore it until the next Refresh or unfrozen turn.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/hankFrozenShop.test.ts', 'packages/sim/src/shopOfferStamp.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
 ];

@@ -256,7 +256,7 @@ export const GIFTS_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/core/src/effects/arena.ts spellCastBuffAll; packages/core/src/combat/simulate.ts runeRubyCastCombat (combat Rubies); packages/sim/src/recruit.ts fireSpellCastWatchersForRuby (includeRubies)" },
     ],
     contentIds: ["d3_matriarch"],
-    currentBehaviour: "Conforms as of 2026-10-15.",
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-09: the grant is now +4 Health, Gilded +8. Conforms as of 2026-10-15.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/set3Dragons1015.test.ts"], lastVerifiedAt: '2026-10-15' },
   },
   {

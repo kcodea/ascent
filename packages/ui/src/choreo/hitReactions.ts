@@ -46,6 +46,7 @@ const HIT_SIDE = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',
   'summon', 'reborn', 'attack', 'rally', 'shout', 'sc',
   'bonusGold', // a silent rider (R-COMBAT-GOLD-EVENT-01): the Gold a hit banked stays with the hit, never leads the reactions
+  'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders, they stay with the hit they counted
 ]);
 
 /** Does `e` belong to a pass's REACTION tail (as opposed to the volley itself)? See `HIT_SIDE`. */

@@ -2,6 +2,7 @@ import type { CombatEvent } from '@game/core';
 import { RESULT_TYPES, isRider, type Beat } from '../combatBeats';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart } from './hitReactions';
+import { isQuestBeat } from './questBeats';
 
 /**
  * The Moment Compiler — phase 1 of the combat choreographer (spec: docs/superpowers/specs/
@@ -59,6 +60,7 @@ export const DEFAULT_RULES: GroupingRules = {
     'toHand', 'handBuff', 'keyword', 'keywordLost',
     'teamSend', // DUOS (R-DUOS-RUNES-02): a Rally's team gift (Toot Toot) rides the swing like a `toHand`
     'bonusGold', // R-COMBAT-GOLD-EVENT-01: Gold banked for next turn rides the moment that banked it
+    'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders beside what they counted
     'runeSequence', // Rune of Sequencing's meter tick rides the cast that moved it
     'shopSpellTally', // Cinderchef's live Shop-spell count rides the cast that moved it
   ]),
@@ -203,6 +205,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       i++;
       // Both guards: never absorb across a WAVE boundary (partC), and DO absorb a shop-buff flash (Demon Horse).
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else if (t === 'shout') {
       // A SHOUT RE-FIRE and the consequences it produced — the contiguous run of consequence events behind it
@@ -211,6 +214,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       // its own frame commit, its own number roll, its own beat of screen time. MUST mirror `buildBeats`.
       i++;
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else {
       i++;

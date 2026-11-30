@@ -14,7 +14,7 @@ import { HUM_PER_TURN } from './whisper';
  *  - GATHERER (T4 5/4)  "Rally: Get a random Dragon."                                  R-DRAGON-GATHERER-01
  *  - GRAVUS (T5 8/3, Dragon + Undead) "Echo: Give this minion's Attack to 2 friendly minions."  R-DRAGON-GRAVUS-01
  *  - WELL WATCHER (T5 8/8) "Whisper: Discover a Dragon." (Well of Dragons)              R-WHISPER-08
- *  - MATRIARCH (T6 4/12) "When you cast a spell, give your minions +3 Health."          R-SPELL-MATRIARCH-01
+ *  - MATRIARCH (T6 4/12) "When you cast a spell, give your minions +4 Health." (+3 until 2026-11-29)  R-SPELL-MATRIARCH-01
  *  - WOOZY (T3 5/3) "Avenge (3): Get 2 Whispers."                                       R-WHISPER-09
  *  - IMMUNE IGGY (T5 7/2) "Immune while attacking. (Twice per combat)"                  R-IMMUNE-IGGY-01
  *  - HUM (T2 2/5) "The first Whisper cast on this each turn is permanent."              R-WHISPER-10
@@ -168,8 +168,9 @@ describe('R-WHISPER-08: Well Watcher grants Well of Dragons, "Discover a Dragon"
   });
 });
 
-describe('R-SPELL-MATRIARCH-01: Matriarch, "When you cast a spell, give your minions +3 Health."', () => {
-  it('Shop: a Whisper and a Ruby both count; permanent; Gilded +6', () => {
+// Owner card notes 2026-11-29 (every set): +4 Health (was +3), Gilded +8.
+describe('R-SPELL-MATRIARCH-01: Matriarch, "When you cast a spell, give your minions +4 Health."', () => {
+  it('Shop: a Whisper and a Ruby both count; permanent; Gilded +8', () => {
     for (const golden of [false, true]) {
       let s = run({ board: [bc('q', 'd3_matriarch', { golden }), bc('t', 'd4_tolan'), bc('x', 'venom')], hand: [bc('r', 'ruby')] });
       s = nextTurn(s);
@@ -177,12 +178,12 @@ describe('R-SPELL-MATRIARCH-01: Matriarch, "When you cast a spell, give your min
       const h0 = hp();
       s = cast(s, whispersIn(s, 'w4_runebind')[0]!.uid, 'x'); // a Whisper
       const h1 = hp();
-      expect(h1[0]! - h0[0]!, 'Matriarch itself').toBe(golden ? 6 : 3);
-      expect(h1[1]! - h0[1]!).toBe(golden ? 6 : 3);
+      expect(h1[0]! - h0[0]!, 'Matriarch itself').toBe(golden ? 8 : 4);
+      expect(h1[1]! - h0[1]!).toBe(golden ? 8 : 4);
       const rubyUid = s.hand.find((c) => c.cardId === 'ruby')?.uid;
       if (rubyUid) {
         s = act(s, { type: 'play', uid: rubyUid, targetUid: 't' } as Action); // a Ruby
-        expect(at(s, 'q').health - h1[0]!, 'a Ruby is a spell').toBe(golden ? 6 : 3);
+        expect(at(s, 'q').health - h1[0]!, 'a Ruby is a spell').toBe(golden ? 8 : 4);
       }
       const keep = at(s, 'q').health;
       s = nextTurn(s);
@@ -190,16 +191,16 @@ describe('R-SPELL-MATRIARCH-01: Matriarch, "When you cast a spell, give your min
     }
   });
 
-  it('combat: Whaloo\'s Runebind casts and a Ruby played in combat each give +3 Health (a combat buff), per side', () => {
+  it('combat: Whaloo\'s Runebind casts and a Ruby played in combat each give +4 Health (a combat buff), per side', () => {
     const r = fight([m('d4_galas', { health: 60 }), m('d3_whaloo', { attack: 0, health: 100 }), m('d3_matriarch', { attack: 0, health: 100 })], wall());
     const q = r.initial.player[2]!.uid;
     const casts = r.events.filter((e) => e.type === 'sc' && e.spellId === 'w4_runebind').length;
-    const gifts = r.events.filter((e) => e.type === 'buff' && e.source === q && e.health === 3 && e.attack === 0);
+    const gifts = r.events.filter((e) => e.type === 'buff' && e.source === q && e.health === 4 && e.attack === 0);
     expect(casts).toBeGreaterThan(0);
     expect(gifts.length).toBe(casts * 3); // all three living friendlies, once per cast
     const ruby = fight([m('k3_korn', { health: 60 }), m('d3_matriarch', { attack: 0, health: 100 })], wall());
     const q2 = ruby.initial.player[1]!.uid;
-    expect(ruby.events.some((e) => e.type === 'buff' && e.source === q2 && e.health === 3), 'a combat Ruby is a spell').toBe(true);
+    expect(ruby.events.some((e) => e.type === 'buff' && e.source === q2 && e.health === 4), 'a combat Ruby is a spell').toBe(true);
     // The enemy's Rubies never pay the player's Matriarch.
     const foe = fight([m('d3_matriarch', { attack: 0, health: 100 })], [m('k3_korn', { health: 60 })]);
     expect(foe.events.some((e) => e.type === 'buff' && e.source === foe.initial.player[0]!.uid)).toBe(false);

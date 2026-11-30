@@ -1,0 +1,490 @@
+/**
+ * CASCADES, NEUTRALS + SPELLS (owner roster 2026-11-29): five neutrals, five Shop spells, two Basic runes.
+ *
+ * Every test drives the REAL reducer wherever an action exists (a buy, a play, a cast, a sale, an Equipment activation,
+ * a Runeforge purchase, a turn). One block per card, plus the Equipment charge and cost combinations: Tool Belt, Grand
+ * Architect and Tune-Up are terms of the two existing rules (`equipmentOwnCapacity`, `equipmentCostOf`), so they are
+ * tested together with the three Equipment runes that joined Cascades (Efficient Tooling, Overcharge, Empty Hands).
+ */
+import { describe, expect, it } from 'vitest';
+import type { CardDef, Tribe } from '@game/core';
+import { BLOODPOT, CARD_INDEX, CardDefSchema, EPIC_RUNES, EQUIPMENT_INDEX, RUNES, SETS, TITAN_HAMMER, equipmentOf } from '@game/content';
+import { CONFIG, createRun, deserialize, reduce, serialize, spellCasts, type Action, type BoardCard, type BoardSnapshot, type RunState, type ShopCard } from './index';
+import { equipmentAuraOf, equipmentChargesOf, equipmentCostOf, equipmentOwnCapacity, equipmentState } from './equipment';
+import { gildMinion, hasEquip } from './recruit';
+import { BOUNTY_BOARD_GOLD } from './minionQuest';
+import { distinctTypesControlled } from './cascadesNeutrals';
+import { runSpells } from './spellPool';
+import { spellFizzles } from './spellFizzle';
+
+const SET = 'set5';
+const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
+const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect'];
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'];
+
+// Plain typed bodies for the tests (never drawable).
+const probe = (id: string, over: Partial<CardDef> = {}): CardDef =>
+  ({ id, name: id, tribe: 'neutral', tier: 1, attack: 1, health: 30, keywords: [], effects: [], text: '', token: true, ...over } as CardDef);
+const PROBES: CardDef[] = [
+  probe('o32_filler'),
+  ...TRIBES.map((t) => probe(`o32_${t}`, { tribe: t })),
+  probe('o32_dual', { tribe: 'dragon', tribe2: 'demon' }),
+  probe('o32_dmgquest', { attack: 5, quest: { goal: { kind: 'damageDealt', count: 1 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } } }),
+];
+for (const c of PROBES) CARD_INDEX[c.id] = c;
+
+const card = (id: string, uid: string, over: Partial<BoardCard> = {}): BoardCard => {
+  const c = CARD_INDEX[id]!;
+  return { uid, cardId: id, tribe: c.tribe, attack: c.attack, health: c.health, keywords: [...c.keywords], golden: false, ...over } as BoardCard;
+};
+const armed = (id: string, uid: string, progress = 0, over: Partial<BoardCard> = {}): BoardCard =>
+  card(id, uid, { minionQuestOwner: uid, minionQuestProgress: progress, ...over });
+const run = (board: BoardCard[] = [], hand: BoardCard[] = [], over: Partial<RunState> = {}): RunState =>
+  ({ ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, SET), tribes: TRIBES, phase: 'recruit', tier: 6, embers: 60, discover: undefined, discoverQueue: undefined, board, hand, ...over } as RunState);
+const act = (s: RunState, a: Action): RunState => reduce(s, a);
+const at = (s: RunState, uid: string): BoardCard => [...s.board, ...s.hand].find((c) => c.uid === uid)!;
+const play = (s: RunState, uid: string, targetUid?: string): RunState => act(s, { type: 'play', uid, toIndex: s.board.length, ...(targetUid ? { targetUid } : {}) });
+const sell = (s: RunState, uid: string): RunState => act(s, { type: 'sell', uid });
+const activate = (s: RunState, targetUid?: string): RunState => act(s, { type: 'activateEquipment', ...(targetUid ? { targetUid } : {}) });
+/** Any successful action reaches the action boundary: sell a filler. */
+const poke = (s: RunState): RunState => sell({ ...s, board: [...s.board, card('o32_filler', 'poke')] }, 'poke');
+const foe = (s: RunState): BoardSnapshot => ({
+  v: 1, wave: s.wave, heroId: 'indy', resolve: 30, tier: 1, triples: 0, tribes: [], threat: 'glass', power: 1,
+  minions: [{ cardId: 'sandbag', attack: 0, health: 400, keywords: ['T'] }], seed: 1, origin: 'self',
+} as BoardSnapshot);
+const faceOmen = (s: RunState): RunState => act({ ...s, servedBoards: { [s.wave]: foe(s) } }, { type: 'faceOmen' });
+const nextShop = (s: RunState): RunState => {
+  const n = act(faceOmen(s), { type: 'resolveCombat' });
+  expect(n.phase).toBe('recruit');
+  return n;
+};
+const offered = (s: RunState): string[] => s.discover ?? [];
+const withRune = (id: string, s: RunState): RunState => act({ ...s, runeforgeOffer: [id] } as RunState, { type: 'buyRune', index: 0 });
+const procs = (s: RunState, id: string): number => s.runeProcs?.[id] ?? 0;
+const CONTRACT = EQUIPMENT_INDEX['contract']!;
+
+describe('Cascades neutrals + spells: the roster', () => {
+  it('every new card is valid data, in Cascades, with a Gilded text where it can be Gilded', () => {
+    const own = new Set(SETS.set5.own.map((c) => c.id));
+    for (const id of [...NEW_MINIONS, ...NEW_SPELLS, 'n2_stopwatch_done']) {
+      const def = CARD_INDEX[id]!;
+      expect(def, id).toBeDefined();
+      expect(() => CardDefSchema.parse(def), id).not.toThrow();
+      expect(own.has(id), `${id} is in Cascades`).toBe(true);
+      expect(`${def.text} ${def.goldenText ?? ''}`, `${id} text`).not.toMatch(/—|--|\bOath\b|\bclimb\b/i);
+    }
+    for (const id of NEW_MINIONS.filter((x) => x !== 'n2_tripleseeker')) expect(CARD_INDEX[id]!.goldenText, `${id} Gilded text`).toBeTruthy();
+    expect(CARD_INDEX['n2_tripleseeker']!.goldenText, 'it can never be Gilded').toBeUndefined();
+    expect(CARD_INDEX['n2_stopwatch_done']!.token, 'the reward form is never drawable').toBe(true);
+    expect(SETS.set3.own.some((c) => NEW_SPELLS.includes(c.id) || NEW_MINIONS.includes(c.id)), 'none leaked into Set 3').toBe(false);
+  });
+  it('Tool Belt and Bounty Board are Basic runes, Cascades only, with no tribe gate', () => {
+    for (const id of ['rune_tool_belt', 'rune_bounty_board']) {
+      const r = RUNES.find((x) => x.id === id)!;
+      expect(r, id).toBeDefined();
+      expect(r.sets).toEqual(['set5']);
+      expect(r.tribes).toBeUndefined();
+      expect(EPIC_RUNES.some((x) => x.id === id)).toBe(false);
+    }
+  });
+});
+
+describe('Stopwatch', () => {
+  it('counts minions sold, then becomes the Sell form, keeping its stats', () => {
+    let s = run([armed('n2_stopwatch', 'q', 5, { attack: 9, health: 9 }), card('o32_filler', 'a')]);
+    s = sell(s, 'a');
+    expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch_done', attack: 9, health: 9 });
+    expect(CARD_INDEX[at(s, 'q').cardId]!.name).toBe('Stopwatch');
+  });
+  it('one sale short, it is still the Quest form', () => {
+    const s = sell(run([armed('n2_stopwatch', 'q', 4), card('o32_filler', 'a')]), 'a');
+    expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch', minionQuestProgress: 5 });
+  });
+  it('the Sell form gives a random minion of EXACTLY your Shop Tier (Gilded: two)', () => {
+    for (const tier of [2, 4]) {
+      const s = sell(run([card('n2_stopwatch_done', 'q')], [], { tier }), 'q');
+      expect(s.hand.length).toBe(1);
+      expect(CARD_INDEX[s.hand[0]!.cardId]!.tier, `Shop Tier ${tier}`).toBe(tier);
+      expect(CARD_INDEX[s.hand[0]!.cardId]!.spell).toBeFalsy();
+    }
+    const g = sell(run([card('n2_stopwatch_done', 'q', { golden: true })], [], { tier: 3 }), 'q');
+    expect(g.hand.map((c) => CARD_INDEX[c.cardId]!.tier)).toEqual([3, 3]);
+  });
+  it('the Quest form gives nothing when sold', () => {
+    expect(sell(run([armed('n2_stopwatch', 'q', 3)]), 'q').hand).toEqual([]);
+  });
+});
+
+describe('Time Capsule', () => {
+  it('counts each turn it starts on the board and Discovers a Tier 6 minion on the fifth', () => {
+    let s = run([armed('n2_timecapsule', 'q', 3)]);
+    s = nextShop(s);
+    expect(at(s, 'q').minionQuestProgress).toBe(4);
+    expect(offered(s)).toEqual([]);
+    s = nextShop(s);
+    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 5, minionQuestDone: true });
+    expect(offered(s).length).toBeGreaterThan(0);
+    for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, id).toBe(6);
+  });
+  it('Gilded: two Discovers', () => {
+    const s = nextShop(run([armed('n2_timecapsule', 'q', 4, { golden: true })]));
+    expect((s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0)).toBe(2);
+  });
+  it('does not count while it is in hand', () => {
+    const s = nextShop(run([], [card('n2_timecapsule', 'q')]));
+    expect(at(s, 'q').minionQuestProgress ?? 0).toBe(0);
+  });
+});
+
+describe('Triple Seeker', () => {
+  const offer = (uid: string): ShopCard => ({ uid, cardId: 'n2_tripleseeker', cost: 3 } as ShopCard);
+  const inShop = (): RunState => poke({ ...run(), shop: [offer('s1'), offer('s2')] });
+
+  it('rolls its type when it shows up in the Shop, and the type survives the buy, the hand and the board', () => {
+    let s = inShop();
+    const rolled = s.shop.find((o) => o.uid === 's1')!.minionQuestTribe!;
+    expect(TRIBES, 'a type the run sells').toContain(rolled);
+    s = act(s, { type: 'buy', uid: 's1' });
+    const bought = s.hand.find((c) => c.cardId === 'n2_tripleseeker')!;
+    expect(bought.minionQuestTribe, 'in hand').toBe(rolled);
+    s = play(s, bought.uid);
+    expect(at(s, bought.uid)).toMatchObject({ minionQuestTribe: rolled, minionQuestProgress: 0, minionQuestOwner: bought.uid });
+    s = poke(poke(s));
+    expect(at(s, bought.uid).minionQuestTribe, 'never re-rolled').toBe(rolled);
+  });
+  it('the roll is seeded: the same run rolls the same types, and a save keeps them', () => {
+    const a = inShop();
+    const b = inShop();
+    expect(a.shop.map((o) => o.minionQuestTribe)).toEqual(b.shop.map((o) => o.minionQuestTribe));
+    expect(deserialize(serialize(a)).shop.map((o) => o.minionQuestTribe)).toEqual(a.shop.map((o) => o.minionQuestTribe));
+  });
+  it('a copy that reaches the hand without a Shop offer rolls there', () => {
+    const s = poke(run([], [card('n2_tripleseeker', 'h')]));
+    expect(TRIBES).toContain(at(s, 'h').minionQuestTribe);
+  });
+  it('counts only minions of its type played from hand, and pays one Triple Reward at six', () => {
+    let s = run([armed('n2_tripleseeker', 'q', 4, { minionQuestTribe: 'beast' })], [card('o32_dragon', 'd'), card('o32_beast', 'b1'), card('o32_beast', 'b2')]);
+    s = play(s, 'd');
+    expect(at(s, 'q').minionQuestProgress, 'a Dragon is not its type').toBe(4);
+    s = play(s, 'b1');
+    expect(at(s, 'q').minionQuestProgress).toBe(5);
+    expect(s.hand.some((c) => c.cardId === 'discoverspell')).toBe(false);
+    s = play(s, 'b2');
+    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 6, minionQuestDone: true });
+    expect(s.hand.filter((c) => c.cardId === 'discoverspell').length, 'one Triple Reward').toBe(1);
+  });
+  it("can't be Gilded: three copies do not combine, and a Gild effect skips it", () => {
+    const three = poke(run([card('n2_tripleseeker', 'a'), card('n2_tripleseeker', 'b')], [card('n2_tripleseeker', 'c')]));
+    expect([...three.board, ...three.hand].filter((c) => c.cardId === 'n2_tripleseeker').length).toBe(3);
+    expect([...three.board, ...three.hand].some((c) => c.golden)).toBe(false);
+    const c = card('n2_tripleseeker', 'x');
+    gildMinion(c, run());
+    expect(c).toMatchObject({ golden: false, attack: 3, health: 3 });
+    // Golden Touch (gild a random Shop minion) never picks its offer.
+    const touch = CARD_INDEX['goldentouch'] ?? Object.values(CARD_INDEX).find((d) => d.effects.some((e) => e.do === 'spellGildRandomTavern'))!;
+    const s = play({ ...run([], [card(touch.id, 'gt')]), shop: [offer('s1')] }, 'gt');
+    expect(s.shop.find((o) => o.uid === 's1')?.golden ?? false).toBe(false);
+  });
+});
+
+describe('Mercenary and the Contract', () => {
+  it('playing it grants Contract at 2 Gold', () => {
+    const s = play(run([], [card('n2_mercenary', 'm')]), 'm');
+    expect(equipmentOf(CARD_INDEX['n2_mercenary'])).toBe(CONTRACT);
+    expect(equipmentState(s).available.map((g) => g.equipmentId)).toEqual(['contract']);
+    expect(equipmentCostOf(s, CONTRACT)).toBe(2);
+  });
+  it('using it Discovers minions of types you do not control, for 2 Gold, once per turn', () => {
+    let s = play(run([card('o32_beast', 'b'), card('o32_dragon', 'd')], [card('n2_mercenary', 'm')]), 'm');
+    const gold = s.embers;
+    s = activate(s);
+    expect(gold - s.embers).toBe(2);
+    expect(offered(s).length).toBeGreaterThan(0);
+    for (const id of offered(s)) {
+      const def = CARD_INDEX[id]!;
+      expect(['kobold', 'demon', 'dwarf'].some((t) => def.tribe === t || def.tribe2 === t) || !!def.universalTribe, `${id} is a type not on the board`).toBe(true);
+    }
+    expect(equipmentChargesOf(s, 'contract')).toBe(0);
+  });
+  it('Gilded: two Discovers', () => {
+    const s = activate(play(run([card('o32_beast', 'b')], [card('n2_mercenary', 'm', { golden: true })]), 'm'));
+    expect((s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0)).toBe(2);
+  });
+});
+
+describe('Equipment charges and cost: Grand Architect, Tool Belt, Tune-Up and the Cascades Equipment runes', () => {
+  /** Frank (Bloodpot, 1 Gold) and the Sculptor (Titan Hammer, 3 Gold) on the board, both held, plus a target. */
+  const smiths = (extra: BoardCard[] = [], over: Partial<RunState> = {}): RunState => {
+    let s = run([card('o32_filler', 'x'), ...extra], [card('e3_frank', 'f'), card('e3_sculptor', 't')], over);
+    s = play(s, 'f');
+    s = play(s, 't');
+    return act(s, { type: 'selectEquipment', equipmentId: BLOODPOT.id });
+  };
+  const useAll = (s: RunState): { s: RunState; uses: number } => {
+    let uses = 0;
+    for (let i = 0; i < 12; i++) {
+      const next = activate(s, 'x');
+      if (next === s) break;
+      s = next;
+      uses++;
+    }
+    return { s, uses };
+  };
+
+  it('baseline: one use each, at the printed cost', () => {
+    const s = smiths();
+    expect(equipmentOwnCapacity(s)).toBe(1);
+    expect([equipmentCostOf(s, BLOODPOT), equipmentCostOf(s, TITAN_HAMMER)]).toEqual([1, 3]);
+    expect(useAll(s).uses).toBe(1);
+  });
+  it('Grand Architect: twice per turn and (1) less, only while it is on your board', () => {
+    let s = smiths([card('n2_grandarchitect', 'ga')]);
+    expect(equipmentAuraOf(s)).toEqual({ uses: 1, less: 1 });
+    expect([equipmentChargesOf(s, BLOODPOT.id), equipmentChargesOf(s, TITAN_HAMMER.id)]).toEqual([2, 2]);
+    expect([equipmentCostOf(s, BLOODPOT), equipmentCostOf(s, TITAN_HAMMER)]).toEqual([0, 2]);
+    const gold = s.embers;
+    const used = useAll(s);
+    expect(used.uses, 'Bloodpot fired twice').toBe(2);
+    expect(gold - used.s.embers, 'at 0 Gold each').toBe(0);
+    expect(equipmentChargesOf(used.s, TITAN_HAMMER.id), 'each Equipment has its own two').toBe(2);
+    // In hand it does nothing.
+    s = smiths([], { });
+    s = { ...s, hand: [...s.hand, card('n2_grandarchitect', 'ga')] };
+    expect(equipmentOwnCapacity(s)).toBe(1);
+    expect(equipmentCostOf(s, TITAN_HAMMER)).toBe(3);
+  });
+  it('Grand Architect leaving mid-turn takes the unused charge with it; arriving mid-turn adds one', () => {
+    let s = activate(smiths([card('n2_grandarchitect', 'ga')]), 'x'); // one of two used
+    expect(equipmentChargesOf(s, BLOODPOT.id)).toBe(1);
+    s = sell(s, 'ga');
+    expect(equipmentChargesOf(s, BLOODPOT.id), 'sold: back to one a turn, already used').toBe(0);
+    let late = activate(smiths(), 'x');
+    expect(equipmentChargesOf(late, BLOODPOT.id)).toBe(0);
+    late = play({ ...late, hand: [card('n2_grandarchitect', 'ga')] }, 'ga');
+    expect(equipmentChargesOf(late, BLOODPOT.id), 'played after a use: one more').toBe(1);
+  });
+  it('Gilded Grand Architect: three times and (2) less; two Architects do not stack', () => {
+    const g = smiths([card('n2_grandarchitect', 'ga', { golden: true })]);
+    expect(equipmentOwnCapacity(g)).toBe(3);
+    expect(equipmentCostOf(g, TITAN_HAMMER)).toBe(1);
+    expect(useAll(g).uses).toBe(3);
+    const two = smiths([card('n2_grandarchitect', 'ga'), card('n2_grandarchitect', 'gb')]);
+    expect(equipmentOwnCapacity(two)).toBe(2);
+    expect(equipmentCostOf(two, TITAN_HAMMER)).toBe(2);
+  });
+  it('Tool Belt: one more use on each Equipment, per copy, bought at the Runeforge', () => {
+    let s = withRune('rune_tool_belt', smiths());
+    expect(s.questFlags?.runeToolBelt).toBe(true);
+    expect([equipmentChargesOf(s, BLOODPOT.id), equipmentChargesOf(s, TITAN_HAMMER.id)]).toEqual([2, 2]);
+    expect(equipmentCostOf(s, BLOODPOT), 'no cost change').toBe(1);
+    expect(useAll(s).uses).toBe(2);
+    s = withRune('rune_tool_belt', s);
+    expect(equipmentOwnCapacity(s), 'a second copy adds another').toBe(3);
+  });
+  it('Tool Belt + Grand Architect add up: three uses, and the charges come back next turn', () => {
+    let s = withRune('rune_tool_belt', smiths([card('n2_grandarchitect', 'ga')]));
+    expect(equipmentOwnCapacity(s)).toBe(3);
+    const used = useAll(s);
+    expect(used.uses).toBe(3);
+    s = nextShop(used.s);
+    expect(equipmentChargesOf(s, BLOODPOT.id), 'rebuilt at Start of Turn').toBe(3);
+  });
+  it('Efficient Tooling + Grand Architect: the reductions add on the first use, then only the Architect', () => {
+    let s = withRune('rune_efficient_tooling', smiths([card('n2_grandarchitect', 'ga')]));
+    s = act(s, { type: 'selectEquipment', equipmentId: TITAN_HAMMER.id });
+    expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1 - 2').toBe(0);
+    const gold = s.embers;
+    s = activate(s, 'x');
+    expect(s.embers).toBe(gold);
+    expect(procs(s, 'rune_efficient_tooling')).toBe(1);
+    expect(equipmentCostOf(s, TITAN_HAMMER), 'second use: 3 - 1').toBe(2);
+    s = activate(s, 'x');
+    expect(gold - s.embers).toBe(2);
+  });
+  it('Efficient Tooling is not credited when the Architect already made the use free', () => {
+    let s = withRune('rune_efficient_tooling', smiths([card('n2_grandarchitect', 'ga')])); // Bloodpot: 1 - 1 = 0 already
+    s = activate(s, 'x');
+    expect(procs(s, 'rune_efficient_tooling')).toBe(0);
+  });
+  it('Overcharge + Tool Belt: the free first use spends no charge, so two more follow', () => {
+    const s = withRune('rune_tool_belt', withRune('rune_overcharge', smiths()));
+    expect(equipmentCostOf(s, BLOODPOT)).toBe(0);
+    const gold = s.embers;
+    const used = useAll(s);
+    expect(used.uses, '1 free + 2 own').toBe(3);
+    expect(gold - used.s.embers, 'the two charged uses cost 1 each').toBe(2);
+  });
+  it('Empty Hands (costs 0) stays 0 with the Architect, and its Equipment still gets the extra use', () => {
+    const s = smiths([card('n2_grandarchitect', 'ga')], { equipmentFreeCards: ['e3_sculptor'] });
+    expect(equipmentCostOf(s, TITAN_HAMMER)).toBe(0);
+    expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(2);
+  });
+  it('the extra-use state survives a save', () => {
+    const s = activate(activate(smiths([card('n2_grandarchitect', 'ga', { golden: true })]), 'x'), 'x');
+    expect(equipmentChargesOf(s, BLOODPOT.id)).toBe(1);
+    expect(equipmentChargesOf(deserialize(serialize(s)), BLOODPOT.id)).toBe(1);
+  });
+
+  describe('Tune-Up', () => {
+    const tune = (s: RunState): RunState => play({ ...s, hand: [...s.hand, card('sp_tuneup', 'tu')] }, 'tu');
+    it('refreshes the selected Equipment and takes 1 off its next use only', () => {
+      let s = act(smiths(), { type: 'selectEquipment', equipmentId: TITAN_HAMMER.id });
+      s = activate(s, 'x');
+      expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(0);
+      s = tune(s);
+      expect(equipmentChargesOf(s, TITAN_HAMMER.id), 'refreshed').toBe(1);
+      expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1').toBe(2);
+      expect(equipmentCostOf(s, BLOODPOT), 'the other Equipment is untouched').toBe(1);
+      s = activate(s, 'x');
+      expect(equipmentCostOf(s, TITAN_HAMMER), 'the discount was that one use').toBe(3);
+    });
+    it('gives back every own charge with Tool Belt and Grand Architect, and stacks with their cost cut', () => {
+      let s = withRune('rune_tool_belt', smiths([card('n2_grandarchitect', 'ga')]));
+      s = act(s, { type: 'selectEquipment', equipmentId: TITAN_HAMMER.id });
+      s = useAll(s).s;
+      expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(0);
+      s = tune(s);
+      expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(3);
+      expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1 (Architect) - 1 (Tune-Up)').toBe(1);
+    });
+    it('its discount is gone at the end of the turn', () => {
+      const s = nextShop(tune(smiths()));
+      expect(equipmentCostOf(s, BLOODPOT)).toBe(1);
+      expect(equipmentState(s).nextUseDiscount).toBeUndefined();
+    });
+    it('is only offered with an Equipment in play, and a cast with none held is refused', () => {
+      const none = run();
+      expect(runSpells(none).some((c) => c.id === 'sp_tuneup')).toBe(false);
+      expect(runSpells(smiths()).some((c) => c.id === 'sp_tuneup')).toBe(true);
+      expect(runSpells(run([card('e3_frank', 'f')])).some((c) => c.id === 'sp_tuneup'), 'a board Equip minion is enough').toBe(true);
+      const held = { ...none, hand: [card('sp_tuneup', 'tu')] };
+      expect(spellFizzles(held, CARD_INDEX['sp_tuneup']!)).toBe(true);
+      const after = play(held, 'tu');
+      expect(after.hand.map((c) => c.uid), 'kept in hand').toEqual(['tu']);
+      expect(after.embers, 'no Gold spent').toBe(held.embers);
+    });
+  });
+});
+
+describe('Pocket Change', () => {
+  const cast = (board: BoardCard[]): { before: RunState; after: RunState } => {
+    const before = run(board, [card('sp_pocketchange', 'pc')]);
+    return { before, after: play(before, 'pc') };
+  };
+  it('three different types: gain 3 Gold', () => {
+    const { before, after } = cast([card('o32_beast', 'a'), card('o32_dragon', 'b'), card('o32_kobold', 'c')]);
+    expect(after.embers - before.embers).toBe(3);
+    expect(after.hand).toEqual([]);
+  });
+  it('two types: the cast is refused, the card and the Gold stay', () => {
+    const { before, after } = cast([card('o32_beast', 'a'), card('o32_beast', 'a2'), card('o32_dragon', 'b'), card('o32_filler', 'n')]);
+    expect(after.embers).toBe(before.embers);
+    expect(after.hand.map((c) => c.uid)).toEqual(['pc']);
+  });
+  it('one type per minion: a dual-type minion is one type, and it takes whichever is free', () => {
+    expect(distinctTypesControlled(run([card('o32_dual', 'x')]))).toBe(1);
+    expect(distinctTypesControlled(run([card('o32_dual', 'x'), card('o32_dragon', 'd')])), 'Dragon/Demon beside a Dragon = 2').toBe(2);
+    expect(distinctTypesControlled(run([card('o32_dragon', 'd'), card('o32_dual', 'x'), card('o32_demon', 'm')])), 'three minions, two types').toBe(2);
+    expect(distinctTypesControlled(run([card('o32_filler', 'n'), card('o32_filler', 'n2'), card('o32_filler', 'n3')])), 'Neutral is not a type').toBe(0);
+  });
+});
+
+describe('Last Orders', () => {
+  const ALES = ['wo_mine', 'wo_reinforcement', 'wo_champion', 'wo_health', 'wo_attack'];
+  it('gives a Dwarven Ale, and the next Ale cast from hand this turn casts twice', () => {
+    let s = play(run([card('o32_filler', 'x')], [card('sp_lastorders', 'lo')]), 'lo');
+    expect(s.hand.length).toBe(1);
+    expect(ALES).toContain(s.hand[0]!.cardId);
+    expect(s.lastOrdersArmed).toBe(1);
+    // Cast a Golden Ale (gain 2 Gold) from hand: it pays twice.
+    s = { ...s, hand: [card('wo_mine', 'ale'), card('wo_mine', 'ale2')] };
+    expect(spellCasts(s, CARD_INDEX['wo_mine']!)).toBe(2);
+    let gold = s.embers;
+    s = play(s, 'ale');
+    expect(s.embers - gold, '2 Gold, twice').toBe(4);
+    expect(s.lastOrdersArmed, 'spent').toBeUndefined();
+    gold = s.embers;
+    s = play(s, 'ale2');
+    expect(s.embers - gold, 'the Ale after that casts once').toBe(2);
+  });
+  it('a spell that is not an Ale does not spend it, and it is gone next turn', () => {
+    let s = play(run([card('o32_beast', 'a'), card('o32_dragon', 'b'), card('o32_kobold', 'c')], [card('sp_lastorders', 'lo'), card('sp_pocketchange', 'pc')]), 'lo');
+    s = play(s, 'pc');
+    expect(s.lastOrdersArmed).toBe(1);
+    expect(nextShop(s).lastOrdersArmed).toBeUndefined();
+  });
+  it('is a Dwarf spell: only offered when Dwarves are in the run', () => {
+    expect(runSpells(run()).some((c) => c.id === 'sp_lastorders')).toBe(true);
+    expect(runSpells({ ...run(), tribes: ['kobold', 'dragon', 'beast', 'demon'] }).some((c) => c.id === 'sp_lastorders')).toBe(false);
+  });
+});
+
+describe('Dig Site', () => {
+  it('Discovers minions that grant Equipment, up to your Shop Tier', () => {
+    const s = play(run([], [card('sp_digsite', 'ds')]), 'ds');
+    expect(offered(s).length).toBeGreaterThan(0);
+    for (const id of offered(s)) {
+      expect(hasEquip(CARD_INDEX[id]), `${id} is an Equip minion`).toBe(true);
+      expect(CARD_INDEX[id]!.tier).toBeLessThanOrEqual(6);
+    }
+    expect(s.hand).toEqual([]);
+  });
+});
+
+describe('Mirror Image', () => {
+  it('gives a plain copy of the target: base stats, never Gilded, the target untouched', () => {
+    const target = card('o32_beast', 'b', { golden: true, attack: 40, health: 40, keywords: ['T'] });
+    const s = play(run([target], [card('sp_mirrorimage', 'mi')]), 'mi', 'b');
+    expect(at(s, 'b')).toMatchObject({ golden: true, attack: 40, health: 40 });
+    expect(s.hand.length).toBe(1);
+    expect(s.hand[0]).toMatchObject({ cardId: 'o32_beast', golden: false, attack: 1, health: 30, keywords: [] });
+    expect(s.hand[0]!.uid).not.toBe('b');
+  });
+  it('needs a friendly minion to target', () => {
+    const before = run([], [card('sp_mirrorimage', 'mi')]);
+    const after = play(before, 'mi');
+    expect(after.hand.map((c) => c.uid)).toEqual(['mi']);
+    expect(after.embers).toBe(before.embers);
+  });
+});
+
+describe('Bounty Board', () => {
+  it('a Quest completed in the Shop pays 3 Gold at once, per copy held', () => {
+    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')]));
+    const gold = s.embers;
+    s = sell(s, 'a');
+    expect(at(s, 'q').cardId).toBe('n2_stopwatch_done');
+    expect(s.embers - gold - 1, 'beyond the 1 Gold sale').toBe(BOUNTY_BOARD_GOLD);
+    expect(procs(s, 'rune_bounty_board')).toBe(1);
+    let two = withRune('rune_bounty_board', withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')])));
+    const g2 = two.embers;
+    two = sell(two, 'a');
+    expect(two.embers - g2 - 1).toBe(BOUNTY_BOARD_GOLD * 2);
+  });
+  it('pays nothing without a completion, and nothing without the rune', () => {
+    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 2), card('o32_filler', 'a')]));
+    const gold = s.embers;
+    s = sell(s, 'a');
+    expect(s.embers - gold).toBe(1);
+    let bare = run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')]);
+    const g = bare.embers;
+    bare = sell(bare, 'a');
+    expect(bare.embers - g).toBe(1);
+  });
+  it('a Quest that waits for the next Shop (a Discover reward) pays its Gold there', () => {
+    let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 4)]));
+    s = faceOmen(s);
+    const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
+    const paid = act(s, { type: 'resolveCombat' });
+    expect(at(paid, 'q').minionQuestDone).toBe(true);
+    expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
+  });
+  it('a Quest completed in a fight (an evolve) pays its Gold at the start of the next Shop', () => {
+    let s = withRune('rune_bounty_board', run([armed('o32_dmgquest', 'q')]));
+    s = faceOmen(s);
+    const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
+    const paid = act(s, { type: 'resolveCombat' });
+    expect(at(paid, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
+    expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
+  });
+});

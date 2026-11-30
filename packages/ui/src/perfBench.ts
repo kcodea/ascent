@@ -59,6 +59,8 @@ export function installPerfBench(): void {
     sim: () => import('@game/sim'),
     // THE LOBBY REVEAL (2026-10-31): start it over a hand-set run (a Versus 1v1 screen offline) for a frame capture.
     lobbyReveal: () => Promise.all([import('./lobbyReveal/beginLobbyReveal'), import('./lobbyReveal/lobbyRevealStore')]).then(([b, s]) => ({ ...b, ...s })),
+    // THE LOCATION REVEAL (2026-11-29, the Cascades): start Practice through its gate, so a bench build can be driven into a location's reveal.
+    locationReveal: () => import('./locationReveal/startPractice'),
     db: () => import('./remoteBoards').then((m) => m.supabaseClient()),
     // THE DUOS BEATS (2026-11-10): the sound cues and the announcer, so a headless drive can count which cue fired at
     // which moment (nobody hears a headless run: the calls are the evidence).

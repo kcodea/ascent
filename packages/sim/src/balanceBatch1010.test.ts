@@ -181,24 +181,24 @@ describe('Kennelmaster: "When you summon a Beast, give it +1 Attack. Avenge (3):
   });
 });
 
-describe('Dawnclaw: "Taunt. Echo: Trigger an adjacent minion\'s Shout." (owner balance 2026-11-06)', () => {
-  it('picks one neighbour, and keeps Taunt', () => {
-    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }]);
+describe('Dawnclaw: "Taunt. Echo: trigger adjacent minions\' Shouts." (owner card notes 2026-11-29, every set; one neighbour from 2026-11-06)', () => {
+  it('fires both neighbours, and keeps Taunt', () => {
+    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} }]);
     expect(CARD_INDEX['b2_dawnclaw']!.keywords).toEqual(['T']);
   });
 
-  it('SHOP Echo: one neighbouring Shout fires; gilded fires both neighbours, once each', () => {
+  it('SHOP Echo: both neighbouring Shouts fire; gilded fires each twice', () => {
     const fire = (left: string, golden: boolean): number => {
       const s = recruit({ board: [body(left, 'l'), body('b2_dawnclaw', 'd', { golden }), body('dw_pimm', 'r')], bonusEmbersNextTurn: 0 });
       fireRecruitDeathrattlesForTest(s, s.board[1]!);
       return s.bonusEmbersNextTurn ?? 0;
     };
     // Pimm on both sides: each Shout that fires is +1 Gold next turn, so the Gold IS the fire count.
-    expect(fire('dw_pimm', false), 'plain: ONE of the two Pimms fires').toBe(1);
-    expect(fire('dw_pimm', true), 'gilded: both Pimms').toBe(2);
-    // One Shout neighbour: gilded widens to both neighbours, it never fires a neighbour twice.
-    expect(fire('sandbag', false), 'the lone Shout is the pick').toBe(1);
-    expect(fire('sandbag', true), 'gilded: still once').toBe(1);
+    expect(fire('dw_pimm', false), 'plain: both Pimms fire').toBe(2);
+    expect(fire('dw_pimm', true), 'gilded: both Pimms, twice each').toBe(4);
+    // One Shout neighbour: it fires once plain, twice gilded.
+    expect(fire('sandbag', false), 'the lone Shout fires once').toBe(1);
+    expect(fire('sandbag', true), 'gilded: twice').toBe(2);
   });
 });
 

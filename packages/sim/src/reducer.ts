@@ -1,6 +1,7 @@
 import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandEvery, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { ancientInvestmentPassive, ancientInvestmentTime, ancientRunInvestmentTime, ancientInvestmentDiscovers, ancientRunInvestmentGenesis, ancientOnTripleReward, ancientOnDiscoverPick } from './ancients'; // Braum
@@ -34,13 +35,13 @@ import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
 import { duosMemberView } from './versus/duos';
 import type { BoardSnapshot } from './snapshot';
-import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor } from '@game/content';
+import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor, runeOfferedIn } from '@game/content';
 const STAR_DESTROYER_ID = STAR_DESTROYER.id;
 import {
-  equipmentChargesOf, equipmentCostOf, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
+  equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, GOLD_SCALED_ACCRUAL_CARDS, withoutDeepSlumber, stampDeepSlumber } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, GOLD_SCALED_ACCRUAL_CARDS, withoutDeepSlumber, stampDeepSlumber } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -64,14 +65,17 @@ import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurn
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
 import { unusedEquipmentCount } from './equipment';
+import { equipmentRandomSecondPool, resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
+import { handRubyCastCascades } from './cascadesDwarvesKobolds'; // Cascades: Hot Hands, Sleight of Hand, Loose Change
 import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { HUM_PER_TURN, castWhisperFromHand, expireWhisperBuffs, grantWhispersOnPlay, mergeWhisperBuffs, seedEchoMerge, vanishWhispers, whisperTargetLegal } from './whisper';
 import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
+import { carryBackMinionQuests, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -113,6 +117,7 @@ function spendGold(s: RunState, amount: number): void {
     }
   }
   applyGoldSpent(s, amount);
+  tickMinionQuests(s, 'goldSpent', amount); // QUEST (minion keyword): "spend N Gold", counted Gold like every spend meter
   ancientOnGoldSpent(s, amount); // ANCIENTS × Brackus: Fortune's 50 Gold Discover, Genesis' Gild (a no-op unless picked)
   advanceQuestsBy(s, (o) => o.event === 'spendGold', amount); // Coin Hoard: "Spend N Gold" (counted, Big Spender included)
   // ANCIENT OF BONDS × Nadja (a no-op unless picked): every spend of 1+ Gold gives 2 random minions +2/+4. Placed above
@@ -1705,6 +1710,16 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     if (eatenDelta > 0) advanceQuestsBy(next, (o) => o.event === 'consumeShopMinion', eatenDelta);
     if (fcAfter.stats > fcBefore.stats) advanceQuestsBy(next, (o) => o.event === 'consumeStats', fcAfter.stats - fcBefore.stats);
   }
+  // QUEST, THE MINION KEYWORD (2026-11-25): the one place a filled Quest pays. Everything this action counted is in
+  // (the ticks sit at each event's own chokepoint), so pay what is full: an `evolve` in any phase, every other reward
+  // only while the Shop is open (a Quest filled at End of Turn or in a fight waits for the next Shop's Start of Turn
+  // beat). THEN arm the Quest minions that entered the board this action, so a minion never counts its own arrival.
+  if (next !== state) {
+    const handBeforeQuests = next.hand.length;
+    settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
+    syncMinionQuests(next);
+    if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
+  }
   // Bump the FX sequence once per action that actually buffed OTHERS (including the Hunter reaction wrapped
   // above, which runs before this). The UI fires the shop-buff replay once per bump; a no-op / non-buffing
   // action leaves `recruitBuffFx` empty and the seq unchanged.
@@ -2302,6 +2317,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ...(offer.namedSpreadUsedThisTurn ? { namedSpreadUsedThisTurn: true } : {}),
         boughtWave: s.wave, // Hoarder's sell value climbs from the wave it was bought
         ...(offer.sellZero ? { sellOverride: 0 } : {}), // Rune of the Bargain Bin: bought from the bin → sells for 0
+        ...(offer.minionQuestTribe ? { minionQuestTribe: offer.minionQuestTribe } : {}), // QUEST (`ownType`, Triple Seeker): the type the Shop card showed
         ...(clearanceBuy ? { clearanceBuy: true } : {}), // ANCIENTS × Frank: a "Clearance minion" (Fortune / Bonds)
       };
       // Tavern buffs on the offer (Apples / Fortify / Fried Circuits / next-shop) bake in under their REAL
@@ -2642,6 +2658,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // way a multiplied Shop spell notes each cast.
         if (def) for (let n = 0; n < landings; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
+        if (def) handRubyCastCascades(s, card, def, casts, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
       }
 
@@ -3478,30 +3495,40 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       s.chooseOnePick = undefined; // the pick is consumed by this activation, whatever happens below
       const cost = equipmentCostOf(s, def);
       if (s.embers < cost) return state; // unaffordable — visible but disabled, never a half-activation
-      // A targeted Equipment needs a real, legal target. No target → the activation never happened: no Gold,
-      // no allowance, nothing to undo.
-      const target = def.targetMode === 'friendly'
-        ? s.board.find((c) => c.uid === action.targetUid)
-        : undefined;
-      if (def.targetMode === 'friendly' && !target) return state;
-      // R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it — EMS
-      // cannot Deathfibrillate itself. `mayTargetSelf` opts a definition out (Bloodpot: Frank may buff himself,
-      // owner 2026-09-18). The aim UI + bot view mirror this.
-      if (target && !def.mayTargetSelf && granted.sourceUids.includes(target.uid)) return state;
+      // A targeted Equipment needs a real, legal target. No legal aim → the activation never happened: no Gold, no
+      // allowance, nothing to undo. THE ONE AIM RULE (`resolveEquipmentAim`, equipmentAim.ts; Cascades, owner
+      // 2026-11-29) decides it, and the aim UI + the bots ask the same rule, so they cannot disagree:
+      //  - a friendly aim is a board minion, of the Equipment's `targetTribe` when it names one ("a friendly Beast",
+      //    "a friendly Demon"; All-types and added types count);
+      //  - a SHOP aim (`targetMode: 'shop'`, Napkin) is a real MINION offer standing in the Shop row;
+      //  - a SECOND aim (`secondTarget`, no Equipment today) is a different board minion;
+      //  - a RANDOM second body (`randomSecond`, Culling Knife's heir) needs at least one other friendly minion that
+      //    is neither the aim nor the granter; it is drawn below, off the run cursor, once the activation is paid for;
+      //  - a hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot;
+      //  - R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it (EMS
+      //    cannot Deathfibrillate itself), neither aim of two. `mayTargetSelf` opts a definition out (Bloodpot: Frank
+      //    may buff himself, owner 2026-09-18).
+      const aim = resolveEquipmentAim(s, def, granted.sourceUids, action);
+      if (!aim) return state;
+      const { target, shopTarget } = aim;
+      let target2 = aim.target2;
 
       // R-EQUIP-02 (owner 2026-09-29): Gold paid to use an Equipment IS Gold spent, so it goes through the one
       // Gold-spend chokepoint like a buy / roll / tier-up: the run + per-turn tallies, every `goldSpent` meter
       // (Coinfire, Acid, Banksly, …), Gold runes and "Spend N Gold" quests all see it. A free (0) use spends nothing.
       if (cost > 0) spendGold(s, cost);
       const eq = s.equipment!;
+      // Efficient Tooling is credited only when it still had Gold to cut (read before Tune-Up's discount is spent).
+      const toolingHadGoldToCut = equipmentStandingCost(s, def) > 0;
       if (!overcharged) spendEquipmentCharge(s, def.id); // the pool first, then this Equipment's own charge — checked above
+      spendEquipmentDiscount(s, def.id); // Tune-Up: "its next use costs 1 less" is this use
       eq.lastUsedEquipmentId = def.id; // "last used" means last successfully ACTIVATED, not last viewed
       // ── Set 3 batch 2 rune bookkeeping for this activation (the price was read through `equipmentCostOf`) ──
       const firstThisTurn = (s.equipmentActivationsThisTurn ?? 0) === 0;
       const quickReleased = quickReleaseApplies(s, def.id);
       if (overcharged) procRuneId(s, 'rune_overcharge');
       else if (quickReleased) procRuneId(s, 'rune_quick_release');
-      else if (firstThisTurn && s.runeEfficientTooling && def.baseCost - eq.temporaryCostReduction > 0) procRuneId(s, 'rune_efficient_tooling');
+      else if (firstThisTurn && s.runeEfficientTooling && toolingHadGoldToCut) procRuneId(s, 'rune_efficient_tooling');
       // Quick Release's arm is spent by the next activation it APPLIES to, whatever priced it; the sold minion's own
       // Equipment passes it by untouched (owner 2026-09-18).
       if (quickReleased) s.quickReleaseArmed = undefined;
@@ -3549,9 +3576,18 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // (the Shaman → a Spirit tendril) — only for an Equipment with NO authored `useFxId`: one that has its own
       // def (Bloodpot, Titan Hammer, …) already draws the moment, and a tendril on top would be two cues for one
       // press. A stand-in source (the granter was sold) is not a living minion → the descend plays instead.
+      // CULLING KNIFE's heir (owner 2026-11-30: "the buff should go to a random friendly minion"): one seeded pick per
+      // activation from the aim rule's pool, so an Amplified repeat pays the same heir again, as an aimed heir was paid.
+      if (def.randomSecond && target) {
+        const heirs = equipmentRandomSecondPool(s, def, granted.sourceUids, target.uid);
+        const rng = makeRng(s.rngCursor);
+        target2 = heirs[rng.int(heirs.length)];
+        s.rngCursor = rng.state();
+        if (!target2) return state; // the aim rule already refused this; never a paid-for no-op
+      }
       let fired = true;
       const fxMark = equipmentFxMark(s);
-      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified); };
+      const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, target2, shopTarget?.uid); };
       const sentBefore = s.duos?.outbox.length ?? 0;
       if (fireDef.useFxId) fire();
       else captureBuffFx(s, src, src ? 'minion' : 'spell', fire);
@@ -4375,7 +4411,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         for (const c of [...s.board, ...s.hand]) {
           if (c.golden) continue;
           const gd = CARD_INDEX[c.cardId];
-          if (!gd || gd.spell || gd.ruby || gd.noTriple) continue;
+          if (!gd || gd.spell || gd.ruby || gd.noTriple || !canBeGilded(gd)) continue;
           counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
         }
         let pick: string | undefined; let pickTier = -1;
@@ -4504,6 +4540,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
 
     case 'faceOmen': {
       endRecruitTurn(s);
+      // QUEST (minion keyword): a Quest that End of Turn filled EVOLVES now, before the fight is prepared, so the
+      // new form fights. Its other rewards wait for the next Shop.
+      settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
       // Resolve combat now (deterministic) but don't apply the outcome yet —
       // the UI replays the event log, then dispatches `resolveCombat`.
       // Serve a strength-matched real board from the opponent pool when one exists (getting off the
@@ -4840,7 +4879,7 @@ function checkTriples(s: RunState): void {
       // interchangeable and a combine would destroy information. Excluded from the COUNT, not just from the
       // combine, so three Pups don't sit at a permanent phantom 3/3 triple that never fires.
       const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
+      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple && canBeGilded(cd)) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
     }
     // Rune of Twin Gilding AND Midas' Touch both Gild at 2 — either one is enough, so they cannot stack into 1.
     // Shared with the shop's "this completes a Gild" indicator via `gildCopiesNeeded` so the two cannot drift.
@@ -5068,6 +5107,8 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
   // Respect the hard 10-card hand cap. If the hand is full the golden goes onto the board rather than
   // over-capping the hand — the reward is never lost. Board copies are consumed FIRST (see `pullCopies`), so a
   // full hand next to any board copy always has a freed slot; an all-hand triple frees hand room instead.
+  // QUEST (minion keyword): the furthest copy's progress; already paid if any copy had paid.
+  Object.assign(goldenCard, minionQuestGildCarry(def, combined, goldenCard.uid));
   if (s.hand.length < handCap(s)) s.hand.push(goldenCard);
   else s.board.push(goldenCard);
   carrySableBond(s, combined, goldenCard.uid);
@@ -5259,6 +5300,7 @@ export function playerBoardMinions(board: readonly BoardCard[]): BoardMinion[] {
     overflowBonus: b.overflowBonus, // Flowing Monk: flat grant bonus from the triple combine
     hpGrantBonus: b.hpGrantBonus ?? 0, // Sergeant: seed the Deathrattle HP-grant accrual into combat
     ascendProgress: b.ascendProgress ?? 0, // Tara: seed the prior ascend tally so the live tracker shows the total
+    ...minionQuestCombatFields(b), // QUEST (minion keyword): the counter (while it counts), the paid mark, the rolled type
     spellProgress: b.spellProgress, // Guel: seed his on-board spell tally so the live combat text scales (not stuck at base)
     spiritTally: b.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Festival Keeper / Aspect print it
     // Pummel (Han Gover, Goldvein): the LIFETIME damage tally, seeded into the fight so the meter continues from
@@ -5421,6 +5463,7 @@ export function playerCombatSideState(s: RunState): CombatSideState {
     beastsPlayed,
     spiritsPlayed,
     tribesPlayed,
+    ...(s.tribeUnionPlays && Object.keys(s.tribeUnionPlays).length > 0 ? { tribeUnionPlays: { ...s.tribeUnionPlays } } : {}), // War Colt: the run tally
     ...(s.cardTribes ? { cardTribes: s.cardTribes } : {}), // Rune of Drakko: a mid-fight summon of a re-typed card keeps its types
     cardsBoughtThisTurn: s.cardsBoughtThisTurn ?? 0,
     magneticAtk: s.magneticBuyAtk ?? 0,
@@ -5665,11 +5708,14 @@ function settleCombat(s: RunState, result: CombatResult): void {
       card.ascendProgress = (card.ascendProgress ?? 0) + count;
       const def = CARD_INDEX[card.cardId];
       if (def?.ascendAt && def.ascendInto && card.ascendProgress >= def.ascendAt && card.cardId !== def.ascendInto) {
-        card.cardId = def.ascendInto;
-        card.tribe = CARD_INDEX[def.ascendInto]?.tribe ?? card.tribe;
+        evolveBoardCard(card, def.ascendInto); // the ONE run-side evolve (a minion Quest's `evolve` reward uses it too)
       }
     }
   }
+  // QUEST (minion keyword): each tracking body's counter comes home (a body that died reports what it counted before
+  // dying). A Quest the fight filled EVOLVES its board card now; any other reward is paid at the next Shop's start.
+  carryBackMinionQuests(s, result.playerMinionQuests);
+  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
   // Permanent mid-combat gains carry back to the run board (recorded as a buff so the inspect view shows
   // the source), win or lose. `engraved` comes from the *combat* minion's live keywords — so a minion
   // Engraved only at Start of Combat (Taurus's neighbor) carries its gains back and is labelled "Engraved",
@@ -6429,6 +6475,7 @@ function advanceCombat(s: RunState): void {
   s.openTreasuryUsed = undefined;        // Rune of the Open Treasury: the first spell bought of the new turn is copied
   // Batch-4 per-turn gates (Shared Pour / Aftermarket read "the first … each turn").
   s.sharedPourUsedThisTurn = undefined;
+  s.lastOrdersArmed = undefined; // Last Orders (Cascades): "your next Ale THIS TURN" never outlives the turn
   s.aftermarketUsedThisTurn = undefined;
   // Aug-11 economy runes' per-turn latches.
   s.windowShopRolls = 0;
@@ -6624,14 +6671,17 @@ function advanceCombat(s: RunState): void {
   } else if (questOffer.length > 0) {
     s.questOffer = questOffer;
   } else if (s.frozen) {
-    topUpTavern(s);
+    // The right-most slot's growth from the fight just settled (Right Hand Hank's Echo) rides into the top-up, which
+    // lands the slot enchants once the frozen row is refilled (owner ruling 2026-11-30, R-SHOP-FREEZE-SLOT-01).
+    topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff });
     injectPendingTavern(s, true); // defer the eat — a Runeforge / queued modal may be about to open (see holdFodderConsume)
     s.frozen = false;
   } else {
     refreshTavern(s, true);
     // A NEW TURN's shop is a fresh roll too — the most common one. Firing the event only on the manual reroll
     // meant Market Tormentor never touched the turn-start row (owner report 2026-07-25). A FROZEN shop is
-    // deliberately excluded above: it wasn't re-rolled, so there's no new right-most to buff.
+    // deliberately excluded above: it wasn't re-rolled, so it fires no refresh watchers; its slot enchants land
+    // inside `topUpTavern` instead (a gap-filler in the right-most slot takes the full total).
     applyShopRefreshed(s);
     newShopContraband(s); // ANCIENT OF TIME × Pete: every new Shop's right-most minions are from the tier above
   }
@@ -6896,6 +6946,15 @@ function advanceCombat(s: RunState): void {
   // here as the shop opens, alongside the Start-of-Turn rune rewards below.
   // Each board minion's Start of Turn is its OWN beat (its medallion pulses, then what it made lands), left to right.
   applyStartOfTurn(s, (card, fire) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, fire, { always: true }));
+  // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
+  // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
+  // filled at End of Turn or mid-fight hands over its Discover / card / max Gold / Shop buff / Triple Reward.
+  tickMinionQuestTurns(s);
+  settleMinionQuests(s, {
+    shop: true,
+    tripleReward: grantGoldenDiscover,
+    wrap: (card, pay) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, pay, { always: true }),
+  });
   // ANCIENT OF TIME x Lord of the Risen (a no-op unless the run has it): Start of Turn, +3/+2 to your minions for each
   // minion you summoned in the last combat.
   ancientStartOfTurn(s);
@@ -6939,7 +6998,7 @@ function advanceCombat(s: RunState): void {
   // shop-informed pick. Honors a carried-over freeze; `buyQuest` now just closes the offer (no re-roll).
   if (s.questOffer) {
     if (s.frozen) {
-      topUpTavern(s);
+      topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff }); // same slot-enchant rule as above
       injectPendingTavern(s, true); // defer the eat until the quest offer closes (openNextStartOfTurnModal)
       s.frozen = false;
     } else {
@@ -7133,7 +7192,7 @@ export function runeforgePool(s: RunState): string[] {
   const runSet = setIdOf(s);
   return set
     .filter((rn) => !rn.requiresDoublePower || canDouble)
-    .filter((rn) => !rn.sets || rn.sets.includes(runSet))
+    .filter((rn) => runeOfferedIn(rn, runSet))
     // DUOS-ONLY RUNES (R-DUOS-RUNES-01): only a Duos run's forge (Versus Duos, Ranked Duos) offers them.
     .filter((rn) => !rn.duos || !!s.duos)
     // TRIBE GATE (owner 2026-09-10): a rune whose text names a tribe on the board is offered only when that tribe
@@ -7919,6 +7978,12 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // buff (every offer now and every one that enters later, per copy taken); "always 6 minions" fills the row now.
       // DEEP BOND: a Mountainbond already past the new 5 (it was counting to 8) keeps its progress just short of a payout,
       // so taking the rune never pays by itself and the meter under it reads true.
+      // HIGH KING: the same rule for a Brill that was counting to 10.
+      if (r.flag === 'runeHighKing') {
+        for (const c of [...s.board, ...s.hand]) {
+          if (c.cardId === BRILL_ID && (c.goldTick ?? 0) >= HIGH_KING_EVERY) c.goldTick = HIGH_KING_EVERY - 1;
+        }
+      }
       if (r.flag === 'runeDeepBond') {
         for (const c of [...s.board, ...s.hand]) {
           if (c.cardId === MOUNTAINBOND_ID && (c.goldTick ?? 0) >= DEEP_BOND_EVERY) c.goldTick = DEEP_BOND_EVERY - 1;
@@ -8151,7 +8216,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       const owned = new Set(s.ownedRunes ?? []);
       const runSet = setIdOf(s);
       const pool = (r.rarity === 'epic' ? EPIC_RUNES : RUNES)
-        .filter((rn) => !rn.sets || rn.sets.includes(runSet))
+        .filter((rn) => runeOfferedIn(rn, runSet))
         .filter((rn) => !rn.duos || !!s.duos) // Duos-only runes: a Duos run only (R-DUOS-RUNES-01)
         .filter((rn) => !owned.has(rn.id));
       if (pool.length === 0) break; // owns every rune of the rarity — a no-op beats granting a duplicate
@@ -9059,6 +9124,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     // ── tranche 3: Spirit + Dwarf ──
     runeCallAndAnswer: f?.runeCallAndAnswer,         // a Spirit Shout / Rally buffs the left-most hand minion
     runeAnvil: f?.runeAnvil,                         // a Dwarf's Attack gain also gives that much Health
+    runeSharpened: f?.runeSharpened,                 // Cascades: a Dwarf's Attack gain also gives +2 Health
     runeSatchel: f?.runeSatchel,                     // a card to hand gives the living Dwarves +1/+1
     // ── tranche 4: hybrids ──
     runeGemCrypt: f?.runeGemCrypt,                   // a Rise keeps its Rubies
@@ -9160,6 +9226,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeGemRain: f?.runeGemRain,                     // SoC: 2 permanent Rubies on every friendly minion
     // ── Set 2 Epic runes, owner design 2026-11-23 ──
     runeUninvitedGuests: f?.runeUninvitedGuests,     // Party Crasher's Avenge Rubies also land on your Beasts
+    runeGriffsNest: f?.runeGriffsNest,               // Griff's Nest: a Griff in hand can be summoned twice per combat
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count
   };

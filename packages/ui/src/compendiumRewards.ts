@@ -1,5 +1,5 @@
 import type { CardDef, QuestReward, Tribe } from '@game/core';
-import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, forkedCardId, type SetId } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, forkedCardId, gatedIn, runeOfferedIn, type SetId } from '@game/content';
 
 /**
  * The Compendium's REWARD buckets, per SET (owner report 2026-10-26: "searching mech returns this minion, which
@@ -28,7 +28,9 @@ function walkRewardIds(r: QuestReward, out: (id: string) => void): void {
   }
 }
 
-const inSet = (setId: SetId) => (d: { sets?: readonly string[] }): boolean => !d.sets || d.sets.includes(setId);
+/** The set gates, read where every other reader does (`gatedIn` / `runeOfferedIn` in content's sets.ts). */
+const questInSet = (setId: SetId) => (d: { sets?: readonly string[] }): boolean => gatedIn(d.sets, setId);
+const runeInSet = (setId: SetId) => (d: { id: string; sets?: readonly string[] }): boolean => runeOfferedIn(d, setId);
 
 const runeRewardsBySet = new Map<string, readonly CardDef[]>();
 /** Every card a rune offered in `setId` (Basic or Epic forge) can hand you by name. Memoized; sets are immutable.
@@ -39,7 +41,7 @@ export function runeRewardCardsFor(setId: SetId, duos = false): readonly CardDef
   const hit = runeRewardsBySet.get(key);
   if (hit) return hit;
   const ids = new Set<string>();
-  for (const rune of [...RUNES, ...EPIC_RUNES].filter(inSet(setId)).filter((r) => duos || !r.duos)) walkRewardIds(rune.reward, (id) => ids.add(forkedCardId(setId, id)));
+  for (const rune of [...RUNES, ...EPIC_RUNES].filter(runeInSet(setId)).filter((r) => duos || !r.duos)) walkRewardIds(rune.reward, (id) => ids.add(forkedCardId(setId, id)));
   const out = [...ids].map((id) => CARD_INDEX[id]).filter((c): c is CardDef => !!c);
   runeRewardsBySet.set(key, out);
   return out;
@@ -52,7 +54,7 @@ export function questRewardCardsFor(setId: SetId): readonly { card: CardDef; tri
   const hit = questRewardsBySet.get(setId);
   if (hit) return hit;
   const byId = new Map<string, Tribe>();
-  for (const q of QUEST_DEFS.filter(inSet(setId))) {
+  for (const q of QUEST_DEFS.filter(questInSet(setId))) {
     walkRewardIds(q.reward, (raw) => {
       const id = forkedCardId(setId, raw);
       if (byId.get(id) !== 'neutral') byId.set(id, q.tribe);

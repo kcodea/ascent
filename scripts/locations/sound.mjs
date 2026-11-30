@@ -33,7 +33,7 @@ for (const [n, [dur, infl, text]] of Object.entries(CUES)) {
 }
 
 // the game's announcer voice, read slower than its usual 0.89 so nothing is rushed
-for (const [n, text] of [['vo-outskirts', 'Welcome to the Outskirts.'], ['vo-underbelly', 'The Underbelly... awaits.'], ['vo-scrapyard', 'Ahh... the Scrapyards.'], ['vo-runebarriers', 'The great Rune Barriers.']]) {
+for (const [n, text] of [['vo-outskirts', 'Welcome to the Outskirts.'], ['vo-underbelly', 'The Underbelly... awaits.'], ['vo-scrapyard', 'Ahh... the Scrapyards.'], ['vo-runebarriers', 'The great Rune Barriers.'], ['vo-cascades', 'The Great Cascades!']]) {
   if (process.argv.length > 2 ? !process.argv.includes(n) : existsSync(DIR + n + '.mp3')) continue;
   const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/GFNPDbkiJBcXfkZZsunT/with-timestamps?output_format=mp3_44100_128', { method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.78, similarity_boost: 0.75, style: 0.45, use_speaker_boost: true, speed: 0.78 } }) });
   if (!r.ok) { console.log(n, r.status, (await r.text()).slice(0, 250)); continue; }

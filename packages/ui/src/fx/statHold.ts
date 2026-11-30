@@ -168,7 +168,7 @@ export function statHoldVersion(): number {
 export function holdStat(
   uid: string,
   delta: Partial<StatDelta>,
-  opts: { ttlMs?: number; origin?: HoldOrigin; startAt?: number; rollMs?: number } = {},
+  opts: { ttlMs?: number; origin?: HoldOrigin; startAt?: number; rollMs?: number; /** Hold even under rapid input (a Quest reward waits for its Quest beat). */ keepUnderRapidInput?: boolean } = {},
 ): void {
   const { ttlMs, origin = 'effect', startAt = 0, rollMs = DEFAULT_ROLL_MS } = opts;
   const attack = delta.attack ?? 0;
@@ -177,7 +177,7 @@ export function holdStat(
   // RAPID SHOP INPUT (R-PERF-APM-01): the player is acting three or more times a second, so the number lands NOW,
   // with the badge's one pop, instead of being withheld for a roll the next action would restart. Anything still
   // withheld for this unit from an earlier action lands with it. See `fx/actionPressure.ts`.
-  if (RAPID_FX.snapStats && shopInputRapid()) { releaseStat(uid); return; }
+  if (RAPID_FX.snapStats && !opts.keepUnderRapidInput && shopInputRapid()) { releaseStat(uid); return; }
   const prev = holds.get(uid);
   const live = prev !== undefined && prev.until > now();
   // A better-informed placer owns this change; a worse-informed one stands down rather than stacking a

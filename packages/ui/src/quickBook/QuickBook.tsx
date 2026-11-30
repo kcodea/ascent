@@ -10,7 +10,7 @@
  */
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { activeSet, duosPoolFor, EPIC_RUNES, poolFor, RUNES, SETS, type SetId } from '@game/content';
+import { duosPoolFor, EPIC_RUNES, poolFor, RUNES, SETS, type SetId } from '@game/content';
 import { runTribesForSeed } from '@game/sim';
 import { GameScroll } from '../GameScroll';
 import { LazyCell, LazyRootProvider } from '../bookLazy';
@@ -18,7 +18,7 @@ import { BookCardCell, CAT_META, makeSearchMatcher, poolIds } from '../MinionBoo
 import { keyLabelOf } from '../keybinds/keybinds';
 import { PosterSheet } from '../locationReveal/LocationPosters';
 import { isTribePoster, locationArt, locationOfSet, type LocationDef } from '../locationReveal/locations';
-import { pendingLocation, pendingTribes } from '../locationReveal/pendingLocation';
+import { pendingLocation, pendingSetId, pendingTribes } from '../locationReveal/pendingLocation';
 import { RuneCard } from '../RuneCard';
 import { openRuneInspect } from '../runeInspectStore';
 import { sfx } from '../sfx';
@@ -62,7 +62,7 @@ function scopeNow(): { setId: SetId; tribes: Tribe[]; location: LocationDef | nu
     return { setId, tribes: mine, location: locationOfSet(setId), duos: false };
   }
   const location = pendingLocation(g);
-  const setId = location?.setId ?? activeSet().id;
+  const setId = location?.setId ?? pendingSetId(g); // a set with no place yet (Cascades) is still its own set
   const tribes = pendingTribes(g);
   return { setId, tribes: tribes.length > 0 ? tribes : [...SETS[setId].tribes], location, duos: false };
 }

@@ -1,5 +1,5 @@
 import { makeRng, type QuestDef, type Tribe } from '@game/core';
-import { CARD_INDEX, QUEST_DEFS } from '@game/content';
+import { CARD_INDEX, QUEST_DEFS, gatedIn } from '@game/content';
 import { setIdOf } from './cardPool';
 import { CONFIG, QUESTS_ARCHIVED } from './config';
 import { getHero } from './heroes';
@@ -113,7 +113,7 @@ export function generateQuestOffer(s: RunState, plan: QuestOfferPlan): string[] 
       && questBucketFor(q) === plan.bucket
       && (!plan.lesserOnly || q.tier === 'lesser')
       && !taken.has(q.id)
-      && (!q.sets || q.sets.includes(runSet))
+      && gatedIn(q.sets, runSet)
       && runTribes.has(q.tribe),
   );
   const used = new Set<string>();

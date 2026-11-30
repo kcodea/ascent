@@ -34,6 +34,7 @@ const THRESHOLD = /(?:Every|every|When you|Whenever you|After you|After every|im
  */
 const NOT_A_METER: Record<string, string> = {
   rune_bone_pile: 'a Start of Combat COUNT (a Skeleton per 2 Undead, read once when it fires); nothing accrues toward a threshold (Set 3 Undead runes, 2026-11-23)',
+  rune_bounty_board: 'pays on EVERY completed minion Quest; the 3 is the Gold, not a count-up (each Quest minion prints its own counter)',
   rune_drunk_shopkeeper: 'pays on EVERY Ale cast; the 2/2 is the step, and the running total is printed in its live text ("(Now +X/+X.)")',
   rune_spell_appetite: 'bites on EVERY spell cast (a per: 1 meter); nothing to count toward, so runeTally returns null',
   rune_end_of_quarter: 'the 30% is a per-card chance and the 1 a price cut; nothing counts up (each card shows its own green price)',
@@ -89,7 +90,7 @@ const armedRun = (): RunState => ({
   questGoldTribeBuff: { tribe: 'dwarf', per: 5, attack: 3, health: 3, tick: 3 },
   questScalingAuras: [{ tribe: 'beast', per: 5, event: 'summon', stepAttack: 4, stepHealth: 4, progress: 2 }],
   runeSlayingKills: 4,
-  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true, runeLoyalCustomer: true, runeRoyalTreasury: true, runeSequencing: true, runeWizenedGems: true }, // + Sequencing's n/3 (Set 2 Epic, 2026-11-14) // + Loyal Customer's N/4 (Set 2 batch 2026-11-12) // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
+  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true, runeLoyalCustomer: true, runeRoyalTreasury: true, runeSequencing: true, runeWizenedGems: true, runeSleightOfHand: true, runeLooseChange: true /* Cascades Kobold runes: n/3 and n/4 */ }, // + Sequencing's n/3 (Set 2 Epic, 2026-11-14) // + Loyal Customer's N/4 (Set 2 batch 2026-11-12) // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
   clearVoicesIds: ['w4_tome'],
   runeSpellTemperingTick: 2,
   runeScale: { count: 3, attack: 3, health: 3, per: 5, tick: 2 },

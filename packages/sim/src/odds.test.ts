@@ -3,6 +3,7 @@ import { CONFIG } from './config';
 import { createRun, type RunState } from './state';
 import { reduce } from './reducer';
 import { COMBAT_ODDS_SIMS, computeCombatOdds, createOddsProbe, type CombatOddsInput } from './odds';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * Determinism pin for the RESUMABLE odds probe (perf pass 2026-09-16): however the sims are sliced across
@@ -43,7 +44,7 @@ function harvestOddsInputs(seed: number, maxWave: number): OddsSample[] {
     if (s.questOffer) { s = reduce(s, { type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { s = reduce(s, { type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { s = reduce(s, { type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { s = reduce(s, pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') {
       const lc = s.lastCombat;
       if (lc?.oddsInput && !lc.odds) out.push({ input: lc.oddsInput, seed: s.seed, wave: s.wave, boardSize: lc.oddsInput.player.length + lc.oddsInput.enemy.length });

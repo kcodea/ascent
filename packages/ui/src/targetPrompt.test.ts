@@ -79,11 +79,14 @@ describe('the targeting prompt says what the pick does (R-TARGET-PROMPT-01)', ()
       hand: [body('r', 'beetle')],
       pendingTarget: { uid: 'r', cardId: 'beetle', optionIndex: 0, deferredPlay: true },
     });
-    expect(prompt(s)).toBe('Select a Beast to grant Rise and +1/+1');
+    // Owner card notes 2026-11-29 (every set): Rise and +2/+1 (was +1/+1), and the second branch grants an Echo (was Flurry and +3 Attack).
+    expect(prompt(s)).toBe('Select a Beast to grant Rise and +2/+1');
     const gold = { ...s, hand: [body('r', 'beetle', { golden: true })] } as RunState;
-    expect(prompt(gold)).toBe('Select a Beast to grant Rise and +2/+2');
-    const flurry = { ...s, pendingTarget: { ...s.pendingTarget!, optionIndex: 1 } } as RunState;
-    expect(prompt(flurry)).toBe('Select a Beast to grant Flurry and +3 Attack');
+    expect(prompt(gold)).toBe('Select a Beast to grant Rise and +4/+2');
+    const echo = { ...s, pendingTarget: { ...s.pendingTarget!, optionIndex: 1 } } as RunState;
+    expect(prompt(echo)).toBe('Select a Beast to grant Echo: summon a T-Rex Baby');
+    const goldEcho = { ...gold, pendingTarget: { ...s.pendingTarget!, optionIndex: 1 } } as RunState;
+    expect(prompt(goldEcho)).toBe('Select a Beast to grant Echo: summon a Gilded T-Rex Baby');
   });
 
   it("a Mage-Pup's taught spell reads the live spell-power value the Pup prints", () => {

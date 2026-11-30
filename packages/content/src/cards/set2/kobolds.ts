@@ -119,11 +119,13 @@ export const SET2_KOBOLDS: CardDef[] = [
         effects: [{ on: 'onPlay', do: 'rubyStatGain', params: { attack: 1, health: 1 } }] },
       // Owner balance 2026-10-20: "cave cutter needs to change to 4 rubies. they should not be the random rubies, but
       // just the standard rubies." Plain Rubies (`battlecryGetRubies`, its pre-10-10 burst primitive); Gilded 8.
-      { text: 'Get **4 Rubies**.', goldenText: 'Get **8 Rubies**.',
-        effects: [{ on: 'onPlay', do: 'battlecryGetRubies', params: { count: 4 } }] },
+      // Owner card notes 2026-11-29 (every set): "get 2 Special Rubies" (was 4 plain Rubies). The shared `getRandomRubies`
+      // mint Ruby Shipment, Beggy and Dealski use (each drawn separately on the run cursor); Gilded 4.
+      { text: 'Get **2 Special Rubies**.', goldenText: 'Get **4 Special Rubies**.',
+        effects: [{ on: 'onPlay', do: 'getRandomRubies', params: { count: 2 } }] },
     ],
-    text: '**Choose One:** give your Rubies **+1/+1**, or get **4 Rubies**.',
-    goldenText: '**Choose One:** give your Rubies **+2/+2**, or get **8 Rubies**.',
+    text: '**Choose One:** give your Rubies **+1/+1**, or get **2 Special Rubies**.',
+    goldenText: '**Choose One:** give your Rubies **+2/+2**, or get **4 Special Rubies**.',
   },
   {
     // Two Rally effects (both fire on this minion's attack): buff your Rubies AND play a Ruby on 2 Kobolds.
@@ -149,13 +151,14 @@ export const SET2_KOBOLDS: CardDef[] = [
     name: 'Scrapper', // was 'Faultline Scrapper' (owner 2026-10-09); id unchanged
     tribe: 'kobold',
     // Owner balance 2026-10-24: "Scrapper -> T2, stats to 3/1 echo: your rubies gain +1 attack" (was T3 5/1, +1/+1).
-    tier: 2,
-    attack: 3,
+    // Owner card notes 2026-11-29 (every set): back to T3 5/1, and the Echo is +2 Attack (Gilded +4).
+    tier: 3,
+    attack: 5,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 1, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack
-    text: '**Echo:** Your Rubies gain **+1 Attack**.',
-    goldenText: '**Echo:** Your Rubies gain **+2 Attack**.',
+    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 2, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack; 2026-11-29: +2 Attack
+    text: '**Echo:** Your Rubies gain **+2 Attack**.',
+    goldenText: '**Echo:** Your Rubies gain **+4 Attack**.',
   },
   {
     // Owner add 2026-10-11, REPLACING Frenzied Excavator (archived the same day; see `cards/archive.ts`). It sits

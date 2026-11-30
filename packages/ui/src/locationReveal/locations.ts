@@ -9,7 +9,7 @@ import { SETS, type SetId } from '@game/content';
 /** A place a set is played at. */
 export type SetLocationId = 'outskirts' | 'underbelly' | 'scrapyard' | 'runebarriers';
 /** Every place the reveal can travel to: a set's, or Terys Gate (where every game's journey ends, `TERYS_GATE`). */
-export type LocationId = SetLocationId | 'terys';
+export type LocationId = SetLocationId | 'terys' | 'cascades';
 /** What hangs on a parchment: a tribe, or one a location is promised and no set has yet (owner 2026-11-25: "Add guardians to the rune barriers"). */
 export type Poster = Tribe | 'guardian';
 export const isTribePoster = (p: Poster): p is Tribe => p !== 'guardian';
@@ -39,6 +39,9 @@ export interface LocationDef {
   lights: readonly (readonly number[])[];
   /** The order the parchments hang in (left to right); a game shows the ones it plays with. */
   posters: readonly Poster[];
+  /** Whose parchment files it hangs, when it shares another place's (the Cascades hangs The Outskirts', owner 2026-11-30: "it's the
+   *  same tribes as the outskirts, use the same parchments"). Absent = its own (`poster-*`, `sheet-*` in its own folder). */
+  parchments?: SetLocationId;
   /** RIGID PIECES (the Rune Barriers): the first piece is a plane receding across the picture, its depth linear in x (`depth` at `vp`,
    *  `slope` a painting's width), and the ground behind never bends. Absent = the ground bends by the depth map. */
   row?: { depth: number; slope: number };
@@ -46,6 +49,12 @@ export interface LocationDef {
   floats?: readonly (readonly number[])[];
   /** A barrier of light (data.webp's blue): the heart of each, its pulses run out from (up to four). */
   energy?: readonly (readonly number[])[];
+  /** A sky that turns (the Cascades; data.webp's blue is where): its eye, as a fraction of the painting. Never with `energy`. */
+  vortex?: readonly [number, number];
+  /** Carved runes that light (the Cascades): a wave of it from the landing point as the crystal lands, then a slow band for ever. */
+  runes?: boolean;
+  /** Not finished: a developer build shows it, a player build never does (`locationOfSet`). */
+  provisional?: boolean;
   /** The announcer's line as the name appears. */
   line: string;
   /** A journey's arrival swell (Terys Gate), played as its name rises; the gain is measured (-9.3 LUFS against the name sting's -13.6). */
@@ -60,6 +69,7 @@ const CYAN = [0.42, 0.88, 1] as const;
 const TEAL = [0.5, 1, 0.74] as const;
 const AZURE = [0.4, 0.66, 1] as const;
 const FORGE = [1, 0.55, 0.18] as const;
+const LILAC = [0.8, 0.62, 1] as const;
 
 export const LOCATIONS: Readonly<Record<SetLocationId, LocationDef & { setId: SetId }>> = {
   outskirts: {
@@ -181,6 +191,65 @@ export const TERYS_GATE: LocationDef = {
   ],
 };
 
+/**
+ * THE CASCADES (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have"), Set 5.
+ * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut over the owner's background and proofed; it hangs The Outskirts' parchments
+ * (same tribes, same order, the same files: owner 2026-11-30) and the announcer says "The Great Cascades!", but it has no travel or
+ * ambience sound yet (docs/locations.md). A developer build shows it; a player build takes the null (`locationOfSet`). To ship it: its
+ * two sounds, then move it into `LOCATIONS` with its measured mix.
+ *
+ * Rigid pieces over a ground that never bends (`row`): the far mountain, the citadel and the sky are the ground; the aqueduct bridge with
+ * its ruin and the rune bluff it lands on are piece 1, a plane receding from its joint; the near hillside with its rune arch, and the right
+ * arch on its ledge, are piece 2; the corner plants and the fallen rune slab are piece 3. The islands hover,
+ * the falls run, and it has two ideas of its own: the vortex over the citadel turns about its eye (`vortex`), and the carved runes light in a
+ * wave from the landing point down the terraces, then in a slow band for ever (`runes`).
+ */
+export const CASCADES: LocationDef & { setId: SetId } = {
+  id: 'cascades',
+  setId: 'set5',
+  provisional: true,
+  vp: [0.56, 0.15],
+  focus: [0.5, 0.45],
+  deep: [0.045, 0.02, 0.11],
+  second: [0.45, 0.9, 1],
+  cool: [0.5, 0.86, 1],
+  warm: [0.8, 0.6, 1],
+  warmth: 0.35,
+  posters: ['dragon', 'beast', 'kobold', 'dwarf', 'demon'],
+  parchments: 'outskirts',
+  // Piece 1 (the bridge and its bluff) is a plane receding from where the bridge leaves the mountain (x = 0.615, depth 0 there and left of it).
+  row: { depth: -0.011, slope: 0.2 },
+  floats: [[0.873, 0.225, 0.09, 0.28], [0.751, 0.24, 0.065, 0.135], [0.662, 0.177, 0.052, 0.115], [0.098, 0.065, 0.028, 0.075]],
+  vortex: [0.552, 0.075],
+  runes: true,
+  line: 'The Great Cascades!',
+  // `line` measured (loudness.mjs, -14.9 LUFS) and trimmed to the others'. No ride or ambience clip yet: those cues fetch nothing and
+  // stay silent (`loadRevealSound`), so its travel and hero select are heard by the shared clips alone.
+  mix: { ride: 0.8, ambience: 1.2, line: 0.93 },
+  lights: [
+    // the citadel: its halo, its spire, the ends of the ring
+    [0.561, 0.148, 3.2, 0, ...LILAC], [0.561, 0.085, 1.6, 0, ...LILAC], [0.559, 0.188, 1.4, 0, ...LILAC], [0.514, 0.159, 0.7, 0, ...LILAC], [0.604, 0.14, 0.7, 0, ...LILAC], [0.584, 0.124, 0.8, 0, ...LILAC],
+    [0.538, 0.175, 0.6, 0, ...VIOLET],
+    // the runes carved in the far mountain, terrace by terrace
+    [0.558, 0.266, 0.8, 0, ...CYAN], [0.617, 0.429, 0.7, 0, ...CYAN], [0.357, 0.356, 1.2, 0, ...CYAN], [0.331, 0.334, 0.5, 0, ...CYAN], [0.39, 0.37, 0.8, 0, ...CYAN], [0.449, 0.414, 1.1, 0, ...CYAN],
+    [0.469, 0.396, 0.5, 0, ...CYAN], [0.378, 0.56, 0.5, 0, ...CYAN],
+    // the bridge and the bluff (piece 1, each at its plane's depth there)
+    [0.6667, 0.508, 0.6, 0.01, ...CYAN], [0.666, 0.5806, 0.5, 0.01, ...CYAN], [0.7213, 0.508, 0.6, 0.021, ...CYAN], [0.6947, 0.479, 0.4, 0.016, ...CYAN], [0.7552, 0.6538, 0.7, 0.028, ...CYAN], [0.7968, 0.668, 0.7, 0.036, ...CYAN],
+    // the far aqueduct
+    [0.902, 0.5018, 0.5, 0, ...CYAN], [0.956, 0.5018, 0.5, 0, ...CYAN],
+    // the falls
+    [0.525, 0.25, 1, 0, ...CYAN], [0.52, 0.36, 1.3, 0, ...CYAN], [0.585, 0.53, 1.4, 0, ...CYAN], [0.52, 0.6, 1.1, 0, ...CYAN], [0.424, 0.39, 0.7, 0, ...CYAN], [0.376, 0.36, 0.6, 0, ...CYAN],
+    [0.865, 0.3, 0.9, 0, ...CYAN], [0.758, 0.3, 0.6, 0, ...CYAN],
+    // the near hillside (piece 2): the pillar at the frame's edge, the pillar and the arch, the stones by the stair
+    [0.0212, 0.094, 2.2, 0.13, ...CYAN], [0.0208, 0.16, 1.4, 0.13, ...CYAN], [0.1744, 0.2036, 1.8, 0.13, ...CYAN], [0.2308, 0.332, 2.4, 0.13, ...CYAN], [0.238, 0.2545, 1, 0.13, ...CYAN], [0.295, 0.406, 0.8, 0.13, ...CYAN],
+    [0.0816, 0.543, 0.7, 0.13, ...CYAN], [0.0216, 0.56, 1, 0.13, ...CYAN], [0.253, 0.1287, 0.6, 0.13, ...VIOLET],
+    // the right arch on its ledge (piece 2), and the falls under it
+    [0.992, 0.455, 2, 0.13, ...CYAN], [0.9225, 0.5435, 1.2, 0.13, ...CYAN], [0.885, 0.8, 1.2, 0.13, ...CYAN],
+    // the fallen slab (piece 3)
+    [0.564, 0.8406, 2.4, 0.25, ...CYAN],
+  ],
+};
+
 /** How a game ended, for its colours: 1st, 2nd to 4th, 5th to 8th. */
 export type ResultBand = 'won' | 'top4' | 'lost';
 export const resultBand = (placement: number): ResultBand => (placement <= 1 ? 'won' : placement <= 4 ? 'top4' : 'lost');
@@ -198,11 +267,21 @@ export const TERYS_GATE_BY_RESULT: Readonly<Record<ResultBand, LocationDef>> = {
 };
 
 /** Any place by its id. */
-export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : LOCATIONS[id]);
+export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : id === 'cascades' ? CASCADES : LOCATIONS[id]);
 
-/** The location a set is played at, or null for a set that has none yet (the gate then opens as before). */
-export function locationOfSet(setId: SetId): LocationDef | null {
-  return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? null;
+/** Whether this build shows places that are not finished: developer builds, and a bench build (`VITE_PERF_BENCH`, never a player's) so its frames can be measured on a production bundle. */
+export const showsProvisional = (): boolean => import.meta.env.DEV === true || import.meta.env.VITE_PERF_BENCH === '1';
+
+/**
+ * The location a set is played at, or null for a set that has none here yet.
+ *
+ * A SET WITH A NAME AND NO FINISHED PLACE FAILS SOFT (Cascades, Set 5: `SetDef.location` is 'Cascades'; its place is `CASCADES`,
+ * provisional). In a player build every reader takes the null: the gate opens straight onto hero select with no reveal and no
+ * announcer line, hero select stands on its plain backdrop with no parchments, and the quick Compendium opens without a parchment
+ * row. It never borrows another location's art. A developer build shows the provisional place so it can be judged.
+ */
+export function locationOfSet(setId: SetId, provisional: boolean = showsProvisional()): LocationDef | null {
+  return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? (provisional && CASCADES.setId === setId ? CASCADES : null);
 }
 
 /** Up to four points or boxes as the shaders take them: four vec4s. */
@@ -219,6 +298,8 @@ export const locationName = (l: LocationDef): string => l.name ?? (l.setId ? SET
 
 /** A file of the location's own art (BASE_URL-relative: itch serves the game from a sub-path). */
 export const locationArt = (id: LocationId, file: string): string => `${import.meta.env.BASE_URL}locations/${id}/${file}.webp`;
+/** A file of the parchments a location hangs: its own, or the place it shares them with (`parchments`). */
+export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchments ?? l.id, file);
 export const locationSound = (file: string): string => `${import.meta.env.BASE_URL}locations/sfx/${file}.mp3`;
 
 /** What the parchments are called. */

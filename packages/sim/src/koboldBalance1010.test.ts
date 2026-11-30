@@ -122,20 +122,20 @@ describe('Ruby stat-gain numbers', () => {
       expect(s.rubyBonus).toEqual({ attack: 0, health: h });
     }
   });
-  it('Cave Cutter: +1/+1 branch (2026-10-24), and the 4-Rubies branch', () => {
+  it('Cave Cutter: +1/+1 branch (2026-10-24), and the 2 Special Rubies branch (2026-11-29; was 4 plain)', () => {
     let s = act(run({ hand: [body('c', 'k_veinbreaker')] }), { type: 'play', uid: 'c' });
     s = act(s, { type: 'chooseOne', index: 0 });
     expect(s.rubyBonus).toEqual({ attack: 1, health: 1 });
     s = act(run({ hand: [body('c', 'k_veinbreaker')] }), { type: 'play', uid: 'c' });
     s = act(s, { type: 'chooseOne', index: 1 });
-    expect(rubiesInHand(s)).toHaveLength(4);
-    for (const r of rubiesInHand(s)) expect(r.cardId, 'plain Rubies').toBe('ruby');
+    expect(rubiesInHand(s)).toHaveLength(2);
+    for (const r of rubiesInHand(s)) expect(SPECIAL_RUBY_IDS, 'Special Rubies').toContain(r.cardId);
   });
   it('Cave Cutter: Rune of the Unbroken Vein still grants BOTH halves', () => {
     const s = act(run({ runeUnbrokenVein: true, hand: [body('c', 'k_veinbreaker')] } as Partial<RunState>), { type: 'play', uid: 'c' });
     const done = s.chooseOne ? act(s, { type: 'chooseOne', index: 0 }) : s;
     expect(done.rubyBonus).toEqual({ attack: 1, health: 1 });
-    expect(rubiesInHand(done)).toHaveLength(4);
+    expect(rubiesInHand(done)).toHaveLength(2);
   });
 });
 
@@ -174,8 +174,8 @@ describe('Crownvein, Scrapper, Portsmith, Kobe, Cavern Fiend', () => {
   it('Crownvein Rally params are +1/+2', () => {
     expect(CARD_INDEX['k_crownvein']!.effects[0]!.params).toMatchObject({ attack: 1, health: 2 });
   });
-  it('Scrapper Echo is +1 Attack (owner balance 2026-10-24, was +1/+1)', () => {
-    expect(CARD_INDEX['k_faultline']!.effects[0]!.params).toMatchObject({ attack: 1, health: 0 });
+  it('Scrapper Echo is +2 Attack (owner card notes 2026-11-29, every set; +1 Attack from 2026-10-24)', () => {
+    expect(CARD_INDEX['k_faultline']!.effects[0]!.params).toMatchObject({ attack: 2, health: 0 });
   });
   // Owner rework 2026-11-06: the Avenge pair is gone. Every friendly Kobold attack takes a permanent Ruby.
   it('Portsmith: a Kobold attack casts a permanent Ruby on the attacker, keeps Ward', () => {
@@ -205,25 +205,34 @@ describe('Crownvein, Scrapper, Portsmith, Kobe, Cavern Fiend', () => {
     expect(d.keywords).toEqual(['T', 'DS']);
     expect(d.effects[0]!.do).toBe('dealtDamageGetRandomRuby');
   });
-  it('Cavern Fiend consumes the HIGHEST-Health Shop minion (ties right-most); Gilded eats the top two', () => {
+  // Owner card notes 2026-11-29 (every set): a RANDOM Shop minion again (it was the highest-Health one from 2026-10-10).
+  it('Cavern Fiend consumes a RANDOM Shop minion on the run cursor; Gilded eats two', () => {
     const shop = [
       { uid: 'lo', cardId: 'sandbag', hp: 0 },
       { uid: 'hi', cardId: 'sandbag', hp: 20 },
       { uid: 'mid', cardId: 'sandbag', hp: 10 },
     ];
     // Three Rubies cast = one trigger of the "3 spells" cadence.
-    const castThree = (golden: boolean): RunState => {
-      let s = run({ board: [body('cf', 'k_gemgorge', { golden })], shop: shop.map((o) => ({ ...o })), hand: [] });
+    const castThree = (golden: boolean, seed = 1): RunState => {
+      let s = run({ board: [body('cf', 'k_gemgorge', { golden })], shop: shop.map((o) => ({ ...o })), hand: [], rngCursor: seed });
       for (let i = 0; i < 3; i++) {
         s = { ...s, hand: [...s.hand, { uid: `r${i}`, cardId: 'ruby', tribe: 'kobold', attack: 1, health: 1, keywords: [], golden: false }] };
         s = act(s, { type: 'play', uid: `r${i}`, targetUid: 'cf' });
       }
       return s;
     };
-    const plain = castThree(false);
-    expect(plain.shop.map((o) => o.uid).sort()).toEqual(['lo', 'mid']);
-    const gilded = castThree(true);
-    expect(gilded.shop.map((o) => o.uid)).toEqual(['lo']);
+    const eaten = new Set<string>();
+    for (let seed = 1; seed <= 24; seed++) {
+      const plain = castThree(false, seed);
+      expect(plain.shop, `seed ${seed}: one meal`).toHaveLength(2);
+      eaten.add(shop.map((o) => o.uid).find((uid) => !plain.shop.some((o) => o.uid === uid))!);
+      expect(castThree(false, seed).shop.map((o) => o.uid), `seed ${seed}: the same seed eats the same minion`).toEqual(plain.shop.map((o) => o.uid));
+      expect(castThree(true, seed).shop, `seed ${seed}: Gilded eats two`).toHaveLength(1);
+    }
+    expect([...eaten].sort(), 'every Shop minion is a possible meal, not only the highest-Health one').toEqual(['hi', 'lo', 'mid']);
+    expect(CARD_INDEX['k_gemgorge']!.effects).toEqual([{ on: 'rubyCast', do: 'rubyCastConsumeShop', params: { every: 3 } }]);
+    expect(CARD_INDEX['k_gemgorge']!.text).toBe('When you cast **3 spells**, Consume a random minion in the Shop.');
+    expect(CARD_INDEX['k_gemgorge']!.goldenText).toBe('When you cast **3 spells**, Consume **2** random minions in the Shop.');
   });
 });
 

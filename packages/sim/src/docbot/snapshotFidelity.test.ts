@@ -173,6 +173,10 @@ function boardCardExemplar(): Required<BoardCard> {
     shoutTick: 2,
     orbitTick: 1,
     ascendProgress: 3,
+    minionQuestProgress: 4, // QUEST (minion keyword): the counter
+    minionQuestDone: true,
+    minionQuestTribe: 'beast',
+    minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it
   };
 }
 
@@ -212,6 +216,9 @@ function boardMinionExemplar(): Required<BoardMinion> {
     overflowBonus: 5,
     hpGrantBonus: 3,
     ascendProgress: 3,
+    minionQuestProgress: 4, // QUEST (minion keyword): the counter, the paid mark, the rolled type
+    minionQuestDone: true,
+    minionQuestTribe: 'beast',
     spellProgress: 4,
     spiritTally: 2,
     damageDealt: 27, // Han Gover (2026-09-18): the damage meter

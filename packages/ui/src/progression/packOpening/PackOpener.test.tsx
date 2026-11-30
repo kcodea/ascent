@@ -18,7 +18,7 @@ vi.mock('./packSounds', () => ({
     const rec = (n: string) => () => { soundCalls.push(n); };
     return { pop: rec('pop'), tear: rec('tear'), crackle: rec('crackle'), rip: rec('rip'), sleeveFree: rec('sleeveFree'), slide: rec('slide'),
       drop: rec('drop'), whoosh: rec('whoosh'), tease: rec('tease'), handle: rec('handle'), squeeze: rec('squeeze'), press: rec('press'), heartbeat: rec('heartbeat'), land: rec('land'), flip: rec('flip'), stamp: rec('stamp'), dissolve: rec('dissolve'), shatter: rec('shatter'), stream: rec('stream'), tally: rec('tally'), aetherLand: rec('aetherLand'), aether: rec('aether'), summary: rec('summary'),
-      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); } };
+      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); }, bigLand: (t: string) => { soundCalls.push('bigLand:' + t); } };
   },
 }));
 
@@ -482,11 +482,17 @@ describe('PackOpener', () => {
       vi.useFakeTimers();
       click(fx()); edge(0);
       expect(soundCalls).toContain('bigPull:legendary');
+      // the boom waits for the face to land (owner 2026-11-29: "after it flips and when it lands"): a Legendary turns in 460ms
+      expect(soundCalls.filter((c) => c.startsWith('bigLand'))).toEqual([]);
+      tick(459);
+      expect(soundCalls.filter((c) => c.startsWith('bigLand'))).toEqual([]);
+      tick(1);
+      expect(soundCalls.filter((c) => c.startsWith('bigLand'))).toEqual(['bigLand:legendary']);
       expect(shaking()).toBe(true);
       expect(quakeEl().style.getPropertyValue('--pk-quake')).toBe('6px');
       // The hold: the face's own turn (a Legendary turns in 460ms: cardFlip.ts FLIP_HALF_BY_RARITY) + the default 450ms.
       click(fx()); key('Enter');
-      tick(890);
+      tick(430); // (890 from the edge, 460 of it spent above)
       click(fx());
       expect(flips()).toBe(1);
       tick(30);

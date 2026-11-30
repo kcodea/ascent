@@ -1,3 +1,6 @@
+import { warmQuestFx } from './questFx/questFx';
+import { warmHandSummonFx } from './handSummonFx';
+import { warmRicochetFx } from './ricochetFx/ricochetFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
 import './uiTheme.css'; // the shared colour tokens (--ui-*) for tooltips + HUD pills
@@ -263,6 +266,9 @@ export function Game() {
   // here. (The workbench's own `import('./primitives')` is separate and stays DEV-gated.)
   useEffect(() => {
     void ensureDefsReady();
+    warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
+    warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
+    warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
   // and the built-in Versus room invite. Nothing runs for a guest or without a backend.

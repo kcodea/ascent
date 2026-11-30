@@ -71,6 +71,7 @@ export function cardScore(def: CardDef, state: RunState, w: BotWeights, pkg?: Bo
   if (kw.includes('V')) v += w.venom;
   if (kw.includes('R')) v += w.reborn + def.health * 0.3 * w.reborn;
   if (kw.includes('C')) v += w.cleave;
+  if (kw.includes('RC')) v += w.cleave; // Ricochet: a splash keyword, valued like Cleave
   if (kw.includes('ST')) v += w.stealth;
 
   // Effect value — magnitude-aware (a +5/+5 Deathrattle outscores a +1/+1 one, a big summon outscores a

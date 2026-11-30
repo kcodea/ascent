@@ -43,6 +43,7 @@ export const TRIGGER_PHASES: Readonly<Record<string, 'recruit' | 'combat' | 'bot
   onGainCard: 'both',
   onGetRuby: 'both',
   cardsBought: 'recruit',
+  cardsPlayed: 'recruit', // Cascades (Sunscale): a card PLAYED from hand, the reducer's `play` -> `applyCardsPlayed`; nothing is played in combat
   goldSpent: 'recruit',
   minionSold: 'recruit',
   onRise: 'both', // a friendly Rise — combat's `bus.emit('onRise')` and the shop's `fireOnRise` (owner 2026-09-09)
@@ -127,6 +128,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   // ── Set 3 Celestials, THE STARFORM ROSTER (2026-09-12): the token lives IN THE SHOP; no shop exists mid-fight ──
   battlecryCreateStarformOrBuff: { phase: 'combat', kind: 'no-surface', why: 'SHOP_ONLY_SHOUTS: Star Seed creates / feeds the Starform, a SHOP token (starform.ts). A combat re-fire logs its line live; settle feeds the token once' },
   battlecryStarformConsumeShop: { phase: 'combat', kind: 'no-surface', why: 'SHOP_ONLY_SHOUTS: the Starform eats a Shop minion. A combat re-fire logs its line live; settle applies the meal once' },
+  equipmentUsesAndDiscount: { phase: 'combat', kind: 'no-surface', why: "Grand Architect's passive MARKER (Cascades), read by `equipmentAuraOf` for the Equipment charge and cost rules, SHOP-only (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   equipmentAmplifyAll: { phase: 'combat', kind: 'no-surface', why: "Amplification Agnus's passive MARKER, read by `equipmentAmplifiedByAura` when an Equipment is ACTIVATED, a SHOP-only action (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   collapseExtraTargets: { phase: 'combat', kind: 'no-surface', why: "Nova Herald's passive MARKER — read by `collapseExtraTargetsOf` at Collapse time, a SHOP-only moment (the Starform is a shop offer); the recruit map holds a never-dispatched stub" },
   // Trouble's self-Ruby. Combat DOES implement it — just not through the factory map: `rubyPlayedAnywhere`
@@ -173,6 +175,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   rubyPlayedGold: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — no Gold from combat-played Rubies.' },
 
   // ── passive markers ──
+  handSummonOnTribeDeath: { phase: 'recruit', kind: 'no-surface', why: 'Griff (Cascades Beasts, 2026-11-29): a passive MARKER combat\'s death site reads off the HAND (simulate.ts `handSummonOnDeath`); its text is "(Once per combat)", so a Beast destroyed in the Shop does not summon it. The combat map holds a never-dispatched stub' },
   goldSpentScaleSelf: { phase: 'combat', kind: 'other-channel', why: 'stats are synced at shop time (syncGoldSpentScalers); combat receives the already-scaled body' },
 
   // ── startOfCombat factories are fully dual-covered today; onAttack too. Nothing to excuse. ──

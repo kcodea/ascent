@@ -123,6 +123,7 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'recruit.ts#spellCopyTargetExact#hand': { kind: 'hand-mint', why: 'an exact copy of a board body to hand' },
   'recruit.ts#spellStealShop#hand': { kind: 'hand-mint', why: 'a spell that steals shop offers into hand' },
   'recruit.ts#spellReturnToHand#hand': { kind: 'return-to-hand', why: 'a spell that returns a board body to hand' },
+  'recruit.ts#equipmentReturnToHandBuff#hand': { kind: 'return-to-hand', why: 'Leash (Cascades Beasts, 2026-11-29): an Equipment that returns the aimed board Beast to hand, whole' },
   'recruit.ts#stealTavernMinion#hand': { kind: 'hand-mint', why: 'a shop offer stolen into hand' },
   'recruit.ts#spellCopyRecent#hand': { kind: 'hand-mint', why: 'a copy of the last spell cast' },
   'recruit.ts#endOfTurnGetRandomSpells#hand': { kind: 'hand-mint', why: 'an End of Turn random-spell grant' },

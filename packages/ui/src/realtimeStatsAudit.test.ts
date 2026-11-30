@@ -33,7 +33,7 @@ import { combatBuffDeltas } from './fx/combatBuffRoll';
  *     casts Rubies) sat at the old number until the next beat, because the gem carries no number.
  */
 
-const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 const fp = (set: SetId): FuzzPool => ({ ...poolFor(set), tribes: SETS[set].tribes });
 const SEEDS = Number(process.env.RT_AUDIT_SEEDS ?? 250); // raise locally for a deeper sweep
 

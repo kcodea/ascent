@@ -18,6 +18,7 @@ import {
   type RunState,
   type ShopCard,
 } from '@game/sim';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 const RUNS = 100; // each wave runs 1000 odds-sims in faceOmen, so keep this modest
 const power = (b: { attack: number; health: number }[]): number => b.reduce((s, m) => s + m.attack + m.health, 0);
@@ -85,7 +86,7 @@ function playRun(seed: number, heroId: string): Snap[] {
       continue;
     }
     if (s.pendingTarget) {
-      s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid });
+      s = reduce(s, pendingAimAnswer(s)!);
       continue;
     }
     if (s.phase === 'combat') {

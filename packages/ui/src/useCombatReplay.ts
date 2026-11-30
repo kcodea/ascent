@@ -33,6 +33,8 @@ import { rallyDeliveredUids, runMomentCues } from './choreo/score';
 import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
+import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
+import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
 import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSummons, subscribeSummonHolds, summonHoldVersion } from './fx/summonHold';
 import { notifyTutorialPresented } from './tutorial/presentationBus';
@@ -53,6 +55,9 @@ import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
+import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
+import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
+import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
 import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
@@ -203,6 +208,14 @@ export interface UnitFrame {
   bleedAttacks?: number;
   /** Tara: how many stat-grants have accumulated toward ascension this combat. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): the counter (seeded from the snapshot, then each `minionQuestProgress` event), the paid
+   *  mark (`minionQuestComplete`) and the rolled type, for the live combat text. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
+  /** QUEST: this body no longer tracks (it died this fight, or it arrived as a summoned copy). Its counter is kept
+   *  for the card text, but the tally under the card is gone: only a counting body wears one. */
+  minionQuestStopped?: true;
   /** Guel: spells cast while on the run board (seeded from the snapshot) — for the live combat text. */
   spellProgress?: number;
   /** Spells this unit's SIDE has cast so far THIS combat (stamped on every unit by `computeFrame` from the
@@ -282,6 +295,9 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   golden: s.golden ?? false, summonBonus: s.summonBonus ?? 0, overflowBonus: s.overflowBonus,
   hpGrantBonus: s.hpGrantBonus, // Sergeant: seed the live combat text from the run-board accrual (frame 1)
   ascendProgress: s.ascendProgress, // Tara: seed the ascend tracker from the run-board total, then count up
+  ...(s.minionQuestProgress !== undefined ? { minionQuestProgress: s.minionQuestProgress } : {}), // QUEST (minion keyword)
+  ...(s.minionQuestDone ? { minionQuestDone: true } : {}),
+  ...(s.minionQuestTribe ? { minionQuestTribe: s.minionQuestTribe } : {}),
   spellProgress: s.spellProgress, // Guel: seed his on-board spell tally for the live combat text
   spiritTally: s.spiritTally, // Set 3 Spirits: the carried tally, so Forest Colossus / Keeper / Aspect print live in combat
   damageDealt: s.damageDealt, // Pummel (Han Gover, Goldvein): the snapshot's seed (the run card's lifetime tally), then count each landed hit it deals on top
@@ -398,7 +414,9 @@ export function handSummonedShownThrough(events: CombatEvent[], beats: Beat[], b
   const out = new Set<string>();
   for (const { i, e } of eventsOfType(events, 'summon')) {
     if (i >= through) break;
-    if (e.side === side && e.fromHandUid && !withheld?.(e.minion.uid)) out.add(e.fromHandUid);
+    if (e.side !== side || !e.fromHandUid || withheld?.(e.minion.uid)) continue;
+    // A card with summons left this fight (Griff's Nest: `fromHandLeft`) is not spent yet: it greys on its LAST one.
+    if (e.fromHandLeft && e.fromHandLeft > 0) out.delete(e.fromHandUid); else out.add(e.fromHandUid);
   }
   return out;
 }
@@ -624,7 +642,7 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     if (u) u.keywords = u.keywords.filter((k) => k !== 'V'); // Venomous spent on its first proc
   } else if (e.type === 'death') {
     const u = find(e.target);
-    if (u) { u.alive = false; u.health = 0; }
+    if (u) { u.alive = false; u.health = 0; if (u.minionQuestProgress !== undefined) u.minionQuestStopped = true; } // QUEST: death stops the tally for the fight
     // ASHEN HEIR's bank, re-derived from the log exactly the way Crypt Drake's `attackSeen` is. The sim banks
     // a dying friendly Imp's stats onto each friendly Heir, and empties the bank when an Imp arrives — both
     // halves are mirrored here (the summon half below) so the Heir's printed text can show what the NEXT Imp
@@ -703,6 +721,12 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
   } else if (e.type === 'spellProgress') {
     const u = find(e.target);
     if (u) u.spellProgress = e.amount; // Archmagus Guel: on-board spell tally after a combat cast → live countdown
+  } else if (e.type === 'minionQuestProgress') {
+    const u = find(e.target);
+    if (u) u.minionQuestProgress = e.progress; // QUEST (minion keyword): the absolute counter → live card text
+  } else if (e.type === 'minionQuestComplete') {
+    const u = find(e.target);
+    if (u) u.minionQuestDone = true; // QUEST: it paid (an `evolve` then swaps the card on the `ascend` that follows)
   } else if (e.type === 'improve') {
     const u = find(e.target);
     if (u) u.summonBonus += e.amount; // Kennelmaster's aura climbs mid-fight → live card text
@@ -722,7 +746,9 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, deaths[e.side]); }
   } else if (e.type === 'summon') {
     const arr = e.side === 'player' ? player : enemy;
-    arr.splice(Math.min(e.index, arr.length), 0, fromSnap(e.minion));
+    const arrived = fromSnap(e.minion);
+    if (arrived.minionQuestProgress !== undefined) arrived.minionQuestStopped = true; // QUEST: a summoned copy does not track
+    arr.splice(Math.min(e.index, arr.length), 0, arrived);
     maxHp.set(e.minion.uid, e.minion.health);
     // A SUMMONED body's Avenge counts from its own arrival (rule R-AVWIN-01 "Late entry starts at zero"): the
     // sim stamps `avengeBaseline = deaths[side]` in `placeSummon`, AFTER the death that summoned it was
@@ -988,6 +1014,9 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
+    // QUEST (minion keyword): the completion is the exclamation point over the minion (`questFx.ts`, the
+    // `questCompleteFx` cue), so the unit wears no stock pulse.
+    case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
     case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };
@@ -1000,7 +1029,9 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
-    case 'ascend': return { [e.target]: 'ascendpop' }; // transform: the new card pops in under the flash bloom (fired by onAscend)
+    // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve is a flip on the
+    // card itself (`questFx.ts` `playEvolve`), so it does not also wear Tara's CSS pop.
+    case 'ascend': return !e.gild && isQuestEvolveForm(e.into) ? {} : { [e.target]: 'ascendpop' };
     case 'reveal': return { [e.target]: 'revealed' }; // Stealth breaks (unit attacks) → a quick de-cloak shimmer into full view
     default: return {};
   }
@@ -2017,6 +2048,8 @@ export function useCombatReplay(
   // here instead, cleared ONLY on reset/seek (`cancelPendingRolls`), so every volley fires but a scrub cancels
   // the ones still pending.
   const echoVolleyTimersRef = useRef<number[]>([]);
+  /** RICOCHET (R-RICOCHET-01): when each splash beat's bounce launched (`performance.now()`), keyed by the beat's start. */
+  const ricochetLaunchRef = useRef(new Map<number, number>());
   // Combat-lifetime timers for the LATER sources of a source cascade (`sourceCascadeRanks`: the second Oona's
   // banana 200 ms after the first). Same reason as the volleys above: a fire can outlive its beat. Cleared on
   // reset/seek only.
@@ -2416,6 +2449,8 @@ export function useCombatReplay(
     releaseAllSummons();
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
+    clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
+    ricochetLaunchRef.current.clear();
   }, [cancelPendingRolls]);
 
   // A fresh combat resets the replay to the top (the hook persists across fights). `beatIdx` is already back
@@ -2863,7 +2898,14 @@ export function useCombatReplay(
     // hold, not adding to it — so the damage numbers land ON the spike's strike, not a base-hold later (owner:
     // the damage felt late). The launch+travel is already ample death-read time, so nothing is lost.
     // …and a RUNE's spikes (R-RUNE-SPIKE-FX-01) the same way: they launched as `shown` played, so the hits wait for them.
-    const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds), shown ? runeSpikeLead(next, events) : 0);
+    // …and a RICOCHET's splash (keyword `RC`): its bounce launched as the impact beat (`shown`) played, so the splash
+    // beat waits for the fragments to land and its numbers pop on the landing (`ricochetLeadMs`, R-RICOCHET-01).
+    // The bounce launched on the IMPACT beat, which may be a beat or two back (a target's on-damaged reaction can sit
+    // between the hit and the splash), so the hold is what is LEFT of its flight, never less than one frame.
+    const ricoLead = shown ? ricochetLeadMs(next, events) : 0;
+    const ricoT0 = ricoLead > 0 ? ricochetLaunchRef.current.get(next.start) : undefined;
+    const ricoHold = ricoLead > 0 ? Math.max(1, ricoT0 !== undefined ? ricoLead - (performance.now() - ricoT0) * combatSpeedRef.current : ricoLead) : 0;
+    const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds), shown ? runeSpikeLead(next, events) : 0, ricoHold);
     if (echoHold > 0) {
       d = echoHold / combatSpeedRef.current;
     } else {
@@ -3444,6 +3486,31 @@ export function useCombatReplay(
       },
       // A transform (Tara→Taragosa, Spirit Pup→Worgen) → bloom a flash over the unit, masking the card swap
       // (owner-tuned `flash` morph). The new card's pop-in rides the CSS `ascendpop` anim (see the anims map).
+      // QUEST (minion keyword): a Quest completes on this beat. The exclamation point pops in over the minion (either
+      // side), holds, and bursts into sparks and dust (`questFx.ts`), timed by the fight's live speed.
+      onQuestComplete: (uid) => {
+        const el = findEl(uid);
+        if (!el) return;
+        const box = layoutRectOf(el);
+        if (box.w < 1 || box.h < 1) return;
+        const questCard = cardIds.get(uid);
+        playQuestComplete(uid, box, { speed: () => combatSpeedRef.current, card: evolveCardElement(el), ...(questCard ? { cardId: questCard } : {}) });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.completeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
+      // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
+      // lifts and flips; `Unit` is still drawing the old face (`evolveHold.ts`) and shows the new one when the flip
+      // is edge-on, and the new form's keywords (its Ward, Taunt, ...) when it lands. A Skip finishes it at once: the
+      // new form, flat on the board, every keyword on. Tara's ascension and Spirit Pup's
+      // transform still go through `onAscend` below and play exactly what they did.
+      onQuestEvolve: (uid, into) => {
+        const el = findEl(uid);
+        const box = el ? layoutRectOf(el) : null;
+        if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveHold(uid); return; }
+        claimEvolveSwap(uid);
+        const fromCard = questEvolveSource(into);
+        playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid), onLand: () => releaseEvolveHold(uid) });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
       onAscend: (uids) => {
         for (const uid of uids) {
           const el = findEl(uid);
@@ -3596,6 +3663,29 @@ export function useCombatReplay(
       // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
       // names; `runeSpikeLead` holds that beat until they connect.
       if (upcoming) scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+    }
+    // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
+    // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat
+    // for its flight (`ricochetLeadMs`). Hand-built Pixi (not a def), so it plays in every build.
+    // The splash may sit a beat or two past the impact (a target's on-damaged reaction between them): look ahead to the
+    // swing's next `attack`, and launch on the beat that carries the main hit on the bounce's origin (or, failing that,
+    // on the beat right before the splash). Launched once per splash beat.
+    for (let k = beatIdx; k < Math.min(beats.length, beatIdx + 5); k++) {
+      const up = beats[k]!;
+      if (up.primary.type === 'attack') break;
+      if (!hasRicochetHit(up, events) || ricochetLaunchRef.current.has(up.start)) continue;
+      const groups = ricochetHitsIn(up, events);
+      let struck = false;
+      for (let i = beat.start; i < beat.end && !struck; i++) {
+        const e = events[i];
+        struck = !!e && (e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && groups.some((g) => g.origin === e.target)
+          && !(e as { key?: string }).key;
+      }
+      if (struck || k === beatIdx) {
+        ricochetLaunchRef.current.set(up.start, performance.now());
+        launchRicochets(groups, rectOf, combatSpeedRef.current);
+      }
+      break;
     }
     // HELD WINDUP resolve: a parked Echohorn lunge resumes its strike the beat its OWN attack lands (a non-wave
     // `dmg` it deals), or is released into its death animation if the deferred spray killed it first. A death in
@@ -4282,7 +4372,7 @@ export function useCombatReplay(
 
   // ── SUMMONED FROM HAND (owner ask 2026-10-23, R-HANDSUMMON-FX-01) ─────────────────────────────────────────────
   // A body that came out of the hand (a Spirit's hand-summon: `fromHandUid`; Rune of the Waking Reserve) gets the
-  // ghost flight from its hand card the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
+  // summon-from-hand effect (its hand card lifts, a light drops into the slot) the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
   // `summonHold` withholds flies when its sparkle releases it, not at moment start. A LAYOUT effect: the body is
   // hidden on its first painted frame. Presentation only; nothing about the beat or its order moves. A seek or a
   // Skip (beat jumped, turbo) records what is drawn without flying anything.

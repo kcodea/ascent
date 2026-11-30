@@ -39,6 +39,15 @@ the right question when starting a new run. Everything else wants `poolOf(state)
 > quest follows its tribe through its `sets` field. The Whispers (Tome, Runebind) are granted spells and stay OUT of
 > every manifest, like every Gift.
 
+> **Set 5 is Cascades** (owner 2026-11-29): `enabled: false`, `location: 'Cascades'`, `cards/set5/`. It was built as an
+> expansion of Set 2's roster and then moved to a location of its own the same day (owner: "fix it so the outskirts remains
+> as is and this is for a location called cascades"), so it is the first set that STARTS FROM another: `inherits: 'set2'`,
+> `excludes` the fifteen Set 2 minions it does not have, and its `own` is fifteen shared minions from other sets (Brill is
+> buyable here) followed by the cards built new for it. It also follows Set 2's rules (`rulesLike`, below). Set 2 itself
+> is what `main` has, id for id: `packages/content/src/setsUnchangedFromMain.test.ts` compares Sets 1 to 4 against a
+> fingerprint taken on a clean `origin/main` (`fixtures/originMainPools.json`, written by
+> `packages/tools/src/set-pool-fixture.ts`). Cascades' own pins are in `packages/content/src/cascadesRoster.test.ts`.
+
 1. Put its cards in `packages/content/src/cards/set3/*.ts`. **Its own directory** — that's what keeps two
    people authoring different sets out of the same file. (Before sets, everyone appended to the tail of the
    same tribe array, which is the worst possible shape for git.)
@@ -97,11 +106,57 @@ Flipping `enabled` is one line, but two things follow from it:
 Supabase boards, runs and leaderboard rows are already partitioned by `patch`; the set rides alongside as
 `BoardSnapshot.setId`.
 
-## What is NOT set-scoped yet
+## What else is gated by set, and how a set follows another set's rules
 
-Quests, runes and heroes. They have their own on/off switches (`CONFIG.questsEnabled`,
-`CONFIG.runeforgeEnabled`, the Runeforge registries) and are shared across sets. `SetDef` has room to grow
-those fields when a set wants its own — the seam is there, the wiring isn't.
+A set is a card pool. Other things are gated by set id too: a rune and a run-level quest carry `sets: [...]` (absent =
+every set), Ancients are offered in some sets only, and so on. **Every such gate is read in one place**, in
+`packages/content/src/sets.ts`:
+
+| Helper | Answers |
+|---|---|
+| `rulesSetOf(setId)` | the set whose set-gated rules this set follows: itself, unless its def names another (`SetDef.rulesLike`) |
+| `gatedIn(sets, setId)` | does a `sets` gate admit this set? Absent = yes; else the set, or the set it follows, must be listed |
+| `runeOfferedIn(rune, setId)` | can this set's forge offer the rune? `gatedIn` on the rune's `sets`, then the set's own `runes.include` / `runes.exclude` |
+
+**Never write `r.sets.includes(setId)` or `setId === 'set2'` at a call site.** Use the helpers, so a set that is
+"another set's rules with a different roster" needs one field and no sweep.
+
+Cascades is that set: `rulesLike: 'set2'`. It is offered every rune and run-level quest Set 2 is, and Ancients as
+Set 2 is, without one def listing `'set5'`. Its own corrections are two short lists on its def: `runes.exclude` (the
+Zoo: Beardsley is not there) and `runes.include` (Efficient Tooling, Overcharge, Empty Hands, which are otherwise Set 3
+runes: Cascades has Equip minions). A rune built for Cascades alone carries `sets: ['set5']`; Set 2 does not follow
+Set 5, so it never reaches Set 2.
+
+**Not inherited** (each keeps the set's OWN id, on purpose):
+
+- **Recorded opponents.** A board is stamped with the set it was built under and served only to that set. Cascades has
+  no recorded runs and no baked pool, so its tables are generated seats that play Cascades' pool
+  (`packages/sim/src/lobby/cascadesLobby.test.ts`).
+- **What records which set a game was played in**: `RunState.setId`, snapshots, replays, the balance report's set
+  column, achievements with a `setId` (the "Set 2" category is earned in Set 2 runs only).
+  Owner ruling (session of 2026-11-29 and 2026-11-30): Cascades gets "its own achievements that are location specific",
+  and "General achievements are location agnostic". None is designed for Cascades yet, and a Cascades run never counts
+  toward the "Set 2" category.
+- **Guides.** A guide lists the sets it was written for and names cards; Set 2's guides name minions Cascades does
+  not have, so Cascades shows none until one is written for it.
+- **The location** (`SetDef.location`, and its art in `packages/ui/src/locationReveal/locations.ts`).
+- **The strength reference** (`set2-v2`) and the committed balance models: built from Set 2 boards.
+- **The tutorials** (`setId: 'set2'` in their scripts) and the tools' `'set2'` defaults: they name the live set.
+
+Heroes are not gated by set at all (a hero is offered when its tribes are in the game).
+
+## Playing a set that is not live
+
+`activeSet()` decides what Play, Ranked and Versus use, and only a set with `enabled: true` can be it. To play any
+other set on a dev build:
+
+- **Practice, the "Locations" row** (dev builds only; it is compiled out of a player build). Menu, Practice, Sandbox:
+  the row lists every set that has a location, by its name. Pick one and press Start. A location that is not the live
+  one plays a full eight-seat game against generated bots on that set, and writes nothing (no Practice row, no XP).
+  Seam: `PracticeConfig.setId` → `practiceSetOf` → `createLobbyRun`.
+- **The Scene Builder's set picker**, for a staged board rather than a whole game.
+
+Neither changes what `activeSet()` returns.
 
 ## Where the seams are
 
@@ -116,3 +171,5 @@ those fields when a set wants its own — the seam is there, the wiring isn't.
 | Broken save | `missingCardIds(state)` — refuse Continue instead of crashing on a dangling id |
 | Generated seats on a non-live set | `LobbySeatState.setId` (stamped by `setScopedBots`) → `hybridSeat` / `botSeat` / `autoplayRun` |
 | Practice on another set (DEV) | `PracticeConfig.setId` → `practiceSetOf` → `createLobbyRun` (bots only, writes nothing) |
+| A `sets` gate (runes, run-level quests) | `gatedIn` / `runeOfferedIn` (`sets.ts`), never an inline `includes` |
+| A set that follows another set's rules | `SetDef.rulesLike` → `rulesSetOf` (Cascades follows Set 2) |

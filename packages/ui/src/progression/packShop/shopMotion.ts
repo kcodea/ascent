@@ -255,3 +255,150 @@ export function staggerArrivals(
   for (const p of next) if (!prev.has(p.packId)) out.set(p.packId, now + step * k++);
   return k;
 }
+
+// ---------------------------------------------------------------- a refused purchase flies back to the shelf
+
+/** A taken-back pack on its way to the shelf (owner 2026-11-30; R-PROG-PACK-14): as drawn now (canvas px; `lie` in degrees). */
+export interface ReturnFlight { x: number; y: number; h: number; rot: number; alpha: number; lie: number; glow: number }
+export const newReturnFlight = (): ReturnFlight => ({ x: 0, y: 0, h: 0, rot: 0, alpha: 0, lie: 0, glow: 0 });
+/** Its ease per frame, its fade, and how near its place counts as there (px). */
+const RETURN_EASE = 0.13;
+const RETURN_FADE = 0.16;
+const RETURN_NEAR = 0.75;
+
+/**
+ * Step the flight by `dt` frames toward `goal`; null (its place is not on the shelf shown: another tab, the offer gone)
+ * fades it where it is. `hide` fades it on its way (a pack is being played, or its place is not to be filled). True once
+ * it is done: on its place exactly, or faded out.
+ */
+export function stepReturn(
+  r: ReturnFlight, goal: Readonly<{ x: number; y: number; h: number; rot: number; alpha: number }> | null, hide: boolean, dt: number,
+): boolean {
+  const k = 1 - Math.pow(1 - RETURN_EASE, dt), ka = 1 - Math.pow(1 - RETURN_FADE, dt);
+  const to = hide || !goal ? 0 : goal.alpha;
+  r.alpha += (to - r.alpha) * ka;
+  if (Math.abs(to - r.alpha) < 0.01) r.alpha = to;
+  r.lie -= r.lie * k;
+  r.glow -= r.glow * ka;
+  if (goal) {
+    r.x += (goal.x - r.x) * k; r.y += (goal.y - r.y) * k; r.h += (goal.h - r.h) * k; r.rot += (goal.rot - r.rot) * k;
+    if (Math.abs(goal.x - r.x) < RETURN_NEAR && Math.abs(goal.y - r.y) < RETURN_NEAR && Math.abs(goal.h - r.h) < RETURN_NEAR) {
+      r.x = goal.x; r.y = goal.y; r.h = goal.h; r.rot = goal.rot; r.alpha = to; r.lie = 0; r.glow = 0;
+      return true;
+    }
+  }
+  return to === 0 && r.alpha === 0;
+}
+
+/**
+ * Where a refused purchase (`ids`, of `offerId`) is drawn when it is taken back: `carried` (the held pack: in the player's
+ * hand, on its way somewhere, or on the pedestal), `counter` (its place on the counter) or `none` (another pack is being
+ * played: the counter is faded out, so nothing flies). A bought pack still travelling in stands for the refused one only
+ * when the refused one is the newest of its type (`newest`).
+ */
+export function refusedFrom(
+  phase: string, dragId: string | null, parkedId: string | null, ids: ReadonlySet<string>, offerId: string, newest: boolean,
+): 'carried' | 'counter' | 'none' {
+  if (parkedId !== null) return ids.has(parkedId) ? 'carried' : 'none';
+  if (dragId !== null) {
+    if ((phase === 'heldHand' || phase === 'toHandBack' || phase === 'toPedestal') && ids.has(dragId)) return 'carried';
+    if (phase === 'toHand' && dragId === offerId && newest) return 'carried';
+  }
+  return phase === 'toPedestal' ? 'none' : 'counter';
+}
+
+// ---------------------------------------------------------------- the charge (a played pack winding up on the pedestal)
+//
+// Owner 2026-11-29 on the first cut ("it gets all wiggly and vibrates and suddenly stops once its ready"): "have it slowly
+// rise and wiggle and then pulse with a warping aura that goes out ... it should pulse and then settle". So: a slow RISE with
+// a gentle sway (never a vibration), held at the top while the purchase is still in flight; then the PULSE (the pack swells
+// once and the warp ring of the hero-select ripple goes out from it) and the SETTLE (it springs back down to rest, where the
+// opener's sealed pack takes over).
+
+/** The rise at its top, a share of the pack's height (up). */
+export const CHARGE_LIFT = 0.06;
+/** The sway's turn at the top of the rise (radians), and its drift sideways (a share of the height). */
+export const CHARGE_SWAY = 0.045;
+export const CHARGE_DRIFT = 0.01;
+/** The sway's rate (radians per 60 Hz frame: about 1.4 swings a second). */
+const SWAY_RATE = 0.15;
+/** The rarity glow at the top of the rise (0..1), and what the charge adds to the stage's light there. */
+export const CHARGE_GLOW = 0.7;
+export const CHARGE_ENERGY = 0.3;
+/** The pulse's swell (a share of the pack's size at its peak). */
+export const PULSE_POP = 0.09;
+
+/** Offsets on top of the parked pose (px, radians), its size factor, and the glow / stage energy to show. */
+export interface ChargePose { dx: number; dy: number; rot: number; scale: number; glow: number; energy: number }
+
+export const newChargePose = (): ChargePose => ({ dx: 0, dy: 0, rot: 0, scale: 1, glow: 0, energy: 0 });
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+/** The pulse's shape: 0 at the start, 1 at u = 1/9, then it dies away (the hero-select light's own pop). */
+export const pulseAt = (u: number): number => (u <= 0 ? 0 : u * 9 * Math.exp(1 - u * 9));
+
+/**
+ * The RISE at progress `p` (0..1, eased; it holds at 1 while the purchase is in flight), clock `t` (60 Hz frames), pack
+ * height `h` (px). Slow sines only: the sway is about 1.4 swings a second and grows from nothing as it rises.
+ */
+export function chargePoseInto(out: ChargePose, p: number, t: number, h: number): ChargePose {
+  const q = clamp01(p), rise = q * q * (3 - 2 * q), a = Math.sqrt(rise);
+  out.rot = CHARGE_SWAY * a * Math.sin(t * SWAY_RATE);
+  out.dx = CHARGE_DRIFT * h * a * Math.sin(t * SWAY_RATE + 0.6);
+  out.dy = -CHARGE_LIFT * h * rise + 0.008 * h * a * Math.sin(t * SWAY_RATE * 2 + 1.1);
+  out.scale = 1;
+  out.glow = CHARGE_GLOW * rise;
+  out.energy = CHARGE_ENERGY * rise;
+  return out;
+}
+
+/**
+ * The PULSE and SETTLE at `u` (0..1 over `SHOP_PLAY_PULSE_MS`), from the top of the rise: the pack swells once (`pulseAt`),
+ * the sway dies, and it springs back down to rest (a damped spring: it dips a touch below its rest and comes back). At
+ * u >= 1 it is exactly at rest.
+ */
+export function pulsePoseInto(out: ChargePose, u: number, t: number, h: number): ChargePose {
+  if (u >= 1) { out.dx = 0; out.dy = 0; out.rot = 0; out.scale = 1; out.glow = 0; out.energy = 0; return out; }
+  const x = clamp01(u), spring = Math.exp(-x * 5) * Math.cos(x * 7), sway = Math.max(0, 1 - x * 2.5), pop = pulseAt(x);
+  out.rot = CHARGE_SWAY * sway * Math.sin(t * SWAY_RATE);
+  out.dx = CHARGE_DRIFT * h * sway * Math.sin(t * SWAY_RATE + 0.6);
+  out.dy = -CHARGE_LIFT * h * spring;
+  out.scale = 1 + PULSE_POP * pop;
+  const fade = 1 - x * x * (3 - 2 * x);
+  out.glow = clamp01(CHARGE_GLOW * fade + (1 - CHARGE_GLOW) * pop);
+  out.energy = CHARGE_ENERGY * fade + 0.25 * pop;
+  return out;
+}
+
+/** The warp ring's reach at the end of the pulse (stage heights), its strength, and how far the echo ring trails (0..1 of u). */
+export const WARP_REACH = 1.15;
+export const WARP_STRENGTH = 0.05;
+export const WARP_ECHO = 0.16;
+const WARP_ECHO_STRENGTH = 0.022;
+
+export interface WarpRing { r: number; s: number; r2: number; s2: number }
+export const newWarpRing = (): WarpRing => ({ r: -1, s: 0, r2: -1, s2: 0 });
+
+/**
+ * The warp aura of the pulse at `u` (0..1): the hero-select ripple's two rings (`heroRipple.ts`): a front that leaves the
+ * pack fast and eases out, swelling then fading as it goes, and a softer echo `WARP_ECHO` behind it. Radii in stage heights
+ * (-1: not out yet); strength 0 when it is not drawing.
+ */
+export function warpRingInto(out: WarpRing, u: number): WarpRing {
+  const reach = (x: number): number => (x <= 0 ? -1 : WARP_REACH * x * (0.55 + 0.45 * x * (2 - x)));
+  const swell = (x: number): number => (x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 0.6 : 0);
+  const x = clamp01(u), x2 = clamp01((u - WARP_ECHO) / (1 - WARP_ECHO));
+  out.r = reach(x); out.s = WARP_STRENGTH * swell(x);
+  out.r2 = u > WARP_ECHO ? reach(x2) : -1; out.s2 = WARP_ECHO_STRENGTH * swell(x2);
+  return out;
+}
+
+/**
+ * THE ROOM OUTLASTS THE CARDS (owner 2026-11-29: "have the card hover in the shop background and hold the transition until
+ * the pulse. in the meantime have all the shop and counter cards fade out"; R-PROG-PACK-21). The room's alpha target while
+ * a pack is played (`played`: on its way to the pedestal or parked there): it stays up while the pack charges and has not
+ * pulsed (`pulseU < 0`), and fades from the pulse on. The shelf's and the counter's packs fade on `played` alone.
+ */
+export function roomFadeTo(played: boolean, chargeOn: boolean, pulseU: number): 0 | 1 {
+  return played && !(chargeOn && pulseU < 0) ? 0 : 1;
+}

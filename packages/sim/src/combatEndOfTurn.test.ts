@@ -60,9 +60,9 @@ describe('R-ROOMWORKS-02 — Dawnclaw into Roomworks resolves on the beat', () =
       expect(r.settled.hand.length - r.fought.hand.length, 'one Ale, once').toBe(1);
     }
   });
-  it('a gilded Roomworks fires it twice; a gilded Dawnclaw fires both Roomworks', () => {
+  it('a gilded Roomworks fires it twice; a gilded Dawnclaw fires both Roomworks twice (2026-11-29)', () => {
     expect(toHand(fight([card('b', 'dw_brewer'), claw(), card('r', 'd2_roomworks', { golden: true })]).events)).toBe(2);
-    expect(toHand(fight([card('r1', 'd2_roomworks'), claw('dc', { golden: true }), card('r2', 'd2_roomworks'), card('b', 'dw_brewer')]).events)).toBe(2);
+    expect(toHand(fight([card('r1', 'd2_roomworks'), claw('dc', { golden: true }), card('r2', 'd2_roomworks'), card('b', 'dw_brewer')]).events)).toBe(4);
   });
   it('each fire is a counted moment, Roomworks to the target, with its consequence right behind it', () => {
     const r = fight([card('b', 'dw_brewer'), claw(), card('r', 'd2_roomworks', { golden: true })]);

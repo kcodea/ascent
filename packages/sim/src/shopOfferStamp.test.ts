@@ -118,8 +118,9 @@ const PATHS: Path[] = [
     run: (s) => reduce(reduce({ ...s, tier: 3, hand: [mkSpell('sp', 'elevationritual')] }, { type: 'play', uid: 'sp' }), { type: 'resolveShopDeath' }),
   },
   { name: 'elevateShop (in-place upgrade)', rightmostIsNew: true, run: (s) => { s.tier = 3; elevateShop(s); return s; } },
-  // A frozen top-up is not a refresh: the slot enchants are not re-landed (the frozen right-most already wore it).
-  { name: 'frozen top-up (topUpTavern)', rightmostIsNew: false, run: (s) => { s.shop = s.shop.slice(0, 1); topUpTavern(s); return s; } },
+  // A frozen top-up lands the slot enchants once the row is refilled (owner ruling 2026-11-30, Right Hand Hank): a
+  // filler in the right-most slot takes the total; a frozen offer is never re-paid (hankFrozenShop.test.ts).
+  { name: 'frozen top-up (topUpTavern)', rightmostIsNew: true, run: (s) => { s.shop = s.shop.slice(0, 1); topUpTavern(s); return s; } },
   {
     name: "addCardToShop on a full row (Indy's Golden Monkey)", rightmostIsNew: true,
     run: (s) => { s.tier = 1; applyShopRefreshed(s); addCardToShop(s, 'alley'); return s; }, // 3 offers = a full T1 row

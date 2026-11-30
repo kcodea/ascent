@@ -165,7 +165,9 @@ const anyLabCard = (run: RunState): BoardCard | undefined => run.board.find((c) 
 function replayComplete(): string | null {
   const t = labTarget();
   if (!t) return 'Put a minion on the board first.';
-  playQuestComplete(t.uid, t.box, { card: evolveCardElement(t.el) });
+  const run = useGame.getState().run;
+  const mine = run ? anyLabCard(run) : undefined;
+  playQuestComplete(t.uid, t.box, { card: evolveCardElement(t.el), ...(mine ? { cardId: mine.cardId } : {}) });
   return null;
 }
 
@@ -185,7 +187,8 @@ function replayEvolve(into?: string): string | null {
   };
   const run = useGame.getState().run;
   const tribe = def?.tribe ?? (run && anyLabCard(run)?.tribe) ?? undefined;
-  playEvolve(t.uid, evolveCardElement(t.el), t.box, { ...(def ? { into: def.id } : {}), ...(tribe ? { tribe } : {}), onEdge: swap });
+  const fromId = run ? anyLabCard(run)?.cardId : undefined;
+  playEvolve(t.uid, evolveCardElement(t.el), t.box, { into: def?.id ?? fromId, ...(fromId ? { from: fromId } : {}), ...(tribe ? { tribe } : {}), onEdge: swap });
   return null;
 }
 

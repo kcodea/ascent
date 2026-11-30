@@ -53,7 +53,7 @@ import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
-import { QUEST_FX, isQuestEvolveForm } from './questFx/questFxConfig';
+import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveSwap } from './questFx/evolveHold';
 import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
@@ -3478,7 +3478,8 @@ export function useCombatReplay(
         if (!el) return;
         const box = layoutRectOf(el);
         if (box.w < 1 || box.h < 1) return;
-        playQuestComplete(uid, box, { speed: combatSpeedRef.current, card: evolveCardElement(el) });
+        const questCard = cardIds.get(uid);
+        playQuestComplete(uid, box, { speed: combatSpeedRef.current, card: evolveCardElement(el), ...(questCard ? { cardId: questCard } : {}) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.completeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
@@ -3490,7 +3491,8 @@ export function useCombatReplay(
         const box = el ? layoutRectOf(el) : null;
         if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveSwap(uid); return; }
         claimEvolveSwap(uid);
-        playEvolve(uid, evolveCardElement(el), box, { speed: combatSpeedRef.current, into, tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid) });
+        const fromCard = questEvolveSource(into);
+        playEvolve(uid, evolveCardElement(el), box, { speed: combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       onAscend: (uids) => {

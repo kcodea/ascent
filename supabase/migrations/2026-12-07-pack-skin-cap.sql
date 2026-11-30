@@ -1,6 +1,6 @@
 -- THE PACK ROLL, VERSION 4: MINION SKINS ARE AT MOST `skinCapPercent` (45) OF A RARITY (owner 2026-11-30: "minion
 -- skins take up a vast majority of the total cosmetic pool right? wont that also be an issue", then "Yes, build it";
--- R-PROG-PACK-21). Mirror of `drawCard` / `rollPack` in packages/progression/src/packRoll.ts.
+-- R-PROG-PACK-22). Mirror of `drawCard` / `rollPack` in packages/progression/src/packRoll.ts.
 --
 -- Version 3 picked evenly from every item of the rolled rarity, and 594 of the 886 pack items are minion skins: 74% of
 -- every card. Now, when minion skins are more than the cap of a rarity's items, `p_u2` makes the card a skin that

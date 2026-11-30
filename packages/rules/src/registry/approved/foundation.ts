@@ -18248,7 +18248,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A pack card picks its item with every item of the rolled rarity equally likely, whatever its category',
     statement:
       'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely, except where the '
-      + 'minion-skin cap applies (R-PROG-PACK-21: an even pick inside minion skins or inside everything else). There is no '
+      + 'minion-skin cap applies (R-PROG-PACK-22: an even pick inside minion skins or inside everything else). There is no '
       + 'category step: a category with few items at a rarity does not make those items more likely, and a category with many '
       + 'items does not make each of them rarer. A Category or style pack\x27s card 5 follows the same rule inside its own pool. '
       + 'The client roll (rollPack) and the server roll (progression_pack_draw) pick the same item from the same draws.',
@@ -18349,6 +18349,37 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-21',
+    title: 'Every pack played onto the Pack Shop pedestal rises, then pulses with a warp aura and settles, before it opens',
+    statement:
+      'A pack carried onto the pedestal never opens the instant it arrives. It rises there slowly with a gentle sway (never '
+      + 'a vibration) while its glow builds, for at least a fixed minimum timed from the drop. Then it pulses: it swells once, '
+      + 'a warp aura (the hero-select ripple) goes out from it across the shop, and it settles back to rest; only then does '
+      + 'the opener take over. A pack whose purchase is not yet confirmed hovers at the top of its rise until the answer '
+      + 'comes and pulses on it; a refused one stops and never opens. A new pick-up stops it too. Only the pedestal charges: '
+      + 'an Open button opens with no charge. While it charges it hovers in the shop itself: the packs on the shelf and on the '
+      + 'counter fade out, but the room and the bars of the shop stay; the transition to the opener (the room fading, the bars '
+      + 'leaving) waits for the pulse.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'perhaps we can make an animation that adds buffer to when selecting a pack to open' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (only while waiting, or every opening?)', quote: 'Every opening' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (on the first cut, a growing tremble)', quote: 'lets have it slowly rise and wiggle and then pulse with a warping aura that goes out (look at how we do the warp effect in the enter match animation when selecting  ahero). it shoudl pulse and then settle' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (on the rise and pulse)', quote: 'lets h ave the card hover in the shop background and hold the transition until the pulse. in the meantime have all the shop and counter cards fade out' },
+      { kind: 'code', ref: 'feat/pack-open-buffer: packages/ui/src/progression/packShop/PackShop.tsx (chargeReadyRef, charging / pks-busy, travel set at release, play: release then SHOP_PLAY_PULSE_MS), shopScene.ts (charge, releaseCharge, warpStep), shopMotion.ts (chargePoseInto, pulsePoseInto, warpRingInto, roomFadeTo), shopWarp.ts (the ring of locationReveal/heroRipple.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-open-buffer): a 750 ms rise after the 420 ms travel, then a 620 ms pulse and '
+      + 'settle. The warp aura needs WebGL (the shop asks for it); without it the pulse and settle play with no aura. Reduced '
+      + 'motion and the no-Pixi fallback have no pedestal, so no charge. Found in review 2026-11-29 (owner: "it goes invisible when it '
+      + 'goes to pulse"): the warp shader declared its frame uniforms at a different precision from its vertex stage, failed to '
+      + 'link, and the whole shop drew nothing while the pulse played; both stages now declare them highp (shopWarp.test.ts). '
+      + 'The room holding until the pulse is pinned by roomFadeTo (shopMotion.test.ts) and the bars by PackShop.test.tsx; the '
+      + 'scene applying roomFadeTo to its layers is not itself under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts', 'packages/ui/src/progression/packShop/shopWarp.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-22',
     title: 'Minion skins are at most a set percent (45) of any rarity on a pack card drawn from the whole pool',
     statement:
       'When minion skins are more than the cap percent of a rarity\x27s items, a pack card of that rarity is a minion skin exactly '

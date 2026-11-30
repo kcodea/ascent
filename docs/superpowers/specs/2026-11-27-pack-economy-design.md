@@ -56,7 +56,7 @@ shown is the price charged, a repeated request is charged once).
 | Size | Every pack has 5 cards. |
 | Rarity packs | Cards 1-4 roll like any card at the Standard odds (Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2; owner 2026-11-29, was 35/31/22/9/3). Only card 5 is guaranteed, at the pack's rarity or higher ("they are just guaranteeing that the final pull is of that tier or higher"). |
 | Category and style packs | Cards 1-4 at the Standard odds from the whole catalog. Card 5 comes from the pack's category or style and is never a duplicate. When that pool is fully owned the pack greys out but stays buyable. |
-| Within a rarity | Every item of the rolled rarity is equally likely (roll version 3, owner 2026-11-29: "ok lets do it", R-PROG-PACK-17), with minion skins capped at 45% of a rarity (`skinCapPercent`, roll version 4, owner 2026-11-30: "Yes, build it", R-PROG-PACK-21). It replaced the owner's first rule, "When that rarity is determined or drawn, then from there, any category has equal odds of showing up.", which made a category with one item at a rarity hand that item out far more often. |
+| Within a rarity | Every item of the rolled rarity is equally likely (roll version 3, owner 2026-11-29: "ok lets do it", R-PROG-PACK-17), with minion skins capped at 45% of a rarity (`skinCapPercent`, roll version 4, owner 2026-11-30: "Yes, build it", R-PROG-PACK-22). It replaced the owner's first rule, "When that rarity is determined or drawn, then from there, any category has equal odds of showing up.", which made a category with one item at a rarity hand that item out far more often. |
 | Prices | Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850. Category packs: Card Plate 350, Attack Animation 800, every other category 200 (`categoryPackPrice`, owner 2026-11-28). Every style pack is a flat 200. |
 | Duplicates | A duplicate pays 20% of its OWN rarity's Rarity-pack price: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170. |
 | Shop refresh | Every 6 hours: 12am, 6am, 12pm and 6pm Eastern (daylight saving included). |
@@ -118,7 +118,7 @@ Three draws in [0, 1) per card, from the server's `random()`:
    cards). Card 5 of a category or style pack: the Standard odds.
 2. **Item.** Equal odds among EVERY item of that rarity in the pool, in id order (roll version 3, owner 2026-11-29,
    R-PROG-PACK-17). Where minion skins are more than `skinCapPercent` (45) of that rarity's items and the card draws the
-   whole pool, draw 2 picks skin (45%) or not and draw 3 picks evenly inside that group (roll version 4, R-PROG-PACK-21,
+   whole pool, draw 2 picks skin (45%) or not and draw 3 picks evenly inside that group (roll version 4, R-PROG-PACK-22,
    `supabase/migrations/2026-12-07-pack-skin-cap.sql`); otherwise the third draw is unused.
    *(Version 2 picked a category at equal odds first, then an item inside it: the lone Common card plate was 9% of
    every card, about 165 times a given Common minion skin. Replaced by

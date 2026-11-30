@@ -63,7 +63,7 @@ describe('rollPack', () => {
     const b = rollPack({ look: rarityLook('common'), owned: [], draws: Array.from({ length: 15 }, (_, j) => (j % 3 === 1 ? 0.35 : j % 3 === 2 ? 0.99 : 0)), catalog: cat });
     expect(b.map((c) => c.rewardId)).toEqual(a.map((c) => c.rewardId));
   });
-  describe('the minion-skin cap (roll version 4, R-PROG-PACK-21)', () => {
+  describe('the minion-skin cap (roll version 4, R-PROG-PACK-22)', () => {
     /** `skins` Common minion skins and `plates` Common card plates. */
     const mix = (skins: number, plates: number): CosmeticDef[] => [
       ...Array.from({ length: skins }, (_, i) => item(`skin-${String(i).padStart(2, '0')}`, 'minion_skin', 'common')),

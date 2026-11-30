@@ -1082,7 +1082,7 @@ flipped, see "Before the Pack Shop" at the end of this section.
   pack's rarity and above, scaled to total 100% (a Rare pack's card 5: Rare 58.2, Epic 27.3, Legendary 10.9,
   Ancient 3.6). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
   skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
-  inside each group (R-PROG-PACK-21; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
+  inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
   rarity. No pack ever gives a Secret item.
 - **Odds on the tag (R-PROG-PACK-12).** A Rarity pack's tag shows its odds, a line for cards 1-4 and a line for card 5
   (one line for all five on a Common pack): the same numbers the server rolls. Category and style packs show none.

@@ -60,7 +60,7 @@ function drawRarity(u: number, odds: Record<CrateRarity, number>, floor: CrateRa
  * One card from `pool`: rarity (odds, then fall-back), then an item of that rarity.
  *
  * Every item of the rarity is equally likely (roll version 3, R-PROG-PACK-17) UNTIL minion skins are more than
- * `skinCap` percent of that rarity's items. Then (roll version 4, owner 2026-11-30, R-PROG-PACK-21) the second draw picks
+ * `skinCap` percent of that rarity's items. Then (roll version 4, owner 2026-11-30, R-PROG-PACK-22) the second draw picks
  * a minion skin `skinCap` percent of the time and anything else the rest, and the third picks an equal-odds item inside
  * that group, in id order. Under the cap, or with only skins or no skins, the second draw picks the item and the third
  * is unused.

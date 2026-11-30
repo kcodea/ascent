@@ -40,7 +40,7 @@ const LATER = ['2026-10-18-aether.sql', '2026-10-19-aether-launch-grant.sql', '2
 const PACKS = read('2026-12-01-packs.sql');
 /** Roll version 3 (every item of the rolled rarity equally likely, R-PROG-PACK-17): runs right after the packs file. */
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
-/** Roll version 4 (the minion-skin cap, R-PROG-PACK-21): runs right after it. */
+/** Roll version 4 (the minion-skin cap, R-PROG-PACK-22): runs right after it. */
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
 
 const STUB = `

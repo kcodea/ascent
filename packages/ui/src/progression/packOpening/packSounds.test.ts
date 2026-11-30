@@ -35,7 +35,7 @@ function fakeCtx(): { ctx: unknown; gains: Array<{ gain: FakeParam }>; counts: {
 
 const callAll = (s: ReturnType<typeof createPackSounds>): void => {
   s.pop(); s.tear(5); s.crackle(5, 1); s.rip(); s.sleeveFree(); s.slide(5); s.drop(); s.whoosh();
-  s.squeeze(); s.handle(0.5); s.handle(0); s.press(); s.tease(0); s.tease(4); s.tease(99); s.tease(-1); s.heartbeat(3); s.heartbeat(4); s.land('common'); s.land('epic'); s.land('ancient'); s.flip('epic', true); s.bigPull('legendary'); s.bigPull('ancient'); s.bigPull('none'); s.stamp(); s.dissolve(0); s.dissolve(3); s.shatter(1); s.stream(); s.tally(0.2); s.tally(0.9); s.aetherLand(); s.aether(); s.summary(); s.silence(); s.dispose();
+  s.squeeze(); s.handle(0.5); s.handle(0); s.press(); s.tease(0); s.tease(4); s.tease(99); s.tease(-1); s.heartbeat(3); s.heartbeat(4); s.land('common'); s.land('epic'); s.land('ancient'); s.flip('epic', true); s.bigPull('legendary'); s.bigPull('ancient'); s.bigPull('none'); s.bigLand('legendary'); s.bigLand('none'); s.stamp(); s.dissolve(0); s.dissolve(3); s.shatter(1); s.stream(); s.tally(0.2); s.tally(0.9); s.aetherLand(); s.aether(); s.summary(); s.silence(); s.dispose();
 };
 
 describe('packSounds', () => {
@@ -84,6 +84,16 @@ describe('packSounds', () => {
     // R-PROG-PACK-15: no chest tier burst (the cinematic swoosh impact); Legendary a shimmer, Ancient its slam + swoosh + shimmer
     expect(h.clips.filter((c) => c.category === 'crateTierBurst')).toEqual([]);
     expect(h.clips.map((c) => c.clip)).toEqual(['fx/reveal-shimmer', 'fx/ancient-slam', 'fx/ancient-explosion-swoosh', 'fx/reveal-shimmer']);
+  });
+
+  it('bigLand: a Legendary or Ancient face lands with the cinematic boom; nothing else does', () => {
+    h.ctx = fakeCtx().ctx;
+    const s = createPackSounds();
+    s.bigLand('none');
+    expect(h.clips).toEqual([]);
+    s.bigLand('legendary');
+    s.bigLand('ancient');
+    expect(h.clips.map((c) => c.clip)).toEqual(['fx/big-pull-boom', 'fx/big-pull-boom']);
   });
 
   it('R-PROG-PACK-15: the cinematic swoosh impact never plays anywhere in the pack ceremony', () => {

@@ -23,7 +23,7 @@ export interface PackEconomy {
   duplicateAether: Record<CrateRarity, number>;
   /** Percent, sums to 100. */
   standardOdds: Record<CrateRarity, number>;
-  /** Percent, 0 to 100: the most a minion skin can be of any one rarity on a card drawn from the WHOLE pool (owner 2026-11-30, R-PROG-PACK-21). 100, or absent in a document, = no cap. */
+  /** Percent, 0 to 100: the most a minion skin can be of any one rarity on a card drawn from the WHOLE pool (owner 2026-11-30, R-PROG-PACK-22). 100, or absent in a document, = no cap. */
   skinCapPercent: number;
   rewardEvery: number;
   rewardRarity: CrateRarity;
@@ -89,7 +89,7 @@ export function levelPacksBetween(baseline: number, level: number, eco: PackEcon
 export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): number =>
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
-/** The version of the roll the server runs (bumped when the roll's rules change). 4 = minion skins capped at `skinCapPercent` of a rarity (owner 2026-11-30, R-PROG-PACK-21); 3 = every item of the rolled rarity equally likely, no category step (R-PROG-PACK-17). */
+/** The version of the roll the server runs (bumped when the roll's rules change). 4 = minion skins capped at `skinCapPercent` of a rarity (owner 2026-11-30, R-PROG-PACK-22); 3 = every item of the rolled rarity equally likely, no category step (R-PROG-PACK-17). */
 export const PACK_ROLL_VERSION = 4;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);

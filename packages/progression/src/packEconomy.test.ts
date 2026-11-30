@@ -18,7 +18,8 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
-    expect(PACK_ROLL_VERSION).toBe(3);
+    expect(e.skinCapPercent).toBe(45); // owner 2026-11-30
+    expect(PACK_ROLL_VERSION).toBe(4);
   });
 });
 
@@ -37,6 +38,11 @@ describe('parsePackEconomy', () => {
     expect(parsePackEconomy({ ...clone(), categoryPackPrice: { nope: 5 } })).toBeNull();
     expect(parsePackEconomy({ ...clone(), categoryPackPrice: { emote: -1 } })).toBeNull();
     expect(parsePackEconomy({ ...clone(), categoryPackPrice: [1] })).toBeNull();
+    // the minion-skin cap: absent is no cap (100); otherwise a whole percent
+    const noCap = clone(); delete noCap.skinCapPercent;
+    expect(parsePackEconomy(noCap)!.skinCapPercent).toBe(100);
+    expect(parsePackEconomy({ ...clone(), skinCapPercent: 0 })!.skinCapPercent).toBe(0);
+    for (const bad of [-1, 101, 45.5, '45', null]) expect(parsePackEconomy({ ...clone(), skinCapPercent: bad })).toBeNull();
     const negative = clone(); (negative.duplicateAether as Record<string, number>).epic = -1;
     expect(parsePackEconomy(negative)).toBeNull();
     const odds = clone(); (odds.standardOdds as Record<string, number>).common = 36;

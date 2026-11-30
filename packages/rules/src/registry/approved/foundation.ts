@@ -18247,7 +18247,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-PROG-PACK-17',
     title: 'A pack card picks its item with every item of the rolled rarity equally likely, whatever its category',
     statement:
-      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely. There is no '
+      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely, except where the '
+      + 'minion-skin cap applies (R-PROG-PACK-22: an even pick inside minion skins or inside everything else). There is no '
       + 'category step: a category with few items at a rarity does not make those items more likely, and a category with many '
       + 'items does not make each of them rarer. A Category or style pack\x27s card 5 follows the same rule inside its own pool. '
       + 'The client roll (rollPack) and the server roll (progression_pack_draw) pick the same item from the same draws.',
@@ -18376,5 +18377,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'The room holding until the pulse is pinned by roomFadeTo (shopMotion.test.ts) and the bars by PackShop.test.tsx; the '
       + 'scene applying roomFadeTo to its layers is not itself under test (no renderer in the tests).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts', 'packages/ui/src/progression/packShop/shopWarp.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-22',
+    title: 'Minion skins are at most a set percent (45) of any rarity on a pack card drawn from the whole pool',
+    statement:
+      'When minion skins are more than the cap percent of a rarity\x27s items, a pack card of that rarity is a minion skin exactly '
+      + 'that percent of the time and any other item the rest, with an even pick inside whichever group it lands in. Where minion '
+      + 'skins are at or under the cap, every item of the rarity stays equally likely. The cap covers every card drawn from the '
+      + 'whole pool, a Rarity pack\x27s card 5 included; a Category or style pack\x27s card 5 draws its own pool with no cap. The cap '
+      + 'is one number of the pack economy (skinCapPercent, 0 to 100, 100 = none) the server reads live, and the client roll and '
+      + 'the server roll pick the same item from the same draws.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'minion skins take up a vast majority of the total cosmetic pool right? wont that also be an issue if we switch over to this new randomization model?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30 (answering "Build the 45% cap as an adjustable setting?")', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'feat/pack-skin-cap: packages/progression/src/packRoll.ts (drawCard); packEconomy.ts (skinCapPercent, PACK_ROLL_VERSION 4); supabase/migrations/2026-12-07-pack-skin-cap.sql' },
+    ],
+    currentBehaviour:
+      'Conforms in code as of 2026-11-30 (feat/pack-skin-cap, roll version 4): minion skins go from 74% to 44% of cards. The live '
+      + 'server keeps its old roll until 2026-12-07-pack-skin-cap.sql is run; that file includes the version 3 change.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
 ];

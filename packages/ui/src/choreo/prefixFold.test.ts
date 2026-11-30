@@ -74,7 +74,8 @@ describe('R-PERF-COMBAT-FOLD-01: continued readouts', () => {
           expect(handBuffsShownThrough(events, beats, beatIdx)).toEqual(buffed);
           for (const side of ['player', 'enemy'] as const) {
             const grey = new Set<string>();
-            for (const e of prefix) if (e.type === 'summon' && e.side === side && e.fromHandUid) grey.add(e.fromHandUid);
+            // Greyed once spent: a summon that leaves the card uses (Griff's Nest, `fromHandLeft`) does not grey it yet.
+            for (const e of prefix) if (e.type === 'summon' && e.side === side && e.fromHandUid) { if (e.fromHandLeft) grey.delete(e.fromHandUid); else grey.add(e.fromHandUid); }
             expect(handSummonedShownThrough(events, beats, beatIdx, undefined, side)).toEqual(grey);
           }
           // The step-keyed readouts (not a prefix: the replay reorders inside a step), against a scan of the whole log.

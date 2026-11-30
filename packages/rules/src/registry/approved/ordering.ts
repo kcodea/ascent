@@ -846,4 +846,18 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ["b2_bloodmoon", "dm_pitlord"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
+  {
+    id: "R-HANDSUMMON-BEAT-01",
+    title: "A minion summoned from the hand is its own combat beat, after the death and the return that caused it",
+    statement: "In combat, a minion summoned out of the hand on a death (Griff, Tide Caller and Dreaming Deep) is its own beat, credited to the hand card. It plays after everything that caused it has shown: the death, the dying minion's Echo, then its Rise or Rebirth return. The clock waits a short lead before it, then holds the whole effect (the hand card lifts, the light travels, the minion forms and settles) before the next swing; nothing else resolves in that window. Two hand summons in one death step are two beats, in order. Skipped and accelerated playback reach the same board.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers" },
+      { kind: "code", ref: "packages/ui/src/choreo/kinds.ts (a summon carrying fromHandUid compiles to the handSummon kind); packages/ui/src/choreo/clock.ts handSummonShownMs; packages/ui/src/handSummonConfig.ts HAND_SUMMON_LEAD_MS, handSummonBeatMs" },
+    ],
+    currentBehaviour: "Built 2026-11-30. No live set reaches it (Set 2 has no hand-summon card); the owner has not yet seen it. A Shop hand summon has no combat beat: it plays on the commit that made it. The Rally summon of Seedling Spirit is absorbed into the wind-up of its swing (it never leads a moment), so it stays part of that swing.",
+    contentIds: ["b2_griff", "sp3_dreamtide"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/handSummonBeat.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
 ];

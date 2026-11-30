@@ -412,7 +412,9 @@ export function handSummonedShownThrough(events: CombatEvent[], beats: Beat[], b
   const out = new Set<string>();
   for (const { i, e } of eventsOfType(events, 'summon')) {
     if (i >= through) break;
-    if (e.side === side && e.fromHandUid && !withheld?.(e.minion.uid)) out.add(e.fromHandUid);
+    if (e.side !== side || !e.fromHandUid || withheld?.(e.minion.uid)) continue;
+    // A card with summons left this fight (Griff's Nest: `fromHandLeft`) is not spent yet: it greys on its LAST one.
+    if (e.fromHandLeft && e.fromHandLeft > 0) out.delete(e.fromHandUid); else out.add(e.fromHandUid);
   }
   return out;
 }
@@ -4331,7 +4333,7 @@ export function useCombatReplay(
 
   // ── SUMMONED FROM HAND (owner ask 2026-10-23, R-HANDSUMMON-FX-01) ─────────────────────────────────────────────
   // A body that came out of the hand (a Spirit's hand-summon: `fromHandUid`; Rune of the Waking Reserve) gets the
-  // ghost flight from its hand card the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
+  // summon-from-hand effect (its hand card lifts, a light drops into the slot) the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
   // `summonHold` withholds flies when its sparkle releases it, not at moment start. A LAYOUT effect: the body is
   // hidden on its first painted frame. Presentation only; nothing about the beat or its order moves. A seek or a
   // Skip (beat jumped, turbo) records what is drawn without flying anything.

@@ -473,4 +473,29 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ["n2_grandarchitect", "sp_tuneup", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
+  {
+    id: 'R-SHOP-FREEZE-SLOT-01',
+    title: 'A frozen Shop lands the right-most and left-most slot buffs after it refills',
+    statement:
+      'When a frozen Shop carries into the next turn, the frozen offers are kept and the empty slots are refilled first. '
+      + 'Only then do the right-most and left-most SLOT buffs land (Right Hand Hank, Market Tormentor, Picnic, Showcase, '
+      + 'Display Case), on whatever sits in that slot. A refilled minion in the right-most slot takes the full '
+      + 'running total of the slot, exactly as the right-most of a fresh roll does. A frozen minion that is still the right-most (a '
+      + 'full frozen row) already wore the total, so it takes only what the slot grew by since: the buff from any '
+      + 'Right Hand Hank Echo in the combat just fought. A frozen minion that is no longer in the slot is never paid. A later Refresh '
+      + 'lands the total on the new right-most, as always: the buff belongs to the slot, not the minion.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'branch off and fix this - the minion that fills the empty slot on right-most should have the buff' },
+      { kind: 'code', ref: 'packages/sim/src/shop.ts topUpTavern (slotGain + inPlace stamp); packages/sim/src/reducer.ts advanceCombat frozen branches' },
+    ],
+    contentIds: ['dm_hank', 'dm_tormentor', 'sp_picnic', 'rune_showcase', 'rune_display_case'],
+    currentBehaviour:
+      'Conforms since 2026-11-30. Context: a Discord report (2026-11-30) froze the Shop with 2 minions left; Right Hand '
+      + 'Hank died in combat and the new Shop had no buff on its right-most minion (a tester confirmed: "the refreshed '
+      + 'minion in that slot should have the buff"). Before the fix the frozen top-up never landed the slot buffs at '
+      + 'all: Hank grew the run total but nothing in the new Shop wore it until the next Refresh or unfrozen turn.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/hankFrozenShop.test.ts', 'packages/sim/src/shopOfferStamp.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

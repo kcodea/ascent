@@ -100,6 +100,15 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: "Right Hand Hank's buff now lands on the right-most Shop minion after a frozen Shop refills.",
+        details: [
+          'Freeze a Shop with empty slots and the minion that fills the right-most slot gets the buff.',
+          'If your frozen Shop is full, the frozen right-most minion gets it instead.',
+          'Market Tormentor, Picnic, Showcase and Display Case follow the same rule.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it.",
       },
     ],

@@ -6671,14 +6671,17 @@ function advanceCombat(s: RunState): void {
   } else if (questOffer.length > 0) {
     s.questOffer = questOffer;
   } else if (s.frozen) {
-    topUpTavern(s);
+    // The right-most slot's growth from the fight just settled (Right Hand Hank's Echo) rides into the top-up, which
+    // lands the slot enchants once the frozen row is refilled (owner ruling 2026-11-30, R-SHOP-FREEZE-SLOT-01).
+    topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff });
     injectPendingTavern(s, true); // defer the eat — a Runeforge / queued modal may be about to open (see holdFodderConsume)
     s.frozen = false;
   } else {
     refreshTavern(s, true);
     // A NEW TURN's shop is a fresh roll too — the most common one. Firing the event only on the manual reroll
     // meant Market Tormentor never touched the turn-start row (owner report 2026-07-25). A FROZEN shop is
-    // deliberately excluded above: it wasn't re-rolled, so there's no new right-most to buff.
+    // deliberately excluded above: it wasn't re-rolled, so it fires no refresh watchers; its slot enchants land
+    // inside `topUpTavern` instead (a gap-filler in the right-most slot takes the full total).
     applyShopRefreshed(s);
     newShopContraband(s); // ANCIENT OF TIME × Pete: every new Shop's right-most minions are from the tier above
   }
@@ -6995,7 +6998,7 @@ function advanceCombat(s: RunState): void {
   // shop-informed pick. Honors a carried-over freeze; `buyQuest` now just closes the offer (no re-roll).
   if (s.questOffer) {
     if (s.frozen) {
-      topUpTavern(s);
+      topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff }); // same slot-enchant rule as above
       injectPendingTavern(s, true); // defer the eat until the quest offer closes (openNextStartOfTurnModal)
       s.frozen = false;
     } else {

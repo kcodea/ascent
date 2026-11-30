@@ -45,7 +45,7 @@ const stopDeps = { sfx: () => undefined, retireFx: () => 0, clearParticles: () =
 const FRAME = 1000 / 60;
 const E = Texture.EMPTY;
 const fakeTex = (): QuestFxTextures => ({
-  glow: E, star: E, shade: E, rim: E, emblem: E, emblemWhite: E, emblemGlow: E, glyphRing: E, ember: E, drop: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
+  glow: E, star: E, shade: E, rim: E, emblem: E, emblemWhite: E, drop: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
   spark: E, flare: E, lens: E, edge: E, markW: 224, markH: 400, glyphH: 250,
 });
 

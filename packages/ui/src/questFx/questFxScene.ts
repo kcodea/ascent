@@ -329,7 +329,7 @@ export class QuestScene {
     // THE EMBLEM. One pose drives the picture, its glow, its flash copies and its sheen together. Opaque from its first
     // frame, never more than 1.1x, NEVER scaled unevenly (the dot stays a circle): the impact is a drop past its place
     // and a bounce back, then a small even pop. It pivots on its FOOT, which rests on the card's rim.
-    const poseMark = (t: number, s: Sprite, grow = 1): void => {
+    const poseMark = (t: number, s: Sprite): void => {
       let k = 1, rot = 0, dy = 0;
       if (t < A) {
         const u = easeInCubic(span(t, SL, A));
@@ -342,26 +342,25 @@ export class QuestScene {
         k *= 1 + 0.02 * Math.sin(TAU * Math.max(0, d - 170) / 330) * span(d, 170, 230);
         k *= 1 - 0.07 * easeInQuad(span(t, Q.squeezeAtMs, B));
       }
-      const sc = mk() * k * grow;
+      const sc = mk() * k;
       s.anchor.set(0.5, baseA); s.position.set(0, M.MH / 2 + dy); s.scale.set(sc * this.ar, sc); s.rotation = rot;
     };
-    // ITS OWN LIGHT, BEHIND IT: the blurred silhouette, additive, so the gold stands off a tan board; a warm core.
-    const lit = (t: number): number => (t < A ? 0.35 * span(t, SL, A) : t < B ? Math.min(1, 0.35 + easeOutCubic(span(t, A, A + 140))) : 0);
-    this.track(O, T.glow, true, AMBER, SL, B, (t, s) => { s.position.set(0, 0); s.scale.set(((M.MH * 1.5) / 128) * (1 + 0.04 * Math.sin(t / 70))); s.alpha = 0.32 * lit(t); });
-    this.track(O, T.emblemGlow, true, GOLD, SL, B, (t, s) => { poseMark(t, s, 1.04); s.alpha = 0.7 * lit(t); });
-    // THE IMPACT FLASH, behind the metal: a burst of white light round the silhouette, gone in six frames.
-    this.track(O, T.emblemGlow, true, HOT, A, A + 100, (t, s) => { const u = span(t, A, A + 100); poseMark(t, s, 1.14 + 0.16 * u); s.alpha = 1 - easeOutCubic(u); });
+    // THE EMBLEM'S OWN LIGHT, behind it: a deep amber body and a hot core (white-hot centre, amber falloff). Round 5's look.
+    const lit = (t: number): number => (t < A ? 0 : t < B ? easeOutBack(span(t, A, A + 140), 1.6) : 0);
+    this.track(O, T.glow, false, DEEP, A, B, (t, s) => { s.position.set(0, 0); s.scale.set(((M.MH * 1.7) / 128) * lit(t)); s.alpha = 0.45; });
+    this.track(O, T.glow, true, AMBER, A, B, (t, s) => { s.position.set(0, 0); s.scale.set(((M.MH * 1.25) / 128) * lit(t) * (1 + 0.04 * Math.sin(t / 70))); s.alpha = 0.5; });
     this.track(O, T.emblem, false, WHITE, SL, B, (t, s) => { poseMark(t, s); s.alpha = 1; });
     const S0 = A + 120, S1 = A + 330; // the sheen: six baked frames of a band crossing the mark, crossfaded
     T.sheen.forEach((sh, i) => {
       this.track(O, sh, true, HOT, S0, S1, (t, s) => { poseMark(t, s); const u = span(t, S0, S1) * 5; s.alpha = 0.4 * Math.max(0, 1 - Math.abs(u - i)); });
     });
-    // ON the metal the impact is only a warm gold lift, gone in five frames: the gold keeps its colour and keyline.
-    this.track(O, T.emblemWhite, true, 0xffb43c, A, A + 84, (t, s) => { poseMark(t, s); s.alpha = 0.3 * (1 - span(t, A, A + 84)); });
-    // Before the break it gathers light (the squeeze): a white heat on the metal, the build-up the burst releases.
-    this.track(O, T.emblemWhite, true, HOT, Q.squeezeAtMs, B, (t, s) => { poseMark(t, s); s.alpha = 0.4 * easeInCubic(span(t, Q.squeezeAtMs, B)); });
-    // THE IMPACT FRAME: a soft flare at the foot of the emblem, on the rim. No ring: light only.
-    this.track(O, T.flare, true, HOT, A, A + 120, (t, s) => { const u = span(t, A, A + 120); s.position.set(0, M.MH * 0.42); s.scale.set((M.MH * (1.1 + 0.6 * easeOutCubic(u))) / 256); s.rotation = 0.3; s.alpha = 0.5 * (1 - easeOutCubic(u)); });
+    // The impact flash is an additive copy of the SAME silhouette, gone in four frames: the shape is never lost.
+    this.track(O, T.emblemWhite, true, HOT, A, B, (t, s) => {
+      poseMark(t, s);
+      s.alpha = Math.max(0.22 * (1 - span(t, A, A + 67)), 0.4 * easeInCubic(span(t, Q.squeezeAtMs, B)));
+    });
+    // THE IMPACT FRAME: a soft flare at the heart of the emblem. No ring: light only.
+    this.track(O, T.flare, true, HOT, A, A + 120, (t, s) => { const u = span(t, A, A + 120); s.position.set(0, 0); s.scale.set((M.MH * (1.25 + 0.7 * easeOutCubic(u))) / 256); s.rotation = 0.3; s.alpha = 0.5 * (1 - easeOutCubic(u)); });
 
     // HOLD: four glints twinkle round it, one of them cool.
     const glints: readonly [number, number, number][] = [[-0.42, -0.32, 70], [0.46, -0.05, 150], [-0.4, 0.3, 235], [0.4, -0.45, 300]];
@@ -373,7 +372,7 @@ export class QuestScene {
     // ── THE BURST: the emblem is gone in one frame behind a bloom, and everything it was flies apart ──
     const mh = S * MARK_TALL; // sizes below are authored for the full-height mark
     this.bloom(O, B, 0, 0, mh * 3.2, 50, 120);
-    this.track(O, T.flare, true, WHITE, B, B + 170, (t, s) => { const u = span(t, B, B + 170); s.position.set(0, 0); s.scale.set((M.MH * (3.6 + 1.4 * easeOutQuint(u))) / 256); s.rotation = -0.2 + u * 0.3; s.alpha = u < 0.3 ? 1 : 1 - easeOutCubic(span(u, 0.3, 1)); });
+    this.track(O, T.flare, true, WHITE, B, B + 170, (t, s) => { const u = span(t, B, B + 170); s.position.set(0, 0); s.scale.set((mh * (3.6 + 1.4 * easeOutQuint(u))) / 256); s.rotation = -0.2 + u * 0.3; s.alpha = u < 0.3 ? 1 : 1 - easeOutCubic(span(u, 0.3, 1)); });
     this.shock(B + 10, 0, 0, S * 0.4, mh * 3.2, 300, easeOutCubic, U);
     // 16 shards in four cuts (sliver, wedge, chunk, chip), from the stem AND the dot alike. They leave FAST and are
     // stopped hard by drag, shrinking to nothing from half life. Thrown upward they are slowed to a third, and none is
@@ -471,52 +470,33 @@ export class QuestScene {
     const SW = A.swap;
     this.track(this.over, T.lens, true, GOLD, SW - 25, SW + 34, (t, s) => { const u = 1 - Math.abs(span(t, SW - 25, SW + 34) * 2 - 1); s.position.set(0, -L); s.rotation = Math.PI / 2; s.scale.set((S * K * 1.0) / 256, 0.9); s.alpha = easeOutCubic(u); });
     this.track(this.over, T.lens, true, WHITE, SW - 17, SW + 25, (t, s) => { const u = 1 - Math.abs(span(t, SW - 17, SW + 25) * 2 - 1); s.position.set(0, -L); s.rotation = Math.PI / 2; s.scale.set((S * K * 0.86) / 256, 0.4); s.alpha = easeOutCubic(u); });
-    // A WHITE-HOT GLINT runs the length of the edge as it passes edge-on: the light catching the metal. Round 6: a
-    // third smaller and always travelling (top to foot), so the edge's thickness is seen behind it on every frame.
-    const glintY = (u: number): number => -L + S * K * (-0.68 + 1.3 * u);
+    // A WHITE-HOT GLINT runs down the edge as it passes edge-on: the light catching the metal.
     this.track(this.over, T.star, true, WHITE, SW - 42, SW + 58, (t, s) => {
       const u = span(t, SW - 42, SW + 58), p = Math.sin(Math.PI * u);
-      s.position.set(0, glintY(u)); s.scale.set(((S * 0.43) / 48) * p); s.rotation = 0.2 + u * 0.9; s.alpha = Math.min(1, p * 1.8);
+      s.position.set(0, -L + S * K * (-0.42 + 0.6 * u)); s.scale.set(((S * 0.62) / 48) * p); s.rotation = 0.2 + u * 0.9; s.alpha = Math.min(1, p * 1.8);
     });
-    this.track(this.over, T.glow, true, HOT, SW - 42, SW + 58, (t, s) => { const u = span(t, SW - 42, SW + 58), p = Math.sin(Math.PI * u); s.position.set(0, glintY(u)); s.scale.set((S * 0.3) / 128); s.alpha = 0.7 * p; });
+    this.track(this.over, T.glow, true, HOT, SW - 42, SW + 58, (t, s) => { const u = span(t, SW - 42, SW + 58), p = Math.sin(Math.PI * u); s.position.set(0, -L + S * K * (-0.42 + 0.6 * u)); s.scale.set((S * 0.5) / 128); s.alpha = 0.8 * p; });
 
     // ── REVEAL ──
     const V = A.reveal, ly = -L;
     // BLOOM behind the card as the new face opens: white-hot to deep orange, the tribe's colour at its edge.
     this.bloom(this.under, V, 0, ly, S * 4.0, 50, 330, true);
-    // THE LIGHT EVENT ON THE NEW FACE (round 6): as the new face opens, six frames of additive white in the card's own shape,
-    // as wide as the card is at that instant (it opens with the face), fading to nothing. Never a tint that stays.
-    const F0 = A.flipIn + 17, F1 = F0 + 100;
-    this.track(this.over, T.shade, true, WHITE, F0, F1, (t, s) => {
-      const u = span(t, F0, F1), p = at(t), c = Math.max(0.1, Math.cos((p.flip * Math.PI) / 180));
-      s.position.set(p.x, p.y - S * 0.04 * p.sy); s.scale.set((S * 1.02 * p.sx * c) / 96, (S * 1.5 * p.sy) / 96); s.alpha = 0.95 * Math.pow(1 - u, 1.5);
+    // THE FLASH ON THE NEW FACE as it squares up: seven frames of additive white over the card, fading to nothing.
+    const F0 = A.flipIn + (A.aloft - A.flipIn) * 0.4, F1 = F0 + 117;
+    this.track(this.over, T.glow, true, WHITE, F0, F1, (t, s) => {
+      const u = span(t, F0, F1), p = at(t), c = Math.cos((p.flip * Math.PI) / 180);
+      s.position.set(0, ly); s.scale.set((S * 1.9 * K * c) / 128, (S * 2.1 * K) / 128); s.alpha = 0.9 * (1 - u) * (1 - u);
     });
-    // THE HOUSE MOTIF: an engraved ring of small stars and marks opens round the new card, turning, then lets go.
-    // Beneath the cards, so it lies round the card and never over it.
-    const GR = (d: number): number => d / (256 * 0.89);
-    const glyph = this.track(this.under, T.glyphRing, true, GOLD, V, V + 440, (t, s) => {
-      const u = span(t, V, V + 440); s.position.set(0, ly - S * 0.04); s.rotation = 0.35 * easeOutCubic(u);
-      s.scale.set(GR(S * K * (1.55 + 0.45 * easeOutQuart(u)))); s.alpha = 0.85 * Math.min(1, u * 9) * (1 - easeInQuad(span(u, 0.35, 1)));
-    });
-    this.tribal.push({ s: glyph, white: 0.55 });
     // ONE ring, leaving from the card's rim, beneath the cards.
     this.shock(V, 0, ly, S * K * 1.0, S * K * 2.6, 350, easeOutQuart);
-    // SPARKS off the card's outline (round 6: few and varied, not a sunburst): nine tapered streaks, thick and hot at
-    // the head, of very different lengths and speeds; then glowing embers of mixed size that are thrown out, slowed by
-    // drag and fall in a slight arc; then four twinklers that hang on. A fifth of each wear the tribe's colour.
-    const rx = S * 0.5 * K, ry = S * 0.72 * K;
-    this.sparks(9, V, 50, (_i, a) => [Math.cos(a) * rx, ly + Math.sin(a) * ry], [340, 980], [200, 380], 0.2);
-    for (let i = 0; i < 24; i++) {
-      const a = R() * TAU, sp = 120 + R() * R() * 420, big = R();
-      const s = this.part(this.over, T.ember, true, i % 3 === 0 ? HOT : i % 3 === 1 ? GOLD : AMBER, {
-        at: V + R() * 70, life: 300 + R() * 260, x0: Math.cos(a) * rx * 1.02, y0: ly + Math.sin(a) * ry * 1.02, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 60, g: 240, drag: 3 + R() * 1.6,
-        s0: 0.14 + big * big * 0.34, s1: 0.04, sy: 1, spin: 0, a: 1, tw: i % 5 === 0 ? 11 + R() * 6 : 0, streak: 0, fadeIn: 0, shrink: 0,
-      });
+    // Sparks born ON the card's outline, thrown along its outward normal. A fifth wear the tribe's colour.
+    const rx = S * 0.5 * K, ry = S * 0.56 * K;
+    this.sparks(60, V, 67, (_i, a) => [Math.cos(a) * rx, ly + Math.sin(a) * ry], [300, 700], [240, 520], 0.2);
+    // A dozen twinklers hang in the air a little longer.
+    for (let i = 0; i < 12; i++) {
+      const a = R() * TAU, sp = 60 + R() * 130;
+      const s = this.part(this.over, T.star, true, i % 6 === 1 ? CYAN : i % 2 ? GOLD : HOT, { at: V + 30 + R() * 90, life: 250 + R() * 120, x0: Math.cos(a) * rx * 1.08, y0: ly + Math.sin(a) * ry * 1.08, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 30, g: -80, drag: 2.2, s0: 0.3 + R() * 0.24, s1: 0.04, sy: 1, spin: (R() - 0.5) * 3, a: 1, tw: 13 + R() * 10, streak: 0, fadeIn: 0, shrink: 0 });
       if (i % 5 === 0) this.tribal.push({ s, white: 0.3 });
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = -Math.PI / 2 + (i - 1.5) * 1.1 + (R() - 0.5) * 0.4, sp = 50 + R() * 50;
-      this.part(this.over, T.star, true, i === 1 ? CYAN : i % 2 ? GOLD : HOT, { at: V + 40 + i * 30, life: 330 + R() * 40, x0: Math.cos(a) * rx * 1.12, y0: ly + Math.sin(a) * ry * 1.05, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 20, g: -40, drag: 2.2, s0: 0.42 + R() * 0.12, s1: 0.1, sy: 1, spin: (R() - 0.5) * 2, a: 1, tw: 7 + R() * 3, streak: 0, fadeIn: 0, shrink: 0 });
     }
 
     // ── LANDING: a flash of light along the foot and pale dust thrown out both ways, under the card ──

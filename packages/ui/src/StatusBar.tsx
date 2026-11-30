@@ -132,7 +132,7 @@ function heroPowerTallyOf(
     case 'gild': return spent ? `${gildSpent}/${INDY_GILD_RECHARGE_GOLD}g` : null; // Indy — recharging
     case 'spellAmplify': return `${(run.spellsCast + (run.fxSpellsCastPreview ?? 0)) % 10}/10`; // Yirin
     case 'collision': return `${Math.min(5, run.cassenKills + combatEnemyDeaths)}/5`; // Cassen
-    case 'quest': return spent ? null : `${run.drakkoBuys}/${ancientDrumlineNeed(run)}`; // Drakko (Ancient of Genesis: 5, 4, 3)
+    case 'quest': return spent ? null : `${run.drakkoBuys}/${ancientDrumlineNeed(run)}`; // Drakko (Ancient of Genesis: 6, 5, 4)
     case 'questChronos': return spent ? null : `${run.eotMinionBuys ?? 0}/4`; // Chronos
     case 'sellGold': return (run.bonusEmbersNextTurn ?? 0) > 0 ? `${run.bonusEmbersNextTurn}g` : null; // Robin
     case 'recurringGoldcrafter': return run.wave % 4 === 0 ? 'now' : `${4 - (run.wave % 4)}t`; // Gildmaster

@@ -430,7 +430,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  · `shoutMinionsDiscount`       `offerBuyPrice`: a Shout minion costs N Gold less (floor 0). (Fortune)
  *  · `socBuffPerShout`            COMBAT: `QuestCombatMods.ancientSocRandomBuffs`: 1 + the Shouts fired this turn
  *                                 (`shoutFiresThisTurn`, Drakko repeats included) steps, each a random minion. (War)
- *  · `drumlineRepeats`            Drumline completes up to N times, each needing one Shout buy fewer (5, 4, 3):
+ *  · `drumlineRepeats`            Drumline completes up to N times, each needing one Shout buy fewer (6, 5, 4):
  *                                 `ancientDrumlineNeed` / `ancientDrumlineComplete`, read by the reducer's quest buy. (Genesis)
  *  · `eotTriggerLeftmostShout`    a virtual recurring End-of-Turn entry (`ancientDrakkoEotShout`): `replayBattlecry` on
  *                                 the left-most Shout minion (Echoing Roar's rule). (Time)
@@ -6316,9 +6316,11 @@ export function ancientAfterCommission(state: RunState): void {
 }
 
 /** DRAKKO: the Shout buys the current Drumline needs (5; Genesis: one fewer per completion so far). */
+/** Drakko's Drumline: Shout minion buys needed natively (owner balance 2026-11-30: 5 -> 6). */
+export const DRUMLINE_SHOUT_BUYS = 6;
 export function ancientDrumlineNeed(state: RunState): number {
   const g = live(state) ? effectOf(state, 'drumlineRepeats') : undefined;
-  return Math.max(1, 5 - (g ? live(state)?.drakkoCompletions ?? 0 : 0));
+  return Math.max(1, DRUMLINE_SHOUT_BUYS - (g ? live(state)?.drakkoCompletions ?? 0 : 0));
 }
 
 /** DRAKKO × GENESIS: Drumline just completed. True = it resets for another run (completions left), false = it is done

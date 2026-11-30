@@ -1,5 +1,5 @@
 /**
- * ANCIENTS × DRAKKO (owner pairings 2026-10-09). Drumline (passive): "After you buy 5 Shout minions, get Drakko." Drakko is
+ * ANCIENTS × DRAKKO (owner pairings 2026-10-09). Drumline (passive): "After you buy 6 Shout minions, get Drakko." Drakko is
  * the `drummer` card ("Your Shouts trigger twice"). Every pairing in the phase(s) it fires in.
  */
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import {
 import { isTribe } from './recruit';
 import { playerBoardMinions } from './reducer';
 
-const BASE = 'After you buy 5 **Shout** minions, get **Drakko**.';
+const BASE = 'After you buy 6 **Shout** minions, get **Drakko**.';
 const plain = (c: (typeof CARD_INDEX)[string]) => !!c && !c.spell && !c.ruby && !c.token && c.effects.length === 0 && c.keywords.length === 0 && !c.universalTribe;
 const NEUTRALS = Object.values(CARD_INDEX).filter((c) => plain(c) && c.tribe === 'neutral' && !c.tribe2 && !c.henchman).map((c) => c.id);
 const N = (i: number) => NEUTRALS[i % NEUTRALS.length]!;
@@ -113,9 +113,9 @@ describe('Drakko × WAR: "Start of Combat: Give a minion +1/+1. Repeat for every
 });
 
 describe('Drakko × GENESIS: "Drumline can be completed 3 times and costs 1 Shout less per reset."', () => {
-  it('5 Shout buys, then 4, then 3: three Drakkos, then it is done', () => {
+  it('6 Shout buys, then 5, then 4: three Drakkos, then it is done', () => {
     let s = picked('genesis');
-    expect(heroPowerText(s)).toBe('After you buy **5** **Shout** minions, get **Drakko**. Completions left: **3**.');
+    expect(heroPowerText(s)).toBe('After you buy **6** **Shout** minions, get **Drakko**. Completions left: **3**.');
     let i = 0;
     let got = 0; // Drakkos granted (taken out of hand as they land, so three never triple)
     const buyShouts = (n: number) => {
@@ -124,24 +124,24 @@ describe('Drakko × GENESIS: "Drumline can be completed 3 times and costs 1 Shou
         got += drakkos(s).length;
       }
     };
-    buyShouts(4);
+    buyShouts(5);
     expect(got).toBe(0);
     buyShouts(1);
     expect(got).toBe(1);
     expect(s.heroPowerSpent).toBeFalsy();
     expect(s.drakkoBuys).toBe(0);
-    expect(heroPowerText(s)).toBe('After you buy **4** **Shout** minions, get **Drakko**. Completions left: **2**.');
-    buyShouts(4);
+    expect(heroPowerText(s)).toBe('After you buy **5** **Shout** minions, get **Drakko**. Completions left: **2**.');
+    buyShouts(5);
     expect(got).toBe(2);
-    expect(heroPowerText(s)).toContain('After you buy **3**');
-    buyShouts(2);
+    expect(heroPowerText(s)).toContain('After you buy **4**');
+    buyShouts(3);
     expect(got).toBe(2);
     buyShouts(1);
     expect(got).toBe(3);
     expect(s.heroPowerSpent).toBe(true);
     // R-ANCFIX-08: all 3 used, so the text no longer promises another Drakko.
     expect(heroPowerText(s)).toBe('Drumline is done for this game.');
-    buyShouts(5);
+    buyShouts(6);
     expect(got).toBe(3);
   });
   it('without Ancients Drumline completes once', () => {
@@ -149,15 +149,15 @@ describe('Drakko × GENESIS: "Drumline can be completed 3 times and costs 1 Shou
     for (let k = 0; k < 10; k++) s = buy({ ...s, hand: s.hand.filter((c) => c.cardId === DRAKKO_CARD_ID) }, SHOUTS[k]!);
     expect(drakkos(s).length).toBe(1);
   });
-  it('a Drumline completed before the pick counts as the first completion and reopens at 4', () => {
+  it('a Drumline completed before the pick counts as the first completion and reopens at 5', () => {
     let s = base();
-    for (let k = 0; k < 5; k++) s = buy({ ...s, hand: [] }, SHOUTS[k]!);
+    for (let k = 0; k < 6; k++) s = buy({ ...s, hand: [] }, SHOUTS[k]!);
     expect(s.heroPowerSpent).toBe(true);
     s = enableAncients(s);
     s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['genesis', 'death', 'war'] } };
     s = reduce(s, { type: 'pickAncient', id: 'genesis' });
     expect(s.heroPowerSpent).toBe(false);
-    expect(heroPowerText(s)).toContain('After you buy **4**');
+    expect(heroPowerText(s)).toContain('After you buy **5**');
   });
 });
 

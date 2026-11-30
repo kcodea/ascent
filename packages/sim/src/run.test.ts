@@ -3539,19 +3539,19 @@ describe('run loop (@game/sim)', () => {
     expect(s.board.filter((c) => c.cardId === 'stray').length).toBe(2);
   });
 
-  it('Drakko hero quest: buying 5 Battlecry minions grants Drakko the Drummer (once per game)', () => {
+  it('Drakko hero quest: buying 6 Battlecry minions grants Drakko the Drummer (once per game)', () => {
     let s: RunState = { ...createRun(1, 'drakko'), embers: 99, board: [], hand: [], shop: [] };
     const buyBattlecry = (n: number): void => {
       const uid = `x${n}`;
       s = { ...s, shop: [{ uid, cardId: 'alley' }] }; // Alleycat has a Battlecry
       s = reduce(s, { type: 'buy', uid });
     };
-    for (let i = 0; i < 4; i++) buyBattlecry(i);
-    expect(s.drakkoBuys).toBe(4);
+    for (let i = 0; i < 5; i++) buyBattlecry(i);
+    expect(s.drakkoBuys).toBe(5);
     expect(s.hand.some((c) => c.cardId === 'drummer')).toBe(false); // not yet
     expect(s.heroPowerSpent).toBe(false);
-    buyBattlecry(4); // the 5th completes the quest
-    expect(s.drakkoBuys).toBe(5);
+    buyBattlecry(5); // the 6th completes the quest
+    expect(s.drakkoBuys).toBe(6);
     expect(s.hand.some((c) => c.cardId === 'drummer')).toBe(true); // Drakko the Drummer granted
     expect(s.heroPowerSpent).toBe(true); // quest done — stops counting
     // A non-Battlecry buy (Target Dummy) never advances the quest.

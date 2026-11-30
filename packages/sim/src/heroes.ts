@@ -281,7 +281,7 @@ export const HEROES: HeroDef[] = [
       kind: 'quest',
       passive: true, // a quest — the work happens in the buy case, nothing to arm
       oncePerGame: true,
-      text: 'After you buy 5 **Shout** minions, get **Drakko**.',
+      text: 'After you buy 6 **Shout** minions, get **Drakko**.', // owner balance 2026-11-30: 5 -> 6
     },
   },
   {

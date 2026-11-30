@@ -34,7 +34,7 @@ const CASES: { hero: string; before: Partial<RunState>; armed: Partial<RunState>
   { hero: 'juggler', before: { jugglerBuys: 1 }, armed: { jugglerBuys: 2 }, fired: { jugglerBuys: 0 }, pills: ['1/3', '2/3', '0/3'] },
   { hero: 'pete', before: { refreshCount: 1 }, armed: { refreshCount: 2 }, fired: { refreshCount: 3 }, pills: ['1/3', '2/3', '0/3'] },
   { hero: 'cia', before: { ciaEnchantedBought: 1 }, armed: { ciaEnchantedBought: 2 }, fired: { ciaEnchantedBought: 0 }, pills: ['1/3', '2/3', '0/3'] },
-  { hero: 'drakko', before: { drakkoBuys: 3 }, armed: { drakkoBuys: 4 }, fired: { drakkoBuys: 5, heroPowerSpent: true }, pills: ['3/5', '4/5', ''] },
+  { hero: 'drakko', before: { drakkoBuys: 4 }, armed: { drakkoBuys: 5 }, fired: { drakkoBuys: 6, heroPowerSpent: true }, pills: ['4/6', '5/6', ''] },
 ];
 
 describe('the view model', () => {

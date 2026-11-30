@@ -65,6 +65,7 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'While it charges, the other packs on the shelf and the counter fade away and the pack hovers in the shop; the shop gives way to the opening only as it pulses.',
           'The whole wind-up takes under two seconds.',
+          'The pulse lands with a deep cinematic boom, and a Legendary or Ancient card now booms as it lands face up.',
           'If a pack you just bought is still going through, it hovers at the top of its rise and pulses the moment it is ready.',
         ],
       },

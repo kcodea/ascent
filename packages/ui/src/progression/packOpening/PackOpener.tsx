@@ -293,6 +293,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
         const t = setTimeout(() => {
           turnTimersRef.current.delete(t);
           soundsFn.current().land(card.rarity); // the face comes to rest on the pile
+          soundsFn.current().bigLand(bigPullTier(card.rarity)); // a Legendary / Ancient lands with a boom
           setTurning((prev) => { const next = new Set(prev); next.delete(index); return next; });
         }, turnMs);
         turnTimersRef.current.add(t);
@@ -351,6 +352,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       setAnnounce(cardText(card));
       if (card.duplicate) { sounds().stamp(); sounds().aether(); }
       bigPull(card, 0, false); // reduced motion: the sound and the hold (a pacing beat), never the shake
+      sounds().bigLand(bigPullTier(card.rarity)); // (no turn to wait for: it is down at once)
       return true;
     }
     const scene = sceneRef.current;

@@ -1909,13 +1909,14 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCDRAKKO-04",
-    title: "Drakko × Ancient of Genesis: Drumline completes up to 3 times, needing 5, then 4, then 3 Shout buys",
+    title: "Drakko × Ancient of Genesis: Drumline completes up to 3 times, needing 6, then 5, then 4 Shout buys",
     statement:
-      "With the Ancient of Genesis, Drumline resets after each completion until it has completed 3 times, and each completion needs one Shout buy fewer: 5, then 4, then 3. A Drumline completed before the pick counts as the first completion and reopens at 4.",
+      "With the Ancient of Genesis, Drumline resets after each completion until it has completed 3 times, and each completion needs one Shout buy fewer: 6, then 5, then 4. A Drumline completed before the pick counts as the first completion and reopens at 5.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Genesis: \"Drumline can be completed 3 times and costs 1 Shout less per reset.\" 5, then 4, then 3 Shout buys." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "make drakko require 6 shout minions" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts drumlineRepeats / ancientDrumlineNeed / ancientDrumlineComplete; packages/sim/src/reducer.ts drakkoQuestBuy" },
     ],
     currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
@@ -3646,7 +3647,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/reducer.ts drakkoQuestBuy / chronosQuestBuy / advanceCombat forges / applyHeroForgeDiscount / heroEpicForgeBooked; packages/sim/src/heroes.ts powerHolderId / activePowers; packages/sim/src/ancients.ts ancientPairingHeroId" },
     ],
     currentBehaviour: "Conforms (built 2026-11-01). Before: the quests keyed on `heroId`, Guardian's booking opened regardless of the held power, the discount read the native power, and Ancients pairings read `heroId`.",
-    example: "Drakko at 4/5 Shout buys casts Power Shifter for Nadja's power: further Shout buys do nothing and Drakko never arrives.",
+    example: "Drakko at 5/6 Shout buys casts Power Shifter for Nadja's power: further Shout buys do nothing and Drakko never arrives.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroPowerHeldPassives.test.ts"], lastVerifiedAt: '2026-11-01' },
   },
   {

@@ -38,7 +38,7 @@ import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastabl
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
 import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -488,6 +488,18 @@ export function simulate(
       const e = events[i]!;
       if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === target.uid) {
         events[i] = { ...e, key: `rune:${runeId}:hit`, srcCard: runeId };
+        return;
+      }
+    }
+  };
+  /** RICOCHET: stamp the splash hit on `target` (its `dmg`, or the Ward pop / downgrade that absorbed it) as the Ricochet's,
+   *  naming the attacker's card, so the presentation can tell it from Cleave or a volley (`choreo/channels/ricochetHits`).
+   *  PRESENTATION ONLY: resolution never reads it. */
+  const tagRicochetHit = (attacker: Minion, target: Minion, from: number): void => {
+    for (let i = from; i < events.length; i++) {
+      const e = events[i]!;
+      if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === target.uid) {
+        events[i] = { ...e, key: RICOCHET_HIT_KEY, srcCard: attacker.cardId };
         return;
       }
     }
@@ -5778,6 +5790,9 @@ export function simulate(
       // documentation of the rule: retaliation uses the body that actually clashed.)
       const counterAttack = target.attack;
       const counterVenom = target.keywords.includes('V');
+      // RICOCHET's victims die where Cleave's do (splash victims → target → attacker): they are slotted in here, though
+      // their hits land after the retaliation (see the Ricochet block below).
+      const splashAt = victims.length;
       victims.push({ m: target, killer: attacker, rises0: targetRises0 });
       applyDamage(target, attacker.attack * critMult, poison, false, attacker); // main hit (Critical Strike doubles it)
       // Bounty Bot: "immune while attacking" for its first N swings this combat — take no retaliation, and
@@ -5788,6 +5803,40 @@ export function simulate(
       } else {
         victims.push({ m: attacker, killer: target, rises0: risesOf(attacker) });
         applyDamage(attacker, counterAttack, counterVenom, false, target); // retaliation
+      }
+      // RICOCHET (keyword `RC`, owner 2026-11-30: "half of this minion's damage is also dealt to 2 random enemy minions").
+      // Part of the same simultaneous clash as Cleave: its hits land in PHASE 1 and its deaths resolve in PHASE 2 with
+      // the swing's others, slotted where Cleave's sit. The hits are applied AFTER the main hit and the retaliation only
+      // so the presentation can read them as a consequence of the hit (their own wave beat, `ricochetSplash`); nothing in
+      // phase 1 resolves a death, so the board they read is the same. Amount: half the damage this swing deals its target
+      // (Attack x Critical Strike), rounded UP. Targets: 2 distinct random enemy minions still standing, never the target,
+      // never the hero, drawn from the fight's seeded stream (only when the keyword is present, so every other fight's
+      // stream is untouched). A neighbour Cleave already felled is not standing and is not picked; one Cleave hit and
+      // left standing can be. Each hit is ordinary damage dealt BY the attacker (shields absorb it; Execute rides it as
+      // Cleave's does; no retaliation). Stamped `kw:ricochet:hit` for the presentation, carried on one wave tag.
+      if (attacker.keywords.includes('RC')) {
+        const amount = ricochetSplashAmount(attacker.attack * critMult);
+        const pool = living(defenderSide).filter((m) => m !== target);
+        const picks: Minion[] = [];
+        while (picks.length < RICOCHET_TARGETS && pool.length > 0) picks.push(pool.splice(rng.int(pool.length), 1)[0]!);
+        if (amount > 0 && picks.length > 0) {
+          const prevWave = waveN;
+          const outerQueue = demonReactQueue;
+          demonReactQueue = [];
+          waveN = ++waveSeq;
+          // A body already in the clash (a Cleave neighbour) keeps its one death entry: never two kills, two Slaughters.
+          const fresh = picks.filter((n) => !victims.some((v) => v.m === n)).map((n) => ({ m: n, killer: attacker, rises0: risesOf(n) }));
+          try {
+            for (const n of picks) {
+              const at = events.length;
+              applyDamage(n, amount, poison, false, attacker);
+              tagRicochetHit(attacker, n, at);
+            }
+            flushDemonReactions(); // a Demon's landed splash reactions land with the splash, as a volley's do
+          } finally { demonReactQueue = outerQueue; waveN = prevWave; }
+          // Deaths: slotted with the splash victims (before the target), each credited to the attacker.
+          victims.splice(splashAt, 0, ...fresh);
+        }
       }
 
       // PHASE 2 — deaths resolve in damage order (cleave victims → target → attacker). Each fallen body's

@@ -104,6 +104,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'rise', name: 'Rise', aliases: ['Reborn'], badge: 'R', section: 'combat', mechanic: 'rise', def: 'Returns once when destroyed with 1 health.' },
   { id: 'rebirth', name: 'Rebirth', aliases: [], badge: 'RB', section: 'combat', mechanic: 'rebirth', def: 'Returns once when destroyed with all of its stats, buffs and keywords.' },
   { id: 'cleave', name: 'Cleave', aliases: [], badge: 'C', section: 'combat', mechanic: 'cleave', def: 'Its attack also strikes the minions on both sides of its target.' },
+  // RICOCHET (owner 2026-11-30, R-RICOCHET-01; Pit Lord). Compendium glyph: the generic target icon (no medallion art yet).
+  { id: 'ricochet', name: 'Ricochet', aliases: [], badge: 'RC', section: 'combat', icon: 'target', def: 'When this attacks, half its damage is also dealt to 2 random other enemy minions.' },
   { id: 'immune', name: 'Immune', aliases: [], badge: 'IMM', section: 'combat', mechanic: 'immune', def: 'Takes no damage.' },
   { id: 'stealth', name: 'Stealth', aliases: [], badge: 'ST', section: 'combat', mechanic: 'stealth', def: "Can't be attacked until it attacks, then loses Stealth." },
   // Owner wording verbatim (2026-10-24, R-ENGRAVE-04). "Effects" here are the keywords it gains (R-ENGRAVE-03).

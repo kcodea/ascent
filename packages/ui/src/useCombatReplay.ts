@@ -33,6 +33,8 @@ import { rallyDeliveredUids, runMomentCues } from './choreo/score';
 import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
+import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
+import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
 import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSummons, subscribeSummonHolds, summonHoldVersion } from './fx/summonHold';
 import { notifyTutorialPresented } from './tutorial/presentationBus';
@@ -2046,6 +2048,8 @@ export function useCombatReplay(
   // here instead, cleared ONLY on reset/seek (`cancelPendingRolls`), so every volley fires but a scrub cancels
   // the ones still pending.
   const echoVolleyTimersRef = useRef<number[]>([]);
+  /** RICOCHET (R-RICOCHET-01): when each splash beat's bounce launched (`performance.now()`), keyed by the beat's start. */
+  const ricochetLaunchRef = useRef(new Map<number, number>());
   // Combat-lifetime timers for the LATER sources of a source cascade (`sourceCascadeRanks`: the second Oona's
   // banana 200 ms after the first). Same reason as the volleys above: a fire can outlive its beat. Cleared on
   // reset/seek only.
@@ -2445,6 +2449,8 @@ export function useCombatReplay(
     releaseAllSummons();
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
+    clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
+    ricochetLaunchRef.current.clear();
   }, [cancelPendingRolls]);
 
   // A fresh combat resets the replay to the top (the hook persists across fights). `beatIdx` is already back
@@ -2892,7 +2898,14 @@ export function useCombatReplay(
     // hold, not adding to it — so the damage numbers land ON the spike's strike, not a base-hold later (owner:
     // the damage felt late). The launch+travel is already ample death-read time, so nothing is lost.
     // …and a RUNE's spikes (R-RUNE-SPIKE-FX-01) the same way: they launched as `shown` played, so the hits wait for them.
-    const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds), shown ? runeSpikeLead(next, events) : 0);
+    // …and a RICOCHET's splash (keyword `RC`): its bounce launched as the impact beat (`shown`) played, so the splash
+    // beat waits for the fragments to land and its numbers pop on the landing (`ricochetLeadMs`, R-RICOCHET-01).
+    // The bounce launched on the IMPACT beat, which may be a beat or two back (a target's on-damaged reaction can sit
+    // between the hit and the splash), so the hold is what is LEFT of its flight, never less than one frame.
+    const ricoLead = shown ? ricochetLeadMs(next, events) : 0;
+    const ricoT0 = ricoLead > 0 ? ricochetLaunchRef.current.get(next.start) : undefined;
+    const ricoHold = ricoLead > 0 ? Math.max(1, ricoT0 !== undefined ? ricoLead - (performance.now() - ricoT0) * combatSpeedRef.current : ricoLead) : 0;
+    const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds), shown ? runeSpikeLead(next, events) : 0, ricoHold);
     if (echoHold > 0) {
       d = echoHold / combatSpeedRef.current;
     } else {
@@ -3650,6 +3663,29 @@ export function useCombatReplay(
       // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
       // names; `runeSpikeLead` holds that beat until they connect.
       if (upcoming) scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+    }
+    // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
+    // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat
+    // for its flight (`ricochetLeadMs`). Hand-built Pixi (not a def), so it plays in every build.
+    // The splash may sit a beat or two past the impact (a target's on-damaged reaction between them): look ahead to the
+    // swing's next `attack`, and launch on the beat that carries the main hit on the bounce's origin (or, failing that,
+    // on the beat right before the splash). Launched once per splash beat.
+    for (let k = beatIdx; k < Math.min(beats.length, beatIdx + 5); k++) {
+      const up = beats[k]!;
+      if (up.primary.type === 'attack') break;
+      if (!hasRicochetHit(up, events) || ricochetLaunchRef.current.has(up.start)) continue;
+      const groups = ricochetHitsIn(up, events);
+      let struck = false;
+      for (let i = beat.start; i < beat.end && !struck; i++) {
+        const e = events[i];
+        struck = !!e && (e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && groups.some((g) => g.origin === e.target)
+          && !(e as { key?: string }).key;
+      }
+      if (struck || k === beatIdx) {
+        ricochetLaunchRef.current.set(up.start, performance.now());
+        launchRicochets(groups, rectOf, combatSpeedRef.current);
+      }
+      break;
     }
     // HELD WINDUP resolve: a parked Echohorn lunge resumes its strike the beat its OWN attack lands (a non-wave
     // `dmg` it deals), or is released into its death animation if the deferred spray killed it first. A death in

@@ -228,7 +228,8 @@ describe('Sparky: Quest, this deals 60 damage, evolve into Pit Lord', () => {
     expect(evs.some((e) => e.type === 'ascend' && e.into === 'dm_pitlord'), 'evolved on the combat body').toBe(true);
     s = settle(s);
     expect(by(s, 'q')).toMatchObject({ cardId: 'dm_pitlord', attack: 20, health: 500 });
-    expect(by(s, 'q').keywords, 'Pit Lord brings Cleave').toContain('C');
+    expect(by(s, 'q').keywords, 'Pit Lord brings Ricochet').toContain('RC');
+    expect(by(s, 'q').keywords, 'and not Cleave (owner 2026-11-30)').not.toContain('C');
   });
   it('below 60 it stays Sparky and keeps what it counted', () => {
     const s = settle(fight(run({ board: [armed('q', 'dm_sparky', 0, { attack: 5, health: 500 })] }), [{ cardId: 'oq_wall', attack: 0, health: 8 }]));
@@ -238,25 +239,25 @@ describe('Sparky: Quest, this deals 60 damage, evolve into Pit Lord', () => {
   });
 });
 
-describe('Pit Lord: Cleave, and after it attacks it deals 4 damage to all enemies', () => {
+describe('Pit Lord: Ricochet, and after it attacks it deals 4 damage to all enemies', () => {
   const walls = [0, 1, 2].map(() => ({ cardId: 'oq_wall', attack: 0, health: 400 }));
   const volleyHits = (s: RunState, amount: number): number => {
     const me = combatUid(s, 'dm_pitlord');
     const evs = events(s);
     const first = evs.findIndex((e) => e.type === 'attack' && e.attacker === me);
     const next = evs.findIndex((e, i) => i > first && e.type === 'attack');
-    // The swing's own hits are its Attack (7); the volley's are `amount`, to all three enemies.
+    // The swing's own hit is its Attack (10) and its Ricochet splash is 5; the volley's are `amount`, to all three enemies.
     return evs.slice(first, next < 0 ? undefined : next).filter((e) => e.type === 'dmg' && e.source === me && e.amount === amount).length;
   };
   it('every enemy minion takes 4 from the Pit Lord after its swing; Gilded 8', () => {
-    const plain = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 7, health: 500 })] }), walls);
+    const plain = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500 })] }), walls);
     expect(volleyHits(plain, 4)).toBe(3);
-    const gilded = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 7, health: 500, golden: true })] }), walls);
+    const gilded = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500, golden: true })] }), walls);
     expect(volleyHits(gilded, 8)).toBe(3);
     expect(volleyHits(gilded, 4)).toBe(0);
   });
   it('the volley is Demon damage: Leech grows on each landed hit', () => {
-    const s = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 7, health: 500 }), bc('l', 'dm_leech', { health: 500 })] }), walls);
+    const s = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500 }), bc('l', 'dm_leech', { health: 500 })] }), walls);
     const leech = combatUid(s, 'dm_leech');
     const me = combatUid(s, 'dm_pitlord');
     const evs = events(s);
@@ -265,7 +266,7 @@ describe('Pit Lord: Cleave, and after it attacks it deals 4 damage to all enemie
     const window = evs.slice(first, next < 0 ? undefined : next);
     const hits = window.filter((e) => e.type === 'dmg' && e.source === me).length;
     const gains = window.filter((e) => e.type === 'buff' && e.target === leech).length;
-    expect(hits, 'the swing (with Cleave) and the 3 volley hits').toBeGreaterThanOrEqual(5);
+    expect(hits, 'the swing, its 2 Ricochet hits and the 3 volley hits').toBeGreaterThanOrEqual(6);
     expect(gains, 'one Leech gain per landed Pit Lord hit, volley included').toBe(hits);
   });
   it('a body without the effect deals no volley (the test fails without the card)', () => {

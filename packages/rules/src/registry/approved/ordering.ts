@@ -842,7 +842,7 @@ export const ORDERING_RULES: GameRule[] = [
     status: "approved",
     evidence: [
       { kind: "card-text", ref: "b2_bloodmoon", quote: "After a friendly **Beast** attacks, give your **Beasts** **+4/+6**." },
-      { kind: "card-text", ref: "dm_pitlord", quote: "**Cleave.** After this attacks, deal **4** damage to all enemies." },
+      { kind: "card-text", ref: "dm_pitlord", quote: "**Ricochet.** After this attacks, deal **4** damage to all enemies." },
       { kind: "code", ref: "packages/core/src/combat/simulate.ts (the after-the-swing queue, drained when a swing has resolved); packages/core/src/effects/cascadesBeasts.ts" },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: a Shop Rally counts as an attack, and the buff reaches the Beasts alive at that moment only.",

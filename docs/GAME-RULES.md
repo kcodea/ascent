@@ -2924,7 +2924,7 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Immune, Stealth and
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
   Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
@@ -3117,6 +3117,35 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
   any keyword grant.
 - **Presentation:** the return reuses the Rise beat and FX (`reborn { rebirth: true }`; the Card's Rise dome and
   the `rise` glyph) as PLACEHOLDERS until the owner authors a Rebirth cue.
+
+---
+
+### Ricochet — half the swing's damage to 2 random other enemy minions (owner keyword 2026-11-30, R-RICOCHET-01)
+
+The owner asked for a keyword where *"half of this minion's damage is also dealt to 2 random enemy minions"*, given to
+Pit Lord instead of Cleave, and named it Ricochet the same day (the rule's evidence keeps the full quotes). Glossary: **"When this attacks, half its damage is also dealt to 2 random other enemy
+minions."** Badge code `RC`.
+
+- **Trigger:** when this minion ATTACKS (each swing, so Flurry splashes twice). Not when it is attacked. Combat only.
+- **Amount:** half the damage the swing deals its target (Attack, doubled by a Critical Strike), rounded UP, so a
+  1-Attack swing still splashes 1. Read from the swing, not from what the target's Ward let through.
+- **Targets:** 2 DISTINCT random enemy minions still standing, never the swing's target, never the hero, drawn from
+  the fight's seeded stream (only when a Ricochet body swings, so no other fight changes). One other enemy: it alone.
+  None: nothing.
+- **Each hit is ordinary damage dealt by the attacker:** a Ward pops and blocks it, Immune ignores it, Execute rides
+  it exactly as it rides Cleave's splash, the struck minions do not hit back, on-damaged and Demon-damage reactions
+  fire, and a kill is the attacker's kill (Slaughter, Pummel).
+- **Order:** part of the swing's simultaneous clash, like Cleave. Its hits land in phase 1 (after the main hit and the
+  retaliation, so they read as a consequence of the hit) and its deaths in phase 2 with the clash's others, where
+  Cleave's sit: splash victims, then the target, then the attacker.
+- **With Cleave** (no card has both today): both apply. A neighbour Cleave already felled is not standing and is not
+  picked; a neighbour Cleave hit and left standing can be, and takes both. A body hit by both dies once and is killed
+  once.
+- **Who has it:** Pit Lord (Cascades, Sparky's evolve), instead of Cleave. It is in no keyword grant pool, Discover,
+  rune or hero power.
+- **Presentation:** its own beat right after the impact (`ricochetFx/`, `choreo/channels/ricochetHits.ts`): the hit
+  kicks a burst off the target and two stone fragments glance off it and carom on high arcs to the two minions, in
+  the attacker's tribe light; each number pops as its fragment lands (about 0.28 s after the hit at 1x).
 
 ---
 

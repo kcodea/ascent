@@ -116,14 +116,23 @@ export type Keyword =
   | 'CR' // Critical Strike — a chance (see CardDef.critChance) to deal double damage on attack
   | 'EG' // Engraved — stat gains during combat carry back to the run board (permanent)
   | 'RB' // Rebirth (owner 2026-09-16) — when this dies it returns ONCE with its FULL current body: stats, granted buffs, keywords, effects (Rise, by contrast, returns the PRINTED body at 1 Health). Spent on the return; not re-armed unless something re-grants it.
-  | 'RW'; // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
+  | 'RW' // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
+  | 'RC'; // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+
+/** RICOCHET (R-RICOCHET-01): how many random other enemy minions the splash hits. */
+export const RICOCHET_TARGETS = 2;
+/** RICOCHET: the splash each target takes for a swing that deals `swingDamage` to its target (Attack x Critical Strike):
+ *  half, rounded UP, so a 1-Attack swing still splashes 1. */
+export const ricochetSplashAmount = (swingDamage: number): number => Math.max(0, Math.ceil(swingDamage / 2));
+/** RICOCHET: the presentation key stamped on each splash hit (its `dmg`, or the Ward that absorbed it). */
+export const RICOCHET_HIT_KEY = 'kw:ricochet:hit';
 // NB: Transcendant grants Engraved as a LIVE ADJACENCY AURA rather than the keyword — see `engravedByAura`.
 
 /** ENGRAVED KEYWORDS (owner 2026-10-21, R-ENGRAVE-03): the keywords an Engraved body keeps when it GAINS them in
  *  combat. The combat-behaviour keywords only. Left out on purpose: `EG` itself (a one-fight Engrave such as Taurus's
  *  Start of Combat grant must not become a permanent one), and the trigger markers (`RL`, `SL`, `SC`, `CN`, `FD`, `M`),
  *  which only label an effect: a combat graft's effect never reaches the run card, so its pill must not either. */
-export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'IMM', 'ST', 'CR']);
+export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR']);
 
 /**
  * ── Trigger multipliers ────────────────────────────────────────────────────────────────────────────────

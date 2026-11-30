@@ -91,8 +91,8 @@ export const SET5_DEMONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'damageDealt', count: 60 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
-    text: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Cleave.** After this attacks, deal **4** damage to all enemies.',
-    goldenText: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Cleave.** After this attacks, deal **8** damage to all enemies.',
+    text: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.** After this attacks, deal **4** damage to all enemies.',
+    goldenText: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.** After this attacks, deal **8** damage to all enemies.',
   },
   {
     // SPARKY'S EVOLVED FORM. `afterAttackDamageAllEnemies` is a passive marker the simulator reads when one of this
@@ -103,11 +103,11 @@ export const SET5_DEMONS: CardDef[] = [
     tier: 5,
     attack: 5,
     health: 6,
-    keywords: ['C'],
+    keywords: ['RC'], // Ricochet (owner 2026-11-30: "give pitlord collateral damage instead of cleave", renamed Ricochet)
     token: true, // reached only through Sparky's Quest
     effects: [{ on: 'passive', do: 'afterAttackDamageAllEnemies', params: { amount: 4 } }],
-    text: '**Cleave.** After this attacks, deal **4** damage to all enemies.',
-    goldenText: '**Cleave.** After this attacks, deal **8** damage to all enemies.',
+    text: '**Ricochet.** After this attacks, deal **4** damage to all enemies.',
+    goldenText: '**Ricochet.** After this attacks, deal **8** damage to all enemies.',
   },
   {
     // Every Consume by a friendly Demon (a Shop minion or Fodder) pays every OTHER minion on your board. A Consume is

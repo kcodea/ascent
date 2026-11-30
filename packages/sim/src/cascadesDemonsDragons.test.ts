@@ -239,39 +239,25 @@ describe('Sparky: Quest, this deals 60 damage, evolve into Pit Lord', () => {
   });
 });
 
-describe('Pit Lord: Ricochet, and after it attacks it deals 4 damage to all enemies', () => {
+describe('Pit Lord: just Ricochet (owner 2026-11-30: no after-attack volley)', () => {
   const walls = [0, 1, 2].map(() => ({ cardId: 'oq_wall', attack: 0, health: 400 }));
-  const volleyHits = (s: RunState, amount: number): number => {
+  const swingHits = (s: RunState): number[] => {
     const me = combatUid(s, 'dm_pitlord');
     const evs = events(s);
     const first = evs.findIndex((e) => e.type === 'attack' && e.attacker === me);
     const next = evs.findIndex((e, i) => i > first && e.type === 'attack');
-    // The swing's own hit is its Attack (10) and its Ricochet splash is 5; the volley's are `amount`, to all three enemies.
-    return evs.slice(first, next < 0 ? undefined : next).filter((e) => e.type === 'dmg' && e.source === me && e.amount === amount).length;
+    return evs.slice(first, next < 0 ? undefined : next).filter((e) => e.type === 'dmg' && e.source === me).map((e) => (e as { amount: number }).amount);
   };
-  it('every enemy minion takes 4 from the Pit Lord after its swing; Gilded 8', () => {
-    const plain = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500 })] }), walls);
-    expect(volleyHits(plain, 4)).toBe(3);
-    const gilded = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500, golden: true })] }), walls);
-    expect(volleyHits(gilded, 8)).toBe(3);
-    expect(volleyHits(gilded, 4)).toBe(0);
+  it('a swing deals its hit and its 2 Ricochet hits, and nothing else (no volley); Gilded the same', () => {
+    for (const golden of [false, true]) {
+      const s = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500, golden })] }), walls);
+      expect(swingHits(s).sort((a, b) => a - b), golden ? 'gilded' : 'plain').toEqual([5, 5, 10]);
+    }
   });
-  it('the volley is Demon damage: Leech grows on each landed hit', () => {
-    const s = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500 }), bc('l', 'dm_leech', { health: 500 })] }), walls);
-    const leech = combatUid(s, 'dm_leech');
-    const me = combatUid(s, 'dm_pitlord');
-    const evs = events(s);
-    const first = evs.findIndex((e) => e.type === 'attack' && e.attacker === me);
-    const next = evs.findIndex((e, i) => i > first && e.type === 'attack');
-    const window = evs.slice(first, next < 0 ? undefined : next);
-    const hits = window.filter((e) => e.type === 'dmg' && e.source === me).length;
-    const gains = window.filter((e) => e.type === 'buff' && e.target === leech).length;
-    expect(hits, 'the swing, its 2 Ricochet hits and the 3 volley hits').toBeGreaterThanOrEqual(6);
-    expect(gains, 'one Leech gain per landed Pit Lord hit, volley included').toBe(hits);
-  });
-  it('a body without the effect deals no volley (the test fails without the card)', () => {
-    const s = fight(run({ board: [bc('p', 'oq_brute', { attack: 7, health: 500 })] }), walls);
-    expect(events(s).filter((e) => e.type === 'dmg' && e.amount === 4).length).toBe(0);
+  it('the card says just Ricochet, and so does Sparky\'s reward', () => {
+    expect(CARD_INDEX['dm_pitlord']!.text).toBe('**Ricochet.**');
+    expect(CARD_INDEX['dm_pitlord']!.effects).toEqual([]);
+    expect(CARD_INDEX['dm_sparky']!.text).toContain('evolve into **Pit Lord**: **Ricochet.**');
   });
 });
 

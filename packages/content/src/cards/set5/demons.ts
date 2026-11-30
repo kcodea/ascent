@@ -90,12 +90,12 @@ export const SET5_DEMONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'damageDealt', count: 60 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
-    text: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.** After this attacks, deal **4** damage to all enemies.',
-    goldenText: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.** After this attacks, deal **8** damage to all enemies.',
+    text: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.**',
+    goldenText: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.**',
   },
   {
-    // SPARKY'S EVOLVED FORM. `afterAttackDamageAllEnemies` is a passive marker the simulator reads when one of this
-    // body's swings has fully resolved: the volley is dealt BY this body, so it is Demon damage.
+    // SPARKY'S EVOLVED FORM: just Ricochet (owner 2026-11-30: "remove the deals 4 dmg to all enemies thing from pit
+    // lord, so he's just Ricochet"). The `afterAttackDamageAllEnemies` primitive stays in the engine, unused.
     id: 'dm_pitlord',
     name: 'Pit Lord',
     tribe: 'demon',
@@ -104,9 +104,9 @@ export const SET5_DEMONS: CardDef[] = [
     health: 6,
     keywords: ['RC'], // Ricochet instead of Cleave (owner 2026-11-30, R-RICOCHET-01)
     token: true, // reached only through Sparky's Quest
-    effects: [{ on: 'passive', do: 'afterAttackDamageAllEnemies', params: { amount: 4 } }],
-    text: '**Ricochet.** After this attacks, deal **4** damage to all enemies.',
-    goldenText: '**Ricochet.** After this attacks, deal **8** damage to all enemies.',
+    effects: [],
+    text: '**Ricochet.**',
+    goldenText: '**Ricochet.**',
   },
   {
     // Every Consume by a friendly Demon (a Shop minion or Fodder) pays every OTHER minion on your board. A Consume is

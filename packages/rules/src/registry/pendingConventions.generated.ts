@@ -343,11 +343,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-passive",
-    "title": "'passive' family · 15 cards",
-    "statement": "All 15 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'passive' family · 14 cards",
+    "statement": "All 14 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "15 effect factories across 15 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Griff: \"When a friendly Beast dies, summon this from your hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Pit Lord · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · … and 3 more",
+    "currentBehaviour": "15 effect factories across 14 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Griff: \"When a friendly Beast dies, summon this from your hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 2 more",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_griff",
@@ -355,7 +355,6 @@ export const CONVENTION_PENDING: GameRule[] = [
       "d2_flashover_lit",
       "d3_hum",
       "d3_morro",
-      "dm_pitlord",
       "duo_brianspal",
       "duo_megamimic",
       "duo_salandaman",
@@ -1413,7 +1412,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "Ricochet means: when this attacks, half the damage it deals its target (rounded up) is also dealt to 2 random other enemy minions, in the same clash; never the hero — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
     "currentBehaviour": "One shared engine path implements Ricochet for all 1 carriers.",
-    "cardText": "Exemplar — Pit Lord: \"Ricochet. After this attacks, deal 4 damage to all enemies.\" · Carriers: Pit Lord",
+    "cardText": "Exemplar — Pit Lord: \"Ricochet.\" · Carriers: Pit Lord",
     "example": "Pit Lord carries Ricochet — in play, when this attacks, half the damage it deals its target (rounded up) is also dealt to 2 random other enemy minions, in the same clash; never the hero.",
     "contentIds": [
       "dm_pitlord"

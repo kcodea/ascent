@@ -9902,30 +9902,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tags": [
       "tier:5"
     ],
-    "triggers": [
-      {
-        "event": "passive",
-        "phase": "both",
-        "phaseBasis": "derived:phaseRegistry"
-      }
-    ],
-    "effects": [
-      {
-        "kind": "afterAttackDamageAllEnemies",
-        "amount": {
-          "kind": "const",
-          "plain": {
-            "amount": 4
-          }
-        }
-      }
-    ],
     "gildedDelta": {
       "kind": "multiply",
       "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"
@@ -10240,7 +10222,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"

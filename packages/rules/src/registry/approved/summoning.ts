@@ -250,16 +250,17 @@ export const SUMMONING_RULES: GameRule[] = [
     title: 'A minion summoned from the hand is shown coming from the hand: the card lifts out and the minion forms in its slot, as one seamless motion',
     statement:
       'Whenever a minion is summoned out of the hand (Griff, a Spirit hand-summon such as Seedling Spirit or Tide Caller, '
-      + 'or Rune of the Waking Reserve), it reads as THIS card in my hand put a minion THERE: the hand card lifts a little '
-      + 'toward the board and settles back (it never leaves the hand), one short streak of light travels from it and '
-      + 'drops straight into the slot, which has already opened, and the minion forms there out of a brief flash through '
-      + 'one slight overshoot to rest, with a soft glow, ground wave, sparks and pale dust under the cards and the summon '
-      + 'sound on the landing. Then the hand card takes its spent look (a card with uses left, Griff with the Nest rune, '
-      + 'stays bright until its last). Nothing lingers over card art or the stat medallions. The face-down hand of the foe '
-      + 'card does the same from the top of the screen. One animation for every source, in combat (its own beat, '
-      + 'R-HANDSUMMON-BEAT-01) and in the Shop, for the player, a replay and a spectator. Presentation only. Several in '
-      + 'one Shop commit are staggered left to right; a Skip-speed replay, or a hand card that is not on screen, keeps '
-      + 'the stock arrival.',
+      + 'or Rune of the Waking Reserve), it reads as THIS card in my hand put a minion THERE, over about a second: the '
+      + 'hand card rises into a fire pose (a little larger, a bright rim round its edge) and holds it while a card-shaped '
+      + 'light peels off its edge; the light travels on one eased path, trailing a ribbon, and rises straight into the slot '
+      + 'as the neighbours ease apart to make room, morphing into the token oval; it lands as a token-sized bloom held two '
+      + 'frames while the minion cuts in at full strength with a small pop and drop; a ground ring, sparks thrown out past '
+      + 'its outline and pale dust follow, with the summon sound on the landing. Then the hand card takes its spent look (a '
+      + 'card with uses left, Griff with the Nest rune, stays bright until its last). Nothing lingers over card art or the '
+      + 'stat medallions. The face-down card of the foe swells and fires the same way. One animation for every source, in '
+      + 'combat (its own beat, R-HANDSUMMON-BEAT-01) and in the Shop, for the player, a replay and a spectator. '
+      + 'Presentation only. Several in one Shop commit are staggered left to right; a Skip-speed replay, or a hand card '
+      + 'that is not on screen, keeps the stock arrival.',
     domain: 'summoning',
     status: 'approved',
     evidence: [
@@ -268,6 +269,7 @@ export const SUMMONING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner decision, 2026-10-23', quote: 'use the lift and land animation, but smooth it out and make it overall less clunky and way more seamless' },
       { kind: 'owner-chat', ref: 'Owner sign-off, 2026-10-23', quote: 'hand summon animation looks good to me' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (after watching the first rebuild)', quote: 'the griff/summon from hand animation isn\'t as smooth as it should be. it is rushed and kinda janky, clean that up' },
       { kind: 'code', ref: 'packages/ui/src/handSummonFx.ts (combatHandSummonOrigins, shopHandSummonFlights, launchHandSummonFlights), handSummonScene.ts, handSummonTextures.ts, handSummonConfig.ts; useCombatReplay.ts + Recruit.tsx layout effects' },
     ],
     contentIds: ['sp3_seedling', 'sp3_dreamtide', 'rune_waking_reserve', 'b2_griff'],

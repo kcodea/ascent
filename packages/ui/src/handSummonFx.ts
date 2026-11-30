@@ -63,18 +63,18 @@ export function smooth(a: number, b: number, t: number): number {
 }
 
 /**
- * Pure: the minion's forming curve over `u` (0..1): from `formFrom`, up through ONE slight overshoot to `overshoot`,
- * easing back to exactly 1 with zero velocity. g(u) = (1-u)^2 (q0 + q1 u); q1 is solved so the peak hits `overshoot`.
+ * Pure: the minion's LANDING POP over `u` (0..1 of `settleMs`): it cuts in at full strength a touch large and a few px
+ * high, drops onto the board as it dips just under its size, and eases back to rest (round 4: "a visible scale pop
+ * and a 2 to 4 px drop"). Every stretch eased; zero velocity at the end.
  */
-export function formScale(formFrom: number, overshoot: number): (u: number) => number {
-  const q0 = formFrom - 1;
-  const want = Math.max(0, overshoot - 1);
-  const g = (q1: number, u: number): number => (1 - u) ** 2 * (q0 + q1 * u);
-  const peak = (q1: number): number => { let m = -Infinity; for (let i = 0; i <= 200; i++) m = Math.max(m, g(q1, i / 200)); return m; };
-  let lo = 0, hi = 60;
-  if (want > 0) for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (peak(mid) < want) lo = mid; else hi = mid; }
-  const q1 = want > 0 ? (lo + hi) / 2 : -q0;
-  return (u: number) => 1 + g(q1, Math.min(1, Math.max(0, u)));
+export function landingPop(u: number, c: Pick<HandSummonConfig, 'popScale' | 'popDip' | 'dropPx'>): { scale: number; dy: number } {
+  const x = Math.min(1, Math.max(0, u)), k = 0.32;
+  if (x < k) {
+    const v = x / k, e = 1 - (1 - v) * (1 - v); // eased out of the hit
+    return { scale: c.popScale + (c.popDip - c.popScale) * e, dy: -c.dropPx * (1 - v * v) }; // the drop eases in: it falls
+  }
+  const v = (x - k) / (1 - k), e = v * v * (3 - 2 * v);
+  return { scale: c.popDip + (1 - c.popDip) * e, dy: 0 };
 }
 
 /** Pure: which way a hand card lifts (screen y): +1 = up, out of your hand at the bottom; -1 = down, out of the foe's
@@ -95,6 +95,9 @@ export interface HandSummonOrigin {
   el: HTMLElement; cx: number; cy: number; w: number; h: number; rotateDeg: number;
   /** The VISIBLE width in screen px (a plated hand card's plate is wider than its box); defaults to the box. */
   visualW?: number;
+  /** The card's box on screen (px), as drawn: the rim flash hugs it and the light leaves its edge. Defaults to the
+   *  layout size, which under the hand's own scale is smaller than what is drawn (round 4: the rim sat low and short). */
+  rectW?: number; rectH?: number;
 }
 export type HandSummonSource = (handUid: string) => HandSummonOrigin | null;
 
@@ -139,9 +142,11 @@ export const playerHandSource: HandSummonSource = (uid) => {
   const rot = parseFloat(getComputedStyle(el).getPropertyValue('--fan-rot')) || 0;
   const plate = el.querySelector<HTMLElement>('.cardplate')?.getBoundingClientRect();
   const w = el.offsetWidth || toStage(r.width);
+  // The DRAWN card is its plate when it has one (wider and taller than the element's own box): measure that.
+  const box = plate && plate.width > 0 ? plate : r;
   return {
-    el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w, h: el.offsetHeight || toStage(r.height), rotateDeg: rot,
-    visualW: Math.max(toScreen(w), plate?.width ?? 0),
+    el, cx: box.left + box.width / 2, cy: box.top + box.height / 2, w, h: el.offsetHeight || toStage(r.height), rotateDeg: rot,
+    visualW: Math.max(toScreen(w), plate?.width ?? 0), rectW: box.width, rectH: box.height,
   };
 };
 
@@ -253,11 +258,6 @@ function boardCardOf(el: Element | null): HTMLElement | null {
   return el.querySelector<HTMLElement>('.card');
 }
 
-/** Share of the settle by which the forming minion is fully opaque. */
-export const HAND_SUMMON_SOLID_AT = 0.14;
-/** The slot has finished opening this long (1x ms) before the light lands in it. */
-export const SLOT_OPEN_EARLY_MS = 60;
-
 /** CSS mount animations that pop the arriving card in: finished up front, the landing IS its entrance. */
 const POPS = new Set(['cardpop', 'summonpop', 'handpop']);
 
@@ -296,7 +296,7 @@ export function launchHandSummonFlights(
   const spd = opts.speed && opts.speed > 0 ? opts.speed : 1;
   if (spd >= HAND_SUMMON_MAX_SPEED) return;
   const c = getHandSummonConfig(); // read LIVE, so a tuner change applies to the very next summon
-  const ready: { f: HandSummonFlight; from: HandSummonOrigin; card: HTMLElement; to: DOMRect }[] = [];
+  const ready: { f: HandSummonFlight; from: HandSummonOrigin; card: HTMLElement; unit: Element | null; to: DOMRect }[] = [];
   for (const f of flights) {
     const from = sources[f.side ?? 'player']?.(f.handUid) ?? null;
     const unit = findBoardEl(f.boardUid);
@@ -305,23 +305,11 @@ export function launchHandSummonFlights(
     for (const a of card.getAnimations()) if (POPS.has((a as { animationName?: string }).animationName ?? '')) a.finish();
     const to = finalRectOf(card, unit);
     if (to.width <= 0) continue;
-    // THE NEIGHBOURS MAKE ROOM FIRST: the arrival's slot-grow is hurried to end a few frames before the light lands, so
-    // the slot is open and still when the minion shows in it.
-    if (unit && unit !== card) {
-      for (const a of unit.getAnimations()) {
-        if ((a as { animationName?: string }).animationName !== 'summonexpand') continue;
-        const end = a.effect?.getComputedTiming().endTime;
-        const cur = typeof a.currentTime === 'number' ? a.currentTime : 0;
-        const left = typeof end === 'number' ? end - cur : 0;
-        const budget = Math.max(1, (handSummonLandAt(c) - SLOT_OPEN_EARLY_MS) / spd);
-        if (left > budget) a.playbackRate = left / budget;
-      }
-    }
-    ready.push({ f, from, card, to });
+    ready.push({ f, from, card, unit, to });
   }
   // Left to right by the body's slot, so a pair drawn together reads in board order.
   ready.sort((a, b) => a.to.left - b.to.left);
-  ready.forEach((r, i) => launchOne(r.f, r.from, r.card, r.to, handSummonLaunchAt(i, c) / spd, spd, opts.ownSound?.(r.f) ?? true, c));
+  ready.forEach((r, i) => launchOne(r.f, r.from, r.card, r.unit, r.to, handSummonLaunchAt(i, c) / spd, spd, opts.ownSound?.(r.f) ?? true, c));
 }
 
 // ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
@@ -356,74 +344,120 @@ function paused(el: HTMLElement | null, frames: Keyframe[], duration: number, co
   return a;
 }
 
-/** Pure: the hand card's acknowledgement at `t` (1x ms): how far it has lifted (0..1 of `ackLift`) . Up fast, back soft. */
-export function ackCurve(t: number, c: Pick<HandSummonConfig, 'ackMs' | 'ackBackMs'>): number {
+/**
+ * Pure: the hand card's FIRE POSE at `t` (1x ms), 0..1: it rises and swells (eased out), HOLDS while the card-shaped
+ * light peels off its edge, then settles back (eased). The hold is what lets the pose read (owner: "rushed").
+ */
+export function ackCurve(t: number, c: Pick<HandSummonConfig, 'ackMs' | 'ackBackMs' | 'departAt'>): number {
   if (t <= 0) return 0;
   if (t < c.ackMs) { const u = t / c.ackMs; return 1 - (1 - u) * (1 - u) * (1 - u); }
-  return 1 - smooth(c.ackMs, c.ackMs + c.ackBackMs, t);
+  const back = Math.max(c.ackMs, c.departAt + 60);
+  return 1 - smooth(back, back + c.ackBackMs, t);
+}
+/** Pure: how long the fire pose runs (1x ms). */
+export function ackLengthMs(c: Pick<HandSummonConfig, 'ackMs' | 'ackBackMs' | 'departAt'>): number {
+  return Math.max(c.ackMs, c.departAt + 60) + c.ackBackMs;
 }
 
-/** The hand card's unspent look, held until the minion lands, then eased into whatever the card really is now. */
-const UNSPENT = 'grayscale(0) brightness(1)';
+/** The hand card's spent look waits for the impact, then eases in over this long (ms). */
+const SPENT_EASE_MS = 220;
+/** Pure: a spent card's filter with its spent part taken out (what it looked like a moment ago). Null = not spent. */
+export function unspentFilter(filter: string): string | null {
+  if (!/grayscale\(/.test(filter)) return null;
+  return filter.replace(/grayscale\([^)]*\)/, 'grayscale(0)').replace(/brightness\([^)]*\)/, 'brightness(1)');
+}
 
-function launchOne(f: HandSummonFlight, from: HandSummonOrigin, card: HTMLElement, to: DOMRect, delay: number, spd: number, ownSound: boolean, c: HandSummonConfig): void {
+function launchOne(f: HandSummonFlight, from: HandSummonOrigin, card: HTMLElement, unit: Element | null, to: DOMRect, delay: number, spd: number, ownSound: boolean, c: HandSummonConfig): void {
   const landAt = handSummonLandAt(c);
   const length = handSummonDurationMs(c);
   const sign = liftSign(f.side);
+  const foe = f.side === 'enemy';
   inFlight.add(f.boardUid);
   settlesAt = Math.max(settlesAt, nowMs() + (delay + length) / spd);
   const quiet = prefersReducedMotion();
 
-  // ── THE MINION FORMS in its slot from `landAt`: hidden until then, then one slight overshoot and back to rest ──
+  // ── THE MINION: hidden until the impact, then cut in at FULL strength (no cross-fade) with the landing pop. ──
   const cs = getComputedStyle(card);
   const base = cs.transform && cs.transform !== 'none' ? ` ${cs.transform}` : '';
-  const form = formScale(c.formFrom, c.overshoot);
-  // Share of the settle by which the minion is fully opaque. Short (about 3 frames at 1x): it forms out of the landing
-  // flash, so its art and stat medallions are never seen half transparent for long (round 1 capture, 2026-11-30).
-  const solidAt = HAND_SUMMON_SOLID_AT;
-  const formKf: Keyframe[] = [{ offset: 0, opacity: 0, transform: `scale(${form(0).toFixed(4)})${base}` }];
+  const at = (ms: number): number => Math.min(1, Math.max(0, ms / length));
+  const formKf: Keyframe[] = [
+    { offset: 0, opacity: 0, transform: `translateY(0px) scale(1)${base}` },
+    { offset: at(landAt - 0.5), opacity: 0, transform: `translateY(0px) scale(1)${base}` },
+  ];
   for (let i = 0; i <= SAMPLES; i++) {
-    const u = i / SAMPLES;
-    formKf.push({ offset: (landAt + u * c.settleMs) / length, opacity: +smooth(0, solidAt, u).toFixed(4), transform: `scale(${(quiet ? 1 : form(u)).toFixed(4)})${base}` });
+    const u = i / SAMPLES, p = quiet ? { scale: 1, dy: 0 } : landingPop(u, c);
+    formKf.push({ offset: at(landAt + u * c.settleMs), opacity: 1, transform: `translateY(${p.dy.toFixed(2)}px) scale(${p.scale.toFixed(4)})${base}` });
   }
-  for (const k of formKf) k.offset = Math.min(1, k.offset as number);
+  if ((formKf[formKf.length - 1]!.offset as number) < 1) formKf.push({ offset: 1, opacity: 1, transform: `translateY(0px) scale(1)${base}` });
   const formAnim = paused(card, formKf, length);
 
-  // ── THE HAND CARD ACKNOWLEDGES: a short lift toward the board and back. Added to its own transform (the fan). ──
-  const liftPx = from.h * c.ackLift; // stage px, in the card's own space
-  const ackLen = c.ackMs + c.ackBackMs;
+  // ── THE NEIGHBOURS MAKE ROOM: the arrival's slot-grow (`summonexpand`, a CSS animation on the unit) is HELD at its
+  // start and its playhead driven from the FX clock, so the slide starts `slideMs` before the impact, eases in and out,
+  // and ENDS as the card arrives. Round 4 found it opening at the beat's start, 13 frames before the landing, in about
+  // 5 frames: this code used to only ever HURRY that animation (playbackRate), never delay it, so it ran on its own
+  // clock the moment the unit mounted.
+  const grow = unit && unit !== card
+    ? unit.getAnimations().filter((a) => (a as { animationName?: string }).animationName === 'summonexpand')
+    : [];
+  const growLen = grow.map((a) => { const end = a.effect?.getComputedTiming().endTime; return typeof end === 'number' && Number.isFinite(end) ? end : 0; });
+  for (const a of grow) {
+    try {
+      a.pause(); a.currentTime = 0;
+      // Our smoothstep is the slide's ONE easing: the CSS `ease` on top of it made the middle of the slide lurch
+      // (6 to 11 px of jerk per frame, round 4 capture frames 52 to 56).
+      const fx = a.effect as KeyframeEffect | null;
+      if (fx?.setKeyframes) fx.setKeyframes(fx.getKeyframes().map((k) => ({ ...k, easing: 'linear' })));
+    } catch { /* gone */ }
+  }
+  const slideFrom = landAt - c.slideMs;
+
+  // ── THE HAND CARD'S FIRE POSE: rises toward the board, swells, holds, settles. Added to its own transform. ──
+  const liftStage = foe ? c.ackLiftPx * 0.6 : c.ackLiftPx; // stage px (the 1080p reference); the stage scales it
+  const fire = foe ? c.foeScale : c.ackScale;
+  const ackLen = ackLengthMs(c);
   const ackKf: Keyframe[] = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    const t = (i / SAMPLES) * ackLen, a = quiet ? 0 : ackCurve(t, c);
-    ackKf.push({ offset: i / SAMPLES, transform: `translateY(${(-sign * liftPx * a).toFixed(2)}px) scale(${(1 + (c.ackScale - 1) * a).toFixed(4)})` });
+  const N = SAMPLES * 2;
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * ackLen, a = quiet ? 0 : ackCurve(t, c);
+    ackKf.push({ offset: i / N, transform: `translateY(${(-sign * liftStage * a).toFixed(2)}px) scale(${(1 + (fire - 1) * a).toFixed(4)})` });
   }
   const ackAnim = paused(from.el, ackKf, ackLen, 'add');
-  // Its spent look waits for the landing (the last keyframe has no `filter`, so it eases into the card's own).
-  const spentAnim = f.side === 'enemy' ? null : paused(from.el, [
-    { offset: 0, filter: UNSPENT }, { offset: Math.min(0.98, landAt / (landAt + 180)), filter: UNSPENT }, { offset: 1 },
-  ], landAt + 180);
+  // Its spent look waits for the IMPACT: it greys after the card has landed, never while the light is in flight.
+  const filterEl = foe ? (from.el.querySelector<HTMLElement>('img') ?? from.el) : from.el;
+  const unspent = filterEl.isConnected && typeof getComputedStyle === 'function' ? unspentFilter(getComputedStyle(filterEl).filter || '') : null;
+  const spentLen = landAt + 40 + SPENT_EASE_MS;
+  const spentAnim = unspent ? paused(filterEl, [
+    { offset: 0, filter: unspent }, { offset: (landAt + 40) / spentLen, filter: unspent, easing: 'ease-in-out' }, { offset: 1 },
+  ], spentLen) : null;
 
-  // ── THE PICTURE (Pixi): the light behind the hand card, the streak, the landing. ──
+  // ── THE PICTURE (Pixi): the rim flash, the travelling card and its tether, the impact, the aftermath. ──
   const scene = acquire();
   const tc = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
   let unOver: (() => void) | null = null, unUnder: (() => void) | null = null;
   if (scene) {
     const lite = isPhone();
     scene.play({
-      from: { x: from.cx, y: from.cy }, fromH: toScreen(from.h), to: tc, w: to.width, h: to.height, lift: sign, liftPx: toScreen(liftPx),
-      departAt: c.departAt, landAt, arc: c.arc, streakSize: c.streakSize, landGlow: c.landGlow, landWave: c.landWave,
+      from: { x: from.cx, y: from.cy }, fromW: from.rectW ?? from.visualW ?? toScreen(from.w), fromH: from.rectH ?? toScreen(from.h), to: tc, w: to.width, h: to.height,
+      lift: sign, liftPx: toScreen(liftStage), fireScale: fire, fireAt: c.ackMs,
+      departAt: c.departAt, landAt, arc: c.arc, carrierSize: c.carrierSize, rimFlash: c.rimFlash, landGlow: c.landGlow, landWave: c.landWave,
       sparks: lite ? 0 : Math.round(c.landSparks), dust: lite ? 0 : Math.round(c.landDust), quiet,
     });
     unOver = pixiFx.mountLayer(scene.over);
     unUnder = pixiFx.mountLayer(scene.under, 'under');
   }
   const sceneEnd = scene ? scene.length : length;
+  const total = Math.max(length, sceneEnd, ackLen, spentLen);
 
   let t = -delay, done = false, rang = false, formed = false;
+  const slide = (): void => {
+    const u = smooth(slideFrom, landAt, t);
+    grow.forEach((a, i) => { try { a.currentTime = u * Math.max(0, (growLen[i] ?? 0) - 0.01); } catch { /* gone */ } });
+  };
   const settle = (): void => {
     if (formed) return;
     formed = true;
     try { formAnim?.cancel(); } catch { /* gone with its element */ }
+    for (const a of grow) { try { a.finish(); } catch { /* gone */ } }
     inFlight.delete(f.boardUid);
   };
   const finish = (): void => {
@@ -443,15 +477,15 @@ function launchOne(f: HandSummonFlight, from: HandSummonOrigin, card: HTMLElemen
     t += dtMs * spd;
     if (t < 0) return;
     scene?.update(before < 0 ? t : dtMs * spd);
-    if (formAnim && !formed) formAnim.currentTime = Math.min(t, length - 0.01);
+    if (!formed) { if (formAnim) formAnim.currentTime = Math.min(t, length - 0.01); slide(); }
     if (ackAnim) ackAnim.currentTime = Math.min(t, ackLen - 0.01);
-    if (spentAnim) spentAnim.currentTime = Math.min(t, landAt + 180 - 0.01);
+    if (spentAnim) spentAnim.currentTime = Math.min(t, spentLen - 0.01);
     if (!rang && t >= landAt) { rang = true; if (ownSound && c.sound) sfx.summon(f.cardId); }
-    if (t >= length) settle(); // the minion is at rest: the next beat may start while the last light fades
-    if (t >= Math.max(length, sceneEnd)) finish();
+    if (t >= length) settle(); // the minion is at rest: the next beat may start while the ring and dust fade under it
+    if (t >= total) finish();
   });
   // A hidden tab stops the frame clock: the wall clock guarantees the end either way.
-  const wall = setTimeout(finish, (delay + Math.max(length, sceneEnd)) / spd + 600);
+  const wall = setTimeout(finish, (delay + total) / spd + 600);
   live.add(finish);
 }
 

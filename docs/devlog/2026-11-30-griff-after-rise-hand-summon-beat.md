@@ -52,3 +52,27 @@ lingered over the slot (now out by the landing).
 Perf (production bench, 1920x1080, vsync off): steady frames while it plays p95 about 2 ms, p99 about 2.2 ms. The frame
 the beat starts on is 8 to 13 ms (a plain Echo summon beat in the same scene is 7 to 11 ms: the mount of a new unit);
 the first play of a session measured 26 ms once.
+
+## Round 4: a critic's 3/10, then the owner ("rushed and kinda janky")
+
+A critic read the first rebuild as "a stray spark followed by a fade-in", and the owner, watching it live, called it
+rushed and janky. Rebuilt again, about a second long:
+- the hand card rises into a fire pose (1.06, 16 px; the face-down card of the foe swells 1.3x) with a rim flash, and
+  HOLDS while a card-shaped light peels off its edge;
+- the light travels 430 ms on one eased cubic path (across low, then straight up into the slot), trailing a ribbon,
+  morphing from a card into the token oval;
+- the neighbours ease apart over 300 ms and finish as it arrives;
+- a token-sized bloom held two frames; the minion cuts in at FULL strength (no cross-fade) with a 1.12, 0.97, 1.0 pop
+  and a 3 px drop;
+- a ground ring past its feet, sparks thrown out past its outline, pale dust at its feet; it greys after the impact.
+
+Jank found by stepping the frames (a per-frame metric of every unit's box, the hand card and its filter):
+- the slot opened 13 frames early in 5 frames: the code only ever HURRIED the `summonexpand` CSS animation, never
+  delayed it. Its playhead is now driven from the FX clock, with linear keyframes under one smoothstep;
+- every combat summon and Rise ended about 24 px too wide and snapped back: `summonexpand` grew to `--cw`, but under
+  `.app.compactui` a unit is `--ccw` wide. Fixed for all summons (`--unit-w`);
+- the risen minion snapped 10 px when the hand-summon beat cut its 0.4 s re-entry short: the lead is now 460 ms;
+- 380 ms of padding after the token settled: the beat is now exactly the effect.
+
+Real time on the production bench (vsync on, no fake clock): 68 to 69 frames at 16.7 ms through the effect, none over
+20 ms, in three of four runs (the first run of a session had one 33 ms frame).

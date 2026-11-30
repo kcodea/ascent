@@ -28,7 +28,7 @@ vi.mock('./sfx', () => ({ sfx: { summon: (id?: string) => { fx.sounds.push(id); 
 vi.mock('./handSummonTextures', () => ({ handSummonTextures: () => null, handSummonTextureList: () => [] }));
 
 import {
-  HAND_SUMMON_MAX_SPEED, ackCurve, clearHandSummonFx, combatHandSummonOrigins, formScale, handSummonFxLive,
+  HAND_SUMMON_MAX_SPEED, ackCurve, ackLengthMs, clearHandSummonFx, combatHandSummonOrigins, handSummonFxLive, landingPop, unspentFilter,
   handSummonLaunchAt, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, setHandSummonSource,
   shopHandSummonFlights,
 } from './handSummonFx';
@@ -100,31 +100,42 @@ describe('shop: the commit that grows handCopiedThisTurn', () => {
 describe('the timeline and the curves', () => {
   const C = HAND_SUMMON_DEFAULTS;
 
-  it('the minion forms through ONE slight overshoot and eases back to exactly 1 (the owner-tuned curve)', () => {
-    const f = formScale(C.formFrom, C.overshoot);
-    const xs = Array.from({ length: 101 }, (_, i) => f(i / 100));
-    expect(xs[0]).toBeCloseTo(C.formFrom, 5);
-    expect(xs[100]).toBeCloseTo(1, 5);
-    expect(Math.max(...xs)).toBeCloseTo(C.overshoot, 2);
+  it('the landing pop: lands large and high, drops and dips once, eases back to exactly 1 with no velocity', () => {
+    const xs = Array.from({ length: 101 }, (_, i) => landingPop(i / 100, C));
+    expect(xs[0]!.scale).toBeCloseTo(C.popScale, 5);
+    expect(xs[0]!.dy).toBeCloseTo(-C.dropPx, 5);
+    expect(xs[100]).toEqual({ scale: 1, dy: 0 });
+    expect(Math.min(...xs.map((x) => x.scale))).toBeCloseTo(C.popDip, 2);
     let turns = 0;
-    for (let i = 2; i < xs.length; i++) if ((xs[i]! - xs[i - 1]!) * (xs[i - 1]! - xs[i - 2]!) < 0) turns++;
-    expect(turns, 'one peak, no second bounce').toBe(1);
+    for (let i = 2; i < xs.length; i++) if ((xs[i]!.scale - xs[i - 1]!.scale) * (xs[i - 1]!.scale - xs[i - 2]!.scale) < 0) turns++;
+    expect(turns, 'one dip, no second bounce').toBe(1);
+    // continuous: no frame-to-frame jump bigger than a small share of the pop
+    for (let i = 1; i < xs.length; i++) expect(Math.abs(xs[i]!.scale - xs[i - 1]!.scale)).toBeLessThan(0.02);
+    expect(Math.abs(xs[100]!.scale - xs[99]!.scale)).toBeLessThan(0.001);
   });
 
-  it('the hand card lifts and comes back to exactly 0: it never leaves the hand', () => {
+  it('the fire pose rises, HOLDS while the light peels off, and comes back to exactly 0: it never leaves the hand', () => {
     expect(ackCurve(0, C)).toBe(0);
     expect(ackCurve(C.ackMs, C)).toBeCloseTo(1, 5);
-    expect(ackCurve(C.ackMs + C.ackBackMs, C)).toBe(0);
+    expect(ackCurve(C.departAt, C), 'still up as the light leaves').toBeCloseTo(1, 5);
+    expect(ackCurve(ackLengthMs(C), C)).toBe(0);
     expect(ackCurve(5000, C)).toBe(0);
   });
 
-  it('short and clean: lands in about a third of a second, settled in under three quarters, the beat a breath longer', () => {
+  it('room to read (owner: "rushed"): the light travels for over 0.4 s and the whole beat is about a second', () => {
     expect(handSummonLandAt(C)).toBe(C.departAt + C.travelMs);
-    expect(handSummonLandAt(C)).toBeLessThanOrEqual(400);
-    expect(handSummonDurationMs(C)).toBeLessThanOrEqual(750);
-    expect(handSummonBeatMs(C)).toBeGreaterThan(handSummonDurationMs(C));
+    expect(C.travelMs).toBeGreaterThanOrEqual(400);
+    expect(handSummonDurationMs(C)).toBeGreaterThanOrEqual(950);
+    expect(handSummonDurationMs(C)).toBeLessThanOrEqual(1200);
+    expect(handSummonBeatMs(C), 'no padding: the beat is the effect').toBe(handSummonDurationMs(C));
     expect(handSummonLaunchAt(2)).toBe(2 * C.staggerMs);
   });
+
+  it('a spent card is held at its unspent look until the impact', () => {
+    expect(unspentFilter('grayscale(0.72) brightness(0.82)')).toBe('grayscale(0) brightness(1)');
+    expect(unspentFilter('grayscale(0.72) brightness(0.82) drop-shadow(rgba(0, 0, 0, 0.55) 0px 2px 3px)')).toBe('grayscale(0) brightness(1) drop-shadow(rgba(0, 0, 0, 0.55) 0px 2px 3px)');
+    expect(unspentFilter('none')).toBeNull();
+});
 });
 
 describe('the play', () => {
@@ -175,7 +186,9 @@ describe('the play', () => {
     const form = animated.find((a) => a.el === card)!;
     const landShare = handSummonLandAt() / handSummonDurationMs();
     // Hidden (opacity 0) on every keyframe up to the landing, solid and at rest at the end.
-    for (const k of form.kf) if ((k.offset as number) <= landShare) expect(k.opacity).toBe(0);
+    for (const k of form.kf) if ((k.offset as number) < landShare) expect(k.opacity).toBe(0);
+    // ...and at FULL strength from the impact on: no cross-fade, no half-transparent frame.
+    for (const k of form.kf) if ((k.offset as number) >= landShare) expect(k.opacity).toBe(1);
     expect(form.kf[form.kf.length - 1]).toMatchObject({ opacity: 1 });
     expect(String(form.kf[form.kf.length - 1]!.transform)).toContain('scale(1.0000)');
     for (const k of form.kf) for (const key of Object.keys(k)) expect(['offset', 'opacity', 'transform']).toContain(key);
@@ -258,9 +271,9 @@ describe('the play', () => {
 
   it('the tuner applies LIVE: a value changed between two summons shapes the next one', () => {
     const { animated, card, unit } = stage('h1', 'b1', 600);
-    setHandSummonValue('formFrom', 0.8);
+    setHandSummonValue('popScale', 1.2);
     launchHandSummonFlights([{ handUid: 'h1', boardUid: 'b1' }], () => unit);
-    expect(String(animated.find((a) => a.el === card)!.kf[0]!.transform)).toContain('scale(0.8000)');
+    expect(animated.find((a) => a.el === card)!.kf.some((k) => String(k.transform).includes('scale(1.2000)'))).toBe(true);
   });
 
   it('the sound can be switched off', () => {

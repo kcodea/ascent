@@ -3,90 +3,116 @@
  * runs (and is tested) headless. `handSummonFx.ts` mounts `over` on the board FX canvas and `under` on the canvas
  * beneath the cards, and feeds `update(dt)` from the FX clock.
  *
- * ONE READ: this card in the hand just put a minion there. A soft light gathers behind the hand card, one tight
- * streak of light leaves it and travels a shallow arc to the board slot, and the minion lands with a little weight:
- * light behind the card, a low ground wave, a few sparks and some pale dust. That is all of it.
+ * ONE READ: this card in my hand put a minion THERE (owner 2026-11-30; round 4 after a critic's 3/10, "a stray spark
+ * followed by a fade-in"). So what travels is the CARD:
+ *  - the hand card fires: a bright rim flashes round its edge for a few frames at the top of its pose;
+ *  - a card-shaped light peels off its edge (the edge that faces the board) and flies to the slot, tethered to the hand
+ *    card by a thick ribbon of light the whole way, shrinking and morphing from the card's shape into the token's oval;
+ *  - it lands as a token-sized bloom held for two frames while the minion cuts in underneath at full strength;
+ *  - then the aftermath, outside the token's outline where it can be seen: a ground ring past its feet, sparks thrown
+ *    up and out, pale dust kicked out at its feet.
  *
  * Built the way the game's best effects are (the Arcana and Frost hero attacks): soft painted textures, tinted; a
  * normal-blend body under an additive glow; eased motion; particle births staggered and their life, speed and size
  * varied; nothing allocated per frame.
  *
  * RULES THIS FILE KEEPS:
- *  - NOTHING TINTS THE BOARD OR COVERS CARD ART. Everything at the landing (the light, the wave, the sparks, the
- *    dust) is drawn UNDER the cards. Over a card there is only the streak passing and a flash of a few frames.
- *  - THE STAT MEDALLIONS ARE NEVER COVERED by anything that lasts.
+ *  - NOTHING LINGERS OVER CARD ART. Over the cards: the rim flash (the hand card's EDGE only), the travelling card and
+ *    its tether, the impact bloom (gone within five frames) and sparks born outside the token's outline. Everything
+ *    that lasts (the ring, the dust, the glow round the token) is drawn UNDER the cards.
  *  - NOTHING DARK: the dust is paler than the board and it moves.
  *
  * POOLED. A scene is built ONCE (at boot) and reused: `play()` aims it and rewinds it. No sprite is created per play.
  * All motion is a pure function of the scene clock; scatter is seeded. `update` returns whether anything still draws.
  */
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { clamp01, easeInOutSine, easeOutCubic, easeOutQuint, seededRng } from './heroAttack/easing';
+import { clamp01, easeOutCubic, seededRng } from './heroAttack/easing';
 import { HAND_SUMMON_LAND_TAIL_MS, HAND_SUMMON_MAX_DUST, HAND_SUMMON_MAX_SPARKS } from './handSummonConfig';
-import { COMET_H, COMET_HEAD, COMET_L, WAVE_D, WAVE_R, type HandSummonTextures } from './handSummonTextures';
+import { COMET_H, COMET_HEAD, COMET_L, PLATE_FILL, PLATE_H, PLATE_W, WAVE_D, WAVE_R, type HandSummonTextures } from './handSummonTextures';
 
-export const HOT = 0xfff7df, CREAM = 0xfff0cc, GOLD = 0xffc64a, AMBER = 0xff9a1f, DUST = 0xf6e7cb;
+export const HOT = 0xfff7df, CREAM = 0xfff0cc, GOLD = 0xffc64a, PALE = 0xffe2a0, AMBER = 0xff9a1f, DUST = 0xfbf1dc;
 
 const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
+const smooth = (a: number, b: number, t: number): number => { const x = span(t, a, b); return x * x * (3 - 2 * x); };
+/** A card's width over its height. */
+const CARD_ASPECT = 0.73;
 
 /** One play's geometry and timing. Screen px and 1x ms. */
 export interface HandSummonShot {
-  /** The hand card's centre and height. */
-  from: { x: number; y: number }; fromH: number;
-  /** The board slot's centre, and the card's size there. */
+  /** The hand card's centre at rest and its visible size. */
+  from: { x: number; y: number }; fromW: number; fromH: number;
+  /** The board slot's centre, and the token's size there. */
   to: { x: number; y: number }; w: number; h: number;
-  /** +1 = the hand is below its board (yours), -1 = above it (the foe's). The hand card lifts toward the board. */
+  /** +1 = the hand is below its board (yours), -1 = above it (the foe's). The hand card rises toward the board. */
   lift: 1 | -1;
-  /** How far the hand card lifts (px), so the light leaves from where the card is. */
-  liftPx: number;
+  /** How far the hand card rises (px) and how much it swells (×) at the top of its pose, and when that is (ms). */
+  liftPx: number; fireScale: number; fireAt: number;
   departAt: number; landAt: number;
-  /** The path's sideways bow (share of the distance), the streak's size (×), and the landing's strengths. */
-  arc: number; streakSize: number; landGlow: number; landWave: number; sparks: number; dust: number;
-  /** Reduced motion: the light behind the hand card and behind the landing only. No travel, no particles. */
+  /** The path's sideways bow, the carrier's size (×), and the landing's strengths. */
+  arc: number; carrierSize: number; rimFlash: number; landGlow: number; landWave: number; sparks: number; dust: number;
+  /** Reduced motion: the rim flash and the glow under the token only. No travel, no particles. */
   quiet?: boolean;
 }
 
-/**
- * Pure: where the light is at path progress `u` (0..1): a quadratic arc that leaves the hand card toward the board and
- * ARRIVES STRAIGHT DOWN (or up) INTO THE SLOT, so it never crosses the neighbouring cards in that row (round 1 capture,
- * 2026-11-30: a bowed straight line clipped the next card's art on the enemy side). `arc` adds a sideways bow.
- */
-export function streakPoint(shot: Pick<HandSummonShot, 'from' | 'to' | 'arc' | 'lift' | 'liftPx'>, u: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
-  const ax = shot.from.x, ay = shot.from.y - shot.lift * shot.liftPx, bx = shot.to.x, by = shot.to.y;
-  const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
-  // The control point sits right over the slot, part of the way up from it: the last stretch is vertical.
-  const cx = bx - dx * 0.1 + (-dy / d) * shot.arc * d * (dx >= 0 ? -1 : 1), cy = ay + dy * 0.45;
-  const m = 1 - u;
-  out.x = m * m * ax + 2 * m * u * cx + u * u * bx;
-  out.y = m * m * ay + 2 * m * u * cy + u * u * by;
+/** Pure: the point on the hand card's edge that faces the board, at the top of its pose. The light launches here. */
+export function launchPoint(shot: Pick<HandSummonShot, 'from' | 'fromH' | 'lift' | 'liftPx' | 'fireScale'>, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+  out.x = shot.from.x; out.y = shot.from.y - shot.lift * ((shot.fromH * shot.fireScale) / 2 + shot.liftPx);
   return out;
 }
-/** Pure: the light's progress along its path at `t`: it eases out of the hand and into the slot. */
-export function streakProgress(t: number, departAt: number, landAt: number): number {
-  return easeInOutSine(span(t, departAt, landAt));
-}
 
-interface Mote { s: Sprite; at: number; life: number; dx: number; dy: number; size: number }
+/**
+ * Pure: where the travelling card's centre is at path progress `u` (0..1). A cubic: it leaves the launch edge, slides
+ * across low to under the slot, and rises STRAIGHT into the slot (or drops, for the foe),
+ * so it never crosses the neighbouring cards in that row (round 4: a straight rise from a hand card that sits under a
+ * neighbour crossed that neighbour's stats). `arc` bows it sideways.
+ */
+export function streakPoint(shot: Pick<HandSummonShot, 'from' | 'fromH' | 'to' | 'h' | 'arc' | 'lift' | 'liftPx' | 'fireScale'>, u: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+  const ax = shot.from.x, ay = shot.from.y - shot.lift * ((shot.fromH * shot.fireScale) / 2 + shot.liftPx);
+  const bx = shot.to.x, by = shot.to.y;
+  const gap = Math.abs(by - ay);
+  const bow = shot.arc * gap;
+  // It slides across to under the slot first, low (the hand sits right under the row: there is no room to pass beside
+  // a neighbour higher up), then rises straight in as the slot opens.
+  const p1x = bx + bow, p1y = ay - shot.lift * gap * 0.06;
+  const p2x = bx + bow, p2y = by + shot.lift * gap * 0.45;
+  const m = 1 - u, m2 = m * m, u2 = u * u;
+  out.x = m2 * m * ax + 3 * m2 * u * p1x + 3 * m * u2 * p2x + u2 * u * bx;
+  out.y = m2 * m * ay + 3 * m2 * u * p1y + 3 * m * u2 * p2y + u2 * u * by;
+  return out;
+}
+/** Pure: the carrier's progress along its path at `t`. It is already moving as it leaves (the peel carried it out of
+ *  the edge), so it starts at a gentle speed rather than from a dead stop, and eases into the slot. */
+export function streakProgress(t: number, departAt: number, landAt: number): number {
+  const u = span(t, departAt, landAt);
+  return 0.18 * u + 0.82 * (u * u * (3 - 2 * u));
+}
+/** How long the impact bloom holds at full strength, and when it is gone (ms after the landing). */
+export const BLOOM_HOLD_MS = 34, BLOOM_END_MS = 84;
+/** How long the card takes to peel off the hand card's edge before it flies (ms). */
+const PEEL_MS = 60;
+
 interface Spark { s: Sprite; delay: number; life: number; ang: number; speed: number; size: number; drag: number }
-interface Puff { s: Sprite; delay: number; life: number; dir: number; speed: number; rise: number; s0: number; s1: number; spin: number; off: number }
+interface Puff { s: Sprite; delay: number; life: number; side: number; reach: number; rise: number; s0: number; s1: number; spin: number; off: number }
 
 export class HandSummonScene {
-  /** Above the cards: the streak, its motes and the few frames of landing flash. */
+  /** Above the cards: the rim flash, the travelling card and its tether, the impact bloom, the sparks. */
   readonly over = new Container();
-  /** Beneath the cards: the light behind the hand card and the landing, the ground wave, the sparks, the dust. */
+  /** Beneath the cards: the glow round the landed token, the ground ring, the dust. */
   readonly under = new Container();
   private t = 0;
   private end = 0;
   private shot: HandSummonShot | null = null;
   private readonly p = { x: 0, y: 0 };
   private readonly q = { x: 0, y: 0 };
+  private readonly e = { x: 0, y: 0 };
 
-  private readonly handGlow: Sprite; private readonly handCore: Sprite;
-  private readonly body: Sprite; private readonly bloom: Sprite; private readonly head: Sprite;
-  private readonly flash: Sprite;
-  private readonly halo: Sprite; private readonly haloCore: Sprite;
-  private readonly waveBody: Sprite; private readonly waveGlow: Sprite;
-  private readonly motes: Mote[] = [];
+  private readonly rim: Sprite;
+  private readonly tether: Sprite;
+  private readonly cardGlow: Sprite; private readonly cardBody: Sprite;
+  private readonly ovalGlow: Sprite; private readonly ovalBody: Sprite;
+  private readonly bloom: Sprite;
+  private readonly halo: Sprite;
+  private readonly ringBody: Sprite; private readonly ringGlow: Sprite;
   private readonly sparks: Spark[] = [];
   private readonly puffs: Puff[] = [];
 
@@ -99,36 +125,30 @@ export class HandSummonScene {
       return s;
     };
     // UNDER, back to front.
-    this.handGlow = mk(this.under, tex.glow, false, AMBER);
-    this.handCore = mk(this.under, tex.glow, true, GOLD);
-    this.halo = mk(this.under, tex.glow, false, AMBER);
-    this.haloCore = mk(this.under, tex.glow, true, CREAM);
-    this.waveBody = mk(this.under, tex.wave, false, CREAM);
-    this.waveGlow = mk(this.under, tex.wave, true, GOLD);
+    this.halo = mk(this.under, tex.glow, true, GOLD);
+    this.ringBody = mk(this.under, tex.wave, false, CREAM);
+    this.ringGlow = mk(this.under, tex.wave, true, GOLD);
     for (let i = 0; i < HAND_SUMMON_MAX_DUST; i++) {
-      const dir = (i % 2 === 0 ? 1 : -1) * (0.35 + R() * 0.65);
       this.puffs.push({
-        s: mk(this.under, tex.puff[i % tex.puff.length]!, false, DUST), delay: R() * 50, life: 380 + R() * 200, dir, speed: 0.55 + R() * 0.5,
-        rise: 0.05 + R() * 0.1, s0: 0.3 + R() * 0.12, s1: 0.62 + R() * 0.25, spin: (R() - 0.5) * 1.2, off: (R() - 0.5) * 0.3,
+        s: mk(this.under, tex.puff[i % tex.puff.length]!, false, DUST), delay: R() * 40, life: 360 + R() * 160, side: i % 2 === 0 ? 1 : -1,
+        reach: 0.3 + R() * 0.35, rise: 0.06 + R() * 0.12, s0: 0.26 + R() * 0.1, s1: 0.5 + R() * 0.2, spin: (R() - 0.5) * 1.2, off: R(),
       });
     }
     // OVER, back to front.
-    for (let i = 0; i < 6; i++) {
-      this.motes.push({ s: mk(this.over, tex.glow, true, i % 2 ? GOLD : AMBER), at: 0.16 + (i / 6) * 0.66 + R() * 0.05, life: 130 + R() * 90, dx: (R() - 0.5) * 0.16, dy: (R() - 0.5) * 0.16, size: 0.07 + R() * 0.06 });
-    }
-    this.bloom = mk(this.over, tex.comet, true, AMBER);
-    this.body = mk(this.over, tex.comet, false, CREAM);
-    this.head = mk(this.over, tex.glow, true, HOT);
-    this.bloom.anchor.set(COMET_HEAD, 0.5); this.body.anchor.set(COMET_HEAD, 0.5);
-    this.flash = mk(this.over, tex.glow, true, HOT);
+    this.rim = mk(this.over, tex.rim, true, HOT);
+    this.tether = mk(this.over, tex.comet, true, GOLD);
+    this.tether.anchor.set(COMET_HEAD, 0.5);
+    this.cardBody = mk(this.over, tex.card, false, CREAM);
+    this.cardGlow = mk(this.over, tex.card, true, PALE);
+    this.ovalBody = mk(this.over, tex.oval, false, CREAM);
+    this.ovalGlow = mk(this.over, tex.oval, true, PALE);
+    this.bloom = mk(this.over, tex.oval, true, HOT);
     for (let i = 0; i < HAND_SUMMON_MAX_SPARKS; i++) {
-      // Fanned over the upper half and out to the sides: nothing shoots down through the stat medallions.
-      const ang = -Math.PI / 2 + (i % 2 === 0 ? 1 : -1) * (0.25 + R() * 1.15);
-      // UNDER the cards (round 2 capture, 2026-11-30: sparks born inside the card crossed its art). Where one is behind
-      // the landing card it is simply hidden; what shows is what flies out past its edge.
-      const s = mk(this.under, tex.spark, true, i % 3 === 0 ? HOT : i % 3 === 1 ? GOLD : AMBER);
+      // Thrown up and out, born on the token's outline: none starts over its art, none flies down through its stats.
+      const ang = -Math.PI / 2 + ((i / (HAND_SUMMON_MAX_SPARKS - 1)) * 2 - 1) * 1.05 + (R() - 0.5) * 0.18;
+      const s = mk(this.over, tex.spark, true, i % 3 === 0 ? HOT : i % 3 === 1 ? GOLD : AMBER);
       s.anchor.set(0.9, 0.5);
-      this.sparks.push({ s, delay: R() * 45, life: 210 + R() * 190, ang, speed: 1.5 + R() * 1.9, size: 0.5 + R() * 0.45, drag: 3.6 + R() * 1.8 });
+      this.sparks.push({ s, delay: R() * 40, life: 240 + R() * 160, ang, speed: 1.8 + R() * 1.6, size: 0.6 + R() * 0.5, drag: 4 + R() * 2 });
     }
     this.reset();
   }
@@ -163,91 +183,110 @@ export class HandSummonScene {
     return true;
   }
 
+  /** Size a plate sprite so its SHAPE (not its glow margin) is `w` x `h`. */
+  private static plate(s: Sprite, x: number, y: number, w: number, h: number, alpha: number): void {
+    s.visible = alpha > 0.004;
+    if (!s.visible) return;
+    s.position.set(x, y);
+    s.scale.set(w / (PLATE_W * PLATE_FILL), h / (PLATE_H * PLATE_FILL));
+    s.alpha = alpha;
+  }
+
   private draw(): void {
-    const sh = this.shot!, t = this.t, W = sh.w, L = sh.landAt, D = sh.departAt;
+    const sh = this.shot!, t = this.t, W = sh.w, H = sh.h, L = sh.landAt, D = sh.departAt;
     const quiet = !!sh.quiet;
-
-    // ── THE HAND CARD ACKNOWLEDGES: a soft light gathers behind it and lets go as the streak leaves. ──
-    {
-      const a = easeOutCubic(span(t, 0, D + 40)) * (1 - easeInOutSine(span(t, D + 40, D + 300)));
-      const on = a > 0.004;
-      const hx = sh.from.x, hy = sh.from.y - sh.lift * sh.liftPx * 0.5;
-      const size = (sh.fromH * (1.25 + 0.2 * span(t, 0, D + 300))) / 128;
-      this.handGlow.visible = on; this.handCore.visible = on;
-      if (on) {
-        this.handGlow.position.set(hx, hy); this.handGlow.scale.set(size * 1.25); this.handGlow.alpha = 0.5 * a;
-        this.handCore.position.set(hx, hy); this.handCore.scale.set(size * 0.9); this.handCore.alpha = 0.55 * a;
-      }
-    }
-
-    // ── THE STREAK: one tight comet of light on a shallow arc, stretched by its speed. ──
-    const flying = !quiet && t >= D && t < L + 30;
-    this.body.visible = flying; this.bloom.visible = flying; this.head.visible = flying;
-    if (flying) {
-      const raw = span(t, D, L), u = streakProgress(t, D, L);
-      const p = streakPoint(sh, u, this.p), q = streakPoint(sh, Math.max(0, u - 0.03), this.q);
-      const rot = u < 0.03 ? Math.atan2(sh.to.y - sh.from.y, sh.to.x - sh.from.x) : Math.atan2(p.y - q.y, p.x - q.x);
-      const speed = Math.sin(Math.PI * raw); // 0 at both ends, 1 mid-flight
-      // It is born small on the card, grows as it picks up speed and sinks into the landing.
-      const grow = easeOutCubic(span(raw, 0, 0.2)), sink = 1 - easeOutCubic(span(t, L - 20, L + 30));
-      const k = W * sh.streakSize * grow * sink;
-      const len = (k * (0.42 + 0.95 * speed)) / COMET_L, wid = (k * 0.3) / COMET_H;
-      this.body.position.set(p.x, p.y); this.body.rotation = rot; this.body.scale.set(len, wid); this.body.alpha = 0.95;
-      this.bloom.position.set(p.x, p.y); this.bloom.rotation = rot; this.bloom.scale.set(len * 1.25, wid * 1.9); this.bloom.alpha = 0.75;
-      this.head.position.set(p.x, p.y); this.head.scale.set((k * 0.46) / 128); this.head.alpha = 0.9;
-    }
-    // A few motes shed along the path: each hangs where it was dropped, drifts a hair and goes out.
-    for (const m of this.motes) {
-      const born = D + (L - D) * m.at; // the instant the head passes this point of the path (in raw time, near enough)
-      const age = t - born;
-      // Out by the landing: a mote shed near the slot would otherwise hang over the minion's art as it forms.
-      const life = Math.max(1, Math.min(m.life, L + 20 - born));
-      const on = !quiet && age >= 0 && age < life;
-      m.s.visible = on;
-      if (!on) continue;
-      const a = age / life;
-      const p = streakPoint(sh, streakProgress(born, D, L), this.q);
-      m.s.position.set(p.x + m.dx * W * a, p.y + m.dy * W * a);
-      m.s.scale.set((W * m.size * (1 - 0.6 * a)) / 128);
-      m.s.alpha = 0.7 * (1 - a) * (1 - a);
-    }
-
-    // ── THE LANDING. ──
     const since = t - L;
-    // A flash of a few frames as the light arrives: it is what the minion appears out of.
+
+    // ── THE HAND CARD FIRES: a bright rim round its edge at the top of its pose, held for about two frames. ──
     {
-      // Gone by the time the minion is solid (~50 ms): it never sits over the art (round 2 capture, 2026-11-30).
-      const on = !quiet && since >= -20 && since < 60;
-      this.flash.visible = on;
-      if (on) {
-        const a = since < 0 ? span(since, -20, 0) : 1 - easeOutCubic(span(since, 0, 60));
-        this.flash.position.set(sh.to.x, sh.to.y); this.flash.scale.set((W * (0.9 + 0.4 * span(since, -20, 60))) / 128); this.flash.alpha = 0.8 * a;
+      const a = sh.rimFlash * (since < 0 ? smooth(sh.fireAt - 40, sh.fireAt - 8, t) * (1 - smooth(sh.fireAt + 34, sh.fireAt + 90, t)) : 0);
+      const cy = sh.from.y - sh.lift * sh.liftPx;
+      HandSummonScene.plate(this.rim, sh.from.x, cy, sh.fromW * sh.fireScale * 1.02, sh.fromH * sh.fireScale * 1.02, a);
+    }
+
+    // ── THE CARD TRAVELS: peels off the launch edge, flies tethered, shrinks and morphs into the token's oval. ──
+    const e = launchPoint(sh, this.e); // no allocation per frame
+    const flying = !quiet && t >= D - PEEL_MS && since < 0;
+    // It leaves as a smaller copy of the CARD (card proportions, not the hand card's visible crop) and arrives the
+    // token's size: it stays small for most of the flight and grows in the last stretch, as the slot opens, so it
+    // never sits over the neighbouring cards (round 4 frames 40-44).
+    // Never smaller than about half a token, so it reads as a card even off the foe's small face-down card.
+    const cw0 = Math.max(Math.min(sh.fromW, W) * 0.62, W * 0.45) * sh.carrierSize, ch0 = cw0 / CARD_ASPECT;
+    const cw1 = W * 0.9 * sh.carrierSize, ch1 = H * 0.9 * sh.carrierSize;
+    let cx = e.x, cy = e.y, cw = cw0, ch = ch0, oval = 0;
+    if (flying) {
+      if (t < D) {
+        // The peel: it grows out of the edge, its far side leading, the near side still on the card.
+        const g = easeOutCubic(span(t, D - PEEL_MS, D));
+        ch = ch0 * g;
+        cy = e.y - sh.lift * (ch / 2);
+      } else {
+        const u = streakProgress(t, D, L);
+        const p = streakPoint(sh, u, this.p);
+        // The path is from the launch edge; the card's centre starts half a card past it and joins the path smoothly.
+        const k = 1 - smooth(0, 0.35, u);
+        cx = p.x; cy = p.y - sh.lift * (ch0 / 2) * k;
+        const m = smooth(0.7, 1, u);
+        cw = cw0 + (cw1 - cw0) * m; ch = ch0 + (ch1 - ch0) * m;
+        oval = smooth(0.3, 0.85, u);
       }
     }
-    // Light BEHIND the card: it swells once and fades. Never over the art.
+    const fa = flying ? 1 : 0;
+    HandSummonScene.plate(this.cardBody, cx, cy, cw, ch, fa * 0.4 * (1 - oval));
+    HandSummonScene.plate(this.cardGlow, cx, cy, cw * 1.06, ch * 1.06, fa * 0.8 * (1 - oval));
+    HandSummonScene.plate(this.ovalBody, cx, cy, cw, ch, fa * 0.4 * oval);
+    HandSummonScene.plate(this.ovalGlow, cx, cy, cw * 1.06, ch * 1.06, fa * 0.8 * oval);
+    // The ribbon: a thick trail of light behind the card, along its own path (never a straight chord across the board,
+    // which crossed the neighbouring cards on the foe side). It reaches back to the hand card while the card is close,
+    // trails about a card and a half once it is out, and snaps off at the impact.
     {
-      const on = sh.landGlow > 0 && since >= 0 && since < 420;
-      this.halo.visible = on; this.haloCore.visible = on;
+      const on = flying && t >= D - PEEL_MS / 2;
+      this.tether.visible = on;
       if (on) {
-        const a = (1 - easeOutCubic(span(since, 0, 420))) * Math.min(1, since / 30) * sh.landGlow;
-        const size = (W * (1.7 + 0.7 * easeOutQuint(span(since, 0, 420)))) / 128;
-        this.halo.position.set(sh.to.x, sh.to.y); this.halo.scale.set(size * 1.2); this.halo.alpha = 0.7 * a;
-        this.haloCore.position.set(sh.to.x, sh.to.y); this.haloCore.scale.set(size); this.haloCore.alpha = 0.75 * a;
+        const u = t < D ? 0 : streakProgress(t, D, L);
+        const back = t < D ? e : streakPoint(sh, Math.max(0, u - 0.12), this.q);
+        let dx = cx - back.x, dy = cy - back.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (t < D) { dx = 0; dy = -sh.lift; }
+        const len = Math.min(Math.hypot(cx - e.x, cy - e.y), ch * 1.6);
+        this.tether.position.set(cx, cy);
+        this.tether.rotation = Math.atan2(dy / d, dx / d);
+        this.tether.scale.set(Math.max(1, len) / (COMET_L * COMET_HEAD), (cw * 0.42) / COMET_H);
+        this.tether.alpha = 0.85 * smooth(D - PEEL_MS / 2, D, t);
       }
     }
-    // The ground wave: a broken, soft-edged wave lying flat under the card's foot, thinning as it spreads.
+
+    // ── THE IMPACT: a token-sized bloom, full strength for two frames, spreading a little as it goes. ──
     {
-      const on = !quiet && sh.landWave > 0 && since >= 0 && since < 380;
-      this.waveBody.visible = on; this.waveGlow.visible = on;
+      const on = !quiet && sh.landGlow > 0 && since >= 0 && since < BLOOM_END_MS;
       if (on) {
-        const u = span(since, 0, 380), e = easeOutCubic(u);
-        const d = (W * (0.75 + 1.25 * e)) / (WAVE_D * WAVE_R);
-        const fy = sh.to.y + sh.h * 0.4, a = (1 - u) * (1 - u) * Math.min(1, since / 25) * sh.landWave;
-        this.waveBody.position.set(sh.to.x, fy); this.waveBody.scale.set(d, d * 0.3); this.waveBody.rotation = 0; this.waveBody.alpha = 0.5 * a;
-        this.waveGlow.position.set(sh.to.x, fy); this.waveGlow.scale.set(d * 1.01, d * 0.3); this.waveGlow.alpha = 0.6 * a;
+        const a = since < BLOOM_HOLD_MS ? 1 : 1 - easeOutCubic(span(since, BLOOM_HOLD_MS, BLOOM_END_MS));
+        const s = 1 + 0.28 * easeOutCubic(span(since, 0, BLOOM_END_MS));
+        HandSummonScene.plate(this.bloom, sh.to.x, sh.to.y, W * s, H * s, sh.landGlow * a);
+      } else this.bloom.visible = false;
+    }
+    // Light round the landed token, under it: what shows is the rim of light past its outline.
+    {
+      const on = sh.landGlow > 0 && since >= 0 && since < 320;
+      this.halo.visible = on;
+      if (on) {
+        const a = (1 - easeOutCubic(span(since, 0, 320))) * sh.landGlow;
+        this.halo.position.set(sh.to.x, sh.to.y); this.halo.scale.set((W * 2.1) / 128, (H * 1.7) / 128); this.halo.alpha = 0.75 * a;
       }
     }
-    // Sparks: a few, up and out, slowing as they go.
+    // The ground ring: lies flat at the token's feet and spreads well past its edge.
+    {
+      const on = !quiet && sh.landWave > 0 && since >= 0 && since < 340;
+      this.ringBody.visible = on; this.ringGlow.visible = on;
+      if (on) {
+        const u = span(since, 0, 340), g = easeOutCubic(u);
+        const d = (W * (0.9 + 1.3 * g)) / (WAVE_D * WAVE_R);
+        const fy = sh.to.y + H * 0.38, a = Math.pow(1 - u, 1.4) * Math.min(1, since / 20) * sh.landWave;
+        this.ringBody.position.set(sh.to.x, fy); this.ringBody.scale.set(d, d * 0.34); this.ringBody.alpha = 0.8 * a;
+        this.ringGlow.position.set(sh.to.x, fy); this.ringGlow.scale.set(d * 1.01, d * 0.34); this.ringGlow.alpha = 0.9 * a;
+      }
+    }
+    // Sparks: born on the token's outline, thrown up and out, slowing and falling a little.
     for (let i = 0; i < this.sparks.length; i++) {
       const sp = this.sparks[i]!;
       const age = since - sp.delay;
@@ -257,26 +296,26 @@ export class HandSummonScene {
       const sec = age / 1000, a = age / sp.life;
       const reach = (W * sp.speed * (1 - Math.exp(-sp.drag * sec))) / sp.drag;
       const vx = Math.cos(sp.ang), vy = Math.sin(sp.ang);
-      const x = sh.to.x + vx * (W * 0.2 + reach), y = sh.to.y - sh.h * 0.05 + vy * (W * 0.2 + reach) + 0.5 * W * 2.2 * sec * sec;
+      const ox = sh.to.x + vx * W * 0.56, oy = sh.to.y + vy * H * 0.54;
       const slow = Math.exp(-sp.drag * sec);
-      sp.s.position.set(x, y);
-      sp.s.rotation = Math.atan2(vy * slow + 2.2 * sec, vx * slow);
-      sp.s.scale.set((W * 0.2 * sp.size * (0.35 + 0.65 * slow)) / 64, (W * 0.05 * sp.size) / 12);
+      sp.s.position.set(ox + vx * reach, oy + vy * reach + 0.5 * W * 1.6 * sec * sec);
+      sp.s.rotation = Math.atan2(vy * slow + 1.6 * sec, vx * slow);
+      sp.s.scale.set((W * 0.3 * sp.size * (0.35 + 0.65 * slow)) / 64, (W * 0.07 * sp.size) / 12);
       sp.s.alpha = (1 - a) * (1 - a * a);
     }
-    // Dust: pale puffs pushed out along the ground, growing and thinning. Under the cards.
+    // Dust: pale puffs kicked out sideways at the token's feet, growing and thinning.
     for (let i = 0; i < this.puffs.length; i++) {
       const pf = this.puffs[i]!;
       const age = since - pf.delay;
       const on = !quiet && i < sh.dust && age >= 0 && age < pf.life;
       pf.s.visible = on;
       if (!on) continue;
-      const a = age / pf.life, e = easeOutCubic(a);
-      pf.s.position.set(sh.to.x + pf.dir * W * (0.3 + pf.speed * e) + pf.off * W * 0.2, sh.to.y + sh.h * 0.42 - pf.rise * W * e);
-      const sc = (W * (pf.s0 + (pf.s1 - pf.s0) * e)) / 128;
-      pf.s.scale.set(sc, sc * 0.62);
+      const a = age / pf.life, g = easeOutCubic(a);
+      pf.s.position.set(sh.to.x + pf.side * W * (0.36 + pf.off * 0.12 + pf.reach * g), sh.to.y + H * 0.44 - pf.rise * W * g);
+      const sc = (W * (pf.s0 + (pf.s1 - pf.s0) * g)) / 128;
+      pf.s.scale.set(sc, sc * 0.6);
       pf.s.rotation = pf.spin * a;
-      pf.s.alpha = 0.5 * Math.min(1, a / 0.12) * (1 - a) * (1 - a);
+      pf.s.alpha = 0.85 * Math.min(1, a / 0.1) * (1 - a) * (1 - a);
     }
   }
 

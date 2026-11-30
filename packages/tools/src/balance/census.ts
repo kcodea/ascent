@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CARD_INDEX, EPIC_RUNES, EffectFactoryIdSchema, HENCHMEN, QUEST_DEFS, RUNES, SETS, equipmentOf, poolFor,
-  referencedCardIds, type SetId,
+  gatedIn, referencedCardIds, runeOfferedIn, type SetId,
 } from '@game/content';
 import type { CardDef, Tribe } from '@game/core';
 import type { EquipmentDefinition } from '@game/content';
@@ -103,13 +103,13 @@ export function censusFor(setId: SetId): SetCensus {
   }
 
   // Runes: the Runeforge's own scoping (`runeforgePool`): `sets` absent = everywhere; `tribes` = any is a run tribe.
-  const runeOk = (r: { sets?: readonly string[]; tribes?: readonly Tribe[] }): boolean =>
-    (!r.sets || r.sets.includes(setId)) && (!r.tribes || r.tribes.some((t) => tribes.includes(t)));
+  const runeOk = (r: { id: string; sets?: readonly string[]; tribes?: readonly Tribe[] }): boolean =>
+    runeOfferedIn(r, setId) && (!r.tribes || r.tribes.some((t) => tribes.includes(t)));
   const basic = RUNES.filter(runeOk);
   const epic = EPIC_RUNES.filter(runeOk);
 
   // Quests: the offer's scoping (`rollQuestOffer`): set-scoped, tribe must be a run tribe or neutral, no hero quests.
-  const quests = QUEST_DEFS.filter((q) => !q.heroQuest && (!q.sets || q.sets.includes(setId)) && tribeSet.has(q.tribe));
+  const quests = QUEST_DEFS.filter((q) => !q.heroQuest && gatedIn(q.sets, setId) && tribeSet.has(q.tribe));
 
   // Heroes: PLAY mode's rule under the set's whole tribe roster.
   const heroes = playableHeroes(tribes);

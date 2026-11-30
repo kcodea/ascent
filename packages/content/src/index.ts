@@ -112,7 +112,7 @@ export const BUYABLE_CARDS: CardDef[] = [...poolFor(SETS.set1.id).buyable];
 export const SPELL_CARDS: CardDef[] = [...poolFor(SETS.set1.id).spells];
 
 /** Effect ids whose params carry a token id (a summoned token that must exist in the pool). */
-const TOKEN_REF_EFFECTS = new Set(['deathrattleSummon', 'battlecrySummon', 'avengeBuffImps', 'deathrattleSummonOverflowBuff', 'dealtDamageSummonToken' /* Impossible Todd's Pummel (2026-10-10) */]);
+const TOKEN_REF_EFFECTS = new Set(['deathrattleSummon', 'battlecrySummon', 'avengeBuffImps', 'deathrattleSummonOverflowBuff', 'dealtDamageSummonToken' /* Impossible Todd's Pummel (2026-10-10) */, 'battlecryGrantSummonEcho' /* Runic Beetle's granted Echo names its token (2026-11-29) */]);
 /** Effect ids whose params carry a card id (a granted/transformed card that must exist in the pool), by param key.
  *  (The CardDef-level `ascendInto` transform target is checked separately — it's a field, not an effect param.) */
 const CARD_REF_EFFECTS: Record<string, string> = {
@@ -131,6 +131,8 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   rallyCastSpell: 'spellId',
   rallyCastNamedSpell: 'spellId',              // Flamebeat Drake -> Dragonflame
   rallyCastNamedSpellOnRight: 'spellId',       // Choosey Dragon -> Tribes Choice (set 3, 2026-10-27)
+  rallyCastNamedSpellOnSelf: 'spellId',        // Sparkscale -> Lantern Light (Cascades, 2026-11-29)
+  deathrattleCastNamedSpellOnRandomTribe: 'spellId', // Spark -> Lantern Light (Cascades, 2026-11-29)
   battlecryCastNamedSpell: 'spellId',          // Facetbound Martyr -> Veinstorm
   onBattlecryCastNamedSpell: 'spellId',       // Firebird -> Dragonflame (2026-10-07)
   onTribeAttackCastNamedSpell: 'spellId',      // Warflame -> Dragonflame
@@ -206,6 +208,9 @@ const IMPLICIT_REF_EFFECTS: Record<string, readonly string[]> = {
 export function referencedCardIds(card: CardDef): string[] {
   const ids = new Set<string>();
   if (card.ascendInto) ids.add(card.ascendInto);
+  // QUEST (minion keyword): the card its reward names (the granted card, the form it evolves into).
+  if (card.quest?.reward.kind === 'card') ids.add(card.quest.reward.cardId);
+  if (card.quest?.reward.kind === 'evolve') ids.add(card.quest.reward.into);
   const effects = [...card.effects, ...(card.chooseOne?.flatMap((o) => o.effects) ?? [])];
   for (const effect of effects) {
     const params = (effect.params ?? {}) as Record<string, unknown>;
@@ -244,6 +249,9 @@ export function validateCards(cards: CardDef[] = ALL_CARDS): void {
     if (card.ascendInto && !has(card.ascendInto)) {
       throw new Error(`${card.id}: ascendInto references missing card "${card.ascendInto}"`);
     }
+    // A minion Quest's reward card (the granted card, the form it evolves into) must resolve too.
+    const questRef = card.quest?.reward.kind === 'card' ? card.quest.reward.cardId : card.quest?.reward.kind === 'evolve' ? card.quest.reward.into : undefined;
+    if (questRef && !has(questRef)) throw new Error(`${card.id}: quest reward references missing card "${questRef}"`);
     for (const effect of card.effects) {
       const params = (effect.params ?? {}) as Record<string, unknown>;
       if (TOKEN_REF_EFFECTS.has(effect.do)) {

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { sfx } from '../sfx';
 import { useGame } from '../store';
 import type { Tribe } from '@game/core';
-import { isTribePoster, locationArt, POSTER_NAME, type LocationDef, type Poster } from './locations';
+import { isTribePoster, POSTER_NAME, posterArt, type LocationDef, type Poster } from './locations';
 
 /** One parchment, hanging, pressable: hero select's and the quick Compendium's (QuickBook.tsx) are the same thing. */
 export function PosterSheet({ location, tribe, index, label, onPress, disabled, on }: { location: LocationDef; tribe: Poster; index: number; label: string; onPress: () => void; disabled?: boolean; on?: boolean }): JSX.Element {
@@ -12,7 +12,7 @@ export function PosterSheet({ location, tribe, index, label, onPress, disabled, 
   return (
     <button type="button" className={`hs-poster${on ? ' on' : ''}`} style={{ '--i': index, '--c': `var(--t-${tribe})` } as CSSProperties} aria-label={label} {...(on !== undefined ? { 'aria-pressed': on } : {})} disabled={disabled} onClick={onPress}>
       <span className="hs-poster-hang" ref={hang}>
-        <img decoding="sync" src={locationArt(location.id, `sheet-${tribe}`)} alt="" draggable={false} />
+        <img decoding="sync" src={posterArt(location, `sheet-${tribe}`)} alt="" draggable={false} />
         <span className="hs-poster-name">{POSTER_NAME[tribe] ?? tribe}</span>
       </span>
     </button>

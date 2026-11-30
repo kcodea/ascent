@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, poolFor } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { createRun, poolOf, reduce, type BoardCard, type RunState } from './index';
 
@@ -21,7 +21,10 @@ describe('set 2 — the Dragon tribe is wired into the set', () => {
   it('set 2 lists dragon as a playable tribe and its Dragons are in the pool', () => {
     const run = createRun(1);
     // The pool is set-scoped; grab set 2's roster directly rather than depending on which set is enabled.
-    const set2Dragons = Object.values(CARD_INDEX).filter((c) => c.id.startsWith('d2_'));
+    // The `d2_` prefix names where a card was AUTHORED, not where it is sold: the seven Dragons and two forms built
+    // on 2026-11-29 carry it and belong to Cascades (set 5), so they are left out here by set membership.
+    const cascadesOnly = new Set(poolFor('set5').all.filter((c) => !poolFor('set2').all.includes(c)).map((c) => c.id));
+    const set2Dragons = Object.values(CARD_INDEX).filter((c) => c.id.startsWith('d2_') && !cascadesOnly.has(c.id));
     expect(set2Dragons.length).toBeGreaterThan(0);
     expect(set2Dragons.every((c) => c.tribe === 'dragon' || c.tribe2 === 'dragon')).toBe(true); // a dual type counts (Vaultkeeper is a Dwarf/Dragon since 2026-10-20)
     // Sanity: every authored Dragon is a real minion, not a spell. Tokens are allowed since 2026-07-27 —

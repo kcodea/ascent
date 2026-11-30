@@ -66,6 +66,9 @@ export const SPELL_POLICY: Readonly<Record<string, SpellPolicy>> = {
   sp_closedcasket: P('never', 0), commonground: P('never', 0), aresmar: P('statTarget', 2), rubytransfer: P('never', 0), rubyexcavation: P('never', 0),
   sp_dissipate: P('never', 0), // sells a board minion (the engine) — 2026-09-18
   sp_picnic: P('shopBuff', 1), // right-most Shop slot +8/+8 for the run — cast before buying (2026-09-23)
+  // Cascades (2026-11-29). Mirror Image needs an aim and Tune-Up an Equipment plan the pilot does not have.
+  sp_pocketchange: P('economy', 1), sp_lastorders: P('generate', 1), sp_digsite: P('generate', 1),
+  sp_tuneup: P('never', 0), sp_mirrorimage: P('never', 0),
 };
 
 export function spellPolicyOf(cardId: string): SpellPolicy {

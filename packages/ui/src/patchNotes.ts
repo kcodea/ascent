@@ -57,6 +57,31 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-30',
+    label: 'Outskirts Balance',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'The Outskirts balance: Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Grim and Runic Beetle.',
+        details: [
+          'Vicious now gives a summoned Beast +3/+4 (was +5/+5). Each improve adds +3/+4.',
+          'Tort gains Ward. Its Avenge is now 5 (was 4).',
+          'Derenor now pays every 5 minions bought (was 4).',
+          'Pickles moves to Tier 3 and is now a 3/4 (was Tier 2, 3/3).',
+          'Scrapper moves to Tier 3 and is now a 5/1 (was Tier 2, 3/1). Its Echo gives your Rubies +2 Attack (was +1).',
+          'Cave Cutter: the second option is now 2 Special Rubies (was 4 Rubies).',
+          "Dawnclaw: its Echo now triggers both adjacent minions' Shouts (was one). Gilded triggers each twice. The Dawnclaw rune follows the card.",
+          'Grim: its Echo now improves with Spell Power.',
+          'Runic Beetle: Choose One is now Rise and +2/+1 (was +1/+1), or give a Beast "Echo: summon a T-Rex Baby with Taunt". The Flurry option is gone.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Rune of the High King is stronger: your Brills now trigger every 8 Gold spent (was 10). It still gives you a Dwarf King, Brill.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
     label: 'More Variety In Packs',
     changes: [
       {

@@ -75,16 +75,17 @@ describe('Portsmith: when a Kobold attacks, cast a permanent Ruby on it', () => 
   });
 });
 
-describe('Dawnclaw: one adjacent Shout, Gilded both once', () => {
+// Owner card notes 2026-11-29 (every set): back to BOTH neighbours, Gilded twice each (the 2026-11-06 one-neighbour pick is gone).
+describe('Dawnclaw: both adjacent Shouts, Gilded twice each', () => {
   const fire = (golden: boolean, seed: number): number => {
     const s = run({ board: [body('l', 'dw_pimm'), body('d', 'b2_dawnclaw', { golden }), body('r', 'dw_pimm')], bonusEmbersNextTurn: 0, rngCursor: seed });
     fireRecruitDeathrattlesForTest(s, s.board[1]!);
     return s.bonusEmbersNextTurn ?? 0;
   };
-  it('SHOP: plain fires exactly one neighbour on every seed, Gilded fires both', () => {
+  it('SHOP: plain fires both neighbours on every seed, Gilded fires each twice', () => {
     for (let seed = 1; seed <= 12; seed++) {
-      expect(fire(false, seed)).toBe(1);
-      expect(fire(true, seed)).toBe(2);
+      expect(fire(false, seed)).toBe(2);
+      expect(fire(true, seed)).toBe(4);
     }
   });
 });

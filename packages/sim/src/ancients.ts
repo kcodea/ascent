@@ -643,7 +643,7 @@ import type { CombatResult } from '@game/core';
 import { replayBattlecry, bladeMasteryGrantOf } from './recruit'; // Combat Prowess replays the Ancients' Start of Combat (R-PROWESS-ANCIENT-SOC-01)
 import { castSpell, exactBoardCopy, stampXeroxBond, addBuff, addOfferBuff, aegisGrantOf, captureBuffFx, destroyMinionInShop, fireShopEchoOf, grantMinionToHandOrBoard, improveReps, instanceEffects, makeContext, queueDiscover, dominantBoardTribe, fireSummonBuffs, fireSummonOverflow, gainGold, hasDeathrattle } from './recruit';
 import { CONFIG, INDY_GILD_RECHARGE_GOLD, hasTier7Access, maxTierFor } from './config';
-import { conjureToHand, gildMinion } from './recruit'; // Braum's Gilded payout (Investment's own conjure + gild)
+import { conjureToHand, gildMinion, markGilded } from './recruit'; // Braum's Gilded payout (Investment's own conjure + gild)
 import { COMMISSION_DELAY, COMMISSION_TEXT, hasBattlecry, syncRunTribes } from './recruit'; // the 2026-10-09 batch
 import { defIsTribe } from './recruit'; // the 2026-10-27 batch
 import { allInPayoutOf, isTribe } from './recruit'; // the 2026-11-10 batch A
@@ -4350,7 +4350,7 @@ export function ancientAfterCombat(state: RunState, result: CombatResult): void 
   if (effectOf(state, 'socGildRightmost')) {
     for (const uid of result.playerAncientGildKept ?? []) {
       const c = state.board.find((x) => x.uid === uid);
-      if (c && !c.golden) { c.golden = true; a.gilds = (a.gilds ?? 0) + 1; }
+      if (c && markGilded(c)) a.gilds = (a.gilds ?? 0) + 1; // behind the one Gild guard (`noGild`)
     }
   }
   // DARAH × WAR: the Swap charge the fight's Pummel paid (one flag per payout, already shown live) joins the bank.
@@ -8583,7 +8583,7 @@ function cindyAfterCombat(state: RunState, a: AncientsState, result: CombatResul
   if (effectOf(state, 'socGildLeftmost')) {
     for (const uid of result.playerAncientGildKept ?? []) {
       const c = state.board.find((x) => x.uid === uid);
-      if (c && !c.golden) { c.golden = true; a.gilds = (a.gilds ?? 0) + 1; }
+      if (c && markGilded(c)) a.gilds = (a.gilds ?? 0) + 1; // behind the one Gild guard (`noGild`)
     }
   }
 }

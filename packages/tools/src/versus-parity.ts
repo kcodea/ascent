@@ -33,7 +33,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { contentRevision } from '@game/content';
+import { contentRevision, type SetId } from '@game/content';
 import { createRun, reduce, duosAlternatingFirst, resolveVersusDuosRound, resolveVersusFight, resolveVersusGroupRound, VERSUS_PROTOCOL, type PreparedCombatSide, type RunState } from '@game/sim';
 import { parityDuosRecord, parityGroupRecord, parityRecord } from '@game/sim/versus/server';
 import type { VersusDuosTeam, VersusGroupEliminations, VersusGroupSeat, VersusSeat, VersusVitals } from '@game/sim';
@@ -62,7 +62,7 @@ interface ParityFixture {
 }
 
 /** One greedy self-play match; captures the parked sides at the listed rounds. */
-function playMatch(name: string, seed: number, heroes: [string, string], setId: 'set1' | 'set2' | 'set3', captureAt: number[], rounds: number): ParityCase[] {
+function playMatch(name: string, seed: number, heroes: [string, string], setId: SetId, captureAt: number[], rounds: number): ParityCase[] {
   let a: RunState = createRun(seed * 2 + 1, heroes[0], 'lobby', undefined, setId);
   let b: RunState = createRun(seed * 2 + 2, heroes[1], 'lobby', undefined, setId);
   const out: ParityCase[] = [];

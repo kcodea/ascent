@@ -168,49 +168,63 @@ describe('Raven: Rally: give another Beast Execute', () => {
 });
 
 // ── 11. Tort ──────────────────────────────────────────────────────────────────────────────────────────────
-describe('Tort: Avenge (4): give another Beast Execute', () => {
+// Owner card notes 2026-11-29 (every set): Tort gains Ward and its Avenge is 5 (was 4).
+describe('Tort: Ward. Avenge (5): give another Beast Execute', () => {
   it('is a set-2 T5 2/9 Beast', () => {
     const d = CARD_INDEX['b2_tort']!;
     expect([d.tribe, d.tier, d.attack, d.health]).toEqual(['beast', 5, 2, 9]);
+    expect(d.keywords).toEqual(['DS']);
+    expect(d.text).toBe('**Ward.** **Avenge (5):** give another **Beast** **Execute**.');
+    expect(d.goldenText).toBe('**Ward.** **Avenge (5):** give **2** other **Beasts** **Execute**.');
     expect(set2Pool.has('b2_tort')).toBe(true);
   });
 
-  it('COMBAT: after 4 friendly deaths, another Beast gains Execute', () => {
+  it('COMBAT: after 5 friendly deaths, another Beast gains Execute', () => {
     const r = fight([
-      bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1),
+      bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1),
       bm('b2_tort', 0, 9000), bm('alley', 0, 9000),
     ], [{ cardId: 'sandbag', attack: 5, health: 90000 }]);
     const tort = uidOf(r, 'b2_tort');
     const grants = executeGrants(r).filter((k) => k.source === tort);
     expect(grants.map((k) => k.target)).toEqual([uidOf(r, 'alley')]);
   });
+
+  it('COMBAT: 4 friendly deaths are not enough any more', () => {
+    const r = fight([
+      bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1), bm('stray', 1, 1),
+      bm('b2_tort', 0, 9000), bm('alley', 0, 9000),
+    ], [{ cardId: 'sandbag', attack: 5, health: 90000 }]);
+    expect(executeGrants(r).filter((k) => k.source === uidOf(r, 'b2_tort'))).toEqual([]);
+  });
 });
 
 // ── 12. Flo Rida ──────────────────────────────────────────────────────────────────────────────────────────
 // RE-PINNED 2026-10-07 (owner batch): "When you summon a Beast, give it +5/+5 and improve this." Each Beast
 // summoned with Flo out gets the current grant (5, 10, 15 ...), and Flo itself is not buffed. Every phase still fires.
-describe('Flo Rida: when you summon a Beast, give it +5/+5 and improve this', () => {
+// RE-PINNED 2026-11-29 (owner card notes, every set): the buff is +3/+4, improving by +3/+4 (3/4, 6/8, 9/12 ...).
+describe('Flo Rida (Vicious): when you summon a Beast, give it +3/+4 and improve this', () => {
   it('is a set-2 T6 7/5 Beast', () => {
     const d = CARD_INDEX['b2_florida']!;
     expect([d.tribe, d.tier, d.attack, d.health]).toEqual(['beast', 6, 7, 5]);
     expect(set2Pool.has('b2_florida')).toBe(true);
   });
 
-  it('SHOP: playing a Beast buffs THAT Beast +5/+5 only, not Flo, the board or the Dragon', () => {
+  it('SHOP: playing a Beast buffs THAT Beast +3/+4 only, not Flo, the board or the Dragon', () => {
     let s = shop([bc('f', 'b2_florida'), bc('a', 'alley'), bc('d', 'd2_broodfire')], { hand: [bc('n', 'b2_packstrider')] });
     s = reduce(s, { type: 'play', uid: 'n' });
     expect(on(s, 'f').attack).toBe(7);
     expect(on(s, 'a').attack).toBe(CARD_INDEX['alley']!.attack);
-    expect(on(s, 'n').attack, 'the arriving Beast').toBe(CARD_INDEX['b2_packstrider']!.attack + 5);
+    expect(on(s, 'n').attack, 'the arriving Beast').toBe(CARD_INDEX['b2_packstrider']!.attack + 3);
+    expect(on(s, 'n').health, 'and +4 Health').toBe(CARD_INDEX['b2_packstrider']!.health + 4);
     expect(on(s, 'd').attack, 'not a Beast').toBe(CARD_INDEX['d2_broodfire']!.attack);
   });
 
-  it('SHOP: a token summon (Pack Leader’s Echo in the Shop) fires it once per Beast, improving between them (+5, +10)', () => {
+  it('SHOP: a token summon (Pack Leader’s Echo in the Shop) fires it once per Beast, improving between them (+3, +6)', () => {
     const s = shop([bc('f', 'b2_florida'), bc('p', 'pack'), bc('a', 'alley')]);
     fireRecruitDeathrattlesForTest(s, on(s, 'p'));
     const pups = s.board.filter((c) => c.cardId === 'pup');
     expect(pups.length).toBe(2);
-    expect(pups.map((c) => c.attack - CARD_INDEX['pup']!.attack).sort((x, y) => x - y)).toEqual([5, 10]);
+    expect(pups.map((c) => c.attack - CARD_INDEX['pup']!.attack).sort((x, y) => x - y)).toEqual([3, 6]);
   });
 
   it('END OF TURN: a Beast summoned at End of Turn fires it too (Spots under Rune of Combat Prowess procs Pack Leader)', () => {
@@ -227,12 +241,12 @@ describe('Flo Rida: when you summon a Beast, give it +5/+5 and improve this', ()
     expect(on(s, 'a').attack).toBe(CARD_INDEX['alley']!.attack);
   });
 
-  it('COMBAT: Echo-summoned Beasts take +5 then +10 (gilded +10 then +20)', () => {
+  it('COMBAT: Echo-summoned Beasts take +3/+4 then +6/+8 (gilded +6/+8 then +12/+16)', () => {
     for (const golden of [false, true]) {
       const r = fight([bm('pack', 1, 1), bm('b2_florida', 7, 900, golden ? { golden: true } : {})], [{ cardId: 'sandbag', attack: 1, health: 90000 }]);
       const flo = uidOf(r, 'b2_florida');
       const grants = buffs(r).filter((b) => b.source === flo && b.target !== flo).map((b) => [b.attack, b.health]);
-      expect(grants).toEqual(golden ? [[10, 10], [20, 20]] : [[5, 5], [10, 10]]);
+      expect(grants).toEqual(golden ? [[6, 8], [12, 16]] : [[3, 4], [6, 8]]);
     }
   });
 });

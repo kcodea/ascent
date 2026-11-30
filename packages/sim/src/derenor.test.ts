@@ -1,4 +1,4 @@
-/** R-DERENOR-01: Derenor (Set 2 Beast, T6 9/9): "When you buy 4 minions, get a random Beast." (owner 2026-11-23). */
+/** R-DERENOR-01: Derenor (Set 2 Beast, T6 9/9): "When you buy 5 minions, get a random Beast." (owner 2026-11-23; 4 minions until the owner card notes of 2026-11-29). */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, poolFor } from '@game/content';
 import { runeforgePool } from './reducer';
@@ -36,28 +36,28 @@ describe('Derenor as content', () => {
   it('a buyable Set 2 Tier 6 9/9 Beast, not in Set 3, owner text', () => {
     const d = CARD_INDEX['b2_derenor']!;
     expect([d.name, d.tribe, d.tier, d.attack, d.health, !!d.token]).toEqual(['Derenor', 'beast', 6, 9, 9, false]);
-    expect(d.text).toBe('When you buy **4 minions**, get a random **Beast**.');
-    expect(d.goldenText).toBe('When you buy **4 minions**, get **2** random **Beasts**.');
+    expect(d.text).toBe('When you buy **5 minions**, get a random **Beast**.');
+    expect(d.goldenText).toBe('When you buy **5 minions**, get **2** random **Beasts**.');
     expect(poolFor('set2').buyable.some((c) => c.id === 'b2_derenor')).toBe(true);
     expect(poolFor('set3').buyable.some((c) => c.id === 'b2_derenor')).toBe(false);
   });
 });
 
 describe('the meter', () => {
-  it('three buys pay nothing; the fourth gets one Beast; it repeats', () => {
-    let s = buy(base(), 3);
-    expect(tick(s)).toBe(3);
+  it('four buys pay nothing; the fifth gets one Beast; it repeats', () => {
+    let s = buy(base(), 4);
+    expect(tick(s)).toBe(4);
     expect(beasts(s)).toHaveLength(0);
     s = buy(s, 1);
     expect(tick(s)).toBe(0);
     expect(beasts(s)).toHaveLength(1);
-    s = buy({ ...s, hand: [] }, 4);
+    s = buy({ ...s, hand: [] }, 5);
     expect(beasts(s)).toHaveLength(1);
   });
   it('a bought Shop spell does not count (row offer), and does not reset the count', () => {
-    let s = buy(base(), 3);
+    let s = buy(base(), 4);
     s = buy(s, 1, [SPELL.id]);
-    expect(tick(s)).toBe(3);
+    expect(tick(s)).toBe(4);
     s = buy(s, 1);
     expect(beasts(s)).toHaveLength(1);
   });
@@ -73,10 +73,11 @@ describe('the meter', () => {
     s = buy(base(), 2);
     s = deserialize(serialize({ ...s, wave: s.wave + 1 } as RunState));
     expect(tick(s)).toBe(2);
-    expect(beasts(buy(s, 2))).toHaveLength(1);
+    expect(beasts(buy(s, 2)), 'four so far').toHaveLength(0);
+    expect(beasts(buy(s, 3))).toHaveLength(1);
   });
   it('only a Derenor on the board counts: one in hand does nothing', () => {
-    const s = buy(base({ board: [], hand: [bc('g1')] }), 4);
+    const s = buy(base({ board: [], hand: [bc('g1')] }), 5);
     expect(s.hand.find((c) => c.uid === 'g1')!.buyTick ?? 0).toBe(0);
   });
 });
@@ -84,20 +85,20 @@ describe('the meter', () => {
 describe('the payout', () => {
   it('a full hand gets nothing, and the count still resets', () => {
     const full = Array.from({ length: 10 }, (_, i) => ({ ...bc(`h${i}`), cardId: 'quickstudy', tribe: 'neutral' }) as BoardCard);
-    let s = buy(base(), 3);
-    // the 4th buy fills the last hand slot: the Beast has no room
+    let s = buy(base(), 4);
+    // the 5th buy fills the last hand slot: the Beast has no room
     s = buy({ ...s, hand: full.slice(0, 9) } as RunState, 1, undefined, true);
     expect(s.hand).toHaveLength(10);
     expect(beasts(s).filter((c) => !c.uid.startsWith('h'))).toHaveLength(0);
     expect(tick(s)).toBe(0);
   });
   it('a Gilded one gets 2; two Derenors each pay', () => {
-    expect(beasts(buy(base({ board: [bc('d', { golden: true })] }), 4))).toHaveLength(2);
-    expect(beasts(buy(base({ board: [bc('d'), bc('e')] }), 4))).toHaveLength(2);
+    expect(beasts(buy(base({ board: [bc('d', { golden: true })] }), 5))).toHaveLength(2);
+    expect(beasts(buy(base({ board: [bc('d'), bc('e')] }), 5))).toHaveLength(2);
   });
   it('never above your Shop Tier, and the same seed gets the same Beast', () => {
     for (const tier of [1, 3, 6]) {
-      const a = beasts(buy(base({ tier }), 4)), b = beasts(buy(base({ tier }), 4));
+      const a = beasts(buy(base({ tier }), 5)), b = beasts(buy(base({ tier }), 5));
       expect(a).toHaveLength(1);
       expect(CARD_INDEX[a[0]!.cardId]!.tier).toBeLessThanOrEqual(tier);
       expect(a.map((c) => c.cardId)).toEqual(b.map((c) => c.cardId));

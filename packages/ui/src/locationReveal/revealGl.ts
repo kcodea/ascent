@@ -9,7 +9,7 @@
 import { publicArt } from '../phoneArt';
 import { TRIBE_COLOR_DEFAULTS } from '../tribeColorConfig';
 import { RANKED_GATE_ART } from '../rankedGate/rankedGateTiming';
-import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, type LocationDef, type Poster } from './locations';
+import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, posterArt, type LocationDef, type Poster } from './locations';
 import * as SH from './revealShaders';
 import {
   A, clamp, distAt, GEM_SIZE, GEM_Y, heartAt, inCubic, inOut, kick, L, mix, NAME, outCubic, outroAt, POST, POSTER_H, POSTER_W, posterPose, seg, simEnd,
@@ -341,7 +341,8 @@ export class RevealGl {
   pictures(): { name: string; url: string }[] {
     return [
       { name: 'gate-left', url: publicArt('frames/ranked-gate-left.webp') }, { name: 'gate-right', url: publicArt('frames/ranked-gate-right.webp') }, { name: 'gem', url: publicArt('frames/ranked-gate-crystal.webp') },
-      ...['flat', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3', ...this.loc.posters.map((t) => `poster-${t}`)].map((n) => ({ name: n, url: locationArt(this.loc.id, n) })),
+      ...['flat', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3'].map((n) => ({ name: n, url: locationArt(this.loc.id, n) })),
+      ...this.loc.posters.map((t) => ({ name: `poster-${t}`, url: posterArt(this.loc, `poster-${t}`) })),
     ];
   }
 
@@ -415,6 +416,8 @@ export class RevealGl {
     if (u.SECOND) gl.uniform3fv(u.SECOND, loc.second);
     if (u.PLN) gl.uniform3f(u.PLN, loc.row?.depth ?? 0.075, loc.row?.slope ?? 0, loc.row ? 0 : 1);
     if (u['FLT[0]']) gl.uniform4fv(u['FLT[0]'], fourOf(loc.floats));
+    if (u.VX) gl.uniform3f(u.VX, (loc.vortex?.[0] ?? 0) + this.ofs[0], (loc.vortex?.[1] ?? 0) + this.ofs[1], loc.vortex ? 1 : 0);
+    if (u.RN) gl.uniform1f(u.RN, loc.runes ? 1 : 0);
     if (u.EN) gl.uniform1f(u.EN, loc.energy ? 1 : 0);
     if (u['EC[0]']) gl.uniform4fv(u['EC[0]'], fourOf(loc.energy));
     for (const n in vals) {

@@ -105,7 +105,7 @@ describe('live card text — every scaling card prints its CURRENT value', () =>
  * hover popup its own `spellLive` subset: each starved a different live value. All of them now go through
  * `liveOptsFromRun` + `liveCardText`.
  */
-const SETS_SWEPT: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SETS_SWEPT: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 
 /** Run states that move every run-wide live input the text chain reads. */
 function liveRuns(set: SetId): RunState[] {

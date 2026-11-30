@@ -35,13 +35,16 @@ Excluding is one id in `MIMIC_EXCLUDED` / `VOID_EXCLUDED`; the shared kind-level
 
 ## Authoring rules
 
-- Drawable cards go in the correct set directory (`cards/set1|set2|set3/`) and must be included by the set
-  manifest in `sets.ts`.
+- Drawable cards go in the correct set directory (`cards/set1|set2|set3|set4|set5/`) and must be included by the set
+  manifest in `sets.ts`. Set 5 is Cascades (not live): it starts from Set 2's pool and follows Set 2's rules
+  (`docs/card-sets.md`).
 - **Pool membership is ARRAY membership.** A rune is Basic because it lives in `RUNES` and Epic because it
   lives in `EPIC_RUNES`; `epic: true` is only the card's kicker. Moving a rune between pools means moving the
   def, not flipping the flag.
 - **`sets: [...]` gates a rune/quest to particular sets — and set 1 is disabled.** A def gated to a disabled
-  set silently never appears; omit the field for "every set". This is the difference between "archived" and
+  set silently never appears; omit the field for "every set". A gate is READ only through `gatedIn` /
+  `runeOfferedIn` (`sets.ts`), never an inline `sets.includes(setId)`: a set that follows another set's rules
+  (`SetDef.rulesLike`, Cascades follows Set 2) is offered what that set is. This is the difference between "archived" and
   "invisible", and it has fooled us before.
 - **Archiving a hero = `wip: true`** on its def (`isArchivedHero`). Every picker (Play, Practice, lobby seats,
   Practice bots, Compendium, Mimic / Void / Power Shifter) filters it; `getHero` still resolves it; only the Scene

@@ -148,6 +148,7 @@ import { EndTurnTuner } from './EndTurnTuner';
 import { HeroPowerTuner } from './HeroPowerTuner';
 import { AncientsTuner } from './ancients/AncientsTuner';
 import { AncientTendrilTester } from './AncientTendrilTester';
+import { QuestFxLab } from './QuestFxLab';
 import { RebirthTuner } from './RebirthTuner';
 import { DiceRollTuner } from './DiceRollTuner';
 import { TavernUpTuner } from './TavernUpTuner';
@@ -350,6 +351,7 @@ const GROUPS: Group[] = [
     title: 'Counters & Progress',
     items: [
       { key: 'stepprocfx', icon: '🧮', label: 'Step Proc', C: StepProcFxTuner, hint: 'The flourish when a step counter fills' },
+      { key: 'questfx', icon: '📜', label: 'Quest FX', C: QuestFxLab, hint: 'Replay the Quest tally, the Quest complete effect and the evolve, in the Shop and in a staged fight (either side)', alt: 'quest minion keyword tally complete evolve replay test fire sparky town crier silverback' },
       { key: 'stepcounter', icon: '📈', label: 'Step Counter', C: StepCounterTuner, hint: 'The X/N numbers under a step-scaler card' },
       { key: 'titletext', icon: '🔤', label: 'Title Text', C: TitleTextTuner, hint: 'Reword the front page — wordmark and every menu plaque' },
       { key: 'uitheme', icon: '🎨', label: 'UI Theme', C: UiThemeTuner, hint: 'Ninety colour themes (Basic on top, a shortlist star), grouped by colour scheme, for every tooltip and HUD pill at once' },

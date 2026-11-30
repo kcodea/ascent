@@ -33,6 +33,7 @@ export * from './beatProbe';
 export { currentCollector, withActiveCollector } from './activeCollector';
 export * from './odds';
 export * from './snapshot';
+export { pendingAimAnswer } from './aimAnswer'; // the one answer a scripted driver gives a pending aim
 export * from './runBuffRows';
 export * from './emotes';
 export * from './boardSide';
@@ -44,6 +45,7 @@ export * from './lobby';
 export * from './tutorial';
 export * from './productionBots';
 export * from './opponents';
+export * from './minionQuest'; // QUEST, the minion keyword (not the run quests)
 export * from './rating';
 export * from './playerRating';
 export * from './rank';
@@ -75,7 +77,7 @@ export * from './opponentPool.data';
 export { MATCHMAKING, adjustedWinRate, bandWeight, boardRecord, clearBoardRecords, registerBoardRecords, selectionWeight, type BoardRecord } from './matchmaking';
 export { RECRUIT_FACTORY_IDS } from './recruit';
 export { battlecryTargetAllowed, hasEndOfTurnEffect } from './recruit'; // Roomworks (2026-10-10): the aimed-Shout target filter the aim UI mirrors // Doc Bot: the recruit dispatch surface, keys only
-export { goldSpentEvery, MOUNTAINBOND_ID, doubleTapLeft, bankedSpellPowerLive } from './recruit'; // Set 2 Epic runes (2026-11-23): Deep Bond's threshold, Double Tap's turn budget, Spellmaiden's live sale value, for the live-text chains
+export { goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, doubleTapLeft, bankedSpellPowerLive } from './recruit'; // Set 2 Epic runes (2026-11-23): Deep Bond's threshold, Double Tap's turn budget, Spellmaiden's live sale value, for the live-text chains
 export { aleHandMagnitude, EDWARD_ID } from './recruit'; // Edward Keg-hands (R-EDWARD-01, owner 2026-11-14): a hand Ale's x2 / x3 numbers, for its live text
 export { taughtAimSpell } from './recruit'; // the targeting prompt (packages/ui targetPrompt.ts) phrases a Mage-Pup's taught aimed spell
 export { shopArrivals } from './recruit'; // Shop Madness: which new offer took which eaten slot (R-SHOPMADNESS-REALTIME-01)
@@ -143,4 +145,6 @@ export {
 } from './balance/identity';
 export * from './set2RunesBasicNeutral'; // Set 2 rune batch, Basic neutral (owner 2026-11-12)
 export { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal (2026-11-13)
+export { shopOfferIsMinion, hoardDiscoverTier } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
+export { equipmentAimLegal, equipmentAimStepLegal, equipmentAimTargets, equipmentRandomSecondPool, resolveEquipmentAim, type ResolvedEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 export { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23): Requiem's live budget

@@ -1,5 +1,5 @@
 import type { CardDef } from '@game/core';
-import { CARD_INDEX, poolFor, RUNE_INDEX, SETS, type SetId } from '@game/content';
+import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
 import { poolOf, type RunState } from '@game/sim';
 import { ART_URL_GROUPS, artFor, heroThumb } from './art';
 import { ART_ALIAS } from './artAlias';
@@ -164,8 +164,8 @@ export function splitRuneArt(gated: ReadonlySet<SetId>): { gated: string[]; othe
   const g: string[] = [];
   const other: string[] = [];
   for (const [id, url] of Object.entries(ART_URL_GROUPS.rune)) {
-    const sets = RUNE_INDEX[id]?.sets;
-    (!sets || sets.some((s) => gated.has(s as SetId)) ? g : other).push(url);
+    const rune = RUNE_INDEX[id];
+    (!rune || [...gated].some((s) => runeOfferedIn(rune, s)) ? g : other).push(url);
   }
   return { gated: g, other };
 }

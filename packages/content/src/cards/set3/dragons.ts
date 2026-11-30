@@ -139,9 +139,10 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     attack: 4,
     health: 12,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'spellCastBuffAll', params: { attack: 0, health: 3, includeRubies: true } }],
-    text: 'When you cast a spell, give your minions **+3 Health**.',
-    goldenText: 'When you cast a spell, give your minions **+6 Health**.',
+    // Owner card notes 2026-11-29 (every set): +4 Health (was +3); Gilded +8.
+    effects: [{ on: 'spellCast', do: 'spellCastBuffAll', params: { attack: 0, health: 4, includeRubies: true } }],
+    text: 'When you cast a spell, give your minions **+4 Health**.',
+    goldenText: 'When you cast a spell, give your minions **+8 Health**.',
   },
   {
     // T3 5/3: "Avenge (3): Get 2 Whispers." Random draws from the whole Whisper pool (Jar of Secrets' pool). Avenge is a

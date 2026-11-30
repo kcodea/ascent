@@ -76,7 +76,7 @@ export const AURAS_RULES: GameRule[] = [
     ],
     contentIds: ['grim', 'b2_armadiyo', 'trophystalker', 'rune_beastial_swarm', 'q_pack_mentality', 'q_the_old_hunt'], // Kennelmaster left 2026-11-14 (R-KENNEL-01)
     currentBehaviour:
-      'Conforms as of 2026-09-28. Until then the Beast Aura was a run-wide channel (`beastBuyAtk` / `beastBuyHp`) fed by '
+      'NOTE 2026-11-29: the Echo of Grim now also improves with Spell Power (R-CARDNOTES-1129-12). Conforms as of 2026-09-28. Until then the Beast Aura was a run-wide channel (`beastBuyAtk` / `beastBuyHp`) fed by '
       + 'Pack Mentality, The Old Hunt and Beastial Swarm and baked into every Beast everywhere. The legacy channel '
       + 'is still READ, so an older in-flight run or recorded snapshot keeps what it banked; nothing feeds it any more.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/beastCombatOnly0928.test.ts', 'packages/ui/src/beastCombatOnlyText.test.ts'], lastVerifiedAt: '2026-09-29' },

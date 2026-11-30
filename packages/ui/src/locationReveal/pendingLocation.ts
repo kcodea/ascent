@@ -4,7 +4,7 @@
  * and its gate and hero select are unchanged.
  */
 import type { Tribe } from '@game/core';
-import { activeSet } from '@game/content';
+import { activeSet, type SetId } from '@game/content';
 import { godPracticeConfig, practiceRunTribes, practiceSetOf, runTribesForSeed, type PracticeConfig } from '@game/sim';
 import { locationOfSet, postersFor, type LocationDef } from './locations';
 import type { LocationRevealRequest } from './revealPlayer';
@@ -22,6 +22,12 @@ const effectivePractice = (cfg: PracticeConfig): PracticeConfig => (cfg.godMode 
 /** Practice's location from its draft (its Location pick; the live one in a player build, where the draft holds none). */
 export function practiceLocation(cfg: PracticeConfig): LocationDef | null {
   return locationOfSet(practiceSetOf(effectivePractice(cfg)));
+}
+
+/** The SET the game being started is played in, whether or not that set has a place to show (Cascades has a name and
+ *  no art yet: its location is null, and it is still its own set). The live set for every mode but a Practice pick. */
+export function pendingSetId(s: PendingLocationState): SetId {
+  return s.pendingMode === 'practice' ? practiceSetOf(effectivePractice(s.practiceDraft)) : activeSet().id;
 }
 
 export function pendingLocation(s: PendingLocationState): LocationDef | null {

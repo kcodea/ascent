@@ -8921,8 +8921,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'none, for bots, or with opponent cosmetics off) with no art, name, text or stats, and no card identity anywhere in '
       + 'the page. It starts from the hand their recorded board carried in (minions, then spells; none for an older '
       + 'recording). A card the opponent gains mid-fight joins it the moment it arrives. A minion they summon from hand '
-      + 'lifts out of that face-down card with the shared lift-and-land (R-HANDSUMMON-FX-01); a copy summon greys the card '
-      + 'for the fight, as the player\'s does, and a consuming summon removes it. Presentation only.',
+      + 'comes out of that face-down card with the shared summon-from-hand effect (R-HANDSUMMON-FX-01); a copy summon greys '
+      + 'the card once it is spent, as the player\'s does, and a consuming summon removes it. Presentation only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -9635,7 +9635,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner balance pass 2026-11-06', quote: 'spell cart -> first spell bought costs 1 less from the spell cart' },
       { kind: 'code', ref: 'packages/core/src/effects/arena.ts (onFriendlyAttackPlayRubies, deathrattleSummonRubyStats goldenGolems); packages/sim/src/recruit.ts (spellRefreshToSpells, deathrattleReplayAdjacentBattlecry); packages/sim/src/reducer.ts (cartCut)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-06 (feat/balance-pass-1106).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-07: Dawnclaw triggers both adjacent Shouts again, Gilded each twice. Conforms from 2026-11-06 (feat/balance-pass-1106).',
     example: 'A Spell Cart row of three 3 Gold spells: the first buy costs 2 Gold and the next costs 3.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1106.test.ts'], lastVerifiedAt: '2026-11-06' },
   },
@@ -18242,6 +18242,38 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code as of 2026-11-29 (feat/pack-odds-retune). The live database keeps 35 / 31 / 22 / 9 / 3 until '
       + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  // ── Cascades (Set 5), a location that is not live (owner 2026-11-29) ──
+  {
+    id: "R-LOCATION-14",
+    title: "Cascades (Set 5) is a location of its own and is not live; The Outskirts keeps the roster it had",
+    statement: "Cascades is Set 5, switched off. Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays Cascades from the dev-only Locations row of Practice, against generated bots, and nothing is saved. Its pool is The Outskirts' pool less fifteen minions, plus fifteen shared from other sets, plus the cards built for it. Sets 1 to 4 keep the card pools and the rune pools they had, id for id and in order; the only definitions that differ are the thirteen changed cards (R-CARDNOTES-1129-01 to 13) and Rune of the High King (R-RUNE-HIGHKING-01). In a player build Cascades has a name and no place, so it has no reveal: the gate opens straight onto hero select, and it never borrows another place's art. A developer build shows its provisional place: its own painting, The Outskirts' parchments (same tribes, same order, the same files), and the announcer saying 'The Great Cascades!' as the name Cascades rises. A Cascades table is never served a Set 2 recording.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "This set change is going to be for a different location instead of the outskirts. Can you fix it so the outskirts remains as is and this is for a location called cascades" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (achievements for Cascades)", quote: "its own achievements that are location specific" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (achievements for Cascades)", quote: "General achievements are location agnostic" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (its text, parchments and line)", quote: "add the text and banners for the cascades - it's the same tribes as the outskirts, use the same parchments. also add the sfx for the announcer - \"The Great Cascades!\"" },
+      { kind: "code", ref: "packages/content/src/sets.ts SETS.set5 (enabled: false, location, inherits, excludes, own); packages/content/src/cards/set5/; packages/content/src/fixtures/originMainPools.json (written by packages/tools/src/set-pool-fixture.ts); packages/ui/src/locationReveal/locations.ts locationOfSet" },
+    ],
+    currentBehaviour: "Built 2026-11-29; its place (developer builds only) has its painting, The Outskirts' parchments and its announcer line since 2026-11-30, not yet seen or heard by the owner, and no travel or ambience sound (those cues are silent). Not done: no Cascades achievements (none is designed yet) and no guides, bots only, the new cards have no art, and its balance is untested. 194 buyable minions and 74 Shop spells.",
+    enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts", "packages/ui/src/PracticeOptionsSet.test.tsx"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-SETGATE-01",
+    title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
+    statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling, Overcharge and Empty Hands. A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "This set change is going to be for a different location instead of the outskirts. Can you fix it so the outskirts remains as is and this is for a location called cascades" },
+      { kind: "code", ref: "packages/content/src/sets.ts rulesSetOf, gatedIn, runeOfferedIn, SetDef.rulesLike, SETS.set5.runes (include, exclude); docs/card-sets.md" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. Before, fifteen call sites read a gate inline (sets.includes(setId)). Cascades has 176 Basic and 150 Epic runes (Set 2: 168 and 148).",
+    contentIds: ["rune_zoo", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
+    enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
     id: 'R-PROG-PACK-17',

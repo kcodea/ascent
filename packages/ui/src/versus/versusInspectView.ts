@@ -24,6 +24,7 @@ export function versusSnapshotView(m: MinionSnapshot, tier = 1): CardView {
         rallySpreadAtk: m.rallySpreadAtk, grantedRallyShout: m.grantedRallyShout, taughtSpellId: m.taughtSpellId, seedEchoes: m.seedEchoes, whisperTick: m.whisperTick,
         soldProgress: m.soldProgress, keeperFirstSpellName: m.boardFirstSpellId ? CARD_INDEX[m.boardFirstSpellId]?.name : undefined,
         spellProgress: m.spellProgress, spiritTally: m.spiritTally, ascendProgress: m.ascendProgress, summonBonus: m.summonBonus,
+        minionQuestProgress: m.minionQuestProgress, minionQuestDone: m.minionQuestDone, minionQuestTribe: m.minionQuestTribe, // QUEST (minion keyword)
         overflowBonus: m.overflowBonus, hpGrantBonus: m.hpGrantBonus, eotBonus: m.eotBonus, eotTick: m.eotTick, sellBonus: m.sellBonus,
       })
     : { text: '', goldenText: undefined };

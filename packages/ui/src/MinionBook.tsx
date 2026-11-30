@@ -2,7 +2,7 @@ import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffec
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, mdBold, type CardView } from './Card';
@@ -562,7 +562,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     m.set('spells', best(pool.spells));
     m.set('gifts', best(GIFTS));
     m.set('runeRewards', best(runeRewardCardsFor(setId)));
-    const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && (!r.sets || r.sets.includes(setId)) && !!runeArt(r.id));
+    const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && runeOfferedIn(r, setId) && !!runeArt(r.id));
     m.set('runes', rune ? runeArt(rune.id) : undefined);
     const hero = HEROES.find((h) => !isArchivedHero(h) && !!heroArt(h.id));
     m.set('heroes', hero ? heroArt(hero.id) : undefined);
@@ -590,7 +590,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
       runeTribes.size === 0 || !!r.tribes?.some((t) => runeTribes.has(t)) || (runeTribes.has('neutral') && !r.tribes?.length);
     // Set-scoped (owner ask 2026-09-18): only the runes the SHOWN set's Runeforge can offer — a rune with no `sets`
     // is offered everywhere; otherwise its scope must name this set.
-    const setOk = (r: { sets?: readonly string[] }): boolean => !r.sets || r.sets.includes(setId);
+    const setOk = (r: { id: string; sets?: readonly string[] }): boolean => runeOfferedIn(r, setId);
     const basic = runeForges.size === 0 || runeForges.has('basic');
     const epic = runeForges.size === 0 || runeForges.has('epic');
     return [
@@ -639,7 +639,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     const tribeSel = [...cats].filter((x): x is Tribe => !NON_TRIBE_CATS.has(x));
     const m = makeSearchMatcher(searchQ);
     return QUEST_DEFS
-      .filter((qd) => !qd.sets || qd.sets.includes(setId)) // the shown set's quests only
+      .filter((qd) => gatedIn(qd.sets, setId)) // the shown set's quests only
       .filter((qd) => qd.tribe === 'neutral' || tribes.includes(qd.tribe))
       .filter((qd) => tribeSel.length === 0 || tribeSel.includes(qd.tribe))
       .filter((qd) => m(qd.name)) // search matches the quest name

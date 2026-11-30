@@ -136,7 +136,8 @@ describe('the Set-2 rune batch (owner sheet 2026-07-30)', () => {
   it('Rune of Mykel and Rune of the High King grant DIFFERENT Dwarf kings', () => {
     // The sheet lists both; the game had only one. Confusing them would silently make one rune a duplicate.
     const mykel = byName('Mykel')!.reward as { cards?: string[] };
-    const high = byName('High King')!.reward as { cards?: string[] };
+    // the High King is a multi reward since 2026-11-29 (the Brill grant + its 8 Gold flag)
+    const high = ((byName('High King')!.reward as { rewards?: Array<{ cards?: string[] }> }).rewards ?? [])[0]!;
     expect(mykel.cards).toEqual(['dw_brisbane']);
     expect(high.cards).toEqual(['dw_brill']);
     expect(CARD_INDEX['dw_brill']).toBeDefined();

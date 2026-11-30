@@ -18,7 +18,7 @@
  * roadmap's "every intended package has a competent pilot or is explicitly labeled unsupported".
  */
 import { ALE_IDS, type CardDef, type RuneDef, type Tribe } from '@game/core';
-import { RUNES, SETS, poolFor, runeSynergies, type SetId, type SynergyTag } from '@game/content';
+import { RUNES, SETS, poolFor, runeOfferedIn, runeSynergies, type SetId, type SynergyTag } from '@game/content';
 import { HEROES, playableHeroes } from '../../heroes';
 
 /** Membership strength: 0 = not a member; 1 = supporting (on-tribe body / generic enabler); 2 = an ENGINE piece
@@ -391,7 +391,7 @@ export function packageById(id: string): StrategyPackage {
 // ── rune affinity ──────────────────────────────────────────────────────────────────────────────────────────
 
 /** Is this rune offerable at all in `setId` (the forge's own `sets` gate)? */
-export const runeInSet = (rune: RuneDef, setId: SetId): boolean => !rune.duos && (!rune.sets || rune.sets.includes(setId)); // Duos-only runes never in a lobby build
+export const runeInSet = (rune: RuneDef, setId: SetId): boolean => !rune.duos && runeOfferedIn(rune, setId); // Duos-only runes never in a lobby build
 
 /**
  * How well a rune serves a package, in [0, 1]: 1 when a synergy tag matches the package's own tags, 0.7 when

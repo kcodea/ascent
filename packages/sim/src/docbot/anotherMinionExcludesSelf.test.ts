@@ -81,7 +81,9 @@ function factoriesOf(def: CardDef): string[] {
 type Exclusion = string | { param: string; expect: boolean; why: string };
 const SELF_EXCLUDING: Record<string, Exclusion> = {
   // ── Always excludes ────────────────────────────────────────────────────────────────────────────────────
+  spellGainGoldIfTypes: 'Pocket Change (Cascades) is a SPELL: "3 different types" counts board minions and the spell is never one, so there is no source body to exclude',
   battlecryBuffTribeOthersAttack: 'arena skips `f.uid === arena.self.uid` before buffing',
+  onConsumeBuffOthers: 'Feast Master (Cascades): the board walk skips `c.uid === self.uid` (sim/cascadesDemonsDragons.ts), driven in cascadesDemonsDragons.test.ts',
   onTribeDamagedBuffRandomTribe: 'Alan (Set 4): the arena draws its pick from `others(arena, isBeast)` (R-TARGET-03), driven in noSelfTarget ARENA_PICKERS',
   battlecryBuffTarget: 'R-TARGET-03: the reducer refuses an aim at the source and the auto-pick draws from `others(arena, …)`; Humphry\'s "every other Dragon played" also never counts its own play (2026-10-10, perPlayedTribe)',
   minionSoldBuffRandomTribeOthers: 'recruit builds `avail` as `board.filter(c => c.uid !== self.uid …)` before the seeded draw (Hank Pepe, set 3, 2026-10-21)',

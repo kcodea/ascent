@@ -12,6 +12,7 @@ import {
 import { applyReportFilters, buildBalanceExport, heroImpact, scopeReport, tierImpact, type RunTelemetryRow } from './playerReport';
 import { ALL_EPOCHS, dataQuality } from './reportCohorts';
 import { BANDS_V1, BANDS_V2, BANDS_V3, BANDS_V4, BANDS_V5, BANDS_V6, bestSources, combatsStacked, resolveRegime, tierFromDerived, withBestSources } from './reportSources';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * THE EXPORT FIX (2026-10-03, owner "yes fix these issues"; R-REPORT-04). A report field comes from LIVE
@@ -50,7 +51,7 @@ function playLobby(seed: number, opts: { dropCaptureAtWave?: number } = {}): Pla
     if (s.discover) { dispatch({ type: 'discover', index: 0 }); continue; }
     if (s.questOffer) { dispatch({ type: 'buyQuest', index: 0 }); continue; }
     if (s.chooseOne) { dispatch({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { dispatch({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { dispatch(pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { dispatch({ type: 'resolveCombat' }); continue; }
     if (s.ancients?.offer?.length) { dispatch({ type: 'pickAncient', id: s.ancients.offer[0]! }); continue; } // R-ANCIENTS-RELEASE-01
     if (s.wave % 2 === 0 && dispatch({ type: 'upgrade' })) continue;

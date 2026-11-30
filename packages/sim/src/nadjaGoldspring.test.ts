@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CONFIG, createRun, reduce, type RunState } from './index';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * Nadja's Goldspring — "Gain 1 maximum Gold" — must give a PERSISTENT lead above the base cap.
@@ -19,7 +20,7 @@ const clearModals = (s: RunState): RunState => {
     if (s.discover) s = reduce(s, { type: 'discover', index: 0 });
     else if (s.questOffer) s = reduce(s, { type: 'buyQuest', index: 0 });
     else if (s.chooseOne) s = reduce(s, { type: 'chooseOne', index: 0 });
-    else if (s.pendingTarget) s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid });
+    else if (s.pendingTarget) s = reduce(s, pendingAimAnswer(s)!);
     else if (s.runeforgeOffer) s = reduce(s, { type: 'skipRuneforge' });
   }
   return s;

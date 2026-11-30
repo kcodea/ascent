@@ -10,6 +10,7 @@ import { poolOf } from '../cardPool';
 import { CONFIG } from '../config';
 import { reduce } from '../reducer';
 import { modalOpen } from '../recruit';
+import { ancientOfferOpen } from '../ancients';
 import { runSpells } from '../spellPool';
 import { canonicalJson } from './canonical';
 import { resolveVersusFight } from './combat';
@@ -87,6 +88,9 @@ describe('Versus timeout policy (ruling 7): random legal pick, never cancel', ()
       for (let round = 1; round <= 12; round++) {
         // Play greedily, but stop at every open decision and let the timeout policy answer it.
         for (let step = 0; step < 80; step++) {
+          // An Ancient awakening with no other decision up pauses the Shop without being a `modalOpen` member: the
+          // timeout policy answers it too (`versusAutoResolve`), so the greedy pilot is never left with no legal move.
+          if (!modalOpen(run) && ancientOfferOpen(run)) { run = versusAutoResolve(run, versusTimeoutRng(seed, round, 'p1')); continue; }
           if (modalOpen(run)) {
             const kind = run.discover ? 'discover' : run.chooseOne ? 'chooseOne' : run.pendingTarget ? 'target' : run.questOffer ? 'quest' : run.powerOffer ? 'power' : run.runeforgeOffer ? 'runeforge' : 'scout';
             seen.add(kind);

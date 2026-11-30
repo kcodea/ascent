@@ -82,7 +82,9 @@ export function PracticePanel() {
       ) : (
         <div className="pho-rows">
           {import.meta.env.DEV && (
-            <OptRow label="Locations" value={setId} options={setOptions}
+            // Five places since Cascades (2026-11-29): one strip cut every name short ("Cascad"), so this row uses the
+            // three-a-row grid the Tribes row has, with the one pick lit. Dev builds only.
+            <OptRow label="Locations" multi isOn={(v) => v === setId} options={setOptions}
               hint={devSet ? 'Dev builds only. Your opponents are bots playing here.' : 'Dev builds only. Where this game is played.'}
               onPick={(v) => { sfx.tick(); setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) }); }} />
           )}

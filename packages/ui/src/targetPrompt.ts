@@ -34,7 +34,7 @@ const TRIBE_NAME: Record<string, string> = {
 };
 /** Player-facing keyword names (the renamed terms, as the cards print them). */
 const KEYWORD_NAME: Record<string, string> = {
-  T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
+  T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave', RC: 'Ricochet',
   ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
 };
 const tribeName = (t: string): string => TRIBE_NAME[t] ?? t.charAt(0).toUpperCase() + t.slice(1);
@@ -143,6 +143,11 @@ export const TARGET_VERBS: Partial<Record<string, Verb>> = {
   battlecryGrantKeyword: (c) => {
     const ks = Array.isArray(c.p.keywords) ? (c.p.keywords as string[]) : typeof c.p.keyword === 'string' ? [c.p.keyword] : [];
     return ks.length ? words('grant', ...kwList(ks)) : null;
+  },
+  // Runic Beetle's second branch (2026-11-29): the pick gets a grafted Echo. Gilded grafts the Gilded Baby.
+  battlecryGrantSummonEcho: (c) => {
+    const token = typeof c.p.tokenId === 'string' ? CARD_INDEX[c.p.tokenId]?.name : undefined;
+    return token ? words('grant', { t: 'Echo', tone: 'kw' }, { t: `: summon a ${c.golden ? 'Gilded ' : ''}${token}` }) : null;
   },
   battlecryGildTarget: () => words('make', { t: 'Golden', tone: 'kw' }),
   battlecryDestroyForSpell: (c) => words('destroy', { t: c.golden ? ' for 2 spells' : ' for a spell' }),

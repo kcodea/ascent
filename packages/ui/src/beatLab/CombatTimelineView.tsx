@@ -25,6 +25,7 @@ const KIND_LABEL: Record<string, string> = {
   reborn: 'reborn', ascend: 'ascend', rally: 'rally', toHand: 'to hand', maxGold: 'max gold',
   improve: 'improve', keyword: 'keyword', keywordLost: 'keyword lost', hpGrant: 'health',
   spellProgress: 'spell', reveal: 'reveal', tribeAura: 'aura', questTrigger: 'trigger', questComplete: 'quest complete',
+  minionQuestComplete: 'minion quest complete', handSummon: 'summon from hand',
 };
 
 /**

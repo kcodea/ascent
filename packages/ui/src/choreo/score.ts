@@ -32,7 +32,10 @@ import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
 import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
 import { hasRuneHit, runeHitsIn } from './channels/runeHits';
+import { isRicochetHit } from './channels/ricochetHits';
 import { playCombatSpellCastFx } from '../fx/spellCastFx';
+import { questCompletesIn } from './questBeats';
+import { isQuestEvolveForm } from '../questFx/questFxConfig';
 
 /**
  * The Score (choreographer phase 3) — per moment KIND, the ordered cues (channels + when they fire) that a
@@ -44,7 +47,7 @@ import { playCombatSpellCastFx } from '../fx/spellCastFx';
  * instead by `engine.ts`'s `runAttackExchangeCues` from a `useLayoutEffect` — this file still owns the score
  * DATA for both.
  */
-export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx';
+export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx';
 /** When a cue fires within its moment. `start`/`contact` are used today; `landed`/`end` are reserved for
  *  phase 3c (aura bursts) and phase 4 (authoring). */
 export type Anchor = 'start' | 'contact' | 'landed' | 'end';
@@ -206,6 +209,10 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // `summonFx` = a dust poof at the arriving unit, at +250ms (scaled) to land on the `summonpop` overshoot (the
   // "bounce") — by then the scale-in has grown the unit to a measurable, full size.
   summon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
+  // A summon FROM THE HAND, its own beat (R-HANDSUMMON-BEAT-01). The same cues as a summon: the effect itself is
+  // launched when the body is drawn (`handSummonFx.ts`), and while it plays the stock dust and sound stand down
+  // (`isHandSummonInFlight`). A Skip, where nothing flies, falls back to exactly the stock summon.
+  handSummon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
   // `rubyFx` = the Ruby-landed detonation, on every kind a Ruby buff can surface in. It is a CHANNEL and not
   // an `fxDef` binding because `kinds` holds one binding per kind and both of these already spend theirs on
   // the self-buff cue — and because a Ruby is a game event with its own meaning, like `summonFx`, rather than
@@ -232,6 +239,10 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // DORMANT until the score can anchor them to a badge/HUD node rather than a board unit.
   questTrigger: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
   questComplete: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
+  // QUEST (minion keyword): a minion's Quest completing, staged as its own beat (`questBeats.ts`). `questCompleteFx`
+  // plays the completion on the minion at the beat's start (the exclamation point, then its burst). An evolve reward
+  // is the NEXT beat, an `ascend` of its own (the flip, `onQuestEvolve`); the clock gives each its full length.
+  minionQuestComplete: [...BASE, { ch: 'questCompleteFx', at: 'start', offset: 0 }],
   // A Pummel fire LEADING a moment — reachable in a real fight when an `onDamaged` reactor's
   // non-result event (Hearth Whisperer's `handBuff`) splits it off its hit's impact (see `pummelFx` in BASE).
   // Plain BASE: the `pummelFx` scan plays it (the `fxDef` row stands down for this kind — the one-channel
@@ -389,6 +400,13 @@ export interface CueContext {
    *  the cue's fire time, whether or not a def is bound/playable, so the caller can play the card's own effect
    *  voiceline and fall back to the stock medallion pulse when nothing is bound. Optional like `onRallyPulse`. */
   onPummelProc?: (uid: string, marker: string, count: number) => void;
+  /** QUEST (minion keyword): this minion's Quest completes on this beat (`questBeats.ts`). `evolves` = its evolve is
+   *  the next beat, so the completion hands off into it. Optional like `onRallyPulse`. */
+  onQuestComplete?: (uid: string, evolves: boolean) => void;
+  /** QUEST: this minion evolves on this beat (an `ascend` into a Quest form): the caller plays the flip, and the
+   *  card shows its new form at the flip's edge-on instant. Given this, the `ascendFx` cue plays the evolve here and
+   *  NOT through `onAscend`; without it the transform plays as any other. */
+  onQuestEvolve?: (uid: string, into: string) => void;
 }
 
 /** The two units a moment is ABOUT, read off its PRIMARY event — what an authored def anchors to. `attack`
@@ -674,7 +692,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         // Skip a unit an authored per-card effect already claimed for this step (see `claimDamageFx`): its
         // impact is that effect's job, and firing the generic burst too reads as the old effect never having
         // been replaced.
-        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target)) uids.add(e.target);
+        // A RICOCHET hit (R-RICOCHET-01) lands with its own bounce (`ricochetFx`): the stock burst would double it.
+        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target) && !isRicochetHit(e)) uids.add(e.target);
       }
       // A melee clash is TWO-WAY: the defender's hit and the attacker's retaliation are both `dmg` events in
       // this one collapsed moment. Both units' hit FX were already fired by the lunge's impact channel (once,
@@ -958,10 +977,21 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'summon') uids.push(e.minion.uid); }
       if (uids.length) ctx.onSummonFx(uids);
     });
+    else if (cue.ch === 'questCompleteFx') at(cue, () => {
+      for (const q of questCompletesIn(ctx.events, moment.start, moment.end)) ctx.onQuestComplete?.(q.uid, q.evolves);
+    });
     else if (cue.ch === 'ascendFx') at(cue, () => {
       const uids: string[] = [];
-      for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'ascend') uids.push(e.target); }
+      // A QUEST evolve (the form is some Quest's `evolve` reward) is routed to its own callback when the caller has
+      // one; every other transform (Tara, Spirit Pup, an in-fight Gild) plays what it always did.
+      const evolved: [string, string][] = [];
+      for (let i = moment.start; i < moment.end; i++) {
+        const e = ctx.events[i];
+        if (e?.type !== 'ascend') continue;
+        if (ctx.onQuestEvolve && !e.gild && isQuestEvolveForm(e.into)) evolved.push([e.target, e.into]); else uids.push(e.target);
+      }
       if (uids.length) ctx.onAscend(uids);
+      for (const [uid, into] of evolved) ctx.onQuestEvolve!(uid, into);
     });
     // An AUTHORED FX def (fx/playDef) plays at this moment — in production too, since the un-gate. Guarded
     // BEFORE `at()` so the NOT-READY path costs nothing: headless, and during the window before

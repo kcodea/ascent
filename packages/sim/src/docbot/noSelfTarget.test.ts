@@ -50,6 +50,7 @@ const ARENA_PICKERS: Record<string, Record<string, unknown>> = {
   onGainCardBuffTribe: { attack: 1, health: 2 },
   battlecryBuffTarget: { attack: 2, health: 2 },
   battlecryGrantKeyword: { keywords: ['DS'] },
+  battlecryGrantSummonEcho: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' }, // Runic Beetle's Echo branch (2026-11-29): un-aimed, a random OTHER friend
   battlecryPlayRubiesRandomTribe: { count: 3, tribe: 'dwarf' }, // Shardluck (Ruby batch 2026-09-24) — the fake arena's bodies are Dwarves
   rallyGrantKeywordRandomTribe: { keyword: 'V' }, // Raven / Tort (2026-09-24)
   onTribeDamagedBuffRandomTribe: { tribe: 'dwarf', attack: 1, health: 2 }, // Alan (Set 4, 2026-10-13): "another friendly Beast" — the fake bodies are Dwarves
@@ -174,11 +175,16 @@ describe('R-TARGET-03 — every aimed Equipment refuses its granting body', () =
       continue;
     }
     it(`${eq.id} (${eq.name}, from ${granter.name}): aiming at the granter is refused, at another body it lands`, () => {
-      const s = run({ board: [body('src', granter.id), body('t', 'knit')] });
+      // A tribe-gated aim (`targetTribe`, Cascades Beasts 2026-11-29) needs another body OF THAT TYPE to land on; a
+      // two-aim Equipment (`secondTarget`, Culling Knife) also names a second minion, which is never the granter either.
+      const other = eq.targetTribe ? (eq.targetTribe === 'beast' ? 'pup' : ALL_CARDS.find((c) => c.tribe === eq.targetTribe && !c.spell && c.id !== granter.id)!.id) : 'knit';
+      const s = run({ board: [body('src', granter.id), body('t', other), body('h', 'knit')] });
       rebuildEquipment(s);
       const before = s;
-      expect(act(s, { type: 'activateEquipment', targetUid: 'src' }), 'refused').toBe(before);
-      expect(act(s, { type: 'activateEquipment', targetUid: 't' }), 'another body is fine').not.toBe(before);
+      const second = eq.secondTarget ? { targetUid2: 'h' } : {};
+      expect(act(s, { type: 'activateEquipment', targetUid: 'src', ...second }), 'refused').toBe(before);
+      expect(act(s, { type: 'activateEquipment', targetUid: 't', ...second }), 'another body is fine').not.toBe(before);
+      if (eq.secondTarget) expect(act(s, { type: 'activateEquipment', targetUid: 't', targetUid2: 'src' }), 'the second aim never lands on the granter').toBe(before);
     });
   }
 });

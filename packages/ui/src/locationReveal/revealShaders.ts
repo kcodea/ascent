@@ -59,6 +59,22 @@ vec3 wetSoft(vec3 c, vec2 q, vec3 w, float t, float k){
   return c; }`;
 
 
+/** A SKY THAT TURNS (the Cascades; data.webp's blue is where, `LocationDef.vortex` its eye): what is under the mask goes round the eye for
+ *  ever. Two copies of the picture, each carried a little way along the turn and taken back while the other shows, so it is never wound up
+ *  and at any moment is close to its rest. `m` is the mask there, `t` the time. */
+export const vortex = String.raw`uniform vec3 VX;
+vec3 turned(sampler2D tx, vec2 q, float lod, float m, float t){ vec2 d = (q - (VX.xy - OFS)) * vec2(A, 1.); float r = length(d) + .06; vec2 f = vec2(-d.y, d.x) / r * vec2(1. / A, 1.) * .075 * m / (1. + r * 1.6);
+  float p = fract(t * .045), w = abs(1. - 2. * p); return mix(textureLod(tx, q - f * (p - .5), lod).rgb, textureLod(tx, q - f * (fract(p + .5) - .5), lod).rgb, w); }`;
+
+/** RUNE LIGHT (the Cascades, `LocationDef.runes`): the carved runes are the only cyan in a violet painting, so they are found by their own
+ *  colour in whichever piece is being drawn: the light stays inside the carving and at its piece's depth. When the crystal lands a wave of
+ *  it runs out from the landing point, down the terraces; after that a slow band of it goes the same way for ever. `q` is the painting's
+ *  own space, `t` the time, `since` the seconds since the landing. */
+export const runes = String.raw`uniform float RN;
+vec3 runelit(vec3 c, vec2 q, float t, float since){ if (RN < .5) return c; float k = smoothstep(.05, .17, min(c.g, c.b) - c.r) * smoothstep(.40, .62, c.g); if (k < .01) return c;
+  float d = length((q - (VP - OFS)) * vec2(A, 1.)), lr = since - d / .62, wave = lr > 0. ? exp(-lr * 1.5) * smoothstep(0., .12, lr) : 0., x = fract(d * .55 - t * .085), idle = smoothstep(0., .10, x) * exp(-x * 7.);
+  return c + (c * 1.25 + vec3(.05, .40, .48)) * k * (wave * 1.35 + idle * .34); }`;
+
 export const vsFull = String.raw`in vec2 a; void main(){ gl_Position = vec4(a, 0.9999, 1.); }`;
 
 export const fsGround = String.raw`out vec4 o;
@@ -88,6 +104,8 @@ uniform vec2 R, pan; uniform float s, push, dof, after, drain; uniform sampler2D
 ${water}
 ${energy}
 uniform vec3 PLN; uniform vec4 FLT[4]; uniform float near_; const vec4 DEP = vec4(.0, .075, .130, .250);
+${vortex}
+${runes}
 vec2 at(vec2 rel, float dep, float k){ return VP - OFS + (rel * .962 - pan * dep) / (1. + dep * k); }
 vec2 wind(vec2 q, float amt, float gust, vec2 dir){ float n = texture(DT, q).g * amt; return q + n * (vec2(sin(q.y * 15. + s * 2.6 + q.x * 7.), .45 * cos(q.x * 13. + s * 2.1)) * .0022 * (gust * 1.4 + .22) - dir * .0034 * gust); }
 vec4 lay(sampler2D t, vec2 q, float f){ return textureLod(t, q, dof + f); }
@@ -99,11 +117,11 @@ vec2 row(vec2 rel, float k){ vec2 q = at(rel, PLN.x, k); if (PLN.y != 0.) for (i
 void main(){
   vec2 uv = gl_FragCoord.xy / R; vec2 rel = uv - VP; float rr = length(rel * vec2(A, 1.)), lt = after - waveAt(rr) + (fb(uv * 7.) - .5) * .05;
   float hv = lt > 0. ? exp(-lt * 5.) * sin(min(lt * 9., 3.14159)) : 0., gust = lt > 0. ? exp(-lt * 1.3) : 0.; float k = push + hv * .9; vec2 dir = normalize(rel + 1e-5);
-  vec2 q = at(rel, 0., k); if (PLN.z > .5) { q = at(rel, DEP.w * texture(DT, uv - OFS).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); } else q = hover(q); float wk = 1. - smoothstep(0., 1.6, dof) * .6; vec3 wm = texture(WT, q).rgb; vec3 c = wet(textureLod(L0, q + ripple(q, wm.g, s), dof).rgb, q, wm, s, wk);
+  vec2 q = at(rel, 0., k); if (PLN.z > .5) { q = at(rel, DEP.w * texture(DT, uv - OFS).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); } else q = hover(q); float wk = 1. - smoothstep(0., 1.6, dof) * .6; vec3 wm = texture(WT, q).rgb; vec3 g0 = textureLod(L0, q + ripple(q, wm.g, s), dof).rgb; if (VX.z > .5) { float vm = smoothstep(.02, .7, texture(DT, q).b); if (vm > .004) g0 = mix(g0, turned(L0, q, dof, vm, s), vm); } vec3 c = runelit(wet(g0, q, wm, s, wk), q, s, after);
   q = row(rel, k); float en = EN > .5 ? smoothstep(.04, .9, texture(DT, q).b) : 0., ring = lt > 0. ? exp(-lt * 1.5) : 0.; q = wind(q, .8, gust, dir); if (en > .01) q += drift(q, s, en, ring) - pan * .012 * en * en;
-  vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
-  q = wind(at(rel, DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, wet(t.rgb, q, texture(WT, q).rgb, s, wk), t.a);
-  q = wind(at(rel, DEP.w, k), 1.2, gust, dir); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, t.rgb, t.a);
+  vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); c1 = runelit(c1, q, s, after); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
+  q = wind(at(rel, DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, wk), q, s, after), t.a);
+  q = wind(at(rel, DEP.w, k), 1.2, gust, dir); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, runelit(t.rgb, q, s, after), t.a);
   c *= 1. - .16 * smoothstep(0., 3., dof);
   float wash = lt > 0. ? smoothstep(0., .15, lt) : 0., rich = lt > 0. ? exp(-lt * 1.9) : 0., g = dot(c, vec3(.30, .59, .11));
   vec3 ink = mix(DEEP * .5, mix(vec3(.80, .86, .95), mg(vec3(.80, .92, 1.)), .6), pow(g, 1.15)) * .80; c = mix(c, ink, drain * (1. - wash) * .92);

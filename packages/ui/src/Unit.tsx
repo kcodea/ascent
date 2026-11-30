@@ -1,4 +1,4 @@
-import { memo, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { damageMeterOf } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { grantedTriggersOfSnapshot } from './grantedTriggers';
@@ -12,6 +12,8 @@ import { keepIfSame, runSansPreviews } from './combatRun';
 import { perfMonitor } from './perfMonitor';
 import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import type { UnitFrame } from './useCombatReplay';
+import { questEvolveSource } from './questFx/questFxConfig';
+import { awaitEvolveSwap, evolveAddedKeywords } from './questFx/evolveHold';
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the
@@ -42,7 +44,45 @@ const sameKeywords = (a: string[], b: string[]): boolean =>
   a === b || (a.length === b.length && a.every((k, i) => k === b[i]));
 
 /** A combat unit — the same Card as recruit, wrapped for animations and the DS ring. */
-function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
+function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
+  // QUEST EVOLVE (owner direction 2026-11-29): the evolve is a flip, and the card becomes its new form at the
+  // edge-on instant, not when the engine's `ascend` lands (the start of its beat). So when this unit's card turns
+  // into the Quest form OF the card it was, it keeps drawing the old face (Quest paid) until the flip releases it
+  // (`evolveHold.ts`: the evolve beat claims and releases; unclaimed, it releases itself in a moment). State adjusted
+  // during render, only on a card change, so an ordinary beat costs one comparison. Stats are never held.
+  // …AND THE NEW FORM'S KEYWORDS WAIT FOR THE LANDING (owner 2026-11-30: "dont grant it the ward etc until the new
+  // minion plops down"): what the evolve added (the Ward dome, Taunt, Flurry, Cleave, ...) stays off the card until the
+  // flip has put the new minion down, a stage later than the face. The old form's own keywords are never touched.
+  const [face, setFace] = useState<{ uid: string; cardId: string; heldFrom: string | null; heldKw: readonly string[] | null; heldDs: boolean }>(
+    { uid: live.uid, cardId: live.cardId, heldFrom: null, heldKw: null, heldDs: false });
+  /** What the last committed render drew (keywords, Ward): the "before" of an evolve. Written after commit only. */
+  const drawnRef = useRef<{ keywords: readonly string[]; ds: boolean }>({ keywords: live.keywords, ds: !!live.divineShield });
+  if (face.uid !== live.uid || face.cardId !== live.cardId) {
+    const evolved = face.uid === live.uid && questEvolveSource(live.cardId) === face.cardId;
+    const was = drawnRef.current;
+    const added = evolved ? evolveAddedKeywords(was.keywords, live.keywords) : [];
+    const ds = evolved && !!live.divineShield && !was.ds;
+    setFace({ uid: live.uid, cardId: live.cardId, heldFrom: evolved ? face.cardId : null, heldKw: evolved && (added.length > 0 || ds) ? added : null, heldDs: ds });
+  }
+  const current = face.uid === live.uid && face.cardId === live.cardId;
+  const heldFrom = current ? face.heldFrom : null;
+  const heldKw = current ? face.heldKw : null;
+  const heldDs = current && face.heldDs;
+  const holding = !!heldFrom || !!heldKw || heldDs;
+  useEffect(() => {
+    if (!holding) return;
+    return awaitEvolveSwap(live.uid, {
+      swap: () => setFace((f) => (f.heldFrom ? { ...f, heldFrom: null } : f)),
+      land: () => setFace((f) => (f.heldFrom || f.heldKw || f.heldDs ? { ...f, heldFrom: null, heldKw: null, heldDs: false } : f)),
+    });
+  }, [holding, live.uid]);
+  const heldDef = heldFrom ? CARD_INDEX[heldFrom] : undefined;
+  const shownKw = heldKw?.length ? live.keywords.filter((k) => !heldKw.includes(k)) : live.keywords;
+  const kwLive: UnitFrame = heldKw || heldDs ? { ...live, keywords: shownKw, divineShield: heldDs ? false : live.divineShield } : live;
+  useLayoutEffect(() => { drawnRef.current = { keywords: kwLive.keywords, ds: !!kwLive.divineShield }; });
+  const u: UnitFrame = heldDef
+    ? { ...kwLive, cardId: heldDef.id, name: heldDef.name, tribe: heldDef.tribe, tribe2: heldDef.tribe2, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true, minionQuestStopped: undefined }
+    : kwLive;
   // How many units actually re-rendered this second — the memo above is supposed to keep this at 1–3 per
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');
@@ -77,7 +117,11 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
   const enemyScalers = useGame((s) => s.run.lastCombat?.enemyScalers);
   // Vaultkeeper: its improve is a RUN-WIDE tally (owner 2026-10-20), so the player's body reads the run's count; a foe
   // reads the count its snapshot stamped into the body's tally slot. Constant through a fight (nothing is played).
-  const runTally = useGame((s) => (foe ? undefined : runTallyFor(u.cardId, s.run.tribeUnionPlays)));
+  // War Colt (Cascades Beasts): a foe reads ITS run's tallies off the fight (`enemyScalers.tribeUnionPlays`), so a
+  // body summoned mid-fight prints the count its Rally pays too. An older capture carries none and keeps the stamp.
+  const runTally = useGame((s) => (foe
+    ? (s.run.lastCombat?.enemyScalers?.tribeUnionPlays ? runTallyFor(u.cardId, s.run.lastCombat.enemyScalers.tribeUnionPlays) : undefined)
+    : runTallyFor(u.cardId, s.run.tribeUnionPlays)));
   const spiritTallyShown = runTally ?? u.spiritTally;
   // Rune of the Zoo: Beardsley's combat text prints the NEXT summon's live grant. A primitive selector — units
   // only re-render when the summon tally actually moves (a rare board-reflow beat), and only with the rune held.
@@ -156,6 +200,7 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
         grantedRallyShout: u.grantedRallyShout, // Auctioneer × War: the granted Rally prints in combat too
         taughtSpellId: u.taughtSpellId, // a Mage-Pup names the spell it was taught
         spellProgress: u.spellProgress, spiritTally: spiritTallyShown, ascendProgress: u.ascendProgress, summonBonus: u.summonBonus,
+        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, // QUEST (minion keyword): ticks live mid-fight
         overflowBonus: u.overflowBonus, hpGrantBonus: u.hpGrantBonus, eotBonus: u.eotBonus, eotTick: u.eotTick,
         sellBonus: u.sellBonus, attackSeen: u.attackSeen, permaGain: u.permaGain,
         // Squirl Scout's snowball LIVE (R-TEXT-11): a combat Squirl Scout Shout grows it mid-fight, and the replay's
@@ -197,7 +242,7 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
         tier7Access: foe ? false : hasTier7Access(run),
         zooSummons: foe ? undefined : zooSummons, // Beardsley + Rune of the Zoo: the next summon's live grant
 
-        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
+        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
         // Set 3 Spirits: the shared Reveler value + Spirits played this turn, frozen for the fight (Kindled Sprite's
         // Rally, Nurturer, the Revelers, Luminary). Player-side only, like the other run-scoped scalers.
         revelerX: foe ? enemyScalers?.revelerX : run.revelerX, revelerExtra: foe ? undefined : run.revelerExtra /* Rune of the Traveling Festival (player side; a foe Reveler is never sold mid-fight) */, spiritsPlayed: foe ? enemyScalers?.spiritsPlayed : spiritsPlayedThisTurn(run),
@@ -237,6 +282,9 @@ function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
       ascendProgress: u.ascendProgress, attackSeen: u.attackSeen,
       avengeSeen: u.avengeSeen, bleedAttacks: u.bleedAttacks,
       damageDealt: u.damageDealt, // Pummel (Han Gover 40, Goldvein 6): the lifetime damage meter, seeded from the run card and ticking on each landed hit it deals; prints `total mod X`
+      // QUEST (minion keyword): the tally ticks live off each `minionQuestProgress` event. A body that does not track
+      // (a Risen / summoned copy) carries no counter and shows none; a paid one shows none.
+      minionQuestProgress: u.minionQuestStopped ? undefined : u.minionQuestProgress, minionQuestDone: u.minionQuestDone,
       // orbitTick deliberately absent: Orbits are a shop mechanic, no combat counter (audit 2026-08-06).
     }) ?? undefined,
     // Combat: the counter fades in on each tick and fades out after ~3s (see `.stepcounter.ephemeral`).
@@ -310,6 +358,9 @@ export const Unit = memo(UnitInner, (a, b) =>
   // compared below for bleed cards only.)
   a.u.avengeSeen === b.u.avengeSeen &&
   a.u.ascendProgress === b.u.ascendProgress &&
+  a.u.minionQuestProgress === b.u.minionQuestProgress && // QUEST (minion keyword): only its own ticks move it
+  a.u.minionQuestDone === b.u.minionQuestDone &&
+  a.u.minionQuestStopped === b.u.minionQuestStopped && // QUEST: the tally leaves a body that stopped tracking (it died)
   a.u.hpGrantBonus === b.u.hpGrantBonus &&
   a.u.spellProgress === b.u.spellProgress &&
   a.u.shopSpellsLive === b.u.shopSpellsLive && // ticks only on a Shop-spell cast mid-fight (rare) — Cinderchef's live gain

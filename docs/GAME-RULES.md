@@ -2045,6 +2045,14 @@ reductions, Amplified). A rune is never gilded, so it is always the plain versio
 collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.ts` (`grantRuneEquipment`,
 `syncRuneEquipment`), `GrantedEquipment.sourceKind: 'rune'` (R-RUNE-EQUIP-01).
 
+**What an Equipment aims at (Cascades, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
+`none` (fires on the press), `friendly` (arm, then pick a minion on your board) and `shop` (arm, then pick a
+**minion in the Shop row**, never a spell or a Ruby offer: Fine Dining's Napkin). A `friendly` Equipment may also
+name a `targetTribe` (Pit Warden's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
+activation at all: no Gold, no charge. The reducer enforces it and the aim lights up exactly the legal picks
+(`equipmentAimLegal`, `sim/cascadesDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
+Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) picks a random legal target.
+
 **Charges (2026-09-11):**
 - **Every Equipment has its OWN charge, once per turn.** Holding Bloodpot and Titan Hammer, you may activate
   each once per turn. Own charges reset at Start of Turn; nothing carries across turns.
@@ -2057,6 +2065,15 @@ collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.
   from green 2 to plain 1, and A can still be activated once more on its own charge. Only when the pool is 0
   does an activation spend that Equipment's own charge (it then reads 0 and its button disables; the others
   still read 1).
+- **More own charges (Cascades, 2026-11-29).** An Equipment's own charges per turn = 1 + 1 per **Tool Belt**
+  rune held + **Grand Architect**'s aura while it is on your board (+1, Gilded +2; several Architects do not
+  stack). Read live: an Architect played mid-turn adds its charge at once, one that leaves takes its unused charge
+  with it. The shared pool and Overcharge's free first activation sit on top, unchanged. One rule:
+  `equipmentOwnCapacity`.
+- **Cost (one rule, `equipmentCostOf`).** Flat reductions add: base, minus Grand Architect's aura (1, Gilded 2),
+  minus **Tune-Up**'s discount on that Equipment's next use, minus Efficient Tooling (2 per copy, first activation
+  each turn). Then the "costs 0" rules override (Quick Release, Overcharge's free first activation, Empty Hands,
+  the Last Tool). Never below 0. **Tune-Up** gives the selected Equipment all its own charges back.
 - Swapping the selected Equipment is **free** (no Gold, no charge). Activation is **atomic** (validate, pay,
   spend, resolve in one action — a cancel costs nothing by construction). Gold cost, temporary cost
   reductions, extra-trigger repeats and Choose One on an Equipment are unaffected by charges.
@@ -2808,8 +2825,9 @@ have none, for bots, or with opponent cosmetics off), with no art, name, text or
 - It starts from the hand their recorded board carried into the fight (its minions, then its spells; an older
   recording without a hand shows none).
 - A card the opponent gains mid-fight joins it **the moment it arrives**, as yours do (R-HAND-01).
-- A minion they summon from hand lifts out of **that** card and lands with the shared lift-and-land
-  (R-HANDSUMMON-FX-01); a copy summon greys the card for the fight, exactly as yours does.
+- A minion they summon from hand comes out of **that** card with the shared summon-from-hand effect: the face-down
+  card swells toward their board and a card-shaped light travels into the slot (R-HANDSUMMON-FX-01, rebuilt 2026-11-30);
+  a copy summon greys the card once it is spent, exactly as yours does.
 
 Presentation only: nothing here changes the fight.
 
@@ -2907,7 +2925,7 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Immune, Stealth and
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
   Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
@@ -3040,6 +3058,9 @@ A minion with **Rise** (or **Rebirth**) that dies resolves in this order, in **c
    room reads "**Overflow:** …", and the glossary defines it as *"When a minion is summoned, but does not have
    space on your board."* It fires in the shop and in combat alike (the `summonOverflow` trigger).
 
+4. **THEN** a hand card that answers the death (Griff) summons itself, to the right of the returned body
+   (R-GRIFF-01, owner 2026-11-30). Other on-death watchers (step 2) still resolve before the return.
+
 So on a full board a **Warden Rodrick** dies, his Spear Warden takes his slot, and Rodrick does not come back.
 A Rise minion whose Echo summons nothing (Sergeant) still rises on a full board — the slot its death freed is
 still free. This **reverses the 2026-09-09 ruling** under which a rising body held its slot through its Echo
@@ -3100,6 +3121,35 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
 
 ---
 
+### Ricochet — half the swing's damage to 2 random other enemy minions (owner keyword 2026-11-30, R-RICOCHET-01)
+
+The owner asked for a keyword where *"half of this minion's damage is also dealt to 2 random enemy minions"*, given to
+Pit Lord instead of Cleave, and named it Ricochet the same day (the rule's evidence keeps the full quotes). Glossary: **"When this attacks, half its damage is also dealt to 2 random other enemy
+minions."** Badge code `RC`.
+
+- **Trigger:** when this minion ATTACKS (each swing, so Flurry splashes twice). Not when it is attacked. Combat only.
+- **Amount:** half the damage the swing deals its target (Attack, doubled by a Critical Strike), rounded UP, so a
+  1-Attack swing still splashes 1. Read from the swing, not from what the target's Ward let through.
+- **Targets:** 2 DISTINCT random enemy minions still standing, never the swing's target, never the hero, drawn from
+  the fight's seeded stream (only when a Ricochet body swings, so no other fight changes). One other enemy: it alone.
+  None: nothing.
+- **Each hit is ordinary damage dealt by the attacker:** a Ward pops and blocks it, Immune ignores it, Execute rides
+  it exactly as it rides Cleave's splash, the struck minions do not hit back, on-damaged and Demon-damage reactions
+  fire, and a kill is the attacker's kill (Slaughter, Pummel).
+- **Order:** part of the swing's simultaneous clash, like Cleave. Its hits land in phase 1 (after the main hit and the
+  retaliation, so they read as a consequence of the hit) and its deaths in phase 2 with the clash's others, where
+  Cleave's sit: splash victims, then the target, then the attacker.
+- **With Cleave** (no card has both today): both apply. A neighbour Cleave already felled is not standing and is not
+  picked; a neighbour Cleave hit and left standing can be, and takes both. A body hit by both dies once and is killed
+  once.
+- **Who has it:** Pit Lord (Cascades, Sparky's evolve), instead of Cleave. It is in no keyword grant pool, Discover,
+  rune or hero power.
+- **Presentation:** its own beat right after the impact (`ricochetFx/`, `choreo/channels/ricochetHits.ts`): the hit
+  kicks a burst off the target and two stone fragments glance off it and carom on high arcs to the two minions, in
+  the attacker's tribe light; each number pops as its fragment lands (about 0.28 s after the hit at 1x).
+
+---
+
 ### Pummel (X) — the damage-dealt threshold trigger (owner keyword 2026-09-21)
 
 **Pummel (X): Triggers each time this minion has dealt another X damage. The damage count carries over
@@ -3140,6 +3190,198 @@ Bodies today:
 The fire is a combat event (`pummelTrigger`, one per payout, emitted after the `dmg` that crossed
 the multiple and before the payout's own events), which the replay presents with the owner-authored
 `pummel-trigger` FX on the body's medallion (see `docs/combat-events.md`).
+
+### Cascades (Set 5): a location that is not live (owner 2026-11-29)
+
+The Quest minions, the new Equip minions and their Equipment, the five new Shop spells and eight new runes described
+below were built as an expansion of The Outskirts and moved to a location of their own the same day (owner: "fix it so
+the outskirts remains as is and this is for a location called cascades"). **None of them is in The Outskirts.** Set 2
+keeps the roster and the rune pool it had.
+
+- **Cascades is Set 5, switched off.** Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays
+  Cascades from Practice's dev-only Locations row (bots only, nothing is saved).
+- **Its roster**: The Outskirts' minions and spells, less fifteen minions (Beev, Packstrider, Beardsley, Cinderchef,
+  Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
+  Kringle, the Curator), plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg
+  Runner, Pourman, Champion Inu, Foamguard, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend,
+  Titan Sculptor), plus the new cards. 194 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves,
+  35 Neutrals, a dual-type minion counted in both), 74 Shop spells, 16 Quest minions, 16 Equip minions. Dwarf King,
+  Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
+- **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
+  Outskirts', without the Zoo, with Efficient Tooling, Overcharge and Empty Hands, and with the eight runes built for
+  it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board, Griff's Nest).
+- **It has no art yet**, so it has no reveal: the gate opens straight onto hero select (`docs/locations.md`).
+- **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
+  the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
+  Pourman, Valyou, Grim and Runic Beetle are one card each wherever they appear, and Rune of the High King also makes
+  your Brills trigger every 8 Gold spent wherever it is offered.
+- The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
+  set, and today only Cascades has cards that use the new ones.
+
+### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
+
+**Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
+the `journey` counter are untouched. This is a keyword on a MINION: one goal, counted on that copy, and one reward,
+paid once. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
+`tickMinionQuests` function in `simulate.ts`) so the two are never confused.
+
+**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The counter is printed on the
+card.** Printed form: `Quest: play 6 Beasts. (4/6) Reward: get Griff.`
+
+Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed by the owner 2026-11-29):
+
+- **One-time payout.** A Quest completes exactly once. Its progress shows on the card on every surface.
+- **Progress is per board instance.** It starts at 0 when the minion enters your board, counts only while the
+  minion is on your board (never in hand, never in the Shop), and persists across turns and fights. A copy of the
+  card is another instance and starts its own Quest at 0.
+- **A minion never counts its own arrival.** It starts counting once the action that put it on the board has
+  finished, so its own play, its own Shout and the buffs it received on the way in do not count.
+- **Death stops tracking for that fight.** A Quest minion that dies in combat stops counting combat tasks for the
+  rest of the fight. What it counted before dying is kept and comes home. A Risen or Rebirth body does not track,
+  and neither does a copy or a summoned body.
+- **Both sides are the same.** An enemy Quest minion counts, completes and evolves in combat exactly like yours
+  (a recorded or bot seat's Shop-side rewards have no bot logic; its board snapshot carries its counter).
+- **"Spend N Gold"** counts Gold spent while the minion is on your board, through the one Gold-spend chokepoint
+  (`spendGold`), at the counted amount every other spend meter reads.
+- **When the reward lands.** An **evolve** happens the moment the Quest completes, in the Shop, at End of Turn or
+  mid-fight (on the combat body, and it carries back to the board card). Every other reward (a Discover, max Gold,
+  a card, a Shop buff, a Triple Reward) is given the moment the Quest completes in the Shop, and at the **start of
+  the next Shop** when it completes at End of Turn or in a fight, as that minion's own Start of Turn beat.
+- **Evolve keeps the body.** Current stats, buffs, Gilded and keywords stay; only the card changes (the new form's
+  printed keywords are added). It is the same swap as Tara's ascend, and both now run through one function
+  (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
+  or effect) is an evolve into a form with the same name and art.
+- **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
+  three. If any copy had already completed, the Gilded one is complete and never pays again. The goal count does
+  not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
+  the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
+  gives ONE Gilded copy of the card, not two plain copies.**
+
+Goal kinds (`CardDef.quest.goal`, each counted at the one place the event already happens):
+
+| kind | counts | where |
+|---|---|---|
+| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled when it showed up: on its Shop card, where it is printed before you buy, else on reaching your hand or board; never re-rolled after) | Shop |
+| `summonCombat` | minions summoned on your side in combat (`tribe` narrows it; a Rise return is a summon) | combat |
+| `rally` | Rally triggers on your side, every fire | Shop and combat |
+| `consume` | minions you Consume (Fodder and Shop minions) | Shop |
+| `damageDealt` | damage THIS minion deals (overkill counts, a hit that does not land does not) | combat |
+| `shout` | Shout triggers on your side, every fire | Shop, End of Turn and combat |
+| `spellCombat` | spells your side casts in combat | combat |
+| `goldSpent` | Gold you spend | Shop |
+| `buffed` | stat gains landing on THIS minion, one per gain (a Gild is not a gain) | Shop and combat |
+| `rubies` | Rubies you get, per Ruby that lands in hand (Rubies earned in a fight count when they arrive) | Shop |
+| `sell` | minions you Sell (`tribe` narrows it) | Shop |
+| `turns` | turns this minion starts on your board | Start of Turn |
+
+Reward kinds (`CardDef.quest.reward`): `card` (get a named card), `discover` (a minion Discover at an exact tier
+and optional tribe; no tier = your Shop tier), `evolve` (become a named form), `shopBuff` (minions in the Shop get
++A/+H for good, the same channel as "give minions in the Shop"), `maxGold` (above the cap), `tripleReward` (the
+reward a triple gives).
+
+Details as built:
+
+- An **`ownType`** Quest ("play 6 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
+  run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
+  Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
+  (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
+- A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights.
+- The counter is written back from a fight whether the fight was won or lost.
+- In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). In the
+  raw log both are silent riders: they never add or split a beat. In the Shop a completion stamps
+  `RunState.minionQuestFx`.
+- **The tally** (owner, session of 2026-11-29 and 2026-11-30: "quest minions need their tallies below them like avenge and other counters"). A
+  Quest minion on the board wears its count under the card as current / goal, the same step counter Avenge and the
+  other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
+  summoned or Risen body, a body that died) wears none, and a paid Quest wears none.
+- **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
+  need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
+  the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
+  the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
+  ring going out, and lands (about 1.2 s). The card is its old form, with its old keywords, until the swap at
+  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Ward, Kong's Flurry, Cleave,
+  Rally and the rest) appear only when the new minion lands (owner, Claude Code session, 2026-11-30: "dont grant it
+  the ward etc until the new minion plops down"), in the Shop, at End of Turn and in a fight on either side. The
+  engine grants them when it always has; only the drawing waits, and a skip shows everything at once. The first look (a gold streak and a light column) was rejected by the owner
+  on 2026-11-30 and rebuilt to his description. The evolve is its OWN combat beat, held for its full length, after the
+  Quest complete beat; an evolve earned at End of Turn plays on the Shop board before the fight starts.
+  In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat
+  (`choreo/questBeats.ts`): right before that minion's `ascend` when the reward is an evolve, else before the next
+  swing. A minion that dies as it completes keeps the silent rider. One table of times (`questFxConfig.ts`
+  `QUEST_FX`) drives the combat clock and the Shop sequence. Tara's ascension is untouched.
+- **The Quest goes off first, then its reward** (owner, Claude Code session, 2026-11-30: "For quest rewards, I want
+  the quest animation to go off first fully, then a discover or whatever would happen after"). The engine pays the
+  reward where it always has; the screen holds it until the Quest complete beat has ended (its arrival, hold, burst and
+  settle, 1 s), and nothing of the burst is left on screen when the reward appears. In the Shop: a Discover opens after
+  it, a granted card (a Card reward, a Triple Reward) enters the hand after it (or the board, when a full hand sent it
+  there), the Shop offers' numbers and the Shop-wide aura of a Shop buff land after it, and the Gold pill's next-turn
+  figure moves after it (`questFx/questRewardHold.ts`). At the start of the next Shop, a Quest paid on its Start of Turn
+  beat plays first and the beat's payoff lands after it (`planSotBeats`' Quest lead). In a fight only an evolve pays,
+  and the evolve beat waits for the whole Quest complete beat. Presentation only: a skip lands everything at once and
+  reaches the same state.
+  Reduced motion: the exclamation point fades in and out where it stands, and the evolve dissolves through a soft
+  veil of light (no shake, lift or flip).
+- **The light wears the minion's tribe colour** (owner, Claude Code session, 2026-11-30: "can you also make the
+  animation assets colored based on their tribe?"). Glows, bloom, sparks, rings, rim light, the charge and reveal light
+  and (subtly) the dust take the game's own tribe colour (`--t-<tribe>`), lifted into a bright light so dark hues still
+  read on the board (`questFx/questPalette.ts`). The exclamation point's gold metal, its sheen and its shards stay gold.
+  Neutral and All-types keep the gold; a dual-tribe minion uses its first tribe. An evolve charges in the old form's
+  colour and reveals in the new form's.
+- **They stay with the minion and always finish** (owner, Claude Code session, 2026-11-30: "make sure in combat and in
+  recruit that it stays with the minion and completes cleanly"). The picture follows its minion when the row moves (a
+  buy, sell, play, drag, summon or death); if the minion leaves (sold, consumed, died, picked up by a drag) the picture
+  fades out at once, the card is never left lifted, and an evolve's new form still arrives. Several Quests at once each
+  play fully on their own minion, and each reward waits for its own Quest. Rapid input never shortens them. A sound a
+  Quest started always plays to its end; the same sound from several Quests at the same instant is softened, at most three.
+- Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
+  own text instead).
+
+The Quest cards are the sixteen Quest minions of Cascades (Set 5, not live); no set a player can reach has one.
+Not built: Consume and Sell and the other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
+mid-fight does not track.
+
+### The Cascades Beasts: rules as built (owner design 2026-11-29)
+
+Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Kong), four Equipment and the Epic rune Griff's Nest
+(`SET5_BEASTS`, `content/equipment.ts`, `core/src/effects/cascadesBeasts.ts`). The rules they added:
+
+- **"Played this game" is a run tally.** War Colt's Rally (*give the minion to the right +1/+2 for every Beast you
+  played this game*) reads the run's count of Beasts played from hand (`RunState.tribeUnionPlays`, the Vaultkeeper
+  tally). It counts from the start of the game whether or not a War Colt is owned, and War Colt's own play counts.
+  The count is frozen for a fight (nothing is played in combat) and rides the combat side and a board snapshot, so an
+  opponent's War Colt pays its own run's count. The card prints the current grant.
+- **"After a friendly Beast attacks" waits for the swing.** Bloodmoon Alpha's grant lands once the attack that
+  raised it has resolved (damage, deaths and their cascades), as its own step, so the attacking Beast swings at its
+  old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
+  attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
+  counts as its attack, and the buff is permanent like any Shop buff.
+- **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
+  copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
+  in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
+  **Griff's Nest**, twice. Any Beast death counts, a Rise or Rebirth death included. Griff resolves **after** the dying
+  minion's own Echo **and** its own return (owner 2026-11-30: *"griff is summoning ahead of rise which is wrong, the
+  rise should resolve first"*): the risen or reborn body comes back first and Griff lands immediately to its right; a
+  Beast that dies for good has Griff land beside where it fell. A full board (the return included) spends nothing:
+  the card waits for the next Beast death. In combat the summon is its own beat (R-HANDSUMMON-BEAT-01), and the hand
+  card greys only once it has no summons left this fight. A locked hand card never leaves the
+  hand, and a Griff played to the board is a plain 3/3. It is combat-only: a Beast destroyed in the Shop does not
+  summon it. Both sides work the same way.
+- **Cluck's gain is permanent in both phases.** A Beast played or summoned in the Shop, or summoned in a fight,
+  grows it; the combat gain carries back to the board card.
+- **A tribe-gated Equipment aim.** Treat Bag, Leash and the Culling Knife name "a friendly Beast"
+  (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
+  the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
+- **The Culling Knife aims once, and the heir is random** (owner 2026-11-30). You pick only the Beast to destroy. A
+  random other friendly minion (the run's seeded RNG, `randomSecond`) takes its current stats, doubled when Gilded.
+  The heir is never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion on the board the Beast
+  is not a legal aim, so nothing lights and nothing is paid. The stats land first, then the destroy is a real Shop
+  death: the Beast's Echo fires, death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim,
+  `secondTarget`, stays as a general capability; no Equipment uses it.)
+- **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
+  play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
+  keywords) and gains +3/+3 as a hand card.
+- **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 
@@ -3303,7 +3545,9 @@ The cards:
   +1 Attack. Avenge (3): Improve this by +1 Attack.* A Beast played or summoned in the Shop keeps the buff; a Beast summoned
   mid-fight (a Rise or Rebirth return included) gets it for that fight only. Each Avenge raises the grant at once, and that improvement is permanent on that
   Kennelmaster (its `summonBonus`, carried back). Gilded is +2 improving +2. It never buffs itself.
-- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8.* (gilded +16/+16). The 2026-09-24 per-game Echo tally is gone.
+- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8. Improves with Spell Power.* (gilded +16/+16). Since
+  2026-11-29 the grant is (8 + the side's Spell Power) per stat when the Echo fires, and Gilded doubles that total; an
+  enemy Grim reads the enemy side's Spell Power. The card prints the live number. The 2026-09-24 per-game Echo tally is gone.
 - **Armadiyo**, **Trophy Stalker**, **Beastial Swarm** (a Shop Beast death also pays it; its Avenge level
   persists), **Pack Mentality** (a Start of Combat grant whose level improves and persists) and **The Old Hunt**
   follow the same pattern.
@@ -3442,8 +3686,8 @@ cards. New Dragons:
   Attack at death, to 2 different other friendlies. A combat buff in combat; permanent from a Shop Echo. Gilded: twice.
 - **Well Watcher** (T5 8/8): "**Whisper:** **Discover** a **Dragon**." Its Whisper, **Well of Dragons**, needs no
   target. A Gilded Well Watcher's Well opens two Discovers.
-- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+3 Health**." Every spell: Shop spells, Gifts,
-  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +6.
+- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+4 Health**." (+3 until 2026-11-29) Every spell: Shop spells, Gifts,
+  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +8.
 - **Woozy** (T3 5/3): "**Avenge (3):** Get **2** random **Whispers**." Drawn from the Whispers of your tier and below. Gained in combat, they
   arrive in the next Shop's hand and follow every Whisper rule there (they fade at that turn's End of Turn if unused).
   Gilded: 2 Gilded Whispers.

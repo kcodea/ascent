@@ -592,7 +592,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/choreo/channels/flurryGiven.ts; packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.W, the per-card def); packages/ui/src/fx/flurryHold.ts; packages/ui/src/Card.tsx (the held swirl); packages/ui/src/Recruit.tsx (the mid-turn board read); packages/ui/src/fx/runeKeywordBeams.ts' },
     ],
     contentIds: ['beetle'],
-    currentBehaviour: 'PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
+    currentBehaviour: 'NOTE 2026-11-29: Runic Beetle no longer has a Flurry option (R-CARDNOTES-1129-13), so no minion sends this effect today. PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
       + 'R-FX-KEYWORD-ORIGIN-01 covers them. No card gives another minion Flurry in combat today, so there is no combat '
       + 'minion path. In combat a rune-given Flurry is matched only when the grant names no source. The pure parts are '
       + 'pinned (the giver, a real play through the reducer, the call sites); none of it had been seen in game by the '
@@ -815,5 +815,64 @@ export const ORDERING_RULES: GameRule[] = [
       + "returned landing time adds the landing layer's Stagger x k. Sound layers do not stagger, and the no-stacking "
       + "rule still lets only the first tendril of a burst sound.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/ancientTendrilReadiness.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  // ── Cascades, 2026-11-29: the Quest complete and evolve moments, and "after ... attacks" ──
+  {
+    id: "R-FX-MINIONQUEST-01",
+    title: "Quest complete and evolve play as their own moments, in the Shop and in a fight",
+    statement: "When a Quest completes, an exclamation point pops in on the minion's top rim, holds a beat, and bursts into sparks and dust, and only when that has fully played does its reward appear: a Discover opens, a card enters the hand, the Shop's numbers or the Gold pill move, or the evolve begins. When a minion evolves, the card itself shakes, lifts, flips over, flips back as the new card with sparks and a ring going out, and lands; the swap happens while the card is edge-on. The keywords the new form adds (its Ward, Taunt, Flurry, Cleave and the rest) appear only when it lands, never before the swap or at it; until the swap the card shows its old form with its old keywords, and its stats change with the face. In a fight each is its own beat, in order: the event that finished the Quest, the Quest complete beat, then the evolve beat, and nothing else resolves while the card is flipping. An evolve earned at End of Turn plays on the Shop board before the fight starts. A minion that dies as it completes plays none. Normal, accelerated and skipped playback reach the same final state as the raw log, and a skip leaves nothing scheduled. The Shop and the fight read one table of times. Tara's ascension and Spirit Pup's transform are untouched.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (after the first look, which he rated 1/10)", quote: "Quest complete should have an exclamation point show up and burst with like sparks and dust. Evolution should be a shake, card lift, card flip and when it flips back over it's the new card with pixi sparks and a ring emanating then it lands back down. This will need its own combat beat as well." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "For quest rewards, I want the quest animation to go off first fully, then a discover or whatever would happen after" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (rapid play)", quote: "can you clean that up and make sure in combat and in recruit that it stays with the minion and completes cleanly?" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "for vault lord (and others) when a minion evolves, dont grant it the ward etc until the new minion plops down. he gained it before the animation played." },
+      { kind: "code", ref: "packages/ui/src/questFx/questRewardHold.ts (what the Shop holds back, and until when); packages/ui/src/sotBeats.ts planSotBeats (a Quest beat's lead); packages/ui/src/choreo/questBeats.ts; packages/ui/src/choreo/replayOrder.ts; packages/ui/src/choreo/clock.ts questHoldMs; packages/ui/src/questFxConfig.ts QUEST_FX; packages/ui/src/questFx.ts (playEvolve onLand at EVOLVE_AT.land); packages/ui/src/questFx/evolveHold.ts (combat: the face at the edge, the added keywords at the landing); packages/ui/src/Recruit.tsx (RunState.minionQuestFx; QuestStamp.evolveKw, eotEvolveAloft); packages/ui/src/fx/defs/minion-quest-complete.json, minion-evolve-gather.json, minion-evolve.json" },
+    ],
+    currentBehaviour: "PARTIAL, rebuilt 2026-11-30 to the owner's description (Cascades, not live); the owner has not yet approved the rebuilt look. From 2026-11-30 (round 6) every reward waits for the Quest complete beat to end (packages/ui/src/questFx/questRewardHold.ts, sotBeats.ts planSotBeats). Known gaps: a Reward paid at the start of the next Shop is wired to that minion's Start of Turn beat but that path was never watched live (tests only); skip and accelerated playback are covered by tests only; round 8 (2026-11-30): the effects follow their minion, end cleanly when it leaves, run independently when several overlap (one live Shop entry per stamp), are exempt from rapid-input shortening, and never stop a sound they started (questFx/questFxFollow.test.ts); the first evolve of a session measured one long frame at the swap (18 ms at 1920x1080) with no script in it, and an unexplained 33 to 49 ms frame appeared in about one combat capture in four, not tied to these effects and not ruled out. 2026-11-30 (owner report, Vault Lord): the new form's keywords used to show before the animation (Shop: on the commit, before the Quest complete; combat, either side: on the evolve beat's first frame, on the old face; End of Turn: at the swap); they now appear on the landing frame in every path (engine unchanged; questFx/evolveKeywords.test.tsx). Fixed on the way: effects once failed to draw for a whole session when a def was read before the Pixi primitives had loaded (packages/ui/src/fx/playDef.ts).",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/questBeats.test.ts", "packages/ui/src/questTally.test.tsx", "packages/ui/src/questFx/questRewardHold.test.ts", "packages/ui/src/questFx/questFxFollow.test.ts", "packages/ui/src/questFx/evolveKeywords.test.tsx"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: "R-AFTER-SWING-01",
+    title: "\"After ... attacks\" waits for the swing to finish",
+    statement: "An effect worded \"After a friendly Beast attacks\" or \"After this attacks\" lands once the attack that raised it has fully resolved (its damage, the deaths and what they set off), as its own step. So the attacker swings at its old Attack. Each swing of a Flurry settles its own. A minion that died attacking still attacked; an effect whose owner is dead pays nothing. In the Shop a Rally firing counts as that minion's attack.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_bloodmoon", quote: "After a friendly **Beast** attacks, give your **Beasts** **+4/+6**." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the after-the-swing queue, drained when a swing has resolved); packages/core/src/effects/cascadesBeasts.ts" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: a Shop Rally counts as an attack, and the buff reaches the Beasts alive at that moment only.",
+    contentIds: ["b2_bloodmoon"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-HANDSUMMON-BEAT-01",
+    title: "A minion summoned from the hand is its own combat beat, after the death and the return that caused it",
+    statement: "In combat, a minion summoned out of the hand on a death (Griff, Tide Caller and Dreaming Deep) is its own beat, credited to the hand card. It plays after everything that caused it has shown: the death, the dying minion's Echo, then its Rise or Rebirth return. The clock waits a short lead before it, then holds the whole effect (the hand card lifts, the light travels, the minion forms and settles) before the next swing; nothing else resolves in that window. Two hand summons in one death step are two beats, in order. Skipped and accelerated playback reach the same board.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers" },
+      { kind: "code", ref: "packages/ui/src/choreo/kinds.ts (a summon carrying fromHandUid compiles to the handSummon kind); packages/ui/src/choreo/clock.ts handSummonShownMs; packages/ui/src/handSummonConfig.ts HAND_SUMMON_LEAD_MS, handSummonBeatMs" },
+    ],
+    currentBehaviour: "Built 2026-11-30. No live set reaches it (Set 2 has no hand-summon card); the owner has not yet seen it. A Shop hand summon has no combat beat: it plays on the commit that made it. The Rally summon of Seedling Spirit is absorbed into the wind-up of its swing (it never leads a moment), so it stays part of that swing.",
+    contentIds: ["b2_griff", "sp3_dreamtide"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/handSummonBeat.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: "R-COMBAT-ENTER-ONCE-01",
+    title: "A minion summoned mid-fight enters once: the opening arrival never replays on it",
+    statement: "The foe board's arrival bounce plays only at the opening of a fight, under the curtain. A minion summoned during the fight (any source, either side) enters with its summon and nothing else; when its summon beat ends it stays exactly where it landed.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (critic review of the hand-summon round 4, relayed)", quote: "the summon from hand animation is a 6/10, please clean it up and make it a AAA experience" },
+      { kind: "code", ref: "packages/ui/src/styles.css (the enemyarrive rule, scoped to :not(.fighting))" },
+    ],
+    currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
 ];

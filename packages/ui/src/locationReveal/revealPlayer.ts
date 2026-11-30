@@ -10,7 +10,7 @@
  * Plain DOM, one rAF loop, no React state: nothing here re-renders the game.
  */
 import { PHONE_GPU } from '../phoneDiag';
-import { locationArt, locationName, POSTER_NAME, type LocationDef, type Poster } from './locations';
+import { locationArt, locationName, POSTER_NAME, posterArt, type LocationDef, type Poster } from './locations';
 import { prepareReveal, stageHeight, type PreparedReveal, type RevealGl } from './revealGl';
 import { lightCues, loadRevealSound, type RevealSound } from './revealSound';
 import { dropAtmosphere, setAtmosphereCovered, syncAtmosphere, warmAtmosphere } from './atmosphereGl';
@@ -46,7 +46,7 @@ export function warmLocationReveal(loc: LocationDef): void {
   const light = PHONE_GPU || typeof createImageBitmap !== 'function';
   // The light version's pictures; the full one needs only the blur hero select shows.
   const files = light ? ['flat', 'blur', ...loc.posters.map((t) => `poster-${t}`)] : ['blur'];
-  const art = files.map((f) => { const i = new Image(); i.decoding = 'async'; i.src = locationArt(loc.id, f); return i; });
+  const art = files.map((f) => { const i = new Image(); i.decoding = 'async'; i.src = f.startsWith('poster-') ? posterArt(loc, f) : locationArt(loc.id, f); return i; });
   const w: Warm = { id: loc.id, loc, gl: light ? null : prepareReveal(loc), sound: light ? loadLight(loc.id) : loadRevealSound(loc.id), art };
   warm = w;
   // Hero select's living ground, once the reveal itself is whole (not for a gate that has gone meanwhile).
@@ -315,7 +315,7 @@ export function playLightReveal(under: HTMLElement, r: LocationRevealRequest, pa
     const sheets = el('div', 'lrev-words', root);
     const posters = r.tribes.map((t) => {
       const e = el('div', 'lrev-sheet', sheets);
-      e.style.backgroundImage = `url(${locationArt(r.location.id, `poster-${t}`)})`;
+      e.style.backgroundImage = `url(${posterArt(r.location, `poster-${t}`)})`;
       return e;
     });
     const words = n > 0 ? buildWords(root, r) : null;

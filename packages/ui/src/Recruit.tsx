@@ -76,7 +76,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipment, selectedEquipmentDef, runTallyFor } from '@game/sim';
+import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -250,6 +250,9 @@ import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
+import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
+import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
+import { NO_EVOLVE_KW, NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, evolveKeywordHold, heldEvolveKeywords, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -501,6 +504,13 @@ function stageDomRect(r: DOMRect): DOMRect {
  *
  * Returns null for an element that isn't laid out (no offset parent — `display:none`, or detached).
  */
+/** QUEST FX: a board card's box in screen px, measured ONCE as an effect fires (its resting centre + its frame's size). */
+function questBoxOf(el: HTMLElement): QuestFxBox | null {
+  const c = restingCenterOf(el);
+  const r = (el.querySelector<HTMLElement>('.archbox') ?? el).getBoundingClientRect();
+  return c && r.width > 0 && r.height > 0 ? { cx: c.x, cy: c.y, w: r.width, h: r.height } : null;
+}
+
 function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
   const transform = getComputedStyle(el).transform;
   if (transform === 'none' || transform === '') {
@@ -1280,7 +1290,7 @@ export function discoverCardText(run: RunState, cardId: string, cardBuffsLive: R
 
 /** The runes that change a card's printed rule (`runeModifiedNote`), read off the run — one builder for every surface. */
 export function runeTextFlagsOf(run: RunState): NonNullable<LiveTextParams['runeFlags']> {
-  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: bankedSpellPowerLive(run) };
+  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: bankedSpellPowerLive(run) };
 }
 
 /** Per-dispatch extras of the Shop row that are not run fields (memoised in the component). */
@@ -1484,7 +1494,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // Every scaling offer (Grim, Guel, Taragosa, Spirit Worgen, …) shows its live value in the tavern, not just
   // on the board — the same live-text chain the board uses (instView), via the shared liveCardText.
   const offerKeywords = [...c.keywords, ...(card.keywords ?? []).filter((k) => !c.keywords.includes(k))];
-  const lt = liveCardText(c.id, { ...offerLiveTextParams(!!card.golden, opts, c.id), keywords: offerKeywords }); // an offer granted Rise says so
+  const lt = liveCardText(c.id, { ...offerLiveTextParams(!!card.golden, opts, c.id), keywords: offerKeywords, minionQuestTribe: card.minionQuestTribe }); // an offer granted Rise says so; a Triple Seeker offer prints the type it rolled
   // Itemize the buy-time buffs the offer previews (Fortify, run enchant, Staff of Guel, tribe buy-aura) so the
   // tavern inspect shows WHERE the boosted stats come from — the same sources the reducer's buy path records.
   const offerBuffs: { source: string; attack: number; health: number; count: number }[] = [];
@@ -1616,6 +1626,8 @@ export function Recruit() {
   // the aim-target rules below must describe the power that will actually fire.
   const heroArmedSlot = useGame((s) => s.heroArmedSlot);
   const equipArmed = useGame((s) => s.equipArmed);
+  /** A two-aim Equipment's first pick (`secondTarget`), while the second is being chosen. */
+  const [equipFirstUid, setEquipFirstUid] = useState<string | null>(null);
   const armEquipment = useGame((s) => s.armEquipment);
   const heroPowerKind = (activePowers(run)[heroArmedSlot] ?? activePowers(run)[0]!).kind;
   // Quillen's Archive files a friendly OR a Shop minion, so it accepts tavern picks like Fortify does.
@@ -2034,7 +2046,14 @@ export function Recruit() {
     // Each buffer takes its turn (two Beardsleys bite one after the other; R-FX-BUFF-WATCHER-01).
     const srcRanks = buffSourceRanks(moments.flatMap((m) => (m.kind === 'minionBuffed' && m.sourceCardId ? [{ sourceCardId: m.sourceCardId, sourceUid: m.sourceUid }] : [])));
     // One bite per Beast however many buffers hit it; every buffer still plays its watcher (oneBitePerTarget).
-    const stops = perfMonitor.measure('recruit:moment cues', () => oneBitePerTarget(moments).map((m) => runRecruitMomentCues(m, {
+    // A Quest's "Give minions in the Shop +A/+H" reward: its Shop-wide aura waits for the Quest beat (owner 2026-11-30).
+    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff';
+    const late: number[] = [];
+    for (const m of moments) {
+      if (!questAura(m)) continue;
+      late.push(window.setTimeout(() => { runRecruitMomentCues(m, { cardIdOf: (uid) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null, measure: (uid) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; } }); }, QUEST_REWARD_AT_MS));
+    }
+    const stops = perfMonitor.measure('recruit:moment cues', () => oneBitePerTarget(moments.filter((m) => !questAura(m))).map((m) => runRecruitMomentCues(m, {
       delayMs: m.kind === 'minionBuffed' && m.sourceUid ? buffSourceDelayMs(srcRanks.get(m.sourceUid)) : 0,
       // Read through the REF, not a captured `run`: a cascade outlives the action that started it, so a card
       // sold or tripled mid-sweep should resolve against the board as it is THEN, not as it was at dispatch.
@@ -2047,7 +2066,7 @@ export function Recruit() {
       // on a `shopRubied` span the cue calls it ONCE, so the whole shop volley is a single gem sound.
       onLand: m.kind === 'rubyLanded' || m.kind === 'shopRubied' ? () => sfx.gemApply() : undefined,
     })));
-    return () => { for (const stop of stops) stop(); };
+    return () => { for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); };
     // ONLY the moment counters. Depending on `run` would re-run this on every dispatch — buy, sell, freeze,
     // refresh, drop — to discover it had nothing to do, which is strictly worse than the per-effect code it
     // replaced (that watched its own seq). The board is read through `runRef` instead, so it is not a dep.
@@ -2469,8 +2488,52 @@ export function Recruit() {
      the Runeforge covering it). Parked during render, below the wipe state, so no frame paints the golden early. */
   const [gildHold, setGildHold] = useSwapState<HeldGild | null>(null, swapped);
   const [gildTriplesSeen, setGildTriplesSeen] = useSwapState(run.triplesMade ?? 0, swapped);
-  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || gildHold?.uid === uid;
-  const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
+  // QUEST (minion keyword): the Shop's Quest stamps. EVERY stamp is its own live entry (round 8, owner 2026-11-30: rapid
+  // play completed Quests close together and the second one used to cancel the first's evolve and release its reward
+  // early): its own reward hold (computed as it arrived), its own evolve swaps, and it leaves only when its own Quest
+  // beat (and evolve) has played. Derived during render on the seq, like the Start of Turn holds, so no frame paints a
+  // reward or a new form early. A stamp made as the Shop opens (with this commit's Start of Turn batch) is `sot`: its
+  // minion's Start of Turn beat plays it and holds what it pays.
+  const questFxSeq = run.minionQuestFxSeq ?? 0;
+  /** The run the screen last COMMITTED (written after commit): the board an evolve's added keywords are read against. */
+  const committedRunRef = useRef(run);
+  useLayoutEffect(() => { committedRunRef.current = run; }, [run]);
+  const [questSeqSeen, setQuestSeqSeen] = useSwapState(questFxSeq, swapped);
+  const [questLive, setQuestLive] = useSwapState<readonly QuestStamp[]>(NO_QUEST_STAMPS, swapped);
+  if (!swapped && questFxSeq !== questSeqSeen) {
+    setQuestSeqSeen(questFxSeq);
+    const list = run.minionQuestFx ?? [];
+    if (run.phase !== 'combat' && list.length > 0) {
+      const sot = (run.sotBeatFxSeq ?? 0) !== sotSeqSeen && (run.sotBeatFx?.length ?? 0) > 0;
+      const hold = sot ? NO_QUEST_REWARD_HOLD : questRewardHold(run, list.filter((q) => q.reward !== 'evolve'));
+      const was = committedRunRef.current;
+      const evolveKw = evolveKeywordHold([...was.board, ...was.hand], run.board, list);
+      setQuestLive((prev) => [...prev, { seq: questFxSeq, list, hold, swapped: EMPTY_UIDS, evolveKw, sot }]);
+    }
+  }
+  if (run.phase === 'combat' && questLive.length > 0) setQuestLive(NO_QUEST_STAMPS); // the Shop's moments end with it
+  /** A Quest's completion is still playing in the Shop: an overlay its reward opened (a Discover) waits for it. */
+  const questFxBusy = run.phase !== 'combat' && questLive.length > 0;
+  /**
+   * THE REWARD WAITS FOR THE QUEST (owner 2026-11-30, `questFx/questRewardHold.ts`): while a Quest paid by a Shop action
+   * plays, what its reward put on screen is held back: a granted card stays out of the hand (or off the board), the Shop
+   * offers keep their old stats, the Gold pill its old forecast. Each stamp's hold lands when its own beat ends.
+   */
+  const questRewardHeld = useMemo(() => mergeQuestRewardHolds(questLive.map((st) => st.hold)), [questLive]);
+  // …and a Quest's Shop buff: every offer's number is withheld until the Quest beat ends, then rolls in (`holdStat`).
+  // A layout effect, so the commit's own paint already shows the old numbers.
+  // Per stamp, once, as it arrives; never snapped by rapid input (a Quest is a rare moment that always plays out).
+  const questShopBuffSeenRef = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    for (const st of questLive) {
+      if (questShopBuffSeenRef.current.has(st.seq)) continue;
+      questShopBuffSeenRef.current.add(st.seq);
+      const buff = st.hold.shopBuff;
+      if (buff) for (const o of run.shop) holdStat(o.uid, buff, { origin: 'cue', startAt: QUEST_REWARD_AT_MS, keepUnderRapidInput: true });
+    }
+  }, [questLive, run.shop]);
+  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || questRewardHeld.hand.has(uid) || gildHold?.uid === uid;
+  const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold || questRewardHeld.hand.size ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
   /* WHISPER DISSIPATE (owner 2026-10-14, `whisperDissipate.ts`). On End Turn every unused Whisper plays its drift-and-fade
      in the hand row while the End-of-Turn beats and the combat transition run (never delaying them). The commit removes
      it from `run.hand`; the row then holds it as a GHOST at its slot until its own fade ends, and drops it the moment the
@@ -2502,6 +2565,11 @@ export function Recruit() {
   const [eotKeywords, setEotKeywords] = useSwapState<ReadonlyMap<string, ReadonlySet<string>>>(EMPTY_KW, swapped);
   // uid -> the card it BECAME this End of Turn (Skybound Ascendant's tier-up), so the swap renders on the beat.
   const [eotTransforms, setEotTransforms] = useSwapState<ReadonlyMap<string, string>>(EMPTY_TRANSFORMS, swapped);
+  // A Quest that FILLS during End of Turn: its tally reads full (and done) from the moment its completion starts,
+  // before the turn commits, so the exclamation point never plays over a counter that says "14/15".
+  const [eotQuestPaid, setEotQuestPaid] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  /** End of Turn Quest evolves past their swap but not yet landed: the new face, without the keywords it adds. */
+  const [eotEvolveAloft, setEotEvolveAloft] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
   // Shop resource deltas delivered so far this End of Turn (upgrade price, free Refreshes, next-turn Gold), folded
   // onto the HUD props so the price on the Tier stone drops on its beat (R-EOT-ECON-01). Null outside playback.
   const [eotResources, setEotResources] = useSwapState<Readonly<Record<string, number>> | null>(null, swapped);
@@ -2638,6 +2706,28 @@ export function Recruit() {
   // `combatStage` sequences the intro (close → fight); the replay engine runs once
   // the enemies have arrived. After the fight, the warband plays a reset animation. ---
   const inCombat = run.phase === 'combat';
+  // ── QUEST (minion keyword): the Shop's Quest-complete and evolve (owner ask 2026-11-29; `questFx.ts`) ──────────
+  // The sim stamps `minionQuestFx` (seq-gated) the moment a Quest pays in the Shop, with the board already changed:
+  // an evolved card is its new form in the same commit. So the swap is HELD here: `questEvolveHold` maps each
+  // evolving uid to the card it was, `displayBoard` renders that until the evolve's swap beat, and the release is
+  // what shows the new form. All three are derived during render (never set from an effect), so the frame the commit
+  // paints already shows the old card; the effect below only plays the sequence and releases.
+  //   questLive      every stamp still presenting (above), each with the uids whose card has already swapped
+  const questEvolveHold = useMemo<ReadonlyMap<string, string>>(() => {
+    if (inCombat || questLive.length === 0) return EMPTY_TRANSFORMS;
+    let out: Map<string, string> | null = null;
+    for (const st of questLive) {
+      for (const q of st.list) {
+        if (q.reward !== 'evolve' || st.swapped.has(q.uid)) continue;
+        const from = questEvolveSource(q.cardId);
+        if (from) (out ??= new Map()).set(q.uid, from);
+      }
+    }
+    return out ?? EMPTY_TRANSFORMS;
+  }, [inCombat, questLive]);
+  // ...and the keywords each of those evolves ADDED stay off the card until it lands (owner 2026-11-30: "dont grant it the
+  // ward etc until the new minion plops down"), a stage after the face: `questLand` lets them on.
+  const questEvolveKw = useMemo(() => (inCombat ? NO_EVOLVE_KW : heldEvolveKeywords(questLive)), [inCombat, questLive]);
   // END-TURN SOFT LOCK (owner ask 2026-07-27). For the first few seconds of a recruit round the End Turn
   // button is inert, so the second half of a double-click that ended the LAST round can't immediately end the
   // new one. Keyed on the wave so it re-arms every round, and only while the shop is up — in combat the button
@@ -2877,7 +2967,8 @@ export function Recruit() {
   // opens a Discover in one action goes through this hold. `discoverHeld` is what the overlay reads.
   const [postDeathHold, setPostDeathHold] = useSwapState(false, swapped);
   const discoverOpen = !!run.discover;
-  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold);
+  // …and for the QUEST that opened it (a Quest's Discover reward): the completion plays on the minion first.
+  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy);
   const discoverHeld = overlaysHeld || discoverDeathHold;
   const deathHoldPendingUid = run.pendingDeath?.uid;
   const shopDeathFxRef = useRef(run.shopDeathFx);
@@ -4649,21 +4740,34 @@ export function Recruit() {
     const sotOff = sotHolds.board;
     // …and a golden whose Start-of-Turn gild is parked (a full hand puts it on the board; R-SOT-GILD-01).
     const gildOff = gildHold?.uid;
-    const board = sotOff?.size || gildOff ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff) : run.board;
+    // …and a card a Quest's reward overflowed onto the board waits for the Quest beat to end (`questRewardHeld`).
+    const questOff = questRewardHeld.board;
+    const board = sotOff?.size || gildOff || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff && !questOff.has(c.uid)) : run.board;
     if (chooseOnePreview) {
       const out = [...board];
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
       return out;
     }
-    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size) return board;
-    const withKw = board.map((m) => {
+    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !questEvolveKw.size && !eotQuestPaid.size) return board;
+    const withKw = board.map((m0) => {
+      // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
+      const heldFrom = questEvolveHold.get(m0.uid);
+      const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
+      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? CARD_INDEX[m0.cardId]?.quest?.goal.count : undefined;
+      // ...and the keywords that evolve added wait for its landing (its old keywords stay as they were).
+      const kwHeld = questEvolveKw.get(m0.uid);
+      const m1: BoardCard = kwHeld ? { ...m0, keywords: m0.keywords.filter((k) => !kwHeld.includes(k)) } : m0;
+      const m: BoardCard = heldDef
+        ? { ...m1, cardId: heldDef.id, tribe: heldDef.tribe, minionQuestOwner: m0.uid, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true }
+        : paidGoal !== undefined ? { ...m1, minionQuestOwner: m1.minionQuestOwner ?? m1.uid, minionQuestProgress: paidGoal, minionQuestDone: true } : m1;
       // TRANSFORMED THIS BEAT (Skybound Ascendant): swap the identity IN PLACE, keeping the uid and slot, so
       // the new card is rendered from the frame its beat lands rather than snapping in at the commit. Stats
       // are NOT taken from the new def — `eotAnimStats` already carries the projected absolute values (the
       // base-stat change arrived as this beat's `statsChanged`), so reading them here would double-count.
       const became = eotTransforms.get(m.uid);
       const def = became && became !== m.cardId ? CARD_INDEX[became] : undefined;
-      const base = def ? { ...m, cardId: def.id, tribe: def.tribe, keywords: [...new Set([...m.keywords, ...def.keywords])] as Keyword[] } : m;
+      // A Quest evolve still in the air (End of Turn, `eotEvolveAloft`) wears the new face but not yet its keywords.
+      const base = def ? { ...m, cardId: def.id, tribe: def.tribe, keywords: eotEvolveAloft.has(m.uid) ? m.keywords : [...new Set([...m.keywords, ...def.keywords])] as Keyword[] } : m;
       const add = eotKeywords.get(m.uid);
       if (!add || add.size === 0 || [...add].every((k) => base.keywords.includes(k as Keyword))) return base;
       return { ...base, keywords: [...new Set([...base.keywords, ...add])] as Keyword[] };
@@ -4680,7 +4784,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, questRewardHeld.board]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -5421,32 +5525,42 @@ export function Recruit() {
     // drawn from their broadcast cursor (`SpectatorCursor`), which also owns the target highlight.
     if (viewing) return;
     if ((!heroArmed && !equipArmed) || inCombat) {
-      dragStore.set({ aimTargetUid: null });
+      dragStore.set({ aimTargetUid: null, aimHeldUid: null });
+      if (equipFirstUid !== null) setEquipFirstUid(null); // the aim ended: a held first pick goes with it
       return;
     }
+    // CASCADES (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
+    // that type; a TWO-AIM Equipment (`secondTarget`; none since the Culling Knife went to one aim, 2026-11-30) takes its first pick, holds it lit, and fires on
+    // the second. The picker asks the reducer's own aim rule (`equipmentAimLegal`), so the two cannot disagree.
+    const equipDef = equipArmed ? selectedEquipmentDef(run) : undefined;
+    const equipFirst = equipDef?.secondTarget ? equipFirstUid : null;
     let moved = false;
     // A press that STARTS after the aim armed (R-TOUCH-AIMTAP-01): the second tap of tap-power-then-tap-minion. A finger
     // tap sends no pointermove, so `moved` alone left the power armed forever on a phone (owner 2026-10-18 audit).
     let pressedSinceArm = false;
     // Fortify may buff a tavern offer; Gild / Encore are warband-only (you can't gild or replay an
     // unbought offer), so they only accept warband targets.
+    // An Equipment aims at YOUR board (Bloodpot, Soul Jar) or, for a Shop-aimed one (Napkin), at the Shop row.
+    const equipAimsShop = equipArmed && selectedEquipmentDef(run)?.targetMode === 'shop';
     const sel = equipArmed
-      ? '[data-zone="warband"] .row .card[data-uid]' // Bloodpot (and every Equipment so far) buffs YOUR board
+      ? (equipAimsShop ? `[data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}` : '[data-zone="warband"] .row .card[data-uid]')
       : heroTargetsTavernOnly
       ? `[data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}` // Albus upgrades the SHOP, never your board
       : heroTargetsTavern
         ? `[data-zone="warband"] .row .card[data-uid], [data-zone="tavern"] .row .card[data-uid]${SB_FOE_EXCLUDE}`
         : '[data-zone="warband"] .row .card[data-uid]';
     // R-TARGET-03 (owner 2026-09-18): an aimed Equipment never lands on the body that granted it — the reducer
-    // refuses the self-aim, so the picker must not light it up either.
-    const equipSourceUids = equipArmed && !selectedEquipmentDef(run)?.mayTargetSelf ? (selectedEquipment(run)?.sourceUids ?? []) : [];
+    // refuses the self-aim, so the picker must not light it up either. `equipmentAimLegal` is the whole rule the
+    // reducer enforces (its own body, the Equipment's tribe, a Shop MINION for a Shop-aimed one), in one place.
     // Hit-tested against rects measured ONCE per aim (refreshed off the input path), never `elementFromPoint` per
     // move: a hit test is a layout read, 1,813 of them in the owner's 2026-09-30 capture (`aimRectCache.ts`).
     const rects = createAimRectCache(sel);
     const minionAt = (x: number, y: number): { uid: string } | null => {
       const uid = rects.hit(x, y);
       if (!uid || uid === run.spell?.uid) return null; // a minion, never the spell
-      if (equipArmed && equipSourceUids.includes(uid)) return null; // never its own granting body
+      // The ONE aim rule (`equipmentAimLegal`, sim): never its own granting body, an off-tribe first pick, a Shop
+      // spell, a full hand for a hand-bound Equipment; with a first pick held, the second aim is a different minion.
+      if (equipArmed && !equipmentAimLegal(run, uid, equipFirst)) return null;
       // Displace can't target a golden (triple) — it never lights up as a valid pick.
       // Swap's own rule, never an Equipment's (R-TARGET-EQUIP-GOLDEN-01).
       if (heroAimRefusesGolden(equipArmed, heroTargetsNoGolden, !!run.board.find((c) => c.uid === uid)?.golden)) return null;
@@ -5510,7 +5624,13 @@ export function Recruit() {
       if (target && !timeUp) {
         // EQUIPMENT and a hero power share the aim gesture but are different actions — and different usage
         // budgets. Whichever is armed is the one that fires; arming either clears the other (see the store).
-        if (equipArmed) dispatch({ type: 'activateEquipment', targetUid: target.uid });
+        if (equipArmed && equipDef?.secondTarget && equipFirst === null) {
+          // The first of two aims: hold it lit and stay armed. Nothing is dispatched, so backing out costs nothing.
+          dragStore.set({ aimHeldUid: target.uid });
+          setEquipFirstUid(target.uid);
+          return;
+        }
+        if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
         else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
         // The authored 'hero-power-target' FX at the targeted unit (owner ask 2026-08-14). Feed the click
         // point to source/target AND cursor — the def anchors on `cursor`, which is ORIGIN if unsupplied.
@@ -5573,12 +5693,13 @@ export function Recruit() {
       window.removeEventListener('contextmenu', rightClick, true);
       window.removeEventListener('keydown', escape, true);
     };
-  }, [heroArmed, equipArmed, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
+  }, [heroArmed, equipArmed, equipFirstUid, armEquipment, heroArmedSlot, heroTargetsTavern, heroTargetsTavernOnly, heroTargetsNoGolden, heroAimLegal, run.board, run.shop, run.equipment, run.hand.length, run.runeforgeOffer, run.spell?.uid, timeUp, dispatch, armHero, inCombat, viewing]);
 
   // Targeted Battlecry (Toxin Tender): the dropped minion stands in its slot, still in `run.hand`, with a pending
   // target — aim a glowing line from it to a friendly minion and click to grant the keyword (mirrors the Hero Power).
   // A click off target, a right-click or Esc sends it back to hand with nothing played (R-TARGET-CANCEL-01).
   const pendingTarget = run.pendingTarget;
+  const equipAimPrompt = equipArmed ? selectedEquipmentDef(run)?.aimPrompt?.[equipFirstUid !== null ? 1 : 0] : undefined;
   // The targeting pill's text: "Select a <noun> to <what the pick does>", read off the pending card's live view.
   const pendingView = pendingTarget ? (boardViews.get(pendingTarget.uid) ?? handViews.get(pendingTarget.uid)) : undefined;
   const pendingShown = pendingView ? (pendingView.golden ? (pendingView.goldenText ?? pendingView.text) : pendingView.text) : undefined;
@@ -6517,6 +6638,9 @@ export function Recruit() {
         } else if (src.kind === 'minion') {
           pulseUnit(src.uid); // the minion's own medallion
           sfx.triggerPulse();
+          // QUEST (minion keyword): a Quest paid on this Start of Turn beat plays its completion (and evolve) here.
+          const quest = questSotPendingRef.current.get(src.uid);
+          if (quest) { questSotPendingRef.current.delete(src.uid); playQuestSequenceRef.current(quest); }
         } else if (src.kind === 'rune' || src.kind === 'quest') {
           ring(sourceAt(src));
         } else if (src.kind === 'equipment') {
@@ -6552,7 +6676,11 @@ export function Recruit() {
         ancient: cue.source.kind === 'hero' ? ancientOfLabel(cue.source.label, pickedAncientOf(runRef.current)) : undefined,
       });
     };
-    const plan = planSotBeats(beats);
+    // A Quest paid on a beat: its reward lands after the Quest complete (and its evolve) has played (owner 2026-11-30).
+    const plan = planSotBeats(beats, (b) => {
+      const q = b.source.kind === 'minion' ? questSotPendingRef.current.get(b.source.uid) : undefined;
+      return q ? QUEST_REWARD_AT_MS + (q.reward === 'evolve' ? QUEST_FX.evolveMs : 0) : undefined;
+    });
     // Each given keyword's look stays hidden until its beam lands (the launch re-arms the hold on time).
     for (const cue of plan.cues) if (cue.kind === 'keyword' && isBeamKeyword(cue.keyword)) holdKeywordLook(cue.keyword, cue.uid, cue.at + 600);
     for (const cue of plan.cues) {
@@ -6735,6 +6863,128 @@ export function Recruit() {
   // "this unit was just empowered" flourish combat uses — on every new golden uid landing on the board, even
   // though a deploy buffs nothing. It read as a phantom buff. It was invisible to the 2026-08-04 repro attempt
   // because that probe checked DOM classes and this was a canvas draw. Golden deploys now land quietly.)
+
+  /**
+   * QUEST (minion keyword) IN THE SHOP: play each stamped completion on its minion, and for an evolve reward chain
+   * the evolve behind it (the exclamation point and its burst, then the flip: the card becomes its new form at the
+   * flip's edge-on instant). Times are `QUEST_FX` (the same table combat's clock uses). One-shots only.
+   *
+   * A stamp that arrives during a fight is not replayed (combat played it on its own beats). A stamp made as the
+   * Shop opens (Start of Turn: the rewards a fight or End of Turn left due, a "stay N turns" Quest) plays on that
+   * minion's own Start of Turn beat (`questSotPendingRef`, fired from the beat's source pulse below), not under the
+   * return wipe.
+   */
+  const questTimersRef = useRef<number[]>([]);
+  const questSotPendingRef = useSwapRef<Map<string, { uid: string; reward: string; seq: number; cardId: string }>>(new Map(), swapped);
+  /** The stamps whose presentation has started, and how many of each stamp's entries are still playing. */
+  const questStartedRef = useRef(new Map<number, number>());
+  /** One of a stamp's entries has finished: the stamp leaves (its holds land) when its last one has. */
+  const questEntryDone = (seq: number): void => {
+    const left = (questStartedRef.current.get(seq) ?? 1) - 1;
+    questStartedRef.current.set(seq, left);
+    if (left <= 0) setQuestLive((prev) => (prev.some((st) => st.seq === seq) ? prev.filter((st) => st.seq !== seq) : prev));
+  };
+  const questSwap = (seq: number, uid: string): void => {
+    setQuestLive((prev) => prev.map((st) => (st.seq === seq && !st.swapped.has(uid) ? { ...st, swapped: new Set([...st.swapped, uid]) } : st)));
+  };
+  /** The evolve on `uid` has landed: the keywords it added are drawn from now on. */
+  const questLand = (seq: number, uid: string): void => {
+    setQuestLive((prev) => prev.map((st) => {
+      if (st.seq !== seq || !st.evolveKw.has(uid)) return st;
+      const evolveKw = new Map(st.evolveKw);
+      evolveKw.delete(uid);
+      return { ...st, evolveKw };
+    }));
+  };
+  const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number; cardId: string }) => void>(() => undefined);
+  playQuestSequenceRef.current = (q) => {
+    const boxNow = (): QuestFxBox | null => {
+      const el = findEl(q.uid) as HTMLElement | null;
+      return el ? questBoxOf(el) : null;
+    };
+    const finish = (): void => questEntryDone(q.seq);
+    const box = boxNow();
+    // Its tribe colours the light: the Quest minion as it is (for an evolve, the form it is about to leave).
+    const questCard = q.reward === 'evolve' ? questEvolveSource(q.cardId) ?? q.cardId : q.cardId;
+    const locate = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${q.uid}"]`);
+    if (box) playQuestComplete(q.uid, box, { card: evolveCardElement(findEl(q.uid)), cardId: questCard, locate });
+    if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.completeMs)); return; }
+    // The evolve follows the completion: the flip plays on the card, and the hold drops (the new form renders) at
+    // its edge-on instant. Plain timers, never `shopFxLater`: a Quest is never shortened or dropped by rapid input, and
+    // a dropped step must not leave a card on its old form (`playEvolve` delivers the swap on every path).
+    questTimersRef.current.push(window.setTimeout(() => {
+      const b = boxNow();
+      const el = findEl(q.uid);
+      const swap = (): void => questSwap(q.seq, q.uid);
+      const land = (): void => questLand(q.seq, q.uid);
+      if (!b || !el) { swap(); land(); finish(); return; }
+      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, from: questCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onLand: land, onDone: finish, locate });
+    }, QUEST_FX.completeMs));
+  };
+  /**
+   * A QUEST EVOLVE EARNED AT END OF TURN gets its moment too. End of Turn resolves inside `faceOmen`, which also flips
+   * the screen to the fight, so by the time the stamp is committed the Shop is gone and the fight starts with the new
+   * form already standing there. The End-of-Turn presentation holds the resolved state BEFORE it commits
+   * (`prepared.after`), so this plays the completion and the flip on the Shop board right after the last End-of-Turn
+   * beat, with the swap delivered through the same projected-transform slot a beat uses (`eotTransforms`), and only
+   * then lets the commit through. No stamp, no evolve: `done` runs at once and the turn ends exactly as before.
+   */
+  const playEotQuestEvolves = (after: RunState, done: () => void): void => {
+    const before = runRef.current;
+    const list = (after.minionQuestFxSeq ?? 0) !== (before.minionQuestFxSeq ?? 0)
+      ? (after.minionQuestFx ?? []).filter((q) => q.reward === 'evolve' && before.board.some((c) => c.uid === q.uid && c.cardId !== q.cardId))
+      : [];
+    if (list.length === 0) { done(); return; }
+    let left = list.length;
+    const one = (): void => { left -= 1; if (left === 0) done(); };
+    // TALLY, then EXCLAMATION, then EVOLVE: the counter ticks full first (`eotQuestPaid`), the emblem arrives over a
+    // counter that already reads done, and the flip follows the completion.
+    list.forEach((q, i) => {
+      questTimersRef.current.push(window.setTimeout(() => {
+        setEotQuestPaid((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid])));
+        // The face swaps at the edge with the new form's keywords still held (`eotEvolveAloft`); they land with it.
+        const swap = (): void => {
+          setEotEvolveAloft((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid])));
+          setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
+        };
+        const land = (): void => setEotEvolveAloft((prev) => { if (!prev.has(q.uid)) return prev; const next = new Set(prev); next.delete(q.uid); return next; });
+        questTimersRef.current.push(window.setTimeout(() => {
+          const el = findEl(q.uid) as HTMLElement | null;
+          const box = el ? questBoxOf(el) : null;
+          if (!el || !box) { swap(); land(); one(); return; }
+          const fromCard = questEvolveSource(q.cardId) ?? q.cardId;
+          playQuestComplete(q.uid, box, { card: evolveCardElement(el), cardId: fromCard });
+          questTimersRef.current.push(window.setTimeout(() => {
+            playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, from: fromCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onLand: land, onDone: one });
+          }, QUEST_FX.completeMs));
+        }, QUEST_FX.eotTallyLeadMs));
+      }, i * 140));
+    });
+  };
+  useEffect(() => {
+    // Every new live stamp starts on its own; nothing here cancels a stamp already playing (round 8).
+    for (const st of questLive) {
+      if (questStartedRef.current.has(st.seq)) continue;
+      questStartedRef.current.set(st.seq, st.list.length);
+      if (st.sot) {
+        // Stamped as the Shop opened: each plays on its minion's own Start of Turn beat. A safety release covers a beat
+        // that never pulses (its minion left the board): the stamp's holds drop.
+        for (const q of st.list) questSotPendingRef.current.set(q.uid, { uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId });
+        questTimersRef.current.push(window.setTimeout(() => {
+          for (const [uid, q] of questSotPendingRef.current) if (q.seq === st.seq) questSotPendingRef.current.delete(uid);
+          questStartedRef.current.set(st.seq, 0);
+          setQuestLive((prev) => prev.filter((x) => x.seq !== st.seq));
+        }, 8000));
+        continue;
+      }
+      st.list.forEach((q, i) => {
+        const go = (): void => playQuestSequenceRef.current({ uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId });
+        if (i === 0) go(); else questTimersRef.current.push(window.setTimeout(go, i * 140)); // several at once: a short left-to-right stagger
+      });
+    }
+    if (questLive.length === 0 && questStartedRef.current.size > 64) questStartedRef.current.clear();
+  }, [questLive]);
+  useEffect(() => () => { for (const t of questTimersRef.current) window.clearTimeout(t); }, []);
 
   // Shop-phase TRANSFORM flash: a board card whose cardId changed IN PLACE (uid stable) just transformed — Spirit
   // Pup → Spirit Worgen on its 10th spell (`spellCastTransform` keeps the uid, swaps cardId). Bloom the SAME ascend
@@ -7672,7 +7922,7 @@ export function Recruit() {
     const prepared = recorded ? null : preparePresentationAction({ type: 'faceOmen' });
     if (!recorded && !prepared) return false; // could not prepare at all — let the caller fall back rather than stall
     const eotBatch = recorded ? recorded.batch : prepared!.batch;
-    const finishEot = recorded ? recorded.onDone : commitPresentationAction;
+    const finishEot = recorded ? recorded.onDone : (): void => playEotQuestEvolves(prepared!.after, commitPresentationAction);
     if (!eotBatch) {
       // Nothing emitted: an early turn with no End-of-Turn content. There is nothing to animate, so commit
       // straight through. The legacy path would reach the same place, having also found no beats to play.
@@ -8211,6 +8461,8 @@ export function Recruit() {
         setEotSummons([]);       // the real summoned cards are on run.board after commit
         setEotKeywords(EMPTY_KW); // the real keywords are on run.board after commit
         setEotTransforms(EMPTY_TRANSFORMS); // the real (transformed) cards are on run.board after commit
+        setEotQuestPaid(EMPTY_UIDS);
+        setEotEvolveAloft(EMPTY_UIDS);
         eotCancelRef.current = null;
         eotFodderCleanupRef.current = []; // the crumbles have played; their cleanups are spent
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }
@@ -8263,7 +8515,8 @@ export function Recruit() {
         // Its commit lands the fight, so the lock and the projections hold (the board exactly as the beats left it) until
         // the fight is in, then settle in one go as usual.
         if (!recorded && holdUntilVersusFight(runRef.current, { type: 'faceOmen' }, settleEot)) return;
-        settleEot();
+        // QUEST: an evolve this End of Turn earned plays on the board first, then the turn commits.
+        if (!recorded && prepared) playEotQuestEvolves(prepared.after, settleEot); else settleEot();
         }, EOT_COMBAT_PAD_MS + lassoTail);
       },
     });
@@ -9307,7 +9560,7 @@ export function Recruit() {
         roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} frozen={!!run.frozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
-        nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0)} afterNextGold={goldForecast.afterNext} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
+        nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
         combatRoundNo={combatRound(run.lobby, run.wave)}
         onSummary={openSummary} onEndTurn={endTurnStable} onEndCombat={endCombat} onFreeze={onFreeze} onRefresh={onRefresh} onUpgrade={onUpgrade} onSkip={skipCombat}
       />
@@ -9486,6 +9739,11 @@ export function Recruit() {
         <div className="targetprompt" aria-live="polite">
           {targetPromptSegs.map((seg, i) => (seg.tone ? <b key={i} className={`tp-${seg.tone}`}>{seg.t}</b> : <span key={i}>{seg.t}</span>))}
         </div>
+      )}
+      {/* An aimed Equipment that names its picks (Cascades Beasts): the same pill, one line per aim, so a two-aim
+          Equipment says which of its two picks is being made. */}
+      {equipAimPrompt && !inCombat && !pendingTarget && (
+        <div className="targetprompt" aria-live="polite"><span>{equipAimPrompt}</span></div>
       )}
 
       {/* Spell spark: a one-shot radiating burst where a cast spell resolved. */}
@@ -9850,7 +10108,7 @@ export const selectWarbandDrag = (s: DragSnapshot) => ({
   dragActive: s.drag?.active === true, dragUid: s.drag?.uid, dragSource: s.drag?.source,
   viewerDrag: s.drag?.active === true && s.drag.ghost !== true,
   dragCardId: s.drag?.view.cardId,
-  castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid,
+  castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid, aimHeldUid: s.aimHeldUid,
   gapIndex: s.decision.gapIndex, collapsedLift: s.decision.collapsedLift,
   dropok: s.decision.overWarband || s.decision.wouldMagnetize, magTargetUid: s.magTargetUid,
 });
@@ -10021,7 +10279,7 @@ const WarbandRow = memo(function WarbandRow({
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
-  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
+  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
   // A `targetNoGolden` spell (Handout, CueBee's Pass) lights no Golden minion (R-DUOS-PASS-GOLDEN-TARGET-01).
   const castNoGolden = castingSpell && !!CARD_INDEX[dragCardId ?? '']?.targetNoGolden;
   const draggingBoard = dragActive && dragSource === 'board';
@@ -10084,7 +10342,7 @@ const WarbandRow = memo(function WarbandRow({
                     refCards={refViewsByUid.get(m.uid)}
                     dragging={viewerDrag}
                     highlight={heroArmed || (castingSpell && !(castNoGolden && m.golden)) || isPendingTarget(m.uid)}
-                    targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid}
+                    targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid || aimHeldUid === m.uid}
                     soulbound={soulboundUids.has(m.uid)}
                     battlecry={battlecryUids.has(m.uid) || eotProcUids.has(m.uid)}
                     // Medallion: a Battlecry / an officially-firing End-of-Turn pulses (ring); a cadence

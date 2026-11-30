@@ -173,6 +173,11 @@ export function decide(state: RunState, w: BotWeights, b: BotBehaviour, pkg?: Bo
     state.questOffer.forEach((id, i) => { const v = questScore(id, state); if (v > bestV) { bestV = v; bestI = i; } });
     return { type: 'buyQuest', index: bestI };
   }
+  // A hero-power Discover (Mimic, Void, the Power Shifter spell) owns the screen like every other modal, so every
+  // other action, End Turn included, is refused until it is answered. The bot had no answer, so a run that cast Power
+  // Shifter stalled for good (found 2026-11-29 by the seed-4242 replay capture, once the Set 2 pool reshuffle put the
+  // spell in its hand). The first offer, the same pick the snapshot autoplay and the production bots make.
+  if (state.powerOffer) return { type: 'pickPower', index: 0 };
   if (state.runeforgeOffer) {
     let bestI = -1, bestV = 0;
     state.runeforgeOffer.forEach((id, i) => { const v = runeScore(id, state); if (v > bestV) { bestV = v; bestI = i; } });

@@ -922,4 +922,18 @@ export const TEXT_RULES: GameRule[] = [
       + 'so the replay kept the count the fight started with and the text only caught up at settle.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/beardsleyLiveCombatText.test.ts'], lastVerifiedAt: '2026-11-18' },
   },
+  // ── The Quest tally (owner, session of 2026-11-29 and 2026-11-30) ──
+  {
+    id: "R-MINIONQUEST-TALLY-01",
+    title: "A Quest minion wears its tally under the card, like Avenge and the other counters",
+    statement: "A Quest minion on your board shows its count under the card as current / goal, on the same counter Avenge and the other meters use, starting at 0. In a fight it moves on each count. A copy that does not track wears none: a card in hand or in the Shop, a summoned or Risen copy, a body that died. A paid Quest wears none. The count printed in the card text is unchanged.",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
+      { kind: "code", ref: "packages/ui/src/cardText.ts stepProgress; packages/ui/src/instView.ts; packages/ui/src/Unit.tsx; packages/ui/src/styles.css .stepcounter.questdone" },
+    ],
+    currentBehaviour: "Built 2026-11-29 and 2026-11-30 (Cascades, not live). The owner has not seen it yet.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx"], lastVerifiedAt: "2026-11-29" },
+  },
 ];

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, COMBAT_ODDS_SIMS, computeCombatOdds, createRun, loadStrengthReference, reduce, runLossCap, scoreBoard, type BoardSnapshot, type CombatOddsInput, type RunState, type StrengthReference } from '@game/sim';
 import { createSimWorkerHandler, type SimWorkerHandler } from './handler';
 import type { SimWorkerReply, SimWorkerRequest } from './protocol';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * WORKER PARITY (R-PERF-SIM-WORKER-01, perf pass 2026-11-18): the sim worker is the handler below behind a message
@@ -40,7 +41,7 @@ function harvestOddsInputs(seed: number, maxWave: number): OddsSample[] {
     if (s.questOffer) { s = reduce(s, { type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { s = reduce(s, { type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { s = reduce(s, { type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { s = reduce(s, pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') {
       const lc = s.lastCombat;
       if (lc?.oddsInput && !lc.odds) out.push({ input: lc.oddsInput, seed: s.seed, wave: s.wave, cap: runLossCap(s) });

@@ -206,10 +206,13 @@ describe('the payout: the teammate\'s NEXT MINION buy, once', () => {
   });
 
   it('a buy that completes the teammate\'s triple still sends the plain card Gilded', () => {
-    const id = PLAIN[8]!;
+    // The LAST plain body, whatever the list holds (it was a fixed index 8 until Pickles moved to Tier 3 on 2026-11-29
+    // and the list of plain Tier 1-2 bodies got one shorter).
+    const at = PLAIN.length - 1;
+    const id = PLAIN[at]!;
     const two: BoardCard[] = [0, 1].map((i) => ({ uid: `t${i}`, cardId: id, tribe: CARD_INDEX[id]!.tribe, attack: 1, health: 1, keywords: [], golden: false }));
-    const { bob } = armed({ hand: two, shop: [offer(8)] });
-    const s = reduce(bob, { type: 'buy', uid: 's8' });
+    const { bob } = armed({ hand: two, shop: [offer(at)] });
+    const s = reduce(bob, { type: 'buy', uid: `s${at}` });
     expect(s.hand.some((c) => c.cardId === id && c.golden)).toBe(true); // the triple happened
     expect(sentCopies(s).map((e) => e.card.cardId)).toEqual([id]);
   });

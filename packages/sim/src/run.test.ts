@@ -55,6 +55,7 @@ import type { BoardMinion } from '@game/core';
 import { applyCardsBought, applyEndOfTurn, conjuredStats, implosionCasts, queueDiscover, spellCasts, spellCostReduction, weldMagnetic } from './recruit';
 import { rollShop } from './shop';
 import { pinSet1Era } from './testPin';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 // This suite predates set 2 going live (2026-07-31) and tests set-1-era content + the quest-era run loop —
 // still-shipped mechanics. Pin the era rather than rewrite the fixtures. See `testPin.ts`.
@@ -70,7 +71,7 @@ function playToEnd(seed: number): RunState {
     } else if (s.chooseOne) {
       s = reduce(s, { type: 'chooseOne', index: 0 }); // resolve a pending Choose One (Runic Beetle / Wildwood Shaper)
     } else if (s.pendingTarget) {
-      s = reduce(reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }), { type: 'resolveShopDeath' }); // pick a target (Runic Beetle / Toxin Tender)
+      s = reduce(reduce(s, pendingAimAnswer(s)!), { type: 'resolveShopDeath' }); // pick a target (Runic Beetle / Toxin Tender)
     } else if (s.discover) {
       s = reduce(s, { type: 'discover', index: 0 }); // resolve a pending Discover (triple reward / Discover spell)
     } else if (s.phase === 'combat') {
@@ -939,7 +940,7 @@ describe('run loop (@game/sim)', () => {
     expect(s.board.find((c) => c.uid === 'nb')!.attack).toBe(9); // the Beast is never eligible
   });
 
-  it('Runic Beetle: Choose One, then pick a friendly Beast to give it Rise or Flurry', () => {
+  it('Runic Beetle: Choose One, then pick a friendly Beast to give it Rise or the T-Rex Baby Echo', () => {
     const setup = (): RunState => ({
       ...createRun(1), embers: 0, shop: [],
       board: [
@@ -958,12 +959,14 @@ describe('run loop (@game/sim)', () => {
     expect(s.pendingTarget).toBeUndefined();
     expect(s.board.find((c) => c.uid === 'o')?.keywords).toContain('R'); // the CHOSEN Beast got it
     expect(s.board.find((c) => c.uid === 'p')?.keywords).not.toContain('R'); // not the auto-pick
-    // The other option grants Flurry to the chosen Beast.
+    // The other option grafts "Echo: summon a T-Rex Baby with Taunt" onto the chosen Beast (owner 2026-11-29; it was Flurry and +3 Attack).
     let f = setup();
     f = reduce(f, { type: 'play', uid: 'rb' });
-    f = reduce(f, { type: 'chooseOne', index: 1 }); // Flurry
+    f = reduce(f, { type: 'chooseOne', index: 1 }); // the Echo
     f = reduce(reduce(f, { type: 'battlecryTarget', targetUid: 'p' }), { type: 'resolveShopDeath' });
-    expect(f.board.find((c) => c.uid === 'p')?.keywords).toContain('W');
+    expect(f.board.find((c) => c.uid === 'p')?.keywords).not.toContain('W');
+    expect(f.board.find((c) => c.uid === 'p')?.grantedEffects).toEqual([{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'b2_trexbaby', count: 1, fixed: true, keyword: 'T' } }]);
+    expect(f.board.find((c) => c.uid === 'o')?.grantedEffects, 'only the chosen Beast').toBeUndefined();
   });
 
   it('Runic Beetle with no other Beast plays as a plain body — never itself (R-TARGET-03, owner 2026-09-18)', () => {

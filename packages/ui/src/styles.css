@@ -3137,7 +3137,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    mechanic medallion) lives in a fixed-square .archbox; on a "full" card (.showtext) a text drawer
    drops down below it. The card itself is transparent — the frame is the art's border. --- */
 .card.compact { flex: 0 0 var(--ccw); width: var(--ccw); height: auto; background: transparent; border: none; box-shadow: none; border-radius: var(--arch-radius); }
-.app.compactui .unit { width: var(--ccw); height: var(--ccw); }            /* combat cards match shop size */
+.app.compactui .unit { width: var(--ccw); height: var(--ccw); --unit-w: var(--ccw); }            /* combat cards match shop size */
 .archbox { position: relative; flex: none; width: var(--ccw); height: var(--ccw); display: flex; }
 .card.compact .art {
   flex: 1 1 auto; margin: 0;
@@ -6405,9 +6405,11 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
   100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1, 1); }
 }
 
+/* Grows to the unit's OWN width (`--unit-w`): under `.app.compactui` a unit is `--ccw` wide, and growing to `--cw` made
+   every combat summon and Rise end about 24 px too wide, then snap back (hand-summon round 4 capture, 2026-11-30). */
 @keyframes summonexpand {
   from { width: 0; margin-right: -22px; }
-  to { width: var(--cw); margin-right: 0; }
+  to { width: var(--unit-w, var(--cw)); margin-right: 0; }
 }
 @keyframes summonpop {
   from { opacity: 0; transform: scale(0.6); }

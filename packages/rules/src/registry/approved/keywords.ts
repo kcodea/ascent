@@ -554,6 +554,7 @@ export const KEYWORDS_RULES: GameRule[] = [
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "Come up with a name for flashovers base form. Flashover will be evolved. Make stopwatch an evolved form" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (on Flashover)", quote: "a minion like should \"becomes xyz\" should always be considered evolve, instead." },
       { kind: "code", ref: "packages/sim/src/minionQuest.ts evolveBoardCard (the same swap as an ascend); packages/core/src/combat/simulate.ts (the ascension queue)" },
     ],

@@ -83,7 +83,11 @@ describe('Cascades Demons + Dragons: the roster', () => {
       expect(buyable.has(id), id).toBe(false);
     }
     expect(DEMONS.every((id) => CARD_INDEX[id]!.tribe === 'demon') && DRAGONS.every((id) => CARD_INDEX[id]!.tribe === 'dragon')).toBe(true);
-    expect(CARD_INDEX['d2_flashover_lit']!.name, 'the becomes-form keeps the name').toBe(CARD_INDEX['d2_flashover']!.name);
+    // Owner 2026-11-30: the base form is Smolder; Flashover is the evolved form.
+    expect(CARD_INDEX['d2_flashover']!.name).toBe('Smolder');
+    expect(CARD_INDEX['d2_flashover_lit']!.name).toBe('Flashover');
+    expect(CARD_INDEX['n2_stopwatch']!.name).toBe('Pocket Watch');
+    expect(CARD_INDEX['n2_stopwatch_done']!.name).toBe('Stopwatch');
   });
   it('tiers and stats are the owner spec', () => {
     const line = (id: string): number[] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];

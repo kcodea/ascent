@@ -256,6 +256,57 @@ export function staggerArrivals(
   return k;
 }
 
+// ---------------------------------------------------------------- a refused purchase flies back to the shelf
+
+/** A taken-back pack on its way to the shelf (owner 2026-11-30; R-PROG-PACK-14): as drawn now (canvas px; `lie` in degrees). */
+export interface ReturnFlight { x: number; y: number; h: number; rot: number; alpha: number; lie: number; glow: number }
+export const newReturnFlight = (): ReturnFlight => ({ x: 0, y: 0, h: 0, rot: 0, alpha: 0, lie: 0, glow: 0 });
+/** Its ease per frame, its fade, and how near its place counts as there (px). */
+const RETURN_EASE = 0.13;
+const RETURN_FADE = 0.16;
+const RETURN_NEAR = 0.75;
+
+/**
+ * Step the flight by `dt` frames toward `goal`; null (its place is not on the shelf shown: another tab, the offer gone)
+ * fades it where it is. `hide` fades it on its way (a pack is being played, or its place is not to be filled). True once
+ * it is done: on its place exactly, or faded out.
+ */
+export function stepReturn(
+  r: ReturnFlight, goal: Readonly<{ x: number; y: number; h: number; rot: number; alpha: number }> | null, hide: boolean, dt: number,
+): boolean {
+  const k = 1 - Math.pow(1 - RETURN_EASE, dt), ka = 1 - Math.pow(1 - RETURN_FADE, dt);
+  const to = hide || !goal ? 0 : goal.alpha;
+  r.alpha += (to - r.alpha) * ka;
+  if (Math.abs(to - r.alpha) < 0.01) r.alpha = to;
+  r.lie -= r.lie * k;
+  r.glow -= r.glow * ka;
+  if (goal) {
+    r.x += (goal.x - r.x) * k; r.y += (goal.y - r.y) * k; r.h += (goal.h - r.h) * k; r.rot += (goal.rot - r.rot) * k;
+    if (Math.abs(goal.x - r.x) < RETURN_NEAR && Math.abs(goal.y - r.y) < RETURN_NEAR && Math.abs(goal.h - r.h) < RETURN_NEAR) {
+      r.x = goal.x; r.y = goal.y; r.h = goal.h; r.rot = goal.rot; r.alpha = to; r.lie = 0; r.glow = 0;
+      return true;
+    }
+  }
+  return to === 0 && r.alpha === 0;
+}
+
+/**
+ * Where a refused purchase (`ids`, of `offerId`) is drawn when it is taken back: `carried` (the held pack: in the player's
+ * hand, on its way somewhere, or on the pedestal), `counter` (its place on the counter) or `none` (another pack is being
+ * played: the counter is faded out, so nothing flies). A bought pack still travelling in stands for the refused one only
+ * when the refused one is the newest of its type (`newest`).
+ */
+export function refusedFrom(
+  phase: string, dragId: string | null, parkedId: string | null, ids: ReadonlySet<string>, offerId: string, newest: boolean,
+): 'carried' | 'counter' | 'none' {
+  if (parkedId !== null) return ids.has(parkedId) ? 'carried' : 'none';
+  if (dragId !== null) {
+    if ((phase === 'heldHand' || phase === 'toHandBack' || phase === 'toPedestal') && ids.has(dragId)) return 'carried';
+    if (phase === 'toHand' && dragId === offerId && newest) return 'carried';
+  }
+  return phase === 'toPedestal' ? 'none' : 'counter';
+}
+
 // ---------------------------------------------------------------- the charge (a played pack winding up on the pedestal)
 //
 // Owner 2026-11-29 on the first cut ("it gets all wiggly and vibrates and suddenly stops once its ready"): "have it slowly

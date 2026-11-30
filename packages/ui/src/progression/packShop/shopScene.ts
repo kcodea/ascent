@@ -70,7 +70,8 @@ import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPair
 import {
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
-  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto, type HandFan,
+  softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto,
+  newReturnFlight, refusedFrom, stepReturn, type HandFan, type ReturnFlight,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
@@ -101,6 +102,11 @@ export interface ShopScene {
   setAffordable(ids: ReadonlySet<string>): void;
   scrollBy(steps: number): void;
   buySettled(ok: boolean): void;
+  /**
+   * A purchase was refused: its pack(s) `packIds` fly, as one, from wherever they are drawn (the counter, the carry, the
+   * pedestal) back to `offerId`'s place on the shelf. Call it BEFORE the hand drops them (`setHand`).
+   */
+  takeBack(packIds: readonly string[], offerId: string): void;
   /** Measured from the scene's own numbers, never the DOM. Null when the pack is not in view. */
   rectOf(id: string): ScreenRect | null;
   /**
@@ -169,6 +175,8 @@ const SLIDE_NONE = 0, SLIDE_OUT_PHASE = 1, SLIDE_IN_PHASE = 2;
 
 /** A travelling pack's ease toward its target, per 60 Hz frame, and how close (canvas px) counts as arrived. */
 const TRAVEL_EASE = 0.2;
+/** How many refused packs may fly back to the shelf at once. */
+const RETURNS = 3;
 const ARRIVE_PX = 0.75;
 /** A held pack's size ease toward its carried size (the drag dive's `scale`), per 60 Hz frame. */
 const HELD_SIZE_EASE = 0.3;
@@ -503,6 +511,11 @@ class ShopSceneImpl implements ShopScene {
   private readonly vel = newPointerVel();
   /** A pointer sample in canvas px (scratch). */
   private readonly sample = { x: 0, y: 0 };
+  /**
+   * Refused purchases flying back to the shelf (`takeBack`), apart from the carry so another pack may be held meanwhile.
+   * `offerId` null: free. `fills`: its place stands empty (a ghost) until it lands (one flight per place does).
+   */
+  private readonly returns: { pack: ShelfPack; fly: ReturnFlight; offerId: string | null; fills: boolean; tint: number }[] = [];
   /** A played pack resting on the pedestal after its travel (the shell hides the scene). */
   private parkedId: string | null = null;
   /**
@@ -783,6 +796,14 @@ class ShopSceneImpl implements ShopScene {
     this.countLayer = counts;
     app.stage.addChild(counts);
 
+    // refused purchases fly back to the shelf under whatever is carried
+    for (let j = 0; j < RETURNS; j++) {
+      const pack = new ShelfPack(webgl, this.bandTex);
+      pack.enableGlow(glowTex); // (a pack refused while it charges keeps its light as it leaves)
+      pack.view.visible = false;
+      this.returns.push({ pack, fly: newReturnFlight(), offerId: null, fills: false, tint: 0xffd27a });
+      app.stage.addChild(pack.view);
+    }
     // the held pack, its price tag tied to its top-left corner (drawn over it)
     this.heldPack = new ShelfPack(webgl, this.bandTex);
     this.heldPack.enableGlow(glowTex); // lit only by the charge on the pedestal (R-PROG-PACK-21)
@@ -855,6 +876,8 @@ class ShopSceneImpl implements ShopScene {
     this.packs.length = 0;
     for (const p of this.handPacks) p.destroy();
     this.handPacks.length = 0;
+    for (const r of this.returns) r.pack.destroy();
+    this.returns.length = 0;
     this.heldPack?.destroy();
     this.heldPack = null;
     this.aether?.clear();
@@ -999,6 +1022,89 @@ class ShopSceneImpl implements ShopScene {
     this.wake();
   }
 
+  takeBack(packIds: readonly string[], offerId: string): void {
+    if (this.destroyed || !this.app || this.fade.to <= 0 || packIds.length === 0) return;
+    const ids = new Set(packIds), d = this.drag;
+    const first = this.handAll.find((p) => ids.has(p.packId));
+    if (!first) return; // not on the counter
+    const type = lookKeyOf(first.look);
+    let newest = '';
+    for (const p of this.handAll) if (lookKeyOf(p.look) === type) newest = p.packId;
+    const from = refusedFrom(d.phase, d.id, this.parkedId, ids, offerId, ids.has(newest));
+    if (from === 'none') return;
+    let slot = this.returns.find((r) => r.offerId === null);
+    if (!slot) {
+      // all in the air (many refusals at once): the one that set off first makes way
+      slot = this.returns.shift();
+      if (!slot) return;
+      this.returns.push(slot);
+      slot.offerId = null;
+    }
+    const F = slot.fly;
+    if (from === 'carried') {
+      const q = this.heldPose;
+      F.x = q.x; F.y = q.y; F.h = q.h; F.rot = q.rot; F.alpha = q.alpha; F.lie = 0;
+      F.glow = this.chargeOn && this.parkedId !== null ? this.chargePose.glow : 0;
+      const held = this.isHeld(), id = d.id, over = d.overLine;
+      this.parkedId = null;
+      this.clearCharge();
+      arrived(d); // the carry is over: the flight draws the pack from here
+      this.shownAgain = false;
+      this.fanKey = -1; // the reserved place (if any) is released
+      if (held && id !== null) {
+        this.endHold(over);
+        const rect = this.screenRect(q) ?? ZERO_RECT;
+        this.emit('onDrop', () => this.events.onDrop('return', id, rect));
+      }
+    } else {
+      const j = this.handIndexOf(first.packId);
+      if (j < 0) return;
+      this.syncFan();
+      const place = Math.min(j, this.fan.shown);
+      if (place >= this.fan.places) return;
+      const q = this.handPlacePose(place), up = this.liftAt(place);
+      F.x = q.x; F.y = q.y; F.h = q.h; F.rot = q.rot; F.alpha = 1; F.glow = 0;
+      F.lie = HAND_RECLINE * (1 - up);
+    }
+    slot.fills = !this.returningTo(offerId);
+    slot.offerId = offerId;
+    slot.tint = shelfGlowTint(first.look);
+    slot.pack.setLook(first.look);
+    slot.pack.setGlow(F.glow, slot.tint);
+    slot.pack.pose(F, 0, 0, 0, F.lie); // drawn from this frame on
+    this.wake();
+  }
+
+  /** Whether offer `id`'s place stands empty for a refused pack flying back to it. */
+  private returningTo(id: string): boolean {
+    for (const r of this.returns) if (r.fills && r.offerId === id) return true;
+    return false;
+  }
+
+  /** The refused packs' flights back to the shelf. */
+  private returnStep(dt: number): boolean {
+    let moving = false;
+    const ph = this.drag.phase, played = ph === 'toPedestal' || this.parkedId !== null;
+    for (const r of this.returns) {
+      const id = r.offerId;
+      if (id === null) { r.pack.view.visible = false; continue; }
+      moving = true;
+      const i = this.placeOf(id);
+      let g: PackPose | null = null;
+      if (i !== NO_PLACE) { g = shelfPoseInto(this.goal, this.L, i, this.scroll, this.pair); g.x += this.rackX; }
+      // (no landing on a place whose pack is in the player's hand: it fades on its way)
+      const done = stepReturn(r.fly, g, played || (ph === 'heldShelf' && this.drag.id === id), dt);
+      r.pack.setGlow(r.fly.glow, r.tint);
+      r.pack.pose(r.fly, 0, 0, 0, r.fly.lie);
+      if (!done) continue;
+      // (it stays drawn this frame: the place's own pack shows on the next, as in `finishTravel`)
+      const s = r.fills && r.fly.alpha > 0 ? this.slotId.indexOf(id) : -1;
+      if (s >= 0) { this.slotShow[s] = 1; this.slotSettle[s] = this.time; }
+      r.offerId = null;
+    }
+    return moving;
+  }
+
   scrollBy(steps: number): void {
     if (this.destroyed) return;
     const n = Math.round(steps);
@@ -1136,6 +1242,7 @@ class ShopSceneImpl implements ShopScene {
     if (this.rackStep(dt)) moving = true;
     if (this.handStep(dt)) moving = true;
     if (this.heldStep(dt)) moving = true;
+    if (this.returnStep(dt)) moving = true;
     if (this.lineStep(dt)) moving = true;
     if (this.fadeStep(dt)) moving = true;
     if (this.enterStep(dt)) moving = true;
@@ -1235,7 +1342,7 @@ class ShopSceneImpl implements ShopScene {
    */
   private slotHit(s: number, x: number, y: number, sticky: boolean): boolean {
     const i = this.slotIdx[s]!;
-    if (i === NO_PLACE || this.slotId[s] === null) return false;
+    if (i === NO_PLACE || this.slotId[s] === null || this.returningTo(this.slotId[s]!)) return false;
     const p = shelfPoseInto(this.pose, this.L, i, this.scroll, this.pair);
     if (p.alpha <= 0) return false;
     p.x += this.rackX;
@@ -1286,7 +1393,7 @@ class ShopSceneImpl implements ShopScene {
         tilt.ax = 0; tilt.ay = 0; this.slotLift[s] = 0; this.slotLean[s] = 0; this.slotSettle[s] = -1;
       }
       this.slotIdx[s] = i;
-      const taken = offer.offerId === takenId;
+      const taken = offer.offerId === takenId || this.returningTo(offer.offerId);
       // A TAKEN PACK LEAVES ITS GHOST (owner 2026-11-25: "instead of a grey box, lets just have a faded ghost of the card pack
       // in that spot"): the place keeps a faint copy of the pack while it is carried or bought. When it is restocked the
       // ghost fills back in with a small pop, then sits down.

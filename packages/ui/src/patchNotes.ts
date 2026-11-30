@@ -77,6 +77,10 @@ export const PATCH_NOTES: PatchNote[] = [
         category: 'Systems',
         text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it.",
       },
+      {
+        category: 'Systems',
+        text: "If a pack purchase does not go through, the pack now flies back to its place on the shelf instead of vanishing.",
+      },
     ],
   },
   {

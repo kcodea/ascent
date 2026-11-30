@@ -507,7 +507,9 @@ export function PackShop(props: PackShopProps) {
           if (real && !playRef.current(real, waiting.viaScene) && waiting.viaScene && !openingRef.current) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
         }
       } else {
-        // taken back: the pack leaves the hand and its price returns to the wallet
+        // taken back: the pack leaves the hand and flies back to its place on the shelf (told to the scene while the hand
+        // still holds it: it sets off from the counter, the carry or the pedestal), and its price returns to the wallet
+        sceneRef.current?.takeBack([...tempIds], b.offer.offerId);
         showBought(cur.filter((p) => !tempIds.has(p.packId)));
         applyBalance(out.aether !== undefined ? out.aether - inFlightSpent() : balanceRef.current + b.offer.price);
         gulp();

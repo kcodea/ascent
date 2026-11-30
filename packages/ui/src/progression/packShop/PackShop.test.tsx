@@ -79,6 +79,7 @@ const sceneFactory: NonNullable<PackShopProps['sceneFactory']> = (_host, events)
     },
     setInputEnabled: (on) => { f.calls.push('input:' + on); },
     setVisible: (on, ms) => { f.calls.push(`visible:${on}:${ms}`); },
+    takeBack: (ids, to) => { f.calls.push(`takeBack:${ids.join(',')}>${to}`); },
     charge: (on) => { f.calls.push('charge:' + on); },
     releaseCharge: () => { f.calls.push('releaseCharge'); },
     destroy: () => { f.calls.push('destroy'); },
@@ -214,6 +215,21 @@ describe('PackShop', () => {
     await settle({ status: 'ok', packs: [owned('n2')], aether: 600 });
     expect(lastHand()).toBe('setHand:h1,n1,n2');
     expect(balance()).toBe('600 Aether');
+  });
+
+  it('a refused purchase flies back to its place on the shelf, told to the scene before the hand drops it; a confirmed one never does', async () => {
+    render();
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    fire((e) => { e.onDrop('buy', 'epic', R); });
+    const temp = provisionalIn(lastHand());
+    await settle({ status: 'ok', packs: [owned('n1')], aether: 800 });
+    expect(fake().calls.some((c) => c.startsWith('takeBack'))).toBe(false);
+    const before = fake().calls.length;
+    await settle({ status: 'error', reason: 'sold_out' });
+    const after = fake().calls.slice(before);
+    expect(after.filter((c) => c.startsWith('takeBack'))).toEqual([`takeBack:${temp[1]}>epic`]);
+    expect(after[0]).toBe(`takeBack:${temp[1]}>epic`);
+    expect(lastHand()).toBe('setHand:h1,n1');
   });
 
   it('a purchase that rejects is taken back (the pack leaves the hand, the price returns) and keeps its request id: buying the same quote again sends the same id', async () => {
@@ -595,7 +611,13 @@ describe('PackShop', () => {
       fire((e) => { e.onPickUp('hand', temp2); e.onDrop('play', temp2, R); });
       const before = fake().calls.length;
       await settle({ status: 'error', reason: 'sold_out' });
-      expect(fake().calls.slice(before)).toContain('visible:true:200');
+      const after = fake().calls.slice(before);
+      expect(after).toContain('visible:true:200');
+      // it flies back to its place on the shelf: the scene hears it before the hand drops it or the charge stops
+      const back = after.indexOf(`takeBack:${temp2}>rare`);
+      expect(back).toBeGreaterThanOrEqual(0);
+      expect(after.findIndex((c) => c.startsWith('setHand'))).toBeGreaterThan(back);
+      expect(after.indexOf('charge:false')).toBeGreaterThan(back);
       act(() => { vi.advanceTimersByTime(OPEN_MS * 2); });
       expect(opener()).toBeNull();
       expect(live()).toBe('Sold out');

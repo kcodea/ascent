@@ -18,7 +18,8 @@ import { CARD_INDEX } from '@game/content';
 import { createRun } from '@game/sim';
 import { evolveCardElement, evolveKeyframes, finishQuestFx, playEvolve, playQuestComplete, questFxLive, questSfxLog, recoilKeyframes } from './questFx';
 import { EVOLVE_AT, QUEST_FX, QUEST_MARK, QUEST_SFX_AT, QUEST_SFX_CUES, resetQuestEvolveIndex } from './questFxConfig';
-import { LIFT, LIFT_SCALE, QuestScene, evolvePose } from './questFxScene';
+import { LIFT, LIFT_SCALE, QuestScene, evolvePose, landShake } from './questFxScene';
+import { MARK_SHAPE } from './questFxTextures';
 import type { QuestFxTextures } from './questFxTextures';
 import { hardStopCombat, releaseCombatHold } from '../combatHardStop';
 import { pixiFx } from '../pixiFx';
@@ -44,7 +45,7 @@ const stopDeps = { sfx: () => undefined, retireFx: () => 0, clearParticles: () =
 const FRAME = 1000 / 60;
 const E = Texture.EMPTY;
 const fakeTex = (): QuestFxTextures => ({
-  glow: E, star: E, shade: E, emblem: E, emblemWhite: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
+  glow: E, star: E, shade: E, rim: E, emblem: E, emblemWhite: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
   spark: E, flare: E, lens: E, edge: E, markW: 224, markH: 400, glyphH: 250,
 });
 
@@ -97,6 +98,11 @@ describe('the timing table', () => {
     expect(at['evolve-land']).toBe(EVOLVE_AT.land);
     expect(QUEST_SFX_CUES).toHaveLength(7);
     expect(QUEST_MARK).toBe('!');
+    // The mark is two shapes: a gap of 12 to 15% of its height, and a round dot no wider than the stem top.
+    expect(MARK_SHAPE.gap).toBeGreaterThanOrEqual(0.12);
+    expect(MARK_SHAPE.gap).toBeLessThanOrEqual(0.15);
+    expect(MARK_SHAPE.dotOverStemTop).toBeLessThanOrEqual(1);
+    expect(QUEST_FX.eotTallyLeadMs).toBeGreaterThan(0); // End of Turn: the tally ticks before the completion starts
   });
 });
 
@@ -117,36 +123,53 @@ describe('the card pose (shake, squash, lift, flip, land)', () => {
     expect(top).toBeLessThan(-h * LIFT); // ease-out-back: past where it settles
     expect(evolvePose(EVOLVE_AT.flipOut, h).y).toBeCloseTo(-h * LIFT, 5);
     expect(evolvePose(EVOLVE_AT.flipOut, h).sx).toBeCloseTo(LIFT_SCALE, 5);
-    expect(LIFT_SCALE).toBeGreaterThanOrEqual(1.22);
-    expect(QUEST_FX.liftMs).toBe(200); // 12 frames
   });
-  it('is edge-on across the swap: 90 degrees just before, -90 at it, never in between', () => {
-    expect(evolvePose(EVOLVE_AT.edge, h).flip).toBe(90);
-    expect(evolvePose(EVOLVE_AT.swap - 0.01, h).flip).toBe(90);
-    expect(evolvePose(EVOLVE_AT.swap, h).flip).toBe(-90);
-    expect(evolvePose(EVOLVE_AT.flipIn - 0.01, h).flip).toBe(-90);
+  it('LIFTS BY SCALE, not by travel: its centre never moves more than about 10 px, so it cannot cover the row above', () => {
+    expect(LIFT_SCALE).toBeGreaterThanOrEqual(1.18);
+    let far = 0;
+    for (let t = EVOLVE_AT.lift; t < EVOLVE_AT.land; t += 4) far = Math.max(far, Math.abs(evolvePose(t, 150).y));
+    expect(far).toBeLessThanOrEqual(11);
+    // The wait between the spring up and the turn is three or four frames, never a dead hold.
+    expect(Math.round(QUEST_FX.poiseMs / FRAME)).toBeLessThanOrEqual(4);
   });
-  it('the turn is 16 frames and fastest through edge-on; the drop is 6 frames and accelerates; the landing squashes', () => {
+  it('is at its narrowest across the swap, mirrored at it, and NEVER exactly edge-on (a card at 90 degrees has no pixels)', () => {
+    const narrow = evolvePose(EVOLVE_AT.edge, h).flip;
+    expect(narrow).toBeGreaterThan(80);
+    expect(narrow).toBeLessThan(88);
+    expect(evolvePose(EVOLVE_AT.swap - 0.01, h).flip).toBe(narrow);
+    expect(evolvePose(EVOLVE_AT.swap, h).flip).toBe(-narrow);
+    expect(evolvePose(EVOLVE_AT.flipIn - 0.01, h).flip).toBe(-narrow);
+    for (let t = EVOLVE_AT.flipOut; t < EVOLVE_AT.aloft; t += 1) expect(Math.abs(evolvePose(t, h).flip)).toBeLessThan(88);
+  });
+  it('THE TURN IS SEEN: the card visibly changes width on at least 12 of its frames', () => {
+    const width = (t: number): number => Math.cos((evolvePose(t, h).flip * Math.PI) / 180);
+    let seen = 0;
+    for (let t = EVOLVE_AT.flipOut + FRAME; t <= EVOLVE_AT.aloft + 0.01; t += FRAME) if (Math.abs(width(t) - width(t - FRAME)) > 0.025) seen++;
+    expect(seen).toBeGreaterThanOrEqual(12);
+  });
+  it('the turn is 12 to 14 frames, easing in then out; the drop is 6 frames and accelerates; the landing squashes and shakes', () => {
     const turn = QUEST_FX.flipOutMs + QUEST_FX.edgeHoldMs + QUEST_FX.flipInMs;
-    expect(Math.round(turn / FRAME)).toBeGreaterThanOrEqual(14);
-    expect(Math.round(turn / FRAME)).toBeLessThanOrEqual(16);
-    const f = (t: number): number => evolvePose(t, h).flip;
-    expect(f(EVOLVE_AT.edge - 1) - f(EVOLVE_AT.edge - 18)).toBeGreaterThan((f(EVOLVE_AT.flipOut + 18) - f(EVOLVE_AT.flipOut + 1)) * 3); // ease-in
-    expect(f(EVOLVE_AT.flipIn + 18) - f(EVOLVE_AT.flipIn + 1)).toBeGreaterThan((f(EVOLVE_AT.aloft - 1) - f(EVOLVE_AT.aloft - 18)) * 3); // ease-out
+    expect(Math.round(turn / FRAME)).toBeGreaterThanOrEqual(12);
+    expect(Math.round(turn / FRAME)).toBeLessThanOrEqual(14);
+    const w = (t: number): number => Math.cos((evolvePose(t, h).flip * Math.PI) / 180);
+    expect(w(EVOLVE_AT.edge - 18) - w(EVOLVE_AT.edge - 1)).toBeGreaterThan(w(EVOLVE_AT.flipOut + 1) - w(EVOLVE_AT.flipOut + 18)); // ease-in
+    expect(w(EVOLVE_AT.flipIn + 18) - w(EVOLVE_AT.flipIn + 1)).toBeGreaterThan(w(EVOLVE_AT.aloft - 1) - w(EVOLVE_AT.aloft - 18)); // ease-out
     expect(Math.round(QUEST_FX.dropMs / FRAME)).toBe(6);
     const y = (u: number): number => evolvePose(EVOLVE_AT.drop + u * QUEST_FX.dropMs, h).y;
     expect(y(0.5) - y(0)).toBeLessThan((y(0.999) - y(0.5)) * 0.4); // accelerating
     const hit = evolvePose(EVOLVE_AT.land + 8, h);
-    expect(hit.sx).toBeCloseTo(1.06, 2);
-    expect(hit.sy).toBeCloseTo(0.94, 2);
+    expect(hit.sx).toBeCloseTo(1.1, 2);
+    expect(hit.sy).toBeCloseTo(0.9, 2);
+    expect([0, 17, 34, 51, 70].map((d) => landShake(d))).toEqual([3, -3, 2, -1, 0]); // 3 px, four frames, then still
+    expect(hit.x).toBe(3);
   });
   it('the keyframes are transform only, in order, and carry the edge-on jump as two frames at one instant', () => {
     const k = evolveKeyframes(h);
     for (const f of k) expect(Object.keys(f).filter((p) => !['offset', 'easing', 'transform'].includes(p))).toEqual([]);
     for (let i = 1; i < k.length; i++) expect(Number(k[i]!.offset)).toBeGreaterThanOrEqual(Number(k[i - 1]!.offset));
     const flip = (f: Keyframe): number => Number(/rotateY\((-?[\d.]+)deg\)/.exec(String(f.transform))![1]);
-    const i = k.findIndex((f) => flip(f) === -90);
-    expect(flip(k[i - 1]!)).toBe(90);
+    const i = k.findIndex((f) => flip(f) < -80);
+    expect(flip(k[i - 1]!)).toBe(-flip(k[i]!));
     expect((Number(k[i]!.offset) - Number(k[i - 1]!.offset)) * EVOLVE_AT.end).toBeLessThan(0.05);
     expect(flip(k.at(-1)!)).toBe(0);
     expect(k.length).toBeGreaterThan(90); // one per frame: the eased curve, not a handful of linear tweens
@@ -210,7 +233,9 @@ describe('Quest complete at run time', () => {
   it('starts each sound on its landmark frame, moves the card only by a paused additive animation, and ends clean', () => {
     const { el, anims } = fakeCard();
     playQuestComplete('u1', box, { card: el });
-    expect(anims).toHaveLength(1);
+    expect(anims).toHaveLength(0); // nothing is animated on the start frame (it is also the commit frame)
+    frames(Math.ceil(QUEST_FX.arriveAtMs / FRAME));
+    expect(anims).toHaveLength(1); // the recoil exists by the time the emblem lands
     expect(anims[0]!.options).toMatchObject({ composite: 'add', fill: 'none' });
     expect(anims[0]!.paused).toBe(true);
     frames(Math.ceil(QUEST_FX.completeSceneMs / FRAME) + 4);

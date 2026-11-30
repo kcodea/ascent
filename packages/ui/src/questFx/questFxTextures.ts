@@ -3,34 +3,29 @@
  * `heroArcanaTextures`). One small shared set for both effects: every light shape is white and soft, so sprites tint
  * it and additive copies bloom; nothing here is a hard-edged primitive.
  *
- *   emblem     the exclamation point. The "!" GLYPH of the card-name font (Fraunces 900), never a drawn shape, built
- *              up as one crafted gold emblem: a dark keyline, a bevel ring lit from the upper left and dark on the
- *              lower right, a faceted body (amber at the edges, pale yellow at the core, a light and a dark facet), a
- *              rim light and a specular. Stem and dot are the same glyph, so the same material.
+ *   emblem     the exclamation point, PAINTED (no exclamation art exists): a tapered stem, a clear gap and a round
+ *              dot, each a piece of gold with three value bands, an inner bevel, a hard-edged highlight and
+ *              warm bounce light on its underside, on a dark keyline.
  *   emblemWhite / sheen[6]   its silhouette (the impact flash, the glow copy) and a baked sheen sweep.
- *   shard[4]   small two-facet gold shards (what the emblem breaks into).
- *   shock[2]   a noise-broken shockwave ring, thick and thin (crossfaded as it grows: its stroke thins to nothing).
+ *   shard[4]   two-facet gold shards in four cuts: sliver, wedge, chunk, chip (what the emblem breaks into).
+ *   shock[2]   an irregular noise-broken shockwave ring, a thick amber body and a thin white-hot inner edge.
  *   smoke[3]   painted puffs (overlapping soft lobes), for dust.
  *   spark      a tapered streak, white-hot head to a soft tail.     flare   a soft six-point core flash.
  *   lens       a soft streak that tapers to nothing at both ends.   edge    a card's edge: a metal strip with a specular.
- *   glow / star / shade         soft radial light, a four-point glint, a soft dark disc.
+ *   glow / star / shade / rim   soft radial light, a four-point glint, a soft dark disc, a hollow band for a card's rim.
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { seededRng } from '../heroAttack/easing';
 import { heroBlastTextures } from '../heroBlast/heroBlastTextures';
 
 export interface QuestFxTextures {
-  glow: Texture; star: Texture; shade: Texture;
+  glow: Texture; star: Texture; shade: Texture; rim: Texture;
   emblem: Texture; emblemWhite: Texture; sheen: Texture[];
   shard: Texture[]; shock: Texture[]; smoke: Texture[];
   spark: Texture; flare: Texture; lens: Texture; edge: Texture;
-  /** The emblem canvas, and how tall the glyph stands on it (px). */
+  /** The emblem canvas, and how tall the mark stands on it (px). */
   markW: number; markH: number; glyphH: number;
 }
-
-export const MARK_GLYPH = '!';
-const MARK_W = 224, MARK_H = 400, FONT_PX = 330;
-const FONT = `900 ${FONT_PX}px Fraunces, 'Outfit', Georgia, serif`;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -41,74 +36,89 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 }
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-interface Glyph { x: number; y: number; top: number; h: number }
-function glyph(g: CanvasRenderingContext2D): Glyph {
-  g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineCap = 'round';
-  const m = g.measureText(MARK_GLYPH);
-  const asc = m.actualBoundingBoxAscent || FONT_PX * 0.72, desc = m.actualBoundingBoxDescent || 4;
-  const y = MARK_H / 2 + (asc - desc) / 2;
-  return { x: MARK_W / 2, y, top: y - asc, h: asc + desc };
+/**
+ * THE MARK'S SHAPE on its canvas: a tapered stem (broad at the top), a clear GAP, and a round dot no wider than the
+ * stem's top. Two separate shapes: the gap is what makes an exclamation point read at board size.
+ */
+const MARK_W = 224, MARK_H = 400;
+const MK = { cx: 112, top: 34, h: 332, topW: 126, botW: 62, stem: 0.63, gap: 0.125 } as const;
+const STEM_BOT = MK.top + MK.h * MK.stem;
+const DOT_R = (MK.h * (1 - MK.stem - MK.gap)) / 2, DOT_CY = MK.top + MK.h - DOT_R;
+/** The mark's gap (of its height) and its dot's width against the stem's top (tests). */
+export const MARK_SHAPE = { gap: MK.gap, dotOverStemTop: (DOT_R * 2) / MK.topW } as const;
+
+function stemPath(g: CanvasRenderingContext2D, grow = 0): void {
+  const x = MK.cx, t = MK.top - grow, b = STEM_BOT + grow, wt = MK.topW / 2 + grow, wb = MK.botW / 2 + grow, r = 34 + grow, rb = 20 + grow;
+  g.beginPath();
+  g.moveTo(x - wt + r, t); g.lineTo(x + wt - r, t); g.quadraticCurveTo(x + wt, t, x + wt - 2, t + r);
+  g.lineTo(x + wb, b - rb); g.quadraticCurveTo(x + wb - 1, b, x + wb - rb, b);
+  g.lineTo(x - wb + rb, b); g.quadraticCurveTo(x - wb + 1, b, x - wb, b - rb);
+  g.lineTo(x - wt + 2, t + r); g.quadraticCurveTo(x - wt, t, x - wt + r, t);
+  g.closePath();
+}
+function dotPath(g: CanvasRenderingContext2D, grow = 0): void {
+  g.beginPath(); g.arc(MK.cx, DOT_CY, DOT_R + grow, 0, Math.PI * 2);
+}
+
+/**
+ * One piece of the mark, painted as METAL: three value bands on a slant (pale upper left, mid gold, dark amber lower
+ * right) with hard steps between them, an inner bevel, a hard-edged highlight shape, and warm light bounced up onto
+ * its underside. `x0..y1` is the piece's box.
+ */
+function paintMetal(g: CanvasRenderingContext2D, path: () => void, x0: number, y0: number, x1: number, y1: number, highlight: () => void): void {
+  g.save();
+  path(); g.clip();
+  const w = x1 - x0, h = y1 - y0, slant = Math.min(h, w * 1.1);
+  const bands = g.createLinearGradient(x0, y0, x1, y0 + slant);
+  bands.addColorStop(0, '#f4e0a0'); bands.addColorStop(0.2, '#eccb70'); bands.addColorStop(0.24, '#dba42c'); bands.addColorStop(0.6, '#cc9226');
+  bands.addColorStop(0.64, '#a3611a'); bands.addColorStop(1, '#75400f');
+  g.fillStyle = bands; g.fillRect(x0 - 20, y0 - 20, w + 40, h + 40);
+  // The length of the piece: a little darker toward its foot, so a tall stem is not one flat stripe.
+  const fall = g.createLinearGradient(0, y0, 0, y1);
+  fall.addColorStop(0, 'rgba(255,240,190,0.16)'); fall.addColorStop(0.55, 'rgba(120,60,10,0)'); fall.addColorStop(1, 'rgba(96,44,8,0.3)');
+  g.fillStyle = fall; g.fillRect(x0 - 20, y0 - 20, w + 40, h + 40);
+  // WARM BOUNCE LIGHT on the underside.
+  const bounce = g.createLinearGradient(0, y1, 0, y1 - Math.min(46, h * 0.5));
+  bounce.addColorStop(0, 'rgba(255,146,58,0.75)'); bounce.addColorStop(1, 'rgba(255,146,58,0)');
+  g.fillStyle = bounce; g.fillRect(x0 - 20, y1 - 60, w + 40, 80);
+  // THE BEVEL: a dark inner edge all round, then a pale line just inside the upper-left edge.
+  g.lineJoin = 'round';
+  path(); g.strokeStyle = 'rgba(86,38,6,0.62)'; g.lineWidth = 9; g.stroke();
+  g.save(); g.translate(3.5, 4); path(); g.strokeStyle = 'rgba(255,246,208,0.9)'; g.lineWidth = 4; g.stroke(); g.restore();
+  // THE HIGHLIGHT: a hard-edged shape, not a soft streak.
+  g.fillStyle = 'rgba(255,250,226,0.94)'; highlight();
+  g.restore();
 }
 
 function paintEmblem(): { c: HTMLCanvasElement; glyphH: number } | null {
   const k = canvas(MARK_W, MARK_H); if (!k) return null;
-  const g = k.g; const p = glyph(g);
-  const T = (dx = 0, dy = 0): void => g.fillText(MARK_GLYPH, p.x + dx, p.y + dy);
-  const S = (w: number, dx = 0, dy = 0): void => { g.lineWidth = w; g.strokeText(MARK_GLYPH, p.x + dx, p.y + dy); };
+  const g = k.g, x = MK.cx;
   // 1. A soft drop shadow and the DARK KEYLINE: it is what separates the gold from a tan board and from pale art.
-  g.save(); g.shadowColor = 'rgba(12,4,20,0.75)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 9;
-  g.strokeStyle = '#1b0d22'; S(34); g.restore();
-  // 2. THE BEVEL RING: lit from the upper left, dark gold on the lower right.
-  const bev = g.createLinearGradient(p.x - 70, p.top, p.x + 70, p.top + p.h);
-  bev.addColorStop(0, '#fff3ae'); bev.addColorStop(0.3, '#ffcf45'); bev.addColorStop(0.62, '#c9760a'); bev.addColorStop(1, '#6e3204');
-  g.strokeStyle = bev; S(21);
-  g.strokeStyle = 'rgba(60,24,0,0.55)'; S(9); // a dark groove between the bevel and the body
-  // 3. THE BODY: deep amber at the edges, a pale yellow core down its middle (never pure white).
-  const body = g.createLinearGradient(0, p.top, 0, p.top + p.h);
-  body.addColorStop(0, '#ffd75e'); body.addColorStop(0.35, '#ffb81c'); body.addColorStop(0.7, '#ee8a00'); body.addColorStop(0.76, '#ffd04a'); body.addColorStop(0.88, '#ffb21a'); body.addColorStop(1, '#e07c00'); // the stem and the dot each run the same pale-to-amber range
-  g.fillStyle = body; T();
-  g.globalCompositeOperation = 'source-atop';
-  const core = g.createLinearGradient(p.x - 58, 0, p.x + 58, 0);
-  core.addColorStop(0, 'rgba(170,70,0,0.55)'); core.addColorStop(0.3, 'rgba(255,214,90,0)'); core.addColorStop(0.46, 'rgba(255,240,170,0.5)');
-  core.addColorStop(0.58, 'rgba(255,214,90,0)'); core.addColorStop(1, 'rgba(120,44,0,0.7)');
-  g.fillStyle = core; g.fillRect(0, 0, MARK_W, MARK_H);
-  // 4. FACETS: a lit plane on the left of the centre line, a shaded one on the right, cut on a slant like a gem.
-  g.fillStyle = 'rgba(255,250,214,0.12)';
-  g.beginPath(); g.moveTo(0, 0); g.lineTo(p.x - 6, 0); g.lineTo(p.x + 10, MARK_H); g.lineTo(0, MARK_H); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(96,36,0,0.24)';
-  g.beginPath(); g.moveTo(p.x + 16, 0); g.lineTo(MARK_W, 0); g.lineTo(MARK_W, MARK_H); g.lineTo(p.x + 30, MARK_H); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,236,0.2)'; // the crown facet across the top of the stem
-  g.beginPath(); g.moveTo(0, p.top); g.lineTo(MARK_W, p.top); g.lineTo(MARK_W, p.top + p.h * 0.1); g.lineTo(0, p.top + p.h * 0.2); g.closePath(); g.fill();
-  // 5. The lower-right shade inside the body, and the dot's own lit crown, so stem and dot read as one cut of metal.
-  const low = g.createLinearGradient(p.x - 50, p.top, p.x + 60, p.top + p.h);
-  low.addColorStop(0, 'rgba(255,255,255,0)'); low.addColorStop(0.7, 'rgba(110,40,0,0)'); low.addColorStop(1, 'rgba(84,28,0,0.6)');
-  g.fillStyle = low; g.fillRect(0, 0, MARK_W, MARK_H);
-  const dot = g.createRadialGradient(p.x - 12, p.y - p.h * 0.115, 2, p.x - 4, p.y - p.h * 0.085, p.h * 0.1);
-  dot.addColorStop(0, 'rgba(255,250,214,0.85)'); dot.addColorStop(0.5, 'rgba(255,220,110,0.3)'); dot.addColorStop(1, 'rgba(255,200,60,0)');
-  g.fillStyle = dot; g.fillRect(0, p.y - p.h * 0.24, MARK_W, p.h * 0.3);
-  // 6. RIM LIGHT on the upper left edge of the body, and a specular on the stem.
-  g.strokeStyle = 'rgba(255,253,232,0.9)'; S(5, -3.5, -4.5);
-  g.fillStyle = body; g.globalAlpha = 0.9; T(0.8, 1); g.globalAlpha = 1;
-  g.fillStyle = core; g.globalAlpha = 0.6; g.fillRect(0, 0, MARK_W, MARK_H); g.globalAlpha = 1;
-  g.fillStyle = 'rgba(255,255,244,0.85)';
-  g.beginPath(); g.ellipse(p.x - 17, p.top + p.h * 0.2, 4.5, p.h * 0.13, 0.07, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = 'source-over';
-  return { c: k.c, glyphH: p.h };
+  g.save(); g.shadowColor = 'rgba(12,4,20,0.7)'; g.shadowBlur = 12; g.shadowOffsetX = 4; g.shadowOffsetY = 8;
+  g.fillStyle = '#1d0f22'; stemPath(g, 7); g.fill(); dotPath(g, 7); g.fill(); g.restore();
+  // 2. The stem and the dot, the same metal.
+  paintMetal(g, () => stemPath(g), x - MK.topW / 2, MK.top, x + MK.topW / 2, STEM_BOT, () => {
+    g.beginPath(); g.moveTo(x - 40, MK.top + 24); g.lineTo(x - 18, MK.top + 24); g.lineTo(x - 20, MK.top + 126); g.lineTo(x - 31, MK.top + 100); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - 27, MK.top + 142); g.lineTo(x - 19, MK.top + 138); g.lineTo(x - 17, MK.top + 164); g.closePath(); g.fill();
+  });
+  paintMetal(g, () => dotPath(g), x - DOT_R, DOT_CY - DOT_R, x + DOT_R, DOT_CY + DOT_R, () => {
+    g.beginPath(); g.moveTo(x - 25, DOT_CY - 8); g.quadraticCurveTo(x - 21, DOT_CY - 27, x - 3, DOT_CY - 27); g.quadraticCurveTo(x - 15, DOT_CY - 19, x - 17, DOT_CY - 5); g.closePath(); g.fill();
+  });
+  return { c: k.c, glyphH: MK.h };
 }
 
 function paintEmblemWhite(): HTMLCanvasElement | null {
   const k = canvas(MARK_W, MARK_H); if (!k) return null;
-  const g = k.g; const p = glyph(g);
-  g.strokeStyle = '#fff'; g.lineWidth = 20; g.strokeText(MARK_GLYPH, p.x, p.y);
-  g.fillStyle = '#fff'; g.fillText(MARK_GLYPH, p.x, p.y);
+  const g = k.g;
+  g.fillStyle = '#fff'; stemPath(g, 4); g.fill(); dotPath(g, 4); g.fill();
   return k.c;
 }
 
-/** One sheen frame: a soft diagonal band at `at` (0..1 across the glyph), kept only inside it. */
+/** One sheen frame: a soft diagonal band at `at` (0..1 across the mark), kept only inside it. */
 function paintSheen(at: number): HTMLCanvasElement | null {
   const k = canvas(MARK_W, MARK_H); if (!k) return null;
-  const g = k.g; const p = glyph(g);
-  g.fillStyle = '#fff'; g.fillText(MARK_GLYPH, p.x, p.y);
+  const g = k.g;
+  g.fillStyle = '#fff'; stemPath(g); g.fill(); dotPath(g); g.fill();
   g.globalCompositeOperation = 'source-in';
   const x = -MARK_W * 0.4 + at * MARK_W * 1.8;
   const band = g.createLinearGradient(x - 56, 0, x + 56, 76);
@@ -117,42 +127,67 @@ function paintSheen(at: number): HTMLCanvasElement | null {
   return k.c;
 }
 
-/** A gold shard: an irregular sliver with a lit facet, a shaded facet and a dark keyline. Four cuts. */
+/**
+ * A gold shard, in four different cuts: a long sliver, a wedge, a chunk and a chip. Each has a lit facet and a
+ * shaded one and a THIN dark keyline, which disappears of its own accord when the shard is drawn small.
+ */
 function paintShard(i: number): HTMLCanvasElement | null {
   const D = 48; const k = canvas(D, D); if (!k) return null;
   const g = k.g;
-  const cuts: number[][][] = [
-    [[24, 3], [40, 30], [22, 45], [9, 26]], [[20, 4], [43, 18], [30, 44], [6, 34]],
-    [[26, 2], [36, 22], [28, 46], [12, 30]], [[10, 10], [38, 6], [42, 34], [18, 42]],
+  // [outline, lit facet]
+  const cuts: number[][][][] = [
+    [[[5, 42], [38, 4], [44, 9], [15, 44]], [[5, 42], [38, 4], [26, 26]]], // sliver
+    [[[7, 40], [22, 5], [43, 34], [28, 44]], [[7, 40], [22, 5], [24, 30]]], // wedge
+    [[[9, 14], [30, 5], [43, 22], [36, 42], [13, 40]], [[9, 14], [30, 5], [24, 24], [13, 40]]], // chunk
+    [[[14, 16], [34, 12], [38, 32], [18, 36]], [[14, 16], [34, 12], [18, 36]]], // chip
   ];
-  const c = cuts[i % cuts.length]!;
+  const [out, lit] = cuts[i % cuts.length]!;
   const path = (pts: number[][]): void => { g.beginPath(); pts.forEach(([x, y], j) => (j ? g.lineTo(x!, y!) : g.moveTo(x!, y!))); g.closePath(); };
   g.lineJoin = 'round';
-  path(c); g.strokeStyle = '#2a1206'; g.lineWidth = 5; g.stroke();
-  path(c); g.fillStyle = '#ffb81c'; g.fill();
-  path([c[0]!, c[1]!, c[2]!]); g.fillStyle = '#c96a04'; g.fill(); // the shaded facet
-  path([c[0]!, c[2]!, c[3]!]); g.fillStyle = '#ffe58a'; g.fill(); // the lit facet
-  g.strokeStyle = 'rgba(255,253,230,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(c[0]![0]!, c[0]![1]!); g.lineTo(c[3]![0]!, c[3]![1]!); g.stroke();
+  path(out!); g.strokeStyle = '#2a1206'; g.lineWidth = 2.5; g.stroke();
+  path(out!); g.fillStyle = '#b8741c'; g.fill(); // the shaded facet
+  path(lit!); g.fillStyle = '#f2d484'; g.fill(); // the lit facet
+  g.strokeStyle = 'rgba(255,252,232,0.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(out![0]![0]!, out![0]![1]!); g.lineTo(out![1]![0]!, out![1]![1]!); g.stroke();
   return k.c;
 }
 
-/** A shockwave ring: a crisp inner edge, a soft outer falloff, broken by noise so it is never a perfect circle. */
+/**
+ * A shockwave ring: a crisp inner edge and a soft outer falloff, BROKEN BY NOISE with no repeating pattern (smooth
+ * random values round the ring at unrelated scales), so it is never a perfect circle and never a cog: its
+ * brightness, its thickness and its radius all wander, and it has a few true gaps.
+ */
 function paintShock(D: number, width: number, seed: number): HTMLCanvasElement | null {
   const k = canvas(D, D); if (!k) return null;
-  const g = k.g; const c = D / 2, R = c * 0.84, rnd = seededRng(seed);
-  const N = 220;
+  const g = k.g; const c = D / 2, R = c * 0.8, rnd = seededRng(seed);
+  // Smooth looping noise: `n` random knots round the circle, cosine-blended.
+  const noise = (n: number): ((a: number) => number) => {
+    const knots = Array.from({ length: n }, () => rnd());
+    return (a: number): number => { const f = (a / (Math.PI * 2)) * n, i = Math.floor(f), u = (1 - Math.cos((f - i) * Math.PI)) / 2; return knots[i % n]! * (1 - u) + knots[(i + 1) % n]! * u; };
+  };
+  const n1 = noise(7), n2 = noise(17), n3 = noise(41), n4 = noise(11);
+  const N = 900, step = (Math.PI * 2) / N;
   for (let i = 0; i < N; i++) {
-    const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1.2) / N) * Math.PI * 2;
-    // Two octaves of angular noise set this arc's brightness and how far it flares outward.
-    const n = 0.55 + 0.3 * Math.sin(a0 * 5 + seed) + 0.22 * Math.sin(a0 * 13 + seed * 2.3) + 0.18 * (rnd() - 0.5);
-    const v = Math.max(0.08, Math.min(1, n));
-    const out = R + c * width * (0.5 + 0.9 * v);
-    const gr = g.createRadialGradient(c, c, R - 1.5, c, c, out);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.06, `rgba(255,255,255,${v})`);
-    gr.addColorStop(0.35, `rgba(255,255,255,${v * 0.45})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    const a = i * step;
+    const bright = Math.max(0, Math.min(1, (0.55 * n1(a) + 0.3 * n2(a) + 0.3 * n3(a)) * 1.5 - 0.28)); // true gaps where it falls to 0
+    if (bright <= 0.01) continue;
+    const r = R * (1 + 0.035 * (n4(a) - 0.5)), out = r + c * width * (0.35 + 1.3 * n2(a) * n1(a) + 0.4 * n3(a));
+    const gr = g.createRadialGradient(c, c, r - 1.5, c, c, Math.min(c, out));
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.08, `rgba(255,255,255,${bright})`);
+    gr.addColorStop(0.4, `rgba(255,255,255,${bright * 0.4})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr;
-    g.beginPath(); g.moveTo(c, c); g.arc(c, c, c, a0, a1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(c, c); g.arc(c, c, c, a - step * 0.1, a + step * 1.1); g.closePath(); g.fill();
   }
+  return k.c;
+}
+
+/** A soft band for a card's rim: hollow in the middle (nothing of it lies over the art). */
+function paintRim(D: number): HTMLCanvasElement | null {
+  const k = canvas(D, D); if (!k) return null;
+  const r = D / 2;
+  const gr = k.g.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.72, 'rgba(255,255,255,0)'); gr.addColorStop(0.82, 'rgba(255,255,255,0.75)');
+  gr.addColorStop(0.87, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.93, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  k.g.fillStyle = gr; k.g.fillRect(0, 0, D, D);
   return k.c;
 }
 
@@ -240,36 +275,24 @@ function paintStar(D: number): HTMLCanvasElement | null {
 }
 
 let cached: QuestFxTextures | null = null;
-let fontReady = false;
-
-/** Has the emblem's font loaded? Until it has, the textures are not painted (a fallback face would be baked in). */
-export function questFontReady(): boolean {
-  if (fontReady || typeof document === 'undefined') return fontReady;
-  try { fontReady = document.fonts.check(`900 64px Fraunces`); } catch { fontReady = true; }
-  return fontReady;
-}
-
-/** Ask for the font now (boot). Resolves when it is usable, or after `capMs` either way. */
-export function loadQuestFont(capMs = 4000): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts?.load) { fontReady = true; return Promise.resolve(); }
-  const cap = new Promise<void>((r) => { setTimeout(r, capMs); });
-  return Promise.race([document.fonts.load(`900 64px Fraunces`, MARK_GLYPH).then(() => undefined, () => undefined), cap]).then(() => { fontReady = true; });
-}
+let unavailable = false;
 
 /** The session's textures, painted on first use. Null when no 2D canvas is available (the effects then skip Pixi). */
 export function questFxTextures(): QuestFxTextures | null {
-  if (cached) return cached;
+  if (cached || unavailable) return cached;
+  unavailable = true; // set back below on success: a page with no 2D canvas is asked once, not on every play
   const base = heroBlastTextures();
   const emblem = paintEmblem(), white = paintEmblemWhite(), lens = paintLens(), spark = paintSpark(), edge = paintEdge();
-  const shade = paintShade(96), star = paintStar(48);
+  const shade = paintShade(96), star = paintStar(48), rim = paintRim(192);
   const flare = lens ? paintFlare(lens) : null;
-  if (!base || !emblem || !white || !lens || !spark || !edge || !shade || !star || !flare) return null;
+  if (!base || !emblem || !white || !lens || !spark || !edge || !shade || !star || !rim || !flare) return null;
   const list = <T>(n: number, f: (i: number) => T | null): T[] | null => { const out: T[] = []; for (let i = 0; i < n; i++) { const v = f(i); if (!v) return null; out.push(v); } return out; };
   const sheen = list(6, (i) => paintSheen(i / 5)), shard = list(4, paintShard), smoke = list(3, (i) => paintSmoke(11 + i * 7));
-  const shock = list(2, (i) => paintShock(256, i === 0 ? 0.2 : 0.07, 3 + i));
+  const shock = list(2, (i) => paintShock(256, i === 0 ? 0.2 : 0.06, 3 + i * 5));
   if (!sheen || !shard || !smoke || !shock) return null;
+  unavailable = false;
   cached = {
-    glow: base.glow, star: tex(star), shade: tex(shade), emblem: tex(emblem.c), emblemWhite: tex(white), sheen: sheen.map(tex),
+    glow: base.glow, star: tex(star), shade: tex(shade), rim: tex(rim), emblem: tex(emblem.c), emblemWhite: tex(white), sheen: sheen.map(tex),
     shard: shard.map(tex), shock: shock.map(tex), smoke: smoke.map(tex), spark: tex(spark), flare: tex(flare), lens: tex(lens), edge: tex(edge),
     markW: MARK_W, markH: MARK_H, glyphH: emblem.glyphH,
   };
@@ -278,5 +301,5 @@ export function questFxTextures(): QuestFxTextures | null {
 
 /** Every texture, for the boot warm-up (uploading them before the first play). */
 export function questFxTextureList(t: QuestFxTextures): Texture[] {
-  return [t.glow, t.star, t.shade, t.emblem, t.emblemWhite, ...t.sheen, ...t.shard, ...t.shock, ...t.smoke, t.spark, t.flare, t.lens, t.edge];
+  return [t.glow, t.star, t.shade, t.rim, t.emblem, t.emblemWhite, ...t.sheen, ...t.shard, ...t.shock, ...t.smoke, t.spark, t.flare, t.lens, t.edge];
 }

@@ -3,11 +3,12 @@ import { CARD_INDEX } from '@game/content';
 /**
  * QUEST (minion keyword) PRESENTATION: the two moments and how they chain (owner direction 2026-11-29, polish pass 2).
  *
- *   Quest complete   motes gather, an exclamation point SLAMS in over the minion (flash, ring, recoil), holds lit
- *                    (rays, halo, a sheen, sparkles), then SHATTERS into sparks, embers and a low puff of dust
- *   Evolve           the card charges (a ramping shake, light leaking out behind it), squashes, springs up off its
- *                    shadow, flips; at the edge-on instant a seam of light flares and it becomes its new form; the
- *                    new face swings round big with sparks, two rings and a sheen; it drops, squashes and settles
+ *   Quest complete   sparks are drawn in, a gold exclamation point SLAMS in over the minion (a flash, the card
+ *                    recoils), holds lit (a sheen, glints), then SHATTERS behind a bloom into shards, sparks, a
+ *                    shockwave and pale dust
+ *   Evolve           the card charges (a ramping shake, light leaking out behind it), squashes, rises by growing off
+ *                    its shadow, turns; near edge-on it becomes its new form; the new face opens out behind a bloom
+ *                    and a flash, with sparks off its rim and one ring; it drops, squashes, shakes and settles
  *
  * ONE table of times (ms at 1x) for BOTH phases and for everything that must agree: the scene (`questFxScene.ts`),
  * the card's own motion (`evolvePose`), the sounds (`QUEST_SFX_AT`), the combat clock (`choreo/clock.ts`) and the
@@ -33,28 +34,30 @@ export const QUEST_FX = {
   // ── Evolve (the segments sum to `evolveMs`) ──
   chargeMs: 400,
   squashMs: 80,
-  /** 12 frames, ease-out-back. */
-  liftMs: 200,
+  /** 11 frames, ease-out-back: it rises by growing (see `LIFT_SCALE`), its shadow sliding out from under it. */
+  liftMs: 183,
   /** Aloft before the turn: a small wobble, never a dead hold. */
   poiseMs: 50,
-  /** The turn is flipOut + edgeHold + flipIn: 16 frames, fastest through edge-on. */
-  flipOutMs: 125,
+  /** The turn is flipOut + edgeHold + flipIn: 14 frames, every one of them a visible change of width. */
+  flipOutMs: 112,
   /** One frame edge-on: the card becomes its new form here, behind its own edge. */
   edgeHoldMs: 17,
-  flipInMs: 125,
+  flipInMs: 112,
   /** The new face, aloft and clean: this is where the player reads the new card. */
-  aloftMs: 280,
+  aloftMs: 250,
   /** 6 frames, ease-in. */
   dropMs: 100,
-  /** A 2-frame squash and a 6-frame settle. */
-  settleMs: 135,
-  evolveMs: 1512,
+  /** A 2-frame squash and a settle that rings once. */
+  settleMs: 167,
+  evolveMs: 1471,
   /** The ring and sparks leave the card this long after the flip back begins. */
   revealAfterEdgeMs: 40,
-  evolveSceneMs: 1980,
+  evolveSceneMs: 1900,
   /** The done tally's pop and collapse (`.stepcounter.questdone`): it waits `tallyDelayMs` (the burst), then plays. */
   tallyDelayMs: 640,
   tallyFlareMs: 1100,
+  /** End of Turn: the tally ticks full this long before the completion starts (tally, then exclamation, then evolve). */
+  eotTallyLeadMs: 150,
 } as const;
 
 /** The evolve's landmarks (ms at 1x), derived from the segments above. */
@@ -86,7 +89,7 @@ export const QUEST_SFX_AT = {
 export type QuestSfxCue = (typeof QUEST_SFX_AT)['complete' | 'evolve'][number]['cue'];
 export const QUEST_SFX_CUES: readonly QuestSfxCue[] = [...QUEST_SFX_AT.complete, ...QUEST_SFX_AT.evolve].map((c) => c.cue);
 
-/** The mark: the "!" glyph of the card-name font, painted in layers (`questFxTextures.ts`). No exclamation art exists. */
+/** The mark: an exclamation point, painted as one gold emblem (`questFxTextures.ts`). No exclamation art exists. */
 export const QUEST_MARK = '!';
 
 let evolveFrom: Map<string, string> | null = null;

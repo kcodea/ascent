@@ -2513,6 +2513,9 @@ export function Recruit() {
   const [eotKeywords, setEotKeywords] = useSwapState<ReadonlyMap<string, ReadonlySet<string>>>(EMPTY_KW, swapped);
   // uid -> the card it BECAME this End of Turn (Skybound Ascendant's tier-up), so the swap renders on the beat.
   const [eotTransforms, setEotTransforms] = useSwapState<ReadonlyMap<string, string>>(EMPTY_TRANSFORMS, swapped);
+  // A Quest that FILLS during End of Turn: its tally reads full (and done) from the moment its completion starts,
+  // before the turn commits, so the exclamation point never plays over a counter that says "14/15".
+  const [eotQuestPaid, setEotQuestPaid] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
   // Shop resource deltas delivered so far this End of Turn (upgrade price, free Refreshes, next-turn Gold), folded
   // onto the HUD props so the price on the Tier stone drops on its beat (R-EOT-ECON-01). Null outside playback.
   const [eotResources, setEotResources] = useSwapState<Readonly<Record<string, number>> | null>(null, swapped);
@@ -4694,14 +4697,15 @@ export function Recruit() {
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
       return out;
     }
-    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size) return board;
+    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !eotQuestPaid.size) return board;
     const withKw = board.map((m0) => {
       // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
       const heldFrom = questEvolveHold.get(m0.uid);
       const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
+      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? CARD_INDEX[m0.cardId]?.quest?.goal.count : undefined;
       const m: BoardCard = heldDef
         ? { ...m0, cardId: heldDef.id, tribe: heldDef.tribe, minionQuestOwner: m0.uid, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true }
-        : m0;
+        : paidGoal !== undefined ? { ...m0, minionQuestOwner: m0.minionQuestOwner ?? m0.uid, minionQuestProgress: paidGoal, minionQuestDone: true } : m0;
       // TRANSFORMED THIS BEAT (Skybound Ascendant): swap the identity IN PLACE, keeping the uid and slot, so
       // the new card is rendered from the frame its beat lands rather than snapping in at the commit. Stats
       // are NOT taken from the new def — `eotAnimStats` already carries the projected absolute values (the
@@ -4725,7 +4729,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold, eotQuestPaid]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -6855,16 +6859,21 @@ export function Recruit() {
     if (list.length === 0) { done(); return; }
     let left = list.length;
     const one = (): void => { left -= 1; if (left === 0) done(); };
+    // TALLY, then EXCLAMATION, then EVOLVE: the counter ticks full first (`eotQuestPaid`), the emblem arrives over a
+    // counter that already reads done, and the flip follows the completion.
     list.forEach((q, i) => {
       questTimersRef.current.push(window.setTimeout(() => {
-        const el = findEl(q.uid) as HTMLElement | null;
-        const box = el ? questBoxOf(el) : null;
+        setEotQuestPaid((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid])));
         const swap = (): void => setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
-        if (!el || !box) { swap(); one(); return; }
-        playQuestComplete(q.uid, box, { card: evolveCardElement(el) });
         questTimersRef.current.push(window.setTimeout(() => {
-          playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onDone: one });
-        }, QUEST_FX.completeMs));
+          const el = findEl(q.uid) as HTMLElement | null;
+          const box = el ? questBoxOf(el) : null;
+          if (!el || !box) { swap(); one(); return; }
+          playQuestComplete(q.uid, box, { card: evolveCardElement(el) });
+          questTimersRef.current.push(window.setTimeout(() => {
+            playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onDone: one });
+          }, QUEST_FX.completeMs));
+        }, QUEST_FX.eotTallyLeadMs));
       }, i * 140));
     });
   };
@@ -8374,6 +8383,7 @@ export function Recruit() {
         setEotSummons([]);       // the real summoned cards are on run.board after commit
         setEotKeywords(EMPTY_KW); // the real keywords are on run.board after commit
         setEotTransforms(EMPTY_TRANSFORMS); // the real (transformed) cards are on run.board after commit
+        setEotQuestPaid(EMPTY_UIDS);
         eotCancelRef.current = null;
         eotFodderCleanupRef.current = []; // the crumbles have played; their cleanups are spent
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }

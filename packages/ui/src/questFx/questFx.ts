@@ -1,7 +1,7 @@
 import { pixiFx } from '../pixiFx';
 import { EVOLVE_AT, QUEST_FX, QUEST_SFX_AT, QUEST_SFX_CUES, type QuestSfxCue } from './questFxConfig';
 import { QuestScene, evolvePose, type EvolvePose, type QuestSceneKind } from './questFxScene';
-import { loadQuestFont, questFontReady, questFxTextureList, questFxTextures } from './questFxTextures';
+import { questFxTextureList, questFxTextures } from './questFxTextures';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
 import { toStage } from '../stage';
@@ -121,7 +121,7 @@ const poolKey = (kind: QuestSceneKind, quiet: boolean): string => `${kind}${quie
 function acquire(kind: QuestSceneKind, quiet: boolean): QuestScene | null {
   const free = pool[poolKey(kind, quiet)]?.pop();
   if (free) return free;
-  const tex = questFontReady() ? questFxTextures() : null;
+  const tex = questFxTextures();
   return tex ? new QuestScene(tex, kind, sceneSeed++, quiet) : null;
 }
 function release(scene: QuestScene): void {
@@ -214,10 +214,19 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
   if (combatHeld()) return () => undefined;
   const length = QUEST_FX.completeSceneMs;
   const still = prefersReducedMotion();
-  const recoil = still ? null : paused(opts.card ?? null, recoilKeyframes(toStage(box.h)), length);
+  // THE RECOIL IS MADE LATE, not on the start frame. The start frame is also the frame React commits the Quest paying
+  // (the tally, the done flare), and a trace of it showed the cost over a plain commit was style and layer work, not
+  // script: making a 20-keyframe animation there adds its keyframes' style resolution and a new compositor layer to
+  // the one frame that can least afford them. It is not needed until the emblem lands, so it is made two frames
+  // before that, on a frame that has nothing else to do.
+  const anims: Animation[] = [];
+  const card = opts.card ?? null, h = toStage(box.h);
   return run({
-    kind: 'complete', box, length, speed: rate(opts.speed), anims: recoil ? [recoil] : [],
-    cues: QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
+    kind: 'complete', box, length, speed: rate(opts.speed), anims,
+    cues: [
+      ...QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
+      { at: QUEST_FX.arriveAtMs - 34, fn: () => { const recoil = still ? null : paused(card, recoilKeyframes(h), length); if (recoil) anims.push(recoil); } },
+    ],
     onEnd: () => undefined,
   });
 }
@@ -288,15 +297,16 @@ export function questFxLive(): number {
 onCombatHardStop(finishQuestFx);
 
 /**
- * WARM-UP, once at boot (`Game.tsx`): so the FIRST play has no long frame. Loads the mark's font, paints the textures
- * and uploads every one to each FX canvas as it comes up, and starts decoding the seven sounds.
+ * WARM-UP, once at boot (`Game.tsx`): so the FIRST play has no long frame. Paints the textures, builds one scene of
+ * each kind, uploads every texture to each FX canvas as it comes up, and starts decoding the seven sounds.
  */
 let warmed = false;
 export function warmQuestFx(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
   sfx.warmClips(QUEST_SFX_CUES.map((c) => `fx/${c}`));
-  void loadQuestFont().then(() => {
+  // Off the boot path: painting the textures and building the two scenes is a few ms of work, done in an idle slice.
+  setTimeout(() => {
     const tex = questFxTextures();
     if (!tex) return;
     const all = questFxTextureList(tex);
@@ -315,5 +325,5 @@ export function warmQuestFx(): void {
       setTimeout(step, 0);
     });
     void pixiFx.ensureUnderSlot();
-  });
+  }, 0);
 }

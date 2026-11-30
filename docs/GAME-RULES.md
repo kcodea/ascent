@@ -3247,20 +3247,33 @@ reward a triple gives).
 
 Details as built:
 
-- An **`ownType`** Quest ("play 6 minions of its type") rolls its type from the run's tribes, on the run's seeded
-  cursor, when the copy enters the board. Until then the card reads "minions of its type"; afterwards it names the
-  type. The roll does not change the minion's own tribe.
+- An **`ownType`** Quest ("play 6 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
+  run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
+  Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
+  (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
 - A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights.
 - The counter is written back from a fight whether the fight was won or lost.
-- In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). Both
-  are silent riders: they never add or split a beat. The completing unit plays the plain buff pulse; an evolve is
-  the ordinary `ascend` beat. In the Shop a completion stamps `RunState.minionQuestFx`. A bespoke animation is the
-  owner's to author.
+- In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). In the
+  raw log both are silent riders: they never add or split a beat. In the Shop a completion stamps
+  `RunState.minionQuestFx`.
+- **The tally** (owner, session of 2026-11-29 and 2026-11-30: "quest minions need their tallies below them like avenge and other counters"). A
+  Quest minion on the board wears its count under the card as current / goal, the same step counter Avenge and the
+  other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
+  summoned or Risen body, a body that died) wears none, and a paid Quest wears none.
+- **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
+  need an evolve animation"). Quest complete: the tally pours up into the minion, which flashes gold, with the words
+  "Quest complete". Evolve: a gather, the card swap, then a column of light; Quest complete chains straight into it.
+  In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat
+  (`choreo/questBeats.ts`): right before that minion's `ascend` when the reward is an evolve, else before the next
+  swing. A minion that dies as it completes keeps the silent rider. One table of times (`questFxConfig.ts`
+  `QUEST_FX`) drives the combat clock and the Shop sequence. Tara's ascension is untouched. **Known gaps:** an evolve
+  earned at End of Turn plays nothing (the fight opens on the new form); a reward paid at the start of the next Shop
+  is wired to that minion's Start of Turn beat but was never watched; the effects have no reduced-motion handling.
 - Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
   own text instead).
 
-Not built: no real Quest cards ship with the keyword (they are data, added separately), Consume and Sell and the
-other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
+The Quest cards are the sixteen Quest minions of Cascades (Set 5, not live); no set a player can reach has one.
+Not built: Consume and Sell and the other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
 mid-fight does not track.
 
 ### The Cascades Beasts: rules as built (owner design 2026-11-29)
@@ -3462,7 +3475,9 @@ The cards:
   +1 Attack. Avenge (3): Improve this by +1 Attack.* A Beast played or summoned in the Shop keeps the buff; a Beast summoned
   mid-fight (a Rise or Rebirth return included) gets it for that fight only. Each Avenge raises the grant at once, and that improvement is permanent on that
   Kennelmaster (its `summonBonus`, carried back). Gilded is +2 improving +2. It never buffs itself.
-- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8.* (gilded +16/+16). The 2026-09-24 per-game Echo tally is gone.
+- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8. Improves with Spell Power.* (gilded +16/+16). Since
+  2026-11-29 the grant is (8 + the side's Spell Power) per stat when the Echo fires, and Gilded doubles that total; an
+  enemy Grim reads the enemy side's Spell Power. The card prints the live number. The 2026-09-24 per-game Echo tally is gone.
 - **Armadiyo**, **Trophy Stalker**, **Beastial Swarm** (a Shop Beast death also pays it; its Avenge level
   persists), **Pack Mentality** (a Start of Combat grant whose level improves and persists) and **The Old Hunt**
   follow the same pattern.
@@ -3601,8 +3616,8 @@ cards. New Dragons:
   Attack at death, to 2 different other friendlies. A combat buff in combat; permanent from a Shop Echo. Gilded: twice.
 - **Well Watcher** (T5 8/8): "**Whisper:** **Discover** a **Dragon**." Its Whisper, **Well of Dragons**, needs no
   target. A Gilded Well Watcher's Well opens two Discovers.
-- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+3 Health**." Every spell: Shop spells, Gifts,
-  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +6.
+- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+4 Health**." (+3 until 2026-11-29) Every spell: Shop spells, Gifts,
+  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +8.
 - **Woozy** (T3 5/3): "**Avenge (3):** Get **2** random **Whispers**." Drawn from the Whispers of your tier and below. Gained in combat, they
   arrive in the next Shop's hand and follow every Whisper rule there (they fade at that turn's End of Turn if unused).
   Gilded: 2 Gilded Whispers.

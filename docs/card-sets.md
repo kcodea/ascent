@@ -134,6 +134,9 @@ Set 5, so it never reaches Set 2.
   (`packages/sim/src/lobby/cascadesLobby.test.ts`).
 - **What records which set a game was played in**: `RunState.setId`, snapshots, replays, the balance report's set
   column, achievements with a `setId` (the "Set 2" category is earned in Set 2 runs only).
+  Owner ruling (session of 2026-11-29 and 2026-11-30): Cascades gets "its own achievements that are location specific",
+  and "General achievements are location agnostic". None is designed for Cascades yet, and a Cascades run never counts
+  toward the "Set 2" category.
 - **Guides.** A guide lists the sets it was written for and names cards; Set 2's guides name minions Cascades does
   not have, so Cascades shows none until one is written for it.
 - **The location** (`SetDef.location`, and its art in `packages/ui/src/locationReveal/locations.ts`).

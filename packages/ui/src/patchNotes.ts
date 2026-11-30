@@ -65,6 +65,7 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
           "Duplicates have no button. A new emote has an Assign emote button instead, which takes you to your new emotes in the Collection.",
+          "A new emote now shows as New in the Collection even when it went straight into an empty slot of your emote menu.",
         ],
       },
     ],

@@ -956,7 +956,7 @@ describe('the Collection screen: Aether and the Chest Shop (2026-10-18)', () => 
 
     it('with nothing sealed it draws the Epic chest (dimmed) when Aether is on, the Standard chest when off', () => {
       open({ aether: 1200 }, { aether: true, crates: [crateList[0]!] });
-      expect($('.colls-bay')!.className).not.toMatch(/ready/); // the stylesheet dims .colls-bay:not(.ready) .colls-bay-chest
+      expect($('.colls-bay')!.className).not.toMatch(/\bready\b/); // the stylesheet dims .colls-bay:not(.ready) .colls-bay-chest
       expect(bodySrc('.colls-bay')?.endsWith(epicBody)).toBe(true);
       ui!.unmount();
       open({}, { crates: [crateList[0]!] });
@@ -1179,5 +1179,18 @@ describe('the pack end screen\x27s Assign emote lands here (R-PROG-PACK-19)', ()
     expect(tab('Emotes').getAttribute('aria-selected')).toBe('true');
     expect(text('.colls-seg .colls-chip.on')).toMatch(/^New/);
     expect(usePhShell.getState().collectionIntent).toBeNull();
+  });
+});
+
+// Owner 2026-11-29: "yes make the new tab show them too" (a new emote that dropped into an empty menu position by itself).
+describe('NEW counts an emote in the menu, never a starter (R-PROG-COLLECTION-05)', () => {
+  it('a new emote that filled an empty position wears NEW and is on the New tab; unseen starters are not', () => {
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', 'emote_nervous_jensen'] }, { seen: ['alpha_tester'] });
+    act(() => tab('Emotes').click());
+    expect(tile('Nervous Jensen').className).toMatch(/\bworn\b/); // it is in the menu
+    expect(tile('Nervous Jensen').className).toMatch(/\bfresh\b/); // and still NEW
+    expect(tile('Zen Brian').className).not.toMatch(/\bfresh\b/);
+    act(() => chip('New').click());
+    expect(tileNames()).toEqual(['Nervous Jensen']);
   });
 });

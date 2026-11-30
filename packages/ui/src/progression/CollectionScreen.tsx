@@ -376,8 +376,11 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const nextCrateLevel = aetherOn ? (Math.floor(lp.level / milestoneEvery) + 1) * milestoneEvery : lp.level + 1;
   const name = playerName || tempHandle(userId);
   const live = categoryLive(category);
-  /** NEW: owned, not seen yet (on this device or, per the account, on any other), and not the item you are wearing. */
-  const fresh = (c: CosmeticDef): boolean => seenReady && isNew(c.id, owned, seen) && !known?.has(c.id) && !worn(c);
+  /** NEW: owned, not seen yet (on this device or, per the account, on any other), and not the item you are wearing.
+   *  An EMOTE in the menu still counts (owner 2026-11-29: "make the new tab show them too"): a new emote drops into an
+   *  empty position by itself, so being in the menu does not mean you have looked at it. Starter emotes never do. */
+  const fresh = (c: CosmeticDef): boolean =>
+    seenReady && isNew(c.id, owned, seen) && !known?.has(c.id) && (c.category === 'emote' ? c.acquisition.type !== 'starter' : !worn(c));
   const newIn = (c: CosmeticCategory): number => albumOf(c, undefined, owned).filter(fresh).length;
   const anyNew = everything.some(fresh);
   // THE NEW TAB (R-COLLECTION-NEW-TAB-01): the open category's items that wear NEW. An item stays listed while you are

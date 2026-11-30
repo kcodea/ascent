@@ -2517,7 +2517,7 @@ export function Recruit() {
     if (!buff) return;
     for (const o of run.shop) holdStat(o.uid, buff, { origin: 'cue', startAt: QUEST_REWARD_AT_MS });
   }, [questFxSeq, questRewardHeld.shopBuff, run.shop]);
-  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || gildHold?.uid === uid || questRewardHeld.hand.has(uid);
+  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || questRewardHeld.hand.has(uid) || gildHold?.uid === uid;
   const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold || questRewardHeld.hand.size ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
   /* WHISPER DISSIPATE (owner 2026-10-14, `whisperDissipate.ts`). On End Turn every unused Whisper plays its drift-and-fade
      in the hand row while the End-of-Turn beats and the combat transition run (never delaying them). The commit removes

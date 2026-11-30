@@ -49,6 +49,9 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --no-audit --no-fund
+        env:
+          # The build never uses ffmpeg-static; naming an existing file skips its GitHub download (R-SHIP-INSTALL-01).
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
       - name: Stamp the version
         shell: bash
         run: |
@@ -78,6 +81,8 @@ jobs:
       - run: node scripts/bundle-shell.mjs
       - name: Build the installer
         shell: bash
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json # the install below must not download it either
         run: |
           npm i --no-save --no-audit --no-fund electron-builder@26.18.1
           # electron-builder cannot resolve the workspace's ^range, so hand it the installed version.

@@ -10,6 +10,7 @@ export function expectedRunName(version: string, sha: string): string;
 export const RELEASE_ASSETS: string[];
 export function verifyDraft(release: { isDraft?: boolean; targetCommitish?: string; assets?: { name: string }[] } | null, o: { sha: string }): { ok: boolean; reason: string };
 export function parseArgs(argv: string[]): { bump: 'patch' | 'minor' | 'major'; dry: boolean; resume: boolean; error: string | null };
+export function installEnv(env: Record<string, string | undefined>, existingFile: string): Record<string, string | undefined>;
 export const USAGE: string;
 export const DESKTOP_ORIGIN: string;
 export function allowedOriginsProblem(value: string | undefined | null): string | null;

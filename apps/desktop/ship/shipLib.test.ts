@@ -1,5 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -99,4 +104,33 @@ describe('allowedOriginsProblem', () => {
   it('unset or empty is fine', () => { expect(allowedOriginsProblem(undefined)).toBeNull(); expect(allowedOriginsProblem('')).toBeNull(); });
   it('a list with app://ascent is fine', () => expect(allowedOriginsProblem('https://a.app, app://ascent')).toBeNull());
   it('a list without it is refused', () => expect(allowedOriginsProblem('https://a.app')).toMatch(/app:\/\/ascent/));
+});
+
+describe('R-SHIP-INSTALL-01: a ship never downloads ffmpeg', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const read = (f: string) => readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
+
+  it('the install env keeps everything else and names an existing file', () => {
+    const env = installEnv({ A: '1' }, process.execPath);
+    expect(env).toEqual({ A: '1', FFMPEG_BIN: process.execPath });
+    expect(existsSync(env.FFMPEG_BIN!)).toBe(true);
+  });
+
+  it('ffmpeg-static takes that file as installed and downloads nothing', () => {
+    const dir = path.dirname(createRequire(import.meta.url).resolve('ffmpeg-static/package.json'));
+    // an unreachable download host: anything but an early exit fails
+    const env = { ...installEnv(process.env, process.execPath), FFMPEG_BINARIES_URL: 'http://127.0.0.1:9' };
+    const out = execFileSync(process.execPath, ['install.js'], { cwd: dir, env: env as NodeJS.ProcessEnv, encoding: 'utf8' });
+    expect(out).toContain('installed already');
+    // control: a file that does not exist makes it try the download, so the override is what stopped it above
+    const missing = { ...env, FFMPEG_BIN: path.join(dir, 'no-such-file') };
+    expect(() => execFileSync(process.execPath, ['install.js'], { cwd: dir, env: missing as NodeJS.ProcessEnv, stdio: 'pipe' })).toThrow();
+  });
+
+  it('ship.mjs and every install step of the installer workflow skip it', () => {
+    expect(read('scripts/ship.mjs')).toContain("run('npm ci --no-audit --no-fund', WT, installEnv(process.env, process.execPath));");
+    const steps = read('.github/workflows/desktop-release.yml').split(/\n {6}- /).filter((s) => /\bnpm (ci|i|install)\b/.test(s.replace(/#.*/g, '')));
+    expect(steps.length).toBe(2);
+    for (const s of steps) expect(s).toContain('FFMPEG_BIN: ${{ github.workspace }}/package.json');
+  });
 });

@@ -23,7 +23,8 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
 
 ## Non-goals
 
-- No change to outcomes, event order, when damage lands, or the beat clock. The clatter is a tail the clock never waits on.
+- No change to outcomes, event order, or when damage lands. The clatter is a tail the clock never waits on, except the
+  death wait below.
 - No change to the lunge (wind-up, strike, settle), or to the hero attack on a portrait.
 - Cleave, Flurry, Execute, crit and milestone hit effects keep their authored look.
 
@@ -60,9 +61,13 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
   `dmg` and no Ward event (an immune target, or zero damage) gives no clatter.
 - **[call]** Every damage source clatters, not just melee: Cleave splash, ricochet, spells, Echo damage. Several hits on
   one card in one beat play once at the largest amount. Separate beats each play.
-- **[call]** A killing blow: death timing is unchanged, and a plain death shrinks and fades the card in 320 ms. The clatter
-  is front-loaded (its hardest tumble in the first ~120 ms) so it still reads, then goes with the card. The aftershock
-  carries the rest of a massive kill.
+- **[owner]** Deaths may be delayed a bit so the effect rings out first. **[call]** The wait grows with strength: none below
+  large, about 150 ms at 150 damage, 350 ms at 500 and up to 450 ms at 5,000 (1x, divided by combat speed). The card stays
+  in its slot, clattering, then plays its unchanged death. The beat holds by the same amount, so an Echo, Rise, summon or
+  the next swing never starts while the card is still ringing. Several deaths in one beat wait together for the longest.
+  A death that already waits (Echo, Rise, returning) uses the longer of the two waits, never both added. Damage still
+  lands at contact, and the fight's result and event order are unchanged. During a Skip there is no wait until the
+  deciding hit. The clatter stays front-loaded (hardest tumble in the first ~120 ms).
 
 ### The motion
 
@@ -134,8 +139,8 @@ massive hits. The owner tunes feel by eye at 1x.
 
 ## Verification
 
-Unit tests for the formula (identity at both ends, stronger with damage, deterministic), thresholds, aftershock falloff,
-one aftershock per beat, Ward handling, cancel-restores and unchanged beat timing. Then a frame-time profile on the
+Unit tests for the formula (identity at both ends, stronger with damage, deterministic), the death wait and its beat hold, thresholds, aftershock falloff,
+one aftershock per beat, Ward handling, cancel-restores and unchanged beat timing on every beat without a death wait. Then a frame-time profile on the
 production build of a full 7v7 with repeated massive hits, compared with `main`.
 
 Ship with an oracle rule, a patch note and a devlog entry.

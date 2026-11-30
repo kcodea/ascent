@@ -3796,7 +3796,7 @@ export type CombatEvent = (
   // fighting bodies; they only join the survivors the damage counts (`damageBreakdown.survivorUids` lists them).
   // Emitted at most once per side, once the fight is decided (after the last kill). Presentation beat.
   | { type: 'flyIn'; side: Side; member: number; index: number; minions: MinionSnapshot[] }
-  | { type: 'summon'; minion: MinionSnapshot; side: Side; index: number; source?: string; fromHandUid?: string } // `fromHandUid`: a COPY summoned from that hand card (set 3 Spirits) — the card stays in hand, greyed for the fight
+  | { type: 'summon'; minion: MinionSnapshot; side: Side; index: number; source?: string; fromHandUid?: string; fromHandLeft?: number } // `fromHandUid`: a COPY summoned from that hand card (set 3 Spirits, Griff) — the card stays in hand, greyed for the fight once spent; `fromHandLeft`: summons that card still has this fight (Griff's Nest), absent = spent
   | { type: 'ascend'; target: string; into: string; gild?: true } // `gild`: an in-fight GILD (Ancient of Time) — same card, now golden; its doubled stats arrive as a `buff` // mid-combat transform (Tara → Taragosa, Spirit Pup → Spirit Worgen)
   // `ruby`: this stat gain came from a RUBY landing on `target` (set 2 Kobolds), not from an ordinary buff.
   // Pure presentation metadata in the same spirit as `avenge` below — never read by the sim, never affects

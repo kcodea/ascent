@@ -89,9 +89,9 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
 
 ### Timing
 
-Starts on the existing impact moment for melee, and when the number lands for everything else. **[call]** On Cleave every
-struck card starts at the impact, after the hit-stop, and the attacker's own clatter waits until it starts home, so the
-held pose stays still. A parked attack (Echohorn) starts its clatter when its strike finally lands.
+Starts on the existing impact moment for melee, and when the number lands for everything else. **[owner]** Cleave
+clatters just the same as a non-Cleave hit: every struck card and the attacker start at the impact, with no special wait.
+Its authored hit-stop and held pose are otherwise unchanged; the attacker clatters through the hold. A parked attack (Echohorn) starts its clatter when its strike finally lands.
 
 ### Aftershock
 
@@ -130,12 +130,14 @@ held pose stays still. A parked attack (Echohorn) starts its clatter when its st
 A dev panel "Hit Clatter" using the shared draggable frame, with every number above and buttons for small, large and
 massive hits. The owner tunes feel by eye at 1x.
 
-## Open: waiting on the owner
+## Decided from the owner's "B"
 
-1. **Back-to-back massive hits.** Aftershock on every 500+ hit, or limited when they come in a row?
-2. **Milestone hits.** Attackers showing 500+ Attack use the pink / purple / blue hit effects, which replace the default
-   burst. So the default burst's growth above covers roughly 12 to 499. Keep those effects at their authored size (dust,
-   ring, shake and thud carry massive hits), or scale them with damage too?
+Two questions were asked and answered with one "B". **[call]** It is read as the first question:
+
+1. **Back-to-back massive hits: every 500+ hit sends a full aftershock.** No fade, cooldown or higher bar (one per beat
+   still applies). The worst case to profile is therefore an aftershock on every swing of a full 7v7.
+2. **Milestone (pink / purple / blue) hit effects keep their authored size.** Dust, ring, shake and thud carry massive
+   hits, so the default burst's growth covers roughly 12 to 499 plus sub-500 attackers with multiplied damage.
 
 ## Verification
 

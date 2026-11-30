@@ -465,7 +465,7 @@
     ],
     "body": 0.05
    },
-   "pick": "f",
+   "pick": "a",
    "layered": [
     "b",
     "c",
@@ -581,7 +581,7 @@
     ],
     "body": 0.0
    },
-   "pick": "d",
+   "pick": "a",
    "layered": null,
    "takes": {
     "a": {
@@ -677,7 +677,7 @@
     ],
     "body": 0.0
    },
-   "pick": "d",
+   "pick": "a",
    "layered": null,
    "takes": {
     "a": {
@@ -773,7 +773,7 @@
     ],
     "body": 0.35
    },
-   "pick": "f",
+   "pick": "a",
    "layered": [
     "c",
     "d",
@@ -889,7 +889,7 @@
     ],
     "body": 0.55
    },
-   "pick": "f",
+   "pick": "a",
    "layered": [
     "a",
     "e",
@@ -992,6 +992,676 @@
      "truePeak": -1.3,
      "score": 11.0
     }
+   }
+  }
+ },
+ "round7": {
+  "note": "quest-shimmer (E) and quest-arrive (B) locked; the other five rebuilt from shipped sounds. Defaults are candidate A, not a quality claim: the owner picks.",
+  "cues": {
+   "quest-burst": {
+    "pick": "a",
+    "takes": {
+     "a": {
+      "kind": "existing",
+      "label": "Reborn shatter",
+      "sources": [
+       {
+        "clip": "audio/rebornshatter.mp3",
+        "master": null,
+        "usedBy": "Blades, Frost and Quake hero attacks"
+       }
+      ],
+      "ms": 600,
+      "lvl": -15.3,
+      "centroidHz": 2154,
+      "attackMs": 10
+     },
+     "b": {
+      "kind": "existing",
+      "label": "Glass shatter",
+      "sources": [
+       {
+        "clip": "audio/fx/glass-shatter.mp3",
+        "master": null,
+        "usedBy": "Glass hero attack, pack opening"
+       }
+      ],
+      "ms": 600,
+      "lvl": -14.5,
+      "centroidHz": 3686,
+      "attackMs": 5
+     },
+     "c": {
+      "kind": "existing",
+      "label": "Achievement chime",
+      "sources": [
+       {
+        "clip": "audio/achievement.mp3",
+        "master": null,
+        "usedBy": "achievement unlocked"
+       }
+      ],
+      "ms": 600,
+      "lvl": -14.5,
+      "centroidHz": 1540,
+      "attackMs": 10
+     },
+     "d": {
+      "kind": "composite",
+      "label": "Glass pop + Prismatic Pick sparkle",
+      "sources": [
+       {
+        "clip": "audio/fx/glass-pop.mp3",
+        "master": null,
+        "usedBy": "Glass hero attack"
+       },
+       {
+        "clip": "audio/prismaticpick.mp3",
+        "master": "Equipment/prismaticpick.mp3",
+        "usedBy": "Arcana, Bullet Time and Frost hero attacks, Prismatic Pick"
+       }
+      ],
+      "ms": 560,
+      "lvl": -14.6,
+      "centroidHz": 2576,
+      "attackMs": 5
+     },
+     "e": {
+      "kind": "composite",
+      "label": "Reborn shatter + equipment sheen tail",
+      "sources": [
+       {
+        "clip": "audio/rebornshatter.mp3",
+        "master": null,
+        "usedBy": "Blades, Frost and Quake hero attacks"
+       },
+       {
+        "clip": "audio/equipmentsheen.mp3",
+        "master": "Equipment/equipmentsheen.mp3",
+        "usedBy": "Arcana and Blades hero attacks, Ancients"
+       }
+      ],
+      "ms": 640,
+      "lvl": -15.2,
+      "centroidHz": 2226,
+      "attackMs": 10
+     },
+     "f": {
+      "kind": "generated",
+      "label": "Generated, prompted after Reborn shatter",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take f)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 650,
+      "lvl": -15.3,
+      "centroidHz": 7187,
+      "attackMs": 55
+     },
+     "g": {
+      "kind": "generated",
+      "label": "Generated, prompted after Reborn shatter",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take g)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 650,
+      "lvl": -15.5,
+      "centroidHz": 10609,
+      "attackMs": 0
+     }
+    }
+   },
+   "evolve-charge": {
+    "pick": "a",
+    "takes": {
+     "a": {
+      "kind": "existing",
+      "label": "Arcana charge (Oona power-up)",
+      "sources": [
+       {
+        "clip": "audio/fx/oona-powerup.mp3",
+        "master": null,
+        "usedBy": "Arcana hero attack charge, Oona"
+       }
+      ],
+      "ms": 480,
+      "lvl": -17.4,
+      "centroidHz": 1183,
+      "attackMs": 15
+     },
+     "b": {
+      "kind": "existing",
+      "label": "Combo charge",
+      "sources": [
+       {
+        "clip": "audio/fx/combo-charge.mp3",
+        "master": null,
+        "usedBy": "Combo hero attack"
+       }
+      ],
+      "ms": 480,
+      "lvl": -17.4,
+      "centroidHz": 822,
+      "attackMs": 285
+     },
+     "c": {
+      "kind": "existing",
+      "label": "Wind-up",
+      "sources": [
+       {
+        "clip": "audio/windup.mp3",
+        "master": null,
+        "usedBy": "Backstab and Baseball hero attacks"
+       }
+      ],
+      "ms": 540,
+      "lvl": -17.4,
+      "centroidHz": 929,
+      "attackMs": 430
+     },
+     "d": {
+      "kind": "composite",
+      "label": "Wind-up + equipment sheen",
+      "sources": [
+       {
+        "clip": "audio/windup.mp3",
+        "master": null,
+        "usedBy": "Backstab and Baseball hero attacks"
+       },
+       {
+        "clip": "audio/equipmentsheen.mp3",
+        "master": "Equipment/equipmentsheen.mp3",
+        "usedBy": "Arcana and Blades hero attacks, Ancients"
+       }
+      ],
+      "ms": 540,
+      "lvl": -17.4,
+      "centroidHz": 1504,
+      "attackMs": 430
+     },
+     "e": {
+      "kind": "composite",
+      "label": "Arcana charge + wind-up",
+      "sources": [
+       {
+        "clip": "audio/fx/oona-powerup.mp3",
+        "master": null,
+        "usedBy": "Arcana hero attack charge, Oona"
+       },
+       {
+        "clip": "audio/windup.mp3",
+        "master": null,
+        "usedBy": "Backstab and Baseball hero attacks"
+       }
+      ],
+      "ms": 480,
+      "lvl": -17.4,
+      "centroidHz": 1172,
+      "attackMs": 15
+     },
+     "f": {
+      "kind": "generated",
+      "label": "Generated, prompted after the Arcana charge",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take f)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 400,
+      "lvl": -17.4,
+      "centroidHz": 673,
+      "attackMs": 45
+     },
+     "g": {
+      "kind": "generated",
+      "label": "Generated, prompted after the Arcana charge",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take g)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 400,
+      "lvl": -17.4,
+      "centroidHz": 118,
+      "attackMs": 110
+     }
+    }
+   },
+   "evolve-whoosh": {
+    "pick": "a",
+    "takes": {
+     "a": {
+      "kind": "existing",
+      "label": "Ceremony woosh 2",
+      "sources": [
+       {
+        "clip": "audio/ceremony/woosh2.mp3",
+        "master": "ceremony sfx/woosh2.mp3",
+        "usedBy": "hero select ceremony"
+       }
+      ],
+      "ms": 450,
+      "lvl": -18.5,
+      "centroidHz": 139,
+      "attackMs": 215
+     },
+     "b": {
+      "kind": "existing",
+      "label": "Ceremony woosh 1",
+      "sources": [
+       {
+        "clip": "audio/ceremony/woosh1.mp3",
+        "master": "ceremony sfx/woosh1.mp3",
+        "usedBy": "hero select ceremony"
+       }
+      ],
+      "ms": 450,
+      "lvl": -18.4,
+      "centroidHz": 45,
+      "attackMs": 140
+     },
+     "c": {
+      "kind": "existing",
+      "label": "Pack card flip",
+      "sources": [
+       {
+        "clip": "audio/fx/pack-card-flip.mp3",
+        "master": null,
+        "usedBy": "pack opening"
+       }
+      ],
+      "ms": 300,
+      "lvl": -18.5,
+      "centroidHz": 3945,
+      "attackMs": 35
+     },
+     "d": {
+      "kind": "composite",
+      "label": "Ceremony woosh 2 + card flip",
+      "sources": [
+       {
+        "clip": "audio/ceremony/woosh2.mp3",
+        "master": "ceremony sfx/woosh2.mp3",
+        "usedBy": "hero select ceremony"
+       },
+       {
+        "clip": "audio/fx/pack-card-flip.mp3",
+        "master": null,
+        "usedBy": "pack opening"
+       }
+      ],
+      "ms": 450,
+      "lvl": -18.5,
+      "centroidHz": 336,
+      "attackMs": 215
+     },
+     "e": {
+      "kind": "existing",
+      "label": "Frost launch woosh (metal)",
+      "sources": [
+       {
+        "clip": "audio/fx/metal-woosh.mp3",
+        "master": null,
+        "usedBy": "Frost hero attack launch"
+       }
+      ],
+      "ms": 450,
+      "lvl": -18.5,
+      "centroidHz": 7058,
+      "attackMs": 150
+     },
+     "f": {
+      "kind": "generated",
+      "label": "Generated, prompted after the ceremony woosh 2",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take f)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 380,
+      "lvl": -19.4,
+      "centroidHz": 106,
+      "attackMs": 35
+     },
+     "g": {
+      "kind": "generated",
+      "label": "Generated, prompted after the ceremony woosh 2",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take g)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 380,
+      "lvl": -19.6,
+      "centroidHz": 430,
+      "attackMs": 45
+     }
+    }
+   },
+   "evolve-reveal": {
+    "pick": "a",
+    "takes": {
+     "a": {
+      "kind": "existing",
+      "label": "Hero select ceremony reveal",
+      "sources": [
+       {
+        "clip": "audio/ceremony/ceremonyrevealsound.mp3",
+        "master": "ceremony sfx/ceremonyrevealsound.mp3",
+        "usedBy": "hero select ceremony reveal (same audio as runeselect: Rank screen, rune select)"
+       }
+      ],
+      "ms": 700,
+      "lvl": -12.5,
+      "centroidHz": 258,
+      "attackMs": 30
+     },
+     "b": {
+      "kind": "existing",
+      "label": "Tavern tier up",
+      "sources": [
+       {
+        "clip": "audio/tavernupgrade.mp3",
+        "master": null,
+        "usedBy": "Tavern tier up"
+       }
+      ],
+      "ms": 700,
+      "lvl": -12.7,
+      "centroidHz": 668,
+      "attackMs": 30
+     },
+     "c": {
+      "kind": "existing",
+      "label": "Achievement chime",
+      "sources": [
+       {
+        "clip": "audio/achievement.mp3",
+        "master": null,
+        "usedBy": "achievement unlocked"
+       }
+      ],
+      "ms": 700,
+      "lvl": -12.4,
+      "centroidHz": 1750,
+      "attackMs": 10
+     },
+     "d": {
+      "kind": "composite",
+      "label": "Ceremony reveal + reveal shimmer tail",
+      "sources": [
+       {
+        "clip": "audio/ceremony/ceremonyrevealsound.mp3",
+        "master": "ceremony sfx/ceremonyrevealsound.mp3",
+        "usedBy": "hero select ceremony reveal (same audio as runeselect: Rank screen, rune select)"
+       },
+       {
+        "clip": "audio/fx/reveal-shimmer.mp3",
+        "master": null,
+        "usedBy": "lobby reveal, pack opening"
+       }
+      ],
+      "ms": 740,
+      "lvl": -12.5,
+      "centroidHz": 282,
+      "attackMs": 30
+     },
+     "e": {
+      "kind": "composite",
+      "label": "Tavern tier up + Prismatic Pick sparkle",
+      "sources": [
+       {
+        "clip": "audio/tavernupgrade.mp3",
+        "master": null,
+        "usedBy": "Tavern tier up"
+       },
+       {
+        "clip": "audio/prismaticpick.mp3",
+        "master": "Equipment/prismaticpick.mp3",
+        "usedBy": "Arcana, Bullet Time and Frost hero attacks, Prismatic Pick"
+       }
+      ],
+      "ms": 700,
+      "lvl": -12.7,
+      "centroidHz": 673,
+      "attackMs": 30
+     },
+     "f": {
+      "kind": "generated",
+      "label": "Generated, prompted after the hero select ceremony reveal",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take f)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 880,
+      "lvl": -14.5,
+      "centroidHz": 58,
+      "attackMs": 10
+     },
+     "g": {
+      "kind": "generated",
+      "label": "Generated, prompted after the hero select ceremony reveal",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take g)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 880,
+      "lvl": -13.8,
+      "centroidHz": 61,
+      "attackMs": 0
+     }
+    }
+   },
+   "evolve-land": {
+    "pick": "a",
+    "takes": {
+     "a": {
+      "kind": "existing",
+      "label": "Card landing",
+      "sources": [
+       {
+        "clip": "audio/cardlanding.mp3",
+        "master": "CardLanding.mp3",
+        "usedBy": "Duos, Boomerang and Cards hero attacks, card landing"
+       }
+      ],
+      "ms": 420,
+      "lvl": -18.0,
+      "centroidHz": 56,
+      "attackMs": 10
+     },
+     "b": {
+      "kind": "existing",
+      "label": "Arcana thump (smack 2)",
+      "sources": [
+       {
+        "clip": "audio/smack2.mp3",
+        "master": null,
+        "usedBy": "Arcana hero attack thump, Banana, attack formation"
+       }
+      ],
+      "ms": 420,
+      "lvl": -13.5,
+      "centroidHz": 94,
+      "attackMs": 30
+     },
+     "c": {
+      "kind": "existing",
+      "label": "Duos landing",
+      "sources": [
+       {
+        "clip": "audio/fx/duos-land.mp3",
+        "master": null,
+        "usedBy": "Duos tag-in landing"
+       }
+      ],
+      "ms": 300,
+      "lvl": -18.3,
+      "centroidHz": 260,
+      "attackMs": 25
+     },
+     "d": {
+      "kind": "composite",
+      "label": "Card landing + soft low thump",
+      "sources": [
+       {
+        "clip": "audio/cardlanding.mp3",
+        "master": "CardLanding.mp3",
+        "usedBy": "Duos, Boomerang and Cards hero attacks, card landing"
+       },
+       {
+        "clip": "audio/smack2.mp3",
+        "master": null,
+        "usedBy": "Arcana hero attack thump, Banana, attack formation"
+       }
+      ],
+      "ms": 420,
+      "lvl": -15.6,
+      "centroidHz": 60,
+      "attackMs": 10
+     },
+     "e": {
+      "kind": "composite",
+      "label": "Card landing + Duos landing",
+      "sources": [
+       {
+        "clip": "audio/cardlanding.mp3",
+        "master": "CardLanding.mp3",
+        "usedBy": "Duos, Boomerang and Cards hero attacks, card landing"
+       },
+       {
+        "clip": "audio/fx/duos-land.mp3",
+        "master": null,
+        "usedBy": "Duos tag-in landing"
+       }
+      ],
+      "ms": 420,
+      "lvl": -15.1,
+      "centroidHz": 56,
+      "attackMs": 10
+     },
+     "f": {
+      "kind": "generated",
+      "label": "Generated, prompted after the card landing",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take f)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 380,
+      "lvl": -16.4,
+      "centroidHz": 178,
+      "attackMs": 25
+     },
+     "g": {
+      "kind": "generated",
+      "label": "Generated, prompted after the card landing",
+      "sources": [
+       {
+        "clip": "ElevenLabs (scripts/quest-fx/generated.mjs, take g)",
+        "master": null,
+        "usedBy": null
+       }
+      ],
+      "ms": 380,
+      "lvl": -15.6,
+      "centroidHz": 285,
+      "attackMs": 110
+     }
+    }
+   }
+  },
+  "evolveFull": {
+   "s1": {
+    "kind": "composite",
+    "label": "Arcana charge, woosh 2, ceremony reveal, card landing",
+    "parts": [
+     [
+      "evolve-charge-a",
+      0
+     ],
+     [
+      "evolve-whoosh-a",
+      410
+     ],
+     [
+      "evolve-reveal-a",
+      882
+     ],
+     [
+      "evolve-land-a",
+      1304
+     ]
+    ],
+    "ms": 1724,
+    "lvl": -12.9
+   },
+   "s2": {
+    "kind": "composite",
+    "label": "Wind-up, card flip, tier up, card landing + thump",
+    "parts": [
+     [
+      "evolve-charge-c",
+      0
+     ],
+     [
+      "evolve-whoosh-c",
+      410
+     ],
+     [
+      "evolve-reveal-b",
+      882
+     ],
+     [
+      "evolve-land-d",
+      1304
+     ]
+    ],
+    "ms": 1724,
+    "lvl": -13.1
+   },
+   "s3": {
+    "kind": "composite",
+    "label": "Sparse: Arcana charge, ceremony reveal, card landing (no woosh)",
+    "parts": [
+     [
+      "evolve-charge-a",
+      0
+     ],
+     [
+      "evolve-reveal-a",
+      882
+     ],
+     [
+      "evolve-land-a",
+      1304
+     ]
+    ],
+    "ms": 1724,
+    "lvl": -12.9
    }
   }
  }

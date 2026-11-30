@@ -41,8 +41,9 @@ const live = new Set<() => void>();
 
 // ───────────────────────────────────────────── sound ─────────────────────────────────────────────
 /** DEV (the Quest FX lab): play this element for a cue instead of the default clip, to audition a candidate take. */
-const sfxOverride = new Map<QuestSfxCue, HTMLAudioElement>();
-export function setQuestSfxOverride(cue: QuestSfxCue, el: HTMLAudioElement | null): void {
+const sfxOverride = new Map<QuestSfxCue, HTMLAudioElement | 'mute'>();
+/** `'mute'` silences the cue (the lab's "evolve as one clip" plays the whole evolve from its first cue). */
+export function setQuestSfxOverride(cue: QuestSfxCue, el: HTMLAudioElement | 'mute' | null): void {
   if (el) sfxOverride.set(cue, el); else sfxOverride.delete(cue);
 }
 /** Every sound a play has started, in order (tests, and the lab's readout): `[cue, scene ms]`. */
@@ -52,6 +53,7 @@ function playCue(cue: QuestSfxCue, gain: number, atMs: number): void {
   questSfxLog.push([cue, atMs]);
   if (combatHeld()) return;
   const over = sfxOverride.get(cue);
+  if (over === 'mute') return;
   if (over) { try { over.currentTime = 0; over.volume = Math.min(1, gain); void over.play(); } catch { /* not ready */ } return; }
   playFxSound(`fx/${cue}`, { gain, bus: 'combat' });
 }

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, EQUIPMENT, EQUIPMENT_INDEX, SETS, poolFor } from '@game/content';
-import { CONFIG, createRun, equipmentAimLegal, equipmentAimTargets, equipmentState, reduce, type Action, type BoardCard, type RunState } from './index';
+import { CONFIG, createRun, equipmentAimLegal, equipmentAimStepLegal, equipmentAimTargets, equipmentState, reduce, type Action, type BoardCard, type RunState } from './index';
 import { toBotVisibleState } from './productionBots/visibleState';
 import { equipmentCandidates } from './productionBots/legalActions';
 
@@ -48,7 +48,8 @@ describe('the fixtures are what the cases below assume', () => {
     const gated = EQUIPMENT.filter((e) => e.targetTribe).map((e) => [e.id, e.targetMode, e.targetTribe]);
     expect(gated).toEqual([['treat_bag', 'friendly', 'beast'], ['leash', 'friendly', 'beast'], ['culling_knife', 'friendly', 'beast'], ['soul_jar', 'friendly', 'demon']]);
     expect(EQUIPMENT.filter((e) => e.targetMode === 'shop').map((e) => e.id)).toEqual(['napkin']);
-    expect(EQUIPMENT.filter((e) => e.secondTarget).map((e) => e.id)).toEqual(['culling_knife']);
+    expect(EQUIPMENT.filter((e) => e.secondTarget).map((e) => e.id), 'no two-aim Equipment since 2026-11-30').toEqual([]);
+    expect(EQUIPMENT.filter((e) => e.randomSecond).map((e) => e.id)).toEqual(['culling_knife']);
   });
 });
 
@@ -101,21 +102,48 @@ describe('Napkin aims at the Shop row', () => {
   });
 });
 
-describe('the two-step aim of the Culling Knife', () => {
-  const staged = (): RunState => holding('b2_packelder', [card(BEAST, 't', { attack: 9, health: 7 }), card(OTHER, 'n'), card(DEMON, 'd')]);
-  it('step one lights Beasts only; step two lights any OTHER friendly minion, never the first pick or the granter', () => {
+describe('the Culling Knife: one aim, then a seeded random heir (owner 2026-11-30)', () => {
+  const staged = (over: Partial<RunState> = {}): RunState =>
+    holding('b2_packelder', [card(BEAST, 't', { attack: 9, health: 7 }), card(OTHER, 'n'), card(DEMON, 'd')], over);
+  /** The uids whose stats grew by exactly the Beast's 9/7. */
+  const heirOf = (done: RunState): string[] => done.board
+    .filter((c) => c.attack === CARD_INDEX[c.cardId]!.attack + 9 && c.health === CARD_INDEX[c.cardId]!.health + 7).map((c) => c.uid);
+  it('lights Beasts only, and there is no second step', () => {
     const s = staged();
-    expect(lit(s, ['t', 'n', 'd', 'e']), 'the first aim is tribe-gated').toEqual([true, false, false, false]);
-    expect(lit(s, ['t', 'n', 'd', 'e'], 't'), 'the second aim is any other minion').toEqual([false, true, true, false]);
+    expect(lit(s, ['t', 'n', 'd', 'e']), 'the aim is tribe-gated').toEqual([true, false, false, false]);
+    expect(lit(s, ['t', 'n', 'd', 'e'], 't'), 'no second aim').toEqual([false, false, false, false]);
   });
-  it('fires on both picks and on nothing less', () => {
+  it('fires on the Beast alone; the heir is one OTHER friendly minion, never the Beast and never Pack Elder', () => {
     const s = staged();
-    for (const [a, b] of [['t', undefined], ['t', 't'], ['n', 't'], ['t', 'e'], ['t', 'nope'], [undefined, 'n']] as const) expect(use(s, a, b), `${a} -> ${b}`).toBe(s);
-    const done = use(s, 't', 'n');
+    for (const uid of ['n', 'd', 'e', 'nope', undefined]) expect(use(s, uid), String(uid)).toBe(s);
+    const done = use(s, 't');
     expect(done.embers).toBe(s.embers - EQUIPMENT_INDEX['culling_knife']!.baseCost);
-    const heir = done.board.find((c) => c.uid === 'n')!;
-    expect([heir.attack, heir.health]).toEqual([CARD_INDEX[OTHER]!.attack + 9, CARD_INDEX[OTHER]!.health + 7]);
     expect(done.pendingDeath).toEqual({ uid: 't', kind: 'destroy' });
+    const heirs = heirOf(done);
+    expect(heirs).toHaveLength(1);
+    expect(['n', 'd']).toContain(heirs[0]);
+  });
+  it('the heir is random across seeds, and the same seed always picks the same heir', () => {
+    const seen = new Set<string>();
+    for (let cursor = 1; cursor <= 40; cursor++) {
+      const s = staged({ rngCursor: cursor * 7919 } as Partial<RunState>);
+      const a = heirOf(use(s, 't')), b = heirOf(use(s, 't'));
+      expect(a, `cursor ${cursor} is deterministic`).toEqual(b);
+      expect(a).toHaveLength(1);
+      seen.add(a[0]!);
+    }
+    expect([...seen].sort(), 'both other minions get picked; the Beast and Pack Elder never do').toEqual(['d', 'n']);
+  });
+  it('a lone Beast beside Pack Elder is not a legal aim: nothing lights, nothing is paid, the bots propose nothing', () => {
+    const s = holding('b2_packelder', [card(BEAST, 't')]);
+    expect(lit(s, ['t', 'e'])).toEqual([false, false]);
+    expect(use(s, 't')).toBe(s);
+    expect(botUses(s)).toEqual([]);
+  });
+  it('the two-aim capability (`secondTarget`) still answers for a definition that asks for it', () => {
+    const s = staged();
+    const twoAim = { targetMode: 'friendly', targetTribe: 'beast', secondTarget: 'friendly' } as const;
+    expect(['t', 'n', 'd', 'e'].map((u) => equipmentAimStepLegal(s, twoAim, ['e'], u, 't'))).toEqual([false, true, true, false]);
   });
 });
 
@@ -140,7 +168,7 @@ describe('the bots propose exactly what the rule allows, and the reducer accepts
     ['Treat Bag', () => holding('b2_fetch', [card(BEAST, 'b'), card(OTHER, 'n')]), [['b', undefined]]],
     ['Soul Jar', () => holding('dm_pitwarden', [card(DEMON, 'd'), card(BEAST, 'b')], { shop: [offer('m1', OTHER)] }), [['d', undefined], ['e', undefined]]],
     ['Napkin', () => holding('dm_finedining', [card(OTHER, 'n')], { shop: [offer('m1', OTHER), offer('sp', 'lanternlight'), offer('m2', BEAST)] }), [['m1', undefined], ['m2', undefined]]],
-    ['Culling Knife', () => holding('b2_packelder', [card(BEAST, 't'), card(OTHER, 'n'), card(BEAST, 'u')]), [['t', 'n'], ['t', 'u'], ['u', 't'], ['u', 'n']]],
+    ['Culling Knife', () => holding('b2_packelder', [card(BEAST, 't'), card(OTHER, 'n'), card(BEAST, 'u')]), [['t', undefined], ['u', undefined]]],
   ];
   for (const [name, build, want] of cases) {
     it(name, () => {
@@ -155,7 +183,8 @@ describe('the bots propose exactly what the rule allows, and the reducer accepts
     const held = equipmentState(s).available.find((g) => g.equipmentId === 'culling_knife')!;
     const view = toBotVisibleState(s).equipment.find((e) => e.equipmentId === 'culling_knife')!;
     const aims = equipmentAimTargets(s, EQUIPMENT_INDEX['culling_knife']!, held.sourceUids);
-    expect([view.aimUids, view.aim2Uids]).toEqual([aims.first, aims.second]);
-    expect(aims).toEqual({ first: ['t'], second: ['t', 'n'] });
+    expect(view.aimUids).toEqual(aims.first);
+    expect(aims).toEqual({ first: ['t'], second: [] });
+    expect(view.aim2Uids, 'one aim: no second list').toBeUndefined();
   });
 });

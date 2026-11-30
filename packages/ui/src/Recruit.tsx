@@ -1626,7 +1626,7 @@ export function Recruit() {
   // the aim-target rules below must describe the power that will actually fire.
   const heroArmedSlot = useGame((s) => s.heroArmedSlot);
   const equipArmed = useGame((s) => s.equipArmed);
-  /** A two-aim Equipment's first pick (Culling Knife's Beast), while the second is being chosen. */
+  /** A two-aim Equipment's first pick (`secondTarget`), while the second is being chosen. */
   const [equipFirstUid, setEquipFirstUid] = useState<string | null>(null);
   const armEquipment = useGame((s) => s.armEquipment);
   const heroPowerKind = (activePowers(run)[heroArmedSlot] ?? activePowers(run)[0]!).kind;
@@ -5516,7 +5516,7 @@ export function Recruit() {
       return;
     }
     // CASCADES (owner 2026-11-29). A TRIBE-GATED Equipment ("a friendly Beast", `targetTribe`) lights only
-    // that type; a TWO-AIM Equipment (`secondTarget`, Culling Knife) takes its first pick, holds it lit, and fires on
+    // that type; a TWO-AIM Equipment (`secondTarget`; none since the Culling Knife went to one aim, 2026-11-30) takes its first pick, holds it lit, and fires on
     // the second. The picker asks the reducer's own aim rule (`equipmentAimLegal`), so the two cannot disagree.
     const equipDef = equipArmed ? selectedEquipmentDef(run) : undefined;
     const equipFirst = equipDef?.secondTarget ? equipFirstUid : null;
@@ -9710,8 +9710,8 @@ export function Recruit() {
           {targetPromptSegs.map((seg, i) => (seg.tone ? <b key={i} className={`tp-${seg.tone}`}>{seg.t}</b> : <span key={i}>{seg.t}</span>))}
         </div>
       )}
-      {/* An aimed Equipment that names its picks (Cascades Beasts): the same pill, one line per aim, so the Culling
-          Knife says which of its two picks is being made. */}
+      {/* An aimed Equipment that names its picks (Cascades Beasts): the same pill, one line per aim, so a two-aim
+          Equipment says which of its two picks is being made. */}
       {equipAimPrompt && !inCombat && !pendingTarget && (
         <div className="targetprompt" aria-live="polite"><span>{equipAimPrompt}</span></div>
       )}

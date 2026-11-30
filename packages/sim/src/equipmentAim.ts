@@ -15,14 +15,17 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  *  - step one (`firstUid` absent): `targetMode: 'shop'` takes a MINION offer standing in the Shop row (Napkin; never
  *    a spell or a Ruby). `targetMode: 'friendly'` takes a board minion, of the Equipment's `targetTribe` when it names
  *    one (Treat Bag, Leash, Culling Knife: a Beast; Soul Jar: a Demon; All-types and added types count).
- *  - step two (`firstUid` given, `secondTarget` Equipment only: Culling Knife's heir): a DIFFERENT friendly board
- *    minion, of any type.
+ *  - step two (`firstUid` given, `secondTarget` Equipment only): a DIFFERENT friendly board minion, of any type. No
+ *    Equipment uses it today; the general capability stays.
+ *  - a RANDOM second body (`randomSecond`, Culling Knife's heir, owner 2026-11-30) is not an aim: the player aims the
+ *    first target only and the reducer draws the heir from `equipmentRandomSecondPool` with the run's seeded RNG. A
+ *    first aim whose pool is empty is not legal (a lone Beast cannot be culled), so nothing lights and nothing is paid.
  * On every step a friendly aim never lands on the body that GRANTED the Equipment unless the definition opts out
  * (`mayTargetSelf`, R-TARGET-03), and a hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand
  * is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer'>;
-type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'secondTarget' | 'needsHandRoom' | 'mayTargetSelf'>;
+type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'mayTargetSelf'>;
 
 /** A hand-bound Equipment (`needsHandRoom`) cannot be used at all while the hand is full. */
 function handBlocks(run: AimRun, def: AimDef): boolean {
@@ -39,7 +42,17 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
   if (!card) return false;
   if (!def.mayTargetSelf && sourceUids.includes(uid)) return false; // R-TARGET-03: never its own granting body
   if (second) return !!def.secondTarget && uid !== firstUid; // the heir: any OTHER friendly minion
-  return !def.targetTribe || isTribe(card, def.targetTribe);
+  if (def.targetTribe && !isTribe(card, def.targetTribe)) return false;
+  return !def.randomSecond || equipmentRandomSecondPool(run, def, sourceUids, uid).length > 0;
+}
+
+/**
+ * The bodies a `randomSecond` Equipment (Culling Knife) may hand its second half to once `firstUid` is aimed: every
+ * friendly board minion except the aimed one and, unless `mayTargetSelf`, the granting body (R-TARGET-03: a random
+ * pick never lands on the source). Board order; the caller draws one off the run cursor.
+ */
+export function equipmentRandomSecondPool(run: Pick<RunState, 'board'>, def: Pick<EquipmentDefinition, 'mayTargetSelf'>, sourceUids: readonly string[], firstUid: string): BoardCard[] {
+  return run.board.filter((c) => c.uid !== firstUid && (def.mayTargetSelf || !sourceUids.includes(c.uid)));
 }
 
 /** A whole aim, resolved: the bodies an activation will act on. */

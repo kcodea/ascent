@@ -93,8 +93,8 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
   },
   {
-    // Equip minion: Culling Knife (3 Gold), TWO aims: the Beast to destroy, then the minion that takes its stats. The
-    // destroy is a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
+    // Equip minion: Culling Knife (3 Gold), ONE aim: the Beast to destroy. A random other friendly minion (never the Beast
+    // or Pack Elder) takes its stats (owner 2026-11-30). The destroy is a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
     id: 'b2_packelder',
     name: 'Pack Elder',
     tribe: 'beast',
@@ -103,8 +103,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'culling_knife' } }],
-    text: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give its stats to a friendly minion.',
-    goldenText: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give **double** its stats to a friendly minion.',
+    text: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give its stats to a random friendly minion.',
+    goldenText: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
   },
   {
     // Equip minion: Call of the Wild (1 Gold): a Discover of exactly Tier 6 Beasts, whatever your Shop tier.

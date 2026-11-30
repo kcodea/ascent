@@ -84,7 +84,8 @@ describe('the Cascades Beasts as content', () => {
   it('the four Equipment: cost, aim and a Gilded form', () => {
     expect(EQUIPMENT_INDEX['treat_bag']).toMatchObject({ name: 'Treat Bag', baseCost: 1, targetMode: 'friendly', targetTribe: 'beast' });
     expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 2, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
-    expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', secondTarget: 'friendly' });
+    expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', randomSecond: 'friendly' });
+    expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
     expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 1, targetMode: 'none' });
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) {
       expect(EQUIPMENT_INDEX[id]!.goldenText, id).toBeTruthy();
@@ -249,13 +250,14 @@ describe('Houndmaster: Equip Leash (2)', () => {
   });
 });
 
-describe('Pack Elder: Equip Culling Knife (3)', () => {
+describe('Pack Elder: Equip Culling Knife (3): one aim, a random heir (owner 2026-11-30)', () => {
   const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n')], [card('b2_packelder', 'e')]), 'e');
 
-  it('two aims: the heir takes the Beast stats, then the Beast dies a real death (its Echo fires)', () => {
+  it('the Beast is the only pick; the stats go to the one other minion, then the Beast dies a real death (its Echo fires)', () => {
     const s = staged();
-    const mid = use(s, 't', 'n');
-    expect(stats(mid, 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 9, CARD_INDEX['nanobot']!.health + 7]);
+    const mid = use(s, 't');
+    expect(stats(mid, 'n'), 'never Pack Elder, never the Beast: the Nanobot is the only heir').toEqual([CARD_INDEX['nanobot']!.attack + 9, CARD_INDEX['nanobot']!.health + 7]);
+    expect(stats(mid, 'e')).toEqual([CARD_INDEX['b2_packelder']!.attack, CARD_INDEX['b2_packelder']!.health]);
     expect(mid.embers).toBe(s.embers - 3);
     expect(mid.pendingDeath).toEqual({ uid: 't', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
@@ -264,17 +266,23 @@ describe('Pack Elder: Equip Culling Knife (3)', () => {
     expect(stats(done, 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 9, CARD_INDEX['nanobot']!.health + 7]);
   });
 
-  it('refused without a second aim, with the same body twice, on a non-Beast, or on its own body', () => {
+  it('a chosen second target is ignored: the heir is still the random pick', () => {
+    const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n'), card('stray', 's')], [card('b2_packelder', 'e')]), 'e');
+    expect(use(s, 't', 'n')).toEqual(use(s, 't'));
+  });
+
+  it('refused on a non-Beast, on its own body, and with no other minion to take the stats', () => {
     const s = staged();
-    expect(use(s, 't')).toBe(s);
-    expect(use(s, 't', 't')).toBe(s);
-    expect(use(s, 'n', 't')).toBe(s);
-    expect(use(s, 't', 'e')).toBe(s);
+    expect(use(s)).toBe(s);
+    expect(use(s, 'n')).toBe(s);
+    expect(use(s, 'e')).toBe(s);
+    const lone = play(run([card('b2_trex', 't')], [card('b2_packelder', 'e')]), 'e');
+    expect(use(lone, 't'), 'a lone Beast beside Pack Elder: nothing to inherit, nothing paid').toBe(lone);
   });
 
   it('Gilded Pack Elder gives double the stats', () => {
     const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n')], [card('b2_packelder', 'e', { golden: true })]), 'e');
-    expect(stats(use(s, 't', 'n'), 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 18, CARD_INDEX['nanobot']!.health + 14]);
+    expect(stats(use(s, 't'), 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 18, CARD_INDEX['nanobot']!.health + 14]);
   });
 });
 

@@ -3143,7 +3143,7 @@ export type Action =
   /** Activate the SELECTED Equipment. ATOMIC (owner ruling 2026-08-28) — validate, pay, spend one shared
    *  allowance and resolve every trigger in one action, exactly as every hero power does. `targetUid` is
    *  required for a targeting Equipment; cancelling never dispatches this at all. */
-  | { type: 'activateEquipment'; targetUid?: string; /** The SECOND aim of a two-aim Equipment (`secondTarget`, Culling Knife: the minion that takes the stats). */ targetUid2?: string; /** The turn clock's reading (seconds LEFT) at activation — a
+  | { type: 'activateEquipment'; targetUid?: string; /** The SECOND aim of a two-aim Equipment (`secondTarget`; none since 2026-11-30). */ targetUid2?: string; /** The turn clock's reading (seconds LEFT) at activation — a
    *  clock-window Equipment (Thymepiece) anchors its window to it. The store fills it from `turnClock.get()`;
    *  absent (a test, an old recording) = the window runs to the end of the turn. */ clockSeconds?: number }
   /** A clock-window sell bonus (Thymepiece) ran out: the UI's clock tick dispatches this ONCE when `turnClock`

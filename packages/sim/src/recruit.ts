@@ -190,7 +190,7 @@ type RecruitFn = (
    *  to vary a per-proc random selection (Combinator) so each weld picks fresh Mechs. `target` is the
    *  player-chosen friendly minion for a targeted Battlecry (Toxin Tender); absent = auto-pick. `replay`
    *  marks a Djinn-driven extra End-of-Turn (it must not advance a cadence counter — see Frontdrake). */
-  payload: { minion: BoardCard; proc?: number; target?: BoardCard; /** An Equipment's SECOND aim (Culling Knife's heir). */ target2?: BoardCard; replay?: boolean; rubyAttack?: number; rubyHealth?: number; /** `onRubyPlayed`: how many Rubies the cast was (Furlboggen answers per Ruby; 0 = a body born with Rubies, not a cast). */ rubies?: number;
+  payload: { minion: BoardCard; proc?: number; target?: BoardCard; /** An Equipment's SECOND body (Culling Knife's random heir). */ target2?: BoardCard; replay?: boolean; rubyAttack?: number; rubyHealth?: number; /** `onRubyPlayed`: how many Rubies the cast was (Furlboggen answers per Ruby; 0 = a body born with Rubies, not a cast). */ rubies?: number;
     /** `onRubyPlayed`: the landed Ruby's keyword rider (a Warding Ruby's Ward), so a bounce carries the WHOLE Ruby. */
     rubyKeyword?: Keyword; spellDef?: CardDef; spellId?: string; /** `onGainCard`: WHICH card just arrived in hand — Kegheart Dwarf filters on it being a Dwarven Ale. The
   *  event used to carry only "a card arrived", which no watcher could filter. */ cardId?: string; /** CELESTIAL orbitFired: the minion whose Orbit resolved (Orrery excludes its own). */ source?: BoardCard; /** CELESTIAL: this Orbit was TRIGGERED (Astral Relay), not caused by a card arriving — so `minion` is
@@ -226,7 +226,7 @@ type RecruitFn = (
 import { SPELL_POWER_EXCUSED } from './docbot/historyRegistry';
 import { COLLAPSE_ORIGINALS, buffStarform, collapseHits, collapseStarform, createStarform, destroyStarform, hasStarform, starformConsumeShopMinion, starformFollowShopBuff, starformRefreshLand } from './starform';
 import { syncStarDestroyer } from './equipment';
-import { equipmentAimStepLegal } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
+import { equipmentAimStepLegal, equipmentRandomSecondPool } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
@@ -3927,7 +3927,7 @@ export function fireEquipmentTriggers(
   clockSeconds?: number,
   /** The activation is Amplified (see the payload field): a clock-window Equipment doubles its window. */
   amplified = false,
-  /** The SECOND aim of a two-aim Equipment (`secondTarget`, Culling Knife). */
+  /** The second body: a two-aim Equipment's second aim (`secondTarget`), or a random heir (`randomSecond`, Culling Knife). */
   target2?: BoardCard,
   /** The Shop offer a Shop-aimed Equipment was aimed at (`targetMode: 'shop'`, Cascades). */
   offerUid?: string,
@@ -3989,13 +3989,18 @@ export function fireEquipmentFree(state: RunState, def: EquipmentDefinition, ver
   if (def.targetMode === 'friendly') {
     // The ONE aim rule (`equipmentAim.ts`), here as from the slot: a tribe-gated aim (`targetTribe`) only ever lands on
     // that type, a random one included; a full hand refuses a hand-bound Equipment (`needsHandRoom`); a two-aim
-    // Equipment (`secondTarget`) draws a second, different body. The sold body (`exclude`) is never a pick. The
+    // Equipment (`secondTarget`) and a random-heir one (`randomSecond`, Culling Knife) draw a second, different body.
+    // The sold body (`exclude`) is never a pick. The
     // granting-body rule (R-TARGET-03) is the slot's: a fire outside it names no granter.
     const pool = state.board.filter((c) => c.uid !== exclude && equipmentAimStepLegal(state, def, [], c.uid));
     if (pool.length === 0) { state.rngCursor = rng.state(); return false; }
     target = pool[rng.int(pool.length)];
     if (def.secondTarget) {
       const heirs = state.board.filter((c) => c.uid !== exclude && equipmentAimStepLegal(state, def, [], c.uid, target!.uid));
+      if (heirs.length === 0) { state.rngCursor = rng.state(); return false; }
+      target2 = heirs[rng.int(heirs.length)];
+    } else if (def.randomSecond) {
+      const heirs = equipmentRandomSecondPool(state, def, [], target!.uid).filter((c) => c.uid !== exclude);
       if (heirs.length === 0) { state.rngCursor = rng.state(); return false; }
       target2 = heirs[rng.int(heirs.length)];
     }
@@ -11351,7 +11356,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     } else if (!ctx.state.hand.some((c) => c.uid === target.uid)) return;
     addBuff(target, nameOf(self), num(params.attack, 0), num(params.health, 0));
   },
-  /** CULLING KNIFE (one Equipment TRIGGER, two aims): the heir (`target2`) gains the aimed `tribe` minion's CURRENT
+  /** CULLING KNIFE (one Equipment TRIGGER, aimed at the Beast; the heir `target2` is the reducer's seeded random pick,
+   *  `randomSecond`, owner 2026-11-30): the heir gains the aimed `tribe` minion's CURRENT
    *  Attack and Health x `mult`, then that minion is destroyed: a real Shop death through the deferred `pendingDeath`
    *  (the Deathfibrillator path), so its Echo fires, death watchers hear it and a Rise / Rebirth body returns. A
    *  repeat trigger (Amplified) pays the stats again; the body still dies once. */

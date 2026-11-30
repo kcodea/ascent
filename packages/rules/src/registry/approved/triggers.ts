@@ -2132,7 +2132,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/core/src/effects/factories.ts onFriendlyDamagedBuffVictim; packages/sim/src/recruit.ts RECRUIT_FACTORIES.onFriendlyDamagedBuffVictim + fireShopDamaged; packages/sim/src/cascadesDemonsDragons.ts onFriendlyDamagedBuffVictim' },
     ],
     contentIds: ['dm_backdraft'],
-    currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). The before-death-check ordering was confirmed by the owner on 2026-11-30 (it differs from R-WOUND-01, where Apua's own gain does not save Apua).',
+    currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). The before-death-check ordering was confirmed by the owner on 2026-11-30 (it differs from R-WOUND-01, where Apua is not saved by its own gain).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
 ];

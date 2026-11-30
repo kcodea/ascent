@@ -23,7 +23,7 @@ import { MARK_SHAPE } from './questFxTextures';
 import type { QuestFxTextures } from './questFxTextures';
 import { hardStopCombat, releaseCombatHold } from '../combatHardStop';
 import { pixiFx } from '../pixiFx';
-import { claimEvolveSwap, evolveSwapsHeld, releaseAllEvolveSwaps, releaseEvolveSwap } from './evolveHold';
+import { claimEvolveSwap, evolveSwapsHeld, releaseAllEvolveSwaps, releaseEvolveHold, releaseEvolveSwap } from './evolveHold';
 import { Unit } from '../Unit';
 import { useGame } from '../store';
 import { descTextOf, mount } from '../renderedText.mount';
@@ -280,6 +280,36 @@ describe('Evolve at run time', () => {
     expect(el.getAttribute('style')).toBeNull(); // no inline style was ever written
     expect(questFxLive()).toBe(0);
   });
+  it('the new form keywords land with it: onLand fires once, on the landing frame, after the swap and before the end (owner 2026-11-30)', () => {
+    const { el } = fakeCard();
+    const order: string[] = [];
+    let t = 0, landAt = -1;
+    playEvolve('u1', el, box, { onEdge: () => order.push('edge'), onLand: () => { order.push('land'); landAt = t; }, onDone: () => order.push('done') });
+    const total = Math.ceil(QUEST_FX.evolveSceneMs / FRAME) + 6;
+    for (let i = 0; i < total; i++) { t += FRAME; tick(); }
+    expect(order).toEqual(['edge', 'land', 'done']);
+    expect(landAt).toBeGreaterThanOrEqual(EVOLVE_AT.land - 1);
+    expect(landAt).toBeLessThan(EVOLVE_AT.land + FRAME); // the frame it plops down (the evolve-land sound's frame)
+    for (const speed of [2, 4]) { // accelerated: the landing divides by the speed too
+      const c = fakeCard(); const onLand = vi.fn();
+      playEvolve('u2', c.el, box, { speed, onEdge: () => undefined, onLand });
+      frames(Math.floor((EVOLVE_AT.land / speed - FRAME) / FRAME));
+      expect(onLand).not.toHaveBeenCalled();
+      frames(2);
+      expect(onLand).toHaveBeenCalledTimes(1);
+    }
+  });
+  it('skipped, held by the fight, or with no card: edge, land and done are all delivered at once, in order', () => {
+    const { el } = fakeCard();
+    const order: string[] = [];
+    const finish = playEvolve('u1', el, box, { onEdge: () => order.push('edge'), onLand: () => order.push('land'), onDone: () => order.push('done') });
+    frames(6);
+    finish(); finish();
+    expect(order).toEqual(['edge', 'land', 'done']);
+    const none: string[] = [];
+    playEvolve('u2', null, box, { onEdge: () => none.push('edge'), onLand: () => none.push('land'), onDone: () => none.push('done') });
+    expect(none).toEqual(['edge', 'land', 'done']);
+  });
   it('accelerated, everything divides by the fight speed', () => {
     const { el } = fakeCard();
     const onEdge = vi.fn();
@@ -357,7 +387,8 @@ describe('Evolve in combat: the unit keeps its old face until the flip is edge-o
     act(() => { releaseEvolveSwap('p1'); }); // the flip is edge-on
     expect(face()).toBe('qf_new');
     expect(descTextOf(m.container)).toBe('The evolved form.');
-    expect(evolveSwapsHeld()).toBe(0);
+    expect(evolveSwapsHeld()).toBe(0); // this form adds no keyword, so nothing waits for the landing (`evolveKeywords.test.tsx`)
+    act(() => { releaseEvolveHold('p1'); }); // safe when nothing is held
   });
   it('unclaimed (a seek, a Skip past the cue), it lets go by itself', () => {
     show(frame('qf_old'));

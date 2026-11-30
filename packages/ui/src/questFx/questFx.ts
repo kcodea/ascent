@@ -413,6 +413,11 @@ export interface EvolveOpts {
   speed?: number | (() => number);
   /** Called EXACTLY once, at the edge-on instant (or at once when the play ends first): show the new form. */
   onEdge: () => void;
+  /**
+   * Called EXACTLY once, the frame the new minion lands (`EVOLVE_AT.land`; at once, after `onEdge`, when the play ends
+   * first): show the new form's keywords (owner 2026-11-30: "dont grant it the ward etc until the new minion plops down").
+   */
+  onLand?: () => void;
   /** Called once when the card is back down (or the play was cancelled). */
   onDone?: () => void;
   /** The form it becomes: its art is decoded off the main thread during the charge, ahead of the swap. */
@@ -426,16 +431,19 @@ export interface EvolveOpts {
 }
 
 /**
- * EVOLVE. Runs the charge, lift and flip on `card`, calls `onEdge` at the edge-on instant, and lands it. Returns the
- * finish (idempotent): it cancels the animation (which restores the card exactly, there being no inline style to
- * undo) and still calls `onEdge` / `onDone` if they have not run, so a Skip always ends with the new form flat.
+ * EVOLVE. Runs the charge, lift and flip on `card`, calls `onEdge` at the edge-on instant and `onLand` as it lands.
+ * Returns the finish (idempotent): it cancels the animation (which restores the card exactly, there being no inline
+ * style to undo) and still calls `onEdge` / `onLand` / `onDone` if they have not run, in that order, so a Skip always
+ * ends with the new form flat and every keyword on.
  */
 export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBox, opts: EvolveOpts): () => void {
   let edged = false;
   const edge = (): void => { if (!edged) { edged = true; opts.onEdge(); } };
+  let down = false;
+  const land = (): void => { edge(); if (!down) { down = true; opts.onLand?.(); } };
   let ended = false;
-  const landed = (): void => { if (!ended) { ended = true; opts.onDone?.(); } };
-  if (!card || typeof card.animate !== 'function' || combatHeld()) { edge(); landed(); return () => undefined; }
+  const landed = (): void => { land(); if (!ended) { ended = true; opts.onDone?.(); } };
+  if (!card || typeof card.animate !== 'function' || combatHeld()) { landed(); return () => undefined; }
   const art = opts.into ? artFor(opts.into) : undefined;
   if (art) decodeAhead([art]);
   const length = QUEST_FX.evolveSceneMs, h = toStage(box.h);
@@ -473,9 +481,10 @@ export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBo
     cues: [
       ...QUEST_SFX_AT.evolve.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at, uid) })),
       { at: EVOLVE_AT.swap, fn: edge },
+      { at: EVOLVE_AT.land, fn: land },
       { at: EVOLVE_AT.end, fn: landed },
     ],
-    onEnd: () => { edge(); landed(); },
+    onEnd: landed,
   });
 }
 

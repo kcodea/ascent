@@ -61,6 +61,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Balance',
+        text: 'Hero changes: Gorun, Midas, Emerald Warden and Drakko.',
+        details: [
+          'Gorun: Blade Mastery now gives +1 Attack (was +3), and improves by +1 every 5 attacks (was +3 every 8).',
+          'Midas now starts with 8 Armor (was 11).',
+          'Emerald Warden now starts with 1 Armor (was 3).',
+          'Drakko now starts with 5 Armor (was 8).',
+        ],
+      },
+      {
+        category: 'Balance',
         text: 'The Outskirts balance: Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Grim and Runic Beetle.',
         details: [
           'Vicious now gives a summoned Beast +3/+4 (was +5/+5). Each improve adds +3/+4.',

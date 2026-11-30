@@ -1,4 +1,5 @@
 import { megamimicBoard } from './megamimic';
+import { bladeGrantForAttacks } from './bladeMastery'; // Gorun (Blade Mastery): the one grant rule
 import type {
   AncientGrave,
   BoardMinion,
@@ -325,11 +326,11 @@ export function simulate(
   const beastBuyAtkGain: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 })); // Pack Mentality: its LEVEL grown this combat → carried back (R-AURA-03)
   // GORUN (Blade Mastery): attacks made THIS fight, per side. The run-lifetime total rides in on
   // `mods.bladeMastery.attacks`; adding this to it is what lets the grant step up mid-combat as the running
-  // total crosses each multiple of 8. Its own counter (per side) rather than the quest tally's attack count, so the
+  // total crosses each step (BLADE_ATTACKS_PER_STEP). Its own counter (per side) rather than the quest tally's attack count, so the
   // grant reads only this fight's swings on top of the run-lifetime total.
   const bladeAttacks: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
-  /** Blade Mastery's grant for `side` right now: +3 Attack, +3 more per 8 attacks made (run-lifetime + this fight). */
-  const bladeGrantOf = (side: Side): number => 3 * (1 + Math.floor(((modsFor(side).bladeMastery?.attacks ?? 0) + bladeAttacks[side]) / 8));
+  /** Blade Mastery's grant for `side` right now (run-lifetime + this fight's attacks); numbers in `bladeMastery.ts`. */
+  const bladeGrantOf = (side: Side): number => bladeGrantForAttacks((modsFor(side).bladeMastery?.attacks ?? 0) + bladeAttacks[side]);
   // CINDARA (Hoard): the improvement her Whelps have banked ABOVE the token's 1/1 base, per side. Seeded from
   // the run's saved level and grown +2/+2 per Avenge (4) fire; the player's growth carries back at settle.
   const hoardLevel: Record<Side, { attack: number; health: number }> = sideReset(() => ({

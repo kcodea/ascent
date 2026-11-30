@@ -56,7 +56,7 @@ describe('Gorun × every Ancient has a written pairing', () => {
     const s = fightNow(base({ board: trio() }));
     const blade = buffsFrom(events(s), 'Blade Mastery');
     expect(blade.length).toBeGreaterThan(3);
-    expect(blade[0]).toMatchObject({ attack: 3, health: 0 });
+    expect(blade[0]).toMatchObject({ attack: 1, health: 0 }); // owner balance 2026-11-30: +1, +1 every 5
     for (const src of ['Ancient of Death', 'Ancient of Bonds']) expect(buffsFrom(events(s), src).length).toBe(0);
     expect(triggers(events(s), 'ancientAttackGold')).toBe(0);
     expect(events(s).some((e) => e.type === 'shieldUp')).toBe(false);
@@ -165,8 +165,9 @@ describe('Gorun × WAR: "Blade Mastery also gives the same Health."', () => {
     const blade = buffsFrom(events(s), 'Blade Mastery');
     expect(blade.length).toBeGreaterThan(8);
     for (const b of blade) expect(b.health).toBe(b.attack);
-    expect(blade[0]!.attack).toBe(3);
-    expect(blade[8]!.attack, 'the 9th attack is the first bigger one').toBe(6);
+    expect(blade[0]!.attack).toBe(1);
+    expect(blade[4]!.attack).toBe(1);
+    expect(blade[5]!.attack, 'the 6th attack is the first bigger one').toBe(2);
     const t = fightNow(picked('death', { board: trio() }));
     for (const b of buffsFrom(events(t), 'Blade Mastery')) expect(b.health).toBe(0);
     expect(at(settle(s), 'a')).toMatchObject({ attack: 1, health: 900 });
@@ -199,10 +200,10 @@ describe('Gorun × TIME: "Start of Combat: each of your minions gains Blade Mast
     const firstAttack = ev.findIndex((e) => e.type === 'attack');
     const early = buffsFrom(ev.slice(0, firstAttack), 'Blade Mastery');
     expect(early.map((b) => b.target)).toEqual([cuid(s, 0), cuid(s, 1), cuid(s, 2)]);
-    for (const b of early) expect(b).toMatchObject({ attack: 6, health: 0 });
+    for (const b of early) expect(b).toMatchObject({ attack: 2, health: 0 });
     expect(triggers(ev.slice(0, firstAttack), 'bladeMastery')).toBe(0);
     const all = buffsFrom(ev, 'Blade Mastery');
-    expect(all[3]!.attack, 'the first real attack still reads 8 attacks made').toBe(6);
+    expect(all[3]!.attack, 'the first real attack still reads 8 attacks made').toBe(2);
   });
   it('another Ancient: nothing before the first attack', () => {
     const ev = events(fightNow(picked('death', { board: trio() })));

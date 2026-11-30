@@ -47,6 +47,7 @@ export const FAMILY_BY_MOMENT: Record<MomentKind, string> = {
   scCast: 'startOfCombat',
   scNarrate: 'reaction',
   summon: 'summon',
+  handSummon: 'summon', // a summon from the hand: its own beat (R-HANDSUMMON-BEAT-01), the summon family
   buffWave: 'stats',
   reborn: 'reborn',
   ascend: 'stats',

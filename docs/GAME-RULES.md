@@ -2824,8 +2824,9 @@ have none, for bots, or with opponent cosmetics off), with no art, name, text or
 - It starts from the hand their recorded board carried into the fight (its minions, then its spells; an older
   recording without a hand shows none).
 - A card the opponent gains mid-fight joins it **the moment it arrives**, as yours do (R-HAND-01).
-- A minion they summon from hand lifts out of **that** card and lands with the shared lift-and-land
-  (R-HANDSUMMON-FX-01); a copy summon greys the card for the fight, exactly as yours does.
+- A minion they summon from hand comes out of **that** card with the shared summon-from-hand effect: the face-down
+  card dips toward their board and a streak of light drops into the slot (R-HANDSUMMON-FX-01, rebuilt 2026-11-30);
+  a copy summon greys the card once it is spent, exactly as yours does.
 
 Presentation only: nothing here changes the fight.
 
@@ -3055,6 +3056,9 @@ A minion with **Rise** (or **Rebirth**) that dies resolves in this order, in **c
    **Overflow** is a printed keyword (owner 2026-09-19): every card or rune that reacts to a summon finding no
    room reads "**Overflow:** …", and the glossary defines it as *"When a minion is summoned, but does not have
    space on your board."* It fires in the shop and in combat alike (the `summonOverflow` trigger).
+
+4. **THEN** a hand card that answers the death (Griff) summons itself, to the right of the returned body
+   (R-GRIFF-01, owner 2026-11-30). Other on-death watchers (step 2) still resolve before the return.
 
 So on a full board a **Warden Rodrick** dies, his Spear Warden takes his slot, and Rodrick does not come back.
 A Rise minion whose Echo summons nothing (Sergeant) still rises on a full board — the slot its death freed is
@@ -3297,8 +3301,12 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
-  **Griff's Nest**, twice. Any Beast death counts, a Rise or Rebirth death included, after the dying minion's own
-  Echo. A full board spends nothing: the card waits for the next Beast death. A locked hand card never leaves the
+  **Griff's Nest**, twice. Any Beast death counts, a Rise or Rebirth death included. Griff resolves **after** the dying
+  minion's own Echo **and** its own return (owner 2026-11-30: *"griff is summoning ahead of rise which is wrong, the
+  rise should resolve first"*): the risen or reborn body comes back first and Griff lands immediately to its right; a
+  Beast that dies for good has Griff land beside where it fell. A full board (the return included) spends nothing:
+  the card waits for the next Beast death. In combat the summon is its own beat (R-HANDSUMMON-BEAT-01), and the hand
+  card greys only once it has no summons left this fight. A locked hand card never leaves the
   hand, and a Griff played to the board is a plain 3/3. It is combat-only: a Beast destroyed in the Shop does not
   summon it. Both sides work the same way.
 - **Cluck's gain is permanent in both phases.** A Beast played or summoned in the Shop, or summoned in a fight,

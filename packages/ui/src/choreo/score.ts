@@ -208,6 +208,10 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // `summonFx` = a dust poof at the arriving unit, at +250ms (scaled) to land on the `summonpop` overshoot (the
   // "bounce") — by then the scale-in has grown the unit to a measurable, full size.
   summon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
+  // A summon FROM THE HAND, its own beat (R-HANDSUMMON-BEAT-01). The same cues as a summon: the effect itself is
+  // launched when the body is drawn (`handSummonFx.ts`), and while it plays the stock dust and sound stand down
+  // (`isHandSummonInFlight`). A Skip, where nothing flies, falls back to exactly the stock summon.
+  handSummon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
   // `rubyFx` = the Ruby-landed detonation, on every kind a Ruby buff can surface in. It is a CHANNEL and not
   // an `fxDef` binding because `kinds` holds one binding per kind and both of these already spend theirs on
   // the self-buff cue — and because a Ruby is a game event with its own meaning, like `summonFx`, rather than

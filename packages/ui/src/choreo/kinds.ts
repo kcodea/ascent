@@ -18,6 +18,8 @@ export type MomentKind =
   | 'questTrigger' | 'questComplete'
   // QUEST (minion keyword): a minion's Quest completing, staged as its own beat by the replay order (questBeats.ts).
   | 'minionQuestComplete'
+  // A minion summoned FROM THE HAND (Griff, the Spirits): its own beat with a reserved window (R-HANDSUMMON-BEAT-01).
+  | 'handSummon'
   | 'pummelTrigger'
   | 'bankedCast'
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): a board falls, then the teammate's board flies in.
@@ -53,7 +55,10 @@ export function momentKind(primary: CombatEvent): MomentKind {
     // narration keeps every cue it had, under its own name; `scCast` now means what it says. Both map to the
     // `sc` pacing key, so holds are unchanged either way.
     case 'sc': return primary.cast ? 'scCast' : 'scNarrate';
-    case 'summon': return 'summon';
+    // A summon OUT OF THE HAND is its own beat (R-HANDSUMMON-BEAT-01): the hand card acknowledges, the light travels,
+    // the minion lands, and the clock holds the whole of it (`clock.ts`). One absorbed into a swing's wind-up
+    // (Seedling Spirit's Rally) never leads a moment, so it stays part of that swing.
+    case 'summon': return primary.fromHandUid ? 'handSummon' : 'summon';
     case 'buff': return 'buffWave';
     case 'reborn': return 'reborn';
     case 'ascend': return 'ascend';

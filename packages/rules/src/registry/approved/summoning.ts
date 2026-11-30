@@ -249,14 +249,17 @@ export const SUMMONING_RULES: GameRule[] = [
     id: 'R-HANDSUMMON-FX-01',
     title: 'A minion summoned from the hand is shown coming from the hand: the card lifts out and the minion forms in its slot, as one seamless motion',
     statement:
-      'Whenever a minion is summoned out of the hand (a Spirit hand-summon such as Seedling Spirit or Tide Caller, or '
-      + 'Rune of the Waking Reserve), a copy of that hand card lifts off its hand slot and curves on toward the board as '
-      + 'it dissolves, while the minion forms in its already-opened slot through one slight overshoot to rest, with a '
-      + 'landing ring, the arrival dust and the summon sound. The phases overlap: the screen is never empty and the copy '
-      + 'and the minion are never both solid. One animation for every source, in combat and in the Shop, for the player, '
-      + 'a replay and a spectator. The hand card itself stays (greyed for the fight in combat). The next combat beat waits '
-      + 'for the landing. Otherwise presentation only. Several at once are staggered left to right; a Skip-speed replay, '
-      + 'or a hand card that is not on screen, keeps the stock arrival.',
+      'Whenever a minion is summoned out of the hand (Griff, a Spirit hand-summon such as Seedling Spirit or Tide Caller, '
+      + 'or Rune of the Waking Reserve), it reads as THIS card in my hand put a minion THERE: the hand card lifts a little '
+      + 'toward the board and settles back (it never leaves the hand), one short streak of light travels from it and '
+      + 'drops straight into the slot, which has already opened, and the minion forms there out of a brief flash through '
+      + 'one slight overshoot to rest, with a soft glow, ground wave, sparks and pale dust under the cards and the summon '
+      + 'sound on the landing. Then the hand card takes its spent look (a card with uses left, Griff with the Nest rune, '
+      + 'stays bright until its last). Nothing lingers over card art or the stat medallions. The face-down hand of the foe '
+      + 'card does the same from the top of the screen. One animation for every source, in combat (its own beat, '
+      + 'R-HANDSUMMON-BEAT-01) and in the Shop, for the player, a replay and a spectator. Presentation only. Several in '
+      + 'one Shop commit are staggered left to right; a Skip-speed replay, or a hand card that is not on screen, keeps '
+      + 'the stock arrival.',
     domain: 'summoning',
     status: 'approved',
     evidence: [
@@ -264,17 +267,19 @@ export const SUMMONING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner refinement, 2026-10-23', quote: 'it should land and have a small pulse or some sort or something. nothing over the top' },
       { kind: 'owner-chat', ref: 'Owner decision, 2026-10-23', quote: 'use the lift and land animation, but smooth it out and make it overall less clunky and way more seamless' },
       { kind: 'owner-chat', ref: 'Owner sign-off, 2026-10-23', quote: 'hand summon animation looks good to me' },
-      { kind: 'code', ref: 'packages/ui/src/handSummonFx.ts (combatHandSummonOrigins, shopHandSummonFlights, launchHandSummonFlights); useCombatReplay.ts + Recruit.tsx layout effects' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers' },
+      { kind: 'code', ref: 'packages/ui/src/handSummonFx.ts (combatHandSummonOrigins, shopHandSummonFlights, launchHandSummonFlights), handSummonScene.ts, handSummonTextures.ts, handSummonConfig.ts; useCombatReplay.ts + Recruit.tsx layout effects' },
     ],
-    contentIds: ['sp3_seedling', 'sp3_dreamtide', 'rune_waking_reserve'],
+    contentIds: ['sp3_seedling', 'sp3_dreamtide', 'rune_waking_reserve', 'b2_griff'],
     currentBehaviour:
-      'Conforms as of 2026-10-23. Before, a hand-summoned minion popped in like any other summon; only the greyed hand '
-      + 'card hinted where it came from. Opponent hand-summons lift out of the face-down opponent hand (R-OPP-HAND-01), '
-      + 'which registers the enemy source; they lift DOWN, toward the opponent board.',
+      'Rebuilt 2026-11-30 (the 2026-10-23 look, a flying copy of the card, was replaced at the owner ask); the owner '
+      + 'has not yet seen the rebuilt look. No live set reaches it (Set 2 has no hand-summon card). Before 2026-10-23 a '
+      + 'hand-summoned minion popped in like any other summon; only the greyed hand card hinted where it came from. Opponent hand-summons lift out of the face-down opponent hand (R-OPP-HAND-01), '
+      + 'which registers the enemy source; that card lifts DOWN, toward the opponent board, and the light leaves it.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/handSummonFx.test.ts'],
-      lastVerifiedAt: '2026-10-23',
+      refs: ['packages/ui/src/handSummonFx.test.ts', 'packages/ui/src/handSummonScene.test.ts', 'packages/ui/src/choreo/handSummonBeat.test.ts'],
+      lastVerifiedAt: '2026-11-30',
     },
   },
   {
@@ -378,17 +383,18 @@ export const SUMMONING_RULES: GameRule[] = [
   {
     id: "R-GRIFF-01",
     title: "Griff summons itself from your hand when a friendly Beast dies: once per combat, twice with Griff's Nest",
-    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts, after the dying minion's own Echo; a non-Beast death does not. On a full board nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does nothing special. It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
+    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts; a non-Beast death does not. Griff resolves AFTER the dying minion's own Echo and its own return (Rise or Rebirth): the body comes back first and Griff lands immediately to its right; a body that dies for good is followed by Griff beside where it fell. If the return filled the board, nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does nothing special. It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
     domain: "summoning",
     status: "approved",
     evidence: [
       { kind: "card-text", ref: "b2_griff", quote: "When a friendly **Beast** dies, summon this from your hand. (Once per combat)" },
       { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
-      { kind: "code", ref: "packages/core/src/combat/simulate.ts handSummonOnDeath (reads runeGriffsNest from the side); packages/content/src/cards/set5/beasts.ts b2_griff" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "griff is summoning ahead of rise which is wrong, the rise should resolve first" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts handSummonOnDeath (reads runeGriffsNest from the side; called from killOrReborn after the Rise / Rebirth return, and from avengePacedDeathWatchers on a true death); packages/content/src/cards/set5/beasts.ts b2_griff" },
     ],
-    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two.",
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two. Fixed 2026-11-30: Griff used to resolve between the Echo and the Rise, so it took the freed slot first (on a full board the Rise then overflowed and the Beast stayed dead).",
     contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
 ];

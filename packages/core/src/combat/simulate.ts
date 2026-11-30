@@ -4218,6 +4218,7 @@ export function simulate(
         bus.emit('summonOverflow', { side: minion.side });
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
+        handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
         return;
       }
       minion.dead = false;
@@ -4261,6 +4262,7 @@ export function simulate(
       if (rbGrant.attackNow && !minion.dead && minion.health > 0) pendingAttackOnSummon.push({ minion, interrupts: true, seq: immediateSummonSeq++ });
       summonEntryEffects(minion, minion.side);
       summonReturnExtras(minion); // ANCIENT OF GENESIS × Lord of the Risen: a Rebirth return is a summon too
+      handSummonOnDeath(minion); // Griff: AFTER the body's own return (owner 2026-11-30, R-GRIFF-01), right of where it stands
       return;
     }
     if (minion.rebornAvailable) {
@@ -4322,6 +4324,7 @@ export function simulate(
         bus.emit('summonOverflow', { side: minion.side });
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // Final Gate: it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
+        handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
         return;
       }
       // Rise: revive the SAME body (keeps its uid → "reborn attacks again" + every per-instance carry-back
@@ -4479,6 +4482,11 @@ export function simulate(
       if ((undying?.war || riseGrant.attackNow) && !minion.dead && minion.health > 0) {
         pendingAttackOnSummon.push({ minion, interrupts: true, seq: immediateSummonSeq++ });
       }
+      // Griff: AFTER the dying body's own Echo AND its own return (owner 2026-11-30: "griff is summoning ahead of rise
+      // which is wrong, the rise should resolve first"; R-GRIFF-01). The risen body kept its uid, so "beside the fallen
+      // body" is now immediately to the RIGHT of the risen one. It used to run inside `avengePacedDeathWatchers`,
+      // before the return, where it took the freed room first (on a full board the Rise then overflowed).
+      handSummonOnDeath(minion);
       return;
     }
     minion.dead = true;
@@ -4764,7 +4772,8 @@ export function simulate(
    * friendly `tribe` death summons a COPY of it beside the fallen body through the Spirit hand-summon
    * (`summonCopyFromHand`: current hand stats, keywords and gilding; the card stays in hand; a real summon, so every
    * "when you summon a Beast" watcher hears it). Every death counts (a Rise or Rebirth death is a real death,
-   * R-DEATH-RETURN-01), after the dying body's own Echo, in hand order. Once per combat per card; GRIFF'S NEST makes it
+   * R-DEATH-RETURN-01), after the dying body's own Echo AND its own return (Rise / Rebirth: the body comes back first
+   * and the copy lands immediately to its right; owner 2026-11-30), in hand order. Once per combat per card; GRIFF'S NEST makes it
    * twice. A full board spends nothing: the card waits for the next Beast death. A Griff on the BOARD does nothing
    * (the marker is never dispatched), and a locked hand card never leaves the hand. Either side.
    */
@@ -4789,9 +4798,19 @@ export function simulate(
       const reopened = used > 0 && handCopiedUids.delete(key);
       if (used === 0 && handCopiedUids.has(key)) continue; // something else already summoned it this fight
       nextStep();
+      const logFrom = events.length;
       ctx.summonCopyFromHand(side, h.uid, dead.uid, false);
       if (handCopiedUids.has(key)) {
         handDeathSummons.set(key, used + 1);
+        // Presentation: how many more times this card can still summon itself this fight (Griff's Nest), stamped on the
+        // summon so the hand card greys only once it is really spent (R-HANDSUMMON-BEAT-01). Absent = spent.
+        const left = cap - (used + 1);
+        if (left > 0) {
+          for (let i = logFrom; i < events.length; i++) {
+            const ev = events[i]!;
+            if (ev.type === 'summon' && ev.side === side && ev.fromHandUid === h.uid) { ev.fromHandLeft = left; break; }
+          }
+        }
         if (used > 0) fireTrigger('runeGriffsNest', side); // the rune's pulse: this summon is the one it bought
       } else if (reopened) handCopiedUids.add(key);
     }
@@ -4900,7 +4919,10 @@ export function simulate(
    *  last-minion checks only on a true death (`trueDeath`): a Rise / Rebirth body is about to return. */
   function avengePacedDeathWatchers(minion: Minion, trueDeath: boolean): void {
     runeFireOnDeath(minion); // Set 2 Epic tribal runes (2026-11-12): Hellfire's death half, Wildfire
-    handSummonOnDeath(minion); // Griff (Cascades Beasts, 2026-11-29): a hand card that summons itself on this death
+    // Griff (Cascades Beasts, 2026-11-29): a hand card that summons itself on this death. A body that is about to
+    // RETURN resolves its return first (owner 2026-11-30, R-GRIFF-01): `killOrReborn`'s Rise and Rebirth branches call
+    // `handSummonOnDeath` themselves, once the body is back (or has failed to fit).
+    if (trueDeath) handSummonOnDeath(minion);
     const side = minion.side; // per-side quest/rune death effects — a served enemy runs its own
     // The Bone Throne: every N friendly deaths, trigger your leftmost living Echo (like Echoing Coop, but
     // paced by the death counter). Fires the leftmost minion that HAS a Deathrattle — its own doublers apply.

@@ -97,6 +97,12 @@ Two failures worth knowing because both shipped here:
   stat medallions: lingering light goes on the under canvas. Reduced motion plays the quiet scenes (a fade, no particles).
   The evolve lifts by SCALE and shadow, not travel (`LIFT`), so it never covers the row above, and is never exactly
   edge-on. At End of Turn the order is tally, exclamation, evolve: `eotQuestPaid` (Recruit) ticks the counter full first. Tara's ascension is untouched.
+- **A summon from the hand is its own beat** (R-HANDSUMMON-BEAT-01, `handSummonFx.ts` + `handSummonScene.ts`). A `summon`
+  carrying `fromHandUid` compiles to the `handSummon` kind; `clock.ts` gives it a lead in (`HAND_SUMMON_LEAD_MS`) and
+  holds the next beat for the whole effect (`handSummonBeatMs`). The effect launches when the body is DRAWN (a layout
+  effect in `useCombatReplay.ts`), and its scene, the hand card lift and the minion forming all ride
+  `pixiFx.addUpdater`, so a stepped clock gives every frame. The engine stamps `fromHandLeft` when the card has uses left
+  (Griff's Nest), and the hand card greys only on its last. Scenes are pooled and built at boot (`warmHandSummonFx`).
 - **Defs are parsed again once the primitives load** (`fx/playDef.ts` `ensureDefsReady` calls `refreshDefs`). A def
   read before the primitives registered caches with zero layers; without the re-parse a slow first load left every
   authored effect dark for the session (`playDef` outcome `empty`).

@@ -118,7 +118,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'immune-shield-dissipate': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
-  'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'handSummonFx.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
+  'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
   // THE LOBBY KNOCKOUT (owner ask 2026-10-02): a soft smoke veil (and a few motes) over a rail seat's row as the player is knocked out.
   'lobby-knockout': ['lobbyKnockoutFx.ts'],
   // THE LASSO (owner-authored 2026-09-22): stealing a Shop minion throws a rope at it — from the spell's drop

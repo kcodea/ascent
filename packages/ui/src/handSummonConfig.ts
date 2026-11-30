@@ -1,87 +1,93 @@
 /**
- * The SUMMONED-FROM-HAND look (R-HANDSUMMON-FX-01): every timing and size of the lift and the landing. Owner asks
- * 2026-10-23: "put the hand summon options in a tuner for me", then "use the lift and land animation, but smooth it
- * out and make it overall less clunky and way more seamless" (the Quick fly and Spirit pull trials were dropped).
+ * The SUMMONED-FROM-HAND look (R-HANDSUMMON-FX-01, R-HANDSUMMON-BEAT-01): every timing and size of the effect.
+ *
+ * History: owner asks 2026-10-23 ("put the hand summon options in a tuner for me", then "use the lift and land
+ * animation, but smooth it out"), then 2026-11-30: "the summon from hand animation also needs to be fixed up and
+ * cleaned up. it should have its own beat in combat and be very clean when it triggers". The 2026-11-30 pass replaced
+ * the flying copy of the card with: the hand card acknowledges (a short lift), one tight streak of light travels to the
+ * slot, and the minion forms there with a small landing. The values the owner tuned for how the MINION FORMS
+ * (`settleMs`, `formFrom`, `overshoot`) and the stagger are unchanged.
  *
  * Read LIVE by `handSummonFx.ts` at every launch, so a tuner change applies to the very next summon (no reload).
  * Dev-persisted under `ascent.handSummon`; production always uses DEFAULTS, so the baked look only moves when the
  * owner's copied values are pasted in here.
  */
 export interface HandSummonConfig {
-  /** The lifting copy's whole path, from the hand slot until it has dissolved (ms). */
-  pathMs: number;
-  /** How high the card lifts off its slot, as a share of its height. */
-  riseHeight: number;
-  /** How large it swells as it lifts (×, the peak). */
-  riseScale: number;
-  /** How far toward the board slot it travels before it has dissolved (share of the way). */
-  drift: number;
-  /** How small it is when it has dissolved (×). */
-  endScale: number;
-  /** When the minion starts to materialise (ms after the lift starts). */
-  appearAt: number;
+  /** The hand card's acknowledgement: how long it takes to lift (ms), then to settle back (ms). */
+  ackMs: number;
+  ackBackMs: number;
+  /** How far it lifts toward the board (share of its height) and how much it swells (×, the peak). */
+  ackLift: number;
+  ackScale: number;
+  /** When the light leaves the hand card (ms after the beat starts), and how long it travels (ms). The minion starts
+   *  to form the moment it arrives. */
+  departAt: number;
+  travelMs: number;
+  /** How far the light's path bows sideways (share of the distance). */
+  arc: number;
+  /** The light's size (× the board card's width). */
+  streakSize: number;
   /** How long the minion takes to form and settle (ms). */
   settleMs: number;
   /** The minion's size as it starts to form (×), and the slight overshoot it eases back from (×). */
   formFrom: number;
   overshoot: number;
-  /** The landing pulse: ring radius (× card width), ring opacity, duration (ms), core glow size (× card width). */
-  pulseSize: number;
-  pulseAlpha: number;
-  pulseMs: number;
-  pulseCore: number;
-  /** Sparks off the pulse (always 0 on phones). */
-  pulseSparks: number;
-  /** The game's landing dust and the summon sound on the landing (1 on, 0 off). */
-  dust: number;
+  /** The landing: the light behind the card and the ground wave (opacity, 0 hides), sparks and dust puffs (counts;
+   *  always 0 on phones). */
+  landGlow: number;
+  landWave: number;
+  landSparks: number;
+  landDust: number;
+  /** The summon sound on the landing (1 on, 0 off). */
   sound: number;
-  /** The soft glow behind the card as it lifts (opacity; 0 hides it). */
-  liftGlow: number;
-  /** Between several minions summoned at once (ms). Shorter than the motion, so a chain flows. */
+  /** Between several minions summoned on one frame (ms). In combat each hand summon is its own beat, so this only
+   *  shows in the Shop. */
   staggerMs: number;
 }
 
 const DEFAULTS: HandSummonConfig = {
-  pathMs: 380,
-  riseHeight: 0.2,
-  riseScale: 1.06,
-  drift: 0.55,
-  endScale: 0.66,
-  appearAt: 190,
+  ackMs: 110,
+  ackBackMs: 260,
+  ackLift: 0.085,
+  ackScale: 1.045,
+  departAt: 70,
+  travelMs: 250,
+  arc: 0,
+  streakSize: 1,
   settleMs: 360,
   formFrom: 0.9,
   overshoot: 1.05,
-  pulseSize: 0.62,
-  pulseAlpha: 0.8,
-  pulseMs: 320,
-  pulseCore: 0.7,
-  pulseSparks: 10,
-  dust: 1,
+  landGlow: 0.6,
+  landWave: 0.7,
+  landSparks: 7,
+  landDust: 6,
   sound: 1,
-  liftGlow: 0.4,
   staggerMs: 90,
 };
 export { DEFAULTS as HAND_SUMMON_DEFAULTS };
 
+/** The most sparks / dust puffs a scene is built with (the tuner's ceiling: a scene never grows after it is built). */
+export const HAND_SUMMON_MAX_SPARKS = 14;
+export const HAND_SUMMON_MAX_DUST = 10;
+
 type NumKey = keyof HandSummonConfig;
 export const HAND_SUMMON_RANGES: Record<NumKey, [number, number, number]> = {
-  pathMs: [150, 800, 10],
-  riseHeight: [0, 0.6, 0.01],
-  riseScale: [1, 1.3, 0.01],
-  drift: [0, 1, 0.05],
-  endScale: [0.3, 1, 0.02],
-  appearAt: [0, 500, 10],
+  ackMs: [40, 300, 10],
+  ackBackMs: [80, 600, 10],
+  ackLift: [0, 0.3, 0.005],
+  ackScale: [1, 1.2, 0.005],
+  departAt: [0, 300, 10],
+  travelMs: [100, 600, 10],
+  arc: [-0.4, 0.4, 0.02],
+  streakSize: [0.4, 2, 0.05],
   settleMs: [120, 800, 10],
   formFrom: [0.6, 1, 0.01],
   overshoot: [1, 1.15, 0.01],
-  pulseSize: [0, 1.5, 0.02],
-  pulseAlpha: [0, 1, 0.05],
-  pulseMs: [100, 800, 10],
-  pulseCore: [0, 1.5, 0.05],
-  pulseSparks: [0, 40, 1],
-  dust: [0, 1, 1],
+  landGlow: [0, 1, 0.05],
+  landWave: [0, 1, 0.05],
+  landSparks: [0, HAND_SUMMON_MAX_SPARKS, 1],
+  landDust: [0, HAND_SUMMON_MAX_DUST, 1],
   sound: [0, 1, 1],
-  liftGlow: [0, 1, 0.02],
   staggerMs: [0, 400, 10],
 };
 
@@ -111,4 +117,30 @@ export function resetHandSummonConfig(): void {
   cfg = { ...DEFAULTS };
   if (!import.meta.env.DEV) return;
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+}
+
+// ── the timeline (pure; the effect, the combat clock and the tests all read these) ──────────────────────────────
+
+/** When the light arrives and the minion starts to form (1x ms after the beat starts). */
+export function handSummonLandAt(c: HandSummonConfig = cfg): number {
+  return c.departAt + c.travelMs;
+}
+/** How long (1x ms) one hand summon runs, from the hand card's lift to a settled minion. */
+export function handSummonDurationMs(c: HandSummonConfig = cfg): number {
+  return Math.max(c.ackMs + c.ackBackMs, handSummonLandAt(c) + c.settleMs);
+}
+/** How long the landing's light and dust outlive the landing (1x ms). The picture is gone by `landAt` + this. */
+export const HAND_SUMMON_LAND_TAIL_MS = 560;
+
+/**
+ * THE COMBAT BEAT (R-HANDSUMMON-BEAT-01). A hold is the wait BEFORE the next beat shows (`choreo/clock.ts`), so:
+ *  - `HAND_SUMMON_LEAD_MS` is the least a hand summon waits after the beat before it (the death, the Echo's summons,
+ *    the Rise return), so that beat reads first;
+ *  - `handSummonBeatMs()` is how long the hand-summon beat itself holds the screen: the whole effect plus a short
+ *    breath. Nothing else resolves in that window.
+ */
+export const HAND_SUMMON_LEAD_MS = 300;
+export const HAND_SUMMON_BREATH_MS = 60;
+export function handSummonBeatMs(c: HandSummonConfig = cfg): number {
+  return handSummonDurationMs(c) + HAND_SUMMON_BREATH_MS;
 }

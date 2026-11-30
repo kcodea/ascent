@@ -20,6 +20,7 @@ export const KEYED_HOLD_KINDS = new Set([
 import { getChoreoConfig, beatDelay } from './choreoConfig';
 import { tagEntranceMs } from './channels/duosHandoffTiming';
 import { QUEST_FX, isQuestEvolveForm } from '../questFx/questFxConfig';
+import { HAND_SUMMON_LEAD_MS, handSummonBeatMs } from '../handSummonConfig';
 
 /**
  * The replay clock (choreographer phase 2, weld retired in phase 3b) — the pure hold formula that decides
@@ -61,11 +62,29 @@ export function questHoldMs(next: Moment, shown: Moment | undefined, spd: number
   return null;
 }
 
+/**
+ * A MINION SUMMONED FROM THE HAND IS ITS OWN BEAT (R-HANDSUMMON-BEAT-01, owner 2026-11-30: "it should have its own
+ * beat in combat and be very clean when it triggers"). A hold is the wait before `next`, so:
+ *   - a hand-summon beat ON SCREEN holds for the effect's whole length (`handSummonBeatMs`: the hand card
+ *     acknowledges, the light travels, the minion lands and settles). Nothing else resolves in that window: not the
+ *     next swing, not a second hand summon, not the buffs its landing set off;
+ *   - INTO a hand-summon beat: at least `HAND_SUMMON_LEAD_MS`, so the beat before it (the death, the Echo's summons,
+ *     the Rise return) reads first instead of the summon riding it. Never shorter than the ordinary hold.
+ * Two hand summons in one death step are two `summon` events, so two beats, in log order.
+ */
+export function handSummonShownMs(shown: Moment | undefined, spd: number): number | null {
+  return shown?.kind === 'handSummon' ? handSummonBeatMs() / spd : null;
+}
+
 export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: number): number {
   const spd = combatSpeed > 0 ? combatSpeed : 1;
+  // Checked first: whatever follows a hand summon (a Quest completion's short lead included) waits for all of it.
+  const hand = handSummonShownMs(shown, spd);
+  if (hand != null) return hand;
   const quest = questHoldMs(next, shown, spd);
   if (quest != null) return quest;
-  return baseHoldMs(next, shown, combatSpeed);
+  const base = baseHoldMs(next, shown, combatSpeed);
+  return shown && next.kind === 'handSummon' ? Math.max(base, HAND_SUMMON_LEAD_MS / spd) : base;
 }
 
 function baseHoldMs(next: Moment, shown: Moment | undefined, combatSpeed: number): number {

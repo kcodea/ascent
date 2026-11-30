@@ -152,6 +152,14 @@ export function scaleFeelPx(feel: PackFeel, packW: number): PackFeel {
 /** Only the current top card's back is visible: card `cardIndex` once `flipped` cards have gone. */
 export const topBackVisible = (cardIndex: number, flipped: number): boolean => cardIndex === flipped;
 
+/**
+ * Whether the "grab here" ring shows during the peel: on a sealed pack, and again on a tear let go before the strip is
+ * off (owner 2026-11-30: "have the circle to signal where to grab reappear if the top is not fully torn off in one go").
+ * Never while the flap is in hand, once the strip is off, or when a press would not be taken.
+ */
+export const pinchCueVisible = (tear: { started: boolean; done: boolean }, held: boolean, canGrab: boolean): boolean =>
+  canGrab && !tear.done && (!tear.started || !held);
+
 export { FLIP_HALF_GUARANTEED_MS, FLIP_HALF_MS, FLIP_PERSPECTIVE_PER_WIDTH } from './cardFlip';
 
 // ---------------------------------------------------------------- constants (pack base units, dt = 60 Hz frames)
@@ -168,6 +176,8 @@ const SLEEVE_CLEAR = CARDS_Y + CARD_H / 2 - H + 14;
 const REVEAL_FIT = 0.9;
 /** The calm zone round the tear corner (base units): flat within NEAR (the grab ring and a margin), full tilt from FAR. */
 const CALM_NEAR = 60, CALM_FAR = 170;
+/** The grab ring's fade back in on a let-go tear, per dt frame (about a quarter second). */
+const PINCH_FADE_IN = 1 / 15;
 const DIM_TINT = 0xb8bccc;
 /** The zoomed stack's slide aside on the first flip: the share of the way left covered per dt frame. */
 const SIDE_EASE = 0.12;
@@ -340,6 +350,7 @@ class PackSceneImpl implements PackScene {
   private stageWash = 0;
   private spillLevel = 0;
   private haloFade = 1;
+  private pinchIn = 1; // the grab ring's fade (0..1): 0 while the flap is held, eased back in when it is let go
   private rimPinch = 0; // how far the wrapper's open end is drawn in (0..1 of its half width)
   private sheenLevel = 0;
   private readonly focus: Pt = { x: 0, y: 0 };
@@ -1478,16 +1489,19 @@ class PackSceneImpl implements PackScene {
     if (sh.alpha > 0) { v.shadow.position.set(sh.x, sh.y); v.shadow.width = sh.w; v.shadow.height = sh.h; }
     v.lip.update(tear.T);
 
-    // the sealed pack's idle shimmer and the pinch cue (opacity only); both go once the seal pops
+    // the sealed pack's idle shimmer (gone once the seal pops) and the pinch cue, which fades back in at the flap's corner
+    // when a tear is let go mid-way (opacity only)
     const sealed = !tear.started;
     v.sheen.alpha += ((sealed ? 0.3 + 0.2 * Math.sin(this.time * 0.035) : 0) - v.sheen.alpha) * Math.min(1, 0.2 * dt);
-    v.pinch.visible = sealed && this.inputOn && !this.quick.active;
+    const cue = pinchCueVisible(tear, this.tearHeld, this.inputOn && !this.quick.active);
+    this.pinchIn = sealed ? 1 : cue ? Math.min(1, this.pinchIn + PINCH_FADE_IN * dt) : 0;
+    v.pinch.visible = cue;
     if (v.pinch.visible) {
       const c = this.edgeScreen(this.pt2);
       c.x += 6; c.y += 6;
       if (!this.tiltPose.flat) tiltInto(c, c.x, c.y, 0, this.tiltPose);
       v.pinch.position.set(c.x, c.y);
-      v.pinch.alpha = 0.45 + 0.4 * Math.sin(this.time * 0.09);
+      v.pinch.alpha = this.pinchIn * (0.45 + 0.4 * Math.sin(this.time * 0.09));
     }
 
     if (tear.done) this.rip();

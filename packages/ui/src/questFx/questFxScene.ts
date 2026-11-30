@@ -193,6 +193,13 @@ export class QuestScene {
     for (const c of [this.over, this.under]) { c.position.set(b.cx, b.cy); c.scale.set(b.w / S, b.h / S); }
     this.fitMark(null);
   }
+  /** Move onto the card's centre (screen px) without re-fitting or re-scaling: the play follows its minion (round 8). */
+  moveTo(cx: number, cy: number): void {
+    if (cx === this.baseX && cy === this.over.position.y) return;
+    const dx = this.over.position.x - this.baseX; // the landing shake's offset this frame, kept
+    this.baseX = cx;
+    for (const c of [this.over, this.under]) c.position.set(cx + dx, cy);
+  }
   /**
    * Fit the emblem to the room above this card (scene units), or to the default place when `room` is null. Its foot
    * rests on the rim when the stem fits above it; otherwise it sinks toward the face (never past it), then shrinks.

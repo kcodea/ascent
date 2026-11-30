@@ -4,7 +4,7 @@ import { QuestScene, S, evolvePose, type EvolvePose, type MarkRoom, type QuestSc
 import { questFxTextureList, questFxTextures } from './questFxTextures';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
-import { toStage } from '../stage';
+import { toScreen, toStage } from '../stage';
 import { playFxSound, sfx } from '../sfx';
 import { artFor } from '../art';
 import { decodeAhead } from '../decodeAhead';
@@ -49,14 +49,58 @@ export function setQuestSfxOverride(cue: QuestSfxCue, el: HTMLAudioElement | 'mu
 }
 /** Every sound a play has started, in order (tests, and the lab's readout): `[cue, scene ms]`. */
 export const questSfxLog: [QuestSfxCue, number][] = [];
-function playCue(cue: QuestSfxCue, gain: number, atMs: number): void {
+/**
+ * THE AUDIO EVENT LOG (round 8, the capture rig reads it as `window.__questAudio`): every cue a play asked for, with its
+ * wall time, whether it played or was dropped by the pile-up cap, and when it ended (`end` is filled when the voice
+ * reports it has finished: a cue that ended early would show a short length). Capped; cleared by the rig.
+ */
+export interface QuestAudioEvent { cue: QuestSfxCue; uid: string; at: number; played: boolean; gain: number; end?: number; /** A voice was started (false: the clip was not decoded yet). */ voice?: boolean; /** Something stopped it before its natural end (never expected). */ stopped?: boolean }
+export const questAudioLog: QuestAudioEvent[] = [];
+if (typeof window !== 'undefined') (window as unknown as { __questAudio?: QuestAudioEvent[] }).__questAudio = questAudioLog;
+/**
+ * NO PILE-UP, NO CHOP (round 8, owner 2026-11-30: "sounds can seemingly get chopped"). Nothing a Quest plays is ever
+ * stopped by the effect: a visual that ends early (its minion left, End Combat aside) lets its started sounds ring out.
+ * Several Quests at once each play their own cues; only the SAME cue landing again within `PILE_MS` is softened, and
+ * past `PILE_MAX` such voices it is dropped, so three Quests in a burst ring as one rich cue, not a loud stack.
+ */
+export const PILE_MS = 260, PILE_MAX = 3;
+const recentStarts = new Map<QuestSfxCue, number[]>();
+/** Tests and the capture rig: forget the pile-up window and the log. */
+export function resetQuestAudio(): void { recentStarts.clear(); questAudioLog.length = 0; }
+const watching: { h: { ended(): boolean }; ev: QuestAudioEvent }[] = [];
+let watchTimer: ReturnType<typeof setInterval> | null = null;
+function watchEnd(h: { ended(): boolean } | null, ev: QuestAudioEvent): void {
+  if (!h) return;
+  watching.push({ h, ev });
+  watchTimer ??= setInterval(() => {
+    for (let i = watching.length - 1; i >= 0; i--) if (watching[i]!.h.ended()) { watching[i]!.ev.end = performance.now(); watching.splice(i, 1); }
+    if (watching.length === 0 && watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+  }, 25);
+}
+function playCue(cue: QuestSfxCue, gain: number, atMs: number, uid = ''): void {
   if (questSfxLog.length > 64) questSfxLog.length = 0;
   questSfxLog.push([cue, atMs]);
   if (combatHeld()) return;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const recent = (recentStarts.get(cue) ?? []).filter((t) => now - t >= 0 && now - t < PILE_MS);
+  const played = recent.length < PILE_MAX;
+  const level = gain * Math.pow(0.7, recent.length);
+  if (questAudioLog.length > 400) questAudioLog.length = 0;
+  const ev: QuestAudioEvent = { cue, uid, at: now, played, gain: played ? level : 0 };
+  questAudioLog.push(ev);
+  if (!played) return;
+  recent.push(now); recentStarts.set(cue, recent);
   const over = sfxOverride.get(cue);
   if (over === 'mute') return;
-  if (over) { try { over.currentTime = 0; over.volume = Math.min(1, gain); void over.play(); } catch { /* not ready */ } return; }
-  playFxSound(`fx/${cue}`, { gain, bus: 'combat' });
+  if (over) {
+    // A FRESH element per play: restarting the one shared element is what chopped an earlier play of the same cue.
+    try { const el = over.cloneNode(true) as HTMLAudioElement; el.volume = Math.min(1, level); el.onended = () => { ev.end = performance.now(); }; void el.play(); } catch { /* not ready */ }
+    return;
+  }
+  const h = playFxSound(`fx/${cue}`, { gain: level, bus: 'combat' });
+  ev.voice = !!h;
+  if (h) { const stop0 = h.stop.bind(h); h.stop = (fadeMs?: number) => { ev.stopped = true; stop0(fadeMs); }; }
+  watchEnd(h, ev);
 }
 
 // ───────────────────────────────────────── the card's motion ─────────────────────────────────────────
@@ -103,6 +147,23 @@ export function recoilKeyframes(h: number): Keyframe[] {
 function popKeyframes(at: number, end: number): Keyframe[] {
   const k = (t: number, s: number): Keyframe => ({ offset: Math.min(1, t / end), transform: `scale(${s})`, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
   return [k(0, 1), k(at, 1), k(at + 70, 1.42), k(at + 160, 0.94), k(at + 250, 1), { offset: 1, transform: 'scale(1)' }];
+}
+
+/** The element a play follows: the minion's `[data-uid]` element (the Shop card itself; in a fight, the unit). */
+function anchorOf(card: HTMLElement | null): HTMLElement | null {
+  return card ? card.closest<HTMLElement>('[data-uid]') ?? card : null;
+}
+/** The default way to find the minion again: the same kind of element with the same uid, in the same zone. */
+function locateLike(anchor: HTMLElement): () => HTMLElement | null {
+  const uid = anchor.dataset.uid, zone = anchor.closest<HTMLElement>('[data-zone]')?.dataset.zone, kind = anchor.classList.contains('unit') ? '.unit' : '.card';
+  if (!uid) return () => null;
+  const sel = `${zone ? `[data-zone="${zone}"] ` : ''}${kind}[data-uid="${uid}"]`;
+  return () => document.querySelector<HTMLElement>(sel);
+}
+function followOf(card: HTMLElement | null, locate: (() => HTMLElement | null) | undefined, own: Follow['own'], rebind?: Follow['rebind']): Follow | undefined {
+  const el = anchorOf(card);
+  if (!el) return undefined;
+  return { el, locate: locate ?? locateLike(el), own, ...(rebind ? { rebind } : {}) };
 }
 
 /** The card element a unit's motion plays on: the card itself, never the unit wrapper (GSAP lunges own that one). */
@@ -155,7 +216,10 @@ interface Run {
   palette?: [QuestPalette | null, QuestPalette | null];
   /** ms of scene time the play lasts (1x). */
   length: number;
-  speed: number;
+  /** The fight's speed, read every frame (a speed-up mid-effect takes effect at once). 1 in the Shop. */
+  speed: number | (() => number);
+  /** The minion this play stays on (see `Follow`). */
+  follow?: Follow;
   /** Paused Web Animations whose playhead follows the scene clock. */
   anims: Animation[];
   /** Scene-time callbacks (sounds, the swap). */
@@ -164,9 +228,36 @@ interface Run {
   onEnd: () => void;
 }
 
+/**
+ * STAYS WITH ITS MINION (round 8, owner 2026-11-30: "when the minions move or other actions are taken, the visuals dont
+ * stay with the minion"). While a play is live its updater reads ONE rect per frame, of its own minion's element, first
+ * thing in the frame (before it writes anything), and moves the scene onto it: a drag reorder, a buy or sell
+ * re-centring the row, a summon or death shifting it, a Skip or a resize. Nothing else is read. Its own motion (the
+ * recoil, the evolve's lift) is taken back out of the rect so the scene does not chase the card it moves (during the
+ * turn the rotated card's rect sits a few px off centre; it is still followed).
+ *   el / locate   the element (`[data-uid]`: the Shop card, the combat unit), found again by `locate` if React replaced it
+ *   own           where the play's own animation has put that element's centre at scene time t (screen px), or null
+ *                 to hold still this frame
+ * When the minion LEAVES (removed, or picked up by a drag), the visual fades out in `LEAVE_MS` and the play ends: its
+ * card is restored, an evolve's new form is delivered, no further cue starts, and every sound already started rings out.
+ */
+interface Follow {
+  el: HTMLElement | null;
+  locate?: () => HTMLElement | null;
+  own: (t: number) => { x: number; y: number } | null;
+  /** The element was replaced: re-make the play's card animations on the new one. */
+  rebind?: (el: HTMLElement) => void;
+}
+export const LEAVE_MS = 140;
+/** The minion is gone from the board for this play: detached, not laid out, or the source of a drag. */
+const gone = (el: HTMLElement | null): boolean => !el || !el.isConnected || el.classList.contains('dragsrc');
+/** Per-frame cost of following (perf probe, `window.__questFollow`): reads and the time they took. */
+export const questFollowStats = { reads: 0, ms: 0 };
+if (typeof window !== 'undefined') (window as unknown as { __questFollow?: typeof questFollowStats }).__questFollow = questFollowStats;
+
 function run(r: Run): () => void {
   const scene = acquire(r.kind, prefersReducedMotion());
-  let t = 0, done = false;
+  let t = 0, done = false, leaving = -1;
   const pending = [...r.cues].sort((a, b) => a.at - b.at);
   let next = 0;
   const fire = (upTo: number): void => { while (next < pending.length && pending[next]!.at <= upTo) pending[next++]!.fn(); };
@@ -179,6 +270,7 @@ function run(r: Run): () => void {
     unOver = pixiFx.mountLayer(scene.over);
     unUnder = pixiFx.mountLayer(scene.under, 'under');
   }
+  const speedNow = (): number => rate(typeof r.speed === 'function' ? r.speed() : r.speed);
   const finish = (): void => {
     if (done) return;
     done = true;
@@ -186,22 +278,60 @@ function run(r: Run): () => void {
     stop();
     for (const a of r.anims) { try { a.cancel(); } catch { /* gone with its element */ } }
     unOver?.(); unUnder?.();
-    if (scene) release(scene);
+    if (scene) { scene.over.alpha = 1; scene.under.alpha = 1; release(scene); }
     live.delete(finish);
-    next = pending.length; // a cancelled play fires no more sounds; its swap is delivered by `onEnd`
+    next = pending.length; // an ended play starts no more sounds (those already started ring out); its swap is `onEnd`
     r.onEnd();
+  };
+  /** The minion left: restore its card now, stop starting cues, and fade the picture out. */
+  const leave = (): void => {
+    if (leaving >= 0 || done) return;
+    leaving = 0;
+    next = pending.length;
+    for (const a of r.anims) { try { a.cancel(); } catch { /* gone */ } }
+    r.anims.length = 0;
+    if (!scene) finish();
+  };
+  /** Read the minion's place (ONE rect, before any write this frame) and move the scene onto it. */
+  const follow = (): void => {
+    const f = r.follow;
+    if (!f || leaving >= 0 || (globalThis as { __questFollowOff?: boolean }).__questFollowOff) return; // the bench's A/B switch
+    let el = f.el;
+    if (!el || !el.isConnected) {
+      const again = f.locate?.() ?? null;
+      if (again && again !== el && !gone(again)) { f.el = el = again; f.rebind?.(again); }
+    }
+    if (gone(el)) { leave(); return; }
+    const own = f.own(t);
+    if (!own || !scene) return;
+    const t0 = performance.now();
+    const b = el!.getBoundingClientRect();
+    questFollowStats.reads += 1; questFollowStats.ms += performance.now() - t0;
+    if (b.width < 1) { leave(); return; }
+    scene.moveTo(b.left + b.width / 2 - own.x, b.top + b.height / 2 - own.y);
   };
   const stop = pixiFx.addUpdater((dtMs) => {
     if (done) return;
-    t += dtMs * r.speed;
+    follow();
+    const dt = dtMs * speedNow();
+    if (leaving >= 0) {
+      leaving += dtMs;
+      const a = 1 - Math.min(1, leaving / LEAVE_MS);
+      if (scene) { scene.over.alpha = a; scene.under.alpha = a; scene.update(dt); }
+      t += dt;
+      if (leaving >= LEAVE_MS) finish();
+      return;
+    }
+    t += dt;
     fire(t);
-    scene?.update(dtMs * r.speed);
+    scene?.update(dt);
     const head = Math.min(t, r.length - 0.01);
     for (const a of r.anims) a.currentTime = head;
     if (t >= r.length) finish();
   });
-  // A hidden tab stops the frame clock: the wall clock guarantees the end (and the swap) either way.
-  const wall = setTimeout(finish, r.length / r.speed + 600);
+  // A hidden tab stops the frame clock: the wall clock guarantees the end (and the swap) either way. At the slowest
+  // speed the play can run (1x), plus a margin: a fight's speed-up only ends it sooner.
+  const wall = setTimeout(finish, r.length / Math.min(1, speedNow()) + 600);
   live.add(finish);
   fire(0);
   return finish;
@@ -250,8 +380,7 @@ export function markRoom(card: HTMLElement | null): MarkRoom | null {
  * QUEST COMPLETE on the minion in `box`. `card` (optional) recoils as the mark lands. `speed` is the fight's live
  * speed (1 in the Shop). Returns the finish (idempotent): everything is removed at once and no further sound fires.
  */
-export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: number; card?: HTMLElement | null; /** The Quest minion's card id: its tribe colours the light. */ cardId?: string } = {}): () => void {
-  void uid;
+export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: number | (() => number); card?: HTMLElement | null; /** The Quest minion's card id: its tribe colours the light. */ cardId?: string; /** Find the minion's element again if it is re-rendered (it is followed every frame). */ locate?: () => HTMLElement | null } = {}): () => void {
   if (combatHeld()) return () => undefined;
   const length = QUEST_FX.completeSceneMs;
   const still = prefersReducedMotion();
@@ -262,10 +391,17 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
   // before that, on a frame that has nothing else to do.
   const anims: Animation[] = [];
   const card = opts.card ?? null, h = toStage(box.h);
+  const recoilOnAnchor = !!card && anchorOf(card) === card;
   return run({
-    kind: 'complete', box, room: markRoom(card), palette: [null, questPaletteOf(opts.cardId ?? card?.closest<HTMLElement>('[data-card]')?.dataset.card)], length, speed: rate(opts.speed), anims,
+    kind: 'complete', box, room: markRoom(card), palette: [null, questPaletteOf(opts.cardId ?? card?.closest<HTMLElement>('[data-card]')?.dataset.card)], length, speed: opts.speed ?? 1, anims,
+    follow: followOf(card, opts.locate, (tt) => {
+      // The recoil moves the card itself only when the card IS the followed element (the Shop); a combat unit wraps it.
+      const d = tt - QUEST_FX.arriveAtMs;
+      if (!recoilOnAnchor || d < 0 || d >= 300) return { x: 0, y: 0 };
+      return { x: 0, y: toScreen(h * 0.05 * Math.exp(-d / 58) * Math.cos((Math.PI * 2 * d) / 160)) };
+    }),
     cues: [
-      ...QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
+      ...QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at, uid) })),
       { at: QUEST_FX.arriveAtMs - 34, fn: () => { const recoil = still ? null : paused(card, recoilKeyframes(h), length); if (recoil) anims.push(recoil); } },
     ],
     onEnd: () => undefined,
@@ -273,8 +409,8 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
 }
 
 export interface EvolveOpts {
-  /** The fight's live speed (1 in the Shop). */
-  speed?: number;
+  /** The fight's live speed (1 in the Shop), or a getter read every frame. */
+  speed?: number | (() => number);
   /** Called EXACTLY once, at the edge-on instant (or at once when the play ends first): show the new form. */
   onEdge: () => void;
   /** Called once when the card is back down (or the play was cancelled). */
@@ -285,6 +421,8 @@ export interface EvolveOpts {
   tribe?: Tribe;
   /** The form it evolves FROM (its tribe colours the charge; the new form's colours the rest). */
   from?: string;
+  /** Find the minion's element again if it is re-rendered (it is followed every frame; see `Follow`). */
+  locate?: () => HTMLElement | null;
 }
 
 /**
@@ -293,7 +431,6 @@ export interface EvolveOpts {
  * undo) and still calls `onEdge` / `onDone` if they have not run, so a Skip always ends with the new form flat.
  */
 export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBox, opts: EvolveOpts): () => void {
-  void uid;
   let edged = false;
   const edge = (): void => { if (!edged) { edged = true; opts.onEdge(); } };
   let ended = false;
@@ -304,25 +441,37 @@ export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBo
   const length = QUEST_FX.evolveSceneMs, h = toStage(box.h);
   const still = prefersReducedMotion();
   const anims: Animation[] = [];
-  if (!still) {
+  /** The card's motion and its medallions' pops, made on `cardEl` (again on a new element if React replaces it). */
+  const animate = (cardEl: HTMLElement): void => {
+    if (still) return;
     // The card's motion spans the beat; its playhead then rests on the last (identity) frame while the glow fades.
     const frames: Keyframe[] = evolveKeyframes(h).map((k): Keyframe => ({ ...k, offset: (Number(k.offset) * EVOLVE_AT.end) / length }));
     frames.push({ offset: 1, transform: poseCss({ x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 }) });
-    const move = paused(card, frames, length);
+    const move = paused(cardEl, frames, length);
     if (move) anims.push(move);
     // The stat medallions pop in turn as the new face shows.
-    const unit = card.closest<HTMLElement>('[data-uid]') ?? card;
+    const unit = cardEl.closest<HTMLElement>('[data-uid]') ?? cardEl;
     for (const [part, at] of [['badge.attack', EVOLVE_AT.aloft - 40], ['badge.health', EVOLVE_AT.aloft + 50]] as const) {
       for (const el of partElements(unit, part)) { const a = paused(el, popKeyframes(at, length), length); if (a) anims.push(a); }
     }
-  }
+  };
+  animate(card);
+  const pose: EvolvePose = { x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 };
+  const onAnchor = anchorOf(card) === card;
   // Tribe colour: the charge in the form it WAS (`from`), the turn, reveal and landing in the form it becomes.
   const to = questPaletteOf(opts.into), from = opts.from ? questPaletteOf(opts.from) : to;
   const tribe = to ? to.gold : hexToNum(getTribeColorConfig()[opts.tribe ?? 'neutral'] ?? '#ffffff');
   return run({
-    kind: 'evolve', box, tribe, palette: [from, to], length, speed: rate(opts.speed), anims,
+    kind: 'evolve', box, tribe, palette: [from, to], length, speed: opts.speed ?? 1, anims,
+    follow: followOf(card, opts.locate, (tt) => {
+      if (still || !onAnchor) return { x: 0, y: 0 }; // a combat unit wraps the moving card: its rect is the slot's
+      const p = evolvePose(Math.min(tt, EVOLVE_AT.end), h, pose);
+      // Turned, the rect is foreshortened a few px off centre (perspective): still followed, since a card that slides to a
+      // new slot mid-turn (a drag opening a gap) would otherwise leave the turn's light behind it (seen in the round 8 capture).
+      return { x: toScreen(p.x), y: toScreen(p.y) };
+    }, (el) => { anims.length = 0; animate(evolveCardElement(el) ?? el); }),
     cues: [
-      ...QUEST_SFX_AT.evolve.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
+      ...QUEST_SFX_AT.evolve.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at, uid) })),
       { at: EVOLVE_AT.swap, fn: edge },
       { at: EVOLVE_AT.end, fn: landed },
     ],

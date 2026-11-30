@@ -57,7 +57,7 @@ export interface DragSnapshot {
   touch: boolean;         // a touch/pen drag snaps to the finger (no weighted lag)
   /** The card under the hero-power / battlecry aim (the `targeted` highlight). Only crossings write it. */
   aimTargetUid: string | null;
-  /** A two-aim Equipment's FIRST pick (Culling Knife's Beast), held lit while the second is chosen. Null otherwise. */
+  /** A two-aim Equipment's FIRST pick (`secondTarget`), held lit while the second is chosen. Null otherwise. */
   aimHeldUid: string | null;
   /** VERSUS DUOS (R-DUOS-PASS-01): the drag is over the teammate's portrait: 'ok' (release passes it) or 'no' (refused,
    *  `passReason` says why); null = not over it. */

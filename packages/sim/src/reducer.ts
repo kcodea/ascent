@@ -65,7 +65,7 @@ import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurn
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
 import { unusedEquipmentCount } from './equipment';
-import { resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
+import { equipmentRandomSecondPool, resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
 import { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune Hatchling Roost: the Shout Dragon set price
 import { handRubyCastCascades } from './cascadesDwarvesKobolds'; // Cascades: Hot Hands, Sleight of Hand, Loose Change
@@ -3501,14 +3501,17 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       //  - a friendly aim is a board minion, of the Equipment's `targetTribe` when it names one ("a friendly Beast",
       //    "a friendly Demon"; All-types and added types count);
       //  - a SHOP aim (`targetMode: 'shop'`, Napkin) is a real MINION offer standing in the Shop row;
-      //  - a SECOND aim (`secondTarget`, Culling Knife's heir) is a different board minion;
+      //  - a SECOND aim (`secondTarget`, no Equipment today) is a different board minion;
+      //  - a RANDOM second body (`randomSecond`, Culling Knife's heir) needs at least one other friendly minion that
+      //    is neither the aim nor the granter; it is drawn below, off the run cursor, once the activation is paid for;
       //  - a hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot;
       //  - R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it (EMS
       //    cannot Deathfibrillate itself), neither aim of two. `mayTargetSelf` opts a definition out (Bloodpot: Frank
       //    may buff himself, owner 2026-09-18).
       const aim = resolveEquipmentAim(s, def, granted.sourceUids, action);
       if (!aim) return state;
-      const { target, target2, shopTarget } = aim;
+      const { target, shopTarget } = aim;
+      let target2 = aim.target2;
 
       // R-EQUIP-02 (owner 2026-09-29): Gold paid to use an Equipment IS Gold spent, so it goes through the one
       // Gold-spend chokepoint like a buy / roll / tier-up: the run + per-turn tallies, every `goldSpent` meter
@@ -3573,6 +3576,15 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // (the Shaman → a Spirit tendril) — only for an Equipment with NO authored `useFxId`: one that has its own
       // def (Bloodpot, Titan Hammer, …) already draws the moment, and a tendril on top would be two cues for one
       // press. A stand-in source (the granter was sold) is not a living minion → the descend plays instead.
+      // CULLING KNIFE's heir (owner 2026-11-30: "the buff should go to a random friendly minion"): one seeded pick per
+      // activation from the aim rule's pool, so an Amplified repeat pays the same heir again, as an aimed heir was paid.
+      if (def.randomSecond && target) {
+        const heirs = equipmentRandomSecondPool(s, def, granted.sourceUids, target.uid);
+        const rng = makeRng(s.rngCursor);
+        target2 = heirs[rng.int(heirs.length)];
+        s.rngCursor = rng.state();
+        if (!target2) return state; // the aim rule already refused this; never a paid-for no-op
+      }
       let fired = true;
       const fxMark = equipmentFxMark(s);
       const fire = (): void => { fired = fireEquipmentTriggers(s, fireDef, granted.version, fireSelf, target, triggers, action.clockSeconds, amplified, target2, shopTarget?.uid); };

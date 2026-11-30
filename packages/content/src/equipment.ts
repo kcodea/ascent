@@ -53,8 +53,15 @@ export interface EquipmentDefinition {
   /** A SECOND AIM (Culling Knife: the Beast to destroy, then the minion that takes its stats). The player picks the
    *  first target (`targetUid`, gated by `targetTribe`), then a second, DIFFERENT friendly board minion of any type
    *  (`targetUid2`). Both ride one `activateEquipment`, so nothing is paid until both are picked and a cancel between
-   *  the two picks is a pure no-op. Neither aim may land on the granting body (R-TARGET-03). */
+   *  the two picks is a pure no-op. Neither aim may land on the granting body (R-TARGET-03). No Equipment uses it
+   *  since the Culling Knife became one aim plus a random heir (owner 2026-11-30); kept as a general capability. */
   secondTarget?: 'friendly';
+  /** A RANDOM SECOND BODY (Culling Knife, owner 2026-11-30: "the buff should go to a random friendly minion"): the
+   *  player aims the first target only, and the activation then picks one other friendly board minion with the run's
+   *  seeded RNG to take the effect's second half (`target2`). The pool is every friendly board minion except the
+   *  aimed one and the granting body (R-TARGET-03, unless `mayTargetSelf`). A first aim with an empty pool is not a
+   *  legal aim, so nothing lights and nothing is paid. */
+  randomSecond?: 'friendly';
   /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
    *  hand: the activation is refused before anything is paid. */
   needsHandRoom?: true;
@@ -676,7 +683,7 @@ export const LOUPE: EquipmentDefinition = {
  * ── CASCADES, BEASTS (owner design 2026-11-29) ───────────────────────────────────────────────────────────
  * Four Equipment for the Cascades Beasts (`cards/set5/beasts.ts`, `SET5_BEASTS`). None has an authored use def or
  * clip yet, so each plays the generic Equipment cue. The three aimed ones are the first to gate their aim by type
- * (`targetTribe`); the Culling Knife is the first with a second aim (`secondTarget`).
+ * (`targetTribe`); the Culling Knife is the first with a random second body (`randomSecond`).
  */
 
 /** TREAT BAG — Fetch's Equipment: "Give a friendly Beast +4/+3. Repeat for every Beast you played this turn." One
@@ -715,20 +722,23 @@ export const LEASH: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
 };
 
-/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly Beast. Give its stats to a friendly minion." Two aims
- *  (`secondTarget`): the Beast, then the heir. The heir takes the Beast's CURRENT Attack and Health, then the Beast
- *  dies a real Shop death (the Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body
- *  returns). Gilded gives double the stats (`mult`). */
+/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly Beast. Give its stats to a random friendly minion."
+ *  ONE aim, the Beast (owner 2026-11-30: "culling knife should only select the beast to destroy, the buff should go
+ *  to a random friendly minion"). The heir is a seeded random pick (`randomSecond`) among your other board minions,
+ *  never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion the Beast is not a legal aim and
+ *  nothing is paid. The heir takes the Beast's CURRENT Attack and Health, then the Beast dies a real Shop death (the
+ *  Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body returns). Gilded gives
+ *  double the stats (`mult`). */
 export const CULLING_KNIFE: EquipmentDefinition = {
   id: 'culling_knife',
   name: 'Culling Knife',
-  text: 'Destroy a friendly **Beast**. Give its stats to a friendly minion.',
-  goldenText: 'Destroy a friendly **Beast**. Give **double** its stats to a friendly minion.',
+  text: 'Destroy a friendly **Beast**. Give its stats to a random friendly minion.',
+  goldenText: 'Destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
   baseCost: 3,
   targetMode: 'friendly',
   targetTribe: 'beast',
-  secondTarget: 'friendly',
-  aimPrompt: ['Select a Beast to destroy', 'Select a minion to take its stats'],
+  randomSecond: 'friendly',
+  aimPrompt: ['Select a Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
   params: { tribe: 'beast', mult: 1 },
   gildedParams: { tribe: 'beast', mult: 2 },

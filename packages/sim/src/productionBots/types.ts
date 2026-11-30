@@ -112,7 +112,7 @@ export interface BotEquipmentView {
    *  none at all for a hand-bound Equipment with a full hand), Shop MINION offer uids for a `shop` one, empty for an
    *  untargeted one. */
   aimUids: readonly string[];
-  /** A two-aim Equipment (`secondTarget`, Culling Knife) only: the board uids its SECOND aim may take. The second
+  /** A two-aim Equipment (`secondTarget`; none since 2026-11-30) only: the board uids its SECOND aim may take. The second
    *  pick must also differ from the first. Absent = a one-aim Equipment. */
   aim2Uids?: readonly string[];
   /** The recruit factory one trigger resolves through (a Choose One Equipment lists its branches instead). */

@@ -46,10 +46,11 @@ describe('the Quest cards print their live counter, and "complete" once paid', (
   });
 });
 
-describe('a card with no art file fails soft', () => {
-  it('none of the new cards has art, and the lookup answers undefined (the card draws its tribe sprite)', () => {
+describe('the new cards wear their art (wired 2026-11-30)', () => {
+  it("each resolves to an art file, and Flashover's becomes-form wears Flashover's own art", () => {
     for (const id of ['dm_smallprint', 'dm_hellfiretyrant', 'dm_pitlord', 'd2_spark', 'd2_sunscale', 'd2_flashover_lit']) {
-      expect(artFor(id), id).toBeUndefined();
+      expect(artFor(id), id).toBeTruthy();
     }
+    expect(artFor('d2_flashover_lit')).toBe(artFor('d2_flashover'));
   });
 });

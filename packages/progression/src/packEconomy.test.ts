@@ -12,13 +12,13 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect(e.themedPackPrice).toBe(200);
     expect(e.categoryPackPrice).toEqual({ card_plate: 350, hero_attack: 800 }); // owner 2026-11-28
     expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
-    expect(e.standardOdds).toEqual({ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3 });
+    expect(e.standardOdds).toEqual({ common: 45, rare: 32, epic: 15, legendary: 6, ancient: 2 }); // owner 2026-11-29 (was 35 / 31 / 22 / 9 / 3)
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
     expect(e.welcomePacks).toEqual({ common: 5, rare: 2, epic: 1, legendary: 1, ancient: 0 });
     expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
-    expect(PACK_ROLL_VERSION).toBe(2);
+    expect(PACK_ROLL_VERSION).toBe(3);
   });
 });
 
@@ -53,8 +53,11 @@ describe('parsePackEconomy', () => {
 describe('rarityPackOdds', () => {
   it('shows the standard odds for the cards and the floor-renormalized odds for the last card', () => {
     const o = rarityPackOdds('rare');
-    expect(o.cards).toEqual({ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3 });
-    expect(o.last).toEqual({ common: 0, rare: 47.7, epic: 33.8, legendary: 13.8, ancient: 4.6 });
+    expect(o.cards).toEqual({ common: 45, rare: 32, epic: 15, legendary: 6, ancient: 2 });
+    expect(o.last).toEqual({ common: 0, rare: 58.2, epic: 27.3, legendary: 10.9, ancient: 3.6 });
+    // R-PROG-PACK-16 (owner 2026-11-29): the Epic pack's card 5 follows the retuned table
+    expect(rarityPackOdds('epic').last).toEqual({ common: 0, rare: 0, epic: 65.2, legendary: 26.1, ancient: 8.7 });
+    expect(rarityPackOdds('legendary').last).toEqual({ common: 0, rare: 0, epic: 0, legendary: 75, ancient: 25 });
     expect(rarityPackOdds('ancient').last.ancient).toBe(100);
   });
 });

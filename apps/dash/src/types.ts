@@ -234,6 +234,10 @@ export interface PlayerDetail extends Who {
     mvp: { name: string; damage: number; at: string; heroId: string | null } | null;
   };
   recent: Array<{ at: string; mode: GameMode; heroId: string | null; placement: number | null; seats: number; ms: number | null }>;
+  /** Every 8-seat game in the range, oldest first (at most the 400 most recent). Absent from a server older than 2026-12-03. */
+  games?: Array<{ at: string; mode: GameMode; placement: number }>;
+  /** Settled solo Ranked games in the range and their summed MMR change. Absent from a server older than 2026-12-03. */
+  mmr?: { games: number; net: number };
 }
 export type PlayerData = PlayerDetail | { found: false };
 

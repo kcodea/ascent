@@ -344,7 +344,7 @@ export function warpRingInto(out: WarpRing, u: number): WarpRing {
 
 /**
  * THE ROOM OUTLASTS THE CARDS (owner 2026-11-29: "have the card hover in the shop background and hold the transition until
- * the pulse. in the meantime have all the shop and counter cards fade out"; R-PROG-PACK-16). The room's alpha target while
+ * the pulse. in the meantime have all the shop and counter cards fade out"; R-PROG-PACK-21). The room's alpha target while
  * a pack is played (`played`: on its way to the pedestal or parked there): it stays up while the pack charges and has not
  * pulsed (`pulseU < 0`), and fades from the pulse on. The shelf's and the counter's packs fade on `played` alone.
  */

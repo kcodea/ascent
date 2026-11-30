@@ -506,7 +506,7 @@ class ShopSceneImpl implements ShopScene {
   /** A played pack resting on the pedestal after its travel (the shell hides the scene). */
   private parkedId: string | null = null;
   /**
-   * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-16): a played pack winds up on the pedestal
+   * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-21): a played pack winds up on the pedestal
    * before the opener takes over. `chargeOn` from `charge(true)`; `chargeP` (0..1) runs over `SHOP_PLAY_CHARGE_MS` once
    * the pack is parked, then holds at 1 (the purchase may still be unconfirmed). `pulseU` (0..1, -1 before it):
    * `releaseCharge()` started the pulse and settle (`pulsePoseInto`) and the warp aura (`warp`). Cleared whenever the
@@ -785,7 +785,7 @@ class ShopSceneImpl implements ShopScene {
 
     // the held pack, its price tag tied to its top-left corner (drawn over it)
     this.heldPack = new ShelfPack(webgl, this.bandTex);
-    this.heldPack.enableGlow(glowTex); // lit only by the charge on the pedestal (R-PROG-PACK-16)
+    this.heldPack.enableGlow(glowTex); // lit only by the charge on the pedestal (R-PROG-PACK-21)
     app.stage.addChild(this.heldPack.view);
     this.heldTag = new Placard(Texture.EMPTY, FONT);
     app.stage.addChild(this.heldTag.view);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { PACK_REWARD_EVERY, PACK_REWARD_RARITY, packDuplicateAether } from '@game/progression';
-import { closePackShopDoor, usePhShell } from '../../partyHome/shell/shellStore';
+import { closePackShopDoor, leaveCrates, setCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { getScreenWipeConfig } from '../../screenWipeConfig';
 import { sfx } from '../../sfx';
 import { stageHost } from '../../stage';
@@ -13,6 +13,7 @@ import { useLabReward } from './useLabReward';
 import { useGame } from '../../store';
 import { CrateSignInGate } from '../CrateSignInGate';
 import { buyPack, claimPackReward, openPack, packsVisible, refreshPackShop, useProgression } from '../progressionStore';
+import { packEquipFor } from '../packOpening/packEquip';
 
 /**
  * THE WAY INTO THE PACK SHOP FROM THE MENU (owner 2026-11-26: "when clicking shop. i want to use the return to shop
@@ -234,6 +235,18 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
     return out;
   }, []);
   const onRefresh = useCallback((): void => { void refreshPackShop(); }, []);
+  // the end screen's Equip buttons read the live loadout, so a card shows Equipped the moment the server takes it (a guest
+  // opens nothing, so gets none)
+  const mirror = useProgression((s) => s.mirror);
+  // ASSIGN EMOTE (owner 2026-11-29): a new emote's button leaves the shop for the Collection's emotes on the New tab.
+  const assignEmote = useCallback((): void => {
+    sfx.pulse();
+    onClose();
+    leaveCrates();
+    setCollectionIntent('newEmotes');
+    useGame.getState().goTo('collection');
+  }, [onClose]);
+  const equip = useMemo(() => (anonymous ? undefined : packEquipFor(mirror && mirror.userId === userId ? mirror : null, assignEmote)), [anonymous, mirror, userId, assignEmote]);
   // the reward's size and rarity are the server's (pack_config); the constants only stand in for an older server
   const meter = shop?.packMeter;
   const reward = useMemo(() => (meter ? {
@@ -246,7 +259,7 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
   return (
     <>
       <PackShop shelves={shop.shelves} offers={shop.offers} refreshesAt={shop.nextRefreshAt} onRefresh={onRefresh} hand={shop.packs} aether={shop.aether}
-        reward={reward} claimReward={claim} buy={buy} open={open} onClose={onClose} modalAbove={gate && anonymous} />
+        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} onClose={onClose} modalAbove={gate && anonymous} />
       {/* over the shop on the stage (the shop is portalled there at z 690; the gate's scrim sits at 720) */}
       {createPortal(<div className="pks-gatehost"><CrateSignInGate open={gate} onClose={closeGate} /></div>, stageHost())}
     </>

@@ -39,6 +39,8 @@ const LATER = ['2026-10-18-aether.sql', '2026-10-19-aether-launch-grant.sql', '2
   '2026-10-25-versus-duos.sql', '2026-10-25-versus-duos-xp.sql'];
 const SECRET = read('2026-11-03-secret-plushie-plate.sql');
 const PACKS = read('2026-12-01-packs.sql');
+/** Roll version 3 (every item of the rolled rarity equally likely, R-PROG-PACK-17): runs right after the packs file. */
+const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -174,6 +176,7 @@ beforeAll(async () => {
   for (const f of LATER) { await db.exec(read(f)); await db.exec(API_GRANTS); }
   await db.exec(SECRET);
   await db.exec(PACKS);
+  await db.exec(PER_ITEM);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -721,7 +724,7 @@ describe('pack_shop_json', () => {
       else expect(o.odds, o.offerId).toBeUndefined();
     }
     expect(s.offers.find((o) => o.look.id === 'rarity-rare' && o.shelf === 'rarity')!.odds!.last)
-      .toEqual({ common: 0, rare: 47.7, epic: 33.8, legendary: 13.8, ancient: 4.6 });
+      .toEqual({ common: 0, rare: 58.2, epic: 27.3, legendary: 10.9, ancient: 3.6 });
     const emote = s.offers.find((o) => o.offerId === `${w}:category-emote`)!;
     expect(emote.newToYou).toEqual({ unowned: 0, total: packPool(CATALOG, { category: 'emote' }).length });
     const all = packPool(CATALOG, 'all').length;
@@ -804,6 +807,7 @@ describe('grants', () => {
     expect((await buy(u, `${w}:rarity-common`, 100)).status).toBe('ok');
     const before = await snapshot(u);
     await db.exec(PACKS);
+    await db.exec(PER_ITEM);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);

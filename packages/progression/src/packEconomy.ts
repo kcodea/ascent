@@ -47,7 +47,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   themedPackPrice: 200,
   categoryPackPrice: Object.freeze({ card_plate: 350, hero_attack: 800 }),
   duplicateAether: byRarity([20, 35, 60, 100, 170]),
-  standardOdds: byRarity([35, 31, 22, 9, 3]),
+  standardOdds: byRarity([45, 32, 15, 6, 2]),
   rewardEvery: 15,
   rewardRarity: 'epic',
   levelPackEvery: 5,
@@ -83,8 +83,8 @@ export function levelPacksBetween(baseline: number, level: number, eco: PackEcon
 export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): number =>
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
-/** The version of the roll the server runs (bumped when the roll's rules change). */
-export const PACK_ROLL_VERSION = 2;
+/** The version of the roll the server runs (bumped when the roll's rules change). 3 = every item of the rolled rarity equally likely, no category step (owner 2026-11-29, R-PROG-PACK-17). */
+export const PACK_ROLL_VERSION = 3;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

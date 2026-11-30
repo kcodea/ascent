@@ -1,6 +1,6 @@
 /**
  * THE PULSE'S WARP AURA (owner 2026-11-29: "pulse with a warping aura that goes out (look at how we do the warp effect in the
- * enter match animation when selecting a hero)"; R-PROG-PACK-16). A filter over the whole shop stage that bends it with the
+ * enter match animation when selecting a hero)"; R-PROG-PACK-21). A filter over the whole shop stage that bends it with the
  * hero-select ripple's ring (`locationReveal/heroRipple.ts` `ring()`, ported as it is): a refracting front with a fine
  * trailing ripple, a lit crest in the pack's colour, a darker trough behind it, and a softer echo ring. Radii and the centre
  * come from `warpRingInto` (shopMotion.ts) and the scene.

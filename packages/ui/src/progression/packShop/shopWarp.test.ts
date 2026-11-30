@@ -8,7 +8,7 @@ function uniforms(src: string): Map<string, string> {
   return out;
 }
 
-describe('the pulse warp filter (R-PROG-PACK-16)', () => {
+describe('the pulse warp filter (R-PROG-PACK-21)', () => {
   it('declares every uniform it shares with its vertex stage at the same explicit precision (a mismatch fails the link and the whole shop vanishes)', () => {
     const v = uniforms(WARP_VERT), f = uniforms(WARP_FRAG);
     const shared = [...f.keys()].filter((k) => v.has(k));

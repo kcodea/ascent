@@ -257,7 +257,7 @@ describe('staggerArrivals', () => {
   });
 });
 
-describe('the pedestal charge: a slow rise with a sway, then a pulse and a settle (R-PROG-PACK-16)', () => {
+describe('the pedestal charge: a slow rise with a sway, then a pulse and a settle (R-PROG-PACK-21)', () => {
   const H = 300;
   /** The biggest frame-to-frame change over a stretch of the clock: a sway, never a vibration. */
   const maxStep = (p: number): { rot: number; x: number } => {
@@ -320,7 +320,7 @@ describe('the pedestal charge: a slow rise with a sway, then a pulse and a settl
   });
 });
 
-describe('the room outlasts the cards (R-PROG-PACK-16)', () => {
+describe('the room outlasts the cards (R-PROG-PACK-21)', () => {
   it('stays up while a played pack charges, and fades from the pulse on', () => {
     expect(roomFadeTo(false, false, -1)).toBe(1); // nothing played: the shop as it is
     expect(roomFadeTo(true, true, -1)).toBe(1); // charging, not yet pulsed: the pack hovers in the room

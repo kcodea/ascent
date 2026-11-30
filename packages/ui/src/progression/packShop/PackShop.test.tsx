@@ -27,7 +27,7 @@ vi.mock('../packOpening/PackOpener', () => ({
   },
 }));
 
-/** A pedestal play opens after the pack's travel, its rise's minimum and its pulse and settle (R-PROG-PACK-16). */
+/** A pedestal play opens after the pack's travel, its rise's minimum and its pulse and settle (R-PROG-PACK-21). */
 const OPEN_MS = SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS + SHOP_PLAY_PULSE_MS;
 
 /** Every target the wallet counter was given, in order (the real tally rolls toward them on rAF). */
@@ -832,8 +832,8 @@ describe('PackShop', () => {
     fire((e) => { e.onHover('rare', R); });
     const tag = (): Element => document.querySelector('[data-testid="pks-tag"]')!;
     expect(rowsOf(tag())).toEqual([expected('Cards 1-4:', odds.cards), expected('Card 5:', odds.last)]);
-    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4:', 'Common 35%', 'Rare 31%', 'Epic 22%', 'Legendary 9%', 'Ancient 3%']);
-    expect(rowsOf(tag())[1]).toEqual(['Card 5:', 'Rare 47.7%', 'Epic 33.8%', 'Legendary 13.8%', 'Ancient 4.6%']);
+    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4:', 'Common 45%', 'Rare 32%', 'Epic 15%', 'Legendary 6%', 'Ancient 2%']);
+    expect(rowsOf(tag())[1]).toEqual(['Card 5:', 'Rare 58.2%', 'Epic 27.3%', 'Legendary 10.9%', 'Ancient 3.6%']);
     expect(tag().querySelector('.pks-odds-r.r-epic')).not.toBeNull();
     fire((e) => { e.onHover('cat', R); });
     expect(tag().textContent).toContain('Emote Pack');

@@ -45,6 +45,7 @@ import '../emotes/emotes.css';
 import './collection.css';
 import { touchText } from '../touchInput';
 import { usePartyHome } from '../partyHome/partyHomeFlag';
+import { takeCollectionIntent, usePhShell } from '../partyHome/shell/shellStore';
 import type { CollectionPhView } from './ph/CollectionPh';
 
 /** THE PARTY HOME SHELL's skin for this page (DEV switch, lazy: production never loads it). */
@@ -164,12 +165,23 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
 
   // Lands on Titles (the page's first and largest shelf) while it is live; else the first live category.
   // Under the party home shell it opens on the list's first live category instead (Heroes).
+  // THE PACK END SCREEN'S "Assign emote" (owner 2026-11-29) asks for the emotes on the New tab (`collectionIntent`).
+  const landNewEmotes = (): boolean => usePhShell.getState().collectionIntent === 'newEmotes' && categoryLive('emote');
   const [category, setCategory] = useState<CosmeticCategory>(() => {
+    if (landNewEmotes()) return 'emote';
     const list = collectionCategories();
     if (ph) return list.find(categoryLive) ?? list[0]!;
     return categoryLive('title') ? 'title' : list[0]!;
   });
-  const [show, setShow] = useState<ShowFilter>('all');
+  const [show, setShow] = useState<ShowFilter>(() => (landNewEmotes() ? 'new' : 'all'));
+  // ...read once on mount, and again whenever it is asked for while the page is already open.
+  const intent = usePhShell((st) => st.collectionIntent);
+  useEffect(() => {
+    if (intent !== 'newEmotes') return;
+    takeCollectionIntent();
+    if (!categoryLive('emote')) return;
+    setCategory('emote'); setShow('new'); setRarity('all');
+  }, [intent]);
   const [rarity, setRarity] = useState<RarityFilter>('all');
   /** The NEW tab's list for this look (see `listedNew`): keyed by category, Show tab and Mark-all presses. */
   const [newKeep, setNewKeep] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });
@@ -364,8 +376,11 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const nextCrateLevel = aetherOn ? (Math.floor(lp.level / milestoneEvery) + 1) * milestoneEvery : lp.level + 1;
   const name = playerName || tempHandle(userId);
   const live = categoryLive(category);
-  /** NEW: owned, not seen yet (on this device or, per the account, on any other), and not the item you are wearing. */
-  const fresh = (c: CosmeticDef): boolean => seenReady && isNew(c.id, owned, seen) && !known?.has(c.id) && !worn(c);
+  /** NEW: owned, not seen yet (on this device or, per the account, on any other), and not the item you are wearing.
+   *  An EMOTE in the menu still counts (owner 2026-11-29: "make the new tab show them too"): a new emote drops into an
+   *  empty position by itself, so being in the menu does not mean you have looked at it. Starter emotes never do. */
+  const fresh = (c: CosmeticDef): boolean =>
+    seenReady && isNew(c.id, owned, seen) && !known?.has(c.id) && (c.category === 'emote' ? c.acquisition.type !== 'starter' : !worn(c));
   const newIn = (c: CosmeticCategory): number => albumOf(c, undefined, owned).filter(fresh).length;
   const anyNew = everything.some(fresh);
   // THE NEW TAB (R-COLLECTION-NEW-TAB-01): the open category's items that wear NEW. An item stays listed while you are

@@ -41,23 +41,22 @@ import { QUEST_FX, isQuestEvolveForm } from '../questFxConfig';
 const OVERLAP_INTO = new Set<string>(['summon', 'reborn', 'improve']);
 
 /**
- * QUEST (minion keyword): the Quest-complete beat and the evolve get REAL time (`questFxConfig.ts` `QUEST_FX`, one table
- * for the Shop and combat). A hold is the wait before `next`, so a beat's own screen time is keyed on `shown`:
+ * QUEST (minion keyword): the Quest-complete beat and the evolve beat each get their REAL length
+ * (`questFxConfig.ts` `QUEST_FX`, one table for the Shop and combat). A hold is the wait before `next`, so a beat's
+ * own screen time is keyed on `shown`:
  *   - into a Quest-complete beat: a short lead, so the hit that filled the counter reads first;
- *   - a Quest-complete with its evolve next: exactly the hand-off plus the gather, so the card swaps (the `ascend`
- *     beat's frame commit) as the gather closes. No dead pause between the two;
- *   - a Quest-complete with anything else next: its read;
- *   - a Quest EVOLVE on screen: the new form holds at least its read, whatever follows. Tara's ascension and Spirit
- *     Pup's transform are not Quest forms and keep the pacing they had.
+ *   - a Quest-complete beat on screen: its whole length (the mark pops, holds, bursts) before anything follows,
+ *     its own evolve included;
+ *   - a Quest EVOLVE on screen (an `ascend` into a Quest form): the whole flip (shake, lift, flip, land). Nothing
+ *     else resolves while the card is in the air. Tara's ascension and Spirit Pup's transform are not Quest forms
+ *     and keep the pacing they had.
  * Null = not a Quest transition.
  */
-function questHoldMs(next: Moment, shown: Moment | undefined, spd: number): number | null {
+export function questHoldMs(next: Moment, shown: Moment | undefined, spd: number): number | null {
   if (!shown) return null;
-  if (shown.kind === 'minionQuestComplete') {
-    const p = shown.primary, n = next.primary;
-    if (p.type === 'minionQuestComplete' && n.type === 'ascend' && !n.gild && n.target === p.target) return (QUEST_FX.handoffMs + QUEST_FX.gatherMs) / spd;
-    return QUEST_FX.readMs / spd;
-  }
+  if (shown.kind === 'minionQuestComplete') return QUEST_FX.completeMs / spd;
+  const p = shown.primary;
+  if (p.type === 'ascend' && !p.gild && isQuestEvolveForm(p.into)) return QUEST_FX.evolveMs / spd;
   if (next.kind === 'minionQuestComplete') return QUEST_FX.leadMs / spd;
   return null;
 }
@@ -66,10 +65,7 @@ export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: num
   const spd = combatSpeed > 0 ? combatSpeed : 1;
   const quest = questHoldMs(next, shown, spd);
   if (quest != null) return quest;
-  const base = baseHoldMs(next, shown, combatSpeed);
-  const p = shown?.primary;
-  if (p?.type === 'ascend' && !p.gild && isQuestEvolveForm(p.into)) return Math.max(base, QUEST_FX.evolveReadMs / spd);
-  return base;
+  return baseHoldMs(next, shown, combatSpeed);
 }
 
 function baseHoldMs(next: Moment, shown: Moment | undefined, combatSpeed: number): number {

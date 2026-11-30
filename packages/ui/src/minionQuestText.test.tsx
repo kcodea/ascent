@@ -18,6 +18,7 @@ import { liveBoardView, liveCardText, type LiveTextParams } from './instView';
 import { useGame } from './store';
 import { descTextOf, mount, plainOf } from './renderedText.mount';
 import { computeFrame, type UnitFrame } from './useCombatReplay';
+import { releaseAllEvolveSwaps } from './evolveHold';
 import { buildBeats, RIDER_TYPES } from './combatBeats';
 import { compileMoments } from './choreo/compile';
 
@@ -100,7 +101,10 @@ describe('minion Quest text: the combat chain (Unit) follows the fight', () => {
     expect(renderUnit(unitAt(firstTick), run)).toContain('(3/6)');
     const evolved = after((e) => e.type === 'ascend');
     expect(evolved).toBeGreaterThan(firstTick);
-    expect(renderUnit(unitAt(evolved), run), 'the new form prints its own text').toBe('The evolved form.');
+    // The evolve is a flip: the unit keeps its old face (Quest paid) until the flip is edge-on (`evolveHold.ts`).
+    expect(renderUnit(unitAt(evolved), run), 'the old face holds through the engine swap').toContain('Quest: complete');
+    act(() => { releaseAllEvolveSwaps(); });
+    expect(descTextOf(m.container), 'the new form prints its own text').toBe('The evolved form.');
   });
 
   it('the combat text equals the shop chain for the same counter', () => {

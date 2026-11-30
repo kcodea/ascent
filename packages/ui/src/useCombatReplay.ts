@@ -54,7 +54,8 @@ import type { CombatQuestDelta } from './store'; // type-only (erased) — no ru
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm } from './questFxConfig';
-import { playEvolve, playEvolveGather, playQuestComplete } from './questFx';
+import { evolveCardElement, playEvolve, playQuestComplete } from './questFx';
+import { claimEvolveSwap, releaseEvolveSwap } from './evolveHold';
 import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
@@ -1009,8 +1010,8 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
-    // QUEST (minion keyword): the completion plays its own authored effect (`questFx.ts`, the `questCompleteFx` cue),
-    // which moves the card itself, so it wears no stock pulse.
+    // QUEST (minion keyword): the completion is the exclamation point over the minion (`questFx.ts`, the
+    // `questCompleteFx` cue), so the unit wears no stock pulse.
     case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
     case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
@@ -1024,8 +1025,8 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
-    // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve lands through its own
-    // authored def instead (`minion-evolve`'s react layer), so it does not also wear Tara's CSS pop.
+    // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve is a flip on the
+    // card itself (`questFx.ts` `playEvolve`), so it does not also wear Tara's CSS pop.
     case 'ascend': return !e.gild && isQuestEvolveForm(e.into) ? {} : { [e.target]: 'ascendpop' };
     case 'reveal': return { [e.target]: 'revealed' }; // Stealth breaks (unit attacks) → a quick de-cloak shimmer into full view
     default: return {};
@@ -3470,32 +3471,27 @@ export function useCombatReplay(
       },
       // A transform (Tara→Taragosa, Spirit Pup→Worgen) → bloom a flash over the unit, masking the card swap
       // (owner-tuned `flash` morph). The new card's pop-in rides the CSS `ascendpop` anim (see the anims map).
-      // QUEST (minion keyword): a Quest completes on this beat. The authored completion plays on the minion (either
-      // side); when its evolve is next, the gather follows at the hand-off (`onEvolveGather`, the score's second cue).
+      // QUEST (minion keyword): a Quest completes on this beat. The exclamation point pops in over the minion (either
+      // side), holds, and bursts into sparks and dust (`questFx.ts`), timed by the fight's live speed.
       onQuestComplete: (uid) => {
         const el = findEl(uid);
         if (!el) return;
         const box = layoutRectOf(el);
         if (box.w < 1 || box.h < 1) return;
-        playQuestComplete(uid, box);
-        consequenceLedgerRef.current.note(performance.now(), defReadMs(QUEST_FX.completeDef));
+        playQuestComplete(uid, box, { speed: combatSpeedRef.current });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.completeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
-      onEvolveGather: (uid) => {
+      // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
+      // lifts and flips; `Unit` is still drawing the old face (`evolveHold.ts`) and shows the new one when the flip
+      // is edge-on. A Skip finishes it at once: the new form, flat on the board. Tara's ascension and Spirit Pup's
+      // transform still go through `onAscend` below and play exactly what they did.
+      onQuestEvolve: (uid, into) => {
         const el = findEl(uid);
-        if (!el) return;
-        const box = layoutRectOf(el);
-        if (box.w >= 1 && box.h >= 1) playEvolveGather(uid, box);
-      },
-      // A QUEST EVOLVE (the `ascendFx` cue routes it here instead of `onAscend`): its own, bigger moment on the same
-      // path. Tara's bloom (white, larger) plus the authored `minion-evolve` (`questFx.ts`). Tara's ascension and
-      // Spirit Pup's transform still go through `onAscend` below and play exactly what they did.
-      onQuestEvolve: (uid) => {
-        const el = findEl(uid);
-        if (!el) return;
-        const box = layoutRectOf(el);
-        if (box.w < 1 || box.h < 1) return;
-        playEvolve(uid, box);
-        consequenceLedgerRef.current.note(performance.now(), defReadMs(QUEST_FX.evolveDef));
+        const box = el ? layoutRectOf(el) : null;
+        if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveSwap(uid); return; }
+        claimEvolveSwap(uid);
+        playEvolve(uid, evolveCardElement(el), box, { speed: combatSpeedRef.current, into, onEdge: () => releaseEvolveSwap(uid) });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
       onAscend: (uids) => {
         for (const uid of uids) {

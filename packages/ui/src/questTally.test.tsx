@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 /**
- * QUEST (minion keyword): the tally under the card (the shared step counter), in the Shop chain and in combat, and
- * the "Quest complete" label's cleanup (a skipped or hard-stopped fight leaves nothing on screen).
+ * QUEST (minion keyword): the tally under the card (the shared step counter), in the Shop chain and in combat.
  */
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent, type Keyword } from '@game/core';
 import { CARD_INDEX } from '@game/content';
@@ -16,9 +15,6 @@ import { useGame } from './store';
 import { mount } from './renderedText.mount';
 import { computeFrame, type UnitFrame } from './useCombatReplay';
 import { replayOrder } from './choreo/replayOrder';
-import { clearQuestWords, spawnQuestWord } from './questFx';
-import { QUEST_COMPLETE_WORD, QUEST_FX } from './questFxConfig';
-import { hardStopCombat, releaseCombatHold } from './combatHardStop';
 
 vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => null), canPlayDefs: vi.fn(() => false), ensureDefsReady: vi.fn(async () => undefined) }));
 
@@ -120,32 +116,5 @@ describe('Quest tally: combat (Unit) ticks live and leaves a body that stops tra
     const u: UnitFrame = { ...unitAt(ticks[0]!), minionQuestStopped: true };
     expect(tallyOf(u, createRun(7))).toBeNull();
     expect(m.container.textContent).toContain('(3/9)');
-  });
-});
-
-describe('the Quest complete label never outlives its moment', () => {
-  beforeEach(() => { vi.useFakeTimers(); releaseCombatHold(); });
-  afterEach(() => { clearQuestWords(); releaseCombatHold(); vi.useRealTimers(); });
-  const words = (): number => document.querySelectorAll('.questword').length;
-  const box = { cx: 100, cy: 100, w: 120, h: 120 };
-
-  it('shows one short plain line and removes itself', () => {
-    spawnQuestWord(box);
-    expect(words()).toBe(1);
-    expect(document.querySelector('.questword')!.textContent).toBe(QUEST_COMPLETE_WORD);
-    expect(QUEST_COMPLETE_WORD).not.toMatch(/—|--/);
-    vi.advanceTimersByTime(QUEST_FX.wordMs + 200);
-    expect(words()).toBe(0);
-  });
-  it('a hard stop (End Combat / a skipped fight returning to the Shop) clears it at once, and nothing new spawns while held', () => {
-    spawnQuestWord(box);
-    spawnQuestWord(box);
-    expect(words()).toBe(2);
-    hardStopCombat({ sfx: () => undefined, retireFx: () => 0, clearParticles: () => undefined });
-    expect(words()).toBe(0);
-    spawnQuestWord(box);
-    expect(words()).toBe(0);
-    vi.advanceTimersByTime(5000);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

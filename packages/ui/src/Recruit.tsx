@@ -251,7 +251,7 @@ import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFxConfig';
-import { playEvolve, playEvolveGather, playQuestComplete, type QuestFxBox } from './questFx';
+import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -6803,10 +6803,8 @@ export function Recruit() {
 
   /**
    * QUEST (minion keyword) IN THE SHOP: play each stamped completion on its minion, and for an evolve reward chain
-   * the evolve behind it (Quest complete, the gather at the hand-off, the swap as the gather closes, the new form).
-   * Times are `QUEST_FX` (the same table combat's clock uses). One-shots only; the FX steps go through `shopFxLater`
-   * so rapid input drops the ones that have not started, while the swap RELEASE is a plain timer that always fires
-   * (a dropped effect must never leave a card showing its old form).
+   * the evolve behind it (the exclamation point and its burst, then the flip: the card becomes its new form at the
+   * flip's edge-on instant). Times are `QUEST_FX` (the same table combat's clock uses). One-shots only.
    *
    * A stamp that arrives during a fight is not replayed (combat played it on its own beats). A stamp made as the
    * Shop opens (Start of Turn: the rewards a fight or End of Turn left due, a "stay N turns" Quest) plays on that
@@ -6818,7 +6816,8 @@ export function Recruit() {
   const questSotPendingRef = useSwapRef<Map<string, { uid: string; reward: string; seq: number }>>(new Map(), swapped);
   const questWasCombatRef = useRef(inCombat);
   const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number }) => void>(() => undefined);
-  playQuestSequenceRef.current = (q) => {
+  playQuestSequenceRef.current = (q0) => {
+    const q = { ...q0, cardId: (runRef.current.minionQuestFx ?? []).find((x) => x.uid === q0.uid)?.cardId };
     const boxNow = (): QuestFxBox | null => {
       const el = findEl(q.uid) as HTMLElement | null;
       return el ? questBoxOf(el) : null;
@@ -6827,15 +6826,47 @@ export function Recruit() {
     const finish = (): void => { if (!stale() && questSotPendingRef.current.size === 0) setQuestDoneSeq(q.seq); };
     const box = boxNow();
     if (box) playQuestComplete(q.uid, box);
-    if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.readMs)); return; }
-    shopFxLater(() => { const b = boxNow(); if (b && !stale()) playEvolveGather(q.uid, b); }, QUEST_FX.handoffMs);
+    if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.completeMs)); return; }
+    // The evolve follows the completion: the flip plays on the card, and the hold drops (the new form renders) at
+    // its edge-on instant. Plain timers, never `shopFxLater`: a dropped step must not leave a card on its old form
+    // (`playEvolve` itself delivers the swap on every path, cancelled or not).
     questTimersRef.current.push(window.setTimeout(() => {
       if (stale()) return;
-      setQuestSwapped((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid]))); // the swap: the new form renders
       const b = boxNow();
-      if (b) playEvolve(q.uid, b);
-      questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.evolveReadMs));
-    }, QUEST_FX.handoffMs + QUEST_FX.gatherMs));
+      const el = findEl(q.uid);
+      const swap = (): void => { if (!stale()) setQuestSwapped((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid]))); };
+      if (!b || !el) { swap(); finish(); return; }
+      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, onEdge: swap, onDone: finish });
+    }, QUEST_FX.completeMs));
+  };
+  /**
+   * A QUEST EVOLVE EARNED AT END OF TURN gets its moment too. End of Turn resolves inside `faceOmen`, which also flips
+   * the screen to the fight, so by the time the stamp is committed the Shop is gone and the fight starts with the new
+   * form already standing there. The End-of-Turn presentation holds the resolved state BEFORE it commits
+   * (`prepared.after`), so this plays the completion and the flip on the Shop board right after the last End-of-Turn
+   * beat, with the swap delivered through the same projected-transform slot a beat uses (`eotTransforms`), and only
+   * then lets the commit through. No stamp, no evolve: `done` runs at once and the turn ends exactly as before.
+   */
+  const playEotQuestEvolves = (after: RunState, done: () => void): void => {
+    const before = runRef.current;
+    const list = (after.minionQuestFxSeq ?? 0) !== (before.minionQuestFxSeq ?? 0)
+      ? (after.minionQuestFx ?? []).filter((q) => q.reward === 'evolve' && before.board.some((c) => c.uid === q.uid && c.cardId !== q.cardId))
+      : [];
+    if (list.length === 0) { done(); return; }
+    let left = list.length;
+    const one = (): void => { left -= 1; if (left === 0) done(); };
+    list.forEach((q, i) => {
+      questTimersRef.current.push(window.setTimeout(() => {
+        const el = findEl(q.uid) as HTMLElement | null;
+        const box = el ? questBoxOf(el) : null;
+        const swap = (): void => setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
+        if (!el || !box) { swap(); one(); return; }
+        playQuestComplete(q.uid, box);
+        questTimersRef.current.push(window.setTimeout(() => {
+          playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, onEdge: swap, onDone: one });
+        }, QUEST_FX.completeMs));
+      }, i * 140));
+    });
   };
   useEffect(() => {
     const wasCombat = questWasCombatRef.current;
@@ -7804,7 +7835,7 @@ export function Recruit() {
     const prepared = recorded ? null : preparePresentationAction({ type: 'faceOmen' });
     if (!recorded && !prepared) return false; // could not prepare at all — let the caller fall back rather than stall
     const eotBatch = recorded ? recorded.batch : prepared!.batch;
-    const finishEot = recorded ? recorded.onDone : commitPresentationAction;
+    const finishEot = recorded ? recorded.onDone : (): void => playEotQuestEvolves(prepared!.after, commitPresentationAction);
     if (!eotBatch) {
       // Nothing emitted: an early turn with no End-of-Turn content. There is nothing to animate, so commit
       // straight through. The legacy path would reach the same place, having also found no beats to play.
@@ -8395,7 +8426,8 @@ export function Recruit() {
         // Its commit lands the fight, so the lock and the projections hold (the board exactly as the beats left it) until
         // the fight is in, then settle in one go as usual.
         if (!recorded && holdUntilVersusFight(runRef.current, { type: 'faceOmen' }, settleEot)) return;
-        settleEot();
+        // QUEST: an evolve this End of Turn earned plays on the board first, then the turn commits.
+        if (!recorded && prepared) playEotQuestEvolves(prepared.after, settleEot); else settleEot();
         }, EOT_COMBAT_PAD_MS + lassoTail);
       },
     });

@@ -75,12 +75,24 @@ describe('questBeats: the completion is staged as its own beat', () => {
     expect(types(buildBeats(ordered).map((b) => b.primary))).toEqual(types(compileMoments(ordered).map((x) => x.primary)));
   });
 
-  it('the clock gives it real time: a lead in, then exactly hand-off + gather before the evolve, then the evolve read', () => {
+  it('the clock gives each beat its real length: a lead in, the whole completion, then the whole flip', () => {
     const before = moments[questAt - 1]!, quest = moments[questAt]!, evolve = moments[questAt + 1]!, after = moments[questAt + 2];
     expect(holdMs(quest, before, 1)).toBe(QUEST_FX.leadMs);
-    expect(holdMs(evolve, quest, 1)).toBe(QUEST_FX.handoffMs + QUEST_FX.gatherMs);
-    expect(holdMs(evolve, quest, 2)).toBe((QUEST_FX.handoffMs + QUEST_FX.gatherMs) / 2); // accelerated: the same shape, faster
-    if (after) expect(holdMs(after, evolve, 1)).toBeGreaterThanOrEqual(QUEST_FX.evolveReadMs);
+    expect(holdMs(evolve, quest, 1)).toBe(QUEST_FX.completeMs); // the evolve beat starts when the completion has played
+    expect(holdMs(evolve, quest, 2)).toBe(QUEST_FX.completeMs / 2); // accelerated: the same shape, faster
+    expect(after, 'the fight goes on after the evolve').toBeDefined();
+    expect(holdMs(after!, evolve, 1)).toBe(QUEST_FX.evolveMs); // nothing else resolves while the card is in the air
+    expect(holdMs(after!, evolve, 4)).toBe(QUEST_FX.evolveMs / 4);
+  });
+
+  it('the timeline GROWS by the two beats (counting beats does not prove they got room)', () => {
+    const total = (ms: ReturnType<typeof replayBeats>): number => ms.reduce((sum, m, i) => (i === 0 ? 0 : sum + holdMs(m, ms[i - 1], 1)), 0);
+    const without = raw.filter((e) => e.type !== 'minionQuestComplete' && e.type !== 'ascend');
+    const grew = total(moments) - total(replayBeats(without));
+    // Two new beats: lead + completion + flip, less the one ordinary hold they replaced (under half a second).
+    expect(grew).toBeGreaterThanOrEqual(QUEST_FX.evolveMs + QUEST_FX.completeMs - 600);
+    expect(grew).toBeLessThanOrEqual(QUEST_FX.leadMs + QUEST_FX.completeMs + QUEST_FX.evolveMs);
+    expect(QUEST_FX.shakeMs + QUEST_FX.liftMs + QUEST_FX.flipOutMs + QUEST_FX.edgeHoldMs + QUEST_FX.flipInMs + QUEST_FX.aloftMs + QUEST_FX.landMs).toBe(QUEST_FX.evolveMs);
   });
 
   it('a Quest form is told apart from any other transform', () => {
@@ -98,7 +110,7 @@ describe('questBeats: the completion is staged as its own beat', () => {
     const next = ms[at + 1];
     if (next) {
       expect(next.primary.type).toBe('attack');
-      expect(holdMs(next, ms[at]!, 1)).toBe(QUEST_FX.readMs);
+      expect(holdMs(next, ms[at]!, 1)).toBe(QUEST_FX.completeMs);
     }
     expect(questCompletesIn(ord, ms[at]!.start, ms[at]!.end)[0]!.evolves).toBe(false);
   });
@@ -141,27 +153,17 @@ describe('questBeats: the cues (event to beat to callback)', () => {
         onImprove: noop, onMaxGold: noop, onDamageFx: noop, onSummonFx: noop, onExecuteFx: noop,
         onAscend: (u: string[]) => { calls.push(`ascend:${u.join(',')}`); },
         onQuestComplete: (u: string, evolves: boolean) => { calls.push(`complete:${u}:${evolves}`); },
-        onEvolveGather: (u: string) => { calls.push(`gather:${u}`); },
         onQuestEvolve: (u: string) => { calls.push(`evolve:${u}`); },
       } as unknown as Parameters<typeof runMomentCues>[1],
     };
   };
 
-  it('the Quest beat plays the completion at once and the gather at the hand-off', () => {
+  it('the Quest beat plays the completion at once, and schedules nothing else', () => {
     const c = ctx(1);
     runMomentCues(moments[questAt]!, c.ctx);
     expect(c.calls).toEqual([`complete:${uid}:true`]);
-    vi.advanceTimersByTime(QUEST_FX.handoffMs - 1);
-    expect(c.calls).toHaveLength(1);
-    vi.advanceTimersByTime(1);
-    expect(c.calls).toEqual([`complete:${uid}:true`, `gather:${uid}`]);
-  });
-
-  it('accelerated, the hand-off scales with the fight speed', () => {
-    const c = ctx(4);
-    runMomentCues(moments[questAt]!, c.ctx);
-    vi.advanceTimersByTime(QUEST_FX.handoffMs / 4);
-    expect(c.calls).toEqual([`complete:${uid}:true`, `gather:${uid}`]);
+    vi.advanceTimersByTime(10_000);
+    expect(c.calls).toEqual([`complete:${uid}:true`]); // the evolve is the NEXT beat's, never this one's
   });
 
   it('the evolve beat plays the Quest evolve, and not the ascension flash', () => {
@@ -170,12 +172,12 @@ describe('questBeats: the cues (event to beat to callback)', () => {
     expect(c.calls).toEqual([`evolve:${uid}`]);
   });
 
-  it('skipped past, the beat leaves nothing scheduled: its stop cancels the pending gather', () => {
+  it('skipped past, neither beat leaves anything scheduled', () => {
     const c = ctx(1);
-    const stop = runMomentCues(moments[questAt]!, c.ctx);
-    stop(); // the replay moved on (a Skip, or the next beat)
+    runMomentCues(moments[questAt]!, c.ctx)();
+    runMomentCues(moments[questAt + 1]!, c.ctx)();
     vi.advanceTimersByTime(10_000);
-    expect(c.calls).toEqual([`complete:${uid}:true`]);
+    expect(c.calls).toEqual([`complete:${uid}:true`, `evolve:${uid}`]);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

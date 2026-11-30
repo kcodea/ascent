@@ -43,25 +43,25 @@ button.play{background:#2e7d4f;border-color:#55c287;min-width:220px}
 <h2>Your picks</h2><div id="picks"></div>
 </main><script>
 const CUES = __CUES__, EFFECTS = __EFFECTS__, WHAT = __WHAT__;
-const ctx = new (window.AudioContext || window.webkitAudioContext)();
-const buf = {};
+// HTMLAudioElement, not fetch + Web Audio: this page is opened straight from disk (file://), where fetch is refused.
+const els = {};
+function el(c, v) { const k = c + '-' + v; if (!els[k]) { const a = new Audio(k + '.mp3'); a.preload = 'auto'; els[k] = a; } return els[k]; }
+function play(c, v) { const a = el(c, v); try { a.pause(); a.currentTime = 0; } catch (e) {} a.play().catch(() => {}); }
 const pick = Object.fromEntries(Object.entries(CUES).map(([c, d]) => [c, d.pick]));
-async function load(c, v) { const k = c + '-' + v; if (!buf[k]) { const r = await fetch(k + '.mp3'); buf[k] = await ctx.decodeAudioData(await r.arrayBuffer()); } return buf[k]; }
-function play(c, v, at = 0) { load(c, v).then((b) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(ctx.currentTime + at); }); }
 function draw() {
   const app = document.getElementById('app'); app.textContent = '';
   for (const [name, seq, len] of EFFECTS) {
     const box = document.createElement('section'); box.className = 'fx';
     const h = document.createElement('h2'); h.textContent = name;
     const all = document.createElement('button'); all.className = 'play'; all.textContent = '\u25B6 Play ' + name + ' with picks';
-    all.onclick = async () => { await ctx.resume(); await Promise.all(seq.map(([c]) => load(c, pick[c]))); for (const [c, ms] of seq) play(c, pick[c], 0.05 + ms / 1000); };
+    all.onclick = () => { const t0 = performance.now() + 60; for (const [c, ms] of seq) { const a = el(c, pick[c]); setTimeout(() => play(c, pick[c]), Math.max(0, t0 + ms - performance.now())); } };
     h.appendChild(all); box.appendChild(h);
     for (const [c] of seq) {
       const row = document.createElement('div'); row.className = 'row';
       const w = document.createElement('div'); w.className = 'what'; w.textContent = WHAT[c]; row.appendChild(w);
       for (const v of CUES[c].takes) {
         const b = document.createElement('button'); b.textContent = v.toUpperCase(); if (pick[c] === v) b.className = 'on';
-        b.onclick = async () => { await ctx.resume(); pick[c] = v; play(c, v); draw(); };
+        b.onclick = () => { pick[c] = v; play(c, v); draw(); };
         row.appendChild(b);
       }
       box.appendChild(row);
@@ -71,7 +71,7 @@ function draw() {
   document.getElementById('picks').textContent = Object.entries(pick).map(([c, v]) => c + ': ' + v.toUpperCase()).join('\\n');
 }
 draw();
-for (const [c, d] of Object.entries(CUES)) for (const v of d.takes) load(c, v).catch(() => {});
+for (const [c, d] of Object.entries(CUES)) for (const v of d.takes) el(c, v).load();
 </script></body></html>
 """
 html = html.replace('__CUES__', json.dumps(cues)).replace('__EFFECTS__', json.dumps(EFFECTS)).replace('__WHAT__', json.dumps(WHAT))

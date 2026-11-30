@@ -210,7 +210,7 @@ const shoutIds = Object.values(CARD_INDEX)
 const drakkoAfterBuys = (n: number, doctor?: (s: RunState) => RunState): RunState => {
   let s = at('drakko', {
     embers: 40, hand: [], board: [],
-    shop: shoutIds.slice(0, 5).map((cardId, i) => ({ uid: `q${i}`, cardId })),
+    shop: shoutIds.slice(0, 6).map((cardId, i) => ({ uid: `q${i}`, cardId })),
   });
   for (let i = 0; i < n; i++) {
     if (doctor && i === n - 1) s = doctor(s); // sabotage hook: tamper just before the threshold buy
@@ -235,22 +235,22 @@ describe('count-threshold stagers', () => {
     expect(s.magicHatBuys, 'the count restarts').toBe(0);
   });
 
-  it('Drakko (quest): the 5th Shout buy — not the 4th — grants Drakko the Drummer, once', () => {
-    expect(drakkoAfterBuys(4).hand.some((c) => c.cardId === 'drummer'), 'not at 4').toBe(false);
-    const s5 = drakkoAfterBuys(5);
-    expect(s5.hand.filter((c) => c.cardId === 'drummer').length, 'exactly one at 5').toBe(1);
-    expect(s5.heroPowerSpent, 'the quest is spent — it cannot pay twice').toBe(true);
+  it('Drakko (quest): the 6th Shout buy — not the 5th — grants Drakko the Drummer, once', () => {
+    expect(drakkoAfterBuys(5).hand.some((c) => c.cardId === 'drummer'), 'not at 5').toBe(false);
+    const s6 = drakkoAfterBuys(6);
+    expect(s6.hand.filter((c) => c.cardId === 'drummer').length, 'exactly one at 6').toBe(1);
+    expect(s6.heroPowerSpent, 'the quest is spent — it cannot pay twice').toBe(true);
   });
 
   it('Drakko: progress survives a save/restore mid-quest (serialize/deserialize round-trip)', () => {
-    const s3 = drakkoAfterBuys(3);
-    expect(s3.drakkoBuys).toBe(3);
-    let s = deserialize(serialize(s3));
-    expect(s.drakkoBuys, 'the counter rode the save').toBe(3);
-    s = { ...s, embers: 40, shop: [{ uid: 'r0', cardId: shoutIds[5]! }, { uid: 'r1', cardId: shoutIds[6]! }] };
+    const s4 = drakkoAfterBuys(4);
+    expect(s4.drakkoBuys).toBe(4);
+    let s = deserialize(serialize(s4));
+    expect(s.drakkoBuys, 'the counter rode the save').toBe(4);
+    s = { ...s, embers: 40, shop: [{ uid: 'r0', cardId: shoutIds[6]! }, { uid: 'r1', cardId: shoutIds[7]! }] };
     s = reduce(s, { type: 'buy', uid: 'r0' } as Act);
     s = reduce(s, { type: 'buy', uid: 'r1' } as Act);
-    expect(s.hand.some((c) => c.cardId === 'drummer'), 'buys 4+5 after the restore complete it').toBe(true);
+    expect(s.hand.some((c) => c.cardId === 'drummer'), 'buys 5+6 after the restore complete it').toBe(true);
   });
 
   it('Chronos (questChronos): the 4th End-of-Turn-minion buy grants Chronos', () => {
@@ -569,14 +569,14 @@ describe('adopted-secondary stagers', () => {
 // ── SABOTAGE (§3.5) ──────────────────────────────────────────────────────────────────────────────────────
 
 describe('sabotage: the lane alarms when a threshold silently breaks', () => {
-  it("neutering Drakko's counter in-memory makes the 5-buy stager's oracle fail for the intended reason", () => {
+  it("neutering Drakko's counter in-memory makes the 6-buy stager's oracle fail for the intended reason", () => {
     // Bug shape: a refactor drops accrued progress (the counter resets on some unrelated path). Reintroduced
-    // here by zeroing `drakkoBuys` just before the threshold buy — the 5th buy is now the 1st.
-    const sabotaged = drakkoAfterBuys(5, (s) => ({ ...s, drakkoBuys: 0 }));
+    // here by zeroing `drakkoBuys` just before the threshold buy — the 6th buy is now the 1st.
+    const sabotaged = drakkoAfterBuys(6, (s) => ({ ...s, drakkoBuys: 0 }));
     expect(sabotaged.hand.some((c) => c.cardId === 'drummer'),
       'the doctored run must NOT pay — which is exactly the assertion the real stager would trip on').toBe(false);
     expect(sabotaged.heroPowerSpent ?? false, 'nor mark the quest complete').toBe(false);
     // …and the undoctored run still pays, so the alarm is the sabotage, not the fixture.
-    expect(drakkoAfterBuys(5).hand.some((c) => c.cardId === 'drummer')).toBe(true);
+    expect(drakkoAfterBuys(6).hand.some((c) => c.cardId === 'drummer')).toBe(true);
   });
 });

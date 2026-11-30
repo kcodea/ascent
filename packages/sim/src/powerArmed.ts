@@ -22,7 +22,7 @@
  *  - Pete (`contraband`):      the NEXT refresh is the one that fires (`refreshCount % every === every - 1`; every =
  *                              3, or 2 with the Ancient of Time; carries across turns).
  *  - Ayse (`luckySeat`):       2 of 3 Enchanted cards bought (`ciaEnchantedBought`, wraps at 3, carries across turns).
- *  - Drakko (`quest`):         one Shout buy short of Drumline (`drakkoBuys === need - 1`; need = 5, or 4 / 3 on a later
+ *  - Drakko (`quest`):         one Shout buy short of Drumline (`drakkoBuys === need - 1`; need = 6, or 5 / 4 on a later
  *                              Ancient of Genesis completion) and the holding slot's once-per-game latch is not spent.
  *                              A completed quest is never armed again.
  *  - Quillen (`archive`):      ACTIVE. The next Archive press fills it and opens the Discover: the types banked plus

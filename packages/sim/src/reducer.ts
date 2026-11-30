@@ -251,7 +251,7 @@ function drakkoQuestBuy(s: RunState, card: CardDef): void {
   const holder = powerHolderId(s, 'quest');
   if (!holder || powerLatchSpent(s, holder) || !hasBattlecry(card)) return;
   s.drakkoBuys += 1;
-  // 5 buys natively; Drakko × Ancient of Genesis needs one fewer per completion so far (5, 4, 3).
+  // 6 buys natively (DRUMLINE_SHOUT_BUYS); Drakko × Ancient of Genesis needs one fewer per completion so far (6, 5, 4).
   if (s.drakkoBuys < ancientDrumlineNeed(s)) return;
   if (s.hand.length < handCap(s)) {
     s.hand.push({

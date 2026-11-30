@@ -75,7 +75,7 @@ export type HeroPowerKind =
   | 'mimic' // Mimic (passive): at the start of EVERY turn, Discover a hero power (2 options) to wield this turn
   | 'voidTwin' // Void (passive): at the start of turn 4, Discover TWO hero powers (sequential 2-option picks) for the rest of the run
   | 'tempest' // Aevor (passive): from 15 run kills, End of Turn gives your left+right-most +4/+4, another +4/+4 per 15
-  | 'bladeMastery' // Gorun (passive): a friendly attack grants the attacker +3 Attack for the fight, +3 more per 8 run attacks
+  | 'bladeMastery' // Gorun (passive): a friendly attack grants the attacker +1 Attack for the fight, +1 more per 5 run attacks
   | 'hoard' // Cindara (passive): Avenge (4) summons a Whelp that strikes now, then improves every Whelp you own by +2/+2
   | 'rubyWealth' // Fibbsy: 1 Gold — get 2 Rubies; usable TWICE per turn
   | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
@@ -275,13 +275,13 @@ export const HEROES: HeroDef[] = [
     name: 'Drakko',
     blurb: 'Every entrance is a downbeat. Buy enough, and he joins the band.',
     resolve: 30,
-    armor: 8, // owner balance 2026-11-01: 13 -> 8
+    armor: 10, // owner balance 2026-11-30: 8 -> 10 (2026-11-01: 13 -> 8)
     power: {
       name: 'Drumline',
       kind: 'quest',
       passive: true, // a quest — the work happens in the buy case, nothing to arm
       oncePerGame: true,
-      text: 'After you buy 5 **Shout** minions, get **Drakko**.',
+      text: 'After you buy 6 **Shout** minions, get **Drakko**.', // owner balance 2026-11-30: 5 -> 6
     },
   },
   {
@@ -694,7 +694,7 @@ export const HEROES: HeroDef[] = [
     name: 'Emerald Warden',
     blurb: 'Every door she opens has something waiting on the other side.',
     resolve: 30,
-    armor: 3, // owner balance 2026-11-01: 8 -> 3
+    armor: 1, // owner balance 2026-11-30: 3 -> 1 (2026-11-01: 8 -> 3)
     power: {
       name: 'Vanguard',
       kind: 'vanguard',
@@ -764,7 +764,7 @@ export const HEROES: HeroDef[] = [
     name: 'Midas',
     blurb: 'Everything doubles into gold. The third of anything is simply waste.',
     resolve: 30,
-    armor: 11,
+    armor: 8, // owner balance 2026-11-30: 11 -> 8
     power: {
       name: "Midas' Touch",
       kind: 'midasTouch',
@@ -930,7 +930,7 @@ export const HEROES: HeroDef[] = [
       name: 'Blade Mastery',
       kind: 'bladeMastery',
       passive: true, // combat-side: threaded into simulate via questCombatMods, per side
-      text: 'When your minions attack, give them **+3 Attack**. Improves every **8** attacks.',
+      text: 'When your minions attack, give them **+1 Attack**. Improves by **+1** every **5** attacks.', // owner balance 2026-11-30: was +3, every 8
     },
   },
   {

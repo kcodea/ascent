@@ -6,6 +6,7 @@ export * from './effects/arena';
 export * from './effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
 export * from './combat/minion';
 export * from './combat/side';
+export * from './combat/bladeMastery'; // Gorun's Blade Mastery numbers (owner balance 2026-11-30)
 export * from './combat/simulate';
 export * from './combat/megamimic'; // Duos rune token (R-DUOS-RUNES-03)
 export * from './combat/bankedOpeners';

@@ -4,6 +4,7 @@ import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
+import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -1416,9 +1417,9 @@ export function tempestGrantOf(state: RunState): number {
  *  attacks. Unlike Tempest this has NO unlock floor: the first swing of the run already grants +3.
  *  Combat reproduces this expression from `mods.bladeMastery.attacks` plus the attacks made so far this fight,
  *  which is what lets it step up mid-combat; this side prints the value the next swing would use. */
-export const BLADE_ATTACKS_PER_STEP = 8;
+export { BLADE_ATTACKS_PER_STEP };
 export function bladeMasteryGrantOf(state: RunState): number {
-  return 3 * (1 + Math.floor((state.bladeAttacks ?? 0) / BLADE_ATTACKS_PER_STEP));
+  return bladeGrantForAttacks(state.bladeAttacks ?? 0);
 }
 
 /** Cindara (Hoard): the stats her next Whelp arrives with — the 1/1 token base plus the run's banked
@@ -1669,7 +1670,7 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
     const attacks = (state.bladeAttacks ?? 0) + (live.attacks ?? 0);
     const grant = bladeMasteryGrantOf({ ...state, bladeAttacks: attacks });
     const toNext = BLADE_ATTACKS_PER_STEP - (attacks % BLADE_ATTACKS_PER_STEP);
-    return `When your minions attack, give them **+${grant} Attack** for the fight. Improves in **${toNext}** attack${toNext === 1 ? '' : 's'}. (${attacks} made)`;
+    return `When your minions attack, give them **+${grant} Attack** for the fight. Improves by **+1** in **${toNext}** attack${toNext === 1 ? '' : 's'}. (${attacks} made)`;
   }
   if (power.kind === 'hoard') {
     // The Whelp's size is banked run state, so the printed body has to be the one that will actually arrive.

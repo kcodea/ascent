@@ -50,7 +50,7 @@ const NOT_A_METER: Record<string, string> = {
   q_the_old_hunt: 'fires on every Beast attack — no threshold to be part-way toward',
   q_feeding_line: 'fires on every Beast Slaughter',
   q_motherlode: 'the 2 is how many Kobolds a Ruby copies onto',
-  rune_glider: 'fires on EVERY card played; the digits are the +6/+5 grant, not a count-up',
+  rune_glider: 'fires on EVERY card played; the digits are the +4/+4 grant, not a count-up',
   rune_lorekeeping: 'fires on EVERY targeted cast; the digits are the +3/+3 grant, not a count-up (balance 9/23)',
   rune_runic_hoard: 'fires on EVERY spell cast; the 3 is how many Dragons take the +2/+3, not a count-up (balance 9/23)',
   rune_drake_skull: 'fires on EVERY Shout; the digits are the +6/+6 grant, not a count-up (balance 9/23)',

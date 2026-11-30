@@ -90,18 +90,18 @@ describe('Aevor — Tempest', () => {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('Gorun — Blade Mastery', () => {
-  it('grants +3 from the very first swing — no unlock floor, unlike Tempest', () => {
+  it('grants +1 from the very first swing — no unlock floor, unlike Tempest', () => {
     const s = runWith('gorun');
-    expect(bladeMasteryGrantOf(s)).toBe(3);
+    expect(bladeMasteryGrantOf(s)).toBe(1);
   });
 
-  it('improves by +3 per completed 8 attacks', () => {
+  it('improves by +1 per completed 5 attacks (owner balance 2026-11-30)', () => {
     const s = runWith('gorun');
-    for (const [attacks, grant] of [[0, 3], [7, 3], [8, 6], [15, 6], [16, 9], [80, 33]] as const) {
+    for (const [attacks, grant] of [[0, 1], [4, 1], [5, 2], [9, 2], [10, 3], [80, 17]] as const) {
       s.bladeAttacks = attacks;
       expect(bladeMasteryGrantOf(s), `${attacks} attacks`).toBe(grant);
     }
-    expect(BLADE_ATTACKS_PER_STEP).toBe(8);
+    expect(BLADE_ATTACKS_PER_STEP).toBe(5);
   });
 
   it('buffs the attacker IN COMBAT, before its swing lands', () => {

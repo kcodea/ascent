@@ -53,14 +53,14 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:5.07",
-        "fibbsy:30:4.23",
-        "gorr:30:4.50",
-        "harlan:30:4.67",
-        "midas:30:4.63",
-        "nadja:30:4.33",
-        "pete:30:4.43",
-        "warden:30:4.13",
+        "drakko:30:4.87",
+        "fibbsy:30:4.20",
+        "gorr:30:4.60",
+        "harlan:30:4.53",
+        "midas:30:5.00",
+        "nadja:30:4.30",
+        "pete:30:4.40",
+        "warden:30:4.10",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

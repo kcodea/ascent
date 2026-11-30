@@ -216,9 +216,9 @@ describe("Midas — Midas' Touch", () => {
     return reduce(s, { type: 'buy', uid: 's1' } as never);
   };
 
-  it('is an 11-armor passive', () => {
+  it('is an 8-armor passive', () => {
     const h = getHero('midas');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([11, 'midasTouch', true]);
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([8, 'midasTouch', true]); // owner balance 2026-11-30: 11 -> 8
   });
 
   it('Gilds at TWO copies', () => {

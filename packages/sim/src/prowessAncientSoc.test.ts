@@ -149,10 +149,10 @@ describe('Combat Prowess replays every Ancient Start of Combat at End of Turn (p
     expect(off.board.some((m) => m.keywords.includes('DS'))).toBe(false);
   });
 
-  it('Gorun x Time: every minion gains the current Blade Mastery grant once (+3 Attack), for good', () => {
+  it('Gorun x Time: every minion gains the current Blade Mastery grant once (+1 Attack), for good', () => {
     const [on, off] = eot('gorun', 'time', () => plains(2));
     const p = CARD_INDEX[PLAIN]!;
-    expect(on.board.map((m) => m.attack)).toEqual([p.attack + 3, p.attack + 3]);
+    expect(on.board.map((m) => m.attack)).toEqual([p.attack + 1, p.attack + 1]);
     expect(off.board.map((m) => m.attack)).toEqual([p.attack, p.attack]);
   });
 

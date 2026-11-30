@@ -1031,9 +1031,9 @@ export const RUNES: RuneDef[] = [
     id: 'rune_glider',
     tribes: ['dragon'], // TRIBE GATE (2026-09-10): the text names dragons on the board
     name: 'Glider',
-    cost: 1,
-    text: 'Whenever you play a card, give a **Dragon +6/+5**.', // balance 9/23: +4/+4 → +6/+5
-    reward: { kind: 'runeGlider', attack: 6, health: 5 },
+    cost: 3, // owner balance 2026-11-30: 1 -> 3
+    text: 'Whenever you play a card, give a **Dragon +4/+4**.', // owner balance 2026-11-30: +6/+5 -> +4/+4 (balance 9/23: +4/+4 -> +6/+5)
+    reward: { kind: 'runeGlider', attack: 4, health: 4 },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {

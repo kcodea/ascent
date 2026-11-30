@@ -102,10 +102,10 @@ describe('Ayse (Lucky Seat): armed at 2 of 3 Enchanted buys', () => {
   });
 });
 
-describe('Drakko (Drumline): armed at 4 of 5 Shout buys, never after it completes', () => {
-  it('arms at 4, the 5th gives Drakko, and a finished quest is never armed again', () => {
+describe('Drakko (Drumline): armed at 5 of 6 Shout buys, never after it completes', () => {
+  it('arms at 5, the 6th gives Drakko, and a finished quest is never armed again', () => {
     let s = shop('drakko');
-    for (let i = 0; i < 3; i++) s = buy(s, SHOUT);
+    for (let i = 0; i < 4; i++) s = buy(s, SHOUT);
     expect(heroPowerArmed(s)).toBe(false);
     s = buy(s, PLAIN[0]!);
     expect(heroPowerArmed(s), 'a minion without a Shout does not count').toBe(false);
@@ -117,7 +117,7 @@ describe('Drakko (Drumline): armed at 4 of 5 Shout buys, never after it complete
     expect(heroPowerArmed(done)).toBe(false);
     for (let i = 0; i < 6; i++) { done = buy(done, SHOUT); expect(heroPowerArmed(done)).toBe(false); }
     // Even a stale count that reads "one short" cannot re-arm a spent quest.
-    expect(heroPowerArmed({ ...done, drakkoBuys: 4 } as RunState)).toBe(false);
+    expect(heroPowerArmed({ ...done, drakkoBuys: 5 } as RunState)).toBe(false);
   });
 });
 

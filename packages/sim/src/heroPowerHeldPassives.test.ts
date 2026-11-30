@@ -55,8 +55,8 @@ function buy(s: RunState, cardId: string, n = 1): RunState {
 const has = (s: RunState, cardId: string): boolean => s.hand.some((c) => c.cardId === cardId);
 
 describe('R-HERO-POWER-REPLACED-02: Drakko\'s Drumline follows the held power', () => {
-  it('native Drakko counts Shout buys and pays out at 5 (baseline)', () => {
-    const s = buy(shop('drakko'), SHOUT, 5);
+  it('native Drakko counts Shout buys and pays out at 6 (baseline)', () => {
+    const s = buy(shop('drakko'), SHOUT, 6);
     expect(has(s, 'drummer')).toBe(true);
     expect(s.heroPowerSpent, 'the quest spent its own latch').toBe(true);
   });
@@ -73,7 +73,7 @@ describe('R-HERO-POWER-REPLACED-02: Drakko\'s Drumline follows the held power', 
   it('a Void holding Drumline in slot 1 runs it from 0, on slot 1\'s latch', () => {
     let s = shop('voidhero', { voidPowerIds: ['warden', 'drakko'] });
     expect(s.drakkoBuys).toBe(0);
-    s = buy(s, SHOUT, 5);
+    s = buy(s, SHOUT, 6);
     expect(has(s, 'drummer')).toBe(true);
     expect(s.heroPowerSpent2, 'slot 1 completed').toBe(true);
     expect(s.heroPowerSpent, 'slot 0 (Warden) is untouched').toBeFalsy();

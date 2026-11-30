@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
   parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, softDead, staggerArrivals,
-  stepShake, stepSwing,
+  stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt, roomFadeTo,
+  CHARGE_LIFT, CHARGE_SWAY, CHARGE_DRIFT, PULSE_POP, WARP_REACH,
 } from './shopMotion';
 
 describe('stepShake', () => {
@@ -253,5 +254,79 @@ describe('staggerArrivals', () => {
     const out = new Map<string, number>();
     expect(staggerArrivals(new Set(['a']), [{ packId: 'a' }, { packId: 'b' }], 0, 4, out)).toBe(0);
     expect(out.size).toBe(0);
+  });
+});
+
+describe('the pedestal charge: a slow rise with a sway, then a pulse and a settle (R-PROG-PACK-21)', () => {
+  const H = 300;
+  /** The biggest frame-to-frame change over a stretch of the clock: a sway, never a vibration. */
+  const maxStep = (p: number): { rot: number; x: number } => {
+    const a = newChargePose(), b = newChargePose();
+    let rot = 0, x = 0;
+    for (let t = 0; t < 600; t++) {
+      chargePoseInto(a, p, t, H); chargePoseInto(b, p, t + 1, H);
+      rot = Math.max(rot, Math.abs(b.rot - a.rot)); x = Math.max(x, Math.abs(b.dx - a.dx));
+    }
+    return { rot, x };
+  };
+
+  it('at rest (p = 0) nothing moves, glows or brightens', () => {
+    const o = chargePoseInto(newChargePose(), 0, 123, H);
+    expect([o.dx, o.dy, o.rot, o.glow, o.energy].map((v) => Math.abs(v))).toEqual([0, 0, 0, 0, 0]);
+    expect(o.scale).toBe(1);
+  });
+
+  it('it rises slowly (up is negative y) to its top and holds there', () => {
+    const mean = (p: number): number => {
+      const o = newChargePose(); let s = 0, n = 0;
+      for (let t = 0; t < 600; t += 0.5) { chargePoseInto(o, p, t, H); s += o.dy; n++; }
+      return s / n;
+    };
+    expect(mean(0.25)).toBeLessThan(0);
+    expect(mean(0.75)).toBeLessThan(mean(0.25));
+    expect(mean(1)).toBeCloseTo(-CHARGE_LIFT * H, 0);
+  });
+
+  it('the wiggle is a slow sway, not a vibration: small per-frame steps, bounded swing', () => {
+    const top = maxStep(1);
+    expect(top.rot).toBeLessThan(CHARGE_SWAY * 0.2); // about 1.4 swings a second: under a fifth of its reach per frame
+    expect(top.x).toBeLessThan(CHARGE_DRIFT * H * 0.2);
+    const o = newChargePose();
+    for (let t = 0; t < 600; t += 0.37) { chargePoseInto(o, 1, t, H); expect(Math.abs(o.rot)).toBeLessThanOrEqual(CHARGE_SWAY + 1e-9); }
+  });
+
+  it('the pulse swells once early and the pack settles exactly to rest at its end', () => {
+    const o = newChargePose();
+    expect(pulseAt(1 / 9)).toBeCloseTo(1, 5);
+    expect(pulsePoseInto(o, 1 / 9, 0, H).scale).toBeCloseTo(1 + PULSE_POP, 5);
+    expect(pulsePoseInto(o, 0.9, 0, H).scale).toBeLessThan(1.002);
+    const end = pulsePoseInto(o, 1, 50, H);
+    expect([end.dx, end.dy, end.rot, end.glow, end.energy]).toEqual([0, 0, 0, 0, 0]);
+    expect(end.scale).toBe(1);
+    // it starts from the top of the rise (no jump when the pulse takes over)
+    expect(pulsePoseInto(newChargePose(), 0, 0, H).dy).toBeCloseTo(-CHARGE_LIFT * H, 5);
+  });
+
+  it('the warp aura goes out from the pack: its front grows, swells then fades, and an echo trails it', () => {
+    const w = newWarpRing();
+    expect(warpRingInto(w, 0).s).toBe(0);
+    const a = { ...warpRingInto(w, 0.2) }, b = { ...warpRingInto(w, 0.6) };
+    expect(a.r).toBeGreaterThan(0); expect(b.r).toBeGreaterThan(a.r);
+    expect(a.s).toBeGreaterThan(0); expect(b.s).toBeGreaterThan(0);
+    expect(b.r2).toBeGreaterThan(0); expect(b.r2).toBeLessThan(b.r); // the echo trails
+    expect(warpRingInto(w, 0.1).r2).toBe(-1); // not out yet
+    const end = warpRingInto(w, 1);
+    expect(end.s).toBe(0); expect(end.r).toBeCloseTo(WARP_REACH, 5);
+  });
+});
+
+describe('the room outlasts the cards (R-PROG-PACK-21)', () => {
+  it('stays up while a played pack charges, and fades from the pulse on', () => {
+    expect(roomFadeTo(false, false, -1)).toBe(1); // nothing played: the shop as it is
+    expect(roomFadeTo(true, true, -1)).toBe(1); // charging, not yet pulsed: the pack hovers in the room
+    expect(roomFadeTo(true, true, 0)).toBe(0); // the pulse lets the transition go
+    expect(roomFadeTo(true, true, 0.5)).toBe(0);
+    expect(roomFadeTo(true, false, -1)).toBe(0); // played with no charge: the room leaves with the cards
+    expect(roomFadeTo(false, true, -1)).toBe(1);
   });
 });

@@ -37,6 +37,8 @@ export interface PackSounds {
   flip(rarity: CrateRarity, guaranteed: boolean): void;
   /** A Legendary / Ancient card landed (bigPull.ts): its own recorded layers (CARD_CUES.bigLegendary / bigAncient). */
   bigPull(tier: BigPullTier): void;
+  /** A Legendary / Ancient face came to rest after its flip: the cinematic boom (CARD_CUES.bigLand). */
+  bigLand(tier: BigPullTier): void;
   stamp(): void;
   /** The k-th duplicate of the summary row begins to dissolve into Aether (0 = the first): each rings a step higher. */
   dissolve(k: number): void;
@@ -104,6 +106,9 @@ export const CARD_CUES = {
   ],
   // (owner 2026-11-29: the cinematic swoosh impact is "the worst": it is never in the pack ceremony. R-PROG-PACK-15. The
   // big pull used to borrow the chest's tier burst, which is that clip; now it plays only these layers.)
+  // (owner 2026-11-29: "use this when revealing a legendary or ancient card. trigger it when the card is revealed. after
+  // it flips and when it lands"): a cinematic boom as a Legendary / Ancient face comes to rest
+  bigLand: [{ clip: 'fx/big-pull-boom', cat: 'crateBurst', gain: 0.85 }],
   bigAncient: [
     // (owner 2026-11-24: "change the sound for the ancient reveal impact": a heavy slam under an explosive swoosh, in
     // place of the first pass's reveal-impact + cinematic swoosh)
@@ -390,6 +395,10 @@ export function createPackSounds(): PackSounds {
     bigPull(tier) {
       if (tier === 'none') return;
       cues(tier === 'ancient' ? CARD_CUES.bigAncient : CARD_CUES.bigLegendary);
+    },
+    bigLand(tier) {
+      if (tier === 'none') return;
+      cues(CARD_CUES.bigLand);
     },
     stamp: () => play(PACK_CUES.stamp),
     dissolve: (k) => cues(CARD_CUES.dissolve, 1 + 0.12 * Math.max(0, Math.min(5, k))),

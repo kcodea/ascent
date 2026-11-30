@@ -829,7 +829,7 @@ export const Card = memo(function Card({
   const lastStepPtRef = useRef<{ x: number; y: number } | null>(null);
   // QUEST (minion keyword): a PAID Quest's tally is not drawn (`StepProgress.done`), so everything below reads the
   // LIVE counter only. `stepQuest` marks a Quest tally: it has its own completion (the done flare below and the
-  // authored `minion-quest-complete` effect), so the every-N step burst stands down for it.
+  // exclamation point over the minion, `questFx.ts`), so the every-N step burst stands down for it.
   const liveStep = card.stepProgress && !card.stepProgress.done ? card.stepProgress : undefined;
   const stepCur = liveStep?.current;
   const stepTotal = liveStep?.total;

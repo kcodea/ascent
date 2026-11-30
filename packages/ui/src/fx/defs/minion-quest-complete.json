@@ -1,255 +1,147 @@
 {
   "version": 1,
   "id": "minion-quest-complete",
-  "label": "Minion Quest complete",
+  "label": "Minion Quest complete: the mark bursts",
   "tags": [
     "quest",
     "minion"
   ],
-  "duration": 950,
+  "duration": 700,
   "layers": [
     {
-      "primitive": "shockwave",
-      "name": "tally draws in",
+      "primitive": "burst",
+      "name": "dust puff",
       "anchor": "source",
       "at": 0,
-      "life": 260,
-      "params": {
-        "rings": 1,
-        "speed": 4.2,
-        "thickness": 0.11,
-        "fade": 1,
-        "radius": 95,
-        "reverse": true,
-        "bands": 3,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "normal",
-        "glow": 0.3,
-        "erode": 0.3
-      }
-    },
-    {
-      "primitive": "burst",
-      "name": "tally pop",
-      "anchor": "source",
-      "at": 170,
+      "life": 700,
       "params": {
         "count": 26,
         "spread": 1,
-        "speed": 260,
+        "emitShape": "disc",
+        "emitRadius": 16,
+        "speed": 300,
         "speedVar": 0.5,
-        "drag": 0.9,
-        "gravity": 0,
-        "life": 380,
-        "shape": "shard",
-        "size": 8,
-        "sizeVar": 0.5,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "normal",
-        "glow": 0.35,
-        "coreBias": 0.7
-      }
-    },
-    {
-      "primitive": "ribbon",
-      "name": "pour into the minion",
-      "anchor": "travel",
-      "at": 150,
-      "life": 330,
-      "travelMs": 190,
-      "bow": 0,
-      "params": {
-        "bands": 4,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "add",
-        "glow": 0.35,
-        "erode": 0.55,
-        "length": 260,
-        "width": 30,
-        "drain": 2600
-      }
-    },
-    {
-      "primitive": "shockwave",
-      "name": "flash",
-      "anchor": "target",
-      "at": 330,
-      "life": 300,
-      "params": {
-        "rings": 1,
-        "speed": 7,
-        "thickness": 0.22,
-        "fade": 2.6,
-        "radius": 150,
-        "bands": 3,
-        "palette": [
-          16763454,
-          16758815,
-          16775368,
-          16777215
-        ],
-        "blendMode": "add",
-        "glow": 0.4,
-        "erode": 0.2
-      }
-    },
-    {
-      "primitive": "shockwave",
-      "name": "ring",
-      "anchor": "target",
-      "at": 340,
-      "params": {
-        "rings": 1,
-        "speed": 2.2,
-        "thickness": 0.05,
-        "fade": 1.4,
-        "radius": 235,
-        "bands": 3,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "normal",
-        "glow": 0.4,
-        "erode": 0.35
-      }
-    },
-    {
-      "primitive": "shockwave",
-      "name": "ring echo",
-      "anchor": "target",
-      "at": 450,
-      "params": {
-        "rings": 1,
-        "speed": 2,
-        "thickness": 0.03,
-        "fade": 1.8,
-        "radius": 170,
-        "bands": 3,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "normal",
-        "glow": 0.2,
-        "erode": 0.35
-      }
-    },
-    {
-      "primitive": "burst",
-      "name": "crown",
-      "anchor": "target",
-      "at": 330,
-      "params": {
-        "count": 84,
-        "spread": 0.42,
-        "aimMode": "fixed",
-        "angle": -90,
-        "speed": 840,
-        "speedVar": 0.5,
-        "drag": 0.9,
-        "gravity": 1100,
-        "life": 760,
-        "shape": "diamond",
-        "size": 11,
-        "sizeVar": 0.55,
-        "offsetY": -70,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
-        ],
-        "blendMode": "normal",
-        "glow": 0.35,
-        "coreBias": 0.72,
-        "orientToVelocity": false
-      }
-    },
-    {
-      "primitive": "burst",
-      "name": "motes",
-      "anchor": "target",
-      "at": 360,
-      "params": {
-        "count": 30,
-        "spread": 1,
-        "speed": 60,
-        "speedVar": 0.6,
-        "drag": 0.96,
-        "gravity": -120,
-        "life": 700,
-        "emitShape": "ring",
-        "emitRadius": 110,
+        "drag": 0.76,
+        "gravity": -30,
+        "life": 680,
         "shape": "circle",
-        "size": 6,
-        "sizeVar": 0.5,
-        "palette": [
-          16736010,
-          16758815,
-          16773288,
-          16777215
+        "size": 46,
+        "sizeVar": 0.35,
+        "sizeCurve": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            1.9
+          ]
         ],
+        "alphaCurve": [
+          [
+            0,
+            0.55
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "coreBias": 0.35,
+        "glow": 0,
+        "erode": 0.3,
         "blendMode": "normal",
-        "glow": 0.3,
+        "palette": [
+          4866100,
+          9075294,
+          13218959,
+          14931643
+        ],
         "orientToVelocity": false
       }
     },
     {
-      "primitive": "react",
-      "name": "minion answers",
-      "anchor": "target",
-      "at": 330,
-      "params": {
-        "part": "card",
-        "reach": "self",
-        "order": "volley",
-        "hold": 380,
-        "peak": 0.3,
-        "scale": 1.12,
-        "lift": -6,
-        "ease": "overshoot"
-      }
-    },
-    {
-      "primitive": "sound",
-      "name": "tally travels",
+      "primitive": "burst",
+      "name": "sparks",
       "anchor": "source",
-      "at": 120,
+      "at": 0,
+      "life": 460,
       "params": {
-        "clip": "TallyTravel",
-        "gain": 0.5,
-        "bus": "combat"
+        "count": 72,
+        "spread": 1,
+        "speed": 1250,
+        "speedVar": 0.55,
+        "drag": 0.84,
+        "gravity": 0,
+        "life": 420,
+        "shape": "shard",
+        "size": 9,
+        "sizeVar": 0.6,
+        "sizeCurve": [
+          [
+            0,
+            1.1
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "coreBias": 0.85,
+        "glow": 0.2,
+        "erode": 0.25,
+        "gain": 1.4,
+        "blendMode": "normal",
+        "palette": [
+          16734740,
+          16751904,
+          16765514,
+          16777215
+        ],
+        "orientToVelocity": true
       }
     },
     {
-      "primitive": "sound",
-      "name": "chime",
-      "anchor": "target",
-      "at": 330,
+      "primitive": "burst",
+      "name": "glints",
+      "anchor": "source",
+      "at": 0,
+      "life": 440,
       "params": {
-        "clip": "achievement",
-        "gain": 0.7,
-        "bus": "combat"
+        "count": 22,
+        "spread": 1,
+        "speed": 420,
+        "speedVar": 0.5,
+        "drag": 0.95,
+        "gravity": 620,
+        "life": 420,
+        "shape": "circle",
+        "size": 7,
+        "sizeVar": 0.8,
+        "sizeCurve": [
+          [
+            0,
+            1.1
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "coreBias": 0.85,
+        "glow": 0.2,
+        "blendMode": "add",
+        "palette": [
+          16774384,
+          16706273,
+          16770242,
+          16775653
+        ],
+        "orientToVelocity": false
       }
     }
   ]

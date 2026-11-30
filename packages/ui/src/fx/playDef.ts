@@ -8,7 +8,7 @@ import { partsUsedByLayers, readUnitPartPoints, withUnitParts, type UnitElementL
 import type { FxAnchorPart, FxDef, FxSlot } from './def';
 import type { StoredFxDef, StoredFxLayer } from './defStore';
 import { anchorsForUnits, unitSelector } from './combatAnchors';
-import { getDef, listDefs } from './fxDefs';
+import { getDef, listDefs, refreshDefs } from './fxDefs';
 import { admit, culledTotal, expectedLoad, fxScene, livePlaysSnapshot, rampMsOf, registerLivePlay, thinDef } from './fxBudget';
 import { getFxBudgetConfig, resetFxBudgetConfig, setFxBudgetValue } from './fxBudgetConfig';
 import { fxPoolSize } from './fxRuntime';
@@ -461,6 +461,13 @@ export function ensureDefsReady(): Promise<void> {
   // session on every path.
   readying ??= import('./primitives').then(
     (mod) => {
+      // The def registry caches its parse on the FIRST read, and a def parsed before the primitives registered has
+      // every layer dropped (`fxDefs.ts`, "ORDER MATTERS"). Plenty of readers run at mount (a hook measuring a def's
+      // length, the aim line, a tendril lookup), so on a slow first load one of them can land ahead of this chunk and
+      // leave EVERY def empty for the whole session: `playDef` then declines each one as "empty" and no authored
+      // effect draws (found 2026-11-29: reproduced on a cold dev load, FX ledger `empty` on every def). Parse again
+      // now that the primitives exist. One cache drop, once per session.
+      refreshDefs();
       schedulePrewarm(mod.fxPrewarmSteps, mod.slotPrewarmSteps);
     },
     (e: unknown) => {

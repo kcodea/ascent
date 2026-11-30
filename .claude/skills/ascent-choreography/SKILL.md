@@ -80,13 +80,20 @@ Two failures worth knowing because both shipped here:
   `questTrigger` of `ANCIENT_PROC_FLAG`, or an alias in `sim/src/ancientProcs.ts` when the pairing already pulses a
   per-fire flag). Start / End of Turn: a hero-sourced beat named for an Ancient bursts itself. A new event-fired
   pairing adds its row to `ANCIENT_PROC_PHASES` and a case to `ancientProcs.test.ts`'s table.
-- **A minion Quest completing is its own beat, staged by the replay order** (`choreo/questBeats.ts`). In the raw log
-  `minionQuestComplete` is a silent rider; `replayOrder` lifts a COPY of it to the next clean boundary (right before
-  that minion's `ascend` when the reward is an evolve, else before the next swing), where it compiles to the
-  `minionQuestComplete` kind. One table of times, `questFxConfig.ts` `QUEST_FX`, drives both the clock
-  (`clock.ts` `questHoldMs`) and the Shop's sequence (`Recruit.tsx`, off `RunState.minionQuestFx`), so Quest
-  complete, the gather and the card swap line up in both phases. The effects are three committed defs played by
-  `questFx.ts`; a Quest evolve is routed off `ascendFx` to `onQuestEvolve`, and Tara's ascension is untouched.
+- **A minion Quest completing is its own beat, and so is its evolve** (`choreo/questBeats.ts`, `questFx.ts`). In the
+  raw log `minionQuestComplete` is a silent rider; `replayOrder` lifts a COPY of it to the next clean boundary (right
+  before that minion's `ascend` when the reward is an evolve, else before the next swing), where it compiles to the
+  `minionQuestComplete` kind: the exclamation point pops in over the minion and bursts. The evolve is the `ascend`
+  beat that follows, routed off `ascendFx` to `onQuestEvolve`: the card shakes, lifts and flips, and shows its new
+  form at the flip's EDGE-ON instant, not when the frame fold lands (`Unit` holds the old face, `evolveHold.ts`;
+  the Shop holds it in `displayBoard`). One table of times, `questFxConfig.ts` `QUEST_FX`, drives the clock
+  (`clock.ts` `questHoldMs`: each beat is held for its whole length, nothing resolves while the card is in the air)
+  and the Shop's sequence. The card's motion is one additive Web Animation (transform only, no inline style), so
+  cancelling it is the restore. An evolve earned at End of Turn plays on the Shop board before the turn commits
+  (`Recruit.tsx` `playEotQuestEvolves`, off `prepared.after`). Tara's ascension is untouched.
+- **Defs are parsed again once the primitives load** (`fx/playDef.ts` `ensureDefsReady` calls `refreshDefs`). A def
+  read before the primitives registered caches with zero layers; without the re-parse a slow first load left every
+  authored effect dark for the session (`playDef` outcome `empty`).
 - **A CSS animation that must keep pace needs the LIVE speed stamped on its element** (`floatConfig.isSpeedTimedAnim`,
   `Unit.tsx`): `:root` only holds the base slider speed, never the auto-ramp or a Skip.
 

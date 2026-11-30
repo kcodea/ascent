@@ -4,6 +4,7 @@ import { CARD_INDEX } from '@game/content';
 import { settleMinionQuests, syncMinionQuests, type BoardCard, type RunState } from '@game/sim';
 import { stagedBoard } from './sandboxEdit';
 import { ensureDefsReady } from './fx/playDef';
+import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx';
 import { useGame } from './store';
 import { useDraggablePanel } from './useDraggablePanel';
 
@@ -93,8 +94,36 @@ function fight(side: 'mine' | 'enemy', short = 1): string | null {
   return null;
 }
 
+/** The lab minion's element and box on screen (Shop board or combat unit). */
+function labTarget(): { uid: string; el: HTMLElement; box: QuestFxBox } | null {
+  // On the Shop board the lab minion keeps its own uid; in a fight the unit has a combat uid, so find it by its card.
+  const run = useGame.getState().run;
+  const card = run ? labCard(run) : undefined;
+  const el = document.querySelector<HTMLElement>(`[data-zone="warband"] [data-uid^="${LAB_UID}"]`)
+    ?? (card ? document.querySelector<HTMLElement>(`.unit[data-card="${card.cardId}"]`) : null);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 ? { uid: el.dataset.uid ?? LAB_UID, el, box: { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height } } : null;
+}
+
+/** LOOK ONLY: the exclamation point and its burst on the lab minion. Changes nothing in the run. */
+function replayComplete(): string | null {
+  const t = labTarget();
+  if (!t) return 'Put a Quest minion on the board first.';
+  playQuestComplete(t.uid, t.box);
+  return null;
+}
+
+/** LOOK ONLY: the flip on the lab minion (it comes back round as the same card). Changes nothing in the run. */
+function replayEvolve(): string | null {
+  const t = labTarget();
+  if (!t) return 'Put a Quest minion on the board first.';
+  playEvolve(t.uid, evolveCardElement(t.el), t.box, { onEdge: () => undefined });
+  return null;
+}
+
 /** The lab's actions, for scripted checks (the buttons below call exactly these). */
-export const questLab = { putOnBoard, tick, completeInShop, fight };
+export const questLab = { putOnBoard, tick, completeInShop, fight, replayComplete, replayEvolve };
 
 export function QuestFxLab(): JSX.Element {
   const cards = useMemo(QUEST_CARDS, []);
@@ -120,6 +149,10 @@ export function QuestFxLab(): JSX.Element {
           <button type="button" className="btn" data-questlab="complete" onClick={run(completeInShop)}>Complete in the Shop</button>
           <button type="button" className="btn" data-questlab="fight" onClick={run(() => fight('mine'))}>Fight (completes in combat)</button>
           <button type="button" className="btn" data-questlab="fight-enemy" onClick={run(() => fight('enemy'))}>Fight, enemy side</button>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className="btn" data-questlab="replay-complete" onClick={run(replayComplete)}>Replay Quest complete (look only)</button>
+          <button type="button" className="btn" data-questlab="replay-evolve" onClick={run(replayEvolve)}>Replay evolve flip (look only)</button>
         </div>
         {note && <div style={{ fontWeight: 700 }}>{note}</div>}
       </div>

@@ -1,4 +1,4 @@
-import { memo, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { damageMeterOf } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { grantedTriggersOfSnapshot } from './grantedTriggers';
@@ -12,6 +12,8 @@ import { keepIfSame, runSansPreviews } from './combatRun';
 import { perfMonitor } from './perfMonitor';
 import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import type { UnitFrame } from './useCombatReplay';
+import { questEvolveSource } from './questFxConfig';
+import { awaitEvolveSwap } from './evolveHold';
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the
@@ -42,7 +44,26 @@ const sameKeywords = (a: string[], b: string[]): boolean =>
   a === b || (a.length === b.length && a.every((k, i) => k === b[i]));
 
 /** A combat unit — the same Card as recruit, wrapped for animations and the DS ring. */
-function UnitInner({ u, side, anim, framePulse, holdStep }: UnitProps) {
+function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
+  // QUEST EVOLVE (owner direction 2026-11-29): the evolve is a flip, and the card becomes its new form at the
+  // edge-on instant, not when the engine's `ascend` lands (the start of its beat). So when this unit's card turns
+  // into the Quest form OF the card it was, it keeps drawing the old face (Quest paid) until the flip releases it
+  // (`evolveHold.ts`: the evolve beat claims and releases; unclaimed, it releases itself in a moment). State adjusted
+  // during render, only on a card change, so an ordinary beat costs one comparison. Stats are never held.
+  const [face, setFace] = useState<{ uid: string; cardId: string; heldFrom: string | null }>({ uid: live.uid, cardId: live.cardId, heldFrom: null });
+  if (face.uid !== live.uid || face.cardId !== live.cardId) {
+    const evolved = face.uid === live.uid && questEvolveSource(live.cardId) === face.cardId;
+    setFace({ uid: live.uid, cardId: live.cardId, heldFrom: evolved ? face.cardId : null });
+  }
+  const heldFrom = face.uid === live.uid && face.cardId === live.cardId ? face.heldFrom : null;
+  useEffect(() => {
+    if (!heldFrom) return;
+    return awaitEvolveSwap(live.uid, () => setFace((f) => (f.heldFrom ? { ...f, heldFrom: null } : f)));
+  }, [heldFrom, live.uid]);
+  const heldDef = heldFrom ? CARD_INDEX[heldFrom] : undefined;
+  const u: UnitFrame = heldDef
+    ? { ...live, cardId: heldDef.id, name: heldDef.name, tribe: heldDef.tribe, tribe2: heldDef.tribe2, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true, minionQuestStopped: undefined }
+    : live;
   // How many units actually re-rendered this second — the memo above is supposed to keep this at 1–3 per
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');

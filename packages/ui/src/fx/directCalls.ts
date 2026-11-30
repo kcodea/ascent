@@ -54,9 +54,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // follows the card, fired by literal id from its hook.
   'funeral-on-loan': ['useOnLoanFx.ts'],
   'click-puff': ['Recruit.tsx'],
-  // QUEST (minion keyword, 2026-11-29): the Quest-complete effect and the two halves of the evolve, in both phases.
+  // QUEST (minion keyword, 2026-11-29): the exclamation point's burst (sparks and dust) and the evolve's new-face
+  // sparks and ring, in both phases.
   'minion-quest-complete': ['questFx.ts'],
-  'minion-evolve-gather': ['questFx.ts'],
   'minion-evolve': ['questFx.ts'],
   // The Reactive Cursor swap burst (owner-authored 2026-11-28): fires at the cursor when it changes to a tribe pointer.
   'cursor-swap-burst': ['reactiveCursor/cursorBurst.ts'],

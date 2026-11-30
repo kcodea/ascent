@@ -577,4 +577,22 @@ export const KEYWORDS_RULES: GameRule[] = [
     contentIds: ["n2_tripleseeker"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
+  {
+    id: "R-RICOCHET-01",
+    title: "Ricochet: when this attacks, half its damage (rounded up) also hits 2 random other enemy minions, in the swing's clash",
+    statement: "Ricochet (badge RC) triggers when its minion attacks, once per swing. Half the damage the swing deals its target (Attack, doubled by a Critical Strike), rounded up, is also dealt to 2 distinct random enemy minions still standing, never the swing's target and never the hero, picked on the fight's seeded stream. With one other enemy it hits that one; with none, nothing. Each hit is ordinary damage dealt by the attacker: a Ward absorbs it, the struck minions do not hit back, and a kill is the attacker's. It is part of the swing's simultaneous clash, like Cleave: its hits land after the main hit and the retaliation, and its deaths resolve with the clash's, where Cleave's sit (splash victims, then the target, then the attacker). Combat only, both sides alike. Pit Lord has it instead of Cleave; it is in no keyword grant pool.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "i want a new type of keyword - collateral damage -> half of this minion's damage is also dealt to 2 random enemy minions. give pitlord collateral damage instead of cleave, adn make an animation for this effect as it'll be re-used." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "call the keyword Quake instead of collateral damage" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "let's try ricochet" },
+      { kind: "card-text", ref: "dm_pitlord", quote: "**Ricochet.** After this attacks, deal **4** damage to all enemies." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the Ricochet block in the clash, `tagRicochetHit`); packages/core/src/types.ts (RICOCHET_TARGETS, ricochetSplashAmount); packages/ui/src/ricochetFx/; packages/ui/src/choreo/channels/ricochetHits.ts" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-30 for Cascades (Set 5, not live). Builder readings the owner has not confirmed: the glossary wording; it triggers on attacking only; the amount is half the swing's damage (Crit included) rounded up, read before the target's Ward; it never hits the target or the hero; the targets are minions still standing when the splash lands (a neighbour Cleave already felled is not picked; one Cleave hit and left standing can be, and takes both); Execute rides it as it rides Cleave's splash; its deaths resolve with the clash's, splash victims first; Engraved keeps it like Cleave; it is in no grant pool, Discover, rune or hero power.",
+    example: "A 7 Attack Pit Lord attacks a Taunt with four other enemies on the board: the Taunt takes 7, and two of the other four, picked at random, take 4 each. Neither hits back.",
+    contentIds: ["dm_pitlord", "dm_sparky"],
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/ricochet.test.ts", "packages/ui/src/choreo/ricochetBeat.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
 ];

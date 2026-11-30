@@ -29,8 +29,12 @@ export const QUEST_FX = {
   burstAtMs: 660,
   /** The Quest-complete BEAT: how long the clock holds it before the next beat (its evolve, or the fight). */
   completeMs: 1000,
-  /** How long the last sparks and dust of the completion live (the scene outlives its beat a little). */
-  completeSceneMs: 1320,
+  /**
+   * How long the completion's picture lives. Round 6 (owner 2026-11-30, "the quest animation to go off first fully,
+   * then a discover or whatever would happen after"): it is the beat itself, no longer 1320: every spark, shard, ember
+   * and puff of the burst is gone by the time the reward (or the evolve) starts.
+   */
+  completeSceneMs: 1000,
   // ── Evolve (the segments sum to `evolveMs`) ──
   chargeMs: 400,
   squashMs: 80,
@@ -53,11 +57,17 @@ export const QUEST_FX = {
   /** The ring and sparks leave the card this long after the flip back begins. */
   revealAfterEdgeMs: 40,
   evolveSceneMs: 1900,
-  /** The done tally's pop and collapse (`.stepcounter.questdone`): it waits `tallyDelayMs` (the burst), then plays. */
+  /**
+   * The done tally (`.stepcounter.questdone`): it POPS on the tick itself (cause), the exclamation lands eight frames
+   * later (effect), and at `tallyDelayMs` (the burst) it pops again and collapses with the mark. One-shot, 1100 ms.
+   */
   tallyDelayMs: 640,
   tallyFlareMs: 1100,
-  /** End of Turn: the tally ticks full this long before the completion starts (tally, then exclamation, then evolve). */
-  eotTallyLeadMs: 150,
+  /**
+   * End of Turn: how long after the tally ticks full the completion starts. 0 (round 6): the tally pops on the tick
+   * and the emblem, which shows `slamMs` before it lands, arrives eight frames later. 150 left 17 dead frames.
+   */
+  eotTallyLeadMs: 0,
 } as const;
 
 /** The evolve's landmarks (ms at 1x), derived from the segments above. */

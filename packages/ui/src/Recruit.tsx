@@ -252,6 +252,7 @@ import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
+import { NO_QUEST_REWARD_HOLD, QUEST_REWARD_AT_MS, questRewardHold } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -2045,7 +2046,14 @@ export function Recruit() {
     // Each buffer takes its turn (two Beardsleys bite one after the other; R-FX-BUFF-WATCHER-01).
     const srcRanks = buffSourceRanks(moments.flatMap((m) => (m.kind === 'minionBuffed' && m.sourceCardId ? [{ sourceCardId: m.sourceCardId, sourceUid: m.sourceUid }] : [])));
     // One bite per Beast however many buffers hit it; every buffer still plays its watcher (oneBitePerTarget).
-    const stops = perfMonitor.measure('recruit:moment cues', () => oneBitePerTarget(moments).map((m) => runRecruitMomentCues(m, {
+    // A Quest's "Give minions in the Shop +A/+H" reward: its Shop-wide aura waits for the Quest beat (owner 2026-11-30).
+    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff';
+    const late: number[] = [];
+    for (const m of moments) {
+      if (!questAura(m)) continue;
+      late.push(window.setTimeout(() => { runRecruitMomentCues(m, { cardIdOf: (uid) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null, measure: (uid) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; } }); }, QUEST_REWARD_AT_MS));
+    }
+    const stops = perfMonitor.measure('recruit:moment cues', () => oneBitePerTarget(moments.filter((m) => !questAura(m))).map((m) => runRecruitMomentCues(m, {
       delayMs: m.kind === 'minionBuffed' && m.sourceUid ? buffSourceDelayMs(srcRanks.get(m.sourceUid)) : 0,
       // Read through the REF, not a captured `run`: a cascade outlives the action that started it, so a card
       // sold or tripled mid-sweep should resolve against the board as it is THEN, not as it was at dispatch.
@@ -2058,7 +2066,7 @@ export function Recruit() {
       // on a `shopRubied` span the cue calls it ONCE, so the whole shop volley is a single gem sound.
       onLand: m.kind === 'rubyLanded' || m.kind === 'shopRubied' ? () => sfx.gemApply() : undefined,
     })));
-    return () => { for (const stop of stops) stop(); };
+    return () => { for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); };
     // ONLY the moment counters. Depending on `run` would re-run this on every dispatch — buy, sell, freeze,
     // refresh, drop — to discover it had nothing to do, which is strictly worse than the per-effect code it
     // replaced (that watched its own seq). The board is read through `runRef` instead, so it is not a dep.
@@ -2480,8 +2488,37 @@ export function Recruit() {
      the Runeforge covering it). Parked during render, below the wipe state, so no frame paints the golden early. */
   const [gildHold, setGildHold] = useSwapState<HeldGild | null>(null, swapped);
   const [gildTriplesSeen, setGildTriplesSeen] = useSwapState(run.triplesMade ?? 0, swapped);
-  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || gildHold?.uid === uid;
-  const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
+  // QUEST (minion keyword): the Shop's Quest stamp state (read below by the hand / board holds and the evolve hold).
+  const questFxSeq = run.minionQuestFxSeq ?? 0;
+  const [questDoneSeq, setQuestDoneSeq] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
+  const [questSeqSeen, setQuestSeqSeen] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
+  const [questSwapped, setQuestSwapped] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  /** A Quest's completion is still playing in the Shop: an overlay its reward opened (a Discover) waits for it. */
+  const questFxBusy = run.phase !== 'combat' && questDoneSeq !== questFxSeq;
+  /**
+   * THE REWARD WAITS FOR THE QUEST (owner 2026-11-30, `questFx/questRewardHold.ts`): while a Quest paid by a Shop action
+   * plays, what its reward put on screen is held back, derived during render so the commit's own frame never shows it:
+   * a granted card stays out of the hand (or off the board), the Shop offers keep their old stats, the Gold pill its old
+   * forecast. It all lands when the Quest beat ends (`questDoneSeq`). A Quest paid on a Start of Turn beat is held by
+   * that beat instead (`planSotBeats`' Quest lead), and an evolve by its own chain.
+   */
+  const questRewardHeld = useMemo(() => {
+    if (!questFxBusy) return NO_QUEST_REWARD_HOLD;
+    const sotPaid = new Set((run.sotBeatFx ?? []).flatMap((b) => (b.source.kind === 'minion' ? [b.source.uid] : [])));
+    return questRewardHold(run, (run.minionQuestFx ?? []).filter((q) => q.reward !== 'evolve' && !sotPaid.has(q.uid)));
+  }, [questFxBusy, run.hand, run.board, run.minionQuestFx, run.sotBeatFx]);
+  // …and a Quest's Shop buff: every offer's number is withheld until the Quest beat ends, then rolls in (`holdStat`).
+  // A layout effect, so the commit's own paint already shows the old numbers.
+  const questShopBuffSeqRef = useRef(questFxSeq);
+  useLayoutEffect(() => {
+    if (questShopBuffSeqRef.current === questFxSeq) return;
+    questShopBuffSeqRef.current = questFxSeq;
+    const buff = questRewardHeld.shopBuff;
+    if (!buff) return;
+    for (const o of run.shop) holdStat(o.uid, buff, { origin: 'cue', startAt: QUEST_REWARD_AT_MS });
+  }, [questFxSeq, questRewardHeld.shopBuff, run.shop]);
+  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || gildHold?.uid === uid || questRewardHeld.hand.has(uid);
+  const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold || questRewardHeld.hand.size ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
   /* WHISPER DISSIPATE (owner 2026-10-14, `whisperDissipate.ts`). On End Turn every unused Whisper plays its drift-and-fade
      in the hand row while the End-of-Turn beats and the combat transition run (never delaying them). The commit removes
      it from `run.hand`; the row then holds it as a GHOST at its slot until its own fade ends, and drops it the moment the
@@ -2662,12 +2699,6 @@ export function Recruit() {
   //                  screen swap never replays a stale stamp)
   //   questSeqSeen   the stamp the effect has started on (`questSwapped` belongs to it)
   //   questSwapped   the uids of that stamp whose card has already swapped
-  const questFxSeq = run.minionQuestFxSeq ?? 0;
-  const [questDoneSeq, setQuestDoneSeq] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
-  const [questSeqSeen, setQuestSeqSeen] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
-  const [questSwapped, setQuestSwapped] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
-  /** A Quest's completion is still playing in the Shop: an overlay its reward opened (a Discover) waits for it. */
-  const questFxBusy = !inCombat && questDoneSeq !== questFxSeq;
   const questEvolveHold = useMemo<ReadonlyMap<string, string>>(() => {
     if (inCombat || questDoneSeq === questFxSeq) return EMPTY_TRANSFORMS;
     const swappedNow = questSeqSeen === questFxSeq ? questSwapped : EMPTY_UIDS;
@@ -4691,7 +4722,9 @@ export function Recruit() {
     const sotOff = sotHolds.board;
     // …and a golden whose Start-of-Turn gild is parked (a full hand puts it on the board; R-SOT-GILD-01).
     const gildOff = gildHold?.uid;
-    const board = sotOff?.size || gildOff ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff) : run.board;
+    // …and a card a Quest's reward overflowed onto the board waits for the Quest beat to end (`questRewardHeld`).
+    const questOff = questRewardHeld.board;
+    const board = sotOff?.size || gildOff || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff && !questOff.has(c.uid)) : run.board;
     if (chooseOnePreview) {
       const out = [...board];
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
@@ -4729,7 +4762,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold, eotQuestPaid]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold, eotQuestPaid, questRewardHeld.board]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -6621,7 +6654,11 @@ export function Recruit() {
         ancient: cue.source.kind === 'hero' ? ancientOfLabel(cue.source.label, pickedAncientOf(runRef.current)) : undefined,
       });
     };
-    const plan = planSotBeats(beats);
+    // A Quest paid on a beat: its reward lands after the Quest complete (and its evolve) has played (owner 2026-11-30).
+    const plan = planSotBeats(beats, (b) => {
+      const q = b.source.kind === 'minion' ? questSotPendingRef.current.get(b.source.uid) : undefined;
+      return q ? QUEST_REWARD_AT_MS + (q.reward === 'evolve' ? QUEST_FX.evolveMs : 0) : undefined;
+    });
     // Each given keyword's look stays hidden until its beam lands (the launch re-arms the hold on time).
     for (const cue of plan.cues) if (cue.kind === 'keyword' && isBeamKeyword(cue.keyword)) holdKeywordLook(cue.keyword, cue.uid, cue.at + 600);
     for (const cue of plan.cues) {
@@ -9481,7 +9518,7 @@ export function Recruit() {
         roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} frozen={!!run.frozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
-        nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0)} afterNextGold={goldForecast.afterNext} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
+        nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
         combatRoundNo={combatRound(run.lobby, run.wave)}
         onSummary={openSummary} onEndTurn={endTurnStable} onEndCombat={endCombat} onFreeze={onFreeze} onRefresh={onRefresh} onUpgrade={onUpgrade} onSkip={skipCombat}
       />

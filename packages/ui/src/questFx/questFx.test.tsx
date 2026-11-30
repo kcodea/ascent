@@ -45,7 +45,7 @@ const stopDeps = { sfx: () => undefined, retireFx: () => 0, clearParticles: () =
 const FRAME = 1000 / 60;
 const E = Texture.EMPTY;
 const fakeTex = (): QuestFxTextures => ({
-  glow: E, star: E, shade: E, rim: E, emblem: E, emblemWhite: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
+  glow: E, star: E, shade: E, rim: E, emblem: E, emblemWhite: E, emblemGlow: E, glyphRing: E, ember: E, drop: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
   spark: E, flare: E, lens: E, edge: E, markW: 224, markH: 400, glyphH: 250,
 });
 
@@ -102,7 +102,10 @@ describe('the timing table', () => {
     expect(MARK_SHAPE.gap).toBeGreaterThanOrEqual(0.12);
     expect(MARK_SHAPE.gap).toBeLessThanOrEqual(0.15);
     expect(MARK_SHAPE.dotOverStemTop).toBeLessThanOrEqual(1);
-    expect(QUEST_FX.eotTallyLeadMs).toBeGreaterThan(0); // End of Turn: the tally ticks before the completion starts
+    // End of Turn: the tally ticks (and pops) first and the emblem lands 6 to 8 frames after it, never later (critic D6).
+    expect(QUEST_FX.eotTallyLeadMs).toBeGreaterThanOrEqual(0);
+    expect(QUEST_FX.eotTallyLeadMs + QUEST_FX.arriveAtMs - QUEST_FX.slamMs).toBeGreaterThanOrEqual(100);
+    expect(QUEST_FX.eotTallyLeadMs + QUEST_FX.arriveAtMs - QUEST_FX.slamMs).toBeLessThanOrEqual(134);
   });
 });
 

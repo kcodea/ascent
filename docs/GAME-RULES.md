@@ -3261,17 +3261,28 @@ Details as built:
   other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
   summoned or Risen body, a body that died) wears none, and a paid Quest wears none.
 - **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
-  need an evolve animation"). Quest complete: an exclamation point pops in over the minion, holds a beat, and bursts into sparks and dust (about
-  0.7 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
+  need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
+  the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
+  the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
   ring going out, and lands (about 1.2 s). The first look (a gold streak and a light column) was rejected by the owner
   on 2026-11-30 and rebuilt to his description. The evolve is its OWN combat beat, held for its full length, after the
   Quest complete beat; an evolve earned at End of Turn plays on the Shop board before the fight starts.
   In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat
   (`choreo/questBeats.ts`): right before that minion's `ascend` when the reward is an evolve, else before the next
   swing. A minion that dies as it completes keeps the silent rider. One table of times (`questFxConfig.ts`
-  `QUEST_FX`) drives the combat clock and the Shop sequence. Tara's ascension is untouched. **Known gaps:** an evolve
-  earned at End of Turn plays nothing (the fight opens on the new form); a reward paid at the start of the next Shop
-  is wired to that minion's Start of Turn beat but was never watched; the effects have no reduced-motion handling.
+  `QUEST_FX`) drives the combat clock and the Shop sequence. Tara's ascension is untouched.
+- **The Quest goes off first, then its reward** (owner, Claude Code session, 2026-11-30: "For quest rewards, I want
+  the quest animation to go off first fully, then a discover or whatever would happen after"). The engine pays the
+  reward where it always has; the screen holds it until the Quest complete beat has ended (its arrival, hold, burst and
+  settle, 1 s), and nothing of the burst is left on screen when the reward appears. In the Shop: a Discover opens after
+  it, a granted card (a Card reward, a Triple Reward) enters the hand after it (or the board, when a full hand sent it
+  there), the Shop offers' numbers and the Shop-wide aura of a Shop buff land after it, and the Gold pill's next-turn
+  figure moves after it (`questFx/questRewardHold.ts`). At the start of the next Shop, a Quest paid on its Start of Turn
+  beat plays first and the beat's payoff lands after it (`planSotBeats`' Quest lead). In a fight only an evolve pays,
+  and the evolve beat waits for the whole Quest complete beat. Presentation only: a skip lands everything at once and
+  reaches the same state.
+  Reduced motion: the exclamation point fades in and out where it stands, and the evolve dissolves through a soft
+  veil of light (no shake, lift or flip).
 - Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
   own text instead).
 

@@ -9551,23 +9551,28 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   45% { transform: translateX(-50%) scale(1.28); }
   100% { transform: translateX(-50%) scale(1); }
 }
-/* QUEST (minion keyword): THE DONE TALLY. The moment a Quest is paid its tally reads N/N in gold, waits for the
-   exclamation point to burst (QUEST_FX.tallyDelayMs), then pops and collapses with it (Card.tsx `questFlare`, removed
-   after QUEST_FX.tallyFlareMs = this delay + animation). ONE-SHOT, transform / opacity only: the gold is static. */
+/* QUEST (minion keyword): THE DONE TALLY. The moment a Quest is paid its tally reads N/N in gold and pops,
+   waits for the exclamation point to burst (QUEST_FX.tallyDelayMs), then pops and collapses with it (Card.tsx
+   `questFlare`, removed after QUEST_FX.tallyFlareMs). ONE-SHOT, transform / opacity only: the gold is static. */
 .stepcounter.questdone {
   color: #ffd95a;
   /* Its own layer for the pop: a scaling glyph with a text-shadow is otherwise re-rastered every frame (the 20 ms
      frame measured at the burst, 2026-11-30). One short one-shot, so the layer is gone with the element. */
   will-change: transform, opacity;
-  animation: questdone 460ms cubic-bezier(0.2, 0.9, 0.3, 1) 640ms both;
+  animation: questdone 1100ms linear both;
 }
+/* Round 6: it pops ON THE TICK (0 to 180 ms: the cause, before the exclamation lands), holds, then at 640 ms (the
+   burst, QUEST_FX.tallyDelayMs) pops again and collapses with the mark. */
 @keyframes questdone {
   0% { transform: translateX(-50%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  26% { transform: translateX(-50%) scale(1.9); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.7); }
+  6% { transform: translateX(-50%) scale(1.45); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  16% { transform: translateX(-50%) scale(1); opacity: 1; }
+  58.2% { transform: translateX(-50%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  69% { transform: translateX(-50%) scale(1.9); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.7); }
   100% { transform: translateX(-50%) scale(0.1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stepcounter.questdone { animation: questfade 460ms linear 640ms both; }
+  .stepcounter.questdone { animation: questfade 460ms linear 640ms both; } /* no pop: a fade with the burst */
 }
 @keyframes questfade { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* Repeatable-quest progress (Hoard Spark X/4) — the same combat step-counter numerals, moved ABOVE the badge. */

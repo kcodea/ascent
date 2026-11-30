@@ -18189,7 +18189,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'sold out), the pack joins the counter and its price leaves the wallet the moment it is bought, and the purchase is sent '
       + 'behind it. Purchases are sent one at a time, in order, so each answer\x27s balance is exact and the wallet shows it less '
       + 'the prices still waiting. A confirmed purchase changes nothing on screen. A refused one (or one with no answer) is '
-      + 'taken back: the pack leaves the counter, its price returns, and the reason is said. A pack whose purchase is not yet '
+      + 'taken back: the pack leaves the counter and flies back to its place on the shelf from wherever it is (the counter, the '
+      + 'player\x27s hand, the pedestal), its price returns, and the reason is said; when its place is not on the shelf shown it '
+      + 'fades where it is. A pack whose purchase is not yet '
       + 'confirmed cannot be opened: a play of it waits and starts by itself when the purchase is confirmed, or is dropped if '
       + 'the purchase is refused. A purchase is still never charged twice.',
     domain: 'foundation',
@@ -18197,12 +18199,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'there is some pretty sizeable delay when purchasing a card pack from shop and it registering and actually being added to the counter. is there a way to improve this so its immediate?' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (choosing between landing at once and a faster server)', quote: 'Yes, land instantly' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'fix the refused packs flying back to the shelf' },
       { kind: 'code', ref: 'feat/pack-buy-instant: packages/ui/src/progression/packShop/PackShop.tsx (purchase: the provisional pack and the wallet drain at once; queueRef + sendNext: one server call at a time; answered: confirm or take back; playAfterRef: a play of a provisional pack waits)' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-11-29 (feat/pack-buy-instant). PARTIAL on one point: a refused pack leaves the counter where it '
-      + 'stands (the wallet pulses, the refuse sound plays, the reason is said); it does not yet fly back to the shelf.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-29' },
+      'Conforms as of 2026-11-30 (fix/pack-refused-return: shopScene.ts takeBack; shopMotion.ts refusedFrom, stepReturn). Until '
+      + 'then a refused pack vanished from where it stood. A refused box flies back as one pack, and nothing flies while another '
+      + 'pack is being played (the counter is faded out then). The tests pin when the scene is told, where the pack sets off '
+      + 'from and the flight; the scene drawing it is not itself under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
   {
     id: 'R-PROG-PACK-15',

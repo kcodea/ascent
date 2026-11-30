@@ -3,6 +3,7 @@ import {
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
   parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, softDead, staggerArrivals,
   stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt, roomFadeTo,
+  newReturnFlight, refusedFrom, stepReturn,
   CHARGE_LIFT, CHARGE_SWAY, CHARGE_DRIFT, PULSE_POP, WARP_REACH,
 } from './shopMotion';
 
@@ -328,5 +329,66 @@ describe('the room outlasts the cards (R-PROG-PACK-21)', () => {
     expect(roomFadeTo(true, true, 0.5)).toBe(0);
     expect(roomFadeTo(true, false, -1)).toBe(0); // played with no charge: the room leaves with the cards
     expect(roomFadeTo(false, true, -1)).toBe(1);
+  });
+});
+
+describe('a refused purchase flies back to the shelf (R-PROG-PACK-14)', () => {
+  const ids = new Set(['pending:1']);
+  const goal = { x: 400, y: 200, h: 300, rot: 0, alpha: 1 };
+  const start = () => Object.assign(newReturnFlight(), { x: 700, y: 900, h: 150, rot: 0.1, alpha: 1, lie: 40, glow: 0.5 });
+
+  it('sets off from wherever the refused pack is drawn', () => {
+    // resting on the counter, nothing (or another pack) in hand
+    expect(refusedFrom('idle', null, null, ids, 'rare', true)).toBe('counter');
+    expect(refusedFrom('heldShelf', 'epic', null, ids, 'rare', true)).toBe('counter');
+    expect(refusedFrom('heldHand', 'h1', null, ids, 'rare', true)).toBe('counter');
+    // carried, on its way to the pedestal, or on it
+    for (const ph of ['heldHand', 'toHandBack', 'toPedestal']) expect(refusedFrom(ph, 'pending:1', null, ids, 'rare', true)).toBe('carried');
+    expect(refusedFrom('idle', null, 'pending:1', ids, 'rare', true)).toBe('carried');
+    // still travelling in from the shelf; a newer purchase of the same pack travelling in is not this one
+    expect(refusedFrom('toHand', 'rare', null, ids, 'rare', true)).toBe('carried');
+    expect(refusedFrom('toHand', 'rare', null, ids, 'rare', false)).toBe('counter');
+    expect(refusedFrom('toHand', 'epic', null, ids, 'rare', true)).toBe('counter');
+    // another pack is being played (the counter is faded out): nothing flies over it
+    expect(refusedFrom('idle', null, 'h1', ids, 'rare', true)).toBe('none');
+    expect(refusedFrom('toPedestal', 'h1', null, ids, 'rare', true)).toBe('none');
+  });
+
+  it('moves toward its place without overshoot, stands up, and lands on it exactly', () => {
+    const r = start();
+    let n = 0, d = Infinity, done = false;
+    while (!done && n < 200) {
+      done = stepReturn(r, goal, false, 1);
+      const now = Math.hypot(goal.x - r.x, goal.y - r.y);
+      expect(now).toBeLessThan(d + 1e-9);
+      d = now; n++;
+    }
+    expect(done).toBe(true);
+    expect(n).toBeGreaterThan(20); // a flight, not a jump
+    expect(n).toBeLessThan(90);
+    expect(r).toEqual({ ...goal, lie: 0, glow: 0 });
+  });
+
+  it('fades where it is when its place is not on the shelf shown', () => {
+    const r = start();
+    let n = 0;
+    while (!stepReturn(r, null, false, 1) && n < 200) n++;
+    expect(n).toBeLessThan(60);
+    expect([r.x, r.y, r.alpha]).toEqual([700, 900, 0]);
+  });
+
+  it('fades on its way when hidden, and is done once it is gone', () => {
+    const r = start();
+    let n = 0;
+    while (!stepReturn(r, goal, true, 1) && n < 200) n++;
+    expect(r.alpha).toBe(0);
+  });
+
+  it('covers the same ground at any frame rate', () => {
+    const a = start(), b = start();
+    for (let i = 0; i < 10; i++) stepReturn(a, goal, false, 1);
+    for (let i = 0; i < 20; i++) stepReturn(b, goal, false, 0.5);
+    expect(a.x).toBeCloseTo(b.x, 6);
+    expect(a.h).toBeCloseTo(b.h, 6);
   });
 });

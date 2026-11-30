@@ -9897,7 +9897,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "demon"
     ],
     "keywords": [
-      "C"
+      "RC"
     ],
     "tags": [
       "tier:5"

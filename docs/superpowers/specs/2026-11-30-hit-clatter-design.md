@@ -12,8 +12,9 @@ Each point is marked **[owner]** (said by the owner), **[proposed]** (shown to t
 - **[owner]** Effects increase as damage dealt increases. Large attacks increase reactions.
 - **[owner]** Massive attacks make nearby units slightly clatter too, "almost like an aftershock".
 
-Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `choreo/channels/impact.ts`), so a
-5,000 hit moves a card no more than a 12 does.
+Today's reactions do not scale with damage at all. `hitPower` (`choreo/channels/impact.ts`) is fed the attack event's
+`swing`, which is the Flurry swing INDEX (0 or 1; `simulate.ts` emits `swing: s`), so every hit plays at power 0.9. Only the
+attacker's Attack badge (500+) changes the effect. This must be fed the `dmg` amount instead.
 
 ## Goals
 
@@ -56,7 +57,17 @@ Today's reactions are nearly flat and stop growing at 12 damage (`hitPower` in `
   |---|---|---|---|---|---|---|---|
   | strength | 0.21 | 0.30 | 0.46 | 0.59 | 0.73 | 0.89 | 1 |
 
-- **[proposed]** Large starts at 150 and massive at 500, so early fights never produce an aftershock.
+- **[owner]** Four tiers by damage: **small** up to 49, **medium** 50 to 149, **large** 150 to 499, **massive** 500 and up.
+- **[call]** Tiers decide which extras play; tilt, bounce and ring-out still climb smoothly inside and across them, so 149
+  and 150 do not look like two different animations.
+
+  | tier | clatter | extras |
+  |---|---|---|
+  | small | short rattle | none |
+  | medium | a firmer tumble, one clear bounce | a little more dust |
+  | large | deep tumble, several bounces | heavier dust, death wait |
+  | massive | full clatter | dust ring, aftershock, board shake, thud, longest death wait |
+
 - **[proposed]** A hit blocked by a Ward: a light rattle (**[call]** strength 0.15) and no aftershock. A hit with no
   `dmg` and no Ward event (an immune target, or zero damage) gives no clatter.
 - **[call]** Every damage source clatters, not just melee: Cleave splash, ricochet, spells, Echo damage. Several hits on
@@ -105,9 +116,8 @@ Its authored hit-stop and held pose are otherwise unchanged; the attacker clatte
 
 ### Effects that grow with damage
 
-- **[call]** The default spark burst, dust and pulse grow by damage past today's cap of 12, with a ceiling so they never
-  hide the board: up to 1.6x today's maximum size at 5,000. The burst follows damage to the **defender**; below 12 it
-  looks as it does today. A Ward-blocked hit keeps today's burst.
+- **[call]** The default spark burst, dust and pulse follow damage to the **defender**: today's power (0.9) on the smallest
+  hits, climbing with strength to 2.0 at 5,000 (the ceiling `hitPower` was written for). A Ward-blocked hit keeps 0.9.
 - **[call]** Large: a heavier dust billow. Massive: plus one low dust ring along the aftershock, a short board shake and a
   low thud layered under the hit. Reuse existing defs, shake keyframes and clips; author no new art.
 - **[call]** Authored keyword, crit and milestone effects keep their size. They still get the clatter, aftershock, shake
@@ -136,8 +146,10 @@ Two questions were asked and answered with one "B". **[call]** It is read as the
 
 1. **Back-to-back massive hits: every 500+ hit sends a full aftershock.** No fade, cooldown or higher bar (one per beat
    still applies). The worst case to profile is therefore an aftershock on every swing of a full 7v7.
-2. **Milestone (pink / purple / blue) hit effects keep their authored size.** Dust, ring, shake and thud carry massive
-   hits, so the default burst's growth covers roughly 12 to 499 plus sub-500 attackers with multiplied damage.
+2. **Milestone (pink / purple / blue) hit effects: the owner is considering retiring them for now.** They play on a melee
+   hit, on the attacker's shown Attack badge at contact (500 / 2,000 / 5,000), not on damage dealt, and only when Execute,
+   Cleave, Flurry or crit does not outrank them. Retiring = unbinding the three `attackHitMilestone4/5/6` rows, keeping the
+   defs, so the default burst (which scales) plays at every size. The coloured damage-number burst is separate and stays.
 
 ## Verification
 

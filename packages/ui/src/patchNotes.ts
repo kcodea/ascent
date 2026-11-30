@@ -71,6 +71,10 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Balance',
+        text: 'Glider rune now costs 3 (was 1) and gives a Dragon +4/+4 (was +6/+5) whenever you play a card.',
+      },
+      {
+        category: 'Balance',
         text: 'The Outskirts balance: Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Grim and Runic Beetle.',
         details: [
           'Vicious now gives a summoned Beast +3/+4 (was +5/+5). Each improve adds +3/+4.',

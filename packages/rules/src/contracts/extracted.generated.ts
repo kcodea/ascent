@@ -37213,7 +37213,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "tags": [
       "runeforge:basic",
-      "cost:1"
+      "cost:3"
     ],
     "effects": [
       {
@@ -37221,8 +37221,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 6,
-            "health": 5
+            "attack": 4,
+            "health": 4
           }
         }
       }

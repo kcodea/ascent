@@ -223,8 +223,8 @@ describe('Rune of the Runic Hoard — every spell cast gives 3 random Dragons +3
 });
 
 describe('Rune of the Glider / Draconic Curiosity / the Dragon\'s Pantry — the data', () => {
-  it('Glider is +6/+5; Curiosity pays on a BUY (see runeBatchAug20); the Pantry hands a Dragon + a Shop spell', () => {
-    expect(RUNE_INDEX['rune_glider']!.reward).toEqual({ kind: 'runeGlider', attack: 6, health: 5 });
+  it('Glider is +4/+4; Curiosity pays on a BUY (see runeBatchAug20); the Pantry hands a Dragon + a Shop spell', () => {
+    expect(RUNE_INDEX['rune_glider']!.reward).toEqual({ kind: 'runeGlider', attack: 4, health: 4 }); // owner balance 2026-11-30
     expect(RUNE_INDEX['rune_dragons_pantry']!.reward).toEqual({ kind: 'runeThreshold', meter: 'playDragon', per: 5, grantSpell: 1, grantRandomTribe: 'dragon' });
     expect(RUNE_INDEX['rune_draconic_curiosity']!.text).toBe('When you buy a **Dragon**, get a random **spell**.');
   });

@@ -346,7 +346,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'passive' family · 14 cards",
     "statement": "All 14 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "15 effect factories across 14 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "14 effect factories across 14 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Griff: \"When a friendly Beast dies, summon this from your hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 2 more",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [

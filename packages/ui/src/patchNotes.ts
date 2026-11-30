@@ -57,6 +57,21 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-11-30',
+    label: 'More Variety In Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Packs give a better mix: minion skins are now at most 45% of the cards of any rarity, so you see more card plates, portrait frames, hero skins, titles, emotes and attack animations.",
+        details: [
+          "Minion skins are by far the biggest group of cosmetics, so picking evenly from everything made about three quarters of all cards minion skins.",
+          "Inside minion skins, and inside everything else, every item of a rarity is still equally likely. The rarity odds are unchanged.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
     changes: [
       {
         category: 'Systems',

@@ -41,6 +41,8 @@ const SECRET = read('2026-11-03-secret-plushie-plate.sql');
 const PACKS = read('2026-12-01-packs.sql');
 /** Roll version 3 (every item of the rolled rarity equally likely, R-PROG-PACK-17): runs right after the packs file. */
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
+/** Roll version 4 (the minion-skin cap, R-PROG-PACK-21): runs right after it. */
+const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -120,6 +122,7 @@ beforeAll(async () => {
   await db.exec(SECRET);
   await db.exec(PACKS);
   await db.exec(PER_ITEM);
+  await db.exec(SKIN_CAP);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -246,6 +249,44 @@ describe('the roll refuses malformed input', () => {
     expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros))).toBe('no error');
   });
 
+  it('the minion-skin cap is read live: a retune matches rollPack, absent is no cap, a bad value is a missing config', async () => {
+    const u = await newUser();
+    const r = rand(45);
+    const look = LOOKS[0]!;
+    try {
+      for (const cap of [0, 20, 60, 100, undefined]) {
+        const eco = { ...DEFAULT_PACK_ECONOMY, skinCapPercent: cap ?? 100 };
+        await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify({ ...DEFAULT_PACK_ECONOMY, skinCapPercent: cap })]);
+        for (let k = 0; k < 40; k++) {
+          const draws = Array.from({ length: 15 }, r);
+          expect(await sqlRoll(u, look, draws), String(cap)).toEqual(rollPack({ look, owned: [], draws, catalog: CATALOG, eco }));
+        }
+      }
+      for (const bad of ['-1', '101', '45.5', '"45"', 'null']) {
+        await db.query("update public.pack_config set economy = jsonb_set(economy, '{skinCapPercent}', $1::jsonb) where id = 1", [bad]);
+        expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros)), bad).toContain('pack_config_missing');
+      }
+      // the migration keeps a cap already set, and adds 45 where there is none
+      await db.query("update public.pack_config set economy = $1::jsonb where id = 1", [JSON.stringify({ ...DEFAULT_PACK_ECONOMY, skinCapPercent: 30 })]);
+      await db.exec(SKIN_CAP);
+      expect((await one<{ n: number }>("select (economy->>'skinCapPercent')::int as n from public.pack_config where id = 1")).n).toBe(30);
+      await db.exec("update public.pack_config set economy = economy - 'skinCapPercent' where id = 1;");
+      await db.exec(SKIN_CAP);
+      expect((await one<{ n: number }>("select (economy->>'skinCapPercent')::int as n from public.pack_config where id = 1")).n).toBe(45);
+    } finally {
+      await db.exec(`update public.pack_config set economy = '${JSON.stringify(DEFAULT_PACK_ECONOMY)}'::jsonb where id = 1;`);
+    }
+  });
+
+  it('it runs alone, right after the packs file (the per-item file may be skipped)', async () => {
+    const u = await newUser();
+    await db.exec(PACKS);
+    await db.exec(SKIN_CAP);
+    const draws = Array.from({ length: 15 }, rand(7));
+    expect(await sqlRoll(u, LOOKS[0]!, draws)).toEqual(rollPack({ look: LOOKS[0]!, owned: [], draws, catalog: CATALOG }));
+    expect((await one<{ n: number }>("select count(*)::int as n from pg_proc where proname = 'progression_pack_draw'")).n).toBe(1);
+  });
+
   it('an unknown look, category or style, and a bad floor', async () => {
     const u = await newUser();
     const d = arr(zeros);
@@ -359,7 +400,7 @@ describe('the pack tables', () => {
     const sigs: Array<[string, boolean]> = [
       ['public.sync_cosmetic_catalog(jsonb, text)', true],
       ['public.progression_pack_roll(uuid, text, text, text, double precision[])', false],
-      ['public.progression_pack_draw(text[], text[], text[], double precision, double precision, double precision, integer[], integer)', false],
+      ['public.progression_pack_draw(text[], text[], text[], double precision, double precision, double precision, integer[], integer, integer)', false],
       ['public.packs_transition_guard()', false],
     ];
     for (const [sig, svc] of sigs) {
@@ -375,6 +416,7 @@ describe('the pack tables', () => {
     await db.exec("update public.pack_config set economy = jsonb_set(economy, '{themedPackPrice}', '250') where id = 1;");
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
+    await db.exec(SKIN_CAP);
     await db.exec(API_GRANTS);
     expect((await one<{ n: number }>("select (economy->>'themedPackPrice')::int as n from public.pack_config where id = 1")).n).toBe(250);
     expect((await one<{ n: number }>('select count(*)::int as n from public.packs where user_id = $1', [u])).n).toBe(1);

@@ -81,6 +81,30 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
   {
+    date: '2026-11-30',
+    label: 'More Variety In Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Packs give a better mix: minion skins are now at most 45% of the cards of any rarity, so you see more card plates, portrait frames, hero skins, titles, emotes and attack animations.",
+        details: [
+          "Minion skins are by far the biggest group of cosmetics, so picking evenly from everything made about three quarters of all cards minion skins.",
+          "Inside minion skins, and inside everything else, every item of a rarity is still equally likely. The rarity odds are unchanged.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    changes: [
+      {
+        category: 'Systems',
+        text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it.",
+      },
+    ],
+  },
+  {
     date: '2026-11-29',
     label: 'Equip From Packs',
     changes: [
@@ -90,6 +114,7 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
           "Duplicates have no button. A new emote has an Assign emote button instead, which takes you to your new emotes in the Collection.",
+          "A new emote now shows as New in the Collection even when it went straight into an empty slot of your emote menu.",
         ],
       },
     ],
@@ -134,6 +159,22 @@ export const PATCH_NOTES: PatchNote[] = [
           'Cards 1-4 of every pack: Common 45%, Rare 32%, Epic 15%, Legendary 6%, Ancient 2% (were 35%, 31%, 22%, 9%, 3%).',
           "A Rarity pack's last card still guarantees its rarity or better, at these odds above that rarity: an Epic pack's last card is now Epic 65.2%, Legendary 26.1%, Ancient 8.7%.",
           "The odds on each Rarity pack's tag in the Pack Shop show the new numbers.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Pack Charge-Up',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you drop on the pedestal now charges up before it opens: it rises and sways as it glows in its rarity colour, then pulses, sends a warping wave across the shop and settles into the opening.',
+        details: [
+          'While it charges, the other packs on the shelf and the counter fade away and the pack hovers in the shop; the shop gives way to the opening only as it pulses.',
+          'The whole wind-up takes under two seconds.',
+          'The pulse lands with a deep cinematic boom, and a Legendary or Ancient card now booms as it lands face up.',
+          'If a pack you just bought is still going through, it hovers at the top of its rise and pulses the moment it is ready.',
         ],
       },
     ],

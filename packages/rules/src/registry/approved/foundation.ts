@@ -5675,7 +5675,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'gone once you leave the tab or the Collection; selecting an item clears its badge at once. A tab you have not '
       + 'opened keeps its count, so the count still leads you to it. While anything is NEW the Collection offers "Mark '
       + 'all as seen": one press clears every badge on every tab at once (and on every device), and the button leaves '
-      + 'with the last badge. The item you are wearing never wears NEW. Looking '
+      + 'with the last badge. The item you are wearing never wears NEW, except an emote in the emote menu: a new emote that '
+      + 'dropped into an empty menu position by itself still wears NEW (and is on the New tab) until looked at; a starter '
+      + 'emote never wears NEW. Looking '
       + 'at an item you do not own never spends its badge. Everything owned when the account-level list was introduced '
       + 'counted as seen. On a server from before that change the list is the device\x27s own, with a one-time baseline '
       + 'of what is owned. A player can only ever mark their own items seen. This holds for every category, present and '
@@ -5703,7 +5705,13 @@ export const FOUNDATION_RULES: GameRule[] = [
         ref: 'Claude Code session, 2026-10-11 (follow-up, same PR)',
         quote: 'we should also create a button that "Marks all as seen". when a player clicks that, all "new" pills go away.',
       },
+      {
+        kind: 'owner-chat',
+        ref: 'Mike, Claude Code session 2026-11-29 (emotes that filled an empty menu position were hidden from the New tab)',
+        quote: 'yes make the new tab show them too',
+      },
       { kind: 'fix-pr', ref: 'PR #2030 fix/collection-new-baseline (2026-10-11)' },
+      { kind: 'code', ref: 'feat/new-tab-placed-emotes: packages/ui/src/progression/CollectionScreen.tsx (`fresh`: an emote in the menu still counts, starters never)' },
       { kind: 'code', ref: 'supabase/migrations/2026-10-11-cosmetics-seen.sql (player_cosmetics.seen_at, the baseline, mark_cosmetics_seen); packages/ui/src/progression/progressionRemote.ts (fetchSeenCosmeticIds, markCosmeticsSeenRemote); packages/ui/src/progression/progressionStore.ts (refreshSeenList on the probe, markCosmeticsSeen, `seenKnown`); packages/ui/src/progression/collectionSeen.ts (the device copy, hasSeenBaseline, the pre-migration ensureSeenBaseline); packages/ui/src/progression/CollectionScreen.tsx (`seenFor` snapshot, `seenReady`, the clear-on-view effect, `fresh`, `markAllSeen`)' },
     ],
     currentBehaviour:
@@ -5713,7 +5721,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'client keeps the list per device with the one-time baseline (PARTIAL there: an item earned on one device shows '
       + 'NEW once on each other device). Before 2026-10-11 the list was device-only, started empty in every browser storage '
       + '(each dev port, the desktop app and the web build keep their own) and only a click on one tile added that one '
-      + 'item, so every owned item wore NEW on each new address, the equipped one included.',
+      + 'item, so every owned item wore NEW on each new address, the equipped one included. The emote exception from '
+      + '2026-11-29 (feat/new-tab-placed-emotes); before it an emote that filled an empty menu position was never NEW.',
     enforcement: {
       kind: 'scenario',
       refs: [
@@ -5722,7 +5731,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         'packages/ui/src/progression/progressionStore.test.ts',
         'packages/progression/src/cosmeticsSeen.db.test.ts',
       ],
-      lastVerifiedAt: '2026-10-11',
+      lastVerifiedAt: '2026-11-29',
     },
   },
   {
@@ -18270,7 +18279,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-PROG-PACK-17',
     title: 'A pack card picks its item with every item of the rolled rarity equally likely, whatever its category',
     statement:
-      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely. There is no '
+      'Once a pack card\x27s rarity is rolled, every item of that rarity in the card\x27s pool is equally likely, except where the '
+      + 'minion-skin cap applies (R-PROG-PACK-22: an even pick inside minion skins or inside everything else). There is no '
       + 'category step: a category with few items at a rarity does not make those items more likely, and a category with many '
       + 'items does not make each of them rarer. A Category or style pack\x27s card 5 follows the same rule inside its own pool. '
       + 'The client roll (rollPack) and the server roll (progression_pack_draw) pick the same item from the same draws.',
@@ -18344,8 +18354,82 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/pack-assign-emote: packages/ui/src/progression/packOpening/packEquip.ts (assign); packShop/PackShopEntry.tsx (assignEmote); partyHome/shell/shellStore.ts (collectionIntent newEmotes); progression/CollectionScreen.tsx' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-11-29 (feat/pack-assign-emote). The New filter lists only emotes that are unseen and not in the '
-      + 'emote menu, so an emote that filled an empty menu position by itself is worn and does not appear there.',
+      'Conforms as of 2026-11-29 (feat/pack-assign-emote). Since feat/new-tab-placed-emotes the New filter also lists a new '
+      + 'emote that filled an empty menu position by itself (R-PROG-COLLECTION-05).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packEquip.test.ts', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/CollectionScreen.test.tsx'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-20',
+    title: 'A pack tear let go mid-way is easy to grab again: the invisible hitbox is much wider than the flap',
+    statement:
+      'Once a pack tear has started, a press grabs the flap anywhere within a wide radius of its drawn corner, or anywhere over '
+      + 'the tear strip plus a margin. Only the invisible hitbox is wide: the flap looks and moves the same, and it never jumps '
+      + 'to the finger. The hover cursor shows the grab over that same area. A sealed pack keeps its tight corner ring, so a '
+      + 'press on the sealed body still squeezes the wrapper.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we have complaints that re-grabbing the edge is too challenging, can we make this more user friendly? make the area that is accepted as grabbable much larger' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'not physically - mind you. just widen the invisible hitbox of the area' },
+      { kind: 'code', ref: 'fix/pack-regrab-edge: packages/ui/src/progression/packOpening/packTilt.ts (tearGrabHit, TEAR_REGRAB_R, TEAR_REGRAB_BAND); packScene.ts (onDown, onMove)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (fix/pack-regrab-edge). Started: 120 base units round the corner (was 55), or the strip band '
+      + '(40 to the sides, 90 above, 40 below the tear line). The test pins the hit function; that the scene calls it on press '
+      + 'and hover is read from the code, not tested.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packTilt.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-PROG-PACK-21',
+    title: 'Every pack played onto the Pack Shop pedestal rises, then pulses with a warp aura and settles, before it opens',
+    statement:
+      'A pack carried onto the pedestal never opens the instant it arrives. It rises there slowly with a gentle sway (never '
+      + 'a vibration) while its glow builds, for at least a fixed minimum timed from the drop. Then it pulses: it swells once, '
+      + 'a warp aura (the hero-select ripple) goes out from it across the shop, and it settles back to rest; only then does '
+      + 'the opener take over. A pack whose purchase is not yet confirmed hovers at the top of its rise until the answer '
+      + 'comes and pulses on it; a refused one stops and never opens. A new pick-up stops it too. Only the pedestal charges: '
+      + 'an Open button opens with no charge. While it charges it hovers in the shop itself: the packs on the shelf and on the '
+      + 'counter fade out, but the room and the bars of the shop stay; the transition to the opener (the room fading, the bars '
+      + 'leaving) waits for the pulse.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'perhaps we can make an animation that adds buffer to when selecting a pack to open' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (only while waiting, or every opening?)', quote: 'Every opening' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (on the first cut, a growing tremble)', quote: 'lets have it slowly rise and wiggle and then pulse with a warping aura that goes out (look at how we do the warp effect in the enter match animation when selecting  ahero). it shoudl pulse and then settle' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29 (on the rise and pulse)', quote: 'lets h ave the card hover in the shop background and hold the transition until the pulse. in the meantime have all the shop and counter cards fade out' },
+      { kind: 'code', ref: 'feat/pack-open-buffer: packages/ui/src/progression/packShop/PackShop.tsx (chargeReadyRef, charging / pks-busy, travel set at release, play: release then SHOP_PLAY_PULSE_MS), shopScene.ts (charge, releaseCharge, warpStep), shopMotion.ts (chargePoseInto, pulsePoseInto, warpRingInto, roomFadeTo), shopWarp.ts (the ring of locationReveal/heroRipple.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-29 (feat/pack-open-buffer): a 750 ms rise after the 420 ms travel, then a 620 ms pulse and '
+      + 'settle. The warp aura needs WebGL (the shop asks for it); without it the pulse and settle play with no aura. Reduced '
+      + 'motion and the no-Pixi fallback have no pedestal, so no charge. Found in review 2026-11-29 (owner: "it goes invisible when it '
+      + 'goes to pulse"): the warp shader declared its frame uniforms at a different precision from its vertex stage, failed to '
+      + 'link, and the whole shop drew nothing while the pulse played; both stages now declare them highp (shopWarp.test.ts). '
+      + 'The room holding until the pulse is pinned by roomFadeTo (shopMotion.test.ts) and the bars by PackShop.test.tsx; the '
+      + 'scene applying roomFadeTo to its layers is not itself under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts', 'packages/ui/src/progression/packShop/shopWarp.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  {
+    id: 'R-PROG-PACK-22',
+    title: 'Minion skins are at most a set percent (45) of any rarity on a pack card drawn from the whole pool',
+    statement:
+      'When minion skins are more than the cap percent of a rarity\x27s items, a pack card of that rarity is a minion skin exactly '
+      + 'that percent of the time and any other item the rest, with an even pick inside whichever group it lands in. Where minion '
+      + 'skins are at or under the cap, every item of the rarity stays equally likely. The cap covers every card drawn from the '
+      + 'whole pool, a Rarity pack\x27s card 5 included; a Category or style pack\x27s card 5 draws its own pool with no cap. The cap '
+      + 'is one number of the pack economy (skinCapPercent, 0 to 100, 100 = none) the server reads live, and the client roll and '
+      + 'the server roll pick the same item from the same draws.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'minion skins take up a vast majority of the total cosmetic pool right? wont that also be an issue if we switch over to this new randomization model?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30 (answering "Build the 45% cap as an adjustable setting?")', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'feat/pack-skin-cap: packages/progression/src/packRoll.ts (drawCard); packEconomy.ts (skinCapPercent, PACK_ROLL_VERSION 4); supabase/migrations/2026-12-07-pack-skin-cap.sql' },
+    ],
+    currentBehaviour:
+      'Conforms in code as of 2026-11-30 (feat/pack-skin-cap, roll version 4): minion skins go from 74% to 44% of cards. The live '
+      + 'server keeps its old roll until 2026-12-07-pack-skin-cap.sql is run; that file includes the version 3 change.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packRoll.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
 ];

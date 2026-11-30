@@ -18,6 +18,8 @@
 :is(.pks-away, .pks-enter) :is(.pks-top, .pks-close) { opacity: 0; translate: 0 calc(var(--pks-slide) * -1); }
 :is(.pks-away, .pks-enter) :is(.pks-line, .pks-guarantee) { opacity: 0; translate: 0 var(--pks-slide); }
 .pks-away :is(.pks-top, .pks-line, .pks-guarantee, .pks-close) { pointer-events: none; transition: var(--pks-leave); }
+/* a played pack charging: the bars stay in view (the transition waits for the pulse) but take no presses */
+.pks-busy :is(.pks-top, .pks-line, .pks-guarantee, .pks-close) { pointer-events: none; }
 .pks-still :is(.pks-top, .pks-line, .pks-guarantee, .pks-close) { translate: none; transition: opacity 0.2s ease-out; }
 
 /* THE TOP BAR (owner 2026-11-25: "center the categories and put the whole top section in front of a navy bar with a gold

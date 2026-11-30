@@ -11,7 +11,9 @@ import { packArtFor } from '../packOpening/packArt';
 import { packPalette } from '../packOpening/packTextures';
 import { AetherIcon } from '../AetherIcon';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
-import { createShopScene, type ScreenRect, type ShopScene } from './shopScene';
+import { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
+
+export { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS };
 import { createShopSounds, type ShopSounds } from './shopSounds';
 import { isLoopRack, shopLayout } from './shopLayout';
 import { setNavAether } from '../../partyHome/shell/shellStore';
@@ -51,6 +53,14 @@ const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
  * announced. A provisional pack cannot be opened until its purchase is confirmed: a play of one waits for it (the pack
  * stays on the pedestal) and starts by itself when the answer comes, or the pack goes back if it was refused. While a
  * purchase is in flight the reward cannot be claimed and Esc / Close do not close.
+ *
+ * THE CHARGE (owner 2026-11-29: "Every opening", "Charge-up"; R-PROG-PACK-21). Every pack dropped on the pedestal charges
+ * up there before the opener takes over: `scene.charge(true)` at the drop (it rises and sways), and it lets go no sooner than
+ * `SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS` after it (`chargeReadyRef`); then `releaseCharge()` plays the pulse, its warp aura
+ * and the settle, and the opener mounts `SHOP_PLAY_PULSE_MS` later (owner: "slowly rise and wiggle and then pulse with a
+ * warping aura that goes out ... it should pulse and then settle"). A provisional pack's wait runs inside the charge:
+ * confirmed early, it waits out the rest of the rise; confirmed late, it hovers at the top and lets go on the answer. A
+ * refusal or a new pick-up stops the charge. Button plays have no pedestal and no charge.
  *
  * The hand shown is `hand`, plus packs bought here that the parent has not passed yet (by `packId`), minus packs opened
  * here. Playing a pack hides the scene and mounts `PackOpener` with that pack first and the rest of the hand after it;
@@ -263,6 +273,11 @@ export function PackShop(props: PackShopProps) {
   /** A played pack is travelling to the opener (the shelf and the room are already fading to the opener's backdrop). */
   const [travel, setTravel] = useState(false);
   /**
+   * A played pack is charging on the pedestal, the room still up around it (owner 2026-11-29: "hold the transition until the
+   * pulse"): the bars stay in view but take no presses until the pulse lets the transition go (`travel`).
+   */
+  const [charging, setCharging] = useState(false);
+  /**
    * The first mount's entrance: the words start away and are released TWO frames later (a mount from a click flushes its
    * effects before the first paint, so one frame could release them before their away style was ever drawn).
    */
@@ -335,6 +350,8 @@ export function PackShop(props: PackShopProps) {
   const queueRef = useRef<InFlight[]>([]);
   /** A play of a provisional pack, waiting for its purchase to be confirmed (`viaScene`: it waits on the pedestal). */
   const playAfterRef = useRef<{ packId: string; viaScene: boolean } | null>(null);
+  /** When the pedestal charge has had its minimum (`Date.now()` ms): travel + `SHOP_PLAY_CHARGE_MS` from the drop. */
+  const chargeReadyRef = useRef<number | null>(null);
   const setTally = useCallback((v: number): void => {
     tallyTargetRef.current = v; tallyRef.current?.setTarget(v);
     if (navRef.current) setNavAether(Math.round(v));
@@ -497,7 +514,12 @@ export function PackShop(props: PackShopProps) {
         soundsRef.current?.refuse();
         sayRefusal(b.offer, out);
         // a play waiting on it: the pack leaves the pedestal and the shelf comes back
-        if (waiting?.viaScene && !openingRef.current) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+        if (waiting?.viaScene && !openingRef.current) {
+          chargeReadyRef.current = null;
+          setCharging(false);
+          sceneRef.current?.charge(false);
+          sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS);
+        }
       }
     }
     if (q.length > 0) { sendNext(); return; }
@@ -629,6 +651,14 @@ export function PackShop(props: PackShopProps) {
     const all = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
     const first = all.find((p) => p.packId === packId);
     if (!first || openingRef.current || playTimerRef.current !== null) return false;
+    // every pedestal play charges up first (R-PROG-PACK-21), timed from the drop: a purchase confirmed meanwhile waits
+    // only for what is left of it, a slow one holds the charge at full strength until it lands
+    const scene = viaScene ? sceneRef.current : null;
+    if (scene && chargeReadyRef.current === null) {
+      chargeReadyRef.current = Date.now() + SHOP_PLAY_TRAVEL_MS + SHOP_PLAY_CHARGE_MS;
+      scene.charge(true);
+      setCharging(true);
+    }
     if (isProvisional(packId)) { playAfterRef.current = { packId, viaScene }; return true; }
     playAfterRef.current = null;
     setSel(null);
@@ -636,8 +666,10 @@ export function PackShop(props: PackShopProps) {
     // The scene carries the pack to the opener's pose itself; only then does the scene hide and the opener mount.
     const mountOpener = (): void => {
       playTimerRef.current = null;
+      chargeReadyRef.current = null;
       playedRef.current = packId;
       setTravel(false);
+      setCharging(false);
       sceneRef.current?.setVisible(false, SHOP_HANDOFF_MS);
       // ONE pack at a time (owner 2026-11-25: "remove the open next button for now"): the opener is handed only the pack
       // played, so its end screen offers only the way back to the shop
@@ -647,10 +679,16 @@ export function PackShop(props: PackShopProps) {
     if (!viaScene || !sceneRef.current) { mountOpener(); return true; }
     // The shop is busy until the opener closes: nothing else may be picked up or bought while the pack travels.
     sceneRef.current.setInputEnabled(false);
-    // the bars leave NOW, with the room's fade, not when the opener mounts (owner 2026-11-27: "have them fade out at the same
-    // time the other background fades in")
-    setTravel(true);
-    playTimerRef.current = setTimeout(mountOpener, SHOP_PLAY_TRAVEL_MS);
+    // risen (and confirmed): the pack pulses, its warp aura goes out and it settles, and only then does the opener take over.
+    // The transition waits for the pulse (owner 2026-11-29: "hold the transition until the pulse"): the room fades as it
+    // goes out (the scene), and the bars leave with it (owner 2026-11-27: "have them fade out at the same time the other
+    // background fades in")
+    const release = (): void => {
+      sceneRef.current?.releaseCharge();
+      setTravel(true);
+      playTimerRef.current = setTimeout(mountOpener, SHOP_PLAY_PULSE_MS);
+    };
+    playTimerRef.current = setTimeout(release, Math.max(0, (chargeReadyRef.current ?? Date.now()) - Date.now()));
     return true;
   }, []);
   useEffect(() => () => { if (playTimerRef.current !== null) clearTimeout(playTimerRef.current); playTimerRef.current = null; }, []);
@@ -741,6 +779,8 @@ export function PackShop(props: PackShopProps) {
         // a pack waiting on the pedestal for its purchase is put down by any new pick-up (the scene unparks it): it no
         // longer opens by itself
         playAfterRef.current = null;
+        chargeReadyRef.current = null; // (the scene stops its charge itself)
+        setCharging(false);
         setSel(null);
         setHover(null);
         setHeld(from === 'shelf' ? id : null);
@@ -1054,7 +1094,7 @@ export function PackShop(props: PackShopProps) {
     setBrowseHint(false);
   };
   const shop = (
-    <div {...(away ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
+    <div {...(away ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${charging && !away ? ' pks-busy' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
          onKeyDown={onArrows} onPointerDownCapture={onBrowsePress} onWheelCapture={onBrowseWheel}>
       <div className="pkop-scrim" aria-hidden />
       {!reduced && <div className="pks-fx" ref={hostRef} aria-hidden />}

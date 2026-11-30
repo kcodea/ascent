@@ -190,3 +190,25 @@ export function tiltedCornerHit(
   if (!pose.flat) tiltInto(scratch, cx, cy, 0, pose);
   return Math.hypot(px - scratch.x, py - scratch.y) <= r;
 }
+
+/**
+ * Re-grabbing a tear that was let go mid-way is forgiving (owner 2026-11-30: "re-grabbing the edge is too challenging
+ * ... make the area that is accepted as grabbable much larger", "not physically ... just widen the invisible hitbox").
+ * Once the tear has started, a press counts as grabbing the flap within `TEAR_REGRAB_R` of its corner as drawn, OR
+ * anywhere over the strip band (the whole tear strip plus a margin, flap and all). Nothing drawn changes; only the
+ * hit test widens. The sealed grab keeps its tight ring (a press on the sealed body squeezes the wrapper).
+ */
+export const TEAR_GRAB_R_SEALED = 45;
+export const TEAR_REGRAB_R = 120;
+/** The started strip band's margin (base units) beyond the strip on the sides, above it, and below the tear line. */
+export const TEAR_REGRAB_BAND = { side: 40, above: 90, below: 40 } as const;
+
+export function tearGrabHit(
+  px: number, py: number, cx: number, cy: number, pose: TiltPose, started: boolean,
+  stripW: number, stripH: number, scratch: { x: number; y: number },
+): boolean {
+  if (!started) return tiltedCornerHit(px, py, cx, cy, pose, TEAR_GRAB_R_SEALED, scratch);
+  if (tiltedCornerHit(px, py, cx, cy, pose, TEAR_REGRAB_R, scratch)) return true;
+  const b = TEAR_REGRAB_BAND;
+  return px > -b.side && px < stripW + b.side && py > -b.above && py < stripH + b.below;
+}

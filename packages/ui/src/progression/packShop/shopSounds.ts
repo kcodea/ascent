@@ -9,7 +9,7 @@ import { DEFAULT_PACK_FEEL, getPackFeel } from '../packOpening/packFxConfig';
  *
  * Nothing plays before a user gesture: with no AudioContext every method is a no-op.
  */
-export interface ShopSounds { pickUp(): void; shake(): void; overLine(): void; till(): void; land(): void; refuse(): void; rack(): void; play(): void; dispose(): void }
+export interface ShopSounds { pickUp(): void; shake(): void; overLine(): void; till(): void; land(): void; refuse(): void; rack(): void; play(): void; charge(): void; pulse(): void; dispose(): void }
 
 /** `gain` levels each recording (they were not recorded at one level); `lenMs` plays only the start of a clip. */
 export interface ClipCue { clip: string; cat: string; gain: number; rate?: number; delayMs?: number; lenMs?: number }
@@ -27,6 +27,10 @@ export const SHOP_CUES: Readonly<Record<string, readonly ClipCue[]>> = {
   // a tab change: the rack slides
   rack: [{ clip: 'fx/chess-slide', cat: 'crateWhoosh', gain: 0.6, rate: 1.2 }],
   play: [{ clip: 'fx/pack-drop', cat: 'crateStamp', gain: 3 }, { clip: 'fx/whoosh-03', cat: 'crateWhoosh', gain: 0.5 }],
+  // the played pack winds up on the pedestal before it opens (R-PROG-PACK-21): the chest's rising swell under a windup
+  charge: [{ clip: 'fx/glass-swell', cat: 'crateCharge', gain: 0.34 }, { clip: 'windup', cat: 'crateCharge', gain: 0.4, delayMs: 120 }],
+  // the pulse goes out and the warp aura with it (owner 2026-11-29: "use this sound when the pulse goes out"): a sub boom
+  pulse: [{ clip: 'fx/pack-pulse-boom', cat: 'crateBurst', gain: 0.9 }],
 };
 
 const NO_CUE: readonly ClipCue[] = [];
@@ -49,6 +53,8 @@ export function createShopSounds(): ShopSounds {
     refuse: () => { cues('refuse'); },
     rack: () => { cues('rack'); },
     play: () => { cues('play'); },
+    charge: () => { cues('charge'); },
+    pulse: () => { cues('pulse'); },
     dispose: () => { disposed = true; },
   };
 }

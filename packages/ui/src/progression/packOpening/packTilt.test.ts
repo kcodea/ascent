@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aimInto, cornerCalm, glossBandInto, glossD, glossSpecAlpha, glossStripU, newGlossBand, newTilt, newTiltPose, setTiltPose, stepTilt,
-  tiltEaseK, tiltInto, tiltTargetInto, tiltedCornerHit, untiltInto,
+  tiltEaseK, tiltInto, tiltTargetInto, tiltedCornerHit, untiltInto, tearGrabHit, TEAR_GRAB_R_SEALED, TEAR_REGRAB_R,
 } from './packTilt';
 
 const W = 300, PH = 450;
@@ -147,7 +147,7 @@ describe('the gloss band', () => {
 });
 
 describe('grabbing the tilted pack (fix round 1)', () => {
-  const GRAB_R = 45; // packScene GRAB_R_SEALED
+  const GRAB_R = TEAR_GRAB_R_SEALED;
   const D = 490; // the dive's 600 px at the pack's usual on-stage scale
   const corner = { x: 4, y: 2 }; // the sealed strip's held corner, near the pack's top-left
   const worst = (packTilt: number) => {
@@ -187,5 +187,32 @@ describe('grabbing the tilted pack (fix round 1)', () => {
     const exact = tiltInto({ x: 0, y: 0 }, corner.x, corner.y, 0, pose);
     const e = untiltInto({ x: 0, y: 0 }, exact.x, exact.y, pose);
     expect(Math.hypot(corner.x - e.x, corner.y - e.y)).toBeLessThan(1e-6);
+  });
+});
+
+describe('R-PROG-PACK-20: re-grabbing a let-go tear has a much wider hitbox', () => {
+  const flat = setTiltPose(newTiltPose(), 0, 0, W / 2, PH / 2, 490);
+  const s = { x: 0, y: 0 };
+  const SH = 50; // a strip height in base units
+  const corner = { x: 180, y: -60 }; // a flap let go mid-tear, its corner up and off the strip
+
+  it('a press 100 units from the flap corner catches it once started, but not while sealed', () => {
+    expect(tearGrabHit(corner.x + 100, corner.y, corner.x, corner.y, flat, true, W, SH, s)).toBe(true);
+    expect(tearGrabHit(corner.x + 100, corner.y, corner.x, corner.y, flat, false, W, SH, s)).toBe(false);
+  });
+
+  it('anywhere over the started strip band catches the flap, far from its corner', () => {
+    expect(tearGrabHit(W - 5, SH + 20, corner.x, corner.y, flat, true, W, SH, s)).toBe(true);
+    expect(tearGrabHit(-30, -80, corner.x, corner.y, flat, true, W, SH, s)).toBe(true);
+  });
+
+  it('a press well down on the pack body still misses (it is not the flap)', () => {
+    expect(tearGrabHit(W / 2, SH + 200, corner.x, corner.y, flat, true, W, SH, s)).toBe(false);
+  });
+
+  it('the sealed ring is unchanged', () => {
+    expect(TEAR_GRAB_R_SEALED).toBe(45);
+    expect(tearGrabHit(corner.x + 44, corner.y, corner.x, corner.y, flat, false, W, SH, s)).toBe(true);
+    expect(TEAR_REGRAB_R).toBeGreaterThanOrEqual(2 * TEAR_GRAB_R_SEALED);
   });
 });

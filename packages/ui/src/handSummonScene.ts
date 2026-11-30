@@ -276,7 +276,8 @@ export class HandSummonScene {
     const peelFrom = D - P;
     const flying = !quiet && t >= peelFrom && since < 0;
     // It leaves a little smaller than the hand card (it crosses the neighbours on the way: less of it over them).
-    const cw0 = cw * 0.7 * sh.carrierSize, ch0 = ch * 0.7 * sh.carrierSize;
+    // ...but never smaller than about half a token, so it reads as a card even off the foe's small face-down card.
+    const cw0 = Math.max(cw * 0.7, W * 0.55) * sh.carrierSize, ch0 = cw0 * (ch / cw);
     // It arrives at the size the minion is cut in at (`popFrom`), so the token takes over from it without a jump.
     const cw1 = W * sh.arriveScale * sh.carrierSize, ch1 = H * sh.arriveScale * sh.carrierSize;
     let cx = sh.poseX, cy = sh.poseY, pw = cw0, ph = ch0, oval = 0, rot = 0, peelA = 1, u = 0;
@@ -314,7 +315,7 @@ export class HandSummonScene {
       this.art.visible = on;
       if (on) {
         const k = Math.max((pw * 0.78) / tex.width, (ph * 0.56) / tex.height);
-        this.art.position.set(cx, cy - ph * 0.08 * sh.lift);
+        this.art.position.set(cx, cy - ph * 0.08);
         this.art.scale.set(Math.min(k, (pw * 0.78) / tex.width), Math.min(k, (ph * 0.56) / tex.height));
         this.art.rotation = rot;
         this.art.alpha = 0.45 * fa * (1 - oval);
@@ -368,7 +369,7 @@ export class HandSummonScene {
     {
       const on = sh.landGlow > 0 && since >= 0 && since < BLOOM_END_MS;
       const a = since < BLOOM_HOLD_MS ? 1 : 1 - easeOutCubic(span(since, BLOOM_HOLD_MS, BLOOM_END_MS));
-      const fx = sh.to.x, fy = sh.to.y - H * 0.08 * sh.lift;
+      const fx = sh.to.x, fy = sh.to.y - H * 0.08;
       if (on) {
         HandSummonScene.plate(this.flashEdge, fx, fy, W * 0.92, H * 0.78, sh.landGlow * a);
         HandSummonScene.plate(this.flashCore, fx, fy, W * 0.74, H * 0.6, sh.landGlow * a);
@@ -388,7 +389,7 @@ export class HandSummonScene {
       const a = age / 100, g = easeOutCubic(a);
       const ex = Math.cos(r.ang) * W * 0.46, ey = Math.sin(r.ang) * H * 0.4;
       const out = r.reach * g;
-      r.s.position.set(sh.to.x + ex + Math.cos(r.ang) * out, sh.to.y - H * 0.08 * sh.lift + ey + Math.sin(r.ang) * out);
+      r.s.position.set(sh.to.x + ex + Math.cos(r.ang) * out, sh.to.y - H * 0.08 + ey + Math.sin(r.ang) * out);
       r.s.rotation = r.ang;
       r.s.scale.set((r.len * (1 - 0.5 * a)) / 64, 4.5 / 12);
       r.s.alpha = 1 - a * a;
@@ -418,7 +419,7 @@ export class HandSummonScene {
       // below the row: round 5 pass E found it hidden behind the tokens either side.
       const u2 = age / 280, e2 = 1 - (1 - u2) * (1 - u2);
       const d = (W * (0.9 + 1.1 * e2)) / (WAVE_D * WAVE_R);
-      const fy = sh.to.y + H * 0.48 * sh.lift, a = Math.pow(1 - u2, 1.1) * Math.min(1, age / 16) * sh.landWave;
+      const fy = sh.to.y + H * 0.48, a = Math.pow(1 - u2, 1.1) * Math.min(1, age / 16) * sh.landWave;
       this.ringBody[k]!.position.set(sh.to.x, fy); this.ringBody[k]!.scale.set(d, d * 0.4); this.ringBody[k]!.alpha = 0.95 * a;
       this.ringGlow[k]!.position.set(sh.to.x, fy); this.ringGlow[k]!.scale.set(d * 1.03, d * 0.43); this.ringGlow[k]!.alpha = a;
     }
@@ -431,7 +432,7 @@ export class HandSummonScene {
       if (!on) continue;
       const a = age / 300, g = easeOutCubic(a);
       // Below the token's foot line, where the board shows (between the tokens it hid behind them, round 5 pass E).
-      pf.s.position.set(sh.to.x + pf.side * (W * (0.18 + pf.off * 0.12) + pf.reach * 1.4 * g), sh.to.y + H * 0.55 * sh.lift + pf.rise * 0.5 * g);
+      pf.s.position.set(sh.to.x + pf.side * (W * (0.18 + pf.off * 0.12) + pf.reach * 1.4 * g), sh.to.y + H * 0.55 + pf.rise * 0.5 * g);
       const sc = (W * 0.42 * (0.6 + 0.8 * g)) / 128;
       pf.s.scale.set(sc, sc * 0.62);
       pf.s.rotation = pf.spin * a;

@@ -32,6 +32,7 @@ import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
 import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
 import { hasRuneHit, runeHitsIn } from './channels/runeHits';
+import { isRicochetHit } from './channels/ricochetHits';
 import { playCombatSpellCastFx } from '../fx/spellCastFx';
 import { questCompletesIn } from './questBeats';
 import { isQuestEvolveForm } from '../questFx/questFxConfig';
@@ -691,7 +692,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         // Skip a unit an authored per-card effect already claimed for this step (see `claimDamageFx`): its
         // impact is that effect's job, and firing the generic burst too reads as the old effect never having
         // been replaced.
-        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target)) uids.add(e.target);
+        // A RICOCHET hit (R-RICOCHET-01) lands with its own bounce (`ricochetFx`): the stock burst would double it.
+        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target) && !isRicochetHit(e)) uids.add(e.target);
       }
       // A melee clash is TWO-WAY: the defender's hit and the attacker's retaliation are both `dmg` events in
       // this one collapsed moment. Both units' hit FX were already fired by the lunge's impact channel (once,

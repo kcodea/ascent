@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { SETS } from '@game/content';
 import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
-import { isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, postersFor, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
+import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
 import { postGameLocation } from './postGame';
 import { pendingLocation, pendingReveal, pendingSetId, practiceLocation } from './pendingLocation';
 import { LEAN, leanAt, mountAtmosphere } from './atmosphereGl';
@@ -99,21 +99,50 @@ describe('the locations', () => {
     for (const m of ['gauntlet', 'versus', 'rift', 'tutorial']) expect(at(m)).toBeNull();
   });
 
-  it('CASCADES (Set 5) has a name and no place yet: no reveal, no parchments, and no other location\'s art', () => {
+  it('CASCADES (Set 5) is PROVISIONAL: a player build has a name and no place (no reveal, no parchments, no other location\'s art); a developer build shows its own', () => {
     expect(SETS.set5.location).toBe('Cascades');
-    expect(locationOfSet('set5')).toBeNull();
-    expect(Object.values(LOCATIONS).some((l) => l.setId === 'set5')).toBe(false);
+    expect(Object.values(LOCATIONS).some((l) => l.setId === 'set5'), 'not among the finished places').toBe(false);
+    // A player build: every reader takes the null, and the gate opens straight onto hero select.
+    expect(locationOfSet('set5', false)).toBeNull();
+    for (const s of ['set1', 'set2', 'set3', 'set4'] as const) expect(locationOfSet(s, false)).toBe(locationOfSet(s, true));
+    // A developer build (this one): its own place, never another's.
+    expect(showsProvisional()).toBe(true);
+    expect(locationOfSet('set5', true)).toBe(CASCADES);
+    expect(locationById('cascades')).toBe(CASCADES);
+    expect(CASCADES.provisional).toBe(true);
+    expect(locationName(CASCADES)).toBe('Cascades');
     const s = { pendingMode: 'practice', pendingSeed: 7, practiceDraft: cfg({ setId: 'set5' }) };
-    expect(practiceLocation(cfg({ setId: 'set5' }))).toBeNull();
-    expect(pendingLocation(s)).toBeNull();
-    expect(pendingReveal(s), 'the gate opens straight onto hero select').toBeNull();
+    expect(pendingLocation(s)).toBe(CASCADES);
+    expect(pendingReveal(s)?.tribes, 'no parchments yet').toEqual([]);
     // It is still its own set: what reads the pending game's cards (the quick Compendium) gets Cascades, not the live set.
     expect(pendingSetId(s)).toBe('set5');
     expect(pendingSetId({ ...s, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set2');
     expect(pendingSetId({ ...s, practiceDraft: cfg({ setId: 'set5', godMode: true }) }), 'God Mode plays the live set').toBe('set2');
     // A Cascades game still knows its tribes (hero select gates the heroes by them).
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
-    expect(versusLocation('set5')).toBeNull();
+  });
+
+  it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {
+    for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3']) expect(existsSync(join(PUBLIC, 'cascades', `${f}.webp`)), f).toBe(true);
+    expect(CASCADES.posters).toEqual([]);
+    expect(CASCADES.row, 'rigid pieces: its ground never bends').toBeTruthy();
+    expect(CASCADES.energy, 'the blue of its data is its sky, not a barrier').toBeUndefined();
+    expect(CASCADES.vortex).toBeTruthy();
+    expect(CASCADES.runes).toBe(true);
+    expect(CASCADES.floats!.length).toBeLessThanOrEqual(4);
+    expect(CASCADES.lights.length).toBeGreaterThanOrEqual(36);
+    for (const l of CASCADES.lights) {
+      expect(l).toHaveLength(7);
+      expect(l[0]! > 0 && l[0]! < 1 && l[1]! > 0 && l[1]! < 1).toBe(true);
+      // the ground, piece 2, piece 3, or piece 1's plane where the light stands on it
+      expect([0, 0.13, 0.25, Math.round(Math.max(0, 0.2 * (l[0]! - 0.615)) * 1000) / 1000]).toContain(l[3]);
+    }
+    for (const [w, h] of [[3440, 1440], [1600, 900], [1280, 1024]] as const) {
+      const [x, y] = slideFor(CASCADES, w, h);
+      const [sx, sy] = showOf(w, h);
+      expect(Math.abs(x)).toBeLessThanOrEqual((1 - sx) / 2 + 1e-9);
+      expect(Math.abs(y)).toBeLessThanOrEqual((1 - sy) / 2 + 1e-9);
+    }
   });
 
   it('the parchments are the tribes in that game, in the location\'s order', () => {

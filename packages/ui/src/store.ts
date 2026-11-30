@@ -1120,7 +1120,7 @@ function loadPracticeConfig(): PracticeConfig {
  *  defined set, else `{}`. A player build NEVER carries one, whatever storage or a draft holds, so a player can never
  *  start a game on an unreleased set. */
 function devPracticeSet(cfg: Pick<PracticeConfig, 'setId'> | null | undefined): Pick<PracticeConfig, 'setId'> {
-  if (!import.meta.env.DEV || !cfg?.setId) return {};
+  if (!(import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') || !cfg?.setId) return {};
   return practiceSetOf(cfg) === cfg.setId ? { setId: cfg.setId } : {};
 }
 /** A Practice draft with any Set pick a player build must not honour removed (see `devPracticeSet`). */

@@ -1,6 +1,6 @@
 # Locations: how a place is made
 
-A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live). Set 5 is Cascades, which has a name and no place yet (below).
+A **location** is where a game is played. A location IS a set (`SetDef.location`): Set 1 is the Scrapyard, Set 2 The Outskirts, Set 3 The Underbelly, Set 4 the Rune Barriers (R-LOCATION-11; only Set 2 is live). Set 5 is Cascades, whose place is provisional (below).
 Nothing in the engine knows about it. This is the playbook for adding one, and the rules the two we have taught us. History and
 measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LOCATION-01..08`, `R-COMPENDIUM-QUICK-01` and
 `R-GOODLUCK-STAR-01` in `packages/rules/src/registry/approved/foundation.ts`.
@@ -23,13 +23,12 @@ measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LO
 Live modes go through one seam (`versus/versusStore.ts` `driveGates`, pure part `versusReveal.ts`). The server holds the pick clock
 for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change to its length**.
 
-## A location with a name and no art (Cascades)
+## A location that is not finished (Cascades)
 
-A set can be given its name (`SetDef.location`) before its painting exists. **It fails soft, and it never borrows another
-place's art.** With no entry in `locationReveal/locations.ts`, `locationOfSet(setId)` answers `null`, and every reader
-takes the null:
+A set can be given its name (`SetDef.location`) before its place is finished. **In a player build it fails soft, and it never borrows
+another place's art**: `locationOfSet(setId)` answers `null`, and every reader takes the null:
 
-| Moment | With a place | With a name only (Cascades today) |
+| Moment | With a place | With a name only (Cascades in a player build) |
 |---|---|---|
 | The gate | the crystal breaks and travels to the place | the gate closes and opens as it did before locations: no travel, no name, no announcer line |
 | Hero select | the painting, alive, behind the heroes | the plain hero-select backdrop |
@@ -37,11 +36,61 @@ takes the null:
 | Quick Compendium | opens from a parchment, on its tribe | no parchment to open it from; the full Compendium is unchanged |
 | In the game | nothing differs | nothing differs |
 
-The name itself shows wherever a set is named for a developer: Practice's dev-only Locations row and the Compendium's
-dev-only picker read "Cascades". Nothing in a player build names it, because it is not the live set.
+**Cascades is PROVISIONAL (2026-11-29).** Its painting is cut and its place is written (`CASCADES` in `locationReveal/locations.ts`,
+kept out of `LOCATIONS`), so a developer build (`showsProvisional()`: `import.meta.env.DEV`) shows it from Practice's dev-only
+Locations row. What it has, and what it waits for:
 
-Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) has a name and no place yet"). To give it its place, follow the
-steps below: the entry in `locations.ts` is the switch, and nothing else has to change.
+- **Has:** the pieces (`cascades_specs` in `layers.py`: rigid, the Rune Barriers' way), every cut proofed on magenta, the water map,
+  the lights (each overlaid on the painting and corrected), the hovering islands, the wind, and its own idea (below). The three maps and
+  the prompt are with the owner (`Locations/TheCascades/parallax/`, `Locations/background-prompts.md`).
+- **Its pieces.** 1: the aqueduct bridge from where it leaves the mountain, the ruin on it, the sand ramp, the rune bluff it lands on. It
+  is a plane receding from that joint (`row: { depth: -0.011, slope: 0.2 }`, so depth 0 at x = 0.615 and left of it, clamped), which is
+  why nothing tears where bridge meets mountain; its lights carry the plane's depth at their own x. 2: the near hillside whole, and the
+  right arch on its ledge. 3: the corner plants and the fallen slab. Everything else is the ground.
+- **Has the owner's background** (2026-11-29, `TheCascades/TheCascades4kparallax.jpg`, copied to `parallax/TheCascadesBG.jpg`, which is
+  what `layers.py c` reads; registered onto the painting with `align`: mean drift 1.5 px, most 11). The repaint also CHANGED things that
+  were not cut (both far aqueducts redrawn elsewhere, the lower cliffs repainted, the bridge's first pier gone). That is harmless at rest,
+  because the ground is the painting wherever no piece covers it and the background only shows where a piece has moved away; but what a
+  piece uncovers is the repaint's version, so a few pixels of a differently placed aqueduct can show beside the left pillar and inside
+  the right arch at the far end of a lean. `clean` zones give the ground to the background where a drip or vine left pale strands.
+- **Waits for** its parchments (it hangs none, so its reveal plays as a journey: no name, a flare on the landing), its announcer line and
+  its three sounds. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
+- **Refused, and why.** The lowest front terrace (the cliff with the falls, centre left, under the bridge's level) is not a piece: its
+  river runs unbroken from the terrace above and into the bridge's first pier, so a cut there has no edge that is not water or mist, and
+  the falls would shear at the lip. The far aqueducts (left, and behind the right arch) and the bridge's first pier with the sand
+  spilling down it stay in the ground: they are the mountain's.
+- **`faded`** (new in `layers.py`, the Cascades only): where a `mist` fades a piece out, the piece keeps the painting's own colour
+  under the fade. Without it a wide fade gave the piece the mirror fill there, which showed at rest (`lost-c.png`).
+- **Known.** Piece 1's piers and the bluff's faces fade into the cloud rather than end at an edge (there is none in the painting): with
+  the stand-in background the fade reads soft; judge it again on the owner's. Vines and sand drips in an opening are colour `key`
+  zones (`drip`): the darker ones travel with their arch, the palest strands stay in the ground. The dark plants in the bottom left
+  corner are a `key` (`violet`).
+
+**A sky that turns (`LocationDef.vortex`, the Cascades' own idea).** The vortex over the citadel goes round its eye for ever. The mask
+is data.webp's blue (free in a place with no `energy`), drawn in `cascades()` as the open sky around the eye and feathered inwards, so
+neither the spire, the ring arch nor an island is ever inside it. `turned()` in `revealShaders.ts` (shared with hero select's blurred
+ground in `placeGl.ts`) samples the picture twice, each copy carried a little way along the turn and taken back while the other shows:
+the picture is never wound up, and at any moment it is close to its rest. The mask reaches in to the bright inner band of the swirl and
+stops short of the spire's tip, the ring arch and the halo.
+
+**Rune light (`LocationDef.runes`, its second idea).** The carved runes are the only cyan in a violet painting, so `runelit()` in
+`revealShaders.ts` finds them by their own colour in whichever piece is being drawn: the light stays inside the carving and travels at its
+piece's depth with no mask to trace. As the crystal lands a wave of it runs out from the landing point down the terraces (about 0.6 of
+a painting's height a second); afterwards a slow band goes the same way for ever. The pools and the palest water answer a little too.
+Hero select's blurred ground has no rune light (the blur leaves no colour to find); its lights flicker as everywhere.
+
+**Showing it.** A developer build: Practice's dev-only Locations row, Cascades. A BENCH build (`VITE_PERF_BENCH=1`, never a player's)
+shows it too, so its frames are measured on a production bundle: `showsProvisional()` and the store's `devPracticeSet` both allow it,
+and `window.__bench.locationReveal()` starts Practice through its gate. A player build takes the null.
+
+**Measuring it (2026-11-29, bench build, headless Chrome, RTX 4080 SUPER).** Measure with the frame rate CAPPED by vsync. Uncapped
+(`--disable-frame-rate-limit --disable-gpu-vsync`) hero select draws about 4,000 frames a second and stalls for 20 to 140 ms a few
+times a second, in every location: a CPU profile of those seconds has no script in it (the time is in `(program)` and in `uniform*`
+calls waiting on the GPU process), so it is the command buffer backing up, not the page. Capped at the panel's 240 Hz, the Cascades'
+reveal and hero select hold 4.2 ms frames at 16:9 and 21:9 (p99 4.3 ms in hero select; one or two frames over 16.7 ms in twelve
+seconds, the same as the Outskirts).
+
+Pinned by `locationReveal.test.ts` ("CASCADES (Set 5) is PROVISIONAL", "the Cascades ships the layers it was cut into").
 
 ## Adding a location
 

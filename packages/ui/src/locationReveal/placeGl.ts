@@ -26,6 +26,7 @@ const FS = `${SH.common}
 out vec4 o; uniform vec2 R, SHOW, pan; uniform float s, push, warmth, live; uniform sampler2D BL, DT;
 ${SH.water}
 ${SH.energy}
+${SH.vortex}
 const float NEAR = .25;
 vec2 at(vec2 rel, float dep, float k){ return VP - OFS + (rel * .962 - pan * dep) / (1. + dep * k); }
 void main(){
@@ -35,7 +36,10 @@ void main(){
   float n = textureLod(DT, q, 2.).g, gust = .35 + .65 * smoothstep(.35, .75, n2(vec2(q.x * 2.2 - s * .16, q.y + s * .05)));
   q += n * vec2(sin(q.y * 11. + s * 1.7 + q.x * 6.), .4 * cos(q.x * 10. + s * 1.4)) * .0030 * gust;
   // the water is behind the blur like everything here: its own edges as soft as the picture's, its movement broad
-  vec3 wm = textureLod(WT, q, 4.).rgb * .55 + textureLod(WT, q, 5.).rgb * .45; wm.b = textureLod(WT, q, 3.).b; vec3 c = wetSoft(texture(BL, q + ripple(q, wm.g, s) * 1.2).rgb, q, wm, s, .6 * live);
+  vec3 wm = textureLod(WT, q, 4.).rgb * .55 + textureLod(WT, q, 5.).rgb * .45; wm.b = textureLod(WT, q, 3.).b; vec3 g0 = texture(BL, q + ripple(q, wm.g, s) * 1.2).rgb;
+  // a sky that turns, out of focus: the same slow turn as the reveal's
+  if (VX.z > .5) { float vm = smoothstep(.02, .7, textureLod(DT, q, 2.).b) * live; if (vm > .004) g0 = mix(g0, turned(BL, q, 0., vm, s), vm); }
+  vec3 c = wetSoft(g0, q, wm, s, .6 * live);
   // a barrier of light, out of focus: its breath and its slow pulses
   if (EN > .5) { float e = textureLod(DT, q, 3.).b * live; if (e > .01) { float p = textureLod(DT, q, 4.).b * pulse(q, s * .7, 1.9); float f = fb(q * vec2(11., 5.) + vec2(s * .05, -s * .09)); c += (c * .5 + vec3(.06, .16, .30)) * (p * .34 + smoothstep(.4, .8, f) * .26) * e; } }
   float low = smoothstep(.2, 1., uv.y);
@@ -186,6 +190,7 @@ export class Place {
         gl.uniform2f(u('R'), W, H);
         gl.uniform1f(u('warmth'), loc.warmth);
         gl.uniform1f(u('EN'), loc.energy ? 1 : 0);
+        gl.uniform3f(u('VX'), (loc.vortex?.[0] ?? 0) + this.ofs[0], (loc.vortex?.[1] ?? 0) + this.ofs[1], loc.vortex ? 1 : 0);
         gl.uniform4fv(u('EC[0]'), this.hearts);
         gl.uniform1f(u('MGK'), loc.cool ? 1 : 0);
         if (loc.cool) gl.uniform3f(u('COOL'), ...loc.cool);

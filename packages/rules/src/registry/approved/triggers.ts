@@ -2128,10 +2128,11 @@ export const TRIGGERS_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'change backdraft -> when a friendly minion takes damage, give it +4/+4 permanently.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (asked: before or after the lethal check)', quote: 'before' },
       { kind: 'code', ref: 'packages/core/src/effects/factories.ts onFriendlyDamagedBuffVictim; packages/sim/src/recruit.ts RECRUIT_FACTORIES.onFriendlyDamagedBuffVictim + fireShopDamaged; packages/sim/src/cascadesDemonsDragons.ts onFriendlyDamagedBuffVictim' },
     ],
     contentIds: ['dm_backdraft'],
-    currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). OPEN OWNER QUESTION: the before-death-check ordering was kept from the old card; R-WOUND-01 says Apua does not save itself from a lethal hit with its own gain, so the owner may prefer "after the death check".',
+    currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). The before-death-check ordering was confirmed by the owner on 2026-11-30 (it differs from R-WOUND-01, where Apua's own gain does not save Apua).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
 ];

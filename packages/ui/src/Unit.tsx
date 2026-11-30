@@ -12,8 +12,8 @@ import { keepIfSame, runSansPreviews } from './combatRun';
 import { perfMonitor } from './perfMonitor';
 import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import type { UnitFrame } from './useCombatReplay';
-import { questEvolveSource } from './questFxConfig';
-import { awaitEvolveSwap } from './evolveHold';
+import { questEvolveSource } from './questFx/questFxConfig';
+import { awaitEvolveSwap } from './questFx/evolveHold';
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the

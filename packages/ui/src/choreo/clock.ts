@@ -19,7 +19,7 @@ export const KEYED_HOLD_KINDS = new Set([
 ]);
 import { getChoreoConfig, beatDelay } from './choreoConfig';
 import { tagEntranceMs } from './channels/duosHandoffTiming';
-import { QUEST_FX, isQuestEvolveForm } from '../questFxConfig';
+import { QUEST_FX, isQuestEvolveForm } from '../questFx/questFxConfig';
 
 /**
  * The replay clock (choreographer phase 2, weld retired in phase 3b) — the pure hold formula that decides

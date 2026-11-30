@@ -230,8 +230,6 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'lasso',
       // 'lobby-knockout' joined on 2026-10-02: the lobby rail's knockout smoke over a fallen seat's row (`lobbyKnockoutFx.ts`).
       'lobby-knockout',
-      // The two QUEST (minion keyword) effects joined on 2026-11-29: the Quest-complete burst and the evolve's sparks and ring (`questFx.ts`).
-      'minion-evolve', 'minion-quest-complete',
       // 'rank-up' joined on 2026-09-20: the owner-authored promotion hit on the post-game rank screen (`rank/rankTimeline.ts`).
       'rank-up',
       // 'rebirth-flame' joined on 2026-09-25: the Rebirth keyword's one-shot flame on a real rebirth (`choreo/channels/aura.ts`).

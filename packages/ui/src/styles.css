@@ -9551,60 +9551,22 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   45% { transform: translateX(-50%) scale(1.28); }
   100% { transform: translateX(-50%) scale(1); }
 }
-/* QUEST (minion keyword): THE DONE FLARE. The moment a Quest is paid its tally reads N/N once more, swells gold and
-   lifts up toward the card as the exclamation point shows over the minion (Card.tsx
-   `questFlare`, removed after QUEST_FX.tallyFlareMs = this animation's length). ONE-SHOT, transform / opacity only:
-   the gold is a static colour, never animated. */
+/* QUEST (minion keyword): THE DONE TALLY. The moment a Quest is paid its tally reads N/N in gold, waits for the
+   exclamation point to burst (QUEST_FX.tallyDelayMs), then pops and collapses with it (Card.tsx `questFlare`, removed
+   after QUEST_FX.tallyFlareMs = this delay + animation). ONE-SHOT, transform / opacity only: the gold is static. */
 .stepcounter.questdone {
-  color: #ffe9a6;
-  animation: questdone 620ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  color: #ffd95a;
+  animation: questdone 460ms cubic-bezier(0.2, 0.9, 0.3, 1) 640ms both;
 }
 @keyframes questdone {
-  0% { transform: translateX(-50%) scale(1); opacity: 1; }
-  24% { transform: translateX(-50%) scale(1.8); opacity: 1; }
-  50% { transform: translateX(-50%) translateY(-4px) scale(1.55); opacity: 1; }
-  100% { transform: translateX(-50%) translateY(-52px) scale(0.6); opacity: 0; }
-}
-/* QUEST COMPLETE: THE MARK (questFx.ts `playQuestComplete`, owner direction 2026-11-29). An exclamation point in the
-   game's display font pops in over the minion, holds a beat, then bursts away as the sparks and dust def fires where
-   it stood. A glyph, never a drawn shape. A fixed element in the stage, ONE-SHOT, transform / opacity only (the gold
-   and its dark outline are static), removed when it ends. `animation-duration` is stamped inline (QUEST_FX.markMs
-   over the fight's live speed); these keyframes are fractions of it: pop 0 to 25%, hold to 78%, burst to 100%.
-   Above the board FX canvas (z110), below the modal overlays (z160). */
-.questmark {
-  position: fixed;
-  z-index: 120;
-  transform: translate(-50%, -50%) scale(0);
-  pointer-events: none;
-  line-height: 1;
-  font-family: var(--font-cardname, 'Fraunces'), var(--font-title, 'Outfit'), serif;
-  font-weight: 900;
-  color: #ffd24a;
-  /* The dark outline is a ROUND one (R-OUTLINE-ROUND-01: a ring of text-shadow copies, never a text stroke), then a
-     drop shadow under it. Static. */
-  --ol-r: 0.06em; --ol-c: #3a1b00;
-  text-shadow:
-    var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c),
-    calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c),
-    calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c),
-    calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c),
-    0 0.12em 0.12em rgba(0, 0, 0, 0.75);
-  animation: questmark 560ms linear forwards;
-}
-@keyframes questmark {
-  0% { transform: translate(-50%, -50%) scale(0) rotate(-14deg); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  17% { transform: translate(-50%, -50%) scale(1.28) rotate(5deg); opacity: 1; animation-timing-function: ease-out; }
-  25% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
-  74% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; animation-timing-function: ease-in; }
-  78% { transform: translate(-50%, -50%) scale(0.86) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
-  100% { transform: translate(-50%, -50%) scale(1.9) rotate(0deg); opacity: 0; }
+  0% { transform: translateX(-50%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  26% { transform: translateX(-50%) scale(1.9); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.7); }
+  100% { transform: translateX(-50%) scale(0.1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stepcounter.questdone { animation: questfade 620ms linear forwards; }
-  .questmark { animation-name: questmarkfade; }
+  .stepcounter.questdone { animation: questfade 460ms linear 640ms both; }
 }
-@keyframes questfade { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes questmarkfade { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 78% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes questfade { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* Repeatable-quest progress (Hoard Spark X/4) — the same combat step-counter numerals, moved ABOVE the badge. */
 .questbadge-step { top: calc(-16 * var(--u)); bottom: auto; font-size: calc(15 * var(--u)); z-index: 5; }
 /* COMBAT ONLY (Unit.tsx sets `.ephemeral`): the counter fades in near-instantly on each tick, holds ~2.5s,

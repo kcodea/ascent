@@ -11,11 +11,10 @@ import { ensureDefsReady } from './playDef';
 describe('the def registry survives being read before the primitives load', () => {
   it('a def parsed early is empty, and is whole again once ensureDefsReady resolves', async () => {
     expect(hasPrimitives()).toBe(false);
-    expect(getDef('minion-evolve')!.layers).toHaveLength(0); // the poisoned first read
+    expect(getDef('landing-dust')!.layers).toHaveLength(0); // the poisoned first read
     await ensureDefsReady();
     expect(hasPrimitives()).toBe(true);
-    expect(getDef('minion-evolve')!.layers.length).toBeGreaterThan(0);
-    expect(getDef('minion-quest-complete')!.layers.length).toBeGreaterThan(0);
+    expect(getDef('landing-dust')!.layers.length).toBeGreaterThan(0);
     expect(getDef('strike-impact')!.layers.length).toBeGreaterThan(0); // every def, not only the new ones
   });
 });

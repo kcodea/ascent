@@ -1,0 +1,322 @@
+// @vitest-environment jsdom
+/**
+ * QUEST (minion keyword): the exclamation point and the evolve, as built for the polish pass.
+ *
+ *  - ONE timing table: the segments add up, and every sound sits on its visual landmark;
+ *  - the card's pose is flat at both ends, lifted in the middle, and edge-on across the swap;
+ *  - the scene allocates nothing after it is built, is deterministic for a seed, and ends;
+ *  - at run time each sound starts on its landmark's own frame, and the swap lands inside the edge-on window;
+ *  - interrupted at any point the card is exactly as it was (no inline style was ever written), the new form is still
+ *    delivered exactly once, and no further sound fires;
+ *  - a combat unit keeps its old face until the flip releases it, and can never be left holding it.
+ */
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { Texture } from 'pixi.js';
+import type { CardDef } from '@game/core';
+import { CARD_INDEX } from '@game/content';
+import { createRun } from '@game/sim';
+import { evolveCardElement, evolveKeyframes, finishQuestFx, playEvolve, playQuestComplete, questFxLive, questSfxLog, recoilKeyframes } from './questFx';
+import { EVOLVE_AT, QUEST_FX, QUEST_MARK, QUEST_SFX_AT, QUEST_SFX_CUES, resetQuestEvolveIndex } from './questFxConfig';
+import { QuestScene, evolvePose } from './questFxScene';
+import type { QuestFxTextures } from './questFxTextures';
+import { hardStopCombat, releaseCombatHold } from '../combatHardStop';
+import { pixiFx } from '../pixiFx';
+import { claimEvolveSwap, evolveSwapsHeld, releaseAllEvolveSwaps, releaseEvolveSwap } from './evolveHold';
+import { Unit } from '../Unit';
+import { useGame } from '../store';
+import { descTextOf, mount } from '../renderedText.mount';
+import type { UnitFrame } from '../useCombatReplay';
+
+vi.mock('../sfx', async (orig) => ({ ...(await orig<typeof import('../sfx')>()), playFxSound: vi.fn(() => null) }));
+
+const OLD: CardDef = {
+  id: 'qf_old', name: 'Flip Cub', tribe: 'beast', tier: 1, attack: 2, health: 9, keywords: [], effects: [], token: true,
+  text: '**Quest:** this deals **6** damage. **Reward:** evolve.',
+  quest: { goal: { kind: 'damageDealt', count: 6 }, reward: { kind: 'evolve', into: 'qf_new' } },
+} as CardDef;
+const NEW: CardDef = { id: 'qf_new', name: 'Flip Bear', tribe: 'beast', tier: 1, attack: 2, health: 9, keywords: [], effects: [], token: true, text: 'The evolved form.' } as CardDef;
+for (const c of [OLD, NEW]) CARD_INDEX[c.id] = c;
+resetQuestEvolveIndex();
+
+const box = { cx: 300, cy: 300, w: 128, h: 128 };
+const stopDeps = { sfx: () => undefined, retireFx: () => 0, clearParticles: () => undefined };
+const FRAME = 1000 / 60;
+const E = Texture.EMPTY;
+const fakeTex = (): QuestFxTextures => ({
+  glow: E, spark: E, streak: E, ring: E, beam: E, ringThick: E, wave: E, rim: E, rays: E, star: E, puff: E, mark: E, markWhite: E,
+  sheen: [E, E, E, E, E, E], shards: [0.2, 0.4, 0.5, 0.7, 0.9].map((cy) => ({ tex: E, cx: 0.5, cy })), markW: 160, markH: 288,
+});
+
+/** A card element with a stub Web Animation (jsdom has none): records what was asked of it. */
+function fakeCard(): { el: HTMLElement; anims: { keyframes: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean; paused: boolean; currentTime: number }[] } {
+  const el = document.createElement('div');
+  el.className = 'card';
+  document.body.appendChild(el);
+  const anims: ReturnType<typeof fakeCard>['anims'] = [];
+  (el as unknown as { animate: unknown }).animate = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+    const a = { keyframes, options, cancelled: false, paused: false, currentTime: 0, cancel() { a.cancelled = true; }, pause() { a.paused = true; } };
+    anims.push(a);
+    return a;
+  };
+  return { el, anims };
+}
+/** The FX clock, driven by hand: every updater the effects register is ticked one 60 Hz frame at a time. */
+const updaters = new Set<(dt: number) => void>();
+const tick = (): void => { for (const u of [...updaters]) u(FRAME); vi.advanceTimersByTime(FRAME); };
+const frames = (n: number): void => { for (let i = 0; i < n; i++) tick(); };
+
+beforeEach(() => {
+  vi.useFakeTimers(); releaseCombatHold(); questSfxLog.length = 0; updaters.clear();
+  vi.spyOn(pixiFx, 'addUpdater').mockImplementation((fn) => { updaters.add(fn); return () => { updaters.delete(fn); }; });
+  vi.spyOn(pixiFx, 'mountLayer').mockImplementation(() => () => undefined);
+});
+afterEach(() => { vi.restoreAllMocks(); finishQuestFx(); releaseAllEvolveSwaps(); releaseCombatHold(); vi.useRealTimers(); document.body.innerHTML = ''; });
+
+describe('the timing table', () => {
+  it('the evolve segments add up to the beat, and the landmarks follow from them', () => {
+    const q = QUEST_FX;
+    expect(q.chargeMs + q.squashMs + q.liftMs + q.flipOutMs + q.edgeHoldMs + q.flipInMs + q.aloftMs + q.dropMs + q.settleMs).toBe(q.evolveMs);
+    expect(EVOLVE_AT.end).toBe(q.evolveMs);
+    expect(EVOLVE_AT.swap).toBeGreaterThan(EVOLVE_AT.edge);
+    expect(EVOLVE_AT.swap).toBeLessThan(EVOLVE_AT.flipIn);
+    expect(q.arriveAtMs).toBe(q.anticipateMs + q.slamMs);
+    expect(q.completeMs).toBeGreaterThan(q.burstAtMs + 250); // the burst reads before the next beat
+    expect(q.evolveSceneMs).toBeGreaterThanOrEqual(q.evolveMs);
+  });
+
+  it('every sound sits on its visual landmark', () => {
+    const at = Object.fromEntries([...QUEST_SFX_AT.complete, ...QUEST_SFX_AT.evolve].map((c) => [c.cue, c.at]));
+    expect(at['quest-shimmer']).toBe(0); // the anticipation
+    expect(at['quest-arrive']).toBe(QUEST_FX.arriveAtMs); // the impact frame
+    expect(at['quest-burst']).toBe(QUEST_FX.burstAtMs);
+    expect(at['evolve-charge']).toBe(0);
+    expect(EVOLVE_AT.lift - at['evolve-whoosh']!).toBeGreaterThanOrEqual(0); // it leads the spring up (its swell peaks late)
+    expect(EVOLVE_AT.lift - at['evolve-whoosh']!).toBeLessThanOrEqual(100);
+    expect(at['evolve-reveal']).toBe(EVOLVE_AT.reveal);
+    expect(at['evolve-land']).toBe(EVOLVE_AT.land);
+    expect(QUEST_SFX_CUES).toHaveLength(7);
+    expect(QUEST_MARK).toBe('!');
+  });
+});
+
+describe('the card pose (shake, squash, lift, flip, land)', () => {
+  const h = 200;
+  it('is flat on the board at both ends', () => {
+    for (const t of [0, EVOLVE_AT.end, EVOLVE_AT.end + 500]) expect(evolvePose(t, h)).toEqual({ x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 });
+  });
+  it('the shake ramps: bigger at the end of the charge than at its start', () => {
+    const amp = (from: number, to: number): number => { let m = 0; for (let t = from; t < to; t += 2) m = Math.max(m, Math.abs(evolvePose(t, h).x)); return m; };
+    expect(amp(300, EVOLVE_AT.squash)).toBeGreaterThan(amp(0, 120) * 4);
+  });
+  it('squashes down before it springs up, and springs past its height', () => {
+    expect(evolvePose(EVOLVE_AT.lift - 1, h).sy).toBeLessThan(0.93);
+    expect(evolvePose(EVOLVE_AT.lift - 1, h).y).toBeGreaterThan(0); // pressed into the board
+    let top = 0; for (let t = EVOLVE_AT.lift; t < EVOLVE_AT.flipOut; t += 2) top = Math.min(top, evolvePose(t, h).y);
+    expect(top).toBeLessThan(-h * 0.24); // overshoot above where it settles
+    expect(evolvePose(EVOLVE_AT.flipOut, h).y).toBeCloseTo(-h * 0.24, 5);
+  });
+  it('is edge-on across the swap: 90 degrees just before, -90 at it, never in between', () => {
+    expect(evolvePose(EVOLVE_AT.edge, h).flip).toBe(90);
+    expect(evolvePose(EVOLVE_AT.swap - 0.01, h).flip).toBe(90);
+    expect(evolvePose(EVOLVE_AT.swap, h).flip).toBe(-90);
+    expect(evolvePose(EVOLVE_AT.flipIn - 0.01, h).flip).toBe(-90);
+  });
+  it('the new face overshoots (past flat, bigger than rest), then it drops faster and faster and squashes', () => {
+    let past = 0, big = 0; for (let t = EVOLVE_AT.flipIn; t < EVOLVE_AT.aloft; t += 2) { past = Math.max(past, evolvePose(t, h).flip); big = Math.max(big, evolvePose(t, h).sx); }
+    expect(past).toBeGreaterThan(2);
+    expect(big).toBeGreaterThan(1.25);
+    const y = (u: number): number => evolvePose(EVOLVE_AT.drop + u * QUEST_FX.dropMs, h).y;
+    expect(y(0.5) - y(0)).toBeLessThan((y(0.999) - y(0.5)) * 0.4); // accelerating
+    expect(evolvePose(EVOLVE_AT.land + 8, h).sy).toBeLessThan(0.9); // squash on impact
+  });
+  it('the keyframes are transform only, in order, and carry the edge-on jump as two frames at one instant', () => {
+    const k = evolveKeyframes(h);
+    for (const f of k) expect(Object.keys(f).filter((p) => !['offset', 'easing', 'transform'].includes(p))).toEqual([]);
+    for (let i = 1; i < k.length; i++) expect(Number(k[i]!.offset)).toBeGreaterThanOrEqual(Number(k[i - 1]!.offset));
+    const flip = (f: Keyframe): number => Number(/rotateY\((-?[\d.]+)deg\)/.exec(String(f.transform))![1]);
+    const i = k.findIndex((f) => flip(f) === -90);
+    expect(flip(k[i - 1]!)).toBe(90);
+    expect((Number(k[i]!.offset) - Number(k[i - 1]!.offset)) * EVOLVE_AT.end).toBeLessThan(0.05);
+    expect(flip(k.at(-1)!)).toBe(0);
+    expect(k.length).toBeGreaterThan(90); // one per frame: the eased curve, not a handful of linear tweens
+    expect(recoilKeyframes(h)[0]!.transform).toBe(recoilKeyframes(h).at(-1)!.transform);
+  });
+});
+
+describe('the scene (headless)', () => {
+  it('Quest complete: every sprite exists once it is built, nothing is added per frame, and it ends', () => {
+    const s = new QuestScene(fakeTex(), 7);
+    s.buildComplete(box);
+    const n = s.spriteCount;
+    expect(n).toBeGreaterThan(120); // layered: rim, rays, halo, backing, mark stack, sheen, flashes, rings, shards, three particle kinds
+    let alive = true, steps = 0;
+    while (alive && steps < 400) { alive = s.update(FRAME); steps++; expect(s.spriteCount).toBe(n); }
+    expect(alive).toBe(false);
+    expect(steps * FRAME).toBeGreaterThanOrEqual(QUEST_FX.completeSceneMs - FRAME);
+    expect(s.over.children.every((c) => !c.visible || c.alpha <= 1)).toBe(true);
+    s.destroy();
+  });
+  it('evolve: draws under AND over the cards, and the same seed throws the same sparks', () => {
+    const run = (): number[] => {
+      const s = new QuestScene(fakeTex(), 11);
+      s.buildEvolve(box, 0x4ea83b);
+      expect(s.under.children.length).toBeGreaterThanOrEqual(5); // shadow, leaked light (two blends), rays, the pool
+      for (let i = 0; i < 70; i++) s.update(FRAME);
+      const out = s.over.children.filter((c) => c.visible).flatMap((c) => [Math.round(c.x * 10), Math.round(c.y * 10)]);
+      s.destroy();
+      return out;
+    };
+    const a = run();
+    expect(a.length).toBeGreaterThan(40);
+    expect(run()).toEqual(a);
+  });
+  it('a cue fires once, on the frame its time is crossed', () => {
+    const s = new QuestScene(fakeTex(), 1);
+    const at: number[] = [];
+    s.cue(100, () => at.push(s.time));
+    for (let i = 0; i < 20; i++) s.update(FRAME);
+    expect(at).toHaveLength(1);
+    expect(at[0]! - 100).toBeLessThan(FRAME);
+  });
+});
+
+describe('Quest complete at run time', () => {
+  it('starts each sound on its landmark frame, moves the card only by a paused additive animation, and ends clean', () => {
+    const { el, anims } = fakeCard();
+    playQuestComplete('u1', box, { card: el });
+    expect(anims).toHaveLength(1);
+    expect(anims[0]!.options).toMatchObject({ composite: 'add', fill: 'none' });
+    expect(anims[0]!.paused).toBe(true);
+    frames(Math.ceil(QUEST_FX.completeSceneMs / FRAME) + 5);
+    expect(questSfxLog.map((x) => x[0])).toEqual(['quest-shimmer', 'quest-arrive', 'quest-burst']);
+    expect(questSfxLog.map((x) => x[1])).toEqual([0, QUEST_FX.arriveAtMs, QUEST_FX.burstAtMs]);
+    expect(anims[0]!.cancelled).toBe(true);
+    expect(el.getAttribute('style')).toBeNull();
+    expect(questFxLive()).toBe(0);
+  });
+  it('End Combat removes it at once and no further sound fires', () => {
+    playQuestComplete('u1', box);
+    frames(4);
+    hardStopCombat(stopDeps);
+    expect(questFxLive()).toBe(0);
+    frames(120);
+    expect(questSfxLog.map((x) => x[0])).toEqual(['quest-shimmer']);
+    playQuestComplete('u2', box); // held: nothing starts
+    expect(questFxLive()).toBe(0);
+  });
+});
+
+describe('Evolve at run time', () => {
+  it('swaps inside the edge-on window, plays its four sounds on their frames, and leaves the card untouched', () => {
+    const { el, anims } = fakeCard();
+    const edgeAt: number[] = [];
+    let t = 0;
+    const onDone = vi.fn();
+    playEvolve('u1', el, box, { onEdge: () => edgeAt.push(t), onDone });
+    expect(anims.length).toBeGreaterThanOrEqual(1);
+    const total = Math.ceil(QUEST_FX.evolveSceneMs / FRAME) + 6;
+    for (let i = 0; i < total; i++) { t += FRAME; tick(); }
+    expect(edgeAt).toHaveLength(1);
+    expect(edgeAt[0]!).toBeGreaterThanOrEqual(EVOLVE_AT.swap - 1);
+    expect(edgeAt[0]!).toBeLessThan(EVOLVE_AT.flipIn + FRAME); // delivered while the card is still edge-on
+    expect(questSfxLog.map((x) => x[0])).toEqual(['evolve-charge', 'evolve-whoosh', 'evolve-reveal', 'evolve-land']);
+    expect(questSfxLog.map((x) => x[1])).toEqual(QUEST_SFX_AT.evolve.map((c) => c.at));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(anims.every((a) => a.cancelled && a.paused)).toBe(true);
+    expect(el.getAttribute('style')).toBeNull(); // no inline style was ever written
+    expect(questFxLive()).toBe(0);
+  });
+  it('accelerated, everything divides by the fight speed', () => {
+    const { el } = fakeCard();
+    const onEdge = vi.fn();
+    playEvolve('u1', el, box, { speed: 4, onEdge });
+    frames(Math.ceil(EVOLVE_AT.swap / 4 / FRAME) + 1);
+    expect(onEdge).toHaveBeenCalledTimes(1);
+  });
+  it('skipped mid-charge: the animation is cancelled (the card is as it was), the new form is delivered once, no more sound', () => {
+    const { el, anims } = fakeCard();
+    const onEdge = vi.fn(), onDone = vi.fn();
+    const finish = playEvolve('u1', el, box, { onEdge, onDone });
+    frames(6);
+    finish();
+    finish();
+    expect(anims.every((a) => a.cancelled)).toBe(true);
+    expect(onEdge).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(el.getAttribute('style')).toBeNull();
+    frames(200);
+    expect(questSfxLog.map((x) => x[0])).toEqual(['evolve-charge']);
+    expect(questFxLive()).toBe(0);
+  });
+  it('End Combat finishes every flip in the air; a hidden tab still ends on the wall clock', () => {
+    const a = fakeCard(), b = fakeCard();
+    const edgeA = vi.fn(), edgeB = vi.fn();
+    playEvolve('u1', a.el, box, { onEdge: edgeA });
+    playEvolve('u2', b.el, box, { onEdge: edgeB });
+    hardStopCombat(stopDeps);
+    expect(edgeA).toHaveBeenCalledTimes(1);
+    expect(edgeB).toHaveBeenCalledTimes(1);
+    expect(questFxLive()).toBe(0);
+    releaseCombatHold();
+    const c = fakeCard(), done = vi.fn();
+    playEvolve('u3', c.el, box, { onEdge: () => undefined, onDone: done });
+    vi.advanceTimersByTime(QUEST_FX.evolveSceneMs + 700); // one jump: the frame clock would not have run
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+  it('with no card to move, the new form is delivered at once; the motion plays on the card, never the unit wrapper', () => {
+    const onEdge = vi.fn();
+    playEvolve('u1', null, box, { onEdge });
+    expect(onEdge).toHaveBeenCalledTimes(1);
+    const unit = document.createElement('div'); unit.className = 'unit';
+    const card = document.createElement('div'); card.className = 'card';
+    unit.appendChild(card);
+    expect(evolveCardElement(unit)).toBe(card);
+    expect(evolveCardElement(card)).toBe(card);
+    expect(evolveCardElement(null)).toBeNull();
+  });
+});
+
+describe('Evolve in combat: the unit keeps its old face until the flip is edge-on', () => {
+  const m = mount(null);
+  afterAll(() => m.unmount());
+  const frame = (cardId: string): UnitFrame => ({
+    uid: 'p1', cardId, name: CARD_INDEX[cardId]!.name, tribe: 'beast', attack: 5, health: 9, baseAttack: 2, baseHealth: 9, alive: true,
+    keywords: [], golden: false, divineShield: false, buffs: [], summonBonus: 0,
+    ...(cardId === 'qf_old' ? { minionQuestProgress: 6 } : {}),
+  } as unknown as UnitFrame);
+  const show = (u: UnitFrame): string => {
+    act(() => { useGame.setState({ run: createRun(7), compactCards: false }); });
+    m.render(<Unit u={u} side="you" />);
+    return descTextOf(m.container);
+  };
+  const face = (): string | null => m.container.querySelector('[data-card]')!.getAttribute('data-card');
+
+  it('holds the old card through the engine swap, shows the new one on release, and the stats were never held', () => {
+    expect(show(frame('qf_old'))).toContain('Quest');
+    expect(show({ ...frame('qf_new'), attack: 7 }), 'still the old face').toContain('Quest: complete');
+    expect(face()).toBe('qf_old');
+    expect(m.container.textContent).toContain('7'); // the buff that landed with it is on screen
+    expect(evolveSwapsHeld()).toBe(1);
+    expect(claimEvolveSwap('p1')).toBe(true); // the evolve beat took it: no self-release now
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(face()).toBe('qf_old');
+    act(() => { releaseEvolveSwap('p1'); }); // the flip is edge-on
+    expect(face()).toBe('qf_new');
+    expect(descTextOf(m.container)).toBe('The evolved form.');
+    expect(evolveSwapsHeld()).toBe(0);
+  });
+  it('unclaimed (a seek, a Skip past the cue), it lets go by itself', () => {
+    show(frame('qf_old'));
+    show(frame('qf_new'));
+    expect(face()).toBe('qf_old');
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(face()).toBe('qf_new');
+  });
+  it('a unit that mounts already evolved holds nothing', () => {
+    m.render(null as unknown as JSX.Element);
+    show(frame('qf_new'));
+    expect(face()).toBe('qf_new');
+    expect(evolveSwapsHeld()).toBe(0);
+  });
+});

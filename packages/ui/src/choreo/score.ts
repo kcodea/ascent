@@ -34,7 +34,7 @@ import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
 import { hasRuneHit, runeHitsIn } from './channels/runeHits';
 import { playCombatSpellCastFx } from '../fx/spellCastFx';
 import { questCompletesIn } from './questBeats';
-import { isQuestEvolveForm } from '../questFxConfig';
+import { isQuestEvolveForm } from '../questFx/questFxConfig';
 
 /**
  * The Score (choreographer phase 3) — per moment KIND, the ordered cues (channels + when they fire) that a

@@ -1,0 +1,524 @@
+{
+ "targetPeakDb": -1.5,
+ "refs": [
+  {
+   "f": "cardlanding.mp3",
+   "ms": 758,
+   "leadMs": 33,
+   "onsetMs": 110,
+   "peakAtMs": 115,
+   "soundEndsMs": 670,
+   "peakDb": 0.8,
+   "rmsDb": -13.2,
+   "clipped": 115
+  },
+  {
+   "f": "achievement.mp3",
+   "ms": 1280,
+   "leadMs": 0,
+   "onsetMs": 10,
+   "peakAtMs": 55,
+   "soundEndsMs": 980,
+   "peakDb": -4.2,
+   "rmsDb": -17.8,
+   "clipped": 0
+  },
+  {
+   "f": "reveal-shimmer.mp3",
+   "ms": 3000,
+   "leadMs": 221,
+   "onsetMs": 675,
+   "peakAtMs": 810,
+   "soundEndsMs": 1990,
+   "peakDb": -25.1,
+   "rmsDb": -45.4,
+   "clipped": 0
+  },
+  {
+   "f": "blue-impact-hit.mp3",
+   "ms": 3135,
+   "leadMs": 74,
+   "onsetMs": 80,
+   "peakAtMs": 235,
+   "soundEndsMs": 2090,
+   "peakDb": 1.1,
+   "rmsDb": -16.1,
+   "clipped": 19
+  },
+  {
+   "f": "pack-card-flip.mp3",
+   "ms": 480,
+   "leadMs": 0,
+   "onsetMs": 75,
+   "peakAtMs": 75,
+   "soundEndsMs": 105,
+   "peakDb": -0.5,
+   "rmsDb": -23.4,
+   "clipped": 0
+  }
+ ],
+ "cues": {
+  "quest-shimmer": {
+   "want": {
+    "kind": "rise",
+    "fit": 240
+   },
+   "pick": "c",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 600,
+      "leadMs": 0,
+      "peakDb": -4.3
+     },
+     "after": {
+      "ms": 585,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 0,
+      "soundEndsMs": 525,
+      "peakDb": -2.2,
+      "rmsDb": -17.3,
+      "clipped": 0
+     },
+     "score": 493
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 600,
+      "leadMs": 0,
+      "peakDb": -4.6
+     },
+     "after": {
+      "ms": 530,
+      "leadMs": 0,
+      "onsetMs": 5,
+      "peakAtMs": 10,
+      "soundEndsMs": 465,
+      "peakDb": -1.9,
+      "rmsDb": -16.1,
+      "clipped": 0
+     },
+     "score": 457
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 600,
+      "leadMs": 0,
+      "peakDb": -0.5
+     },
+     "after": {
+      "ms": 430,
+      "leadMs": 0,
+      "onsetMs": 5,
+      "peakAtMs": 30,
+      "soundEndsMs": 370,
+      "peakDb": -2.6,
+      "rmsDb": -16.6,
+      "clipped": 0
+     },
+     "score": 387
+    }
+   ]
+  },
+  "quest-arrive": {
+   "want": {
+    "kind": "hit",
+    "fit": 700
+   },
+   "pick": "a",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": -23.9
+     },
+     "after": {
+      "ms": 630,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 15,
+      "soundEndsMs": 570,
+      "peakDb": -2.3,
+      "rmsDb": -15.5,
+      "clipped": 0
+     },
+     "score": 35
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": -1
+     },
+     "after": {
+      "ms": 770,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 0,
+      "soundEndsMs": 710,
+      "peakDb": -1.7,
+      "rmsDb": -14.9,
+      "clipped": 0
+     },
+     "score": 35
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": -2.9
+     },
+     "after": {
+      "ms": 570,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 5,
+      "soundEndsMs": 510,
+      "peakDb": -2.9,
+      "rmsDb": -17.1,
+      "clipped": 0
+     },
+     "score": 65
+    }
+   ]
+  },
+  "quest-burst": {
+   "want": {
+    "kind": "hit",
+    "fit": 900
+   },
+   "pick": "c",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 1080,
+      "leadMs": 0,
+      "peakDb": -8.7
+     },
+     "after": {
+      "ms": 775,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 25,
+      "soundEndsMs": 715,
+      "peakDb": -1.5,
+      "rmsDb": -17.3,
+      "clipped": 0
+     },
+     "score": 63
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 1080,
+      "leadMs": 0,
+      "peakDb": -4.2
+     },
+     "after": {
+      "ms": 980,
+      "leadMs": 0,
+      "onsetMs": 25,
+      "peakAtMs": 185,
+      "soundEndsMs": 920,
+      "peakDb": -1.4,
+      "rmsDb": -16.9,
+      "clipped": 0
+     },
+     "score": 140
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 1080,
+      "leadMs": 0,
+      "peakDb": -0.2
+     },
+     "after": {
+      "ms": 915,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 10,
+      "soundEndsMs": 855,
+      "peakDb": -1.5,
+      "rmsDb": -17.2,
+      "clipped": 0
+     },
+     "score": 8
+    }
+   ]
+  },
+  "evolve-charge": {
+   "want": {
+    "kind": "rise",
+    "fit": 520
+   },
+   "pick": "c",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": 1.6
+     },
+     "after": {
+      "ms": 811,
+      "leadMs": 0,
+      "onsetMs": 25,
+      "peakAtMs": 210,
+      "soundEndsMs": 745,
+      "peakDb": -1.5,
+      "rmsDb": -16.8,
+      "clipped": 0
+     },
+     "score": 362
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": 2.3
+     },
+     "after": {
+      "ms": 805,
+      "leadMs": 0,
+      "onsetMs": 35,
+      "peakAtMs": 210,
+      "soundEndsMs": 740,
+      "peakDb": -1.7,
+      "rmsDb": -16.5,
+      "clipped": 0
+     },
+     "score": 358
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 880,
+      "leadMs": 0,
+      "peakDb": 0.8
+     },
+     "after": {
+      "ms": 645,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 205,
+      "soundEndsMs": 585,
+      "peakDb": -2,
+      "rmsDb": -15.2,
+      "clipped": 0
+     },
+     "score": 255
+    }
+   ]
+  },
+  "evolve-whoosh": {
+   "want": {
+    "kind": "swell",
+    "fit": 450
+   },
+   "pick": "c",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 600,
+      "leadMs": 0,
+      "peakDb": 1.4
+     },
+     "after": {
+      "ms": 245,
+      "leadMs": 0,
+      "onsetMs": 10,
+      "peakAtMs": 45,
+      "soundEndsMs": 185,
+      "peakDb": -1.9,
+      "rmsDb": -11.3,
+      "clipped": 0
+     },
+     "score": 209
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 600,
+      "leadMs": 0,
+      "peakDb": 2
+     },
+     "after": {
+      "ms": 145,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 5,
+      "soundEndsMs": 85,
+      "peakDb": -1.5,
+      "rmsDb": -18.7,
+      "clipped": 0
+     },
+     "score": 319
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 600,
+      "leadMs": 18,
+      "peakDb": 2.6
+     },
+     "after": {
+      "ms": 365,
+      "leadMs": 18,
+      "onsetMs": 125,
+      "peakAtMs": 145,
+      "soundEndsMs": 305,
+      "peakDb": -2.1,
+      "rmsDb": -17.5,
+      "clipped": 0
+     },
+     "score": 154
+    }
+   ]
+  },
+  "evolve-reveal": {
+   "want": {
+    "kind": "hit",
+    "fit": 1000
+   },
+   "pick": "a",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 1280,
+      "leadMs": 0,
+      "peakDb": 1.3
+     },
+     "after": {
+      "ms": 605,
+      "leadMs": 0,
+      "onsetMs": 0,
+      "peakAtMs": 10,
+      "soundEndsMs": 545,
+      "peakDb": -2.2,
+      "rmsDb": -15.2,
+      "clipped": 0
+     },
+     "score": 198
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 1280,
+      "leadMs": 0,
+      "peakDb": 2
+     },
+     "after": {
+      "ms": 670,
+      "leadMs": 0,
+      "onsetMs": 20,
+      "peakAtMs": 135,
+      "soundEndsMs": 610,
+      "peakDb": -1.8,
+      "rmsDb": -12,
+      "clipped": 0
+     },
+     "score": 245
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 1280,
+      "leadMs": 0,
+      "peakDb": -3.2
+     },
+     "after": {
+      "ms": 655,
+      "leadMs": 0,
+      "onsetMs": 20,
+      "peakAtMs": 30,
+      "soundEndsMs": 595,
+      "peakDb": -2.1,
+      "rmsDb": -18.5,
+      "clipped": 0
+     },
+     "score": 253
+    }
+   ]
+  },
+  "evolve-land": {
+   "want": {
+    "kind": "hit",
+    "fit": 500
+   },
+   "pick": "c",
+   "takes": [
+    {
+     "v": "a",
+     "before": {
+      "ms": 680,
+      "leadMs": 0,
+      "peakDb": -26.2
+     },
+     "after": {
+      "ms": 605,
+      "leadMs": 0,
+      "onsetMs": 10,
+      "peakAtMs": 10,
+      "soundEndsMs": 545,
+      "peakDb": -1.9,
+      "rmsDb": -22.5,
+      "clipped": 0
+     },
+     "score": 93
+    },
+    {
+     "v": "b",
+     "before": {
+      "ms": 680,
+      "leadMs": 14,
+      "peakDb": -0.3
+     },
+     "after": {
+      "ms": 175,
+      "leadMs": 4,
+      "onsetMs": 15,
+      "peakAtMs": 15,
+      "soundEndsMs": 100,
+      "peakDb": -1.9,
+      "rmsDb": -23.8,
+      "clipped": 0
+     },
+     "score": 243
+    },
+    {
+     "v": "c",
+     "before": {
+      "ms": 680,
+      "leadMs": 10,
+      "peakDb": -15.4
+     },
+     "after": {
+      "ms": 420,
+      "leadMs": 1,
+      "onsetMs": 5,
+      "peakAtMs": 155,
+      "soundEndsMs": 360,
+      "peakDb": -1.9,
+      "rmsDb": -19.6,
+      "clipped": 0
+     },
+     "score": 65
+    }
+   ]
+  }
+ }
+}

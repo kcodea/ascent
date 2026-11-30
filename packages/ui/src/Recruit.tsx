@@ -250,8 +250,8 @@ import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
-import { QUEST_FX, questEvolveSource } from './questFxConfig';
-import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx';
+import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
+import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -6825,7 +6825,7 @@ export function Recruit() {
     const stale = (): boolean => prevQuestFxSeq.current !== q.seq;
     const finish = (): void => { if (!stale() && questSotPendingRef.current.size === 0) setQuestDoneSeq(q.seq); };
     const box = boxNow();
-    if (box) playQuestComplete(q.uid, box);
+    if (box) playQuestComplete(q.uid, box, { card: evolveCardElement(findEl(q.uid)) });
     if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.completeMs)); return; }
     // The evolve follows the completion: the flip plays on the card, and the hold drops (the new form renders) at
     // its edge-on instant. Plain timers, never `shopFxLater`: a dropped step must not leave a card on its old form
@@ -6836,7 +6836,7 @@ export function Recruit() {
       const el = findEl(q.uid);
       const swap = (): void => { if (!stale()) setQuestSwapped((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid]))); };
       if (!b || !el) { swap(); finish(); return; }
-      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, onEdge: swap, onDone: finish });
+      playEvolve(q.uid, evolveCardElement(el), b, { into: q.cardId, tribe: q.cardId ? CARD_INDEX[q.cardId]?.tribe : undefined, onEdge: swap, onDone: finish });
     }, QUEST_FX.completeMs));
   };
   /**
@@ -6861,9 +6861,9 @@ export function Recruit() {
         const box = el ? questBoxOf(el) : null;
         const swap = (): void => setEotTransforms((prev) => new Map(prev).set(q.uid, q.cardId));
         if (!el || !box) { swap(); one(); return; }
-        playQuestComplete(q.uid, box);
+        playQuestComplete(q.uid, box, { card: evolveCardElement(el) });
         questTimersRef.current.push(window.setTimeout(() => {
-          playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, onEdge: swap, onDone: one });
+          playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onDone: one });
         }, QUEST_FX.completeMs));
       }, i * 140));
     });

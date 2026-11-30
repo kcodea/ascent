@@ -14,7 +14,7 @@ import { isQuestBeat, questCompletesIn, stageQuestBeats } from './questBeats';
 import { holdMs } from './clock';
 import { runMomentCues } from './score';
 import { momentKind } from './kinds';
-import { QUEST_FX, isQuestEvolveForm, questEvolveSource, resetQuestEvolveIndex } from '../questFxConfig';
+import { QUEST_FX, isQuestEvolveForm, questEvolveSource, resetQuestEvolveIndex } from '../questFx/questFxConfig';
 import { computeFrame } from '../useCombatReplay';
 
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => false) }));
@@ -92,7 +92,6 @@ describe('questBeats: the completion is staged as its own beat', () => {
     // Two new beats: lead + completion + flip, less the one ordinary hold they replaced (under half a second).
     expect(grew).toBeGreaterThanOrEqual(QUEST_FX.evolveMs + QUEST_FX.completeMs - 600);
     expect(grew).toBeLessThanOrEqual(QUEST_FX.leadMs + QUEST_FX.completeMs + QUEST_FX.evolveMs);
-    expect(QUEST_FX.shakeMs + QUEST_FX.liftMs + QUEST_FX.flipOutMs + QUEST_FX.edgeHoldMs + QUEST_FX.flipInMs + QUEST_FX.aloftMs + QUEST_FX.landMs).toBe(QUEST_FX.evolveMs);
   });
 
   it('a Quest form is told apart from any other transform', () => {

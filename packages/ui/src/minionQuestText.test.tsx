@@ -18,7 +18,7 @@ import { liveBoardView, liveCardText, type LiveTextParams } from './instView';
 import { useGame } from './store';
 import { descTextOf, mount, plainOf } from './renderedText.mount';
 import { computeFrame, type UnitFrame } from './useCombatReplay';
-import { releaseAllEvolveSwaps } from './evolveHold';
+import { releaseAllEvolveSwaps } from './questFx/evolveHold';
 import { buildBeats, RIDER_TYPES } from './combatBeats';
 import { compileMoments } from './choreo/compile';
 

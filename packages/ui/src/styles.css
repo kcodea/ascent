@@ -6677,7 +6677,11 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    enemy survivors wouldn't slide into the gap (player survivors do, since the warband has no arrival rule). */
 /* Arrival bounce now plays under the curtain (.staged.combat — the units mount there), so the reveal shows
    the enemies already seated instead of bouncing in at fight start (owner ask 2026-08-29). */
-.app.staged.combat .zone[data-zone='tavern'] .unit:not(.dying):not(.summoned):not(.tagin) { animation: enemyarrive 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+/* Only BEFORE the fight (`:not(.fighting)`): a foe summoned mid-fight carries `.summoned` for its beat, and when that
+   class dropped this rule matched it afresh and replayed the arrival (drop to nothing, 64 px up, bounce back in): every
+   foe summon looked summoned twice (hand-summon round 5, R-COMBAT-ENTER-ONCE-01). The arrival plays under the curtain
+   and `.fighting` starts 800 ms after the reveal, so every opening arrival has long finished by then. */
+.app.staged.combat:not(.fighting) .zone[data-zone='tavern'] .unit:not(.dying):not(.summoned):not(.tagin) { animation: enemyarrive 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
 @keyframes enemyarrive {
   0% { opacity: 0; transform: translateY(-64px) scale(0.9); }
   100% { opacity: 1; transform: translateY(0) scale(1); }

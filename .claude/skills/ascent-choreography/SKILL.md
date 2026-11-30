@@ -80,6 +80,13 @@ Two failures worth knowing because both shipped here:
   `questTrigger` of `ANCIENT_PROC_FLAG`, or an alias in `sim/src/ancientProcs.ts` when the pairing already pulses a
   per-fire flag). Start / End of Turn: a hero-sourced beat named for an Ancient bursts itself. A new event-fired
   pairing adds its row to `ANCIENT_PROC_PHASES` and a case to `ancientProcs.test.ts`'s table.
+- **A minion Quest completing is its own beat, staged by the replay order** (`choreo/questBeats.ts`). In the raw log
+  `minionQuestComplete` is a silent rider; `replayOrder` lifts a COPY of it to the next clean boundary (right before
+  that minion's `ascend` when the reward is an evolve, else before the next swing), where it compiles to the
+  `minionQuestComplete` kind. One table of times, `questFxConfig.ts` `QUEST_FX`, drives both the clock
+  (`clock.ts` `questHoldMs`) and the Shop's sequence (`Recruit.tsx`, off `RunState.minionQuestFx`), so Quest
+  complete, the gather and the card swap line up in both phases. The effects are three committed defs played by
+  `questFx.ts`; a Quest evolve is routed off `ascendFx` to `onQuestEvolve`, and Tara's ascension is untouched.
 - **A CSS animation that must keep pace needs the LIVE speed stamped on its element** (`floatConfig.isSpeedTimedAnim`,
   `Unit.tsx`): `:root` only holds the base slider speed, never the auto-ramp or a Skip.
 

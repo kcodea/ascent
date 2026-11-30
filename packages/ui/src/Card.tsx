@@ -6,6 +6,7 @@ import { isTauntHeld, subscribeTauntHolds } from './fx/tauntHold';
 import { openCardPingMenu } from './pings/PingLayer';
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { QUEST_FX } from './questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
 import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
@@ -826,14 +827,45 @@ export const Card = memo(function Card({
   // The counter's last laid-out CENTRE. Kept because one card fires its flourish as the counter DISAPPEARS
   // (see below), by which point the element is unmounted and has no rect of its own to read.
   const lastStepPtRef = useRef<{ x: number; y: number } | null>(null);
-  const stepCur = card.stepProgress?.current;
-  const stepTotal = card.stepProgress?.total;
+  // QUEST (minion keyword): a PAID Quest's tally is not drawn (`StepProgress.done`), so everything below reads the
+  // LIVE counter only. `stepQuest` marks a Quest tally: it has its own completion (the done flare below and the
+  // authored `minion-quest-complete` effect), so the every-N step burst stands down for it.
+  const liveStep = card.stepProgress && !card.stepProgress.done ? card.stepProgress : undefined;
+  const stepCur = liveStep?.current;
+  const stepTotal = liveStep?.total;
+  const stepQuest = !!card.stepProgress?.quest;
+  const prevStepQuestRef = useRef(false);
+  // THE DONE FLARE: the moment a Quest is paid its tally reads N/N once more, flares gold and lifts away
+  // (`.stepcounter.questdone`: one-shot, transform / opacity only). Fired on the change itself, in both phases, off
+  // the one signal: a live Quest tally on this card became a paid one, or the card evolved out from under it. A tally
+  // that simply stops (its body died mid-fight) leaves quietly. Layout effect, so the flare is in the same paint the
+  // live tally leaves in.
+  const [questFlare, setQuestFlare] = useState<number | null>(null);
+  const questLiveRef = useRef<{ total: number; cardId: string } | null>(null);
+  const questScreenRef = useRef(screen);
+  const stepDone = !!card.stepProgress?.done;
+  const hasStep = !!card.stepProgress;
+  useLayoutEffect(() => {
+    const swappedIn = questScreenRef.current !== screen; // another screen's card took this component over: a first sight
+    questScreenRef.current = screen;
+    const was = questLiveRef.current;
+    questLiveRef.current = stepQuest && !stepDone && stepTotal !== undefined ? { total: stepTotal, cardId: card.cardId } : null;
+    if (!was || swappedIn || questLiveRef.current) return;
+    if (stepDone || (!hasStep && card.cardId !== was.cardId)) setQuestFlare(was.total);
+  }, [stepQuest, stepDone, hasStep, stepTotal, card.cardId, screen]);
+  useEffect(() => {
+    if (questFlare === null) return;
+    const t = window.setTimeout(() => setQuestFlare(null), QUEST_FX.tallyFlareMs);
+    return () => window.clearTimeout(t);
+  }, [questFlare]);
   useEffect(() => {
     // Another screen's card took this component over (a Duos teammate swap): its counter is a first sight, not a tick.
     const swappedIn = stepScreenRef.current !== screen;
     stepScreenRef.current = screen;
     const prev = swappedIn ? null : prevStepRef.current;
     prevStepRef.current = stepCur ?? null;
+    const wasQuest = prevStepQuestRef.current;
+    prevStepQuestRef.current = stepQuest && stepCur !== undefined;
     const el = stepCounterRef.current;
     if (el) {
       const r = el.getBoundingClientRect();
@@ -844,13 +876,14 @@ export const Card = memo(function Card({
     // Fire the same flourish from where the counter just was, so becoming ready still reads as an event.
     // Guarded on `prev !== null` so a card that mounts already charged doesn't burst.
     if (stepCur === undefined) {
-      if (prev !== null && lastStepPtRef.current) {
+      if (prev !== null && lastStepPtRef.current && !wasQuest) { // a Quest tally leaving has its own flare, never this burst
         const { x, y } = lastStepPtRef.current;
         pixiFx.spellPower(x, y, getStepProcFxConfig());
       }
       return;
     }
     if (stepTotal === undefined) return;
+    if (stepQuest) return; // a Quest filling is the Quest-complete effect's moment, not an every-N proc
     if (!isStepProcTick(prev, stepCur, stepTotal)) return;      // see the rule (+ its tests) in stepProcFxConfig
     // A PUMMEL card (Han Gover, Goldvein — the damage-meter keyword, 2026-09-21) whose fire has an
     // authored def bound at the `pummelTrigger` kind: the replay plays that def on the medallion off the
@@ -862,7 +895,7 @@ export const Card = memo(function Card({
     const r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;             // not laid out (hidden/unmounted) — nothing to fire from
     pixiFx.spellPower(r.left + r.width / 2, r.top + r.height / 2, getStepProcFxConfig());
-  }, [stepCur, stepTotal, screen]);
+  }, [stepCur, stepTotal, stepQuest, screen]);
   // The golden-aware rules text — doubled numbers (or explicit goldenText) when shown golden.
   const shownText = card.golden ? (card.goldenText ?? doubleNums(card.text)) : card.text;
   // The rules HTML, memoized on the text it renders (perf audit 2026-08-06). Unmemoized, every Card render
@@ -1154,15 +1187,19 @@ export const Card = memo(function Card({
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each
           tick replays the compositor-only bump. Board minions only (populated by the caller). */}
-      {card.stepProgress && (
+      {liveStep && (
         <span
-          key={card.stepProgress.label ?? card.stepProgress.current}
+          key={liveStep.label ?? liveStep.current}
           ref={stepCounterRef}
-          className={`stepcounter${card.stepProgress.label ? ' turns' : ''}${card.stepEphemeral ? ' ephemeral' : ''}`}
-          aria-label={card.stepProgress.label ?? `Step progress ${card.stepProgress.current} of ${card.stepProgress.total}`}
+          className={`stepcounter${liveStep.label ? ' turns' : ''}${card.stepEphemeral ? ' ephemeral' : ''}`}
+          aria-label={liveStep.label ?? `Step progress ${liveStep.current} of ${liveStep.total}`}
         >
-          {card.stepProgress.label ?? `${card.stepProgress.current}/${card.stepProgress.total}`}
+          {liveStep.label ?? `${liveStep.current}/${liveStep.total}`}
         </span>
+      )}
+      {/* QUEST: the done flare (see `questFlare` above). The same counter element, full, for one short one-shot. */}
+      {!liveStep && questFlare !== null && (
+        <span className="stepcounter questdone" aria-hidden="true">{questFlare}/{questFlare}</span>
       )}
       {/* Hover hit-pad — sits ahead of every real element so they all paint over it. (The decorative
           backplate is the only thing before it; that's inert — same z-index 0, but `pointer-events: none`,

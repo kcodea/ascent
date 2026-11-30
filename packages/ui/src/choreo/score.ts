@@ -33,6 +33,8 @@ import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
 import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
 import { hasRuneHit, runeHitsIn } from './channels/runeHits';
 import { playCombatSpellCastFx } from '../fx/spellCastFx';
+import { questCompletesIn } from './questBeats';
+import { QUEST_FX, isQuestEvolveForm } from '../questFxConfig';
 
 /**
  * The Score (choreographer phase 3) — per moment KIND, the ordered cues (channels + when they fire) that a
@@ -44,7 +46,7 @@ import { playCombatSpellCastFx } from '../fx/spellCastFx';
  * instead by `engine.ts`'s `runAttackExchangeCues` from a `useLayoutEffect` — this file still owns the score
  * DATA for both.
  */
-export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx';
+export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx' | 'evolveGatherFx';
 /** When a cue fires within its moment. `start`/`contact` are used today; `landed`/`end` are reserved for
  *  phase 3c (aura bursts) and phase 4 (authoring). */
 export type Anchor = 'start' | 'contact' | 'landed' | 'end';
@@ -232,6 +234,11 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // DORMANT until the score can anchor them to a badge/HUD node rather than a board unit.
   questTrigger: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
   questComplete: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
+  // QUEST (minion keyword): a minion's Quest completing, staged as its own beat (`questBeats.ts`). `questCompleteFx`
+  // plays the completion on the minion at the beat's start; `evolveGatherFx` starts the evolve's gather at the
+  // hand-off, only when that minion's evolve is the next beat, so the card swaps as the gather closes (the clock
+  // holds this beat for exactly hand-off + gather, `clock.ts`). Both offsets scale with the fight's speed.
+  minionQuestComplete: [...BASE, { ch: 'questCompleteFx', at: 'start', offset: 0 }, { ch: 'evolveGatherFx', at: 'start', offset: QUEST_FX.handoffMs }],
   // A Pummel fire LEADING a moment — reachable in a real fight when an `onDamaged` reactor's
   // non-result event (Hearth Whisperer's `handBuff`) splits it off its hit's impact (see `pummelFx` in BASE).
   // Plain BASE: the `pummelFx` scan plays it (the `fxDef` row stands down for this kind — the one-channel
@@ -389,6 +396,14 @@ export interface CueContext {
    *  the cue's fire time, whether or not a def is bound/playable, so the caller can play the card's own effect
    *  voiceline and fall back to the stock medallion pulse when nothing is bound. Optional like `onRallyPulse`. */
   onPummelProc?: (uid: string, marker: string, count: number) => void;
+  /** QUEST (minion keyword): this minion's Quest completes on this beat (`questBeats.ts`). `evolves` = its evolve is
+   *  the next beat, so the completion hands off into it. Optional like `onRallyPulse`. */
+  onQuestComplete?: (uid: string, evolves: boolean) => void;
+  /** QUEST: the evolve's gather starts on this minion (its card swaps when the gather closes, on the `ascend` beat). */
+  onEvolveGather?: (uid: string) => void;
+  /** QUEST: this minion's card just swapped to its evolved form (an `ascend` into a Quest form). Given this, the
+   *  `ascendFx` cue plays the evolve here and NOT through `onAscend`; without it the transform plays as any other. */
+  onQuestEvolve?: (uid: string) => void;
 }
 
 /** The two units a moment is ABOUT, read off its PRIMARY event — what an authored def anchors to. `attack`
@@ -958,10 +973,26 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'summon') uids.push(e.minion.uid); }
       if (uids.length) ctx.onSummonFx(uids);
     });
+    else if (cue.ch === 'questCompleteFx') at(cue, () => {
+      for (const q of questCompletesIn(ctx.events, moment.start, moment.end)) ctx.onQuestComplete?.(q.uid, q.evolves);
+    });
+    else if (cue.ch === 'evolveGatherFx') {
+      // Guarded BEFORE `at()`: a completion with no evolve behind it schedules no timer at all.
+      const evolving = questCompletesIn(ctx.events, moment.start, moment.end).filter((q) => q.evolves);
+      if (evolving.length && ctx.onEvolveGather) at(cue, () => { for (const q of evolving) ctx.onEvolveGather?.(q.uid); });
+    }
     else if (cue.ch === 'ascendFx') at(cue, () => {
       const uids: string[] = [];
-      for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'ascend') uids.push(e.target); }
+      // A QUEST evolve (the form is some Quest's `evolve` reward) is routed to its own callback when the caller has
+      // one; every other transform (Tara, Spirit Pup, an in-fight Gild) plays what it always did.
+      const evolved: string[] = [];
+      for (let i = moment.start; i < moment.end; i++) {
+        const e = ctx.events[i];
+        if (e?.type !== 'ascend') continue;
+        (ctx.onQuestEvolve && !e.gild && isQuestEvolveForm(e.into) ? evolved : uids).push(e.target);
+      }
       if (uids.length) ctx.onAscend(uids);
+      for (const uid of evolved) ctx.onQuestEvolve!(uid);
     });
     // An AUTHORED FX def (fx/playDef) plays at this moment — in production too, since the un-gate. Guarded
     // BEFORE `at()` so the NOT-READY path costs nothing: headless, and during the window before

@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "id": "minion-evolve",
+  "label": "Minion evolve: new form",
+  "tags": [
+    "quest",
+    "minion",
+    "evolve"
+  ],
+  "duration": 1000,
+  "layers": [
+    {
+      "primitive": "shockwave",
+      "name": "bloom",
+      "anchor": "source",
+      "at": 0,
+      "life": 320,
+      "params": {
+        "rings": 1,
+        "speed": 8,
+        "thickness": 0.3,
+        "fade": 2.2,
+        "radius": 175,
+        "bands": 3,
+        "palette": [
+          12577535,
+          14478847,
+          16777215,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0.15
+      }
+    },
+    {
+      "primitive": "beam",
+      "name": "column of light",
+      "anchor": "travel",
+      "at": 0,
+      "life": 620,
+      "params": {
+        "travelMs": 140,
+        "dwellMs": 180,
+        "releaseMs": 280,
+        "width": 80,
+        "coreWidth": 8,
+        "waver": 0,
+        "arc": 0,
+        "glowStrength": 0.5,
+        "gain": 2.2,
+        "coreColor": 16777215,
+        "tipColor": 12577535,
+        "glowColor": 5223679,
+        "blendMode": "add"
+      }
+    },
+    {
+      "primitive": "burst",
+      "name": "release",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "count": 170,
+        "spread": 1,
+        "speed": 1250,
+        "speedVar": 0.6,
+        "drag": 0.86,
+        "gravity": 0,
+        "life": 900,
+        "turbulence": 300,
+        "shape": "shard",
+        "size": 10,
+        "sizeVar": 0.55,
+        "stretchX": 1.3,
+        "palette": [
+          2056191,
+          5223679,
+          12577535,
+          16777215
+        ],
+        "blendMode": "normal",
+        "glow": 0.45,
+        "coreBias": 0.6
+      }
+    },
+    {
+      "primitive": "shockwave",
+      "name": "ring",
+      "anchor": "source",
+      "at": 20,
+      "params": {
+        "rings": 1,
+        "speed": 2.1,
+        "thickness": 0.04,
+        "fade": 1.3,
+        "radius": 360,
+        "bands": 3,
+        "palette": [
+          2056191,
+          5223679,
+          12577535,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.35,
+        "erode": 0.35
+      }
+    },
+    {
+      "primitive": "shockwave",
+      "name": "ring echo",
+      "anchor": "source",
+      "at": 150,
+      "params": {
+        "rings": 1,
+        "speed": 1.9,
+        "thickness": 0.025,
+        "fade": 1.6,
+        "radius": 250,
+        "bands": 3,
+        "palette": [
+          2056191,
+          5223679,
+          12577535,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.25,
+        "erode": 0.35
+      }
+    },
+    {
+      "primitive": "burst",
+      "name": "embers rise",
+      "anchor": "source",
+      "at": 120,
+      "params": {
+        "count": 46,
+        "spread": 1,
+        "speed": 90,
+        "speedVar": 0.6,
+        "drag": 0.96,
+        "gravity": -260,
+        "life": 850,
+        "emitShape": "ring",
+        "emitRadius": 100,
+        "shape": "circle",
+        "size": 6,
+        "sizeVar": 0.5,
+        "palette": [
+          2056191,
+          5223679,
+          12577535,
+          16777215
+        ],
+        "blendMode": "normal",
+        "glow": 0.3,
+        "orientToVelocity": false
+      }
+    },
+    {
+      "primitive": "react",
+      "name": "new form lands",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "order": "volley",
+        "hold": 560,
+        "peak": 0.3,
+        "scale": 1.3,
+        "ease": "overshoot"
+      }
+    },
+    {
+      "primitive": "screen",
+      "name": "kick",
+      "anchor": "camera",
+      "at": 0,
+      "params": {
+        "shake": 3,
+        "shakeMs": 180
+      }
+    },
+    {
+      "primitive": "sound",
+      "name": "impact",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "clip": "fx/blue-impact-hit",
+        "gain": 0.5,
+        "bus": "combat"
+      }
+    }
+  ]
+}

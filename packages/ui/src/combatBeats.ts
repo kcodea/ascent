@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
 import { hitReactionStart } from './choreo/hitReactions';
+import { isQuestBeat } from './choreo/questBeats';
 
 /**
  * Group the combat event log into **beats** for the replay clock. A beat is one "moment" shown for a fixed
@@ -41,7 +42,8 @@ export const RIDER_TYPES = new Set<CombatEvent['type']>([
   // exactly the beats it would have without the keyword (an `evolve` is the ordinary `ascend` that follows).
   'minionQuestProgress', 'minionQuestComplete',
 ]);
-export const isRider = (e: CombatEvent): boolean => e.wave === undefined && RIDER_TYPES.has(e.type);
+/** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
+export const isRider = (e: CombatEvent): boolean => e.wave === undefined && RIDER_TYPES.has(e.type) && !isQuestBeat(e);
 
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',
@@ -156,12 +158,14 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
       // Mirrors `isWindupNarration` in `choreo/compile.ts` — this function is that algorithm's oracle, so the
       // two rules must move together or the equivalence tests start lying about which one is right.
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!)
         && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
     } else if (t === 'shout') {
       // A Shout RE-FIRE + the consequences behind it (the same set a swing absorbs) — one beat per FIRE.
       // Mirrors the `shout` branch in `choreo/compile.ts` (this function is its oracle).
       i++;
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!)
         && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
     } else {
       i++; // a single action (sc, a lone summon, toHand, maxGold, …)

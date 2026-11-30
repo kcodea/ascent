@@ -521,6 +521,9 @@ export function instView(
             ascendProgress: inst.ascendProgress, eotTick: eotTickShown, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
+            // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
+            // waiting in hand or a copy that never armed has none.
+            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone,
             // PUMMEL (Han Gover, Goldvein): the LIFETIME damage meter, read straight off the run card — the shop
             // prints progress toward the NEXT payout (`total mod X`: 47 → 7/40), the same value the next fight
             // seeds from (carry-over ruling 2026-09-21).
@@ -535,7 +538,8 @@ export function instView(
           // has come (owner ask 2026-07-24) — and the PUMMEL METERS (Han Gover, Goldvein): 0/X is a real reading
           // there (a fresh body, or a lifetime tally sitting exactly on a multiple of X after a payout — 40 reads
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c);
+          // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest;
           return sp && (sp.current > 0 || showsZero) ? sp : null;
         })() ?? undefined
       : undefined,

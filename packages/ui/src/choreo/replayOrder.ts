@@ -2,6 +2,7 @@ import type { CombatEvent } from '@game/core';
 import { deferAvengeAfterSummons } from './avengeOrder';
 import { deferClashBuffs } from './clashOrder';
 import { compileMoments, type Moment } from './compile';
+import { stageQuestBeats } from './questBeats';
 
 /**
  * The event order the REPLAY walks — not the raw log.
@@ -15,7 +16,8 @@ import { compileMoments, type Moment } from './compile';
  * wrong, which is the failure mode a shared helper removes by construction.
  */
 export function replayOrder(events: CombatEvent[]): CombatEvent[] {
-  return deferAvengeAfterSummons(deferClashBuffs(stripEpicFires(events)));
+  // Last: a Quest completion is staged as its own beat at the next clean boundary (questBeats.ts).
+  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(stripEpicFires(events))));
 }
 
 /** Epic multiplier fires carried by the event they PRECEDED (by object identity, so it survives the reorders). */

@@ -250,6 +250,8 @@ import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
+import { QUEST_FX, questEvolveSource } from './questFxConfig';
+import { playEvolve, playEvolveGather, playQuestComplete, type QuestFxBox } from './questFx';
 import { getDragFeel } from './dragFeel';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
@@ -501,6 +503,13 @@ function stageDomRect(r: DOMRect): DOMRect {
  *
  * Returns null for an element that isn't laid out (no offset parent — `display:none`, or detached).
  */
+/** QUEST FX: a board card's box in screen px, measured ONCE as an effect fires (its resting centre + its frame's size). */
+function questBoxOf(el: HTMLElement): QuestFxBox | null {
+  const c = restingCenterOf(el);
+  const r = (el.querySelector<HTMLElement>('.archbox') ?? el).getBoundingClientRect();
+  return c && r.width > 0 && r.height > 0 ? { cx: c.x, cy: c.y, w: r.width, h: r.height } : null;
+}
+
 function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
   const transform = getComputedStyle(el).transform;
   if (transform === 'none' || transform === '') {
@@ -2640,6 +2649,33 @@ export function Recruit() {
   // `combatStage` sequences the intro (close → fight); the replay engine runs once
   // the enemies have arrived. After the fight, the warband plays a reset animation. ---
   const inCombat = run.phase === 'combat';
+  // ── QUEST (minion keyword): the Shop's Quest-complete and evolve (owner ask 2026-11-29; `questFx.ts`) ──────────
+  // The sim stamps `minionQuestFx` (seq-gated) the moment a Quest pays in the Shop, with the board already changed:
+  // an evolved card is its new form in the same commit. So the swap is HELD here: `questEvolveHold` maps each
+  // evolving uid to the card it was, `displayBoard` renders that until the evolve's swap beat, and the release is
+  // what shows the new form. All three are derived during render (never set from an effect), so the frame the commit
+  // paints already shows the old card; the effect below only plays the sequence and releases.
+  //   questDoneSeq   the stamp whose whole presentation has finished (init: the current one, so a resumed save or a
+  //                  screen swap never replays a stale stamp)
+  //   questSeqSeen   the stamp the effect has started on (`questSwapped` belongs to it)
+  //   questSwapped   the uids of that stamp whose card has already swapped
+  const questFxSeq = run.minionQuestFxSeq ?? 0;
+  const [questDoneSeq, setQuestDoneSeq] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
+  const [questSeqSeen, setQuestSeqSeen] = useSwapState(run.minionQuestFxSeq ?? 0, swapped);
+  const [questSwapped, setQuestSwapped] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  /** A Quest's completion is still playing in the Shop: an overlay its reward opened (a Discover) waits for it. */
+  const questFxBusy = !inCombat && questDoneSeq !== questFxSeq;
+  const questEvolveHold = useMemo<ReadonlyMap<string, string>>(() => {
+    if (inCombat || questDoneSeq === questFxSeq) return EMPTY_TRANSFORMS;
+    const swappedNow = questSeqSeen === questFxSeq ? questSwapped : EMPTY_UIDS;
+    let out: Map<string, string> | null = null;
+    for (const q of run.minionQuestFx ?? []) {
+      if (q.reward !== 'evolve' || swappedNow.has(q.uid)) continue;
+      const from = questEvolveSource(q.cardId);
+      if (from) (out ??= new Map()).set(q.uid, from);
+    }
+    return out ?? EMPTY_TRANSFORMS;
+  }, [inCombat, questDoneSeq, questFxSeq, questSeqSeen, questSwapped, run.minionQuestFx]);
   // END-TURN SOFT LOCK (owner ask 2026-07-27). For the first few seconds of a recruit round the End Turn
   // button is inert, so the second half of a double-click that ended the LAST round can't immediately end the
   // new one. Keyed on the wave so it re-arms every round, and only while the shop is up — in combat the button
@@ -2879,7 +2915,8 @@ export function Recruit() {
   // opens a Discover in one action goes through this hold. `discoverHeld` is what the overlay reads.
   const [postDeathHold, setPostDeathHold] = useSwapState(false, swapped);
   const discoverOpen = !!run.discover;
-  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold);
+  // …and for the QUEST that opened it (a Quest's Discover reward): the completion plays on the minion first.
+  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy);
   const discoverHeld = overlaysHeld || discoverDeathHold;
   const deathHoldPendingUid = run.pendingDeath?.uid;
   const shopDeathFxRef = useRef(run.shopDeathFx);
@@ -4657,8 +4694,14 @@ export function Recruit() {
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
       return out;
     }
-    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size) return board;
-    const withKw = board.map((m) => {
+    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size) return board;
+    const withKw = board.map((m0) => {
+      // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
+      const heldFrom = questEvolveHold.get(m0.uid);
+      const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
+      const m: BoardCard = heldDef
+        ? { ...m0, cardId: heldDef.id, tribe: heldDef.tribe, minionQuestOwner: m0.uid, minionQuestProgress: heldDef.quest?.goal.count ?? 0, minionQuestDone: true }
+        : m0;
       // TRANSFORMED THIS BEAT (Skybound Ascendant): swap the identity IN PLACE, keeping the uid and slot, so
       // the new card is rendered from the frame its beat lands rather than snapping in at the commit. Stats
       // are NOT taken from the new def — `eotAnimStats` already carries the projected absolute values (the
@@ -4682,7 +4725,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, chooseOnePreview, questEvolveHold]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -6536,6 +6579,9 @@ export function Recruit() {
         } else if (src.kind === 'minion') {
           pulseUnit(src.uid); // the minion's own medallion
           sfx.triggerPulse();
+          // QUEST (minion keyword): a Quest paid on this Start of Turn beat plays its completion (and evolve) here.
+          const quest = questSotPendingRef.current.get(src.uid);
+          if (quest) { questSotPendingRef.current.delete(src.uid); playQuestSequenceRef.current(quest); }
         } else if (src.kind === 'rune' || src.kind === 'quest') {
           ring(sourceAt(src));
         } else if (src.kind === 'equipment') {
@@ -6754,6 +6800,73 @@ export function Recruit() {
   // "this unit was just empowered" flourish combat uses — on every new golden uid landing on the board, even
   // though a deploy buffs nothing. It read as a phantom buff. It was invisible to the 2026-08-04 repro attempt
   // because that probe checked DOM classes and this was a canvas draw. Golden deploys now land quietly.)
+
+  /**
+   * QUEST (minion keyword) IN THE SHOP: play each stamped completion on its minion, and for an evolve reward chain
+   * the evolve behind it (Quest complete, the gather at the hand-off, the swap as the gather closes, the new form).
+   * Times are `QUEST_FX` (the same table combat's clock uses). One-shots only; the FX steps go through `shopFxLater`
+   * so rapid input drops the ones that have not started, while the swap RELEASE is a plain timer that always fires
+   * (a dropped effect must never leave a card showing its old form).
+   *
+   * A stamp that arrives during a fight is not replayed (combat played it on its own beats). A stamp made as the
+   * Shop opens (Start of Turn: the rewards a fight or End of Turn left due, a "stay N turns" Quest) plays on that
+   * minion's own Start of Turn beat (`questSotPendingRef`, fired from the beat's source pulse below), not under the
+   * return wipe.
+   */
+  const prevQuestFxSeq = useSwapRef(run.minionQuestFxSeq ?? 0, swapped);
+  const questTimersRef = useRef<number[]>([]);
+  const questSotPendingRef = useSwapRef<Map<string, { uid: string; reward: string; seq: number }>>(new Map(), swapped);
+  const questWasCombatRef = useRef(inCombat);
+  const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number }) => void>(() => undefined);
+  playQuestSequenceRef.current = (q) => {
+    const boxNow = (): QuestFxBox | null => {
+      const el = findEl(q.uid) as HTMLElement | null;
+      return el ? questBoxOf(el) : null;
+    };
+    const stale = (): boolean => prevQuestFxSeq.current !== q.seq;
+    const finish = (): void => { if (!stale() && questSotPendingRef.current.size === 0) setQuestDoneSeq(q.seq); };
+    const box = boxNow();
+    if (box) playQuestComplete(q.uid, box);
+    if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.readMs)); return; }
+    shopFxLater(() => { const b = boxNow(); if (b && !stale()) playEvolveGather(q.uid, b); }, QUEST_FX.handoffMs);
+    questTimersRef.current.push(window.setTimeout(() => {
+      if (stale()) return;
+      setQuestSwapped((prev) => (prev.has(q.uid) ? prev : new Set([...prev, q.uid]))); // the swap: the new form renders
+      const b = boxNow();
+      if (b) playEvolve(q.uid, b);
+      questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.evolveReadMs));
+    }, QUEST_FX.handoffMs + QUEST_FX.gatherMs));
+  };
+  useEffect(() => {
+    const wasCombat = questWasCombatRef.current;
+    questWasCombatRef.current = inCombat;
+    if (questFxSeq === prevQuestFxSeq.current) return;
+    prevQuestFxSeq.current = questFxSeq;
+    for (const t of questTimersRef.current) window.clearTimeout(t);
+    questTimersRef.current = [];
+    questSotPendingRef.current.clear();
+    const list = runRef.current.minionQuestFx ?? [];
+    setQuestSeqSeen(questFxSeq);
+    setQuestSwapped(EMPTY_UIDS);
+    if (inCombat || list.length === 0) { setQuestDoneSeq(questFxSeq); return; }
+    if (wasCombat) {
+      // Stamped as the Shop opened: each plays on its minion's own Start of Turn beat. The offers wait for those
+      // beats already (`sotPlaying`), so nothing here holds an overlay. A safety release covers a beat that never
+      // pulses (its minion left the board): every hold drops and the stamp is done.
+      for (const q of list) questSotPendingRef.current.set(q.uid, { uid: q.uid, reward: q.reward, seq: questFxSeq });
+      questTimersRef.current.push(window.setTimeout(() => {
+        if (prevQuestFxSeq.current !== questFxSeq) return;
+        questSotPendingRef.current.clear();
+        setQuestDoneSeq(questFxSeq);
+      }, 8000));
+      return;
+    }
+    list.forEach((q, i) => {
+      const go = (): void => playQuestSequenceRef.current({ uid: q.uid, reward: q.reward, seq: questFxSeq });
+      if (i === 0) go(); else questTimersRef.current.push(window.setTimeout(go, i * 140)); // several at once: a short left-to-right stagger
+    });
+  }, [questFxSeq, inCombat]);
+  useEffect(() => () => { for (const t of questTimersRef.current) window.clearTimeout(t); }, []);
 
   // Shop-phase TRANSFORM flash: a board card whose cardId changed IN PLACE (uid stable) just transformed — Spirit
   // Pup → Spirit Worgen on its 10th spell (`spellCastTransform` keeps the uid, swaps cardId). Bloom the SAME ascend

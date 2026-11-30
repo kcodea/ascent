@@ -28,9 +28,9 @@ export const RICOCHET_FX = {
   arcMinPx: 40,
   arcMaxPx: 120,
   /** Chips thrown out at each landing, sparks at each landing, chips kicked off the target at contact. */
-  landChips: 5,
-  landSparks: 6,
-  kickChips: 4,
+  landChips: 7,
+  landSparks: 9,
+  kickChips: 7,
   /** Sound: one smack per landing (the existing strike family, `sfx.hit`), at this volume share. */
   landSound: true,
 } as const;

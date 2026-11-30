@@ -180,7 +180,8 @@ Collected from code comments and tests. Each is built and pinned as described; n
 25. Hellfire Tyrant's own damage never wakes a Tyrant, on either side (a loop guard).
 26. Runic Beetle: the Echo is permanent when given in the Shop and lasts the fight when the Shout fires again in a
     fight; what it summons is fixed when given; two Beetles on one Beast are two Echoes.
-27. Cavern Fiend Gilded Consumes 2, each drawn separately.
+27. Cavern Fiend Gilded Consumes 2, each drawn separately. The Dawnclaw rune fires the card's own Echo, so with the rune a Dawnclaw
+    also triggers both neighbours at Start of Combat.
 
 **Spells and runes**
 28. Pocket Change: a dual-type minion is one type; a cast that cannot pay is refused and keeps the card.

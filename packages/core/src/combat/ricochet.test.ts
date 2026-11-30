@@ -101,7 +101,7 @@ describe('Ricochet: half its damage to 2 random other enemy minions', () => {
     const summons = s.slice.filter((e) => e.type === 'summon' && e.minion.cardId === 'rc_token');
     expect(summons, 'each splash victim\'s Echo fired').toHaveLength(2);
     // Every splash hit lands before any death of the clash (phase 1 then phase 2).
-    const lastHit = s.slice.findLastIndex((e) => (e as { key?: string }).key === RICOCHET_HIT_KEY);
+    const lastHit = s.slice.reduce((at, e, i) => ((e as { key?: string }).key === RICOCHET_HIT_KEY ? i : at), -1);
     const firstDeath = s.slice.findIndex((e) => e.type === 'death');
     expect(lastHit).toBeLessThan(firstDeath);
   });

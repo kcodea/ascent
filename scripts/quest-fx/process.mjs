@@ -30,8 +30,8 @@ const refs = REFS.map((f) => { try { return { f: f.split('/').pop(), ...measure(
 const targetPeak = Math.min(-1.5, [...refs.map((r) => r.peakDb)].sort((a, b) => a - b)[Math.floor(refs.length / 2)] ?? -3);
 // What each cue is FOR: the visual window it must fit (ms), and whether it is a hit (fast onset wanted) or a swell.
 const WANT = {
-  'quest-shimmer': { kind: 'rise', fit: 240 }, 'quest-arrive': { kind: 'hit', fit: 700 }, 'quest-burst': { kind: 'hit', fit: 900 },
-  'evolve-charge': { kind: 'rise', fit: 520 }, 'evolve-whoosh': { kind: 'swell', fit: 450 }, 'evolve-reveal': { kind: 'hit', fit: 1000 }, 'evolve-land': { kind: 'hit', fit: 500 },
+  'quest-shimmer': { kind: 'rise', fit: 250 }, 'quest-arrive': { kind: 'hit', fit: 700 }, 'quest-burst': { kind: 'hit', fit: 900 },
+  'evolve-charge': { kind: 'rise', fit: 500 }, 'evolve-whoosh': { kind: 'swell', fit: 450 }, 'evolve-reveal': { kind: 'hit', fit: 1000 }, 'evolve-land': { kind: 'hit', fit: 500 },
 };
 const report = { targetPeakDb: targetPeak, refs, cues: {} };
 for (const cue of Object.keys(WANT)) {
@@ -44,12 +44,19 @@ for (const cue of Object.keys(WANT)) {
     const mid = measure(pcm(raw, trim));
     const gain = (targetPeak - mid.peakDb).toFixed(2);
     const fadeAt = Math.max(0, mid.soundEndsMs / 1000);
-    const af = `${trim},atrim=0:${(fadeAt + 0.06).toFixed(3)},afade=t=out:st=${fadeAt.toFixed(3)}:d=0.05,volume=${gain}dB`;
+    // A RISE must swell INTO its beat and end on it. The takes all hit first and decay (measured: every one peaks in
+    // its first 210 ms), so a rise is the take's own decay (from its peak on) played backwards: cut to the window it has to fill, reversed,
+    // with a short fade in at its quiet end. It then peaks in its last few ms, exactly where the visual lands.
+    const rise = WANT[cue].kind === 'rise';
+    const win = (WANT[cue].fit / 1000).toFixed(3);
+    const af = rise
+      ? `${trim},atrim=${(mid.peakAtMs / 1000).toFixed(3)}:${(mid.peakAtMs / 1000 + Number(win)).toFixed(3)},areverse,afade=t=in:st=0:d=0.05,volume=${gain}dB`
+      : `${trim},atrim=0:${(fadeAt + 0.06).toFixed(3)},afade=t=out:st=${fadeAt.toFixed(3)}:d=0.05,volume=${gain}dB`;
     execFileSync(ff, ['-v', 'error', '-y', '-i', raw, '-af', af, '-ar', String(SR), '-b:a', '128k', out]);
     const after = measure(pcm(out));
     const want = WANT[cue];
     // Lower is better. A hit must start at once; a rise should peak late; a swell mid-way. Then: fit the visual window.
-    const shape = want.kind === 'hit' ? after.onsetMs * 4 : want.kind === 'rise' ? Math.abs(after.peakAtMs / after.ms - 0.8) * 400 : Math.abs(after.peakAtMs / after.ms - 0.45) * 400;
+    const shape = want.kind === 'hit' ? after.onsetMs * 4 : want.kind === 'rise' ? (1 - after.peakAtMs / after.ms) * 600 : Math.abs(after.peakAtMs / after.ms - 0.45) * 400;
     const score = Math.round(shape + Math.abs(after.ms - want.fit) * 0.5 + after.clipped * 50 + after.leadMs * 5);
     takes.push({ v, before: { ms: before.ms, leadMs: before.leadMs, peakDb: before.peakDb }, after, score });
   }

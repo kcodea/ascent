@@ -61,9 +61,9 @@
   "quest-shimmer": {
    "want": {
     "kind": "rise",
-    "fit": 240
+    "fit": 250
    },
-   "pick": "c",
+   "pick": "b",
    "takes": [
     {
      "v": "a",
@@ -73,16 +73,16 @@
       "peakDb": -4.3
      },
      "after": {
-      "ms": 585,
+      "ms": 250,
       "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 0,
-      "soundEndsMs": 525,
-      "peakDb": -2.2,
-      "rmsDb": -17.3,
+      "onsetMs": 40,
+      "peakAtMs": 110,
+      "soundEndsMs": 245,
+      "peakDb": -2,
+      "rmsDb": -15.3,
       "clipped": 0
      },
-     "score": 493
+     "score": 336
     },
     {
      "v": "b",
@@ -92,16 +92,16 @@
       "peakDb": -4.6
      },
      "after": {
-      "ms": 530,
+      "ms": 250,
       "leadMs": 0,
-      "onsetMs": 5,
-      "peakAtMs": 10,
-      "soundEndsMs": 465,
-      "peakDb": -1.9,
-      "rmsDb": -16.1,
+      "onsetMs": 100,
+      "peakAtMs": 240,
+      "soundEndsMs": 245,
+      "peakDb": -2.1,
+      "rmsDb": -14.1,
       "clipped": 0
      },
-     "score": 457
+     "score": 24
     },
     {
      "v": "c",
@@ -111,16 +111,16 @@
       "peakDb": -0.5
      },
      "after": {
-      "ms": 430,
+      "ms": 250,
       "leadMs": 0,
-      "onsetMs": 5,
-      "peakAtMs": 30,
-      "soundEndsMs": 370,
-      "peakDb": -2.6,
-      "rmsDb": -16.6,
+      "onsetMs": 165,
+      "peakAtMs": 225,
+      "soundEndsMs": 245,
+      "peakDb": -2,
+      "rmsDb": -14.8,
       "clipped": 0
      },
-     "score": 387
+     "score": 60
     }
    ]
   },
@@ -259,9 +259,9 @@
   "evolve-charge": {
    "want": {
     "kind": "rise",
-    "fit": 520
+    "fit": 500
    },
-   "pick": "c",
+   "pick": "b",
    "takes": [
     {
      "v": "a",
@@ -271,16 +271,16 @@
       "peakDb": 1.6
      },
      "after": {
-      "ms": 811,
-      "leadMs": 0,
-      "onsetMs": 25,
-      "peakAtMs": 210,
-      "soundEndsMs": 745,
-      "peakDb": -1.5,
-      "rmsDb": -16.8,
+      "ms": 500,
+      "leadMs": 51,
+      "onsetMs": 340,
+      "peakAtMs": 480,
+      "soundEndsMs": 495,
+      "peakDb": -1.8,
+      "rmsDb": -17.6,
       "clipped": 0
      },
-     "score": 362
+     "score": 279
     },
     {
      "v": "b",
@@ -290,16 +290,16 @@
       "peakDb": 2.3
      },
      "after": {
-      "ms": 805,
-      "leadMs": 0,
-      "onsetMs": 35,
-      "peakAtMs": 210,
-      "soundEndsMs": 740,
-      "peakDb": -1.7,
-      "rmsDb": -16.5,
+      "ms": 500,
+      "leadMs": 9,
+      "onsetMs": 270,
+      "peakAtMs": 415,
+      "soundEndsMs": 495,
+      "peakDb": -1.8,
+      "rmsDb": -16.3,
       "clipped": 0
      },
-     "score": 358
+     "score": 147
     },
     {
      "v": "c",
@@ -309,16 +309,16 @@
       "peakDb": 0.8
      },
      "after": {
-      "ms": 645,
-      "leadMs": 0,
-      "onsetMs": 0,
-      "peakAtMs": 205,
-      "soundEndsMs": 585,
-      "peakDb": -2,
-      "rmsDb": -15.2,
+      "ms": 500,
+      "leadMs": 129,
+      "onsetMs": 300,
+      "peakAtMs": 425,
+      "soundEndsMs": 495,
+      "peakDb": -1.6,
+      "rmsDb": -16.2,
       "clipped": 0
      },
-     "score": 255
+     "score": 735
     }
    ]
   },

@@ -18,7 +18,7 @@ import { CARD_INDEX } from '@game/content';
 import { createRun } from '@game/sim';
 import { evolveCardElement, evolveKeyframes, finishQuestFx, playEvolve, playQuestComplete, questFxLive, questSfxLog, recoilKeyframes } from './questFx';
 import { EVOLVE_AT, QUEST_FX, QUEST_MARK, QUEST_SFX_AT, QUEST_SFX_CUES, resetQuestEvolveIndex } from './questFxConfig';
-import { QuestScene, evolvePose } from './questFxScene';
+import { LIFT, LIFT_SCALE, QuestScene, evolvePose } from './questFxScene';
 import type { QuestFxTextures } from './questFxTextures';
 import { hardStopCombat, releaseCombatHold } from '../combatHardStop';
 import { pixiFx } from '../pixiFx';
@@ -44,8 +44,8 @@ const stopDeps = { sfx: () => undefined, retireFx: () => 0, clearParticles: () =
 const FRAME = 1000 / 60;
 const E = Texture.EMPTY;
 const fakeTex = (): QuestFxTextures => ({
-  glow: E, spark: E, streak: E, ring: E, beam: E, ringThick: E, wave: E, rim: E, rays: E, star: E, puff: E, mark: E, markWhite: E,
-  sheen: [E, E, E, E, E, E], shards: [0.2, 0.4, 0.5, 0.7, 0.9].map((cy) => ({ tex: E, cx: 0.5, cy })), markW: 160, markH: 288,
+  glow: E, star: E, shade: E, emblem: E, emblemWhite: E, sheen: [E, E, E, E, E, E], shard: [E, E, E, E], shock: [E, E], smoke: [E, E, E],
+  spark: E, flare: E, lens: E, edge: E, markW: 224, markH: 400, glyphH: 250,
 });
 
 /** A card element with a stub Web Animation (jsdom has none): records what was asked of it. */
@@ -76,7 +76,7 @@ afterEach(() => { vi.restoreAllMocks(); finishQuestFx(); releaseAllEvolveSwaps()
 describe('the timing table', () => {
   it('the evolve segments add up to the beat, and the landmarks follow from them', () => {
     const q = QUEST_FX;
-    expect(q.chargeMs + q.squashMs + q.liftMs + q.flipOutMs + q.edgeHoldMs + q.flipInMs + q.aloftMs + q.dropMs + q.settleMs).toBe(q.evolveMs);
+    expect(q.chargeMs + q.squashMs + q.liftMs + q.poiseMs + q.flipOutMs + q.edgeHoldMs + q.flipInMs + q.aloftMs + q.dropMs + q.settleMs).toBe(q.evolveMs);
     expect(EVOLVE_AT.end).toBe(q.evolveMs);
     expect(EVOLVE_AT.swap).toBeGreaterThan(EVOLVE_AT.edge);
     expect(EVOLVE_AT.swap).toBeLessThan(EVOLVE_AT.flipIn);
@@ -112,9 +112,13 @@ describe('the card pose (shake, squash, lift, flip, land)', () => {
   it('squashes down before it springs up, and springs past its height', () => {
     expect(evolvePose(EVOLVE_AT.lift - 1, h).sy).toBeLessThan(0.93);
     expect(evolvePose(EVOLVE_AT.lift - 1, h).y).toBeGreaterThan(0); // pressed into the board
-    let top = 0; for (let t = EVOLVE_AT.lift; t < EVOLVE_AT.flipOut; t += 2) top = Math.min(top, evolvePose(t, h).y);
-    expect(top).toBeLessThan(-h * 0.24); // overshoot above where it settles
-    expect(evolvePose(EVOLVE_AT.flipOut, h).y).toBeCloseTo(-h * 0.24, 5);
+    let top = 0;
+    for (let t = EVOLVE_AT.lift; t < EVOLVE_AT.poise; t += 2) top = Math.min(top, evolvePose(t, h).y);
+    expect(top).toBeLessThan(-h * LIFT); // ease-out-back: past where it settles
+    expect(evolvePose(EVOLVE_AT.flipOut, h).y).toBeCloseTo(-h * LIFT, 5);
+    expect(evolvePose(EVOLVE_AT.flipOut, h).sx).toBeCloseTo(LIFT_SCALE, 5);
+    expect(LIFT_SCALE).toBeGreaterThanOrEqual(1.22);
+    expect(QUEST_FX.liftMs).toBe(200); // 12 frames
   });
   it('is edge-on across the swap: 90 degrees just before, -90 at it, never in between', () => {
     expect(evolvePose(EVOLVE_AT.edge, h).flip).toBe(90);
@@ -122,13 +126,19 @@ describe('the card pose (shake, squash, lift, flip, land)', () => {
     expect(evolvePose(EVOLVE_AT.swap, h).flip).toBe(-90);
     expect(evolvePose(EVOLVE_AT.flipIn - 0.01, h).flip).toBe(-90);
   });
-  it('the new face overshoots (past flat, bigger than rest), then it drops faster and faster and squashes', () => {
-    let past = 0, big = 0; for (let t = EVOLVE_AT.flipIn; t < EVOLVE_AT.aloft; t += 2) { past = Math.max(past, evolvePose(t, h).flip); big = Math.max(big, evolvePose(t, h).sx); }
-    expect(past).toBeGreaterThan(2);
-    expect(big).toBeGreaterThan(1.25);
+  it('the turn is 16 frames and fastest through edge-on; the drop is 6 frames and accelerates; the landing squashes', () => {
+    const turn = QUEST_FX.flipOutMs + QUEST_FX.edgeHoldMs + QUEST_FX.flipInMs;
+    expect(Math.round(turn / FRAME)).toBeGreaterThanOrEqual(14);
+    expect(Math.round(turn / FRAME)).toBeLessThanOrEqual(16);
+    const f = (t: number): number => evolvePose(t, h).flip;
+    expect(f(EVOLVE_AT.edge - 1) - f(EVOLVE_AT.edge - 18)).toBeGreaterThan((f(EVOLVE_AT.flipOut + 18) - f(EVOLVE_AT.flipOut + 1)) * 3); // ease-in
+    expect(f(EVOLVE_AT.flipIn + 18) - f(EVOLVE_AT.flipIn + 1)).toBeGreaterThan((f(EVOLVE_AT.aloft - 1) - f(EVOLVE_AT.aloft - 18)) * 3); // ease-out
+    expect(Math.round(QUEST_FX.dropMs / FRAME)).toBe(6);
     const y = (u: number): number => evolvePose(EVOLVE_AT.drop + u * QUEST_FX.dropMs, h).y;
     expect(y(0.5) - y(0)).toBeLessThan((y(0.999) - y(0.5)) * 0.4); // accelerating
-    expect(evolvePose(EVOLVE_AT.land + 8, h).sy).toBeLessThan(0.9); // squash on impact
+    const hit = evolvePose(EVOLVE_AT.land + 8, h);
+    expect(hit.sx).toBeCloseTo(1.06, 2);
+    expect(hit.sy).toBeCloseTo(0.94, 2);
   });
   it('the keyframes are transform only, in order, and carry the edge-on jump as two frames at one instant', () => {
     const k = evolveKeyframes(h);
@@ -144,40 +154,55 @@ describe('the card pose (shake, squash, lift, flip, land)', () => {
   });
 });
 
-describe('the scene (headless)', () => {
+describe('the scene (headless, pooled)', () => {
   it('Quest complete: every sprite exists once it is built, nothing is added per frame, and it ends', () => {
-    const s = new QuestScene(fakeTex(), 7);
-    s.buildComplete(box);
+    const s = new QuestScene(fakeTex(), 'complete', 7);
     const n = s.spriteCount;
-    expect(n).toBeGreaterThan(120); // layered: rim, rays, halo, backing, mark stack, sheen, flashes, rings, shards, three particle kinds
+    expect(n).toBeGreaterThan(90);
     let alive = true, steps = 0;
     while (alive && steps < 400) { alive = s.update(FRAME); steps++; expect(s.spriteCount).toBe(n); }
     expect(alive).toBe(false);
-    expect(steps * FRAME).toBeGreaterThanOrEqual(QUEST_FX.completeSceneMs - FRAME);
-    expect(s.over.children.every((c) => !c.visible || c.alpha <= 1)).toBe(true);
+    expect(steps * FRAME).toBeLessThanOrEqual(QUEST_FX.completeSceneMs + FRAME); // nothing outlives the play
     s.destroy();
   });
-  it('evolve: draws under AND over the cards, and the same seed throws the same sparks', () => {
-    const run = (): number[] => {
-      const s = new QuestScene(fakeTex(), 11);
-      s.buildEvolve(box, 0x4ea83b);
-      expect(s.under.children.length).toBeGreaterThanOrEqual(5); // shadow, leaked light (two blends), rays, the pool
-      for (let i = 0; i < 70; i++) s.update(FRAME);
-      const out = s.over.children.filter((c) => c.visible).flatMap((c) => [Math.round(c.x * 10), Math.round(c.y * 10)]);
-      s.destroy();
-      return out;
-    };
-    const a = run();
+  it('a scene is REUSED: rewound, it plays the same picture again without creating a sprite', () => {
+    const s = new QuestScene(fakeTex(), 'evolve', 11);
+    const n = s.spriteCount;
+    const shot = (): number[] => { for (let i = 0; i < 62; i++) s.update(FRAME); return s.over.children.filter((c) => c.visible).flatMap((c) => [Math.round(c.x * 10), Math.round(c.y * 10)]); };
+    const a = shot();
     expect(a.length).toBeGreaterThan(40);
-    expect(run()).toEqual(a);
+    s.reset();
+    expect(s.over.children.some((c) => c.visible) || s.under.children.some((c) => c.visible)).toBe(false);
+    expect(shot()).toEqual(a);
+    expect(s.spriteCount).toBe(n);
+    s.destroy();
   });
-  it('a cue fires once, on the frame its time is crossed', () => {
-    const s = new QuestScene(fakeTex(), 1);
+  it('place() moves both layers onto the card and scales them to it', () => {
+    const s = new QuestScene(fakeTex(), 'evolve', 1);
+    s.place({ cx: 400, cy: 300, w: 256, h: 192 });
+    for (const c of [s.over, s.under]) { expect([c.x, c.y]).toEqual([400, 300]); expect([c.scale.x, c.scale.y]).toEqual([2, 1.5]); }
+    expect(s.under.children.length).toBeGreaterThanOrEqual(4); // the shadow, the light behind the card, the landing dust
+  });
+  it('NOTHING DARK LINGERS and the dust is under the cards: after the landing only the under layer has dust, and it is gone in 0.45 s', () => {
+    const s = new QuestScene(fakeTex(), 'evolve', 3);
+    while (s.time < EVOLVE_AT.land + 460) s.update(FRAME);
+    expect(s.under.children.filter((c) => c.visible)).toHaveLength(0);
+    expect(s.over.children.filter((c) => c.visible && c.blendMode === 'normal')).toHaveLength(0);
+  });
+  it('reduced motion has its own quiet scene: a handful of sprites, no particles', () => {
+    expect(new QuestScene(fakeTex(), 'complete', 1, true).spriteCount).toBeLessThanOrEqual(3);
+    expect(new QuestScene(fakeTex(), 'evolve', 1, true).spriteCount).toBeLessThanOrEqual(3);
+  });
+  it('a cue fires once, on the frame its time is crossed, and a reset drops it', () => {
+    const s = new QuestScene(fakeTex(), 'complete', 1);
     const at: number[] = [];
     s.cue(100, () => at.push(s.time));
     for (let i = 0; i < 20; i++) s.update(FRAME);
     expect(at).toHaveLength(1);
     expect(at[0]! - 100).toBeLessThan(FRAME);
+    s.reset();
+    for (let i = 0; i < 20; i++) s.update(FRAME);
+    expect(at).toHaveLength(1);
   });
 });
 
@@ -188,7 +213,7 @@ describe('Quest complete at run time', () => {
     expect(anims).toHaveLength(1);
     expect(anims[0]!.options).toMatchObject({ composite: 'add', fill: 'none' });
     expect(anims[0]!.paused).toBe(true);
-    frames(Math.ceil(QUEST_FX.completeSceneMs / FRAME) + 5);
+    frames(Math.ceil(QUEST_FX.completeSceneMs / FRAME) + 4);
     expect(questSfxLog.map((x) => x[0])).toEqual(['quest-shimmer', 'quest-arrive', 'quest-burst']);
     expect(questSfxLog.map((x) => x[1])).toEqual([0, QUEST_FX.arriveAtMs, QUEST_FX.burstAtMs]);
     expect(anims[0]!.cancelled).toBe(true);

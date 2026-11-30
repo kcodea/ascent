@@ -1,6 +1,6 @@
 import { pixiFx } from '../pixiFx';
 import { EVOLVE_AT, QUEST_FX, QUEST_SFX_AT, QUEST_SFX_CUES, type QuestSfxCue } from './questFxConfig';
-import { QuestScene, evolvePose, type EvolvePose } from './questFxScene';
+import { QuestScene, evolvePose, type EvolvePose, type QuestSceneKind } from './questFxScene';
 import { loadQuestFont, questFontReady, questFxTextureList, questFxTextures } from './questFxTextures';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
@@ -17,11 +17,12 @@ import type { Tribe } from '@game/core';
  * QUEST (minion keyword): the two moments, played the SAME way in the Shop and in combat, on either side
  * (owner direction 2026-11-29; polish pass 2).
  *
- *   QUEST COMPLETE  motes gather; an exclamation point slams in over the minion (flash, ring, the card recoils); it
- *                   holds as a lit emblem (rays, halo, a sheen, sparkles); it shatters into sparks, embers and dust.
- *   EVOLVE          on the card itself: a ramping shake, a squash, a spring up off its shadow, a flip. At the edge-on
- *                   instant a seam of light flares and the card becomes its new form; the new face swings round big
- *                   with sparks, rings and a sheen; it drops, squashes and settles.
+ *   QUEST COMPLETE  sparks are drawn in; a gold exclamation point (one painted emblem) slams in over the minion (a
+ *                   flash, the card recoils); it holds, lit, with a sheen and glints; it shatters into shards, sparks,
+ *                   a shockwave and dust.
+ *   EVOLVE          on the card itself: a ramping shake, a squash, a spring up off its shadow, a turn. At the edge-on
+ *                   instant a soft streak of light flares and the card becomes its new form; the new face comes round
+ *                   clean, with sparks off its rim and one ring; it drops, squashes and settles on a skirt of dust.
  *
  * ONE CLOCK. The picture (`QuestScene`, Pixi), the card's own motion (a Web Animation whose playhead is written from
  * that clock), the sounds and the swap all ride the FX clock (`pixiFx.addUpdater`): they cannot drift apart at any
@@ -37,7 +38,6 @@ const rate = (speed: number | undefined): number => (speed !== undefined && Numb
 
 /** Everything still in flight, so End Combat (or a test) can finish it at once. Each entry is its own finish. */
 const live = new Set<() => void>();
-let seed = 1;
 
 // ───────────────────────────────────────────── sound ─────────────────────────────────────────────
 /** DEV (the Quest FX lab): play this element for a cue instead of the default clip, to audition a candidate take. */
@@ -59,14 +59,18 @@ function playCue(cue: QuestSfxCue, gain: number, atMs: number): void {
 // ───────────────────────────────────────── the card's motion ─────────────────────────────────────────
 const FRAME = 1000 / 60;
 const poseCss = (p: EvolvePose): string =>
-  `perspective(900px) translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.tilt.toFixed(2)}deg) rotateY(${p.flip.toFixed(1)}deg) scale(${p.sx.toFixed(4)}, ${p.sy.toFixed(4)})`;
+  `perspective(600px) translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.tilt.toFixed(2)}deg) rotateY(${p.flip.toFixed(1)}deg) scale(${p.sx.toFixed(4)}, ${p.sy.toFixed(4)})`;
 
 /**
  * The evolve's motion as Web Animation keyframes: `evolvePose` (the eased curve) sampled once per 60 Hz frame, in
  * stage px for a card `h` stage px tall. Transform only. The edge-on jump (90 to -90 degrees) is two keyframes at the
  * same instant, so nothing is ever interpolated through the back of the card. Exported for the tests.
  */
+const keyframeCache = new Map<string, Keyframe[]>();
 export function evolveKeyframes(h: number): Keyframe[] {
+  const key = `e${h.toFixed(1)}`;
+  const hit = keyframeCache.get(key);
+  if (hit) return hit;
   const frames: Keyframe[] = [];
   const end = EVOLVE_AT.end, p: EvolvePose = { x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 };
   const push = (t: number): void => { frames.push({ offset: Math.min(1, t / end), transform: poseCss(evolvePose(t, h, p)), easing: 'linear' }); };
@@ -75,7 +79,10 @@ export function evolveKeyframes(h: number): Keyframe[] {
     push(t);
   }
   frames.push({ offset: 1, transform: poseCss(evolvePose(end, h, p)) });
-  return frames.sort((a, b) => Number(a.offset) - Number(b.offset));
+  frames.sort((a, b) => Number(a.offset) - Number(b.offset));
+  if (keyframeCache.size > 12) keyframeCache.clear();
+  keyframeCache.set(key, frames);
+  return frames;
 }
 
 /** The card's recoil as the mark lands: pressed down a few px, then it rings back. Sampled like the evolve. */
@@ -101,14 +108,49 @@ export function evolveCardElement(unit: Element | null): HTMLElement | null {
   return unit.classList.contains('card') ? unit : unit.querySelector<HTMLElement>('.card') ?? unit;
 }
 
+// ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
+/**
+ * SCENES ARE BUILT ONCE AND REUSED (perf 2026-11-30). Building one creates a few hundred sprites, which measured as a
+ * 10 ms frame at the start of every play and worse on the first. So `warmQuestFx` builds one of each kind at boot,
+ * off the play path; a play takes a free one, puts it on its card and rewinds it, and hands it back when it ends.
+ * A second simultaneous play of the same kind builds one more, which then stays in the pool.
+ */
+const pool: Record<string, QuestScene[]> = {};
+let sceneSeed = 1;
+const poolKey = (kind: QuestSceneKind, quiet: boolean): string => `${kind}${quiet ? ':quiet' : ''}`;
+function acquire(kind: QuestSceneKind, quiet: boolean): QuestScene | null {
+  const free = pool[poolKey(kind, quiet)]?.pop();
+  if (free) return free;
+  const tex = questFontReady() ? questFxTextures() : null;
+  return tex ? new QuestScene(tex, kind, sceneSeed++, quiet) : null;
+}
+function release(scene: QuestScene): void {
+  scene.reset();
+  const list = (pool[poolKey(scene.kind, scene.quiet)] ??= []);
+  if (list.length < 3) list.push(scene); else scene.destroy();
+}
+/** Build one scene of each kind ahead of time (boot). Safe to call again. */
+export function prebuildQuestScenes(): void {
+  for (const kind of ['complete', 'evolve'] as const) {
+    const key = poolKey(kind, false);
+    if ((pool[key]?.length ?? 0) > 0) continue;
+    const scene = acquire(kind, false);
+    if (scene) (pool[key] ??= []).push(scene);
+  }
+}
+/** How many scenes wait in the pool (tests). */
+export const questScenesPooled = (): number => Object.values(pool).reduce((n, l) => n + l.length, 0);
+
 // ───────────────────────────────────────────── the runner ─────────────────────────────────────────────
 interface Run {
+  kind: QuestSceneKind;
+  box: QuestFxBox;
+  tribe?: number;
   /** ms of scene time the play lasts (1x). */
   length: number;
   speed: number;
   /** Paused Web Animations whose playhead follows the scene clock. */
   anims: Animation[];
-  build: (scene: QuestScene) => void;
   /** Scene-time callbacks (sounds, the swap). */
   cues: { at: number; fn: () => void }[];
   /** Runs once when the play ends, however it ends. */
@@ -116,24 +158,18 @@ interface Run {
 }
 
 function run(r: Run): () => void {
-  const tex = questFontReady() ? questFxTextures() : null;
-  // The scene is BUILT on the first tick of the FX clock, not here: a play usually starts inside a React commit (the
-  // Shop action, the beat's frame), and building its sprites there would stack on that frame's own work.
-  let scene: QuestScene | null = null;
-  const mySeed = seed++;
-  let t = 0, done = false, built = false;
+  const scene = acquire(r.kind, prefersReducedMotion());
+  let t = 0, done = false;
   const pending = [...r.cues].sort((a, b) => a.at - b.at);
   let next = 0;
   const fire = (upTo: number): void => { while (next < pending.length && pending[next]!.at <= upTo) pending[next++]!.fn(); };
   let unOver: (() => void) | null = null, unUnder: (() => void) | null = null;
-  const build = (): void => {
-    built = true;
-    if (!tex) return;
-    scene = new QuestScene(tex, mySeed);
-    r.build(scene);
+  if (scene) {
+    scene.place(r.box);
+    if (r.tribe !== undefined) scene.setTribe(r.tribe);
     unOver = pixiFx.mountLayer(scene.over);
     unUnder = pixiFx.mountLayer(scene.under, 'under');
-  };
+  }
   const finish = (): void => {
     if (done) return;
     done = true;
@@ -141,14 +177,13 @@ function run(r: Run): () => void {
     stop();
     for (const a of r.anims) { try { a.cancel(); } catch { /* gone with its element */ } }
     unOver?.(); unUnder?.();
-    scene?.destroy();
+    if (scene) release(scene);
     live.delete(finish);
     next = pending.length; // a cancelled play fires no more sounds; its swap is delivered by `onEnd`
     r.onEnd();
   };
   const stop = pixiFx.addUpdater((dtMs) => {
     if (done) return;
-    if (!built) { build(); return; } // this frame builds; the clock starts on the next
     t += dtMs * r.speed;
     fire(t);
     scene?.update(dtMs * r.speed);
@@ -181,8 +216,7 @@ export function playQuestComplete(uid: string, box: QuestFxBox, opts: { speed?: 
   const still = prefersReducedMotion();
   const recoil = still ? null : paused(opts.card ?? null, recoilKeyframes(toStage(box.h)), length);
   return run({
-    length, speed: rate(opts.speed), anims: recoil ? [recoil] : [],
-    build: (scene) => scene.buildComplete(box),
+    kind: 'complete', box, length, speed: rate(opts.speed), anims: recoil ? [recoil] : [],
     cues: QUEST_SFX_AT.complete.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
     onEnd: () => undefined,
   });
@@ -232,8 +266,7 @@ export function playEvolve(uid: string, card: HTMLElement | null, box: QuestFxBo
   }
   const tribe = hexToNum(getTribeColorConfig()[opts.tribe ?? 'neutral'] ?? '#ffffff');
   return run({
-    length, speed: rate(opts.speed), anims,
-    build: (scene) => scene.buildEvolve(box, tribe),
+    kind: 'evolve', box, tribe, length, speed: rate(opts.speed), anims,
     cues: [
       ...QUEST_SFX_AT.evolve.map((c) => ({ at: c.at, fn: () => playCue(c.cue, c.gain, c.at) })),
       { at: EVOLVE_AT.swap, fn: edge },
@@ -267,6 +300,7 @@ export function warmQuestFx(): void {
     const tex = questFxTextures();
     if (!tex) return;
     const all = questFxTextureList(tex);
+    prebuildQuestScenes();
     pixiFx.onRendererReady((renderer) => {
       const system = (renderer as unknown as { texture?: { initSource?: (s: unknown) => void } }).texture;
       if (!system?.initSource) return;

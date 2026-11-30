@@ -92,7 +92,9 @@ Two failures worth knowing because both shipped here:
   inline style, so cancelling it is the restore), the seven sounds, and the Shop's sequence. Everything rides
   `pixiFx.addUpdater`, so a Skip races it together and a stepped clock gives every frame (the capture rig). An evolve
   earned at End of Turn plays on the Shop board before the turn commits (`Recruit.tsx` `playEotQuestEvolves`).
-  `warmQuestFx` (boot) loads the font, uploads the textures and decodes the sounds. Tara's ascension is untouched.
+  `warmQuestFx` (boot) loads the font, uploads the textures, decodes the sounds and BUILDS one scene of each kind:
+  scenes are pooled (`place` / `reset`), never built per play. Nothing in a scene may tint or cover card art or the
+  stat medallions: lingering light goes on the under canvas. Reduced motion plays the quiet scenes (a fade, no particles). Tara's ascension is untouched.
 - **Defs are parsed again once the primitives load** (`fx/playDef.ts` `ensureDefsReady` calls `refreshDefs`). A def
   read before the primitives registered caches with zero layers; without the re-parse a slow first load left every
   authored effect dark for the session (`playDef` outcome `empty`).

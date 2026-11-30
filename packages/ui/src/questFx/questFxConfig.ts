@@ -28,23 +28,30 @@ export const QUEST_FX = {
   burstAtMs: 660,
   /** The Quest-complete BEAT: how long the clock holds it before the next beat (its evolve, or the fight). */
   completeMs: 1000,
-  /** How long the completion's last embers and dust live (the scene outlives its beat). */
-  completeSceneMs: 1500,
+  /** How long the last sparks and dust of the completion live (the scene outlives its beat a little). */
+  completeSceneMs: 1320,
   // ── Evolve (the segments sum to `evolveMs`) ──
-  chargeMs: 420,
+  chargeMs: 400,
   squashMs: 80,
+  /** 12 frames, ease-out-back. */
   liftMs: 200,
-  flipOutMs: 170,
-  /** Edge-on and unseen: the card swaps to its new form in the middle of this, under the seam of light. */
-  edgeHoldMs: 50,
-  flipInMs: 220,
-  aloftMs: 150,
-  dropMs: 130,
-  settleMs: 200,
-  evolveMs: 1620,
-  /** The reveal's sparks and rings fire this long after the flip back begins (the new face is a third open). */
-  revealAfterEdgeMs: 70,
-  evolveSceneMs: 2000,
+  /** Aloft before the turn: a small wobble, never a dead hold. */
+  poiseMs: 50,
+  /** The turn is flipOut + edgeHold + flipIn: 16 frames, fastest through edge-on. */
+  flipOutMs: 125,
+  /** One frame edge-on: the card becomes its new form here, behind its own edge. */
+  edgeHoldMs: 17,
+  flipInMs: 125,
+  /** The new face, aloft and clean: this is where the player reads the new card. */
+  aloftMs: 280,
+  /** 6 frames, ease-in. */
+  dropMs: 100,
+  /** A 2-frame squash and a 6-frame settle. */
+  settleMs: 135,
+  evolveMs: 1512,
+  /** The ring and sparks leave the card this long after the flip back begins. */
+  revealAfterEdgeMs: 40,
+  evolveSceneMs: 1980,
   /** The done tally's pop and collapse (`.stepcounter.questdone`): it waits `tallyDelayMs` (the burst), then plays. */
   tallyDelayMs: 640,
   tallyFlareMs: 1100,
@@ -53,9 +60,9 @@ export const QUEST_FX = {
 /** The evolve's landmarks (ms at 1x), derived from the segments above. */
 export const EVOLVE_AT = (() => {
   const q = QUEST_FX;
-  const squash = q.chargeMs, lift = squash + q.squashMs, flipOut = lift + q.liftMs, edge = flipOut + q.flipOutMs;
+  const squash = q.chargeMs, lift = squash + q.squashMs, poise = lift + q.liftMs, flipOut = poise + q.poiseMs, edge = flipOut + q.flipOutMs;
   const flipIn = edge + q.edgeHoldMs, aloft = flipIn + q.flipInMs, drop = aloft + q.aloftMs, land = drop + q.dropMs;
-  return { squash, lift, flipOut, edge, swap: edge + q.edgeHoldMs / 2, flipIn, reveal: flipIn + q.revealAfterEdgeMs, aloft, drop, land, end: land + q.settleMs } as const;
+  return { squash, lift, poise, flipOut, edge, swap: edge + q.edgeHoldMs / 2, flipIn, reveal: flipIn + q.revealAfterEdgeMs, aloft, drop, land, end: land + q.settleMs } as const;
 })();
 
 /**

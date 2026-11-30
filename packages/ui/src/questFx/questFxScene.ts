@@ -3,15 +3,18 @@
  * so it runs (and is tested) headless. `questFx.ts` mounts `over` on the board FX canvas and `under` on the canvas
  * beneath the cards, and feeds `update(dt)` from the FX clock.
  *
- * Built the way the game's best effects are (the Arcana and Frost hero attacks): white textures painted once and
- * tinted, every element in LAYERS (a normal-blend body that keeps its colour on the light board, an additive glow on
- * top, a white-hot core only at impact frames), eased motion everywhere (never linear), anticipation before each hit,
- * one bright impact frame, and follow-through after it. One hero colour (gold) plus the minion's tribe colour on the
- * evolve; white only where the eye should be.
+ * Built the way the game's best effects are (the Arcana and Frost hero attacks): one small set of soft painted
+ * textures, tinted; white-hot cores with a deep amber falloff; eased motion everywhere; particle births staggered and
+ * their life, speed and size varied; anticipation, one impact frame, follow-through.
  *
- * Contract: every sprite is created when the effect is BUILT (nothing is allocated per frame), all motion is a pure
- * function of the scene clock, scatter is seeded (a replay throws the same sparks), `update` returns whether anything
- * still draws, and `destroy()` leaves nothing behind. Positions are screen px.
+ * THREE RULES THIS FILE KEEPS (owner / critic 2026-11-30):
+ *  - NOTHING TINTS THE BOARD OR THE CARD ART. Light that lingers is drawn UNDER the cards (behind the card). The only things over a card's art are the emblem itself, a flash of a few frames, and the flip's own shade.
+ *  - THE STAT MEDALLIONS ARE NEVER COVERED. Dust lives on the under canvas; nothing opaque is drawn over the card foot.
+ *  - NOTHING DARK LINGERS: the shadow exists only while the card is off the board.
+ *
+ * POOLED. A scene is built ONCE (boot) in LOCAL space, card centre at (0, 0) and the card `S` px across, and reused:
+ * `place(box)` moves and scales its two containers onto a card, `reset()` rewinds it. No sprite is created per play.
+ * All motion is a pure function of the scene clock; scatter is seeded. `update` returns whether anything still draws.
  */
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuint, mixColor, seededRng } from '../heroAttack/easing';
@@ -20,61 +23,70 @@ import type { QuestFxTextures } from './questFxTextures';
 
 export interface QuestBox { cx: number; cy: number; w: number; h: number }
 
-export const GOLD = 0xffc933, GOLD_DEEP = 0xff9d1a, GOLD_PALE = 0xfff0b3, WHITE = 0xffffff, STONE = 0x8a7a66;
+/** The card's size in scene space. */
+export const S = 128;
+export const HOT = 0xfff6d8, GOLD = 0xffc02a, AMBER = 0xff8a00, DEEP = 0xc24e00, WHITE = 0xffffff, CYAN = 0xbfefff;
+/** The evolve's lift: how far up (of the card's height) and how big. */
+export const LIFT = 0.46, LIFT_SCALE = 1.24;
 
 const easeInCubic = (t: number): number => { const x = clamp01(t); return x * x * x; };
 const easeInQuad = (t: number): number => { const x = clamp01(t); return x * x; };
+const easeOutQuart = (t: number): number => 1 - Math.pow(1 - clamp01(t), 4);
 const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
 const TAU = Math.PI * 2;
 
 /**
  * THE EVOLVE'S CARD POSE: where the card is at `t` ms (1x) into the evolve. Pure. The DOM card's keyframes are this
- * function sampled every frame (`questFx.ts`), and the scene reads it too, so the light always sits on the card.
- * `x`/`y` are px for a card `h` tall (negative y = up); `sx`/`sy` its scale; `tilt` and `flip` degrees.
+ * function sampled every frame (`questFx.ts`), and the scene reads it too, so the shadow, the edge and the light
+ * always sit on the card. `x`/`y` are px for a card `h` tall (negative y = up); `sx`/`sy` its scale; `tilt` and
+ * `flip` degrees.
  */
 export interface EvolvePose { x: number; y: number; sx: number; sy: number; tilt: number; flip: number }
 export function evolvePose(t: number, h: number, out: EvolvePose = { x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 }): EvolvePose {
-  const A = EVOLVE_AT, L = h * 0.24;
+  const A = EVOLVE_AT, L = h * LIFT, K = LIFT_SCALE;
   let x = 0, y = 0, sx = 1, sy = 1, tilt = 0, flip = 0;
   if (t <= 0 || t >= A.end) { /* at rest */ }
   else if (t < A.squash) {
-    // CHARGE: the shake ramps from a tremble to a violent rattle.
-    const e = easeInQuad(t / A.squash), amp = h * 0.062 * e;
+    // CHARGE: the shake ramps from a tremble to a rattle.
+    const e = easeInQuad(t / A.squash), amp = h * 0.055 * e;
     x = amp * Math.sin(TAU * t / 34);
-    tilt = 2.6 * e * Math.sin(TAU * t / 34 + 1.3);
-    const sw = 1 + 0.03 * e; sx = sw; sy = sw;
+    tilt = 2.4 * e * Math.sin(TAU * t / 34 + 1.3);
   } else if (t < A.lift) {
     // ANTICIPATION: a squash down before the spring.
     const u = easeOutCubic(span(t, A.squash, A.lift));
-    sx = 1.03 + 0.08 * u; sy = 1.03 - 0.14 * u; y = h * 0.035 * u;
+    sx = 1 + 0.1 * u; sy = 1 - 0.14 * u; y = h * 0.04 * u;
+  } else if (t < A.poise) {
+    // LIFT: 12 frames, ease-out-back: it springs past its height and settles, stretched tall on the way up.
+    const u = span(t, A.lift, A.poise), rise = easeOutBack(u, 1.6), grow = 1 + (K - 1) * easeOutBack(u, 1.2);
+    const stretch = Math.sin(Math.PI * Math.min(1, u * 1.4)) * 0.1, unsq = 1 - easeOutCubic(span(u, 0, 0.25));
+    y = h * 0.04 * (1 - Math.min(1, u * 4)) - L * rise;
+    sx = grow * (1 - stretch * 0.6) + 0.1 * unsq; sy = grow * (1 + stretch) - 0.14 * unsq;
   } else if (t < A.flipOut) {
-    // LIFT: springs up past its height and settles, stretched tall on the way.
-    const u = span(t, A.lift, A.flipOut), rise = easeOutBack(u, 1.7), grow = 1 + 0.16 * easeOutCubic(u);
-    const stretch = Math.sin(Math.PI * Math.min(1, u * 1.25)) * 0.12, unsq = 1 - easeOutCubic(span(u, 0, 0.3));
-    y = h * 0.035 * (1 - rise) - L * rise;
-    sx = grow * (1 - stretch * 0.6) + 0.11 * unsq; sy = grow * (1 + stretch) - 0.11 * unsq;
+    // POISE: aloft, a small live wobble (never a dead hold).
+    const u = span(t, A.poise, A.flipOut);
+    y = -L; sx = sy = K; tilt = -2 * Math.sin(Math.PI * u);
   } else if (t < A.edge) {
-    y = -L; sx = sy = 1.16; flip = 90 * easeInCubic(span(t, A.flipOut, A.edge));
+    // THE TURN, first half: it accelerates into edge-on.
+    y = -L; sx = sy = K; flip = 90 * easeInQuad(span(t, A.flipOut, A.edge));
   } else if (t < A.flipIn) {
-    y = -L; sx = sy = 1.16; flip = t < A.swap ? 90 : -90;
+    y = -L; sx = sy = K; flip = t < A.swap ? 90 : -90;
   } else if (t < A.aloft) {
-    // REVEAL: the new face swings round past flat and back, bigger than it will rest.
+    // THE TURN, second half: the new face decelerates out of edge-on, a touch bigger as it arrives.
     const u = span(t, A.flipIn, A.aloft);
-    flip = -90 * (1 - easeOutBack(u, 1.5));
-    const s = 1.16 + 0.05 * u + 0.12 * Math.sin(Math.PI * Math.min(1, u * 1.15));
-    sx = sy = s; y = -L;
+    flip = -90 * (1 - u) * (1 - u);
+    sx = sy = K * (1 + 0.06 * Math.sin(Math.PI * u)); y = -L;
   } else if (t < A.drop) {
+    // ALOFT: the new card, clean and still but for a slow breath, while the player reads it.
     const u = span(t, A.aloft, A.drop);
-    sx = sy = 1.21 - 0.04 * easeInOutSine(u); y = -L - h * 0.014 * Math.sin(Math.PI * u);
+    sx = sy = K * (1 + 0.012 * Math.sin(Math.PI * u)); y = -L - h * 0.012 * Math.sin(Math.PI * u);
   } else if (t < A.land) {
-    // DROP: it accelerates, stretched a little by the fall.
-    const u = span(t, A.drop, A.land), f = easeInCubic(u), s = 1.17 - 0.17 * f;
-    y = -L * (1 - f); sx = s * (1 - 0.05 * u); sy = s * (1 + 0.07 * u);
+    // DROP: 6 frames, ease-in. It falls faster and faster, stretched a little by the fall.
+    const u = span(t, A.drop, A.land), f = easeInCubic(u), s = K - (K - 1) * f;
+    y = -L * (1 - f); sx = s * (1 - 0.04 * u); sy = s * (1 + 0.06 * u);
   } else {
-    // IMPACT: a squash, one small bounce, rest.
-    const d = t - A.land, q = Math.exp(-d / 52) * Math.cos(TAU * d / 150);
-    sx = 1 + 0.1 * q; sy = 1 - 0.14 * q;
-    y = -h * 0.05 * Math.abs(Math.sin(Math.PI * d / 170)) * Math.exp(-d / 70) + h * 0.02 * Math.max(0, q);
+    // IMPACT: a 2-frame squash (X 1.06, Y 0.94), then a 6-frame settle.
+    const d = t - A.land, hit = d < 33 ? 1 : Math.exp(-(d - 33) / 34) * Math.cos(TAU * (d - 33) / 130);
+    sx = 1 + 0.06 * hit; sy = 1 - 0.06 * hit; y = h * 0.02 * Math.max(0, hit);
   }
   out.x = x; out.y = y; out.sx = sx; out.sy = sy; out.tilt = tilt; out.flip = flip;
   return out;
@@ -82,31 +94,56 @@ export function evolvePose(t: number, h: number, out: EvolvePose = { x: 0, y: 0,
 
 interface Track { s: Sprite; from: number; to: number; fn: (t: number, s: Sprite) => void }
 interface Part {
-  s: Sprite; at: number; life: number; x: number; y: number; vx: number; vy: number; g: number; drag: number;
-  s0: number; s1: number; sy: number; spin: number; a: number; tw: number; streak: number; fadeIn: number; live: boolean;
+  s: Sprite; at: number; life: number; x0: number; y0: number; vx0: number; vy0: number; g: number; drag: number;
+  s0: number; s1: number; sy: number; spin: number; a: number; tw: number; streak: number; fadeIn: number; shrink: number;
+  x: number; y: number; vx: number; vy: number; live: boolean;
 }
+type PartSpec = Omit<Part, 's' | 'live' | 'x' | 'y' | 'vx' | 'vy'>;
+
+export type QuestSceneKind = 'complete' | 'evolve';
 
 export class QuestScene {
   /** Above the cards. */
   readonly over = new Container();
-  /** Beneath the cards (the ground glow, the shadow). */
+  /** Beneath the cards (light behind the card, the shadow, ground dust). */
   readonly under = new Container();
   private t = 0;
   private end = 0;
   private readonly tracks: Track[] = [];
   private readonly parts: Part[] = [];
-  private readonly cues: { at: number; fn: () => void; done: boolean }[] = [];
+  private cues: { at: number; fn: () => void; done: boolean }[] = [];
   private readonly rnd: () => number;
   private readonly pose: EvolvePose = { x: 0, y: 0, sx: 1, sy: 1, tilt: 0, flip: 0 };
+  /** Sprites that wear the minion's tribe colour (set per play), with how far toward white each is mixed. */
+  private readonly tribal: { s: Sprite; white: number }[] = [];
 
-  constructor(private readonly tex: QuestFxTextures, seed = 1) { this.rnd = seededRng(seed); }
+  constructor(private readonly tex: QuestFxTextures, readonly kind: QuestSceneKind, seed = 1, readonly quiet = false) {
+    this.rnd = seededRng(seed);
+    if (kind === 'complete') { if (quiet) this.buildCompleteQuiet(); else this.buildComplete(); }
+    else if (quiet) this.buildEvolveQuiet(); else this.buildEvolve();
+    this.reset();
+  }
 
   get time(): number { return this.t; }
   get length(): number { return this.end; }
-  /** How many sprites this scene owns (tests: the count is fixed once built). */
+  /** How many sprites this scene owns (tests: fixed for its whole life). */
   get spriteCount(): number { return this.over.children.length + this.under.children.length; }
 
-  /** Call `fn` once as the clock crosses `at` (the sound cues and the swap ride the same clock as the picture). */
+  /** Rewind for another play: clock at 0, everything hidden, particles back at their births, cues dropped. */
+  reset(): void {
+    this.t = 0;
+    this.cues = [];
+    for (const tr of this.tracks) tr.s.visible = false;
+    for (const p of this.parts) { p.s.visible = false; p.live = false; p.x = p.x0; p.y = p.y0; p.vx = p.vx0; p.vy = p.vy0; }
+  }
+  /** Put the scene on a card (screen px). */
+  place(b: QuestBox): void {
+    for (const c of [this.over, this.under]) { c.position.set(b.cx, b.cy); c.scale.set(b.w / S, b.h / S); }
+  }
+  setTribe(color: number): void {
+    for (const x of this.tribal) x.s.tint = mixColor(color, WHITE, x.white);
+  }
+  /** Call `fn` once as the clock crosses `at` (the sounds and the swap ride the same clock as the picture). */
   cue(at: number, fn: () => void): void { this.cues.push({ at, fn, done: false }); }
 
   private sprite(layer: Container, t: Texture, add: boolean, tint = WHITE): Sprite {
@@ -121,259 +158,231 @@ export class QuestScene {
     if (to > this.end) this.end = to;
     return s;
   }
-  private part(layer: Container, t: Texture, add: boolean, tint: number, p: Omit<Part, 's' | 'live'>): void {
+  private part(layer: Container, t: Texture, add: boolean, tint: number, p: PartSpec): Sprite {
     const s = this.sprite(layer, t, add, tint);
-    this.parts.push({ ...p, s, live: false });
+    this.parts.push({ ...p, s, live: false, x: p.x0, y: p.y0, vx: p.vx0, vy: p.vy0 });
     if (p.at + p.life > this.end) this.end = p.at + p.life;
+    return s;
   }
 
-  /** A puff of dust at board level: two tones (a shadowed underside, a lit top), kicked sideways, rising a little. */
-  private dust(n: number, at: number, cx: number, gy: number, b: QuestBox, power: number): void {
+  // ─────────────────────────────────────── shared pieces ───────────────────────────────────────
+  /** One shockwave: the noise-broken ring, born thick and thinning to nothing as it grows (thick crossfades to thin). */
+  private shock(at: number, x: number, y: number, d0: number, d1: number, ms: number, ease: (u: number) => number): void {
+    const [thick, thin] = this.tex.shock as [Texture, Texture];
+    const size = (u: number): number => (d0 + (d1 - d0) * ease(u)) / (256 * 0.84);
+    const rot = this.rnd() * TAU;
+    this.track(this.over, thick, false, DEEP, at, at + ms * 0.7, (t, s) => { const u = span(t, at, at + ms); s.position.set(x, y); s.rotation = rot; s.scale.set(size(u)); s.alpha = 0.5 * (1 - span(u, 0, 0.7)); });
+    this.track(this.over, thick, true, GOLD, at, at + ms * 0.6, (t, s) => { const u = span(t, at, at + ms); s.position.set(x, y); s.rotation = rot; s.scale.set(size(u)); s.alpha = 1 - span(u, 0, 0.6); });
+    this.track(this.over, thin, true, HOT, at, at + ms, (t, s) => { const u = span(t, at, at + ms); s.position.set(x, y); s.rotation = rot + 0.6; s.scale.set(size(u) * 1.01); s.alpha = Math.min(1, u * 5) * (1 - u) * (1 - u); });
+  }
+  /** Tapered sparks, stretched along their flight: births staggered, life / speed / size varied, some flickering. */
+  private sparks(n: number, at: number, staggerMs: number, born: (i: number, a: number) => [number, number], speed: [number, number], life: [number, number], tribalShare: number): void {
     const R = this.rnd;
     for (let i = 0; i < n; i++) {
-      const dir = i % 2 ? 1 : -1, sp = b.w * (1.4 + R() * 2.8) * power, lit = i % 3 === 0;
-      this.part(this.over, this.tex.puff, false, lit ? 0xf1e4cd : mixColor(0xa88c6c, 0xc9b08d, R()), {
-        at: at + R() * 45, life: 300 + R() * 180, x: cx + dir * b.w * (0.12 + 0.3 * R()), y: gy + b.h * (0.02 + 0.03 * R()), vx: dir * sp, vy: -b.h * (0.5 + R() * 0.9), g: -b.h * 0.3, drag: 4.6,
-        s0: (b.w * (0.2 + R() * 0.12)) / 96, s1: (b.w * (0.5 + R() * 0.32)) / 96, sy: 0.8, spin: (R() - 0.5) * 2.4, a: lit ? 0.3 : 0.4, tw: 0, streak: 0, fadeIn: 0.1,
+      const a = (i / n) * TAU + (R() - 0.5) * 0.5, sp = speed[0] + R() * (speed[1] - speed[0]), [x0, y0] = born(i, a);
+      const tribal = R() < tribalShare, cool = !tribal && R() < 0.06;
+      const s = this.part(this.over, this.tex.spark, true, cool ? CYAN : i % 3 === 0 ? HOT : i % 3 === 1 ? GOLD : AMBER, {
+        at: at + R() * staggerMs, life: life[0] + R() * (life[1] - life[0]), x0, y0, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp, g: 130, drag: 4.2 + R() * 1.6,
+        s0: 0.45 + R() * 0.4, s1: 0.12, sy: 0.7, spin: 0, a: 1, tw: i % 3 === 0 ? 16 + R() * 10 : 0, streak: 1, fadeIn: 0, shrink: 0,
       });
+      s.anchor.set(0.92, 0.5); // the head leads; the tail trails behind it
+      if (tribal) this.tribal.push({ s, white: 0.25 });
     }
   }
-  /** A shockwave: a thick first instant that thins into a crisp edge with a soft trail, in normal + additive layers. */
-  private shock(at: number, x: number, y: number, d0: number, d1: number, ms: number, tint: number, strength = 1, thick = 0.45): void {
-    const T = this.tex;
-    const out = (u: number): number => 1 - (1 - u) * (1 - u); // it keeps moving as it fades: never a ring that sits still
-    const gone = (u: number): number => (1 - u) * (1 - u);
-    if (thick > 0) this.track(this.over, T.ringThick, false, tint, at, at + ms * 0.26, (t, s) => { const u = span(t, at, at + ms * 0.26); s.position.set(x, y); s.scale.set((d0 + (d1 - d0) * 0.26 * out(u)) / 106); s.alpha = thick * strength * (1 - u); });
-    this.track(this.over, T.wave, false, tint, at, at + ms, (t, s) => { const u = span(t, at, at + ms); s.position.set(x, y); s.scale.set((d0 + (d1 - d0) * out(u)) / 246); s.alpha = 0.8 * strength * gone(u); });
-    this.track(this.over, T.wave, true, mixColor(tint, WHITE, 0.6), at, at + ms, (t, s) => { const u = span(t, at, at + ms); s.position.set(x, y); s.scale.set(((d0 + (d1 - d0) * out(u)) / 246) * 0.995); s.alpha = strength * gone(u); });
+  /** Painted dust puffs: warm brown, always a step darker than the board so they read as dust and never as a pale smear. Normal blend. */
+  private dust(layer: Container, n: number, at: number, x: number, y: number, spread: number, vx: number, vy: [number, number], flatten: number, life: number, size: [number, number], alpha: number): void {
+    const R = this.rnd;
+    for (let i = 0; i < n; i++) {
+      const dir = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+      this.part(layer, this.tex.smoke[i % this.tex.smoke.length]!, false, mixColor(0x6e5238, 0x9a7852, R()), {
+        at: at + R() * 20, life: life * (0.8 + R() * 0.4), x0: x + dir * spread * (0.6 + R() * 0.4), y0: y + (R() - 0.5) * 4, vx0: dir * vx * (0.5 + R()), vy0: vy[0] + R() * (vy[1] - vy[0]), g: 0, drag: 4.5,
+        s0: size[0] * (0.8 + R() * 0.4), s1: size[1] * (0.8 + R() * 0.4), sy: flatten, spin: (R() - 0.5) * 1.6, a: alpha, tw: 0, streak: 0, fadeIn: 0.14, shrink: 0,
+      });
+    }
   }
 
   // ─────────────────────────────────────────── QUEST COMPLETE ───────────────────────────────────────────
-  buildComplete(b: QuestBox): void {
-    const T = this.tex, Q = QUEST_FX, R = this.rnd, k = b.w / 128;
-    const mx = b.cx, my = b.cy - b.h * 0.44, gy = b.cy + b.h * 0.5;
-    const mk = (b.h * 1.0) / 190; // the glyph is about 190 px tall on its canvas: it stands as tall as the card
-    const A = Q.arriveAtMs, B = Q.burstAtMs, SL = A - Q.slamMs, END = Q.completeSceneMs;
+  private buildComplete(): void {
+    const T = this.tex, Q = QUEST_FX, R = this.rnd;
+    const MH = S * 0.74, mk = MH / T.glyphH, FAT = 1.24; // shorter than the card, and cut broad so it reads at board size
+    const baseY = -S * 0.16, my = baseY - MH / 2; // its foot rests on the card's upper third; it never reaches the row above
+    const baseA = 0.5 + T.glyphH / (2 * T.markH); // the glyph's foot on its canvas: squash pivots there
+    const A = Q.arriveAtMs, B = Q.burstAtMs, SL = A - Q.slamMs;
 
-    // RIM LIGHT: the edge of the card picks up gold, flares with the burst, and lingers as an afterglow.
-    const rim = (t: number): number => (t < A ? 0.6 * easeOutCubic(t / A) : t < B ? 0.6 + 0.1 * Math.sin((t - A) / 110) : 1.0 * (1 - easeOutCubic(span(t, B, B + 560))));
-    const rimPose = (s: Sprite, grow: number): void => { s.position.set(b.cx, b.cy); s.scale.set((b.w * 1.3 * grow) / 192, (b.h * 1.3 * grow) / 192); };
-    this.track(this.over, T.rim, false, GOLD_DEEP, 0, B + 560, (t, s) => { rimPose(s, 1); s.alpha = 0.42 * rim(t); });
-    this.track(this.over, T.rim, true, GOLD, 0, B + 560, (t, s) => { rimPose(s, 1 + 0.05 * span(t, B, B + 560)); s.alpha = 0.7 * rim(t); });
+    // BEHIND THE CARD: a warm halo that swells with the emblem and pulses out with the burst. Never over the art.
+    const halo = (t: number): number => (t < A ? 0.5 * easeOutCubic(t / A) : t < B ? 0.8 + 0.08 * Math.sin((t - A) / 80) : 1 - easeOutCubic(span(t, B, B + 380)));
+    this.track(this.under, T.glow, false, AMBER, 0, B + 380, (t, s) => { s.position.set(0, 0); s.scale.set((S * (2.0 + 0.5 * span(t, B, B + 380))) / 128); s.alpha = 0.6 * halo(t); });
+    this.track(this.under, T.glow, true, GOLD, 0, B + 380, (t, s) => { s.position.set(0, 0); s.scale.set((S * 1.5) / 128); s.alpha = 0.5 * halo(t); });
 
-    // LIT EMBLEM: behind the mark, from the impact to the burst: a dark backing (so the gold glyph is the brightest
-    // thing there), wide soft rays, a warm halo. Normal blend carries the colour on the light board; the additive
-    // copy is the light.
-    const lit = (t: number): number => (t < A ? 0 : t < B ? easeOutBack(span(t, A, A + 180), 1.8) : 1 + 0.5 * easeOutCubic(span(t, B, B + 130)));
-    const litA = (t: number): number => (t < A ? 0 : t < B ? Math.min(1, (t - A) / 60) : 1 - span(t, B, B + 130));
-    const raySize = (b.h * 3.5) / 256;
-    this.track(this.over, T.rays, false, GOLD_DEEP, A, B + 130, (t, s) => { s.position.set(mx, my); s.scale.set(raySize * lit(t)); s.rotation = t * 0.0011; s.alpha = 0.46 * litA(t); });
-    this.track(this.over, T.rays, true, GOLD, A, B + 130, (t, s) => { s.position.set(mx, my); s.scale.set(raySize * 0.82 * lit(t)); s.rotation = -t * 0.0016 + 0.4; s.alpha = 0.5 * litA(t); });
-    this.track(this.over, T.glow, false, 0xff8a00, A, B + 130, (t, s) => { s.position.set(mx, my); s.scale.set(((b.h * 2.3) / 128) * lit(t) * (1 + 0.04 * Math.sin(t / 90))); s.alpha = 0.5 * litA(t); });
-    this.track(this.over, T.puff, false, 0x4a1c00, A, B + 90, (t, s) => { s.position.set(mx, my); s.scale.set(((b.h * 1.02) / 96) * lit(t), ((b.h * 1.3) / 96) * lit(t)); s.alpha = 0.5 * litA(t); });
-
-    // ANTICIPATION: streaks of light are drawn in to the point the mark will strike.
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * TAU + R() * 0.3, r0 = b.h * (0.9 + R() * 0.6), d0 = R() * 36, len = (0.5 + R() * 0.5) * k;
-      this.track(this.over, T.streak, true, i % 3 ? GOLD : GOLD_PALE, d0, A - 6, (t, s) => {
-        const u = easeInCubic(span(t, d0, A - 6)), r = r0 * (1 - u) + b.h * 0.04;
-        s.position.set(mx + Math.cos(a) * r, my + Math.sin(a) * r); s.rotation = a + Math.PI;
-        s.scale.set(len * (0.5 + 1.6 * u), 0.3 * k); s.alpha = Math.min(1, 0.25 + u * 3);
+    // ANTICIPATION: sparks are drawn in to the point the emblem will strike, births staggered.
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU + R() * 0.4, r0 = S * (0.85 + R() * 0.5), d0 = R() * 60, len = 0.3 + R() * 0.3;
+      this.track(this.over, T.spark, true, i % 3 ? GOLD : HOT, d0, A - 10, (t, s) => {
+        const u = easeInCubic(span(t, d0, A - 10)), r = r0 * (1 - u) + 3;
+        s.position.set(Math.cos(a) * r, my + Math.sin(a) * r); s.rotation = a + Math.PI;
+        s.scale.set(len * (0.5 + 1.2 * u), 0.5); s.alpha = Math.min(1, 0.2 + u * 3);
       });
     }
-    this.track(this.over, T.glow, true, GOLD_PALE, 30, A, (t, s) => { const u = easeInCubic(span(t, 30, A)); s.position.set(mx, my); s.scale.set((b.h * (0.9 - 0.55 * u)) / 128); s.alpha = 0.85 * u; });
+    this.track(this.over, T.glow, true, HOT, 40, A, (t, s) => { const u = easeInCubic(span(t, 40, A)); s.position.set(0, my); s.scale.set((S * (0.7 - 0.4 * u)) / 128); s.alpha = 0.8 * u; });
 
-    // THE MARK. One pose function drives the picture, its glow copy, its sheen and its white flash together.
-    const poseMark = (t: number, s: Sprite, grow = 1): void => {
+    // THE EMBLEM'S OWN LIGHT, behind it: a deep amber body and a hot core (white-hot centre, amber falloff).
+    const lit = (t: number): number => (t < A ? 0 : t < B ? easeOutBack(span(t, A, A + 140), 1.6) : 0);
+    this.track(this.over, T.glow, false, DEEP, A, B, (t, s) => { s.position.set(0, my); s.scale.set(((MH * 1.7) / 128) * lit(t)); s.alpha = 0.5; });
+    this.track(this.over, T.glow, true, AMBER, A, B, (t, s) => { s.position.set(0, my); s.scale.set(((MH * 1.25) / 128) * lit(t) * (1 + 0.04 * Math.sin(t / 70))); s.alpha = 0.55; });
+
+    // THE EMBLEM. One pose drives the picture, its flash copy and its sheen together. It arrives at 1.6x at most,
+    // opaque within two frames, squashes on Y only about its own foot, overshoots to 1.08 and settles.
+    const poseMark = (t: number, s: Sprite): void => {
       let sx = 1, sy = 1, rot = 0, dy = 0;
       if (t < A) {
-        // THE SLAM: it falls from large, stretched along its fall.
-        const u = easeInCubic(span(t, SL, A)), big = 2.5 - 1.5 * u;
-        sx = big * (1 - 0.12 * u); sy = big * (1 + 0.2 * u); rot = -0.26 * (1 - u); dy = -b.h * 0.5 * (1 - u);
+        const u = easeInCubic(span(t, SL, A)), big = 1.36 - 0.36 * u;
+        sx = big; sy = big * (1 + 0.08 * u); rot = -0.14 * (1 - u); dy = -S * 0.12 * (1 - u);
       } else {
-        // IMPACT: squash, then ring out to rest. A small rotation settles with it.
-        const d = t - A, q = Math.exp(-d / 62) * Math.cos(TAU * d / 150);
-        sx = 1 + 0.28 * q; sy = 1 - 0.26 * q; rot = 0.09 * Math.exp(-d / 85) * Math.sin(TAU * d / 165); dy = b.h * 0.05 * q;
-        const breathe = 1 + 0.028 * Math.sin(TAU * Math.max(0, d - 160) / 340) * span(d, 160, 220);
-        const squeeze = 1 - 0.14 * easeInQuad(span(t, Q.squeezeAtMs, B));
-        sx *= breathe * squeeze; sy *= breathe * (2 - squeeze) * squeeze;
+        const d = t - A;
+        if (d < 34) { sy = 1 - 0.12 * Math.sin(Math.PI * Math.min(1, d / 34) * 0.5 + Math.PI * 0.25); sx = 1 + 0.04; }
+        else { const u = span(d, 34, 170), pop = 1 + 0.08 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u); sx = sy = pop; }
+        rot = 0.05 * Math.exp(-d / 70) * Math.sin(TAU * d / 150);
+        const breathe = 1 + 0.025 * Math.sin(TAU * Math.max(0, d - 170) / 330) * span(d, 170, 230);
+        const squeeze = 1 - 0.1 * easeInQuad(span(t, Q.squeezeAtMs, B));
+        sx *= breathe * squeeze; sy *= breathe * (2 - squeeze);
       }
-      s.position.set(mx, my + dy); s.scale.set(mk * sx * grow, mk * sy * grow); s.rotation = rot;
+      s.anchor.set(0.5, baseA); s.position.set(0, baseY + dy); s.scale.set(mk * sx * FAT, mk * sy); s.rotation = rot;
     };
-    const markA = (t: number): number => Math.min(1, (t - SL) / 45);
-    this.track(this.over, T.markWhite, true, GOLD_DEEP, SL, B, (t, s) => { poseMark(t, s, 1.14); s.alpha = 0.5 * markA(t); });
-    this.track(this.over, T.mark, false, WHITE, SL, B, (t, s) => { poseMark(t, s); s.alpha = markA(t); });
-    // The sheen: six baked frames of a band crossing the glyph, crossfaded (no mask, no filter).
-    const S0 = A + 110, S1 = A + 330;
+    this.track(this.over, T.emblem, false, WHITE, SL, B, (t, s) => { poseMark(t, s); s.alpha = Math.min(1, (t - SL) / 30); });
+    const S0 = A + 120, S1 = A + 330; // the sheen: six baked frames of a band crossing the glyph, crossfaded
     T.sheen.forEach((sh, i) => {
-      this.track(this.over, sh, true, WHITE, S0, S1, (t, s) => { poseMark(t, s); const u = span(t, S0, S1) * 5; s.alpha = 0.95 * Math.max(0, 1 - Math.abs(u - i)); });
+      this.track(this.over, sh, true, HOT, S0, S1, (t, s) => { poseMark(t, s); const u = span(t, S0, S1) * 5; s.alpha = 0.55 * Math.max(0, 1 - Math.abs(u - i)); });
     });
-    // White-hot on the impact frame, and again as it gathers to break.
-    this.track(this.over, T.markWhite, true, WHITE, A - 30, B, (t, s) => {
+    // The impact flash is an additive copy of the SAME silhouette (0.6, gone in four frames): the shape is never lost.
+    this.track(this.over, T.emblemWhite, true, HOT, A, B, (t, s) => {
       poseMark(t, s);
-      s.alpha = t < A ? 0.5 * span(t, A - 30, A) : Math.max(1 - easeOutCubic(span(t, A, A + 150)), 0.95 * easeInCubic(span(t, Q.squeezeAtMs, B)));
+      s.alpha = Math.max(0.4 * (1 - span(t, A, A + 67)), 0.4 * easeInCubic(span(t, Q.squeezeAtMs, B)));
+    });
+    // THE IMPACT FRAME: a soft flare behind the foot of the emblem. No ring: light only.
+    this.track(this.over, T.flare, true, HOT, A, A + 120, (t, s) => { const u = span(t, A, A + 120); s.position.set(0, baseY - MH * 0.2); s.scale.set((S * (0.9 + 0.5 * easeOutCubic(u))) / 256); s.rotation = 0.3; s.alpha = 0.9 * (1 - easeOutCubic(u)); });
+
+    // HOLD: four glints twinkle round it, one of them cool.
+    const glints: readonly [number, number, number][] = [[-0.36, -0.86, 70], [0.4, -0.6, 150], [-0.34, -0.36, 235], [0.36, -1.02, 300]];
+    glints.forEach(([ox, oy, d], i) => {
+      const t0 = A + d, size = (S * 0.34) / 48;
+      this.track(this.over, T.star, true, i === 2 ? CYAN : HOT, t0, t0 + 230, (t, s) => { const u = span(t, t0, t0 + 230), p = Math.sin(Math.PI * u); s.position.set(ox * S, oy * S); s.scale.set(size * p); s.rotation = u * 1.1; s.alpha = Math.min(1, p * 1.6); });
     });
 
-    // THE IMPACT FRAME: a flash behind the mark and one short ring.
-    const flash = (b.h * 2.4) / 128;
-    this.track(this.over, T.glow, true, WHITE, A, A + 150, (t, s) => { const u = span(t, A, A + 150); s.position.set(mx, my); s.scale.set(flash * (0.7 + 0.5 * easeOutCubic(u))); s.alpha = 1 - easeOutCubic(u); });
-    this.shock(A, mx, my, b.h * 0.5, b.h * 2.3, 300, GOLD, 0.9);
+    // ── THE BURST: the emblem is gone in one frame behind a soft flare, and everything it was flies apart ──
+    this.track(this.over, T.flare, true, WHITE, B, B + 150, (t, s) => { const u = span(t, B, B + 150); s.position.set(0, my); s.scale.set((S * (1.5 + 0.9 * easeOutQuint(u))) / 256); s.rotation = -0.2 + u * 0.3; s.alpha = u < 0.2 ? 1 : 1 - easeOutCubic(span(u, 0.2, 1)); });
+    this.track(this.over, T.glow, true, AMBER, B, B + 167, (t, s) => { const u = span(t, B, B + 167); s.position.set(0, my); s.scale.set((S * (1.3 + 0.6 * easeOutCubic(u))) / 128); s.alpha = 0.5 * (1 - u); });
+    this.shock(B + 10, 0, my, S * 0.45, S * 2.4, 300, easeOutCubic);
+    // 16 small two-facet shards, from the stem AND the dot alike: drag, gravity, spin, shrinking away at the end.
+    for (let i = 0; i < 16; i++) {
+      const fromDot = i % 4 === 3, oy = fromDot ? baseY - MH * 0.1 : baseY - MH * (0.3 + 0.6 * R());
+      const a = R() * TAU, sp = 290 + R() * 230;
+      this.part(this.over, T.shard[i % T.shard.length]!, false, WHITE, {
+        at: B + R() * 34, life: 350 + R() * 200, x0: (R() - 0.5) * MH * 0.16, y0: oy, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 110, g: 620, drag: 3.2,
+        s0: 0.2 + R() * 0.26, s1: 0.2 + R() * 0.2, sy: 0.55 + R() * 0.3, spin: (6 + R() * 8) * (R() < 0.5 ? -1 : 1), a: 1, tw: 0, streak: 0, fadeIn: 0, shrink: 0.3,
+      });
+    }
+    this.sparks(40, B, 50, () => [(R() - 0.5) * 10, my + (R() - 0.5) * MH * 0.5], [400, 680], [250, 500], 0);
+    // Dust: painted puffs pushed out and a little up from the burst, with body against the board.
+    this.dust(this.over, 10, B + 20, 0, my + MH * 0.1, S * 0.22, 190, [-110, -20], 0.85, 480, [0.26, 0.78], 0.62);
+    // A few embers drift up and twinkle out.
+    for (let i = 0; i < 9; i++) {
+      const a = R() * TAU, sp = 40 + R() * 90;
+      this.part(this.over, T.star, true, i % 4 === 0 ? CYAN : i % 2 ? GOLD : HOT, { at: B + 30 + R() * 80, life: 380 + R() * 180, x0: Math.cos(a) * 16, y0: my + Math.sin(a) * 26, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 40, g: -90, drag: 2.4, s0: 0.3 + R() * 0.2, s1: 0.04, sy: 1, spin: (R() - 0.5) * 3, a: 1, tw: 14 + R() * 10, streak: 0, fadeIn: 0, shrink: 0 });
+    }
+  }
 
-    // HOLD: a few sparkles twinkle round it.
-    const twinkles: readonly [number, number, number][] = [[-0.62, -0.5, 70], [0.66, -0.2, 150], [-0.5, 0.34, 235], [0.56, 0.5, 300]];
-    for (const [ox, oy, d] of twinkles) {
-      const t0 = A + d, size = (b.h * 0.42) / 48;
-      this.track(this.over, T.star, true, WHITE, t0, t0 + 230, (t, s) => { const u = span(t, t0, t0 + 230), p = Math.sin(Math.PI * u); s.position.set(mx + ox * b.h * 0.6, my + oy * b.h * 0.6); s.scale.set(size * p); s.rotation = u * 1.1; s.alpha = Math.min(1, p * 1.6); });
-    }
-
-    // ── THE BURST ──
-    // One white-gold core frame, then it falls away.
-    const core = (b.h * 2.6) / 128;
-    this.track(this.over, T.glow, false, GOLD, B, B + 320, (t, s) => { const u = span(t, B, B + 320); s.position.set(mx, my); s.scale.set(core * 0.8 * (0.7 + 0.5 * easeOutCubic(u))); s.alpha = 0.6 * (1 - easeOutCubic(u)); });
-    this.track(this.over, T.glow, true, WHITE, B, B + 160, (t, s) => { const u = span(t, B, B + 160); s.position.set(mx, my); s.scale.set(core * (0.6 + 0.6 * easeOutQuint(u))); s.alpha = u < 0.11 ? 1 : 1 - easeOutCubic(u); });
-    // The mark SHATTERS: its five shards fly apart, turning, falling, each with a bright edge that dies first.
-    for (const sh of T.shards) {
-      const dx = sh.cx - 0.5, dy = sh.cy - 0.5, len = Math.hypot(dx, dy * 1.8) || 1;
-      const ux = dx / len + (R() - 0.5) * 0.9, uy = (dy * 1.8) / len - 0.4, sp = b.h * (2.8 + R() * 1.8), spin = (R() - 0.5) * 12;
-      const fly = (t: number, s: Sprite, grow: number): number => {
-        const d = (t - B) / 1000, u = span(t, B, B + 460);
-        s.position.set(mx + ux * sp * d * (1 - 0.35 * u), my + uy * sp * d * (1 - 0.35 * u) + 0.5 * b.h * 5.4 * d * d);
-        s.scale.set(mk * grow * (1 - 0.4 * easeOutCubic(u))); s.rotation = spin * d;
-        return u;
-      };
-      this.track(this.over, sh.tex, false, WHITE, B, B + 460, (t, s) => { const u = fly(t, s, 1); s.alpha = 1 - easeInQuad(u); });
-      this.track(this.over, sh.tex, true, WHITE, B, B + 220, (t, s) => { fly(t, s, 1.03); s.alpha = 0.9 * (1 - span(t, B, B + 220)); });
-    }
-    // The shockwave: born thick, thinning as it grows; a softer second behind it.
-    this.shock(B, mx, my, b.h * 0.5, b.h * 4.6, 460, GOLD);
-    this.shock(B + 90, mx, my, b.h * 0.4, b.h * 3.0, 560, GOLD_DEEP, 0.45);
-    // Fast thin streaks, thrown out and pulled down.
-    for (let i = 0; i < 34; i++) {
-      const a = R() * TAU, sp = b.h * (4.4 + R() * 5.0);
-      this.part(this.over, T.streak, true, i % 4 === 0 ? WHITE : i % 2 ? GOLD : GOLD_PALE, { at: B, life: 300 + R() * 240, x: mx, y: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - b.h * 1.2, g: b.h * 9, drag: 3.4, s0: (0.8 + R() * 0.8) * k, s1: 0.2 * k, sy: 0.3, spin: 0, a: 1, tw: 0, streak: 1, fadeIn: 0 });
-    }
-    // Slow glittering embers that drift up and twinkle out.
-    for (let i = 0; i < 26; i++) {
-      const a = R() * TAU, sp = b.h * (0.6 + R() * 1.7);
-      this.part(this.over, i % 2 ? T.star : T.spark, true, i % 3 ? GOLD : GOLD_PALE, { at: B + R() * 60, life: 600 + R() * 400, x: mx + Math.cos(a) * b.h * 0.14, y: my + Math.sin(a) * b.h * 0.14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: -b.h * 1.1, drag: 2.6, s0: (i % 2 ? 0.5 : 0.62) * k * (0.7 + R() * 0.7), s1: 0.06 * k, sy: 1, spin: (R() - 0.5) * 3, a: 1, tw: 14 + R() * 12, streak: 0, fadeIn: 0 });
-    }
-    // A low puff of dust that spreads sideways along the board and fades.
-    this.dust(12, B + 40, b.cx, gy, b, 1);
-    if (END > this.end) this.end = END;
+  /** Reduced motion: the emblem fades in where it rests, holds, and fades out. No slam, no particles. */
+  private buildCompleteQuiet(): void {
+    const T = this.tex, Q = QUEST_FX;
+    const MH = S * 0.74, mk = MH / T.glyphH, my = -S * 0.16 - MH / 2, B = Q.burstAtMs;
+    const a = (t: number): number => Math.min(span(t, 0, 200), 1 - span(t, B, B + 260));
+    this.track(this.under, T.glow, false, AMBER, 0, B + 260, (t, s) => { s.position.set(0, 0); s.scale.set((S * 2.0) / 128); s.alpha = 0.5 * a(t); });
+    this.track(this.over, T.emblem, false, WHITE, 0, B + 260, (t, s) => { s.position.set(0, my); s.scale.set(mk * 1.24, mk); s.alpha = a(t); });
   }
 
   // ─────────────────────────────────────────────── EVOLVE ───────────────────────────────────────────────
-  buildEvolve(b: QuestBox, tribe: number): void {
-    const T = this.tex, R = this.rnd, A = EVOLVE_AT, k = b.w / 128, P = this.pose;
-    const cx = b.cx, cy = b.cy, gy = b.cy + b.h * 0.5, L = b.h * 0.24;
-    const cardY = (t: number): number => cy + evolvePose(t, b.h, P).y;
-    const END = QUEST_FX.evolveSceneMs;
-    const warm = mixColor(GOLD, tribe, 0.3);
+  private buildEvolve(): void {
+    const T = this.tex, R = this.rnd, A = EVOLVE_AT, P = this.pose;
+    const L = S * LIFT;
+    const at = (t: number): EvolvePose => evolvePose(t, S, P);
+    const lifted = (t: number): number => clamp01(-at(t).y / L);
+    const END = A.land + 450;
 
     // ── UNDER THE CARD ──
-    // The shadow the card leaves on the board: it shrinks and softens as the card rises, and snaps back as it lands.
-    this.track(this.under, T.puff, false, 0x1c0e04, A.squash, A.end, (t, s) => {
-      const lift = clamp01(-evolvePose(t, b.h, P).y / L), fade = 1 - span(t, A.land + 60, A.end);
-      s.position.set(cx, gy + b.h * 0.04); s.scale.set((b.w * (1.36 - 0.42 * lift)) / 96, (b.h * (0.4 - 0.14 * lift)) / 96);
-      s.alpha = (0.8 - 0.34 * lift) * span(t, A.squash, A.lift) * fade;
+    // ONE soft dark shadow: it appears as the card leaves the board, slides down and right, grows and thins with
+    // height, and comes back the same way on the drop. Nothing dark is left once the card is down.
+    this.track(this.under, T.shade, false, 0x1a0d05, A.lift, A.land + 34, (t, s) => {
+      const l = lifted(t), k = 1 + 0.3 * l;
+      s.position.set(S * 0.13 * l, S * 0.34 + S * 0.24 * l); s.scale.set((S * 1.0 * k) / 96, (S * 0.5 * k) / 96);
+      s.alpha = (0.35 - 0.17 * l) * Math.min(1, l * 7 + span(t, A.lift, A.lift + 30));
     });
-    // Light leaking out from behind the card: it builds through the charge, flares at the seam, lingers and fades.
-    const glowA = (t: number): number => (t < A.squash ? 0.85 * easeInQuad(t / A.squash) * (0.86 + 0.14 * Math.sin(t / 22)) : t < A.reveal ? 0.85 + 0.15 * span(t, A.flipOut, A.swap) : 0.9 * (1 - easeOutCubic(span(t, A.reveal, A.land + 320))));
-    const glowS = (t: number): number => (b.h * (2.2 + 1.3 * easeOutCubic(span(t, 0, A.squash)) + 0.5 * easeOutCubic(span(t, A.swap, A.reveal + 200)))) / 128;
-    this.track(this.under, T.glow, false, 0xff8a00, 0, A.land + 320, (t, s) => { s.position.set(cx, cardY(t)); s.scale.set(glowS(t)); s.alpha = 0.7 * glowA(t); });
-    this.track(this.under, T.glow, true, warm, 0, A.land + 320, (t, s) => { s.position.set(cx, cardY(t)); s.scale.set(glowS(t) * 0.8); s.alpha = 0.8 * glowA(t); });
-    const rayS = (t: number): number => (b.h * (2.8 + 1.4 * easeOutCubic(span(t, 0, A.squash)) + 1.4 * easeOutBack(span(t, A.reveal, A.reveal + 200), 1.6))) / 256;
-    const rayA = (t: number): number => (t < A.reveal ? 0.8 * easeInQuad(span(t, 0, A.squash)) : 1 - easeOutCubic(span(t, A.reveal + 60, A.reveal + 460)));
-    this.track(this.under, T.rays, false, GOLD_DEEP, 0, A.reveal + 460, (t, s) => { s.position.set(cx, cardY(t)); s.scale.set(rayS(t)); s.rotation = t * 0.0013; s.alpha = 0.55 * rayA(t); });
-    this.track(this.under, T.rays, true, warm, 0, A.reveal + 460, (t, s) => { s.position.set(cx, cardY(t)); s.scale.set(rayS(t) * 0.84); s.rotation = -t * 0.0019 + 0.7; s.alpha = 0.7 * rayA(t); });
-    // A pool of light on the board under it.
-    this.track(this.under, T.glow, true, GOLD, 0, A.land + 260, (t, s) => { s.position.set(cx, gy); s.scale.set((b.w * 2.6) / 128, (b.h * 0.6) / 128); s.alpha = 0.7 * (t < A.land ? easeInQuad(span(t, 0, A.squash)) * (1 - 0.5 * span(t, A.lift, A.flipOut)) : 1 - span(t, A.land, A.land + 260)); });
+    // Light leaking out from BEHIND the card: it builds through the charge, peaks at the turn, and lets go.
+    const leak = (t: number): number => (t < A.squash ? easeInQuad(t / A.squash) * (0.85 + 0.15 * Math.sin(t / 21)) : t < A.reveal ? 1 : 1 - easeOutCubic(span(t, A.reveal, A.reveal + 420)));
+    this.track(this.under, T.glow, false, AMBER, 0, A.reveal + 420, (t, s) => { const p = at(t); s.position.set(p.x, p.y); s.scale.set((S * (1.9 + 0.5 * span(t, 0, A.squash))) / 128); s.alpha = 0.7 * leak(t); });
+    this.track(this.under, T.glow, true, HOT, 0, A.reveal + 420, (t, s) => { const p = at(t); s.position.set(p.x, p.y); s.scale.set((S * 1.45) / 128); s.alpha = 0.6 * leak(t); });
 
-    // ── CHARGE: the rim of the card heats up, and light is drawn in toward it ──
-    const heat = (t: number): number => (t < A.squash ? easeInQuad(t / A.squash) * (0.8 + 0.2 * Math.sin(t / 20)) : 1 - span(t, A.flipOut, A.edge));
-    const heatPose = (t: number, s: Sprite): void => { const p = evolvePose(t, b.h, P); s.position.set(cx + p.x, cy + p.y); s.scale.set((b.w * 1.3 * p.sx) / 192, (b.h * 1.3 * p.sy) / 192); };
-    this.track(this.over, T.rim, false, 0xff8a00, 0, A.edge, (t, s) => { heatPose(t, s); s.alpha = 0.5 * heat(t); });
-    this.track(this.over, T.rim, true, GOLD_PALE, 0, A.edge, (t, s) => { heatPose(t, s); s.alpha = 0.85 * heat(t); });
-    for (let i = 0; i < 16; i++) {
-      const a = R() * TAU, r0 = b.h * (1.0 + R() * 0.7), d0 = R() * (A.squash - 200), d1 = d0 + 190 + R() * 50, size = (0.5 + R() * 0.5) * k;
-      this.track(this.over, i % 2 ? T.spark : T.star, true, i % 3 ? GOLD_PALE : mixColor(tribe, WHITE, 0.4), d0, d1, (t, s) => {
-        const u = easeInCubic(span(t, d0, d1)), r = r0 * (1 - u) + b.w * 0.34;
-        s.position.set(cx + Math.cos(a + u * 0.7) * r, cy + Math.sin(a + u * 0.7) * r * 0.92);
-        s.scale.set(size * (0.6 + 0.6 * u)); s.alpha = Math.min(1, u * 5) * (1 - span(u, 0.9, 1));
+    // ── CHARGE: light is drawn in toward the card, and four glints wink on its frame ──
+    for (let i = 0; i < 20; i++) {
+      const a = R() * TAU, r0 = S * (1.1 + R() * 0.7), d0 = R() * (A.squash - 220), d1 = d0 + 190 + R() * 60, len = 0.3 + R() * 0.3;
+      const s = this.track(this.over, T.spark, true, i % 2 ? GOLD : HOT, d0, d1, (t, sp) => {
+        const u = easeInCubic(span(t, d0, d1)), r = r0 * (1 - u) + S * 0.5;
+        sp.position.set(Math.cos(a) * r, Math.sin(a) * r * 1.05); sp.rotation = a + Math.PI;
+        sp.scale.set(len * (0.5 + 1.3 * u), 0.5); sp.alpha = Math.min(1, 0.25 + u * 4) * (1 - span(u, 0.86, 1));
       });
+      if (i % 5 === 0) this.tribal.push({ s, white: 0.3 });
     }
-    for (let i = 0; i < 30; i++) {
-      const a = R() * TAU, r0 = b.h * (1.2 + R() * 0.8), d0 = R() * (A.squash - 230), d1 = d0 + 210 + R() * 60, len = (0.5 + R() * 0.6) * k;
-      this.track(this.over, T.streak, true, i % 2 ? GOLD : mixColor(tribe, WHITE, 0.3), d0, d1, (t, s) => {
-        const u = easeInCubic(span(t, d0, d1)), r = r0 * (1 - u) + b.w * 0.3;
-        s.position.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.92); s.rotation = a + Math.PI;
-        s.scale.set(len * (0.5 + 1.8 * u), 0.46 * k); s.alpha = Math.min(1, 0.3 + u * 4) * (1 - span(u, 0.88, 1));
-      });
-    }
-
-    // ── LIFT-OFF: a ring of dust kicks out along the board ──
-    this.dust(14, A.lift, cx, gy, b, 1.1);
-
-    // ── FLIP: speed lines trail the turning edge ──
-    for (let i = 0; i < 9; i++) {
-      const oy = (i / 8 - 0.5) * b.h * 1.1, t0 = A.flipOut + 10 + R() * 90, len = (b.w * (0.6 + R() * 0.6)) / 64;
-      this.track(this.over, T.streak, true, i % 2 ? GOLD_PALE : WHITE, t0, t0 + 150, (t, s) => {
-        const u = span(t, t0, t0 + 150);
-        s.position.set(cx + b.w * (0.6 - 1.1 * easeOutCubic(u)), cy - L + oy); s.rotation = Math.PI;
-        s.scale.set(len * (0.4 + Math.sin(Math.PI * u)), 0.24 * k); s.alpha = 0.85 * Math.sin(Math.PI * u);
-      });
-    }
-
-    // ── THE SEAM: at the edge-on instant a vertical line of light flares. The card becomes its new form under it. ──
-    const seam = (thick: number, tint: number, add: boolean, alpha: number): void => {
-      this.track(this.over, T.beam, add, tint, A.edge - 40, A.reveal + 120, (t, s) => {
-        const up = easeOutQuint(span(t, A.edge - 40, A.swap)), out = easeOutCubic(span(t, A.swap, A.reveal + 120));
-        s.position.set(cx, cy - L); s.rotation = Math.PI / 2;
-        s.scale.set((b.h * (0.5 + 1.35 * up)) / 64, (b.w * thick * (1 - 0.8 * out) * (0.4 + 0.6 * up)) / 64);
-        s.alpha = alpha * (t < A.swap ? up : 1 - out);
-      });
-    };
-    seam(0.62, 0xff8a00, false, 0.7); seam(0.38, GOLD, true, 1); seam(0.14, WHITE, true, 1);
-    const seamFlash = (b.h * 1.5) / 128;
-    this.track(this.over, T.glow, true, WHITE, A.swap - 20, A.swap + 170, (t, s) => { const u = span(t, A.swap - 20, A.swap + 170); s.position.set(cx, cy - L); s.scale.set(seamFlash * (0.5 + 0.5 * easeOutQuint(u)), seamFlash * (0.9 + 0.5 * easeOutQuint(u))); s.alpha = u < 0.12 ? 1 : 0.95 * (1 - easeOutCubic(u)); });
-
-    // ── REVEAL: the new face comes round ──
-    const V = A.reveal, ly = cy - L;
-    this.track(this.over, T.glow, true, WHITE, V, V + 90, (t, s) => { const u = span(t, V, V + 90); s.position.set(cx, ly); s.scale.set(((b.h * 1.7) / 128) * (0.6 + 0.6 * easeOutQuint(u))); s.alpha = 0.55 * (1 - easeOutCubic(u)); });
-    // One thick fast shockwave (it thins as it grows), then a softer, slower second in the tribe colour.
-    this.shock(V, cx, ly, b.h * 1.2, b.h * 5.6, 440, GOLD, 1, 0);
-    this.shock(V + 110, cx, ly, b.h * 1.0, b.h * 3.8, 640, mixColor(tribe, GOLD, 0.6), 0.5, 0);
-    // A strong radial burst: gold streaks plus the tribe colour.
-    for (let i = 0; i < 66; i++) {
-      const a = (i / 66) * TAU + R() * 0.2, sp = b.h * (5.4 + R() * 5.6), own = i % 3 === 0;
-      this.part(this.over, T.streak, true, own ? mixColor(tribe, WHITE, 0.2) : i % 4 === 1 ? WHITE : GOLD, { at: V + R() * 30, life: 320 + R() * 280, x: cx + Math.cos(a) * b.w * 0.56, y: ly + Math.sin(a) * b.h * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: b.h * 6, drag: 3.6, s0: (0.8 + R() * 0.9) * k, s1: 0.2 * k, sy: 0.3, spin: 0, a: 1, tw: 0, streak: 1, fadeIn: 0 });
-    }
-    for (let i = 0; i < 24; i++) {
-      const a = R() * TAU, sp = b.h * (0.7 + R() * 1.8);
-      this.part(this.over, i % 2 ? T.star : T.spark, true, i % 3 === 0 ? mixColor(tribe, WHITE, 0.3) : GOLD_PALE, { at: V + 40 + R() * 90, life: 640 + R() * 440, x: cx + Math.cos(a) * b.w * 0.56, y: ly + Math.sin(a) * b.h * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: -b.h * 1.0, drag: 2.4, s0: (i % 2 ? 0.52 : 0.64) * k * (0.7 + R() * 0.7), s1: 0.06 * k, sy: 1, spin: (R() - 0.5) * 3, a: 1, tw: 13 + R() * 12, streak: 0, fadeIn: 0 });
-    }
-    // A sheen sweeps across the new face.
-    const SH0 = A.flipIn + 120, SH1 = SH0 + 260;
-    this.track(this.over, T.beam, true, WHITE, SH0, SH1, (t, s) => {
-      const u = easeInOutSine(span(t, SH0, SH1));
-      s.position.set(cx + b.w * (-0.6 + 1.2 * u), cardY(t)); s.rotation = Math.PI / 2 + 0.34;
-      s.scale.set((b.h * 1.15) / 64, (b.w * 0.32) / 64); s.alpha = 0.6 * Math.sin(Math.PI * span(t, SH0, SH1));
+    const winks: readonly [number, number, number][] = [[-0.5, -0.38, 120], [0.52, -0.1, 200], [-0.44, 0.34, 270], [0.4, -0.5, 330]];
+    winks.forEach(([ox, oy, d], i) => {
+      this.track(this.over, T.star, true, i === 1 ? CYAN : HOT, d, d + 200, (t, s) => { const u = span(t, d, d + 200), p = Math.sin(Math.PI * u); s.position.set(ox * S + at(t).x, oy * S); s.scale.set(((S * 0.3) / 48) * p); s.rotation = u; s.alpha = Math.min(1, p * 1.6); });
     });
-    // The rim of the new card holds the light, then lets it go.
-    const rimA = (t: number): number => (t < V ? 0 : t < A.land ? 0.9 - 0.3 * span(t, V, A.land) : 0.75 * (1 - easeOutCubic(span(t, A.land, A.land + 420))));
-    const rimPose = (t: number, s: Sprite): void => { const p = evolvePose(t, b.h, P); s.position.set(cx, cy + p.y); s.scale.set((b.w * 1.3 * p.sx) / 192, (b.h * 1.3 * p.sy) / 192); };
-    this.track(this.over, T.rim, false, GOLD_DEEP, V, A.land + 420, (t, s) => { rimPose(t, s); s.alpha = 0.25 * rimA(t); });
-    this.track(this.over, T.rim, true, GOLD, V, A.land + 420, (t, s) => { rimPose(t, s); s.alpha = 0.6 * rimA(t); });
-
-    // ── LANDING ──
-    const D = A.land;
-    this.track(this.over, T.glow, true, GOLD_PALE, D, D + 150, (t, s) => { const u = span(t, D, D + 150); s.position.set(cx, gy); s.scale.set((b.w * (1.4 + 1.8 * easeOutQuint(u))) / 128, (b.h * 0.28) / 128); s.alpha = 0.8 * (1 - easeOutCubic(u)); });
-    this.dust(18, D, cx, gy, b, 1.35);
-    for (let i = 0; i < 8; i++) {
-      const dir = i % 2 ? 1 : -1;
-      this.part(this.over, T.spark, false, mixColor(STONE, 0x5c4a38, R()), { at: D + R() * 20, life: 340 + R() * 180, x: cx + dir * b.w * (0.3 + 0.2 * R()), y: gy, vx: dir * b.w * (1.4 + R() * 2.4), vy: -b.h * (1.8 + R() * 1.8), g: b.h * 11, drag: 1.2, s0: (0.3 + R() * 0.2) * k, s1: 0.16 * k, sy: 1, spin: 0, a: 1, tw: 0, streak: 0, fadeIn: 0 });
+    // POISE: motes rise past the lifted card.
+    for (let i = 0; i < 7; i++) {
+      this.part(this.over, T.glow, true, i % 2 ? GOLD : HOT, { at: A.poise - 60 + R() * 110, life: 260 + R() * 120, x0: (R() - 0.5) * S * 1.1, y0: -L + S * (0.2 + R() * 0.4), vx0: (R() - 0.5) * 20, vy0: -150 - R() * 90, g: 0, drag: 1.2, s0: 0.05 + R() * 0.04, s1: 0.02, sy: 1, spin: 0, a: 0.9, tw: 0, streak: 0, fadeIn: 0.2, shrink: 0 });
     }
+
+    // ── THE TURN ──
+    // The face darkens as it turns away (60 to 90 degrees) and the new one lightens as it comes round.
+    this.track(this.over, T.shade, false, 0x0d0a12, A.flipOut, A.aloft, (t, s) => {
+      const p = at(t), deg = Math.abs(p.flip), c = Math.cos((deg * Math.PI) / 180);
+      s.position.set(p.x, p.y); s.scale.set((S * 1.06 * p.sx * c) / 96, (S * 1.12 * p.sy) / 96); s.alpha = 0.62 * span(deg, 50, 88);
+    });
+    // The card's EDGE: a strip of frame metal with a specular, exactly as tall as the card, seen only near edge-on.
+    this.track(this.over, T.edge, false, WHITE, A.edge - 40, A.flipIn + 40, (t, s) => {
+      const p = at(t), deg = Math.abs(p.flip);
+      s.position.set(p.x, p.y); s.scale.set(9 / 24 * LIFT_SCALE, (S * 1.02 * p.sy) / 256); s.alpha = span(deg, 70, 84);
+    });
+    // The seam of light: a soft lens streak, tapering to nothing at both ends, three frames, no taller than the card.
+    const SW = A.swap;
+    this.track(this.over, T.lens, true, GOLD, SW - 25, SW + 34, (t, s) => { const u = 1 - Math.abs(span(t, SW - 25, SW + 34) * 2 - 1); s.position.set(0, -L); s.rotation = Math.PI / 2; s.scale.set((S * LIFT_SCALE * 1.18) / 256, 0.9); s.alpha = easeOutCubic(u); });
+    this.track(this.over, T.lens, true, WHITE, SW - 17, SW + 25, (t, s) => { const u = 1 - Math.abs(span(t, SW - 17, SW + 25) * 2 - 1); s.position.set(0, -L); s.rotation = Math.PI / 2; s.scale.set((S * LIFT_SCALE * 1.0) / 256, 0.4); s.alpha = easeOutCubic(u); });
+
+    // ── REVEAL: the new face arrives white-hot and is clean within eight frames ──
+    const V = A.reveal, ly = -L;
+    this.track(this.over, T.glow, true, WHITE, A.flipIn, A.flipIn + 133, (t, s) => {
+      const u = span(t, A.flipIn, A.flipIn + 133), p = at(t), c = Math.cos((p.flip * Math.PI) / 180);
+      s.position.set(0, ly - S * 0.06); s.scale.set((S * 1.5 * c) / 128, (S * 1.7) / 128); s.alpha = 0.8 * (1 - easeOutCubic(u));
+    });
+    // ONE ring, leaving from the card's rim, thinning as it goes.
+    this.shock(V, 0, ly, S * LIFT_SCALE * 1.0, S * LIFT_SCALE * 2.6, 350, easeOutQuart);
+    // Sparks born ON the card's outline, thrown along its outward normal. A fifth wear the tribe's colour.
+    const rx = S * 0.5 * LIFT_SCALE, ry = S * 0.56 * LIFT_SCALE;
+    this.sparks(60, V, 50, (_i, a) => [Math.cos(a) * rx, ly + Math.sin(a) * ry], [340, 620], [300, 600], 0.2);
+    for (let i = 0; i < 12; i++) {
+      const a = R() * TAU, sp = 50 + R() * 110;
+      const s = this.part(this.over, T.star, true, i % 2 ? GOLD : HOT, { at: V + 30 + R() * 90, life: 420 + R() * 260, x0: Math.cos(a) * rx * 1.05, y0: ly + Math.sin(a) * ry * 1.05, vx0: Math.cos(a) * sp, vy0: Math.sin(a) * sp - 30, g: -80, drag: 2.2, s0: 0.3 + R() * 0.22, s1: 0.04, sy: 1, spin: (R() - 0.5) * 3, a: 1, tw: 13 + R() * 10, streak: 0, fadeIn: 0, shrink: 0 });
+      if (i % 5 === 0) this.tribal.push({ s, white: 0.3 });
+    }
+
+    // ── LANDING: dust spreads along the board from under the card and is gone 0.45 s after contact ──
+    this.dust(this.under, 12, A.land, 0, S * 0.52, S * 0.46, 380, [-34, 6], 0.5, 340, [0.3, 0.8], 0.85);
+    this.track(this.under, T.lens, true, HOT, A.land, A.land + 120, (t, s) => { const u = span(t, A.land, A.land + 120); s.position.set(0, S * 0.52); s.scale.set((S * (1.2 + 1.2 * easeOutQuint(u))) / 256, 0.8); s.alpha = 0.7 * (1 - easeOutCubic(u)); });
     if (END > this.end) this.end = END;
+  }
+
+  /** Reduced motion: a soft pulse of light behind the card while it changes. No shake, no flip, no particles. */
+  private buildEvolveQuiet(): void {
+    const T = this.tex, A = EVOLVE_AT;
+    this.track(this.under, T.glow, false, AMBER, 0, A.swap + 500, (t, s) => { s.position.set(0, 0); s.scale.set((S * 2.1) / 128); s.alpha = 0.7 * Math.min(easeInOutSine(span(t, 0, A.swap)), 1 - span(t, A.swap, A.swap + 500)); });
   }
 
   /** Advance the clock by `dtMs` (already scaled by the fight speed). Returns whether anything still draws. */
@@ -397,19 +406,20 @@ export class QuestScene {
         p.vx *= damp; p.vy = p.vy * damp + p.g * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
       }
-      const u = age / p.life, size = p.s0 + (p.s1 - p.s0) * easeOutCubic(u);
-      let a = p.a * (p.fadeIn > 0 && u < p.fadeIn ? u / p.fadeIn : 1) * (1 - u * u * u);
-      if (p.tw > 0) a *= 0.55 + 0.45 * Math.sin(age * 0.001 * p.tw * TAU + p.s0 * 50);
+      const u = age / p.life;
+      let size = p.s0 + (p.s1 - p.s0) * easeOutCubic(u);
+      if (p.shrink > 0 && u > 1 - p.shrink) size *= (1 - u) / p.shrink;
+      let a = p.a * (p.fadeIn > 0 && u < p.fadeIn ? u / p.fadeIn : 1) * (p.shrink > 0 ? 1 : 1 - u * u);
+      if (p.tw > 0) a *= 0.5 + 0.5 * Math.sin(age * 0.001 * p.tw * TAU + p.s0 * 50);
       p.s.position.set(p.x, p.y); p.s.alpha = a;
-      if (p.streak) { const sp = Math.hypot(p.vx, p.vy); p.s.rotation = Math.atan2(p.vy, p.vx); p.s.scale.set(size * Math.min(2.6, 0.5 + sp / 620), size * p.sy); }
+      if (p.streak) {
+        // A streak is never longer than the path it has flown: a spark thrown off the card's rim cannot trail back over the art.
+        const sp = Math.hypot(p.vx, p.vy), flown = (Math.hypot(p.x - p.x0, p.y - p.y0) + 5) / 96;
+        p.s.rotation = Math.atan2(p.vy, p.vx); p.s.scale.set(Math.min(flown, size * Math.min(2.2, 0.35 + sp / 300)), size * p.sy);
+      }
       else { p.s.rotation += p.spin * dt; p.s.scale.set(size, size * p.sy); }
     }
     return t < this.end;
-  }
-
-  /** Fire every cue that has not fired (a cancelled play still delivers its swap). */
-  flushCues(only?: (at: number) => boolean): void {
-    for (const c of this.cues) if (!c.done && (!only || only(c.at))) { c.done = true; c.fn(); }
   }
 
   destroy(): void {

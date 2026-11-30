@@ -78,7 +78,9 @@ export const STUB_V2 = `
 `;
 
 export const readMigrationV2 = (): string =>
-  readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-11-29-analytics-v2.sql', import.meta.url)), 'utf8');
+  readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-11-29-analytics-v2.sql', import.meta.url)), 'utf8')
+  // analytics.balance without the 12 / 12 / 8 trend cap (owner 2026-11-30: "i cant see all heroes"), applied after v2
+  + '\n' + readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-08-analytics-balance-every-row.sql', import.meta.url)), 'utf8');
 
 /** Round three (supabase/migrations/2026-12-01-analytics-players-fun.sql): the handle's tag, the fact document, the
  *  practice round. */

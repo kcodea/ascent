@@ -461,7 +461,13 @@ code { color: var(--ph-text); }
 .dk-verdict.pos { color: var(--ph-teal); } .dk-verdict.neg { color: #ff9a9a; } .dk-verdict.flat { color: var(--ph-text); } .dk-verdict.na { color: var(--ph-muted); font-weight: 600; }
 .dk-ev { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ph-muted); }
 .dk-ev.candidate { color: var(--pill-gold); } .dk-ev.supported { color: var(--ph-teal); }
-.dk-baltable td:nth-child(7) { text-align: left; }
+.dk-baltable:not(.dk-trendtable) td:nth-child(7) { text-align: left; }
+/* Balance sort (owner 2026-11-30): every header is a button; the active one carries a small static arrow (no motion). The
+   arrow's alt text is empty so a screen reader hears aria-sort, not the glyph. */
+.dk-baltable th button { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; } /* `all: unset` above drops the game cursor */
+.dk-baltable th button:focus-visible { outline: 2px solid var(--ui-title); outline-offset: 2px; }
+.dk-baltable th[aria-sort] button::after { content: '\25BE' / ''; font-size: 12px; letter-spacing: 0; color: var(--ui-title); }
+.dk-baltable th[aria-sort='ascending'] button::after { content: '\25B4' / ''; }
 .dk-note.dk-warn { box-shadow: inset 3px 0 0 var(--pill-red), var(--ph-gild-s); }
 
 /* ══ ROUND THREE (owner 2026-11-28: "much cleaner and fun to navigate", the rail's Valorant-like clean cut) ═══════════

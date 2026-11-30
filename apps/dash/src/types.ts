@@ -89,6 +89,11 @@ export interface GameNames {
   sets?: Record<string, { name: string; enabled: boolean }>;
   /** Round three: every minion (tokens too) with its art at share-card size (256 px). */
   minions?: Record<string, { name: string; art: string | null }>;
+  /** The Balance tab's rosters (owner 2026-11-30): each set's playable heroes and tribes, and every lobby hero for
+   *  "All sets", so a hero with no game in the range still gets a (dimmed) row. */
+  setHeroes?: Record<string, string[]>;
+  setTribes?: Record<string, string[]>;
+  allHeroes?: string[];
 }
 
 // ── Round two (supabase/migrations/2026-11-29-analytics-v2.sql) ─────────────────────────────────────────────

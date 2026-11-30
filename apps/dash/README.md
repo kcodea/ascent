@@ -187,6 +187,15 @@ Owner 2026-11-22: "add minion, spell, and rune balance data to the balance page 
 balance view". Views: Heroes, Tribes, Ancients, Minions, Spells, Runes. Filters: mode (ranked lobby default, unrated,
 all lobby) and set (live set default) are server filters; tribe, tier, minimum sample and the sort are on the page.
 
+**Every row, any sort (owner 2026-11-30: "i cant see all heroes here and i want to be able to sort by the different
+columns").** Heroes, Tribes and Ancients list every hero / tribe / Ancient: the server returns all with a game (the old
+12 / 12 / 8 cut is gone, `2026-12-08-analytics-balance-every-row.sql`) and the page adds the rest of the roster as zero,
+dimmed rows (the set's playable heroes and tribes from `game-names.json`; "All sets" = every lobby hero; every Ancient).
+Every column header sorts (a button; the second click reverses; first-click direction: counts and rates high first,
+places low first, names A to Z). A missing value sorts last; on a rate or place column the dimmed rows stay under the
+confident ones. The sparkline column sorts by its latest bucket. Each view remembers its sort for the session. Cards and
+runes add a name search and an "Any" minimum sample (with a set chosen, that lists the set's never-offered cards too).
+
 **Method (the in-game Balance Report's, owner ruling 2026-09-22).** A "runs that had X vs everyone else" placement gap
 is a survival statistic, so cards and runes are compared at EQUAL ACCESS, and the page says "association, not causation":
 

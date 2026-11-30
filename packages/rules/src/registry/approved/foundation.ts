@@ -18346,4 +18346,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and hover is read from the code, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packTilt.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-PROG-PACK-21',
+    title: 'The grab ring comes back on a pack tear let go before the strip is off',
+    statement:
+      'The glowing ring that shows where to grab a sealed pack comes back, at the torn flap corner, whenever the flap is let go '
+      + 'before the strip is fully off. It hides while the flap is held and never shows once the strip is off or while a press '
+      + 'would not be taken (Quick open).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'can you have the circle to signal where to grab reappear if the top is not fully toron off in one go?' },
+      { kind: 'code', ref: 'feat/pack-regrab-ring: packages/ui/src/progression/packOpening/packScene.ts (pinchCueVisible, pinchIn)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (feat/pack-regrab-ring): the ring fades back in over about a quarter second. The test pins when '
+      + 'it shows; its place on the flap corner was checked in the running opener, not tested.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packScene.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

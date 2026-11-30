@@ -103,7 +103,7 @@ export const SET5_DEMONS: CardDef[] = [
     tier: 5,
     attack: 5,
     health: 6,
-    keywords: ['RC'], // Ricochet (owner 2026-11-30: "give pitlord collateral damage instead of cleave", renamed Ricochet)
+    keywords: ['RC'], // Ricochet instead of Cleave (owner 2026-11-30, R-RICOCHET-01)
     token: true, // reached only through Sparky's Quest
     effects: [{ on: 'passive', do: 'afterAttackDamageAllEnemies', params: { amount: 4 } }],
     text: '**Ricochet.** After this attacks, deal **4** damage to all enemies.',

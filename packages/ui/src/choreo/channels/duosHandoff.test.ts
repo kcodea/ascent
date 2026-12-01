@@ -50,7 +50,7 @@ describe('the entrance is speed-true', () => {
 
   it('Unit stamps the live speed on a tagging-in body (the same stamp a death gets)', () => {
     const unit = readFileSync(join(__dirname, '../../Unit.tsx'), 'utf8');
-    expect(unit).toContain('const speedTimed = isSpeedTimedAnim(anim);');
+    expect(unit).toContain('const speedTimed = isSpeedTimedAnim(animCls);');
     expect(unit).toContain("'--combat-speed': String(liveCombatSpeed())");
     // ...and the entrance's own classes are ones the stamp recognises (`tagin`, with or without its turn)
     expect(isSpeedTimedAnim(tagAnimClass('player', 0, 7))).toBe(true);

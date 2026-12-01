@@ -6364,6 +6364,10 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    replay when a summon lands in this body's place) keeps the slot full while the card fades, and the summon that
    follows takes it over in place (`.unit.summoned.inslot`), so the row never closes and snaps back open. */
 .unit.dying.holdslot { animation: none; }
+/* A held slot that is RELEASED (a sprayer's ghost after its last volley, a held body whose hold ends without a summon)
+   CLOSES like a death instead of vanishing in one frame (R-COMBAT-GHOST-CLOSE-01): the replay keeps the invisible ghost
+   one more beat with `ghostleave`. */
+.unit.ghostleave { animation: dyingcollapse calc(0.32s / var(--combat-speed, 1)) ease forwards; }
 /* A PLAIN ATTACKER (no Rise, no Deathrattle — e.g. a REBORN unit's true death) that died mid-lunge
    (`dying returning`): GSAP pulls it home (~0.34s), then it SOFT-FADES in its own slot (dyingfade, no bouncy
    pop), and the slot reflow is held so neighbours don't slide in until it's home. Unlike the Deathrattle

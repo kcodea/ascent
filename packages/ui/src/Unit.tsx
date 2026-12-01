@@ -86,11 +86,13 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   // How many units actually re-rendered this second — the memo above is supposed to keep this at 1–3 per
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');
-  const cls = ['unit', side, u.divineShield ? 'ds' : '', anim ?? ''].filter(Boolean).join(' ');
+  // A released ghost closes its slot instead of vanishing (R-COMBAT-GHOST-CLOSE-01, `ghostLeaving`).
+  const animCls = u.ghostLeaving ? [anim, 'ghostleave'].filter(Boolean).join(' ') : anim;
+  const cls = ['unit', side, u.divineShield ? 'ds' : '', animCls ?? ''].filter(Boolean).join(' ');
   // A death / Rise / Rebirth / summon animation is timed by `--combat-speed` (styles.css). Stamp the LIVE speed on the
   // unit as it starts, rather than the auto-ramp writing :root every frame (floatConfig.ts "The LIVE speed").
   // The Duos fly-in (`tagin`) too (R-DUOS-HANDOFF-BEAT-01). Which animations: `isSpeedTimedAnim`.
-  const speedTimed = isSpeedTimedAnim(anim);
+  const speedTimed = isSpeedTimedAnim(animCls);
   const unitStyle: CSSProperties | undefined = u.ghost || speedTimed
     ? { ...(u.ghost ? { visibility: 'hidden' } : null), ...(speedTimed ? { '--combat-speed': String(liveCombatSpeed()) } : null) } as CSSProperties
     : undefined;
@@ -349,6 +351,7 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.health === b.u.health &&
   a.u.divineShield === b.u.divineShield &&
   a.u.ghost === b.u.ghost &&
+  a.u.ghostLeaving === b.u.ghostLeaving &&
   a.u.golden === b.u.golden &&
   a.u.summonBonus === b.u.summonBonus &&
   a.u.attackSeen === b.u.attackSeen &&

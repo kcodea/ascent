@@ -198,6 +198,8 @@ export interface UnitFrame {
    *  board doesn't reflow into the gap until the effect finishes. Set by `computeFrame`'s damage-source
    *  retention; never on a live unit. */
   ghost?: boolean;
+  /** A ghost released on this beat: kept one more beat, invisible, while its slot CLOSES (R-COMBAT-GHOST-CLOSE-01). */
+  ghostLeaving?: true;
   golden: boolean;
   /** Live summon-buff bonus (Kennelmaster) — climbs via `improve` events mid-fight. */
   summonBonus: number;
@@ -847,7 +849,8 @@ function heldSlots(events: CombatEvent[], cleaves: (uid: string) => boolean): { 
  * `beatStart`) are removed outright; a minion dying in the current beat is kept one beat (rendered with its death
  * pop, no grey) so the killing blow reads, then it's gone next beat. READ-ONLY on the fold.
  */
-function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number): { player: UnitFrame[]; enemy: UnitFrame[] } {
+/** The dead bodies a frame keeps as invisible GHOSTS (slot holders), for the window `[beatStart, upto)`; see `frameOf`. */
+function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number): { held: Set<string>; handedOver: Set<string> } {
   const { deathAt, risePending } = f;
   const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
   // Keep a DEAD unit on screen for the beat in which it is still DEALING damage — a Deathrattle whose Echo
@@ -894,13 +897,41 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
   // (R-COMBAT-SLOT-HOLD-01, `slotSummonsOf`). The summon itself is processed at `< end`: from that frame on the
   // summon stands in the slot and the ghost is gone, in one commit, so the row never moves.
   const slotHeld = new Set<string>();
+  const handedOver = new Set<string>();
   const pairs = slotSummonsOf(events);
   if (pairs.size > 0) {
     const byUid = new Map<string, UnitFrame>();
     for (const u of f.player) byUid.set(u.uid, u);
     for (const u of f.enemy) byUid.set(u.uid, u);
     const cleaves = (uid: string): boolean => !!byUid.get(uid)?.keywords.includes('C') || !!CARD_INDEX[byUid.get(uid)?.cardId ?? '']?.keywords?.includes('C');
-    for (const [uid, s] of heldSlots(events, cleaves).byDead) if (gone(uid) && s.summon >= end) slotHeld.add(uid);
+    for (const [uid, s] of heldSlots(events, cleaves).byDead) {
+      if (!gone(uid)) continue;
+      if (s.summon >= end) slotHeld.add(uid);
+      else handedOver.add(uid); // its summon has landed in the slot: released WITHOUT a close
+    }
+  }
+  const held = new Set<string>();
+  for (const set of [dealingSources, risingHeld, slotHeld]) for (const uid of set) if (gone(uid)) held.add(uid);
+  return { held, handedOver };
+}
+
+
+/**
+ * The frame to draw (see the doc above `slotSummonsOf` for the holds). A ghost RELEASED on this beat — held on the
+ * previous beat, not on this one, and not handed over to a summon that took its slot — is kept ONE more beat as
+ * `ghostLeaving`, so its slot CLOSES (`.unit.ghostleave`, styles.css) instead of vanishing in one frame. Owner
+ * report 2026-12-01 (R-COMBAT-GHOST-CLOSE-01): Fel Spikes' held slot after its last volley snapped the row ~65px in a
+ * single frame.
+ */
+function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number, prevBeatStart?: number): { player: UnitFrame[]; enemy: UnitFrame[] } {
+  const { deathAt } = f;
+  const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
+  const { held, handedOver } = ghostHolds(f, events, upto, beatStart);
+  const leaving = new Set<string>();
+  if (prevBeatStart !== undefined && prevBeatStart < beatStart && upto > beatStart) {
+    for (const uid of ghostHolds(f, events, beatStart, prevBeatStart).held) {
+      if (!held.has(uid) && !handedOver.has(uid) && gone(uid)) leaving.add(uid);
+    }
   }
   const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;
   /** One side's bodies to draw: a fresh COPY of each (the fold's own objects are never handed out), stamped with the
@@ -911,7 +942,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
     for (const src of arr) {
       let ghost = false;
       if (gone(src.uid)) {
-        if (!dealingSources.has(src.uid) && !risingHeld.has(src.uid) && !slotHeld.has(src.uid)) continue;
+        if (!held.has(src.uid) && !leaving.has(src.uid)) continue;
         ghost = true; // kept ONLY to hold its slot / anchor its FX → invisible
       }
       const u: UnitFrame = { ...src };
@@ -922,6 +953,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       const imp = whisperImp[side];
       if (imp) u.whisperImproveLive = imp;
       if (ghost) u.ghost = true;
+      if (leaving.has(u.uid)) u.ghostLeaving = true;
       out.push(u);
     }
     return out;
@@ -942,11 +974,13 @@ export function computeFrame(
   upto: number,
   beatStart: number,
   names: Map<string, string>,
+  /** The previous beat's start: a ghost released on this beat closes its slot (`ghostLeaving`). */
+  prevBeatStart?: number,
 ): { player: UnitFrame[]; enemy: UnitFrame[] } {
   const f = newFrameFold(initial);
   const n = Math.min(upto, events.length);
   for (let i = 0; i < n; i++) stepFrameFold(f, events[i]!, i, names);
-  return frameOf(f, events, upto, beatStart);
+  return frameOf(f, events, upto, beatStart, prevBeatStart);
 }
 
 /**
@@ -960,7 +994,7 @@ export function makeFrameFolder(): typeof computeFrame {
   let fold: FrameFold | null = null;
   let pos = 0;
   let kInitial: unknown = null, kEvents: unknown = null, kNames: unknown = null;
-  return (initial, events, upto, beatStart, names) => {
+  return (initial, events, upto, beatStart, names, prevBeatStart) => {
     const n = Math.max(0, Math.min(upto, events.length));
     if (fold === null || initial !== kInitial || events !== kEvents || names !== kNames || n < pos) {
       fold = newFrameFold(initial);
@@ -968,7 +1002,7 @@ export function makeFrameFolder(): typeof computeFrame {
       kInitial = initial; kEvents = events; kNames = names;
     }
     for (; pos < n; pos++) stepFrameFold(fold, events[pos]!, pos, names);
-    return frameOf(fold, events, upto, beatStart);
+    return frameOf(fold, events, upto, beatStart, prevBeatStart);
   };
 }
 
@@ -4296,13 +4330,14 @@ export function useCombatReplay(
   // Mid-replay, keep the current beat's dying minions one beat; once done, drop
   // every dead minion so the result shows only survivors.
   const beatStart = done ? processedEnd : beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.start ?? 0);
+  const prevBeatStart = done || beatIdx < 2 ? undefined : (beats[beatIdx - 2]?.start ?? undefined);
   // `choreo:frame` — the fold of the event log into this beat's board (perf). `choreo:step` is the cue
   // effects that fire on the beat (the five per-beat effects below); together they are a combat beat's JS.
   // CONTINUED, not rebuilt (R-PERF-COMBAT-FOLD-01): `foldFrame` is `computeFrame` that keeps its fold between beats and
   // applies only the new events. A backward cursor (seek / rewatch / spectator resume) or a new fight starts it over.
   const frame = useMemo(
-    () => perfMonitor.measure('choreo:frame', () => (combat ? foldFrame(combat.initial, events, processedEnd, beatStart, names) : { player: [], enemy: [] })),
-    [combat, events, processedEnd, beatStart, names, foldFrame],
+    () => perfMonitor.measure('choreo:frame', () => (combat ? foldFrame(combat.initial, events, processedEnd, beatStart, names, prevBeatStart) : { player: [], enemy: [] })),
+    [combat, events, processedEnd, beatStart, prevBeatStart, names, foldFrame],
   );
   frameRef.current = frame;
 

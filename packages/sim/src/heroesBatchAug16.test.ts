@@ -10,7 +10,7 @@ const at = (over: Partial<RunState>): RunState =>
 describe('Emerald Warden — Vanguard', () => {
   it('is a 1-armor passive', () => {
     const h = getHero('emeraldwarden');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([1, 'vanguard', true]); // owner balance 2026-11-30: 3 -> 1
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([11, 'vanguard', true]); // owner balance 2026-11-30: 3 -> 1
   });
 
   it('hands you a minion of the tier you JUST reached, not the one you left', () => {
@@ -48,7 +48,7 @@ describe('Underdweller — Soulkeeper', () => {
 
   it('is a 9-armor, 3-Gold untargeted power', () => {
     const h = getHero('underdweller');
-    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([9, 'soulkeeper', 2, true]); // owner balance 2026-08-16: 3 -> 2
+    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([19, 'soulkeeper', 2, true]); // owner balance 2026-08-16: 3 -> 2
   });
 
   it('offers a Discover built from what died last combat', () => {
@@ -127,7 +127,7 @@ describe('Underdweller — Soulkeeper', () => {
 describe('Albus — Empowerment', () => {
   it('is a 14-armor, 1-Gold targeted power', () => {
     const h = getHero('albus');
-    expect([h.armor, h.power.kind, h.power.cost]).toEqual([14, 'empowerment', 1]);
+    expect([h.armor, h.power.kind, h.power.cost]).toEqual([24, 'empowerment', 1]);
     expect(h.power.passive ?? false, 'active, not passive').toBe(false);
   });
 

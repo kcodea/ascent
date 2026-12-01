@@ -63,7 +63,7 @@ describe('the hero: Duos only, 8 Armor, a passive power', () => {
     const h = getHero('magician');
     expect(h.id).toBe('magician');
     expect(h.name).toBe('Magician');
-    expect(h.armor).toBe(8);
+    expect(h.armor).toBe(18);
     expect(h.duosOnly).toBe(true);
     expect(h.power).toMatchObject({ name: 'Magic Hat', kind: 'magicHat', passive: true });
     expect(h.power.text).not.toMatch(/—|--|Oath|climb/);

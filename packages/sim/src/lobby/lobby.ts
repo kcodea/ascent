@@ -8,6 +8,9 @@ import type { LobbyRules, LobbySeat, LobbyState, SeatDriver } from './types';
 export const DEFAULT_LOBBY_RULES: LobbyRules = {
   seatCount: 8,
   startingResolve: 30,
+  // Unchanged by the +10 hero Armor of 2026-12-01 (R-HERO-ARMOR-10-01): the ask named heroes, and these seats play none
+  // (Practice bots, tutorial seats, Gauntlet rivals). Raising it to 25 slowed a dominant Practice game from 15 rounds
+  // to 18, against the owner's 2026-08-25 pacing ask (practiceBots.test.ts).
   startingArmor: 15,
   // Seats that play a hero start on THAT hero's Armor (owner 2026-10-17, R-LOBBY-SEAT-ARMOR-01); see `seatStartingArmor`.
   seatArmor: 'hero',
@@ -133,6 +136,8 @@ export function resolveRound(state: LobbyState): LobbyState {
   const eliminatedThisRound: LobbySeat[] = [];
   // Effective HP entering the round — the tiebreak for the wipeout guard below.
   const hpBefore = new Map(state.seats.map((s) => [s.id, s.armor + s.resolve]));
+  // Seats alive ENTERING the round: the solo cap lifts at 4 or fewer (R-LOSS-CAP-LIFT-01), fixed for the whole round.
+  const aliveEntering = state.seats.filter((s) => s.alive).length;
 
   for (const [a, b] of pairs) {
     // `repeatFinal` lives HERE, not in the driver: a driver reports what it has, the lobby decides what
@@ -160,7 +165,7 @@ export function resolveRound(state: LobbyState): LobbyState {
     const sideA = seatCombatSide(boardA, state.round);
     const sideB = seatCombatSide(boardB, state.round);
     const r = simulate(sideA.minions, sideB.minions, rng, CARD_INDEX, sideA.state, sideB.state);
-    const cap = roundLossCap(state.rules, state.round);
+    const cap = roundLossCap(state.rules, state.round, aliveEntering);
     // COMBAT DAMAGE ONLY (owner ruling 2026-08-04). Stall pressure — an extra per-round hit on losers and on
     // both sides of a draw — used to be added here; `maxRounds` is now the only stalemate backstop, which does
     // mean a table of mirrored boards can run to that hard stop with everyone still alive.

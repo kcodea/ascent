@@ -246,7 +246,8 @@ medal + division — see *Ranked ladder* below).
 - **Armor absorbs damage before Resolve**. Every seat starts on `startingResolve: 30`; a seat that plays a hero
   (recorded, generated, bot, the player) starts on THAT hero's own Armor, the same as a live player of the hero
   (owner 2026-10-17: *"use the hero's own armor instead of 15"*, R-LOBBY-SEAT-ARMOR-01). Seats that play no hero
-  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15`. A seat whose total
+  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
+  on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
@@ -1239,7 +1240,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   versus so the experience is the same"; R-VERSUS-HEALTH-01). Each player starts on their hero's own Health and Armor
   (Summit adds +10 Armor, R-VERSUS-SUMMIT-01). The loser of a fight takes the lobby's damage: the winner's tavern tier plus
   each surviving minion's tier, read off the one authoritative fight, capped by the lobby's round cap (5 on rounds 1-3, 10
-  on 4-7, 15 on 8-11, 20 on 12-14, none from 15; the Max dmg beside the Round plate). Armor absorbs first. A draw costs
+  on 4-7, 15 on 8-11, none from round 12 in every Versus mode since 2026-12-01, R-LOSS-CAP-LIFT-01; the Max dmg beside the
+  Round plate). Armor absorbs first. A draw costs
   nobody. 0 Health loses the match. Your Health box drops when the fight settles, the opponent's when you leave the fight.
   The server owns the numbers (each seat's pools after every round); a locked turn reports the run's pools so Mend's "Set
   your Armor to 5" counts (never more Armor than a card sets, never Health). That raise reaches the server's stored pool the
@@ -1694,7 +1696,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   hero and the team's medal. Watch joins the party's stands and watches the two live teammates.
 
 - **The mode.** A ranked lobby for two players playing live together: 4 teams of 2. Your team is the two of you; the
-  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap,
+  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap
+  lifted once 2 or fewer teams are alive, R-LOSS-CAP-LIFT-01,
   placement), with tag-team fights as in Versus Duos (the fly-in included, R-DUOS-FLYIN-01) and passing as in Versus Duos (1 Gold, hand only, a full hand
   waits for room: R-DUOS-PASS-WAITS-01). Attack-first cards are allowed. Duo runs never feed the solo pool.
 - **Team pool.** 30 Health plus both heroes' Armor; Armor absorbs first. A team at 0 is out together; placement is 1st
@@ -1944,6 +1947,12 @@ Ranked Duos party).
   it was 20 through round 15 before). The lobby applies the same cap (`roundLossCap`, which falls back to
   `lossDamageCap` when a mode sets no table of its own) — so a lobby that runs long is uncapped for every
   round from 15 on, not just a "finale". The lobby rail prints the cap above its top edge, next to the round.
+- **The cap lifts early, per mode** (owner 2026-12-01, R-LOSS-CAP-LIFT-01: *"uncap damage in top 4 now. for duos, it is
+  uncapped at top 2 teams. for versus modes, uncap at round 12 for now."*). On top of the table above, a round is uncapped:
+  in a **solo lobby** (ranked, unrated, Practice, tutorial tables) once **4 or fewer seats are alive** going into it (the
+  top 4); in **Ranked Duos** once **2 or fewer teams** are alive; in the **Versus modes** (1v1, group, Versus Duos) from
+  **round 12**. The Gauntlet keeps its own table. One function decides it for the sim, the Versus resolvers and the HUD
+  (`packages/sim/src/lossCap.ts`: `CAP_LIFT`, `capLifted`, read through `roundLossCap` / `versusRoundCap`).
 - **The lobby rail, docked** (owner 2026-10-31, R-RAIL-DOCKED-01): in a lobby game the rail is a stack of slices against the
   board's right side. A round slice tied into the Refresh button shows the round and the max damage; below it, one slice
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn

@@ -70,8 +70,12 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Balance',
-        text: 'A round of card and rune changes. Two Shop spells leave the game.',
+        text: 'A round of card and rune changes. Two Shop spells leave the game. Every hero has more Armor, and late fights hit harder.',
         details: [
+          'Every hero now starts with 10 more Armor.',
+          'Lobby games: once 4 or fewer players are left, losing a fight deals its full damage. There is no cap.',
+          'Ranked Duos: once 2 or fewer teams are left, there is no damage cap.',
+          'Versus modes: there is no damage cap from round 12.',
           'Cinderchef: Rally now gains +1/+1, then repeats once for each Shop spell cast this turn. It always gains at least once.',
           'Candle Conduit is now 8/7. Each Ruby you get casts a Ruby on 2 other Kobolds. Gilded casts 2 Rubies on each.',
           'High King Mykel now triggers every 5 Shop spells (was 8).',

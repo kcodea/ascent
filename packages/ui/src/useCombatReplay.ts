@@ -3576,6 +3576,7 @@ export function useCombatReplay(
           extras: !turboRef.current || turboRef.current.landed === true,
           onShake: () => setCritShake((n) => n + 1),
           rows: () => [...document.querySelectorAll('[data-zone="tavern"] .row, [data-zone="warband"] .row')],
+          slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
         });
       }
     }

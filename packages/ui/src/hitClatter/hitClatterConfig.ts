@@ -48,31 +48,35 @@ export interface HitClatterConfig {
   knockGain: number;
   /** The ground slam under a massive hit (size; 0 = off). */
   slamScale: number;
+  /** How much harder big hits move than small ones: the motion follows strength to this power (1 = even). */
+  curve: number;
+  /** The dust puff as a hard-hit card slams back down (size; 0 = off). */
+  puffScale: number;
 }
 
 const DEFAULTS: HitClatterConfig = {
-  tiltMin: 6, tiltMax: 30, spinMin: 2, spinMax: 9, ringMin: 280, ringMax: 850, perspective: 600,
-  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.1, blockedStrength: 0.15,
-  adjacentShare: 0.25, waveShare: 0.45, waveReach: 5, waveDelayMs: 45,
+  tiltMin: 8, tiltMax: 62, spinMin: 2, spinMax: 30, ringMin: 260, ringMax: 900, perspective: 380,
+  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.34, blockedStrength: 0.15,
+  adjacentShare: 0.45, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
   waitLarge: 150, waitMassive: 350, waitMax: 450,
   powerMax: 2, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
-  knockMin: 0.03, knockMax: 0.12, knockMs: 90, squash: 0.12, chirp: 1.5, decay: 3.4, kickPx: 12, kickMs: 260,
-  flashAlpha: 0.55, clackGain: 0.5, clackMax: 4, knockGain: 0.4, slamScale: 1,
+  knockMin: 0.03, knockMax: 0.42, knockMs: 110, squash: 0.2, chirp: 1.5, decay: 3.4, kickPx: 24, kickMs: 280,
+  flashAlpha: 0.55, clackGain: 0.5, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.7, puffScale: 1,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 
 /** [min, max, step] for the tuner's sliders. */
 export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number, number]> = {
-  tiltMin: [0, 30, 0.5], tiltMax: [0, 60, 0.5], spinMin: [0, 20, 0.5], spinMax: [0, 30, 0.5],
+  tiltMin: [0, 40, 0.5], tiltMax: [0, 85, 0.5], spinMin: [0, 20, 0.5], spinMax: [0, 60, 0.5],
   ringMin: [80, 800, 10], ringMax: [200, 1600, 10], perspective: [200, 2000, 25],
-  freqX: [1, 16, 0.1], freqY: [1, 16, 0.1], freqZ: [1, 16, 0.1], bounce: [0, 0.3, 0.005], blockedStrength: [0, 1, 0.01],
+  freqX: [1, 16, 0.1], freqY: [1, 16, 0.1], freqZ: [1, 16, 0.1], bounce: [0, 0.8, 0.01], blockedStrength: [0, 1, 0.01],
   adjacentShare: [0, 1, 0.01], waveShare: [0, 1, 0.01], waveReach: [0, 12, 0.25], waveDelayMs: [0, 200, 5],
   waitLarge: [0, 800, 10], waitMassive: [0, 1000, 10], waitMax: [0, 1500, 10],
   powerMax: [0.9, 3, 0.05], dustMedium: [0.5, 4, 0.05], dustLarge: [0.5, 4, 0.05], dustMassive: [0.5, 4, 0.05],
   thudGain: [0, 1, 0.01], shakeOn: [0, 1, 1],
-  knockMin: [0, 0.2, 0.005], knockMax: [0, 0.4, 0.005], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01], chirp: [0, 4, 0.05], decay: [1, 8, 0.1],
-  kickPx: [0, 40, 1], kickMs: [80, 600, 10], flashAlpha: [0, 1, 0.01], clackGain: [0, 1.5, 0.01], clackMax: [0, 8, 1],
-  knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05],
+  knockMin: [0, 0.2, 0.005], knockMax: [0, 1, 0.01], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01], chirp: [0, 4, 0.05], decay: [1, 8, 0.1],
+  kickPx: [0, 80, 1], kickMs: [80, 600, 10], flashAlpha: [0, 1, 0.01], clackGain: [0, 1.5, 0.01], clackMax: [0, 8, 1],
+  knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05], curve: [0.5, 3, 0.05], puffScale: [0, 3, 0.05],
 };
 
 const KEY = 'ascent.hitClatter';

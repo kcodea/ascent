@@ -48,7 +48,7 @@ describe('playMomentClatter', () => {
     expect(row.animate).toHaveBeenCalledTimes(1);
     const [frames, opts] = row.animate.mock.calls[0]! as [Keyframe[], KeyframeAnimationOptions];
     expect(frames[1]!.transform).toMatch(/^translate\(0\.0px, -\d/); // up the screen, the way the blow went
-    expect(opts).toMatchObject({ composite: 'add', duration: 130 }); // 260 ms at 2x
+    expect(opts).toMatchObject({ composite: 'add', duration: 140 }); // 280 ms at 2x
     expect(vi.mocked(playDef).mock.calls.map((c) => c[0])).toEqual(['ancient-slam-sparks']);
     expect(clips()).toEqual(['fx/wrestle-thud']);
     expect(pixiFx.impactPulse).not.toHaveBeenCalled();
@@ -77,6 +77,20 @@ describe('playMomentClatter', () => {
     expect(sound.mock.calls[0]![1]).toMatchObject({ gain: 0.5 * 0.8, bus: 'combat' });
     expect(play.mock.calls[2]![3].onSlap).toBeUndefined(); // an aftershock card makes no sound of its own
   });
+  it('a hard-hit card puffs dust once, as it slams back down', () => {
+    const slotOf = vi.fn(() => ({ cx: 5, cy: 6 }));
+    run(plan('large'), { slotOf });
+    vi.mocked(playDef).mockClear();
+    const slapA = play.mock.calls[0]![3].onSlap!;
+    slapA(0.8);
+    slapA(0.5);
+    play.mock.calls[1]![3].onSlap!(0.8); // not the card that took the big hit
+    expect(vi.mocked(playDef).mock.calls.map((c) => [c[0], c[1]])).toEqual([['landing-dust', { source: { x: 5, y: 6 }, target: { x: 5, y: 6 } }]]);
+    vi.mocked(playDef).mockClear();
+    run(plan('medium'), { slotOf });
+    play.mock.calls.at(-4)![3].onSlap!(0.8);
+    expect(playDef).not.toHaveBeenCalled();
+  });
   it('extras false plays hits only (a Skip that has not landed)', () => {
     run(plan('massive'), { extras: false });
     expect(play.mock.calls.map((c) => c[0])).toEqual([els.a, els.b]);
@@ -93,7 +107,7 @@ describe('playMomentClatter', () => {
     expect(pixiFx.impactPulse).toHaveBeenCalledTimes(1);
   });
   it('every extra has an off switch', () => {
-    for (const k of ['shakeOn', 'thudGain', 'kickPx', 'flashAlpha', 'knockGain', 'slamScale', 'clackGain'] as const) setHitClatterValue(k, 0);
+    for (const k of ['shakeOn', 'thudGain', 'kickPx', 'flashAlpha', 'knockGain', 'slamScale', 'clackGain', 'puffScale'] as const) setHitClatterValue(k, 0);
     run(plan('massive'));
     play.mock.calls[0]![3].onSlap?.(0.8);
     for (const fn of [onShake, sound, row.animate, pixiFx.flashBloom, playDef]) expect(fn).not.toHaveBeenCalled();

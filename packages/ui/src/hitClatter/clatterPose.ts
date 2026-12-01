@@ -65,8 +65,10 @@ export function clatterPose(
   }
   const env = envelope(t, end, c.decay);
   const wave = (f: number, n: number): number => env * Math.sin(phase(t, end, f, c.chirp, vary(input.seed, n)));
-  const tilt = lerp(c.tiltMin, c.tiltMax, s);
-  const spin = lerp(c.spinMin, c.spinMax, s);
+  // Big hits move far harder than small ones: the motion follows strength to a power, the ring-out length does not.
+  const punch = s ** c.curve;
+  const tilt = lerp(c.tiltMin, c.tiltMax, punch);
+  const spin = lerp(c.spinMin, c.spinMax, punch);
   const wx = wave(c.freqX, 1);
   const wy = wave(c.freqY, 2);
   const wz = wave(c.freqZ, 3);
@@ -80,11 +82,12 @@ export function clatterPose(
   out.rz = spin * wz * (torque !== 0 ? torque : side);
   // THE KNOCK: thrown back along the blow at once, and home again with a small recoil past its slot.
   const gate = Math.min(1, t / 8) * Math.min(1, (end - t) / (end * 0.15));
-  const knock = lerp(c.knockMin, c.knockMax, s) * h * gate * Math.exp(-t / c.knockMs) * Math.cos((TAU * 3.2 * t) / 1000);
+  const knock = lerp(c.knockMin, c.knockMax, punch) * h * gate * Math.exp(-t / c.knockMs) * Math.cos((TAU * 3.2 * t) / 1000);
   out.x = dx * knock;
   out.y = dy * knock;
   // Slammed flat at the instant of the hit, then lifted off the table between slaps.
-  out.scale = 1 - c.squash * s * gate * Math.exp(-t / 30) + c.bounce * s * Math.abs(wx);
+  // (the lift is the rock's own arc: highest mid-rock, zero at each slap)
+  out.scale = 1 - c.squash * s * gate * Math.exp(-t / 30) + c.bounce * punch * Math.abs(wx);
   return out;
 }
 

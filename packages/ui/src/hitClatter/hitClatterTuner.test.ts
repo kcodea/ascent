@@ -17,7 +17,7 @@ describe('the Hit Clatter tuner', () => {
     expect(SPEC.defaults).toBe(HIT_CLATTER_DEFAULTS);
   });
   it('has a test button per tier', () => {
-    expect(SPEC.actions?.map((a) => a.label)).toEqual(['▶ Small (20)', '▶ Medium (100)', '▶ Large (300)', '▶ Massive (2000)']);
+    expect(SPEC.actions?.map((a) => a.label)).toEqual(['▶ Small (20)', '▶ Medium (100)', '▶ Large (300)', '▶ Massive (2000)', 'Clatter Lab']);
   });
   it('is in the dev menu, the reset-all list and the emblem table', () => {
     expect(src('DevMenu.tsx')).toMatch(/key: 'hitclatter', icon: '🪨', label: 'Hit Clatter', C: HitClatterTuner/);

@@ -63,13 +63,27 @@ export function playMomentClatter(plan: ClatterPlan, o: {
   onShake: () => void;
   /** The board's rows, for the kick (read once, when a large hit lands). */
   rows?: () => Element[];
+  /** A card's slot centre (screen px), for the dust as it slams back down. */
+  slotOf?: (uid: string) => { cx: number; cy: number } | null;
 }): void {
+  const hard = plan.tier === 'large' || plan.tier === 'massive';
   const play = (h: ClatterHit, loud: boolean): void => {
     const el = o.findEl(h.uid);
     if (!el) return;
+    let landed = false;
     playClatter(el, o.slotH, h.input, {
       delayMs: o.baseDelayMs + h.delayMs, speed: o.speed,
-      ...(loud ? { onSlap: (gain: number) => clack(gain, h.input.seed) } : {}),
+      ...(loud ? {
+        onSlap: (gain: number) => {
+          clack(gain, h.input.seed);
+          // The first slap of a hard-hit card is it SLAMMING back onto the table: a puff of dust under it.
+          const c = getHitClatterConfig();
+          if (landed || !hard || h.uid !== plan.topUid || c.puffScale <= 0) return;
+          landed = true;
+          const at = o.slotOf?.(h.uid);
+          if (at) playDef('landing-dust', { source: { x: at.cx, y: at.cy }, target: { x: at.cx, y: at.cy } }, { scale: 0.45 * c.puffScale * (plan.tier === 'massive' ? 1.4 : 1), intensity: 0.5 });
+        },
+      } : {}),
     });
   };
   plan.hits.forEach((h) => play(h, o.extras));

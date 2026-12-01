@@ -59,6 +59,8 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   clackGain: ['Slap loudness', undefined, 'The knock each time the struck card slaps flat again. 0 turns it off.', 'Sound'],
   clackMax: ['Slaps per hit', undefined, 'The most slaps one hit can make.', 'Sound'],
   knockGain: ['Hit knock', undefined, 'The knock under a medium hit and the thump under a large one.', 'Sound'],
+  curve: ['Big-hit emphasis', undefined, 'How much harder big hits move than small ones. 1 is even; higher keeps small hits quiet and makes massive ones violent.', 'Impact'],
+  puffScale: ['Slam-down dust', '×', 'The puff of dust as a card hit for 150 or more slams back onto the table. 0 turns it off.', 'Board'],
 };
 
 const ORDER = Object.keys(SPECS) as (keyof HitClatterConfig)[];
@@ -106,6 +108,7 @@ function testHit(amount: number): void {
     findEl: (uid) => els.get(uid) ?? null,
     slotH, speed: liveCombatSpeed, baseDelayMs: 0, extras: true,
     rows: () => [...document.querySelectorAll('[data-zone="tavern"] .row, [data-zone="warband"] .row, [data-clatterlab-row]')],
+    slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
     onShake: () => {
       const app = document.querySelector('.app');
       if (!app) return;
@@ -120,6 +123,8 @@ const actions: TunerAction[] = ([['Small', 20], ['Medium', 100], ['Large', 300],
   hint: `Hits the middle card on the board for ${amount}.`,
   run: () => testHit(amount),
 }));
+
+actions.push({ label: 'Clatter Lab', hint: 'Shows or hides a practice board of 14 cards to hit, so you can tune without being in a fight.', run: () => { void import('./hitClatter/clatterLab').then((m) => m.toggleClatterLab()); } });
 
 export const SPEC: TunerSpec<HitClatterConfig> = {
   id: 'hitclatter',                 // FROZEN: indexes this panel's dragged position in localStorage

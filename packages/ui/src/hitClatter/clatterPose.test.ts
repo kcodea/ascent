@@ -95,14 +95,14 @@ describe('clatterPose', () => {
   });
   it('is knocked back along the blow at once, then comes home', () => {
     const up = clatterPose(22, 200, IN);
-    expect(up.y).toBeLessThan(-8);
+    expect(up.y).toBeLessThan(-12);
     expect(Math.abs(up.x)).toBeLessThan(1);
-    expect(clatterPose(22, 200, { ...IN, dir: { x: 1, y: 0 } }).x).toBeGreaterThan(8);
+    expect(clatterPose(22, 200, { ...IN, dir: { x: 1, y: 0 } }).x).toBeGreaterThan(12);
     expect(Math.abs(clatterPose(450, 200, IN).y)).toBeLessThan(2);
     expect(Math.abs(clatterPose(22, 200, { ...IN, strength: 0.2 }).y)).toBeLessThan(Math.abs(up.y));
   });
   it('squashes on the impact, then lifts off the table between slaps', () => {
-    expect(clatterPose(12, 200, IN).scale).toBeLessThan(0.97);
+    expect(clatterPose(10, 200, IN).scale).toBeLessThan(0.97);
     let lift = 1;
     for (let t = 40; t < 400; t += 4) lift = Math.max(lift, clatterPose(t, 200, IN).scale);
     expect(lift).toBeGreaterThan(1.02);
@@ -118,9 +118,18 @@ describe('clatterPose', () => {
   it('slaps are the moments the card is flat again, capped, and a tap makes none', () => {
     const slaps = clatterSlaps({ ...IN, strength: 1 });
     expect(slaps.length).toBeLessThanOrEqual(HIT_CLATTER_DEFAULTS.clackMax);
-    for (const s of slaps) expect(Math.abs(clatterPose(s.t, 200, { ...IN, strength: 1 }).rx)).toBeLessThan(2.5);
+    for (const s of slaps) expect(Math.abs(clatterPose(s.t, 200, { ...IN, strength: 1 }).rx)).toBeLessThan(5);
     expect(clatterSlaps({ ...IN, strength: hitStrength(5) })).toEqual([]);
     expect(clatterSlaps({ ...IN, strength: 1 })).toEqual(clatterSlaps({ ...IN, strength: 1 }));
+  });
+  it('a massive hit moves several times harder than a small one, not just longer', () => {
+    const travel = (strength: number): number => {
+      let m = 0;
+      for (let t = 0; t < 900; t += 4) { const p = clatterPose(t, 200, { ...IN, strength }); m = Math.max(m, Math.abs(p.y) + Math.abs(p.rz) + (p.scale - 1) * 100); }
+      return m;
+    };
+    expect(travel(hitStrength(2000))).toBeGreaterThan(travel(hitStrength(20)) * 4);
+    expect(travel(hitStrength(20))).toBeGreaterThan(2); // a small hit still visibly ticks
   });
   it('gives stable integer seeds', () => {
     expect(clatterSeed('m1', 4)).toBe(clatterSeed('m1', 4));

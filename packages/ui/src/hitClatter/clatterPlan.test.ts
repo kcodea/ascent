@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CombatEvent } from '@game/core';
 import { hitDamageOf, planClatter, type SlotRect } from './clatterPlan';
-import { hitStrength } from './hitClatterConfig';
+import { HIT_CLATTER_DEFAULTS, hitStrength } from './hitClatterConfig';
 
 /** Five a side, 100 px cards 110 apart, the enemy row (e0..e4) 250 px above yours (p0..p4). */
 const SLOTS: SlotRect[] = (['enemy', 'player'] as const).flatMap((side) =>
@@ -63,7 +63,7 @@ describe('planClatter: the aftershock', () => {
   it('large reaches only the two neighbours in its row', () => {
     const s = strengths(shock([dmg('e2', 150, 'p2')]));
     expect(Object.keys(s).sort()).toEqual(['e1', 'e3']);
-    expect(s.e1).toBeCloseTo(hitStrength(150) * 0.25, 6);
+    expect(s.e1).toBeCloseTo(hitStrength(150) * HIT_CLATTER_DEFAULTS.adjacentShare, 6);
   });
   it('large at the row end reaches one, and a lone card reaches none', () => {
     expect(shock([dmg('e0', 499, 'p2')]).map((h) => h.uid)).toEqual(['e1']);
@@ -77,7 +77,7 @@ describe('planClatter: the aftershock', () => {
     expect(s.map((h) => h.uid)).not.toContain('e2');
     expect(by.e1!.input.strength).toBeGreaterThan(by.e0!.input.strength);
     expect(by.e1!.delayMs).toBeLessThan(by.e0!.delayMs);
-    expect(by.e1!.delayMs).toBeCloseTo(45 * 1.1, 6);
+    expect(by.e1!.delayMs).toBeCloseTo(HIT_CLATTER_DEFAULTS.waveDelayMs * 1.1, 6);
     expect(by.e1!.input.dir.x).toBeCloseTo(-1, 6);
     expect(by.e3!.input.dir.x).toBeCloseTo(1, 6);
   });

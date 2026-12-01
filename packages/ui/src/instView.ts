@@ -1,15 +1,15 @@
-import { damageMeterOf, foldTribes, type Keyword, type Tribe } from '@game/core';
+import { damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
 import { bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import type { CardView } from './Card';
-import { grantedTriggersOfBoard } from './grantedTriggers';
+import { grantedEchoSummonsOfBoard, grantedTriggersOfBoard } from './grantedTriggers';
 import {
   abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, chefRaagText, clingProgressText,
   cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
   archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, shoutGainImprovingText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
   ancientWandererText, musterTrooperText, shopSpellGrowthText, deathGainText,
-  taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedKeywords, withImpStats, spiritText, whisperGranterText, whisperCasterText, avengeSummonCapText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote } from './cardText';
+  taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedKeywords, withImpStats, spiritText, whisperGranterText, whisperCasterText, avengeSummonCapText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote, grantedEchoSummonNote } from './cardText';
 
 /** Run-wide state + optional per-instance accruals for the live-text chain. Per-instance fields are absent
  *  (0) for a not-yet-owned shop / Discover preview — those helpers then fall back to the printed text. */
@@ -125,6 +125,10 @@ export interface LiveTextParams {
   /** SEED (Set 3, 2026-10-15): the granted Drake Pup Echo stacks this body carries (Shop: permanent + this turn's;
    *  combat: the snapshot's count). Printed as a blue note with the stack count. */
   seedEchoes?: number;
+  /** GRANTED SUMMON ECHOES (owner 2026-12-01, R-TEXT-GRANTED-ECHO-01): the grafted / copied summon Echoes this body carries
+   *  beyond its print (a Runic Beetle's T-Rex Baby), resolved by `grantedEchoSummonOf` (Shop: `grantedEchoSummonsOfBoard`;
+   *  combat: the snapshot's `grantedEchoSummons`). Printed as blue notes. */
+  grantedEchoSummons?: readonly GrantedEchoSummon[];
   /** HATCHER (Set 3, 2026-10-15): its Whisper's tier progression (`BoardCard.whisperTick`; the combat snapshot's copy). */
   whisperTick?: number;
   /** HUM (Set 3, 2026-10-15): Whispers it has already kept this turn (its live "N left this turn"). */
@@ -347,9 +351,11 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
   const saleNote = p.clearanceSellGold !== undefined ? clearanceSellNote(p.clearanceSellGold) : '';
   // …and every SEED stack it carries (Gardener's Whisper): "Echo: Summon a 3/3 Drake Pup with Taunt (xN)".
   const seedNote = seedEchoNote(p.seedEchoes);
+  // …and every grafted / copied summon Echo (a Runic Beetle's): "Echo: Summon a T-Rex Baby with Taunt." (R-TEXT-GRANTED-ECHO-01)
+  const echoNote = grantedEchoSummonNote(p.grantedEchoSummons);
   // …and Golden Bell / Gilded Wings' copy, while it waits in hand: it will not pay a Triple Reward when played.
   const tripleNote = p.noTripleReward && p.inHand ? NO_TRIPLE_REWARD_NOTE : '';
-  const runeNote = [runeModifiedNote(c.id, p.runeFlags), grantNote, saleNote, seedNote, tripleNote].filter(Boolean).join(' ');
+  const runeNote = [runeModifiedNote(c.id, p.runeFlags), grantNote, saleNote, seedNote, echoNote, tripleNote].filter(Boolean).join(' ');
   // RUNE REWRITES (Deep Bond, Uninvited Guests, Spellmaiden): the rune changes a number / target IN the rule itself.
   const textR = runeRewrittenText(c.id, text, p.runeFlags, false);
   const goldenR = goldenBase !== undefined ? runeRewrittenText(c.id, goldenBase, p.runeFlags, true) : undefined;
@@ -446,6 +452,7 @@ export function instView(
     taughtSpellId: inst.taughtSpellId, // a Mage-Pup prints the spell it was taught
     grantedRallyShout: !!inst.grantedEffects?.some((e) => e.do === 'rallyTriggerOwnShout'), // Auctioneer × War
     seedEchoes: (inst.seedEchoes ?? 0) + (inst.seedEchoesTemp ?? 0), // Seed: the Drake Pup Echo stacks (permanent + this turn's)
+    grantedEchoSummons: grantedEchoSummonsOfBoard(inst), // a Runic Beetle's grafted Echo (R-TEXT-GRANTED-ECHO-01)
     whisperKeptThisTurn: inst.whisperKeptThisTurn, // Hum: the keeps left this turn
     duosUsesThisTurn: inst.duosUses ? Object.values(inst.duosUses).reduce((a, b) => a + b, 0) : undefined, // Duos: uses left this turn
     whisperTick: inst.whisperTick, // Hatcher: its Whisper's current tier

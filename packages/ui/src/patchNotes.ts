@@ -59,6 +59,15 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-01',
     changes: [
       {
+        category: 'Systems',
+        text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
+        details: [
+          'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',
+          'A Gilded Beetle\'s Echo names the Gilded T-Rex Baby. Two of the same Echo show as (x2).',
+          'The Echo icon replaces the minion\'s own icon while it has the Echo. A Watcher keeps its eye.',
+        ],
+      },
+      {
         category: 'Balance',
         text: 'Tripling now keeps the buffs from all three copies. Cards that grow keep all three copies\' growth too.',
         details: [

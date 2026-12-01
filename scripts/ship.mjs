@@ -28,7 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -51,7 +51,7 @@ const die = (msg) => { console.error(`\n✗ ${msg}\n`); process.exit(1); };
 const step = (msg) => console.log(`\n• ${msg}`);
 const git = (gitArgs, cwd = ROOT) => execFileSync('git', gitArgs, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const gh = (ghArgs) => execFileSync('gh', ghArgs, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
-const run = (cmd, cwd) => { console.log(`  $ ${cmd}`); execSync(cmd, { cwd, stdio: 'inherit' }); };
+const run = (cmd, cwd, env = process.env) => { console.log(`  $ ${cmd}`); execSync(cmd, { cwd, env, stdio: 'inherit' }); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 
@@ -129,7 +129,7 @@ console.log(`  ✓ HEAD ${plan.sha.slice(0, 9)}, tree clean`);
 
 if (!RESUME) {
   step('npm ci (lockfile-exact dependencies)');
-  run('npm ci --no-audit --no-fund', WT);
+  run('npm ci --no-audit --no-fund', WT, installEnv(process.env, process.execPath));
   const d = await deployServers({ wt: WT, persist: true });
   plan = { ...plan, workerUrl: d.workerUrl, hubUrl: d.hubUrl, contentRevision: d.workerRev };
   if (d.newSecrets.length) {

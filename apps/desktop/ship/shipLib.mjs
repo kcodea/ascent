@@ -105,6 +105,15 @@ export function allowedOriginsProblem(value) {
   return origins.includes(DESKTOP_ORIGIN) ? null : `VERSUS_ALLOWED_ORIGINS is set but does not include ${DESKTOP_ORIGIN}; the installed desktop app would be refused by the Versus Worker. Add it, or unset the variable.`;
 }
 
+/**
+ * The environment for the ship's package install. `ffmpeg-static` (a dev tool the build never uses) downloads its program
+ * from GitHub while installing, and a refused download failed the whole ship (2026-11-30). Its installer skips the download
+ * when FFMPEG_BIN names a file that exists, so any existing file does. Set for the install only.
+ */
+export function installEnv(env, existingFile) {
+  return { ...env, FFMPEG_BIN: existingFile };
+}
+
 export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume]';
 
 /** The newly dispatched run: newest run titled `title` whose id was not already present before the dispatch, else null. */

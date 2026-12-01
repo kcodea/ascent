@@ -18455,4 +18455,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'it shows; its place on the flap corner was checked in the running opener, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packScene.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-SHIP-INSTALL-01',
+    title: 'A ship never depends on downloading a tool its build does not use',
+    statement:
+      'The package installs of a ship (the local one that deploys the servers and the ones that build the installer) never '
+      + 'download ffmpeg, a development tool the build does not use. A refused ffmpeg download can not stop a release. Every '
+      + 'other install still gets ffmpeg, so the audio and capture tools work as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30 (answering "have the ship\x27s installs skip that download ... Should I make that fix as a small PR")', quote: 'Yes' },
+      { kind: 'code', ref: 'fix/ship-ffmpeg-download: apps/desktop/ship/shipLib.mjs (installEnv); scripts/ship.mjs; .github/workflows/desktop-release.yml' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (fix/ship-ffmpeg-download). Before, GitHub refused the download (status 618) twice while shipping '
+      + 'v0.2.21, once on the dev PC and once in CI, and each stopped the ship. The other CI workflows (verify included) still '
+      + 'download it.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

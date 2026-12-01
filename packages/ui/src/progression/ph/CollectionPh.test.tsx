@@ -378,6 +378,14 @@ describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 202
     const withArt = rows.slice(1).filter((o) => o.querySelector('img.phk-selart'));
     expect(withArt.length).toBeGreaterThan(rows.length / 2);
     expect(withArt[0]!.classList.contains('hasart')).toBe(true);
+    // The owned / total count sits outside the pill, to its right (owner 2026-12-01); the closed dropdown shows the name alone.
+    const pill = withArt[0]!.querySelector('.phk-selpill')!;
+    const aside = withArt[0]!.querySelector('.phk-selaside')!;
+    expect(aside.textContent).toMatch(/^\d+\/\d+$/);
+    expect(pill.contains(aside)).toBe(false);
+    expect(pill.textContent).not.toMatch(/\d+\/\d+/);
+    act(() => { withArt[0]!.click(); });
+    expect($('.phc-pick .phk-selectval')?.textContent).toBe(pill.textContent);
     expect(here('../../partyHome/kit/kit.css')).toMatch(/\.phk-selart \{[^}]*mask-image: linear-gradient\(90deg, transparent/);
   });
 

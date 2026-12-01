@@ -281,7 +281,8 @@ const ALL_TARGETS = '';
 
 /**
  * A dropdown with a search box: pick one minion (or hero) and the album lists every skin made for it, owned and missing
- * (owner 2026-11-30; Heroes the same way, owner 2026-12-01). Each row says how many of its skins you own, and carries its own
+ * (owner 2026-11-30; Heroes the same way, owner 2026-12-01). Each row is a pill with the name and its own art; how many of its
+ * skins you own sits outside the pill, to its right (owner 2026-12-01). The row carries its own
  * art fading in from the right, like the Compendium's tribe rows (owner 2026-12-01); the art loads as a row scrolls into view,
  * so the long list still opens at once. Typing matches a name or any of its skins' names ("sheriff" finds Black Belt Brian).
  */
@@ -291,7 +292,8 @@ const SkinPicker = memo(function SkinPicker({ heroes, targets, value, onPick }: 
     { value: ALL_TARGETS, label: all, text: all },
     ...targets.map((t) => ({
       value: t.id,
-      label: <span className="phc-pickopt">{t.name}<span className="phc-n">{t.owned}/{t.total}</span></span>,
+      label: t.name,
+      aside: `${t.owned}/${t.total}`,
       text: `${t.name} ${t.skins.join(' ')}`,
       art: heroes ? heroArt(t.id) : artFor(t.id),
     })),

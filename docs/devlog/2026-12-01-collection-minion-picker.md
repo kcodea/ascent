@@ -8,6 +8,8 @@ Owner asks, in order:
   we do it here? where it fades in on the right side?"
 - 2026-12-01: "can we do the same for the heroes section? add a drop down, with this same format?"
 - 2026-12-01: "can we add text that says 'SORT BY' to the left of the dropdown?"
+- 2026-12-01, with a marked-up screenshot: "lets move the N / N outside of the hero pill and to the right of it. its ok if
+  it expands the width of the dropdown"
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
 minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?".
@@ -19,7 +21,9 @@ minions at the time; Black Belt Brian's five sat in five places). There was no w
   and Space are typing (never a pick, never a game hotkey). Without the prop every existing select is unchanged.
   `PhSearch` now forwards its ref.
 - `PhSelect` options take `art`: a picture across the right 60% of the row under a left-to-right fade mask, the same
-  treatment as the Compendium's tribe rows (`.phb .book-catface`). Static paint, nothing animated.
+  treatment as the Compendium's tribe rows (`.phb .book-catface`). Static paint, nothing animated. An art row is a pill
+  (`.phk-selpill`: the art and the name) inside a bare row; `aside` (the owned / total count) sits outside the pill, to its
+  right, in one column down the list, which makes the list wider than its button.
 - **Row art is loaded by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
   pictures the moment the list opened (measured: 147 of 147 complete), because its distance threshold covers the whole
   nested scroller. One observer rooted on the list's scroll box, with half a window of margin, mounts a row's `<img>` when

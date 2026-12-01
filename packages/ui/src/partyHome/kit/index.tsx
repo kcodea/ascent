@@ -442,8 +442,9 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
    * `dim` + `reason`: dimmed but still pickable (e.g. "not unlocked on this account yet"). `preview`: a large image shown
    * beside the list for the highlighted option (a backdrop picker). `art`: a picture across the right of the row, fading in
    * from the left (the Compendium's tribe rows); it loads as its row scrolls into view, so a long list still opens at once.
+   * An art row is a pill (the art and the label); `aside` is a short note outside the pill, to its right (a count).
    */
-  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string; art?: string }[];
+  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string; art?: string; aside?: ReactNode }[];
   onChange: (v: T) => void; label?: string; disabled?: boolean; className?: string;
   /** The preview's width in units (default 260). */
   previewSize?: number;
@@ -568,14 +569,27 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   }, [isOpen, anyArt, lazyArt, options, vis]);
   const optionEls = vis.map((i) => {
     const o = options[i]!;
+    const body = (
+      <>
+        {o.thumb && <img className="phk-selthumb" src={o.thumb} alt="" draggable={false} decoding="sync" style={listThumb} />}
+        <span className="phk-seloptlbl">{o.label}{(o.disabled || o.dim) && o.reason && <span className="phk-selreason">{o.reason}</span>}</span>
+      </>
+    );
     return (
       <button key={String(o.value)} id={`${listId}-${i}`} data-i={i} type="button" role="option" tabIndex={-1}
         aria-selected={o.value === value} aria-disabled={o.disabled || undefined} disabled={o.disabled}
         className={cx('phk-moreitem', 'phk-selopt', o.value === value && 'on', i === hi && 'hi', o.dim && 'dim', o.art && 'hasart')}
         onPointerEnter={() => { if (!o.disabled) setHi(i); }} onClick={() => pick(i)}>
-        {o.art && artShown(o.value) && <img className="phk-selart" src={o.art} alt="" draggable={false} decoding="sync" />}
-        {o.thumb && <img className="phk-selthumb" src={o.thumb} alt="" draggable={false} decoding="sync" style={listThumb} />}
-        <span className="phk-seloptlbl">{o.label}{(o.disabled || o.dim) && o.reason && <span className="phk-selreason">{o.reason}</span>}</span>
+        {o.art ? (
+          // An art row is a PILL (the art and the name) with its `aside` outside it, to the right (owner 2026-12-01).
+          <>
+            <span className="phk-selpill">
+              {artShown(o.value) && <img className="phk-selart" src={o.art} alt="" draggable={false} decoding="sync" />}
+              {body}
+            </span>
+            {o.aside !== undefined && <span className="phk-selaside">{o.aside}</span>}
+          </>
+        ) : body}
       </button>
     );
   });

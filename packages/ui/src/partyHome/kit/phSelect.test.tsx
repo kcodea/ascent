@@ -129,7 +129,7 @@ describe('PhSelect with a search box (the Collection\'s one-minion picker, owner
 describe('PhSelect row art (the Collection pickers, owner 2026-12-01: "fades in on the right side")', () => {
   const arty = [
     { value: '', label: 'All minions' },
-    { value: 'a', label: 'Alpha', art: '/a.webp' },
+    { value: 'a', label: 'Alpha', art: '/a.webp', aside: '1/3' },
     { value: 'b', label: 'Beta', art: '/b.webp' },
     { value: 'c', label: 'Gamma' },
   ] as const;
@@ -143,6 +143,22 @@ describe('PhSelect row art (the Collection pickers, owner 2026-12-01: "fades in 
     expect(img.getAttribute('decoding')).toBe('sync');
     expect(img.getAttribute('alt')).toBe('');
     expect([...document.querySelectorAll('.phk-selopt')].map((o) => o.classList.contains('hasart'))).toEqual([false, true, true, false]);
+  });
+
+  it('an art row is a pill (art and name); its aside sits outside the pill, to the right (owner 2026-12-01)', () => {
+    ui = mount(<PhSelect value="" options={arty} onChange={() => {}} search="Search" />);
+    openList();
+    const [all, a, b] = [...document.querySelectorAll('.phk-selopt')];
+    const pill = a!.querySelector('.phk-selpill')!;
+    expect(pill.querySelector('img.phk-selart')).not.toBeNull();
+    expect(pill.textContent).toBe('Alpha');
+    const aside = a!.querySelector('.phk-selaside')!;
+    expect(aside.textContent).toBe('1/3');
+    expect(pill.contains(aside)).toBe(false);
+    expect(pill.nextElementSibling).toBe(aside);
+    expect(b!.querySelector('.phk-selpill')).not.toBeNull();
+    expect(b!.querySelector('.phk-selaside')).toBeNull(); // no aside given
+    expect(all!.querySelector('.phk-selpill')).toBeNull(); // a plain row is unchanged
   });
 
   it('art loads only once its row nears the list\'s window, and then stays', () => {

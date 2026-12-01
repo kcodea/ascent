@@ -74,7 +74,6 @@
    layer, so their classes are global. */
 .phc-pick { flex: none; height: calc(32 * var(--phu)); min-width: calc(232 * var(--phu)); font-size: var(--ph-t1); }
 .phc-pick .phk-selectval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.phc-pickopt { display: inline-flex; align-items: baseline; gap: calc(8 * var(--phu)); white-space: nowrap; }
 /* SORT BY sits left of the dropdown, in the page's small caps. */
 .phc-pickwrap { flex: none; display: flex; align-items: center; gap: calc(8 * var(--phu)); min-width: 0; }
 .phc-picklbl { flex: none; white-space: nowrap; }

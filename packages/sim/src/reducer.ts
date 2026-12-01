@@ -1,5 +1,5 @@
 import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
+import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandEvery, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
@@ -41,7 +41,7 @@ import {
   equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, GOLD_SCALED_ACCRUAL_CARDS, withoutDeepSlumber, stampDeepSlumber } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -783,6 +783,110 @@ function mergeBuffs(buffs: CardBuff[]): CardBuff[] {
     const e = out.find((x) => x.source === b.source);
     if (e) { e.attack += b.attack; e.health += b.health; e.count += b.count; }
     else out.push({ ...b });
+  }
+  return out;
+}
+
+/** The inspect-panel row that tops a Gilded minion back up to its base Gilded stats when the copies' net change
+ *  for a stat was negative (R-GILD-STATS-01's floor). */
+export const GILD_FLOOR_SOURCE = 'Gilded minimum';
+
+/**
+ * A Gilded minion's stats from the copies that combined (R-GILD-STATS-01, owner 2026-12-01: "It needs to follow
+ * battlegrounds logic"): its base Gilded stats (double the card's printed base) plus the stat changes of EVERY copy
+ * that went in, added together. Attack and Health are separate, and a stat whose net change is negative is ignored,
+ * so the Gilded minion never falls below its base Gilded stats. Three 200/200 copies of a 3/3 → 6/6 + 3×197 =
+ * 597/597; three fresh 3/3s → 6/6; a −2/−2 copy, a +7/+7 copy and a plain one → 6/6 + 5/5.
+ *
+ * The base is the card's PRINTED base (`def.attack` / `def.health`). A run board instance has no per-instance base
+ * field: every body is minted at the def's stats plus its creation auras (`conjuredStats`: the per-card run buff,
+ * the Undead / Health buy auras), and those auras are stat changes the copy carries, exactly as Battlegrounds treats
+ * a buffed copy. So `copy − printed base` is each copy's change, whatever minted it.
+ *
+ * The buff breakdown merges EVERY copy's ledger, so the inspect panel still adds up to the stats. In the floor case
+ * (a net negative change) the ledger would sum below the stats; a `GILD_FLOOR_SOURCE` row records the top-up. Shared
+ * by every triple route through `combineIntoGolden`.
+ */
+export function goldenStatsFromCopies(
+  def: Pick<CardDef, 'attack' | 'health'>,
+  copies: readonly Pick<BoardCard, 'attack' | 'health' | 'buffs'>[],
+): { attack: number; health: number; buffs: CardBuff[] } {
+  const netA = copies.reduce((n, c) => n + (c.attack - def.attack), 0);
+  const netH = copies.reduce((n, c) => n + (c.health - def.health), 0);
+  const buffs = mergeBuffs(copies.flatMap((c) => c.buffs ?? []));
+  const floorA = Math.max(0, -netA), floorH = Math.max(0, -netH);
+  if (floorA > 0 || floorH > 0) buffs.push({ source: GILD_FLOOR_SOURCE, attack: floorA, health: floorH, count: 1 });
+  return { attack: def.attack * 2 + Math.max(0, netA), health: def.health * 2 + Math.max(0, netH), buffs };
+}
+
+/**
+ * The per-instance CARRIED bonuses a Gilded minion inherits from EVERY copy that combined (owner 2026-12-01: "make
+ * sure rubies and that style 'carrying' buff also comes over"; Battlegrounds: every enchantment of every copy).
+ * Rubies themselves need nothing here: a Ruby lands as stats plus a 'Ruby' ledger row (and its keyword), which
+ * `goldenStatsFromCopies` and the keyword union already carry from all copies. This covers the other carried fields:
+ *  - additive banks and tallies SUM: `impBank` (Ashen Heir), `attachments` (welded count), `eotBonus` (Ritualist's
+ *    face-value escalation), `sellBonus` (Trail Forager / Starpath Vendor, still under the Vendor's cap),
+ *    `rallySpreadAtk` (Sunmane Herald), `chefGranted` (Chef Gary's this-turn hand-out);
+ *  - sets UNION: `addedTribes` (Anomaly Reactor), `tempGrants` (next-combat grants on display);
+ *  - flags OR: `allTribes`, and the one-combat enchants `bloodlust` / `bloodlustRally` / `partingCry`;
+ *  - grafted effects (`grantedEffects`): the copies' shared standing grafts once (a rune graft every copy carries),
+ *    plus every graft a copy earned on its own (a copied Echo): per distinct graft, `min + sum(count - min)`;
+ *  - `copiedEcho` (Gravetwin's pending copied Echo): every copy's, concatenated.
+ * NOT merged, on purpose: per-turn / per-pass latches (they restart, as before), hand locks and spell-only fields (a
+ * triple never takes them), `sellOverride` (Bargain Bin's 0-Gold malus is not a buff), `closedCasket` / `resummon`
+ * (a destroy mark, not a buff), `echoStripped`, `bloodbinderMode` (a turn toggle, taken from the first copy).
+ */
+export function gildCarriedMerge(def: Pick<CardDef, 'effects'>, combined: readonly BoardCard[]): Partial<BoardCard> {
+  const out: Partial<BoardCard> = {};
+  const sum = (f: (c: BoardCard) => number | undefined): number => combined.reduce((n, c) => n + (f(c) ?? 0), 0);
+  const impA = sum((c) => c.impBank?.attack), impH = sum((c) => c.impBank?.health);
+  if (impA || impH) out.impBank = { attack: impA, health: impH };
+  const attachments = sum((c) => c.attachments);
+  if (attachments > 0) out.attachments = attachments;
+  const eotBonus = sum((c) => c.eotBonus);
+  if (eotBonus > 0) out.eotBonus = eotBonus;
+  const vendorCap = def.effects.find((e) => e.do === 'orbitSellValue')?.params as { cap?: number } | undefined;
+  const sellBonus = Math.min(vendorCap ? Number(vendorCap.cap ?? 3) : Infinity, sum((c) => c.sellBonus));
+  if (sellBonus > 0) out.sellBonus = sellBonus;
+  const spread = sum((c) => c.rallySpreadAtk);
+  if (spread > 0) out.rallySpreadAtk = spread;
+  const chef = sum((c) => c.chefGranted);
+  if (chef > 0) out.chefGranted = chef;
+  const tribes = [...new Set(combined.flatMap((c) => c.addedTribes ?? []))];
+  if (tribes.length > 0) out.addedTribes = tribes;
+  const grants = combined.flatMap((c) => c.tempGrants ?? [])
+    .filter((g, i, all) => all.findIndex((x) => x.label === g.label && x.keyword === g.keyword) === i);
+  if (grants.length > 0) out.tempGrants = grants;
+  if (combined.some((c) => c.allTribes)) out.allTribes = true;
+  if (combined.some((c) => c.bloodlust)) out.bloodlust = true;
+  if (combined.some((c) => c.bloodlustRally)) out.bloodlustRally = true;
+  if (combined.some((c) => c.partingCry)) out.partingCry = true;
+  const mode = combined.find((c) => c.bloodbinderMode)?.bloodbinderMode;
+  if (mode) out.bloodbinderMode = mode;
+  // Grafts: count each distinct graft per copy; the count every copy shares is a standing graft (kept once), the rest
+  // was earned by that copy (kept, summed).
+  const keyOf = (e: EffectDef): string => JSON.stringify(e);
+  const counts = combined.map((c) => {
+    const m = new Map<string, number>();
+    for (const e of c.grantedEffects ?? []) m.set(keyOf(e), (m.get(keyOf(e)) ?? 0) + 1);
+    return m;
+  });
+  const grafted: EffectDef[] = [];
+  const seen = new Set<string>();
+  for (const e of combined.flatMap((c) => c.grantedEffects ?? [])) {
+    const k = keyOf(e);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const per = counts.map((m) => m.get(k) ?? 0);
+    const base = Math.min(...per);
+    const n = base + per.reduce((t, x) => t + (x - base), 0);
+    for (let i = 0; i < n; i++) grafted.push({ ...e, ...(e.params ? { params: { ...e.params } } : {}) });
+  }
+  if (grafted.length > 0) out.grantedEffects = grafted;
+  const echoes = combined.flatMap((c) => c.copiedEcho ?? []);
+  if (echoes.length > 0) {
+    out.copiedEcho = echoes.map((e) => ({ ...e, ...(e.params ? { params: { ...e.params } } : {}) }));
+    out.copiedEchoName = [...new Set(combined.map((c) => c.copiedEchoName).filter((n): n is string => !!n))].join(', ');
   }
   return out;
 }
@@ -4930,14 +5034,8 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
  */
 function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): void {
   if (combined.length === 0) return;
-  // Golden = the two best copies (by total stats) stacked: their stats summed, their per-source
-  // buff breakdowns merged (so the golden's inspect panel still itemizes its buffs), and the union
-  // of all copies' keywords. For uniform buffs / fresh triples this equals the old "top-two atk +
-  // top-two hp" result; it only differs for oddly asymmetric per-copy buffs (rare), and in exchange
-  // the breakdown stays consistent with the stats.
-  const kept = [...combined].sort((a, b) => (b.attack + b.health) - (a.attack + a.health)).slice(0, 2);
-  const goldenBuffs = mergeBuffs(kept.flatMap((c) => c.buffs ?? []));
   const def = CARD_INDEX[tripleId]!;
+  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined);
   // A host that RECEIVED attachments gains the 'M' keyword (owner ruling — it counts as an Attachment for the
   // aura), but that must NOT carry into its triple: a golden Moe / Beatboxer is a normal minion, not an
   // Attachment, so it should never magnetize when played. Keep 'M' only if the BASE card is genuinely Magnetic
@@ -4954,89 +5052,43 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
   const keywords = [...new Set(combined.flatMap((c) => c.keywords))]
     .filter((k) => k !== 'M' || def.keywords.includes('M'))
     .filter((k) => !((k === 'DS' || k === 'R') && tempOnly(k)));
-  // A RAW-read summon-buff card (no golden multiplier at read) carries its accrued buff through the triple: the
-  // golden's summonBonus = its base buff + the two highest bonuses combined, so the granted magnitude (base +
-  // summonBonus) is the SUM of the top-two copies' magnitudes. Kennelmaster's `buffOnSummon` (since the 2026-11-14
-  // rework) and Thunderous's `scBeastAura` read x golden, so they take the GOLD_SCALED_ACCRUAL_CARDS half-sum branch
-  // first (R-GILD-SUM-01); a new user of either factory must join that set.
-  // Effects whose accrual has its OWN merge below — the universal fallback must not ALSO write `summonBonus`
-  // for them, or the accrual double-counts (measured 2026-07-31: it broke Flowing Monk's "countdown starts
-  // fresh" rule). Runescale merges via `spellProgress`, the Monk via `overflowBonus`.
+  // IMPROVED VALUES (owner ruling 2026-12-01, R-GILD-SUM-02, superseding R-GILD-SUM-01's "two highest copies"): a card
+  // whose printed value improves gilds into its printed Gilded value PLUS the growth EVERY copy earned, summed, never
+  // doubled. The stored accrual that delivers that depends on how the card reads it (`gildedAccrualMerge`): a card
+  // that reads `(base + accrual) x golden` stores HALF the sum, so the x2 read pays each copy's earned growth once
+  // (Kennelmaster +16 [sb 15], +10 [sb 9], +4 [sb 3]: sb 13.5, (1 + 13.5) x 2 = +29 = +2 + 15 + 9 + 3); a card whose
+  // accrual is already at face value (`base x golden + accrual`: Karthus, Crypt Drake, Thundeer, Muster General)
+  // stores the plain sum. The half can be fractional, the same legal half-count an in-place gild leaves
+  // (`gildMinion`); every read multiplies it back to an integer. Each later improve adds the golden step.
+  // Effects whose accrual has its OWN merge below must not ALSO write `summonBonus` (measured 2026-07-31: it broke
+  // Flowing Monk's "countdown starts fresh" rule). Runescale merges via `spellProgress`, the Monk via `overflowBonus`.
   const OWN_MERGE = ['overflowBuffRandom', 'spellCastImproveSelf'];
-  const summonEffect = def.effects.find((e) => e.do === 'buffOnSummon' || e.do === 'scBeastAura');
-  const improveEffect = def.effects.find((e) => e.do === 'summonBuffTribeImprove' || e.do === 'countTribeSummon' || e.do === 'onGainAttackBuffImproving');
   let summonBonus: number | undefined;
-  if (GOLD_SCALED_ACCRUAL_CARDS.has(tripleId) && !improveEffect) {
-    // OWNER RULING 2026-10-25 (R-GILD-SUM-01): "it should be at the sum of the 2 highest buff values. so if you had a
-    // +16 and a +10 and gilded it, it should be at +26." These cards pay `(base + step x accrual) x golden`, so the
-    // golden doubles the base AND the step, never the earned accrual: storing HALF the two highest copies' accruals
-    // makes the x2 read land on copy A's grant + copy B's grant exactly (Kennelmaster +16 [sb 15] and +10 [sb 9]:
-    // sb 12, (1 + 1 x 12) x 2 = +26; two fresh copies: sb 0, the printed Gilded +2). The half can be fractional,
-    // the same legal half-count an in-place gild leaves (`gildMinion`); every read multiplies it back to an integer.
-    // Each later improve then adds the golden step (+2 per Avenge on Kennelmaster).
-    const sbs = combined.map((c) => c.summonBonus ?? 0).sort((a, b) => b - a);
-    const half = ((sbs[0] ?? 0) + (sbs[1] ?? 0)) / 2;
-    summonBonus = half > 0 ? half : undefined;
-  } else if (summonEffect) {
-    // `summonBonus` counts IMPROVE STEPS, so the base is expressed in steps too: `attack / stepAttack` (Kennelmaster
-    // since the owner balance 2026-10-10 is +2 improving +2, so its base is ONE step, exactly as the old +1/+1).
-    const sp = summonEffect.params as { attack?: number; stepAttack?: number } | undefined;
-    const step = Number(sp?.stepAttack ?? 1) || 1;
-    const atk = Number(sp?.attack ?? 0);
-    const base = atk % step === 0 ? atk / step : atk; // an uneven pair keeps the old reading (no fractional steps)
-    const sbs = combined.map((c) => c.summonBonus ?? 0).sort((a, b) => b - a);
-    summonBonus = base + (sbs[0] ?? 0) + (sbs[1] ?? 0);
-  } else if (improveEffect) {
-    // Mama Bear: the golden picks up the accrual at its CURRENT value (the highest of the copies) —
-    // not reset, not summed/doubled. The bigger per-summon step (+6/+6) comes from gold(self) in the
-    // factory, so all the triple must do is preserve where the accrual already is.
-    const maxBonus = Math.max(...combined.map((c) => c.summonBonus ?? 0));
-    summonBonus = maxBonus > 0 ? maxBonus : undefined;
-  } else if (def.effects.some((e) => e.do === 'onKillBuffUndeadAttack' || e.do === 'onAllyAttackBuffAll')) {
-    // Karthus / Crypt Drake (owner ruling 2026-07-16): the golden COMBINES the two highest copies'
-    // accrued improvements. The doubled base grant + doubled improve step come from mul(self) in the
-    // factory, so the triple only merges where the accruals already are.
-    const sbs = combined.map((c) => c.summonBonus ?? 0).sort((a, b) => b - a);
-    const sum = (sbs[0] ?? 0) + (sbs[1] ?? 0);
-    summonBonus = sum > 0 ? sum : undefined;
-  } else if (!def.effects.some((e) => OWN_MERGE.includes(e.do))) {
-    // THE UNIVERSAL RULE (owner, restated 2026-08-02: "the buff is not supposed to reset when tripled" — ever).
-    //
-    // The 2026-07-31 fix was an opt-in registry (`ACCRUES_SUMMON_BONUS`), and every accruing effect added
-    // AFTER it silently inherited the reset bug — Menagerie Mammoth (the owner's report), King Oona,
-    // Broodwright and Trophy Stalker had all fallen through it. There is no registry now: ANY copy carrying a
-    // nonzero `summonBonus` keeps it through gilding, combining the two highest copies (the Karthus / Crypt
-    // Drake precedent — the golden's own doubling comes from `gold(self)`/`mul(self)` inside each factory).
-    // A card with no accrual sums to 0 and stays `undefined`, exactly as before. The only exclusions are the
-    // OWN_MERGE effects above, whose accruals are merged through their own fields below.
-    const sbs = combined.map((c) => c.summonBonus ?? 0).sort((a, b) => b - a);
-    const sum = (sbs[0] ?? 0) + (sbs[1] ?? 0);
-    summonBonus = sum > 0 ? sum : undefined;
+  if (!def.effects.some((e) => OWN_MERGE.includes(e.do))) {
+    const merged = gildedAccrualMerge(def, combined.map((c) => c.summonBonus ?? 0));
+    summonBonus = merged > 0 ? merged : undefined;
   }
-  // Flowing Monk (owner ruling 2026-07-03): the golden COMBINES the two highest copies' CURRENT grants —
-  // e.g. +10/+10 and +4/+4 copies triple into a golden granting +14/+14. Since the stepped formula can't
-  // express an arbitrary start, the surplus over the golden base rides in a flat `overflowBonus`; the
-  // overflow countdown starts fresh (summonBonus stays unset → "5 to go").
+  // Flowing Monk (R-GILD-SUM-02; was the two highest copies, owner ruling 2026-07-03): the golden grants its printed
+  // Gilded base plus EVERY copy's earned surplus over the base grant, e.g. +10/+10, +4/+4 and +6/+6 copies (base +2)
+  // triple into a golden granting +4 + 8 + 2 + 4 = +18/+18. The stepped formula can't express an arbitrary start, so
+  // the surplus rides in a flat `overflowBonus`; the overflow countdown starts fresh (summonBonus stays unset).
   const overflowEffect = def.effects.find((e) => e.do === 'overflowBuffRandom');
   let overflowBonus: number | undefined;
   if (overflowEffect) {
     const p = overflowEffect.params as { attack?: number; improveEvery?: number } | undefined;
     const base = Number(p?.attack ?? 2);
     const every = Math.max(1, Number(p?.improveEvery ?? 5));
-    const grants = combined
-      .map((c) => base * (1 + Math.floor((c.summonBonus ?? 0) / every)) + (c.overflowBonus ?? 0))
-      .sort((a, b) => b - a);
-    const surplus = (grants[0] ?? base) + (grants[1] ?? base) - base * 2; // over the golden's own base grant
+    const surplus = combined.reduce(
+      (sum, c) => sum + base * (1 + Math.floor((c.summonBonus ?? 0) / every)) + (c.overflowBonus ?? 0) - base, 0);
     overflowBonus = surplus > 0 ? surplus : undefined;
   }
-  // Sergeant: the golden keeps the HIGHEST accrued Deathrattle HP-grant bonus of the copies (not
-  // summed/reset) — the bigger per-Attack step (+4) comes from gold(self) in the factory, so the triple
-  // only preserves where the accrual already is.
+  // Sergey (R-GILD-SUM-02; was the highest copy): the HP-grant bonus is stored at face value (`base x golden + bonus`,
+  // each improve already x golden), so the golden SUMS every copy's earned bonus.
   const hpGrantEffect = def.effects.find((e) => e.do === 'onGainAttackImproveHpGrant');
   let hpGrantBonus: number | undefined;
   if (hpGrantEffect) {
-    const maxBonus = Math.max(...combined.map((c) => c.hpGrantBonus ?? 0));
-    hpGrantBonus = maxBonus > 0 ? maxBonus : undefined;
+    const sumBonus = combined.reduce((sum, c) => sum + (c.hpGrantBonus ?? 0), 0);
+    hpGrantBonus = sumBonus > 0 ? sumBonus : undefined;
   }
   // PROGRESS TRACKERS (owner 2026-11-18, R-GILD-PROGRESS-01): every per-instance meter (Gold spent, cards bought /
   // played, casts, Shouts, Orbits, sales, Spirits, the End-of-Turn and Refresh cadences) starts at the FURTHEST of the
@@ -5080,8 +5132,8 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
     uid: `b${s.uidSeq++}`,
     cardId: def.id,
     tribe: def.tribe,
-    attack: kept.reduce((sum, c) => sum + c.attack, 0),
-    health: kept.reduce((sum, c) => sum + c.health, 0),
+    attack: goldenAttack,
+    health: goldenHealth,
     keywords,
     golden: true,
     summonBonus,
@@ -5093,7 +5145,7 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
     spellAuraBonus: absorbedSpellAura > 0 ? absorbedSpellAura : undefined,
     fodderAuraBonus: absorbedFodderAura.attack > 0 || absorbedFodderAura.health > 0 ? absorbedFodderAura : undefined,
     buffs: goldenBuffs.length > 0 ? goldenBuffs : undefined,
-    whisperBuffs: mergeWhisperBuffs(kept), // Set 4: a kept copy's temporary Whisper grant still expires next turn
+    whisperBuffs: mergeWhisperBuffs(combined), // Set 4: every copy's temporary Whisper grant still expires next turn
     // SEED (Set 3, 2026-10-15): the golden SUMS every copy's Drake Pup Echo stacks (permanent and this turn's temporary
     // ones, each kept in its own lane), the "tripling takes the combined values" rule. A Hum's per-turn keep count is
     // the highest of the copies (the golden's cap doubles, so the turn's remaining keeps grow).
@@ -5103,7 +5155,16 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
     damageDealt: goldenDamageDealt > 0 ? goldenDamageDealt : undefined,
     boughtWave: goldenBoughtWave,
     ...progress,
+    ...gildCarriedMerge(def, combined), // every copy's carried banks, grafts and enchants (owner 2026-12-01)
   };
+  // A banked next-combat keyword grant (Field Maneuvers, Last Stand, Executioner's Edge) names its minion by uid: a
+  // grant on any copy now names the Gilded one, so the enchant is not lost with the copy's uid (one per keyword).
+  if (s.pendingCombatKeywords?.length) {
+    const gone = new Set(combined.map((c) => c.uid));
+    const moved = s.pendingCombatKeywords.map((g) => (gone.has(g.uid) ? { ...g, uid: goldenCard.uid } : g));
+    s.pendingCombatKeywords = moved.filter((g, i) => g.uid !== goldenCard.uid
+      || moved.findIndex((x) => x.uid === g.uid && x.keyword === g.keyword) === i);
+  }
   // Respect the hard 10-card hand cap. If the hand is full the golden goes onto the board rather than
   // over-capping the hand — the reward is never lost. Board copies are consumed FIRST (see `pullCopies`), so a
   // full hand next to any board copy always has a freed slot; an all-hand triple frees hand room instead.

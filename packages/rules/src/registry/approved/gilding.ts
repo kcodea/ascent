@@ -25,9 +25,8 @@ export const GILDING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [{ kind: 'owner-handoff', ref: AVWIN_HANDOFF, quote: 'Gilding combines permanent card-owned progression.' }],
     currentBehaviour:
-      'Conforms for the ruled shape (two progressed copies): the triple combine sums the TOP TWO copies\' '
-      + '`summonBonus`. Note: with THREE progressed copies the lowest is dropped — the ruling\'s example '
-      + 'names two, so the three-progressed-copies case remains an open wording question.',
+      'Conforms. Since 2026-12-01 (R-GILD-SUM-02) the combine sums the progression of EVERY copy, so the '
+      + 'three-progressed-copies question is answered: no copy is dropped. (Was: the top two copies\' `summonBonus`.)',
   },
 
   // ── GILDING (owner rulings 2026-08-28, decided on the four REVISEd convention cards) ───────────────────
@@ -97,7 +96,7 @@ export const GILDING_RULES: GameRule[] = [
       + 'only as many hand copies as are still needed are taken (the newest first). Any surplus copy stays where '
       + 'it was. Two copies on the board plus an effect that gives two copies to the hand: both board copies and '
       + 'one new copy combine, the golden goes to the hand as usual, and the other new copy stays in hand as a '
-      + 'plain copy. The golden merge itself (the two best copies stacked, buffs carried) is unchanged. Applies '
+      + 'plain copy. The Gilded minion\'s stats follow R-GILD-STATS-01 (every copy\'s stat changes, summed). Applies '
       + 'to every triple route: buy, Discover, copy-to-hand effects, hero powers, a played or summoned copy, and '
       + 'the shop-open check that catches End-of-Turn and combat carry-back grants.',
     domain: 'gilding',
@@ -156,7 +155,9 @@ export const GILDING_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/reducer.ts combineIntoGolden (GOLD_SCALED_ACCRUAL_CARDS half-sum branch); packages/sim/src/recruit.ts GOLD_SCALED_ACCRUAL_CARDS; packages/core/src/effects/arena.ts scBeastAura + buffOnSummon (Kennelmaster since 2026-11-14)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-25. Was: the triple stored base + both accruals and the x2 golden read doubled all of it '
+      'Superseded — 2026-12-01 by R-GILD-SUM-02 (owner: Battlegrounds logic, every copy\'s growth summed, not the two '
+      + 'highest). The two-copy example (+16 and +10 -> +26) still holds; a third grown copy now adds its growth too. '
+      + 'History: conformed from 2026-10-25. Was: the triple stored base + both accruals and the x2 golden read doubled all of it '
       + '(a +6 Kennelmaster gilded with a fresh one read +16; even a fresh triple read +8 against the printed +4); the '
       + 'universal-branch improvers doubled the summed accruals. Pack Leader, Den Mother and Hunter keep their "highest copy" '
       + 'merge pending an owner call.',
@@ -193,7 +194,7 @@ export const GILDING_RULES: GameRule[] = [
       + 'Rubies cast, Shouts, Orbits, Refreshes, Spirits played and the End of Turn cadences. A carried count always sits below '
       + 'its threshold, so combining never pays the effect out and the next step pays it exactly once. A gild in place (a hero '
       + 'power, a spell, a Start of Combat gild) keeps the same minion and so keeps its counts. Accumulated values (improved '
-      + 'buffs, welds) keep their own merge rulings (R-AVWIN-05, R-GILD-SUM-01).',
+      + 'buffs, welds) keep their own merge rulings (R-AVWIN-05, R-GILD-SUM-02).',
     domain: 'gilding',
     status: 'approved',
     evidence: [
@@ -241,5 +242,76 @@ export const GILDING_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-11-29. Triple Seeker (Cascades, not live) is the only card marked so. The test lists every file that writes the Gilded flag from the source, so a new write fails until it is listed and guarded.",
     contentIds: ["n2_tripleseeker"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/gildEntryPoints.test.ts", "packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  // ── 2026-12-01: a Gilded minion's stats follow Battlegrounds ──
+  {
+    id: 'R-GILD-STATS-01',
+    title: 'A Gilded minion gets its base Gilded stats plus the stat changes of every copy that combined (Battlegrounds)',
+    statement:
+      'When copies combine into a Gilded minion (three copies, or two under Midas Touch, Twin Gilding or Gilded Shortcut; '
+      + 'board and hand copies alike), its stats are its base Gilded stats (double the printed base) plus the stat changes '
+      + 'of ALL the copies, added together. Attack and Health are handled separately. If the net change for a stat is '
+      + 'negative it is ignored, so a Gilded minion never has less than its base Gilded stats. Three 200/200 copies of a 3/3 '
+      + 'give 6/6 + 3 x 197 = 597/597; three plain 3/3s give 6/6; a -2/-2 copy, a +7/+7 copy and a plain copy give 6/6 + '
+      + '5/5 = 11/11; three 3/3s shrunk to 1/1 give 6/6. Keywords from every copy carry over (temporary keywords and the '
+      + 'Magnetic rule as before). The buff breakdown lists every copy\'s buffs; when the floor applies, a "Gilded minimum" '
+      + 'row records the top-up so the breakdown still adds up. Rubies (stats plus their Ruby row and keyword) and every '
+      + 'other carried bonus come over from ALL copies too (owner add-on 2026-12-01): banks and tallies sum (banked Imp '
+      + 'stats, welded Attachments and their welds, Ritualist and Sunmane accruals, extra sell value), sets union (added '
+      + 'types, next-combat grants), one-combat enchants carry (Bloodlust, Parting Cry), a banked next-combat keyword moves '
+      + 'to the Gilded minion, and grafted effects keep the shared standing graft once plus every graft a copy earned. '
+      + 'Improving TEXT values (Kennelmaster and family) follow the same logic through their own accrual (R-GILD-SUM-02).',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      {
+        kind: 'owner-chat', ref: 'Owner ruling 2026-12-01 (asked what three 200/200 copies triple into; it was 400/400)',
+        quote: 'It needs to follow battlegrounds logic',
+      },
+      {
+        kind: 'owner-chat', ref: 'Owner add-on 2026-12-01, relayed by the coordinator',
+        quote: 'for the gilding logic - make sure rubies and that style "carrying" buff also comes over',
+      },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts goldenStatsFromCopies + gildCarriedMerge (called by combineIntoGolden, the one combine every triple route reaches)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-01. Was: the Gilded minion was the two best copies (by total stats) stacked; the third copy\'s '
+      + 'stats and buffs were discarded (three 200/200 copies of a 3/3 gave 400/400), and a copy with a net negative change '
+      + 'could pull the Gilded minion below its base Gilded stats. This supersedes the "two best copies stacked" wording '
+      + 'R-GILD-03 used to carry.',
+    example: 'Three 200/200 copies of a 3/3 combine into a 597/597 Gilded minion.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleSumsAllCopies1201.test.ts', 'packages/ui/src/gildMergeText.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-GILD-SUM-02',
+    title: 'A Gilded improver pays its Gilded value plus the growth of EVERY copy that combined (Battlegrounds)',
+    statement:
+      'When copies of a card whose value improves (Kennelmaster, Thunderous, Groveweaver, Broodwright, Vicious, Beardsley, '
+      + 'Trophy Stalker, Alchemist Brisbane, Pack Leader, Den Mother, Hunter, Rouge Rogue, Sunscale, Karthus, Crypt Drake, '
+      + 'Thundeer, Muster General, Flowing Monk, Sergey and any other card that grows its own number) combine into a Gilded '
+      + 'copy (three copies, or two under a Gild-at-2 rule), the Gilded copy pays its printed Gilded value PLUS the growth '
+      + 'every copy had earned, added together. Earned growth is never doubled. Three Kennelmasters at +16, +10 and +4 '
+      + 'gild into +2 + 15 + 9 + 3 = +29. From then on each improvement adds the Gilded step. Progress meters that count '
+      + 'toward a threshold (Gold spent, cards played, spells cast) keep R-GILD-PROGRESS-01 (the furthest copy).',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      {
+        kind: 'owner-chat', ref: 'Owner ruling 2026-12-01, relayed by the coordinator (asked: "Text-scaling cards like Kennelmaster would need the same decision: sum all three copies\' growth instead of the best two (rule R-GILD-SUM-01). Say if you want it.")',
+        quote: 'yes',
+      },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts gildedAccrualMerge + FACE_VALUE_ACCRUAL_EFFECTS; packages/sim/src/reducer.ts combineIntoGolden (summonBonus, overflowBonus, hpGrantBonus)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-01. A card that reads `(base + accrual) x golden` stores half the summed accrual so the x2 '
+      + 'read pays each copy\'s growth once; a face-value accrual (Karthus, Crypt Drake, Thundeer, Muster General, Sergey) '
+      + 'stores the plain sum; Flowing Monk sums every copy\'s surplus into its flat top-up. Was: the two highest copies '
+      + '(R-GILD-SUM-01, the universal fallback, Karthus / Crypt Drake, Flowing Monk) or the single highest copy (Pack '
+      + 'Leader, Den Mother, Hunter, Sergey); the highest-copy and universal merges also let the x2 read double the '
+      + 'earned growth (Den Mother, Hunter, Pack Leader, Rouge Rogue, Sunscale). Not changed: Spirit Pup / Archmagus Guel spell progress and '
+      + 'Rosey / Aspect / Leeds-style levels read off a progress meter, which keep the furthest copy (R-GILD-PROGRESS-01).',
+    example: 'Three Kennelmasters at +16, +10 and +4 combine into a Gilded Kennelmaster at +29 Attack.',
+    contentIds: ['kennel', 'd2_sovereign', 'b2_groveweaver', 'dm_broodwright', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist', 'packleader', 'mamabear', 'hunter', 'dm_chancellor', 'd2_sunscale', 'karthus', 'cryptdrake', 'thundeer', 'n2_muster', 'monk', 'sergeant'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/gildedImproveSum1025.test.ts', 'packages/ui/src/gildMergeText.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

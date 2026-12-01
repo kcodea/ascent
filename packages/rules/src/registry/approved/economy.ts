@@ -498,4 +498,27 @@ export const ECONOMY_RULES: GameRule[] = [
       + 'all: Hank grew the run total but nothing in the new Shop wore it until the next Refresh or unfrozen turn.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/hankFrozenShop.test.ts', 'packages/sim/src/shopOfferStamp.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-EQUIP-SWAP-01',
+    title: 'A swapped-in Equip minion equips its Equipment at once, exactly as playing it would',
+    statement:
+      "When a Swap puts an Equip minion on your board (Darah's Swap, the Displacement spell), you get its Equipment right "
+      + 'away, exactly as if you had played it: the same grant, selected when nothing else is, a Gilded minion granting '
+      + 'the Gilded Equipment (and upgrading a held plain one), and the equip animation when what you hold changes. A '
+      + 'second source of an Equipment you already hold collapses into the one entry, silently. Only the Equip fires: '
+      + "the minion's Shout does not, because a swap is a placement, not a play. Swapping an Equip minion back OUT "
+      + 'behaves like selling it: the Equipment stays for the rest of the turn, and the Start-of-Turn rebuild drops it '
+      + 'when no source is left on the board.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'swapping in an equip minion should equip the equipment' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireEquip (shared by playCard and swapWithTavern)' },
+    ],
+    contentIds: ['e3_frank', 'displacement'],
+    currentBehaviour:
+      'Conforms since 2026-11-30. Before the fix only a play from hand ran the Equip, so a swapped-in Alchemist Frank '
+      + 'left the Equipment slot empty until the next Start-of-Turn rebuild picked him up from the board.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapEquips.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

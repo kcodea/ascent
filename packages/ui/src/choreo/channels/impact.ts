@@ -156,7 +156,9 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
   } else {
     strikeBurst(fx.x, fx.y, dx, dy, power, defenderUid);
     strikeDust(fx.x, fx.y, power, defenderUid, damage); // card-drop-style tan billow from the strike point
-    pixiFx.impactPulse(fx.x, fx.y, power); // expanding energy ring(s) from the strike point
+    // The energy ring is a BIG hit's (R-HIT-CLATTER-01): a tap that threw the same ring as a massive blow made every
+    // hit look alike. A caller that passes no damage (the hero duel) keeps it.
+    if (damage <= 0 || hitTier(damage) === 'large' || hitTier(damage) === 'massive') pixiFx.impactPulse(fx.x, fx.y, power);
   }
   // The defender's RECOIL/knockback. Suppressed for the hero duel (owner ruling 2026-08-25: the struck hero
   // portrait must not react — the FX above and the health drop carry the blow). Everything above (the FX +

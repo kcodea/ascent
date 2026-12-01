@@ -147,10 +147,15 @@ describe('playClatter', () => {
     expect(heard).toEqual([]);
     step(2);
     expect(heard).toEqual([slaps[0]!.gain]);
-    const raced: number[] = [];
-    playClatter(g.unit, 200, strong, { speed: one, onSlap: (gain) => raced.push(gain) });
+    const raced: [number, number][] = [];
+    playClatter(g.unit, 200, strong, { speed: one, onSlap: (gain, index) => raced.push([gain, index]) });
     step(slaps[2]!.t + 1);
-    expect(raced).toEqual([slaps[2]!.gain]);
+    expect(raced).toEqual([[slaps[2]!.gain, 2]]);
+    const capped = fakeUnit();
+    const few: number[] = [];
+    playClatter(capped.unit, 200, strong, { speed: one, maxSlaps: 1, onSlap: (gain) => few.push(gain) });
+    step(clatterLengthMs(1) - 5);
+    expect(few).toHaveLength(1);
   });
   it('drops a card that left the board, without throwing', () => {
     const f = fakeUnit(), late = fakeUnit();
@@ -179,12 +184,22 @@ describe('playClatter', () => {
 });
 
 describe('clatterKeyframes', () => {
+  it('smears along the blow: taller for a blow up the board, wider for one across it', () => {
+    const scaleAt = (dir: { x: number; y: number }): [number, number] => {
+      const m = /scale\(([\d.]+), ([\d.]+)\)/.exec(String(clatterKeyframes(200, { ...IN, dir })[1]!.transform))!;
+      return [Number(m[1]), Number(m[2])];
+    };
+    const [upX, upY] = scaleAt({ x: 0, y: -1 });
+    expect(upY).toBeGreaterThan(upX);
+    const [acrossX, acrossY] = scaleAt({ x: 1, y: 0 });
+    expect(acrossX).toBeGreaterThan(acrossY);
+  });
   it('starts and ends at rest, offsets rising 0 to 1, transform only', () => {
     const k = clatterKeyframes(200, IN);
     expect(k[0]!.offset).toBe(0);
     expect(k[k.length - 1]!.offset).toBe(1);
     expect(k[0]!.transform).toBe(k[k.length - 1]!.transform);
-    expect(k[0]!.transform).toBe('perspective(380px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000)');
+    expect(k[0]!.transform).toBe('perspective(600px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000, 1.0000)');
     for (let i = 1; i < k.length; i++) expect(Number(k[i]!.offset)).toBeGreaterThan(Number(k[i - 1]!.offset));
     for (const f of k) expect(Object.keys(f).sort()).toEqual(['easing', 'offset', 'transform']);
     expect(new Set(k.map((f) => f.transform)).size).toBeGreaterThan(20);

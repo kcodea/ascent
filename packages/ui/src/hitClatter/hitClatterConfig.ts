@@ -26,7 +26,7 @@ export interface HitClatterConfig {
   waveShare: number; waveReach: number; waveDelayMs: number;
   /** A killing blow's ring-out before the death plays (ms): at 150, at 500 and at 5,000 damage. */
   waitLarge: number; waitMassive: number; waitMax: number;
-  /** Hit-effect power at full strength (0.9 at none). */
+  /** Hit-effect size at 5,000 damage. */
   powerMax: number;
   /** Dust multiplier per tier (small is 1). */
   dustMedium: number; dustLarge: number; dustMassive: number;
@@ -52,16 +52,25 @@ export interface HitClatterConfig {
   curve: number;
   /** The dust puff as a hard-hit card slams back down (size; 0 = off). */
   puffScale: number;
+  /** The smear along the blow at the instant of the hit (extra length at full strength). */
+  smear: number;
+  /** Size of the spark burst by hit size (the biggest is `powerMax`). */
+  powerSmall: number; powerMedium: number; powerLarge: number; powerMassive: number;
+  /** A massive hit's shake, thud and ground slam play at most once per this many ms (0 = every time). */
+  massiveRestMs: number;
+  /** The crash and rumble layered under large and massive hits (gain). */
+  crashGain: number;
 }
 
 const DEFAULTS: HitClatterConfig = {
-  tiltMin: 8, tiltMax: 62, spinMin: 2, spinMax: 30, ringMin: 260, ringMax: 900, perspective: 380,
-  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.34, blockedStrength: 0.15,
-  adjacentShare: 0.45, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
+  tiltMin: 6, tiltMax: 36, spinMin: 2, spinMax: 16, ringMin: 200, ringMax: 640, perspective: 600,
+  freqX: 9, freqY: 7.4, freqZ: 8.2, bounce: 0.3, blockedStrength: 0.15,
+  adjacentShare: 0.6, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
   waitLarge: 150, waitMassive: 350, waitMax: 450,
-  powerMax: 2, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
-  knockMin: 0.03, knockMax: 0.42, knockMs: 110, squash: 0.2, chirp: 1.5, decay: 3.4, kickPx: 24, kickMs: 280,
-  flashAlpha: 0.55, clackGain: 0.5, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.7, puffScale: 1,
+  powerMax: 1.7, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
+  knockMin: 0.04, knockMax: 0.55, knockMs: 80, squash: 0.3, chirp: 1.2, decay: 5, kickPx: 24, kickMs: 280,
+  flashAlpha: 0.5, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.7, puffScale: 1,
+  smear: 0.16, powerSmall: 0.45, powerMedium: 0.65, powerLarge: 1, powerMassive: 1.3, massiveRestMs: 900, crashGain: 0.4,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 
@@ -77,6 +86,8 @@ export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number,
   knockMin: [0, 0.2, 0.005], knockMax: [0, 1, 0.01], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01], chirp: [0, 4, 0.05], decay: [1, 8, 0.1],
   kickPx: [0, 80, 1], kickMs: [80, 600, 10], flashAlpha: [0, 1, 0.01], clackGain: [0, 1.5, 0.01], clackMax: [0, 8, 1],
   knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05], curve: [0.5, 3, 0.05], puffScale: [0, 3, 0.05],
+  smear: [0, 0.5, 0.01], powerSmall: [0.2, 2, 0.05], powerMedium: [0.2, 2, 0.05], powerLarge: [0.2, 3, 0.05], powerMassive: [0.2, 3, 0.05],
+  massiveRestMs: [0, 4000, 50], crashGain: [0, 1.5, 0.01],
 };
 
 const KEY = 'ascent.hitClatter';
@@ -120,9 +131,17 @@ export function deathWaitMs(amount: number): number {
   return amount < 500 ? along(150, 500, cfg.waitLarge, cfg.waitMassive) : along(500, FULL, cfg.waitMassive, cfg.waitMax);
 }
 
-/** The hit effects' power: today's 0.9 on the smallest hit, `powerMax` at full strength. */
+/** The hit effects' size: a step per hit size (small, then 50, 150, 500, and `powerMax` at 5,000), smooth in between, so
+ *  a tap and a massive blow never throw the same burst. */
 export function hitPowerFor(amount: number): number {
-  return 0.9 + (cfg.powerMax - 0.9) * hitStrength(amount);
+  const stops: [number, number][] = [[1, cfg.powerSmall], [50, cfg.powerMedium], [150, cfg.powerLarge], [500, cfg.powerMassive], [FULL, cfg.powerMax]];
+  if (amount <= 1) return cfg.powerSmall;
+  for (let i = 1; i < stops.length; i++) {
+    const [a0, p0] = stops[i - 1]!;
+    const [a1, p1] = stops[i]!;
+    if (amount <= a1) return p0 + (p1 - p0) * (Math.log(amount / a0) / Math.log(a1 / a0));
+  }
+  return cfg.powerMax;
 }
 
 export function dustScale(tier: HitTier): number {

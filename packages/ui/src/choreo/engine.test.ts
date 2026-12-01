@@ -90,11 +90,11 @@ describe('runAttackExchangeCues: hit effects follow the damage', () => {
     return { power: call[3], damage: call[15] };
   };
   it('passes damage, not the Flurry swing index', () => {
-    expect(landed(5000)).toEqual({ power: 2, damage: 5000 });
+    expect(landed(5000)).toEqual({ power: 1.7, damage: 5000 });
   });
-  it('a blocked or unknown hit plays at 0.9', () => {
-    expect(landed(0)).toEqual({ power: 0.9, damage: 0 });
-    expect(landed(undefined)).toEqual({ power: 0.9, damage: 0 });
+  it('a blocked or unknown hit plays at the smallest size', () => {
+    expect(landed(0)).toEqual({ power: 0.45, damage: 0 });
+    expect(landed(undefined)).toEqual({ power: 0.45, damage: 0 });
   });
 });
 

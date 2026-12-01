@@ -2,7 +2,7 @@ import { pixiFx } from '../pixiFx';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
 import { prefersReducedMotion } from '../heroAttack/easing';
-import { clatterLengthMs, clatterPose, clatterSlaps, type ClatterInput, type ClatterPose } from './clatterPose';
+import { REST_POSE, clatterLengthMs, clatterPose, clatterSlaps, type ClatterInput, type ClatterPose } from './clatterPose';
 import { getHitClatterConfig } from './hitClatterConfig';
 
 /**
@@ -15,22 +15,23 @@ const FRAME = 1000 / 60;
 /** A card hit again while ringing adds a second clatter; past this many the oldest is dropped. */
 const MAX_PER_CARD = 2;
 
-const css = (p: ClatterPose, perspective: number): string =>
+const css = (p: ClatterPose, perspective: number, alongY: boolean): string =>
   `perspective(${perspective}px) translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotateX(${p.rx.toFixed(2)}deg) `
-  + `rotateY(${p.ry.toFixed(2)}deg) rotate(${p.rz.toFixed(2)}deg) scale(${p.scale.toFixed(4)})`;
+  + `rotateY(${p.ry.toFixed(2)}deg) rotate(${p.rz.toFixed(2)}deg) scale(${(p.scale * (alongY ? 1 - (p.stretch - 1) * 0.55 : p.stretch)).toFixed(4)}, ${(p.scale * (alongY ? p.stretch : 1 - (p.stretch - 1) * 0.55)).toFixed(4)})`;
 
 /** `h` is the card's height in stage px. */
 export function clatterKeyframes(h: number, input: ClatterInput): Keyframe[] {
   const end = clatterLengthMs(input.strength);
   const { perspective } = getHitClatterConfig();
-  const pose: ClatterPose = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, scale: 1 };
+  const pose: ClatterPose = { ...REST_POSE };
+  const alongY = Math.abs(input.dir.y) >= Math.abs(input.dir.x); // the smear runs along the blow
   const frames: Keyframe[] = [];
-  for (let t = 0; t < end; t += FRAME) frames.push({ offset: t / end, transform: css(clatterPose(t, h, input, pose), perspective), easing: 'linear' });
-  frames.push({ offset: 1, transform: css(clatterPose(end, h, input, pose), perspective), easing: 'linear' });
+  for (let t = 0; t < end; t += FRAME) frames.push({ offset: t / end, transform: css(clatterPose(t, h, input, pose), perspective, alongY), easing: 'linear' });
+  frames.push({ offset: 1, transform: css(clatterPose(end, h, input, pose), perspective, alongY), easing: 'linear' });
   return frames;
 }
 
-interface Clatter { card: HTMLElement; h: number; input: ClatterInput; speed: () => number; wait: number; t: number; length: number; anim: Animation | null; slaps: { t: number; gain: number }[]; onSlap: ((gain: number) => void) | null }
+interface Clatter { card: HTMLElement; h: number; input: ClatterInput; speed: () => number; wait: number; t: number; length: number; anim: Animation | null; slaps: { t: number; gain: number; index: number }[]; onSlap: ((gain: number, index: number) => void) | null }
 const live: Clatter[] = [];
 /** Work waiting on the same clock (the massive hit's ring, shake and thud). */
 const waiting: { ms: number; speed: () => number; fn: () => void }[] = [];
@@ -76,22 +77,22 @@ function tick(dtMs: number): void {
     }
     c.t += dt;
     // The card just slapped flat (a racing clock that crossed several sounds only the last).
-    let slap = -1;
-    while (c.slaps.length > 0 && c.slaps[0]!.t <= c.t) slap = c.slaps.shift()!.gain;
-    if (slap >= 0 && c.t < c.length) c.onSlap?.(slap);
+    let slap: { gain: number; index: number } | null = null;
+    while (c.slaps.length > 0 && c.slaps[0]!.t <= c.t) slap = c.slaps.shift()!;
+    if (slap && c.t < c.length) c.onSlap?.(slap.gain, slap.index);
     if (c.t >= c.length) drop(c);
     else c.anim!.currentTime = c.t;
   }
   rest();
 }
 
-export function playClatter(unit: Element | null, h: number, input: ClatterInput, opts: { delayMs?: number; speed: () => number; onSlap?: (gain: number) => void }): void {
+export function playClatter(unit: Element | null, h: number, input: ClatterInput, opts: { delayMs?: number; speed: () => number; onSlap?: (gain: number, index: number) => void; maxSlaps?: number }): void {
   if (!unit || input.strength <= 0 || combatHeld() || prefersReducedMotion()) return;
   const card = unit.querySelector<HTMLElement>('.card');
   if (!card || typeof card.animate !== 'function') return;
   const c: Clatter = {
     card, h, input, speed: opts.speed, wait: Math.max(0, opts.delayMs ?? 0), t: 0, length: clatterLengthMs(input.strength), anim: null,
-    slaps: opts.onSlap ? clatterSlaps(input) : [], onSlap: opts.onSlap ?? null,
+    slaps: opts.onSlap ? clatterSlaps(input, opts.maxSlaps).map((s, index) => ({ ...s, index })) : [], onSlap: opts.onSlap ?? null,
   };
   live.push(c);
   if (c.wait <= 0) begin(c);

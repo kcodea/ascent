@@ -182,12 +182,21 @@ describe('playContactImpact: dust by tier', () => {
   });
 });
 
+describe('playContactImpact: the energy ring is a big hit\'s', () => {
+  it.each([[20, 0], [100, 0], [150, 1], [2000, 1], [0, 1]])('%i damage fires %i ring(s)', (damage, rings) => {
+    vi.spyOn(sfx, 'hit').mockImplementation(() => {});
+    const pulse = vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);
+    expect(pulse).toHaveBeenCalledTimes(rings);
+  });
+});
+
 describe('hitPowerFor', () => {
-  it('is the 0.9 baseline for a blocked hit, climbs with damage and tops out at 2', () => {
-    expect(hitPowerFor(0)).toBeCloseTo(0.9, 9);
+  it('is the smallest size for a blocked hit, climbs with damage and tops out at 2', () => {
+    expect(hitPowerFor(0)).toBeCloseTo(0.45, 9);
     expect(hitPowerFor(500)).toBeGreaterThan(hitPowerFor(150));
-    expect(hitPowerFor(5000)).toBeCloseTo(2, 9);
-    expect(hitPowerFor(9e9)).toBeCloseTo(2, 9);
+    expect(hitPowerFor(5000)).toBeCloseTo(1.7, 9);
+    expect(hitPowerFor(9e9)).toBeCloseTo(1.7, 9);
   });
 });
 

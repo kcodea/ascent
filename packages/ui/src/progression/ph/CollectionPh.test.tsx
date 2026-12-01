@@ -512,6 +512,61 @@ describe('the Minions and Heroes tabs: tick minions or heroes, see all of their 
     expect($$('.phc-pkscroll .phc-pksub')).toHaveLength(0);
   });
 
+  it('TRIBE PILLS (owner 2026-12-01): a pill per tribe above the list, only under Tribe; a pill ticks its whole tribe, several can be on, a part-ticked tribe wears a ring', async () => {
+    await minions();
+    const whole = tileFor().length;
+    const pills = (): HTMLElement[] => $$('.phc-pktribes .phc-pkchip');
+    const pill = (label: string): HTMLElement => pills().find((p) => p.textContent === label)!;
+    const tribeIds = (label: string): string[] => below(head(label)).filter((el) => el.dataset.id).map((el) => el.dataset.id!);
+    openPicker();
+    expect($('.phc-pktribes')).toBeNull(); // A to Z: no pills
+    groupBy('Tribe');
+    // One pill per tribe heading, in the headings' order, between the switch and the list.
+    const labels = heads().map((h) => h.querySelector('.phc-pkname')!.textContent!);
+    expect(pills().map((p) => p.textContent)).toEqual(labels);
+    expect($('.phc-pkby')!.nextElementSibling).toBe($('.phc-pktribes'));
+    expect($('.phc-pktribes')!.nextElementSibling).toBe($('.phc-pkscroll'));
+    expect(pills().every((p) => p.getAttribute('aria-pressed') === 'false')).toBe(true);
+    // A pill is its tribe's heading checkbox.
+    const [a, b] = [labels[0]!, labels[1]!];
+    const idsA = tribeIds(a);
+    act(() => { pill(a).click(); });
+    expect($('.phc-pk')).not.toBeNull(); // still open
+    expect(pill(a).getAttribute('aria-pressed')).toBe('true');
+    expect(head(a).querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    expect(new Set($$('.phc-pkrow.on[data-id]').map((r) => r.dataset.id))).toEqual(new Set(idsA));
+    expect(tileFor().length).toBeLessThan(whole);
+    // A second pill adds its tribe.
+    act(() => { pill(b).click(); });
+    expect(pill(a).getAttribute('aria-pressed')).toBe('true');
+    expect(pill(b).getAttribute('aria-pressed')).toBe('true');
+    expect(new Set($$('.phc-pkrow.on[data-id]').map((r) => r.dataset.id))).toEqual(new Set([...idsA, ...tribeIds(b)]));
+    // The pill follows the list: one of its minions unticked = a ring, not gold; the heading's checkbox turns it off.
+    act(() => { allRow().click(); });
+    expect(pills().every((p) => p.getAttribute('aria-pressed') === 'false' && !p.classList.contains('some'))).toBe(true);
+    act(() => { pill(a).click(); });
+    act(() => { rows().find((r) => r.dataset.id === idsA[0])!.click(); });
+    expect(pill(a).getAttribute('aria-pressed')).toBe('false');
+    expect(pill(a).classList.contains('some')).toBe(true);
+    act(() => { pill(a).click(); }); // some -> all
+    expect(pill(a).getAttribute('aria-pressed')).toBe('true');
+    expect(pill(a).classList.contains('some')).toBe(false);
+    act(() => { head(a).click(); });
+    expect(pill(a).getAttribute('aria-pressed')).toBe('false');
+    expect(summary()).toBe('All minions');
+    // Enter on a pill that holds the keyboard presses nothing else (the highlighted line is not ticked by it).
+    pill(a).focus();
+    act(() => { pill(a).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+    expect($$('.phc-pkrow.on[data-id]')).toHaveLength(0);
+    // A search keeps only the tribes still listed; Tier and A to Z have no pills.
+    search('black belt');
+    expect(pills().map((p) => p.textContent)).toEqual(heads().map((h) => h.querySelector('.phc-pkname')!.textContent));
+    expect(pills().length).toBeLessThan(labels.length);
+    search('');
+    groupBy('Tier');
+    expect($('.phc-pktribes')).toBeNull();
+  });
+
   it('TIER: the same under tier headings, Tier 1 upward; two tiers can be ticked together', async () => {
     await minions();
     openPicker();

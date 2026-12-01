@@ -13,6 +13,9 @@
  * headings, and a heading's checkbox ticks or unticks everything listed under it. Under a tribe the minions are listed by
  * tier, each tier with its own heading and checkbox (that tribe's minions of that tier). Typing matches a name or one of
  * its skins' names.
+ *   2026-12-01  "Under tribe can we have pills that select one more multiple tribes?": under Tribe a pill per tribe sits above
+ *               the list. A pill is that tribe's heading checkbox in reach without scrolling (gold = all of it ticked, a gold
+ *               ring = some), and pressing it brings that tribe to the top of the list.
  *
  * PERFORMANCE. The list is long (about 150 minions), so a row's art mounts only when the row nears the list's window (one
  * IntersectionObserver, no layout read, nothing per frame; the browser's own lazy loading fetched every picture at once
@@ -20,7 +23,7 @@
  */
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PhSearch, PhSegmented } from '../../partyHome/kit';
+import { PhSearch, PhSegmented, PhToggleChip } from '../../partyHome/kit';
 import { usePhLayer } from '../../partyHome/shell/usePhLayer';
 import { rectToStage, stageHost } from '../../stage';
 import { artFor, heroArt } from '../../art';
@@ -129,6 +132,16 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
     if (e.kind === 'all') clear(); else if (e.kind === 'head') toggleMany(e.ids); else toggle(e.target.id);
   }, [clear, toggle, toggleMany]);
 
+  /** A tribe's pill: its heading's checkbox, and the list moves to that tribe (one layout read, on the press). */
+  const pickTribe = (index: number, e: Entry): void => {
+    if (e.kind !== 'head') return;
+    toggleMany(e.ids);
+    const root = panel.current?.querySelector<HTMLElement>('.phc-pkscroll');
+    const at = root?.querySelector<HTMLElement>(`[data-i="${index}"]`);
+    if (root && at) root.scrollTop = at.offsetTop - root.offsetTop;
+    setHi(index);
+  };
+
   const close = useCallback((focus = true) => { setOpen(null); if (focus) btn.current?.focus(); }, []);
   usePhLayer(isOpen, () => close());
   const openList = (): void => {
@@ -148,6 +161,8 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
     const onKey = (e: KeyboardEvent): void => {
       const n = live.current.entries.length;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      // A tribe pill that holds the keyboard (Tab reaches it) presses itself on Enter / Space; still never a game hotkey.
+      if ((e.target as HTMLElement | null)?.closest?.('.phc-pktribes')) { if (e.key !== 'Tab') e.stopPropagation(); return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(n - 1, h + 1)); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); return; }
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); act(live.current.entries[live.current.hi]); return; }
@@ -212,6 +227,19 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
               role="combobox" aria-expanded aria-autocomplete="list" aria-controls={listId} aria-activedescendant={activeId} aria-label={`Search ${noun}`}
             />
             {!heroes && <div className="phc-pkby"><PhSegmented value={by} options={GROUPINGS} onPick={setBy} /></div>}
+            {grouping === 'tribe' && entries.some((e) => e.kind === 'head') && (
+              <div className="phc-pktribes" role="group" aria-label="Tribes">
+                {entries.map((e, i) => {
+                  if (e.kind !== 'head' || e.sub) return null;
+                  const has = e.ids.filter((id) => picked.has(id)).length;
+                  return (
+                    <PhToggleChip key={e.key} className={`phc-pkchip${has > 0 && has < e.ids.length ? ' some' : ''}`} pressed={has === e.ids.length} onToggle={() => pickTribe(i, e)}>
+                      {e.label}
+                    </PhToggleChip>
+                  );
+                })}
+              </div>
+            )}
             <div id={listId} className="phc-pkscroll" role="listbox" aria-multiselectable aria-label={heroes ? 'Heroes' : 'Minions'}>
               {entries.map((e, i) => {
                 if (e.kind === 'row') {

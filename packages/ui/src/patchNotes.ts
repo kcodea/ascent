@@ -66,6 +66,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'It lists the skins you own and the ones you are missing, side by side.',
           'Tick as many as you like. Each row shows the minion or hero\'s art and how many of its skins you have.',
           'On Minions, list them A to Z, by tribe or by tier. Tick a tribe or a tier to tick every minion in it. Each tribe is split by tier, so you can tick just its Tier 3 minions.',
+          'By tribe, a row of tribe pills sits above the list. Press one or several to tick whole tribes at once.',
           'Type a name, or the name of one of its skins, to find it.',
           'Press the X in the dropdown, or choose All minions or All heroes, to see the whole album again.',
         ],

@@ -18,6 +18,7 @@ Owner asks, in order:
   Tribe and Tier dropdowns.
 - 2026-12-01: "in the tribe section, have each tribe sorted by tier as well with a check mark option for that select as
   well".
+- 2026-12-01: "Under tribe can we have pills that select one more multiple tribes?"
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
 minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?",
@@ -32,7 +33,10 @@ or "what exists for Beasts?".
   ticked; pressed again when all are ticked, it unticks them). Under Tribe each tribe lists its minions by tier: a quieter
   tier heading one step in (Tier 1 upward, A to Z inside), whose checkbox ticks that tribe's minions of that tier only. It
   is `groupSkinTargets(tribe.targets, 'tier')` on each tribe's own minions, so the model did not change. The Tier list is
-  as it was (tier headings, no tribes inside). The "All" row is ticked while nothing is. Up / Down / Enter
+  as it was (tier headings, no tribes inside). Under Tribe a row of pills, one per tribe listed, sits between the switch
+  and the list (the kit's `PhToggleChip`): a pill is its tribe's heading checkbox within reach without scrolling, gold
+  when the whole tribe is ticked and a gold ring when some of it is, and pressing it brings that tribe to the top of the
+  list. The row wraps inside the dropdown's own width. The "All" row is ticked while nothing is. Up / Down / Enter
   work from the search box; a letter or Space is typing, never a tick or a game hotkey. The closed dropdown names the one
   ticked, or says "3 minions".
 - **Row art is mounted by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
@@ -62,6 +66,10 @@ or "what exists for Beasts?".
 - A dual-type minion sits under both its tribes, so ticking "Beasts, Tier 3" also ticks its row under its other tribe (one
   minion, one tick), and that other tribe's tier heading shows a dash.
 - The Tier list was not given tribe headings inside each tier: the ask was the tribe section only.
+- A tribe pill TICKS its tribe (the album shows those tribes' skins); it does not hide the other tribes from the list.
+  Pressing it also scrolls the list to that tribe, so its tiers are in front of you to untick.
+- Because a dual-type minion is one tick, turning the Beasts pill off also unticks a Beast / Demon minion, and a Demons
+  pill that was gold then shows a ring.
 - The rarity chips' counts and the rail's "collected" box stay category-wide while something is ticked.
 - The label reads "Sort by" as asked, though the control narrows the album rather than reordering it.
 - The A to Z / Tribe / Tier choice is not remembered between visits.

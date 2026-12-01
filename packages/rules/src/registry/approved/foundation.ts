@@ -18526,4 +18526,32 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'were checked in the running shop, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-STRENGTH-RESCORE-01',
+    title: 'A release that changes combat re-scores the recorded boards in the opponent pool',
+    statement:
+      'A recorded board\x27s strength score must be the one the rules players are running produce. A score is saved when its '
+      + 'game is uploaded, so after a release that changes how a fight resolves, every live recorded board is fought again '
+      + 'with the shipped rules and the scores that moved are replaced. The re-score runs after the release is published '
+      + 'and never delays or fails it. A score that still matches is left alone.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'how do we fix these discrepancies? this is bad for us' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'build the re-score into ship ascent' },
+      { kind: 'code', ref: 'feat/ship-rescore: scripts/ship.mjs (step 9), apps/desktop/ship/shipLib.mjs (combatFilesChanged, rescorePlan, rescoreFile, rescoreEnv), packages/tools/src/strength/cliV2.ts (rescore), backfillV2.lib.ts (storedMatches, rowsThatChanged, rescoreSql), livePool.ts (storedScoreOf)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-01 (feat/ship-rescore); in force from the first Ship Ascent after it merges. Until 2026-12-01 a stored score was never '
+      + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
+      + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
+      + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
+      + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
+      + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
+      + 're-score. The tests pin the decision, the row comparison and the SQL; the step itself has not been run in a real ship.',
+    example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
 ];

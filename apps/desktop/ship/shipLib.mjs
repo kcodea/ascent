@@ -56,6 +56,8 @@ export function resumeState(saved, _now) {
     if (typeof saved[k] !== 'string' || !saved[k]) throw new Error(`saved ship state is missing "${k}"`);
     out[k] = saved[k];
   }
+  // The release this ship is compared with for the pool re-score. Absent in a state saved by an older ship: unknown.
+  if (typeof saved.prevTag === 'string' && saved.prevTag) out.prevTag = saved.prevTag;
   return out;
 }
 
@@ -83,10 +85,11 @@ export function verifyDraft(release, { sha }) {
 
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */
 export function parseArgs(argv) {
-  const out = { bump: 'patch', dry: false, resume: false, error: null };
+  const out = { bump: 'patch', dry: false, resume: false, rescore: true, error: null };
   for (const a of argv) {
     if (a === '--dry-run') out.dry = true;
     else if (a === '--resume') out.resume = true;
+    else if (a === '--no-rescore') out.rescore = false;
     else if (a === '--minor') { if (out.bump === 'major') out.error = 'use only one of --minor / --major'; else out.bump = 'minor'; }
     else if (a === '--major') { if (out.bump === 'minor') out.error = 'use only one of --minor / --major'; else out.bump = 'major'; }
     else { out.error = `unknown argument "${a}"`; break; }
@@ -114,7 +117,74 @@ export function installEnv(env, existingFile) {
   return { ...env, FFMPEG_BIN: existingFile };
 }
 
-export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume]';
+export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume] [--no-rescore]';
+
+// ── THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01) ──────────
+//
+// A recorded board's strength score is saved when its game is uploaded and never recomputed, so a release that
+// changes how a fight resolves leaves the opponent pool with scores the shipped rules no longer produce. After a
+// ship publishes, it re-scores the live pool when a file that can change a fight's result differs from the previous
+// release, and writes the changed scores as one SQL file for an owner to apply.
+
+/** Directories whose every source file can change the result of a board's test fights. */
+export const COMBAT_DIRS = ['packages/core/src/', 'packages/content/src/'];
+/** The other files a test fight runs through: how a recorded board becomes a combat side, the scorer and its reference boards. */
+export const COMBAT_FILES = [
+  'packages/sim/src/boardSide.ts', 'packages/sim/src/opponents.ts', 'packages/sim/src/snapshot.ts',
+  'packages/sim/src/lobby/boardStrength.ts', 'packages/sim/src/lobby/strengthReference.v2.json',
+];
+
+/** Of the files changed between two releases (`git diff --name-only`), the ones that can change a fight's result. Tests and docs never do. */
+export function combatFilesChanged(files) {
+  return (files ?? []).map((f) => String(f).trim().split('\\').join('/')).filter((f) => {
+    if (!f || /[.]test[.][cm]?[jt]sx?$/.test(f) || f.endsWith('.md')) return false;
+    return COMBAT_DIRS.some((d) => f.startsWith(d)) || COMBAT_FILES.includes(f);
+  });
+}
+
+/**
+ * Should this ship re-score the pool? `changed` is the file list between the previous release and this commit, or
+ * null when it could not be read. Unknown always means yes: a skipped re-score leaves wrong numbers in place silently,
+ * a needless one only costs time. Returns { run, why }.
+ */
+export function rescorePlan({ enabled, prevTag, changed }) {
+  if (!enabled) return { run: false, why: '--no-rescore was passed' };
+  if (!prevTag) return { run: true, why: 'there is no previous release to compare with' };
+  if (!Array.isArray(changed)) return { run: true, why: `the changes since ${prevTag} could not be read` };
+  const hits = combatFilesChanged(changed);
+  if (!hits.length) return { run: false, why: `no file that can change a fight differs from ${prevTag}` };
+  const shown = hits.slice(0, 3).join(', ');
+  return { run: true, why: `${hits.length} combat file${hits.length === 1 ? '' : 's'} changed since ${prevTag} (${shown}${hits.length > 3 ? ', ...' : ''})` };
+}
+
+/** Where a ship writes its re-score, relative to the repository root. Under supabase/ so `npm run db:apply` takes it. */
+export function rescoreFile(version) {
+  if (!/^[0-9]+[.][0-9]+[.][0-9]+$/.test(String(version))) throw new Error(`cannot name a re-score file for version "${version}"`);
+  return `supabase/backfill/rescore-v${version}.sql`;
+}
+
+/** KEY=value lines of a .env file as an object (comments and blank lines skipped, surrounding quotes dropped). */
+export function parseEnvText(text) {
+  const out = {};
+  for (const raw of String(text ?? '').split('\n')) {
+    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (!line || line.trimStart().startsWith('#') || !line.includes('=')) continue;
+    const k = line.slice(0, line.indexOf('=')).trim();
+    if (k) out[k] = line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '');
+  }
+  return out;
+}
+
+/** The backend settings the re-score tool needs, from the developer's two .env files (the ship worktree is clean and
+ *  has neither). Only these three names are ever passed on. */
+export function rescoreEnv(webEnvText, rootEnvText) {
+  const web = parseEnvText(webEnvText);
+  const root = parseEnvText(rootEnvText);
+  const out = {};
+  for (const k of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']) if (web[k]) out[k] = web[k];
+  if (root.SUPABASE_SERVICE_ROLE_KEY) out.SUPABASE_SERVICE_ROLE_KEY = root.SUPABASE_SERVICE_ROLE_KEY;
+  return out;
+}
 
 /** The newly dispatched run: newest run titled `title` whose id was not already present before the dispatch, else null. */
 export function pickNewRun(runs, title, excludeIds) {

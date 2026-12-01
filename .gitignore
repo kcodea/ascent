@@ -75,3 +75,6 @@ apps/web/dist-bench*/
 apps/web/dist-flows/
 .versus-qa/
 .claude/ship-state.json
+
+# The pool re-score a release writes for an owner to apply (`npm run strength -- rescore`; scripts/ship.mjs): generated, never committed.
+supabase/backfill/rescore*.sql

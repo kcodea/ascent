@@ -18,6 +18,9 @@
  *                packages/tools/.cache (never committed, never read by the game).
  *  measure --v2  the live window under the v2 rules: carry-forward ranking, the drift alarm, the peak-cap table.
  *  validate      v2 board percentiles against real lobby fights (who actually won).
+ *  rescore       after a release: fetch, score every LIVE board with the checked-out rules and write an UPDATE for
+ *                only the rows whose stored score moved (default supabase/backfill/rescore.sql; `--out <file>`,
+ *                `--label <text>`). No file when nothing changed. Ship Ascent runs it (R-STRENGTH-RESCORE-01).
  *
  * Nothing here writes to the backend.
  */
@@ -32,7 +35,7 @@ import {
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
-import { backfillV2, buildReferenceV2, measureV2, validate } from './cliV2';
+import { backfillV2, buildReferenceV2, measureV2, rescore, validate } from './cliV2';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
 
@@ -307,4 +310,7 @@ if (cmd === 'fetch') {
 } else if (cmd === 'backfill') await backfillV2();
 else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
-else { console.error('usage: npm run strength -- <fetch|ref --v2|backfill|measure [--v2]|validate>'); process.exit(1); }
+else if (cmd === 'rescore') {
+  const opt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+  await rescore(opt('--out'), opt('--label') ?? '');
+} else { console.error('usage: npm run strength -- <fetch|ref --v2|backfill|measure [--v2]|validate|rescore [--out <file>] [--label <text>]>'); process.exit(1); }

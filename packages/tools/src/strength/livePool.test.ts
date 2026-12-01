@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { liveRunsOf, LIVE_CACHE_ERROR, type LivePool, type LiveRun } from './livePool';
+import { liveRunsOf, storedScoreOf, LIVE_CACHE_ERROR, type LivePool, type LiveRun } from './livePool';
+
+describe('storedScoreOf: the score a board row holds, as the re-score compares it (R-STRENGTH-RESCORE-01)', () => {
+  it('reads numbers PostgREST sent as text, and the carried map', () => {
+    expect(storedScoreOf({ strength_raw: '0.2313', strength_ref: 'set2-v2', strength_wave: 10, strength_carried: { ref: 'set2-v2', rounds: { '11': '0.0469', '12': 0.0156 } } }))
+      .toEqual({ raw: 0.2313, ref: 'set2-v2', wave: 10, carried: { ref: 'set2-v2', rounds: { '11': 0.0469, '12': 0.0156 } } });
+  });
+  it('an unscored row is all nulls, and a carried value without a version is no carried score', () => {
+    expect(storedScoreOf({ strength_raw: null, strength_ref: null, strength_wave: null, strength_carried: null })).toEqual({ raw: null, ref: null, wave: null, carried: null });
+    expect(storedScoreOf({ strength_raw: 0, strength_ref: 'set2-v2', strength_wave: 3, strength_carried: { rounds: { '4': 0.1 } } }).carried).toBeNull();
+    expect(storedScoreOf({ strength_raw: 0, strength_ref: 'set2-v2', strength_wave: 3, strength_carried: null }).raw).toBe(0);
+  });
+});
 
 const run = (key: string, over: Partial<LiveRun> = {}): LiveRun =>
   ({ key, author: key, userId: null, setId: 'set2', patchPrefix: '', eligible: true, live: true, boards: [], ...over });

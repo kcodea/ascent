@@ -145,7 +145,10 @@ behaviour from a legacy symbol.**
   must pass those exclusions (`ratedSeatOptions` / `seatExclusionsFor` in the store), or a Practice game set to
   Bronze makes the next rated lobby easier. Your own boards are scored in idle slices from capture
   (`ui/src/boardStrength/`), never on an interaction path; the run-end freeze reads them. Never read `runStrength`
-  in combat.
+  in combat. **A stored score goes stale when combat changes** (R-STRENGTH-RESCORE-01, 2026-12-01): Ship Ascent fights
+  the live boards again after a release that touches a combat file and writes the moved scores for an owner to apply
+  (`npm run strength -- rescore`). A new file that a test fight runs through belongs in `COMBAT_FILES`
+  (`apps/desktop/ship/shipLib.mjs`), or its changes will not trigger the re-score.
 - **Strength v2** (2026-11-16, R-LOBBY-18 / -19 / -20, R-ENDSCREEN-SCORE-01; rules in `lobby/strengthV2.ts`, SQL in
   `2026-11-23-strength-v2.sql`): reference `set2-v2` (40 x 4 fights, rounds 1-15; `createStrengthProbe(board, ref,
   atRound)` scores a board at any round). Every LIVE run is ranked once per round with the board it fields: its own

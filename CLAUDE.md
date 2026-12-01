@@ -189,6 +189,13 @@ passes. Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-
 the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
 ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan.
 
+**A ship ends with the pool re-score** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
+saved at upload, so after a release that changes combat the ship fights every live recorded board again and writes the
+scores that moved to `supabase/backfill/rescore-v<version>.sql`. It runs after the release is published, can take half an
+hour, and never fails the ship (exit code stays 0). **If the output ends with `ONE STEP LEFT`, relay its
+`npm run db:apply -- ... --yes` line to the developer: an owner applies it, never Claude.** No file means nothing moved.
+`--no-rescore` skips it; `npm run strength -- rescore` runs it by hand.
+
 ## Releasing: every Netlify package ships its Versus Worker (Versus is Cloudflare only)
 
 **Desktop releases go ONLY through Ship Ascent (`npm run ship`, above); Netlify / `release:web` is being retired (plan Task 6).**

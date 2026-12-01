@@ -58,6 +58,7 @@ const RICH: LiveTextParams = {
   alesThisTurn: 2, zooSummons: 2, rallySpreadAtk: 5,
   rubyBonus: { attack: 2, health: 2 },
   spiritTally: 4, /* past Vaultkeeper's every-3 improve step (2026-10-13) */
+  shopSpellsThisTurn: 2, /* Cinderchef's Repeat count (planner balance 2026-12-01): its live text only moves once a Shop spell is cast */
 };
 
 /** Both halves present: a `+A/+H` pair, or Attack and Health both named in the live portion. */

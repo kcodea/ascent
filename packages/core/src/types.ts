@@ -3675,6 +3675,10 @@ export interface Minion {
   dead: boolean;
 }
 
+/** One granted summon Echo as the card text names it: `count` x `tokenId` (Gilded when `gilded`), each with `keyword`.
+ *  Built by `grantedEchoSummonOf` (effects/echo.ts); carried on `MinionSnapshot.grantedEchoSummons`. Display-only. */
+export interface GrantedEchoSummon { tokenId: string; count: number; gilded?: true; keyword?: string }
+
 export interface MinionSnapshot {
   uid: string;
   cardId: string;
@@ -3710,6 +3714,10 @@ export interface MinionSnapshot {
    *  `seedEchoes` and the Auctioneer's Rally rides `grantedRallyShout`, so neither repeats here. Display-only; absent
    *  when the body carries nothing extra. */
   grantedTriggers?: { on: GameEvent; do: EffectFactoryId }[];
+  /** GRANTED SUMMON ECHOES (owner 2026-12-01, R-TEXT-GRANTED-ECHO-01): one entry per grafted / copied `deathrattleSummon`
+   *  Echo beyond the print (a Runic Beetle's "Echo: summon a T-Rex Baby with Taunt"), resolved by `grantedEchoSummonOf`,
+   *  so the combat card prints it as the Shop card does. Seed stacks ride `seedEchoes`. Display-only; absent when none. */
+  grantedEchoSummons?: GrantedEchoSummon[];
   /** ANCIENTS × Lord of the Risen: this body's Rise wears a tinted look (War's RED Rise on the Undying target).
    *  Display-only. */
   riseTint?: RiseTint;

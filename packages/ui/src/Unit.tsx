@@ -180,6 +180,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         attacksMade: u.attacksMade, // Immune Iggy: "(Twice per combat)" counts down live
         avengeSeen: u.avengeSeen, // Brood Matron: "(Max 3 Imps per combat.)" counts down live
         seedEchoes: u.seedEchoes, // Seed (Set 3): the granted Drake Pup Echo stacks
+        grantedEchoSummons: u.grantedEchoSummons, // a Runic Beetle's grafted Echo (R-TEXT-GRANTED-ECHO-01)
         whisperTick: u.whisperTick, // Hatcher: its Whisper's current tier
         clingEnchant: foe ? enemyScalers?.cardBuffs.cling : run.cardBuffs?.cling,
         fodderConsumed: foe ? enemyScalers?.fodderConsumed : run.fodderConsumedThisTurn,
@@ -369,6 +370,7 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.attacksMade === b.u.attacksMade && // Immune Iggy's live immune countdown (only its own swings move it)
   a.u.seedEchoes === b.u.seedEchoes && // Seed's Drake Pup Echo stacks
   a.u.grantedTriggers === b.u.grantedTriggers && // granted triggers for the medallion (the snapshot's own array, copied by reference)
+  a.u.grantedEchoSummons === b.u.grantedEchoSummons && // grafted summon Echoes for the text (the snapshot's own array, by reference)
   a.u.grantedRallyShout === b.u.grantedRallyShout && // the Auctioneer's granted Rally (medallion + text)
   a.u.whisperTick === b.u.whisperTick && // Hatcher's tier
   sameNumRecord(a.u.whisperImproveLive, b.u.whisperImproveLive) && // a combat Runebind landed: compared BY VALUE (the frame rebuilds the map every beat)

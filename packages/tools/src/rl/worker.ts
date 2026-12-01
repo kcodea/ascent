@@ -84,6 +84,15 @@ parentPort!.on('message', (cmd: WorkerCommand) => {
       if (r.done) { record(s, r); s.episode += 1; begin(s, r); continue; }
       write(s, r, r.reward, false, false);
     }
+  } else if (cmd.op === 'runFor') {
+    // In-process only: play whole lobbies, round-robin over the slots, until the deadline (no batch barrier).
+    const deadline = performance.now() + cmd.ms;
+    for (let k = 0; performance.now() < deadline; k++) {
+      const s = slots[k % slots.length]!;
+      const r = s.env.reset(optionsFor(s));
+      if (!r.done) throw new Error('rl pool: runFor needs every seat driven in-process');
+      record(s, r); s.episode += 1;
+    }
   } else if (cmd.op === 'runEpisodes') {
     // In-process only (every seat driven inside the worker): play `count` whole lobbies per slot, report stats.
     for (let n = 0; n < cmd.count; n++) for (const s of slots) {

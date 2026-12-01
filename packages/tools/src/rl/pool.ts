@@ -50,6 +50,8 @@ export class EnvPool {
   step(actions: Int32Array | number[]): Promise<void> { return this.broadcast({ op: 'step', actions: Array.from(actions) }); }
   /** In-process-only configs: play `count` whole lobbies per env. */
   runEpisodes(count: number): Promise<void> { return this.broadcast({ op: 'runEpisodes', count }); }
+  /** In-process-only configs: every worker plays whole lobbies independently until `ms` elapse (no batch barrier). */
+  runFor(ms: number): Promise<void> { return this.broadcast({ op: 'runFor', ms }); }
 
   obsOf(env: number): Float32Array { return this.obs.subarray(env * OBS_SIZE, (env + 1) * OBS_SIZE); }
   maskOf(env: number): Uint8Array { return this.masks.subarray(env * ACTION_COUNT, (env + 1) * ACTION_COUNT); }

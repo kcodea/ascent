@@ -45,6 +45,11 @@ a few dozen human runs either (King imitates from *millions*).
 ## The plan
 
 ### Phase 0 — the environment (1 week)
+
+> **Status 2026-12-01: BUILT** (owner approved Phase 0 only) — see [`rl-env.md`](rl-env.md). Items 1-3 done as
+> specified (841-index action space, 3,691-float observation, self-play + pinned modes, exact parity with
+> `balance:run`). Item 4 measured, NOT met: ~17-20 self-play lobbies/s extrapolated on 16 cores (target 50); the
+> per-lobby cost is ~0.65-0.8 s per core, not the ~25 ms per run estimated below, and the profile says where it goes.
 1. `packages/sim/src/rl/env.ts`: a gym-style wrapper over one seat — `reset(seed, hero, set)`, `observe()`,
    `legalMask()`, `step(actionIndex)`; every step goes through `reduce`; fights through the existing seat runner.
    Discrete action space (~120 with masking): buy slot *i*, sell *i*, play hand *i* → board pos *j*, move *i* → *j*,

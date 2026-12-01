@@ -7,6 +7,7 @@
  * `--policy random`: every seat is EXTERNAL — the main thread picks a seeded random legal index per env from the shared
  * masks and steps the whole batch (the trainer's loop, IPC included). `--policy <pilot id>` (greedy / generalist /
  * strategist): every seat is a SeatPilot inside the workers (what a frozen-opponent league or a balance job costs).
+ * `--policy random-inproc`: the random policy seated INSIDE the workers (the env's own cost, no batching / IPC).
  * The owner's machine has hard power cuts under sustained parallel load: keep `--workers` ≤ 4 and `--seconds` ≤ 60
  * locally (the CLI refuses more without `--i-know`).
  */
@@ -37,7 +38,7 @@ async function main(): Promise<void> {
   const seats = mode === 'pinned' ? [0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const config: PoolConfig = {
     mode, setId, envCount: workers * envsPerWorker, workers, seedBase: 1000, maskMode, ...(maxRounds ? { maxRounds } : {}),
-    ...(external ? {} : { inProcess: Object.fromEntries(seats.map((s) => [s, policy])) }),
+    ...(external ? {} : { inProcess: Object.fromEntries(seats.map((s) => [s, policy === 'random-inproc' ? 'random' : policy])) }),
   };
   const pool = new EnvPool(config);
   const t0 = performance.now();
@@ -61,7 +62,7 @@ async function main(): Promise<void> {
       for (let e = 0; e < config.envCount; e++) { if (pool.meta[e * META_F + META.rejected]) rejected++; else steps++; }
     }
   } else {
-    while (performance.now() - t0 < seconds * 1000) await pool.runEpisodes(1);
+    await pool.runFor(seconds * 1000);
   }
   const wall = (performance.now() - t0) / 1000;
   await pool.close();

@@ -54,7 +54,8 @@ export interface WorkerInit {
 export type WorkerCommand =
   | { op: 'reset' }
   | { op: 'step'; actions: Int32Array | number[] }
-  | { op: 'runEpisodes'; count: number };
+  | { op: 'runEpisodes'; count: number }
+  | { op: 'runFor'; ms: number };
 
 /** One finished lobby. `finalRewards` / `placements` are per seat (index = seat). */
 export interface EpisodeStats {

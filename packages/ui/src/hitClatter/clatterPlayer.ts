@@ -2,7 +2,7 @@ import { pixiFx } from '../pixiFx';
 import { combatHeld } from '../combatHold';
 import { onCombatHardStop } from '../combatHardStop';
 import { prefersReducedMotion } from '../heroAttack/easing';
-import { REST_POSE, clatterLengthMs, clatterPose, clatterSlaps, type ClatterInput, type ClatterPose } from './clatterPose';
+import { REST_POSE, clatterLandings, clatterLengthMs, clatterPose, clatterSlaps, type ClatterInput, type ClatterPose } from './clatterPose';
 import { getHitClatterConfig } from './hitClatterConfig';
 
 /**
@@ -25,9 +25,10 @@ export function clatterKeyframes(h: number, input: ClatterInput): Keyframe[] {
   const { perspective } = getHitClatterConfig();
   const pose: ClatterPose = { ...REST_POSE };
   const alongY = Math.abs(input.dir.y) >= Math.abs(input.dir.x); // the smear runs along the blow
+  const lands = clatterLandings(input);
   const frames: Keyframe[] = [];
-  for (let t = 0; t < end; t += FRAME) frames.push({ offset: t / end, transform: css(clatterPose(t, h, input, pose), perspective, alongY), easing: 'linear' });
-  frames.push({ offset: 1, transform: css(clatterPose(end, h, input, pose), perspective, alongY), easing: 'linear' });
+  for (let t = 0; t < end; t += FRAME) frames.push({ offset: t / end, transform: css(clatterPose(t, h, input, pose, lands), perspective, alongY) });
+  frames.push({ offset: 1, transform: css(clatterPose(end, h, input, pose, lands), perspective, alongY) });
   return frames;
 }
 

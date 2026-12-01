@@ -174,7 +174,7 @@ describe('playContactImpact — the impact-dust def', () => {
 
 /** R-HIT-CLATTER-01: the dust grows by the hit's tier, on top of what `power` does to it. */
 describe('playContactImpact: dust by tier', () => {
-  it.each([[0, 1], [49, 1], [50, 1.25], [149, 1.25], [150, 1.6], [499, 1.6], [500, 2]])('%i damage multiplies it by %f', (damage, mult) => {
+  it.each([[0, 1], [49, 1], [50, 1.25], [149, 1.25], [150, 1.6], [499, 1.6], [500, 2.6]])('%i damage multiplies it by %f', (damage, mult) => {
     vi.spyOn(sfx, 'hit').mockImplementation(() => {});
     vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
     playContactImpact(fakeDefender(), 10, 0, 1.4, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);

@@ -199,9 +199,9 @@ describe('clatterKeyframes', () => {
     expect(k[0]!.offset).toBe(0);
     expect(k[k.length - 1]!.offset).toBe(1);
     expect(k[0]!.transform).toBe(k[k.length - 1]!.transform);
-    expect(k[0]!.transform).toBe('perspective(600px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000, 1.0000)');
+    expect(k[0]!.transform).toBe('perspective(420px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000, 1.0000)');
     for (let i = 1; i < k.length; i++) expect(Number(k[i]!.offset)).toBeGreaterThan(Number(k[i - 1]!.offset));
-    for (const f of k) expect(Object.keys(f).sort()).toEqual(['easing', 'offset', 'transform']);
+    for (const f of k) expect(Object.keys(f).sort()).toEqual(['offset', 'transform']);
     expect(new Set(k.map((f) => f.transform)).size).toBeGreaterThan(20);
   });
 });

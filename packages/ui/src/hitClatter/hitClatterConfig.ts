@@ -66,14 +66,14 @@ export interface HitClatterConfig {
 }
 
 const DEFAULTS: HitClatterConfig = {
-  tiltMin: 7, tiltMax: 34, spinMin: 2, spinMax: 14, ringMin: 260, ringMax: 760, perspective: 600,
-  rockFirst: 0.2, rockGap: 0.2, rockQuicken: 0.74, rockFade: 0.7, throwTilt: 1.35, skitter: 0.07, bounce: 0.14, blockedStrength: 0.15,
+  tiltMin: 7, tiltMax: 34, spinMin: 2, spinMax: 22, ringMin: 260, ringMax: 760, perspective: 420,
+  rockFirst: 0.3, rockGap: 0.17, rockQuicken: 0.8, rockFade: 0.85, throwTilt: 1.5, skitter: 0.13, bounce: 0.22, blockedStrength: 0.15,
   adjacentShare: 0.8, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
-  waitLarge: 130, waitMassive: 240, waitMax: 320,
-  powerMax: 1.5, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
-  knockMin: 0.07, knockMax: 0.55, knockMs: 110, squash: 0.08, kickPx: 24, kickMs: 280,
-  flashAlpha: 0.3, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.35, puffScale: 1,
-  smear: 0.24, powerSmall: 0.3, powerMedium: 0.6, powerLarge: 0.85, powerMassive: 1.2, massiveRestMs: 900, crashGain: 0.4,
+  waitLarge: 130, waitMassive: 190, waitMax: 320,
+  powerMax: 1.5, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2.6, thudGain: 0.35, shakeOn: 1,
+  knockMin: 0.07, knockMax: 0.55, knockMs: 110, squash: 0.08, kickPx: 38, kickMs: 280,
+  flashAlpha: 0.3, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1.6, curve: 1.35, puffScale: 1,
+  smear: 0.24, powerSmall: 0.3, powerMedium: 0.6, powerLarge: 0.7, powerMassive: 1.2, massiveRestMs: 900, crashGain: 0.4,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 

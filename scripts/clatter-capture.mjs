@@ -124,7 +124,7 @@ async function sheet(frames, crop, title, file, cols, cellW) {
 
 let server = null;
 let browser = null;
-try {
+run: try {
   fs.mkdirSync(OUT, { recursive: true });
   let origin = arg('url', '');
   if (!origin) {
@@ -142,6 +142,8 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  // --dials '{"puffScale":0}': start with these Hit Clatter dials (the tuner's own saved-dials key, DEV only).
+  if (arg('dials', '')) await page.addInitScript(`localStorage.setItem('ascent.hitClatter', ${JSON.stringify(arg('dials', ''))})`);
   log(`opening ${url.href}`);
   await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction('window.__clatterLab && window.__clatterLab.ready === true', null, { timeout: 240000 });
@@ -156,6 +158,45 @@ try {
   await settle(2500);
   await page.screenshot({ path: path.join(OUT, 'board.png') });
   const cdp = await page.context().newCDPSession(page);
+
+  // --perf: what the clatter costs. The same volley of massive hits (one every 350 ms, cleaves included) with the
+  // clatter ON and with it OFF (reduced motion: no clatter, the old squash), judged on main-thread work per second
+  // (CDP, display-independent) and on the rAF intervals. A dev-server build, so read the two against each other.
+  if (flag('perf')) {
+    await cdp.send('Performance.enable');
+    if (arg('css', '')) await page.addStyleTag({ content: arg('css', '') });
+    if (arg('eval', '')) await page.evaluate(arg('eval', ''));
+    const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+    const volley = async (label, reduced) => {
+      if (!flag('steady')) await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+      await page.evaluate('window.__clatterLab.clear()');
+      await settle(600);
+      const before = await metrics();
+      const dts = await page.evaluate(`new Promise((done) => {
+        const dts = []; let last = performance.now(); let n = 0; const t0 = last;
+        window.__loaf = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__loaf.push({ at: Math.round(e.startTime - t0), dur: Math.round(e.duration), block: Math.round(e.blockingDuration), render: Math.round(e.startTime + e.duration - e.renderStart), style: Math.round(e.startTime + e.duration - e.styleAndLayoutStart), scripts: e.scripts.map((x) => Math.round(x.duration) + 'ms ' + x.invokerType + ' ' + (x.sourceFunctionName || x.invoker) + ' ' + (x.sourceURL || '').split('/').slice(-2).join('/').split('?')[0]) }); }).observe({ type: 'long-animation-frame', buffered: false }); } catch {}
+        const hit = () => { window.__clatterLab.hit(2000, { target: 1 + (n % 5), from: 1 + ((n * 3) % 5), cleave: n % 3 === 0 }); n++; };
+        hit(); const iv = setInterval(hit, 350);
+        const tick = (t) => { dts.push(t - last); last = t; if (t - t0 < 8400) requestAnimationFrame(tick); else { clearInterval(iv); done(dts); } };
+        requestAnimationFrame(tick);
+      })`);
+      const after = await metrics();
+      for (const e of await page.evaluate('window.__loaf')) log(`   LoAF @${e.at} ${e.dur}ms (render ${e.render}, style+layout ${e.style}) ${e.scripts.join(' | ')}`);
+      { let at = 0; const slow = []; for (const d of dts) { at += d; if (d > 8) slow.push(`${d.toFixed(0)}ms@${at.toFixed(0)}`); } if (slow.length) log(`   slow frames: ${slow.join(' ')}`); }
+      const sorted = [...dts].sort((x, y) => x - y);
+      const q = (f) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * f))];
+      const secs = 8.4;
+      const per = (k) => (((after[k] - before[k]) * 1000) / secs).toFixed(1);
+      log(`${label}: frames ${dts.length}  median ${q(0.5).toFixed(2)} ms  p95 ${q(0.95).toFixed(2)}  p99 ${q(0.99).toFixed(2)}  worst ${sorted[sorted.length - 1].toFixed(2)}  >8ms ${dts.filter((d) => d > 8).length}  >16ms ${dts.filter((d) => d > 16).length}  |  per second: task ${per('TaskDuration')} ms, script ${per('ScriptDuration')}, style ${per('RecalcStyleDuration')}, layout ${per('LayoutDuration')}`);
+    };
+    if (flag('steady')) { for (let k = 1; k <= 5; k++) await volley(`clatter ON  ${k}`, false); break run; }
+    await volley('warm-up      ', false);
+    await volley('clatter OFF  ', true);
+    await volley('clatter ON   ', false);
+    await volley('clatter OFF 2', true);
+    await volley('clatter ON  2', false);
+    break run;
+  }
 
   /** Page px around the lab units `pick` keeps, plus room for a tilted card. */
   const cropOf = (pick, pad) => page.evaluate(`(() => {

@@ -18,17 +18,17 @@ describe('hit tiers', () => {
     expect(hitStrength(99999)).toBe(1);
   });
   it('the death wait starts at large and grows', () => {
-    expect([0, 149, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, 0, 130, 240, 320, 320]);
+    expect([0, 149, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, 0, 130, 190, 320, 320]);
     expect(deathWaitMs(300)).toBeGreaterThan(130);
-    expect(deathWaitMs(300)).toBeLessThan(240);
+    expect(deathWaitMs(300)).toBeLessThan(190);
   });
   it('the hit effects step up in size with each hit size', () => {
-    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([0.3, 0.3, 0.6, 0.85, 1.2, 1.5, 1.5]);
+    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([0.3, 0.3, 0.6, 0.7, 1.2, 1.5, 1.5]);
     expect(hitPowerFor(20)).toBeGreaterThan(0.3);
     expect(hitPowerFor(20)).toBeLessThan(0.6);
   });
   it('dust steps up by tier', () => {
-    expect((['small', 'medium', 'large', 'massive'] as const).map(dustScale)).toEqual([1, 1.25, 1.6, 2]);
+    expect((['small', 'medium', 'large', 'massive'] as const).map(dustScale)).toEqual([1, 1.25, 1.6, 2.6]);
   });
   it('every dial has a range that holds its default, and a set value resets', () => {
     for (const k of Object.keys(HIT_CLATTER_DEFAULTS) as (keyof typeof HIT_CLATTER_DEFAULTS)[]) {
@@ -108,7 +108,7 @@ describe('clatterPose', () => {
     expect(at(80).stretch).toBeLessThan(1.01);
     for (let t = 1; t < clatterLengthMs(0.8); t += 3) {
       expect(at(t).scale, String(t)).toBeGreaterThan(0.9);
-      expect(at(t).scale, String(t)).toBeLessThan(1.2);
+      expect(at(t).scale, String(t)).toBeLessThan(1.3);
     }
   });
   it('rocks edge to edge: flat at every landing, tipped the other way after each, smaller every time', () => {

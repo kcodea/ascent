@@ -77,7 +77,8 @@ export function clatterLandings(input: ClatterInput): number[] {
   return out;
 }
 
-export function clatterPose(t: number, h: number, input: ClatterInput, out: ClatterPose = { ...REST_POSE }): ClatterPose {
+/** `lands`: this input's `clatterLandings`, when the caller samples many times (so they are worked out once). */
+export function clatterPose(t: number, h: number, input: ClatterInput, out: ClatterPose = { ...REST_POSE }, lands?: readonly number[]): ClatterPose {
   const c = getHitClatterConfig();
   const s = input.strength;
   const end = clatterLengthMs(s);
@@ -92,7 +93,7 @@ export function clatterPose(t: number, h: number, input: ClatterInput, out: Clat
   const spin = lerp(c.spinMin, c.spinMax, punch);
 
   // WHICH ROCK: `i` counts the rocks (0 = the throw), `u` is how far through it (0 and 1 are landings, flat).
-  const lands = clatterLandings(input);
+  lands ??= clatterLandings(input);
   let i = 0;
   while (i < lands.length && t >= lands[i]!) i++;
   let arc = 0;   // 0 at a landing, 1 at the top of the rock

@@ -18,7 +18,7 @@
 import type { SetId } from '@game/content';
 import { HERO_INDEX, playableHeroes } from '../heroes';
 import { DEFAULT_LOBBY_RULES } from '../lobby/lobby';
-import { boardIntel, closeRunLobbyRound, hitSeat, knockOutIfDead, pairRunLobby, type LobbySeatState, type RunLobby, type SeatIntel } from '../lobby/runLobby';
+import { boardIntel, closeRunLobbyRound, ghostSeatFor, hitSeat, knockOutIfDead, pairRunLobby, type LobbySeatState, type RunLobby, type SeatIntel } from '../lobby/runLobby';
 import { lossDamageCap } from '../reducer';
 import type { ScoutedBoard, ScoutedSeat } from '../productionBots/scout';
 import type { LobbyEncounter } from '../lobby/types';
@@ -27,7 +27,7 @@ import { createRun, mixSeed, runTribesForSeed, type RunState } from '../state';
 import { snapshotBoard } from '../snapshot';
 import type { CardLineage } from './effectsFromTransition';
 import { prepareAndFight, prepareAndFightGhost, type FightRules, type GhostSide } from './seatRunner';
-import { playRecruitTurn } from './seatRunner';
+import { drive, recruitTurnSteps, type DecisionSteps } from './seatRunner';
 import type { BalanceRecorder, ExperimentIdentity, ExperimentManifest, LobbyRecord, RoundRecord, SeatContext, SeatPilot } from './types';
 
 /** Recruit actions a seat may take per turn before it is failed, when the manifest does not say. */
@@ -156,6 +156,21 @@ export function runSelfPlayLobby(
   recorder: BalanceRecorder,
   identity: ExperimentIdentity,
 ): LobbyRecord {
+  return drive(selfPlayLobbySteps(manifest, seed, pilotFor, recorder, identity));
+}
+
+/**
+ * `runSelfPlayLobby` as a decision generator (RL Phase 0, 2026-12-01): the same lobby, yielding every seat decision
+ * (`DecisionRequest`, seats in order within a round) instead of calling `pilot.decide` itself. `pilotFor` still names
+ * each seat's pilot (its `id` / `lineOf` ride the records); whoever drives the generator decides who answers.
+ */
+export function* selfPlayLobbySteps(
+  manifest: ExperimentManifest,
+  seed: number,
+  pilotFor: (seatIdx: number) => SeatPilot,
+  recorder: BalanceRecorder,
+  identity: ExperimentIdentity,
+): DecisionSteps<LobbyRecord> {
   const rules = { ...DEFAULT_LOBBY_RULES, ...(manifest.maxRounds !== undefined ? { maxRounds: manifest.maxRounds } : {}) };
   const fightRules: FightRules = manifest.fightRules ?? 'corrected';
   const maxActionsPerTurn = manifest.maxActionsPerTurn ?? DEFAULT_MAX_ACTIONS_PER_TURN;
@@ -210,7 +225,7 @@ export function runSelfPlayLobby(
     const round = table.round;
     const living = seats.filter((s) => s.state.alive);
     // Pair FIRST: the pairing is a pure function of the table, so it is what a seat could scout while shopping.
-    const { pairs, bye } = pairRunLobby(table);
+    const { pairs, bye } = pairRunLobby(table, { ghostSeat: (l, id) => ghostSeatFor(l, id, (s) => !!byId.get(s.id)?.lastFought) });
     const opponentOf = new Map<string, Seat | null>();
     for (const [a, b] of pairs) { opponentOf.set(a.id, byId.get(b.id)!); opponentOf.set(b.id, byId.get(a.id)!); }
     const ghost = bye ? ghostOf(seats, round) : null;
@@ -221,7 +236,7 @@ export function runSelfPlayLobby(
       const foe = opponentOf.get(seat.state.id) ?? null;
       const before = seat.run;
       const line = seat.pilot.lineOf?.(seat.state.id);
-      const turn = playRecruitTurn(seat.run, seat.pilot, { seatId: seat.state.id, round, scoutedOpponent: foe?.run.lastCombat ?? null, ...(line ? { line } : {}), ...selfPlayScout(seat, foe, ghost, living, round) }, rec, { maxActionsPerTurn, lobbyId, lineage: seat.lineage });
+      const turn = yield* recruitTurnSteps(seat.run, seat.pilot, { seatId: seat.state.id, round, scoutedOpponent: foe?.run.lastCombat ?? null, ...(line ? { line } : {}), ...selfPlayScout(seat, foe, ghost, living, round) }, rec, { maxActionsPerTurn, lobbyId, lineage: seat.lineage });
       seat.run = turn.run;
       if (turn.failure) { fail(turn.failure); break; }
       // Gold spent this turn is the run's own counter (reset by the turn rollover, so read it now); unspent is

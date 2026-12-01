@@ -659,7 +659,20 @@ export const NO_REPEAT_ROUNDS = 3;
  * refuses to pair them would deadlock the round. So a seat inside the window is scored as heavily penalised but
  * still selectable, and it only gets picked when nothing else is left.
  */
-export function pairRunLobby(lobby: RunLobby): { pairs: [LobbySeatState, LobbySeatState][]; bye: LobbySeatState | null } {
+/** `pairRunLobby` options. */
+export interface PairOptions {
+  /**
+   * Which fallen seat a bye candidate's ghost would be — the ONLY thing the pairing reads off the ghost (for the
+   * rematch veto). Default: `ghostFor(lobby, id)?.seat`, which also builds the ghost's BOARD through the seat's driver.
+   * A caller whose seats have no driver to consult (the balance self-play lobby: every seat is a live run, and the
+   * default would replay a production bot's whole run with search to build a board nobody reads — measured
+   * 2026-12-01 at 10+ s per elimination) passes `ghostSeatFor` with its own "has a board" rule. Same seat whenever
+   * the board rule agrees, so the pairing is unchanged.
+   */
+  ghostSeat?: (lobby: RunLobby, forSeatId: string) => LobbySeatState | null;
+}
+
+export function pairRunLobby(lobby: RunLobby, opts: PairOptions = {}): { pairs: [LobbySeatState, LobbySeatState][]; bye: LobbySeatState | null } {
   const rng = makeRng(lobby.seed ^ (lobby.round * 0x9e3779b9));
   const pool = lobby.seats.filter((s) => s.alive);
   for (let i = pool.length - 1; i > 0; i--) {
@@ -746,8 +759,8 @@ export function pairRunLobby(lobby: RunLobby): { pairs: [LobbySeatState, LobbySe
       search(pool.filter((x) => x.id !== cand.id), [], 0);
       // A bye whose ghost can only be a rematch (the candidate just fought / eliminated the only ghost on offer)
       // costs as much as a live rematch, so another eligible seat takes the bye instead (owner 2026-09-19).
-      const g = ghostFor(lobby, cand.id);
-      const ghostRematch = g && ghostIsRematch(lobby, cand.id, g.seat) ? 1e6 : 0;
+      const gSeat = opts.ghostSeat ? opts.ghostSeat(lobby, cand.id) : (ghostFor(lobby, cand.id)?.seat ?? null);
+      const ghostRematch = gSeat && ghostIsRematch(lobby, cand.id, gSeat) ? 1e6 : 0;
       const total = bestCost + (byeCount.get(cand.id) ?? 0) * 10_000 + ghostRematch;
       if (total < bestTotal) { bestTotal = total; byePairs = bestPairs; bye = cand; }
     }
@@ -786,6 +799,24 @@ export function ghostFor(lobby: RunLobby, forSeatId?: string): { seat: LobbySeat
       // The board it had the round it DIED — not its final recorded board, and not a fresh one for this round.
       const board = d?.prepare(seat.eliminatedRound!) ?? d?.finalBoard?.() ?? null;
       if (board) return { seat, board };
+    }
+    return null;
+  };
+  return pick(true) ?? pick(false);
+}
+
+/**
+ * `ghostFor`'s SEAT choice without building a board: the most recently fallen seat (strictly before this round) that
+ * `hasBoard` accepts, skipping a rematch ghost unless every candidate is one — exactly `ghostFor`'s order and rule.
+ */
+export function ghostSeatFor(lobby: RunLobby, forSeatId: string | undefined, hasBoard: (seat: LobbySeatState) => boolean): LobbySeatState | null {
+  const fallen = lobby.seats
+    .filter((x) => !x.alive && x.eliminatedRound !== undefined && x.eliminatedRound < lobby.round)
+    .sort((a, b) => (b.eliminatedRound ?? 0) - (a.eliminatedRound ?? 0));
+  const pick = (skipRematch: boolean): LobbySeatState | null => {
+    for (const seat of fallen) {
+      if (skipRematch && forSeatId && ghostIsRematch(lobby, forSeatId, seat)) continue;
+      if (hasBoard(seat)) return seat;
     }
     return null;
   };

@@ -33,7 +33,7 @@ import type {
  *  - the LIVE buy price of every offer (`offerBuyPrice`), not the printed one.
  */
 
-const cardView = (c: BoardCard): BotCardView => ({
+export const botCardView = (c: BoardCard): BotCardView => ({
   uid: c.uid,
   cardId: c.cardId,
   tribe: c.tribe,
@@ -51,7 +51,7 @@ const cardView = (c: BoardCard): BotCardView => ({
   ...(c.attachments ? { attachments: c.attachments } : {}),
 });
 
-const offerView = (s: RunState, o: ShopCard): BotOfferView => {
+export const botOfferView = (s: RunState, o: ShopCard): BotOfferView => {
   const def = CARD_INDEX[o.cardId];
   const spell = !!def?.spell;
   // `offerBuyStats` folds in any buffs applied to the OFFER while it sat in the tavern (a hero power, Apples,
@@ -94,7 +94,7 @@ function pendingTargets(s: RunState): string[] {
 }
 
 /** The one decision the run is blocked on, if any. Everything else is illegal until it's answered. */
-function mandatoryOf(s: RunState): BotMandatoryDecision | null {
+export function botMandatoryOf(s: RunState): BotMandatoryDecision | null {
   if (s.discover?.length) return { kind: 'discover', options: [...s.discover] };
   if (s.chooseOne) {
     if (s.chooseOne.equipmentId) {
@@ -132,7 +132,7 @@ function mandatoryOf(s: RunState): BotMandatoryDecision | null {
 const SHOP_TARGET_POWERS = new Set<string>(['archive']);
 
 /** The wielded powers, with the reducer's availability gates mirrored so a candidate is rarely a wasted node. */
-function powersOf(s: RunState): BotPowerView[] {
+export function botPowersOf(s: RunState): BotPowerView[] {
   return activePowers(s).slice(0, 2).map((power, i): BotPowerView => {
     const slot = i === 1 ? 1 : 0;
     const heroUses = (slot === 1 ? s.heroPowerUses2 : s.heroPowerUses) ?? 0;
@@ -161,7 +161,7 @@ function powersOf(s: RunState): BotPowerView[] {
   });
 }
 
-function equipmentOf(s: RunState): BotEquipmentView[] {
+export function botEquipmentOf(s: RunState): BotEquipmentView[] {
   const e = equipmentState(s);
   return e.available.flatMap((g): BotEquipmentView[] => {
     const def = EQUIPMENT_INDEX[g.equipmentId];
@@ -192,7 +192,7 @@ function starformOf(s: RunState): BotStarformView | null {
 }
 
 export function toBotVisibleState(s: RunState): BotVisibleState {
-  const powers = powersOf(s);
+  const powers = botPowersOf(s);
   const economy: BotEconomyView = {
     gold: s.embers,
     maxGold: s.maxEmbers,
@@ -237,19 +237,19 @@ export function toBotVisibleState(s: RunState): BotVisibleState {
     wave: s.wave,
     economy,
     hero: heroView,
-    board: s.board.map(cardView),
-    hand: s.hand.map(cardView),
-    shop: s.shop.map((o) => offerView(s, o)),
-    spellOffer: s.spell ? offerView(s, s.spell) : null,
+    board: s.board.map(botCardView),
+    hand: s.hand.map(botCardView),
+    shop: s.shop.map((o) => botOfferView(s, o)),
+    spellOffer: s.spell ? botOfferView(s, s.spell) : null,
     frozen: !!s.frozen,
     runCounters,
     auras,
     runes: [...(s.ownedRunes ?? [])],
     quests: (s.activeQuests ?? []).map((q) => ({ questId: q.questId, progress: q.progress, completed: q.completed })),
-    equipment: equipmentOf(s),
+    equipment: botEquipmentOf(s),
     starform: starformOf(s),
     friendly: friendlyCombatSideOf(s),
-    mandatoryDecision: mandatoryOf(s),
+    mandatoryDecision: botMandatoryOf(s),
     opponentKnowledge: [], // Ticket 7
   };
 }

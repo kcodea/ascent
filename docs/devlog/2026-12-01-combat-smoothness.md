@@ -25,3 +25,24 @@ Found and fixed (R-COMBAT-SLOT-HOLD-01, R-COMBAT-GHOST-CLOSE-01, R-COMBAT-ROW-CA
 
 Not a game bug: the ~270ms "freeze" when a second Pup lands, seen in the screencast captures, is the recorder. A Chrome
 trace over the same moment shows all 743 frames committed and drawn (no gap over 40ms, paint/raster under 1ms).
+
+## Pass 2 (owner: "look at the REST of combat … fix the combat stuff")
+
+Found by a board probe (400 random fights, every beat: silent removals/appearances, survivor reorders, ghost churn, rows
+over 7) plus live runs with the speed ramp on (cut-short animations, one-frame jumps >20px, long frames):
+- **Animations cut by the next beat** (the biggest): anim classes live one beat and a dying body is dropped the beat after
+  its death, so a fast next beat cut a death's collapse (51px snap), a summon's opening (41px snap), a Rise pop (cut by its
+  own swing). Now time-based holds in `useCombatReplay`: a dropped dying body LINGERS (same element, same class) until its
+  collapse ends; an entrance token (`summoned`, `reborn`) stays through later beats until played. Upper-bound durations
+  (`dyingCollapseMs`, `entranceMs`), cleared on seek / Skip / turbo / done (R-COMBAT-ANIM-LIFETIME-01).
+- **Same-beat death + own summon** (a regression from pass 1): holdslot + inslot both applied, a slot too wide for a beat.
+  The hold now needs the summon in a LATER beat.
+- **Fel Spikes closed and reopened** on a quiet beat between its death and first volley: a gone body that still sources
+  damage later keeps its slot until its last hit (`lastDealtOf`).
+- **Rise return swapped two minions**: the replay placed a dead Rise body's tokens right of it, the sim returns the body
+  right of `after`. Its tokens from `after` on now go to its LEFT, newest leftmost (`riseLeftTokens`), matching the sim.
+- The attack glow class used to be set after the entrance hold and overwrote a Rise return's pop; it is set first now.
+
+Checked and NOT jank: rows dropping 3+ slots in one beat (mass deaths animate together); an attacker's lunge recoil.
+Found, not fixed here: the first fight of a session drops ~100ms at its end to a one-time GPU shader compile (an end-of-
+fight effect's first draw; main thread idle). A warm-up of those effects at load belongs in its own FX-side PR.

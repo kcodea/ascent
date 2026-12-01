@@ -67,6 +67,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'A minion with Rise comes back in its own spot without the row jumping.',
           'The spot Fel Spikes leaves closes smoothly after its last volley.',
           'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
         ],
       },
       {

@@ -5,7 +5,7 @@ import { CARD_INDEX, poolFor } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } from '@game/core';
 import { replayBeats, replayOrder } from './choreo/replayOrder';
 import { hoistDoomedDeaths } from './choreo/doomedDeaths';
-import { killedByCleave, makeFrameFolder, slotSummonsOf } from './useCombatReplay';
+import { dyingCollapseMs, entranceMs, entranceToken, killedByCleave, makeFrameFolder, slotSummonsOf } from './useCombatReplay';
 
 /**
  * COMBAT SMOOTHNESS (owner + Mike 2026-12-01, recorded before/after at 60fps):
@@ -102,6 +102,63 @@ describe('R-COMBAT-ROW-CAP-01: a row never draws more than 7', () => {
     }
     expect(worst).toBeLessThanOrEqual(7);
   }, 120000);
+});
+
+describe('the pass 2 fixes (owner 2026-12-01: "fix the combat stuff")', () => {
+  it("a sprayer's slot is held CONTINUOUSLY from its death to its last volley (no close and reopen on a quiet beat)", () => {
+    for (const seed of [4, 62]) {
+      const pool = poolFor(seed === 4 ? 'set2' : 'set5').buyable.filter((c) => (c.tier ?? 1) <= 6);
+      const rng = makeRng(seed * 7919 + (seed === 62 ? 3 : 0));
+      const n = 3 + Math.floor(rng.next() * 5);
+      const pick = (): BoardMinion => { const d = pool[Math.floor(rng.next() * pool.length)]!; return bm(d.id, d.attack, d.health, [...d.keywords]); };
+      const r = fight(Array.from({ length: 7 }, pick), Array.from({ length: n }, pick), seed);
+      const fs = frames(r).frames;
+      for (const side of ['player', 'enemy'] as const) {
+        const seen = new Map<string, number[]>(); // ghost uid -> beats it is drawn on
+        fs.forEach((f, k) => { for (const u of f[side]) if (u.ghost) (seen.get(u.uid) ?? seen.set(u.uid, []).get(u.uid)!).push(k); });
+        for (const [uid, ks] of seen) expect(ks.at(-1)! - ks[0]! + 1, `${uid} held without a gap`).toBe(ks.length);
+      }
+    }
+  });
+
+  it('no two surviving minions ever swap places between beats (a Rise return lands where its slot was held)', () => {
+    for (const setId of ['set2', 'set5'] as const) {
+      const pool = poolFor(setId).buyable.filter((c) => (c.tier ?? 1) <= 6);
+      for (let seed = 1; seed <= 200; seed++) {
+        const rng = makeRng(seed * 7919 + (setId === 'set5' ? 3 : 0));
+        const n = 3 + Math.floor(rng.next() * 5);
+        const pick = (): BoardMinion => { const d = pool[Math.floor(rng.next() * pool.length)]!; return bm(d.id, d.attack, d.health, [...d.keywords]); };
+        const fs = frames(fight(Array.from({ length: 7 }, pick), Array.from({ length: n }, pick), seed)).frames;
+        for (let k = 1; k < fs.length; k++) for (const side of ['player', 'enemy'] as const) {
+          const now = new Set(fs[k]![side].map((u) => u.uid)), before = new Set(fs[k - 1]![side].map((u) => u.uid));
+          const a = fs[k - 1]![side].filter((u) => now.has(u.uid)).map((u) => u.uid).join();
+          const b = fs[k]![side].filter((u) => before.has(u.uid)).map((u) => u.uid).join();
+          expect(b, `${setId} seed ${seed} beat ${k} ${side}`).toBe(a);
+        }
+      }
+    }
+  }, 120000);
+
+  it('the animation-lifetime holds mirror styles.css (R-COMBAT-ANIM-LIFETIME-01)', () => {
+    expect(dyingCollapseMs('dying')).toBe(460); // --death-hold 0.14s + --death-dur 0.32s
+    expect(dyingCollapseMs('dying returning')).toBe(800);
+    expect(dyingCollapseMs('dying dr')).toBe(700);
+    expect(dyingCollapseMs('dying dr returning')).toBe(1040);
+    for (const held of ['dying rising', 'dying dr holdecho', 'dying holdslot', 'dying dr returning holdslot']) expect(dyingCollapseMs(held)).toBe(0);
+    expect(entranceToken('buffed')).toBeNull();
+    expect(entranceToken('summoned inslot')).toBe('summoned inslot');
+    expect(entranceToken('reborn risetint-blue')).toBe('reborn risetint-blue');
+    expect(entranceMs('summoned', 1)).toBe(340);
+    expect(entranceMs('reborn', 2)).toBe(700); // risepop is a fixed 0.7s
+    const css = readFileSync(fileURLToPath(new URL('./styles.css', import.meta.url)), 'utf8');
+    expect(css).toContain('--death-hold: calc(0.14s / var(--combat-speed, 1))');
+    expect(css).toContain('--death-dur: calc(0.32s / var(--combat-speed, 1))');
+    expect(css).toContain('.unit.dying.dr { animation-delay: calc(0.38s / var(--combat-speed, 1)); }');
+    expect(css).toContain('.unit.dying.dr.returning { animation-delay: calc(0.72s / var(--combat-speed, 1)); }');
+    expect(css).toContain('.unit.dying.returning { animation-delay: calc(0.48s / var(--combat-speed, 1)); }');
+    expect(css).toContain('.unit.summoned { animation: summonexpand calc(0.34s / var(--combat-speed, 1)) ease; }');
+    expect(css).toContain('.unit.reborn .card { width: var(--unit-w, var(--cw)); animation: risepop 0.7s');
+  });
 });
 
 describe('death / summon / Rise CSS contract', () => {

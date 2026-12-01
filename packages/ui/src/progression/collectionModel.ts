@@ -119,12 +119,36 @@ export function rarityCounts(items: readonly CosmeticDef[], owned: ReadonlySet<s
   return out;
 }
 
-/** `isNew` is the NEW badge's own test; the NEW filter shows nothing without it. */
+/** `isNew` is the NEW badge's own test; the NEW filter shows nothing without it. `targetId` (the Minions tab's "one
+ *  minion" picker, owner 2026-11-30) keeps only the skins made for that one card / hero. */
 export function filterAlbum(
   items: readonly CosmeticDef[], owned: ReadonlySet<string>, show: ShowFilter, rarity: RarityFilter, isNew?: (c: CosmeticDef) => boolean,
+  targetId?: string | null,
 ): CosmeticDef[] {
   const showOk = (c: CosmeticDef): boolean => (show === 'all' ? true : show === 'new' ? !!isNew?.(c) : (show === 'owned') === owned.has(c.id));
-  return items.filter((c) => (rarity === 'all' || c.rarity === rarity) && showOk(c));
+  return items.filter((c) => (rarity === 'all' || c.rarity === rarity) && showOk(c) && (!targetId || c.target?.id === targetId));
+}
+
+/** One minion (or hero) that has skins in an album: its name, how many of its skins you own, and its skins' names. */
+export interface SkinTarget { id: string; name: string; owned: number; total: number; skins: readonly string[] }
+
+/**
+ * THE MINIONS A SKIN ALBUM DRESSES (owner 2026-11-30: "a dropdown with search bar where you can actually search all skins
+ * related to a single minion, both owned and not owned"). One entry per target that has at least one skin in `items`,
+ * A to Z by name. It reads the ALBUM, so a retired skin or a Secret one you do not own never adds a minion to the list.
+ */
+export function skinTargets(items: readonly CosmeticDef[], owned: ReadonlySet<string>): SkinTarget[] {
+  const by = new Map<string, { id: string; name: string; owned: number; total: number; skins: string[] }>();
+  for (const c of items) {
+    const id = c.target?.id;
+    if (!id) continue;
+    let t = by.get(id);
+    if (!t) { t = { id, name: skinTargetName(c) ?? id, owned: 0, total: 0, skins: [] }; by.set(id, t); }
+    t.total++;
+    if (owned.has(c.id)) t.owned++;
+    t.skins.push(c.name);
+  }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** How an item is found, in plain words for the detail panel. */

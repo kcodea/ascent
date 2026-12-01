@@ -17,11 +17,11 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
-import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSelect, PhTabs, PhToggleChip } from '../../partyHome/kit';
 import { takeCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { MenuMedal } from '../../menuIcons';
 import { sfx } from '../../sfx';
@@ -38,7 +38,7 @@ import { CratesOfflinePh } from './CrateShopPh';
 import { ChestPicture } from '../ChestPicture';
 import { chestFloorOf, type ChestTier } from '../crateFx/chestTiers';
 import type { CrateQueueItem } from '../CrateOpener';
-import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter } from '../collectionModel';
+import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter, type SkinTarget } from '../collectionModel';
 import { CategoryIcon, EmoteSlotRow, FramePreview, LockGlyph, PLATE_SAMPLE_CARD, plateLookOf } from '../CollectionScreen';
 import { InlinePlateCard } from '../SkinCardPreview';
 import { startEmoteDrag } from './emoteDrag';
@@ -57,6 +57,9 @@ export interface CollectionPhView {
   categories: readonly CosmeticCategory[]; category: CosmeticCategory; pickCategory: (c: CosmeticCategory) => void;
   owned: ReadonlySet<string>; newIn: (c: CosmeticCategory) => number; live: boolean;
   show: ShowFilter; setShow: (f: ShowFilter) => void; rarity: RarityFilter; setRarity: (r: RarityFilter) => void;
+  /** THE ONE-MINION PICKER (owner 2026-11-30): the minions this tab has skins for (empty off the Minions tab), the one
+   *  picked (null = every minion), and the pick. */
+  targets: readonly SkinTarget[]; targetId: string | null; pickTarget: (id: string | null) => void;
   albumCount: Count; byRarity: Readonly<Record<CosmeticRarity, Count>>; shown: readonly CosmeticDef[];
   hover: boolean; clearHover: () => void;
   selectedId: string | null; worn: (c: CosmeticDef) => boolean; fresh: (c: CosmeticDef) => boolean; onPick: (id: string) => void;
@@ -178,6 +181,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
       ) : undefined}
       actions={(
         <>
+          {/* THE ONE-MINION PICKER (Minions tab): in the title row, so the album never moves when it appears. */}
+          {!compact && v.live && v.targets.length > 0 && <MinionPicker targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
           {v.anyNew && <PhButton variant="ghost" size="s" onClick={v.markAllSeen}>Mark all as seen</PhButton>}
           <PhMeter className="phc-meter" label="Collected" value={v.total.owned} max={v.total.total} />
         </>
@@ -203,6 +208,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
           {v.live ? (
             <>
               <div className="phc-filters">
+                {/* COMPACT: the title row has no room, so the one-minion picker takes its own row above the rarity chips. */}
+                {compact && v.targets.length > 0 && <MinionPicker targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
                   <PhToggleChip className="phc-rchip" pressed={v.rarity === 'all'} onToggle={() => { sfx.pulse(); v.setRarity('all'); }}>Any rarity</PhToggleChip>
                   {ALL_COSMETIC_RARITIES.filter((r) => v.byRarity[r].total > 0).map((r) => (
@@ -266,6 +273,32 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
     </>
   );
 }
+
+// ── The one-minion picker (Minions tab) ────────────────────────────────────────────────────────────────────
+
+const ALL_MINIONS = '';
+
+/**
+ * A dropdown with a search box: pick one minion and the album lists every skin made for it, owned and missing (owner
+ * 2026-11-30). Each row says how many of its skins you own. Typing matches a minion's name or any of its skins' names
+ * ("sheriff" finds Black Belt Brian). Text only, no art: the list is long, and it must open at once.
+ */
+const MinionPicker = memo(function MinionPicker({ targets, value, onPick }: { targets: readonly SkinTarget[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
+  const options = useMemo(() => [
+    { value: ALL_MINIONS, label: 'All minions', text: 'all minions' },
+    ...targets.map((t) => ({
+      value: t.id,
+      label: <span className="phc-pickopt">{t.name}<span className="phc-n">{t.owned}/{t.total}</span></span>,
+      text: `${t.name} ${t.skins.join(' ')}`,
+    })),
+  ], [targets]);
+  return (
+    <PhSelect
+      className="phc-pick" label="Minion" search="Search minions" value={value ?? ALL_MINIONS} options={options}
+      onChange={(id) => onPick(id === ALL_MINIONS ? null : id)}
+    />
+  );
+});
 
 // ── The category list ──────────────────────────────────────────────────────────────────────────────────────
 

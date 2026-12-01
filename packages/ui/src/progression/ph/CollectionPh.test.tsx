@@ -326,6 +326,92 @@ describe('the Collection in the party home shell', () => {
   });
 });
 
+describe('the Minions tab: pick one minion, see all of its skins (owner 2026-11-30)', () => {
+  const pickerOpts = (): HTMLElement[] => $$('.phk-selscroll .phk-selopt');
+  const openPicker = (): void => { act(() => { $('.phc-pick')!.click(); }); };
+  const search = (text: string): void => {
+    const input = $('.phk-selsearch') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const tileFor = (): string[] => $$('.phc-tile .phc-tile-for').map((n) => n.textContent ?? '');
+  const minions = async (): Promise<void> => {
+    await open({ ph: true, landing: true });
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+  };
+
+  it('only the Minions tab has the picker; it starts on All minions with the whole album', async () => {
+    await open({ ph: true });
+    expect($('.phc-pick')).toBeNull();
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect(new Set(tileFor()).size).toBeGreaterThan(1);
+  });
+
+  it('it sits in the title row, so the album never moves; a compact frame gives it a row above the rarity chips', async () => {
+    await minions();
+    expect($('.phk-pageactions .phc-pick')).not.toBeNull();
+    expect($('.phc-filters .phc-pick')).toBeNull();
+    ui?.unmount(); ui = null;
+    document.documentElement.setAttribute('data-ph-compact', '');
+    try {
+      await minions();
+      expect($('.phc-filters .phc-pick')).not.toBeNull();
+      expect($('.phk-pageactions .phc-pick')).toBeNull();
+    } finally { document.documentElement.removeAttribute('data-ph-compact'); }
+  });
+
+  it('search a minion, pick it: the album is exactly its skins, owned or not, and the detail shows one of them', async () => {
+    await minions();
+    const all = tileFor();
+    const brians = all.filter((n) => n === 'Black Belt Brian').length;
+    expect(brians).toBeGreaterThan(1);
+    openPicker();
+    expect(pickerOpts().length).toBe(new Set(all).size + 1); // every minion with a skin, plus All minions
+    search('black belt');
+    expect(pickerOpts().map((o) => o.textContent)).toEqual([`Black Belt Brian0/${brians}`]);
+    act(() => { pickerOpts()[0]!.click(); });
+    expect(tileFor()).toEqual(Array<string>(brians).fill('Black Belt Brian'));
+    expect($$('.phc-tile.missing')).toHaveLength(brians);
+    expect($('.phc-pick')?.textContent).toContain('Black Belt Brian');
+    expect($$('.phc-tile.sel')).toHaveLength(1);
+  });
+
+  it('a skin\'s name finds its minion', async () => {
+    await minions();
+    openPicker();
+    search('grandmaster');
+    expect(pickerOpts().map((o) => o.textContent?.replace(/\d+\/\d+$/, ''))).toEqual(['Black Belt Brian']);
+  });
+
+  it('picking a minion puts the Show tab and the rarity back to all, so nothing of it is hidden', async () => {
+    await minions();
+    const brians = tileFor().filter((n) => n === 'Black Belt Brian').length;
+    act(() => { btn('Owned')!.click(); });
+    expect(tileFor()).toEqual([]);
+    openPicker();
+    search('black belt');
+    act(() => { pickerOpts()[0]!.click(); });
+    expect(tileFor()).toHaveLength(brians);
+  });
+
+  it('All minions brings the whole album back; another tab forgets the pick', async () => {
+    await minions();
+    const whole = tileFor().length;
+    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
+    openPicker();
+    act(() => { pickerOpts().find((o) => o.textContent === 'All minions')!.click(); });
+    expect(tileFor()).toHaveLength(whole);
+    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
+    act(() => { cat('Titles').querySelector('button')!.click(); });
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect(tileFor()).toHaveLength(whole);
+  });
+});
+
 describe('the shell skins keep the UI rules', () => {
   const here = (f: string): string => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
   it('the skins are lazy', () => {

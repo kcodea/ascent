@@ -56,6 +56,22 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-01',
+    label: 'Find a Minion\'s Skins',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Collection: the Minions tab has a new dropdown with a search box. Pick one minion to see every skin made for it.',
+        details: [
+          'It lists the skins you own and the ones you are missing, side by side.',
+          'Each minion in the list shows how many of its skins you have.',
+          'Type a minion\'s name, or the name of one of its skins, to find it.',
+          'Choose All minions to see the whole album again.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-30',
     label: 'Look Inside Packs',
     changes: [

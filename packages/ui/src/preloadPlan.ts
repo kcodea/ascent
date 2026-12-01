@@ -42,12 +42,13 @@ const PUBLIC_CHROME_ORDER: readonly RegExp[] = [
   /^(?:cursors\/|homescreen\.webp|backdrops\/|menu\/|frames\/title-logo|fx\/crystal-fuse)/,
   // 2. the shop: board, card frames, tier stars, keyword medallions, the first stat-milestone disc, the shop
   //    buttons (every state they mount with, e.g. the cracked gem sits hidden in the DOM), the opponent rail
-  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|oval-(?!.*gilded)|taunt-(?!.*(?:gilded|shield))|spell-|tier-stars-|tierplate\.|desc-backbox|end_button|freeze_|refresh_button|tavernup_|heropowerbutton))/,
+  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt-(?!.*(?:gilded|shield))|spell-|tier-stars-|tierplate\.|desc-backbox|end_button|freeze_|refresh_button|tavernup_|heropowerbutton))/,
   // 3. a card in hand (the plate)
   /^frames\/cardplate/,
 ];
-/** A per-tribe frame / plate file names its tribe: `oval-beast.webp`, `taunt-kobold-gilded.webp`, `cardplate-dwarf.webp`. */
-const TRIBE_FILE = /^frames\/(?:oval|taunt|cardplate)-([a-z]+)/;
+/** A per-tribe frame / plate file names its tribe: `minion/silver-beast.webp` (a two-tribe `minion/silver-beast-dragon.webp`
+ *  counts as its FIRST tribe), `taunt-kobold-gilded.webp`, `cardplate-dwarf.webp`. */
+const TRIBE_FILE = /^frames\/(?:(?:taunt|cardplate)-|minion\/(?:silver|gilded)-)([a-z]+)/;
 
 /**
  * Split the build's public-art list into the chrome lane (ordered title → shop → hand) and the rest. A per-tribe
@@ -110,7 +111,7 @@ const EXTRA_ART: string[] = Object.values({
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */
 export const PUBLIC_MASK_ART: readonly string[] = [
-  'frames/standard-oval-v2.png', 'frames/spell-frame-arch.webp', 'frames/taunt-shield.png', 'frames/spell-art-window-arch.webp',
+  'frames/minion/outline.webp', 'frames/spell-frame-arch.webp', 'frames/taunt-shield.png', 'frames/spell-art-window-arch.webp',
   'frames/ranked-gate-crystal.webp', 'frames/cardplate-wire.webp', 'fx/ward-hexsphere.svg',
 ];
 

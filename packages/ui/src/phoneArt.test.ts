@@ -46,21 +46,21 @@ describe('detectLiteArt: who is a phone', () => {
 });
 
 describe('variant selection', () => {
-  const manifest: PhoneArtManifest = { dir: 'm1', assets: ['art/minions/whelp.webp'], public: ['frames/oval-beast.webp', 'playingboard.webp'] };
+  const manifest: PhoneArtManifest = { dir: 'm1', assets: ['art/minions/whelp.webp'], public: ['frames/minion/silver-beast.webp', 'playingboard.webp'] };
   const url = 'https://x.test/game/assets/whelp-AbC123.webp';
 
   it('a phone gets the copy one folder down, only for a file the build copied', () => {
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, true, manifest)).toBe('https://x.test/game/assets/m1/whelp-AbC123.webp');
     expect(phoneAssetUrl('./art/minions/pup.webp', 'https://x.test/assets/pup-1.webp', true, manifest)).toBe('https://x.test/assets/pup-1.webp');
-    expect(phonePublicUrl('frames/oval-beast.webp', './', true, manifest)).toBe('./m1/frames/oval-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', './', true, manifest)).toBe('./m1/frames/minion/silver-beast.webp');
     expect(phonePublicUrl('frames/title-logo.png', './', true, manifest)).toBe('./frames/title-logo.png');
   });
 
   it('desktop, or a build without copies, always gets the original', () => {
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, false, manifest)).toBe(url);
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, true, null)).toBe(url);
-    expect(phonePublicUrl('frames/oval-beast.webp', '/', false, manifest)).toBe('/frames/oval-beast.webp');
-    expect(phonePublicUrl('frames/oval-beast.webp', '/', true, null)).toBe('/frames/oval-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', '/', false, manifest)).toBe('/frames/minion/silver-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', '/', true, null)).toBe('/frames/minion/silver-beast.webp');
   });
 
   it('glob keys normalise to the path under packages/ui/src; data: urls are never rewritten', () => {
@@ -71,7 +71,7 @@ describe('variant selection', () => {
 
   it('public caps: boards 1920, card frames 512; the title logo, Compendium frame and ranked gate get none', () => {
     expect(phonePublicCap('playingboard.webp')).toBe(1920);
-    expect(phonePublicCap('frames/oval-beast.webp')).toBe(512);
+    expect(phonePublicCap('frames/minion/silver-beast.webp')).toBe(512);
     expect(phonePublicCap('frames/title-logo.png')).toBeNull();
     expect(phonePublicCap('frames/compendium-frame.webp')).toBeNull();
     expect(phonePublicCap('frames/ranked-gate-crystal.webp')).toBeNull();

@@ -56,6 +56,21 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-01',
+    label: 'New Minion Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions have a new frame: a polished silver ring set with gems in their tribe\'s colour, and a gold ring when Gilded.',
+        details: [
+          'A minion with two tribes shows both: the large top gem is its first tribe and the two side gems are its second.',
+          'A soft shadow now runs round the inside of the ring, so the art sits behind the frame.',
+          'Taunt minions keep their shield frame, and tier stars are where they were.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-11-30',
     label: 'Look Inside Packs',
     changes: [

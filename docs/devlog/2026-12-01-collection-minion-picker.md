@@ -1,10 +1,16 @@
-# 2026-12-01 — Collection: pick one minion, see all of its skins
+# 2026-12-01 — Collection: pick one minion or hero, see all of its skins
 
-Owner ask (2026-11-30): "add another option to the minions section. a dropdown with search bar where you can actually
-search all skins related to a single minion, both owned and not owned".
+Owner asks, in order:
 
-**Why.** The Minions album is ordered rarest first, so one minion's skins are scattered (594 skins across 147 minions at
-the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?".
+- 2026-11-30: "add another option to the minions section. a dropdown with search bar where you can actually search all
+  skins related to a single minion, both owned and not owned".
+- 2026-12-01, with a screenshot of the Compendium's tribe rows: "can we add the minion art to the dropdown? similar to how
+  we do it here? where it fades in on the right side?"
+- 2026-12-01: "can we do the same for the heroes section? add a drop down, with this same format?"
+- 2026-12-01: "can we add text that says 'SORT BY' to the left of the dropdown?"
+
+**Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
+minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?".
 
 **What shipped.**
 
@@ -12,21 +18,29 @@ the time; Black Belt Brian's five sat in five places). There was no way to ask "
   keyboard as it opens. Typing keeps the options whose `text` contains it; Up / Down / Enter work from the box; letters
   and Space are typing (never a pick, never a game hotkey). Without the prop every existing select is unchanged.
   `PhSearch` now forwards its ref.
-- `collectionModel.ts`: `skinTargets(album, owned)` lists the minions an album has skins for (A to Z, with owned / total
-  and the skins' names); `filterAlbum` takes a `targetId`.
-- `CollectionScreen.tsx` holds the pick (`target`) beside the Show tab and the rarity. Picking a minion puts Show and
-  rarity back to "all" (so its missing skins are never hidden) and moves the detail column to one of its skins (worn,
-  else first owned, else first) without clearing a NEW badge. Changing tab forgets the pick.
-- `CollectionPh.tsx`: the picker sits in the title row, left of the Collected meter, so the album never moves when it
-  appears (beside the rarity chips it pushed them onto two rows: the centre column is about 750 wide). A compact frame
-  has no room in its title row, so there it takes its own row above the chips. Only the Minions tab has it. Search matches a minion's name or any of its skins' names ("sheriff" finds Black Belt Brian).
+- `PhSelect` options take `art`: a picture across the right 60% of the row under a left-to-right fade mask, the same
+  treatment as the Compendium's tribe rows (`.phb .book-catface`). Static paint, nothing animated.
+- **Row art is loaded by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
+  pictures the moment the list opened (measured: 147 of 147 complete), because its distance threshold covers the whole
+  nested scroller. One observer rooted on the list's scroll box, with half a window of margin, mounts a row's `<img>` when
+  the row nears view and keeps it after (measured: 15 pictures on open, 36 after one long scroll). No layout reads, nothing
+  per frame. With no IntersectionObserver (tests) every row shows its art.
+- `collectionModel.ts`: `skinTargets(album, owned)` lists the minions or heroes an album has skins for (A to Z, with
+  owned / total and the skins' names); `filterAlbum` takes a `targetId`.
+- `CollectionScreen.tsx` holds the pick (`target`) beside the Show tab and the rarity, on the Minions and Heroes tabs.
+  Picking one puts Show and rarity back to "all" (so its missing skins are never hidden) and moves the detail column to
+  one of its skins (worn, else first owned, else first) without clearing a NEW badge. Changing tab forgets the pick.
+- `CollectionPh.tsx`: `SkinPicker`, with "SORT BY" in the page's small caps to its left. It sits in the title row, left of
+  the Collected meter, so the album never moves when it appears (beside the rarity chips it pushed them onto two rows: the
+  centre column is about 750 wide). A compact frame has no room in its title row, so there it takes its own row above the
+  chips. Search matches a name or any of its skins' names ("sheriff" finds Black Belt Brian).
 
 **Calls made (not owner rulings).**
 
-- Text only in the list, no minion art: about 150 full card images decoded as the list opens would hitch.
-- Hero skins have the same shape (each tied to one hero) and could use the same picker; left out, since the ask was
-  minions.
-- The rarity chips' counts and the rail's "Minions collected" box stay category-wide while a minion is picked.
+- A row's art is the minion's or hero's own default art, not one of its skins.
+- "All minions" / "All heroes" has no art (as in the Compendium's rail).
+- The rarity chips' counts and the rail's "collected" box stay category-wide while one is picked.
+- The label reads "Sort by" as asked, though the control narrows the album to one minion rather than reordering it.
 
-**Verified.** `collectionSkinTargets.test.ts` (model), `phSelect.test.tsx` (search), `CollectionPh.test.tsx` (the tab,
-end to end).
+**Verified.** `collectionSkinTargets.test.ts` (model), `phSelect.test.tsx` (search, row art, lazy art),
+`CollectionPh.test.tsx` (both tabs, end to end). Looked at in a dev server served from the worktree, at 1920x1080.

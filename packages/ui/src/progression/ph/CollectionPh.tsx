@@ -32,6 +32,7 @@ import { TitleBadge } from '../../titles/TitleBadge';
 import { hasTitlePlate } from '../../titles/titleStyle';
 import { emoteSrc } from '../../emotes/emoteArt';
 import { defaultArtOf, skinArtOf } from '../../skins/skinArt';
+import { artFor, heroArt } from '../../art';
 import { previewAnnouncerPack, stopAnnouncerPreview } from '../../announcer';
 import { announcerPackOf } from '../announcerPack';
 import { CratesOfflinePh } from './CrateShopPh';
@@ -57,8 +58,8 @@ export interface CollectionPhView {
   categories: readonly CosmeticCategory[]; category: CosmeticCategory; pickCategory: (c: CosmeticCategory) => void;
   owned: ReadonlySet<string>; newIn: (c: CosmeticCategory) => number; live: boolean;
   show: ShowFilter; setShow: (f: ShowFilter) => void; rarity: RarityFilter; setRarity: (r: RarityFilter) => void;
-  /** THE ONE-MINION PICKER (owner 2026-11-30): the minions this tab has skins for (empty off the Minions tab), the one
-   *  picked (null = every minion), and the pick. */
+  /** THE ONE-MINION / ONE-HERO PICKER (owner 2026-11-30, 2026-12-01): the minions or heroes this tab has skins for (empty off
+   *  the Minions and Heroes tabs), the one picked (null = every one), and the pick. */
   targets: readonly SkinTarget[]; targetId: string | null; pickTarget: (id: string | null) => void;
   albumCount: Count; byRarity: Readonly<Record<CosmeticRarity, Count>>; shown: readonly CosmeticDef[];
   hover: boolean; clearHover: () => void;
@@ -181,8 +182,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
       ) : undefined}
       actions={(
         <>
-          {/* THE ONE-MINION PICKER (Minions tab): in the title row, so the album never moves when it appears. */}
-          {!compact && v.live && v.targets.length > 0 && <MinionPicker targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
+          {/* THE ONE-MINION / ONE-HERO PICKER (Minions and Heroes tabs): in the title row, so the album never moves when it appears. */}
+          {!compact && v.live && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
           {v.anyNew && <PhButton variant="ghost" size="s" onClick={v.markAllSeen}>Mark all as seen</PhButton>}
           <PhMeter className="phc-meter" label="Collected" value={v.total.owned} max={v.total.total} />
         </>
@@ -208,8 +209,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
           {v.live ? (
             <>
               <div className="phc-filters">
-                {/* COMPACT: the title row has no room, so the one-minion picker takes its own row above the rarity chips. */}
-                {compact && v.targets.length > 0 && <MinionPicker targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
+                {/* COMPACT: the title row has no room, so the picker takes its own row above the rarity chips. */}
+                {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
                   <PhToggleChip className="phc-rchip" pressed={v.rarity === 'all'} onToggle={() => { sfx.pulse(); v.setRarity('all'); }}>Any rarity</PhToggleChip>
                   {ALL_COSMETIC_RARITIES.filter((r) => v.byRarity[r].total > 0).map((r) => (
@@ -274,29 +275,36 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
   );
 }
 
-// ── The one-minion picker (Minions tab) ────────────────────────────────────────────────────────────────────
+// ── The one-minion / one-hero picker (Minions and Heroes tabs) ─────────────────────────────────────────────
 
-const ALL_MINIONS = '';
+const ALL_TARGETS = '';
 
 /**
- * A dropdown with a search box: pick one minion and the album lists every skin made for it, owned and missing (owner
- * 2026-11-30). Each row says how many of its skins you own. Typing matches a minion's name or any of its skins' names
- * ("sheriff" finds Black Belt Brian). Text only, no art: the list is long, and it must open at once.
+ * A dropdown with a search box: pick one minion (or hero) and the album lists every skin made for it, owned and missing
+ * (owner 2026-11-30; Heroes the same way, owner 2026-12-01). Each row says how many of its skins you own, and carries its own
+ * art fading in from the right, like the Compendium's tribe rows (owner 2026-12-01); the art loads as a row scrolls into view,
+ * so the long list still opens at once. Typing matches a name or any of its skins' names ("sheriff" finds Black Belt Brian).
  */
-const MinionPicker = memo(function MinionPicker({ targets, value, onPick }: { targets: readonly SkinTarget[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
+const SkinPicker = memo(function SkinPicker({ heroes, targets, value, onPick }: { heroes: boolean; targets: readonly SkinTarget[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
+  const all = heroes ? 'All heroes' : 'All minions';
   const options = useMemo(() => [
-    { value: ALL_MINIONS, label: 'All minions', text: 'all minions' },
+    { value: ALL_TARGETS, label: all, text: all },
     ...targets.map((t) => ({
       value: t.id,
       label: <span className="phc-pickopt">{t.name}<span className="phc-n">{t.owned}/{t.total}</span></span>,
       text: `${t.name} ${t.skins.join(' ')}`,
+      art: heroes ? heroArt(t.id) : artFor(t.id),
     })),
-  ], [targets]);
+  ], [targets, heroes, all]);
   return (
-    <PhSelect
-      className="phc-pick" label="Minion" search="Search minions" value={value ?? ALL_MINIONS} options={options}
-      onChange={(id) => onPick(id === ALL_MINIONS ? null : id)}
-    />
+    // SORT BY, left of the dropdown (owner 2026-12-01, his words for the label).
+    <span className="phc-pickwrap">
+      <span className="phc-sublbl phc-picklbl">Sort by</span>
+      <PhSelect
+        className="phc-pick" label={heroes ? 'Hero' : 'Minion'} search={heroes ? 'Search heroes' : 'Search minions'} value={value ?? ALL_TARGETS} options={options}
+        onChange={(id) => onPick(id === ALL_TARGETS ? null : id)}
+      />
+    </span>
   );
 });
 

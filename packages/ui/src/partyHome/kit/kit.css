@@ -213,6 +213,13 @@
 .phk-selsearching { overflow: hidden; gap: calc(8 * var(--phu)); }
 .phk-selsearch { flex: none; }
 .phk-selscroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+/* An option with art: the picture fills the right of the row and fades in from the left (the Compendium's tribe rows). Static
+   paint: one mask, never animated. The label sits over it. */
+.phk-selopt.hasart { position: relative; flex: none; min-height: calc(48 * var(--phu)); min-width: calc(280 * var(--phu)); margin-bottom: calc(4 * var(--phu)); overflow: hidden;
+  background: var(--ph-well); box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 14%, transparent); }
+.phk-selart { position: absolute; right: 0; top: 0; width: 60%; height: 100%; object-fit: cover; object-position: 50% 28%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); }
+.phk-selopt.hasart > .phk-seloptlbl { position: relative; text-shadow: var(--ph-shadow); }
 .phk-selnone { padding: calc(12 * var(--phu)); font-family: var(--ph-body); font-size: var(--ph-t2); color: var(--ph-muted); }
 /* The search box. */
 .phk-search { height: calc(40 * var(--phu)); min-width: 0; padding: 0 calc(16 * var(--phu)); border: 0; border-radius: 0; background: var(--ph-well); box-shadow: inset 0 0 0 calc(1 * var(--phu)) var(--ph-hair); clip-path: var(--ph-clip-s);

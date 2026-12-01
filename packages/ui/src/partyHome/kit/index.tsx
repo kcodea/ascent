@@ -440,9 +440,10 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   /**
    * `thumb`: a small image left of the label. `disabled` + `reason`: greyed, not pickable, the reason under it.
    * `dim` + `reason`: dimmed but still pickable (e.g. "not unlocked on this account yet"). `preview`: a large image shown
-   * beside the list for the highlighted option (a backdrop picker).
+   * beside the list for the highlighted option (a backdrop picker). `art`: a picture across the right of the row, fading in
+   * from the left (the Compendium's tribe rows); it loads as its row scrolls into view, so a long list still opens at once.
    */
-  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string }[];
+  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string; art?: string }[];
   onChange: (v: T) => void; label?: string; disabled?: boolean; className?: string;
   /** The preview's width in units (default 260). */
   previewSize?: number;
@@ -540,13 +541,39 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   };
   const preview = open ? options[hi]?.preview : undefined;
   const listId = useId();
+  // ROW ART loads as its row nears the list's window (one observer, no layout read, nothing per frame): a list of 150 minions
+  // opens with a dozen pictures, not 150. The browser's own lazy loading fetched every one at once here. A row that has shown
+  // its art keeps it for the life of the select. Where there is no IntersectionObserver (tests), every row shows its art.
+  const artSeen = useRef(new Set<string>());
+  const [, bumpArt] = useState(0);
+  const lazyArt = typeof IntersectionObserver !== 'undefined';
+  const artShown = (v: T): boolean => !lazyArt || artSeen.current.has(String(v));
+  const anyArt = useMemo(() => options.some((o) => !!o.art), [options]);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!isOpen || !anyArt || !lazyArt || !list) return undefined;
+    const root = list.querySelector<HTMLElement>('.phk-selscroll') ?? list;
+    const io = new IntersectionObserver((entries) => {
+      let grew = false;
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const o = options[Number((e.target as HTMLElement).dataset.i)];
+        io.unobserve(e.target);
+        if (o && !artSeen.current.has(String(o.value))) { artSeen.current.add(String(o.value)); grew = true; }
+      }
+      if (grew) bumpArt((n) => n + 1);
+    }, { root, rootMargin: '50% 0px' });
+    root.querySelectorAll<HTMLElement>('.phk-selopt.hasart').forEach((el) => { if (!artSeen.current.has(String(options[Number(el.dataset.i)]?.value))) io.observe(el); });
+    return () => io.disconnect();
+  }, [isOpen, anyArt, lazyArt, options, vis]);
   const optionEls = vis.map((i) => {
     const o = options[i]!;
     return (
       <button key={String(o.value)} id={`${listId}-${i}`} data-i={i} type="button" role="option" tabIndex={-1}
         aria-selected={o.value === value} aria-disabled={o.disabled || undefined} disabled={o.disabled}
-        className={cx('phk-moreitem', 'phk-selopt', o.value === value && 'on', i === hi && 'hi', o.dim && 'dim')}
+        className={cx('phk-moreitem', 'phk-selopt', o.value === value && 'on', i === hi && 'hi', o.dim && 'dim', o.art && 'hasart')}
         onPointerEnter={() => { if (!o.disabled) setHi(i); }} onClick={() => pick(i)}>
+        {o.art && artShown(o.value) && <img className="phk-selart" src={o.art} alt="" draggable={false} decoding="sync" />}
         {o.thumb && <img className="phk-selthumb" src={o.thumb} alt="" draggable={false} decoding="sync" style={listThumb} />}
         <span className="phk-seloptlbl">{o.label}{(o.disabled || o.dim) && o.reason && <span className="phk-selreason">{o.reason}</span>}</span>
       </button>

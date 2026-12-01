@@ -183,7 +183,8 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
     setCategory('emote'); setShow('new'); setRarity('all'); setTarget(null);
   }, [intent]);
   const [rarity, setRarity] = useState<RarityFilter>('all');
-  /** THE ONE-MINION PICKER (Minions tab, owner 2026-11-30): the card whose skins are the only ones listed; null = every minion. */
+  /** THE ONE-MINION / ONE-HERO PICKER (Minions and Heroes tabs, owner 2026-11-30 and 2026-12-01): the card or hero whose skins
+   *  are the only ones listed; null = every one. */
   const [target, setTarget] = useState<string | null>(null);
   /** The NEW tab's list for this look (see `listedNew`): keyed by category, Show tab and Mark-all presses. */
   const [newKeep, setNewKeep] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });
@@ -269,9 +270,9 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const wornId = album.find((c) => worn(c))?.id ?? null;
   const byRarity = useMemo(() => rarityCounts(album, owned), [album, owned]);
   const albumCount = useMemo(() => countOf(album, owned), [album, owned]);
-  // The minions this album has skins for (the picker's list); none on any other tab. A pick that left the album (its last
-  // skin retired while the page was open) reads as "every minion".
-  const targets = useMemo(() => (category === 'minion_skin' ? skinTargets(album, owned) : []), [category, album, owned]);
+  // The minions (or heroes) this album has skins for (the picker's list); none on any other tab. A pick that left the album
+  // (its last skin retired while the page was open) reads as "every minion".
+  const targets = useMemo(() => (category === 'minion_skin' || category === 'hero_skin' ? skinTargets(album, owned) : []), [category, album, owned]);
   const targetId = target && targets.some((t) => t.id === target) ? target : null;
 
   // CLEAR ON VIEW: everything you own on the open tab is marked seen (the snapshot keeps its badges up for now).
@@ -377,7 +378,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
     sfx.pulse(); setCategory(c); setTarget(null); setPicked(null); setDefaultShown(null); setHover(null); setError(null);
     setSeenFor((prev) => ({ ...prev, ...readSeen() })); // the tab you are leaving has been seen
   };
-  /** PICK ONE MINION (or null, every minion): the album lists ALL of its skins, owned and missing, so the Show tab and the
+  /** PICK ONE MINION OR HERO (or null, every one): the album lists ALL of its skins, owned and missing, so the Show tab and the
    *  rarity go back to "all"; the detail column moves to one of them (the one worn, else the first owned, else the first).
    *  That is a default selection, so it clears no NEW badge. */
   const pickTarget = (id: string | null): void => {

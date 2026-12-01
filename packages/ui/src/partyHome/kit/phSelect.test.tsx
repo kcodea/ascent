@@ -3,7 +3,7 @@
  * PhSelect thumbnails: the open list lives in the stage layer outside the page, so a page sets its thumbs' shape through
  * `thumbAspect` / `thumbSize` (info-pages builder ask 2026-11-02: 16:9 backdrop thumbs).
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { PhSelect } from './index';
 import { mount, type Mounted } from '../../renderedText.mount';
@@ -123,5 +123,49 @@ describe('PhSelect with a search box (the Collection\'s one-minion picker, owner
     openList();
     expect(document.querySelector<HTMLInputElement>('.phk-selsearch')!.value).toBe('');
     expect(listed()).toHaveLength(4);
+  });
+});
+
+describe('PhSelect row art (the Collection pickers, owner 2026-12-01: "fades in on the right side")', () => {
+  const arty = [
+    { value: '', label: 'All minions' },
+    { value: 'a', label: 'Alpha', art: '/a.webp' },
+    { value: 'b', label: 'Beta', art: '/b.webp' },
+    { value: 'c', label: 'Gamma' },
+  ] as const;
+  const arts = (): (string | null)[] => [...document.querySelectorAll('.phk-selopt')].map((o) => o.querySelector<HTMLImageElement>('img.phk-selart')?.getAttribute('src') ?? null);
+
+  it('a row with art draws it (sync decode, never dragged); a row without art is unchanged', () => {
+    ui = mount(<PhSelect value="" options={arty} onChange={() => {}} search="Search" />);
+    openList();
+    expect(arts()).toEqual([null, '/a.webp', '/b.webp', null]);
+    const img = document.querySelector<HTMLImageElement>('img.phk-selart')!;
+    expect(img.getAttribute('decoding')).toBe('sync');
+    expect(img.getAttribute('alt')).toBe('');
+    expect([...document.querySelectorAll('.phk-selopt')].map((o) => o.classList.contains('hasart'))).toEqual([false, true, true, false]);
+  });
+
+  it('art loads only once its row nears the list\'s window, and then stays', () => {
+    const seen: { cb: IntersectionObserverCallback; watched: Element[] }[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      watched: Element[] = [];
+      constructor(cb: IntersectionObserverCallback) { seen.push({ cb, watched: this.watched }); }
+      observe(el: Element): void { this.watched.push(el); }
+      unobserve(): void {}
+      disconnect(): void {}
+    });
+    try {
+      ui = mount(<PhSelect value="" options={arty} onChange={() => {}} search="Search" />);
+      openList();
+      expect(arts()).toEqual([null, null, null, null]);
+      const io = seen.at(-1)!;
+      expect(io.watched).toHaveLength(2); // only the rows that have art
+      act(() => { io.cb([{ target: io.watched[0]!, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver); });
+      expect(arts()).toEqual([null, '/a.webp', null, null]);
+      // Closed and reopened: the row that showed its art still has it, at once.
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+      openList();
+      expect(arts()).toEqual([null, '/a.webp', null, null]);
+    } finally { vi.unstubAllGlobals(); }
   });
 });

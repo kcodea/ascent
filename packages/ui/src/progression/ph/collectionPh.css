@@ -69,13 +69,18 @@
 .phk-tab.on .phc-n { color: var(--ph-text); }
 .phc-rarities { display: flex; flex-wrap: wrap; gap: calc(8 * var(--phu)); padding-bottom: calc(20 * var(--phu)); }
 .phc-rchip { height: calc(32 * var(--phu)); padding: 0 calc(12 * var(--phu)); gap: calc(8 * var(--phu)); }
-/* THE ONE-MINION PICKER (Minions tab): a dropdown with a search box. Desktop: in the title row, left of the Collected meter (the
+/* THE ONE-MINION / ONE-HERO PICKER (Minions and Heroes tabs): a dropdown with a search box. Desktop: in the title row, left of the Collected meter (the
    album never moves when it appears); compact: its own full-width row above the rarity chips. Its options are drawn in the stage
    layer, so their classes are global. */
 .phc-pick { flex: none; height: calc(32 * var(--phu)); min-width: calc(232 * var(--phu)); font-size: var(--ph-t1); }
 .phc-pick .phk-selectval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phc-pickopt { display: inline-flex; align-items: baseline; gap: calc(8 * var(--phu)); white-space: nowrap; }
-html[data-ph-shell]:not([data-ph-compact]) .phc-pick { max-width: calc(260 * var(--phu)); margin-right: calc(8 * var(--phu)); }
+/* SORT BY sits left of the dropdown, in the page's small caps. */
+.phc-pickwrap { flex: none; display: flex; align-items: center; gap: calc(8 * var(--phu)); min-width: 0; }
+.phc-picklbl { flex: none; white-space: nowrap; }
+.phc-pickwrap > .phc-pick { flex: 1 1 auto; }
+html[data-ph-shell]:not([data-ph-compact]) .phc-pickwrap { margin-right: calc(8 * var(--phu)); }
+html[data-ph-shell]:not([data-ph-compact]) .phc-pick { max-width: calc(260 * var(--phu)); }
 .phc-rchip.t-gold .phc-n { color: var(--ph-navy); }
 .phc-rchip .phc-n { font-size: calc(11 * var(--phu)); font-weight: 600; }
 .phc-gem { flex: none; display: inline-block; width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); transform: rotate(45deg); background: var(--rc, var(--ph-gold)); }

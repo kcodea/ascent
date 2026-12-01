@@ -57,16 +57,16 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-01',
-    label: 'Find a Minion\'s Skins',
+    label: 'Find a Minion or Hero\'s Skins',
     changes: [
       {
         category: 'Systems',
-        text: 'Collection: the Minions tab has a new dropdown with a search box. Pick one minion to see every skin made for it.',
+        text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Pick one minion or hero to see every skin made for it.',
         details: [
           'It lists the skins you own and the ones you are missing, side by side.',
-          'Each minion in the list shows how many of its skins you have.',
-          'Type a minion\'s name, or the name of one of its skins, to find it.',
-          'Choose All minions to see the whole album again.',
+          'Each row in the list shows the minion or hero\'s art and how many of its skins you have.',
+          'Type a name, or the name of one of its skins, to find it.',
+          'Choose All minions or All heroes to see the whole album again.',
         ],
       },
     ],

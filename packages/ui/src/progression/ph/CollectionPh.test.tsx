@@ -326,7 +326,8 @@ describe('the Collection in the party home shell', () => {
   });
 });
 
-describe('the Minions tab: pick one minion, see all of its skins (owner 2026-11-30)', () => {
+describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 2026-11-30, 2026-12-01)', () => {
+  const here = (f: string): string => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
   const pickerOpts = (): HTMLElement[] => $$('.phk-selscroll .phk-selopt');
   const openPicker = (): void => { act(() => { $('.phc-pick')!.click(); }); };
   const search = (text: string): void => {
@@ -342,18 +343,50 @@ describe('the Minions tab: pick one minion, see all of its skins (owner 2026-11-
     act(() => { cat('Minions').querySelector('button')!.click(); });
   };
 
-  it('only the Minions tab has the picker; it starts on All minions with the whole album', async () => {
+  it('only the Minions and Heroes tabs have the picker; it starts on All with the whole album', async () => {
     await open({ ph: true });
     expect($('.phc-pick')).toBeNull();
     act(() => { cat('Minions').querySelector('button')!.click(); });
     expect($('.phc-pick')?.textContent).toContain('All minions');
     expect(new Set(tileFor()).size).toBeGreaterThan(1);
+    act(() => { cat('Heroes').querySelector('button')!.click(); });
+    expect($('.phc-pick')?.textContent).toContain('All heroes');
+    expect(new Set(tileFor()).size).toBeGreaterThan(1);
+  });
+
+  it('HEROES: search a hero, pick it: the album is exactly the skins of that hero; Minions then starts fresh', async () => {
+    await open({ ph: true, landing: true });
+    act(() => { cat('Heroes').querySelector('button')!.click(); });
+    const all = tileFor();
+    const hero = all[0]!;
+    const count = all.filter((n) => n === hero).length;
+    openPicker();
+    expect(($('.phk-selsearch') as HTMLInputElement).placeholder).toBe('Search heroes');
+    expect(pickerOpts().length).toBe(new Set(all).size + 1);
+    act(() => { pickerOpts().find((o) => o.textContent === `${hero}0/${count}`)!.click(); });
+    expect(tileFor()).toEqual(Array<string>(count).fill(hero));
+    expect($('.phc-pick')?.textContent).toContain(hero);
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+    expect($('.phc-pick')?.textContent).toContain('All minions');
+  });
+
+  it('each minion and hero row carries its art, fading in from the right; the All row has none', async () => {
+    await minions();
+    openPicker();
+    const rows = pickerOpts();
+    expect(rows[0]!.querySelector('.phk-selart')).toBeNull();
+    const withArt = rows.slice(1).filter((o) => o.querySelector('img.phk-selart'));
+    expect(withArt.length).toBeGreaterThan(rows.length / 2);
+    expect(withArt[0]!.classList.contains('hasart')).toBe(true);
+    expect(here('../../partyHome/kit/kit.css')).toMatch(/\.phk-selart \{[^}]*mask-image: linear-gradient\(90deg, transparent/);
   });
 
   it('it sits in the title row, so the album never moves; a compact frame gives it a row above the rarity chips', async () => {
     await minions();
     expect($('.phk-pageactions .phc-pick')).not.toBeNull();
     expect($('.phc-filters .phc-pick')).toBeNull();
+    // SORT BY sits just left of the dropdown (owner 2026-12-01).
+    expect($('.phc-pick')!.previousElementSibling?.textContent).toBe('Sort by');
     ui?.unmount(); ui = null;
     document.documentElement.setAttribute('data-ph-compact', '');
     try {

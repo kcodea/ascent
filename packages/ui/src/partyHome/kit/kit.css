@@ -209,25 +209,6 @@
 .phk-selectlayer { position: fixed; inset: 0; z-index: 900; }
 .phk-selectlist { position: fixed; display: flex; flex-direction: column; max-height: calc(var(--lvh, 100vh) * 0.5); overflow-y: auto; padding: calc(8 * var(--phu)); box-sizing: border-box;
   background: var(--ph-plate); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-gold), 0 calc(12 * var(--phu)) calc(32 * var(--phu)) rgba(0, 0, 0, 0.6); }
-/* PhSelect with a search box: the box stays at the top, only the options under it scroll. */
-.phk-selsearching { overflow: hidden; gap: calc(8 * var(--phu)); }
-.phk-selsearch { flex: none; }
-.phk-selscroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
-/* An option with art is a PILL: the picture fills the pill's right and fades in from the left (the Compendium's tribe rows), the
-   label sits over it. Static paint: one mask, never animated. An `aside` (a count) sits outside the pill, to its right, in one
-   column down the list. The row itself is bare; hover and the keyboard highlight light the pill. */
-.phk-selopt.hasart { flex: none; min-height: calc(48 * var(--phu)); margin-bottom: calc(4 * var(--phu)); padding: 0; gap: calc(12 * var(--phu)); background: none; }
-.phk-selopt.hasart:hover, .phk-selopt.hasart.hi { background: none; }
-.phk-selpill { position: relative; flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; gap: calc(12 * var(--phu)); min-width: calc(264 * var(--phu)); padding: 0 calc(12 * var(--phu)); overflow: hidden;
-  border-radius: var(--ph-r-s); background: var(--ph-well); box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 14%, transparent); }
-.phk-selopt.hasart.hi > .phk-selpill { background: var(--ph-plate-hover); }
-.phk-selart { position: absolute; right: 0; top: 0; width: 60%; height: 100%; object-fit: cover; object-position: 50% 28%; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); }
-.phk-selpill > .phk-seloptlbl { position: relative; text-shadow: var(--ph-shadow); }
-.phk-selaside { flex: none; min-width: calc(40 * var(--phu)); padding-right: calc(8 * var(--phu)); text-align: right; white-space: nowrap;
-  font-family: var(--ph-body); font-weight: 600; font-size: var(--ph-t1); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ph-muted); }
-.phk-selopt.hasart.on > .phk-selaside, .phk-selopt.hasart.hi > .phk-selaside { color: var(--ph-text); }
-.phk-selnone { padding: calc(12 * var(--phu)); font-family: var(--ph-body); font-size: var(--ph-t2); color: var(--ph-muted); }
 /* The search box. */
 .phk-search { height: calc(40 * var(--phu)); min-width: 0; padding: 0 calc(16 * var(--phu)); border: 0; border-radius: 0; background: var(--ph-well); box-shadow: inset 0 0 0 calc(1 * var(--phu)) var(--ph-hair); clip-path: var(--ph-clip-s);
   font-family: var(--ph-body); font-size: var(--ph-t2); color: var(--ph-ink); outline: none; }

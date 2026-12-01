@@ -18,7 +18,7 @@
  */
 import { markPhPage, PhBackContext, PhCoveredContext } from '../shell/PhPageGuard';
 import { usePhLayer } from '../shell/usePhLayer';
-import { forwardRef, isValidElement, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { rectToStage, stageHost, toStage } from '../../stage';
 import '../shell/shell.css';
@@ -431,20 +431,15 @@ export function PhSlider({ value, min, max, step = 1, onChange, onRelease, label
 /**
  * A dropdown select. The list opens in a layer on the page (a portal, placed from one measure on open), so a clipped
  * section never cuts it off. Closes on a pick, a press outside, or Escape.
- *
- * `search` (a long list, e.g. every minion that has a skin): the open list gets a search box at its top that takes the
- * keyboard at once. Typing keeps only the options whose text contains it; Up / Down / Enter still work from the box.
  */
-export function PhSelect<T extends string | number>({ value, options, onChange, label, disabled, className, previewSize, previewSide = 'auto', thumbAspect, thumbSize, search }: {
+export function PhSelect<T extends string | number>({ value, options, onChange, label, disabled, className, previewSize, previewSide = 'auto', thumbAspect, thumbSize }: {
   value: T;
   /**
    * `thumb`: a small image left of the label. `disabled` + `reason`: greyed, not pickable, the reason under it.
    * `dim` + `reason`: dimmed but still pickable (e.g. "not unlocked on this account yet"). `preview`: a large image shown
-   * beside the list for the highlighted option (a backdrop picker). `art`: a picture across the right of the row, fading in
-   * from the left (the Compendium's tribe rows); it loads as its row scrolls into view, so a long list still opens at once.
-   * An art row is a pill (the art and the label); `aside` is a short note outside the pill, to its right (a count).
+   * beside the list for the highlighted option (a backdrop picker).
    */
-  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string; art?: string; aside?: ReactNode }[];
+  options: readonly { value: T; label: ReactNode; thumb?: string; disabled?: boolean; dim?: boolean; reason?: string; preview?: string; text?: string }[];
   onChange: (v: T) => void; label?: string; disabled?: boolean; className?: string;
   /** The preview's width in units (default 260). */
   previewSize?: number;
@@ -457,8 +452,6 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   thumbAspect?: string;
   /** The thumbnails' height in the open list, in units (default 28). The button's own thumb stays 28 high so it fits. */
   thumbSize?: number;
-  /** A search box at the top of the open list; the string is its placeholder. An option matches on its `text` (else its string label). */
-  search?: string;
 }) {
   const thumbStyle = (h: number): React.CSSProperties | undefined =>
     thumbAspect === undefined && h === 28 ? undefined : { height: `calc(${h} * var(--phu))`, width: 'auto', aspectRatio: thumbAspect ?? '1 / 1' };
@@ -475,25 +468,11 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   const pickable = (i: number): boolean => !!options[i] && !options[i]!.disabled;
   const close = (focus = true): void => { setOpen(null); if (focus) btn.current?.focus(); };
   const pick = (i: number): void => { const o = options[i]; if (!o || o.disabled) return; close(); if (o.value !== value) onChange(o.value); };
-  const textOf = (o: { label: ReactNode; text?: string; value: T }): string => (o.text ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLowerCase();
-  // SEARCH: the options still listed (their indexes into `options`). Without a search box, or with it empty, all of them.
-  const searching = search !== undefined;
-  const [query, setQuery] = useState('');
-  const q = searching ? query.trim().toLowerCase() : '';
-  const vis = useMemo(() => options.map((_, i) => i).filter((i) => !q || textOf(options[i]!).includes(q)), [options, q]);
-  const searchRef = useRef<HTMLInputElement>(null);
-  /** The next pickable LISTED option from `from` (an index into `options`; one that is not listed starts from the end). */
   const step = (from: number, dir: 1 | -1): number => {
-    const at = vis.indexOf(from);
-    for (let p = (at < 0 ? (dir === 1 ? -1 : vis.length) : at) + dir; p >= 0 && p < vis.length; p += dir) if (pickable(vis[p]!)) return vis[p]!;
+    for (let i = from + dir; i >= 0 && i < options.length; i += dir) if (pickable(i)) return i;
     return from;
   };
-  const onQuery = (text: string): void => {
-    setQuery(text);
-    const t = text.trim().toLowerCase();
-    // The highlight lands on the first match, so Enter picks what you typed.
-    setHi(options.findIndex((o, i) => pickable(i) && (!t || textOf(o).includes(t))));
-  };
+  const textOf = (o: { label: ReactNode; text?: string; value: T }): string => (o.text ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLowerCase();
   usePhLayer(!!open, () => close());
   // The keyboard while the list is open: Up / Down / Home / End move, Enter picks, Esc closes, letters jump (typeahead).
   useEffect(() => {
@@ -502,12 +481,6 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => step(h, 1)); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => step(h, -1)); return; }
-      if (searching) {
-        // The search box owns every other key (letters, Space, Home / End move its caret): it is typing, never a game hotkey.
-        if (e.key === 'Enter') { e.preventDefault(); pick(hiRef.current); return; }
-        if (e.key !== 'Tab') e.stopPropagation();
-        return;
-      }
       if (e.key === 'Home') { e.preventDefault(); setHi(step(-1, 1)); return; }
       if (e.key === 'End') { e.preventDefault(); setHi(step(options.length, -1)); return; }
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(hiRef.current); return; }
@@ -521,10 +494,7 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, options, vis, searching]);
-  // The search box takes the keyboard as the list opens.
-  const isOpen = !!open;
-  useEffect(() => { if (isOpen && searching) searchRef.current?.focus({ preventScroll: true }); }, [isOpen, searching]);
+  }, [open, options]);
   // Keep the highlighted option in view.
   useEffect(() => { if (open) listRef.current?.querySelector<HTMLElement>(`[data-i="${hi}"]`)?.scrollIntoView?.({ block: 'nearest' }); }, [hi, open]);
   const openList = (): void => {
@@ -532,8 +502,7 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
     if (!b) return;
     const r = rectToStage(b); // screen -> stage space (the layer lives in the stage)
     const at = options.findIndex((o) => o.value === value);
-    setQuery('');
-    setHi(at >= 0 ? at : options.findIndex((_, i) => pickable(i)));
+    setHi(at >= 0 ? at : step(-1, 1));
     setOpen({ left: r.left, top: r.bottom + 4, width: r.width });
   };
   const toggle = (): void => { if (open) close(false); else openList(); };
@@ -542,58 +511,6 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   };
   const preview = open ? options[hi]?.preview : undefined;
   const listId = useId();
-  // ROW ART loads as its row nears the list's window (one observer, no layout read, nothing per frame): a list of 150 minions
-  // opens with a dozen pictures, not 150. The browser's own lazy loading fetched every one at once here. A row that has shown
-  // its art keeps it for the life of the select. Where there is no IntersectionObserver (tests), every row shows its art.
-  const artSeen = useRef(new Set<string>());
-  const [, bumpArt] = useState(0);
-  const lazyArt = typeof IntersectionObserver !== 'undefined';
-  const artShown = (v: T): boolean => !lazyArt || artSeen.current.has(String(v));
-  const anyArt = useMemo(() => options.some((o) => !!o.art), [options]);
-  useEffect(() => {
-    const list = listRef.current;
-    if (!isOpen || !anyArt || !lazyArt || !list) return undefined;
-    const root = list.querySelector<HTMLElement>('.phk-selscroll') ?? list;
-    const io = new IntersectionObserver((entries) => {
-      let grew = false;
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const o = options[Number((e.target as HTMLElement).dataset.i)];
-        io.unobserve(e.target);
-        if (o && !artSeen.current.has(String(o.value))) { artSeen.current.add(String(o.value)); grew = true; }
-      }
-      if (grew) bumpArt((n) => n + 1);
-    }, { root, rootMargin: '50% 0px' });
-    root.querySelectorAll<HTMLElement>('.phk-selopt.hasart').forEach((el) => { if (!artSeen.current.has(String(options[Number(el.dataset.i)]?.value))) io.observe(el); });
-    return () => io.disconnect();
-  }, [isOpen, anyArt, lazyArt, options, vis]);
-  const optionEls = vis.map((i) => {
-    const o = options[i]!;
-    const body = (
-      <>
-        {o.thumb && <img className="phk-selthumb" src={o.thumb} alt="" draggable={false} decoding="sync" style={listThumb} />}
-        <span className="phk-seloptlbl">{o.label}{(o.disabled || o.dim) && o.reason && <span className="phk-selreason">{o.reason}</span>}</span>
-      </>
-    );
-    return (
-      <button key={String(o.value)} id={`${listId}-${i}`} data-i={i} type="button" role="option" tabIndex={-1}
-        aria-selected={o.value === value} aria-disabled={o.disabled || undefined} disabled={o.disabled}
-        className={cx('phk-moreitem', 'phk-selopt', o.value === value && 'on', i === hi && 'hi', o.dim && 'dim', o.art && 'hasart')}
-        onPointerEnter={() => { if (!o.disabled) setHi(i); }} onClick={() => pick(i)}>
-        {o.art ? (
-          // An art row is a PILL (the art and the name) with its `aside` outside it, to the right (owner 2026-12-01).
-          <>
-            <span className="phk-selpill">
-              {artShown(o.value) && <img className="phk-selart" src={o.art} alt="" draggable={false} decoding="sync" />}
-              {body}
-            </span>
-            {o.aside !== undefined && <span className="phk-selaside">{o.aside}</span>}
-          </>
-        ) : body}
-      </button>
-    );
-  });
-  const active = hi >= 0 && vis.includes(hi) ? `${listId}-${hi}` : undefined;
   // THE PREVIEW's SIDE: measured once per open (the first time a preview shows), never per frame. Right when it fits in
   // the stage, else left; clamped inside the stage either way.
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -624,22 +541,18 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
       {open && createPortal(
         <div className="phk-selectlayer" onPointerDown={() => close(false)}>
           <div ref={wrapRef} className={cx('phk-selectwrap', place?.side === 'left' && 'pv-left')} style={{ left: open.left, top: open.top }} onPointerDown={(e) => e.stopPropagation()}>
-            {searching ? (
-              // The search box stays put; only the options under it scroll.
-              <div ref={listRef} className="phk-selectlist phk-selsearching" style={{ minWidth: open.width }}>
-                <PhSearch ref={searchRef} className="phk-selsearch" placeholder={search || 'Search'} value={query} onChange={(e) => onQuery(e.target.value)}
-                  role="combobox" aria-expanded aria-autocomplete="list" aria-controls={listId} aria-activedescendant={active} aria-label={label ? `Search ${label}` : 'Search'} />
-                <div id={listId} className="phk-selscroll" role="listbox" aria-label={label}>
-                  {optionEls}
-                  {vis.length === 0 && <span className="phk-selnone" role="status">No matches</span>}
-                </div>
-              </div>
-            ) : (
-              <div ref={listRef} id={listId} className="phk-selectlist" role="listbox" aria-label={label} style={{ minWidth: open.width }}
-                aria-activedescendant={active}>
-                {optionEls}
-              </div>
-            )}
+            <div ref={listRef} id={listId} className="phk-selectlist" role="listbox" aria-label={label} style={{ minWidth: open.width }}
+              aria-activedescendant={`${listId}-${hi}`}>
+              {options.map((o, i) => (
+                <button key={String(o.value)} id={`${listId}-${i}`} data-i={i} type="button" role="option" tabIndex={-1}
+                  aria-selected={o.value === value} aria-disabled={o.disabled || undefined} disabled={o.disabled}
+                  className={cx('phk-moreitem', 'phk-selopt', o.value === value && 'on', i === hi && 'hi', o.dim && 'dim')}
+                  onPointerEnter={() => { if (!o.disabled) setHi(i); }} onClick={() => pick(i)}>
+                  {o.thumb && <img className="phk-selthumb" src={o.thumb} alt="" draggable={false} decoding="sync" style={listThumb} />}
+                  <span className="phk-seloptlbl">{o.label}{(o.disabled || o.dim) && o.reason && <span className="phk-selreason">{o.reason}</span>}</span>
+                </button>
+              ))}
+            </div>
             {preview && (
               <img className="phk-selpreview" src={preview} alt="" draggable={false} decoding="sync"
                 style={{ width: `calc(${previewSize ?? 260} * var(--phu))`, ...(place?.maxW ? { maxWidth: place.maxW } : {}), visibility: place ? 'visible' : 'hidden' } as React.CSSProperties} />
@@ -652,7 +565,7 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   );
 }
 
-/** A search box in the shell's look (a well with the gold focus edge). Pass any input props. */
+/** A search box in the shell's look (a well with the gold focus edge). Pass any input props; the ref reaches the input. */
 export const PhSearch = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function PhSearch({ className, ...rest }, ref) {
   return <input ref={ref} type="search" spellCheck={false} autoComplete="off" {...rest} className={cx('phk-search', className)} />;
 });

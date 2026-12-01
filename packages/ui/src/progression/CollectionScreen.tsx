@@ -129,6 +129,8 @@ function floorOddsLine(floor: CrateRarity): string {
 }
 
 type OpenFn = (crateId: string) => Promise<CrateOpenOutcome>;
+/** Nothing ticked in the minion / hero picker: every one is listed. One shared object, so the view stays stable. */
+const NO_TARGETS: ReadonlySet<string> = new Set();
 
 export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): JSX.Element {
   const mirror = useProgression((s) => s.mirror);
@@ -180,12 +182,12 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
     if (intent !== 'newEmotes') return;
     takeCollectionIntent();
     if (!categoryLive('emote')) return;
-    setCategory('emote'); setShow('new'); setRarity('all'); setTarget(null);
+    setCategory('emote'); setShow('new'); setRarity('all'); setTarget(NO_TARGETS);
   }, [intent]);
   const [rarity, setRarity] = useState<RarityFilter>('all');
-  /** THE ONE-MINION / ONE-HERO PICKER (Minions and Heroes tabs, owner 2026-11-30 and 2026-12-01): the card or hero whose skins
-   *  are the only ones listed; null = every one. */
-  const [target, setTarget] = useState<string | null>(null);
+  /** THE MINION / HERO PICKER (Minions and Heroes tabs, owner 2026-11-30 and 2026-12-01): the cards or heroes ticked, whose
+   *  skins are the only ones listed; none ticked = every one. */
+  const [target, setTarget] = useState<ReadonlySet<string>>(NO_TARGETS);
   /** The NEW tab's list for this look (see `listedNew`): keyed by category, Show tab and Mark-all presses. */
   const [newKeep, setNewKeep] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });
   const [newEpoch, setNewEpoch] = useState(0);
@@ -271,9 +273,13 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const byRarity = useMemo(() => rarityCounts(album, owned), [album, owned]);
   const albumCount = useMemo(() => countOf(album, owned), [album, owned]);
   // The minions (or heroes) this album has skins for (the picker's list); none on any other tab. A pick that left the album
-  // (its last skin retired while the page was open) reads as "every minion".
+  // (its last skin retired while the page was open) is dropped; none left reads as "every minion".
   const targets = useMemo(() => (category === 'minion_skin' || category === 'hero_skin' ? skinTargets(album, owned) : []), [category, album, owned]);
-  const targetId = target && targets.some((t) => t.id === target) ? target : null;
+  const targetIds = useMemo(() => {
+    if (target.size === 0) return NO_TARGETS;
+    const live = targets.filter((t) => target.has(t.id)).map((t) => t.id);
+    return live.length === target.size ? target : new Set(live);
+  }, [target, targets]);
 
   // CLEAR ON VIEW: everything you own on the open tab is marked seen (the snapshot keeps its badges up for now).
   useEffect(() => {
@@ -375,17 +381,18 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const openAllBay = (): void => { begin(true); };
 
   const pickCategory = (c: CosmeticCategory): void => {
-    sfx.pulse(); setCategory(c); setTarget(null); setPicked(null); setDefaultShown(null); setHover(null); setError(null);
+    sfx.pulse(); setCategory(c); setTarget(NO_TARGETS); setPicked(null); setDefaultShown(null); setHover(null); setError(null);
     setSeenFor((prev) => ({ ...prev, ...readSeen() })); // the tab you are leaving has been seen
   };
-  /** PICK ONE MINION OR HERO (or null, every one): the album lists ALL of its skins, owned and missing, so the Show tab and the
-   *  rarity go back to "all"; the detail column moves to one of them (the one worn, else the first owned, else the first).
-   *  That is a default selection, so it clears no NEW badge. */
-  const pickTarget = (id: string | null): void => {
-    sfx.pulse(); setTarget(id); setDefaultShown(null); setHover(null); setError(null);
-    if (!id) return;
+  /** TICK MINIONS OR HEROES (none = every one): the album lists ALL of their skins, owned and missing, so the Show tab and
+   *  the rarity go back to "all". The detail column stays on its item while that item is still listed; otherwise it moves to
+   *  one that is (the one worn, else the first owned, else the first). That is a default selection, so it clears no NEW badge. */
+  const pickTargets = (next: ReadonlySet<string>): void => {
+    sfx.pulse(); setTarget(next.size ? next : NO_TARGETS); setDefaultShown(null); setHover(null); setError(null);
+    if (!next.size) return;
     setShow('all'); setRarity('all');
-    const skins = album.filter((c) => c.target?.id === id);
+    const skins = album.filter((c) => !!c.target && next.has(c.target.id));
+    if (selectedId && skins.some((c) => c.id === selectedId)) return;
     setPicked((skins.find((c) => worn(c)) ?? skins.find((c) => owned.has(c.id)) ?? skins[0])?.id ?? null);
   };
   const lp = levelProgress(me?.accountXp ?? 0);
@@ -408,7 +415,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const keptNew = newKeep.key === newKey ? newKeep.ids : null;
   if (show === 'new' && (!keptNew || freshHere.some((id) => !keptNew.has(id)))) setNewKeep({ key: newKey, ids: new Set([...(keptNew ?? []), ...freshHere]) });
   const listedNew = (c: CosmeticDef): boolean => fresh(c) || !!keptNew?.has(c.id);
-  const shown = filterAlbum(album, owned, show, rarity, listedNew, targetId);
+  const shown = filterAlbum(album, owned, show, rarity, listedNew, targetIds);
   /** MARK ALL AS SEEN (owner 2026-10-11: "when a player clicks that, all 'new' pills go away"): everything you own,
    *  on every tab, at once. Unlike the view effect it also updates the snapshot, so the badges leave now. */
   const markAllSeen = (): void => {
@@ -444,7 +451,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   if (ph && CollectionPh) {
     const view: CollectionPhView = {
       reducedMotion, anyNew, markAllSeen, total, aetherOn, openShop, openShopFromNav, me: !!me, level: lp, categories, category, pickCategory, owned, newIn, live,
-      show, setShow, rarity, setRarity, targets, targetId, pickTarget, albumCount, byRarity, shown, hover: !!hover, clearHover, selectedId, worn, fresh, onPick, onHover, selected,
+      show, setShow, rarity, setRarity, targets, targetIds, pickTargets, albumCount, byRarity, shown, hover: !!hover, clearHover, selectedId, worn, fresh, onPick, onHover, selected,
       busy, error, playerName: name, showDefault: !!selected && defaultShown === selected.id && (busy || !isEquipped(selected, me)),
       emoteMenu, onPlaceEmote: (pos) => { if (selected) void onPlaceEmote(selected, pos); },
       onDropEmote: (id, pos) => { const it = cosmeticOf(id); if (it && it.category === 'emote' && owned.has(id)) void onPlaceEmote(it, pos); },

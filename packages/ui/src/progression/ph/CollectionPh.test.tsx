@@ -326,17 +326,25 @@ describe('the Collection in the party home shell', () => {
   });
 });
 
-describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 2026-11-30, 2026-12-01)', () => {
+describe('the Minions and Heroes tabs: tick minions or heroes, see all of their skins (owner 2026-11-30, 2026-12-01)', () => {
   const here = (f: string): string => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
-  const pickerOpts = (): HTMLElement[] => $$('.phk-selscroll .phk-selopt');
+  /** The minion / hero rows of the open list (not the All row, not a heading). */
+  const rows = (): HTMLElement[] => $$('.phc-pkscroll .phc-pkrow[data-id]');
+  const row = (name: string): HTMLElement => rows().find((r) => r.querySelector('.phc-pkname')?.textContent === name)!;
+  const heads = (): HTMLElement[] => $$('.phc-pkscroll .phc-pkhead');
+  const head = (label: string): HTMLElement => heads().find((h) => h.querySelector('.phc-pkname')?.textContent === label)!;
+  const allRow = (): HTMLElement => $('.phc-pkscroll .phc-pkall')!;
+  const summary = (): string => $('.phc-pick .phk-selectval')?.textContent ?? '';
   const openPicker = (): void => { act(() => { $('.phc-pick')!.click(); }); };
+  const groupBy = (label: string): void => { act(() => { $$('.phc-pkby .phk-segbtn').find((b) => b.textContent === label)!.click(); }); };
   const search = (text: string): void => {
-    const input = $('.phk-selsearch') as HTMLInputElement;
+    const input = $('.phc-pksearch') as HTMLInputElement;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
   };
+  const key = (k: string): void => { act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }); };
   const tileFor = (): string[] => $$('.phc-tile .phc-tile-for').map((n) => n.textContent ?? '');
   const minions = async (): Promise<void> => {
     await open({ ph: true, landing: true });
@@ -347,53 +355,17 @@ describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 202
     await open({ ph: true });
     expect($('.phc-pick')).toBeNull();
     act(() => { cat('Minions').querySelector('button')!.click(); });
-    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect(summary()).toBe('All minions');
     expect(new Set(tileFor()).size).toBeGreaterThan(1);
     act(() => { cat('Heroes').querySelector('button')!.click(); });
-    expect($('.phc-pick')?.textContent).toContain('All heroes');
+    expect(summary()).toBe('All heroes');
     expect(new Set(tileFor()).size).toBeGreaterThan(1);
   });
 
-  it('HEROES: search a hero, pick it: the album is exactly the skins of that hero; Minions then starts fresh', async () => {
-    await open({ ph: true, landing: true });
-    act(() => { cat('Heroes').querySelector('button')!.click(); });
-    const all = tileFor();
-    const hero = all[0]!;
-    const count = all.filter((n) => n === hero).length;
-    openPicker();
-    expect(($('.phk-selsearch') as HTMLInputElement).placeholder).toBe('Search heroes');
-    expect(pickerOpts().length).toBe(new Set(all).size + 1);
-    act(() => { pickerOpts().find((o) => o.textContent === `${hero}0/${count}`)!.click(); });
-    expect(tileFor()).toEqual(Array<string>(count).fill(hero));
-    expect($('.phc-pick')?.textContent).toContain(hero);
-    act(() => { cat('Minions').querySelector('button')!.click(); });
-    expect($('.phc-pick')?.textContent).toContain('All minions');
-  });
-
-  it('each minion and hero row carries its art, fading in from the right; the All row has none', async () => {
-    await minions();
-    openPicker();
-    const rows = pickerOpts();
-    expect(rows[0]!.querySelector('.phk-selart')).toBeNull();
-    const withArt = rows.slice(1).filter((o) => o.querySelector('img.phk-selart'));
-    expect(withArt.length).toBeGreaterThan(rows.length / 2);
-    expect(withArt[0]!.classList.contains('hasart')).toBe(true);
-    // The owned / total count sits outside the pill, to its right (owner 2026-12-01); the closed dropdown shows the name alone.
-    const pill = withArt[0]!.querySelector('.phk-selpill')!;
-    const aside = withArt[0]!.querySelector('.phk-selaside')!;
-    expect(aside.textContent).toMatch(/^\d+\/\d+$/);
-    expect(pill.contains(aside)).toBe(false);
-    expect(pill.textContent).not.toMatch(/\d+\/\d+/);
-    act(() => { withArt[0]!.click(); });
-    expect($('.phc-pick .phk-selectval')?.textContent).toBe(pill.textContent);
-    expect(here('../../partyHome/kit/kit.css')).toMatch(/\.phk-selart \{[^}]*mask-image: linear-gradient\(90deg, transparent/);
-  });
-
-  it('it sits in the title row, so the album never moves; a compact frame gives it a row above the rarity chips', async () => {
+  it('it sits in the title row with SORT BY to its left, so the album never moves; a compact frame gives it a row above the rarity chips', async () => {
     await minions();
     expect($('.phk-pageactions .phc-pick')).not.toBeNull();
     expect($('.phc-filters .phc-pick')).toBeNull();
-    // SORT BY sits just left of the dropdown (owner 2026-12-01).
     expect($('.phc-picklbl')?.textContent).toBe('Sort by');
     expect($('.phc-picklbl')!.nextElementSibling?.querySelector('.phc-pick')).not.toBeNull();
     ui?.unmount(); ui = null;
@@ -405,74 +377,229 @@ describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 202
     } finally { document.documentElement.removeAttribute('data-ph-compact'); }
   });
 
-  it('search a minion, pick it: the album is exactly its skins, owned or not, and the detail shows one of them', async () => {
+  it('tick a minion: the album is exactly its skins, owned or not, the detail shows one of them, and the list stays open', async () => {
     await minions();
     const all = tileFor();
     const brians = all.filter((n) => n === 'Black Belt Brian').length;
     expect(brians).toBeGreaterThan(1);
     openPicker();
-    expect(pickerOpts().length).toBe(new Set(all).size + 1); // every minion with a skin, plus All minions
+    expect(document.activeElement).toBe($('.phc-pksearch'));
+    expect(rows().length).toBe(new Set(all).size); // every minion with a skin
+    expect(allRow().getAttribute('aria-selected')).toBe('true'); // nothing ticked = All
     search('black belt');
-    expect(pickerOpts().map((o) => o.textContent)).toEqual([`Black Belt Brian0/${brians}`]);
-    act(() => { pickerOpts()[0]!.click(); });
+    expect(rows().map((r) => r.textContent)).toEqual([`Black Belt Brian0/${brians}`]);
+    act(() => { rows()[0]!.click(); });
+    expect($('.phc-pk')).not.toBeNull(); // still open: you can tick more
+    expect(rows()[0]!.getAttribute('aria-selected')).toBe('true');
     expect(tileFor()).toEqual(Array<string>(brians).fill('Black Belt Brian'));
     expect($$('.phc-tile.missing')).toHaveLength(brians);
-    expect($('.phc-pick')?.textContent).toContain('Black Belt Brian');
+    expect(summary()).toBe('Black Belt Brian');
     expect($$('.phc-tile.sel')).toHaveLength(1);
   });
 
-  it('a skin\'s name finds its minion', async () => {
+  it('tick several: the album lists all of them, the dropdown says how many; unticking one drops only its skins', async () => {
+    await minions();
+    const count = (n: string): number => tileFor().filter((x) => x === n).length;
+    openPicker();
+    const [a, b] = [rows()[0]!.querySelector('.phc-pkname')!.textContent!, rows()[1]!.querySelector('.phc-pkname')!.textContent!];
+    const [na, nb] = [count(a), count(b)];
+    act(() => { row(a).click(); });
+    act(() => { row(b).click(); });
+    expect(summary()).toBe('2 minions');
+    expect(new Set(tileFor())).toEqual(new Set([a, b]));
+    expect(tileFor()).toHaveLength(na + nb);
+    expect(allRow().getAttribute('aria-selected')).toBe('false');
+    act(() => { row(a).click(); });
+    expect(summary()).toBe(b);
+    expect(tileFor()).toEqual(Array<string>(nb).fill(b));
+  });
+
+  it('TRIBE: minions sit under tribe headings; a heading\'s checkbox ticks everything under it, and again unticks it', async () => {
+    await minions();
+    const whole = tileFor().length;
+    openPicker();
+    expect(heads()).toHaveLength(0); // A to Z: one plain list
+    groupBy('Tribe');
+    expect(heads().map((h) => h.querySelector('.phc-pkname')!.textContent)).toContain('Beasts');
+    const beasts = head('Beasts');
+    // The rows between this heading and the next are its minions.
+    const under: string[] = [];
+    for (let el = beasts.nextElementSibling; el && !el.classList.contains('phc-pkhead'); el = el.nextElementSibling) under.push((el as HTMLElement).dataset.id!);
+    expect(under.length).toBeGreaterThan(1);
+    expect(beasts.querySelector('.phc-pkbox')!.classList.contains('off')).toBe(true);
+    act(() => { beasts.click(); });
+    expect(head('Beasts').querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    expect(new Set($$('.phc-pkrow.on[data-id]').map((r) => r.dataset.id))).toEqual(new Set(under));
+    expect(summary()).toBe(`${new Set(under).size} minions`);
+    expect(tileFor().length).toBeGreaterThan(0);
+    expect(tileFor().length).toBeLessThan(whole);
+    // One unticked: the heading shows a dash (some, not all).
+    act(() => { rows().find((r) => r.dataset.id === under[0])!.click(); });
+    expect(head('Beasts').querySelector('.phc-pkbox')!.classList.contains('some')).toBe(true);
+    // The heading again ticks the rest; once more unticks them all.
+    act(() => { head('Beasts').click(); });
+    expect(head('Beasts').querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    act(() => { head('Beasts').click(); });
+    expect($$('.phc-pkrow.on[data-id]')).toHaveLength(0);
+    expect(summary()).toBe('All minions');
+    expect(tileFor()).toHaveLength(whole);
+  });
+
+  it('TIER: the same under tier headings, Tier 1 upward; two tiers can be ticked together', async () => {
+    await minions();
+    openPicker();
+    groupBy('Tier');
+    const labels = heads().map((h) => h.querySelector('.phc-pkname')!.textContent!);
+    expect(labels.length).toBeGreaterThan(1);
+    expect(labels).toEqual([...labels].sort((x, y) => Number(x.replace('Tier ', '')) - Number(y.replace('Tier ', ''))));
+    expect(labels.every((l) => /^Tier \d+$/.test(l))).toBe(true);
+    act(() => { head(labels[0]!).click(); });
+    const first = $$('.phc-pkrow.on[data-id]').length;
+    act(() => { head(labels[1]!).click(); });
+    expect($$('.phc-pkrow.on[data-id]').length).toBeGreaterThan(first);
+    expect(head(labels[0]!).querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    expect(head(labels[1]!).querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+  });
+
+  it('HEROES: the same picker with hero words and no tribe / tier switch; Minions then starts fresh', async () => {
+    await open({ ph: true, landing: true });
+    act(() => { cat('Heroes').querySelector('button')!.click(); });
+    const all = tileFor();
+    const hero = all[0]!;
+    const count = all.filter((n) => n === hero).length;
+    openPicker();
+    expect(($('.phc-pksearch') as HTMLInputElement).placeholder).toBe('Search heroes');
+    expect($('.phc-pkby')).toBeNull();
+    expect(rows().length).toBe(new Set(all).size);
+    act(() => { row(hero).click(); });
+    expect(tileFor()).toEqual(Array<string>(count).fill(hero));
+    expect(summary()).toBe(hero);
+    key('Escape');
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+    expect(summary()).toBe('All minions');
+  });
+
+  it('a row is a checkbox, a pill (the name over its art, fading in from the right) and the owned count outside the pill', async () => {
+    await minions();
+    openPicker();
+    const r = rows()[0]!;
+    expect([...r.children].map((c) => c.className.split(' ')[0])).toEqual(['phc-pkbox', 'phc-pkpill', 'phc-pkn']);
+    const pill = r.querySelector('.phc-pkpill')!;
+    expect(pill.querySelector('img.phc-pkart')?.getAttribute('decoding')).toBe('sync');
+    expect(pill.textContent).not.toMatch(/\d+\/\d+/);
+    expect(r.querySelector('.phc-pkn')!.textContent).toMatch(/^\d+\/\d+$/);
+    expect(allRow().querySelector('.phc-pkart')).toBeNull();
+    expect(here('./collectionPh.css')).toMatch(/\.phc-pkart \{[^}]*mask-image: linear-gradient\(90deg, transparent/);
+  });
+
+  it('a skin\'s name finds its minion; nothing found says so', async () => {
     await minions();
     openPicker();
     search('grandmaster');
-    expect(pickerOpts().map((o) => o.textContent?.replace(/\d+\/\d+$/, ''))).toEqual(['Black Belt Brian']);
+    expect(rows().map((r) => r.querySelector('.phc-pkname')!.textContent)).toEqual(['Black Belt Brian']);
+    search('zzzz');
+    expect(rows()).toHaveLength(0);
+    expect($('.phc-pknone')?.textContent).toBe('No matches');
   });
 
-  it('picking a minion puts the Show tab and the rarity back to all, so nothing of it is hidden', async () => {
+  it('the keyboard: Down and Enter tick a row, a letter is typing (never a tick, never a game hotkey), Esc closes', async () => {
+    await minions();
+    let leaked = 0;
+    const onDoc = (): void => { leaked++; };
+    document.addEventListener('keydown', onDoc);
+    try {
+      openPicker();
+      key('c'); key(' ');
+      expect(leaked).toBe(0);
+      expect($$('.phc-pkrow.on[data-id]')).toHaveLength(0);
+      key('ArrowDown'); // from the All row to the first minion
+      key('Enter');
+      expect($$('.phc-pkrow.on[data-id]').map((r) => r.dataset.id)).toEqual([rows()[0]!.dataset.id]);
+      expect($('.phc-pk')).not.toBeNull();
+      key('Escape');
+      expect($('.phc-pk')).toBeNull();
+      expect(document.activeElement).toBe($('.phc-pick'));
+    } finally { document.removeEventListener('keydown', onDoc); }
+  });
+
+  it('ticking puts the Show tab and the rarity back to all, so nothing of it is hidden', async () => {
     await minions();
     const brians = tileFor().filter((n) => n === 'Black Belt Brian').length;
     act(() => { btn('Owned')!.click(); });
     expect(tileFor()).toEqual([]);
     openPicker();
-    search('black belt');
-    act(() => { pickerOpts()[0]!.click(); });
+    act(() => { row('Black Belt Brian').click(); });
     expect(tileFor()).toHaveLength(brians);
   });
 
-  it('CLEAR: an X inside the dropdown while one is picked; pressing it brings the whole album back (owner 2026-12-01)', async () => {
+  it('CLEAR: an X inside the dropdown while anything is ticked; it, and the All row, bring the whole album back', async () => {
     await minions();
     const whole = tileFor().length;
-    expect($('.phc-pickclear')).toBeNull(); // nothing picked, nothing to clear
+    expect($('.phc-pickclear')).toBeNull(); // nothing ticked, nothing to clear
     expect($('.phc-pick')!.classList.contains('hasclear')).toBe(false);
-    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
+    openPicker();
+    act(() => { row('Black Belt Brian').click(); });
+    key('Escape');
     const clear = $('.phc-pickclear')!;
     expect(clear.getAttribute('aria-label')).toBe('Clear, show all minions');
     expect(clear.closest('.phc-pick')).toBeNull(); // beside the dropdown's button, never inside it
     expect($('.phc-pick')!.classList.contains('hasclear')).toBe(true);
     act(() => { clear.click(); });
-    expect($('.phk-selectlist')).toBeNull(); // clearing does not open the list
-    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect($('.phc-pk')).toBeNull(); // clearing does not open the list
+    expect(summary()).toBe('All minions');
     expect(tileFor()).toHaveLength(whole);
     expect($('.phc-pickclear')).toBeNull();
     expect(document.activeElement).toBe($('.phc-pick'));
-    // Heroes words it for heroes.
-    act(() => { cat('Heroes').querySelector('button')!.click(); });
-    openPicker(); act(() => { pickerOpts()[1]!.click(); });
-    expect($('.phc-pickclear')?.getAttribute('aria-label')).toBe('Clear, show all heroes');
+    // The All row does the same from inside the list.
+    openPicker();
+    act(() => { row('Black Belt Brian').click(); });
+    act(() => { allRow().click(); });
+    expect(summary()).toBe('All minions');
+    expect(tileFor()).toHaveLength(whole);
   });
 
-  it('All minions brings the whole album back; another tab forgets the pick', async () => {
+  it('another tab forgets what was ticked', async () => {
     await minions();
     const whole = tileFor().length;
-    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
     openPicker();
-    act(() => { pickerOpts().find((o) => o.textContent === 'All minions')!.click(); });
-    expect(tileFor()).toHaveLength(whole);
-    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
+    act(() => { row('Black Belt Brian').click(); });
+    key('Escape');
     act(() => { cat('Titles').querySelector('button')!.click(); });
     act(() => { cat('Minions').querySelector('button')!.click(); });
-    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect(summary()).toBe('All minions');
     expect(tileFor()).toHaveLength(whole);
+  });
+
+  it('row art mounts only as its row nears the list\'s window, and then stays', async () => {
+    const seen: { cb: IntersectionObserverCallback; watched: Element[] }[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      watched: Element[] = [];
+      constructor(cb: IntersectionObserverCallback) { seen.push({ cb, watched: this.watched }); }
+      observe(el: Element): void { this.watched.push(el); }
+      unobserve(): void {}
+      disconnect(): void {}
+    });
+    try {
+      await minions();
+      openPicker();
+      expect($$('.phc-pkart')).toHaveLength(0);
+      const io = seen.at(-1)!;
+      expect(io.watched.length).toBe(rows().length);
+      act(() => { io.cb([{ target: io.watched[0]!, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver); });
+      expect($$('.phc-pkart')).toHaveLength(1);
+      expect(rows()[0]!.querySelector('.phc-pkart')).not.toBeNull();
+      key('Escape');
+      openPicker();
+      expect(rows()[0]!.querySelector('.phc-pkart')).not.toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('the picker keeps the UI rules: no native tooltips, no cursor rules, no em dashes', () => {
+    const tsx = here('./SkinPickerPh.tsx');
+    expect(tsx).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/);
+    expect(tsx).not.toMatch(/[—–]/);
+    expect(tsx).toMatch(/stageHost\(\)/); // the open list is drawn in the stage, never on document.body
+    expect(tsx).not.toMatch(/document\.body/);
   });
 });
 

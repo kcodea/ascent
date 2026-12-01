@@ -17,11 +17,11 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
-import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSelect, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhTabs, PhToggleChip } from '../../partyHome/kit';
 import { takeCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { MenuMedal } from '../../menuIcons';
 import { sfx } from '../../sfx';
@@ -32,7 +32,6 @@ import { TitleBadge } from '../../titles/TitleBadge';
 import { hasTitlePlate } from '../../titles/titleStyle';
 import { emoteSrc } from '../../emotes/emoteArt';
 import { defaultArtOf, skinArtOf } from '../../skins/skinArt';
-import { artFor, heroArt } from '../../art';
 import { previewAnnouncerPack, stopAnnouncerPreview } from '../../announcer';
 import { announcerPackOf } from '../announcerPack';
 import { CratesOfflinePh } from './CrateShopPh';
@@ -43,6 +42,7 @@ import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLiv
 import { CategoryIcon, EmoteSlotRow, FramePreview, LockGlyph, PLATE_SAMPLE_CARD, plateLookOf } from '../CollectionScreen';
 import { InlinePlateCard } from '../SkinCardPreview';
 import { startEmoteDrag } from './emoteDrag';
+import { SkinPicker } from './SkinPickerPh';
 import { usePhLayer } from '../../partyHome/shell/usePhLayer';
 import './collectionPh.css';
 
@@ -58,9 +58,9 @@ export interface CollectionPhView {
   categories: readonly CosmeticCategory[]; category: CosmeticCategory; pickCategory: (c: CosmeticCategory) => void;
   owned: ReadonlySet<string>; newIn: (c: CosmeticCategory) => number; live: boolean;
   show: ShowFilter; setShow: (f: ShowFilter) => void; rarity: RarityFilter; setRarity: (r: RarityFilter) => void;
-  /** THE ONE-MINION / ONE-HERO PICKER (owner 2026-11-30, 2026-12-01): the minions or heroes this tab has skins for (empty off
-   *  the Minions and Heroes tabs), the one picked (null = every one), and the pick. */
-  targets: readonly SkinTarget[]; targetId: string | null; pickTarget: (id: string | null) => void;
+  /** THE MINION / HERO PICKER (owner 2026-11-30, 2026-12-01; SkinPickerPh.tsx): the minions or heroes this tab has skins for
+   *  (empty off the Minions and Heroes tabs), the ones ticked (none = every one), and the change. */
+  targets: readonly SkinTarget[]; targetIds: ReadonlySet<string>; pickTargets: (next: ReadonlySet<string>) => void;
   albumCount: Count; byRarity: Readonly<Record<CosmeticRarity, Count>>; shown: readonly CosmeticDef[];
   hover: boolean; clearHover: () => void;
   selectedId: string | null; worn: (c: CosmeticDef) => boolean; fresh: (c: CosmeticDef) => boolean; onPick: (id: string) => void;
@@ -182,8 +182,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
       ) : undefined}
       actions={(
         <>
-          {/* THE ONE-MINION / ONE-HERO PICKER (Minions and Heroes tabs): in the title row, so the album never moves when it appears. */}
-          {!compact && v.live && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
+          {/* THE MINION / HERO PICKER (Minions and Heroes tabs): in the title row, so the album never moves when it appears. */}
+          {!compact && v.live && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
           {v.anyNew && <PhButton variant="ghost" size="s" onClick={v.markAllSeen}>Mark all as seen</PhButton>}
           <PhMeter className="phc-meter" label="Collected" value={v.total.owned} max={v.total.total} />
         </>
@@ -210,7 +210,7 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
             <>
               <div className="phc-filters">
                 {/* COMPACT: the title row has no room, so the picker takes its own row above the rarity chips. */}
-                {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} value={v.targetId} onPick={v.pickTarget} />}
+                {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
                   <PhToggleChip className="phc-rchip" pressed={v.rarity === 'all'} onToggle={() => { sfx.pulse(); v.setRarity('all'); }}>Any rarity</PhToggleChip>
                   {ALL_COSMETIC_RARITIES.filter((r) => v.byRarity[r].total > 0).map((r) => (
@@ -274,51 +274,6 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
     </>
   );
 }
-
-// ── The one-minion / one-hero picker (Minions and Heroes tabs) ─────────────────────────────────────────────
-
-const ALL_TARGETS = '';
-
-/**
- * A dropdown with a search box: pick one minion (or hero) and the album lists every skin made for it, owned and missing
- * (owner 2026-11-30; Heroes the same way, owner 2026-12-01). Each row is a pill with the name and its own art; how many of its
- * skins you own sits outside the pill, to its right (owner 2026-12-01). The row carries its own
- * art fading in from the right, like the Compendium's tribe rows (owner 2026-12-01); the art loads as a row scrolls into view,
- * so the long list still opens at once. Typing matches a name or any of its skins' names ("sheriff" finds Black Belt Brian).
- */
-const SkinPicker = memo(function SkinPicker({ heroes, targets, value, onPick }: { heroes: boolean; targets: readonly SkinTarget[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
-  const all = heroes ? 'All heroes' : 'All minions';
-  const options = useMemo(() => [
-    { value: ALL_TARGETS, label: all, text: all },
-    ...targets.map((t) => ({
-      value: t.id,
-      label: t.name,
-      aside: `${t.owned}/${t.total}`,
-      text: `${t.name} ${t.skins.join(' ')}`,
-      art: heroes ? heroArt(t.id) : artFor(t.id),
-    })),
-  ], [targets, heroes, all]);
-  return (
-    // SORT BY, left of the dropdown (owner 2026-12-01, his words for the label).
-    <span className="phc-pickwrap">
-      <span className="phc-sublbl phc-picklbl">Sort by</span>
-      <span className="phc-pickbox">
-        <PhSelect
-          className={`phc-pick${value ? ' hasclear' : ''}`} label={heroes ? 'Hero' : 'Minion'} search={heroes ? 'Search heroes' : 'Search minions'} value={value ?? ALL_TARGETS} options={options}
-          onChange={(id) => onPick(id === ALL_TARGETS ? null : id)}
-        />
-        {/* CLEAR (owner 2026-12-01): an X inside the dropdown, left of its arrow, while one is picked. It is a sibling laid over
-            the dropdown (a button cannot sit inside a button); the keyboard goes back to the dropdown as it leaves. */}
-        {value && (
-          <button
-            type="button" className="phc-pickclear" aria-label={heroes ? 'Clear, show all heroes' : 'Clear, show all minions'}
-            onClick={(e) => { e.currentTarget.parentElement?.querySelector<HTMLElement>('.phc-pick')?.focus(); onPick(null); }}
-          >✕</button>
-        )}
-      </span>
-    </span>
-  );
-});
 
 // ── The category list ──────────────────────────────────────────────────────────────────────────────────────
 

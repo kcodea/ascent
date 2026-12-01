@@ -1,4 +1,4 @@
-# 2026-12-01 — Collection: pick one minion or hero, see all of its skins
+# 2026-12-01 — Collection: tick minions or heroes, see all of their skins
 
 Owner asks, in order:
 
@@ -11,43 +11,52 @@ Owner asks, in order:
 - 2026-12-01, with a marked-up screenshot: "lets move the N / N outside of the hero pill and to the right of it. its ok if
   it expands the width of the dropdown"
 - 2026-12-01, with an X drawn inside the dropdown, left of its arrow: "when sorting by a hero, can we have a clear button
-  somewhere?" It is `.phc-pickclear`: a sibling button laid over the dropdown (a button cannot sit inside a button), shown
-  only while one is picked. It clears the pick without opening the list and hands the keyboard back to the dropdown.
+  somewhere?"
+- 2026-12-01: "lets also add a filter by tribe and by tier option. lets add checkboxes so they can select multiple. they
+  should also be able to click a checkbox on a tribe or tier to select all in that section". Asked which layout; the owner
+  picked "Grouped inside dropdown" (the minions listed under tribe / tier headings in the one dropdown), over separate
+  Tribe and Tier dropdowns.
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
-minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?".
+minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?",
+or "what exists for Beasts?".
 
 **What shipped.**
 
-- `PhSelect` (the shell kit's dropdown) takes a `search` prop: a search box at the top of the open list that takes the
-  keyboard as it opens. Typing keeps the options whose `text` contains it; Up / Down / Enter work from the box; letters
-  and Space are typing (never a pick, never a game hotkey). Without the prop every existing select is unchanged.
-  `PhSearch` now forwards its ref.
-- `PhSelect` options take `art`: a picture across the right 60% of the row under a left-to-right fade mask, the same
-  treatment as the Compendium's tribe rows (`.phb .book-catface`). Static paint, nothing animated. An art row is a pill
-  (`.phk-selpill`: the art and the name) inside a bare row; `aside` (the owned / total count) sits outside the pill, to its
-  right, in one column down the list, which makes the list wider than its button.
-- **Row art is loaded by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
-  pictures the moment the list opened (measured: 147 of 147 complete), because its distance threshold covers the whole
-  nested scroller. One observer rooted on the list's scroll box, with half a window of margin, mounts a row's `<img>` when
-  the row nears view and keeps it after (measured: 15 pictures on open, 36 after one long scroll). No layout reads, nothing
-  per frame. With no IntersectionObserver (tests) every row shows its art.
+- `progression/ph/SkinPickerPh.tsx`, the picker: a dropdown that stays open while you tick. A search box, then (Minions
+  only) an A to Z / Tribe / Tier switch, then the list. Every row is a checkbox, a pill (the name over the minion's or
+  hero's own art, under the same left-to-right fade mask as the Compendium's tribe rows) and the owned / total count
+  outside the pill. Under Tribe or Tier a heading's checkbox ticks everything listed under it (a dash when only some are
+  ticked; pressed again when all are ticked, it unticks them). The "All" row is ticked while nothing is. Up / Down / Enter
+  work from the search box; a letter or Space is typing, never a tick or a game hotkey. The closed dropdown names the one
+  ticked, or says "3 minions".
+- **Row art is mounted by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
+  pictures the moment the list opened (measured: 147 of 147 complete). One observer rooted on the list's scroll box, with
+  half a window of margin, mounts a row's `<img>` when the row nears view and keeps it after (measured: 15 pictures on
+  open). No layout reads, nothing per frame.
 - `collectionModel.ts`: `skinTargets(album, owned)` lists the minions or heroes an album has skins for (A to Z, with
-  owned / total and the skins' names); `filterAlbum` takes a `targetId`.
-- `CollectionScreen.tsx` holds the pick (`target`) beside the Show tab and the rarity, on the Minions and Heroes tabs.
-  Picking one puts Show and rarity back to "all" (so its missing skins are never hidden) and moves the detail column to
-  one of its skins (worn, else first owned, else first) without clearing a NEW badge. Changing tab forgets the pick.
-- `CollectionPh.tsx`: `SkinPicker`, with "SORT BY" in the page's small caps to its left. It sits in the title row, left of
-  the Collected meter, so the album never moves when it appears (beside the rarity chips it pushed them onto two rows: the
-  centre column is about 750 wide). A compact frame has no room in its title row, so there it takes its own row above the
-  chips. Search matches a name or any of its skins' names ("sheriff" finds Black Belt Brian).
+  owned / total, the skins' names, and a minion's tribes and tier); `groupSkinTargets(targets, by)` puts them under tribe
+  or tier headings (a dual-type minion under both its tribes); `filterAlbum` takes the ticked set (empty = everything).
+- `CollectionScreen.tsx` holds the ticked set beside the Show tab and the rarity, on the Minions and Heroes tabs. Ticking
+  puts Show and rarity back to "all" (so missing skins are never hidden) and keeps the detail column on its item while that
+  item is still listed, else moves it to one that is (worn, else first owned, else first) without clearing a NEW badge.
+  Changing tab forgets the ticks.
+- `CollectionPh.tsx`: "SORT BY" then the picker, in the title row left of the Collected meter, so the album never moves
+  when it appears (beside the rarity chips it pushed them onto two rows: the centre column is about 750 wide). A compact
+  frame has no room in its title row, so there it takes its own row above the chips. The clear X is a sibling button laid
+  over the dropdown (a button cannot sit inside a button), shown only while something is ticked.
+- The kit: `PhSearch` forwards its ref. An earlier round of this work added search / art / aside options to `PhSelect`;
+  the multi-select picker replaced that use, so `PhSelect` is back to exactly what it was.
 
 **Calls made (not owner rulings).**
 
-- A row's art is the minion's or hero's own default art, not one of its skins.
-- "All minions" / "All heroes" has no art (as in the Compendium's rail).
-- The rarity chips' counts and the rail's "collected" box stay category-wide while one is picked.
-- The label reads "Sort by" as asked, though the control narrows the album to one minion rather than reordering it.
+- Heroes get the same checkboxes (tick several heroes), with no tribe / tier switch: heroes have neither.
+- A row's art is the minion's or hero's own default art, not one of its skins. The "All" row and the headings have none.
+- A heading's count is the owned / total SKINS of the minions under it.
+- With a search typed, a heading's checkbox ticks only the minions still listed under it.
+- The rarity chips' counts and the rail's "collected" box stay category-wide while something is ticked.
+- The label reads "Sort by" as asked, though the control narrows the album rather than reordering it.
+- The A to Z / Tribe / Tier choice is not remembered between visits.
 
-**Verified.** `collectionSkinTargets.test.ts` (model), `phSelect.test.tsx` (search, row art, lazy art),
-`CollectionPh.test.tsx` (both tabs, end to end). Looked at in a dev server served from the worktree, at 1920x1080.
+**Verified.** `collectionSkinTargets.test.ts` (model), `CollectionPh.test.tsx` (both tabs, end to end: ticking, headings,
+tiers, search, keyboard, clear, lazy art). Looked at in a dev server served from the worktree, at 1920x1080.

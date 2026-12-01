@@ -3,6 +3,7 @@ import { ALE_IDS } from '@game/core';
 import type { Moment } from './compile';
 import type { MomentKind } from './kinds';
 import { playMomentSfx } from './channels/sfx';
+import { deathWaitHoldMs, hasMassiveHit } from './deathWait';
 import { handoffsIn, playHandoffFx } from './channels/duosHandoff';
 import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
@@ -573,10 +574,24 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     if (off <= 0) fn();
     else timers.push(setTimeout(fn, off));
   };
+  // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): everything that belongs to the death waits, the hit does not.
+  const deathWait = deathWaitHoldMs(moment, ctx.combatSpeed);
+  const atDeath = (cue: Cue, fn: () => void): void => {
+    if (deathWait <= 0) at(cue, fn);
+    else timers.push(setTimeout(() => at(cue, fn), deathWait));
+  };
   const cues = getScore()[moment.kind];
   for (const cue of cues) {
     if (cue.enabled === false) continue;
-    if (cue.ch === 'sfx') at(cue, () => { const { shake } = playMomentSfx(moment, ctx.events, ctx.cardIds, ctx.combatSpeed > 0 ? ctx.combatSpeed : 1); if (shake) ctx.onShake(); });
+    if (cue.ch === 'sfx') {
+      const speed = ctx.combatSpeed > 0 ? ctx.combatSpeed : 1;
+      const ring = (part: 'all' | 'hit' | 'death'): void => {
+        const { shake } = playMomentSfx(moment, ctx.events, ctx.cardIds, speed, part);
+        if (shake && (deathWait <= 0 || !hasMassiveHit(moment, ctx.events))) ctx.onShake(); // a massive hit already shook the board
+      };
+      if (deathWait <= 0) at(cue, () => ring('all'));
+      else { at(cue, () => ring('hit')); atDeath(cue, () => ring('death')); }
+    }
     // The Duos hand-off's accent (`channels/duosHandoff.ts`): read off the moment's own events, timed by the live speed.
     else if (cue.ch === 'duosHandoffFx') at(cue, () => {
       playHandoffFx(handoffsIn(moment, ctx.events), {
@@ -609,7 +624,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // a real (non-Rise) death anywhere in the moment bursts its auras in place. `death` with `rise` is
     // intentionally NOT handled here — a Rise DEFENDER bursts in place (replay), a pulled-home Rise ATTACKER
     // bursts at the engine's `landed` (see the phase-3c integration task).
-    else if (cue.ch === 'auraBurst') at(cue, () => {
+    else if (cue.ch === 'auraBurst') atDeath(cue, () => {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'death' && !e.rise) ctx.onAuraBurst(e.target); }
     });
     else if (cue.ch === 'auraBreak') at(cue, () => {  // DS consumed: delayed gold shatter
@@ -958,7 +973,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         if (cardId && cardHasEcho(cardId) && triggerFxFor(cardId, 'echo')) dying.push([cardId, e.target, 'echo']);
       }
       if (!dying.length) continue;
-      at(cue, () => { for (const [cardId, uid, kind] of dying) playCardMechanic(cardId, uid, kind, ctx); });
+      atDeath(cue, () => { for (const [cardId, uid, kind] of dying) playCardMechanic(cardId, uid, kind, ctx); });
     }
     else if (cue.ch === 'wardGainFx') {
       if (!canPlayDefs()) continue;
@@ -970,7 +985,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!canPlayDefs()) continue;
       const actors = cardMechanicActors(moment, ctx.events, (e) => e.avenge === true);
       if (!actors.size) continue;
-      at(cue, () => { for (const [cardId, uid] of actors) playCardMechanic(cardId, uid, 'avenge', ctx); });
+      atDeath(cue, () => { for (const [cardId, uid] of actors) playCardMechanic(cardId, uid, 'avenge', ctx); });
     }
     else if (cue.ch === 'summonFx') at(cue, () => {
       const uids: string[] = [];

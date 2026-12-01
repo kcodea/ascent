@@ -14,11 +14,13 @@ import { tagLandsMs } from './duosHandoffTiming';
  * the board shake. The melee "smack" is NOT fired here — it comes from the lunge's GSAP timeline at contact
  * (see playAttackLunge); a Rise death plays the soft spirit-release, no shake (the body returns).
  *
+ * `part`: a big kill rings out first (R-HIT-CLATTER-01), so its death sounds play apart from the rest of its moment.
+ *
  * DUOS (2026-11-10): the hand-off's three events ring here too, one cue per side per moment: a board falling, the
  * teammate's board tagging in (its hit timed to the last body's landing at the fight's live `speed`), and the fly-in
  * after a won fight. Until then all three were silent (`audio/duosCues.ts` holds what each plays).
  */
-export function playMomentSfx(moment: Moment, events: CombatEvent[], cardIds?: Map<string, string>, speed = 1): { shake: boolean } {
+export function playMomentSfx(moment: Moment, events: CombatEvent[], cardIds?: Map<string, string>, speed = 1, part: 'all' | 'hit' | 'death' = 'all'): { shake: boolean } {
   const done = new Set<string>();
   const once = (k: string, fn: () => void): void => { if (!done.has(k)) { done.add(k); fn(); } };
   let kill = false;
@@ -31,6 +33,7 @@ export function playMomentSfx(moment: Moment, events: CombatEvent[], cardIds?: M
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if (!e) continue;
+    if (part !== 'all' && (e.type === 'death') !== (part === 'death')) continue;
     if (e.type === 'attack') once('attack', sfx.attack);
     else if (e.type === 'sc' && e.cast) once('cast', sfx.cast);
     else if (e.type === 'death') {

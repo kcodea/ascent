@@ -1,0 +1,105 @@
+/**
+ * HIT CLATTER (R-HIT-CLATTER-01, owner 2026-11-30): how hard a struck card tumbles, how far the aftershock reaches, and
+ * how long a big kill rings out before it dies. DEFAULTS is what ships; the dev "Hit Clatter" tuner may override it in
+ * a DEV build only. All times are ms at 1x (every reader divides by the live combat speed).
+ */
+export type HitTier = 'small' | 'medium' | 'large' | 'massive';
+
+export interface HitClatterConfig {
+  /** Peak X/Y tilt (deg) at zero and at full strength. */
+  tiltMin: number; tiltMax: number;
+  /** Peak in-plane spin (deg) at zero and at full strength. */
+  spinMin: number; spinMax: number;
+  /** Ring-out length (ms) at zero and at full strength. */
+  ringMin: number; ringMax: number;
+  /** CSS perspective (px): smaller = a deeper tilt. */
+  perspective: number;
+  /** Wobble rate (Hz) per axis. Kept apart so the card never swings as one clean wobble. */
+  freqX: number; freqY: number; freqZ: number;
+  /** Peak lift toward the viewer (scale) on each bounce, at full strength. */
+  bounce: number;
+  /** Strength of a hit a Ward absorbed. */
+  blockedStrength: number;
+  /** Large: the share of the hit's strength its two neighbours feel. */
+  adjacentShare: number;
+  /** Massive: the share the nearest card feels, how far it reaches (card widths), and its travel time (ms per width). */
+  waveShare: number; waveReach: number; waveDelayMs: number;
+  /** A killing blow's ring-out before the death plays (ms): at 150, at 500 and at 5,000 damage. */
+  waitLarge: number; waitMassive: number; waitMax: number;
+  /** Hit-effect power at full strength (0.9 at none). */
+  powerMax: number;
+  /** Dust multiplier per tier (small is 1). */
+  dustMedium: number; dustLarge: number; dustMassive: number;
+  /** The massive hit's thud (gain) and board shake (1 on, 0 off). */
+  thudGain: number; shakeOn: number;
+}
+
+const DEFAULTS: HitClatterConfig = {
+  tiltMin: 6, tiltMax: 30, spinMin: 2, spinMax: 9, ringMin: 280, ringMax: 850, perspective: 600,
+  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.06, blockedStrength: 0.15,
+  adjacentShare: 0.25, waveShare: 0.45, waveReach: 5, waveDelayMs: 45,
+  waitLarge: 150, waitMassive: 350, waitMax: 450,
+  powerMax: 2, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
+};
+export { DEFAULTS as HIT_CLATTER_DEFAULTS };
+
+/** [min, max, step] for the tuner's sliders. */
+export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number, number]> = {
+  tiltMin: [0, 30, 0.5], tiltMax: [0, 60, 0.5], spinMin: [0, 20, 0.5], spinMax: [0, 30, 0.5],
+  ringMin: [80, 800, 10], ringMax: [200, 1600, 10], perspective: [200, 2000, 25],
+  freqX: [1, 16, 0.1], freqY: [1, 16, 0.1], freqZ: [1, 16, 0.1], bounce: [0, 0.3, 0.005], blockedStrength: [0, 1, 0.01],
+  adjacentShare: [0, 1, 0.01], waveShare: [0, 1, 0.01], waveReach: [0, 12, 0.25], waveDelayMs: [0, 200, 5],
+  waitLarge: [0, 800, 10], waitMassive: [0, 1000, 10], waitMax: [0, 1500, 10],
+  powerMax: [0.9, 3, 0.05], dustMedium: [0.5, 4, 0.05], dustLarge: [0.5, 4, 0.05], dustMassive: [0.5, 4, 0.05],
+  thudGain: [0, 1, 0.01], shakeOn: [0, 1, 1],
+};
+
+const KEY = 'ascent.hitClatter';
+/** A saved dial loads in a DEV build only, so a tuning session can never reach a player. */
+const DEV = !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV;
+let cfg: HitClatterConfig = (() => {
+  if (!DEV) return { ...DEFAULTS };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<HitClatterConfig> | null;
+    return { ...DEFAULTS, ...(saved && typeof saved === 'object' ? saved : {}) };
+  } catch { return { ...DEFAULTS }; }
+})();
+
+export function getHitClatterConfig(): HitClatterConfig { return cfg; }
+export function setHitClatterValue(key: keyof HitClatterConfig, value: number): void {
+  cfg = { ...cfg, [key]: value };
+  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* no storage */ }
+}
+export function resetHitClatterConfig(): void {
+  cfg = { ...DEFAULTS };
+  try { localStorage.removeItem(KEY); } catch { /* no storage */ }
+}
+
+const FULL = 5000;
+
+/** Owner 2026-11-30: small up to 49, medium 50 to 149, large 150 to 499, massive 500 and up. */
+export function hitTier(amount: number): HitTier {
+  return amount >= 500 ? 'massive' : amount >= 150 ? 'large' : amount >= 50 ? 'medium' : 'small';
+}
+
+/** 0..1: climbs smoothly (log) with damage and tops out at 5,000. */
+export function hitStrength(amount: number): number {
+  return amount <= 0 ? 0 : Math.min(1, Math.log(1 + amount) / Math.log(1 + FULL));
+}
+
+/** How long a KILLING blow of `amount` rings out before its death plays. 0 below large. */
+export function deathWaitMs(amount: number): number {
+  if (amount < 150) return 0;
+  const along = (lo: number, hi: number, a: number, b: number): number =>
+    Math.round(a + (b - a) * Math.min(1, Math.log(amount / lo) / Math.log(hi / lo)));
+  return amount < 500 ? along(150, 500, cfg.waitLarge, cfg.waitMassive) : along(500, FULL, cfg.waitMassive, cfg.waitMax);
+}
+
+/** The hit effects' power: today's 0.9 on the smallest hit, `powerMax` at full strength. */
+export function hitPowerFor(amount: number): number {
+  return 0.9 + (cfg.powerMax - 0.9) * hitStrength(amount);
+}
+
+export function dustScale(tier: HitTier): number {
+  return tier === 'massive' ? cfg.dustMassive : tier === 'large' ? cfg.dustLarge : tier === 'medium' ? cfg.dustMedium : 1;
+}

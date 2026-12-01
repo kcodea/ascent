@@ -129,6 +129,14 @@ export const PATCH_NOTES: PatchNote[] = [
         category: 'Systems',
         text: "If a pack purchase does not go through, the pack now flies back to its place on the shelf instead of vanishing.",
       },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes white.',
+        details: [
+          'The screen could go fully white for an instant up to three times: as hero select appeared, as your hero\'s frame opened onto the board, and as the Good Luck words ended.',
+          'None of the animations change. They just end cleanly now.',
+        ],
+      },
     ],
   },
   {

@@ -13,6 +13,7 @@ import { dropRipple, warmRipple } from './heroRipple';
 import type { LocationDef } from './locations';
 import { Place } from './placeGl';
 import { canRun } from './rippleSupport';
+import { loseContextSoon } from './glRelease';
 
 export { LEAN, leanAt, syncAtmosphere } from './placeGl';
 
@@ -63,8 +64,9 @@ class AtmosphereGl {
     if (this.dead) return;
     this.dead = true;
     cancelAnimationFrame(this.raf);
-    try { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* already gone */ }
+    // Off the page first, its context lost a moment later: lost in the same frame, the browser showed one white frame (R-START-FLASH-01).
     this.canvas.remove();
+    loseContextSoon(this.gl);
   }
 }
 

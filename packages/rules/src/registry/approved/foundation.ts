@@ -18066,16 +18066,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'only the line-up waits for the frame to open. When the reveal\x27s dim lifts, the Good Luck dim comes up under it over the same '
       + 'time, so the board is never shown fully lit between the two. The light along the screen\x27s edges fades to nothing by the end of '
       + 'the opening, and the charge\x27s halo goes out from where its beat is, with one animation. The board is fully lit once, when the '
-      + 'Good Luck words are over.',
+      + 'Good Luck words are over. No frame of the start is ever a blank white screen: a canvas that has finished its moment leaves the '
+      + 'page first, and its GPU memory is let go a moment later, never in the same frame.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-28', quote: "I'm seeing some flashing in the start game animation after the hero select thing. Flashes like once or twice." },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-28, via the coordinator', quote: 'fix BOTH flashes (and the small halo pop if it\x27s cheap and clean)' },
       { kind: 'code', ref: 'packages/ui/src/lobbyReveal/LobbyReveal.tsx (held: no dim reset; liftDim); packages/ui/src/lobbyReveal/lobbyRevealStore.ts (liftDim / dimLift); packages/ui/src/goodLuck/GoodLuckIntro.tsx (the hand-off); packages/ui/src/locationReveal/heroRipple.ts (edge light); packages/ui/src/hero-select/launchCharge.ts (release)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'im still getting the white flashes in the start game animation' },
+      { kind: 'code', ref: 'packages/ui/src/locationReveal/glRelease.ts (loseContextSoon), used by revealGl.ts, heroRipple.ts, atmosphereGl.ts and goodLuck/luckStar.ts' },
     ],
-    currentBehaviour: 'Conforms, built 2026-11-28 (fix/start-game-flash). Measured on a production build (average brightness, 0 to 255): before, the board went from about 50 up to 146 as the frame opened and down to 45 within 0.3 s, then lit to 117 and dimmed again for Good Luck; after, the board stays at about 43 under the opening, and about 82 to 86 through the hand-off, until it lights once to 116 as the words end.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyReveal/LobbyReveal.test.tsx'], lastVerifiedAt: '2026-11-28' },
+    currentBehaviour: 'Conforms, built 2026-11-28 (fix/start-game-flash). Measured on a production build (average brightness, 0 to 255): before, the board went from about 50 up to 146 as the frame opened and down to 45 within 0.3 s, then lit to 117 and dimmed again for Good Luck; after, the board stays at about 43 under the opening, and about 82 to 86 through the hand-off, until it lights once to 116 as the words end. '
+      + 'Then (2026-11-30, fix/start-flash-2): three single frames of pure white (brightness 255 on every pixel) were left in every start, '
+      + 'on The Outskirts and the Cascades, at 16:9 and 21:9, on a first and a second run: as the location reveal handed over to hero '
+      + 'select, as the frame finished opening onto the board, and as Good Luck ended. Each was a WebGL context force-lost in the same '
+      + 'frame its canvas left the page (with the loss turned off, all three were gone). Every such canvas now leaves the page first and '
+      + 'its context is lost 300 ms later (loseContextSoon); measured after, no white frame anywhere in the start.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyReveal/LobbyReveal.test.tsx', 'packages/ui/src/locationReveal/glRelease.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
   {
     id: 'R-RANK-MMR-01',

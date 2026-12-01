@@ -240,6 +240,8 @@ export interface UnitFrame {
   seedEchoes?: number;
   /** The triggers it carries beyond its print (the snapshot's `grantedTriggers`, by reference), for the medallion. */
   grantedTriggers?: MinionSnapshot['grantedTriggers'];
+  /** Its grafted / copied summon Echoes (the snapshot's `grantedEchoSummons`, by reference), for the text (R-TEXT-GRANTED-ECHO-01). */
+  grantedEchoSummons?: MinionSnapshot['grantedEchoSummons'];
   /** Hatcher (Set 3, 2026-10-15): its Whisper's tier progression, from the snapshot (display-only). */
   whisperTick?: number;
   /** Set 3 Whispers: this unit's SIDE's per-Whisper improvement as the fight has raised it so far (a combat Runebind),
@@ -319,6 +321,7 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   grantedRallyShout: s.grantedRallyShout, // Auctioneer × War: the combat card prints the granted Rally
   seedEchoes: s.seedEchoes, // Seed (Set 3): the Drake Pup Echo stacks print in combat too
   grantedTriggers: s.grantedTriggers, // granted triggers beyond the print: the medallion shows them (R-MEDAL-GRANTED-01)
+  grantedEchoSummons: s.grantedEchoSummons, // a Runic Beetle's grafted Echo prints in combat too (R-TEXT-GRANTED-ECHO-01)
   whisperTick: s.whisperTick, // Hatcher: its Whisper's tier prints in combat too
   riseTint: s.riseTint, // Risen × War: the Undying target's Rise is red from the first frame
   ...(s.linked ? { linked: true as const } : {}), // Cindy × Bonds: the combat card prints "Linked"

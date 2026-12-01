@@ -37,10 +37,10 @@ import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
-import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
+import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
-import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
+import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
 import { EMPTY_SIDE } from './side';
@@ -1558,6 +1558,19 @@ export function simulate(
     }
     return out ? { grantedTriggers: out } : {};
   };
+  /** The granted summon Echoes `m` carries beyond its print (a Runic Beetle graft, a copied summon Echo), one per graft,
+   *  for the combat card's text (R-TEXT-GRANTED-ECHO-01). Same identity rule as `grantedTriggersOf`; Seed stacks excluded. */
+  const grantedEchoSummonsOf = (m: Minion): { grantedEchoSummons?: GrantedEchoSummon[] } => {
+    const printed = cards[m.cardId]?.effects;
+    if (!printed || m.effects === printed) return {};
+    let out: GrantedEchoSummon[] | undefined;
+    for (const e of m.effects) {
+      if (printed.includes(e)) continue;
+      const g = grantedEchoSummonOf(e, !!m.golden);
+      if (g) (out ??= []).push(g);
+    }
+    return out ? { grantedEchoSummons: out } : {};
+  };
   const snapshot = (m: Minion): MinionSnapshot => ({
     uid: m.uid,
     cardId: m.cardId,
@@ -1575,6 +1588,7 @@ export function simulate(
     ...(m.effects.some((e) => e.do === 'rallyTriggerOwnShout') ? { grantedRallyShout: true as const } : {}), // Auctioneer × War: print the granted Rally
     ...(seedEchoCount(m.effects) > 0 ? { seedEchoes: seedEchoCount(m.effects) } : {}), // Seed (Set 3): the granted Drake Pup Echo stacks
     ...grantedTriggersOf(m), // granted triggers beyond the print, for the portrait medallion (R-MEDAL-GRANTED-01)
+    ...grantedEchoSummonsOf(m), // granted summon Echoes beyond the print, for the combat card text (R-TEXT-GRANTED-ECHO-01)
     ...(riseTint.has(m.uid) && m.keywords.includes('R') ? { riseTint: riseTint.get(m.uid) } : {}), // Risen × War / Death: the tinted Rise look
     ...(m.sourceUid && modsFor(m.side).duosLinks?.some((l) => l.uid === m.sourceUid) ? { linked: true as const } : {}), // Cindy × Bonds: "Linked"
     taughtSpellId: m.taughtSpellId, // Mage-Pup: display-only, so the combat card names the spell it cast

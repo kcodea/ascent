@@ -1,4 +1,4 @@
-import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type Keyword, type Tribe } from '@game/core';
+import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf } from '@game/content';
 import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID } from '@game/sim';
 
@@ -1938,6 +1938,38 @@ export function duosTurnCapText(cardId: string, golden: boolean, uses: number | 
 export function seedEchoNote(stacks: number | undefined): string {
   if (!stacks || stacks <= 0) return '';
   return `[[Echo: Summon a 3/3 Drake Pup with Taunt${stacks > 1 ? ` (x${stacks})` : ''}.]]`;
+}
+
+/** The keyword a granted summon Echo's token gets, as cards print it. */
+const ECHO_TOKEN_KEYWORD: Readonly<Record<string, string>> = {
+  T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
+  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
+};
+const pluralName = (name: string): string => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
+
+/**
+ * GRANTED SUMMON ECHOES (owner report 2026-12-01, R-TEXT-GRANTED-ECHO-01: "this sea urchin has the echo summon a baby t
+ * rex from beetle - it needs this shown"): every grafted / copied `deathrattleSummon` Echo a body carries beyond its
+ * print (a Runic Beetle's), as a blue note in the Seed note's style: "Echo: Summon a T-Rex Baby with Taunt." A Gilded
+ * graft names the Gilded token; identical Echoes fold into one note with "(x2)"; different ones each print. Takes the
+ * entries `grantedEchoSummonOf` resolved (Shop: from `grantedEffects` / `copiedEcho`; combat: the snapshot's
+ * `grantedEchoSummons`), so both chains print the same words. Empty for none.
+ */
+export function grantedEchoSummonNote(echoes: readonly GrantedEchoSummon[] | undefined): string {
+  if (!echoes?.length) return '';
+  const groups: { g: GrantedEchoSummon; n: number }[] = [];
+  for (const g of echoes) {
+    const hit = groups.find((x) => x.g.tokenId === g.tokenId && x.g.count === g.count && !!x.g.gilded === !!g.gilded && x.g.keyword === g.keyword);
+    if (hit) hit.n++;
+    else groups.push({ g, n: 1 });
+  }
+  return groups.map(({ g, n }) => {
+    const base = CARD_INDEX[g.tokenId]?.name ?? g.tokenId;
+    const name = g.gilded ? `Gilded ${base}` : base;
+    const what = g.count > 1 ? `${g.count} ${pluralName(name)}` : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+    const kw = g.keyword ? ECHO_TOKEN_KEYWORD[g.keyword] : undefined;
+    return `[[Echo: Summon ${what}${kw ? ` with ${kw}` : ''}${n > 1 ? ` (x${n})` : ''}.]]`;
+  }).join(' ');
 }
 
 /**

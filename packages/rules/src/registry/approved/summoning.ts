@@ -344,7 +344,7 @@ export const SUMMONING_RULES: GameRule[] = [
       + 'summoned mid-fight gets it for that fight only (Engrave keeps it as usual); a Beast that Rises or Rebirths is summoned again '
       + 'and gets it on the return (R-SUMMON-RETURN-01). It never buffs itself. Each Avenge (3) '
       + 'adds +1 to the grant at once (twice under Rune of Mastery), and that improvement is permanent on that copy and carries '
-      + 'back after the fight. Gilded gives +2 improving +2. A triple is the sum of its two best copies (R-GILD-SUM-01). Every '
+      + 'back after the fight. Gilded gives +2 improving +2. A triple is its Gilded +2 plus the growth every copy earned (R-GILD-SUM-02). Every '
       + 'surface prints the current grant, plus the step.',
     domain: 'summoning',
     status: 'approved',

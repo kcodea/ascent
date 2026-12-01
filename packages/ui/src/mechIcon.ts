@@ -4,6 +4,7 @@
  * CardView has no `effects`, so the def is looked up in CARD_INDEX; keywords come from the live view.
  */
 import type { EffectDef, Keyword } from '@game/core';
+import { isEchoEffect } from '@game/core'; // R-TEXT-GRANTED-ECHO-01
 import { CARD_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { MECHANICS, type Mechanic, type MechInput } from './mechanics';
@@ -69,6 +70,14 @@ export function resolveMech(view: CardView): Mechanic | null {
   let owned = MECHANICS.filter((m) => !MEDALLION_EXCLUDED.has(m.id) && m.detect(input));
   if (owned.length === 0) return null;
   if (owned.length === 1) return owned[0]!;
+  // A GRAFTED Echo takes the gem (owner 2026-12-01, R-TEXT-GRANTED-ECHO-01: "its mechanic icon should be echo here"): a
+  // Sea Urchin a Runic Beetle gave "Echo: summon a T-Rex Baby" wears the Echo skull over its printed Shout, for as long
+  // as it carries the graft. Grafts only (a Shop / rune / Beetle graft, a copied Echo): a Seed stack and every other
+  // granted trigger keep the ordinary precedence (R-MEDAL-GRANTED-01), and a Watcher still keeps its eye (R-MEDAL-EYE-01).
+  if (granted?.some((g) => g.graft && isEchoEffect(g)) && !owned.some((m) => m.id === 'watcher')) {
+    const echo = owned.find((m) => m.id === 'echo');
+    if (echo) return echo;
+  }
   const kwPos = (m: Mechanic): number => (m.kw ? input.keywords.indexOf(m.kw) : -1);
   // Who each racer runs AS: itself, unless it outranks a loser also on this body; then it runs in the better of its own
   // place and the loser's, and the loser leaves the race.

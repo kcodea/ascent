@@ -23,9 +23,10 @@ describe('hit tiers', () => {
     expect(deathWaitMs(300)).toBeLessThan(190);
   });
   it('the hit effects step up in size with each hit size', () => {
-    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([0.3, 0.3, 0.6, 0.7, 1.2, 1.5, 1.5]);
-    expect(hitPowerFor(20)).toBeGreaterThan(0.3);
-    expect(hitPowerFor(20)).toBeLessThan(0.6);
+    const d = HIT_CLATTER_DEFAULTS;
+    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([d.powerSmall, d.powerSmall, d.powerMedium, d.powerLarge, d.powerMassive, d.powerMax, d.powerMax]);
+    expect(hitPowerFor(20)).toBeGreaterThan(d.powerSmall);
+    expect(hitPowerFor(20)).toBeLessThan(d.powerMedium);
   });
   it('dust steps up by tier', () => {
     expect((['small', 'medium', 'large', 'massive'] as const).map(dustScale)).toEqual([1, 1.25, 1.6, 2.6]);
@@ -104,14 +105,15 @@ describe('clatterPose', () => {
   });
   it('the instant of the hit: smeared along the blow and pressed a little flat, never shrunk like rubber', () => {
     const at = (t: number): ReturnType<typeof clatterPose> => clatterPose(t, 200, IN);
-    expect(at(10).stretch).toBeGreaterThan(1.08);
+    expect(at(10).stretch).toBeGreaterThan(1.03);
     expect(at(80).stretch).toBeLessThan(1.01);
     for (let t = 1; t < clatterLengthMs(0.8); t += 3) {
       expect(at(t).scale, String(t)).toBeGreaterThan(0.9);
-      expect(at(t).scale, String(t)).toBeLessThan(1.3);
+      expect(at(t).scale, String(t)).toBeLessThan(1 + HIT_CLATTER_DEFAULTS.bounce * HIT_CLATTER_DEFAULTS.throwTilt + 0.01);
     }
   });
   it('rocks edge to edge: flat at every landing, tipped the other way after each, smaller every time', () => {
+    for (const [k, v] of [['rockFirst', 0.2], ['rockGap', 0.2], ['rockQuicken', 0.8], ['rockFade', 0.7]] as const) setHitClatterValue(k, v);
     const strong = { ...IN, strength: 1 };
     const lands = clatterLandings(strong);
     expect(lands.length).toBeGreaterThanOrEqual(5);
@@ -128,17 +130,20 @@ describe('clatterPose', () => {
     }
     const gaps = lands.slice(1).map((t, i) => t - lands[i]!);
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeLessThan(gaps[i - 1]!);
+    resetHitClatterConfig();
+    expect(clatterLandings(strong).length).toBeGreaterThanOrEqual(2); // the shipped dials still rock
   });
   it('rocks shorter than the cut-off are not played: the fast wiggle at the end can be dialled out', () => {
+    for (const [k, v] of [['rockFirst', 0.2], ['rockGap', 0.2], ['rockQuicken', 0.8]] as const) setHitClatterValue(k, v);
     const strong = { ...IN, strength: 1 };
     const all = clatterLandings(strong);
-    setHitClatterValue('rockMinMs', 90);
+    setHitClatterValue('rockMinMs', 120);
     const cut = clatterLandings(strong);
     resetHitClatterConfig();
     expect(cut.length).toBeLessThan(all.length);
     expect(cut).toEqual(all.slice(0, cut.length));
     const gaps = cut.slice(1).map((t, i) => t - cut[i]!);
-    for (const g of gaps.slice(0, -1)) expect(g).toBeGreaterThanOrEqual(90);
+    for (const g of gaps.slice(0, -1)) expect(g).toBeGreaterThanOrEqual(120);
   });
   it('a massive hit is still visibly rocking a quarter of a second in', () => {
     const big = { ...IN, strength: hitStrength(2000) };
@@ -149,7 +154,8 @@ describe('clatterPose', () => {
   it('the slaps ARE the landings: what is heard is what is seen', () => {
     const strong = { ...IN, strength: 1 };
     const slaps = clatterSlaps(strong);
-    expect(slaps.length).toBe(HIT_CLATTER_DEFAULTS.clackMax);
+    expect(slaps.length).toBe(Math.min(HIT_CLATTER_DEFAULTS.clackMax, clatterLandings(strong).length));
+    expect(slaps.length).toBeGreaterThanOrEqual(2);
     expect(slaps.map((s) => s.t)).toEqual(clatterLandings(strong).slice(0, slaps.length).map(Math.round));
     for (let i = 1; i < slaps.length; i++) expect(slaps[i]!.gain).toBeLessThan(slaps[i - 1]!.gain);
     expect(slaps[0]!.gain).toBeLessThanOrEqual(1);

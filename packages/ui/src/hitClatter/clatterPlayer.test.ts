@@ -20,6 +20,7 @@ vi.mock('../combatHardStop', () => ({ onCombatHardStop: (cb: () => void) => { h.
 
 import { setCombatHeld } from '../combatHold';
 import { clatterLengthMs, clatterSlaps, type ClatterInput } from './clatterPose';
+import { HIT_CLATTER_DEFAULTS } from './hitClatterConfig';
 import { afterClatter, cancelClatters, clatterKeyframes, clattersLive, playClatter } from './clatterPlayer';
 
 const IN: ClatterInput = { strength: 0.8, dir: { x: 0, y: -1 }, lever: { x: 0, y: 0 }, seed: 7 };
@@ -199,7 +200,7 @@ describe('clatterKeyframes', () => {
     expect(k[0]!.offset).toBe(0);
     expect(k[k.length - 1]!.offset).toBe(1);
     expect(k[0]!.transform).toBe(k[k.length - 1]!.transform);
-    expect(k[0]!.transform).toBe('perspective(420px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000, 1.0000)');
+    expect(k[0]!.transform).toBe(`perspective(${HIT_CLATTER_DEFAULTS.perspective}px) translate(0.00px, 0.00px) rotateX(0.00deg) rotateY(0.00deg) rotate(0.00deg) scale(1.0000, 1.0000)`);
     for (let i = 1; i < k.length; i++) expect(Number(k[i]!.offset)).toBeGreaterThan(Number(k[i - 1]!.offset));
     for (const f of k) expect(Object.keys(f).sort()).toEqual(['offset', 'transform']);
     expect(new Set(k.map((f) => f.transform)).size).toBeGreaterThan(20);

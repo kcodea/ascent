@@ -20,7 +20,7 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   tiltMax: ['Tilt, biggest hit', '°', 'How far it tips at 5,000 damage. Hits in between fall between the two.', 'Tumble'],
   spinMin: ['Spin, smallest hit', '°', 'How far the card twists flat on the table on the weakest hit.', 'Tumble'],
   spinMax: ['Spin, biggest hit', '°', 'How far it twists at 5,000 damage.', 'Tumble'],
-  bounce: ['Bounce', '×', 'How far the card lifts toward you on each bounce, at full strength.', 'Tumble'],
+  bounce: ['Pop toward you', '×', 'How much BIGGER the card gets at the top of each rock, as if it jumped up off the table toward you. 0.2 is a small hop; 0.8 nearly doubles the card on a big hit. 0 keeps it the same size.', 'Tumble'],
   perspective: ['Depth', 'px', 'Smaller makes the tilt look deeper.', 'Tumble'],
 
   ringMin: ['Ring-out, smallest hit', 'ms', 'How long the weakest hit keeps rattling.', 'Ring-out'],
@@ -31,7 +31,7 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   rockFade: ['Rocks get smaller', undefined, 'How much smaller each rock is than the one before. Higher keeps the piece rocking visibly for longer.', 'Ring-out'],
   skitter: ['Skitter', undefined, 'How far each rock slides the card back and forth along the blow, as a share of its height. 0 rocks in place.', 'Ring-out'],
   rockMinMs: ['Stop rocking below', 'ms', 'A rock shorter than this is not played, so the piece just comes to rest. Raise it to cut the fast wiggle at the very end.', 'Ring-out'],
-  throwTilt: ['First throw', '×', 'How much further the first throw tips the card than the rocks after it.', 'Tumble'],
+  throwTilt: ['First tip', '×', 'How far the card tips over on the very first throw, compared with the smaller rocks after it. 1 = the same as the Tilt dials; 1.5 = half as far again. It also multiplies Pop toward you on that first throw.', 'Tumble'],
   counterShare: ["Attacker's counter-blow", undefined, "How much the ATTACKER's own card reacts to the damage it takes back. The size of a swing (aftershock, shake, sounds) always comes from what the attacker dealt, never from this. 0 = the attacker does not react to it at all; 1 = it tumbles by the full damage it took.", 'Tumble'],
   blockedStrength: ['Ward-blocked hit', undefined, 'How hard a card rattles when its Ward takes the hit (0 to 1).', 'Ring-out'],
 

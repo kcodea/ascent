@@ -72,7 +72,7 @@ export interface HitClatterConfig {
 /* Owner-tuned 2026-11-30 (first hands-on pass in the Clatter Lab). */
 const DEFAULTS: HitClatterConfig = {
   tiltMin: 7, tiltMax: 20.5, spinMin: 5, spinMax: 19, ringMin: 330, ringMax: 860, perspective: 2000,
-  rockFirst: 0.43, rockGap: 0.28, rockQuicken: 0.4, rockFade: 0.42, throwTilt: 1.5, skitter: 0.22, rockMinMs: 16, bounce: 0.8, blockedStrength: 0.15, counterShare: 0,
+  rockFirst: 0.43, rockGap: 0.28, rockQuicken: 0.4, rockFade: 0.42, throwTilt: 1.5, skitter: 0.22, rockMinMs: 16, bounce: 0.22, blockedStrength: 0.15, counterShare: 0,
   adjacentShare: 0.67, waveShare: 0.52, waveReach: 4, waveDelayMs: 50,
   waitLarge: 130, waitMassive: 190, waitMax: 320,
   powerMax: 1.5, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2.6, thudGain: 0.35, shakeOn: 1,

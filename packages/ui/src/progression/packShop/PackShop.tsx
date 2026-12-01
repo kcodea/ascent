@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
+import { COSMETIC_RARITIES, RARITY_LABELS, aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
@@ -222,22 +222,27 @@ function tagStyle(r: StageRect | null, kind: 'shelf' | 'hand'): CSSProperties | 
 }
 
 /**
- * A Rarity pack's odds on its tag and grid card (R-PROG-PACK-12), always shown, small and quiet under the price: one
- * line for cards 1-4 and one for card 5, each rarity in its own colour. Memoized on the offer (a stable quote object), so
+ * A Rarity pack's odds on its tag and grid card (R-PROG-PACK-12), always shown: a small table, a column per
+ * rarity in its own colour, a row for cards 1-4 and one for card 5 (Mike 2026-11-30: "lets clean it up somehow"). Memoized on the offer (a stable quote object), so
  * a hover, a drag or a balance change never rebuilds it. Category and style packs draw nothing.
  */
 const PackOddsLines = memo(function PackOddsLines({ offer, cls }: { offer: PackOffer; cls: string }) {
   const rows = useMemo(() => packOddsRows(offer), [offer]);
   if (!rows) return null;
   return (
-    <div className={`pks-odds ${cls}-odds`} data-testid="pks-odds">
-      {rows.map((row) => (
-        <p key={row.label} className="pks-odds-row">
-          <span className="pks-odds-label">{row.label}:</span>
-          {row.items.map((it) => <span key={it.rarity} className={`pks-odds-r r-${it.rarity}`}>{' '}{it.text}</span>)}
-        </p>
-      ))}
-    </div>
+    <table className={`pks-odds ${cls}-odds`} data-testid="pks-odds">
+      <thead>
+        <tr><td />{COSMETIC_RARITIES.map((r) => <th key={r} scope="col" className={`r-${r}`}>{RARITY_LABELS[r]}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="pks-odds-row">
+            <th scope="row" className="pks-odds-label">{row.label}</th>
+            {row.items.map((it) => <td key={it.rarity} className={`pks-odds-r${it.text ? ` r-${it.rarity}` : ' none'}`}>{it.text ?? '–'}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 });
 
@@ -985,39 +990,42 @@ export function PackShop(props: PackShopProps) {
     const t = packTag(o, balance);
     const own = ownedCount(o);
     const full = !t.soldOut && !counterHasRoom(shownHand, o.look);
+    // the tag hangs by a pack that already shows its price, sale and stock (Mike 2026-11-30: "we can remove: the symbol, the
+    // price and % off, the stock callout"); the grid card has no pack beside it, so it keeps them
+    const grid = cls === 'pks-card';
     // the grid card has no pack beside it (the tag does): it stands its pack's art on a little stage of its own
     // (a look with no art yet stands its rarity's medallion there instead)
-    const art = cls === 'pks-card' ? packArtFor(o.look) : null;
+    const art = grid ? packArtFor(o.look) : null;
     return (
       <>
-        {cls === 'pks-card' && (
+        {grid && (
           <div className="pks-card-stage" aria-hidden="true">
             {art
               ? <img className="pks-card-art" src={art} alt="" decoding="sync" draggable={false} />
               : <img className="pks-card-art pks-card-art-medal" src={rarityIconSrc(o.look.guaranteedFloor)} alt="" decoding="sync" draggable={false} />}
           </div>
         )}
-        {/* a themed pack's collection count, top right (owner 2026-11-27: 'we need to add a counter to each of the themed packs that shows how many of the themed cards they have unlocked of the amount available. show it here, have it in the hover tooltip as well as a N/N value. keep it white and the same size as the card packs in stock numbers') */}
+        {/* a themed pack's collection count, the grid card's top right and the tag's bottom right (Mike 2026-11-30: 'move the counter to the bottom right corner and center align everything else'; owner 2026-11-27: 'we need to add a counter to each of the themed packs that shows how many of the themed cards they have unlocked of the amount available. show it here, have it in the hover tooltip as well as a N/N value. keep it white and the same size as the card packs in stock numbers') */}
         {own && <span className={`${cls}-owned`} aria-label={`${own.owned} of ${own.total} collected`}>{own.text}</span>}
         <div className={`${cls}-head`}>
-          {guaranteeIcon(o.look, cls)}
+          {grid && guaranteeIcon(o.look, cls)}
           <div>
             <div className={`${cls}-name`}>{o.look.name}{o.contains > 1 ? ` (${o.contains} packs)` : ''}</div>
             <div className={`${cls}-line`}>{t.floor}</div>
           </div>
         </div>
-        <div className={`${cls}-price`}>
+        {grid && <div className={`${cls}-price`}>
           {o.price > 0 && <AetherIcon />}{t.price}
           {saleOff(o) > 0 && <>
             <s className="pks-was" aria-label={`was ${o.fullPrice} Aether`}>{o.fullPrice}</s>
             <span className="pks-off">{`-${saleOff(o)}%`}</span>
           </>}
-        </div>
+        </div>}
         <PackOddsLines offer={o} cls={cls} />
-        {!t.soldOut && o.stock !== undefined && <div className="pks-stock">{`${o.stock} left today`}</div>}
+        {grid && !t.soldOut && o.stock !== undefined && <div className="pks-stock">{`${o.stock} left today`}</div>}
         {t.soldOut ? <div className={`${cls}-short`}>Sold out</div> : t.short > 0 && <div className={`${cls}-short`}>{`Need ${t.short} more Aether`}</div>}
         {full && t.short <= 0 && <div className={`${cls}-short`}>Open packs to make room</div>}
-        {cls === 'pks-card' && (
+        {grid && (
           <button type="button" className="pks-eye pressable" aria-label={`See what ${o.look.name} can give`} onClick={() => lookInside(o.look)}>
             <img src="/medallions/watcher.webp" alt="" aria-hidden="true" decoding="sync" draggable={false} />
           </button>

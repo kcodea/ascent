@@ -66,6 +66,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'Items you own are lit and the rest are greyed out, with how many you have.',
           'Rarity packs show their own rarity. Category and style packs show everything in their theme, rarest first.',
           'It works on the sealed packs on your counter too. On a touch screen, press and hold a pack.',
+          'The hover card on a pack is shorter: it no longer repeats the price, sale and stock shown on the pack.',
         ],
       },
     ],

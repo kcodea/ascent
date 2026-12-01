@@ -1,4 +1,4 @@
-import { aetherShort, canAfford, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, counterHasRoom, counterSplit, DEFAULT_PACK_ECONOMY, lookKey, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type WaitingPacks } from '@game/progression';
+import { aetherShort, canAfford, COSMETIC_CATEGORIES, COSMETIC_RARITIES, counterHasRoom, counterSplit, DEFAULT_PACK_ECONOMY, lookKey, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type WaitingPacks } from '@game/progression';
 import { SCRIBBLE_PACK_LOOK_ID, STYLE_PACKS } from '../packOpening/packArt';
 import { packRarityLabel } from '../packOpening/packRarity';
 import { startScroll } from './shopLayout';
@@ -43,33 +43,33 @@ export function packGuarantee(look: PackLook): PackGuarantee {
   return { kind: 'rarity', rarity: look.guaranteedFloor };
 }
 
-/** One line of a Rarity pack's odds on its tag: which cards it covers, then each rarity it can roll with its percent. */
+/** One row of a Rarity pack's odds on its tag: which cards it covers, then every rarity's percent, null where it can not roll. */
 export interface PackOddsRow {
   label: string;
-  items: { rarity: CrateRarity; text: string }[];
+  items: { rarity: CrateRarity; text: string | null }[];
 }
 
 /**
  * THE ODDS ON A RARITY PACK'S TAG (owner 2026-11-27: "pack odds can show on the rarity packs. the other packs dont need
  * it. o nthe pack tag"; R-PROG-PACK-12). The server's own numbers (`offer.odds`, from the roll's `pack_config`), never
- * recomputed here: cards 1-4, then card 5, each rarity it can roll (a 0 is left out). A Common pack's card 5 rolls like
+ * recomputed here: cards 1-4, then card 5, each rarity in its own column (a 0 reads as a dash). A Common pack's card 5 rolls like
  * the rest, so it reads as one line for all five. Null for a Category or style pack, or an offer with no odds.
  */
 export function packOddsRows(offer: PackOffer): PackOddsRow[] | null {
   if (!offer.odds || packGuarantee(offer.look).kind !== 'rarity') return null;
   const items = (rec: Record<CrateRarity, number>) =>
-    COSMETIC_RARITIES.filter((r) => rec[r] > 0).map((rarity) => ({ rarity, text: `${RARITY_LABELS[rarity]} ${rec[rarity]}%` }));
+    COSMETIC_RARITIES.map((rarity) => ({ rarity, text: rec[rarity] > 0 ? `${rec[rarity]}%` : null }));
   const { cards, last } = offer.odds;
   if (COSMETIC_RARITIES.every((r) => cards[r] === last[r])) return [{ label: 'Cards 1-5', items: items(cards) }];
   return [{ label: 'Cards 1-4', items: items(cards) }, { label: 'Card 5', items: items(last) }];
 }
 
-/** The tag's promise line for `offer`. A themed pack promises a card from its theme, never a new one (owner 2026-11-28: "remove all duplicate protection"). */
+/** The tag's promise line for `offer` (Mike 2026-11-30: "change the text to Guarantees 1 XXX"). A themed pack promises a card from its theme, never a new one (owner 2026-11-28: "remove all duplicate protection"). */
 function guaranteeLine(offer: PackOffer): string {
   const g = packGuarantee(offer.look);
-  if (g.kind === 'rarity') return g.rarity === 'ancient' ? '4 random cards + 1 Ancient' : `4 random cards + 1 ${packRarityLabel(g.rarity)} or better`;
+  if (g.kind === 'rarity') return g.rarity === 'ancient' ? 'Guarantees 1 Ancient' : `Guarantees 1 ${packRarityLabel(g.rarity)} or better`;
   const what = g.kind === 'category' ? g.label : `${g.label} cosmetic`;
-  return `4 random cards + 1 ${what}`;
+  return `Guarantees 1 ${what}`;
 }
 
 export function packTag(offer: PackOffer, aether: number): PackTag {

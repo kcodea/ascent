@@ -18498,4 +18498,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'on touch, which was not checked on a device.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/contentsModel.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-PROG-PACK-25',
+    title: 'A shelf pack\x27s hover card does not repeat what the pack already shows',
+    statement:
+      'A shelf pack\x27s hover card shows its name, what it guarantees ("Guarantees 1 ..."), a Rarity pack\x27s odds, a themed '
+      + 'pack\x27s collection count on a row of its own at its bottom right, and any reason it can not be bought, centred. It shows no symbol, '
+      + 'price, sale or stock: the pack beside it shows its price, sale and stock. The reduced-motion grid, with no pack beside its '
+      + 'cards, keeps them, and a screen reader still hears the price.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we can remove: the symbol, the price and % off, the stock callout ... and change the text to Guarantees 1 XXX, and move the counter to the bottom right corner and center align everything else' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we need to improve the odds section. lets clean it up somehow ... put the NN/NN on its own row' },
+      { kind: 'code', ref: 'feat/pack-contents-view: packages/ui/src/progression/packShop/PackShop.tsx (offerCard), shopModel.ts (guaranteeLine), packShop.css' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
+      + 'were checked in the running shop, not tested.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

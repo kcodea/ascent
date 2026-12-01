@@ -1089,6 +1089,8 @@ flipped, see "Before the Pack Shop" at the end of this section.
   with how many you own. A Rarity pack shows only its own rarity and says when the last card can also be higher; a Category
   or style pack shows everything in its theme, by rarity. Secret and switched-off items never show. Holding the right
   button still slides the shelf. Looking never buys or opens anything.
+- **A pack's hover card (R-PROG-PACK-25)** shows its name, what it guarantees, a Rarity pack's odds and a themed pack's count.
+  The pack itself shows its price, sale and stock.
 - **Odds on the tag (R-PROG-PACK-12).** A Rarity pack's tag shows its odds, a line for cards 1-4 and a line for card 5
   (one line for all five on a Common pack): the same numbers the server rolls. Category and style packs show none.
 - **Duplicates (R-PROG-PACK-03).** Unlike a chest, a pack **can** give a cosmetic you already own (from before, or from

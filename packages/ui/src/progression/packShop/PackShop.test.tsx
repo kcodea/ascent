@@ -743,7 +743,7 @@ describe('PackShop', () => {
     // focus looks at the pack (scrolling it onto the pedestal) and Enter (a button's click) selects it
     act(() => { shelfItem('epic').focus(); });
     expect(fake().calls.at(-1)).toBe('scrollBy:1');
-    expect(document.querySelector('[data-testid="pks-tag"]')?.textContent).toContain('500 Aether');
+    expect(document.querySelector('[data-testid="pks-tag"]')?.textContent).toContain('Guarantees 1 ');
     expect(btn('Buy for 500 Aether')).toBeUndefined();
     click(shelfItem('epic'));
     const buyBtn = btn('Buy for 500 Aether');
@@ -831,11 +831,18 @@ describe('PackShop', () => {
     expect(art('Odd')).toBeNull();
   });
 
-  it("the tag shows the pack's medallion, and no 'new to you' bar or line (owner 2026-11-25)", () => {
-    render({ offers: [offer('rare', 'Rare Pack', 200, { newToYou: { unowned: 10, total: 40 } }), ...OFFERS.slice(1)] });
+  it("the tag leaves what the pack beside it shows (symbol, price, sale, stock) to the pack; the grid card, with no pack beside it, keeps them (R-PROG-PACK-25)", () => {
+    const deal = [offer('rare', 'Rare Pack', 160, { fullPrice: 200, stock: 3, newToYou: { unowned: 10, total: 40 } }), ...OFFERS.slice(1)];
+    render({ reducedMotion: true, offers: deal });
+    const card = document.querySelector('.pks-card')!;
+    for (const part of ['.pks-card-medal', '.pks-card-price', '.pks-off', '.pks-stock']) expect(card.querySelector(part)).not.toBeNull();
+    m!.unmount(); m = null;
+    render({ offers: deal });
     fire((e) => { e.onHover('rare', R); });
     const tag = document.querySelector('[data-testid="pks-tag"]')!;
-    expect(tag.querySelector('.pks-tag-medal')!.getAttribute('src')).toContain('ascent_rarity_rare');
+    for (const part of ['.pks-tag-medal', '.pks-tag-price', '.pks-off', '.pks-stock']) expect(tag.querySelector(part)).toBeNull();
+    expect(tag.textContent).toContain('Guarantees 1 Rare or better');
+    expect(tag.textContent).not.toContain('left today');
     expect(tag.querySelector('.pks-bar')).toBeNull();
     expect(tag.textContent).not.toContain('new to you');
   });
@@ -851,12 +858,13 @@ describe('PackShop', () => {
     const rowsOf = (root: Element): string[][] => [...root.querySelectorAll('.pks-odds-row')].map((r) =>
       [r.querySelector('.pks-odds-label')!.textContent!, ...[...r.querySelectorAll('.pks-odds-r')].map((x) => x.textContent!.trim())]);
     const expected = (label: string, rec: Record<string, number>): string[] =>
-      [label, ...COSMETIC_RARITIES.filter((r) => rec[r]! > 0).map((r) => `${RARITY_LABELS[r]} ${rec[r]}%`)];
+      [label, ...COSMETIC_RARITIES.map((r) => (rec[r]! > 0 ? `${rec[r]}%` : '–'))];
     fire((e) => { e.onHover('rare', R); });
     const tag = (): Element => document.querySelector('[data-testid="pks-tag"]')!;
-    expect(rowsOf(tag())).toEqual([expected('Cards 1-4:', odds.cards), expected('Card 5:', odds.last)]);
-    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4:', 'Common 45%', 'Rare 32%', 'Epic 15%', 'Legendary 6%', 'Ancient 2%']);
-    expect(rowsOf(tag())[1]).toEqual(['Card 5:', 'Rare 58.2%', 'Epic 27.3%', 'Legendary 10.9%', 'Ancient 3.6%']);
+    expect([...tag().querySelectorAll('.pks-odds thead th')].map((x) => x.textContent)).toEqual(COSMETIC_RARITIES.map((r) => RARITY_LABELS[r]));
+    expect(rowsOf(tag())).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
+    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '45%', '32%', '15%', '6%', '2%']);
+    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '58.2%', '27.3%', '10.9%', '3.6%']);
     expect(tag().querySelector('.pks-odds-r.r-epic')).not.toBeNull();
     fire((e) => { e.onHover('cat', R); });
     expect(tag().textContent).toContain('Emote Pack');
@@ -867,12 +875,12 @@ describe('PackShop', () => {
     // a Common pack's card 5 rolls like the rest: one line for all five
     render({ offers: [offer('common', 'Common Pack', 100, { odds: rarityPackOdds('common') })] });
     fire((e) => { e.onHover('common', R); });
-    expect(rowsOf(tag())).toEqual([expected('Cards 1-5:', rarityPackOdds('common').cards)]);
+    expect(rowsOf(tag())).toEqual([expected('Cards 1-5', rarityPackOdds('common').cards)]);
     // the reduced-motion grid card is the tag's twin: the same odds on the Rarity card, none on the others
     render({ reducedMotion: true, offers: [offer('rare', 'Rare Pack', 175, { odds }), offer('cat', 'Emote Pack', 200, { look: category })] });
     const cards = [...document.querySelectorAll('.pks-card')];
     expect(cards).toHaveLength(2);
-    expect(rowsOf(cards[0]!)).toEqual([expected('Cards 1-4:', odds.cards), expected('Card 5:', odds.last)]);
+    expect(rowsOf(cards[0]!)).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
     expect(cards[1]!.querySelector('[data-testid="pks-odds"]')).toBeNull();
     expect(document.querySelector('[title]')).toBeNull();
   });

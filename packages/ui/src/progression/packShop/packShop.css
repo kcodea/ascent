@@ -98,10 +98,9 @@
 .pks-tag { position: absolute; width: max-content; max-width: 520px; box-sizing: border-box; padding: 8px 18px 9px; border-radius: 14px;
   background: linear-gradient(180deg, rgba(34, 40, 74, 0.97), rgba(14, 17, 36, 0.97)); border: 1.5px solid var(--pk-rim); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   display: flex; flex-direction: column; gap: 2px; pointer-events: none; animation: pks-tag-in 0.16s ease-out both; }
-/* compact: the pack's medal, name and floor, then its price under the name; a warning or the Buy button takes a row of
-   its own under that. It sits in the gap between a shelf pack and the counter. */
-.pks-tag .pks-tag-medal { width: 44px; height: 44px; }
-.pks-tag .pks-tag-price { margin-top: 0; padding-left: 56px; }
+/* compact: the pack's name and promise, then its odds; a warning or the Buy button takes a row of its own under that, all
+   centred. It sits in the gap between a shelf pack and the counter. */
+.pks-tag { align-items: center; text-align: center; }
 .pks-tag :is(.pks-buy, .pks-open) { margin-top: 6px; }
 .pks-tag .pks-tag-short { text-align: center; }
 .pks-tag-armed { pointer-events: auto; }
@@ -120,11 +119,13 @@
 @keyframes pksrefund { 0% { opacity: 0; transform: translateY(14px) scale(0.85); } 15% { opacity: 1; transform: translateY(0) scale(1.08); }
   25% { transform: translateY(-4px) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1); } }
 @keyframes pksrefundfade { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
-/* A themed pack's collection count, "owned/total", top right: white, the size of the shelf's "N LEFT" (that label is 22px
+/* A themed pack's collection count, "owned/total", the grid card's top right and the tag's bottom right: white, the size of the shelf's "N LEFT" (that label is 22px
    at a 400px pack; a shelf pack is about 360px tall on the 1080 stage, so about 20px). The name leaves room for it. */
 .pks-tag-owned, .pks-card-owned { position: absolute; top: 9px; right: 16px; color: #fff; font-size: 20px; font-weight: 800; letter-spacing: 0.05em;
   line-height: 1; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); pointer-events: none; }
-.pks-tag:has(.pks-tag-owned) .pks-tag-head { padding-right: 64px; }
+/* (the tag's is a row of its own, last, on the right: Mike 2026-11-30, "put the NN/NN on its own row") */
+.pks-tag-owned { position: static; order: 1; align-self: flex-end; margin-top: 4px; }
+.pks-tag:has(.pks-tag-owned) { min-width: 250px; }
 .pks-card { position: relative; }
 .pks-tag-medal, .pks-card-medal { width: 54px; height: 54px; object-fit: contain; flex: none; pointer-events: none; }
 .pks-tag-price, .pks-card-price { display: flex; align-items: center; font-size: 22px; font-weight: 800; color: #dcf3ff; margin-top: 4px; }
@@ -255,10 +256,13 @@ html[data-pks-navaway] .ph-navhost { opacity: 0; pointer-events: none; transitio
 /* A Rarity pack's odds (owner 2026-11-27: "pack odds can show on the rarity packs. the other packs dont need it. o nthe
    pack tag"): always shown, quiet, under the price; one line for cards 1-4 and one for card 5, each rarity in its own
    colour token (`.r-<rarity>` gives `--rc`). The tag's line size and opacity, a touch smaller. Static paint. */
-.pks-odds { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; opacity: 0.85; }
-.pks-odds-row { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 13px; font-weight: 700; line-height: 1.3; }
-.pks-odds-label { color: var(--pk-text); opacity: 0.8; }
-.pks-odds-r { color: var(--rc, var(--pk-text)); white-space: nowrap; }
+.pks-odds { margin: 5px auto 0; border-collapse: collapse; font-size: 15px; font-weight: 700; line-height: 1.35; text-align: center; font-variant-numeric: tabular-nums; }
+.pks-odds :is(th, td) { padding: 1px 4px; min-width: 62px; box-sizing: border-box; white-space: nowrap; }
+.pks-odds thead th { padding-bottom: 3px; font-size: 13px; font-weight: 700; color: var(--rc, var(--pk-text)); }
+.pks-odds tbody :is(th, td) { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.pks-odds .pks-odds-label { padding-left: 2px; text-align: left; font-size: 13px; font-weight: 600; color: var(--pk-text); opacity: 0.85; }
+.pks-odds-r { color: #fff; }
+.pks-odds-r.none { opacity: 0.35; }
 
 /* The shop's refresh countdown, at the bar's left (owner 2026-11-27: "a 'Shop refreshes in: HH:MM:SS' ticker in the top left"). */
 .pks-refresh { position: absolute; left: 36px; top: 50%; translate: 0 -50%; font-size: 16px; font-weight: 700; color: rgba(220, 230, 255, 0.75); white-space: nowrap; }

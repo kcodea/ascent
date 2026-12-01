@@ -1599,7 +1599,7 @@ class ShopSceneImpl implements ShopScene {
         if (oc.text !== own.text) oc.text = own.text;
         const q = liftPoseInto(this.lifted, p, lift);
         const c = Math.cos(q.rot), sn = Math.sin(q.rot), dx = (q.h * ASPECT) / 2, dy = q.h / 2 + this.L.packH * STOCK_LABEL.gap;
-        oc.alpha = tagA;
+        oc.alpha = tagA * (1 - lift); // (the hovered pack's card shows it, over this place)
         oc.position.set(q.x + dx * c - dy * sn, q.y + dx * sn + dy * c);
         oc.rotation = q.rot;
       }

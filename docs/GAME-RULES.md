@@ -1084,7 +1084,7 @@ flipped, see "Before the Pack Shop" at the end of this section.
   skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
   inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
   rarity. No pack ever gives a Secret item.
-- **What is in a pack (R-PROG-PACK-24).** The eye under a pack on the shelf, or a quick right-click (a long press on touch)
+- **What is in a pack (R-PROG-PACK-24).** The eye over a hovered pack's top-left corner, or a quick right-click (a long press on touch)
   on it or on a sealed pack on your counter, shows everything the pack's last card can be: yours lit, the rest greyed out,
   with how many you own. A Rarity pack shows only its own rarity and says when the last card can also be higher; a Category
   or style pack shows everything in its theme, by rarity. Secret and switched-off items never show. Holding the right

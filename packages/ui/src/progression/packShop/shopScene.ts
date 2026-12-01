@@ -335,12 +335,15 @@ export function stackAskew(offerId: string): readonly (readonly [number, number,
 // owner 2026-11-27: 2px smaller, white; 2026-11-28: 1px smaller again, the number light gold
 const STOCK_LABEL = { packH: 400, font: 21, gap: 0.04, numberFill: 0xffe08a } as const;
 /**
- * THE EYE under a shelf pack's bottom-right corner, below its counter (or in the counter's place on a pack with none): what
- * is in the pack (Mike 2026-11-30: "have an eyeball button show underneath the counter in the bottom right corner of the
- * pack", "they eye doesnt even have to be on hover"). Sizes at a SHELF pack STOCK_LABEL.packH tall, like the counter's; the
- * press reaches `hit` art sizes each way. `grow`: under the pointer.
+ * THE EYE over the hovered shelf pack's top-left corner, across from its stock label: what is in the pack (Mike 2026-11-30,
+ * moving it from under the counter, where the pack's hover card covered it: "lets change it to on hover and make it here
+ * instead of the bottom right"). Sizes at a SHELF pack STOCK_LABEL.packH tall, like the label's; `up`: its centre over the
+ * label's foot, `right`: in from the pack's edge. The press reaches `hit` art sizes each way, down to the pack's edge, so the pointer can walk from the pack to
+ * its eye without the pack losing its hover. `grow`: under the pointer.
+ * `fade`: frames it takes to come, and to go, the same curve both ways (Mike: "have it fade in in the same way it fades out
+ * after hover").
  */
-const EYE = { src: '/medallions/watcher.webp', size: 62, row: 30, hit: 0.5, grow: 1.16 } as const;
+const EYE = { src: '/medallions/watcher.webp', size: 62, up: 5, right: 10, hit: 0.5, grow: 1.16, fade: 14 } as const;
 /** A press that travels no further than this (canvas px) is a click: past it a right press is a slide of the rack. */
 export const INSPECT_SLOP = 8;
 const TAG_FONT = 0.0525; // owner 2026-11-25: "make the tag smaller by 30%" (was 0.075)
@@ -430,6 +433,8 @@ class ShopSceneImpl implements ShopScene {
   /** Per pool slot: its eye; and the slot whose eye the pointer is on (-1: none). */
   private readonly eyes: Sprite[] = [];
   private eyeHover = -1;
+  /** Per pool slot: how far its eye's fade has come, 0..1. */
+  private readonly eyeFade = new Float32Array(POOL);
   /** A press that may end as a look inside a pack: its pointer, where it began, what it began on. */
   private readonly press = { active: false, id: -1, x: 0, y: 0, from: 'shelf' as 'shelf' | 'hand', pack: '' };
   private readonly dressTex: Texture[] = [];
@@ -1336,8 +1341,8 @@ class ShopSceneImpl implements ShopScene {
     if (this.drag.phase === 'idle' && this.parkedId === null && hoverAllowed(this.pointerOn, this.inputOn, this.fade.to > 0,
       this.slide.phase !== SLIDE_NONE, this.scrollDrag.active, this.scroll !== this.target)) {
       eye = this.eyeAt(this.pointer.x, this.pointer.y);
-      slot = eye >= 0 ? -1 : this.packAt(this.pointer.x, this.pointer.y);
-      if (slot >= 0) {
+      slot = eye >= 0 ? eye : this.packAt(this.pointer.x, this.pointer.y);
+      if (slot >= 0 && eye < 0) { // (over its eye the pack stays hovered, its aim where it was)
         const q = this.rest; // where the pack rests (packAt): a stable frame for the aim
         const k = q.h / (PACK_GEOM.H + PACK_GEOM.BODY_H);
         aimInto(this.hoverAim, (this.pointer.x - q.x) / k + PACK_GEOM.W / 2, (this.pointer.y - q.y) / k + (PACK_GEOM.H + PACK_GEOM.BODY_H) / 2,
@@ -1358,15 +1363,14 @@ class ShopSceneImpl implements ShopScene {
     this.emit('onHover', () => this.events.onHover(id, rect));
   }
 
-  /** The pool slot whose eye holds canvas point (x, y), or -1. */
+  /** The pool slot whose eye holds canvas point (x, y), or -1. Only the hovered pack has one. */
   private eyeAt(x: number, y: number): number {
     if (this.rackAlpha < 1) return -1;
     const r = (EYE.size * EYE.hit * this.L.packH) / STOCK_LABEL.packH;
-    for (let s = 0; s < POOL; s++) {
-      const e = this.eyes[s]!;
-      if (e.visible && this.slotId[s] !== null && Math.abs(x - e.position.x) <= r && Math.abs(y - e.position.y) <= r * 0.8) return s;
-    }
-    return -1;
+    const s = this.hoverSlot;
+    if (s < 0 || this.slotId[s] === null) return -1;
+    const e = this.eyes[s]!;
+    return e.visible && Math.abs(x - e.position.x) <= r && Math.abs(y - e.position.y) <= r ? s : -1;
   }
 
   /** The pack under canvas point (x, y), on the shelf (its eye counts) or in the hand, into `press`. False with none. */
@@ -1451,6 +1455,7 @@ class ShopSceneImpl implements ShopScene {
         this.ownedNotes[s]!.view.visible = false;
         this.ownedCounts[s]!.visible = false;
         this.eyes[s]!.visible = false;
+        this.eyeFade[s] = 0;
         this.stockLabels[s]!.visible = false;
         for (const sp of this.stockStacks[s]!) sp.visible = false;
         continue;
@@ -1597,15 +1602,23 @@ class ShopSceneImpl implements ShopScene {
         oc.position.set(q.x + dx * c - dy * sn, q.y + dx * sn + dy * c);
         oc.rotation = q.rot;
       }
-      // its eye, under the counter (or in its place)
+      // its eye, over its top-left corner, fading in on its hover and out after it
       const eye = this.eyes[s]!;
-      eye.visible = tagA > 0.01;
+      const fadeTo = s === this.hoverSlot ? 1 : 0;
+      let ef = this.eyeFade[s]!;
+      if (ef !== fadeTo) {
+        ef = fadeTo > ef ? Math.min(1, ef + dt / EYE.fade) : Math.max(0, ef - dt / EYE.fade);
+        this.eyeFade[s] = ef;
+        moving = true;
+      }
+      const eyeA = tagA * ef * ef * (3 - 2 * ef);
+      eye.visible = eyeA > 0.01;
       if (eye.visible) {
         const u = this.L.packH / STOCK_LABEL.packH, q = liftPoseInto(this.lifted, p, lift);
         const size = EYE.size * u * (s === this.eyeHover ? EYE.grow : 1);
         const c = Math.cos(q.rot), sn = Math.sin(q.rot);
-        const dx = (q.h * ASPECT) / 2 - (EYE.size * u) / 2, dy = q.h / 2 + this.L.packH * STOCK_LABEL.gap + (own ? EYE.row * u : 0) + EYE.size * u * 0.34;
-        eye.alpha = tagA;
+        const dx = -(q.h * ASPECT) / 2 + (EYE.size / 2 + EYE.right) * u, dy = -q.h / 2 - this.L.packH * STOCK_LABEL.gap - EYE.up * u;
+        eye.alpha = eyeA;
         eye.position.set(q.x + dx * c - dy * sn, q.y + dx * sn + dy * c);
         eye.rotation = q.rot;
         eye.width = size; eye.height = size;

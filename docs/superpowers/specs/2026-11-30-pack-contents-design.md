@@ -5,8 +5,8 @@
 **What**
 - A Rarity pack shows ONLY its own rarity ("for rarity packs, just show that rarity"), grouped by category. A Category or
   style pack shows its whole pool, grouped by rarity, rarest first. Owned items are lit; the rest are greyed out.
-- Opened by the eye under each shelf pack's bottom-right corner, under its counter. It is always there ("they eye doesnt
-  even have to be on hover"). Also a quick right-click (held, it still slides the shelf) or a long press, on a shelf pack
+- Opened by the eye over the hovered shelf pack's top-left corner ("lets change it to on hover and make it here instead of
+  the bottom right"). Also a quick right-click (held, it still slides the shelf) or a long press, on a shelf pack
   or a sealed pack on the counter. The keyboard and the reduced-motion grid get a button.
 - Closed by its X, Esc, a right-click or a press outside. Only the list inside scrolls.
 - Common to Legendary packs say "It can also be a higher rarity.", because the view leaves those out.

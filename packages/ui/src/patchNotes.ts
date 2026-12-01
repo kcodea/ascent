@@ -61,7 +61,7 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
-        text: 'Pack Shop: press the eye under a pack, or right-click it, to see everything its last card can be.',
+        text: 'Pack Shop: hover a pack and press its eye, or right-click it, to see everything its last card can be.',
         details: [
           'Items you own are lit and the rest are greyed out, with how many you have.',
           'Rarity packs show their own rarity. Category and style packs show everything in their theme, rarest first.',

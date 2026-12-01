@@ -504,7 +504,9 @@ describe('the round (R-RANKED-DUOS-ROUND-01, R-LOBBY-SERVE-01 for served teams)'
     };
     const strong = (tag: string) => sideOf(Array.from({ length: 7 }, (_, i) => ({ cardId: 'sandbag', attack: 20, health: 20, sourceUid: `${tag}${i}` })));
     let round = 1;
-    for (; round <= 25; round++) {
+    // 25 -> 45 (2026-12-01): +10 hero Armor puts 20 more Armor in every team pool, so the weak teams take a few more
+    // hits to fall (the lobby's own stalemate backstop is 60).
+    for (; round <= 45; round++) {
       await beat();
       await submit(A, m, round, true, 1, strong('a'));
       await submit(B, m, round, true, 1, strong('b'));

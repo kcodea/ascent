@@ -32,13 +32,19 @@ export function clatterKeyframes(h: number, input: ClatterInput): Keyframe[] {
 
 interface Clatter { card: HTMLElement; h: number; input: ClatterInput; speed: () => number; wait: number; t: number; length: number; anim: Animation | null }
 const live: Clatter[] = [];
+/** Work waiting on the same clock (the massive hit's ring, shake and thud). */
+const waiting: { ms: number; speed: () => number; fn: () => void }[] = [];
 let stopClock: (() => void) | null = null;
 
 function drop(c: Clatter): void {
   const i = live.indexOf(c);
   if (i >= 0) live.splice(i, 1);
   try { c.anim?.cancel(); } catch { /* gone with its element */ }
-  if (live.length === 0) { stopClock?.(); stopClock = null; }
+  rest();
+}
+
+function rest(): void {
+  if (live.length === 0 && waiting.length === 0) { stopClock?.(); stopClock = null; }
 }
 
 function begin(c: Clatter): void {
@@ -50,12 +56,18 @@ function begin(c: Clatter): void {
 
 function tick(dtMs: number): void {
   const race = pixiFx.getTimeScale();
+  // The live speed already includes a Skip's race, and so does the FX clock: count it once.
+  const step = (speed: number): number => dtMs * (Number.isFinite(speed) && speed > 0 ? speed : 1) / (race > 1 ? race : 1);
+  for (const w of [...waiting]) {
+    w.ms -= step(w.speed());
+    if (w.ms > 0) continue;
+    waiting.splice(waiting.indexOf(w), 1);
+    w.fn();
+  }
   for (const c of [...live]) {
     if (!live.includes(c)) continue; // dropped by an earlier one starting this frame
     if (!c.card.isConnected) { drop(c); continue; }
-    // The live speed already includes a Skip's race, and so does the FX clock: count it once.
-    const speed = c.speed();
-    let dt = dtMs * (Number.isFinite(speed) && speed > 0 ? speed : 1) / (race > 1 ? race : 1);
+    let dt = step(c.speed());
     if (!c.anim) {
       c.wait -= dt;
       if (c.wait > 0) continue;
@@ -66,6 +78,7 @@ function tick(dtMs: number): void {
     if (c.t >= c.length) drop(c);
     else c.anim!.currentTime = c.t;
   }
+  rest();
 }
 
 export function playClatter(unit: Element | null, h: number, input: ClatterInput, opts: { delayMs?: number; speed: () => number }): void {
@@ -80,9 +93,19 @@ export function playClatter(unit: Element | null, h: number, input: ClatterInput
   stopClock ??= pixiFx.addUpdater(tick);
 }
 
+/** `fn` after `ms` (1x) on the same clock; now when there is no wait. A cancel drops it. */
+export function afterClatter(ms: number, speed: () => number, fn: () => void): void {
+  if (combatHeld()) return;
+  if (ms <= 0) { fn(); return; }
+  waiting.push({ ms, speed, fn });
+  stopClock ??= pixiFx.addUpdater(tick);
+}
+
 /** Every card back to rest, delayed ones never start (a seek, a reset, the replay's unmount). */
 export function cancelClatters(): void {
+  waiting.length = 0;
   for (const c of [...live]) drop(c);
+  rest();
 }
 /** How many are live or waiting (tests). */
 export const clattersLive = (): number => live.length;

@@ -5913,7 +5913,9 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .card.compact.plated.plate-txt-xl .drawer .desc { font-size: calc(var(--ccw) * 0.072 * 0.76); }
 
 
-.unit.struck .card { animation: struck 0.34s ease; }
+.unit.stripped .card { animation: struck 0.34s ease; } /* a keyword stripped: the flinch */
+/* A hit tumbles the card (the hit clatter, hitClatter/, R-HIT-CLATTER-01); with reduced motion it keeps this squash. */
+@media (prefers-reduced-motion: reduce) { .unit.struck .card { animation: struck 0.34s ease; } }
 @keyframes struck { 0%, 100% { transform: none; } 45% { transform: translateY(5px) scale(0.94); } }
 /* Rise (die → Deathrattle → return): the body DIES first — it collapses out of its slot via `.unit.dying`
    (a real removal that reflows the line), its Deathrattle resolves in the vacated space, then it RE-ENTERS
@@ -6136,6 +6138,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    which made the game unreadable (no visible damage / feedback) for anyone with that OS setting on. So the
    game animates the same regardless of the setting. (Perf for low-power machines is handled the right way —
    compositor-only transform/opacity, no paint-property loops — see docs/performance.md, not via this gate.)
+   (The one exception: with it on, a hit plays the plain squash instead of the hit clatter's tumble.)
    If reduced-motion support is revisited, reduce *motion* (lunges, perpetual loops) WITHOUT suppressing the
    informational floats/numbers. */
 

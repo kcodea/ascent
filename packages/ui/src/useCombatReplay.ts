@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { playCastFanOutBuffFx, playGenericCastSound, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
 import { perfMonitor } from './perfMonitor';
-import { toScreen } from './stage';
+import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
 import { damageMeterOf, type CombatEvent, type CombatResult, type Keyword, type MinionBuff, type MinionSnapshot, type RiseTint, type Side, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
@@ -29,7 +29,7 @@ import { playBuffSourceWatcher } from './choreo/buffWatcher';
 import { epicFiresOf, replayBeats, replayOrder } from './choreo/replayOrder';
 import { undeliveredRollPlan } from './choreo/buffDelivery';
 import { prefoldedShareOf } from './choreo/clashOrder';
-import { rallyDeliveredUids, runMomentCues } from './choreo/score';
+import { getScore, rallyDeliveredUids, runMomentCues } from './choreo/score';
 import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
@@ -40,6 +40,7 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSumm
 import { notifyTutorialPresented } from './tutorial/presentationBus';
 import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
 import { getLungeConfig } from './lungeConfig';
+import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
 import { hasRuneHit, runeHitsIn, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, wavesAheadOf } from './choreo/channels/windupWaves';
@@ -83,7 +84,9 @@ import { triggerFxFor } from './choreo/stockTriggerFx';
 import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } from './fx/combatBuffRoll';
 import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
 import { onCombatHardStop } from './combatHardStop';
-import { hitDamageOf } from './hitClatter/clatterPlan';
+import { hitDamageOf, planClatter, type SlotRect } from './hitClatter/clatterPlan';
+import { cancelClatters } from './hitClatter/clatterPlayer';
+import { leadCorner, playMomentClatter } from './hitClatter/playMoment';
 import { fightBodies } from './fightRoster';
 import { useStableValue } from './combatRun';
 import { eventsOfType, makePrefixFold, type PrefixFoldSpec } from './choreo/prefixFold';
@@ -1019,7 +1022,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     // `questCompleteFx` cue), so the unit wears no stock pulse.
     case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
-    case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
+    case 'keywordLost': return { [e.target]: 'struck stripped' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };
     case 'sc': return e.cast ? { [e.source]: 'sccast' } : {}; // only a genuine SoC cast flashes; narration (spell power, etc.) is silent
     case 'death': return { [e.target]: 'dying' };
@@ -1846,6 +1849,8 @@ export function useCombatReplay(
   // A Skip's fast-forward (R-SKIP-TURBO-01): the beat it eases back down for + the once-only landing callback.
   // Reset with the beat index, so it never carries into the next fight.
   const [turbo, setTurbo] = useState<null | { anchor: number; onLand?: () => void; landed?: boolean }>(null);
+  const turboRef = useRef(turbo);
+  turboRef.current = turbo;
   // `finished` lags `replayComplete` by a short hold (see the final-hold effect) so the FINAL beat's death animation +
   // damage float fully play before the replay reports `done` (which cleans up the dead + triggers the round-end UI).
   // Without it, the last kill was cut off mid-pop with no number.
@@ -2087,6 +2092,7 @@ export function useCombatReplay(
   useEffect(() => () => {
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
+    cancelClatters(); // R-HIT-CLATTER-01
     heldLungeRef.current = null;
     parkedCommitRef.uid = null;
     parkedCommitRef.defender = null;
@@ -2414,6 +2420,7 @@ export function useCombatReplay(
     // absolute set and land the seek one beat late. Killing first puts the functional update ahead of the
     // absolute one, so the absolute value wins.
     gsap.killTweensOf('[data-zone] .unit');
+    cancelClatters(); // every struck card back to rest (R-HIT-CLATTER-01)
     cancelPendingRolls(); // see the registry's own note: this is its only teardown call site
     statsSettledRef.current = false; // a new fight / a seek plays again: its numbers roll as normal (`settleStats`)
     setBeatIdx(index);
@@ -3525,6 +3532,44 @@ export function useCombatReplay(
         }
       },
     });
+    // THE CLATTER (R-HIT-CLATTER-01): every card this moment hits tumbles by the damage IT took, and a large or massive
+    // hit's aftershock runs through its neighbours. Slots are read here, together, before anything is written.
+    {
+      let hits = false;
+      for (let i = beat.start; i < beat.end && !hits; i++) {
+        const t = events[i]?.type;
+        hits = t === 'dmg' || t === 'shield' || t === 'wardDowngrade';
+      }
+      if (hits) {
+        const slots: SlotRect[] = [];
+        let slotH = 0;
+        for (const side of ['player', 'enemy'] as const) {
+          (frameRef.current?.[side] ?? []).forEach((u, index) => {
+            const r = rectOf(u.uid);
+            if (!r || r.w < 1) return;
+            slots.push({ uid: u.uid, side, index, cx: r.cx, cy: r.cy, w: r.w });
+            slotH = Math.max(slotH, toStage(r.h));
+          });
+        }
+        const pair = meleePairOfImpact(beats, beatIdx - 1);
+        const a = pair ? slots.find((x) => x.uid === pair.attacker) : undefined;
+        const d = pair ? slots.find((x) => x.uid === pair.defender) : undefined;
+        const lever = a && d ? leadCorner(toStage(d.cx - a.cx), toStage(d.cy - a.cy), getLungeConfig().faceOnRamp) : null;
+        // A melee moment opens at contact; its hit plays at the impact cue's offset, after a Cleave's hit-stop.
+        let baseDelayMs = 0;
+        if (pair) {
+          const cue = getScore().attackExchange.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
+          const unit = frameRef.current?.player.find((u) => u.uid === pair.attacker) ?? frameRef.current?.enemy.find((u) => u.uid === pair.attacker);
+          const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
+          baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
+        }
+        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair && lever ? { attacker: pair.attacker, lever } : undefined), {
+          findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
+          extras: !turboRef.current || turboRef.current.landed === true,
+          onShake: () => setCritShake((n) => n + 1),
+        });
+      }
+    }
     // EVERY HELD NUMBER GETS A DELIVERER (R-REALTIME-STATS-01, owner 2026-10-14): a stat change no cue rolls in (a
     // Ruby in a buff wave or a Shout: its gem carries no number) was withheld until the NEXT beat snapped it in. Roll
     // it on this moment's own clock instead, a Ruby as its gem lands. Arithmetic over this beat's events only.
@@ -4517,7 +4562,7 @@ export function useCombatReplay(
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
         // retaliation `struck` clobber it. A death still wins (the demise reads over the flourish).
-        if (anims[uid] === 'venomspent' && cls === 'struck') continue;
+        if (anims[uid] === 'venomspent' && cls.startsWith('struck')) continue;
         // A unit SUMMONED this beat keeps its arrival entrance (`summonpop`) against a same-beat soft
         // overlay: Errand Fiend summons an Imp AND buffs your Imps in one swing, so the fresh Imp's uid gets
         // both a `summon` and a `buff` anim — and a unit can't pulse a buff before it has even appeared. The

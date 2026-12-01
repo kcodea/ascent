@@ -20,7 +20,7 @@ vi.mock('../combatHardStop', () => ({ onCombatHardStop: (cb: () => void) => { h.
 
 import { setCombatHeld } from '../combatHold';
 import { clatterLengthMs, type ClatterInput } from './clatterPose';
-import { cancelClatters, clatterKeyframes, clattersLive, playClatter } from './clatterPlayer';
+import { afterClatter, cancelClatters, clatterKeyframes, clattersLive, playClatter } from './clatterPlayer';
 
 const IN: ClatterInput = { strength: 0.8, dir: { x: 0, y: -1 }, lever: { x: 0, y: 0 }, seed: 7 };
 const step = (dt: number): void => { for (const fn of [...h.updaters]) fn(dt); };
@@ -120,6 +120,22 @@ describe('playClatter', () => {
     expect(clattersLive()).toBe(0);
     expect(h.updaters).toHaveLength(0);
     expect(b.anims).toHaveLength(0);
+  });
+  it('afterClatter runs now, or after its delay on the same clock, and never after a cancel', () => {
+    const fn = vi.fn();
+    afterClatter(0, one, fn);
+    expect(fn).toHaveBeenCalledTimes(1);
+    afterClatter(90, one, fn);
+    step(60);
+    expect(fn).toHaveBeenCalledTimes(1);
+    step(60);
+    step(60);
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(h.updaters).toHaveLength(0);
+    afterClatter(90, one, fn);
+    cancelClatters();
+    step(200);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
   it('drops a card that left the board, without throwing', () => {
     const f = fakeUnit(), late = fakeUnit();

@@ -1,3 +1,4 @@
+import { warmHitClatter } from './hitClatter/playMoment';
 import { warmQuestFx } from './questFx/questFx';
 import { warmHandSummonFx } from './handSummonFx';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -268,6 +269,7 @@ export function Game() {
     void ensureDefsReady();
     warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
+    warmHitClatter(); // a massive hit's thud
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

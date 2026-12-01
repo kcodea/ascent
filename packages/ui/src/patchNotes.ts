@@ -59,6 +59,16 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-01',
     changes: [
       {
+        category: 'Balance',
+        text: 'Spellstone now counts only the Rubies you cast from your hand as Shop spells.',
+        details: [
+          'A Ruby that one of your minions or runes casts no longer counts as a Shop spell. Blazer counted one for every minion it hit in combat; Mountainbond and Assembler never counted.',
+          'So Earthbreaker, Enchantment and other "when you cast a Shop spell" effects no longer trigger from those Rubies.',
+          'Every Ruby still gains your Shop spell bonuses, whoever casts it.',
+          'New text: "Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
         details: [

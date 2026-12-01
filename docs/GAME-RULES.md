@@ -3504,6 +3504,15 @@ Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when g
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a
 hand buff (R-HAND-02), shown live during the replay. Only your own casts count.
 
+### Spellstone counts only the Rubies you cast from hand (owner ruling 2026-12-01, R-SPELLSTONE-01)
+
+**Spellstone** (*"Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."*) makes
+a Ruby a Shop spell only when you cast it from your hand. Here "you cast" is the player: a Ruby one of your minions or
+runes casts (Blazer's Rally, Mountainbond's payout, Assembler's End of Turn, Attacking Gems) never counts as a Shop
+spell, in the Shop, at End of Turn or in combat. Nothing is cast from hand in combat, so no combat Ruby is a Shop
+spell. A hand-cast Ruby that repeats counts once per cast. The second sentence covers every Ruby, whoever casts it.
+Other cards keep the any-caster meaning of "you cast" (Goldilox above, Rosey).
+
 ### Embers doubles the final Health of a refresh (owner report 2026-10-18, R-EMBERS-LATE-01)
 
 **Embers** (*"When you refresh, double the Health of the right-most minion in the Shop."*) resolves

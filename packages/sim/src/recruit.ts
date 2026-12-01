@@ -2817,7 +2817,12 @@ export function teachMagePup(state: RunState, spellId: string): void {
 }
 
 /**
- * Rune of the Spellstone: make a Ruby cast COUNT as a Shop-spell cast.
+ * Rune of the Spellstone: make a HAND-CAST Ruby COUNT as a Shop-spell cast.
+ *
+ * HAND-CAST ONLY (R-SPELLSTONE-01, owner 2026-12-01: "make it hand-cast only, blazer stops counting"). The rune reads
+ * "Rubies YOU cast", and a minion or a rune is not the player: the reducer's hand-Ruby branch is the ONE caller, and no
+ * card-cast or rune-cast Ruby path (`shopArena().playRubiesOn`, Mountainbond, Assembler, combat's `playRubyOn`) may
+ * call this.
  *
  * Deliberately NOT `noteSpellCast`. That function also fires the Ruby+Spell umbrella and consumes the Living
  * Grimoire charge, and the Ruby cast path in the reducer already does both — routing a Ruby through it would
@@ -2859,7 +2864,7 @@ export function countRubyAsShopSpell(state: RunState, rubyDef: CardDef, casts: n
   state.spellsThisTurn += casts;
   advanceRuneThresholds(state, 'spellCast', casts);
   advanceRuneThresholds(state, 'spellCastNonAle', casts); // a Ruby is not an Ale
-  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a Spellstone Ruby counts as a Shop spell, each resolved cast
+  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a hand-cast Spellstone Ruby counts as a Shop spell, each resolved cast
   const ctx = makeContext(state);
   for (let i = 0; i < casts; i++) {
     fireShopSpellCastRunes(state); // Spellstone audit 2026-09-23: the per-cast Shop-spell RUNES hear the Ruby too
@@ -3398,7 +3403,7 @@ export const RUBY_ID = 'ruby';
  * A Ruby's stat bonus over its printed 1/1 — the ONE read every Ruby source must use (owner ask 2026-08-14).
  *
  * Normally this is just the run's `rubyBonus`. With **Rune of the Spellstone** it also includes the run's SPELL
- * power, because that rune's whole promise is "Rubies you cast count as Shop spells" — and a Shop spell picks up
+ * power, because that rune also promises "Your Rubies gain your Shop spell bonuses" — and a Shop spell picks up
  * your spell buffs. Before this, the rune only made a Ruby *tick the spell-cast watchers*: it counted as a spell
  * for everything except the one thing a spell is actually worth. Folding the power in here means every
  * downstream consumer inherits it for free, exactly as the owner asked — combat-played Rubies (the combat side
@@ -15089,8 +15094,8 @@ export function fireShopEchoOf(state: RunState, minion: BoardCard): void {
 /**
  * THE PER-CAST SHOP-SPELL RUNES — everything a single Shop-spell cast pays that is not a counter or a board
  * watcher: Rune of Summoning, Rune of Might, Rune of Kindling, Rune of the Flagship, Rune of Scales. Called
- * once per cast from `castSpell`'s tail, and once per Ruby cast from `countRubyAsShopSpell` (Rune of the
- * Spellstone: "Rubies you cast count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
+ * once per cast from `castSpell`'s tail, and once per HAND-CAST Ruby from `countRubyAsShopSpell` (Rune of the
+ * Spellstone: "Rubies you cast from hand count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
  * works across all shop spell based triggers"). One function, so the two can never disagree about the set.
  * (Rune of Enchantment's shop half was retired by balance 9/23 — it is combat-only now.)
  */

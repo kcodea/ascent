@@ -2651,11 +2651,9 @@ export function simulate(
         }
       }
     },
-    spellstoneFor: (side) => !!modsFor(side).runeSpellstone,
     groveweaverSelfFor: (side) => !!modsFor(side).runeGroveweaver,
     broodmasterSelfFor: (side) => !!modsFor(side).runeBroodmaster,
     floodedVaultFor: (side) => !!modsFor(side).runeFloodedVault,
-    onSpellstoneRuby: (side) => { wizenedGemsCombat(side); }, // Wizened Gems: a Spellstone Ruby counts as a Shop spell
     uninvitedGuestsFor: (side) => !!modsFor(side).runeUninvitedGuests, // Set 2 Epic (2026-11-23): Party Crasher also hits Beasts
     // Rune of Ruptured Rubies (owner 2026-09-25): each combat Ruby hops this many times after landing (see `playRubyOn`).
     rubyRuptureBouncesFor: (side) => (modsFor(side).runeRupturedRubies ? RUPTURED_RUBY_BOUNCES * flagCopiesOf(side, 'runeRupturedRubies') : 0),
@@ -5499,7 +5497,7 @@ export function simulate(
       }
       // Rune of Attacking Gems: every friendly attack PLAYS a Ruby on your whole board — through `playRubyOn`, the
       // one Ruby-play primitive, so it folds in the side's Ruby strength, Deepdelve Paragon's multiplier, Battle
-      // Refraction's repeats, Engraving permanence, the Spellstone cast-count, the target's on-Ruby watchers, the
+      // Refraction's repeats, Engraving permanence, the target's on-Ruby watchers, the
       // `rubyGain` ledger and the Ruby-landed cue. It used to hand-roll `ctx.buff(1 + strength)` — the exact bug
       // the Gemstorm rune shipped with (2026-08-06) — so a Paragon never amplified it (owner audit 2026-09-10).
       // The attacker is the play's source: its swing casts the Ruby.
@@ -6313,7 +6311,7 @@ export function simulate(
   }
   /** WIZENED GEMS: one Shop spell cast on `side` in combat. Counts on the run's ONE meter; the third pays right then: the
    *  side's Rubies +1/+1 (live, carried home) and a Ruby to hand, both once per copy held. A cast its own payout sets off
-   *  (a get-a-Ruby watcher under the Spellstone) does not count, so it can never feed itself. The silent `shopSpellTally`
+   *  (a watcher on the Ruby it hands over casting a Shop spell) does not count, so it can never feed itself. The silent `shopSpellTally`
    *  marker carries the new count, so the rune's x/3 ticks on this beat (R-REALTIME-01). False = not counted. */
   function wizenedGemsCombat(side: Side): boolean {
     if (!modsFor(side).runeWizenedGems || wizenedPaying) return false;
@@ -7565,10 +7563,10 @@ export function simulate(
         for (let r = 0; r < per && !w.dead; r++) FACTORIES.spellCastBuffAll!(ctx, w, eff.params ?? {}, { side });
       }
     }
-    // PETAH (rune-only token, owner design 2026-11-23): the same Ruby-is-a-spell rule for its random-Beast grant. With the
-    // Spellstone the landing is ALSO a `castSpell` right after this (which wakes every `spellCast` watcher once), so one
-    // of the cast's Rubies is already paid there and is not paid twice.
-    const rubyFires = per - (modsFor(side).runeSpellstone ? 1 : 0);
+    // PETAH (rune-only token, owner design 2026-11-23): the same Ruby-is-a-spell rule for its random-Beast grant, once
+    // per Ruby. The Spellstone adds nothing here: a combat Ruby is never a `castSpell` (R-SPELLSTONE-01), so no Ruby is
+    // paid a second time through the Shop-spell watchers.
+    const rubyFires = per;
     for (const w of living(side)) {
       for (const eff of w.effects) {
         if (eff.on !== 'spellCast' || eff.do !== 'onSpellCastBuffRandomTribe' || eff.params?.includeRubies !== true) continue;
@@ -8229,7 +8227,7 @@ export function simulate(
   });
   // RUNE OF THE DEEPENING VEIN: Engraving + Gemstorm in one Avenge — improve Rubies on BOTH axes, then play a
   // real Ruby on every friendly Kobold (the `playRubyOn` primitive, so the Paragon multiplier, the target's
-  // on-Ruby watchers and the Spellstone cast-count all fire). Improving FIRST is deliberate: the Rubies it
+  // on-Ruby watchers both fire). Improving FIRST is deliberate: the Rubies it
   // plays are worth the new, larger line.
   runeAvenge(3, 'runeDeepeningVein', (m) => !!m.runeDeepeningVein, (side) => {
     nextStep();
@@ -8240,7 +8238,7 @@ export function simulate(
   runeAvenge(2, 'runeGemstorm', (m) => !!m.runeGemstorm, (side) => {
     // "PLAY 2 Rubies", so it goes through the real Ruby-play primitive — which folds in the side's Ruby
     // strength (a late-run Gemstorm pays full value rather than 1/1s), Deepdelve Paragon's multiplier, the
-    // target's `onRubyPlayed` listeners, the Spellstone cast-count and the `rubyGain` ledger. The original
+    // target's `onRubyPlayed` listeners and the `rubyGain` ledger. The original
     // hand-rolled `ctx.buff` here carried only the first of those, which is why the Paragon was silently not
     // amplifying Gemstorm's Rubies (owner report 2026-08-06). Each Kobold is the play's own source: the rune
     // has no body on the board, and the side/attribution are what the primitive actually reads.

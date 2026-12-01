@@ -2656,7 +2656,10 @@ export const RUNES: RuneDef[] = [
     // on top of your Ruby buffs, and everything downstream of a Ruby's stats inherits that (combat-played
     // Rubies, Veinstorm's shop stamp, Motherlode, Mountainbond). Before this the rune made a Ruby count as a
     // spell for every purpose except the one thing a spell is actually worth. See `rubyStatBonus`.
-    text: '**Rubies** you cast count as **Shop spells**, and gain your **Shop spell** bonuses.',
+    // HAND-CAST ONLY (owner 2026-12-01, R-SPELLSTONE-01: "make it hand-cast only, blazer stops counting"): "you cast" is
+    // the player, so only a Ruby cast from hand is a Shop spell. A Ruby a minion or rune casts (Blazer, Mountainbond,
+    // Assembler, Attacking Gems) never counts, in any phase. The bonuses half is every Ruby's, so it is its own sentence.
+    text: '**Rubies** you cast from hand count as **Shop spells**. Your **Rubies** gain your **Shop spell** bonuses.',
     previewCards: ['ruby'], // names Rubies — forge hover shows the live Ruby (audit 2026-08-06)
     reward: { kind: 'runeSpellstone' },
     sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
@@ -2664,7 +2667,7 @@ export const RUNES: RuneDef[] = [
   // ── WIZENED GEMS + PETAH, owner design 2026-11-23 (R-WIZENED-1123-01 / -02). Append only. ──
   {
     // A RUNNING meter (`runeWizenedGemsTick`), one count across turns and phases: 3 Shop spells cast (R-SHOPSPELL-01, any
-    // caster, each repeat; a Ruby too while the Spellstone is held) improve your Rubies +1/+1 for the run and mint one,
+    // caster, each repeat; a hand-cast Ruby too while the Spellstone is held) improve your Rubies +1/+1 for the run and mint one,
     // both once per copy held. Shop / End of Turn: `wizenedGemsOnCast` (packages/sim/src/wizenedGems.ts); combat:
     // `wizenedGemsCombat` (simulate.ts), paid mid-fight, the count carried home.
     id: 'rune_wizened_gems',

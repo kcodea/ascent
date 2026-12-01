@@ -985,7 +985,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!canPlayDefs()) continue;
       const actors = cardMechanicActors(moment, ctx.events, (e) => e.avenge === true);
       if (!actors.size) continue;
-      atDeath(cue, () => { for (const [cardId, uid] of actors) playCardMechanic(cardId, uid, 'avenge', ctx); });
+      at(cue, () => { for (const [cardId, uid] of actors) playCardMechanic(cardId, uid, 'avenge', ctx); });
     }
     else if (cue.ch === 'summonFx') at(cue, () => {
       const uids: string[] = [];

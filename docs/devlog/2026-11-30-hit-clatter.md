@@ -36,7 +36,8 @@ second swing) whatever it dealt. The effects now read the `dmg` the swing landed
 - `playMoment.ts`: the replay's one call per moment, beside `runMomentCues`. Slots are read once, before any write.
 - `choreo/deathWait.ts`: `compileMoments` stamps `Moment.deathWaitMs`; the scheduler, the final hold and the authored
   (Skip) timeline add it; the `dying` class, the aura burst, the skull / dissolve / Echo launches, the death sounds and
-  voiceline, the On Death and Avenge card effects and a Ricochet's bounce start after it. Damage numbers do not wait.
+  voiceline, the dying card's On Death effect and every volley the beat's hold times (a Ricochet's bounce, Fel Spikes,
+  a rune's spikes) start after it. Damage numbers do not wait, and neither does another card's reaction (an Avenge).
 - `HitClatterTuner.tsx` (dev menu, "Hit Clatter"): every dial, and a test button per size.
 
 Things worth knowing:

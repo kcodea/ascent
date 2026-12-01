@@ -3714,7 +3714,7 @@ export function useCombatReplay(
         // If this rally is absorbed into the attacker's wind-up (held windup), delay the first launch past the
         // rear-back so the spikes fly only once the attacker has fully reared back + paused.
         const windupLead = beat.primary.type === 'attack' ? ECHO_WINDUP_HOLD_MS : 0;
-        scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead);
+        onDeaths(() => scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead));
       }
       // FORCED Echo with NO signal (Rune of the Herald, R-ECHO-LAUNCH-01): no death and no rally to hang the volley
       // on, so it launches from the living body as the beat BEFORE its first wave plays (the rune's pulse), on the

@@ -1770,7 +1770,7 @@ export function sellValueWithBonus(card: BoardCard, state: Pick<RunState, 'runeB
 /**
  * Turn a board minion Golden by doubling its **BASE** stats only — accrued buffs are NOT doubled. A buffed
  * 10/10 built from a 3/4 base gilds to 6/8 + its +7/+6 buffs = 13/14, NOT 20/20. This matches a natural triple,
- * whose golden keeps "the two highest copies' stats" (= two copies of base + the buffs). The 'Gild' buff records
+ * whose golden is double the base + every copy's stat changes (R-GILD-STATS-01, `goldenStatsFromCopies`). The 'Gild' buff records
  * the +base so the inspect breakdown still itemizes it. Flips the golden flag (which doubles combat EFFECTS —
  * Deathrattles twice, ×N multipliers). No-op if already golden. Shared by Eyes of Aresmar + Indy's Gild.
  */
@@ -1784,16 +1784,28 @@ export function sellValueWithBonus(card: BoardCard, state: Pick<RunState, 'runeB
  *  integer. Scoped to a card list because `summonBonus` is a SHARED field with two conventions: the
  *  `buffOnSummon` family (Mama Bear) reads it RAW ("no golden doubling here — a golden's bonus already
  *  encodes the combined magnitude"), and halving those would destroy real value.
- *  TRIPLES use the same set: a triple stores the half-sum of its two best copies' accruals, so the ×2 read pays
- *  the SUM of those two copies' grants (R-GILD-SUM-01, owner 2026-10-25). */
+ *  TRIPLES no longer read this set: `gildedAccrualMerge` (below) covers every accruing card (R-GILD-SUM-02). */
 // Flo Rida + Beardsley joined 2026-10-08 (owner: "yes fix", R-FLORIDA-01): `(base + improve x count) x golden`, every 1.
 // Trophy Stalker + Alchemist Brisbane joined 2026-10-25 (R-GILD-SUM-01): both read `(base + accrual) x golden` too.
 //
-// A TRIPLE reads the same set (owner ruling 2026-10-25, R-GILD-SUM-01: "it should be at the sum of the 2 highest buff
-// values. so if you had a +16 and a +10 and gilded it, it should be at +26."): `combineIntoGolden` stores the HALF-SUM
-// of the two highest copies' accruals, so the unchanged x2 read pays exactly copy A's grant + copy B's grant, and every
-// later improve runs at the golden step. (Pack Leader keeps its own Mama Bear-family merge, see combineIntoGolden.)
+// A TRIPLE used to read this set too (R-GILD-SUM-01, 2026-10-25: the half-sum of the two highest copies). Since
+// 2026-12-01 (R-GILD-SUM-02) a triple sums EVERY copy's growth through `gildedAccrualMerge`, for every accruing card.
 export const GOLD_SCALED_ACCRUAL_CARDS: ReadonlySet<string> = new Set(['kennel', 'd2_sovereign', 'packleader', 'dm_broodwright', 'b2_groveweaver', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist']);
+
+/** Effects whose per-instance `summonBonus` is stored at FACE VALUE: the read is `base x golden + accrual` and each
+ *  improve is already x golden (Karthus, Crypt Drake, Thundeer, Muster General). Every other accruing effect reads
+ *  `(base + accrual) x golden` (the count is doubled at read). Audited 2026-12-01 against every `summonBonus` writer
+ *  for R-GILD-SUM-02; a new accruing effect whose read does not multiply the accrual by golden must join this set. */
+export const FACE_VALUE_ACCRUAL_EFFECTS: ReadonlySet<string> = new Set(['onKillBuffUndeadAttack', 'onAllyAttackBuffAll', 'onAllyTribeAttackBuffSelf', 'avengeSummonAttackImproving']);
+
+/** R-GILD-SUM-02 (owner ruling 2026-12-01, Battlegrounds logic for improving values): the `summonBonus` a Gilded copy
+ *  stores so it pays its printed Gilded value PLUS the growth EVERY combined copy earned, summed, never doubled. A
+ *  face-value accrual sums as is; a doubled-at-read count stores half the sum, so the x2 read pays each copy's growth
+ *  exactly once (Kennelmaster +16, +10, +4 [sb 15, 9, 3] -> sb 13.5 -> (1 + 13.5) x 2 = +29). */
+export function gildedAccrualMerge(def: Pick<CardDef, 'effects'>, accruals: readonly number[]): number {
+  const sum = accruals.reduce((n, a) => n + Math.max(0, a), 0);
+  return def.effects.some((e) => FACE_VALUE_ACCRUAL_EFFECTS.has(e.do)) ? sum : sum / 2;
+}
 
 /** Spells the copy-last/first effects (Recaller, Spellvault Drake) may NOT reproduce (owner ruling
  *  2026-08-07). Second Draft is the loop: cast it ON the Recaller, replay the Recaller, receive another

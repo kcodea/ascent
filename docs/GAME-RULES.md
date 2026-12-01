@@ -2863,25 +2863,55 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
   first; only the copies still missing come from the **hand**, newest first. Any surplus copy stays where it was.
 - Two copies on the board + an effect that gives two copies to hand: both board copies and one new copy combine,
   the golden goes to hand as usual, and the other new copy stays in hand as a plain copy.
-- The merge itself is unchanged (the two best copies stacked, buffs and accruals carried), and so is where the
-  golden lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
+- The stats follow R-GILD-STATS-01 below (every copy's changes summed), and the golden still lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
   copy grants, the shop-open check for End-of-Turn and combat carry-back copies) goes through the one
   consumption point, `pullCopies` in `packages/sim/src/reducer.ts`.
 
-### A Gilded improver is the SUM of its two best copies (owner ruling 2026-10-25, R-GILD-SUM-01)
+### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+*"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
+
+- The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**
+  that combined, added together. Attack and Health are handled separately. A stat whose net change is **negative is
+  ignored**: a Gilded minion never has less than its base Gilded stats.
+- Three 200/200 copies of a 3/3: 6/6 + 3 x 197 = **597/597**. Three plain 3/3s: 6/6. A -2/-2 copy, a +7/+7 copy and a
+  plain copy: 6/6 + 5/5. Three 3/3s shrunk to 1/1: 6/6. Two copies (Gild at 2): the same rule over both.
+- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with count as
+  its buffs. Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
+- The buff breakdown lists every copy's buffs. When the floor applies, a "Gilded minimum" row records the top-up so
+  the breakdown still adds up to the stats.
+- **Rubies and carried bonuses** (owner add-on 2026-12-01: *"make sure rubies and that style 'carrying' buff also comes
+  over"*). A Ruby is stats plus a Ruby row (and its keyword), so every copy's Rubies come over with the stats. The other
+  carried fields come from ALL copies through `gildCarriedMerge`: banks and tallies sum (`impBank`, `attachments`, the
+  welds, `eotBonus`, `rallySpreadAtk`, `sellBonus` under Starpath Vendor's cap, `chefGranted`), sets union
+  (`addedTribes`, `tempGrants`), flags OR (`allTribes`, `bloodlust`, `bloodlustRally`, `partingCry`), a banked
+  next-combat keyword (`pendingCombatKeywords`) moves to the Gilded uid, grafted effects keep each graft every copy
+  shares once plus every graft a copy earned, and Gravetwin's pending `copiedEcho` concatenates. Deliberately not
+  carried: per-turn latches, hand locks, spell-only fields, `sellOverride` (a malus), `closedCasket` / `resummon`
+  (destroy marks), `echoStripped`.
+- Code: `goldenStatsFromCopies` + `gildCarriedMerge` in `packages/sim/src/reducer.ts`, called by `combineIntoGolden`
+  (every triple route).
+- Improving TEXT values (Kennelmaster and family) follow the same logic through their accrual: R-GILD-SUM-02 below.
+
+### A Gilded improver is its Gilded value + EVERY copy's growth (owner ruling 2026-12-01, R-GILD-SUM-02)
+
+Asked "Text-scaling cards like Kennelmaster would need the same decision: sum all three copies' growth instead of the
+best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*. Supersedes R-GILD-SUM-01 (2026-10-25,
 *"it should be at the sum of the 2 highest buff values. so if you had a +16 and a +10 and gilded it, it should be at
-+26."*
++26."*), whose two-copy example still holds.
 
-- A card that improves itself (Kennelmaster, Trophy Stalker, Beardsley, Vicious, Alchemist Brisbane) gilds into the
-  **sum of its two highest copies' current values**: a +16 and a +10 Kennelmaster make a +26 Gilded one; two fresh
-  copies make the printed Gilded +2. The third copy's value is ignored. Each later improvement adds the **Gilded step**
-  (+2 per Avenge on Kennelmaster); what the copies earned is never doubled.
-- Code: these cards pay `(base + step x accrual) x golden` (`GOLD_SCALED_ACCRUAL_CARDS`, `packages/sim/src/recruit.ts`),
-  so `combineIntoGolden` stores HALF the two best accruals and the x2 read lands on the sum. An in-place gild already
-  halves the accrual the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
-- Not yet covered (open owner call): Pack Leader, Den Mother and Hunter still keep the highest copy's accrual and read
-  it doubled.
+- A card whose value improves gilds into its **printed Gilded value plus the growth every copy earned**, summed: three
+  Kennelmasters at +16, +10 and +4 make +2 + 15 + 9 + 3 = **+29**; a +16 with two fresh copies makes +17; three
+  fresh copies the printed Gilded +2. Earned growth is never doubled. Each later improvement adds the **Gilded step**.
+- Covers every accruing card: Kennelmaster, Thunderous, Groveweaver, Broodwright, Vicious, Beardsley, Trophy Stalker,
+  Alchemist Brisbane, Pack Leader, Den Mother, Hunter, Rouge Rogue, Sunscale, Karthus, Crypt Drake, Thundeer, Muster
+  General, Flowing Monk (its flat top-up) and Sergey (its Health grant).
+- Code: `gildedAccrualMerge` (`packages/sim/src/recruit.ts`), called by `combineIntoGolden`. A card that reads
+  `(base + accrual) x golden` stores HALF the summed accrual, so the x2 read pays each copy once; a face-value accrual
+  (`FACE_VALUE_ACCRUAL_EFFECTS`: Karthus, Crypt Drake, Thundeer, Muster General) stores the plain sum. An in-place gild
+  halves `GOLD_SCALED_ACCRUAL_CARDS` the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
+- Not covered: values that are a LEVEL read off a progress meter (Spirit Pup / Archmagus Guel spell progress, Rosey,
+  Aspect, Leeds) keep the furthest copy's meter (R-GILD-PROGRESS-01).
 
 ---
 

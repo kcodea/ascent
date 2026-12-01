@@ -117,7 +117,7 @@ function testHit(amount: number): void {
   playMomentClatter(planClatter(events, 0, 1, slots), {
     findEl: (uid) => els.get(uid) ?? null,
     slotH, speed: liveCombatSpeed, baseDelayMs: 0, extras: true,
-    rows: () => [...document.querySelectorAll('[data-zone="tavern"] .row, [data-zone="warband"] .row, [data-clatterlab-row]')],
+    rows: () => [...document.querySelectorAll('[data-zone="tavern"] .card, [data-zone="warband"] .card')],
     slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
     onShake: () => {
       const app = document.querySelector('.app');

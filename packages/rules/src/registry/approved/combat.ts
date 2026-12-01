@@ -318,7 +318,8 @@ export const COMBAT_RULES: GameRule[] = [
     title: 'A struck card clatters by the damage it took; large and massive hits send an aftershock; a big kill rings out before it dies',
     statement:
       'Every card that takes damage tumbles on several axes and rings out, harder and longer the more damage THAT card '
-      + 'took (never the Flurry swing index, never the Attack shown). Hits come in four sizes by damage: small up to 49, '
+      + 'took (never the Flurry swing index, never the Attack shown), except an attacker taking the counter-blow of its '
+      + 'own swing, which by default does not react to it. Hits come in four sizes by damage: small up to 49, '
       + 'medium 50 to 149, large 150 to 499, massive 500 and up. A large hit also rattles the two cards next to the '
       + 'struck one; a massive hit sends a much larger aftershock through both rows. A Cleave clatters exactly like any '
       + 'other hit. A swing is as big as the ATTACKER hits: the size of an attack (its aftershock, shake and sounds) comes '

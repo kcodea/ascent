@@ -122,3 +122,16 @@ owner's tiers are absolute).
   layers play with it.
 - **The dial defaults are the owner's first tuning pass**, with the attacker not reacting to the counter-blow
   (`counterShare` 0) and a small pop (`bounce` 0.22).
+
+## Final review (one fix pass)
+
+A fresh whole-branch review found nothing critical. Fixed: the board kick animated the two ROWS, and a transformed row is
+its own stacking context for the kick's length, which would have let tree order decide attacker-over-defender on every
+large hit (the combat z-order note in `styles.css`); the kick now moves every card instead. The replay now names the
+swing whenever the moment resolves one, even if a slot could not be measured, so a counter-blow can never size a hit.
+The patch note and the rule said the attacker rattles when hit back; with `counterShare` 0 it does not. Left as known
+minors: a third hit on a card already ringing twice drops the oldest clatter mid-pose; the slam-down dust is not
+rate-limited across a wide AoE; a Ward-blocked swing still throws the energy ring; the kill shake is skipped on a
+massive hit even while the massive shake is resting; the hover-hint box can cover the panel's last row; the
+`deathsPlayed` gate and the replay wiring are pinned by source checks, not behaviour tests. Still unmeasured: a
+production build in a real late-game fight (the clatter writes each live card's playhead on the main thread every frame).

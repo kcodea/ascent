@@ -53,7 +53,7 @@ function clack(gain: number, index: number, seed: number): void {
 /** How many times a card hit this hard slaps: a tap once, a massive blow four times. */
 const slapsFor = (strength: number): number => (strength < 0.47 ? 1 : strength < 0.6 ? 2 : strength < 0.73 ? 3 : 4);
 
-/** THE BOARD KICK: the rows jolt along the blow and spring back. One short additive transform, never a freeze. */
+/** THE BOARD KICK: every card jolts along the blow and springs back. One short additive transform, never a freeze. */
 function kickRows(rows: Element[], dir: { x: number; y: number }, px: number, ms: number): void {
   const at = (k: number): string => `translate(${(dir.x * px * k).toFixed(1)}px, ${(dir.y * px * k).toFixed(1)}px)`;
   const frames: Keyframe[] = [
@@ -83,7 +83,8 @@ export function playMomentClatter(plan: ClatterPlan, o: {
   /** False while a Skip has not landed: only the struck cards move. */
   extras: boolean;
   onShake: () => void;
-  /** The board's rows, for the kick (read once, when a large hit lands). */
+  /** What the board kick moves: every card on the board (read once, when a large hit lands). Cards, never the rows: a
+   *  transformed row becomes its own stacking context and breaks the units' draw order across the two boards. */
   rows?: () => Element[];
   /** A card's slot centre (screen px), for the dust as it slams back down. */
   slotOf?: (uid: string) => { cx: number; cy: number } | null;

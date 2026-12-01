@@ -66,7 +66,7 @@ describe('planClatter: a swing is as big as the ATTACKER hits (owner 2026-11-30)
     expect(p.aftershock).toEqual([]);
     expect(strengths(p.hits).e2).toBeCloseTo(hitStrength(10), 6);
   });
-  it('the attacker still reacts to the counter-blow it took, by the counter-blow dial', () => {
+  it('the attacker reacts to the counter-blow only by the counter-blow dial (off by default)', () => {
     const ev = [dmg('e2', 10, 'p2'), dmg('p2', 5000, 'e2')];
     expect(strengths(planClatter(ev, 0, 2, SLOTS, melee).hits).p2).toBeCloseTo(hitStrength(5000) * HIT_CLATTER_DEFAULTS.counterShare, 6);
   });

@@ -158,6 +158,15 @@ describe('leadCorner', () => {
 
 describe('the replay hook (source)', () => {
   const src = readFileSync(new URL('../useCombatReplay.ts', import.meta.url), 'utf8');
+  it('the board kick moves the CARDS, never a row: a transform on a row would give each board its own stacking context and break attacker-over-defender ordering (styles.css, the combat z-order note)', () => {
+    const block = src.slice(src.indexOf('THE CLATTER (R-HIT-CLATTER-01)'), src.indexOf('EVERY HELD NUMBER GETS A DELIVERER'));
+    expect(block).toContain(`.unit .card')`);
+    expect(block).not.toMatch(/\.row['"\]]/);
+  });
+  it('a swing is named whenever the moment resolves one, even when a slot could not be measured, so the counter-blow never sizes it', () => {
+    const block = src.slice(src.indexOf('THE CLATTER (R-HIT-CLATTER-01)'), src.indexOf('EVERY HELD NUMBER GETS A DELIVERER'));
+    expect(block).toContain('pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined');
+  });
   it('a seek or reset, and the unmount, cancel every clatter', () => {
     const reset = src.slice(src.indexOf('const resetTo = useCallback'), src.indexOf('setBeatIdx(index);'));
     expect(reset).toContain('cancelClatters()');

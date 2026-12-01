@@ -3571,11 +3571,13 @@ export function useCombatReplay(
           const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
           baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
         }
-        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair && lever ? { attacker: pair.attacker, lever } : undefined), {
+        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
           findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
           extras: !turboRef.current || turboRef.current.landed === true,
           onShake: () => setCritShake((n) => n + 1),
-          rows: () => [...document.querySelectorAll('[data-zone="tavern"] .row, [data-zone="warband"] .row')],
+          // The kick moves every CARD, never a row: a transform on a row makes each board its own stacking context for
+          // its length, and attacker-over-defender only holds while all units sort in one (styles.css, the combat z-order note).
+          rows: () => [...document.querySelectorAll('[data-zone="tavern"] .unit .card, [data-zone="warband"] .unit .card')],
           slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
         });
       }

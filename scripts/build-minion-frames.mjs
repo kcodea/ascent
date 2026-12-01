@@ -9,7 +9,7 @@
  *         packages/ui/src/minionFrame/minionFrames.json   (canvas, gem colour per tribe, pairings, gem nudges)
  * Writes  apps/web/public/frames/minion/<set>-<tribe>.webp            ring + three gems of that tribe's colour
  *         apps/web/public/frames/minion/<set>-<tribe>-<tribe2>.webp   main gem = tribe, side gems = tribe2
- *         apps/web/public/frames/minion/shadow.webp                   the inner shadow, its own layer in the game
+ *         apps/web/public/frames/minion/shadow-<set>.webp             the inner shadow, its own layer in the game
  *         apps/web/public/frames/minion/outline.webp                  ring + gems silhouette (glow rim / tint mask)
  *         packages/ui/src/minionFrame/minionFrame.measured.json       the numbers styles.css uses
  *         tmp-frames-preview/minion-frames.png                        the review sheet (never shipped or committed)
@@ -187,8 +187,9 @@ for (const set of SETS) {
   console.log(`${set}: ring ${c.ring.x1 - c.ring.x0 + 1}x${c.ring.y1 - c.ring.y0 + 1}, opening ${c.opening.x1 - c.opening.x0 + 1}x${c.opening.y1 - c.opening.y0 + 1}, widest ${c.maxW}px, placed at (${ox}, ${oy})`);
 }
 
-// the shadow: clear its faint centre film, keep the rim's strength, seat it on the opening's centre
-{
+// the shadow, one per set (the rings differ by a few pixels, so each seats its own): clear the faint centre film,
+// keep the rim's strength, seat it on the opening's centre, then apply that set's nudges
+for (const set of SETS) {
   const img = await raw(join(SRC, 'shadow.png'));
   const floor = cfg.shadow.floor;
   let maxA = 0;
@@ -199,9 +200,14 @@ for (const set of SETS) {
     img.data[i + 3] = a;
     if (a === 0) img.data[i] = img.data[i + 1] = img.data[i + 2] = 0;
   }
-  const left = Math.round(CX - img.w / 2), top = Math.round(CY - img.h / 2);
-  if (left < 0 || top < 0 || left + img.w > CW || top + img.h > CH) fail('the shadow does not fit the canvas');
-  await blank().composite([{ input: await fromRaw(img).png().toBuffer(), left, top }]).webp(WEBP).toFile(join(OUT, 'shadow.webp'));
+  // owner nudges (minionFrames.json sets.<set>.shadow): dx / dy move it in canvas pixels (negative dy = up),
+  // scaleX / scaleY stretch it about its own centre so a shifted shadow still tucks under the ring all the way round
+  const { dx = 0, dy = 0, scaleX = 1, scaleY = 1 } = cfg.sets[set].shadow ?? {};
+  const sw = Math.round(img.w * scaleX), shh = Math.round(img.h * scaleY);
+  const left = Math.round(CX + dx - sw / 2), top = Math.round(CY + dy - shh / 2);
+  if (left < 0 || top < 0 || left + sw > CW || top + shh > CH) fail(`${set}: the shadow does not fit the canvas`);
+  const layer = scaleX === 1 && scaleY === 1 ? fromRaw(img) : fromRaw(img).resize(sw, shh, { fit: 'fill' });
+  await blank().composite([{ input: await layer.png().toBuffer(), left, top }]).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
 }
 
 // the outline: the first set's neutral frame as a white silhouette
@@ -220,14 +226,15 @@ console.log('measured:', JSON.stringify(measured));
   const bigH = Math.round(BIG * CH / CW), smallH = Math.round(SMALL * CH / CW);
   const cellW = BIG + PAD + SMALL + PAD * 2, cellH = bigH + LABEL + PAD;
   const rows = Math.ceil(built.length / COLS);
-  const shadow = await sharp(join(OUT, 'shadow.webp')).png().toBuffer();
+  const shadows = {};
+  for (const set of SETS) shadows[set] = await sharp(join(OUT, `shadow-${set}.webp`)).png().toBuffer();
   // the portrait, clipped to an ellipse a little larger than the opening so it tucks under the ring
   const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="446" ry="584" fill="#fff"/></svg>`);
   const portrait = await sharp(PREVIEW_ART).resize(CW, CH, { fit: 'cover' }).composite([{ input: ell, blend: 'dest-in' }]).png().toBuffer();
   const layers = [];
   for (let i = 0; i < built.length; i++) {
     const b = built[i];
-    const full = await blank().composite([{ input: portrait }, { input: shadow }, { input: await sharp(b.file).png().toBuffer() }]).png().toBuffer();
+    const full = await blank().composite([{ input: portrait }, { input: shadows[b.set] }, { input: await sharp(b.file).png().toBuffer() }]).png().toBuffer();
     const x = (i % COLS) * cellW + PAD, y = Math.floor(i / COLS) * cellH + PAD;
     layers.push({ input: await sharp(full).resize(BIG, bigH).png().toBuffer(), left: x, top: y });
     layers.push({ input: await sharp(full).resize(SMALL, smallH).png().toBuffer(), left: x + BIG + PAD, top: y + bigH - smallH });
@@ -236,5 +243,5 @@ console.log('measured:', JSON.stringify(measured));
   }
   await sharp({ create: { width: COLS * cellW + PAD, height: rows * cellH + PAD, channels: 4, background: '#1e1e1e' } })
     .composite(layers).png().toFile(join(PREVIEW_DIR, 'minion-frames.png'));
-  console.log(`wrote ${built.length} frames, shadow.webp, outline.webp and tmp-frames-preview/minion-frames.png`);
+  console.log(`wrote ${built.length} frames, a shadow per set, outline.webp and tmp-frames-preview/minion-frames.png`);
 }

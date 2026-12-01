@@ -49,12 +49,12 @@ describe('minion frame config', () => {
   it('has a built image for every look, both metals', () => {
     const OUT = join(root, 'apps/web/public/frames/minion');
     for (const set of SETS) {
+      expect(existsSync(join(OUT, `shadow-${set}.webp`)), `shadow-${set}.webp`).toBe(true);
       for (const tribe of TRIBES) expect(existsSync(join(OUT, `${set}-${tribe}.webp`)), `${set}-${tribe}.webp`).toBe(true);
       for (const [a, b] of cfg.pairs as string[][]) {
         expect(existsSync(join(OUT, `${set}-${a}-${b}.webp`)), `${set}-${a}-${b}.webp`).toBe(true);
       }
     }
-    expect(existsSync(join(OUT, 'shadow.webp')), 'shadow.webp').toBe(true);
     expect(existsSync(join(OUT, 'outline.webp')), 'outline.webp').toBe(true);
   });
 

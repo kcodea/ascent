@@ -36,6 +36,7 @@ import { SPEC as GateEnterSpec } from './rankedGate/gateEnterConfig';
 import { SPEC as HeroCeremonySpec } from './HeroCeremonyTuner';
 import { SPEC as CleaveFxSpec } from './CleaveFxTuner';
 import { SPEC as ConsumeFxSpec } from './ConsumeFxTuner';
+import { SPEC as HitClatterSpec } from './HitClatterTuner';
 import { SPEC as CritFxSpec } from './CritFxTuner';
 import { SPEC as DiceRollSpec } from './DiceRollTuner';
 import { SPEC as DragSpec } from './DragTuner';
@@ -152,6 +153,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   HeroCeremonySpec,
   CleaveFxSpec,
   ConsumeFxSpec,
+  HitClatterSpec,
   CritFxSpec,
   DragSpec,
   EndTurnSpec,

@@ -169,8 +169,7 @@ describe('the shared effect reverb (R-PERF-SHARED-FX-REVERB-01)', () => {
   });
 
   it('the big-hit impacts and the grant trail are all eligible, and none of them still asks for a pooled node', () => {
-    const hits = bindings as Record<string, unknown>;
-    expect(JSON.stringify(hits)).toContain('strike-impact-pink');
+    expect(JSON.stringify(bindings)).toContain('strike-impact-pink'); // the coloured hits are bound, so these defs play
     const defs = [strikePink, strikePurple, strikeBlue, runeBuffTrail] as Array<{ layers: Array<{ primitive: string; params: Record<string, unknown> }> }>;
     let reverbd = 0;
     for (const d of defs) {

@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
-import { RESULT_TYPES, isRider, type Beat } from '../combatBeats';
+import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBeats';
+import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart } from './hitReactions';
 import { isQuestBeat } from './questBeats';
@@ -107,6 +108,9 @@ export interface Moment extends Beat {
    *  (always, 1 included) and on a stand-alone buff wave whose buffs are more than one fire. The beat clock holds the
    *  moment for `reactionChainMs(ticks)` and the `buffCast` cue plays one tick per fire. Absent = one ordinary wave. */
   ticks?: number;
+  /** A BIG KILL rings out this long (ms, 1x) before its deaths play (R-HIT-CLATTER-01, `deathWait.ts`). The beat holds
+   *  for it too. Absent = deaths play at once. */
+  deathWaitMs?: number;
 }
 
 /** Split a moment's index range into contiguous runs sharing a DEFINED `step` tag. */
@@ -232,5 +236,10 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
     }
     moments.push(m);
   }
+  moments.forEach((m, k) => {
+    if (m.kind === 'attackExchange') return; // the lunge owns that beat's advance
+    const wait = momentDeathWait(events, m.start, m.end, attackerOfImpact(moments, k));
+    if (wait > 0) m.deathWaitMs = wait;
+  });
   return moments;
 }

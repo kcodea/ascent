@@ -67,6 +67,19 @@ export const PATCH_NOTES: PatchNote[] = [
           'The Echo icon replaces the minion\'s own icon while it has the Echo. A Watcher keeps its eye.',
         ],
       },
+      {
+        category: 'Balance',
+        text: 'Tripling now keeps the buffs from all three copies. Cards that grow keep all three copies\' growth too.',
+        details: [
+          'A Gilded minion gets double the card\'s base stats, plus every buff from every copy that went in.',
+          'Three 200/200 copies of a 3/3 now make a 597/597. Before, the weakest copy\'s buffs were lost and it made a 400/400.',
+          'Attack and Health are counted separately. A Gilded minion never ends up below double its base stats.',
+          'Rubies on every copy come over too, along with other carried bonuses like banked Imp stats, welded Attachments and extra types.',
+          'Cards that improve themselves work the same way. Three Kennelmasters at +16, +10 and +4 now make a Gilded one at +29.',
+          'This covers every growing card, like Trophy Stalker, Den Mother, Pack Leader, Hunter, Karthus and Flowing Monk.',
+          'The same goes for a Gild made from two copies.',
+        ],
+      },
     ],
   },
   {

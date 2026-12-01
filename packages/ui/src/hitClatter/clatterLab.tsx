@@ -175,7 +175,7 @@ function hit(amount: number, opts: ClatterLabHitOpts = {}): void {
   const app = host.querySelector<HTMLElement>('.app');
   playMomentClatter(planClatter(events, 0, events.length, slots, { attacker: from.uid, lever: { x: 0, y: -1 } }), {
     findEl: unitEl, slotH, speed: () => 1, baseDelayMs: 0, extras: true,
-    rows: () => [...host.querySelectorAll('.unit .card')], // the board kick, on the cards as in a real fight
+    rows: () => [...(host?.querySelectorAll('.unit .card') ?? [])], // the board kick, on the cards as in a real fight
     slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
     onShake: () => {
       if (!app) return;

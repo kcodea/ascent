@@ -2033,7 +2033,8 @@ than falling off a cliff at zero.
 
 **Equipment** is a Shop-phase ability granted by an *Equip* minion (Alchemist Frank → Bloodpot, Titan
 Sculptor → Titan Hammer, …) and owned by the **player**, shown in a second slot beside the hero power.
-Playing the minion grants it at once; selling the minion does **not** revoke it for the rest of the turn; at
+Playing the minion grants it at once, and so does a Swap that puts it on the board (Darah's Swap, Displacement;
+owner 2026-11-30, R-EQUIP-SWAP-01: only the Equip fires, never the Shout); selling (or swapping it back out) the minion does **not** revoke it for the rest of the turn; at
 every Start of Turn the collection is rebuilt from the surviving board, so keeping it means keeping an Equip
 minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone.
 

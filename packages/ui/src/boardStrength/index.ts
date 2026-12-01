@@ -3,6 +3,7 @@
  * the player draws opponents from, and the frozen numbers a finished game records.
  */
 import { STRENGTH_REF_LAST_ROUND, STRENGTH_REF_VERSION, loadStrengthReference, runLongEnough, type RunState, normalizePracticeRank, practiceStrengthBand, strengthBandForDivision, type LobbySeatOptions, type PlayerProfile, type PracticeConfig, type PracticeRank, type RunMode, type StrengthBand } from '@game/sim';
+import { MID_GAME_ROUNDS, isMidGameRound, loadMidGameReference, midGameSeatBoards, midGameWinsOf, type BoardSnapshot, type MatchRoundStrength, type RunLobby } from '@game/sim';
 import { perfMonitor } from '../perfMonitor';
 import { simWorker } from '../simWorker/client';
 import { createStrengthScorer, STRENGTH_SLICE_TIMEOUT_MS, type StrengthScorer } from './strengthScorer';
@@ -95,6 +96,115 @@ export function boardStrengthScorer(): StrengthScorer {
     hold: () => fightPlaying(),
   });
   return scorer;
+}
+
+// ── MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01) ──────────────────────────────────────────────
+// Each seat's boards on rounds 7, 8 and 9 fight the 100 boards of the Mid Game set for their round, once each. That
+// is 300 fights a seat, 2,400 for a full table, so it is scored in the background like every other strength fight
+// (the sim worker; idle slices without one): your own boards as each is captured, the recorded opponents' boards
+// from the first End Turn of the game (their recordings are known from the start). By the time a game ends the
+// work is long done; the run-end record reads it and waits at most `MID_GAME_RUN_END_WAIT_MS` for a straggler.
+
+/** The longest the run-end record waits for Mid Game scores still running (a game that ended on rounds 7 to 9, or one
+ *  resumed from a save late). After it, a seat still unscored simply has no Mid Game Strength. */
+export const MID_GAME_RUN_END_WAIT_MS = 4000;
+/** Your own seat's id in the Mid Game books. */
+export const MID_GAME_SELF = 's0';
+
+let midScorer: StrengthScorer | null = null;
+
+/** The session's Mid Game scorer: the same scorer as the board strength one, pointed at the Mid Game set. */
+export function midGameScorer(): StrengthScorer {
+  midScorer ??= createStrengthScorer({
+    loadReference: loadMidGameReference,
+    requestSlice: (fn) => {
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback((d) => fn(d), { timeout: STRENGTH_SLICE_TIMEOUT_MS });
+        return () => cancelIdleCallback(id);
+      }
+      const t = setTimeout(() => fn(), 32);
+      return () => clearTimeout(t);
+    },
+    requestRush: rushSoon,
+    setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+    measure: (label, fn) => perfMonitor.measure(label, fn),
+    remote: { score: (board, atRound, onProgress) => simWorker().strength(board, atRound, onProgress, 'mid') },
+    hold: () => fightPlaying(),
+  });
+  return midScorer;
+}
+/** Tests: start from a clean scorer (optionally a given one). */
+export function resetMidGameScoring(next: StrengthScorer | null = null): void { midScorer = next; midSeats.clear(); }
+
+/** The scorer's key for one seat of one game (it keys work by a number: one board per round per key). */
+export function midGameKey(runSeed: number, seatId: string): number {
+  let h = 0x811c9dc5 | 0;
+  const s = `mid|${runSeed}|${seatId}`;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h | 0;
+}
+
+/** The boards each seat of a game is scored from (round 7, 8, 9), by run seed then seat id. */
+const midSeats = new Map<number, Map<string, Map<number, BoardSnapshot>>>();
+const seatsOf = (runSeed: number): Map<string, Map<number, BoardSnapshot>> => {
+  let m = midSeats.get(runSeed);
+  if (!m) { m = new Map(); midSeats.set(runSeed, m); }
+  return m;
+};
+
+/** Queue one board of a seat, if it is a round 7, 8 or 9 board (anything else is ignored). An empty board is noted
+ *  and never fought: it scores 0. Safe to call again with the same board. */
+export function queueMidGameBoard(runSeed: number, seatId: string, board: BoardSnapshot): void {
+  if (!board || !isMidGameRound(board.wave)) return;
+  const seats = seatsOf(runSeed);
+  const boards = seats.get(seatId) ?? new Map<number, BoardSnapshot>();
+  if (boards.has(board.wave)) return;
+  boards.set(board.wave, board);
+  seats.set(seatId, boards);
+  midGameScorer().enqueue(midGameKey(runSeed, seatId), board);
+}
+
+/** Queue every recorded opponent's round 7, 8 and 9 boards (`midGameSeatBoards`). Once per game per session. */
+export function queueMidGameOpponents(runSeed: number, lobby: RunLobby): void {
+  const seats = seatsOf(runSeed);
+  if (seats.has('#opponents')) return;
+  seats.set('#opponents', new Map());
+  for (const { seatId, boards } of midGameSeatBoards(lobby)) for (const b of boards) queueMidGameBoard(runSeed, seatId, b);
+}
+
+/** Every seat's round scores so far (fights won or tied out of 100), for `MatchDetailsInput.midRounds`. A round whose
+ *  fights are not finished is absent, and the record then gives that seat no Mid Game Strength. */
+export function midGameRoundsOf(runSeed: number): Record<string, MatchRoundStrength[]> {
+  const out: Record<string, MatchRoundStrength[]> = {};
+  const scorer = midGameScorer();
+  for (const [seatId, boards] of midSeats.get(runSeed) ?? []) {
+    if (seatId === '#opponents') continue;
+    const scores = scorer.scores(midGameKey(runSeed, seatId));
+    const rounds: MatchRoundStrength[] = [];
+    for (const round of MID_GAME_ROUNDS) {
+      const board = boards.get(round);
+      if (!board) continue;
+      const wins = board.minions?.length ? midGameWinsOf(scores.get(round), round) : 0;
+      if (wins !== null) rounds.push({ round, value: wins });
+    }
+    if (rounds.length) out[seatId] = rounds;
+  }
+  return out;
+}
+
+/** Run a finished game's remaining Mid Game work now, and resolve when it is done or `maxWaitMs` has passed. */
+export function midGameSettled(runSeed: number, maxWaitMs: number = MID_GAME_RUN_END_WAIT_MS): Promise<void> {
+  const scorer = midGameScorer();
+  const keys = [...(midSeats.get(runSeed)?.keys() ?? [])].filter((id) => id !== '#opponents').map((id) => midGameKey(runSeed, id));
+  for (const k of keys) scorer.rush(k);
+  return Promise.all(keys.map((k) => scorer.settled(k, maxWaitMs))).then(() => undefined);
+}
+
+/** Drop a finished game's Mid Game work and results. */
+export function forgetMidGame(runSeed: number): void {
+  const scorer = midGameScorer();
+  for (const id of midSeats.get(runSeed)?.keys() ?? []) if (id !== '#opponents') scorer.forget(midGameKey(runSeed, id));
+  midSeats.delete(runSeed);
 }
 
 /** The matchmaking band a RATED lobby draws from, by the player's medal (Platinum: none). */

@@ -117,26 +117,36 @@ medal + division — see *Ranked ladder* below).
     instead (#1928); the owner reverted it on 2026-10-06 (*"matchmaking algorithm -> backtrack to the weighted
     version"*) after a live-pool audit showed it barely tracked how strong a run's boards were in rounds 3-7. Numbers
     frozen in match history keep the value they were frozen with.
-  - **Mid Game Strength and Run Strength** (owner 2026-12-01: *"Lets instead call it Mid game strength and have it
-    equally weighed between turns 7 8 and 9"*, R-RESULTS-STRENGTH-MID-01). A game's recap shows TWO named numbers per
-    seat. **Mid Game Strength** (`MatchSeat.midStrength`, 1-100) is the plain average of the seat's board percentiles
-    on rounds **7, 8 and 9**: each of the three counts the same and no other round counts (`midGameStrengthOf`). It
-    describes the game the seat played, like Run Strength: your seat reads your own rounds, and a recorded opponent
-    reads the boards its recording fielded on those rounds, whatever round you last saw it. A round the game did not
-    play is left out (a final board repeated past the recording's end never counts), so a game that ended on round 8
-    averages rounds 7 and 8, and a game with no round 7, 8 or 9 has none. Generated and bot seats have none. It is
-    shown first and larger. **Run Strength** (`MatchSeat.strength`, the number this section called "Game strength"
-    above) is the seat's whole-run percentile among runs, shown second and smaller. Format:
-    `Mid Game Strength 90 · Run Strength 40`, on the lobby tiles (hover), the scoreboard rows and the game page header.
-    A seat without one of the two shows the other alone (neither is put in the other's place). Clicking any seat shows
-    its strip, "Game strength by round". Mid Game Strength is an average of ranks and is not ranked again among games,
-    so its scale is a little narrower than Run Strength's (measured 2026-12-01: within 9 points of its own rank; the
-    top tenth of games starts at 85). **Matchmaking does not read it.** Career and Recent Games list rows still read
-    "Game strength" (the run number). **Relevant Strength** (2026-11-20 to 2026-12-01, R-RESULTS-STRENGTH-WINDOW-01: a
-    seat's strength over only the rounds you played it) was removed on 2026-12-01 (owner: *"lets remove relevant
-    strength for now"*): no screen shows it, no new record stores it, and an older record's `windowStrength` /
-    `strengthWindow` are dropped when it is read. On such a record your own seat gets Mid Game Strength from its
-    stored rounds and an opponent seat shows Run Strength only.
+  - **Mid Game Strength and Run Strength** (owner 2026-12-01, R-RESULTS-STRENGTH-MID-01: *"each round is simulated
+    against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so on. the strength will
+    simply be how many wins or ties they get for each of the three rounds and averaged. so if it was like: turn 7 was
+    50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80"*). A game's recap shows TWO named numbers
+    per seat. **Mid Game Strength** (`MatchSeat.midStrength`, 0-100, with its three round scores in `midRounds`): each
+    of the seat's boards on rounds **7, 8 and 9** fights the 100 boards of the Mid Game set for its round once; a
+    round's score is the fights it **won or tied** (`midGameWinsOf`), and the number is the plain average of the three
+    (`midGameStrengthOf`), rounded half up. It is a count of fights, **not a rank**: nothing is compared with the
+    pool's other games, and 0 is a real score. **The 100 boards are random but fixed**
+    (`packages/sim/src/lobby/strengthReference.mid.v1.json`, version `set2-mid-v1`): drawn at random, seeded, from the
+    live pool's real boards of that round, one per recorded game, with no weighting and no cap per player, by
+    `npm run strength -- midref`. Fixed because the same board must score the same on every device; draw it again
+    (and bump the version) when the pool has moved on. Each board is fought once, the scored board taking each side in
+    turn. It describes the game the seat played, like Run Strength: your seat reads your own boards, and a recorded
+    opponent reads the boards its recording fielded on those rounds, whatever round you last saw it. **A run that did
+    not reach round 9 has none** and shows the number greyed out with no value (`MatchSeat.midShort`; owner: *"a run
+    that does not reach round 9 should not get a mid game strength. it should show as greyed out instead"*): never an
+    average of one or two rounds, and a final board repeated past a recording's end is never scored. Generated and
+    bot seats have none. It is shown first and larger; hovering it shows the three round scores. **Run Strength**
+    (`MatchSeat.strength`, the number this section called "Game strength" above) is the seat's whole-run percentile
+    among runs, shown second and smaller. Format: `Mid Game Strength 80 · Run Strength 40`, on the lobby tiles
+    (hover), the scoreboard rows and the game page header. Clicking any seat shows its strip, "Game strength by
+    round" (board ranks, a different measure from the round scores). The fights run in the background (the sim
+    worker): your boards as each is captured, the recorded opponents' from the game's first End Turn; the run-end
+    record waits at most 4 seconds for a straggler, and a seat still unfinished then has no number. It is never stored
+    on the server and **matchmaking does not read it.** Career and Recent Games list rows still read "Game strength"
+    (the run number). **Relevant Strength** (2026-11-20 to 2026-12-01, R-RESULTS-STRENGTH-WINDOW-01) was removed on
+    2026-12-01 (owner: *"lets remove relevant strength for now"*): no screen shows it, no new record stores it, and an
+    older record's `windowStrength` / `strengthWindow` are dropped when it is read. A record from before 2026-12-01
+    shows Run Strength only.
   - **Early and late ratings** (owner 2026-10-06, R-LOBBY-13: *"perhaps we have multiple ratings like the weighted
     system / and we lean into those different ratings depending on the rank / ... early is 1-9 / late is 10+"*). Each
     run also has an **EARLY** rating (the plain mean of its board percentiles in rounds **1-9**) and a **LATE** rating

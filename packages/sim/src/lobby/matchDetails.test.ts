@@ -5,7 +5,7 @@ import { createRunLobby, driverFor, type RunLobby } from './runLobby';
 import { createPracticeBotLobby } from './practiceBots';
 import { STRENGTH_REF_VERSION, boardPctAtRound, type StrengthHistogram } from './boardStrength';
 import {
-  BUFF_ROW_CAP, MATCH_DETAILS_MAX_BYTES, MORE_BUFFS_SOURCE, buildMatchDetails, compactBuffs, matchDetailsBytes, matchEndRound, orderMatchSeats, parseMatchDetails, seatBoardRound,
+  BUFF_ROW_CAP, MATCH_DETAILS_MAX_BYTES, MORE_BUFFS_SOURCE, buildMatchDetails, midGameSeatBoards, compactBuffs, matchDetailsBytes, matchEndRound, orderMatchSeats, parseMatchDetails, seatBoardRound,
   type MatchDetails, type MatchSeat,
 } from './matchDetails';
 
@@ -95,59 +95,115 @@ function withBoards(lobby: RunLobby, ids: string[], boardFor: (round: number) =>
 }
 const expectedRounds = (n: number) => Array.from({ length: n }, (_, i) => ({ round: i + 1, value: boardPctAtRound(scoredBoard(i + 1), i + 1, HIST)! }));
 
-/** The mean of a recording's real boards on the given rounds (`scoredBoard`), as the record must store it. */
-const midOf = (...rs: number[]): number => Math.round(rs.reduce((a, r) => a + boardPctAtRound(scoredBoard(r), r, HIST)!, 0) / rs.length);
+/** Mid Game round scores as the app's background scorer hands them to the record (fights won or tied out of 100). */
+const wins = (r7: number, r8: number, r9: number) => [{ round: 7, value: r7 }, { round: 8, value: r8 }, { round: 9, value: r9 }];
 
 describe('Mid Game Strength, frozen into the record (R-RESULTS-STRENGTH-MID-01)', () => {
-  it("an opponent's is its recording's rounds 7, 8 and 9, even when it fell in round 5", () => {
-    const lobby = lobbyAt(10, { s1: { round: 5, placement: 8 } }, { round: 10, placement: 5 });
-    withBoards(lobby, ['s1'], scoredBoard, () => {
-      const s1 = seatOf(buildMatchDetails(lobby, { ...input(5), strengthHistogram: HIST }), 's1');
-      expect(s1.roundStrength).toEqual(expectedRounds(5)); // the strip still stops where you last saw it
-      expect(s1.midStrength).toBe(midOf(7, 8, 9));
-    });
+  it("the owner's example: 50, 90 and 100 of 100 is a Mid Game Strength of 80, stored with its three rounds", () => {
+    const lobby = lobbyAt(12, {}, { round: 12, placement: 4 });
+    const d = buildMatchDetails(lobby, { ...input(4), midRounds: { s0: wins(50, 90, 100), s1: wins(10, 20, 30) } });
+    const me = seatOf(d, 's0');
+    expect(me.midStrength).toBe(80);
+    expect(me.midRounds).toEqual([50, 90, 100]);
+    const s1 = seatOf(d, 's1');
+    expect(s1.midStrength).toBe(20);
+    expect(s1.midRounds).toEqual([10, 20, 30]);
   });
 
-  it('it does not depend on when YOUR game ended', () => {
-    const early = lobbyAt(6, {}, { round: 6, placement: 8 });
+  it('a board that won nothing scores 0, and 0 is a real Mid Game Strength', () => {
+    const lobby = lobbyAt(12, {}, { round: 12, placement: 4 });
+    const me = seatOf(buildMatchDetails(lobby, { ...input(4), midRounds: { s0: wins(0, 0, 0) } }), 's0');
+    expect(me.midStrength).toBe(0);
+    expect(me.midRounds).toEqual([0, 0, 0]);
+    expect(me.midShort).toBeUndefined();
+  });
+
+  it("an opponent's is its recording's rounds 7, 8 and 9, whenever it fell and whenever YOUR game ended", () => {
+    const midRounds = { s1: wins(60, 70, 80) };
+    const fellEarly = lobbyAt(10, { s1: { round: 5, placement: 8 } }, { round: 10, placement: 5 });
+    const youFellEarly = lobbyAt(6, {}, { round: 6, placement: 8 });
     const late = lobbyAt(14, {}, { round: 14, placement: 2 });
-    let a: number | undefined;
-    let b: number | undefined;
-    withBoards(early, ['s1'], scoredBoard, () => { a = seatOf(buildMatchDetails(early, { ...input(8), strengthHistogram: HIST }), 's1').midStrength; });
-    withBoards(late, ['s1'], scoredBoard, () => { b = seatOf(buildMatchDetails(late, { ...input(2), strengthHistogram: HIST }), 's1').midStrength; });
-    expect(a).toBe(midOf(7, 8, 9));
-    expect(b).toBe(a);
+    for (const [lobby, place] of [[fellEarly, 5], [youFellEarly, 8], [late, 2]] as const) {
+      const s1 = seatOf(buildMatchDetails(lobby, { ...input(place), midRounds }), 's1');
+      expect(s1.midStrength).toBe(70);
+      expect(s1.midRounds).toEqual([60, 70, 80]);
+    }
   });
 
-  it('a recording that ended on round 8 has none and is marked short: its repeated final board never counts', () => {
+  it('the boards to score are each recorded opponent\'s real round 7, 8 and 9 boards', () => {
+    const lobby = lobbyAt(3, {}, undefined);
+    const list = midGameSeatBoards(lobby);
+    expect(list.map((x) => x.seatId).sort()).toEqual(lobby.seats.slice(1).map((s) => s.id).sort());
+    for (const { boards } of list) expect(boards.map((b) => b.wave)).toEqual([7, 8, 9]);
+    // Reading them is a pure lookup: asking twice changes nothing.
+    expect(midGameSeatBoards(lobby)).toEqual(list);
+    // A generated seat is never scored.
+    lobby.seats[2]!.kind = 'hybrid';
+    expect(midGameSeatBoards(lobby).map((x) => x.seatId)).not.toContain('s2');
+  });
+
+  it('a recording that ended on round 8 has none and is marked short: its repeated final board is never scored', () => {
     const lobby = lobbyAt(12, {}, { round: 12, placement: 3 });
     // The recording runs out after round 8: the driver has nothing for round 9 on, and the lobby repeats the round-8
-    // board (wave 8), which carries a score for each later round.
-    const final8 = { ...scoredBoard(8), runStrength: 55, poolCarried: { ref: STRENGTH_REF_VERSION, rounds: { '9': 20, '10': 20, '11': 20, '12': 20 } } } as BoardSnapshot;
+    // board (wave 8).
+    const final8 = { ...scoredBoard(8), runStrength: 55 } as BoardSnapshot;
     const drv = driverFor(lobby.seats.find((s) => s.id === 's1')!, lobby.setId)!;
     const orig = { prepare: drv.prepare, finalBoard: drv.finalBoard };
     const prepared = (snapshot: BoardSnapshot) => ({ minions: snapshot.minions, tier: snapshot.tier, snapshot }) as never;
     drv.prepare = (r: number) => (r <= 8 ? prepared({ ...scoredBoard(r), runStrength: 55 } as BoardSnapshot) : null);
     drv.finalBoard = () => prepared(final8);
     try {
-      const s1 = seatOf(buildMatchDetails(lobby, { ...input(3), strengthHistogram: HIST }), 's1');
+      expect(midGameSeatBoards(lobby).map((x) => x.seatId)).not.toContain('s1'); // nothing of it is queued
+      // Even if scores for it somehow arrive, the record refuses them.
+      const s1 = seatOf(buildMatchDetails(lobby, { ...input(3), strengthHistogram: HIST, midRounds: { s1: wins(90, 90, 90) } }), 's1');
       expect(s1.midStrength).toBeUndefined();
+      expect(s1.midRounds).toBeUndefined();
       expect(s1.midShort).toBe(true);
       expect(s1.strength).toBe(55); // Run Strength is untouched
-      expect(s1.roundStrength).toHaveLength(12); // the strip keeps every round it was shown at
-      // The mark is a fact about the recording: it needs no histogram, only a scored seat.
+      // The mark is a fact about the recording: it needs no scores at all, only a scored seat.
       expect(seatOf(buildMatchDetails(lobby, input(3)), 's1').midShort).toBe(true);
     } finally { drv.prepare = orig.prepare; drv.finalBoard = orig.finalBoard; }
   });
 
-  it('a recording that reached round 9 is never marked short, even with a round unscored', () => {
+  it('a seat with a round still unscored has no number and is NOT marked short', () => {
     const lobby = lobbyAt(12, {}, { round: 12, placement: 3 });
-    const noScoreAt8 = (round: number): BoardSnapshot => (round === 8 ? { ...board(3, 8), runStrength: 55 } as BoardSnapshot : { ...scoredBoard(round), runStrength: 55 } as BoardSnapshot);
-    withBoards(lobby, ['s1'], noScoreAt8, () => {
-      const s1 = seatOf(buildMatchDetails(lobby, { ...input(3), strengthHistogram: HIST }), 's1');
-      expect(s1.midStrength).toBeUndefined(); // round 8 has no score: no number
-      expect(s1.midShort).toBeUndefined(); // and no claim that the run was short
-    });
+    const d = buildMatchDetails(lobby, { ...input(3), selfStrength: { value: 60, rounds: [{ round: 9, value: 50 }] }, midRounds: { s0: [{ round: 7, value: 50 }, { round: 9, value: 90 }], s1: [{ round: 7, value: 50 }] } });
+    for (const id of ['s0', 's1']) {
+      expect(seatOf(d, id).midStrength, id).toBeUndefined();
+      expect(seatOf(d, id).midRounds, id).toBeUndefined();
+      expect(seatOf(d, id).midShort, id).toBeUndefined();
+    }
+  });
+
+  it('scores handed in for a generated seat, or out of range, are refused', () => {
+    const lobby = lobbyAt(12, {}, { round: 12, placement: 3 });
+    lobby.seats[2]!.kind = 'hybrid';
+    const d = buildMatchDetails(lobby, { ...input(3), midRounds: { s2: wins(50, 50, 50), s3: wins(50, 101, 50), s4: wins(50, -1, 50), s5: wins(50, Number.NaN, 50) } });
+    for (const id of ['s2', 's3', 's4', 's5']) expect(seatOf(d, id).midStrength, id).toBeUndefined();
+  });
+
+  it('without scores nobody has one', () => {
+    const lobby = lobbyAt(12, {}, { round: 12, placement: 3 });
+    for (const s of buildMatchDetails(lobby, { ...input(3), strengthHistogram: HIST }).seats) {
+      expect(s.midStrength, s.id).toBeUndefined();
+      expect(s.midRounds, s.id).toBeUndefined();
+    }
+  });
+
+  it('your seat: a game that ended before round 9 has none and is marked short', () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ round: i + 1, value: 80 }));
+    const out6 = seatOf(buildMatchDetails(lobbyAt(6, {}, { round: 6, placement: 8 }), { ...input(8), selfStrength: { value: 80, rounds: six } }), 's0');
+    expect(out6.midStrength).toBeUndefined();
+    expect(out6.midShort).toBe(true);
+    // Knocked out in round 8: rounds 7 and 8 were played and scored, and that is still not a Mid Game Strength.
+    const eight = [...six, { round: 7, value: 30 }, { round: 8, value: 60 }];
+    const out8 = seatOf(buildMatchDetails(lobbyAt(8, {}, { round: 8, placement: 7 }), { ...input(7), selfStrength: { value: 70, rounds: eight }, midRounds: { s0: [{ round: 7, value: 30 }, { round: 8, value: 60 }] } }), 's0');
+    expect(out8.midStrength).toBeUndefined();
+    expect(out8.midShort).toBe(true);
+    // Knocked out IN round 9: the round 9 board was fielded, so the run reached it.
+    const out9 = seatOf(buildMatchDetails(lobbyAt(9, {}, { round: 9, placement: 6 }), { ...input(6), selfStrength: { value: 70, rounds: eight }, midRounds: { s0: wins(30, 60, 90) } }), 's0');
+    expect(out9.midStrength).toBe(60);
+    expect(out9.midShort).toBeUndefined();
   });
 
   it('an unscored or generated seat is never marked short', () => {
@@ -158,43 +214,16 @@ describe('Mid Game Strength, frozen into the record (R-RESULTS-STRENGTH-MID-01)'
     expect(seatOf(d, 's0').midShort).toBeUndefined(); // your own seat was not scored: nothing to grey out
   });
 
-  it('an unscored seat shows Run Strength only', () => {
-    const lobby = lobbyAt(8, {}, { round: 8, placement: 8 });
-    const d = buildMatchDetails(lobby, { ...input(8), strengthHistogram: HIST });
-    const withRun = d.seats.find((s) => s.name === 'Rook')!;
-    for (const seat of d.seats.filter((x) => !x.self)) {
-      expect(seat.midStrength, seat.name).toBeUndefined();
-      expect(seat.roundStrength, seat.name).toBeUndefined();
-    }
-    expect(withRun.strength).toBe(64); // Run Strength keeps its meaning
-  });
-
-  it('generated seats get none', () => {
-    const lobby = lobbyAt(8, {}, { round: 8, placement: 8 });
-    lobby.seats[2]!.kind = 'hybrid';
-    withBoards(lobby, ['s2'], scoredBoard, () => {
-      const s2 = seatOf(buildMatchDetails(lobby, { ...input(8), strengthHistogram: HIST }), 's2');
-      expect(s2.midStrength).toBeUndefined();
-      expect(s2.roundStrength).toBeUndefined();
-    });
-  });
-
-  it('without the histogram nobody but you has one', () => {
-    const lobby = lobbyAt(10, {}, { round: 10, placement: 5 });
-    withBoards(lobby, ['s1'], scoredBoard, () => {
-      expect(seatOf(buildMatchDetails(lobby, input(5)), 's1').midStrength).toBeUndefined();
-    });
-  });
-
   it('over the size budget, other seats shed their per-round strength first and keep Mid Game Strength', () => {
     const lobby = lobbyAt(12, {}, { round: 12, placement: 8 });
     const ids = lobby.seats.filter((x) => x.id !== 's0').map((x) => x.id);
     const fatBoard = (pad: number) => (round: number): BoardSnapshot => ({
       ...scoredBoard(round), minions: Array.from({ length: 7 }, (_, i) => ({ cardId: 'pack' + String(i).repeat(pad), attack: 9, health: 9 })),
     }) as BoardSnapshot;
+    const midRounds = { s1: wins(60, 70, 80) };
     const run = (pad: number, hist: boolean): MatchDetails => {
       let d!: MatchDetails;
-      withBoards(lobby, ids, fatBoard(pad), () => { d = buildMatchDetails(lobby, hist ? { ...input(8), strengthHistogram: HIST } : input(8)); });
+      withBoards(lobby, ids, fatBoard(pad), () => { d = buildMatchDetails(lobby, hist ? { ...input(8), strengthHistogram: HIST, midRounds } : { ...input(8), midRounds }); });
       return d;
     };
     // Calibrate the padding so the record fits WITHOUT opponents' roundStrength but not WITH it.
@@ -207,61 +236,41 @@ describe('Mid Game Strength, frozen into the record (R-RESULTS-STRENGTH-MID-01)'
     expect(matchDetailsBytes(d)).toBeLessThanOrEqual(MATCH_DETAILS_MAX_BYTES);
     const rook = seatOf(d, 's1');
     expect(rook.roundStrength).toBeUndefined();
-    expect(rook.midStrength).toBe(midOf(7, 8, 9));
+    expect(rook.midStrength).toBe(70);
     expect(rook.board!.minions.length).toBe(7); // boards were not trimmed
-  });
-
-  it('your seat uses your own rounds 7, 8 and 9', () => {
-    const lobby = lobbyAt(12, {}, { round: 12, placement: 4 });
-    const rounds = Array.from({ length: 12 }, (_, i) => ({ round: i + 1, value: 20 + i * 5 }));
-    const me = seatOf(buildMatchDetails(lobby, { ...input(4), selfStrength: { value: 57, rounds } }), 's0');
-    expect(me.midStrength).toBe(55); // rounds 7, 8, 9 = 50, 55, 60
-    expect(me.strength).toBe(57);
-  });
-
-  it('your seat: a game that ended before round 9 has none and is marked short', () => {
-    const six = Array.from({ length: 6 }, (_, i) => ({ round: i + 1, value: 80 }));
-    const out6 = seatOf(buildMatchDetails(lobbyAt(6, {}, { round: 6, placement: 8 }), { ...input(8), selfStrength: { value: 80, rounds: six } }), 's0');
-    expect(out6.midStrength).toBeUndefined();
-    expect(out6.midShort).toBe(true);
-    // Knocked out in round 8: rounds 7 and 8 were played, and that is still not a Mid Game Strength.
-    const eight = [...six, { round: 7, value: 30 }, { round: 8, value: 60 }];
-    const out8 = seatOf(buildMatchDetails(lobbyAt(8, {}, { round: 8, placement: 7 }), { ...input(7), selfStrength: { value: 70, rounds: eight } }), 's0');
-    expect(out8.midStrength).toBeUndefined();
-    expect(out8.midShort).toBe(true);
-    // Knocked out IN round 9: the round 9 board was fielded, so the run reached it.
-    const nine = [...eight, { round: 9, value: 90 }];
-    const out9 = seatOf(buildMatchDetails(lobbyAt(9, {}, { round: 9, placement: 6 }), { ...input(6), selfStrength: { value: 70, rounds: nine } }), 's0');
-    expect(out9.midStrength).toBe(60);
-    expect(out9.midShort).toBeUndefined();
-  });
-
-  it('your seat: a game that reached round 9 with a round not scored yet has no number and is NOT marked short', () => {
-    const rounds = [{ round: 7, value: 30 }, { round: 9, value: 90 }, { round: 10, value: 90 }];
-    const me = seatOf(buildMatchDetails(lobbyAt(10, {}, { round: 10, placement: 5 }), { ...input(5), selfStrength: { value: 70, rounds } }), 's0');
-    expect(me.midStrength).toBeUndefined();
-    expect(me.midShort).toBeUndefined();
   });
 
   it('the record round-trips, and carries nothing of Relevant Strength', () => {
     const lobby = lobbyAt(10, { s1: { round: 5, placement: 8 } }, { round: 10, placement: 5 });
     withBoards(lobby, ['s1'], scoredBoard, () => {
-      const d = buildMatchDetails(lobby, { ...input(5), strengthHistogram: HIST, selfStrength: { value: 57, rounds: [{ round: 7, value: 40 }, { round: 8, value: 60 }, { round: 9, value: 50 }] } });
+      const d = buildMatchDetails(lobby, { ...input(5), strengthHistogram: HIST, selfStrength: { value: 57, rounds: [{ round: 7, value: 40 }] }, midRounds: { s0: wins(50, 90, 100), s1: wins(0, 100, 50) } });
       const text = JSON.stringify(d);
       expect(text).not.toContain('windowStrength');
       expect(text).not.toContain('strengthWindow');
       const back = parseMatchDetails(JSON.parse(text))!;
       expect(back).toEqual(d);
-      expect(seatOf(back, 's1').midStrength).toBe(midOf(7, 8, 9));
-      expect(seatOf(back, 's0').midStrength).toBe(50);
-      expect(seatOf(back, 's1').roundStrength).toHaveLength(5);
+      expect(seatOf(back, 's0').midStrength).toBe(80);
+      expect(seatOf(back, 's1').midStrength).toBe(50);
+      expect(seatOf(back, 's1').midRounds).toEqual([0, 100, 50]);
+      // The strip is unchanged: an opponent's board rank each round, up to the round it fell in.
+      expect(seatOf(back, 's1').roundStrength).toEqual(expectedRounds(5));
     });
   });
 
-  it('an older record: Relevant Strength is dropped, your seat gets Mid Game Strength from its rounds, opponents get none', () => {
+  it('a stored number is read only with the three rounds that explain it', () => {
+    const seat = (over: object) => parseMatchDetails({ v: 1, endRound: 12, seats: [{ id: 's0', heroId: 'cia', self: true, strength: 60, board: null, ...over }] })!.seats[0]!;
+    expect(seat({ midStrength: 80, midRounds: [50, 90, 100] }).midStrength).toBe(80);
+    expect(seat({ midStrength: 80 }).midStrength).toBeUndefined(); // no rounds
+    expect(seat({ midStrength: 99, midRounds: [50, 90, 100] }).midStrength).toBeUndefined(); // not their average
+    expect(seat({ midStrength: 80, midRounds: [50, 90] }).midStrength).toBeUndefined(); // a round missing
+    expect(seat({ midStrength: 80, midRounds: [50, 90, 400] }).midStrength).toBeUndefined(); // out of range
+    expect(seat({ midStrength: 0, midRounds: [0, 0, 0] }).midStrength).toBe(0);
+  });
+
+  it('an older record: Relevant Strength is dropped and nobody gets a Mid Game Strength from old numbers', () => {
     const rounds = Array.from({ length: 10 }, (_, i) => ({ round: i + 1, value: 10 * (i + 1) }));
     const old = parseMatchDetails({
-      v: 1, strengthWindow: 1,
+      v: 1, strengthWindow: 1, endRound: 10,
       seats: [
         { id: 's0', heroId: 'cia', self: true, strength: 60, windowStrength: 77, roundStrength: rounds, board: null },
         { id: 's1', heroId: 'albus', strength: 40, windowStrength: 66, roundStrength: rounds, board: null },
@@ -270,12 +279,10 @@ describe('Mid Game Strength, frozen into the record (R-RESULTS-STRENGTH-MID-01)'
     })!;
     expect(JSON.stringify(old)).not.toContain('windowStrength');
     expect(JSON.stringify(old)).not.toContain('strengthWindow');
-    expect(old.seats[0]!.midStrength).toBe(80); // rounds 7, 8, 9 = 70, 80, 90
+    // Its per-round numbers are RANKS, not fights won: they are never turned into a Mid Game Strength.
+    for (const s of old.seats) { expect(s.midStrength, s.id).toBeUndefined(); expect(s.midShort, s.id).toBeUndefined(); }
     expect(old.seats[0]!.strength).toBe(60);
-    expect(old.seats[1]!.midStrength).toBeUndefined();
     expect(old.seats[1]!.roundStrength).toHaveLength(10);
-    expect(old.seats[2]!.midStrength).toBeUndefined();
-    for (const s of old.seats) expect(s.midShort).toBeUndefined();
   });
 
   it('a short game round-trips its mark, and an older record of a short game marks your seat only', () => {
@@ -295,7 +302,7 @@ describe('Mid Game Strength, frozen into the record (R-RESULTS-STRENGTH-MID-01)'
     expect(old.seats[0]!.midShort).toBe(true);
     expect(old.seats[1]!.midShort).toBeUndefined();
     // A number always wins over the mark, and an unscored seat is never marked.
-    const odd = parseMatchDetails({ v: 1, endRound: 6, seats: [{ id: 's0', heroId: 'cia', self: true, midStrength: 70, midShort: true, board: null }, { id: 's1', heroId: 'x', self: false, board: null }] })!;
+    const odd = parseMatchDetails({ v: 1, endRound: 6, seats: [{ id: 's0', heroId: 'cia', self: true, midStrength: 70, midRounds: [70, 70, 70], midShort: true, board: null }] })!;
     expect(odd.seats[0]!.midStrength).toBe(70);
     expect(odd.seats[0]!.midShort).toBeUndefined();
     const bare = parseMatchDetails({ v: 1, endRound: 6, seats: [{ id: 's0', heroId: 'cia', self: true, board: null }] })!;

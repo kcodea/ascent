@@ -40,7 +40,7 @@ import { skinArtOf } from '../skins/skins';
 import { MatchDetailsDialog, MatchScoreboard, seatTitle } from './MatchScoreboard';
 import { LobbyTiles } from './LobbyPicker';
 import { resetHallKeysForTests } from './hallKeys';
-import { MID_GAME_NONE_TIP, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_TIP, RUN_STRENGTH_TIP, NO_DETAILS_TEXT, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
+import { MID_GAME_NONE_TIP, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_TIP, RUN_STRENGTH_TIP, midGameTip, NO_DETAILS_TEXT, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
 
 const seat = (over: Partial<MatchSeat> & { id: string }): MatchSeat => ({
   name: over.id, heroId: 'warden', health: 0, armor: 0, board: { round: 11, tier: 4, minions: [{ cardId: 'pack', attack: 3, health: 3 }] }, ...over,
@@ -267,6 +267,23 @@ describe('Mid Game Strength and Run Strength (R-RESULTS-STRENGTH-MID-01)', () =>
     const gen = ui.container.querySelector('.mds-row[data-seat="s5"]')!;
     expect(gen.querySelector('.mds-strength')?.textContent).toBe('Run Strength 12');
     expect(gen.textContent).not.toContain('Mid Game');
+  });
+
+  it('the tip says what the number is and shows the three round scores behind it', () => {
+    expect(MID_GAME_STRENGTH_TIP).toBe('On rounds 7, 8 and 9 this board fought 100 random boards from the same round. This is how many of those fights it won or tied, averaged over the three rounds.');
+    expect(midGameTip({})).toBe(MID_GAME_STRENGTH_TIP);
+    expect(midGameTip({ midRounds: [50, 90, 100] })).toBe(`${MID_GAME_STRENGTH_TIP} Round 7: 50. Round 8: 90. Round 9: 100.`);
+    expect(midGameTip({ midRounds: [50, 90] })).toBe(MID_GAME_STRENGTH_TIP); // never half a breakdown
+    const WITH: MatchDetails = { ...NEW, seats: NEW.seats.map((x) => (x.id === 's2' ? { ...x, midStrength: 80, midRounds: [50, 90, 100] } : x.self ? { ...x, midStrength: 0, midRounds: [0, 0, 0] } : x)) };
+    ui = mount(<MatchScoreboard details={WITH} own />);
+    const part = ui.container.querySelector('.mds-row[data-seat="s2"] .mds-str-part.mid')!;
+    expect(part.querySelector('.mds-strength-v')?.textContent).toBe('80');
+    expect(part.getAttribute('data-tip')).toBe(midGameTip({ midRounds: [50, 90, 100] }));
+    // A board that won nothing reads 0: a real score, not "no Mid Game Strength".
+    const mine = ui.container.querySelector('.mds-row[data-seat="s0"] .mds-str-part.mid')!;
+    expect(mine.querySelector('.mds-strength-v')?.textContent).toBe('0');
+    expect(mine.classList.contains('none')).toBe(false);
+    expect(headerStrengthFacts(WITH, 40)[0]).toEqual({ label: 'Mid Game Strength', value: 0, tip: midGameTip({ midRounds: [0, 0, 0] }) });
   });
 
   it('Relevant Strength is gone from every recap surface', () => {

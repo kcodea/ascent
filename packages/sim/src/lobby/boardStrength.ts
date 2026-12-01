@@ -44,6 +44,9 @@ export interface StrengthReference {
   version: string;
   setId: SetId;
   fightsPerRef: number;
+  /** What a drawn fight is worth, 0..1. Absent = 0.5 (the v2 reference: draws count half). The Mid Game reference
+   *  sets 1: a tie counts like a win (owner 2026-12-01: "how many wins or ties"). */
+  drawPoints?: number;
   /** Reference boards by wave (keys are wave numbers as strings, JSON-shaped). */
   waves: Record<string, BoardSnapshot[]>;
 }
@@ -91,7 +94,7 @@ export const strengthFightSeed = (version: string, wave: number, refIndex: numbe
   mixSeed(hashString(version), wave, refIndex, fight, 0x5714e9);
 
 export interface StrengthScore {
-  /** Win rate against the reference wave, 0..1 (draws count half). */
+  /** Win rate against the reference wave, 0..1 (a draw counts `StrengthReference.drawPoints`: half in v2). */
   raw: number;
   /** The reference version it was scored against. */
   ref: string;
@@ -126,6 +129,7 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
   const refs = wave === null ? [] : ref.waves[String(wave)] ?? [];
   const scorable = wave !== null && refs.length > 0 && (board.setId ?? 'set1') === ref.setId && (board.minions?.length ?? 0) > 0;
   const perRef = Math.max(1, ref.fightsPerRef);
+  const drawPts = typeof ref.drawPoints === 'number' ? ref.drawPoints : 0.5;
   const total = scorable ? refs.length * perRef : 0;
   const poolIds = scorable ? poolFor(ref.setId).all.map((c) => c.id) : [];
   const mySide = scorable ? sideFromSnapshot(board, board.tier, poolIds, carriedTo) : null;
@@ -139,13 +143,14 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
       const other = refs[refIndex]!;
       const rng = makeRng(strengthFightSeed(ref.version, wave!, refIndex, fight));
       const otherSide = sideFromSnapshot(other, other.tier, poolIds);
-      // Even fights: the scored board on the player side; odd fights: on the enemy side.
-      if (fight % 2 === 0) {
+      // Even fights: the scored board on the player side; odd fights: on the enemy side. A reference fought ONCE per
+      // board (the Mid Game set) alternates by reference board instead, so the first-attack edge still evens out.
+      if ((perRef === 1 ? refIndex : fight) % 2 === 0) {
         const r = simulate(opponentBoard(board), opponentBoard(other), rng, CARD_INDEX, mySide!, otherSide);
-        points += r.result === 'win' ? 1 : r.result === 'draw' ? 0.5 : 0;
+        points += r.result === 'win' ? 1 : r.result === 'draw' ? drawPts : 0;
       } else {
         const r = simulate(opponentBoard(other), opponentBoard(board), rng, CARD_INDEX, otherSide, mySide!);
-        points += r.result === 'lose' ? 1 : r.result === 'draw' ? 0.5 : 0;
+        points += r.result === 'lose' ? 1 : r.result === 'draw' ? drawPts : 0;
       }
     }
     return i >= total;
@@ -235,28 +240,66 @@ export function boardPctAtRound(board: BoardSnapshot, round: number, hist: Stren
 }
 
 /**
- * MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "Lets instead call it Mid game strength and have it
- * equally weighed between turns 7 8 and 9"). The rounds it reads, each with the same weight.
+ * MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01).
+ *
+ * "each round is simulated against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so
+ * on. the strength will simply be how many wins or ties they get for each of the three rounds and averaged. so if it
+ * was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80".
+ *
+ * A board fielded on round 7, 8 or 9 fights each of the 100 boards of the Mid Game set for its round ONCE, and its
+ * round score is the number of those fights it won or tied (0..100, `midGameWinsOf`). A run's Mid Game Strength is
+ * the plain average of its three round scores (`midGameStrengthOf`). It is a win count, not a rank: nothing is
+ * compared with the pool's other games, so it never moves when the pool does.
+ *
+ * THE 100 BOARDS are random, but FROZEN (`strengthReference.mid.v1.json`, built by `npm run strength -- midref`): 100
+ * boards drawn at random, seeded, from the live pool's real boards of that round, one per recorded game. Random per
+ * fight would break the game's one rule that cannot bend (a deterministic simulation: the same board must always
+ * score the same, on every device and in every replay), and would make two players' numbers for the same board
+ * differ. Every board therefore meets the same 100 boards and the same dice. Re-draw the set (and bump the version)
+ * when the pool has moved on. Scored through `createStrengthProbe`, like every other strength fight.
  */
 export const MID_GAME_ROUNDS: readonly number[] = [7, 8, 9];
 /** The round a run must reach to have a Mid Game Strength (owner 2026-12-01: "a run that does not reach round 9 should
  *  not get a mid game strength. it should show as greyed out instead"). */
 export const MID_GAME_LAST_ROUND = 9;
+/** How many boards a round's Mid Game set holds: each is fought once. */
+export const MID_GAME_REF_BOARDS = 100;
+/** The Mid Game set a score was fought against (bump with the file when the 100 boards are drawn again). */
+export const MID_GAME_REF_VERSION = 'set2-mid-v1';
+
+/** Lazy: the JSON is its own chunk in the web build. */
+export async function loadMidGameReference(): Promise<StrengthReference> {
+  const mod = await import('./strengthReference.mid.v1.json');
+  return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
+}
+
+/** Is `wave` a round Mid Game Strength reads? */
+export const isMidGameRound = (wave: number): boolean => MID_GAME_ROUNDS.includes(wave);
 
 /**
- * The PLAIN mean of the per-round board percentiles on `MID_GAME_ROUNDS`, rounded to 1..100. Null unless ALL THREE
- * rounds are present: a run that did not reach round 9 has no Mid Game Strength (never an average of the one or two
- * mid game rounds it did play). Rounds outside 7-9 are ignored and a round given twice counts once (the last entry
- * wins). It is an average of ranks, NOT ranked again among games: measured on the live pool 2026-12-01 it stays
- * within 9 points of its own rank (the top tenth of games starts at 85, not 90).
+ * One round's score: the fights won or tied, out of 100. A score from a set of another size (a test's) is scaled to
+ * 100. Null when the score is from another Mid Game set version, or the board was not scored on its OWN round (a
+ * board is never read against another round's 100).
+ */
+export function midGameWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = MID_GAME_REF_VERSION): number | null {
+  if (!score || score.ref !== version || score.wave !== wave || !isMidGameRound(wave)) return null;
+  if (!Number.isFinite(score.raw)) return null;
+  return Math.min(100, Math.max(0, Math.round(score.raw * 100)));
+}
+
+/**
+ * A run's Mid Game Strength: the plain average of its round scores on rounds 7, 8 and 9 (each 0..100, the fights won
+ * or tied), rounded half up to a whole 0..100. Null unless ALL THREE rounds are present: a run that did not reach
+ * round 9 has no Mid Game Strength (never an average of the one or two mid game rounds it did play). Rounds outside
+ * 7-9 are ignored and a round given twice counts once (the last entry wins).
  */
 export function midGameStrengthOf(rounds: readonly { round: number; value: number }[]): number | null {
   const byRound = new Map<number, number>();
-  for (const r of rounds) if (MID_GAME_ROUNDS.includes(r.round) && Number.isFinite(r.value)) byRound.set(r.round, r.value);
+  for (const r of rounds) if (isMidGameRound(r.round) && Number.isFinite(r.value)) byRound.set(r.round, r.value);
   if (byRound.size < MID_GAME_ROUNDS.length) return null;
   let sum = 0;
   for (const v of byRound.values()) sum += v;
-  return clampPct(sum / byRound.size);
+  return Math.min(100, Math.max(0, Math.floor(sum / byRound.size + 0.5)));
 }
 
 /** The PLAIN mean of a run's per-board percentiles, rounded (null with none). This was the run's average until the

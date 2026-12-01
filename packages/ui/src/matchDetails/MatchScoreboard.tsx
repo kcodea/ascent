@@ -15,7 +15,7 @@ import { TitleBadge } from '../titles/TitleBadge';
 import { useHallKeys } from './hallKeys';
 import {
   boardCaption, defaultSeatId, placeLabel, statusText, strengthLabel, seatStrengthParts, summaryText,
-  MID_GAME_NONE_LABEL, MID_GAME_NONE_TIP, MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_LABEL, ROUND_STRENGTH_TIP, RUN_STRENGTH_LABEL, RUN_STRENGTH_TIP,
+  MID_GAME_NONE_LABEL, MID_GAME_NONE_TIP, MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, midGameTip, ROUND_STRENGTH_LABEL, ROUND_STRENGTH_TIP, RUN_STRENGTH_LABEL, RUN_STRENGTH_TIP,
 } from './matchDetailsText';
 import { usePhLayer } from '../partyHome/shell/usePhLayer';
 import './matchDetails.css';
@@ -128,7 +128,7 @@ const SeatRow = memo(function SeatRow({ seat, place, status, selected, killer, h
       <span className="mds-strcol">
         {strength && (
           <span className="mds-strength">
-            {parts.mid !== null && <span className="mds-str-part mid gtip" data-tip={MID_GAME_STRENGTH_TIP}><span className="mds-strength-l">{MID_GAME_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.mid}</span></span>}
+            {parts.mid !== null && <span className="mds-str-part mid gtip" data-tip={midGameTip(seat)}><span className="mds-strength-l">{MID_GAME_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.mid}</span></span>}
             {/* A run that ended before round 9: the number greyed out, with the reason in the tip (owner 2026-12-01). */}
             {parts.midShort && <span className="mds-str-part mid none gtip" data-tip={MID_GAME_NONE_TIP}><span className="mds-strength-l">{MID_GAME_NONE_LABEL}</span> <span className="mds-strength-v" aria-hidden="true">{MID_GAME_NONE_VALUE}</span></span>}
             {(parts.mid !== null || parts.midShort) && parts.run !== null && ' '}

@@ -62,11 +62,20 @@ export const GAME_STRENGTH_LABEL = 'Game strength';
  *  2026-10-06 (R-LOBBY-12; the final board's from 2026-10-03 to 2026-10-06). */
 export const GAME_STRENGTH_TIP = "How strong your board was across the whole game, compared with everyone else's. Later rounds count more.";
 
-/** MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "Lets instead call it Mid game strength and have it
- *  equally weighed between turns 7 8 and 9"): how strong a seat's boards were on rounds 7, 8 and 9. Shown first. It
- *  replaced Relevant Strength (2026-11-20 to 2026-12-01), which no screen shows any more. */
+/** MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "each round is simulated against 100 random boards
+ *  of the same round ... the strength will simply be how many wins or ties they get for each of the three rounds and
+ *  averaged"): a seat's boards on rounds 7, 8 and 9 each fought 100 random boards of the same round; the number is
+ *  the fights won or tied, averaged over the three rounds. Shown first. It replaced Relevant Strength (2026-11-20 to
+ *  2026-12-01), which no screen shows any more. */
 export const MID_GAME_STRENGTH_LABEL = 'Mid Game Strength';
-export const MID_GAME_STRENGTH_TIP = "How strong this player's boards were on rounds 7, 8 and 9, compared with everyone else's. Each of the three rounds counts the same.";
+export const MID_GAME_STRENGTH_TIP = 'On rounds 7, 8 and 9 this board fought 100 random boards from the same round. This is how many of those fights it won or tied, averaged over the three rounds.';
+/** The tip for one seat: the explanation, then that seat's three round scores when the record has them
+ *  ("Round 7: 50. Round 8: 90. Round 9: 100."), so the number can be checked by eye. */
+export function midGameTip(seat: Pick<MatchSeat, 'midRounds'>): string {
+  const r = seat.midRounds;
+  if (!r || r.length !== 3) return MID_GAME_STRENGTH_TIP;
+  return `${MID_GAME_STRENGTH_TIP} Round 7: ${r[0]}. Round 8: ${r[1]}. Round 9: ${r[2]}.`;
+}
 /** A run that did not reach round 9 has no Mid Game Strength: the recap shows the label greyed out with this in place
  *  of the number (owner 2026-12-01: "it should show as greyed out instead"). A plain hyphen, the game's "no value". */
 export const MID_GAME_NONE_VALUE = '-';
@@ -77,9 +86,10 @@ export const RUN_STRENGTH_LABEL = 'Run Strength';
 export const RUN_STRENGTH_TIP = "How strong this player's whole run was, compared with every other run.";
 /** The selected seat's strip, one number per round. */
 export const ROUND_STRENGTH_LABEL = `${GAME_STRENGTH_LABEL} by round`;
-export const ROUND_STRENGTH_TIP = "How strong each round's board was, compared with everyone else's board that round. Rounds 7, 8 and 9 make Mid Game Strength.";
+export const ROUND_STRENGTH_TIP = "How strong each round's board was, compared with everyone else's board that round.";
 
-/** What a seat shows: Mid Game Strength (`midStrength`: rounds 7, 8 and 9), or `midShort` when its run ended before
+/** What a seat shows: Mid Game Strength (`midStrength`: fights won or tied out of 100 on rounds 7, 8 and 9, 0 is a real
+ *  score), or `midShort` when its run ended before
  *  round 9 (shown greyed out, no number), and Run Strength (the seat's whole-run `strength`). A missing number is
  *  null; neither is ever put in the other's place. */
 export function seatStrengthParts(seat: Pick<MatchSeat, 'strength' | 'midStrength' | 'midShort'>): { mid: number | null; midShort: boolean; run: number | null } {
@@ -107,7 +117,7 @@ export function headerStrengthFacts(
   const self = record?.seats.find((s) => s.self);
   const parts = self ? seatStrengthParts(self) : null;
   return [
-    ...(parts && parts.mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: parts.mid, tip: MID_GAME_STRENGTH_TIP }] : []),
+    ...(self && parts && parts.mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: parts.mid, tip: midGameTip(self) }] : []),
     ...(parts?.midShort ? [{ label: MID_GAME_STRENGTH_LABEL, value: MID_GAME_NONE_VALUE, tip: MID_GAME_NONE_TIP, muted: true as const }] : []),
     ...(runStrength != null ? [{ label: RUN_STRENGTH_LABEL, value: runStrength, tip: RUN_STRENGTH_TIP }] : []),
   ];

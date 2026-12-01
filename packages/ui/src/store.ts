@@ -127,7 +127,7 @@ import { goldClockOf, goldClockReading, pinMedalAtStart } from './goldClock';
 import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced, withAnnounced } from './announcerSlice';
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
-import { boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
+import { forgetMidGame, midGameRoundsOf, midGameSettled, queueMidGameBoard, queueMidGameOpponents, MID_GAME_SELF, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
 import { STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
@@ -1789,7 +1789,8 @@ function matchDetailsOf(
       name: author, placement, selfBoard: finalBoard, selfCosmetics: finalBoard?.cosmetics ?? run.cosmetics ?? null, titleId, selfRunKey,
       selfAncient: ancientSnapshotOf(run) ?? null, // R-ANCIENTS-RELEASE-04: the picked Ancient rides the match record
       ...(selfStrength ? { selfStrength } : {}),
-      strengthHistogram: strengthHistogram(), // opponents' Mid Game Strength and round strip: the same v2 board histogram the run-end strength reads
+      strengthHistogram: strengthHistogram(), // opponents' round strip: the same v2 board histogram the run-end strength reads
+      midRounds: midGameRoundsOf(run.seed), // MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01): what the background scorer has
     });
   } catch (e) {
     if (import.meta.env.DEV) console.warn('[run-end] match details could not be assembled', e);
@@ -1944,6 +1945,17 @@ function commitResolvedAction(
     if (capturedBoards !== s.capturedBoards && !next.sandbox) {
       const scorer = boardStrengthScorer();
       for (const b of capturedBoards) scorer.enqueue(next.seed, { ...b, setId: next.setId });
+      // MID GAME STRENGTH: your round 7, 8 and 9 boards also fight the 100 boards of the Mid Game set (any other
+      // round is ignored, and a board already queued is skipped).
+      for (const b of capturedBoards) queueMidGameBoard(next.seed, MID_GAME_SELF, { ...b, setId: next.setId });
+    }
+    // MID GAME STRENGTH: the recorded opponents' round 7, 8 and 9 boards are known from the start, so they are queued
+    // at the first End Turn of the game (or of a resumed session) and scored in the background long before the game
+    // ends. Once per game; off this click (the lookups are cheap, but nothing rides an End Turn that need not).
+    if (action.type === 'faceOmen' && next !== s.run && next.lobby && !next.sandbox) {
+      const lobby = next.lobby;
+      const seed = next.seed;
+      setTimeout(() => { try { queueMidGameOpponents(seed, lobby); } catch { /* a seat that cannot be read has no Mid Game Strength */ } }, 0);
     }
     // A run just ended → capture its boards into the library (loaded into the opponent pool next
     // startup, so you face boards you actually built). Deferred so it never hitches the end screen.
@@ -2011,9 +2023,15 @@ function commitResolvedAction(
         const tick = setInterval(() => set({ runScoring: strengthScorer.progress(strengthSeed) }), 100);
         stopScoringProgress = () => clearInterval(tick);
       }
-      const scoring = lobbyBoards && !next.sandbox
+      // MID GAME STRENGTH: anything still to fight (a game that ended on rounds 7 to 9, or a seat queued late) runs now;
+      // the record below waits for it, capped. Normally there is nothing left.
+      if (lobbyBoards && !next.sandbox) for (const b of lobbyBoards) queueMidGameBoard(strengthSeed, MID_GAME_SELF, { ...b, setId });
+      if (next.lobby && !next.sandbox) { try { queueMidGameOpponents(strengthSeed, next.lobby); } catch { /* see above */ } }
+      const midReady = next.sandbox ? Promise.resolve() : midGameSettled(strengthSeed);
+      const scoring = (lobbyBoards && !next.sandbox
         ? strengthScorer.settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS)
-        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>);
+        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>)
+      ).then((scores) => midReady.then(() => scores));
       // Unlock the moment the scores are in (or the cap passes), not a timer tick later.
       void scoring.then(() => { stopScoringProgress(); set({ runScoring: null }); });
       setTimeout(() => { void scoring.then((strengthScores) => {
@@ -2109,6 +2127,7 @@ function commitResolvedAction(
         // of Champions wears the crown in its own Match details too.
         const match = next.mode === 'lobby' ? matchDetailsOf(next, author, finalBoard, lobbyPlacement, `${author}|${next.heroId}|${next.seed}`, boardStrength) : null;
         set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+        forgetMidGame(next.seed); // the record holds the Mid Game scores now
         // THE FIGHT LEDGER + LOBBY STRENGTH (owner 2026-09-22). Every fight this table resolved — the ones this
         // player witnessed plus, when they fell early, the rounds a deterministic play-out resolves on a CLONE
         // (never the reducer's lobby, never `run.lobby`: see `playOutRunLobby`) — goes up as ONE batched upsert,
@@ -2320,6 +2339,7 @@ function commitResolvedAction(
           // Practice tab later. It rides inside the row's `replay` jsonb (`replay.match`), so no new column.
           const match = matchDetailsOf(next, author, finalBoard, row.placement);
           set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+          forgetMidGame(next.seed); // the record holds the Mid Game scores now
           const facts = progressionFactsOf(deriveState, next, { runId: '', mode: 'practice', patch });
           void uploadPracticeGame({ ...row, replay: { seed: next.seed, heroId: next.heroId, mode: next.mode, actions, v2, ...(match ? { match } : {}) } })
             .then((id) => {

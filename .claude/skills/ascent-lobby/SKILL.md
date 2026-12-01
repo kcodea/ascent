@@ -224,6 +224,15 @@ Spec: `docs/replay-v2-handoff.md`.
   `packages/ui/src/skins/` (it applies liveness, the target check and the opponent toggle); never read them in
   combat or matchmaking.
 
+- **Mid Game Strength (R-RESULTS-STRENGTH-MID-01, 2026-12-01)** is a count of fights, not a rank: each seat's boards
+  on rounds 7, 8 and 9 fight the 100 boards of the FIXED Mid Game set for their round once
+  (`strengthReference.mid.v1.json`, drawn by `npm run strength -- midref`), a round scores its wins plus ties, and the
+  number is the plain average of the three (`midGameWinsOf`, `midGameStrengthOf`). The app scores it in the background
+  (`midGameScorer`, the sim worker's `ref: 'mid'`), your boards at capture and the recorded opponents'
+  (`midGameSeatBoards`) from the first End Turn; the record stores `midStrength` + `midRounds`, or `midShort` for a
+  run that did not reach round 9 (shown greyed out). Never score a repeated final board, never read it in matchmaking,
+  and never draw new boards per fight (the same board must always score the same). Relevant Strength is gone.
+
 - **Match details (2026-09-28)** are a RECORD, not a derivation: `buildMatchDetails` (lobby/matchDetails.ts) reads each
   seat's board through the lobby's own `prepare(round) ?? finalBoard()` ONCE at run end (store `matchDetailsOf`, in
   the deferred run-end blocks, before the fight ledger's play-out) and it is stored in `run_history.entry.match` /

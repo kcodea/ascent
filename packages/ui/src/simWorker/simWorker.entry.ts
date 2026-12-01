@@ -2,7 +2,7 @@
  * THE SIM WORKER (perf pass 2026-11-18, R-PERF-SIM-WORKER-01): every background combat simulation runs here, off
  * the main thread. All the logic is in `handler.ts`; this file only binds it to the worker message port.
  */
-import { loadStrengthReference } from '@game/sim';
+import { loadMidGameReference, loadStrengthReference } from '@game/sim';
 import { createSimWorkerHandler } from './handler';
 import type { SimWorkerReply, SimWorkerRequest } from './protocol';
 
@@ -23,5 +23,6 @@ const handler = createSimWorkerHandler({
   defer: (fn) => { deferred = fn; channel.port2.postMessage(0); },
   now: () => performance.now(),
   loadReference: loadStrengthReference,
+  loadMidReference: loadMidGameReference,
 });
 scope.onmessage = (e) => handler.onMessage(e.data);

@@ -18529,32 +18529,39 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-RESULTS-STRENGTH-MID-01',
     domain: 'foundation',
-    title: "A results seat's Mid Game Strength is the plain average of its board strength on rounds 7, 8 and 9",
+    title: 'Mid Game Strength is the fights a run\x27s round 7, 8 and 9 boards won or tied against 100 random boards of the same round, averaged',
     statement:
-      "On a game's results every scored seat shows two numbers and no others: Mid Game Strength, then Run Strength. "
-      + 'Mid Game Strength is the plain average of the seat\x27s board strength on rounds 7, 8 and 9, each round counting '
-      + 'the same and no other round counting at all. It describes the game the seat played: your seat reads your own '
-      + 'rounds, and a recorded opponent reads the boards its recording fielded on those rounds, whatever round you last '
-      + 'saw it. A round the game did not play is left out (a final board standing in for a later round never counts), '
-      + 'and a game with no round 7, 8 or 9 has no Mid Game Strength. Run Strength is unchanged: the whole recorded run. '
-      + 'Relevant Strength is not shown anywhere. Matchmaking does not read Mid Game Strength.',
+      "On a game's results every scored seat shows Mid Game Strength, then Run Strength, and no other strength number. "
+      + 'Each of the seat\x27s boards on rounds 7, 8 and 9 fights 100 random boards of the same round once; the round\x27s score '
+      + 'is the number of those fights it won or tied (0 to 100), and Mid Game Strength is the plain average of the three '
+      + 'round scores. It is a count of fights, never a rank among other games. The 100 boards of a round are drawn at random '
+      + 'once and then fixed, so the same board scores the same on every device and in every record. It describes the game '
+      + 'the seat played: your seat reads your own boards, and a recorded opponent reads the boards its recording fielded on '
+      + 'those rounds, whatever round you last saw it. A run that did not reach round 9 has no Mid Game Strength and shows '
+      + 'the number greyed out; a final board standing in for a later round is never scored. The three round scores are '
+      + 'stored with the number and shown with it. Run Strength is unchanged. Relevant Strength is not shown anywhere. '
+      + 'Matchmaking does not read Mid Game Strength.',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'i want to change the logic. lets have a "turn 8 strength" and a "Run Strength" calc - lets remove relevant strength for now' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'Lets instead call it Mid game strength and have it equally weighed between turns 7 8 and 9' },
-      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, midGameStrengthOf); packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength, opponentMidStrength, buildMatchDetails, parseSeat); packages/ui/src/matchDetails/matchDetailsText.ts (seatStrengthParts, strengthLabel, headerStrengthFacts)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'a run that does not reach round 9 should not get a mid game strength. it should show as greyed out instead.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'each round is simulated against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so on. the strength will simply be how many wins or ties they get for each of the three rounds and averaged. so if it was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, loadMidGameReference, midGameWinsOf, midGameStrengthOf, StrengthReference.drawPoints) and strengthReference.mid.v1.json; packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength / midRounds / midShort, midGameSeatBoards, buildMatchDetails, parseSeat); packages/ui/src/boardStrength/index.ts (midGameScorer, queueMidGameBoard, queueMidGameOpponents, midGameRoundsOf); packages/ui/src/simWorker (ref: mid); packages/ui/src/matchDetails/matchDetailsText.ts; packages/tools/src/strength (npm run strength -- midref)' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code. An older record: your own seat '
-      + 'gets the same average from its stored rounds; an opponent seat shows Run Strength only (its stored rounds stop where '
-      + 'you last saw it and can hold a repeated final board). Three points the owner did not rule on, built as the plain '
-      + 'reading: (1) it is an average of ranks and is NOT ranked again among games, so it is on a slightly narrower scale '
-      + 'than Run Strength (measured on the 250 live games 2026-12-01: within 9 points of its own rank, the top tenth starts '
-      + 'at 85); (2) a game that ended on round 7 or 8 averages the mid game rounds it did play; (3) a generated or bot seat, '
-      + 'and any seat when the strength histogram was not loaded, has none.',
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code; a record from before it shows Run '
+      + 'Strength only (its per-round numbers are ranks and are never turned into a Mid Game Strength), with your own seat '
+      + 'greyed out when your game ended before round 9. Points the owner did not rule on, built as follows: (1) "random" is '
+      + 'a FIXED random draw per round (strengthReference.mid.v1.json, set2-mid-v1), not new boards for every fight, because '
+      + 'the same board must always score the same; it is drawn from the live pool by `npm run strength -- midref` and goes '
+      + 'stale as the pool moves until it is drawn again. (2) The draw has no cap per player, so the set drawn 2026-12-01 is '
+      + '46% one player\x27s boards. (3) One fight per board, the scored board taking each side in turn. (4) A seat whose '
+      + 'fights were not finished when the record was built (the wait is capped at 4 seconds) has no number and is not '
+      + 'greyed out. (5) A generated or bot seat has none. The recap was not looked at in a running game.',
     example:
-      'A game whose boards ranked 99, 95 and 79 on rounds 7, 8 and 9 shows Mid Game Strength 91. A game that ranked 83, 64 and 37 '
-      + 'there and grew strong late shows Mid Game Strength 61 beside Run Strength 90. A game knocked out in round 5 shows Run Strength only.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx'], lastVerifiedAt: '2026-12-01' },
+      'A run whose boards won or tied 50, 90 and 100 of their 100 fights on rounds 7, 8 and 9 shows Mid Game Strength 80; '
+      + 'hovering it shows the three round scores. A run knocked out in round 8 shows Mid Game Strength greyed out with no number, beside its Run Strength.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/midGame.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/midRef.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

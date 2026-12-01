@@ -34,7 +34,8 @@ export interface SimWorkerClient {
   /** Create the worker now and have it load the strength reference. False when there is no worker. */
   prewarm(): boolean;
   odds(req: OddsRequest): SimJob<CombatOdds> | null;
-  strength(board: BoardSnapshot, atRound: number | undefined, onProgress?: (done: number, total: number) => void): SimJob<StrengthResult> | null;
+  /** `ref: 'mid'` scores against the Mid Game set instead of the v2 reference. */
+  strength(board: BoardSnapshot, atRound: number | undefined, onProgress?: (done: number, total: number) => void, ref?: 'mid'): SimJob<StrengthResult> | null;
   /** Jobs in flight (tests). */
   inFlight(): number;
 }
@@ -128,7 +129,7 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
       return !failed;
     },
     odds: (req) => submit<CombatOdds>((id) => ({ t: 'odds', id, ...req })),
-    strength: (board, atRound, onProgress) => submit<StrengthResult>((id) => ({ t: 'strength', id, board, ...(atRound === undefined ? {} : { atRound }) }), onProgress),
+    strength: (board, atRound, onProgress, ref) => submit<StrengthResult>((id) => ({ t: 'strength', id, board, ...(atRound === undefined ? {} : { atRound }), ...(ref ? { ref } : {}) }), onProgress),
     inFlight: () => pending.size,
   };
 }

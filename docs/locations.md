@@ -159,7 +159,7 @@ reduced motion; `phone-budgets` in CI (300 MB, 6 GL contexts, 80 MB decoded audi
 
 - **Draw from the time.** Every picture is `draw(t)`: a dropped frame is skipped, never drifted, and any moment can be screenshotted.
 - **Timeline in one pure file**, read by the picture, the words and the sound.
-- **One WebGL 2 canvas a moment**, made early and freed at the end (`WEBGL_lose_context`). Compile through `beginProgram` / `compiled` /
+- **One WebGL 2 canvas a moment**, made early and freed at the end: the canvas leaves the page first, then `loseContextSoon` (`glRelease.ts`) loses its context a moment later (lost in the same frame, the browser showed a whole white frame, R-START-FLASH-01). Compile through `beginProgram` / `compiled` /
   `finishProgram` (the driver compiles off the page), decode pictures off thread, and draw everything once unseen: otherwise the
   first frame seen pays for it.
 - **Particles live in the vertex shader**, placed from `gl_VertexID` and the time. No arrays to update a frame.

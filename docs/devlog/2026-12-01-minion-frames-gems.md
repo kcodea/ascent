@@ -16,7 +16,7 @@ Design and plan: `docs/superpowers/specs/2026-11-30-minion-frames-gems-design.md
   above the portrait and below the ring. It is NOT baked into the frame image: every frame glow (Gilded, Rise,
   Rebirth, Ward, armed, targeted) is a drop-shadow cast from the frame image's alpha, so a baked shadow would glow.
 - **Taunt keeps the old shield** and **the tier plaque is unchanged** (owner decisions). The plaque now overlaps the
-  lower tip of the main gem; Mike seats that by eye.
+  lower half of the main gem. Owner ruling 2026-12-01, shown both options on real cards: "Keep it covering the gem".
 
 ## How to rebuild or change it
 

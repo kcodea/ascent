@@ -104,6 +104,7 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   aurafx: '🌊',
   infusefx: '🍖',
   consumefx: '🍖',
+  hitclatter: '🪨',
   weldfx: '🔩',
   stepprocfx: '🧮',
   stepcounter: '📈',

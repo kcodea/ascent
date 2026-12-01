@@ -1,0 +1,123 @@
+import type { CombatEvent } from '@game/core';
+import {
+  HIT_CLATTER_DEFAULTS, HIT_CLATTER_RANGES, getHitClatterConfig, resetHitClatterConfig, setHitClatterValue, type HitClatterConfig,
+} from './hitClatter/hitClatterConfig';
+import { planClatter, type SlotRect } from './hitClatter/clatterPlan';
+import { playMomentClatter } from './hitClatter/playMoment';
+import { liveCombatSpeed } from './floatConfig';
+import { toStage } from './stage';
+import { TunerPanel } from './TunerPanel';
+import type { TunerAction, TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
+
+/**
+ * DEV-only tuner for the HIT CLATTER (R-HIT-CLATTER-01): how a struck card tumbles, how far a large or massive hit's
+ * aftershock runs, how long a big kill rings out before it dies, and how the hit effects grow with damage. Every dial
+ * is read when a hit plays, so an edit applies to the next one. The four buttons hit the middle card of the board on
+ * screen (in a fight or in the Shop) through the same path a real hit takes.
+ */
+const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, string, string]> = {
+  tiltMin: ['Tilt, smallest hit', '°', 'How far the card tips over on the weakest hit.', 'Tumble'],
+  tiltMax: ['Tilt, biggest hit', '°', 'How far it tips at 5,000 damage. Hits in between fall between the two.', 'Tumble'],
+  spinMin: ['Spin, smallest hit', '°', 'How far the card twists flat on the table on the weakest hit.', 'Tumble'],
+  spinMax: ['Spin, biggest hit', '°', 'How far it twists at 5,000 damage.', 'Tumble'],
+  bounce: ['Bounce', '×', 'How far the card lifts toward you on each bounce, at full strength.', 'Tumble'],
+  perspective: ['Depth', 'px', 'Smaller makes the tilt look deeper.', 'Tumble'],
+
+  ringMin: ['Ring-out, smallest hit', 'ms', 'How long the weakest hit keeps rattling.', 'Ring-out'],
+  ringMax: ['Ring-out, biggest hit', 'ms', 'How long a 5,000 damage hit keeps rattling.', 'Ring-out'],
+  freqX: ['Wobble rate, front to back', undefined, 'Wobbles per second, tipping top to bottom. Keep the three rates apart so the card never swings as one clean wobble.', 'Ring-out'],
+  freqY: ['Wobble rate, side to side', undefined, 'Wobbles per second, tipping left to right.', 'Ring-out'],
+  freqZ: ['Wobble rate, spin', undefined, 'Wobbles per second of the flat twist.', 'Ring-out'],
+  blockedStrength: ['Ward-blocked hit', undefined, 'How hard a card rattles when its Ward takes the hit (0 to 1).', 'Ring-out'],
+
+  adjacentShare: ['Large: neighbours', undefined, 'Share of a large hit (150 to 499) its two neighbours feel.', 'Aftershock'],
+  waveShare: ['Massive: nearest card', undefined, 'Share of a massive hit (500+) the nearest card feels. It fades to nothing at the reach.', 'Aftershock'],
+  waveReach: ['Massive: reach', undefined, 'How far a massive hit\'s aftershock runs, in card widths.', 'Aftershock'],
+  waveDelayMs: ['Massive: travel time', 'ms', 'How long the wave takes to cross one card width.', 'Aftershock'],
+
+  waitLarge: ['Death wait at 150', 'ms', 'How long a kill of 150 damage rings out before the death plays.', 'Death wait'],
+  waitMassive: ['Death wait at 500', 'ms', 'The same, at 500 damage.', 'Death wait'],
+  waitMax: ['Death wait at 5,000', 'ms', 'The same, at 5,000 damage and above.', 'Death wait'],
+
+  powerMax: ['Hit effect, biggest hit', '×', 'Size of the spark burst at 5,000 damage. The smallest hit is always 0.9.', 'Hit effects'],
+  dustMedium: ['Dust, medium', '×', 'Dust on a hit of 50 to 149.', 'Hit effects'],
+  dustLarge: ['Dust, large', '×', 'Dust on a hit of 150 to 499.', 'Hit effects'],
+  dustMassive: ['Dust, massive', '×', 'Dust on a hit of 500 and up.', 'Hit effects'],
+  thudGain: ['Massive thud', undefined, 'Loudness of the low thud under a massive hit. 0 turns it off.', 'Hit effects'],
+  shakeOn: ['Massive shake', undefined, 'Whether a massive hit shakes the board.', 'Hit effects'],
+};
+
+const ORDER = Object.keys(SPECS) as (keyof HitClatterConfig)[];
+
+const controls: TunerControl<Extract<keyof HitClatterConfig, string>>[] = ORDER.map((key) => {
+  const [label, unit, hint, group] = SPECS[key];
+  const [min, max, step] = HIT_CLATTER_RANGES[key];
+  if (key === 'shakeOn') {
+    return { key, label, hint, group, kind: 'toggle' as const, min, max, step, onValue: 1, offValue: 0, onOffLabels: ['on', 'off'] as [string, string] };
+  }
+  return { key, label, unit, hint, group, min, max, step };
+});
+
+/** Every card on the board on screen: a fight's units, or the Shop's two rows. */
+function boardOnScreen(): { slots: SlotRect[]; els: Map<string, Element>; slotH: number } {
+  const slots: SlotRect[] = [];
+  const els = new Map<string, Element>();
+  let slotH = 0;
+  for (const [zone, side] of [['tavern', 'enemy'], ['warband', 'player']] as const) {
+    const cards = [...document.querySelectorAll(`[data-zone="${zone}"] .card[data-uid], [data-zone="${zone}"] .unit[data-uid] .card`)];
+    cards.forEach((card, index) => {
+      const uid = card.getAttribute('data-uid') ?? card.closest('[data-uid]')?.getAttribute('data-uid');
+      if (!uid || els.has(uid)) return;
+      const r = card.getBoundingClientRect();
+      if (r.width < 1) return;
+      slots.push({ uid, side, index, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width });
+      // The player wants the `.unit` wrapper; in the Shop there is none, so hand it the card itself.
+      els.set(uid, card.closest('.unit') ?? ({ querySelector: () => card } as unknown as Element));
+      slotH = Math.max(slotH, toStage(r.height));
+    });
+  }
+  return { slots, els, slotH };
+}
+
+function testHit(amount: number): void {
+  const { slots, els, slotH } = boardOnScreen();
+  const row = (side: SlotRect['side']): SlotRect[] => slots.filter((s) => s.side === side);
+  const targets = row('enemy').length ? row('enemy') : row('player');
+  const target = targets[Math.floor(targets.length / 2)];
+  if (!target) return;
+  const from = row(target.side === 'enemy' ? 'player' : 'enemy');
+  const source = from[Math.floor(from.length / 2)];
+  const events: CombatEvent[] = [{ type: 'dmg', target: target.uid, amount, remainingHp: 1, ...(source ? { source: source.uid } : {}) }];
+  playMomentClatter(planClatter(events, 0, 1, slots), {
+    findEl: (uid) => els.get(uid) ?? null,
+    slotH, speed: liveCombatSpeed, baseDelayMs: 0, extras: true,
+    onShake: () => {
+      const app = document.querySelector('.app');
+      if (!app) return;
+      app.classList.add('shaking-crit');
+      window.setTimeout(() => app.classList.remove('shaking-crit'), 300);
+    },
+  });
+}
+
+const actions: TunerAction[] = ([['Small', 20], ['Medium', 100], ['Large', 300], ['Massive', 2000]] as const).map(([name, amount]) => ({
+  label: `▶ ${name} (${amount})`,
+  hint: `Hits the middle card on the board for ${amount}.`,
+  run: () => testHit(amount),
+}));
+
+export const SPEC: TunerSpec<HitClatterConfig> = {
+  id: 'hitclatter',                 // FROZEN: indexes this panel's dragged position in localStorage
+  title: 'Hit Clatter',
+  note: 'dev · next hit · drag',
+  read: getHitClatterConfig,
+  write: (key, value) => setHitClatterValue(key, value),
+  reset: resetHitClatterConfig,
+  defaults: HIT_CLATTER_DEFAULTS,
+  controls,
+  actions,
+};
+
+export function HitClatterTuner(): JSX.Element {
+  return <TunerPanel spec={SPEC} />;
+}

@@ -56,11 +56,11 @@ describe('the live combat speed never writes :root', () => {
 });
 
 describe('which unit animations take the live speed stamp', () => {
-  it('a death, a Rise, a Rebirth and the Duos fly-in do; a plain beat does not', () => {
-    for (const anim of ['dying', 'dying dr', 'dying rising returning', 'reborn', 'reborn rebirthing', 'reborn risetint-blue', 'tagin', 'tagin tagi-3']) {
+  it('a death, a Rise, a Rebirth, a summon and the Duos fly-in do; a plain beat does not', () => {
+    for (const anim of ['dying', 'dying dr', 'dying rising returning', 'reborn', 'reborn rebirthing', 'reborn risetint-blue', 'tagin', 'tagin tagi-3', 'summoned', 'summoned inslot']) {
       expect(isSpeedTimedAnim(anim), anim).toBe(true);
     }
-    for (const anim of ['buffed', 'summoned', 'struck', 'sccast', 'undying', 'tagined', '', undefined, null]) expect(isSpeedTimedAnim(anim), String(anim)).toBe(false);
+    for (const anim of ['buffed', 'struck', 'sccast', 'undying', 'tagined', '', undefined, null]) expect(isSpeedTimedAnim(anim), String(anim)).toBe(false);
   });
 
   it('no source file of the stamp carries a control character (the old regex was written with BACKSPACE where its word boundaries were, and never matched)', () => {

@@ -790,6 +790,59 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
 }
 
 /**
+ * A DEATH THAT ENDS IN A SUMMON NEVER CLOSES ITS SLOT (owner ruling 2026-12-01, R-COMBAT-SLOT-HOLD-01: "there should
+ * never be a closing animation on an event that ultimately results in summoning a minion except for cleave"). Mike's
+ * report was the shape: the Echo minion dies, the warband holds the opening, closes it just before the summon, then
+ * the summon snaps it back open.
+ *
+ * Every non-Rise death whose body later SOURCES a summon (a Deathrattle / Echo summon names the dying body as
+ * `source`, and lands beside it) maps to that first summon. The body's slot is then held — its death fades in place
+ * (`holdslot`), its invisible ghost keeps the width — until that summon lands and takes the slot over in place
+ * (`summoned inslot`). Later summons from the same death genuinely add bodies and open their own slots. Built once
+ * per fight log.
+ */
+export interface SlotSummon { death: number; summon: number }
+const slotSummonMemo = new WeakMap<CombatEvent[], Map<string, SlotSummon>>();
+export function slotSummonsOf(events: CombatEvent[]): Map<string, SlotSummon> {
+  const hit = slotSummonMemo.get(events);
+  if (hit) return hit;
+  const out = new Map<string, SlotSummon>();
+  const pending = new Map<string, number>(); // dead uid -> its death index, awaiting the summon it sources
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]!;
+    if (e.type === 'death' && !e.rise) pending.set(e.target, i);
+    else if (e.type === 'reborn') pending.delete(e.target);
+    else if (e.type === 'summon' && e.source && pending.has(e.source)) {
+      out.set(e.source, { death: pending.get(e.source)!, summon: i });
+      pending.delete(e.source);
+    }
+  }
+  slotSummonMemo.set(events, out);
+  return out;
+}
+/** …except a CLEAVE kill (the same ruling): a death whose killing blow came from a Cleave attacker closes as before. */
+export function killedByCleave(events: CombatEvent[], deathIdx: number, victim: string, cleaves: (uid: string) => boolean): boolean {
+  const step = events[deathIdx]?.step;
+  for (let i = deathIdx - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (step !== undefined && e.step !== undefined && e.step !== step) break;
+    if (e.type === 'dmg' && e.target === victim && typeof e.source === 'string') return cleaves(e.source);
+  }
+  return false;
+}
+/** The held-slot pairs of this log that are not Cleave kills, plus the summon indexes that take a held slot over. */
+function heldSlots(events: CombatEvent[], cleaves: (uid: string) => boolean): { byDead: Map<string, SlotSummon>; bySummon: Set<number> } {
+  const byDead = new Map<string, SlotSummon>();
+  const bySummon = new Set<number>();
+  for (const [uid, s] of slotSummonsOf(events)) {
+    if (killedByCleave(events, s.death, uid, cleaves)) continue;
+    byDead.set(uid, s);
+    bySummon.add(s.summon);
+  }
+  return { byDead, bySummon };
+}
+
+/**
  * The frame to draw from a fold that has consumed `events[0, upto)`. Deaths from *before* the current beat (index <
  * `beatStart`) are removed outright; a minion dying in the current beat is kept one beat (rendered with its death
  * pop, no grey) so the killing blow reads, then it's gone next beat. READ-ONLY on the fold.
@@ -837,6 +890,18 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       if (next?.reborn) risingHeld.add(uid);
     }
   }
+  // A body whose death ends in a summon keeps its (invisible) slot until that summon lands in it
+  // (R-COMBAT-SLOT-HOLD-01, `slotSummonsOf`). The summon itself is processed at `< end`: from that frame on the
+  // summon stands in the slot and the ghost is gone, in one commit, so the row never moves.
+  const slotHeld = new Set<string>();
+  const pairs = slotSummonsOf(events);
+  if (pairs.size > 0) {
+    const byUid = new Map<string, UnitFrame>();
+    for (const u of f.player) byUid.set(u.uid, u);
+    for (const u of f.enemy) byUid.set(u.uid, u);
+    const cleaves = (uid: string): boolean => !!byUid.get(uid)?.keywords.includes('C') || !!CARD_INDEX[byUid.get(uid)?.cardId ?? '']?.keywords?.includes('C');
+    for (const [uid, s] of heldSlots(events, cleaves).byDead) if (gone(uid) && s.summon >= end) slotHeld.add(uid);
+  }
   const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;
   /** One side's bodies to draw: a fresh COPY of each (the fold's own objects are never handed out), stamped with the
    *  live step-counter tallies: its OWN side's death count (Avenge) and the global attack count (Bleed). stepProgress
@@ -846,7 +911,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
     for (const src of arr) {
       let ghost = false;
       if (gone(src.uid)) {
-        if (!dealingSources.has(src.uid) && !risingHeld.has(src.uid)) continue;
+        if (!dealingSources.has(src.uid) && !risingHeld.has(src.uid) && !slotHeld.has(src.uid)) continue;
         ghost = true; // kept ONLY to hold its slot / anchor its FX → invisible
       }
       const u: UnitFrame = { ...src };
@@ -4586,6 +4651,12 @@ export function useCombatReplay(
     // A Rise ATTACKER dying to retaliation gets `returning` too: the fade DELAYS while GSAP pulls the unit
     // back to its slot (see the pull-back in the layout effect), so it dies in place, not mid-lunge.
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
+    // R-COMBAT-SLOT-HOLD-01: a death that ends in a summon holds its slot, and that summon takes it over in place.
+    const cleaver = (uid: string): boolean => {
+      const u = frame.player.find((x) => x.uid === uid) ?? frame.enemy.find((x) => x.uid === uid);
+      return !!u?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(uid) ?? '']?.keywords?.includes('C');
+    };
+    const held = slotSummonsOf(events).size > 0 ? heldSlots(events, cleaver) : null;
     for (let i = currentBeat.start; i < currentBeat.end; i++) {
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
@@ -4597,7 +4668,7 @@ export function useCombatReplay(
         // summon wins regardless of event order (it either survives this guard or overwrites below). Death is
         // exempt (`cls === 'dying'` falls through to the demise block), so a summoned-then-killed unit still
         // reads its death rather than its arrival.
-        if (anims[uid] === 'summoned' && cls !== 'dying') continue;
+        if (anims[uid]?.startsWith('summoned') && cls !== 'dying') continue;
         // A Rise body dies SOFT — `dying rising` fades it in place (no bounce/spin/slot collapse; see
         // styles.css) since its spirit bursts over it and the body re-forms in that same slot next beat.
         if (cls === 'dying') {
@@ -4631,9 +4702,11 @@ export function useCombatReplay(
           } else {
             anims[uid] = cls;
           }
+          // R-COMBAT-SLOT-HOLD-01: a summon will land in this body's place, so its slot never closes (styles.css).
+          if (held?.byDead.get(uid)?.death === i && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
           continue;
         }
-        anims[uid] = cls;
+        anims[uid] = cls === 'summoned' && held?.bySummon.has(i) ? 'summoned inslot' : cls;
       }
     }
   }

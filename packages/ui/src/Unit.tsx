@@ -87,7 +87,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');
   const cls = ['unit', side, u.divineShield ? 'ds' : '', anim ?? ''].filter(Boolean).join(' ');
-  // A death / Rise / Rebirth animation is timed by `--combat-speed` (styles.css). Stamp the LIVE speed on the
+  // A death / Rise / Rebirth / summon animation is timed by `--combat-speed` (styles.css). Stamp the LIVE speed on the
   // unit as it starts, rather than the auto-ramp writing :root every frame (floatConfig.ts "The LIVE speed").
   // The Duos fly-in (`tagin`) too (R-DUOS-HANDOFF-BEAT-01). Which animations: `isSpeedTimedAnim`.
   const speedTimed = isSpeedTimedAnim(anim);

@@ -63,9 +63,9 @@ export const PATCH_NOTES: PatchNote[] = [
         text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
         details: [
           'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
-          'When a minion's Echo summons in its place, its spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
           'A minion with Rise comes back in its own spot without the row jumping.',
-          'Fel Spikes' spot closes smoothly after its last volley.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
           'A row never shows more than seven minions, even when several die at once and one of them summons.',
         ],
       },

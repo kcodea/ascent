@@ -395,7 +395,7 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "another area of some jank is like.... triggering fel spikes with multipliers and enemies dying and whatnot, we want the entire experience to feel really smooth and cleanly" },
       { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (frameOf ghostLeaving, prevBeatStart); packages/ui/src/Unit.tsx (ghostleave class); packages/ui/src/styles.css (.unit.ghostleave)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, Fel Spikes' held slot dropped in one frame after its last volley and three neighbours jumped 65px.',
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, Fel Spikes held slot dropped in one frame after its last volley and three neighbours jumped 65px.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   {
@@ -404,7 +404,7 @@ export const COMBAT_RULES: GameRule[] = [
     statement:
       'Minions already at 0 Health die before anything is summoned beside them, so a row never draws more than its '
       + 'seven slots, even when a volley drops several minions at once and one of them summons. Presentation order only: '
-      + 'the simulation's order and result never change.',
+      + 'the simulation order and result never change.',
     domain: 'combat',
     status: 'approved',
     evidence: [

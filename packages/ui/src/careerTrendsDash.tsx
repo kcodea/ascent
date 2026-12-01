@@ -182,7 +182,7 @@ function Highlight({ label, art, medal, big, name, sub, i }: { label: string; ar
   return (
     <div className="ctd-hl ctd-rise" style={{ '--i': i } as React.CSSProperties}>
       <span className="ctd-hlart" aria-hidden="true">
-        {art ? <img src={art} alt="" draggable={false} decoding="async" loading="lazy" /> : medal ?? <span className="ctd-hlbig">{big}</span>}
+        {art ? <img src={art} alt="" draggable={false} decoding="sync" loading="lazy" /> : medal ?? <span className="ctd-hlbig">{big}</span>}
       </span>
       <span className="ctd-hlbody">
         <span className="ctd-label">{label}</span>
@@ -205,7 +205,7 @@ const RecentGames = memo(function RecentGames({ games, art, onOpen }: { games: r
         const body = (
           <>
             <span className="ctd-gart">
-              {src ? <img src={src} alt="" draggable={false} decoding="async" loading="lazy" /> : <span className="ctd-gnoart">{name.slice(0, 1)}</span>}
+              {src ? <img src={src} alt="" draggable={false} decoding="sync" loading="lazy" /> : <span className="ctd-gnoart">{name.slice(0, 1)}</span>}
               <span className={`ctd-gplace ${placeClass(r.placement)}`}>{r.placement === null ? '-' : r.placement}</span>
             </span>
             <span className={`ctd-gd ${d === null || d === 0 ? '' : d > 0 ? 'up' : 'down'}`}>{d === null ? 'Unrated' : d > 0 ? `+${d}` : d}</span>

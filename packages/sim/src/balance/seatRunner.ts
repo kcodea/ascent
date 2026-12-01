@@ -93,6 +93,43 @@ export function visibleOffersFor(s: RunState, action?: Action): string[] {
 
 const COMBAT_FLOW = new Set<Action['type']>(['faceOmen', 'settleCombat', 'resolveCombat']);
 
+// ───────────────────────────────────────────── the decision seam (RL Phase 0) ─────────────────────────────────────────────
+
+/**
+ * One decision the runner is waiting on: seat `ctx.seatId`'s `pilot` must answer `run` (the LIVE run — read it, never
+ * mutate it). The runners below are GENERATORS that yield one of these per decision and resume with the answer, so the
+ * SAME lobby code can be driven by a synchronous `SeatPilot` (`drive`, which is all `playRecruitTurn` /
+ * `runSelfPlayLobby` / `runPinnedLobby` do) or stepped one action at a time by an external policy (the RL environment,
+ * `balance/rl/`). Added 2026-12-01 for the RL env; behaviour-preserving — the synchronous entry points are thin drivers.
+ */
+export interface DecisionRequest {
+  run: RunState;
+  ctx: SeatContext;
+  pilot: SeatPilot;
+}
+
+/** The answer to a `DecisionRequest`: an action (`null` = end the turn), or the pilot's exception message. */
+export type PilotReply = { action: Action | null } | { error: string };
+
+/** A runner that yields decisions and finally returns `R`. */
+export type DecisionSteps<R> = Generator<DecisionRequest, R, PilotReply>;
+
+/** Answer every decision with `req.pilot.decide` (a throw becomes `{ error }`, exactly as the runner always treated it). */
+export function answerWithPilot(req: DecisionRequest): PilotReply {
+  try {
+    return { action: req.pilot.decide(req.run, req.ctx) };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Run a decision generator to completion, answering each request with `answer`. */
+export function drive<R>(steps: DecisionSteps<R>, answer: (req: DecisionRequest) => PilotReply = answerWithPilot): R {
+  let r = steps.next(undefined as unknown as PilotReply);
+  while (!r.done) r = steps.next(answer(r.value));
+  return r.value;
+}
+
 /**
  * Drive one seat's recruit turn. The pilot never touches the run — every proposal goes through `reduce`, and
  * acceptance is what the engine says it is (a rejected action returns the SAME state reference; the hash is
@@ -105,6 +142,17 @@ export function playRecruitTurn(
   recorder: BalanceRecorder,
   opts: RecruitTurnOptions,
 ): RecruitTurnOutcome {
+  return drive(recruitTurnSteps(run, pilot, ctx, recorder, opts));
+}
+
+/** `playRecruitTurn` as a decision generator: yields once per pilot decision, resumes with the reply. */
+export function* recruitTurnSteps(
+  run: RunState,
+  pilot: SeatPilot,
+  ctx: SeatContext,
+  recorder: BalanceRecorder,
+  opts: RecruitTurnOptions,
+): DecisionSteps<RecruitTurnOutcome> {
   const maxRejections = opts.maxConsecutiveRejections ?? 3;
   const where = `seat ${ctx.seatId} round ${ctx.round}`;
   const lineage: CardLineage = opts.lineage ?? new Map();
@@ -135,12 +183,9 @@ export function playRecruitTurn(
     if (accepted >= opts.maxActionsPerTurn) {
       return { run: s, accepted, failure: `${where}: ${opts.maxActionsPerTurn} accepted actions without ending the turn (pilot ${pilot.id})` };
     }
-    let proposal: Action | null;
-    try {
-      proposal = pilot.decide(s, ctx);
-    } catch (e) {
-      return { run: s, accepted, failure: `${where}: pilot ${pilot.id} threw: ${(e as Error).message}` };
-    }
+    const reply: PilotReply = yield { run: s, ctx, pilot };
+    if ('error' in reply) return { run: s, accepted, failure: `${where}: pilot ${pilot.id} threw: ${reply.error}` };
+    const proposal: Action | null = reply.action;
     // `null` — or an explicit `faceOmen` — ends the turn. Strictly: an open modal is the pilot's to answer.
     // (The reducer lets End Turn escape a stranded `pendingTarget` for a human under the clock; a pilot has no
     // clock and an unanswered aim is a decision it failed to make.)

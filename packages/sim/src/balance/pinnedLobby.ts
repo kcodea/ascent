@@ -41,7 +41,7 @@ import { reduce } from '../reducer';
 import { runTribesForSeed, type RunState } from '../state';
 import { snapshotBoard } from '../snapshot';
 import type { CardLineage } from './effectsFromTransition';
-import { playRecruitTurn } from './seatRunner';
+import { drive, recruitTurnSteps, type DecisionSteps } from './seatRunner';
 import { DEFAULT_MAX_ACTIONS_PER_TURN } from './selfPlayLobby';
 import type { BalanceRecorder, ExperimentIdentity, ExperimentManifest, LobbyRecord, RoundRecord, RunRecord, SeatContext, SeatPilot } from './types';
 
@@ -125,6 +125,17 @@ export function runPinnedLobby(
   recorder: BalanceRecorder,
   identity: ExperimentIdentity,
 ): LobbyRecord {
+  return drive(pinnedLobbySteps(manifest, seed, pilot, recorder, identity));
+}
+
+/** `runPinnedLobby` as a decision generator (RL Phase 0, 2026-12-01) — see `selfPlayLobbySteps`. Only seat 0 decides. */
+export function* pinnedLobbySteps(
+  manifest: ExperimentManifest,
+  seed: number,
+  pilot: SeatPilot,
+  recorder: BalanceRecorder,
+  identity: ExperimentIdentity,
+): DecisionSteps<LobbyRecord> {
   const setId = manifest.setId;
   const rules = { ...DEFAULT_LOBBY_RULES, ...(manifest.maxRounds !== undefined ? { maxRounds: manifest.maxRounds } : {}) };
   const maxActionsPerTurn = manifest.maxActionsPerTurn ?? DEFAULT_MAX_ACTIONS_PER_TURN;
@@ -208,7 +219,7 @@ export function runPinnedLobby(
     // The board the paired seat brings — the very one `faceOmen` will serve (`lobbyOpponentBoard` makes the same
     // call). Remembered only AFTER the fight resolves, below.
     const foe = playerOpponent(lobby);
-    const turn = playRecruitTurn(run, pilot, { seatId: 's0', round, scoutedOpponent: null, ...scout }, rec, { maxActionsPerTurn, lobbyId, deferFight: false, lineage });
+    const turn = yield* recruitTurnSteps(run, pilot, { seatId: 's0', round, scoutedOpponent: null, ...scout }, rec, { maxActionsPerTurn, lobbyId, deferFight: false, lineage });
     run = turn.run;
     if (turn.failure) { fail(turn.failure); break; }
     if (run.phase !== 'combat' || !run.lastCombat) { fail(`round ${round}: End Turn did not resolve a fight (phase ${run.phase})`); break; }

@@ -385,12 +385,10 @@ const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t =
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
 /**
- * QUEST, THE MINION KEYWORD: fold a Quest minion's LIVE counter into its text, on every surface (the post-pass of
- * `liveCardText`, so the shop, board, hand, Discover, end screen and the combat `Unit` all print it).
+ * QUEST, THE MINION KEYWORD: a Quest minion's live text on every surface (the post-pass of
+ * `liveCardText`, so the shop, board, hand, Discover, end screen and the combat `Unit` all agree).
  *
- * The card's text is authored `**Quest:** play **6** Beasts. **Reward:** ...`; this prints
- * `**Quest:** play **6** Beasts. (**4/6**) **Reward:** ...`, the counter right after the goal (before `**Reward:**`,
- * or at the end when the text has no Reward line). A copy that has not entered the board yet reads 0. An `ownType`
+ * The live count is NOT printed in the text (owner 2026-11-30): the Quest tally badge under the minion shows it. An `ownType`
  * goal's "minions of its type" becomes the type this copy rolled. Once the Quest has PAID, everything from
  * `**Quest:**` on is replaced by "**Quest:** complete." (an evolve needs nothing here: the minion is its new form
  * and prints that form's own text). Returns `text` untouched for a card with no Quest.
@@ -402,9 +400,9 @@ export function minionQuestText(cardId: string, text: string, p: MinionQuestText
   if (p.minionQuestDone) return at < 0 ? text : `${text.slice(0, at)}**Quest:** complete.`;
   let out = text;
   if (q.goal.kind === 'play' && q.goal.ownType && p.minionQuestTribe) out = out.replace(MINION_QUEST_OWN_TYPE, minionQuestPlural(p.minionQuestTribe));
-  const counter = `(**${Math.min(Math.max(0, p.minionQuestProgress ?? 0), q.goal.count)}/${q.goal.count}**)`;
-  const reward = out.indexOf('**Reward:**');
-  return reward >= 0 ? `${out.slice(0, reward).trimEnd()} ${counter} ${out.slice(reward)}` : `${out.trimEnd()} ${counter}`;
+  // No x/y counter in the text (owner 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a
+  // tracker at the bottom"): the Quest tally badge under the minion carries the live count on every surface.
+  return out;
 }
 
 /**

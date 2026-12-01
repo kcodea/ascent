@@ -925,15 +925,16 @@ export const TEXT_RULES: GameRule[] = [
   // ── The Quest tally (owner, session of 2026-11-29 and 2026-11-30) ──
   {
     id: "R-MINIONQUEST-TALLY-01",
-    title: "A Quest minion wears its tally under the card, like Avenge and the other counters",
-    statement: "A Quest minion on your board shows its count under the card as current / goal, on the same counter Avenge and the other meters use, starting at 0. In a fight it moves on each count. A copy that does not track wears none: a card in hand or in the Shop, a summoned or Risen copy, a body that died. A paid Quest wears none. The count printed in the card text is unchanged.",
+    title: "A Quest minion's count shows on its tally under the card, never in the card text",
+    statement: "A Quest minion on your board shows its count under the card as current / goal, on the same counter Avenge and the other meters use, starting at 0. In a fight it moves on each count. A copy that does not track wears none: a card in hand or in the Shop, a summoned or Risen copy, a body that died. A paid Quest wears none. The card text prints no (n/N) counter on any surface: the tally is the only place the count shows. The text still names the type a \"minions of its type\" Quest rolled, and once paid the Quest part reads \"Quest: complete.\". This is the owner's explicit exception to the CLAUDE.md rule that card text shows the current value: for a Quest minion, the tally is the current-value display.",
     domain: "text",
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
-      { kind: "code", ref: "packages/ui/src/cardText.ts stepProgress; packages/ui/src/instView.ts; packages/ui/src/Unit.tsx; packages/ui/src/styles.css .stepcounter.questdone" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "quest minions dont need to show the x/y in the body since they will have a tracker at the bottom" },
+      { kind: "code", ref: "packages/ui/src/cardText.ts stepProgress, minionQuestText (no counter in the text); packages/ui/src/instView.ts; packages/ui/src/Unit.tsx; packages/ui/src/styles.css .stepcounter.questdone" },
     ],
-    currentBehaviour: "Built 2026-11-29 and 2026-11-30 (Cascades, not live). The owner has not seen it yet.",
-    enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx"], lastVerifiedAt: "2026-11-29" },
+    currentBehaviour: "Built 2026-11-29 and 2026-11-30 (Cascades, not live). The text counter was removed 2026-11-30. Known gap: the tally draws only on the Shop board and on a tracking combat body, so a copy that carries progress off the board (a Gilded copy made by a triple, which goes to hand with the highest progress of its three) shows its count nowhere until it is played.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx", "packages/ui/src/cascadesBeastsText.test.ts", "packages/ui/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
 ];

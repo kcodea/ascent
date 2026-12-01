@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 /**
- * QUEST, THE MINION KEYWORD: the live counter prints on BOTH text chains (the live-text hard rule).
+ * QUEST, THE MINION KEYWORD: the text on BOTH text chains carries NO "(n/N)" counter (owner 2026-11-30: "quest
+ * minions dont need to show the x/y in the body since they will have a tracker at the bottom"). The live count is
+ * the Quest tally under the minion (`questTally.test.tsx`); the text still renames an `ownType` goal to the rolled
+ * type and becomes "Quest: complete." once paid.
  *
- *  - `liveCardText` / `liveBoardView` (shop, board, hand, Discover, end screen): the board card's own counter.
- *  - `Unit` (combat): the counter seeded from the snapshot, then moved by each `minionQuestProgress` event the real
- *    fight logs, through the real replay fold. Mounted under jsdom, so this is the text the player actually sees.
+ *  - `liveCardText` / `liveBoardView` (shop, board, hand, Discover, end screen).
+ *  - `Unit` (combat): moved by each `minionQuestProgress` event the real fight logs, through the real replay fold.
+ *    Mounted under jsdom, so this is the text the player actually sees.
  * Also pinned: the two Quest events are silent riders (they never form or split a beat).
  */
 import { afterAll, describe, expect, it } from 'vitest';
@@ -59,25 +62,26 @@ const renderUnit = (u: UnitFrame, run: RunState): string => {
 };
 
 describe('minion Quest text: the shop chain (liveCardText)', () => {
-  it('prints the live counter after the goal, before the Reward line', () => {
-    expect(liveCardText('uq_play', bag({ minionQuestProgress: 4 })).text).toBe('**Quest:** play **6** Beasts. (**4/6**) **Reward:** get **Griff**.');
+  it('prints no counter: the text is the authored text at any count', () => {
+    expect(liveCardText('uq_play', bag({ minionQuestProgress: 4 })).text).toBe(QUEST.text);
   });
-  it('a copy that has not entered the board (shop, hand, Discover) reads 0', () => {
-    expect(liveCardText('uq_play', bag()).text).toContain('(**0/6**)');
+  it('a copy that has not entered the board (shop, hand, Discover) prints no counter either', () => {
+    expect(liveCardText('uq_play', bag()).text).toBe(QUEST.text);
+    expect(liveCardText('uq_play', bag()).text).not.toContain('0/6');
   });
-  it('the Gilded text carries the same counter', () => {
-    expect(liveCardText('uq_play', bag({ golden: true, minionQuestProgress: 5 })).goldenText).toBe('**Quest:** play **6** Beasts. (**5/6**) **Reward:** get a Gilded **Griff**.');
+  it('the Gilded text prints no counter', () => {
+    expect(liveCardText('uq_play', bag({ golden: true, minionQuestProgress: 5 })).goldenText).toBe(QUEST.goldenText);
   });
   it('once paid, the Quest line is replaced and whatever stood before it stays', () => {
     expect(liveCardText('uq_dmg', bag({ minionQuestProgress: 6, minionQuestDone: true })).text).toBe('**Taunt.** **Quest:** complete.');
   });
   it('an ownType goal prints the type the copy rolled', () => {
-    expect(liveCardText('uq_own', bag()).text).toContain('play **6** minions of its type. (**0/6**)');
-    expect(liveCardText('uq_own', bag({ minionQuestTribe: 'dwarf', minionQuestProgress: 2 })).text).toContain('play **6** Dwarves. (**2/6**)');
+    expect(liveCardText('uq_own', bag()).text).toBe(OWN.text);
+    expect(liveCardText('uq_own', bag({ minionQuestTribe: 'dwarf', minionQuestProgress: 2 })).text).toBe('**Quest:** play **6** Dwarves. **Reward:** get a **Triple Reward**.');
   });
-  it('the board view reads the board card\'s own counter', () => {
+  it('the board view prints no counter for a board card partway through (the Shop board tally shows it: questTally.test)', () => {
     const view = liveBoardView(boardCard('uq_play', { minionQuestOwner: 'b1', minionQuestProgress: 3 }), createRun(7));
-    expect(view.text).toContain('(**3/6**)');
+    expect(view.text).toBe(QUEST.text);
   });
   it('leaves a card with no Quest alone', () => {
     expect(minionQuestText('uq_big', BIG.text, { minionQuestProgress: 3 })).toBe(BIG.text);
@@ -93,12 +97,13 @@ describe('minion Quest text: the combat chain (Unit) follows the fight', () => {
   const unitAt = (upto: number): UnitFrame => computeFrame(fight.initial, events, upto, upto, names).player[0]!;
   const after = (pred: (e: CombatEvent) => boolean): number => events.findIndex(pred) + 1;
 
-  it('starts at the seeded counter, ticks on its own hits, then becomes its new form', () => {
+  it('prints no counter as it ticks on its own hits, then becomes its new form', () => {
     const run = createRun(7);
-    expect(renderUnit(unitAt(0), run)).toBe(plainOf('**Taunt.** **Quest:** this deals **6** damage. (**0/6**) **Reward:** evolve.'));
+    expect(renderUnit(unitAt(0), run)).toBe(plainOf(DMG.text));
     const firstTick = after((e) => e.type === 'minionQuestProgress');
     expect(firstTick).toBeGreaterThan(0);
-    expect(renderUnit(unitAt(firstTick), run)).toContain('(3/6)');
+    expect(unitAt(firstTick).minionQuestProgress, 'the count moved (the tally shows it)').toBe(3);
+    expect(renderUnit(unitAt(firstTick), run)).toBe(plainOf(DMG.text));
     const evolved = after((e) => e.type === 'ascend');
     expect(evolved).toBeGreaterThan(firstTick);
     // The evolve is a flip: the unit keeps its old face (Quest paid) until the flip is edge-on (`evolveHold.ts`).

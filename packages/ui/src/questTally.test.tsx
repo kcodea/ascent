@@ -12,7 +12,7 @@ import { instView, liveBoardView } from './instView';
 import { cardViewEqual } from './cardViewEqual';
 import { Unit } from './Unit';
 import { useGame } from './store';
-import { mount } from './renderedText.mount';
+import { descTextOf, mount, plainOf } from './renderedText.mount';
 import { computeFrame, type UnitFrame } from './useCombatReplay';
 import { replayOrder } from './choreo/replayOrder';
 
@@ -78,8 +78,10 @@ describe('Quest tally: the Shop chain (instView)', () => {
     const inHand = instView(boardCard('qt_play', { minionQuestOwner: 'b1', minionQuestProgress: 5 }), 1, undefined, 0, 0, 0, 0, 0, 0, 0, 1, 0, undefined, undefined, { inHand: true } as never);
     expect(inHand.stepProgress).toBeUndefined();
   });
-  it('the count in the card text is unchanged', () => {
-    expect(onBoard(boardCard('qt_play', { minionQuestOwner: 'b1', minionQuestProgress: 5 })).text).toContain('(**5/6**)');
+  it('the tally is the only count: the card text prints no (n/N) (owner 2026-11-30)', () => {
+    const v = onBoard(boardCard('qt_play', { minionQuestOwner: 'b1', minionQuestProgress: 5 }));
+    expect(v.stepProgress).toEqual({ current: 5, total: 6, quest: true });
+    expect(v.text).toBe(QUEST.text);
   });
 });
 
@@ -112,9 +114,13 @@ describe('Quest tally: combat (Unit) ticks live and leaves a body that stops tra
     expect(done).toBeGreaterThan(ticks[2]!); // staged after the hit that filled it: the full tally reads first
     expect(tallyOf(unitAt(done), createRun(7))).toBeNull();
   });
-  it('a body that stopped tracking (it died, or it is a summoned copy) wears none, and its text keeps the count', () => {
+  it('a body that stopped tracking (it died, or it is a summoned copy) wears none, and its text prints no count', () => {
     const u: UnitFrame = { ...unitAt(ticks[0]!), minionQuestStopped: true };
     expect(tallyOf(u, createRun(7))).toBeNull();
-    expect(m.container.textContent).toContain('(3/9)');
+    expect(descTextOf(m.container)).not.toContain('3/9');
+  });
+  it('a tracking body shows n/N in its tally, never in its text', () => {
+    expect(tallyOf(unitAt(ticks[0]!), createRun(7))).toBe('3/9');
+    expect(descTextOf(m.container)).toBe(plainOf(DMG.text));
   });
 });

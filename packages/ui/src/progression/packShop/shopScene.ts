@@ -343,7 +343,7 @@ const STOCK_LABEL = { packH: 400, font: 21, gap: 0.04, numberFill: 0xffe08a } as
  * `fade`: frames it takes to come, and to go, the same curve both ways (Mike: "have it fade in in the same way it fades out
  * after hover").
  */
-const EYE = { src: '/medallions/watcher.webp', size: 62, up: 5, right: 10, hit: 0.5, grow: 1.16, fade: 14 } as const;
+const EYE = { src: '/medallions/watcher.webp', size: 62, up: 12, right: 10, hit: 0.5, grow: 1.16, fade: 14 } as const;
 /** A press that travels no further than this (canvas px) is a click: past it a right press is a slide of the rack. */
 export const INSPECT_SLOP = 8;
 const TAG_FONT = 0.0525; // owner 2026-11-25: "make the tag smaller by 30%" (was 0.075)
@@ -1370,7 +1370,8 @@ class ShopSceneImpl implements ShopScene {
     const s = this.hoverSlot;
     if (s < 0 || this.slotId[s] === null) return -1;
     const e = this.eyes[s]!;
-    return e.visible && Math.abs(x - e.position.x) <= r && Math.abs(y - e.position.y) <= r ? s : -1;
+    const dy = y - e.position.y; // (further down than up: no gap between it and the pack for the hover to fall through)
+    return e.visible && Math.abs(x - e.position.x) <= r && dy >= -r && dy <= r * 1.5 ? s : -1;
   }
 
   /** The pack under canvas point (x, y), on the shelf (its eye counts) or in the hand, into `press`. False with none. */

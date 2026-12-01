@@ -64,7 +64,7 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Rounds 7, 8 and 9 each count the same. No other round counts.',
           'Run Strength is unchanged and still sits beside it.',
-          'A game that ended before round 7 has no Mid Game Strength and shows Run Strength alone.',
+          'A game that ended before round 9 has no Mid Game Strength. It shows greyed out.',
           'In games finished before this update, your own Mid Game Strength shows and other players show Run Strength only.',
         ],
       },

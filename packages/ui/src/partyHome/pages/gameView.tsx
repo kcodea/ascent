@@ -148,7 +148,8 @@ export const GameList = memo(function GameList({ items, selected, onPick, label,
   );
 });
 
-export interface GameFact { label: string; value: ReactNode; tip?: string }
+/** `muted` greys the tile out: a fact the game does not have (a run that ended before round 9 has no Mid Game Strength). */
+export interface GameFact { label: string; value: ReactNode; tip?: string; muted?: boolean }
 
 export interface GameDetailProps {
   place: number | null;
@@ -229,9 +230,10 @@ export function RunBuffsButton({ rows: given, who }: { rows: readonly BuffRow[];
 }
 
 /** One fact tile (the kit's), with the game's hover tip when it has one. */
-function Fact({ label, children, tip }: { label: string; children: ReactNode; tip?: string }) {
+function Fact({ label, children, tip, muted }: { label: string; children: ReactNode; tip?: string; muted?: boolean }) {
   const tile = <PhFact label={label} value={children} />;
-  return tip ? <span className="gtip rgp-tip" data-tip={tip}>{tile}</span> : tile;
+  if (!tip) return muted ? <span className="rgp-muted">{tile}</span> : tile;
+  return <span className={`gtip rgp-tip${muted ? ' rgp-muted' : ''}`} data-tip={tip}>{tile}</span>;
 }
 
 const NO_MINIONS: never[] = [];
@@ -306,7 +308,7 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
       </header>
 
       <div className="rgp-facts">
-        {p.facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip}>{f.value}</Fact>)}
+        {p.facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip} muted={f.muted}>{f.value}</Fact>)}
         {p.notice}
         {p.buffs && !seat && <RunBuffsButton rows={p.buffs} who={p.who} />}
       </div>

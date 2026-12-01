@@ -15482,6 +15482,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .lp-tile-strength .lp-ts-mid { font-size: min(15px, 6.6cqi); }
 .lp-tile-strength .lp-ts-mid b { font-size: min(22px, 9.7cqi); }
 .lp-tile-strength b { margin-left: 6px; font-weight: 900; font-size: 22px; color: var(--ui-title); }
+/* A run that ended before round 9 has no Mid Game Strength: the line is greyed out (owner 2026-12-01). */
+.lp-tile-strength .lp-ts-mid.none, .lp-tile-strength .lp-ts-mid.none b { color: rgba(244, 238, 226, 0.42); }
 /* Two named numbers (2026-11-20): Mid Game Strength (Relevant Strength until 2026-12-01) is the headline, Run Strength the smaller second. */
 .lp-tile-strength .lp-ts-run { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
 .lp-tile-strength .lp-ts-run b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }

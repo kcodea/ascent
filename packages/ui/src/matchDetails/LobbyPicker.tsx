@@ -23,7 +23,7 @@ import { RuneEmblem } from '../RuneEmblem';
 import { opponentSkins } from '../skins/skins';
 import { SeatPortrait } from './MatchScoreboard';
 import { SeatAncientBadge } from './SeatPower';
-import { MID_GAME_STRENGTH_LABEL, RUN_STRENGTH_LABEL, ordinalOf, seatStrengthParts, strengthLabel } from './matchDetailsText';
+import { MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, RUN_STRENGTH_LABEL, ordinalOf, seatStrengthParts, strengthLabel } from './matchDetailsText';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /** The seat's place as a real place: "1st" ... "8th", or "Still in" for a seat standing when your game ended whose
@@ -183,10 +183,12 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
                 A part the seat lacks is omitted; a seat with neither shows nothing. */}
             {(() => {
               const p = seatStrengthParts(seat);
-              if (p.mid === null && p.run === null) return null;
+              if (p.mid === null && !p.midShort && p.run === null) return null;
               return (
                 <span className="lp-tile-strength" aria-hidden="true">
                   {p.mid !== null && <span className="lp-ts-mid">{MID_GAME_STRENGTH_LABEL} <b>{p.mid}</b></span>}
+                  {/* A run that ended before round 9: the same line, greyed out, no number (owner 2026-12-01). */}
+                  {p.midShort && <span className="lp-ts-mid none">{MID_GAME_STRENGTH_LABEL} <b>{MID_GAME_NONE_VALUE}</b></span>}
                   {p.run !== null && <span className="lp-ts-run">{RUN_STRENGTH_LABEL} <b>{p.run}</b></span>}
                 </span>
               );

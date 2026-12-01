@@ -239,18 +239,21 @@ export function boardPctAtRound(board: BoardSnapshot, round: number, hist: Stren
  * equally weighed between turns 7 8 and 9"). The rounds it reads, each with the same weight.
  */
 export const MID_GAME_ROUNDS: readonly number[] = [7, 8, 9];
+/** The round a run must reach to have a Mid Game Strength (owner 2026-12-01: "a run that does not reach round 9 should
+ *  not get a mid game strength. it should show as greyed out instead"). */
+export const MID_GAME_LAST_ROUND = 9;
 
 /**
- * The PLAIN mean of the per-round board percentiles on `MID_GAME_ROUNDS`, rounded to 1..100. Rounds outside 7-9 are
- * ignored and a round given twice counts once (the last entry wins). Null when fewer than `need` of the three rounds
- * are present: the default 1 serves a game that ended on round 7 or 8 (it averages the mid game rounds it played).
- * It is an average of ranks, NOT ranked again among games: measured on the live pool 2026-12-01 it stays within 9
- * points of its own rank (the top tenth of games starts at 85, not 90).
+ * The PLAIN mean of the per-round board percentiles on `MID_GAME_ROUNDS`, rounded to 1..100. Null unless ALL THREE
+ * rounds are present: a run that did not reach round 9 has no Mid Game Strength (never an average of the one or two
+ * mid game rounds it did play). Rounds outside 7-9 are ignored and a round given twice counts once (the last entry
+ * wins). It is an average of ranks, NOT ranked again among games: measured on the live pool 2026-12-01 it stays
+ * within 9 points of its own rank (the top tenth of games starts at 85, not 90).
  */
-export function midGameStrengthOf(rounds: readonly { round: number; value: number }[], need = 1): number | null {
+export function midGameStrengthOf(rounds: readonly { round: number; value: number }[]): number | null {
   const byRound = new Map<number, number>();
   for (const r of rounds) if (MID_GAME_ROUNDS.includes(r.round) && Number.isFinite(r.value)) byRound.set(r.round, r.value);
-  if (byRound.size === 0 || byRound.size < need) return null;
+  if (byRound.size < MID_GAME_ROUNDS.length) return null;
   let sum = 0;
   for (const v of byRound.values()) sum += v;
   return clampPct(sum / byRound.size);

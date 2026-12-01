@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardSnapshot } from '../snapshot';
 import {
-  MID_GAME_ROUNDS, STRENGTH_REF_VERSION, boardPctAtRound, midGameStrengthOf, percentileOf,
+  MID_GAME_LAST_ROUND, MID_GAME_ROUNDS, STRENGTH_REF_VERSION, boardPctAtRound, midGameStrengthOf, percentileOf,
   type StrengthHistogram,
 } from './boardStrength';
 
@@ -14,7 +14,7 @@ const hist: StrengthHistogram = {
 
 /**
  * MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "Lets instead call it Mid game strength and have it
- * equally weighed between turns 7 8 and 9").
+ * equally weighed between turns 7 8 and 9"; "a run that does not reach round 9 should not get a mid game strength").
  */
 describe('mid game strength', () => {
   const rounds = (...vs: [number, number][]) => vs.map(([round, value]) => ({ round, value }));
@@ -35,9 +35,11 @@ describe('mid game strength', () => {
     expect(midGameStrengthOf([...rounds([1, 100], [6, 100]), ...mid, ...rounds([10, 1], [15, 1])])).toBe(50);
   });
 
-  it('a game that ended on round 7 or 8 averages the mid game rounds it played', () => {
-    expect(midGameStrengthOf(rounds([5, 90], [6, 90], [7, 30]))).toBe(30);
-    expect(midGameStrengthOf(rounds([7, 30], [8, 60]))).toBe(45);
+  it('a run that did not reach round 9 has none: never an average of the mid game rounds it did play', () => {
+    expect(MID_GAME_LAST_ROUND).toBe(9);
+    expect(midGameStrengthOf(rounds([5, 90], [6, 90], [7, 30]))).toBeNull(); // ended on round 7
+    expect(midGameStrengthOf(rounds([7, 30], [8, 60]))).toBeNull(); // ended on round 8
+    expect(midGameStrengthOf(rounds([7, 30], [8, 60], [9, 90]))).toBe(60); // reached round 9
   });
 
   it('a game with no round 7, 8 or 9 has none', () => {
@@ -46,20 +48,23 @@ describe('mid game strength', () => {
     expect(midGameStrengthOf(rounds([10, 80], [12, 80]))).toBeNull();
   });
 
-  it('a round given twice counts once, and a broken value is skipped', () => {
-    expect(midGameStrengthOf(rounds([7, 20], [7, 40], [8, 60]))).toBe(50);
-    expect(midGameStrengthOf(rounds([7, Number.NaN], [8, 60]))).toBe(60);
+  it('any one of the three rounds missing means none', () => {
+    expect(midGameStrengthOf(rounds([8, 60], [9, 90]))).toBeNull();
+    expect(midGameStrengthOf(rounds([7, 60], [9, 90]))).toBeNull();
+    expect(midGameStrengthOf(rounds([7, 60], [8, 90], [10, 90]))).toBeNull();
   });
 
-  it('can require all three rounds', () => {
-    expect(midGameStrengthOf(rounds([7, 30], [8, 60]), 3)).toBeNull();
-    expect(midGameStrengthOf(rounds([7, 30], [8, 60], [9, 90]), 3)).toBe(60);
+  it('a round given twice counts once, and a broken value does not count as a round', () => {
+    expect(midGameStrengthOf(rounds([7, 20], [7, 40], [8, 60], [9, 80]))).toBe(60); // 40, 60, 80
+    expect(midGameStrengthOf(rounds([7, 20], [7, 40], [8, 60]))).toBeNull(); // two entries for round 7 are still one round
+    expect(midGameStrengthOf(rounds([7, Number.NaN], [8, 60], [9, 60]))).toBeNull();
   });
 
   it('stays inside 1..100 and rounds to a whole number', () => {
     expect(midGameStrengthOf(rounds([7, 100], [8, 100], [9, 100]))).toBe(100);
     expect(midGameStrengthOf(rounds([7, 1], [8, 1], [9, 1]))).toBe(1);
-    expect(midGameStrengthOf(rounds([7, 1], [8, 2]))).toBe(2); // 1.5 rounds up
+    expect(midGameStrengthOf(rounds([7, 1], [8, 1], [9, 2]))).toBe(1); // 1.33
+    expect(midGameStrengthOf(rounds([7, 1], [8, 2], [9, 2]))).toBe(2); // 1.67
   });
 });
 

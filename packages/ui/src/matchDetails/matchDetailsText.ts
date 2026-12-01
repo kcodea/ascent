@@ -67,6 +67,11 @@ export const GAME_STRENGTH_TIP = "How strong your board was across the whole gam
  *  replaced Relevant Strength (2026-11-20 to 2026-12-01), which no screen shows any more. */
 export const MID_GAME_STRENGTH_LABEL = 'Mid Game Strength';
 export const MID_GAME_STRENGTH_TIP = "How strong this player's boards were on rounds 7, 8 and 9, compared with everyone else's. Each of the three rounds counts the same.";
+/** A run that did not reach round 9 has no Mid Game Strength: the recap shows the label greyed out with this in place
+ *  of the number (owner 2026-12-01: "it should show as greyed out instead"). A plain hyphen, the game's "no value". */
+export const MID_GAME_NONE_VALUE = '-';
+export const MID_GAME_NONE_LABEL = `No ${MID_GAME_STRENGTH_LABEL}`;
+export const MID_GAME_NONE_TIP = 'This run ended before round 9, so it has no Mid Game Strength.';
 /** RUN STRENGTH: the whole-run number (the old "Game strength"), shown second and smaller. */
 export const RUN_STRENGTH_LABEL = 'Run Strength';
 export const RUN_STRENGTH_TIP = "How strong this player's whole run was, compared with every other run.";
@@ -74,31 +79,36 @@ export const RUN_STRENGTH_TIP = "How strong this player's whole run was, compare
 export const ROUND_STRENGTH_LABEL = `${GAME_STRENGTH_LABEL} by round`;
 export const ROUND_STRENGTH_TIP = "How strong each round's board was, compared with everyone else's board that round. Rounds 7, 8 and 9 make Mid Game Strength.";
 
-/** The two numbers a seat shows: Mid Game Strength (`midStrength`: rounds 7, 8 and 9) and Run Strength (the seat's
- *  whole-run `strength`). Either is null when absent; neither is ever put in the other's place. */
-export function seatStrengthParts(seat: Pick<MatchSeat, 'strength' | 'midStrength'>): { mid: number | null; run: number | null } {
-  return {
-    mid: typeof seat.midStrength === 'number' ? seat.midStrength : null,
-    run: typeof seat.strength === 'number' ? seat.strength : null,
-  };
+/** What a seat shows: Mid Game Strength (`midStrength`: rounds 7, 8 and 9), or `midShort` when its run ended before
+ *  round 9 (shown greyed out, no number), and Run Strength (the seat's whole-run `strength`). A missing number is
+ *  null; neither is ever put in the other's place. */
+export function seatStrengthParts(seat: Pick<MatchSeat, 'strength' | 'midStrength' | 'midShort'>): { mid: number | null; midShort: boolean; run: number | null } {
+  const mid = typeof seat.midStrength === 'number' ? seat.midStrength : null;
+  return { mid, midShort: mid === null && seat.midShort === true, run: typeof seat.strength === 'number' ? seat.strength : null };
 }
 
-/** "Mid Game Strength 90 · Run Strength 40" (either part dropped when null), or null when neither exists. */
-export function strengthLabel(seat: Pick<MatchSeat, 'strength' | 'midStrength'>, sep = ' · '): string | null {
-  const { mid, run } = seatStrengthParts(seat);
-  const bits = [mid !== null ? `${MID_GAME_STRENGTH_LABEL} ${mid}` : '', run !== null ? `${RUN_STRENGTH_LABEL} ${run}` : ''].filter(Boolean);
+/** "Mid Game Strength 90 · Run Strength 40" (a missing part dropped; "No Mid Game Strength" for a run that ended before
+ *  round 9), or null when the seat shows nothing. */
+export function strengthLabel(seat: Pick<MatchSeat, 'strength' | 'midStrength' | 'midShort'>, sep = ' · '): string | null {
+  const { mid, midShort, run } = seatStrengthParts(seat);
+  const bits = [
+    mid !== null ? `${MID_GAME_STRENGTH_LABEL} ${mid}` : midShort ? MID_GAME_NONE_LABEL : '',
+    run !== null ? `${RUN_STRENGTH_LABEL} ${run}` : '',
+  ].filter(Boolean);
   return bits.length ? bits.join(sep) : null;
 }
 
-/** The game page's header facts: the record's own seat's Mid Game Strength, then the run's Run Strength. */
+/** The game page's header facts: the record's own seat's Mid Game Strength (greyed out, `muted`, when the game ended
+ *  before round 9), then the run's Run Strength. */
 export function headerStrengthFacts(
   record: MatchDetails | null | undefined,
   runStrength: number | null | undefined,
-): { label: string; value: number; tip: string }[] {
+): { label: string; value: number | string; tip: string; muted?: true }[] {
   const self = record?.seats.find((s) => s.self);
-  const mid = self ? seatStrengthParts(self).mid : null;
+  const parts = self ? seatStrengthParts(self) : null;
   return [
-    ...(mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: mid, tip: MID_GAME_STRENGTH_TIP }] : []),
+    ...(parts && parts.mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: parts.mid, tip: MID_GAME_STRENGTH_TIP }] : []),
+    ...(parts?.midShort ? [{ label: MID_GAME_STRENGTH_LABEL, value: MID_GAME_NONE_VALUE, tip: MID_GAME_NONE_TIP, muted: true as const }] : []),
     ...(runStrength != null ? [{ label: RUN_STRENGTH_LABEL, value: runStrength, tip: RUN_STRENGTH_TIP }] : []),
   ];
 }

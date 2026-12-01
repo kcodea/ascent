@@ -149,6 +149,8 @@ body:has(.mdd-scrim) .cv2-rune-tip { z-index: 580; }
 .mds-strength-v { font-family: var(--font-ui); font-weight: 900; font-size: 16px; color: #ffd66b; font-variant-numeric: tabular-nums; }
 /* Two named numbers (2026-11-20): Mid Game Strength (Relevant Strength until 2026-12-01) first and larger, Run Strength smaller beside it. */
 .mds-strength { flex-direction: row; align-items: center; gap: 6px; }
+/* A run that ended before round 9 has no Mid Game Strength: its pill is greyed out (owner 2026-12-01). */
+.mds-str-part.none .mds-strength-v { color: rgba(255, 255, 255, 0.38); background: transparent; border-color: rgba(255, 255, 255, 0.14); }
 .mds-str-part.run .mds-strength-v { font-size: 12px; font-weight: 800; padding: 1px 6px; color: rgba(255, 214, 107, 0.75); background: transparent; border-color: rgba(255, 214, 107, 0.2); }
 .mds-status { padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.12); }
 .mds-status.winner { border-color: rgba(255, 214, 107, 0.55); }

@@ -371,6 +371,9 @@ html[data-touch-small] .rgp-lobby { padding: calc(8 * var(--phu)) calc(24 * var(
 /* ROUND 12. The hover bubble is laid out even while invisible, and on a phone the Game strength one was wider than the
    column: that alone gave Ranked games a sideways scroll. Off the layout on a phone (no hover there; `:hover` rules are wrapped in a hover media query by the build). */
 html[data-touch-small] .rgp-tip.gtip[data-tip]:not(.tt-on)::after { display: none; }
+/* A fact the game does not have (no Mid Game Strength: the run ended before round 9) is greyed out. The tile is dimmed,
+   not its wrapper, so the hover tip stays at full strength. */
+.rgp-muted > * { opacity: 0.45; }
 
 /* ROUND 13, THE TYPE FLOOR: no text under the kit's smallest size (--ph-t1: 9 real px at 1366, 11 on a phone). The classic
    px or smaller sizes these pieces carry lift to it, in the shared detail too. */

@@ -3,7 +3,7 @@ import { parseCosmeticSnapshot, type RunCosmeticSnapshot } from '@game/progressi
 import type { BoardSnapshot } from '../snapshot';
 import { driverFor, type LobbySeatState, type RunLobby } from './runLobby';
 import type { PreparedBoard } from './types';
-import { MID_GAME_ROUNDS, boardPctAtRound, midGameStrengthOf, type StrengthHistogram } from './boardStrength';
+import { MID_GAME_LAST_ROUND, MID_GAME_ROUNDS, boardPctAtRound, midGameStrengthOf, type StrengthHistogram } from './boardStrength';
 import { ANCIENT_IDS, type AncientId } from '../ancients';
 import { parseRuneLiveState, runeLiveStateOfSnapshot, type RuneLiveState } from '../runeLiveState';
 
@@ -130,8 +130,14 @@ export interface MatchSeat {
   /** MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01): the plain mean of the board strengths on rounds
    *  7, 8 and 9 (`midGameStrengthOf`), 1-100. Your seat reads your own rounds; a recorded opponent reads the boards its
    *  RECORDING fielded on those rounds, whatever round you last saw it, so like `strength` (Run Strength) it describes
-   *  the recorded game. Absent = no scored board on rounds 7-9 (a game that ended before round 7, a generated seat). */
+   *  the recorded game. All three rounds are needed. Absent = the run did not reach round 9 (see `midShort`), a round's
+   *  board was not scored, or the seat is generated. */
   midStrength?: number;
+  /** The seat's run ENDED BEFORE ROUND 9, so it has no Mid Game Strength and the recap shows the number greyed out
+   *  (owner 2026-12-01: "a run that does not reach round 9 should not get a mid game strength. it should show as greyed
+   *  out instead"). Only on a scored seat (one with a Run Strength or per-round strength), never beside `midStrength`.
+   *  Your seat: your game ended before round 9. A recorded opponent: its RECORDING ended before round 9. */
+  midShort?: true;
   /** The seat's picked ANCIENT (R-ANCIENTS-RELEASE-04): its id, the hero whose pairing it was, and the wave it was
    *  picked. Your own seat reads your run; another seat reads the board it fielded (`BoardSnapshot.ancient`). Absent =
    *  none picked, or a record from before 2026-11-16. */
@@ -273,7 +279,7 @@ function opponentRoundStrength(lobby: RunLobby, seat: LobbySeatState, round: num
  * A recorded opponent's MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01): the mean rank of the boards its RECORDING
  * fielded on rounds 7, 8 and 9, whatever round you last saw it. Only a board recorded FOR that round counts: past the
  * recording's end the lobby repeats the final board, and that stand-in is left out (Run Strength counts real rounds
- * only too). Null for a generated seat or when none of the three rounds has a scored board.
+ * only too). Null for a generated seat or unless all three rounds have a scored board.
  */
 function opponentMidStrength(lobby: RunLobby, seat: LobbySeatState, hist: StrengthHistogram): number | null {
   if (seat.kind !== 'snapshot' || !driverFor(seat, lobby.setId)?.realPlayer) return null;
@@ -285,6 +291,19 @@ function opponentMidStrength(lobby: RunLobby, seat: LobbySeatState, hist: Streng
     if (pct !== undefined) rounds.push({ round: r, value: pct });
   }
   return midGameStrengthOf(rounds);
+}
+
+/** Did a recorded opponent's RECORDING end before round 9 (`MatchSeat.midShort`)? Its driver has nothing to field for
+ *  that round. False for a generated seat, and for a recording that reached round 9 with a hole in it. */
+function recordingEndedBeforeMid(lobby: RunLobby, seat: LobbySeatState): boolean {
+  if (seat.kind !== 'snapshot') return false;
+  const d = driverFor(seat, lobby.setId);
+  if (!d?.realPlayer) return false;
+  try {
+    return d.prepare(MID_GAME_LAST_ROUND) === null;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -325,13 +344,15 @@ export function buildMatchDetails(lobby: RunLobby, input: MatchDetailsInput): Ma
   // Each recorded opponent's per-round strength and Mid Game Strength, computed ONCE (the size ladder below rebuilds
   // the record several times).
   const oppStrength = new Map<string, { rs: MatchRoundStrength[]; mid: number | null }>();
-  if (input.strengthHistogram) {
-    for (const seat of lobby.seats.slice(0, SEAT_CAP)) {
-      if (seat.id === me.id) continue;
-      const rs = opponentRoundStrength(lobby, seat, seatBoardRound(seat, endRound), input.strengthHistogram);
-      const mid = opponentMidStrength(lobby, seat, input.strengthHistogram);
-      if (rs.length || mid !== null) oppStrength.set(seat.id, { rs, mid });
-    }
+  // Which recorded opponents' recordings ended before round 9 (needs no histogram: it is a fact about the recording).
+  const oppShort = new Set<string>();
+  for (const seat of lobby.seats.slice(0, SEAT_CAP)) {
+    if (seat.id === me.id) continue;
+    if (recordingEndedBeforeMid(lobby, seat)) oppShort.add(seat.id);
+    if (!input.strengthHistogram) continue;
+    const rs = opponentRoundStrength(lobby, seat, seatBoardRound(seat, endRound), input.strengthHistogram);
+    const mid = opponentMidStrength(lobby, seat, input.strengthHistogram);
+    if (rs.length || mid !== null) oppStrength.set(seat.id, { rs, mid });
   }
 
   // Which seats keep their buff breakdown: everyone, only you, or nobody (the size ladder below steps down).
@@ -367,6 +388,7 @@ export function buildMatchDetails(lobby: RunLobby, input: MatchDetailsInput): Ma
         if (rs.length) out.roundStrength = rs;
         const mid = midGameStrengthOf(rs);
         if (mid !== null) out.midStrength = mid;
+        else if (endRound < MID_GAME_LAST_ROUND && (st !== undefined || rs.length > 0)) out.midShort = true;
         const anc = parseMatchAncient(input.selfAncient ?? input.selfBoard?.ancient);
         if (anc) out.ancient = anc;
       } else {
@@ -383,6 +405,7 @@ export function buildMatchDetails(lobby: RunLobby, input: MatchDetailsInput): Ma
           if (os.rs.length) out.roundStrength = os.rs;
           if (os.mid !== null) out.midStrength = os.mid;
         }
+        if (out.midStrength === undefined && oppShort.has(seat.id) && (st !== undefined || !!os?.rs.length)) out.midShort = true;
         const anc = parseMatchAncient(b?.snapshot?.ancient);
         if (anc) out.ancient = anc;
       }
@@ -507,6 +530,7 @@ function parseSeat(v: unknown): MatchSeat | null {
   // rounds stop where you last saw it and can hold a repeated final board, so an older opponent seat shows none).
   const mid = pctOf(o.midStrength) ?? (s.self ? pctOf(midGameStrengthOf(rs)) : undefined);
   if (mid !== undefined) s.midStrength = mid;
+  else if (o.midShort === true) s.midShort = true;
   const anc = parseMatchAncient(o.ancient);
   if (anc) s.ancient = anc;
   return s;
@@ -520,6 +544,11 @@ export function parseMatchDetails(v: unknown): MatchDetails | null {
   const seats = o.seats.slice(0, SEAT_CAP).map(parseSeat).filter((s): s is MatchSeat => s !== null);
   if (seats.length === 0) return null;
   const endRound = num(o.endRound) ?? 1;
+  // An older record never stored `midShort`: your own seat's follows from the round your game ended on, exactly as
+  // `buildMatchDetails` decides it. An older opponent seat stays unmarked (its recording's length was not stored).
+  const self = seats.find((s) => s.self);
+  if (self && self.midStrength === undefined && num(o.endRound) !== undefined && endRound < MID_GAME_LAST_ROUND
+    && (self.strength !== undefined || !!self.roundStrength?.length)) self.midShort = true;
   const placement = num(o.placement) ?? seats.find((s) => s.self)?.placement ?? 0;
   const out: MatchDetails = { v: 1, endRound, placement, eliminated: o.eliminated === true, seats };
   const k = str(o.knockedOutBy);

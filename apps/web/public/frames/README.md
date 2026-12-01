@@ -50,13 +50,11 @@ source art in `assets-src/minion-frames/` (a ring, gems in settings, an inner sh
 `minion/` by hand; change the layers or `packages/ui/src/minionFrame/minionFrames.json` and re-run. See
 `docs/devlog/2026-12-01-minion-frames-gems.md`.
 
-## `standard-oval.png` — the standard minion frame · `spell-frame.png` — the spell frame
+## `spell-frame.png` — the spell frame (and how the oval used to work)
 
 Same pipeline as the Taunt shield, applied as the **base frame** for two whole card categories:
 
-- **`standard-oval.png`** — the ornate gold **oval** on every non-Taunt minion. Neutral gold; a per-tribe
-  **tint layer** (`.cframe-tint`, masked to the frame's alpha, `mix-blend-mode: color`) recolours it toward
-  the tribe hue (dual-tribe splits the gradient). Window = an **ellipse**.
+- The minion **oval** is no longer one authored image: see "The minion oval is BUILT" above.
 - **`spell-frame.png`** — the purple **square** on regular spells (NOT the golden Triple-Reward token). No
   tint (spells have no tribe; the frame carries its own purple accent). Window = a **rounded rectangle**.
 

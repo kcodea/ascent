@@ -5379,11 +5379,13 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
 /* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art") — one shared image per
-   metal on the frame's own box, above the portrait (z1) and below the ring (z3). It is NOT part of the frame image:
+   metal on the frame's own box. z1 and later in the card than `.art` (also z1), so it paints above the portrait but
+   UNDER every z2 keyword aura on the art (Flurry, the Rise dome, Rebirth's veil) and the ring (z3). It hides with its
+   frame while that frame is decoding (`art-pending` from Card.tsx). It is NOT part of the frame image:
    glows are drop-shadows cast from the frame's alpha, so a baked-in shadow would glow too. Static: never give it a
    filter, transition or animation (it sits on every minion). */
 .card.compact.stdframe .cinner {
-  position: absolute; z-index: 2; pointer-events: none;
+  position: absolute; z-index: 1; pointer-events: none;
   width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
   left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));

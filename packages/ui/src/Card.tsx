@@ -1348,9 +1348,10 @@ export const Card = memo(function Card({
         {useStdFrame && (
           <>
             {/* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art"): one shared
-                image per metal, painted by CSS (`.cinner`), above the portrait and below the ring. NOT a `.cframe`:
+                image per metal, painted by CSS (`.cinner`), above the portrait and below the ring; it wears the frame's
+                fade class so it never shows before its ring has decoded. NOT a `.cframe`:
                 glows and tone filters key on that class and are cast from the frame's own outline. */}
-            <span className="cinner" aria-hidden="true" />
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW") — a black, blurred copy of the oval seated
                 behind the art so the card sits on the board. */}
             <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={stdFrameSrc} alt="" aria-hidden="true" />

@@ -10,8 +10,10 @@ import cfg from './minionFrames.json';
  * which reads the same `minionFrames.json` this module does, so the names here and the files on disk cannot drift
  * (minionFrame.test.ts checks every name this can return exists).
  *
- * The frame follows the minion's own `tribe` / `tribe2` only. "All tribes" is not read here: a minion made
- * all-tribes during play keeps its own tribe's gems, as it kept its own tribe's frame before.
+ * The frame follows the `tribe` / `tribe2` the card VIEW carries, and never reads "all tribes". Note the view folds
+ * tribes gained in play into those two fields, so a gained second tribe changes the side gems only when a card
+ * prints that ordered pairing (Beast + Mech has an image, Dragon + Mech does not and shows Dragon alone). Whether
+ * gained tribes should show at all is an open owner question (review 2026-12-01).
  */
 const PAIRS: ReadonlySet<string> = new Set((cfg.pairs as string[][]).map(([a, b]) => `${a}-${b}`));
 

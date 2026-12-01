@@ -130,19 +130,57 @@ describe('the stylesheet follows the measured frame', () => {
     const rule = body('.card.compact.stdframe .cinner');
     expect(rule).toContain("url('/frames/minion/shadow-silver.webp')");
     expect(body('.card.compact.stdframe.golden .cinner')).toContain("url('/frames/minion/shadow-gilded.webp')");
-    expect(rule).toMatch(/z-index:\s*2;/);
+    // z1, and later in the card than `.art` (also z1): above the portrait, but UNDER every z2 keyword aura on the
+    // art (Flurry, the Rise dome, Rebirth's veil), which it would otherwise darken at the rim (review 2026-12-01).
+    expect(rule).toMatch(/z-index:\s*1;/);
     expect(rule).not.toMatch(/animation|transition|filter/);
+    const card = readFileSync(join(here, '../Card.tsx'), 'utf8');
+    expect(card.indexOf('className={`artimg')).toBeGreaterThan(-1);
+    expect(card.indexOf('className={`cinner')).toBeGreaterThan(card.indexOf('className={`artimg'));
+    // it hides with its frame while that frame is still decoding, so a dark ring never shows before the ring itself
+    expect(card).toContain('className={`cinner${frameFade.cls}`}');
   });
 
+  // All lengths below are in card widths, measured from the card's anchor line (the `0.5` in the frame rules).
+  const vars = body('.card.compact.stdframe');
+  const num = (name: string) => Number(new RegExp(`--${name}:\\s*([\\d.]+)`).exec(vars)![1]);
+  const sh = num('sh'), fill = num('fill'), frameY = num('frameY');
+  const ratio = Number(/height: calc\(var\(--ccw\) \* ([\d.]+) \* var\(--sh\) \* var\(--fill\)\)/.exec(body('.card.compact.stdframe .art'))![1]);
+  const openCy = measured.openCy * sh + frameY;
+  const openTop = openCy - (measured.openH * sh) / 2, openBottom = openCy + (measured.openH * sh) / 2;
+
   it('the portrait window covers the opening with room to tuck under the ring', () => {
-    const vars = body('.card.compact.stdframe');
-    const num = (name: string) => Number(new RegExp(`--${name}:\\s*([\\d.]+)`).exec(vars)![1]);
-    const sh = num('sh'), fill = num('fill'), frameY = num('frameY');
-    const ratio = Number(/height: calc\(var\(--ccw\) \* ([\d.]+) \* var\(--sh\) \* var\(--fill\)\)/.exec(body('.card.compact.stdframe .art'))![1]);
-    // widths / heights in card widths; the window is centred on the card's anchor line, the opening `off` below it
-    const off = Math.abs(measured.openCy * sh + frameY);
-    expect(off).toBeLessThan(0.005);
+    expect(Math.abs(openCy)).toBeLessThan(0.005);
     expect(sh * fill - measured.openW * sh).toBeGreaterThan(0.04);
-    expect(ratio * sh * fill - measured.openH * sh - 2 * off).toBeGreaterThan(0.04);
+    expect(ratio * sh * fill - measured.openH * sh - 2 * Math.abs(openCy)).toBeGreaterThan(0.04);
+  });
+
+  // The window is only the CLIP. The picture inside it is a SQUARE, `contain`-fitted (so as wide as the window),
+  // seated by --artY and scaled about the window's centre by --artZoom x --artBoost. It reaches the sides and the
+  // bottom of the opening, but stops a little short of the TOP: the new ring has no plaque band painted in, so its
+  // opening runs higher than the old oval's did. That strip (the tribe-tinted matte) is hidden by the TIER PLAQUE,
+  // which the owner ruled stays where it is (2026-12-01: "Keep it covering the gem"). So the plaque's seat is now
+  // load-bearing: move it down (--tier) and this fails, and the art needs growing before the plaque can move.
+  it('the picture fills the opening, except a strip at the top that sits behind the tier plaque', () => {
+    const artY = num('artY') / 100, zoom = num('artZoom') * num('artBoost'), tier = num('tier');
+    const W = sh * fill, H = ratio * W;
+    const centre = (-H / 2 + (H - W) * artY + W / 2) * zoom;
+    const picTop = centre - (W * zoom) / 2, picBottom = centre + (W * zoom) / 2;
+    expect(W * zoom).toBeGreaterThan(measured.openW * sh);
+    expect(picBottom).toBeGreaterThan(openBottom);
+    // the uncovered strip
+    const strip = picTop - openTop;
+    expect(strip).toBeGreaterThan(0);
+    expect(strip).toBeLessThan(0.06);
+    // the plaque: 0.765 card widths wide (its `--cpl-plate-all-w` default), as tall as its 1200x293 art makes it,
+    // hung from the tier seat. It must start above the opening and end well below the top of the picture.
+    const plaqueW = Number(/--cpl-plate-all-w, ([\d.]+)\)/.exec(body('.card.compact.stdframe img.tierbadge.tierplate'))![1]);
+    const plaqueTop = -tier * sh + frameY, plaqueBottom = plaqueTop + plaqueW * (293 / 1200);
+    expect(plaqueTop).toBeLessThan(openTop);
+    expect(plaqueBottom - picTop).toBeGreaterThan(0.1); // room for a per-card art nudge (cardArt.data.json)
+    // and it is wider than the strip: the opening's width on the line where the picture starts
+    const a = (measured.openW * sh) / 2, b = (measured.openH * sh) / 2;
+    const halfChord = a * Math.sqrt(1 - ((b - strip) / b) ** 2);
+    expect(plaqueW / 2).toBeGreaterThan(halfChord + 0.1);
   });
 });

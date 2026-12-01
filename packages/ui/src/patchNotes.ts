@@ -162,6 +162,15 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: "Swapping in a minion with Equip now gives you its Equipment right away, just like playing it.",
+        details: [
+          "Works for Darah's Swap and the Displacement spell.",
+          'A Gilded minion swapped in gives the Gilded Equipment.',
+          'Its Shout still does not trigger. A swap is not a play.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: "Right Hand Hank's buff now lands on the right-most Shop minion after a frozen Shop refills.",
         details: [
           'Freeze a Shop with empty slots and the minion that fills the right-most slot gets the buff.',
@@ -176,6 +185,14 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         category: 'Systems',
         text: "If a pack purchase does not go through, the pack now flies back to its place on the shelf instead of vanishing.",
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes white.',
+        details: [
+          'The screen could go fully white for an instant up to three times: as hero select appeared, as your hero\'s frame opened onto the board, and as the Good Luck words ended.',
+          'None of the animations change. They just end cleanly now.',
+        ],
       },
     ],
   },

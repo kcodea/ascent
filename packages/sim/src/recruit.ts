@@ -13980,6 +13980,9 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
     if (incoming.golden) addBuff(incoming, 'Golden Touch', def.attack, def.health);
   }
   state.board[bi] = incoming;
+  // EQUIP (owner ruling 2026-11-30, R-EQUIP-SWAP-01): a swapped-in Equip minion equips its Equipment exactly as playing
+  // it would (the same grant, the same Gilded precedence, the same cue). Only the Equip: its Shout still does not fire.
+  fireEquip(makeContext(state), incoming);
   // The displaced minion → the tavern, its FULL state stashed on the offer (restored on buy / swap-back).
   // INVARIANT: the new offer carries NO `atk`/`hp`/`buffs` of its own — those fields are reserved for the buffs
   // it ACCRUES while it sits in the Shop (Veinstorm, Fortify, …), which `restoreHeldOffer` adds on top of the
@@ -18118,6 +18121,45 @@ function withPlayTrigger(ctx: RecruitContext, played: BoardCard, effect: EffectD
   );
 }
 
+/**
+ * EQUIP — the body's `on: 'equip'` effects: grant its Equipment to the player, and stamp the `equip` cue when what the
+ * player holds changes (`equipIsNews`). The single path for a body ARRIVING on the board in the Shop with its Equip:
+ * a play from hand (`playCard`) and a Swap (`swapWithTavern`: Darah's Swap and the Displacement spell, owner ruling
+ * 2026-11-30 "swapping in an equip minion should equip the equipment", R-EQUIP-SWAP-01). Idempotent on the grant (a
+ * duplicate collapses into the held entry), so a body that re-enters never double-grants or re-announces.
+ */
+export function fireEquip(ctx: RecruitContext, played: BoardCard): void {
+  const def = CARD_INDEX[played.cardId];
+  if (!def) return;
+  for (const effect of def.effects) {
+    if (effect.on !== 'equip') continue;
+    const fn = RECRUIT_FACTORIES[effect.do];
+    if (!fn) continue;
+    // Asked BEFORE the grant, because the grant is what makes it true. See `equipIsNews` for the two rulings
+    // behind it: a duplicate adds nothing and is silent, but a GILDED source over a plain entry upgrades what
+    // sits in the slot and is announced (owner 2026-08-29).
+    const isNews = equipIsNews(ctx.state, str(effect.params?.equipmentId), !!played.golden);
+    withRecruitTrigger(
+      ctx,
+      {
+        phase: 'recruit',
+        source: { kind: 'minion', id: played.cardId, uid: played.uid, side: 'player', label: def.name },
+        trigger: 'equip',
+        policy: 'ownBeat',
+        policyKey: 'system:equipment:equip',
+      },
+      () => { fn(ctx, played, effect.params ?? {}, { minion: played }); },
+    );
+    const granted = EQUIPMENT_INDEX[str(effect.params?.equipmentId)];
+    if (isNews) {
+      stampEquipFx(ctx.state, {
+        kind: 'equip', uid: played.uid, cardId: played.cardId,
+        ...(granted ? { equipmentId: granted.id } : {}),
+      });
+    }
+  }
+}
+
 export function playCard(state: RunState, played: BoardCard): void {
   // QUEST (minion keyword): "play N <type>" on every Quest minion already on the board (never its own play).
   tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
@@ -18212,33 +18254,7 @@ export function playCard(state: RunState, played: BoardCard): void {
   // payload is a grant to the PLAYER rather than an effect on the board. Kept out of the `onPlay` loop below
   // so a card can carry both, and so nothing that re-fires Shouts (Drakko, Myra, Resonance) re-grants
   // Equipment as a side effect — a grant is idempotent, but the animation and the event would not be.
-  for (const effect of def.effects) {
-    if (effect.on !== 'equip') continue;
-    const fn = RECRUIT_FACTORIES[effect.do];
-    if (!fn) continue;
-    // Asked BEFORE the grant, because the grant is what makes it true. See `equipIsNews` for the two rulings
-    // behind it: a duplicate adds nothing and is silent, but a GILDED source over a plain entry upgrades what
-    // sits in the slot and is announced (owner 2026-08-29).
-    const isNews = equipIsNews(state, str(effect.params?.equipmentId), !!played.golden);
-    withRecruitTrigger(
-      ctx,
-      {
-        phase: 'recruit',
-        source: { kind: 'minion', id: played.cardId, uid: played.uid, side: 'player', label: def.name },
-        trigger: 'equip',
-        policy: 'ownBeat',
-        policyKey: 'system:equipment:equip',
-      },
-      () => { fn(ctx, played, effect.params ?? {}, { minion: played }); },
-    );
-    const granted = EQUIPMENT_INDEX[str(effect.params?.equipmentId)];
-    if (isNews) {
-      stampEquipFx(state, {
-        kind: 'equip', uid: played.uid, cardId: played.cardId,
-        ...(granted ? { equipmentId: granted.id } : {}),
-      });
-    }
-  }
+  fireEquip(ctx, played);
   const hasBattlecry = def.effects.some((e) => e.on === 'onPlay' && !SILENT_ONPLAY.has(e.do) && alignAllows(e, myAlign));
   for (const effect of def.effects) {
     if (effect.on !== 'onPlay') continue;

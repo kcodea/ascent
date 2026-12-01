@@ -11,6 +11,7 @@ import { TRIBE_COLOR_DEFAULTS } from '../tribeColorConfig';
 import { RANKED_GATE_ART } from '../rankedGate/rankedGateTiming';
 import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, posterArt, type LocationDef, type Poster } from './locations';
 import * as SH from './revealShaders';
+import { loseContextSoon } from './glRelease';
 import {
   A, clamp, distAt, GEM_SIZE, GEM_Y, heartAt, inCubic, inOut, kick, L, mix, NAME, outCubic, outroAt, POST, POSTER_H, POSTER_W, posterPose, seg, simEnd,
   smoother, START, T0, vel, WASH, washAt, washR, waveAt, waveR,
@@ -385,8 +386,9 @@ export class RevealGl {
 
   destroy(): void {
     this.lost = true;
-    try { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* already gone */ }
+    // Off the page first, its context lost a moment later: lost in the same frame, the browser showed one white frame (R-START-FLASH-01).
     this.canvas.remove();
+    loseContextSoon(this.gl);
   }
 
   // ── drawing ───────────────────────────────────────────────────────────────────────────────────────────────────────

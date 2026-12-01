@@ -8,6 +8,7 @@
  * motion) the words do it all by themselves.
  */
 import { canRun } from '../locationReveal/rippleSupport';
+import { loseContextSoon } from '../locationReveal/glRelease';
 import type { Rgb } from '../locationReveal/locations';
 import { stageHost } from '../stage';
 import { beginProgram, compiled, finishProgram, type Prog } from '../locationReveal/placeGl';
@@ -265,7 +266,7 @@ export class LuckStar {
     this.dead = true;
     cancelAnimationFrame(this.raf);
     this.canvas.remove();
-    this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    loseContextSoon(this.gl); // a moment after it leaves the page: lost in the same frame, the browser showed one white frame (R-START-FLASH-01)
     this.gl = null;
   }
 }

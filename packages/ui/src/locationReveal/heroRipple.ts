@@ -14,6 +14,7 @@
  * motion, no location) the ceremony and the launch curtain play as they always have.
  */
 import { canRun } from './rippleSupport';
+import { loseContextSoon } from './glRelease';
 import { audioContext, fxBusTarget, isMuted } from '../sfx';
 import { locationSound, type LocationDef } from './locations';
 import { beginProgram, buffers, clockNow, compiled, finishProgram, nextFrame, Place, uploadTexture, type Prog } from './placeGl';
@@ -524,8 +525,8 @@ export class HeroRipple {
   destroy(): void {
     if (this.dead) return;
     this.dead = true;
-    this.rest();
-    try { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* already gone */ }
+    this.rest(); // off the page
+    loseContextSoon(this.gl); // a moment later: lost in the same frame, the browser showed one white frame (R-START-FLASH-01)
   }
 }
 

@@ -1,3 +1,4 @@
+import { warmHitClatter } from './hitClatter/playMoment';
 import { warmQuestFx } from './questFx/questFx';
 import { warmHandSummonFx } from './handSummonFx';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -268,6 +269,7 @@ export function Game() {
     void ensureDefsReady();
     warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
+    warmHitClatter(); // a massive hit's thud
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
@@ -277,6 +279,13 @@ export function Game() {
   useEffect(() => startDirectMessages(), []);
   // LIVE REPLAY (perf tool): `?livereplay=<game id>` plays a recorded game back through the real UI.
   useEffect(() => { maybeStartLiveReplayFromUrl(); }, []);
+  // CLATTER LAB (DEV): `?clatterlab=1` opens the hit clatter's preview board (hitClatter/clatterLab.tsx). Dropped from a
+  // production build: the guard folds to false and the dynamic import goes with it.
+  useEffect(() => {
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('clatterlab') === '1') {
+      void import('./hitClatter/clatterLab').then((m) => m.openClatterLab());
+    }
+  }, []);
   // LIVE RANKED LOBBY GAMES (2026-10-15): list the player's ranked lobby game and publish to its watchers (only while
   // someone watches; see live/livePublisher.ts).
   useEffect(() => installLivePublisher(), []);

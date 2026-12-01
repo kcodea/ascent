@@ -6,6 +6,7 @@ import { sfx } from '../sfx';
 import { SCORE_DEFAULTS } from './score';
 import { runAttackExchangeCues, runRiseReturn } from './engine';
 import { RALLY_PROC_STRIDE_MS } from './channels/rallyFired';
+import * as impact from './channels/impact';
 
 // Node env (no jsdom) — use a stubbed attacker Element (see lunge.test.ts). `defender` is null here, so the
 // impact channel skips getBoundingClientRect; the attacker stub only needs the fields playLunge reads.
@@ -76,6 +77,24 @@ describe('runAttackExchangeCues', () => {
     const run = (d: number) => runAttackExchangeCues(attackMoment(5), fakeEl(), null, 0, d, { combatSpeed: 1, advance: vi.fn() })!.duration();
     expect(run(600)).toBeCloseTo(run(3000), 5); // both at maxStrikeDur
     expect(run(5)).toBeCloseTo(run(40), 5);     // both at minStrikeDur
+  });
+});
+
+/** R-HIT-CLATTER-01: the hit effects read the damage the swing landed, not its Flurry swing index. */
+describe('runAttackExchangeCues: hit effects follow the damage', () => {
+  const landed = (hitDamage: number | undefined): { power: number; damage: number | undefined } => {
+    const spy = vi.spyOn(impact, 'playContactImpact').mockImplementation(() => {});
+    const tl = runAttackExchangeCues(attackMoment(1), fakeEl(), fakeEl(), 10, 0, { combatSpeed: 1, advance: () => {}, hitDamage });
+    tl!.progress(1);
+    const call = spy.mock.calls[0]!;
+    return { power: call[3], damage: call[15] };
+  };
+  it('passes damage, not the Flurry swing index', () => {
+    expect(landed(5000)).toEqual({ power: 1.5, damage: 5000 });
+  });
+  it('a blocked or unknown hit plays at the smallest size', () => {
+    expect(landed(0)).toEqual({ power: 0.3, damage: 0 });
+    expect(landed(undefined)).toEqual({ power: 0.3, damage: 0 });
   });
 });
 

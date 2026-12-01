@@ -5,8 +5,9 @@ import { canPlayDefs, playDef } from '../../fx/playDef';
 import { attackHitMilestoneKind, bindingFor, type FxBinding } from '../bindings';
 import { setTransition } from './lunge';
 import { toStage } from '../../stage';
+import { dustScale, hitTier } from '../../hitClatter/hitClatterConfig';
 
-/** Map an attack's swing damage → the impact's `power` scale (1 = baseline). Ramps gently: a 1-3 dmg chip
+/** Map a HERO DUEL blow's damage → the impact's `power` scale (1 = baseline; a unit's swing uses `hitPowerFor`). Ramps gently: a 1-3 dmg chip
  *  stays at the familiar burst, ~8 dmg reads clearly heavier, and it caps at 2× so a 40-damage finisher
  *  doesn't whiteout the board. */
 export const hitPower = (swing: number): number => Math.max(0.9, Math.min(2, 0.8 + swing / 10));
@@ -43,9 +44,9 @@ export const strikeScale = (power: number): number => power;
 
 /** The tan billow at a strike point — the authored `impact-dust` def, migrated out of `pixiFx.impactDust`.
  *  Three of the four branches below fire it, so it is one call rather than three. */
-function strikeDust(x: number, y: number, power: number, uid: string | null): void {
+function strikeDust(x: number, y: number, power: number, uid: string | null, damage: number): void {
   playDef('impact-dust', { source: { x, y }, target: { x, y } },
-    { intensity: dustIntensity(power), uids: { source: null, target: uid } });
+    { intensity: dustIntensity(power) * dustScale(hitTier(damage)), uids: { source: null, target: uid } });
 }
 
 /**
@@ -92,12 +93,12 @@ export function milestoneHitBinding(tier: number, attackerCardId: string | null)
  * where the attacker's leading corner always lands (owner spec 2026-07-21; see `contactGeometry.ts`) —
  * falling back to the defender's live rect centre otherwise. Fired from the lunge's `contact` GSAP position
  * (see `engine.ts`). `dx`/`dy` is the attacker→defender vector; `power` scales the FX + knockback with the
- * swing's damage (see `hitPower`); `spinDeg` is the defender's counter-spin. `crit`
+ * swing's damage (see `hitPowerFor`) and `damage` sets the dust's tier; `spinDeg` is the defender's counter-spin. `crit`
  * (Critical Strike this swing) swaps the smack for the dedicated crit sound AND the normal burst for the
  * amplified crimson-gold crit flourish (`pixiFx.critImpact` — bold ring, "CRIT!" pop, red card flash), plus a
  * heftier knockback. No-op FX/recoil when there's no defender (still fires the hit/crit sound).
  */
-export function playContactImpact(defender: Element | null, dx: number, dy: number, power: number, speed: number, contact?: { x: number; y: number }, spinDeg = 0, crit = false, flurryHit = false, flurrySlash = false, executeSlash = false, cleave = false, suppressRecoil = false, milestoneTier = 0, attackerCardId: string | null = null): void {
+export function playContactImpact(defender: Element | null, dx: number, dy: number, power: number, speed: number, contact?: { x: number; y: number }, spinDeg = 0, crit = false, flurryHit = false, flurrySlash = false, executeSlash = false, cleave = false, suppressRecoil = false, milestoneTier = 0, attackerCardId: string | null = null, damage = 0): void {
   // The defender's uid, for any `react` layer in these defs: an impact is something that happens TO a
   // unit, and the element is already in hand. `null` when the caller had no defender element, which a
   // react layer reads as "no subject" and skips.
@@ -132,7 +133,7 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
     // takes no direction — it plays the same left→right animation whichever way the attacker swung, because
     // mirroring it would flip the claws' hook (see cleaveSlash).
     pixiFx.cleaveSlash(r.left + r.width / 2, r.top + r.height / 2);
-    strikeDust(fx.x, fx.y, power, defenderUid);
+    strikeDust(fx.x, fx.y, power, defenderUid, damage);
   } else if (flurrySlash) {
     // Flurry REPLACES the standard strike VFX with the wind-slash gust so a Flurry attacker's hits read as
     // wind — and it WINS even on a CRIT (a Flurry crit shows the wind-slash, not the crimson flourish; owner
@@ -142,7 +143,7 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
   } else if (crit) {
     // The crit REPLACES the normal impact burst with its own amplified flourish; the dust billow still reads.
     pixiFx.critImpact(fx.x, fx.y, dx, dy, { x: r.left, y: r.top, w: r.width, h: r.height });
-    strikeDust(fx.x, fx.y, power, defenderUid);
+    strikeDust(fx.x, fx.y, power, defenderUid, damage);
   } else if (milestone !== null) {
     // MILESTONE HIT (owner ask 2026-09-24): the attacker's Attack badge is pink/purple/blue (tier 4/5/6), so
     // its tier's authored def REPLACES the stock sparks + energy ring; the dust billow still reads, as it does
@@ -151,11 +152,13 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
     playDef(milestone.def, { source: { x: fx.x - dx, y: fx.y - dy }, target: { x: fx.x, y: fx.y } },
       { uids: { source: null, target: defenderUid } });
     if (milestone.sfx !== undefined) (sfx[milestone.sfx] as (() => void) | undefined)?.();
-    strikeDust(fx.x, fx.y, power, defenderUid);
+    strikeDust(fx.x, fx.y, power, defenderUid, damage);
   } else {
     strikeBurst(fx.x, fx.y, dx, dy, power, defenderUid);
-    strikeDust(fx.x, fx.y, power, defenderUid); // card-drop-style tan billow from the strike point
-    pixiFx.impactPulse(fx.x, fx.y, power); // expanding energy ring(s) from the strike point
+    strikeDust(fx.x, fx.y, power, defenderUid, damage); // card-drop-style tan billow from the strike point
+    // The energy ring is a BIG hit's (R-HIT-CLATTER-01): a tap that threw the same ring as a massive blow made every
+    // hit look alike. A caller that passes no damage (the hero duel) keeps it.
+    if (damage <= 0 || hitTier(damage) === 'large' || hitTier(damage) === 'massive') pixiFx.impactPulse(fx.x, fx.y, power);
   }
   // The defender's RECOIL/knockback. Suppressed for the hero duel (owner ruling 2026-08-25: the struck hero
   // portrait must not react — the FX above and the health drop carry the blow). Everything above (the FX +

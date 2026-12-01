@@ -4,11 +4,12 @@ import { getScore } from './score';
 import { RALLY_PROC_STRIDE_MS } from './channels/rallyFired';
 import { playLunge, setTransition } from './channels/lunge';
 import { getCleaveFxConfig } from '../cleaveFxConfig';
-import { hitPower, playContactImpact } from './channels/impact';
+import { playContactImpact } from './channels/impact';
 import { getLungeConfig, strikeBandFor, strikeEaseFor } from '../lungeConfig';
 import { contactGeometry } from './contactGeometry';
 import { recordLunge } from '../lungeProbe';
 import { toScreen, toStage } from '../stage';
+import { hitPowerFor } from '../hitClatter/hitClatterConfig';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
 
 export interface AttackCueCtx {
@@ -68,6 +69,9 @@ export interface AttackCueCtx {
    *  the wind-up start, deflects the counterblow at contact (when the defender has Attack to hit back with), and
    *  dissipates as the attacker settles. Absent / false = an ordinary swing (a spent charge never sets it). */
   immune?: boolean;
+  /** What this swing lands on its defender (R-HIT-CLATTER-01); 0 / absent = a Ward or an immunity took it. Sizes the
+   *  hit effects. */
+  hitDamage?: number;
 }
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
@@ -107,7 +111,8 @@ export function runAttackExchangeCues(
   const cues = getScore()[moment.kind];
   if (!cues.some((c) => c.ch === 'lunge' && c.enabled !== false)) return null;
   const impact = cues.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
-  const power = hitPower(moment.primary.swing);
+  const hitDamage = ctx.hitDamage ?? 0;
+  const power = hitPowerFor(hitDamage);
   const crit = moment.primary.crit === true; // Critical Strike this swing → the impact plays the crit sound
   const hasFlurry = ctx.flurry === true;   // attacker has Flurry (W) → the wind sounds + slash on EVERY swing (both hits)
   const hasCleave = ctx.cleave === true;   // Cleave (C) -> hit-stop at contact, then the red gash
@@ -204,7 +209,7 @@ export function runAttackExchangeCues(
     onContact: ctx.holdAfterWindup === true ? () => ctx.onParkedContact?.() : () => ctx.advance(),
     onWindupStart: immune ? () => raiseImmuneShield(attacker, ctx.combatSpeed, () => lungeTl) : undefined,
     onSettle: immune ? () => dropImmuneShield(attacker) : undefined,
-    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card')); if (crit) ctx.onCritImpact?.(); } : undefined,
+    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card'), hitDamage); if (crit) ctx.onCritImpact?.(); } : undefined,
     impactOffsetMs: impact?.offset ?? 0,
     hitStopMs: hasCleave ? getCleaveFxConfig().hitStopMs : 0,
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,

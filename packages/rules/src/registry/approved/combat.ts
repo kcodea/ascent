@@ -313,4 +313,43 @@ export const COMBAT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-11-21. Before, Anvilshade raised the Soldier\x27s Attack after the summon returned, so the extra copies (made inside the summon) landed at the printed 3/1.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRisen.test.ts', 'packages/sim/src/set2Dwarves.test.ts'], lastVerifiedAt: '2026-11-21' },
   },
+  {
+    id: 'R-HIT-CLATTER-01',
+    title: 'A struck card clatters by the damage it took; large and massive hits send an aftershock; a big kill rings out before it dies',
+    statement:
+      'Every card that takes damage tumbles on several axes and rings out, harder and longer the more damage THAT card '
+      + 'took (never the Flurry swing index, never the Attack shown), except an attacker taking the counter-blow of its '
+      + 'own swing, which by default does not react to it. Hits come in four sizes by damage: small up to 49, '
+      + 'medium 50 to 149, large 150 to 499, massive 500 and up. A large hit also rattles the two cards next to the '
+      + 'struck one; a massive hit sends a much larger aftershock through both rows. A Cleave clatters exactly like any '
+      + 'other hit. A swing is as big as the ATTACKER hits: the size of an attack (its aftershock, shake and sounds) comes '
+      + 'from what the attacker dealt, never from the counter-blow it took, so a 10 Attack unit swinging into a 5,000 '
+      + 'Attack unit is a small hit. A kill by a large or massive hit rings out briefly before its death plays, and the beat waits with '
+      + 'it. All of it is presentation: damage still lands at contact, the event order and the result never change, no '
+      + 'new freeze is added, and a seek, a Skip, End Combat or leaving the fight returns every card to rest.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask 2026-11-30 (the hit and be-hit animations)', quote: 'we will want to incorporate multiple axis of rotation to create  a real "clattering" effect. we will also have increased effects as damage dealt increases.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the four sizes)', quote: 'Small is up to 49. Medium is 50-149. Large is 150-499. Massive is 500.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (aftershocks)', quote: 'Large and massive should both have aftershocks. But of varying sizes obviously. Large should only affect the two units adjacent to it. Massive will be much larger' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the attacker sets the size)', quote: 'if a 10 attack unit attacks into a 5000 attack unit, it hsould be a small hit, not a massive one' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (Cleave)', quote: 'I think cleave should clatter just the same as non cleave.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
+      { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
+    enforcement: {
+      kind: 'scenario',
+      refs: [
+        'packages/ui/src/hitClatter/clatterPose.test.ts',
+        'packages/ui/src/hitClatter/clatterPlan.test.ts',
+        'packages/ui/src/hitClatter/clatterPlayer.test.ts',
+        'packages/ui/src/hitClatter/playMoment.test.ts',
+        'packages/ui/src/choreo/deathWait.test.ts',
+        'packages/ui/src/choreo/engine.test.ts',
+      ],
+      lastVerifiedAt: '2026-11-30',
+    },
+  },
 ];

@@ -5913,7 +5913,9 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .card.compact.plated.plate-txt-xl .drawer .desc { font-size: calc(var(--ccw) * 0.072 * 0.76); }
 
 
-.unit.struck .card { animation: struck 0.34s ease; }
+.unit.stripped .card { animation: struck 0.34s ease; } /* a keyword stripped: the flinch */
+/* A hit tumbles the card (the hit clatter, hitClatter/, R-HIT-CLATTER-01); with reduced motion it keeps this squash. */
+@media (prefers-reduced-motion: reduce) { .unit.struck .card { animation: struck 0.34s ease; } }
 @keyframes struck { 0%, 100% { transform: none; } 45% { transform: translateY(5px) scale(0.94); } }
 /* Rise (die → Deathrattle → return): the body DIES first — it collapses out of its slot via `.unit.dying`
    (a real removal that reflows the line), its Deathrattle resolves in the vacated space, then it RE-ENTERS
@@ -6136,6 +6138,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    which made the game unreadable (no visible damage / feedback) for anyone with that OS setting on. So the
    game animates the same regardless of the setting. (Perf for low-power machines is handled the right way —
    compositor-only transform/opacity, no paint-property loops — see docs/performance.md, not via this gate.)
+   (The one exception: with it on, a hit plays the plain squash instead of the hit clatter's tumble.)
    If reduced-motion support is revisited, reduce *motion* (lunges, perpetual loops) WITHOUT suppressing the
    informational floats/numbers. */
 
@@ -7826,6 +7829,8 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
 .tunerpanel .tuner-row:has(.tuner-unit:not(:empty)) { grid-template-columns: minmax(96px, 1.3fr) minmax(60px, 1fr) 54px minmax(28px, auto); }
 .tunerpanel .tuner-unit { overflow: hidden; text-overflow: ellipsis; }
 /* Per-control caveat marker — hover it for the reason. Muted so it reads as an aside, not an error. */
+/* Hover help: what the dial under the pointer does. Pinned to the foot of the panel so it never covers a slider. */
+.tunerpanel .tuner-hoverhint { position: sticky; bottom: 0; margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: rgba(12, 16, 26, 0.96); border: 1px solid var(--acc); color: #f3ead6; font-size: 12px; line-height: 1.35; pointer-events: none; z-index: 2; }
 .tunerpanel .tuner-note { margin-left: 4px; color: var(--ink3); font-size: 10px; cursor: help; vertical-align: super; }
 /* Preview switches. Deliberately NOT styled as a control row: they pin a transient state so it can be tuned,
    and previously wore the same row markup as the real sliders while writing nothing to the config. */

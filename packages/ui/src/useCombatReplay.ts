@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { playCastFanOutBuffFx, playGenericCastSound, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
 import { perfMonitor } from './perfMonitor';
-import { toScreen } from './stage';
+import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
 import { damageMeterOf, type CombatEvent, type CombatResult, type Keyword, type MinionBuff, type MinionSnapshot, type RiseTint, type Side, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
@@ -29,7 +29,7 @@ import { playBuffSourceWatcher } from './choreo/buffWatcher';
 import { epicFiresOf, replayBeats, replayOrder } from './choreo/replayOrder';
 import { undeliveredRollPlan } from './choreo/buffDelivery';
 import { prefoldedShareOf } from './choreo/clashOrder';
-import { rallyDeliveredUids, runMomentCues } from './choreo/score';
+import { getScore, rallyDeliveredUids, runMomentCues } from './choreo/score';
 import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
@@ -40,6 +40,7 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSumm
 import { notifyTutorialPresented } from './tutorial/presentationBus';
 import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
 import { getLungeConfig } from './lungeConfig';
+import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
 import { hasRuneHit, runeHitsIn, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, wavesAheadOf } from './choreo/channels/windupWaves';
@@ -83,6 +84,11 @@ import { triggerFxFor } from './choreo/stockTriggerFx';
 import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } from './fx/combatBuffRoll';
 import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
 import { onCombatHardStop } from './combatHardStop';
+import { hitDamageOf, planClatter, type SlotRect } from './hitClatter/clatterPlan';
+import { deathWaitHoldMs } from './choreo/deathWait';
+import { combatHeld } from './combatHold';
+import { cancelClatters } from './hitClatter/clatterPlayer';
+import { leadCorner, playMomentClatter } from './hitClatter/playMoment';
 import { fightBodies } from './fightRoster';
 import { useStableValue } from './combatRun';
 import { eventsOfType, makePrefixFold, type PrefixFoldSpec } from './choreo/prefixFold';
@@ -1018,7 +1024,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     // `questCompleteFx` cue), so the unit wears no stock pulse.
     case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
-    case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
+    case 'keywordLost': return { [e.target]: 'struck stripped' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };
     case 'sc': return e.cast ? { [e.source]: 'sccast' } : {}; // only a genuine SoC cast flashes; narration (spell power, etc.) is silent
     case 'death': return { [e.target]: 'dying' };
@@ -1845,6 +1851,10 @@ export function useCombatReplay(
   // A Skip's fast-forward (R-SKIP-TURBO-01): the beat it eases back down for + the once-only landing callback.
   // Reset with the beat index, so it never carries into the next fight.
   const [turbo, setTurbo] = useState<null | { anchor: number; onLand?: () => void; landed?: boolean }>(null);
+  /** The beat whose waiting deaths have started (`Moment.deathWaitMs`); -1 = none. */
+  const [deathsPlayed, setDeathsPlayed] = useState(-1);
+  const turboRef = useRef(turbo);
+  turboRef.current = turbo;
   // `finished` lags `replayComplete` by a short hold (see the final-hold effect) so the FINAL beat's death animation +
   // damage float fully play before the replay reports `done` (which cleans up the dead + triggers the round-end UI).
   // Without it, the last kill was cut off mid-pop with no number.
@@ -1853,6 +1863,7 @@ export function useCombatReplay(
     setRenderedCombat(combat);
     setBeatIdx(0);
     setTurbo(null);
+    setDeathsPlayed(-1);
     // …and `done` with them (R-SKIP-DIAMOND-01, bug 2026-10-27). Left to the `[combat]` effect (`resetTo`), the FIRST
     // committed frame of every new fight still reported the PREVIOUS fight's `done: true`, which opened the End
     // Combat gate for that frame: the diamond showed "End combat" at the start of the fight, then flipped to Skip
@@ -1867,7 +1878,7 @@ export function useCombatReplay(
   // Authored (base-speed) duration table for "time remaining" — O(1) per frame. Rebuilt only when the fight
   // (its beats) changes. `holdMs(next, prev, 1)` is the base-speed hold before each beat shows.
   const authored = useMemo(
-    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1), getChoreoConfig().finalHold),
+    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1) + deathWaitHoldMs(prev, 1), getChoreoConfig().finalHold + deathWaitHoldMs(beats[beats.length - 1], 1)),
     [beats],
   );
   // Bumped by every seek. `beatIdx` alone cannot express "replay the beat you are already on": React bails
@@ -2086,6 +2097,7 @@ export function useCombatReplay(
   useEffect(() => () => {
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
+    cancelClatters(); // R-HIT-CLATTER-01
     heldLungeRef.current = null;
     parkedCommitRef.uid = null;
     parkedCommitRef.defender = null;
@@ -2413,6 +2425,7 @@ export function useCombatReplay(
     // absolute set and land the seek one beat late. Killing first puts the functional update ahead of the
     // absolute one, so the absolute value wins.
     gsap.killTweensOf('[data-zone] .unit');
+    cancelClatters(); // every struck card back to rest (R-HIT-CLATTER-01)
     cancelPendingRolls(); // see the registry's own note: this is its only teardown call site
     statsSettledRef.current = false; // a new fight / a seek plays again: its numbers roll as normal (`settleStats`)
     setBeatIdx(index);
@@ -2431,6 +2444,7 @@ export function useCombatReplay(
     consequenceLedgerRef.current.clear();
     castPreviewMemoryRef.current.reset();
     clearCastPreviews();
+    setDeathsPlayed(-1);
     setAttackUid(null);
     // (the `[data-zone] .unit` kill that stopped any lunge left mid-flight by the previous fight now runs
     //  first, at the top of this callback — see the comment there for why the ordering is load-bearing)
@@ -2929,6 +2943,8 @@ export function useCombatReplay(
       );
       if (lead) d += lead / combatSpeedRef.current;
     }
+    // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
+    d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
     const settle = passSettleMs(shown, events, cardIds, bindingFor);
     if (settle > 0) d += settle / combatSpeedRef.current;
@@ -2987,7 +3003,7 @@ export function useCombatReplay(
       finalHold: getChoreoConfig().finalHold, combatSpeed, pull,
       pendingPummelMs: pummelRemainingMs(lastPummelFireRef.current, performance.now()),
       pendingConsequenceMs: consequenceLedgerRef.current.remainingMs(performance.now()),
-    });
+    }) + deathWaitHoldMs(last, combatSpeed);
     // THE FINAL BEATS' CONSEQUENCES FINISH FIRST (R-FINAL-CONSEQUENCES-01). The last beat's cues may fire in the same
     // commit as this effect (or a beat timer a moment later), so the ledger is read AGAIN when the hold runs out: a
     // consequence still running then (an Avenge tendril launched with the last beat) is waited out, re-checked, and
@@ -3524,6 +3540,48 @@ export function useCombatReplay(
         }
       },
     });
+    // THE CLATTER (R-HIT-CLATTER-01): every card this moment hits tumbles by the damage IT took, and a large or massive
+    // hit's aftershock runs through its neighbours. Slots are read here, together, before anything is written.
+    {
+      let hits = false;
+      for (let i = beat.start; i < beat.end && !hits; i++) {
+        const t = events[i]?.type;
+        hits = t === 'dmg' || t === 'shield' || t === 'wardDowngrade';
+      }
+      if (hits) {
+        const slots: SlotRect[] = [];
+        let slotH = 0;
+        for (const side of ['player', 'enemy'] as const) {
+          (frameRef.current?.[side] ?? []).forEach((u, index) => {
+            const r = rectOf(u.uid);
+            if (!r || r.w < 1) return;
+            slots.push({ uid: u.uid, side, index, cx: r.cx, cy: r.cy, w: r.w });
+            slotH = Math.max(slotH, toStage(r.h));
+          });
+        }
+        const pair = meleePairOfImpact(beats, beatIdx - 1);
+        const a = pair ? slots.find((x) => x.uid === pair.attacker) : undefined;
+        const d = pair ? slots.find((x) => x.uid === pair.defender) : undefined;
+        const lever = a && d ? leadCorner(toStage(d.cx - a.cx), toStage(d.cy - a.cy), getLungeConfig().faceOnRamp) : null;
+        // A melee moment opens at contact; its hit plays at the impact cue's offset, after a Cleave's hit-stop.
+        let baseDelayMs = 0;
+        if (pair) {
+          const cue = getScore().attackExchange.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
+          const unit = frameRef.current?.player.find((u) => u.uid === pair.attacker) ?? frameRef.current?.enemy.find((u) => u.uid === pair.attacker);
+          const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
+          baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
+        }
+        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
+          findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
+          extras: !turboRef.current || turboRef.current.landed === true,
+          onShake: () => setCritShake((n) => n + 1),
+          // The kick moves every CARD, never a row: a transform on a row makes each board its own stacking context for
+          // its length, and attacker-over-defender only holds while all units sort in one (styles.css, the combat z-order note).
+          rows: () => [...document.querySelectorAll('[data-zone="tavern"] .unit .card, [data-zone="warband"] .unit .card')],
+          slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
+        });
+      }
+    }
     // EVERY HELD NUMBER GETS A DELIVERER (R-REALTIME-STATS-01, owner 2026-10-14): a stat change no cue rolls in (a
     // Ruby in a buff wave or a Shout: its gem carries no number) was withheld until the NEXT beat snapped it in. Roll
     // it on this moment's own clock instead, a Ruby as its gem lands. Arithmetic over this beat's events only.
@@ -3551,10 +3609,20 @@ export function useCombatReplay(
     // A Rise DEFENDER (dying but NOT the impact attacker being pulled home) explodes in place immediately —
     // the runner skips rise deaths, and the engine's runRiseReturn only handles the pulled-home ATTACKER.
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
-    for (let i = beat.start; i < beat.end; i++) {
-      const e = events[i];
-      if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target));
-    }
+    // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): on a waiting beat the dying pose and everything launched by the
+    // deaths start after the wait (the beat holds that much longer), together, exactly as they start at once otherwise.
+    const deathWait = deathWaitHoldMs(beat, combatSpeedRef.current);
+    const onDeaths = (fn: () => void): void => {
+      if (deathWait <= 0) fn();
+      else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
+    };
+    if (deathWait > 0) onDeaths(() => setDeathsPlayed(beatIdx));
+    onDeaths(() => {
+      for (let i = beat.start; i < beat.end; i++) {
+        const e = events[i];
+        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target));
+      }
+    });
     // "On Ward given" (Lastlight): hide each Ward its giver will travel to, until the launch below lands it; a FORCED
     // Echo's (Spots, an Echohorn Rally) launches right here, from the living giver.
     startTravelledWards(beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
@@ -3593,7 +3661,7 @@ export function useCombatReplay(
     // dies (owner ruling), so the skull pops even though the body will re-form; a pure-Rise unit (no onDeath)
     // still gets nothing. EXCEPTION: the impact ATTACKER (it died mid-lunge) is pulled back to its slot first,
     // and fires its skull at `landed` from the layout effect below — so we skip it here (no mid-lunge skull).
-    for (let i = beat.start; i < beat.end; i++) {
+    onDeaths(() => { for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
       if (e?.type !== 'death' || e.target === impactAtk) continue;
       // NOTE: a card's On-Death FX/sound binding (the By-card binder's `death` kind) is NOT played here — the
@@ -3630,7 +3698,7 @@ export function useCombatReplay(
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
         scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
       }
-    }
+    } });
     // FORCED Echo trigger (Echohorn's Rally / Hawkus / Spots): the sprayer is ALIVE — there is no death to hang
     // the volley on — so launch its spikes from the LIVING body when its rally fires. Same combat-lifetime
     // registry + same `echoDeliveryLead` hold as the death path, so travel + the climbing numbers read
@@ -3650,7 +3718,7 @@ export function useCombatReplay(
         // If this rally is absorbed into the attacker's wind-up (held windup), delay the first launch past the
         // rear-back so the spikes fly only once the attacker has fully reared back + paused.
         const windupLead = beat.primary.type === 'attack' ? ECHO_WINDUP_HOLD_MS : 0;
-        scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead);
+        onDeaths(() => scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead));
       }
       // FORCED Echo with NO signal (Rune of the Herald, R-ECHO-LAUNCH-01): no death and no rally to hang the volley
       // on, so it launches from the living body as the beat BEFORE its first wave plays (the rune's pulse), on the
@@ -3658,11 +3726,11 @@ export function useCombatReplay(
       const upcoming = beats[beatIdx];
       const forced = upcoming ? unsignalledEchoLaunch(beat, upcoming, events, cardIds) : null;
       if (forced && rectOf(forced.src)) {
-        scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS);
+        onDeaths(() => scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS));
       }
       // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
       // names; `runeSpikeLead` holds that beat until they connect.
-      if (upcoming) scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id)));
     }
     // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
     // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat
@@ -3682,8 +3750,11 @@ export function useCombatReplay(
           && !(e as { key?: string }).key;
       }
       if (struck || k === beatIdx) {
-        ricochetLaunchRef.current.set(up.start, performance.now());
-        launchRicochets(groups, rectOf, combatSpeedRef.current);
+        // Off a ringing kill it leaves with the death: the splash beat waits that much longer too.
+        onDeaths(() => {
+          ricochetLaunchRef.current.set(up.start, performance.now());
+          launchRicochets(groups, rectOf, combatSpeedRef.current);
+        });
       }
       break;
     }
@@ -3752,7 +3823,7 @@ export function useCombatReplay(
     const dyingThisBeat = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) { const e = events[i]; if (e?.type === 'death') dyingThisBeat.add(e.target); }
     if (dyingThisBeat.size > 0) {
-      setFloats((arr) => (arr.some((x) => x.kind === 'dmg' && dyingThisBeat.has(x.uid)) ? arr.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid))) : arr));
+      onDeaths(() => setFloats((arr) => (arr.some((x) => x.kind === 'dmg' && dyingThisBeat.has(x.uid)) ? arr.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid))) : arr)));
     }
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -4045,6 +4116,7 @@ export function useCombatReplay(
           onImpactAuras: breakWards,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
+          hitDamage: hitDamageOf(events, cur.start),
           onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's
           // LIVE keywords (covers Flurry granted mid-combat), then the printed keyword off the card index.
@@ -4515,7 +4587,7 @@ export function useCombatReplay(
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
         // retaliation `struck` clobber it. A death still wins (the demise reads over the flourish).
-        if (anims[uid] === 'venomspent' && cls === 'struck') continue;
+        if (anims[uid] === 'venomspent' && cls.startsWith('struck')) continue;
         // A unit SUMMONED this beat keeps its arrival entrance (`summonpop`) against a same-beat soft
         // overlay: Errand Fiend summons an Imp AND buffs your Imps in one swing, so the fresh Imp's uid gets
         // both a `summon` and a `buff` anim — and a unit can't pulse a buff before it has even appeared. The
@@ -4526,6 +4598,8 @@ export function useCombatReplay(
         // A Rise body dies SOFT — `dying rising` fades it in place (no bounce/spin/slot collapse; see
         // styles.css) since its spirit bursts over it and the body re-forms in that same slot next beat.
         if (cls === 'dying') {
+          // A big kill rings out first (R-HIT-CLATTER-01): the body keeps what it wears until the wait is over.
+          if (currentBeat.deathWaitMs && deathsPlayed !== beatIdx && uid !== impactAtk) continue;
           const u = frame.player.find((x) => x.uid === uid) ?? frame.enemy.find((x) => x.uid === uid);
           // A Rise AND a Rebirth death both carry `rise: true` (the body returns): both fade soft in place, so the
           // two keywords share Rise's beat style (owner 2026-09-26). The keyword check stays for older logs.

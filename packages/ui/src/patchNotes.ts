@@ -73,6 +73,23 @@ export const PATCH_NOTES: PatchNote[] = [
   },
   {
     date: '2026-11-30',
+    label: 'Hits That Land',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions now tumble and rattle when they are hit, and the bigger the hit, the harder they go.',
+        details: [
+          'A struck minion is thrown back by the blow, tips up on its edge and rattles flat again. The bigger the hit the attacker lands, the bigger the reaction.',
+          'Hits of 150 damage or more also shake the two minions next to the one that was struck.',
+          'Hits of 500 damage or more send a shockwave through both boards, with a ring of dust, a board shake and a heavy thud.',
+          'A minion killed by a hit of 150 or more rattles for a moment before it dies.',
+          'The sparks and dust of a hit now grow with the damage dealt.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
     label: 'Outskirts Balance',
     changes: [
       {

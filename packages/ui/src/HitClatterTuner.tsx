@@ -32,6 +32,7 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   skitter: ['Skitter', undefined, 'How far each rock slides the card back and forth along the blow, as a share of its height. 0 rocks in place.', 'Ring-out'],
   rockMinMs: ['Stop rocking below', 'ms', 'A rock shorter than this is not played, so the piece just comes to rest. Raise it to cut the fast wiggle at the very end.', 'Ring-out'],
   throwTilt: ['First throw', '×', 'How much further the first throw tips the card than the rocks after it.', 'Tumble'],
+  counterShare: ["Attacker's counter-blow", undefined, "How much the ATTACKER's own card reacts to the damage it takes back. The size of a swing (aftershock, shake, sounds) always comes from what the attacker dealt, never from this. 0 = it only ticks; 1 = it tumbles by the full damage it took.", 'Tumble'],
   blockedStrength: ['Ward-blocked hit', undefined, 'How hard a card rattles when its Ward takes the hit (0 to 1).', 'Ring-out'],
 
   adjacentShare: ['Large: neighbours', undefined, 'Share of a large hit (150 to 499) its two neighbours feel.', 'Aftershock'],

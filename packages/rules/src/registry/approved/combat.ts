@@ -321,7 +321,9 @@ export const COMBAT_RULES: GameRule[] = [
       + 'took (never the Flurry swing index, never the Attack shown). Hits come in four sizes by damage: small up to 49, '
       + 'medium 50 to 149, large 150 to 499, massive 500 and up. A large hit also rattles the two cards next to the '
       + 'struck one; a massive hit sends a much larger aftershock through both rows. A Cleave clatters exactly like any '
-      + 'other hit. A kill by a large or massive hit rings out briefly before its death plays, and the beat waits with '
+      + 'other hit. A swing is as big as the ATTACKER hits: the size of an attack (its aftershock, shake and sounds) comes '
+      + 'from what the attacker dealt, never from the counter-blow it took, so a 10 Attack unit swinging into a 5,000 '
+      + 'Attack unit is a small hit. A kill by a large or massive hit rings out briefly before its death plays, and the beat waits with '
       + 'it. All of it is presentation: damage still lands at contact, the event order and the result never change, no '
       + 'new freeze is added, and a seek, a Skip, End Combat or leaving the fight returns every card to rest.',
     domain: 'combat',
@@ -330,6 +332,7 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner ask 2026-11-30 (the hit and be-hit animations)', quote: 'we will want to incorporate multiple axis of rotation to create  a real "clattering" effect. we will also have increased effects as damage dealt increases.' },
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the four sizes)', quote: 'Small is up to 49. Medium is 50-149. Large is 150-499. Massive is 500.' },
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (aftershocks)', quote: 'Large and massive should both have aftershocks. But of varying sizes obviously. Large should only affect the two units adjacent to it. Massive will be much larger' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the attacker sets the size)', quote: 'if a 10 attack unit attacks into a 5000 attack unit, it hsould be a small hit, not a massive one' },
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (Cleave)', quote: 'I think cleave should clatter just the same as non cleave.' },
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
       { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },

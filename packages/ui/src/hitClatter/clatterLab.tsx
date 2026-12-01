@@ -173,7 +173,7 @@ function hit(amount: number, opts: ClatterLabHitOpts = {}): void {
   const a = slots.find((s) => s.uid === from.uid);
   const d = slots.find((s) => s.uid === target.uid);
   const app = host.querySelector<HTMLElement>('.app');
-  playMomentClatter(planClatter(events, 0, events.length, slots), {
+  playMomentClatter(planClatter(events, 0, events.length, slots, { attacker: from.uid, lever: { x: 0, y: -1 } }), {
     findEl: unitEl, slotH, speed: () => 1, baseDelayMs: 0, extras: true,
     onShake: () => {
       if (!app) return;

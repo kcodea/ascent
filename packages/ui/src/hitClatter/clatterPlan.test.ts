@@ -18,7 +18,7 @@ const strengths = (hits: { uid: string; input: { strength: number } }[]): Record
   Object.fromEntries(hits.map((h) => [h.uid, h.input.strength]));
 
 describe('planClatter: who is hit', () => {
-  it('retaliation clatters the attacker at its own damage', () => {
+  it('with no swing named, each card clatters at its own damage', () => {
     const p = plan([dmg('e2', 600, 'p2'), dmg('p2', 40, 'e2')]);
     expect(strengths(p.hits)).toEqual({ e2: hitStrength(600), p2: hitStrength(40) });
     expect(p.tier).toBe('massive');
@@ -53,6 +53,38 @@ describe('planClatter: who is hit', () => {
   });
   it('reads only its own moment', () => {
     expect(planClatter([dmg('e0', 900), dmg('e2', 60), dmg('e4', 900)], 1, 2, SLOTS).hits.map((h) => h.uid)).toEqual(['e2']);
+  });
+});
+
+describe('planClatter: a swing is as big as the ATTACKER hits (owner 2026-11-30)', () => {
+  const melee = { attacker: 'p2', lever: { x: 0, y: -1 } };
+  it('a 10 Attack unit swinging into a 5,000 Attack unit is a small hit: no aftershock, no massive extras', () => {
+    const ev = [dmg('e2', 10, 'p2'), dmg('p2', 5000, 'e2')];
+    const p = planClatter(ev, 0, 2, SLOTS, melee);
+    expect(p.tier).toBe('small');
+    expect(p.topUid).toBe('e2');
+    expect(p.aftershock).toEqual([]);
+    expect(strengths(p.hits).e2).toBeCloseTo(hitStrength(10), 6);
+  });
+  it('the attacker still reacts to the counter-blow it took, by the counter-blow dial', () => {
+    const ev = [dmg('e2', 10, 'p2'), dmg('p2', 5000, 'e2')];
+    expect(strengths(planClatter(ev, 0, 2, SLOTS, melee).hits).p2).toBeCloseTo(hitStrength(5000) * HIT_CLATTER_DEFAULTS.counterShare, 6);
+  });
+  it('a 5,000 Attack unit swinging into a 10 Attack unit is massive, centred on the defender', () => {
+    const p = planClatter([dmg('e2', 5000, 'p2'), dmg('p2', 10, 'e2')], 0, 2, SLOTS, melee);
+    expect(p.tier).toBe('massive');
+    expect(p.centre).toEqual({ x: 320, y: 200 });
+    expect(p.aftershock.length).toBeGreaterThan(0);
+  });
+  it('a swing a Ward took has no size at all, however hard the counter-blow', () => {
+    const p = planClatter([{ type: 'shield', target: 'e2' }, dmg('p2', 5000, 'e2')], 0, 2, SLOTS, melee);
+    expect(p.tier).toBeNull();
+    expect(p.aftershock).toEqual([]);
+    expect(p.hits.map((h) => h.uid).sort()).toEqual(['e2', 'p2']);
+  });
+  it('a cleave counts its splash; damage with no swing behind it (a spell) is sized by itself as before', () => {
+    expect(planClatter([dmg('e2', 20, 'p2'), dmg('e3', 600, 'p2'), dmg('p2', 9, 'e2')], 0, 3, SLOTS, melee).tier).toBe('massive');
+    expect(plan([dmg('p2', 5000, 'e2')]).tier).toBe('massive');
   });
 });
 

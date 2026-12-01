@@ -104,3 +104,14 @@ reach the late rounds on this base or on the branch; "End Turn did not start the
 Not done, from the critics: a contact shadow under the card (needs a DOM node per slot), a pop on the health number,
 moving the burst off the card centre (the owner's spec puts it there), and tiers relative to the target's health (the
 owner's tiers are absolute).
+
+## Owner corrections after the first hands-on
+
+- **A swing is as big as the ATTACKER hits.** "if a 10 attack unit attacks into a 5000 attack unit, it should be a small
+  hit, not a massive one." `planClatter` took the moment's size from the biggest damage number in the exchange, so the
+  counter-blow could make a tap massive. With a swing named (`melee`), the size now comes only from what the attacker
+  dealt; the attacker's own card reacts to the counter-blow by `counterShare` (0.4). Damage with no swing behind it (a
+  spell, an Echo) is sized by itself as before.
+- **Hover help in every tuner:** hovering a dial or a test button shows its hint in a line at the foot of the panel
+  (`TunerPanel.tsx`, one delegated listener; the hints were screen-reader labels only).
+- **"Stop rocking below"** (`rockMinMs`) cuts the very fast last rocks.

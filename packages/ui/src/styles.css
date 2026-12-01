@@ -7829,6 +7829,8 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
 .tunerpanel .tuner-row:has(.tuner-unit:not(:empty)) { grid-template-columns: minmax(96px, 1.3fr) minmax(60px, 1fr) 54px minmax(28px, auto); }
 .tunerpanel .tuner-unit { overflow: hidden; text-overflow: ellipsis; }
 /* Per-control caveat marker — hover it for the reason. Muted so it reads as an aside, not an error. */
+/* Hover help: what the dial under the pointer does. Pinned to the foot of the panel so it never covers a slider. */
+.tunerpanel .tuner-hoverhint { position: sticky; bottom: 0; margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: rgba(12, 16, 26, 0.96); border: 1px solid var(--acc); color: #f3ead6; font-size: 12px; line-height: 1.35; pointer-events: none; z-index: 2; }
 .tunerpanel .tuner-note { margin-left: 4px; color: var(--ink3); font-size: 10px; cursor: help; vertical-align: super; }
 /* Preview switches. Deliberately NOT styled as a control row: they pin a transient state so it can be tuned,
    and previously wore the same row markup as the real sliders while writing nothing to the config. */

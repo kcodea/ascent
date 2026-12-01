@@ -25,6 +25,8 @@ export interface HitClatterConfig {
   rockMinMs: number;
   /** Peak lift toward the viewer (scale) on each bounce, at full strength. */
   bounce: number;
+  /** How much of the counter-blow an ATTACKER's own card reacts to (0 = it only ticks, 1 = by the full damage it took). */
+  counterShare: number;
   /** Strength of a hit a Ward absorbed. */
   blockedStrength: number;
   /** Large: the share of the hit's strength its two neighbours feel. */
@@ -69,7 +71,7 @@ export interface HitClatterConfig {
 
 const DEFAULTS: HitClatterConfig = {
   tiltMin: 7, tiltMax: 34, spinMin: 2, spinMax: 22, ringMin: 260, ringMax: 760, perspective: 420,
-  rockFirst: 0.3, rockGap: 0.17, rockQuicken: 0.8, rockFade: 0.85, throwTilt: 1.5, skitter: 0.13, rockMinMs: 26, bounce: 0.22, blockedStrength: 0.15,
+  rockFirst: 0.3, rockGap: 0.17, rockQuicken: 0.8, rockFade: 0.85, throwTilt: 1.5, skitter: 0.13, rockMinMs: 26, bounce: 0.22, blockedStrength: 0.15, counterShare: 0.4,
   adjacentShare: 0.8, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
   waitLarge: 130, waitMassive: 190, waitMax: 320,
   powerMax: 1.5, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2.6, thudGain: 0.35, shakeOn: 1,
@@ -83,7 +85,7 @@ export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number, number]> = {
   tiltMin: [0, 40, 0.5], tiltMax: [0, 85, 0.5], spinMin: [0, 20, 0.5], spinMax: [0, 60, 0.5],
   ringMin: [80, 800, 10], ringMax: [200, 1600, 10], perspective: [200, 2000, 25],
-  rockFirst: [0.08, 0.5, 0.01], rockGap: [0.05, 0.5, 0.01], rockQuicken: [0.4, 1, 0.01], rockFade: [0.2, 0.95, 0.01], throwTilt: [0.5, 2.5, 0.05], skitter: [0, 0.3, 0.005], rockMinMs: [16, 200, 2], bounce: [0, 0.8, 0.01], blockedStrength: [0, 1, 0.01],
+  rockFirst: [0.08, 0.5, 0.01], rockGap: [0.05, 0.5, 0.01], rockQuicken: [0.4, 1, 0.01], rockFade: [0.2, 0.95, 0.01], throwTilt: [0.5, 2.5, 0.05], skitter: [0, 0.3, 0.005], rockMinMs: [16, 200, 2], bounce: [0, 0.8, 0.01], blockedStrength: [0, 1, 0.01], counterShare: [0, 1, 0.01],
   adjacentShare: [0, 1, 0.01], waveShare: [0, 1, 0.01], waveReach: [0, 12, 0.25], waveDelayMs: [0, 200, 5],
   waitLarge: [0, 800, 10], waitMassive: [0, 1000, 10], waitMax: [0, 1500, 10],
   powerMax: [0.9, 3, 0.05], dustMedium: [0.5, 4, 0.05], dustLarge: [0.5, 4, 0.05], dustMassive: [0.5, 4, 0.05],

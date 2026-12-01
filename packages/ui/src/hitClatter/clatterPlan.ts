@@ -4,7 +4,8 @@ import { getHitClatterConfig, hitStrength, hitTier, type HitTier } from './hitCl
 
 /**
  * WHO CLATTERS (R-HIT-CLATTER-01): one replay moment's events and the slots on screen, turned into the struck cards and
- * the aftershock. Pure: no DOM, no timers.
+ * the aftershock. Pure: no DOM, no timers. With `melee` (the swing this moment resolves), the moment's size comes from
+ * what the ATTACKER dealt, never from the counter-blow it took.
  */
 export interface SlotRect { uid: string; side: 'player' | 'enemy'; index: number; /** Screen px. */ cx: number; cy: number; w: number }
 export interface ClatterHit { uid: string; delayMs: number; input: ClatterInput }
@@ -52,12 +53,16 @@ export function planClatter(
     hits.push({
       uid, delayMs: 0,
       input: {
-        strength: hitStrength(h.amount),
+        // The attacker's own reaction to the counter-blow is turned down: the swing is as big as the ATTACKER hits.
+        strength: hitStrength(h.amount) * (melee?.attacker === uid ? c.counterShare : 1),
         dir: push(h.source === undefined ? undefined : at.get(h.source), slot),
         lever: melee?.attacker === uid ? { ...melee.lever } : { ...none },
         seed: clatterSeed(uid, h.index),
       },
     });
+    // A SWING IS AS BIG AS THE ATTACKER HITS (owner 2026-11-30): a 10 Attack unit swinging into a 5,000 Attack unit is a
+    // small hit, so the counter-blow it takes never sets the moment's size, aftershock, shake or sounds.
+    if (melee?.attacker === uid) continue;
     if (!top || h.amount > top.amount) top = { uid, amount: h.amount, index: h.index };
   }
   for (let i = start; i < end; i++) {

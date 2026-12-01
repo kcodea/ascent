@@ -45,6 +45,7 @@ vi.mock('../packOpening/AetherTally', async () => {
 });
 
 import { NO_ROOM_NOTE } from './shopModel';
+import { packContentsItems } from './contentsModel';
 import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
 import type { ShopScene, ShopSceneEvents } from './shopScene';
 
@@ -1089,5 +1090,83 @@ describe('the refresh countdown', () => {
     expect(refreshClock(-5000)).toBe('00:00:00');
     expect(refreshClock(3_723_000)).toBe('01:02:03');
     expect(refreshClock(23 * 3600_000 + 59 * 60_000 + 59_500)).toBe('24:00:00');
+  });
+});
+
+describe('a pack\'s contents (R-PROG-PACK-24)', () => {
+  const EMOTE: PackOffer = offer('emo', 'Emote Pack', 200, { look: { kind: 'category', id: 'category-emote', name: 'Emote Pack', guaranteedFloor: 'common' } });
+  const panel = (): HTMLElement | null => document.querySelector('.pkc');
+  const tiles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.pkc-tile')];
+  const shopEl = (): HTMLElement => document.querySelector<HTMLElement>('.pks')!;
+
+  it('the scene asks to look inside a shelf pack: every item its last card can be, owned lit and the rest greyed, and the shop inert under it', () => {
+    const ids = packContentsItems(EMOTE.look).map((c) => c.id);
+    render({ offers: [...OFFERS, EMOTE], owned: new Set([ids[0]!]) });
+    fire((e) => { e.onInspect('shelf', 'emo'); });
+    expect(tiles().map((t) => t.dataset.item).sort()).toEqual([...ids].sort());
+    expect(tiles().filter((t) => t.classList.contains('owned')).map((t) => t.dataset.item)).toEqual([ids[0]]);
+    expect(tiles().filter((t) => t.classList.contains('missing'))).toHaveLength(ids.length - 1);
+    expect(document.querySelector('[data-testid="pkc-total"]')?.textContent).toBe(`1/${ids.length} owned`);
+    expect(shopEl().hasAttribute('inert')).toBe(true);
+  });
+
+  it('a Rarity pack shows only its rarity and says the last card can be higher', () => {
+    render();
+    fire((e) => { e.onInspect('shelf', 'rare'); });
+    expect(tiles().length).toBeGreaterThan(10);
+    expect(tiles().every((t) => t.classList.contains('r-rare'))).toBe(true);
+    expect(panel()!.textContent).toContain('can also be a higher rarity');
+  });
+
+  it('a sealed pack on the counter opens too; an id nobody holds opens nothing', () => {
+    render();
+    fire((e) => { e.onInspect('hand', 'nope'); });
+    expect(panel()).toBeNull();
+    fire((e) => { e.onInspect('hand', 'h1'); });
+    expect(panel()).not.toBeNull();
+  });
+
+  it('Esc closes it and not the shop; its X, a press outside and a right-click close it too', () => {
+    const onClose = vi.fn();
+    render({ onClose });
+    const open = (): void => { fire((e) => { e.onInspect('shelf', 'rare'); }); expect(panel()).not.toBeNull(); };
+    open(); key('Escape');
+    expect(panel()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(shopEl().hasAttribute('inert')).toBe(false);
+    open(); click(document.querySelector('.pkc-x'));
+    expect(panel()).toBeNull();
+    open(); click(panel());
+    expect(panel()).toBeNull();
+    open();
+    const menu = (): void => { act(() => { panel()!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); }); };
+    menu(); // the right-click that opened it lands on it: it stays
+    expect(panel()).not.toBeNull();
+    act(() => { panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); });
+    menu();
+    expect(panel()).toBeNull();
+    key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('it buys and plays nothing, and does not open while a purchase is waiting', () => {
+    render();
+    fire((e) => { e.onInspect('shelf', 'rare'); });
+    expect(buys).toHaveLength(0);
+    key('Escape');
+    fire((e) => { e.onPickUp('shelf', 'rare'); });
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    fire((e) => { e.onInspect('shelf', 'epic'); });
+    expect(panel()).toBeNull();
+  });
+
+  it('the keyboard and the reduced-motion grid each have a way in', () => {
+    render();
+    click(document.querySelector('[data-look="rare"]'));
+    expect(panel()).not.toBeNull();
+    m!.unmount(); m = null;
+    render({ reducedMotion: true });
+    click(document.querySelector('.pks-eye'));
+    expect(panel()).not.toBeNull();
   });
 });

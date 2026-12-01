@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackOffer, type PackShelf } from '@game/progression';
+import { aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
@@ -10,6 +10,7 @@ import { packRarityLabel, rarityIconSrc } from '../packOpening/packRarity';
 import { packArtFor } from '../packOpening/packArt';
 import { packPalette } from '../packOpening/packTextures';
 import { AetherIcon } from '../AetherIcon';
+import { PackContents } from './PackContents';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
 import { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
 
@@ -20,6 +21,8 @@ import { setNavAether } from '../../partyHome/shell/shellStore';
 import { NO_ROOM_NOTE, buyKey, buyableIds, counterHasRoom, counterSplit, ownedCount, packGuarantee, packOddsRows, packTag, shelfOffers, srLine, startIndex } from './shopModel';
 import '../packOpening/packOpening.css';
 import './packShop.css';
+
+const NOTHING_OWNED: ReadonlySet<string> = new Set();
 
 /** A Category pack's icon: its category's painted Collection medallion (menuIcons.tsx). Board and Music have none yet (their gem stands in). */
 const CATEGORY_MEDALS: Partial<Record<CosmeticCategory, MenuMedalName>> = {
@@ -89,6 +92,8 @@ export interface PackShopProps {
   open: (packId: string) => Promise<PackOpenOutcome>;
   /** The opener's end-screen Equip buttons (owner 2026-11-29); omitted = none. */
   equip?: PackEquip;
+  /** Every cosmetic the player owns: what is lit in a pack's contents (R-PROG-PACK-24). Omitted = none. */
+  owned?: ReadonlySet<string>;
   onClose?: () => void;
   /** A modal stands over the shop (the sign-in gate): its Esc is that modal's, so the shop ignores Esc meanwhile. */
   modalAbove?: boolean;
@@ -328,6 +333,26 @@ export function PackShop(props: PackShopProps) {
   const tallyRef = useRef<AetherTallyHandle | null>(null);
   const buyBtnRef = useRef<HTMLButtonElement | null>(null);
   const mountedRef = useRef(true);
+  /** The pack whose contents are open over the shop (its eye, a right-click or a long press; R-PROG-PACK-24). */
+  const [inside, setInside] = useState<PackLook | null>(null);
+  const insideRef = useRef(inside); insideRef.current = inside;
+  const closeInside = useCallback((): void => {
+    if (!insideRef.current) return;
+    insideRef.current = null;
+    setInside(null);
+    // the shop stops being inert NOW (its render comes after this), or the focus would not land
+    dialogRef.current?.removeAttribute('inert');
+    dialogRef.current?.removeAttribute('aria-hidden');
+    dialogRef.current?.focus();
+  }, []);
+  /** Look inside a pack. Never while one is being bought or played, or its opener is up. */
+  const lookInside = useCallback((look: PackLook | undefined): void => {
+    if (!look || openingRef.current || playTimerRef.current !== null || pendingRef.current) return;
+    setHover(null);
+    setSel(null);
+    insideRef.current = look;
+    setInside(look);
+  }, []);
   /** The offer on the pedestal (the scene's `onCentre`, moved ahead by keyboard scrolls). */
   const centreRef = useRef<string | null>(null);
   const pickRef = useRef<{ id: string; at: number } | null>(null);
@@ -789,6 +814,10 @@ export function PackShop(props: PackShopProps) {
         setOverLine(false);
       },
       onOverLine: (over) => { if (live) setOverLine(over); },
+      onInspect: (from, id) => {
+        if (!live) return;
+        lookInside(from === 'shelf' ? offersRef.current.find((o) => o.offerId === id)?.look : shownHandRef.current.find((p) => p.packId === id)?.look);
+      },
       onShort: (id) => {
         const offer = live ? offersRef.current.find((o) => o.offerId === id) : undefined;
         if (offer) refuseShortRef.current(offer);
@@ -885,6 +914,7 @@ export function PackShop(props: PackShopProps) {
       // Esc is the shop's alone (window, capture: heard before the game's own Esc listener, which opens Settings).
       e.preventDefault();
       e.stopPropagation();
+      if (insideRef.current) { if (!e.repeat) closeInside(); return; }
       if (e.repeat || playTimerRef.current !== null || pendingRef.current) return;
       onCloseRef.current?.();
     };
@@ -987,6 +1017,11 @@ export function PackShop(props: PackShopProps) {
         {!t.soldOut && o.stock !== undefined && <div className="pks-stock">{`${o.stock} left today`}</div>}
         {t.soldOut ? <div className={`${cls}-short`}>Sold out</div> : t.short > 0 && <div className={`${cls}-short`}>{`Need ${t.short} more Aether`}</div>}
         {full && t.short <= 0 && <div className={`${cls}-short`}>Open packs to make room</div>}
+        {cls === 'pks-card' && (
+          <button type="button" className="pks-eye pressable" aria-label={`See what ${o.look.name} can give`} onClick={() => lookInside(o.look)}>
+            <img src="/medallions/watcher.webp" alt="" aria-hidden="true" decoding="sync" draggable={false} />
+          </button>
+        )}
         {withButton && (
           <button type="button" className="crate-btn pressable pks-buy" ref={cls === 'pks-tag' ? buyBtnRef : undefined}
                   aria-disabled={t.soldOut || t.short > 0 || full}
@@ -1096,7 +1131,7 @@ export function PackShop(props: PackShopProps) {
     setBrowseHint(false);
   };
   const shop = (
-    <div {...(away ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${charging && !away ? ' pks-busy' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
+    <div {...(away || inside ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${charging && !away ? ' pks-busy' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
          onKeyDown={onArrows} onPointerDownCapture={onBrowsePress} onWheelCapture={onBrowseWheel}>
       <div className="pkop-scrim" aria-hidden />
       {!reduced && <div className="pks-fx" ref={hostRef} aria-hidden />}
@@ -1151,6 +1186,7 @@ export function PackShop(props: PackShopProps) {
                 <li key={o.offerId}>
                   <button type="button" data-offer={o.offerId} data-arrow-item onFocus={() => lookAt(o.offerId)} onBlur={() => unlook(o.offerId)}
                           onClick={() => arm('shelf', o.offerId)}>{`${srLine(o, balance)}, Buy`}</button>
+                  <button type="button" data-look={o.offerId} onClick={() => lookInside(o.look)}>{`See what ${o.look.name} can give`}</button>
                 </li>
               ))}
             </ul>
@@ -1217,6 +1253,7 @@ export function PackShop(props: PackShopProps) {
         </div>,
         stageHost(),
       )}
+      {inside && <PackContents look={inside} owned={props.owned ?? NOTHING_OWNED} reducedMotion={reduced} navH={navH} onClose={closeInside} />}
       {opening && (
         <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => onOpened(r.packId)} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
                     exitFadeMs={SHOP_HANDOFF_MS} onClose={openerLeaving} onClosed={openerGone} />

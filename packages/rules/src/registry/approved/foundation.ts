@@ -18474,4 +18474,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'download it.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-PROG-PACK-24',
+    title: 'A pack shows everything its guaranteed last card can be, owned items lit',
+    statement:
+      'Right-clicking a pack in the Pack Shop, or pressing the eye under its bottom-right corner (under its counter, always '
+      + 'shown), opens a view of every item its guaranteed last card can be: items you own lit, items you do not own greyed '
+      + 'out. A Rarity pack shows only its own rarity and says that the last card can be higher where it can; a Category or '
+      + 'style pack shows its whole pool. The list is the pool the roll draws from: Secret and switched-off items never show. '
+      + 'An item you do not own is previewed only as its greyed art. Holding the right button still slides the shelf. Looking '
+      + 'never buys, opens or changes anything.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'when right clicking a themed pack, or a rarity pack, it opened up a view of all of the items you were guarunteed to get from that pack with your final roll, items you already had are lit up and those that you dont yet own are greyed out' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'for rarity packs, just show that rarity. when hovering the pack, have an eyeball button show underneath the counter in the bottom right corner of the pack. ... they eye doesnt even have to be on hover' },
+      { kind: 'code', ref: 'feat/pack-contents-view: packages/ui/src/progression/packShop/contentsModel.ts, PackContents.tsx, shopScene.ts (eyeAt, onInspect), PackShop.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin the items, lit or greyed, opening and closing. The eye, '
+      + 'right-click against right-drag, and the previews were checked in the running shop, not tested; a long press opens it '
+      + 'on touch, which was not checked on a device.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/contentsModel.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

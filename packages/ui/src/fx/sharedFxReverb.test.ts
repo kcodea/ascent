@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import {
   FADING_NODES, buildAudioFilterChain, reverbSpecsOf, sharedFxReverbCount, sharedReverbEligible, type FxFilterCtx, type SharedReverbSend,
 } from './audioFilters';
-import bindings from '../choreo/bindings.json';
 import strikeBlue from './defs/strike-impact-blue.json';
 import strikePink from './defs/strike-impact-pink.json';
 import strikePurple from './defs/strike-impact-purple.json';
@@ -168,9 +167,7 @@ describe('the shared effect reverb (R-PERF-SHARED-FX-REVERB-01)', () => {
     expect(sharedFxReverbCount(bus as unknown as AudioNode)).toBe(0);
   });
 
-  it('the big-hit impacts and the grant trail are all eligible, and none of them still asks for a pooled node', () => {
-    const hits = bindings as Record<string, unknown>;
-    expect(JSON.stringify(hits)).toContain('strike-impact-pink');
+  it('the big-hit impacts (unbound for now, R-HIT-CLATTER-01, but kept) and the grant trail are all eligible, and none of them still asks for a pooled node', () => {
     const defs = [strikePink, strikePurple, strikeBlue, runeBuffTrail] as Array<{ layers: Array<{ primitive: string; params: Record<string, unknown> }> }>;
     let reverbd = 0;
     for (const d of defs) {

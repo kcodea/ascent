@@ -5,6 +5,7 @@ import { pixiFx } from '../../pixiFx';
 import { playDef } from '../../fx/playDef';
 import { dustIntensity, hitPower, milestoneHitBinding, playContactImpact, strikeIntensity, strikeScale } from './impact';
 import { attackHitMilestoneKind, resetBindings, setBinding } from '../bindings';
+import { hitPowerFor } from '../../hitClatter/hitClatterConfig';
 
 // Neither the tan billow nor the strike burst is a `pixiFx` method any more — they are the authored
 // `impact-dust` and `strike-impact` defs, fired through `playDef`. Mocked at the MODULE, not spied on an
@@ -35,7 +36,7 @@ const fakeDefender = (): Element => ({
  *  blow, not a unit), and the defender as the subject. */
 const IMPACT_UIDS = { uids: { source: null, target: DEFENDER_UID } };
 
-describe('hitPower', () => {
+describe('hitPower (the hero duel)', () => {
   it('maps swing damage to a power scale clamped to [0.9, 2]', () => {
     expect(hitPower(0)).toBeCloseTo(0.9, 5);
     expect(hitPower(3)).toBeCloseTo(1.1, 5);
@@ -171,6 +172,25 @@ describe('playContactImpact — the impact-dust def', () => {
   });
 });
 
+/** R-HIT-CLATTER-01: the dust grows by the hit's tier, on top of what `power` does to it. */
+describe('playContactImpact: dust by tier', () => {
+  it.each([[0, 1], [49, 1], [50, 1.25], [149, 1.25], [150, 1.6], [499, 1.6], [500, 2]])('%i damage multiplies it by %f', (damage, mult) => {
+    vi.spyOn(sfx, 'hit').mockImplementation(() => {});
+    vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
+    playContactImpact(fakeDefender(), 10, 0, 1.4, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);
+    expect((playDefMock.mock.calls.find((c) => c[0] === 'impact-dust')![2] as { intensity: number }).intensity).toBeCloseTo(dustIntensity(1.4) * mult, 9);
+  });
+});
+
+describe('hitPowerFor', () => {
+  it('is the 0.9 baseline for a blocked hit, climbs with damage and tops out at 2', () => {
+    expect(hitPowerFor(0)).toBeCloseTo(0.9, 9);
+    expect(hitPowerFor(500)).toBeGreaterThan(hitPowerFor(150));
+    expect(hitPowerFor(5000)).toBeCloseTo(2, 9);
+    expect(hitPowerFor(9e9)).toBeCloseTo(2, 9);
+  });
+});
+
 /**
  * The strike burst's migration from `pixiFx.impact` to the authored `strike-impact` def. The old method took
  * `dx/dy` and a `power`; the def takes neither directly. Direction becomes GEOMETRY — the source/target pair
@@ -249,6 +269,11 @@ describe('milestone hits', () => {
   it('maps only tiers 4..6 to a slot (tiers above 6 clamp to 6)', () => {
     expect([0, 1, 2, 3].map(attackHitMilestoneKind)).toEqual([null, null, null, null]);
     expect([4, 5, 6, 9].map(attackHitMilestoneKind)).toEqual(['attackHitMilestone4', 'attackHitMilestone5', 'attackHitMilestone6', 'attackHitMilestone6']);
+  });
+
+  it('no tier is bound by default: the coloured hits are retired for now (owner 2026-11-30)', () => {
+    for (const t of [4, 5, 6]) hit(t);
+    expect(firedDefs()).toEqual(['strike-impact', 'impact-dust', 'strike-impact', 'impact-dust', 'strike-impact', 'impact-dust']);
   });
 
   it('a bound tier REPLACES the sparks + ring but keeps the dust', () => {

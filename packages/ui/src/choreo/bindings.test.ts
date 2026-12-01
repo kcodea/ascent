@@ -475,13 +475,9 @@ const SFX_BINDINGS: Record<string, { def: string; sfx: string }> = {
   statMilestone5: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
 };
 
-/** Melee hits by the attacker's Attack badge tier — pink / purple / blue (owner 2026-09-24). Each def carries its
- *  own sound layers, so the bindings name no `sfx`. */
-const MILESTONE_HIT_BINDINGS: Record<string, { def: string }> = {
-  attackHitMilestone4: { def: 'strike-impact-pink' },
-  attackHitMilestone5: { def: 'strike-impact-purple' },
-  attackHitMilestone6: { def: 'strike-impact-blue' },
-};
+/** Melee hits by the attacker's Attack badge tier (pink / purple / blue): UNBOUND for now, the hit scales with damage
+ *  instead (owner 2026-11-30, R-HIT-CLATTER-01). The slots, the resolver and the three `strike-impact-*` defs stay. */
+const MILESTONE_HIT_BINDINGS: Record<string, { def: string }> = {};
 
 describe('the bound kinds', () => {
   it('binds exactly the intended kind → def pairs, and nothing else', () => {

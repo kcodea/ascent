@@ -299,11 +299,13 @@ describe('Rune of Enchantment — combat casts only, +6/+8', () => {
     expect(buffsOf(s.board[0]!, 'Enchantment')).toEqual([]);
     expect([s.board[0]!.attack, s.board[0]!.health], 'Growth alone').toEqual([4, 4]);
   });
-  it('a COMBAT cast (a Spellstone Ruby from Attacking Gems) gives every minion +6/+8', () => {
-    const player: BoardMinion[] = [{ cardId: 'pack', attack: 3, health: 30, sourceUid: 'p0', keywords: [] }, { cardId: 'stray', attack: 1, health: 30, sourceUid: 'p1', keywords: [] }];
+  it('a COMBAT cast (Flamebeat casting Dragonflame on its Rally) gives every minion +6/+8', () => {
+    // A real combat Shop-spell cast. This used to be a Spellstone Ruby from Attacking Gems; a combat Ruby is no longer a
+    // Shop spell (R-SPELLSTONE-01, owner 2026-12-01), which spellstoneCardCastRubies.test.ts pins for that same rune pair.
+    const player: BoardMinion[] = [{ cardId: 'd2_flamebeat', attack: 1, health: 900, sourceUid: 'p0', keywords: [...CARD_INDEX['d2_flamebeat']!.keywords] }, { cardId: 'stray', attack: 1, health: 30, sourceUid: 'p1', keywords: [] }];
     const enemy: BoardMinion[] = [{ cardId: 'sandbag', attack: 1, health: 60, sourceUid: 'e0', keywords: [] }];
     const r = simulate(player, enemy, makeRng(3), CARD_INDEX,
-      combatSide({ tier: 6, tribes: ['beast', 'kobold'] as never, questMods: { runeAttackingGems: 1, runeSpellstone: true, runeEnchantment: 1 } }), combatSide());
+      combatSide({ tier: 6, tribes: ['dragon', 'beast'] as never, questMods: { runeEnchantment: 1 } }), combatSide());
     const ench = r.events.filter((e) => e.type === 'buff' && (e as { source: string }).source === 'Enchantment') as { attack: number; health: number }[];
     expect(ench.length, 'the combat cast fired the rune').toBeGreaterThan(0);
     expect([ench[0]!.attack, ench[0]!.health]).toEqual([6, 8]);
@@ -440,7 +442,7 @@ describe('AUDIT — Rune of the Spellstone reaches every Shop-spell trigger', ()
     expect(buffsOf(off.board[0]!, 'Flagship'), 'without the rune a Ruby is not a Shop spell').toEqual([]);
     expect(off.runeThresholds![0]!.tick).toBe(0);
   });
-  it('in combat, a Spellstone Ruby is a spell cast (Enchantment fires) — pinned above', () => {
+  it('in combat, no Ruby is a Shop spell (R-SPELLSTONE-01): pinned in spellstoneCardCastRubies.test.ts', () => {
     expect(RUNE_INDEX['rune_spellstone']!.reward).toEqual({ kind: 'runeSpellstone' });
   });
 });

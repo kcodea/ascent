@@ -501,9 +501,9 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-RUNE-13',
     title: 'A Spellstone Ruby fires every per-cast Shop-spell rune',
     statement:
-      'With Spellstone ("Rubies you cast count as Shop spells"), every resolved Ruby cast reaches the whole '
+      'With Spellstone ("Rubies you cast from hand count as Shop spells"), every resolved cast of a Ruby the player casts from hand (R-SPELLSTONE-01) reaches the whole '
       + 'Shop-spell trigger surface: the cast counters and `spellCast` thresholds, the board\'s `spellCast` watchers, spell '
-      + 'power on the Ruby\'s stats, the combat spell-cast trigger (Enchantment fires on a combat Ruby), AND the '
+      + 'power on the Ruby\'s stats, AND the '
       + 'per-cast Shop-spell runes (Summoning, Might, Kindling, the Flagship, Scales), which live in ONE function '
       + '(`fireShopSpellCastRunes`) called by both the Shop-spell cast and the Spellstone Ruby count. Runic Hoard '
       + 'fires on a Ruby with or without the Spellstone ("a spell").',
@@ -511,15 +511,16 @@ export const RUNES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-handoff', ref: 'Balance batch 9/23, tranche 4 (rune reworks A)', quote: 'make sure that this works across all shop spell based triggers. this is important' },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireShopSpellCastRunes / countRubyAsShopSpell / castSpell; packages/core/src/effects/factories.ts (spellstoneFor -> ctx.castSpell)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (player report: Spellstone with Earthbreaker counts differ by Ruby source)', quote: 'make it hand-cast only, blazer stops counting' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireShopSpellCastRunes / countRubyAsShopSpell / castSpell; packages/sim/src/reducer.ts (the hand-Ruby branch, the one caller of countRubyAsShopSpell)' },
     ],
     contentIds: ['rune_spellstone'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Until then a Spellstone Ruby reached the counters and the board watchers but none of the per-cast runes (a Flagship / Kindling / Scales / Summoning / Might holder got nothing from a Ruby).',
+      'Conforms as of 2026-09-23 for the trigger surface. Until then a Spellstone Ruby reached the counters and the board watchers but none of the per-cast runes (a Flagship / Kindling / Scales / Summoning / Might holder got nothing from a Ruby). NARROWED 2026-12-01 (R-SPELLSTONE-01): the surface is reached by hand-cast Rubies only. From 2026-07-31 until then a combat Ruby also fired the combat spell-cast trigger (Enchantment paid on a combat Ruby); it no longer does.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/runeReworks0923A.test.ts', 'packages/sim/src/spellstoneRubySynergy.test.ts'],
-      lastVerifiedAt: '2026-09-23',
+      refs: ['packages/sim/src/runeReworks0923A.test.ts', 'packages/sim/src/spellstoneRubySynergy.test.ts', 'packages/sim/src/spellstoneCardCastRubies.test.ts'],
+      lastVerifiedAt: '2026-12-01',
     },
   },
   {
@@ -3783,7 +3784,7 @@ export const RUNES_RULES: GameRule[] = [
   {
     id: 'R-WIZENED-1123-01',
     title: 'Wizened Gems: every 3 Shop spells, Rubies +1/+1 and a Ruby',
-    statement: 'Wizened Gems (Basic, Set 2 and Set 3, Kobold runs): every 3 Shop spells cast improve the run\'s Rubies by +1/+1 (Rubies in hand grow too) and give one Ruby at the improved strength, once per copy held, repeating. A Shop spell is the R-SHOPSPELL-01 test: any caster, each repetition of a cast, never a Gift, Clue, Whisper or reward token. A Ruby counts only while the Spellstone is held (each resolved cast). ONE running count crosses turns and phases: it pays the moment the third spell is cast in the Shop, at Start or End of Turn and mid-fight, on either side, and the count comes home from a fight. A cast its own payout sets off never counts, so it cannot feed itself. A full hand loses the Ruby and keeps the improvement.',
+    statement: 'Wizened Gems (Basic, Set 2 and Set 3, Kobold runs): every 3 Shop spells cast improve the run\'s Rubies by +1/+1 (Rubies in hand grow too) and give one Ruby at the improved strength, once per copy held, repeating. A Shop spell is the R-SHOPSPELL-01 test: any caster, each repetition of a cast, never a Gift, Clue, Whisper or reward token. A Ruby counts only when the player casts it from hand while the Spellstone is held (each resolved cast; R-SPELLSTONE-01), so a Ruby never counts mid-fight. ONE running count crosses turns and phases: it pays the moment the third spell is cast in the Shop, at Start or End of Turn and mid-fight, on either side, and the count comes home from a fight. A cast its own payout sets off never counts, so it cannot feed itself. A full hand loses the Ruby and keeps the improvement.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -3884,5 +3885,24 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-11-29. Before, the rune only gave the Brill. It is a Set 2 Epic rune, so it reaches live players; Cascades offers it too, by following Set 2.",
     contentIds: ["rune_high_king", "dw_brill"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/highKingRune.test.ts", "packages/ui/src/highKingRuneText.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  // ── Spellstone counts hand-cast Rubies only (owner 2026-12-01) ──
+  {
+    id: 'R-SPELLSTONE-01',
+    title: 'Spellstone: only a Ruby the player casts from hand counts as a Shop spell',
+    statement: 'Spellstone makes a Ruby count as a Shop spell only when the player casts it from hand: "you cast" is the player, never a minion or a rune. A Ruby cast by a card or a rune never counts as a Shop spell, in the Shop, at End of Turn or in combat, however many minions it lands on. Nothing is cast from hand in combat, so no combat Ruby is ever a Shop spell. The other half of the rune is unchanged and reaches every Ruby, whoever casts it: Rubies carry the run\'s Shop-spell bonuses.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (player report: Spellstone with Earthbreaker counts differ by Ruby source)', quote: 'but it says "you cast" blazer is not the player, none are' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (the ruling, chosen over counting every card-cast Ruby in every phase)', quote: 'make it hand-cast only, blazer stops counting' },
+      { kind: 'card-text', ref: 'rune_spellstone', quote: '**Rubies** you cast from hand count as **Shop spells**. Your **Rubies** gain your **Shop spell** bonuses.' },
+      { kind: 'fix-pr', ref: 'PR fix/spellstone-card-cast-rubies (2026-12-01): the combat Ruby primitive playRubyOn no longer fires castSpell for a Spellstone holder; the reducer\'s hand-Ruby branch stays the one caller of countRubyAsShopSpell' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts playRubyOn (no Shop-spell count); packages/sim/src/reducer.ts (hand-Ruby branch -> countRubyAsShopSpell); packages/sim/src/recruit.ts rubyStatBonus (the bonuses half, every Ruby)' },
+    ],
+    contentIds: ['rune_spellstone', 'k_blazer', 'dw_mountainbond', 'k_assembler', 'd2_scalechanter'],
+    example: 'Spellstone, an Earthbreaker and a Blazer on a 4-minion board: Blazer\'s Rally casts 4 Rubies and Earthbreaker gives nothing. Cast one Ruby from hand in the Shop: Earthbreaker gives your Dragons +2/+2 once.',
+    currentBehaviour: 'Conforms as of 2026-12-01. Before, the two phases disagreed: in combat every card-cast or rune-cast Ruby landing counted as a Shop spell (Blazer counted one per minion hit, a combat count the owner had asked for on 2026-07-31 and reversed with this ruling), while a Ruby a card cast in the Shop or at End of Turn (Mountainbond, Assembler) never counted. A hand-cast Ruby that repeats (a Prismcaster, a first-Ruby doubler) still counts once per resolved cast, as before. "You cast" keeps its any-caster meaning on other cards (Goldilox R-SHOPSPELL-01, Rosey): this ruling is about the Spellstone only.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellstoneCardCastRubies.test.ts', 'packages/core/src/combat/combatImprove.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

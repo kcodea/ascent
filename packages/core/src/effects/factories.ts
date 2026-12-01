@@ -75,8 +75,9 @@ const gainedByOwnSide = (self: Minion, payload: unknown): boolean =>
  * than one doubled cast — so in-combat spell reactions (Guel, Forsaken Weaver, Spirit Pup, the `spellsCast`
  * carry-back) fire per cast, exactly as a hand-played "twice" resolves. Extras stack on top the same way.
  *
- * NOT routed through here: Rune of the Spellstone counting a RUBY as a cast (see `playRubyOn`). A Ruby is not
- * a Shop Spell, so a "your Shop Spells cast again" grant must not multiply it.
+ * NOT routed through here: a combat RUBY (see `playRubyOn`). A Ruby is not a Shop Spell, so a "your Shop Spells cast
+ * again" grant must not multiply it, and Rune of the Spellstone counts only hand-cast Rubies (R-SPELLSTONE-01), which
+ * combat never has.
  */
 /**
  * TEMPORAL-WINDOW PROVENANCE (Docbot handoff §5.3) — a PURELY OBSERVATIONAL tap on every per-instance
@@ -167,8 +168,9 @@ export function shopSpellGrowth(params: Record<string, unknown> | undefined, gol
 
 /** Exported for the Rune of Gemstorm handler in simulate.ts — the ONE Ruby-play primitive. Anything that
  *  "plays a Ruby" in combat must come through here: a hand-rolled `ctx.buff` with Ruby-shaped stats misses
- *  the Deepdelve multiplier, the target's `onRubyPlayed` listeners, the Spellstone cast-count and the
- *  `rubyGain` ledger — which is exactly the bug the Gemstorm rune shipped with (owner report 2026-08-06). */
+ *  the Deepdelve multiplier, the target's `onRubyPlayed` listeners and the `rubyGain` ledger — which is exactly
+ *  the bug the Gemstorm rune shipped with (owner report 2026-08-06). It never counts a Shop-spell cast: the
+ *  Spellstone counts hand-cast Rubies only (R-SPELLSTONE-01). */
 export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per: number, permanent = false, extra?: { attack: number; health: number }): void {
   if (per <= 0) return;
   const per0 = per; // the caller's Ruby count, before this landing's multipliers (Rough Cut's extra cast re-applies them)
@@ -298,12 +300,11 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
     const ga = gain.attack * per, gh = gain.health * per;
     if (ga > 0 || gh > 0) combatArena(ctx, m).buffPermanent(m, ga, gh);
   }
-  // Rune of the Spellstone: this Ruby ALSO counts as a spell cast — fire the trigger so per-spell improvers
-  // (Groveweaver, Sovereign, Guel's combat tally) advance, exactly as the recruit path counts it.
-  if (ctx.spellstoneFor?.(self.side)) {
-    ctx.castSpell(self.side);
-    ctx.onSpellstoneRuby?.(self.side); // Wizened Gems: it counts as a Shop spell
-  }
+  // NO Spellstone count here, on purpose (R-SPELLSTONE-01, owner 2026-12-01: "make it hand-cast only, blazer stops
+  // counting"). The rune reads "Rubies YOU cast": only a Ruby the player casts from hand is a Shop spell, and nothing
+  // in combat is cast from hand, so a combat Ruby (Blazer, Attacking Gems, Gemstorm, any card or rune) never fires
+  // `castSpell`. The Shop half is the reducer's hand-cast branch (`countRubyAsShopSpell`). The rune's stat half still
+  // reaches every combat Ruby through the side's Ruby strength.
   // Tell the TARGET a Ruby landed on it, so its own `onRubyPlayed` effects fire — the combat half of the recruit
   // `fireOnRubyPlayed`. Without this, a Geode Guardian Echo playing Rubies onto a Resonance Idol did nothing
   // (owner report 2026-07-25): the Idol's bounce existed only as a RECRUIT factory, so mid-combat Rubies had no
@@ -3974,7 +3975,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Dragon buff itself fires once at Start of Combat (frozen at the seeded tally), so this only grows future
    *  combats' grant. Identical body to `spellCastTransform`, named for its own card so intent stays clear. */
   /** Set 2 — Groveweaver / Thunderous Sovereign, COMBAT half (owner ask 2026-07-31): a spell cast IN combat
-   *  (Taragosa's Growth — or a Ruby, under Rune of the Spellstone) advances the Improve PERMANENTLY. The
+   *  (Taragosa's Growth; never a combat Ruby, R-SPELLSTONE-01) advances the Improve PERMANENTLY. The
    *  accrual rides `summonBonus`, which `playerSummonBonus` already carries back to the run card, so the
    *  printed value climbs for good — exactly like a recruit-phase cast. */
   // ARENA-MIGRATED (Step 3): one body in arena.ts serves both phases.

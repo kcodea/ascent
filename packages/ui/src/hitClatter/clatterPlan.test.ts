@@ -23,13 +23,14 @@ describe('planClatter: who is hit', () => {
     expect(strengths(p.hits)).toEqual({ e2: hitStrength(600), p2: hitStrength(40) });
     expect(p.tier).toBe('massive');
     expect(p.centre).toEqual({ x: 320, y: 200 });
+    expect(p.topUid).toBe('e2');
   });
   it('the largest amount wins when a card is hit twice', () => {
     expect(strengths(plan([dmg('e2', 20, 'p2'), dmg('e2', 80, 'p3'), dmg('e2', 30, 'p4')]).hits)).toEqual({ e2: hitStrength(80) });
   });
   it('zero damage and unknown uids do nothing', () => {
     const p = plan([dmg('e2', 0, 'p2'), dmg('ghost', 900, 'p2')]);
-    expect(p).toEqual({ hits: [], aftershock: [], tier: null, centre: null });
+    expect(p).toEqual({ hits: [], aftershock: [], tier: null, centre: null, topUid: null });
   });
   it('a Ward gives 0.15 and no aftershock, unless the card also took damage', () => {
     const p = plan([{ type: 'shield', target: 'e2' }, { type: 'wardDowngrade', target: 'e4' }, { type: 'shield', target: 'e0' }, dmg('e0', 60, 'p2')]);

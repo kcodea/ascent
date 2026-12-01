@@ -25,6 +25,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/ancient-stone-slide-4',
   'fx/ancient-stone-slide-5',
   'fx/ancient-stone-slide-6',
+  'fx/chess-knock',
   'fx/djartmusic-christmas-sparkle-whoosh-1-275404',
   'fx/duos-drop-whoosh',
   'fx/duos-land',
@@ -37,6 +38,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
   'fx/whoosh-03',
+  'fx/wrestle-thud',
 ];
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

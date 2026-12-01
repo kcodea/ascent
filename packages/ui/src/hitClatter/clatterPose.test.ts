@@ -3,7 +3,7 @@ import {
   HIT_CLATTER_DEFAULTS, HIT_CLATTER_RANGES, deathWaitMs, dustScale, getHitClatterConfig, hitPowerFor, hitStrength, hitTier,
   resetHitClatterConfig, setHitClatterValue,
 } from './hitClatterConfig';
-import { clatterLengthMs, clatterPose, clatterSeed } from './clatterPose';
+import { clatterLengthMs, clatterPose, clatterSeed, clatterSlaps } from './clatterPose';
 
 describe('hit tiers', () => {
   it('splits damage at 50 / 150 / 500 (owner 2026-11-30)', () => {
@@ -92,6 +92,35 @@ describe('clatterPose', () => {
   it('a corner contact twists the card', () => {
     const rz = (lever: { x: number; y: number }): number => clatterPose(25, 200, { ...IN, lever }).rz;
     expect(Math.abs(rz({ x: 1, y: -1 }) - rz({ x: -1, y: -1 }))).toBeGreaterThan(1);
+  });
+  it('is knocked back along the blow at once, then comes home', () => {
+    const up = clatterPose(22, 200, IN);
+    expect(up.y).toBeLessThan(-8);
+    expect(Math.abs(up.x)).toBeLessThan(1);
+    expect(clatterPose(22, 200, { ...IN, dir: { x: 1, y: 0 } }).x).toBeGreaterThan(8);
+    expect(Math.abs(clatterPose(450, 200, IN).y)).toBeLessThan(2);
+    expect(Math.abs(clatterPose(22, 200, { ...IN, strength: 0.2 }).y)).toBeLessThan(Math.abs(up.y));
+  });
+  it('squashes on the impact, then lifts off the table between slaps', () => {
+    expect(clatterPose(12, 200, IN).scale).toBeLessThan(0.97);
+    let lift = 1;
+    for (let t = 40; t < 400; t += 4) lift = Math.max(lift, clatterPose(t, 200, IN).scale);
+    expect(lift).toBeGreaterThan(1.02);
+  });
+  it('rattles faster as it settles, like a piece coming to rest', () => {
+    const slaps = clatterSlaps({ ...IN, strength: 1 });
+    expect(slaps.length).toBeGreaterThanOrEqual(3);
+    const gaps = slaps.slice(1).map((s, i) => s.t - slaps[i]!.t);
+    expect(gaps[gaps.length - 1]).toBeLessThan(gaps[0]!);
+    for (let i = 1; i < slaps.length; i++) expect(slaps[i]!.gain).toBeLessThan(slaps[i - 1]!.gain);
+    expect(slaps[0]!.gain).toBeLessThanOrEqual(1);
+  });
+  it('slaps are the moments the card is flat again, capped, and a tap makes none', () => {
+    const slaps = clatterSlaps({ ...IN, strength: 1 });
+    expect(slaps.length).toBeLessThanOrEqual(HIT_CLATTER_DEFAULTS.clackMax);
+    for (const s of slaps) expect(Math.abs(clatterPose(s.t, 200, { ...IN, strength: 1 }).rx)).toBeLessThan(2.5);
+    expect(clatterSlaps({ ...IN, strength: hitStrength(5) })).toEqual([]);
+    expect(clatterSlaps({ ...IN, strength: 1 })).toEqual(clatterSlaps({ ...IN, strength: 1 }));
   });
   it('gives stable integer seeds', () => {
     expect(clatterSeed('m1', 4)).toBe(clatterSeed('m1', 4));

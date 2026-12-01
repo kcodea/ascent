@@ -42,7 +42,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'ancient-pick-impact': ['ancients/ancientsSmoke.ts'],
   // The Ancients reveal's spark (2026-09-27): each Ancient appears out of a point of its colour.
   'ancient-reveal-spark': ['ancients/ancientsSmoke.ts'],
-  'ancient-slam-sparks': ['ancients/ancientsSmoke.ts'],
+  'ancient-slam-sparks': ['ancients/ancientsSmoke.ts', 'hitClatter/playMoment.ts'],
   // The Auctioneer's Pulse — played on the TARGET minion instead of the generic `hero-power-target` spark.
   'auctioneer-hp': ['Recruit.tsx'],
   'cia-hp': ['useCiaEnchantedFx.ts'],
@@ -93,7 +93,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'freeze-break': ['FreezeButton.tsx'],
   // The Versus room's VS slam (R-VERSUS-ROOM-ENTER-01): the entrance and the face-off beat, under the VS mark.
   // + the Duos hand-off (R-DUOS-HANDOFF-BEAT-01): the same slam, in the team's colour, under the last body of a tag-in.
-  'ground-slam': ['versus/VersusRoom.tsx'],
+  'ground-slam': ['hitClatter/playMoment.ts', 'versus/VersusRoom.tsx'],
   // THE GILD (owner redesign 2026-09-24, replacing plateGild's centre-screen fuse): one play PER consumed copy,
   // from where it stood into the new gilded card — the poof, the arc and the landing are all this one def.
   // The Ancients PICK (2026-09-27, owner: "collapse it into the same pixi style effect we use for when the player gets

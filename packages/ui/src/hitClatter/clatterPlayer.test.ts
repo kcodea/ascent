@@ -19,7 +19,7 @@ vi.mock('../heroAttack/easing', () => ({ prefersReducedMotion: () => h.reduced }
 vi.mock('../combatHardStop', () => ({ onCombatHardStop: (cb: () => void) => { h.hardStop.push(cb); return () => {}; } }));
 
 import { setCombatHeld } from '../combatHold';
-import { clatterLengthMs, type ClatterInput } from './clatterPose';
+import { clatterLengthMs, clatterSlaps, type ClatterInput } from './clatterPose';
 import { afterClatter, cancelClatters, clatterKeyframes, clattersLive, playClatter } from './clatterPlayer';
 
 const IN: ClatterInput = { strength: 0.8, dir: { x: 0, y: -1 }, lever: { x: 0, y: 0 }, seed: 7 };
@@ -136,6 +136,21 @@ describe('playClatter', () => {
     cancelClatters();
     step(200);
     expect(fn).toHaveBeenCalledTimes(2);
+  });
+  it('reports each slap as the playhead passes it, and only the last when the clock races past several', () => {
+    const f = fakeUnit(), g = fakeUnit();
+    const strong = { ...IN, strength: 1 };
+    const slaps = clatterSlaps(strong);
+    const heard: number[] = [];
+    playClatter(f.unit, 200, strong, { speed: one, onSlap: (gain) => heard.push(gain) });
+    step(slaps[0]!.t - 1);
+    expect(heard).toEqual([]);
+    step(2);
+    expect(heard).toEqual([slaps[0]!.gain]);
+    const raced: number[] = [];
+    playClatter(g.unit, 200, strong, { speed: one, onSlap: (gain) => raced.push(gain) });
+    step(slaps[2]!.t + 1);
+    expect(raced).toEqual([slaps[2]!.gain]);
   });
   it('drops a card that left the board, without throwing', () => {
     const f = fakeUnit(), late = fakeUnit();

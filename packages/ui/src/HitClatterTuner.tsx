@@ -43,8 +43,22 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   dustMedium: ['Dust, medium', '×', 'Dust on a hit of 50 to 149.', 'Hit effects'],
   dustLarge: ['Dust, large', '×', 'Dust on a hit of 150 to 499.', 'Hit effects'],
   dustMassive: ['Dust, massive', '×', 'Dust on a hit of 500 and up.', 'Hit effects'],
-  thudGain: ['Massive thud', undefined, 'Loudness of the low thud under a massive hit. 0 turns it off.', 'Hit effects'],
+  thudGain: ['Massive thud', undefined, 'Loudness of the low thud under a massive hit. 0 turns it off.', 'Sound'],
   shakeOn: ['Massive shake', undefined, 'Whether a massive hit shakes the board.', 'Hit effects'],
+
+  knockMin: ['Knock-back, smallest hit', undefined, 'How far the card is thrown back along the blow on the weakest hit, as a share of its height.', 'Impact'],
+  knockMax: ['Knock-back, biggest hit', undefined, 'How far it is thrown back at 5,000 damage.', 'Impact'],
+  knockMs: ['Knock-back recovery', 'ms', 'How quickly the card comes home. Lower is snappier.', 'Impact'],
+  squash: ['Impact squash', undefined, 'How flat the card is slammed at the instant of the hit, at full strength.', 'Impact'],
+  flashAlpha: ['Impact flash', 'opacity', 'The white flash on the struck card (hits of 50 and up). 0 turns it off.', 'Impact'],
+  chirp: ['Rattle speeds up', undefined, 'How much faster the rattle gets as the card settles, like a coin coming to rest. 0 is an even wobble.', 'Ring-out'],
+  decay: ['Die-away', undefined, 'How fast the rattle dies. Higher puts more of the motion in the first instant.', 'Ring-out'],
+  kickPx: ['Board kick', 'px', 'How far the rows jolt along the blow on a large hit (a massive hit kicks half as far again). 0 turns it off.', 'Board'],
+  kickMs: ['Board kick length', 'ms', 'How long the jolt takes to spring back.', 'Board'],
+  slamScale: ['Chips and ground slam', '×', 'Size of the chips a large hit throws and the ground slam under a massive one. 0 turns them off.', 'Board'],
+  clackGain: ['Slap loudness', undefined, 'The knock each time the struck card slaps flat again. 0 turns it off.', 'Sound'],
+  clackMax: ['Slaps per hit', undefined, 'The most slaps one hit can make.', 'Sound'],
+  knockGain: ['Hit knock', undefined, 'The knock under a medium hit and the thump under a large one.', 'Sound'],
 };
 
 const ORDER = Object.keys(SPECS) as (keyof HitClatterConfig)[];
@@ -91,6 +105,7 @@ function testHit(amount: number): void {
   playMomentClatter(planClatter(events, 0, 1, slots), {
     findEl: (uid) => els.get(uid) ?? null,
     slotH, speed: liveCombatSpeed, baseDelayMs: 0, extras: true,
+    rows: () => [...document.querySelectorAll('[data-zone="tavern"] .row, [data-zone="warband"] .row, [data-clatterlab-row]')],
     onShake: () => {
       const app = document.querySelector('.app');
       if (!app) return;

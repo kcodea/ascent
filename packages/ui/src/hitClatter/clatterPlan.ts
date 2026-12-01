@@ -14,6 +14,8 @@ export interface ClatterPlan {
   /** The strongest damage hit's tier and place; null when nothing took damage. */
   tier: HitTier | null;
   centre: { x: number; y: number } | null;
+  /** The card that took that strongest hit. */
+  topUid: string | null;
 }
 
 /** With no source on screen a blow reads as coming straight down on the card. */
@@ -64,7 +66,7 @@ export function planClatter(
     if (hits.some((h) => h.uid === e.target)) continue;
     hits.push({ uid: e.target, delayMs: 0, input: { strength: c.blockedStrength, dir: { ...DOWN }, lever: { ...none }, seed: clatterSeed(e.target, i) } });
   }
-  if (!top) return { hits, aftershock: [], tier: null, centre: null };
+  if (!top) return { hits, aftershock: [], tier: null, centre: null, topUid: null };
 
   const tier = hitTier(top.amount);
   const src = at.get(top.uid)!;
@@ -85,7 +87,7 @@ export function planClatter(
       });
     }
   }
-  return { hits, aftershock, tier, centre: { x: src.cx, y: src.cy } };
+  return { hits, aftershock, tier, centre: { x: src.cx, y: src.cy }, topUid: top.uid };
 }
 
 /**

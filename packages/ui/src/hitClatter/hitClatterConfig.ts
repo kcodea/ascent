@@ -32,14 +32,32 @@ export interface HitClatterConfig {
   dustMedium: number; dustLarge: number; dustMassive: number;
   /** The massive hit's thud (gain) and board shake (1 on, 0 off). */
   thudGain: number; shakeOn: number;
+  /** The knock-back along the blow, as a share of the card's height, at zero and at full strength; and how fast it comes home (ms). */
+  knockMin: number; knockMax: number; knockMs: number;
+  /** How far the card squashes flat at the instant of the hit (scale), at full strength. */
+  squash: number;
+  /** How much faster the rattle gets as it settles (0 = an even wobble), and how fast it dies away (higher = shorter, harder front). */
+  chirp: number; decay: number;
+  /** Large and massive: how far the struck row is kicked along the blow (stage px at full strength) and for how long (ms). */
+  kickPx: number; kickMs: number;
+  /** The white flash on a struck card (opacity at full strength; medium and up). */
+  flashAlpha: number;
+  /** The slap of the card landing flat again: loudness, and the most slaps one hit makes. */
+  clackGain: number; clackMax: number;
+  /** The knock layered under a medium or large hit (gain). */
+  knockGain: number;
+  /** The ground slam under a massive hit (size; 0 = off). */
+  slamScale: number;
 }
 
 const DEFAULTS: HitClatterConfig = {
   tiltMin: 6, tiltMax: 30, spinMin: 2, spinMax: 9, ringMin: 280, ringMax: 850, perspective: 600,
-  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.06, blockedStrength: 0.15,
+  freqX: 7.1, freqY: 5.3, freqZ: 6.2, bounce: 0.1, blockedStrength: 0.15,
   adjacentShare: 0.25, waveShare: 0.45, waveReach: 5, waveDelayMs: 45,
   waitLarge: 150, waitMassive: 350, waitMax: 450,
   powerMax: 2, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
+  knockMin: 0.03, knockMax: 0.12, knockMs: 90, squash: 0.12, chirp: 1.5, decay: 3.4, kickPx: 12, kickMs: 260,
+  flashAlpha: 0.55, clackGain: 0.5, clackMax: 4, knockGain: 0.4, slamScale: 1,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 
@@ -52,6 +70,9 @@ export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number,
   waitLarge: [0, 800, 10], waitMassive: [0, 1000, 10], waitMax: [0, 1500, 10],
   powerMax: [0.9, 3, 0.05], dustMedium: [0.5, 4, 0.05], dustLarge: [0.5, 4, 0.05], dustMassive: [0.5, 4, 0.05],
   thudGain: [0, 1, 0.01], shakeOn: [0, 1, 1],
+  knockMin: [0, 0.2, 0.005], knockMax: [0, 0.4, 0.005], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01], chirp: [0, 4, 0.05], decay: [1, 8, 0.1],
+  kickPx: [0, 40, 1], kickMs: [80, 600, 10], flashAlpha: [0, 1, 0.01], clackGain: [0, 1.5, 0.01], clackMax: [0, 8, 1],
+  knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05],
 };
 
 const KEY = 'ascent.hitClatter';

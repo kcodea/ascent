@@ -2135,8 +2135,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    cast by the container. Look dialled by the owner on `fx/ward-bubble-preview.html`; every `--wg-*` fallback
    here IS that shipped value (the DEV Ward tuner only overrides them at runtime).
 
-   The box is derived from each frame asset's real pixel aspect (standard-oval-v2 1059x1427 -> 1.3475;
-   taunt-shield 1086x1448 -> 1.3333) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
+   The box is each frame's on-card footprint (the old oval image, 1059x1427 -> 1.3475, which the layered oval
+   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; taunt-shield 1086x1448 -> 1.3333) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
    with no JS measuring and the size dials grow symmetrically. Spell frames aren't covered: spells can't
    carry DS. NOTE `border-radius: 50%` (not a clip-path) is load-bearing — the halo is a box-shadow, and a
    clip-path would cut it away entirely. */
@@ -5143,7 +5143,7 @@ html:not(.lite-art) body:not(.dragging) .row.hand .card:hover > .card-ssl > .car
    the PNG loads; a 404 drops the class and the card renders its original arch / spell look. This block is placed
    AFTER the golden / dual / venom / spell rules so its `.art` reshape reliably wins the source-order cascade.
    GEOMETRY — MEASURED from the alpha of each PNG (retune the two `--sh` knobs + these constants if the art changes):
-     standard-oval.png 1059×1427 · window x16.0–83.5% / y24.2–88.6% (H/W 1.285) · banner ≈y21%
+     minion oval: built by `npm run frames:build` onto a 1240×1500 canvas (ring + gems; see minionFrame.measured.json)
      spell-frame-arch.webp  705×862 · window x9.6–90.4% / y18.2–94.2% (arch top) · banner ≈y15%
    Each derived multiplier below = (window metric) ÷ (window width fraction), so one `--sh` scales the whole
    composite. Expect a quick live NUDGE PASS over HMR to seat badges/tier/frame exactly (like the Taunt comments).
@@ -5233,11 +5233,11 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
 }
 /* per-frame geometry (mirrors the frame-img rules) + the mask silhouette (the card's own frame PNG alpha). */
 .card.compact.stdframe .cglow {
-  width: calc(var(--ccw) * 1.481 * var(--sh)); aspect-ratio: 1059 / 1427;
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/standard-oval-v2.png?mask'); mask-image: url('/frames/standard-oval-v2.png?mask'); }
+.card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask'); }
 /* Spell cards have their OWN glow dials (🔆 Hover Glow tuner → "Spell …" groups, owner ask 2026-10-27):
    re-pointing the shared --hg-* vars here lets the base .cglow / .cglow-rim rules pick the spell values up
    unchanged. The fallbacks mirror glowConfig.ts DEFAULTS (spell*). */
@@ -5278,10 +5278,10 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   -webkit-mask-position: center; mask-position: center;
 }
 .card.compact.stdframe .cframe-tint {
-  width: calc(var(--ccw) * 1.481 * var(--sh)); aspect-ratio: 1059 / 1427;
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/standard-oval-v2.png?mask'); mask-image: url('/frames/standard-oval-v2.png?mask');
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
 }
 .card.compact.spellframe .cframe-tint {
   /* Same box as the spell .cframe-img (the ARCH frame, 705x862) — was an older, larger spell frame's box (1.387,
@@ -5371,10 +5371,25 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.compact.stdframe .art canvas { object-fit: contain; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost))); }
 .card.compact.stdframe .cframe-img {
   position: absolute; inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.481 * var(--sh));                     /* 1.481 = 1/0.675 (window is 67.5% of canvas W) */
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));             /* 0.737 = windowCx 0.4975 / 0.675 */
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));  /* 1.126 = windowCy 0.564 · (1427/1059) / 0.675 */
+  /* MEASURED from the built frames by `npm run frames:build` (minionFrame/minionFrame.measured.json: frameW /
+     frameLeft / frameTop). The new ring is fitted to the old oval's width, with its bottom rim on the old rim's line,
+     so --sh / --dy / --frameY and the stat cluster's seat are unchanged. minionFrame.test.ts pins these numbers. */
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
+/* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art") — one shared image per
+   metal on the frame's own box, above the portrait (z1) and below the ring (z3). It is NOT part of the frame image:
+   glows are drop-shadows cast from the frame's alpha, so a baked-in shadow would glow too. Static: never give it a
+   filter, transition or animation (it sits on every minion). */
+.card.compact.stdframe .cinner {
+  position: absolute; z-index: 2; pointer-events: none;
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
+}
+.card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* tier rides the oval's banner plaque; the atk/hp/tribe cluster is NEVER moved. `--tier` + `--dy` seat it. */
 .card.compact.stdframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }

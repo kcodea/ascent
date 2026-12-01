@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRIBES, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import cfg from './minionFrames.json';
 import { minionFrameFile } from './minionFrame';
+import measured from './minionFrame.measured.json';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../../..');
@@ -92,5 +93,56 @@ describe('minionFrameFile', () => {
       const f = minionFrameFile(a, b, golden);
       expect(existsSync(join(OUT, f)), f).toBe(true);
     }
+  });
+});
+
+// The stylesheet's oval geometry is MEASURED from the art by `npm run frames:build` (minionFrame.measured.json).
+// jsdom does not lay out, so these pin the CSS text to those numbers: a rebuilt frame with a different shape fails
+// here until styles.css is updated to match.
+describe('the stylesheet follows the measured frame', () => {
+  const css = readFileSync(join(here, '../styles.css'), 'utf8');
+  /** The bodies of EVERY rule whose selector list ends with `lastSelector`, joined. */
+  const body = (lastSelector: string): string => {
+    const esc = lastSelector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const all = [...css.matchAll(new RegExp(`^${esc}\\s*\\{([^}]*)\\}`, 'gm'))];
+    if (!all.length) throw new Error(`no rule for selector: ${lastSelector}`);
+    return all.map((m) => m[1]).join('\n');
+  };
+  const box = [
+    `width: calc(var(--ccw) * ${measured.frameW} * var(--sh));`,
+    `left: calc(var(--ccw) * (0.5 - ${measured.frameLeft} * var(--sh)));`,
+    `top: calc(var(--ccw) * (0.5 - ${measured.frameTop} * var(--sh) + var(--dy) + var(--frameY)));`,
+  ];
+
+  it.each(['.cframe-img', '.cglow', '.cframe-tint', '.cinner'])('%s sits on the measured frame box', (layer) => {
+    const rule = body(`.card.compact.stdframe ${layer}`);
+    for (const line of box) expect(rule).toContain(line);
+    if (layer !== '.cframe-img') expect(rule).toContain(`aspect-ratio: ${measured.aspect};`);
+  });
+
+  it('the glow rim and the tint are masked with the built outline, not the old oval', () => {
+    expect(body('.card.compact.stdframe .cglow-rim')).toContain("url('/frames/minion/outline.webp?mask')");
+    expect(body('.card.compact.stdframe .cframe-tint')).toContain("url('/frames/minion/outline.webp?mask')");
+    expect(css).not.toContain('standard-oval');
+  });
+
+  it('the inner shadow is one static image per metal, under the frame and over the art', () => {
+    const rule = body('.card.compact.stdframe .cinner');
+    expect(rule).toContain("url('/frames/minion/shadow-silver.webp')");
+    expect(body('.card.compact.stdframe.golden .cinner')).toContain("url('/frames/minion/shadow-gilded.webp')");
+    expect(rule).toMatch(/z-index:\s*2;/);
+    expect(rule).not.toMatch(/animation|transition|filter/);
+  });
+
+  it('the portrait window covers the opening with room to tuck under the ring', () => {
+    const vars = body('.card.compact.stdframe');
+    const num = (name: string) => Number(new RegExp(`--${name}:\\s*([\\d.]+)`).exec(vars)![1]);
+    const sh = num('sh'), fill = num('fill'), frameY = num('frameY');
+    const ratio = Number(/height: calc\(var\(--ccw\) \* ([\d.]+) \* var\(--sh\) \* var\(--fill\)\)/.exec(body('.card.compact.stdframe .art'))![1]);
+    // widths / heights in card widths; the window is centred on the card's anchor line, the opening `off` below it
+    const off = Math.abs(measured.openCy * sh + frameY);
+    expect(off).toBeLessThan(0.005);
+    expect(sh * fill - measured.openW * sh).toBeGreaterThan(0.04);
+    expect(ratio * sh * fill - measured.openH * sh - 2 * off).toBeGreaterThan(0.04);
   });
 });

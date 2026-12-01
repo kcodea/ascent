@@ -40,9 +40,10 @@ const SOLID = 128;
 /** The OLD oval's ring width (gems excluded) as a fraction of its 1059px canvas: 990px, measured once from
  *  oval-neutral.webp before that file was retired. The new ring is fitted to the same width on the card. */
 const OLD_RING_W = 990 / 1059;
-/** Where the old ring's bottom rim sat below the art-window centre, in `--sh` units: 0.8389 from the old frame
- *  constants plus the old `--frameY` 0.03 at `--sh` 0.73. The new ring's bottom rim lands on the same line. */
-const OLD_BOTTOM = 0.88;
+/** Where the old ring's bottom rim sat below the frame's anchor line, in `--sh` units (from the old frame's
+ *  constants: 1405/1059 x 1.481 - 1.126). The new ring's bottom rim lands on the same line, so `--frameY` and every
+ *  rule that reads it (tier plaque, Ward shell, Immune shield) keep their meaning and their values. */
+const OLD_BOTTOM = 0.8389;
 
 const fail = (msg) => { console.error(`frames:build FAILED: ${msg}`); process.exit(1); };
 const raw = async (file) => {
@@ -137,6 +138,7 @@ mkdirSync(PREVIEW_DIR, { recursive: true });
 
 const built = []; // { set, name, label, file }
 let measured = null;
+const openings = []; // every set's opening, canvas pixels
 for (const set of SETS) {
   const c = await cleanRing(set);
   const { ox, oy } = place(c);
@@ -170,9 +172,9 @@ for (const set of SETS) {
   for (const t of TRIBES) await compose(t, t, t, `${set} ${t}`);
   for (const [a, b] of cfg.pairs) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
 
+  openings.push({ w: c.opening.x1 - c.opening.x0 + 1, h: c.opening.y1 - c.opening.y0 + 1 });
   if (set === SETS[0]) {
     const yb = oy + c.ring.y1 + 1;
-    const openW = c.opening.x1 - c.opening.x0 + 1, openH = c.opening.y1 - c.opening.y0 + 1;
     const frameW = 1.481 * OLD_RING_W * CW / c.maxW;
     const r4 = (n) => Math.round(n * 10000) / 10000;
     measured = {
@@ -180,9 +182,10 @@ for (const set of SETS) {
       frameW: r4(frameW),
       frameLeft: r4(frameW * CX / CW),
       frameTop: r4((yb / CW) * frameW - OLD_BOTTOM),
-      artRatio: r4(openH / openW),
-      artCy: r4(OLD_BOTTOM - ((yb - CY) / CW) * frameW),
+      // the opening's centre, in --sh units below the frame's anchor line (add --frameY for the on-card offset)
+      openCy: r4(OLD_BOTTOM - ((yb - CY) / CW) * frameW),
     };
+    measured.scale = frameW / CW; // filled in below with the widest / tallest opening across sets
   }
   console.log(`${set}: ring ${c.ring.x1 - c.ring.x0 + 1}x${c.ring.y1 - c.ring.y0 + 1}, opening ${c.opening.x1 - c.opening.x0 + 1}x${c.opening.y1 - c.opening.y0 + 1}, widest ${c.maxW}px, placed at (${ox}, ${oy})`);
 }
@@ -217,6 +220,12 @@ for (const set of SETS) {
   await fromRaw(img).webp(WEBP).toFile(join(OUT, 'outline.webp'));
 }
 
+{
+  // the largest opening across the sets, in --sh units: the portrait window must cover it (minionFrame.test.ts)
+  const k = measured.scale; delete measured.scale;
+  measured.openW = Math.round(Math.max(...openings.map((o) => o.w)) * k * 10000) / 10000;
+  measured.openH = Math.round(Math.max(...openings.map((o) => o.h)) * k * 10000) / 10000;
+}
 writeFileSync(join(CFG_DIR, 'minionFrame.measured.json'), `${JSON.stringify(measured, null, 2)}\n`);
 console.log('measured:', JSON.stringify(measured));
 

@@ -2,7 +2,8 @@
   "aspect": "1240 / 1500",
   "frameW": 1.6931,
   "frameLeft": 0.8465,
-  "frameTop": 1.078,
-  "artRatio": 1.31,
-  "artCy": 0.0007
+  "frameTop": 1.1191,
+  "openCy": -0.0404,
+  "openW": 1.1715,
+  "openH": 1.5402
 }

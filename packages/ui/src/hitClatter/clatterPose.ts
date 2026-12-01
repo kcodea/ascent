@@ -5,10 +5,10 @@ import { getHitClatterConfig } from './hitClatterConfig';
  * it at any time only ever returns the card to its slot. px are for a card `h` px tall; angles are degrees.
  * rx > 0 tips the top edge away, ry > 0 the right edge (CSS `rotateX` / `rotateY`).
  *
- * It is a HEAVY game piece struck on a table, in three parts:
- *   1. the slam (0 to ~45 ms): smeared along the blow, squashed flat, thrown back;
- *   2. the recoil: it snaps home past its slot and pops off the table;
- *   3. the rattle: short, sharp rocks edge to edge, each smaller and QUICKER than the last (a coin coming to rest).
+ * It is a HEAVY game piece struck on a table. The blow throws it back and tips it up on its far edge; it comes down
+ * flat (a LANDING), rocks up onto the other edge, lands again, and so on: each rock smaller and each landing sooner
+ * than the last, the way a coin comes to rest. The landings are the whole clock: the motion is built from them and the
+ * slap sounds play on them (`clatterLandings`), so what is heard is what is seen.
  */
 export interface ClatterPose {
   x: number; y: number; rx: number; ry: number; rz: number;
@@ -51,18 +51,31 @@ function vary(seed: number, n: number): number {
   return ((Math.imul(h, 3812015801) >>> 0) / 4294967295) * 2 - 1;
 }
 
-/** In over the first 8 ms (the blow is instant) and out over the last 15%, so both ends are exactly at rest. */
-const gateOf = (t: number, end: number): number => Math.min(1, t / 8) * Math.min(1, (end - t) / (end * 0.15));
+/** In over the first 8 ms (the blow is instant) and out over the last 12%, so both ends are exactly at rest. */
+const gateOf = (t: number, end: number): number => Math.min(1, t / 8) * Math.min(1, (end - t) / (end * 0.12));
 
-/** The rock's phase (radians) on one axis: its rate climbs as the card settles (`chirp`: e^chirp times faster at the end). */
-function phase(t: number, end: number, freq: number, chirp: number, jitter: number): number {
-  const u = t / end;
-  const sweep = chirp > 0.001 ? (Math.exp(chirp * u) - 1) / chirp : u;
-  return TAU * freq * (end / 1000) * sweep + 0.25 * jitter;
+/** The shortest rock worth drawing (ms): past it the piece is at rest. */
+const MIN_ROCK_MS = 26;
+
+/**
+ * THE LANDINGS: every moment the card comes down flat (ms, 1x), first to last. The first is the throw landing; each
+ * gap after it is `rockQuicken` of the one before. Stops when the rocks are too quick to see or the ring-out is over.
+ */
+export function clatterLandings(input: ClatterInput): number[] {
+  const c = getHitClatterConfig();
+  const end = clatterLengthMs(input.strength);
+  const out: number[] = [];
+  if (input.strength <= 0) return out;
+  let t = Math.max(56, end * c.rockFirst);
+  let gap = end * c.rockGap * (1 + 0.08 * vary(input.seed, 5));
+  while (t < end * 0.9 && out.length < 12) {
+    out.push(t);
+    if (gap < MIN_ROCK_MS) break;
+    t += gap;
+    gap *= c.rockQuicken;
+  }
+  return out;
 }
-
-/** A rock with SHARP contacts: it snaps through flat instead of gliding through it. */
-const rock = (p: number): number => { const s = Math.sin(p); return Math.sign(s) * Math.abs(s) ** 0.6; };
 
 export function clatterPose(t: number, h: number, input: ClatterInput, out: ClatterPose = { ...REST_POSE }): ClatterPose {
   const c = getHitClatterConfig();
@@ -73,53 +86,61 @@ export function clatterPose(t: number, h: number, input: ClatterInput, out: Clat
     return out;
   }
   const gate = gateOf(t, end);
-  const env = gate * Math.exp((-c.decay * t) / end);
-  const wave = (f: number, n: number): number => env * rock(phase(t, end, f, c.chirp, vary(input.seed, n)));
   // Big hits move far harder than small ones: the motion follows strength to a power, the ring-out length does not.
   const punch = s ** c.curve;
   const tilt = lerp(c.tiltMin, c.tiltMax, punch);
   const spin = lerp(c.spinMin, c.spinMax, punch);
-  const wx = wave(c.freqX, 1);
-  const wy = wave(c.freqY, 2);
-  const wz = wave(c.freqZ, 3);
+
+  // WHICH ROCK: `i` counts the rocks (0 = the throw), `u` is how far through it (0 and 1 are landings, flat).
+  const lands = clatterLandings(input);
+  let i = 0;
+  while (i < lands.length && t >= lands[i]!) i++;
+  let arc = 0;   // 0 at a landing, 1 at the top of the rock
+  let twist = 0; // one way then back, within the rock
+  let amp = 0;
+  let sign = 1;
+  if (i < lands.length) {
+    const from = i === 0 ? 0 : lands[i - 1]!;
+    const u = (t - from) / (lands[i]! - from);
+    // The throw peaks early (the blow is sudden) and hangs; the rocks after it are even arcs.
+    arc = i === 0 ? Math.sin(Math.PI * u ** 0.6) : Math.sin(Math.PI * u);
+    twist = Math.sin(TAU * u);
+    amp = (i === 0 ? c.throwTilt : 1) * c.rockFade ** i;
+    sign = i % 2 === 0 ? 1 : -1; // tipped away first, then back onto the near edge, and so on
+  }
+  const rockNow = gate * amp * arc;
   // The main tilt follows the blow; a smaller one across it makes the tumble, its side picked by the seed.
   const side = vary(input.seed, 4) < 0 ? -1 : 1;
   const { x: dx, y: dy } = input.dir;
-  out.rx = tilt * (-dy + dx * 0.45 * side) * wx;
-  out.ry = tilt * (dx + dy * 0.45 * side) * wy;
+  const cross = 0.45 * side * (0.6 + 0.4 * vary(input.seed, 2 + i));
+  out.rx = tilt * sign * rockNow * (-dy + dx * cross);
+  out.ry = tilt * sign * rockNow * (dx + dy * cross);
   // A blow off the centre twists the card about it (lever x push); a centred one still spins a little, either way.
   const torque = input.lever.x * dy - input.lever.y * dx;
-  out.rz = spin * wz * (torque !== 0 ? torque : side);
-  // THE KNOCK: thrown back along the blow at once, and snapped home with a hard recoil past its slot.
-  const knock = lerp(c.knockMin, c.knockMax, punch) * h * gate * Math.exp(-t / c.knockMs) * Math.cos((TAU * 5 * t) / 1000);
-  out.x = dx * knock;
-  out.y = dy * knock;
-  // THE SLAM: smeared along the blow for an instant, squashed flat, and only then popped off the table.
-  out.stretch = 1 + c.smear * s * gate * Math.exp(-t / 14);
-  const lift = Math.min(1, Math.max(0, (t - 45) / 40));
-  out.scale = 1 - c.squash * s * gate * Math.exp(-t / 45) + c.bounce * punch * lift * Math.abs(wx);
+  out.rz = spin * (torque !== 0 ? torque : side) * gate * amp * (i === 0 ? arc : twist * 0.8 * sign);
+  // THE KNOCK: thrown back along the blow at once, held out for a beat, and home with a recoil past its slot.
+  const knock = lerp(c.knockMin, c.knockMax, punch) * h * gate * Math.exp(-t / c.knockMs) * Math.cos((TAU * 3.2 * t) / 1000);
+  // ...and each rock skitters it a little along the blow, back and forth, so the rattle moves the piece and not just tips it.
+  const skitter = c.skitter * h * punch * sign * rockNow * (i === 0 ? 0 : 1);
+  out.x = dx * (knock + skitter);
+  out.y = dy * (knock + skitter);
+  // The instant of the hit: smeared along the blow and pressed a little flat. After it the card only lifts off the
+  // table at the top of each rock (a solid piece does not change size, so both are small).
+  out.stretch = 1 + c.smear * s * gate * Math.exp(-t / 16);
+  out.scale = 1 - c.squash * s * gate * Math.exp(-t / 40) + c.bounce * punch * rockNow;
   return out;
 }
 
 /**
- * THE SLAPS: the card landing flat on the table again, as a hard piece does: each gap shorter and each slap quieter
- * than the last. `gain` is 0..1 and has a floor, so a small hit's single slap is still heard. Capped at `max`.
+ * THE SLAPS: the first `max` landings, as sounds: each quieter than the last. `gain` is 0..1 and has a floor, so a
+ * small hit's single slap is still heard.
  */
 export function clatterSlaps(input: ClatterInput, max = Infinity): { t: number; gain: number }[] {
   const c = getHitClatterConfig();
-  const s = input.strength;
-  const end = clatterLengthMs(s);
-  const slaps: { t: number; gain: number }[] = [];
-  if (s <= 0) return slaps;
-  const count = Math.min(c.clackMax, max);
-  let t = Math.max(48, end * 0.11);
-  let gap = end * 0.15 * (1 + 0.1 * vary(input.seed, 5));
-  let gain = 0.35 + 0.65 * s;
-  for (let i = 0; i < count && t < end * 0.85; i++) {
-    slaps.push({ t: Math.round(t), gain });
-    t += gap;
-    gap *= 0.76;
+  let gain = 0.35 + 0.65 * input.strength;
+  return clatterLandings(input).slice(0, Math.max(0, Math.min(c.clackMax, max))).map((t) => {
+    const slap = { t: Math.round(t), gain };
     gain *= 0.62;
-  }
-  return slaps;
+    return slap;
+  });
 }

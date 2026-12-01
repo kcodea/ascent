@@ -193,10 +193,10 @@ describe('playContactImpact: the energy ring is a big hit\'s', () => {
 
 describe('hitPowerFor', () => {
   it('is the smallest size for a blocked hit, climbs with damage and tops out at 2', () => {
-    expect(hitPowerFor(0)).toBeCloseTo(0.45, 9);
+    expect(hitPowerFor(0)).toBeCloseTo(0.3, 9);
     expect(hitPowerFor(500)).toBeGreaterThan(hitPowerFor(150));
-    expect(hitPowerFor(5000)).toBeCloseTo(1.7, 9);
-    expect(hitPowerFor(9e9)).toBeCloseTo(1.7, 9);
+    expect(hitPowerFor(5000)).toBeCloseTo(1.5, 9);
+    expect(hitPowerFor(9e9)).toBeCloseTo(1.5, 9);
   });
 });
 

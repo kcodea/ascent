@@ -113,7 +113,8 @@ export function playMomentClatter(plan: ClatterPlan, o: {
           if (!slot) return;
           const at = { x: slot.cx, y: slot.cy };
           if (c.puffScale > 0) playDef('landing-dust', { source: at, target: at }, { scale: (tier === 'massive' ? 1.2 : tier === 'large' ? 0.9 : 0.6) * c.puffScale, intensity: 1 });
-          if (full && h.uid === plan.topUid && c.slamScale > 0) playDef('ground-slam', { source: at, target: at, cursor: at }, { scale: 1.6 * c.slamScale });
+          // A massive hit's own mark: the ground slam under the piece as it lands (smaller while the big one rests).
+          if (tier === 'massive' && h.uid === plan.topUid && c.slamScale > 0) playDef('ground-slam', { source: at, target: at, cursor: at }, { scale: (full ? 2.1 : 1.1) * c.slamScale });
         },
       } : {}),
     });

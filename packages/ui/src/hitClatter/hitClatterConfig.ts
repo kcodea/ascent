@@ -14,8 +14,13 @@ export interface HitClatterConfig {
   ringMin: number; ringMax: number;
   /** CSS perspective (px): smaller = a deeper tilt. */
   perspective: number;
-  /** Wobble rate (Hz) per axis. Kept apart so the card never swings as one clean wobble. */
-  freqX: number; freqY: number; freqZ: number;
+  /** THE ROCKS. When the thrown card first lands flat (share of the ring-out), the gap to its next landing (share), how
+   *  much shorter each gap is than the last (0..1), and how much smaller each rock is than the last (0..1). */
+  rockFirst: number; rockGap: number; rockQuicken: number; rockFade: number;
+  /** How much further the first throw tips than the rocks after it (x the tilt). */
+  throwTilt: number;
+  /** How far each rock slides the card along the blow (share of its height, at full strength). */
+  skitter: number;
   /** Peak lift toward the viewer (scale) on each bounce, at full strength. */
   bounce: number;
   /** Strength of a hit a Ward absorbed. */
@@ -36,8 +41,6 @@ export interface HitClatterConfig {
   knockMin: number; knockMax: number; knockMs: number;
   /** How far the card squashes flat at the instant of the hit (scale), at full strength. */
   squash: number;
-  /** How much faster the rattle gets as it settles (0 = an even wobble), and how fast it dies away (higher = shorter, harder front). */
-  chirp: number; decay: number;
   /** Large and massive: how far the struck row is kicked along the blow (stage px at full strength) and for how long (ms). */
   kickPx: number; kickMs: number;
   /** The white flash on a struck card (opacity at full strength; medium and up). */
@@ -63,14 +66,14 @@ export interface HitClatterConfig {
 }
 
 const DEFAULTS: HitClatterConfig = {
-  tiltMin: 6, tiltMax: 36, spinMin: 2, spinMax: 16, ringMin: 200, ringMax: 640, perspective: 600,
-  freqX: 9, freqY: 7.4, freqZ: 8.2, bounce: 0.3, blockedStrength: 0.15,
-  adjacentShare: 0.6, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
-  waitLarge: 150, waitMassive: 350, waitMax: 450,
-  powerMax: 1.7, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
-  knockMin: 0.04, knockMax: 0.55, knockMs: 80, squash: 0.3, chirp: 1.2, decay: 5, kickPx: 24, kickMs: 280,
-  flashAlpha: 0.5, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.7, puffScale: 1,
-  smear: 0.16, powerSmall: 0.45, powerMedium: 0.65, powerLarge: 1, powerMassive: 1.3, massiveRestMs: 900, crashGain: 0.4,
+  tiltMin: 7, tiltMax: 34, spinMin: 2, spinMax: 14, ringMin: 260, ringMax: 760, perspective: 600,
+  rockFirst: 0.2, rockGap: 0.2, rockQuicken: 0.74, rockFade: 0.7, throwTilt: 1.35, skitter: 0.07, bounce: 0.14, blockedStrength: 0.15,
+  adjacentShare: 0.8, waveShare: 0.62, waveReach: 5, waveDelayMs: 40,
+  waitLarge: 130, waitMassive: 240, waitMax: 320,
+  powerMax: 1.5, dustMedium: 1.25, dustLarge: 1.6, dustMassive: 2, thudGain: 0.35, shakeOn: 1,
+  knockMin: 0.07, knockMax: 0.55, knockMs: 110, squash: 0.08, kickPx: 24, kickMs: 280,
+  flashAlpha: 0.3, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1, curve: 1.35, puffScale: 1,
+  smear: 0.24, powerSmall: 0.3, powerMedium: 0.6, powerLarge: 0.85, powerMassive: 1.2, massiveRestMs: 900, crashGain: 0.4,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 
@@ -78,12 +81,12 @@ export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number, number]> = {
   tiltMin: [0, 40, 0.5], tiltMax: [0, 85, 0.5], spinMin: [0, 20, 0.5], spinMax: [0, 60, 0.5],
   ringMin: [80, 800, 10], ringMax: [200, 1600, 10], perspective: [200, 2000, 25],
-  freqX: [1, 16, 0.1], freqY: [1, 16, 0.1], freqZ: [1, 16, 0.1], bounce: [0, 0.8, 0.01], blockedStrength: [0, 1, 0.01],
+  rockFirst: [0.08, 0.5, 0.01], rockGap: [0.05, 0.5, 0.01], rockQuicken: [0.4, 1, 0.01], rockFade: [0.2, 0.95, 0.01], throwTilt: [0.5, 2.5, 0.05], skitter: [0, 0.3, 0.005], bounce: [0, 0.8, 0.01], blockedStrength: [0, 1, 0.01],
   adjacentShare: [0, 1, 0.01], waveShare: [0, 1, 0.01], waveReach: [0, 12, 0.25], waveDelayMs: [0, 200, 5],
   waitLarge: [0, 800, 10], waitMassive: [0, 1000, 10], waitMax: [0, 1500, 10],
   powerMax: [0.9, 3, 0.05], dustMedium: [0.5, 4, 0.05], dustLarge: [0.5, 4, 0.05], dustMassive: [0.5, 4, 0.05],
   thudGain: [0, 1, 0.01], shakeOn: [0, 1, 1],
-  knockMin: [0, 0.2, 0.005], knockMax: [0, 1, 0.01], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01], chirp: [0, 4, 0.05], decay: [1, 8, 0.1],
+  knockMin: [0, 0.2, 0.005], knockMax: [0, 1, 0.01], knockMs: [30, 300, 5], squash: [0, 0.4, 0.01],
   kickPx: [0, 80, 1], kickMs: [80, 600, 10], flashAlpha: [0, 1, 0.01], clackGain: [0, 1.5, 0.01], clackMax: [0, 8, 1],
   knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05], curve: [0.5, 3, 0.05], puffScale: [0, 3, 0.05],
   smear: [0, 0.5, 0.01], powerSmall: [0.2, 2, 0.05], powerMedium: [0.2, 2, 0.05], powerLarge: [0.2, 3, 0.05], powerMassive: [0.2, 3, 0.05],

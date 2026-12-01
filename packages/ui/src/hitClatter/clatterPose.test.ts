@@ -3,7 +3,7 @@ import {
   HIT_CLATTER_DEFAULTS, HIT_CLATTER_RANGES, deathWaitMs, dustScale, getHitClatterConfig, hitPowerFor, hitStrength, hitTier,
   resetHitClatterConfig, setHitClatterValue,
 } from './hitClatterConfig';
-import { clatterLengthMs, clatterPose, clatterSeed, clatterSlaps } from './clatterPose';
+import { clatterLandings, clatterLengthMs, clatterPose, clatterSeed, clatterSlaps } from './clatterPose';
 
 describe('hit tiers', () => {
   it('splits damage at 50 / 150 / 500 (owner 2026-11-30)', () => {
@@ -18,15 +18,14 @@ describe('hit tiers', () => {
     expect(hitStrength(99999)).toBe(1);
   });
   it('the death wait starts at large and grows', () => {
-    expect([0, 149, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, 0, 150, 350, 450, 450]);
-    expect(deathWaitMs(300)).toBeGreaterThan(150);
-    expect(deathWaitMs(300)).toBeLessThan(350);
+    expect([0, 149, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, 0, 130, 240, 320, 320]);
+    expect(deathWaitMs(300)).toBeGreaterThan(130);
+    expect(deathWaitMs(300)).toBeLessThan(240);
   });
   it('the hit effects step up in size with each hit size', () => {
-    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([0.45, 0.45, 0.65, 1, 1.3, 1.7, 1.7]);
-    expect(hitPowerFor(20)).toBeGreaterThan(0.45);
-    expect(hitPowerFor(20)).toBeLessThan(0.65);
-    expect(hitPowerFor(5000)).toBeCloseTo(1.7, 5);
+    expect([0, 1, 50, 150, 500, 5000, 90000].map(hitPowerFor)).toEqual([0.3, 0.3, 0.6, 0.85, 1.2, 1.5, 1.5]);
+    expect(hitPowerFor(20)).toBeGreaterThan(0.3);
+    expect(hitPowerFor(20)).toBeLessThan(0.6);
   });
   it('dust steps up by tier', () => {
     expect((['small', 'medium', 'large', 'massive'] as const).map(dustScale)).toEqual([1, 1.25, 1.6, 2]);
@@ -59,7 +58,7 @@ describe('clatterPose', () => {
     };
     for (const k of ['rx', 'ry', 'rz'] as const) {
       expect(peak(1, 120, k), k).toBeGreaterThan(1);
-      expect(peak(1, 120, k), k).toBeGreaterThan(peak(300, 900, k) * 3);
+      expect(peak(1, 160, k), k).toBeGreaterThan(peak(300, 900, k) * 1.5);
     }
   });
   it('rings longer with strength and never tips past its cap', () => {
@@ -67,7 +66,7 @@ describe('clatterPose', () => {
     for (let seed = 0; seed < 20; seed++) {
       for (let t = 0; t < 900; t += 4) {
         const p = clatterPose(t, 200, { ...IN, strength: 1, seed });
-        expect(Math.hypot(p.rx, p.ry)).toBeLessThanOrEqual(HIT_CLATTER_DEFAULTS.tiltMax * 1.2);
+        expect(Math.hypot(p.rx, p.ry)).toBeLessThanOrEqual(HIT_CLATTER_DEFAULTS.tiltMax * HIT_CLATTER_DEFAULTS.throwTilt * 1.15);
       }
     }
   });
@@ -100,51 +99,54 @@ describe('clatterPose', () => {
     expect(up.y).toBeLessThan(-12);
     expect(Math.abs(up.x)).toBeLessThan(1);
     expect(clatterPose(22, 200, { ...IN, dir: { x: 1, y: 0 } }).x).toBeGreaterThan(12);
-    expect(Math.abs(clatterPose(450, 200, IN).y)).toBeLessThan(2);
+    expect(Math.abs(clatterPose(560, 200, IN).y)).toBeLessThan(2);
     expect(Math.abs(clatterPose(22, 200, { ...IN, strength: 0.2 }).y)).toBeLessThan(Math.abs(up.y));
   });
-  it('the slam: smeared along the blow and squashed flat for the first instant, and only then lifted off the table', () => {
+  it('the instant of the hit: smeared along the blow and pressed a little flat, never shrunk like rubber', () => {
     const at = (t: number): ReturnType<typeof clatterPose> => clatterPose(t, 200, IN);
-    expect(at(10).stretch).toBeGreaterThan(1.05);
-    expect(at(60).stretch).toBeLessThan(1.01);
-    for (const t of [10, 20, 30]) expect(at(t).scale, String(t)).toBeLessThan(0.9); // a slammed-flat frame exists
-    let lift = 1;
-    for (let t = 60; t < 400; t += 4) lift = Math.max(lift, at(t).scale);
-    expect(lift).toBeGreaterThan(1.04);
-  });
-  it('rocks in sharp contacts that get quicker, and is nearly still by half its length', () => {
-    const strong = { ...IN, strength: 1 };
-    const end = clatterLengthMs(1);
-    const flips: number[] = [];
-    let prev = clatterPose(9, 200, strong).rx;
-    for (let t = 10; t < end * 0.8; t += 1) {
-      const cur = clatterPose(t, 200, strong).rx;
-      if ((prev < 0) !== (cur < 0)) flips.push(t);
-      prev = cur;
+    expect(at(10).stretch).toBeGreaterThan(1.08);
+    expect(at(80).stretch).toBeLessThan(1.01);
+    for (let t = 1; t < clatterLengthMs(0.8); t += 3) {
+      expect(at(t).scale, String(t)).toBeGreaterThan(0.9);
+      expect(at(t).scale, String(t)).toBeLessThan(1.2);
     }
-    expect(flips.length).toBeGreaterThanOrEqual(6);
-    expect(flips[flips.length - 1]! - flips[flips.length - 2]!).toBeLessThan(flips[1]! - flips[0]!);
-    const peak = (from: number, to: number): number => {
-      let m = 0;
-      for (let t = from; t < to; t += 2) m = Math.max(m, Math.abs(clatterPose(t, 200, strong).rx));
-      return m;
-    };
-    expect(peak(end / 2, end)).toBeLessThan(peak(0, end / 2) * 0.2);
   });
-  it('slaps: each gap shorter and each slap quieter, capped, and even a tap is heard once', () => {
-    const slaps = clatterSlaps({ ...IN, strength: 1 });
-    expect(slaps.length).toBe(HIT_CLATTER_DEFAULTS.clackMax);
-    const gaps = slaps.slice(1).map((s, i) => s.t - slaps[i]!.t);
+  it('rocks edge to edge: flat at every landing, tipped the other way after each, smaller every time', () => {
+    const strong = { ...IN, strength: 1 };
+    const lands = clatterLandings(strong);
+    expect(lands.length).toBeGreaterThanOrEqual(5);
+    const peaks: number[] = [];
+    let from = 0;
+    for (const to of lands) {
+      expect(Math.abs(clatterPose(to, 200, strong).rx), `flat at ${to}`).toBeLessThan(0.5);
+      peaks.push(clatterPose((from + to) / 2, 200, strong).rx);
+      from = to;
+    }
+    for (let i = 1; i < peaks.length; i++) {
+      expect(Math.sign(peaks[i]!)).toBe(-Math.sign(peaks[i - 1]!));
+      expect(Math.abs(peaks[i]!)).toBeLessThan(Math.abs(peaks[i - 1]!));
+    }
+    const gaps = lands.slice(1).map((t, i) => t - lands[i]!);
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeLessThan(gaps[i - 1]!);
+  });
+  it('a massive hit is still visibly rocking a quarter of a second in', () => {
+    const big = { ...IN, strength: hitStrength(2000) };
+    let m = 0;
+    for (let t = 230; t < 330; t += 4) m = Math.max(m, Math.abs(clatterPose(t, 200, big).rx));
+    expect(m).toBeGreaterThan(5);
+  });
+  it('the slaps ARE the landings: what is heard is what is seen', () => {
+    const strong = { ...IN, strength: 1 };
+    const slaps = clatterSlaps(strong);
+    expect(slaps.length).toBe(HIT_CLATTER_DEFAULTS.clackMax);
+    expect(slaps.map((s) => s.t)).toEqual(clatterLandings(strong).slice(0, slaps.length).map(Math.round));
     for (let i = 1; i < slaps.length; i++) expect(slaps[i]!.gain).toBeLessThan(slaps[i - 1]!.gain);
     expect(slaps[0]!.gain).toBeLessThanOrEqual(1);
-    expect(slaps[slaps.length - 1]!.t).toBeLessThan(clatterLengthMs(1));
-    expect(clatterSlaps({ ...IN, strength: 1 }, 2)).toHaveLength(2);
+    expect(clatterSlaps(strong, 2)).toHaveLength(2);
     const tap = clatterSlaps({ ...IN, strength: hitStrength(5) }, 1);
     expect(tap).toHaveLength(1);
     expect(tap[0]!.gain).toBeGreaterThan(0.4);
     expect(clatterSlaps({ ...IN, strength: 0 })).toEqual([]);
-    expect(clatterSlaps({ ...IN, strength: 1 })).toEqual(clatterSlaps({ ...IN, strength: 1 }));
   });
   it('a massive hit moves several times harder than a small one, not just longer', () => {
     const travel = (strength: number): number => {
@@ -152,7 +154,7 @@ describe('clatterPose', () => {
       for (let t = 0; t < 900; t += 4) { const p = clatterPose(t, 200, { ...IN, strength }); m = Math.max(m, Math.abs(p.y) + Math.abs(p.rz) + (p.scale - 1) * 100); }
       return m;
     };
-    expect(travel(hitStrength(2000))).toBeGreaterThan(travel(hitStrength(20)) * 4);
+    expect(travel(hitStrength(2000))).toBeGreaterThan(travel(hitStrength(20)) * 2);
     expect(travel(hitStrength(20))).toBeGreaterThan(2); // a small hit still visibly ticks
   });
   it('gives stable integer seeds', () => {

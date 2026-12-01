@@ -91,7 +91,7 @@ describe('playMomentClatter', () => {
     expect(onShake).not.toHaveBeenCalled();
     expect(clips()).toEqual(['fx/wrestle-thud', 'fx/chess-crash']);
     slapOf(0)(0.9, 0);
-    expect(defs()).not.toContain('ground-slam');
+    expect(vi.mocked(playDef).mock.calls.find((c) => c[0] === 'ground-slam')![2]).toMatchObject({ scale: 1.1 }); // a small one
     vi.clearAllMocks();
     t.mockReturnValue(2500);
     run(plan('massive'));

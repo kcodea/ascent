@@ -115,3 +115,10 @@ owner's tiers are absolute).
 - **Hover help in every tuner:** hovering a dial or a test button shows its hint in a line at the foot of the panel
   (`TunerPanel.tsx`, one delegated listener; the hints were screen-reader labels only).
 - **"Stop rocking below"** (`rockMinMs`) cuts the very fast last rocks.
+- **Pink / purple / blue hit effects are back on** ("i do want those pink blue and purple pixi effects to show on
+  attacks ... they have sound effects tied to them that i want too"): the three `attackHitMilestone4/5/6` rows are bound
+  again. Everything above that says they were unbound is superseded. On those hits (attacker showing 500 / 2,000 / 5,000
+  Attack, no Execute / Cleave / Flurry / crit) the coloured def replaces the stock spark burst; the clatter and its
+  layers play with it.
+- **The dial defaults are the owner's first tuning pass**, with the attacker not reacting to the counter-blow
+  (`counterShare` 0) and a small pop (`bounce` 0.22).

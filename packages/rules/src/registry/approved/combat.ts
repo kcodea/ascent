@@ -337,7 +337,7 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
       { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },
     ],
-    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) are unbound for now by owner decision; their defs and binding slots remain. The dial values are starting values the owner has not yet tuned by eye.',
+    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
     enforcement: {
       kind: 'scenario',
       refs: [

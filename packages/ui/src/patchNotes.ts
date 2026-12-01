@@ -68,7 +68,6 @@ export const PATCH_NOTES: PatchNote[] = [
           'Hits of 500 damage or more send a shockwave through both boards, with a ring of dust, a board shake and a heavy thud.',
           'A minion killed by a hit of 150 or more rattles for a moment before it dies.',
           'The sparks and dust of a hit now grow with the damage dealt.',
-          'The pink, purple and blue hit effects of very high Attack minions are off for now while this settles in.',
         ],
       },
     ],

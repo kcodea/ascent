@@ -280,9 +280,9 @@ describe('milestone hits', () => {
     expect([4, 5, 6, 9].map(attackHitMilestoneKind)).toEqual(['attackHitMilestone4', 'attackHitMilestone5', 'attackHitMilestone6', 'attackHitMilestone6']);
   });
 
-  it('no tier is bound by default: the coloured hits are retired for now (owner 2026-11-30)', () => {
+  it('pink, purple and blue are bound by default, each with the dust (owner 2026-11-30: they stay on)', () => {
     for (const t of [4, 5, 6]) hit(t);
-    expect(firedDefs()).toEqual(['strike-impact', 'impact-dust', 'strike-impact', 'impact-dust', 'strike-impact', 'impact-dust']);
+    expect(firedDefs()).toEqual(['strike-impact-pink', 'impact-dust', 'strike-impact-purple', 'impact-dust', 'strike-impact-blue', 'impact-dust']);
   });
 
   it('a bound tier REPLACES the sparks + ring but keeps the dust', () => {

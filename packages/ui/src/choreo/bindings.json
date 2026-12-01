@@ -5,6 +5,15 @@
       "def": "self-buff-burst",
       "fanOut": "selfBuffed"
     },
+    "attackHitMilestone4": {
+      "def": "strike-impact-pink"
+    },
+    "attackHitMilestone5": {
+      "def": "strike-impact-purple"
+    },
+    "attackHitMilestone6": {
+      "def": "strike-impact-blue"
+    },
     "buffWave": {
       "def": "self-buff-burst",
       "fanOut": "selfBuffed"

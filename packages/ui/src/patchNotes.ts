@@ -66,7 +66,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'It lists the skins you own and the ones you are missing, side by side.',
           'Each row in the list shows the minion or hero\'s art and how many of its skins you have.',
           'Type a name, or the name of one of its skins, to find it.',
-          'Choose All minions or All heroes to see the whole album again.',
+          'Press the X in the dropdown, or choose All minions or All heroes, to see the whole album again.',
         ],
       },
     ],

@@ -10,6 +10,9 @@ Owner asks, in order:
 - 2026-12-01: "can we add text that says 'SORT BY' to the left of the dropdown?"
 - 2026-12-01, with a marked-up screenshot: "lets move the N / N outside of the hero pill and to the right of it. its ok if
   it expands the width of the dropdown"
+- 2026-12-01, with an X drawn inside the dropdown, left of its arrow: "when sorting by a hero, can we have a clear button
+  somewhere?" It is `.phc-pickclear`: a sibling button laid over the dropdown (a button cannot sit inside a button), shown
+  only while one is picked. It clears the pick without opening the list and hands the keyboard back to the dropdown.
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
 minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?".

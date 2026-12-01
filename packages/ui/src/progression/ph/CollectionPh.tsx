@@ -302,10 +302,20 @@ const SkinPicker = memo(function SkinPicker({ heroes, targets, value, onPick }: 
     // SORT BY, left of the dropdown (owner 2026-12-01, his words for the label).
     <span className="phc-pickwrap">
       <span className="phc-sublbl phc-picklbl">Sort by</span>
-      <PhSelect
-        className="phc-pick" label={heroes ? 'Hero' : 'Minion'} search={heroes ? 'Search heroes' : 'Search minions'} value={value ?? ALL_TARGETS} options={options}
-        onChange={(id) => onPick(id === ALL_TARGETS ? null : id)}
-      />
+      <span className="phc-pickbox">
+        <PhSelect
+          className={`phc-pick${value ? ' hasclear' : ''}`} label={heroes ? 'Hero' : 'Minion'} search={heroes ? 'Search heroes' : 'Search minions'} value={value ?? ALL_TARGETS} options={options}
+          onChange={(id) => onPick(id === ALL_TARGETS ? null : id)}
+        />
+        {/* CLEAR (owner 2026-12-01): an X inside the dropdown, left of its arrow, while one is picked. It is a sibling laid over
+            the dropdown (a button cannot sit inside a button); the keyboard goes back to the dropdown as it leaves. */}
+        {value && (
+          <button
+            type="button" className="phc-pickclear" aria-label={heroes ? 'Clear, show all heroes' : 'Clear, show all minions'}
+            onClick={(e) => { e.currentTarget.parentElement?.querySelector<HTMLElement>('.phc-pick')?.focus(); onPick(null); }}
+          >✕</button>
+        )}
+      </span>
     </span>
   );
 });

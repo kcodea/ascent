@@ -77,7 +77,15 @@
 /* SORT BY sits left of the dropdown, in the page's small caps. */
 .phc-pickwrap { flex: none; display: flex; align-items: center; gap: calc(8 * var(--phu)); min-width: 0; }
 .phc-picklbl { flex: none; white-space: nowrap; }
-.phc-pickwrap > .phc-pick { flex: 1 1 auto; }
+.phc-pickbox { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.phc-pickbox > .phc-pick { flex: 1 1 auto; }
+/* CLEAR: an X inside the dropdown, left of its arrow, only while one is picked. The dropdown's arrow steps aside for it, so a
+   long name stops short of the X. Hover is a colour change only. */
+.phc-pick.hasclear .phk-selectcaret { margin-left: calc(28 * var(--phu)); }
+.phc-pickclear { position: absolute; top: 0; bottom: 0; right: calc(30 * var(--phu)); display: grid; place-items: center; width: calc(28 * var(--phu)); margin: 0; padding: 0; border: 0; background: none;
+  font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); line-height: 1; color: var(--ph-muted); }
+.phc-pickclear:hover, .phc-pickclear:focus-visible { color: var(--ph-ink); }
+.phc-pickclear:focus-visible { outline: calc(2 * var(--phu)) solid var(--ph-gold); outline-offset: calc(-4 * var(--phu)); border-radius: 999px; }
 html[data-ph-shell]:not([data-ph-compact]) .phc-pickwrap { margin-right: calc(8 * var(--phu)); }
 html[data-ph-shell]:not([data-ph-compact]) .phc-pick { max-width: calc(260 * var(--phu)); }
 .phc-rchip.t-gold .phc-n { color: var(--ph-navy); }

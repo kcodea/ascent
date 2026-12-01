@@ -394,7 +394,8 @@ describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 202
     expect($('.phk-pageactions .phc-pick')).not.toBeNull();
     expect($('.phc-filters .phc-pick')).toBeNull();
     // SORT BY sits just left of the dropdown (owner 2026-12-01).
-    expect($('.phc-pick')!.previousElementSibling?.textContent).toBe('Sort by');
+    expect($('.phc-picklbl')?.textContent).toBe('Sort by');
+    expect($('.phc-picklbl')!.nextElementSibling?.querySelector('.phc-pick')).not.toBeNull();
     ui?.unmount(); ui = null;
     document.documentElement.setAttribute('data-ph-compact', '');
     try {
@@ -436,6 +437,28 @@ describe('the Minions and Heroes tabs: pick one, see all of its skins (owner 202
     search('black belt');
     act(() => { pickerOpts()[0]!.click(); });
     expect(tileFor()).toHaveLength(brians);
+  });
+
+  it('CLEAR: an X inside the dropdown while one is picked; pressing it brings the whole album back (owner 2026-12-01)', async () => {
+    await minions();
+    const whole = tileFor().length;
+    expect($('.phc-pickclear')).toBeNull(); // nothing picked, nothing to clear
+    expect($('.phc-pick')!.classList.contains('hasclear')).toBe(false);
+    openPicker(); search('black belt'); act(() => { pickerOpts()[0]!.click(); });
+    const clear = $('.phc-pickclear')!;
+    expect(clear.getAttribute('aria-label')).toBe('Clear, show all minions');
+    expect(clear.closest('.phc-pick')).toBeNull(); // beside the dropdown's button, never inside it
+    expect($('.phc-pick')!.classList.contains('hasclear')).toBe(true);
+    act(() => { clear.click(); });
+    expect($('.phk-selectlist')).toBeNull(); // clearing does not open the list
+    expect($('.phc-pick')?.textContent).toContain('All minions');
+    expect(tileFor()).toHaveLength(whole);
+    expect($('.phc-pickclear')).toBeNull();
+    expect(document.activeElement).toBe($('.phc-pick'));
+    // Heroes words it for heroes.
+    act(() => { cat('Heroes').querySelector('button')!.click(); });
+    openPicker(); act(() => { pickerOpts()[1]!.click(); });
+    expect($('.phc-pickclear')?.getAttribute('aria-label')).toBe('Clear, show all heroes');
   });
 
   it('All minions brings the whole album back; another tab forgets the pick', async () => {

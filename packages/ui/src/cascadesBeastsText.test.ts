@@ -7,7 +7,7 @@ import { liveCardText, liveBoardView } from './instView';
 /**
  * THE CASCADES BEASTS, live text (the CLAUDE.md hard rule: a card prints the CURRENT value of what it does, on both
  * chains). War Colt's Rally grant is the run tally "Beasts played this game"; Fetch's Treat Bag repeats per Beast
- * played this turn; the three Quest minions print their counter through the Quest engine's own text.
+ * played this turn; the three Quest minions print no counter (the Quest tally under the minion shows it).
  */
 const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0, undeadBuyAtk: 0, soulsmanGold: 0 };
 
@@ -49,13 +49,13 @@ describe('Fetch: Treat Bag prints how many times it lands right now', () => {
   });
 });
 
-describe('the Quest minions print their counter', () => {
-  it('Hibernator, Pack Mother and Silverback: the live (n/N) sits before the Reward, and a paid Quest says so', () => {
+describe('the Quest minions print no counter in their text (the tally carries it)', () => {
+  it('Hibernator, Pack Mother and Silverback: no (n/N) in the text at any count, and a paid Quest says so', () => {
     const rows: [string, number, number][] = [['b2_hibernator', 4, 6], ['b2_packmother', 9, 15], ['b2_silverback', 3, 10]];
     for (const [id, progress, count] of rows) {
       const text = liveCardText(id, { ...base, minionQuestProgress: progress }).text;
-      expect(text, id).toContain(`${progress}/${count}`);
-      expect(text.indexOf(`${progress}/${count}`), id).toBeLessThan(text.indexOf('Reward'));
+      expect(text, id).not.toContain(`${progress}/${count}`);
+      expect(text, id).toContain('**Reward:**');
     }
     expect(liveCardText('b2_hibernator', { ...base, minionQuestProgress: 6, minionQuestDone: true }).text).toBe('**Quest:** complete.');
   });

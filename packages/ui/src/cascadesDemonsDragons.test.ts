@@ -7,7 +7,7 @@ import { artFor } from './art';
 /**
  * CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): the live-text surfaces. `liveCardText` is the one chain
  * the Shop, board, hand, Discover and end screen read, and the combat `Unit` threads the same per-instance fields
- * (`summonBonus`, the Quest counter) into it. The mechanics are pinned in
+ * (`summonBonus`, the Quest progress) into it. The mechanics are pinned in
  * `packages/sim/src/cascadesDemonsDragons.test.ts`.
  */
 const base: LiveTextParams = {
@@ -29,14 +29,16 @@ describe('Sunscale prints the gain a Shout gives it right now', () => {
   });
 });
 
-describe('the Quest cards print their live counter, and "complete" once paid', () => {
+describe('the Quest cards print no counter in their text (the tally carries it), and "complete" once paid', () => {
   const QUESTS: [string, number][] = [['dm_smallprint', 4], ['dm_moshmellows', 5], ['dm_sparky', 60], ['d2_towncrier', 3], ['d2_flashover', 12]];
-  it.each(QUESTS)('%s counts toward %i before its Reward', (id, goal) => {
-    const fresh = liveCardText(id, base).text;
-    expect(fresh).toContain(`(**0/${goal}**) **Reward:**`);
+  // Owner 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a tracker at the
+  // bottom". The text is the printed card text at every count; the Quest tally under the minion shows n/N.
+  it.each(QUESTS)('%s prints its own text at any count, and no (n/%i)', (id, goal) => {
+    const def = CARD_INDEX[id]!;
+    expect(liveCardText(id, base).text).toBe(def.text);
     const mid = liveCardText(id, { ...base, minionQuestProgress: goal - 1 }).text;
-    expect(mid).toContain(`(**${goal - 1}/${goal}**) **Reward:**`);
-    expect(liveCardText(id, { ...base, golden: true, minionQuestProgress: 1 }).goldenText).toContain(`(**1/${goal}**) **Reward:**`);
+    expect(mid).toBe(def.text);
+    expect(liveCardText(id, { ...base, golden: true, minionQuestProgress: 1 }).goldenText).not.toContain(`1/${goal}`);
     expect(liveCardText(id, { ...base, minionQuestProgress: goal, minionQuestDone: true }).text).toBe('**Quest:** complete.');
   });
   it('an evolved form prints its own text, with no Quest line', () => {

@@ -3225,12 +3225,15 @@ the `journey` counter are untouched. This is a keyword on a MINION: one goal, co
 paid once. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
 `tickMinionQuests` function in `simulate.ts`) so the two are never confused.
 
-**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The counter is printed on the
-card.** Printed form: `Quest: play 6 Beasts. (4/6) Reward: get Griff.`
+**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The live count is the Quest
+tally under the card, not the text.** Printed form: `Quest: play 6 Beasts. Reward: get Griff.` The text carries no
+`(4/6)` counter on any surface (owner, Claude Code session, 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a tracker at the bottom"). The text still names the rolled type
+of a "minions of its type" Quest, and once paid everything from `Quest:` on reads `Quest: complete.`
 
 Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed by the owner 2026-11-29):
 
-- **One-time payout.** A Quest completes exactly once. Its progress shows on the card on every surface.
+- **One-time payout.** A Quest completes exactly once. Its progress shows on the tally under the card (see "The
+  tally" below), not in the text.
 - **Progress is per board instance.** It starts at 0 when the minion enters your board, counts only while the
   minion is on your board (never in hand, never in the Shop), and persists across turns and fights. A copy of the
   card is another instance and starts its own Quest at 0.
@@ -3293,7 +3296,9 @@ Details as built:
 - **The tally** (owner, session of 2026-11-29 and 2026-11-30: "quest minions need their tallies below them like avenge and other counters"). A
   Quest minion on the board wears its count under the card as current / goal, the same step counter Avenge and the
   other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
-  summoned or Risen body, a body that died) wears none, and a paid Quest wears none.
+  summoned or Risen body, a body that died) wears none, and a paid Quest wears none. **The tally is the only place
+  the count shows** (owner 2026-11-30): the card text prints no `(n/N)`. This is the owner's explicit exception to
+  the CLAUDE.md "card text shows the current value" rule: for a Quest, the tally is the current-value display.
 - **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
   need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or

@@ -513,7 +513,7 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: "code", ref: "packages/core/src/types.ts CardDef.quest; packages/sim/src/minionQuest.ts (syncMinionQuests, tickMinionQuests, settleMinionQuests); packages/core/src/combat/simulate.ts tickMinionQuests" },
     ],
     currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The cards are its sixteen Quest minions. Not built: the goals that only happen in the Shop (play, Consume, Sell, Gold spent, Rubies) have no combat half, a recorded or bot seat has no logic for a Shop-side reward, and a Duos reserve board that tags in mid-fight does not track.",
-    example: "Hibernator (\"Quest: play 6 Beasts. Reward: get Griff.\") is played with two Beasts already on the board: it reads 0/6. Four Beasts played later it reads 4/6. A second Hibernator played now reads 0/6.",
+    example: "Hibernator (\"Quest: play 6 Beasts. Reward: get Griff.\") is played with two Beasts already on the board: its tally reads 0/6. Four Beasts played later it reads 4/6. A second Hibernator played now reads 0/6.",
     enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/core/src/combat/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {

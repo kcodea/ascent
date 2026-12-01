@@ -17,10 +17,14 @@ export const CARD_REFERENCES: Record<string, string[]> = {
  *  derived Ruby rule (a card that talks about Rubies in general previews the Ruby — unless it already names a
  *  particular one; owner 2026-07-25 / 2026-08-31). De-duped, manual order wins, unknown ids dropped. ONE rule for
  *  the shop and the Compendium, so a card previews the same things wherever you hover it. */
+/** Cards whose plain "Rubies" only name what becomes Special: they preview a Special Ruby and never the plain one
+ *  (owner 2026-11-30 on Lapidary: "this should only show the special ruby not both"). */
+export const SPECIAL_ONLY_RUBY_PREVIEW: ReadonlySet<string> = new Set(['k_lapidary']);
+
 export function relatedCardIds(cardId: string): string[] {
   const def = CARD_INDEX[cardId];
   // "Special Ruby" is never the plain one (R-RUBY-SPECIAL-01): it previews one of its own (`relatedPickOneIds`).
-  const mentionsRuby = !!def && !def.ruby && /\bRub(y|ies)\b/i.test(`${def.text} ${def.goldenText ?? ''}`.replace(/\bSpecial Rub(y|ies)\b/g, ''));
+  const mentionsRuby = !!def && !def.ruby && !SPECIAL_ONLY_RUBY_PREVIEW.has(cardId) && /\bRub(y|ies)\b/i.test(`${def.text} ${def.goldenText ?? ''}`.replace(/\bSpecial Rub(y|ies)\b/g, ''));
   const named = [...(CARD_REFERENCES[cardId] ?? []), ...(def ? referencedCardIds(def) : [])];
   const namesARuby = named.some((id) => CARD_INDEX[id]?.ruby);
   return [...new Set([...named, ...(mentionsRuby && !namesARuby ? ['ruby'] : [])])].filter((id) => CARD_INDEX[id]);

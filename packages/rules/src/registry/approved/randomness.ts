@@ -173,6 +173,7 @@ export const RANDOMNESS_RULES: GameRule[] = [
     domain: 'randomness',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (Lapidary hover)', quote: 'this should only show the special ruby not both' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25', quote: 'change terminology -> "random ruby" becomes "Special Ruby" and is ALWAYS a non-standard Ruby.' },
       { kind: 'code', ref: 'packages/core/src/types.ts SPECIAL_RUBY_IDS; packages/sim/src/recruit.ts mintRandomRubies; packages/core/src/combat/simulate.ts ctx.grantRandomRubies; packages/ui/src/cardRefs.ts; packages/ui/src/keywordGlossary.ts' },
     ],

@@ -60,3 +60,47 @@ PR). Not yet verified: the feel. The starting dials are the author's, and the ow
 
 - Owner pass on the dials (tilt, ring-out, aftershock reach, death wait) in the Hit Clatter tuner.
 - Decide whether the pink / purple / blue hit effects come back, and on what (damage dealt rather than Attack shown).
+
+## The feel pass (rounds 2 to 6, same day)
+
+Owner: "we want oomph and satisfying crunch. we want them to look almost like game pieces clattering and smashing with
+intensity." Five rounds, each captured as real frames and scored by fresh critics with no history (an impact animator, a
+veteran player, an audio and effects designer). Scores went 5, 6, 6.5 (feel) and 8 (readability); the last dial pass
+after that was not re-scored. Stills cannot judge sound or snap, so the real verdict is the owner's at 1x.
+
+What changed from the first version above (which the critics called timid, then floppy):
+
+- **The motion is built from its landings** (`clatterLandings`). The blow throws the card back and tips it onto its far
+  edge; it lands flat, rocks onto the other edge, lands again, each rock smaller and sooner than the last, like a coin
+  coming to rest. The slap sounds play exactly on those landings, so what is heard is what is seen. The earlier
+  sine-wobble dials (`freqX/Y/Z`, `chirp`, `decay`) are gone; `rockFirst`, `rockGap`, `rockQuicken`, `rockFade`,
+  `throwTilt` and `skitter` replace them.
+- **A solid piece.** Knock-back along the blow with a recoil past the slot, a smear along the blow for the first instant,
+  almost no squash (a big squash read as rubber), and big hits move far harder than small ones (`curve`).
+- **The spark burst is sized by the hit** (`hitPowerFor`: 0.3 on a tap up to 1.5 at 5,000), and the energy ring only
+  plays from 150 damage. Before, a 20 and a 2,000 threw the same burst, which hid the card and made every size look alike.
+- **Per size:** small ticks and slaps once; medium adds a toppling sound and dust as the card lands; large adds the
+  aftershock, a short flash, stone chips, the board kicked along the blow, a thump and a crash; massive adds a ground
+  slam under the card as it lands, the board shake, the heavy impact and a rumble.
+- **Layered, staged sound** from clips already in the repo (`chess-knock`, `chess-set`, `chess-topple`, `chess-crash`,
+  `chess-rumble`, `wrestle-thud`, `heavy-rock-impact`): the layers arrive one after another instead of all on the smack;
+  slaps alternate two clips and climb in pitch; quiet slaps are rate-limited across the board, a loud one always sounds.
+- **Massive rest** (`massiveRestMs`, 900): the shake, heavy impact and big ground slam play at most once in that long;
+  in between a massive hit sounds like a large one. The aftershock always plays (the owner ruled no fade for
+  back-to-back aftershocks; this rest covers only the shake and sounds, and the dial can be set to 0).
+- **Death wait shortened** to 130 / 190 / 320 ms (the cleave kill had a dead hang).
+
+Tools added: the **Clatter Lab** (`hitClatter/clatterLab.tsx`, DEV only: the Hit Clatter tuner's "Clatter Lab" button, or
+`?clatterlab=1`), a practice board of 14 real units to hit; and `node scripts/clatter-capture.mjs`, which films each hit
+size into contact sheets (`--perf` measures the clatter's cost, `--dials '{...}'` starts with given dials).
+
+Perf (dev build, headless, real GPU, a massive hit every 350 ms rocking all 14 cards): the median frame is unchanged
+(2.8 ms on a 360 Hz clock); main-thread work rises from about 290 to about 440 ms per second, nearly all style
+recalculation for the animated cards. Each of the first three 8-second volleys had one long frame (56 to 100 ms) with no
+script or style attributed; the fourth and fifth were clean (worst 11 to 17 ms, the same as with the clatter off), so it
+is warm-up, not a steady cost. NOT verified: a production build in a real late-game fight (the perf gauntlet could not
+reach the late rounds on this base or on the branch; "End Turn did not start the fight" at round 3 on both builds).
+
+Not done, from the critics: a contact shadow under the card (needs a DOM node per slot), a pop on the health number,
+moving the burst off the card centre (the owner's spec puts it there), and tiers relative to the target's health (the
+owner's tiers are absolute).

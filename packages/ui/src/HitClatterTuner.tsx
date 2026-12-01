@@ -30,6 +30,7 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   rockQuicken: ['Rocks get quicker', undefined, 'How much shorter each rock is than the one before. Lower rattles to a stop faster, like a coin; 1 is an even rocking.', 'Ring-out'],
   rockFade: ['Rocks get smaller', undefined, 'How much smaller each rock is than the one before. Higher keeps the piece rocking visibly for longer.', 'Ring-out'],
   skitter: ['Skitter', undefined, 'How far each rock slides the card back and forth along the blow, as a share of its height. 0 rocks in place.', 'Ring-out'],
+  rockMinMs: ['Stop rocking below', 'ms', 'A rock shorter than this is not played, so the piece just comes to rest. Raise it to cut the fast wiggle at the very end.', 'Ring-out'],
   throwTilt: ['First throw', '×', 'How much further the first throw tips the card than the rocks after it.', 'Tumble'],
   blockedStrength: ['Ward-blocked hit', undefined, 'How hard a card rattles when its Ward takes the hit (0 to 1).', 'Ring-out'],
 

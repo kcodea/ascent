@@ -129,6 +129,17 @@ describe('clatterPose', () => {
     const gaps = lands.slice(1).map((t, i) => t - lands[i]!);
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeLessThan(gaps[i - 1]!);
   });
+  it('rocks shorter than the cut-off are not played: the fast wiggle at the end can be dialled out', () => {
+    const strong = { ...IN, strength: 1 };
+    const all = clatterLandings(strong);
+    setHitClatterValue('rockMinMs', 90);
+    const cut = clatterLandings(strong);
+    resetHitClatterConfig();
+    expect(cut.length).toBeLessThan(all.length);
+    expect(cut).toEqual(all.slice(0, cut.length));
+    const gaps = cut.slice(1).map((t, i) => t - cut[i]!);
+    for (const g of gaps.slice(0, -1)) expect(g).toBeGreaterThanOrEqual(90);
+  });
   it('a massive hit is still visibly rocking a quarter of a second in', () => {
     const big = { ...IN, strength: hitStrength(2000) };
     let m = 0;

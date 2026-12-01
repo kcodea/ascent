@@ -112,9 +112,9 @@ export function playMomentClatter(plan: ClatterPlan, o: {
           const slot = o.slotOf?.(h.uid);
           if (!slot) return;
           const at = { x: slot.cx, y: slot.cy };
-          if (c.puffScale > 0) playDef('landing-dust', { source: at, target: at }, { scale: (tier === 'massive' ? 1.2 : tier === 'large' ? 0.9 : 0.6) * c.puffScale, intensity: 1 });
+          if (c.puffScale > 0) playDef('landing-dust', { source: at, target: at }, { scale: (tier === 'massive' ? 1.2 : tier === 'large' ? 0.9 : 0.6) * c.puffScale, intensity: 1, uids: { source: h.uid, target: h.uid } });
           // A massive hit's own mark: the ground slam under the piece as it lands (smaller while the big one rests).
-          if (tier === 'massive' && h.uid === plan.topUid && c.slamScale > 0) playDef('ground-slam', { source: at, target: at, cursor: at }, { scale: (full ? 2.1 : 1.1) * c.slamScale });
+          if (tier === 'massive' && h.uid === plan.topUid && c.slamScale > 0) playDef('ground-slam', { source: at, target: at, cursor: at }, { scale: (full ? 2.1 : 1.1) * c.slamScale, uids: { source: h.uid, target: h.uid } });
         },
       } : {}),
     });
@@ -138,7 +138,7 @@ export function playMomentClatter(plan: ClatterPlan, o: {
       pixiFx.flashBloom(at.x, at.y, { flashSize: toScreen(o.slotH) * (0.55 + 0.5 * strength), flashMs: 60, flashAlpha: c.flashAlpha * strength, colorGlow: '#fff1cf', blend: 'add' });
     }
     if (c.kickPx > 0 && top) kickRows(o.rows?.() ?? [], top.input.dir, c.kickPx * strength * (full ? 1.5 : 1), c.kickMs / speed);
-    if (c.slamScale > 0) playDef('ancient-slam-sparks', { source: at, target: at, cursor: at }, { scale: (full ? 0.95 : 0.6) * c.slamScale, intensity: full ? 1 : 0.5, recolor: CHIP_COLOURS });
+    if (c.slamScale > 0) playDef('ancient-slam-sparks', { source: at, target: at, cursor: at }, { scale: (full ? 0.95 : 0.6) * c.slamScale, intensity: full ? 1 : 0.5, recolor: CHIP_COLOURS, uids: { source: plan.topUid, target: plan.topUid } });
     if (!full) {
       sound(THUMP, c.knockGain, 0);
       sound(CRASH, c.crashGain * 0.9, 40, 0.9);

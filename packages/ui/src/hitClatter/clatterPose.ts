@@ -54,8 +54,6 @@ function vary(seed: number, n: number): number {
 /** In over the first 8 ms (the blow is instant) and out over the last 12%, so both ends are exactly at rest. */
 const gateOf = (t: number, end: number): number => Math.min(1, t / 8) * Math.min(1, (end - t) / (end * 0.12));
 
-/** The shortest rock worth drawing (ms): past it the piece is at rest. */
-const MIN_ROCK_MS = 26;
 
 /**
  * THE LANDINGS: every moment the card comes down flat (ms, 1x), first to last. The first is the throw landing; each
@@ -70,7 +68,7 @@ export function clatterLandings(input: ClatterInput): number[] {
   let gap = end * c.rockGap * (1 + 0.08 * vary(input.seed, 5));
   while (t < end * 0.9 && out.length < 12) {
     out.push(t);
-    if (gap < MIN_ROCK_MS) break;
+    if (gap < c.rockMinMs) break;
     t += gap;
     gap *= c.rockQuicken;
   }

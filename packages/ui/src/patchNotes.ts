@@ -70,6 +70,15 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
+        details: [
+          'You need to be watching when the game ends, and for at least half of it. 5 minutes is always enough.',
+          'It pays once per game, on top of the Account XP for watching. Your own games never count.',
+          'Watching a Versus match still earns Account XP only.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
         details: [
           'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',

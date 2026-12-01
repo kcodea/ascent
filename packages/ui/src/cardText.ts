@@ -565,6 +565,17 @@ export function summonScalingText(cardId: string, spellsThisTurn: number, golden
  */
 export function shopSpellRallyText(cardId: string, golden: boolean, shopSpellsThisTurn: number): string | null {
   const def = CARD_INDEX[cardId];
+  // The REPEAT form (planner balance 2026-12-01, R-REPEAT-01): "Rally: gain +1/+1. Repeat for each Shop spell cast this
+  // turn." The printed step stays; how many times the next Rally lands is folded into the Repeat sentence, `(×N)` with
+  // N = 1 + Shop spells this turn, once a spell has been cast (before that the printed text is the whole truth).
+  const rep = def?.effects.find((e) => e.do === 'rallyBuffSelf' && (e.params as { repeatPerShopSpell?: unknown } | undefined)?.repeatPerShopSpell === true);
+  if (def && rep) {
+    if (shopSpellsThisTurn <= 0) return null;
+    const src = golden ? (def.goldenText ?? def.text) : def.text;
+    const live = `{{(×${1 + shopSpellsThisTurn})}}`;
+    const m = /(Repeat for each [^.]*?)(\.)/.exec(src);
+    return m ? src.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${src} ${live}`;
+  }
   const eff = def?.effects.find((e) => e.do === 'rallyBuffSelf' && (e.params as { perShopSpell?: unknown } | undefined)?.perShopSpell === true);
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number } | undefined;

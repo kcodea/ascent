@@ -264,4 +264,23 @@ export const MULTIPLIERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-14 (balance/edward-vaultkeeper). Before, Edward was a cast multiplier inside `spellCasts` (x2 / x3 casts of a hand Ale), so every Ale-cast and spell-cast payoff fired two or three times.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/edwardAleMagnitude1114.test.ts', 'packages/ui/src/edwardAleText1114.test.ts'], lastVerifiedAt: '2026-11-14' },
   },
+  {
+    id: 'R-SPELLPOWER-MULT-01',
+    title: 'Great Pot gains double spell power: spell power counts twice on each of its grants',
+    statement:
+      'Great Pot: "Give a minion of each type +4/+4. This spell gains double spell power benefits." Your spell power '
+      + '(Attack and Health, from every source that feeds it) is added TWICE to each +4/+4 it gives, so with +5/+4 spell '
+      + 'power each type gets +14/+12. It is a per-spell number on the card (`spellPowerMult`), so any caster of Great Pot '
+      + '(your hand, a rune, a minion that casts it) pays the same, and its printed +4/+4 shows the live doubled value.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner planner balance plan 2026-12-01 (Great Pot)', quote: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/spells.ts (greatpot spellPowerMult: 2); packages/sim/src/recruit.ts buffOnePerTribe and spellDisplayText (the Great Pot branch)' },
+    ],
+    cardText: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.',
+    contentIds: ['greatpot'],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, spell power counted once, like every stat spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellPowerAudit.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
 ];

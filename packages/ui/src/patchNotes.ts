@@ -69,6 +69,23 @@ export const PATCH_NOTES: PatchNote[] = [
         ],
       },
       {
+        category: 'Balance',
+        text: 'A round of card and rune changes. Two Shop spells leave the game.',
+        details: [
+          'Cinderchef: Rally now gains +1/+1, then repeats once for each Shop spell cast this turn. It always gains at least once.',
+          'Candle Conduit is now 8/7. Each Ruby you get casts a Ruby on 2 other Kobolds. Gilded casts 2 Rubies on each.',
+          'High King Mykel now triggers every 5 Shop spells (was 8).',
+          'Great Pot now gets double the benefit from spell power.',
+          'Call of the Wild now costs 3 Gold (was 1).',
+          'Summoning Bulwark and Pre-emptive Assault are no longer in the Shop.',
+          'Runic Hoard now triggers on Shop spells only and gives +3/+3 (was any spell, +3/+4).',
+          'Compounding Wages now buffs the Dwarves on your board only, not the ones in your hand.',
+          'Returning Pack now needs 6 Beasts summoned (was 5).',
+          'War Drum now costs 3 (was 4) and its Shout triggers 1 extra time (was 2).',
+          'Rune costs: Blart 4 (was 3), Coffers 2 (was 3), Guiding Candle 4 (was 3), Jungle 3 (was 2).',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
         details: [

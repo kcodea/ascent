@@ -32,7 +32,7 @@ describe('tranche 0: reprices, rename, wording (owner 2026-09-27)', () => {
   });
   it('the Grand Procession rune is renamed (id kept) and the War Drum says which Shout', () => {
     expect(RUNE_INDEX['rune_grand_procession']!.name).toBe('Second Showing');
-    expect(RUNE_INDEX['rune_war_drum']!.text).toBe('The first **Shout** you trigger each turn triggers **2** more times.');
+    expect(RUNE_INDEX['rune_war_drum']!.text).toBe('The first **Shout** you trigger each turn triggers an additional time.'); // planner balance 2026-12-01 (was 2 more)
   });
 });
 

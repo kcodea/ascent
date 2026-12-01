@@ -213,7 +213,9 @@ describe("PACK TACTICS: Your Beasts' Rallies also trigger when that Beast is att
 });
 
 describe('BLOOD FRENZY: When a Beast kills a minion, trigger your left-most Rally', () => {
-  const chefRallies = (r: Fight) => { const c = uidOf(r, 'c'); return r.events.filter((e) => e.type === 'buff' && e.target === c && (e as Buff).source === c).length; };
+  // Each Cinderchef Rally lands 1 + Shop spells this turn grants (Repeat form, planner balance 2026-12-01); the side is
+  // seeded with 1 Shop spell, so every Rally is 2 self-buffs.
+  const chefRallies = (r: Fight) => { const c = uidOf(r, 'c'); return r.events.filter((e) => e.type === 'buff' && e.target === c && (e as Buff).source === c).length / 2; };
   const foes = () => [dummy('e1'), dummy('e2'), dummy('e3')];
   // A Beast kill = an enemy `death` right after a swing by the Beast `k`.
   const beastKills = (r: Fight) => { let last = ''; let n = 0; for (const e of r.events) { if (e.type === 'attack') last = (e as { attacker: string }).attacker; if (e.type === 'death' && (e as { side: string }).side === 'enemy' && last === uidOf(r, 'k')) n++; } return n; };

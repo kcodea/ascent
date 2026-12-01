@@ -2868,6 +2868,7 @@ export function countRubyAsShopSpell(state: RunState, rubyDef: CardDef, casts: n
   const ctx = makeContext(state);
   for (let i = 0; i < casts; i++) {
     fireShopSpellCastRunes(state); // Spellstone audit 2026-09-23: the per-cast Shop-spell RUNES hear the Ruby too
+    fireRunicHoard(state, 1); // Runic Hoard pays on Shop spells only (2026-12-01); a Spellstone Ruby counts as one
     for (const card of [...state.board]) {
       const def = CARD_INDEX[card.cardId];
       if (!def) continue;
@@ -3450,12 +3451,18 @@ function candleConduitCast(state: RunState, self: BoardCard, params: Record<stri
   const bonus = rubyStatBonus(state);
   const tribe = str(params.tribe);
   const pool = othersOnBoard(state, self, (m) => !tribe || isTribe(m, tribe as Tribe)); // never itself (R-TARGET-03)
-  for (let c = 0; c < gold(self) && pool.length > 0; c++) {
+  // `targets` other Kobolds (planner balance 2026-12-01: 2), each cast `gold(self)` Rubies (Gilded: 2 each), every Ruby a
+  // real cast. Without `targets` (an older def): one Ruby on `gold(self)` different bodies, as before.
+  const targets = params.targets === undefined ? gold(self) : Math.max(0, num(params.targets, 1));
+  const per = params.targets === undefined ? 1 : gold(self);
+  for (let c = 0; c < targets && pool.length > 0; c++) {
     const rng = makeRng(state.rngCursor);
     const target = pool.splice(rng.int(pool.length), 1)[0]!;
     state.rngCursor = rng.state();
-    addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
-    fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    for (let r = 0; r < per; r++) {
+      addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
+      fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    }
   }
 }
 
@@ -4729,7 +4736,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  like every stat-granting cast (bug a17a48ab, Bug Board round 1 — the owner's intent: it SHOULD scale;
    *  it shipped flat because its name slips the `spellBuff*` tripwire prefix, now covered as an extra). */
   buffOnePerTribe: (ctx, _self, params) => {
-    const a = num(params.attack, 4) + spellAttackBonus(ctx.state), h = num(params.health, 4) + spellHealthBonus(ctx.state);
+    // `spellPowerMult` (planner balance 2026-12-01, R-SPELLPOWER-MULT-01): spell power counts that many times on each grant.
+    const sm = Math.max(1, num(params.spellPowerMult, 1));
+    const a = num(params.attack, 4) + sm * spellAttackBonus(ctx.state), h = num(params.health, 4) + sm * spellHealthBonus(ctx.state);
     for (const c of onePerTribeTargets(ctx.state.board)) captureCastBuffFx(ctx.state, () => addBuff(c, 'Great Pot', a, h));
   },
 
@@ -12431,7 +12440,8 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   if (potBuff) {
     const pa = Number((potBuff.params as { attack?: number } | undefined)?.attack ?? 4);
     const ph = Number((potBuff.params as { health?: number } | undefined)?.health ?? 4);
-    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + bonusA}/+${ph + bonusH}}}`);
+    const sm = Math.max(1, Number((potBuff.params as { spellPowerMult?: number } | undefined)?.spellPowerMult ?? 1)); // double spell power (R-SPELLPOWER-MULT-01)
+    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + sm * bonusA}/+${ph + sm * bonusH}}}`);
   }
   // Champion's / Defensive / Bloody Ale (spell-power audit 2026-08-02): their factories fold spell power, so
   // the printed magnitude goes live too. Champion's is a symmetric "+A/+H"; the other two print a single-stat
@@ -15486,7 +15496,9 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // the counters and the board watchers but none of these). The Runic Hoard is fired beside it, not inside:
   // it pays on EVERY spell (a Ruby with or without the Spellstone) from the Ruby path directly.
   fireShopSpellCastRunes(state);
-  fireRunicHoard(state, 1);
+  // RUNIC HOARD (planner balance 2026-12-01): SHOP spells only (R-SHOPSPELL-01). A Ruby pays only as a Spellstone Shop
+  // spell (`countRubyAsShopSpell`); a Gift, a Clue or a token spell never does.
+  if (isShopPoolSpell(spellDef, poolOf(state).all)) fireRunicHoard(state, 1);
   // RUNE OF RUBYWIRE (owner 2026-09-25): a SHOP SPELL (R-SHOPSPELL-01: the set's Shop-spell pool, Ales included;
   // never a Ruby, a Clue or other Gift, or a token spell) cast by anyone casts a Ruby on 2 random friendly Kobolds,
   // once per copy held. The combat half lives in simulate's `spellResolved`.

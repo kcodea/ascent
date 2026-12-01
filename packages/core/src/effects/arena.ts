@@ -2102,9 +2102,16 @@ export const ARENA_EFFECTS = {
    *  spell cast this turn, so with none cast it gains nothing. The count is `shopSpellsThisTurn()`, live in combat, so a
    *  Shop spell cast mid-fight raises the very next Rally (R-CINDERCHEF-01). */
   rallyBuffSelf(arena: EffectArena, params: Record<string, unknown>): void {
+    const g = gold(arena);
+    // `repeatPerShopSpell` (Cinderchef, planner balance 2026-12-01): the REPEAT form (R-REPEAT-01). It gains once, then
+    // once more per Shop spell cast this turn, each its own grant so every repeat lands as its own tick.
+    if (params.repeatPerShopSpell === true) {
+      const reps = 1 + Math.max(0, arena.shopSpellsThisTurn());
+      for (let r = 0; r < reps; r++) arena.buff(arena.self, num(params.attack, 1) * g, num(params.health, 1) * g);
+      return;
+    }
     const n = params.perShopSpell === true ? arena.shopSpellsThisTurn() : 1;
     if (n <= 0) return;
-    const g = gold(arena);
     arena.buff(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n);
   },
 

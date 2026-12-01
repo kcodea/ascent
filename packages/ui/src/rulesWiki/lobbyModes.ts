@@ -641,9 +641,9 @@ export const ENTRIES: readonly WikiEntry[] = [
   {
     id: 'strength-numbers',
     topic: 'lobby',
-    q: 'What do Game strength, Relevant Strength and Run Strength mean?',
-    a: "They rate boards from **1 to 100** against everyone else's: 72 means stronger than 72 out of 100. **Game strength** (on Career and Recent Games) is how strong a board was across the whole game, with later rounds counting more. In a game's results, **Relevant Strength** is how strong a player was during the rounds you actually fought them, and **Run Strength** is how strong their whole game was.",
-    aliases: ['strength', 'game strength', 'relevant strength', 'run strength', 'how strong was my opponent'],
+    q: 'What do Game strength, Mid Game Strength and Run Strength mean?',
+    a: "They rate boards from **1 to 100** against everyone else's: 72 means stronger than 72 out of 100. **Game strength** (on Career and Recent Games) is how strong a board was across the whole game, with later rounds counting more. In a game's results, **Mid Game Strength** is how strong a player's boards were on rounds 7, 8 and 9, each counting the same, and **Run Strength** is how strong their whole game was. A game that ended before round 7 has no Mid Game Strength.",
+    aliases: ['strength', 'game strength', 'mid game strength', 'midgame strength', 'relevant strength', 'run strength', 'how strong was my opponent'],
     seeAlso: ['match-details', 'opponents-by-rank', 'lobby-strength'],
   },
   {

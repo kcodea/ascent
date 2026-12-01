@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardSnapshot } from '../snapshot';
 import {
-  STRENGTH_REF_VERSION, boardPctAtRound, percentileOf, strengthWindowWeights, windowStrengthOf,
+  MID_GAME_ROUNDS, STRENGTH_REF_VERSION, boardPctAtRound, midGameStrengthOf, percentileOf,
   type StrengthHistogram,
 } from './boardStrength';
 
@@ -12,27 +12,58 @@ const hist: StrengthHistogram = {
   '15': [{ raw: 10, count: 5 }, { raw: 20, count: 5 }],
 };
 
-describe('relevant strength', () => {
-  it('weights: one round is 100%, two rounds are 50/50', () => {
-    expect(strengthWindowWeights(1)).toEqual([1]);
-    expect(strengthWindowWeights(2)).toEqual([0.5, 0.5]);
-    expect(strengthWindowWeights(0)).toEqual([]);
+/**
+ * MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "Lets instead call it Mid game strength and have it
+ * equally weighed between turns 7 8 and 9").
+ */
+describe('mid game strength', () => {
+  const rounds = (...vs: [number, number][]) => vs.map(([round, value]) => ({ round, value }));
+
+  it('reads rounds 7, 8 and 9', () => {
+    expect(MID_GAME_ROUNDS).toEqual([7, 8, 9]);
   });
 
-  it('weights: later rounds heavier from three rounds', () => {
-    expect(strengthWindowWeights(8).map((w) => Math.round(w * 100))).toEqual([3, 3, 7, 10, 14, 17, 21, 24]);
-    for (let n = 1; n <= 20; n++) {
-      const w = strengthWindowWeights(n);
-      expect(w).toHaveLength(n);
-      expect(Math.abs(w.reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-9);
-      for (let i = 1; i < n; i++) expect(w[i]).toBeGreaterThanOrEqual(w[i - 1]);
-    }
+  it('is the plain mean of rounds 7, 8 and 9: each counts the same', () => {
+    expect(midGameStrengthOf(rounds([7, 99], [8, 95], [9, 79]))).toBe(91);
+    expect(midGameStrengthOf(rounds([7, 10], [8, 20], [9, 90]))).toBe(40);
+    // The order the rounds arrive in does not matter.
+    expect(midGameStrengthOf(rounds([9, 90], [7, 10], [8, 20]))).toBe(40);
   });
 
-  it('window strength renormalises over missing rounds', () => {
-    expect(windowStrengthOf([{ round: 3, value: 80 }, { round: 4, value: 100 }], 4)).toBe(92);
+  it('every other round is ignored, however strong or weak', () => {
+    const mid = rounds([7, 50], [8, 50], [9, 50]);
+    expect(midGameStrengthOf([...rounds([1, 100], [6, 100]), ...mid, ...rounds([10, 1], [15, 1])])).toBe(50);
   });
 
+  it('a game that ended on round 7 or 8 averages the mid game rounds it played', () => {
+    expect(midGameStrengthOf(rounds([5, 90], [6, 90], [7, 30]))).toBe(30);
+    expect(midGameStrengthOf(rounds([7, 30], [8, 60]))).toBe(45);
+  });
+
+  it('a game with no round 7, 8 or 9 has none', () => {
+    expect(midGameStrengthOf([])).toBeNull();
+    expect(midGameStrengthOf(rounds([1, 80], [6, 80]))).toBeNull();
+    expect(midGameStrengthOf(rounds([10, 80], [12, 80]))).toBeNull();
+  });
+
+  it('a round given twice counts once, and a broken value is skipped', () => {
+    expect(midGameStrengthOf(rounds([7, 20], [7, 40], [8, 60]))).toBe(50);
+    expect(midGameStrengthOf(rounds([7, Number.NaN], [8, 60]))).toBe(60);
+  });
+
+  it('can require all three rounds', () => {
+    expect(midGameStrengthOf(rounds([7, 30], [8, 60]), 3)).toBeNull();
+    expect(midGameStrengthOf(rounds([7, 30], [8, 60], [9, 90]), 3)).toBe(60);
+  });
+
+  it('stays inside 1..100 and rounds to a whole number', () => {
+    expect(midGameStrengthOf(rounds([7, 100], [8, 100], [9, 100]))).toBe(100);
+    expect(midGameStrengthOf(rounds([7, 1], [8, 1], [9, 1]))).toBe(1);
+    expect(midGameStrengthOf(rounds([7, 1], [8, 2]))).toBe(2); // 1.5 rounds up
+  });
+});
+
+describe("a board's percentile at a round", () => {
   it('a final board at wave >= 15 (no poolCarried) ranks its own poolScore past the last reference round', () => {
     const ps = (wave: number) => ({ ref: STRENGTH_REF_VERSION, raw: 12, wave });
     expect(boardPctAtRound(board({ wave: 16, poolScore: ps(15) }), 18, hist)).toBe(percentileOf(12, hist['15'], true));
@@ -47,11 +78,6 @@ describe('relevant strength', () => {
       poolCarried: { ref: STRENGTH_REF_VERSION, rounds: { '15': 10 } },
     });
     expect(boardPctAtRound(b, 18, hist)).toBe(percentileOf(10, hist['15'], true));
-  });
-
-  it('window strength needs half the rounds', () => {
-    expect(windowStrengthOf([{ round: 4, value: 50 }, { round: 5, value: 50 }], 5)).toBeNull();
-    expect(typeof windowStrengthOf([{ round: 3, value: 50 }, { round: 4, value: 50 }, { round: 5, value: 50 }], 5)).toBe('number');
   });
 
   it('carried rounds and the last reference round', () => {

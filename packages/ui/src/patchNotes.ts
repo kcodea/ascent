@@ -60,6 +60,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Game results now show Mid Game Strength in place of Relevant Strength: how strong a player\'s boards were on rounds 7, 8 and 9.',
+        details: [
+          'Rounds 7, 8 and 9 each count the same. No other round counts.',
+          'Run Strength is unchanged and still sits beside it.',
+          'A game that ended before round 7 has no Mid Game Strength and shows Run Strength alone.',
+          'In games finished before this update, your own Mid Game Strength shows and other players show Run Strength only.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
         details: [
           'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',

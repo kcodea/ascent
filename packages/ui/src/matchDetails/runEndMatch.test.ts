@@ -100,7 +100,7 @@ describe('run end records the match', () => {
   });
 });
 
-describe("run end freezes opponents' Relevant Strength", () => {
+describe("run end freezes opponents' Mid Game Strength", () => {
   it('the store passes the v2 board histogram to the match record', async () => {
     const HEROES = ['albus', 'warden', 'indy', 'myra', 'soren', 'nadja', 'cassen'];
     const pool: BoardSnapshot[] = [];
@@ -126,10 +126,9 @@ describe("run end freezes opponents' Relevant Strength", () => {
       return parseMatchDetails(useGame.getState().lastMatch!.details)!;
     };
     const without = await play(false);
-    expect(without.seats.every((s) => s.windowStrength === undefined || s.self)).toBe(true);
+    expect(without.seats.every((s) => s.midStrength === undefined || s.self)).toBe(true);
     const match = await play(true);
-    expect(match.strengthWindow).toBe(1);
-    const scored = match.seats.filter((s) => !s.self && s.windowStrength !== undefined);
+    const scored = match.seats.filter((s) => !s.self && s.midStrength !== undefined);
     expect(scored.length).toBeGreaterThan(0);
   });
 });

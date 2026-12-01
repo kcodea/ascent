@@ -14,8 +14,8 @@ import { stageHost } from '../stage';
 import { TitleBadge } from '../titles/TitleBadge';
 import { useHallKeys } from './hallKeys';
 import {
-  boardCaption, defaultSeatId, placeLabel, statusText, strengthLabel, seatStrengthParts, summaryText, GAME_STRENGTH_LABEL, GAME_STRENGTH_TIP,
-  RELEVANT_STRENGTH_LABEL, RELEVANT_STRENGTH_TIP, RUN_STRENGTH_LABEL, RUN_STRENGTH_TIP,
+  boardCaption, defaultSeatId, placeLabel, statusText, strengthLabel, seatStrengthParts, summaryText,
+  MID_GAME_STRENGTH_LABEL, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_LABEL, ROUND_STRENGTH_TIP, RUN_STRENGTH_LABEL, RUN_STRENGTH_TIP,
 } from './matchDetailsText';
 import { usePhLayer } from '../partyHome/shell/usePhLayer';
 import './matchDetails.css';
@@ -75,8 +75,6 @@ export function SeatPortrait({ heroId, skins, self }: { heroId: string; skins: R
 
 interface SeatRowProps {
   seat: MatchSeat;
-  /** The record the seat belongs to: its `strengthWindow` marker says whether Relevant Strength can exist. */
-  record: MatchDetails;
   place: string;
   status: string;
   selected: boolean;
@@ -91,12 +89,12 @@ interface SeatRowProps {
 }
 
 /** One seat. Memoised: its props are primitives plus the seat (a stable reference into the recorded details). */
-const SeatRow = memo(function SeatRow({ seat, record, place, status, selected, killer, hall, skins, title, onSelect, onKey }: SeatRowProps) {
+const SeatRow = memo(function SeatRow({ seat, place, status, selected, killer, hall, skins, title, onSelect, onKey }: SeatRowProps) {
   const heroName = seat.heroId ? getHero(seat.heroId).name : '';
   const standing = seat.eliminatedRound === undefined && !(seat.self && status.startsWith('Out'));
   const winner = status === 'Winner';
-  const strength = strengthLabel(seat, record, ', ');
-  const parts = seatStrengthParts(seat, record);
+  const strength = strengthLabel(seat, ', ');
+  const parts = seatStrengthParts(seat);
   const label = `${place ? `${place}. ` : ''}${seat.name}${seat.self ? ' (you)' : ''}, ${heroName}. ${status}.${killer ? ' Knocked you out.' : ''}${hall ? ' On the Hall of Champions.' : ''}${strength ? ` ${strength}.` : ''}`;
   return (
     <button
@@ -130,8 +128,8 @@ const SeatRow = memo(function SeatRow({ seat, record, place, status, selected, k
       <span className="mds-strcol">
         {strength && (
           <span className="mds-strength">
-            {parts.relevant !== null && <span className="mds-str-part rel gtip" data-tip={RELEVANT_STRENGTH_TIP}><span className="mds-strength-l">{RELEVANT_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.relevant}</span></span>}
-            {parts.relevant !== null && parts.run !== null && ' '}
+            {parts.mid !== null && <span className="mds-str-part mid gtip" data-tip={MID_GAME_STRENGTH_TIP}><span className="mds-strength-l">{MID_GAME_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.mid}</span></span>}
+            {parts.mid !== null && parts.run !== null && ' '}
             {parts.run !== null && <span className="mds-str-part run gtip" data-tip={RUN_STRENGTH_TIP}><span className="mds-strength-l">{RUN_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.run}</span></span>}
           </span>
         )}
@@ -166,18 +164,15 @@ export function SeatRunes({ runes, live }: { runes: readonly string[] | undefine
   );
 }
 
-/** The selected seat's strength strip: its board strength each round, for ANY seat that recorded one. A new record
- *  (`strengthWindow`) labels it "Relevant Strength by round"; an older record keeps its old "Game strength by round"
- *  wording. Renders nothing for a seat with no rounds (no placeholder). */
-function SeatStrength({ seat, record }: { seat: MatchSeat; record: MatchDetails }) {
+/** The selected seat's strength strip: its board strength each round, for ANY seat that recorded one, labelled "Game
+ *  strength by round". Renders nothing for a seat with no rounds (no placeholder). */
+function SeatStrength({ seat }: { seat: MatchSeat }) {
   // The seat's overall numbers are on its row already (2026-10-16 polish: no duplicate line); here only the chips.
   const rounds = seat.roundStrength ?? [];
   if (rounds.length === 0) return null;
-  const fresh = !!record.strengthWindow;
-  const label = fresh ? `${RELEVANT_STRENGTH_LABEL} by round` : `${GAME_STRENGTH_LABEL} by round`;
   return (
     <div className="mds-strength-panel">
-      <span className="cv2-row-label gtip" data-tip={fresh ? RELEVANT_STRENGTH_TIP : GAME_STRENGTH_TIP}>{label}</span>
+      <span className="cv2-row-label gtip" data-tip={ROUND_STRENGTH_TIP}>{ROUND_STRENGTH_LABEL}</span>
       <div className="mds-strength-rounds" aria-label={`${seat.self ? 'Your' : `${seat.name}'s`} board strength by round`}>
         {rounds.map((r) => <span className="mds-strength-round" key={r.round}><span className="mds-strength-r">R{r.round}</span>{r.value}</span>)}
       </div>
@@ -239,7 +234,6 @@ export function MatchScoreboard({ details, own }: { details: MatchDetails; own: 
           <SeatRow
             key={r.seat.id}
             seat={r.seat}
-            record={details}
             place={r.place}
             status={r.status}
             selected={r.seat === selected}
@@ -268,7 +262,7 @@ export function MatchScoreboard({ details, own }: { details: MatchDetails; own: 
               ? <StoredTeam minions={selected.board.minions} skins={selSkins} label={`${selected.name}'s board`} compact />
               : <div className="mds-empty">{selected.board ? 'This board was empty.' : 'No board was recorded for this player.'}</div>}
           </div>
-          <SeatStrength seat={selected} record={details} />
+          <SeatStrength seat={selected} />
         </section>
       )}
     </div>

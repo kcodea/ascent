@@ -17106,7 +17106,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-RESULTS-STRENGTH-WINDOW-01',
     domain: 'foundation',
-    title: "A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
+    title: "RETIRED 2026-12-01 (R-RESULTS-STRENGTH-MID-01): A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
     statement:
       "On a game's results, each seat's Relevant Strength counts only the rounds that seat shared with you, weighted for "
       + "that game's length; Run Strength is the whole recorded run. The window is 1..your end round for your seat and "
@@ -17118,8 +17118,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-11-20', quote: "if a game ends on turn 8, i want the playler to go to their overview page, and see all of the board's strengths calculated as if 8 rounds was the full length of the game" },
       { kind: 'code', ref: 'packages/sim/src/lobby/matchDetails.ts buildMatchDetails, opponentRoundStrength; packages/sim/src/lobby/boardStrength.ts boardPctAtRound, windowStrengthOf' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/sim/src/lobby/relevantStrength.test.ts'], lastVerifiedAt: '2026-11-20' },
+    currentBehaviour: 'SUPERSEDED 2026-12-01 by R-RESULTS-STRENGTH-MID-01: the owner removed Relevant Strength ("lets remove relevant strength for now") and put Mid Game Strength in its place. No screen shows it, no new record stores it, and `windowStrength` / `strengthWindow` on an older stored record are dropped when it is read. Was: Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-PROG-GIFT-02',
@@ -18525,5 +18525,36 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
       + 'were checked in the running shop, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-RESULTS-STRENGTH-MID-01',
+    domain: 'foundation',
+    title: "A results seat's Mid Game Strength is the plain average of its board strength on rounds 7, 8 and 9",
+    statement:
+      "On a game's results every scored seat shows two numbers and no others: Mid Game Strength, then Run Strength. "
+      + 'Mid Game Strength is the plain average of the seat\x27s board strength on rounds 7, 8 and 9, each round counting '
+      + 'the same and no other round counting at all. It describes the game the seat played: your seat reads your own '
+      + 'rounds, and a recorded opponent reads the boards its recording fielded on those rounds, whatever round you last '
+      + 'saw it. A round the game did not play is left out (a final board standing in for a later round never counts), '
+      + 'and a game with no round 7, 8 or 9 has no Mid Game Strength. Run Strength is unchanged: the whole recorded run. '
+      + 'Relevant Strength is not shown anywhere. Matchmaking does not read Mid Game Strength.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'i want to change the logic. lets have a "turn 8 strength" and a "Run Strength" calc - lets remove relevant strength for now' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'Lets instead call it Mid game strength and have it equally weighed between turns 7 8 and 9' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, midGameStrengthOf); packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength, opponentMidStrength, buildMatchDetails, parseSeat); packages/ui/src/matchDetails/matchDetailsText.ts (seatStrengthParts, strengthLabel, headerStrengthFacts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code. An older record: your own seat '
+      + 'gets the same average from its stored rounds; an opponent seat shows Run Strength only (its stored rounds stop where '
+      + 'you last saw it and can hold a repeated final board). Three points the owner did not rule on, built as the plain '
+      + 'reading: (1) it is an average of ranks and is NOT ranked again among games, so it is on a slightly narrower scale '
+      + 'than Run Strength (measured on the 250 live games 2026-12-01: within 9 points of its own rank, the top tenth starts '
+      + 'at 85); (2) a game that ended on round 7 or 8 averages the mid game rounds it did play; (3) a generated or bot seat, '
+      + 'and any seat when the strength histogram was not loaded, has none.',
+    example:
+      'A game whose boards ranked 99, 95 and 79 on rounds 7, 8 and 9 shows Mid Game Strength 91. A game that ranked 83, 64 and 37 '
+      + 'there and grew strong late shows Mid Game Strength 61 beside Run Strength 90. A game knocked out in round 5 shows Run Strength only.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
 ];

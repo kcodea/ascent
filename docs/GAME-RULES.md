@@ -117,19 +117,26 @@ medal + division — see *Ranked ladder* below).
     instead (#1928); the owner reverted it on 2026-10-06 (*"matchmaking algorithm -> backtrack to the weighted
     version"*) after a live-pool audit showed it barely tracked how strong a run's boards were in rounds 3-7. Numbers
     frozen in match history keep the value they were frozen with.
-  - **Relevant Strength and Run Strength** (owner 2026-11-20: *"lets call it Relevant Strength and Run Strength"*,
-    R-RESULTS-STRENGTH-WINDOW-01; `docs/superpowers/specs/2026-11-20-strength-while-you-faced-them-design.md`). A game's
-    recap shows TWO named numbers per seat. **Relevant Strength** (`MatchSeat.windowStrength`, 1-100) is how strong that
-    seat's board was across only the rounds YOU played it, the round-weighted mean of its per-round board percentiles
-    (`roundStrength`, frozen into the match record for your seat and for recorded opponents whose boards were scored; generated and bot seats carry no per-round numbers, so they show neither number, and usually no Run Strength either). It is the headline: shown first and
-    larger. **Run Strength** (`MatchSeat.strength`, the number this section called "Game strength" above) is the seat's
-    whole-run percentile among runs, shown second and smaller. Format: `Relevant Strength 90 · Run Strength 40`, on the
-    lobby tiles (hover), the scoreboard rows and the game page header. Clicking any seat shows its strip, "Relevant
-    Strength by round". A record built by the new code carries `strengthWindow: 1`; in it a seat with no Relevant Strength
-    shows none (Run Strength is never put in its place). An older record has no marker: it shows Run Strength alone, and
-    its own-seat strip keeps the old "Game strength by round" wording. The two are on different scales (an average of
-    board ranks sits nearer the middle; a run percentile spreads to the ends); the hover tips say what each one is.
-    Career and Recent Games list rows still read "Game strength" (the run number).
+  - **Mid Game Strength and Run Strength** (owner 2026-12-01: *"Lets instead call it Mid game strength and have it
+    equally weighed between turns 7 8 and 9"*, R-RESULTS-STRENGTH-MID-01). A game's recap shows TWO named numbers per
+    seat. **Mid Game Strength** (`MatchSeat.midStrength`, 1-100) is the plain average of the seat's board percentiles
+    on rounds **7, 8 and 9**: each of the three counts the same and no other round counts (`midGameStrengthOf`). It
+    describes the game the seat played, like Run Strength: your seat reads your own rounds, and a recorded opponent
+    reads the boards its recording fielded on those rounds, whatever round you last saw it. A round the game did not
+    play is left out (a final board repeated past the recording's end never counts), so a game that ended on round 8
+    averages rounds 7 and 8, and a game with no round 7, 8 or 9 has none. Generated and bot seats have none. It is
+    shown first and larger. **Run Strength** (`MatchSeat.strength`, the number this section called "Game strength"
+    above) is the seat's whole-run percentile among runs, shown second and smaller. Format:
+    `Mid Game Strength 90 · Run Strength 40`, on the lobby tiles (hover), the scoreboard rows and the game page header.
+    A seat without one of the two shows the other alone (neither is put in the other's place). Clicking any seat shows
+    its strip, "Game strength by round". Mid Game Strength is an average of ranks and is not ranked again among games,
+    so its scale is a little narrower than Run Strength's (measured 2026-12-01: within 9 points of its own rank; the
+    top tenth of games starts at 85). **Matchmaking does not read it.** Career and Recent Games list rows still read
+    "Game strength" (the run number). **Relevant Strength** (2026-11-20 to 2026-12-01, R-RESULTS-STRENGTH-WINDOW-01: a
+    seat's strength over only the rounds you played it) was removed on 2026-12-01 (owner: *"lets remove relevant
+    strength for now"*): no screen shows it, no new record stores it, and an older record's `windowStrength` /
+    `strengthWindow` are dropped when it is read. On such a record your own seat gets Mid Game Strength from its
+    stored rounds and an opponent seat shows Run Strength only.
   - **Early and late ratings** (owner 2026-10-06, R-LOBBY-13: *"perhaps we have multiple ratings like the weighted
     system / and we lean into those different ratings depending on the rank / ... early is 1-9 / late is 10+"*). Each
     run also has an **EARLY** rating (the plain mean of its board percentiles in rounds **1-9**) and a **LATE** rating

@@ -62,43 +62,43 @@ export const GAME_STRENGTH_LABEL = 'Game strength';
  *  2026-10-06 (R-LOBBY-12; the final board's from 2026-10-03 to 2026-10-06). */
 export const GAME_STRENGTH_TIP = "How strong your board was across the whole game, compared with everyone else's. Later rounds count more.";
 
-/** RELEVANT STRENGTH (R-RESULTS-STRENGTH-WINDOW-01, owner 2026-11-20: "lets call it Relevant Strength and Run Strength"):
- *  how strong a seat was across the rounds YOU played it. The headline number, shown first and larger. */
-export const RELEVANT_STRENGTH_LABEL = 'Relevant Strength';
-export const RELEVANT_STRENGTH_TIP = "How strong this board was across the rounds you played against it, compared with everyone else's. Later rounds count more.";
+/** MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "Lets instead call it Mid game strength and have it
+ *  equally weighed between turns 7 8 and 9"): how strong a seat's boards were on rounds 7, 8 and 9. Shown first. It
+ *  replaced Relevant Strength (2026-11-20 to 2026-12-01), which no screen shows any more. */
+export const MID_GAME_STRENGTH_LABEL = 'Mid Game Strength';
+export const MID_GAME_STRENGTH_TIP = "How strong this player's boards were on rounds 7, 8 and 9, compared with everyone else's. Each of the three rounds counts the same.";
 /** RUN STRENGTH: the whole-run number (the old "Game strength"), shown second and smaller. */
 export const RUN_STRENGTH_LABEL = 'Run Strength';
 export const RUN_STRENGTH_TIP = "How strong this player's whole run was, compared with every other run.";
+/** The selected seat's strip, one number per round. */
+export const ROUND_STRENGTH_LABEL = `${GAME_STRENGTH_LABEL} by round`;
+export const ROUND_STRENGTH_TIP = "How strong each round's board was, compared with everyone else's board that round. Rounds 7, 8 and 9 make Mid Game Strength.";
 
-/** The two numbers a seat shows. Relevant only when the record is a NEW one (`strengthWindow`) AND the seat has a
- *  `windowStrength` (a new record's unscored seat shows none, never Run Strength in its place); Run is the seat's
- *  whole-run `strength`. Either is null when absent. */
-export function seatStrengthParts(
-  seat: Pick<MatchSeat, 'strength' | 'windowStrength'>,
-  record: Pick<MatchDetails, 'strengthWindow'>,
-): { relevant: number | null; run: number | null } {
+/** The two numbers a seat shows: Mid Game Strength (`midStrength`: rounds 7, 8 and 9) and Run Strength (the seat's
+ *  whole-run `strength`). Either is null when absent; neither is ever put in the other's place. */
+export function seatStrengthParts(seat: Pick<MatchSeat, 'strength' | 'midStrength'>): { mid: number | null; run: number | null } {
   return {
-    relevant: record.strengthWindow && typeof seat.windowStrength === 'number' ? seat.windowStrength : null,
+    mid: typeof seat.midStrength === 'number' ? seat.midStrength : null,
     run: typeof seat.strength === 'number' ? seat.strength : null,
   };
 }
 
-/** "Relevant Strength 90 · Run Strength 40" (either part dropped when null), or null when neither exists. */
-export function strengthLabel(seat: Pick<MatchSeat, 'strength' | 'windowStrength'>, record: Pick<MatchDetails, 'strengthWindow'>, sep = ' · '): string | null {
-  const { relevant, run } = seatStrengthParts(seat, record);
-  const bits = [relevant !== null ? `${RELEVANT_STRENGTH_LABEL} ${relevant}` : '', run !== null ? `${RUN_STRENGTH_LABEL} ${run}` : ''].filter(Boolean);
+/** "Mid Game Strength 90 · Run Strength 40" (either part dropped when null), or null when neither exists. */
+export function strengthLabel(seat: Pick<MatchSeat, 'strength' | 'midStrength'>, sep = ' · '): string | null {
+  const { mid, run } = seatStrengthParts(seat);
+  const bits = [mid !== null ? `${MID_GAME_STRENGTH_LABEL} ${mid}` : '', run !== null ? `${RUN_STRENGTH_LABEL} ${run}` : ''].filter(Boolean);
   return bits.length ? bits.join(sep) : null;
 }
 
-/** The game page's header facts: the record's own seat's Relevant Strength, then the run's Run Strength. */
+/** The game page's header facts: the record's own seat's Mid Game Strength, then the run's Run Strength. */
 export function headerStrengthFacts(
   record: MatchDetails | null | undefined,
   runStrength: number | null | undefined,
 ): { label: string; value: number; tip: string }[] {
   const self = record?.seats.find((s) => s.self);
-  const relevant = record && self ? seatStrengthParts(self, record).relevant : null;
+  const mid = self ? seatStrengthParts(self).mid : null;
   return [
-    ...(relevant !== null ? [{ label: RELEVANT_STRENGTH_LABEL, value: relevant, tip: RELEVANT_STRENGTH_TIP }] : []),
+    ...(mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: mid, tip: MID_GAME_STRENGTH_TIP }] : []),
     ...(runStrength != null ? [{ label: RUN_STRENGTH_LABEL, value: runStrength, tip: RUN_STRENGTH_TIP }] : []),
   ];
 }

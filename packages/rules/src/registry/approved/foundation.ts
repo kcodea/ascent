@@ -18474,4 +18474,48 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'download it.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-PROG-PACK-24',
+    title: 'A pack shows everything its guaranteed last card can be, owned items lit',
+    statement:
+      'Right-clicking a pack in the Pack Shop, or pressing the eye that shows over its top-left corner while it is hovered, '
+      + 'opens a view of every item its guaranteed last card can be: items you own lit, items you do not own greyed '
+      + 'out. A Rarity pack shows only its own rarity and says that the last card can be higher where it can; a Category or '
+      + 'style pack shows its whole pool. The list is the pool the roll draws from: Secret and switched-off items never show. '
+      + 'An item you do not own is previewed only as its greyed art. Holding the right button still slides the shelf. Looking '
+      + 'never buys, opens or changes anything.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'when right clicking a themed pack, or a rarity pack, it opened up a view of all of the items you were guarunteed to get from that pack with your final roll, items you already had are lit up and those that you dont yet own are greyed out' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'for rarity packs, just show that rarity. when hovering the pack, have an eyeball button show underneath the counter in the bottom right corner of the pack. ... they eye doesnt even have to be on hover' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30 (circling the space over a pack top-left corner)', quote: 'lets change it to on hover and make it here instead of the bottom right' },
+      { kind: 'code', ref: 'feat/pack-contents-view: packages/ui/src/progression/packShop/contentsModel.ts, PackContents.tsx, shopScene.ts (eyeAt, onInspect), PackShop.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin the items, lit or greyed, opening and closing. The eye, '
+      + 'right-click against right-drag, and the previews were checked in the running shop, not tested; a long press opens it '
+      + 'on touch, which was not checked on a device.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/contentsModel.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-PROG-PACK-25',
+    title: 'A shelf pack\x27s hover card does not repeat what the pack already shows',
+    statement:
+      'A shelf pack\x27s hover card shows its name, what it guarantees ("Guarantees 1 ..."), a Rarity pack\x27s odds, a themed '
+      + 'pack\x27s collection count on a row of its own at its bottom right, and any reason it can not be bought, centred. It shows no symbol, '
+      + 'price, sale or stock: the pack beside it shows its price, sale and stock. The reduced-motion grid, with no pack beside its '
+      + 'cards, keeps them, and a screen reader still hears the price.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we can remove: the symbol, the price and % off, the stock callout ... and change the text to Guarantees 1 XXX, and move the counter to the bottom right corner and center align everything else' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-30', quote: 'we need to improve the odds section. lets clean it up somehow ... put the NN/NN on its own row' },
+      { kind: 'code', ref: 'feat/pack-contents-view: packages/ui/src/progression/packShop/PackShop.tsx (offerCard), shopModel.ts (guaranteeLine), packShop.css' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
+      + 'were checked in the running shop, not tested.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
 ];

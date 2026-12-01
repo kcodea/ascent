@@ -45,6 +45,7 @@ vi.mock('../packOpening/AetherTally', async () => {
 });
 
 import { NO_ROOM_NOTE } from './shopModel';
+import { packContentsItems } from './contentsModel';
 import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
 import type { ShopScene, ShopSceneEvents } from './shopScene';
 
@@ -742,7 +743,7 @@ describe('PackShop', () => {
     // focus looks at the pack (scrolling it onto the pedestal) and Enter (a button's click) selects it
     act(() => { shelfItem('epic').focus(); });
     expect(fake().calls.at(-1)).toBe('scrollBy:1');
-    expect(document.querySelector('[data-testid="pks-tag"]')?.textContent).toContain('500 Aether');
+    expect(document.querySelector('[data-testid="pks-tag"]')?.textContent).toContain('Guarantees 1 ');
     expect(btn('Buy for 500 Aether')).toBeUndefined();
     click(shelfItem('epic'));
     const buyBtn = btn('Buy for 500 Aether');
@@ -830,11 +831,18 @@ describe('PackShop', () => {
     expect(art('Odd')).toBeNull();
   });
 
-  it("the tag shows the pack's medallion, and no 'new to you' bar or line (owner 2026-11-25)", () => {
-    render({ offers: [offer('rare', 'Rare Pack', 200, { newToYou: { unowned: 10, total: 40 } }), ...OFFERS.slice(1)] });
+  it("the tag leaves what the pack beside it shows (symbol, price, sale, stock) to the pack; the grid card, with no pack beside it, keeps them (R-PROG-PACK-25)", () => {
+    const deal = [offer('rare', 'Rare Pack', 160, { fullPrice: 200, stock: 3, newToYou: { unowned: 10, total: 40 } }), ...OFFERS.slice(1)];
+    render({ reducedMotion: true, offers: deal });
+    const card = document.querySelector('.pks-card')!;
+    for (const part of ['.pks-card-medal', '.pks-card-price', '.pks-off', '.pks-stock']) expect(card.querySelector(part)).not.toBeNull();
+    m!.unmount(); m = null;
+    render({ offers: deal });
     fire((e) => { e.onHover('rare', R); });
     const tag = document.querySelector('[data-testid="pks-tag"]')!;
-    expect(tag.querySelector('.pks-tag-medal')!.getAttribute('src')).toContain('ascent_rarity_rare');
+    for (const part of ['.pks-tag-medal', '.pks-tag-price', '.pks-off', '.pks-stock']) expect(tag.querySelector(part)).toBeNull();
+    expect(tag.textContent).toContain('Guarantees 1 Rare or better');
+    expect(tag.textContent).not.toContain('left today');
     expect(tag.querySelector('.pks-bar')).toBeNull();
     expect(tag.textContent).not.toContain('new to you');
   });
@@ -850,12 +858,13 @@ describe('PackShop', () => {
     const rowsOf = (root: Element): string[][] => [...root.querySelectorAll('.pks-odds-row')].map((r) =>
       [r.querySelector('.pks-odds-label')!.textContent!, ...[...r.querySelectorAll('.pks-odds-r')].map((x) => x.textContent!.trim())]);
     const expected = (label: string, rec: Record<string, number>): string[] =>
-      [label, ...COSMETIC_RARITIES.filter((r) => rec[r]! > 0).map((r) => `${RARITY_LABELS[r]} ${rec[r]}%`)];
+      [label, ...COSMETIC_RARITIES.map((r) => (rec[r]! > 0 ? `${rec[r]}%` : '–'))];
     fire((e) => { e.onHover('rare', R); });
     const tag = (): Element => document.querySelector('[data-testid="pks-tag"]')!;
-    expect(rowsOf(tag())).toEqual([expected('Cards 1-4:', odds.cards), expected('Card 5:', odds.last)]);
-    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4:', 'Common 45%', 'Rare 32%', 'Epic 15%', 'Legendary 6%', 'Ancient 2%']);
-    expect(rowsOf(tag())[1]).toEqual(['Card 5:', 'Rare 58.2%', 'Epic 27.3%', 'Legendary 10.9%', 'Ancient 3.6%']);
+    expect([...tag().querySelectorAll('.pks-odds thead th')].map((x) => x.textContent)).toEqual(COSMETIC_RARITIES.map((r) => RARITY_LABELS[r]));
+    expect(rowsOf(tag())).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
+    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '45%', '32%', '15%', '6%', '2%']);
+    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '58.2%', '27.3%', '10.9%', '3.6%']);
     expect(tag().querySelector('.pks-odds-r.r-epic')).not.toBeNull();
     fire((e) => { e.onHover('cat', R); });
     expect(tag().textContent).toContain('Emote Pack');
@@ -866,12 +875,12 @@ describe('PackShop', () => {
     // a Common pack's card 5 rolls like the rest: one line for all five
     render({ offers: [offer('common', 'Common Pack', 100, { odds: rarityPackOdds('common') })] });
     fire((e) => { e.onHover('common', R); });
-    expect(rowsOf(tag())).toEqual([expected('Cards 1-5:', rarityPackOdds('common').cards)]);
+    expect(rowsOf(tag())).toEqual([expected('Cards 1-5', rarityPackOdds('common').cards)]);
     // the reduced-motion grid card is the tag's twin: the same odds on the Rarity card, none on the others
     render({ reducedMotion: true, offers: [offer('rare', 'Rare Pack', 175, { odds }), offer('cat', 'Emote Pack', 200, { look: category })] });
     const cards = [...document.querySelectorAll('.pks-card')];
     expect(cards).toHaveLength(2);
-    expect(rowsOf(cards[0]!)).toEqual([expected('Cards 1-4:', odds.cards), expected('Card 5:', odds.last)]);
+    expect(rowsOf(cards[0]!)).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
     expect(cards[1]!.querySelector('[data-testid="pks-odds"]')).toBeNull();
     expect(document.querySelector('[title]')).toBeNull();
   });
@@ -1089,5 +1098,83 @@ describe('the refresh countdown', () => {
     expect(refreshClock(-5000)).toBe('00:00:00');
     expect(refreshClock(3_723_000)).toBe('01:02:03');
     expect(refreshClock(23 * 3600_000 + 59 * 60_000 + 59_500)).toBe('24:00:00');
+  });
+});
+
+describe('a pack\'s contents (R-PROG-PACK-24)', () => {
+  const EMOTE: PackOffer = offer('emo', 'Emote Pack', 200, { look: { kind: 'category', id: 'category-emote', name: 'Emote Pack', guaranteedFloor: 'common' } });
+  const panel = (): HTMLElement | null => document.querySelector('.pkc');
+  const tiles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.pkc-tile')];
+  const shopEl = (): HTMLElement => document.querySelector<HTMLElement>('.pks')!;
+
+  it('the scene asks to look inside a shelf pack: every item its last card can be, owned lit and the rest greyed, and the shop inert under it', () => {
+    const ids = packContentsItems(EMOTE.look).map((c) => c.id);
+    render({ offers: [...OFFERS, EMOTE], owned: new Set([ids[0]!]) });
+    fire((e) => { e.onInspect('shelf', 'emo'); });
+    expect(tiles().map((t) => t.dataset.item).sort()).toEqual([...ids].sort());
+    expect(tiles().filter((t) => t.classList.contains('owned')).map((t) => t.dataset.item)).toEqual([ids[0]]);
+    expect(tiles().filter((t) => t.classList.contains('missing'))).toHaveLength(ids.length - 1);
+    expect(document.querySelector('[data-testid="pkc-total"]')?.textContent).toBe(`1/${ids.length} owned`);
+    expect(shopEl().hasAttribute('inert')).toBe(true);
+  });
+
+  it('a Rarity pack shows only its rarity and says the last card can be higher', () => {
+    render();
+    fire((e) => { e.onInspect('shelf', 'rare'); });
+    expect(tiles().length).toBeGreaterThan(10);
+    expect(tiles().every((t) => t.classList.contains('r-rare'))).toBe(true);
+    expect(panel()!.textContent).toContain('can also be a higher rarity');
+  });
+
+  it('a sealed pack on the counter opens too; an id nobody holds opens nothing', () => {
+    render();
+    fire((e) => { e.onInspect('hand', 'nope'); });
+    expect(panel()).toBeNull();
+    fire((e) => { e.onInspect('hand', 'h1'); });
+    expect(panel()).not.toBeNull();
+  });
+
+  it('Esc closes it and not the shop; its X, a press outside and a right-click close it too', () => {
+    const onClose = vi.fn();
+    render({ onClose });
+    const open = (): void => { fire((e) => { e.onInspect('shelf', 'rare'); }); expect(panel()).not.toBeNull(); };
+    open(); key('Escape');
+    expect(panel()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(shopEl().hasAttribute('inert')).toBe(false);
+    open(); click(document.querySelector('.pkc-x'));
+    expect(panel()).toBeNull();
+    open(); click(panel());
+    expect(panel()).toBeNull();
+    open();
+    const menu = (): void => { act(() => { panel()!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); }); };
+    menu(); // the right-click that opened it lands on it: it stays
+    expect(panel()).not.toBeNull();
+    act(() => { panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); });
+    menu();
+    expect(panel()).toBeNull();
+    key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('it buys and plays nothing, and does not open while a purchase is waiting', () => {
+    render();
+    fire((e) => { e.onInspect('shelf', 'rare'); });
+    expect(buys).toHaveLength(0);
+    key('Escape');
+    fire((e) => { e.onPickUp('shelf', 'rare'); });
+    fire((e) => { e.onDrop('buy', 'rare', R); });
+    fire((e) => { e.onInspect('shelf', 'epic'); });
+    expect(panel()).toBeNull();
+  });
+
+  it('the keyboard and the reduced-motion grid each have a way in', () => {
+    render();
+    click(document.querySelector('[data-look="rare"]'));
+    expect(panel()).not.toBeNull();
+    m!.unmount(); m = null;
+    render({ reducedMotion: true });
+    click(document.querySelector('.pks-eye'));
+    expect(panel()).not.toBeNull();
   });
 });

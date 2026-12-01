@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { PACK_REWARD_EVERY, PACK_REWARD_RARITY, packDuplicateAether } from '@game/progression';
+import { COSMETICS, withStarterCosmetics, PACK_REWARD_EVERY, PACK_REWARD_RARITY, packDuplicateAether } from '@game/progression';
+import { ownedIds } from '../collectionModel';
 import { closePackShopDoor, leaveCrates, setCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { getScreenWipeConfig } from '../../screenWipeConfig';
 import { sfx } from '../../sfx';
@@ -98,6 +99,9 @@ const START_AETHER = 2000;
 const START_HAND = 4;
 
 /** The pack shop on the lab's fake catalog, wallet and hand (as `PackShopLab` runs it, with its default knobs). */
+/** The fake account's collection: every third item. */
+const LAB_OWNED: ReadonlySet<string> = new Set(COSMETICS.filter((_, i) => i % 3 === 0).map((c) => c.id));
+
 function LabPackShop({ onClose }: { onClose: () => void }) {
   const [state, setStateRaw] = useState<LabState>(() => ({ aether: START_AETHER, hand: labHand(START_HAND) }));
   const stateRef = useRef(state);
@@ -157,7 +161,7 @@ function LabPackShop({ onClose }: { onClose: () => void }) {
   }, [setState]);
   return (
     <PackShop shelves={SHOP_LAB_SHELVES} offers={offers} refreshesAt={refreshesAt} onRefresh={onRefresh} hand={state.hand} aether={state.aether}
-      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} onClose={onClose} />
+      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} owned={LAB_OWNED} onClose={onClose} />
   );
 }
 
@@ -247,6 +251,8 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
     useGame.getState().goTo('collection');
   }, [onClose]);
   const equip = useMemo(() => (anonymous ? undefined : packEquipFor(mirror && mirror.userId === userId ? mirror : null, assignEmote)), [anonymous, mirror, userId, assignEmote]);
+  // what a pack's contents show lit (R-PROG-PACK-24): the Collection's own rule, starter items included
+  const owned = useMemo<ReadonlySet<string>>(() => new Set(withStarterCosmetics(mirror && mirror.userId === userId ? ownedIds(mirror) : [])), [mirror, userId]);
   // the reward's size and rarity are the server's (pack_config); the constants only stand in for an older server
   const meter = shop?.packMeter;
   const reward = useMemo(() => (meter ? {
@@ -259,7 +265,7 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
   return (
     <>
       <PackShop shelves={shop.shelves} offers={shop.offers} refreshesAt={shop.nextRefreshAt} onRefresh={onRefresh} hand={shop.packs} aether={shop.aether}
-        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} onClose={onClose} modalAbove={gate && anonymous} />
+        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} owned={owned} onClose={onClose} modalAbove={gate && anonymous} />
       {/* over the shop on the stage (the shop is portalled there at z 690; the gate's scrim sits at 720) */}
       {createPortal(<div className="pks-gatehost"><CrateSignInGate open={gate} onClose={closeGate} /></div>, stageHost())}
     </>

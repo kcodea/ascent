@@ -36,7 +36,7 @@ const ASPECT = PACK_BASE_SIZE.w / PACK_BASE_SIZE.h;
 const PEDESTAL_H = 0.414; // owner 2026-11-26: the featured (centre) pack is 10% smaller (was 0.46)
 const SHELF_SCALE = 0.8;
 /** The line the packs' feet share, in canvas heights. */
-const FLOOR_Y = 0.65; // owner 2026-11-25 / 26: the shop's display packs stand lower (was 0.585, then 0.62)
+const FLOOR_Y = 0.67; // owner 2026-11-25 / 26 / 30: the shop's display packs stand lower (was 0.585, 0.62, then 0.65)
 /** A pack in the hand lies on the counter, nearer than the shelf: it is drawn reclined (`shopScene.ts HAND_RECLINE`), so
  *  its drawn height is well under this. */
 const HAND_SCALE = 0.667;

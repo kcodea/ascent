@@ -91,6 +91,8 @@ export interface ShopSceneEvents {
   onPickUp(from: 'shelf' | 'hand', id: string): void;
   onOverLine(over: boolean): void;
   onDrop(action: 'buy' | 'play' | 'return', id: string, rect: ScreenRect): void;
+  /** The player asked what is in this pack: its eye, a quick right-click or a long press on it (R-PROG-PACK-24). */
+  onInspect(from: 'shelf' | 'hand', id: string): void;
   /** A shelf pack the wallet does not cover (or sold out) was let go below the counter line: it goes back (`onDrop`). */
   onShort(offerId: string): void;
 }
@@ -332,6 +334,18 @@ export function stackAskew(offerId: string): readonly (readonly [number, number,
  */
 // owner 2026-11-27: 2px smaller, white; 2026-11-28: 1px smaller again, the number light gold
 const STOCK_LABEL = { packH: 400, font: 21, gap: 0.04, numberFill: 0xffe08a } as const;
+/**
+ * THE EYE over the hovered shelf pack's top-left corner, across from its stock label: what is in the pack (Mike 2026-11-30,
+ * moving it from under the counter, where the pack's hover card covered it: "lets change it to on hover and make it here
+ * instead of the bottom right"). Sizes at a SHELF pack STOCK_LABEL.packH tall, like the label's; `up`: its centre over the
+ * label's foot, `right`: in from the pack's edge. The press reaches `hit` art sizes each way, down to the pack's edge, so the pointer can walk from the pack to
+ * its eye without the pack losing its hover. `grow`: under the pointer.
+ * `fade`: frames it takes to come, and to go, the same curve both ways (Mike: "have it fade in in the same way it fades out
+ * after hover").
+ */
+const EYE = { src: '/medallions/watcher.webp', size: 62, up: 12, right: 10, hit: 0.5, grow: 1.16, fade: 14 } as const;
+/** A press that travels no further than this (canvas px) is a click: past it a right press is a slide of the rack. */
+export const INSPECT_SLOP = 8;
 const TAG_FONT = 0.0525; // owner 2026-11-25: "make the tag smaller by 30%" (was 0.075)
 /**
  * THE PRICE TAGS: where the twine is tied (a share of the pack's height in from its top-left corner), how far the tag
@@ -416,6 +430,13 @@ class ShopSceneImpl implements ShopScene {
   private readonly stockLabels: Text[] = [];
   /** Per pool slot: a themed pack's collection count, "owned/total", under its pack's bottom-right corner. */
   private readonly ownedCounts: Text[] = [];
+  /** Per pool slot: its eye; and the slot whose eye the pointer is on (-1: none). */
+  private readonly eyes: Sprite[] = [];
+  private eyeHover = -1;
+  /** Per pool slot: how far its eye's fade has come, 0..1. */
+  private readonly eyeFade = new Float32Array(POOL);
+  /** A press that may end as a look inside a pack: its pointer, where it began, what it began on. */
+  private readonly press = { active: false, id: -1, x: 0, y: 0, from: 'shelf' as 'shelf' | 'hand', pack: '' };
   private readonly dressTex: Texture[] = [];
   /** The cast shadow's texture and the canvas it is painted on (repainted when the dev tuner's blur changes). */
   private castCanvas: HTMLCanvasElement | null = null;
@@ -711,6 +732,19 @@ class ShopSceneImpl implements ShopScene {
       this.ownedCounts.push(t);
       cards.addChild(t);
     }
+    for (let s = 0; s < POOL; s++) {
+      const sp = new Sprite(Texture.EMPTY);
+      sp.anchor.set(0.5);
+      sp.visible = false;
+      sp.eventMode = 'none';
+      this.eyes.push(sp);
+      cards.addChild(sp);
+    }
+    loadTexture(EYE.src, () => !this.destroyed, (t) => {
+      this.dressTex.push(t);
+      for (const sp of this.eyes) sp.texture = t;
+      this.wake();
+    });
     this.placardLayer = cards;
     app.stage.addChild(cards);
     loadTexture(AETHER_ICON_SRC, () => !this.destroyed, (t) => {
@@ -1301,18 +1335,21 @@ class ShopSceneImpl implements ShopScene {
   /** Which pack is under the pointer (as drawn: with its current lift), and the pointer's aim over it. */
   private hoverStep(): void {
     let slot = -1;
+    let eye = -1;
     // (positional, not an options object: this runs every frame and allocates nothing)
     // (and none while a pack is held or travelling: its neighbours would light up under it)
     if (this.drag.phase === 'idle' && this.parkedId === null && hoverAllowed(this.pointerOn, this.inputOn, this.fade.to > 0,
       this.slide.phase !== SLIDE_NONE, this.scrollDrag.active, this.scroll !== this.target)) {
-      slot = this.packAt(this.pointer.x, this.pointer.y);
-      if (slot >= 0) {
+      eye = this.eyeAt(this.pointer.x, this.pointer.y);
+      slot = eye >= 0 ? eye : this.packAt(this.pointer.x, this.pointer.y);
+      if (slot >= 0 && eye < 0) { // (over its eye the pack stays hovered, its aim where it was)
         const q = this.rest; // where the pack rests (packAt): a stable frame for the aim
         const k = q.h / (PACK_GEOM.H + PACK_GEOM.BODY_H);
         aimInto(this.hoverAim, (this.pointer.x - q.x) / k + PACK_GEOM.W / 2, (this.pointer.y - q.y) / k + (PACK_GEOM.H + PACK_GEOM.BODY_H) / 2,
           PACK_GEOM.W, PACK_GEOM.H + PACK_GEOM.BODY_H);
       }
     }
+    this.eyeHover = eye;
     const id = slot >= 0 ? this.slotId[slot]! : null;
     this.hoverSlot = slot;
     if (id === this.hoverId) return;
@@ -1324,6 +1361,42 @@ class ShopSceneImpl implements ShopScene {
       rect = this.screenRect(liftPoseInto(this.lifted, p, 1));
     }
     this.emit('onHover', () => this.events.onHover(id, rect));
+  }
+
+  /** The pool slot whose eye holds canvas point (x, y), or -1. Only the hovered pack has one. */
+  private eyeAt(x: number, y: number): number {
+    if (this.rackAlpha < 1) return -1;
+    const r = (EYE.size * EYE.hit * this.L.packH) / STOCK_LABEL.packH;
+    const s = this.hoverSlot;
+    if (s < 0 || this.slotId[s] === null) return -1;
+    const e = this.eyes[s]!;
+    const dy = y - e.position.y; // (further down than up: no gap between it and the pack for the hover to fall through)
+    return e.visible && Math.abs(x - e.position.x) <= r && dy >= -r && dy <= r * 1.5 ? s : -1;
+  }
+
+  /** The pack under canvas point (x, y), on the shelf (its eye counts) or in the hand, into `press`. False with none. */
+  private pressAt(x: number, y: number): boolean {
+    const P = this.press;
+    const eye = this.eyeAt(x, y);
+    if (eye < 0 && y >= this.L.lineY) {
+      const j = this.handAt(x, y);
+      P.from = 'hand'; P.pack = j >= 0 ? this.hand[j]?.packId ?? '' : '';
+      return P.pack !== '';
+    }
+    const s = eye >= 0 ? eye : this.packAt(x, y);
+    P.from = 'shelf'; P.pack = s >= 0 ? this.slotId[s] ?? '' : '';
+    return P.pack !== '';
+  }
+
+  private startPress(e: PointerEvent, x: number, y: number): void {
+    const P = this.press;
+    P.active = true; P.id = e.pointerId; P.x = x; P.y = y;
+  }
+
+  /** The press ended as a click (or a long press): the shell hears which pack to look inside. */
+  private inspect(from: 'shelf' | 'hand', id: string): void {
+    this.press.active = false;
+    this.emit('onInspect', () => this.events.onInspect(from, id));
   }
 
   /** The pool slot whose pack (as drawn) holds canvas point (x, y), or -1. Leaves that pack's lifted pose in `lifted`. */
@@ -1382,6 +1455,8 @@ class ShopSceneImpl implements ShopScene {
         this.placards[s]!.view.visible = false; this.tagX[s] = NaN;
         this.ownedNotes[s]!.view.visible = false;
         this.ownedCounts[s]!.visible = false;
+        this.eyes[s]!.visible = false;
+        this.eyeFade[s] = 0;
         this.stockLabels[s]!.visible = false;
         for (const sp of this.stockStacks[s]!) sp.visible = false;
         continue;
@@ -1524,9 +1599,30 @@ class ShopSceneImpl implements ShopScene {
         if (oc.text !== own.text) oc.text = own.text;
         const q = liftPoseInto(this.lifted, p, lift);
         const c = Math.cos(q.rot), sn = Math.sin(q.rot), dx = (q.h * ASPECT) / 2, dy = q.h / 2 + this.L.packH * STOCK_LABEL.gap;
-        oc.alpha = tagA;
+        oc.alpha = tagA * (1 - lift); // (the hovered pack's card shows it, over this place)
         oc.position.set(q.x + dx * c - dy * sn, q.y + dx * sn + dy * c);
         oc.rotation = q.rot;
+      }
+      // its eye, over its top-left corner, fading in on its hover and out after it
+      const eye = this.eyes[s]!;
+      const fadeTo = s === this.hoverSlot ? 1 : 0;
+      let ef = this.eyeFade[s]!;
+      if (ef !== fadeTo) {
+        ef = fadeTo > ef ? Math.min(1, ef + dt / EYE.fade) : Math.max(0, ef - dt / EYE.fade);
+        this.eyeFade[s] = ef;
+        moving = true;
+      }
+      const eyeA = tagA * ef * ef * (3 - 2 * ef);
+      eye.visible = eyeA > 0.01;
+      if (eye.visible) {
+        const u = this.L.packH / STOCK_LABEL.packH, q = liftPoseInto(this.lifted, p, lift);
+        const size = EYE.size * u * (s === this.eyeHover ? EYE.grow : 1);
+        const c = Math.cos(q.rot), sn = Math.sin(q.rot);
+        const dx = -(q.h * ASPECT) / 2 + (EYE.size / 2 + EYE.right) * u, dy = -q.h / 2 - this.L.packH * STOCK_LABEL.gap - EYE.up * u;
+        eye.alpha = eyeA;
+        eye.position.set(q.x + dx * c - dy * sn, q.y + dx * sn + dy * c);
+        eye.rotation = q.rot;
+        eye.width = size; eye.height = size;
       }
       // a pack just put back sits down: a small bob into its place
       const st = this.slotSettle[s]!;
@@ -2337,6 +2433,8 @@ class ShopSceneImpl implements ShopScene {
       this.heldMove(e);
       return;
     }
+    const P = this.press;
+    if (P.active && e.pointerId === P.id && Math.hypot(this.pointer.x - P.x, this.pointer.y - P.y) > INSPECT_SLOP) P.active = false;
     const d = this.scrollDrag;
     if (d.active && e.pointerId === d.id) {
       // whole steps: the rack follows the drag a pack at a time
@@ -2358,7 +2456,9 @@ class ShopSceneImpl implements ShopScene {
     const { x, y } = this.pointer;
     // owner 2026-11-27: "make holding right click to drag and slide card pack shop options": the right button slides
     // the rack from anywhere, packs included (it never picks one up)
-    if (e.button === 2) { this.startScrollDrag(e, x); return; }
+    // ... and let go where it was pressed, on a pack, it looks inside it (R-PROG-PACK-24)
+    if (e.button === 2) { if (this.pressAt(x, y)) this.startPress(e, x, y); this.startScrollDrag(e, x); return; }
+    if (this.eyeAt(x, y) >= 0) { if (this.pressAt(x, y)) this.startPress(e, x, y); e.preventDefault(); return; }
     if (y >= this.L.lineY) {
       const j = this.handAt(x, y);
       if (j >= 0) this.startHold(e, 'hand', j);
@@ -2377,8 +2477,24 @@ class ShopSceneImpl implements ShopScene {
     this.wake();
   }
 
-  /** The right button slides the rack, so it never opens the browser's menu over the shop. */
-  private readonly onMenu = (e: Event): void => { e.preventDefault(); };
+  /**
+   * The right button slides the rack, so it never opens the browser's menu over the shop. A finger's long press arrives here
+   * as a made `contextmenu` (touchInput.ts): it looks inside the pack under it, putting back the one it had picked up.
+   */
+  private readonly onMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    if (e.isTrusted || !this.app || !this.inputOn || this.slide.phase !== SLIDE_NONE || this.parkedId !== null) return;
+    const d = this.drag;
+    if (this.isHeld() && d.id) {
+      const from = this.held.from, id = d.id;
+      this.cancelHold();
+      this.inspect(from, id);
+      return;
+    }
+    if (d.phase !== 'idle' || !this.toCanvasXY(e.clientX, e.clientY) || !this.pressAt(this.sample.x, this.sample.y)) return;
+    this.endScrollDrag();
+    this.inspect(this.press.from, this.press.pack);
+  };
 
   private readonly onUp = (e: PointerEvent): void => {
     if (this.isHeld() && e.pointerId === this.held.pointerId) {
@@ -2387,6 +2503,10 @@ class ShopSceneImpl implements ShopScene {
       return;
     }
     if (this.scrollDrag.active && e.pointerId === this.scrollDrag.id) this.endScrollDrag();
+    const P = this.press;
+    if (!P.active || e.pointerId !== P.id) return;
+    P.active = false;
+    if (e.type === 'pointerup' && this.parkedId === null) this.inspect(P.from, P.pack);
   };
 
   private endScrollDrag(): void {

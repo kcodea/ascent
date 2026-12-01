@@ -1,0 +1,26 @@
+{
+  "canvas": { "w": 1240, "h": 1500, "cx": 620, "cy": 790 },
+  "gemColour": {
+    "beast": "green",
+    "dragon": "white",
+    "mech": "indigo",
+    "undead": "teal",
+    "demon": "purple",
+    "neutral": "smoky-quartz",
+    "kobold": "red",
+    "dwarf": "gold",
+    "celestial": "periwinkle",
+    "spirit": "orange"
+  },
+  "pairs": [
+    ["beast", "dragon"], ["beast", "mech"], ["beast", "undead"], ["celestial", "undead"], ["demon", "mech"],
+    ["dragon", "demon"], ["dragon", "spirit"], ["dragon", "undead"], ["dwarf", "demon"], ["dwarf", "dragon"],
+    ["dwarf", "kobold"], ["dwarf", "spirit"], ["dwarf", "undead"], ["kobold", "demon"], ["kobold", "undead"],
+    ["undead", "beast"], ["undead", "spirit"]
+  ],
+  "sets": {
+    "silver": { "mainGem": { "dx": 0, "dy": 0, "scale": 1 }, "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.47 } },
+    "gilded": { "mainGem": { "dx": 0, "dy": 0, "scale": 1 }, "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.47 } }
+  },
+  "shadow": { "floor": 15 }
+}

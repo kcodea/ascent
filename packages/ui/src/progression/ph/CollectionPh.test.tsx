@@ -331,8 +331,23 @@ describe('the Minions and Heroes tabs: tick minions or heroes, see all of their 
   /** The minion / hero rows of the open list (not the All row, not a heading). */
   const rows = (): HTMLElement[] => $$('.phc-pkscroll .phc-pkrow[data-id]');
   const row = (name: string): HTMLElement => rows().find((r) => r.querySelector('.phc-pkname')?.textContent === name)!;
-  const heads = (): HTMLElement[] => $$('.phc-pkscroll .phc-pkhead');
+  /** The tribe / tier headings (not a tribe's own tier headings: those are `subsOf`). */
+  const heads = (): HTMLElement[] => $$('.phc-pkscroll .phc-pkhead:not(.phc-pksub)');
   const head = (label: string): HTMLElement => heads().find((h) => h.querySelector('.phc-pkname')?.textContent === label)!;
+  /** Everything listed under a tribe / tier heading, down to the next one. */
+  const below = (h: HTMLElement): HTMLElement[] => {
+    const out: HTMLElement[] = [];
+    for (let el = h.nextElementSibling; el && !(el.classList.contains('phc-pkhead') && !el.classList.contains('phc-pksub')); el = el.nextElementSibling) out.push(el as HTMLElement);
+    return out;
+  };
+  /** A tribe's tier headings, and the minions listed under one of them. */
+  const subsOf = (tribe: string): HTMLElement[] => below(head(tribe)).filter((el) => el.classList.contains('phc-pksub'));
+  const subOf = (tribe: string, tier: string): HTMLElement => subsOf(tribe).find((s) => s.querySelector('.phc-pkname')?.textContent === tier)!;
+  const underSub = (s: HTMLElement): string[] => {
+    const out: string[] = [];
+    for (let el = s.nextElementSibling; el && !el.classList.contains('phc-pkhead'); el = el.nextElementSibling) out.push((el as HTMLElement).dataset.id!);
+    return out;
+  };
   const allRow = (): HTMLElement => $('.phc-pkscroll .phc-pkall')!;
   const summary = (): string => $('.phc-pick .phk-selectval')?.textContent ?? '';
   const openPicker = (): void => { act(() => { $('.phc-pick')!.click(); }); };
@@ -422,9 +437,8 @@ describe('the Minions and Heroes tabs: tick minions or heroes, see all of their 
     groupBy('Tribe');
     expect(heads().map((h) => h.querySelector('.phc-pkname')!.textContent)).toContain('Beasts');
     const beasts = head('Beasts');
-    // The rows between this heading and the next are its minions.
-    const under: string[] = [];
-    for (let el = beasts.nextElementSibling; el && !el.classList.contains('phc-pkhead'); el = el.nextElementSibling) under.push((el as HTMLElement).dataset.id!);
+    // The rows between this heading and the next tribe's are its minions.
+    const under = below(beasts).filter((el) => el.dataset.id).map((el) => el.dataset.id!);
     expect(under.length).toBeGreaterThan(1);
     expect(beasts.querySelector('.phc-pkbox')!.classList.contains('off')).toBe(true);
     act(() => { beasts.click(); });
@@ -443,6 +457,59 @@ describe('the Minions and Heroes tabs: tick minions or heroes, see all of their 
     expect($$('.phc-pkrow.on[data-id]')).toHaveLength(0);
     expect(summary()).toBe('All minions');
     expect(tileFor()).toHaveLength(whole);
+  });
+
+  it('TRIBE, by tier (owner 2026-12-01): each tribe lists its minions under tier headings, Tier 1 upward, and a tier\'s checkbox ticks only that tribe\'s minions of that tier', async () => {
+    await minions();
+    openPicker();
+    groupBy('Tribe');
+    for (const tribe of heads()) {
+      const name = tribe.querySelector('.phc-pkname')!.textContent!;
+      const tiers = subsOf(name).map((s) => s.querySelector('.phc-pkname')!.textContent!);
+      expect(tiers.length).toBeGreaterThan(0);
+      expect(tiers.every((l) => /^Tier \d+$/.test(l))).toBe(true);
+      expect(tiers).toEqual([...tiers].sort((x, y) => Number(x.replace('Tier ', '')) - Number(y.replace('Tier ', ''))));
+      // Every minion of the tribe sits under one of its tier headings, never straight under the tribe.
+      expect(tribe.nextElementSibling!.classList.contains('phc-pksub')).toBe(true);
+      // A tier heading's count is the owned / total skins of the minions under it.
+      for (const s of subsOf(name)) {
+        const counts = underSub(s).map((id) => rows().find((r) => r.dataset.id === id)!.querySelector('.phc-pkn')!.textContent!.split('/').map(Number));
+        expect(s.querySelector('.phc-pkn')!.textContent).toBe(`${counts.reduce((n, c) => n + c[0]!, 0)}/${counts.reduce((n, c) => n + c[1]!, 0)}`);
+      }
+    }
+    // Under a tier the minions are A to Z, one step further in than the tier's own heading.
+    const tier = subsOf('Beasts')[0]!;
+    const label = tier.querySelector('.phc-pkname')!.textContent!;
+    const ids = underSub(tier);
+    const names = ids.map((id) => rows().find((r) => r.dataset.id === id)!.querySelector('.phc-pkname')!.textContent!);
+    expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y)));
+    expect(rows().find((r) => r.dataset.id === ids[0])!.classList.contains('nested2')).toBe(true);
+    // Its checkbox ticks exactly those; the tribe then shows a dash (some of it), unless that tier is the whole tribe.
+    expect(tier.querySelector('.phc-pkbox')!.classList.contains('off')).toBe(true);
+    expect(tier.getAttribute('aria-label')).toBe(`All Beasts, ${label}, 0 of ${ids.length} ticked`);
+    act(() => { tier.click(); });
+    expect(new Set($$('.phc-pkrow.on[data-id]').map((r) => r.dataset.id))).toEqual(new Set(ids));
+    expect(subOf('Beasts', label).querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    expect(subsOf('Beasts').length).toBeGreaterThan(1);
+    expect(head('Beasts').querySelector('.phc-pkbox')!.classList.contains('some')).toBe(true);
+    expect(summary()).toBe(ids.length === 1 ? names[0] : `${ids.length} minions`);
+    expect(new Set(tileFor())).toEqual(new Set(names));
+    // One of them unticked: the tier shows a dash; the tier again ticks it back, once more unticks them all.
+    if (ids.length > 1) {
+      act(() => { rows().find((r) => r.dataset.id === ids[0])!.click(); });
+      expect(subOf('Beasts', label).querySelector('.phc-pkbox')!.classList.contains('some')).toBe(true);
+      act(() => { subOf('Beasts', label).click(); });
+      expect(subOf('Beasts', label).querySelector('.phc-pkbox')!.classList.contains('on')).toBe(true);
+    }
+    act(() => { subOf('Beasts', label).click(); });
+    expect($$('.phc-pkrow.on[data-id]')).toHaveLength(0);
+    expect(summary()).toBe('All minions');
+    // The tribe's checkbox still ticks every tier of it.
+    act(() => { head('Beasts').click(); });
+    expect(subsOf('Beasts').every((s) => s.querySelector('.phc-pkbox')!.classList.contains('on'))).toBe(true);
+    // The Tier list is unchanged: tier headings only, the minions straight under them.
+    groupBy('Tier');
+    expect($$('.phc-pkscroll .phc-pksub')).toHaveLength(0);
   });
 
   it('TIER: the same under tier headings, Tier 1 upward; two tiers can be ticked together', async () => {

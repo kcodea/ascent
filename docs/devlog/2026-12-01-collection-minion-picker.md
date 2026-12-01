@@ -16,6 +16,8 @@ Owner asks, in order:
   should also be able to click a checkbox on a tribe or tier to select all in that section". Asked which layout; the owner
   picked "Grouped inside dropdown" (the minions listed under tribe / tier headings in the one dropdown), over separate
   Tribe and Tier dropdowns.
+- 2026-12-01: "in the tribe section, have each tribe sorted by tier as well with a check mark option for that select as
+  well".
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
 minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?",
@@ -27,7 +29,10 @@ or "what exists for Beasts?".
   only) an A to Z / Tribe / Tier switch, then the list. Every row is a checkbox, a pill (the name over the minion's or
   hero's own art, under the same left-to-right fade mask as the Compendium's tribe rows) and the owned / total count
   outside the pill. Under Tribe or Tier a heading's checkbox ticks everything listed under it (a dash when only some are
-  ticked; pressed again when all are ticked, it unticks them). The "All" row is ticked while nothing is. Up / Down / Enter
+  ticked; pressed again when all are ticked, it unticks them). Under Tribe each tribe lists its minions by tier: a quieter
+  tier heading one step in (Tier 1 upward, A to Z inside), whose checkbox ticks that tribe's minions of that tier only. It
+  is `groupSkinTargets(tribe.targets, 'tier')` on each tribe's own minions, so the model did not change. The Tier list is
+  as it was (tier headings, no tribes inside). The "All" row is ticked while nothing is. Up / Down / Enter
   work from the search box; a letter or Space is typing, never a tick or a game hotkey. The closed dropdown names the one
   ticked, or says "3 minions".
 - **Row art is mounted by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
@@ -54,6 +59,9 @@ or "what exists for Beasts?".
 - A row's art is the minion's or hero's own default art, not one of its skins. The "All" row and the headings have none.
 - A heading's count is the owned / total SKINS of the minions under it.
 - With a search typed, a heading's checkbox ticks only the minions still listed under it.
+- A dual-type minion sits under both its tribes, so ticking "Beasts, Tier 3" also ticks its row under its other tribe (one
+  minion, one tick), and that other tribe's tier heading shows a dash.
+- The Tier list was not given tribe headings inside each tier: the ask was the tribe section only.
 - The rarity chips' counts and the rail's "collected" box stay category-wide while something is ticked.
 - The label reads "Sort by" as asked, though the control narrows the album rather than reordering it.
 - The A to Z / Tribe / Tier choice is not remembered between visits.

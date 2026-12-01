@@ -100,9 +100,12 @@ html[data-ph-shell]:not([data-ph-compact]) .phc-pick { max-width: calc(260 * var
 .phc-pkrow { flex: none; display: flex; align-items: center; gap: calc(12 * var(--phu)); min-height: calc(48 * var(--phu)); margin: 0 0 calc(4 * var(--phu)); padding: 0 calc(8 * var(--phu)) 0 calc(4 * var(--phu)); border: 0; background: none; text-align: left;
   font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); letter-spacing: 0.02em; color: var(--ph-text); }
 .phc-pkrow.nested { padding-left: calc(20 * var(--phu)); }
+.phc-pkrow.nested2 { padding-left: calc(36 * var(--phu)); }
 .phc-pkrow.hi, .phc-pkrow.on { color: var(--ph-ink); }
 .phc-pkall, .phc-pkhead { min-height: calc(36 * var(--phu)); }
 .phc-pkhead { margin-top: calc(4 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--ph-t1); color: var(--ui-title, var(--ph-gold)); }
+/* A tier inside a tribe: one step in, quieter than the tribe's own heading. */
+.phc-pksub { min-height: calc(32 * var(--phu)); margin-top: 0; padding-left: calc(20 * var(--phu)); color: var(--ph-muted); }
 .phc-pkhead > .phc-pkname, .phc-pkall > .phc-pkname { flex: 1 1 auto; }
 /* The checkbox: a drawn box, gold when ticked (a tick) or part ticked (a dash). */
 .phc-pkbox { flex: none; display: grid; place-items: center; width: calc(18 * var(--phu)); height: calc(18 * var(--phu)); border-radius: var(--ph-r-s); background: var(--ph-well);

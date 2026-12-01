@@ -5,12 +5,14 @@
  *   2026-12-01  the minion's art in each row, "where it fades in on the right side" (the Compendium's tribe rows);
  *               the same dropdown on Heroes; "SORT BY" to its left; the owned count "outside of the hero pill and to the
  *               right of it"; "a clear button"; then "a filter by tribe and by tier option ... checkboxes so they can select
- *               multiple ... click a checkbox on a tribe or tier to select all in that section".
+ *               multiple ... click a checkbox on a tribe or tier to select all in that section"; then "in the tribe section,
+ *               have each tribe sorted by tier as well with a check mark option for that select as well".
  *
  * So: a dropdown that stays open while you tick. Every row has a checkbox; the album lists the skins of everything ticked
  * (nothing ticked = everything, the "All" row). On Minions a switch lists them A to Z, under tribe headings, or under tier
- * headings, and a heading's checkbox ticks or unticks everything listed under it. Typing matches a name or one of its
- * skins' names.
+ * headings, and a heading's checkbox ticks or unticks everything listed under it. Under a tribe the minions are listed by
+ * tier, each tier with its own heading and checkbox (that tribe's minions of that tier). Typing matches a name or one of
+ * its skins' names.
  *
  * PERFORMANCE. The list is long (about 150 minions), so a row's art mounts only when the row nears the list's window (one
  * IntersectionObserver, no layout read, nothing per frame; the browser's own lazy loading fetched every picture at once
@@ -30,11 +32,16 @@ const GROUPINGS: readonly { value: SkinGroupBy; label: string }[] = [
   { value: 'tier', label: 'Tier' },
 ];
 
-/** One line of the open list, top to bottom: the All row, a section heading, or a minion / hero. */
+/** One line of the open list, top to bottom: the All row, a section heading (a tribe or tier; `sub` = a tier inside a tribe),
+ *  or a minion / hero (`depth` = how many headings it sits under). */
 type Entry =
   | { kind: 'all' }
-  | { kind: 'head'; key: string; label: string; ids: readonly string[]; owned: number; total: number }
-  | { kind: 'row'; key: string; target: SkinTarget; nested: boolean };
+  | { kind: 'head'; key: string; label: string; say: string; sub: boolean; ids: readonly string[]; owned: number; total: number }
+  | { kind: 'row'; key: string; target: SkinTarget; depth: number };
+
+const headOf = (key: string, label: string, say: string, sub: boolean, ts: readonly SkinTarget[]): Entry => ({
+  kind: 'head', key, label, say, sub, ids: ts.map((t) => t.id), owned: ts.reduce((n, t) => n + t.owned, 0), total: ts.reduce((n, t) => n + t.total, 0),
+});
 
 /** The checkbox a row or heading wears: ticked, a dash (some of a section), or empty. Drawn, never a native input. */
 function Box({ state }: { state: 'on' | 'some' | 'off' }): JSX.Element {
@@ -42,15 +49,15 @@ function Box({ state }: { state: 'on' | 'some' | 'off' }): JSX.Element {
 }
 
 interface RowProps {
-  index: number; id: string; name: string; art: string | undefined; aside: string; on: boolean; hi: boolean; nested: boolean; optId: string;
+  index: number; id: string; name: string; art: string | undefined; aside: string; on: boolean; hi: boolean; depth: number; optId: string;
   onToggle: (id: string) => void; onHi: (index: number) => void;
 }
 
-const Row = memo(function Row({ index, id, name, art, aside, on, hi, nested, optId, onToggle, onHi }: RowProps): JSX.Element {
+const Row = memo(function Row({ index, id, name, art, aside, on, hi, depth, optId, onToggle, onHi }: RowProps): JSX.Element {
   return (
     <button
       type="button" id={optId} role="option" aria-selected={on} tabIndex={-1} data-i={index} data-id={id}
-      className={`phc-pkrow${on ? ' on' : ''}${hi ? ' hi' : ''}${nested ? ' nested' : ''}`}
+      className={`phc-pkrow${on ? ' on' : ''}${hi ? ' hi' : ''}${depth === 1 ? ' nested' : depth > 1 ? ' nested2' : ''}`}
       onPointerEnter={() => onHi(index)} onClick={() => onToggle(id)}
     >
       <Box state={on ? 'on' : 'off'} />
@@ -88,8 +95,15 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
     const listed = q ? targets.filter((t) => `${t.name} ${t.skins.join(' ')}`.toLowerCase().includes(q)) : targets;
     const out: Entry[] = q ? [] : [{ kind: 'all' }];
     for (const g of groupSkinTargets(listed, grouping)) {
-      if (g.key) out.push({ kind: 'head', key: g.key, label: g.label, ids: g.targets.map((t) => t.id), owned: g.targets.reduce((n, t) => n + t.owned, 0), total: g.targets.reduce((n, t) => n + t.total, 0) });
-      for (const t of g.targets) out.push({ kind: 'row', key: `${g.key}:${t.id}`, target: t, nested: !!g.key });
+      if (g.key) out.push(headOf(g.key, g.label, g.label, false, g.targets));
+      // A TRIBE is listed by tier (owner 2026-12-01: "have each tribe sorted by tier as well with a check mark option for that"):
+      // a tier heading inside the tribe, whose checkbox ticks that tribe's minions of that tier.
+      if (grouping === 'tribe') {
+        for (const s of groupSkinTargets(g.targets, 'tier')) {
+          out.push(headOf(`${g.key}/${s.key}`, s.label, `${g.label}, ${s.label}`, true, s.targets));
+          for (const t of s.targets) out.push({ kind: 'row', key: `${g.key}/${s.key}:${t.id}`, target: t, depth: 2 });
+        }
+      } else for (const t of g.targets) out.push({ kind: 'row', key: `${g.key}:${t.id}`, target: t, depth: g.key ? 1 : 0 });
     }
     return out;
   }, [targets, q, grouping]);
@@ -204,7 +218,7 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
                   const t = e.target;
                   return (
                     <Row
-                      key={e.key} index={i} id={t.id} name={t.name} aside={`${t.owned}/${t.total}`} on={picked.has(t.id)} hi={i === hi} nested={e.nested} optId={`${listId}-${i}`}
+                      key={e.key} index={i} id={t.id} name={t.name} aside={`${t.owned}/${t.total}`} on={picked.has(t.id)} hi={i === hi} depth={e.depth} optId={`${listId}-${i}`}
                       art={!lazyArt || artSeen.current.has(t.id) ? (heroes ? heroArt(t.id) : artFor(t.id)) : undefined}
                       onToggle={toggle} onHi={setHi}
                     />
@@ -225,8 +239,8 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
                 return (
                   <button
                     key={`h:${e.key}`} type="button" id={`${listId}-${i}`} role="option" aria-selected={state === 'on'} tabIndex={-1} data-i={i} data-head={e.key}
-                    aria-label={`All ${e.label}, ${has} of ${e.ids.length} ticked`}
-                    className={`phc-pkrow phc-pkhead${state === 'on' ? ' on' : ''}${i === hi ? ' hi' : ''}`} onPointerEnter={() => setHi(i)} onClick={() => toggleMany(e.ids)}
+                    aria-label={`All ${e.say}, ${has} of ${e.ids.length} ticked`}
+                    className={`phc-pkrow phc-pkhead${e.sub ? ' phc-pksub' : ''}${state === 'on' ? ' on' : ''}${i === hi ? ' hi' : ''}`} onPointerEnter={() => setHi(i)} onClick={() => toggleMany(e.ids)}
                   >
                     <Box state={state} /><span className="phc-pkname">{e.label}</span><span className="phc-pkn">{e.owned}/{e.total}</span>
                   </button>

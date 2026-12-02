@@ -74,6 +74,7 @@ import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import { UpdateReadyNotice } from '../UpdateReadyNotice';
 import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationReveal/startPractice';
 import './partyHome.css';
+import { CupPanel } from '../aetherCup/CupPanel';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /** One lineup card's contents (PhShowcaseCard). */
@@ -686,7 +687,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         {/* A locked tab's reason takes the description's own line for a moment: it never covers the stage. */}
         {/* `headed`: the stage's head slot holds a plate (the team's name, a room's rule), so the line keeps its own row
             under the tabs and is never drawn on top of that plate (R-PARTY-CAPTION-01). */}
-        <span className={`ph-desc${lockNote || (hoverNote && !versusRoom) ? ' locked' : ''}${teamLabel || (mode.party === 'rivals' && (versusRoom || rule)) ? ' headed' : ''}`} role={lockNote ? 'status' : undefined}>{lockNote ?? (versusRoom ? null : hoverNote) ?? mode.desc}</span>
+        {/* THE AETHER CUP PANEL (owner 2026-12-02, R-CUP-06): the Ranked tab's line under the tabs, Solo and Duos alike (both
+            count). A locked tab's reason still takes the line for its moment. */}
+        {family.id === 'ranked' && !lockNote && !(hoverNote && !versusRoom)
+          ? <CupPanel compact={phone} />
+          : <span className={`ph-desc${lockNote || (hoverNote && !versusRoom) ? ' locked' : ''}${teamLabel || (mode.party === 'rivals' && (versusRoom || rule)) ? ' headed' : ''}`} role={lockNote ? 'status' : undefined}>{lockNote ?? (versusRoom ? null : hoverNote) ?? mode.desc}</span>}
       </div>
 
       <main ref={stageRef} className="ph-stage" key={enterKey}>

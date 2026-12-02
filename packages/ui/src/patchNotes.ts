@@ -99,6 +99,17 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'New: the Aether Cup. A weekly race where every Ranked and Unranked game earns points, and everyone who plays wins Aether.',
+        details: [
+          'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
+          'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',
+          'Prizes go by how high you finish: top 1%, 10%, 25%, 50%, and everyone else. They pay out on their own when the week ends.',
+          'Ties share the higher rank. One game is enough to enter.',
+          'See your week on the Ranked tab. The full standings are on the Leaderboard, under Aether Cup.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Practice now lives in Learn.',
         details: [
           'Practice and all its settings are under Learn, next to the tutorials.',

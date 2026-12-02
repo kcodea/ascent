@@ -29,13 +29,15 @@ import { displayHandle } from '../../../store';
 import { TitleBadge } from '../../../titles/TitleBadge';
 import { DUOS_RANKINGS_KEY, duosTeamLabel, loadDuosRankings } from '../../../versus/DuosBoards';
 import type { DuosLeaderboardRow, DuosPlayerCard } from '../../../versus/versusRemote';
-import { PhButton, PhEmpty, PhPage, PhSection, PhTabs } from '../../kit';
+import { PhButton, PhEmpty, PhPage, PhSection, PhSegmented, PhTabs } from '../../kit';
+import { CupStandings } from '../../../aetherCup/CupStandings';
 import './phLeaderboard.css';
 
 /** One name format across the pages (Recent Games shows "Orangez"): the #tag stays in the row's accessible label. */
 export const shownName = (handle: string): string => handle.replace(/#\d+$/, '');
 
-export type PhBoard = 'solo' | 'duos';
+/** Ranked's two boards, and the weekly Aether Cup (owner 2026-12-02). */
+export type PhBoard = 'solo' | 'duos' | 'cup';
 
 export interface PhLeaderboardProps {
   rows: RankedRow[] | null;
@@ -259,9 +261,12 @@ function DuosBoard({ myId }: { myId: string | null }) {
 }
 
 export function PhLeaderboard(p: PhLeaderboardProps) {
-  const duos = p.versusOn && p.board === 'duos';
+  // TWO SECTIONS (owner 2026-12-02): RANKED (the Solo and Duos boards, picked under it) and the weekly AETHER CUP.
+  const cup = p.board === 'cup';
+  const duos = !cup && p.versusOn && p.board === 'duos';
   let body: ReactNode;
-  if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
+  if (cup) body = <CupStandings myId={p.myId} showOpp={p.showOpp} />;
+  else if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
   else if (duos) body = <DuosBoard myId={p.myId} />;
   else if (p.rows === null) body = <PhEmpty title="Loading the ladder" sub="Fetching the top players." />;
   // An empty answer is a failed or timed-out read (the ladder always holds ranked players; `fetchTopPlayers` answers []
@@ -273,16 +278,27 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
     </PhSection>
   );
   else body = <SoloBoard {...p} rows={p.rows} />;
+  // The Cup's head carries nothing beside the tabs (owner round 2: "there is a ton of fluff").
+  const count = cup ? undefined
+    : duos ? <span className="phl-count">Top Ranked Duos teams</span>
+    : p.rows && p.rows.length > 0 ? <span className="phl-count">{p.rows.length < p.rowsShown ? 'Top players by MMR' : `Top ${p.rowsShown} players by MMR`}</span> : undefined;
   return (
     <SidebarHost className="lbpage rankpage phl-page">
       <MenuSidebar current="rankings" />
       <PhPage
         wide
         className="phl-pg"
-        eyebrow="Season ranked"
+        eyebrow={cup ? 'Weekly' : 'Season ranked'}
         title="Leaderboard"
-        tabs={p.versusOn ? <PhTabs tabs={[{ id: 'solo', label: 'Solo' }, { id: 'duos', label: 'Duos' }]} value={p.board} onChange={p.onBoard} label="Leaderboard" /> : undefined}
-        actions={duos ? <span className="phl-count">Top Ranked Duos teams</span> : p.rows && p.rows.length > 0 ? <span className="phl-count">{p.rows.length < p.rowsShown ? 'Top players by MMR' : `Top ${p.rowsShown} players by MMR`}</span> : undefined}
+        tabs={<PhTabs tabs={[{ id: 'ranked', label: 'Ranked' }, { id: 'cup', label: 'Aether Cup' }]} value={cup ? 'cup' : 'ranked'} onChange={(t) => p.onBoard(t === 'cup' ? 'cup' : 'solo')} label="Leaderboard" />}
+        actions={(
+          <span className="phl-actions">
+            {!cup && p.versusOn && (
+              <PhSegmented label="Ranked board" value={p.board} onPick={(b) => p.onBoard(b)} options={[{ value: 'solo' as PhBoard, label: 'Solo' }, { value: 'duos' as PhBoard, label: 'Duos' }]} />
+            )}
+            {count}
+          </span>
+        )}
       >
         {body}
       </PhPage>

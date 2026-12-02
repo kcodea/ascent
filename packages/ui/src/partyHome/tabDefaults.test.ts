@@ -15,8 +15,8 @@ describe('pages open on their leftmost tab', () => {
     expect(ph).toContain("useState<PartyModeId>('ranked')");
     expect(ph).not.toMatch(/readPartyMode\(\)/);
   });
-  it('the Leaderboard resets to Solo whenever it closes', () => {
-    expect(src('../Rankings.tsx')).toMatch(/useEffect\(\(\) => \{ if \(!show\) setBoard\('solo'\); \}, \[show\]\)/);
+  it('the Leaderboard resets to Solo whenever it closes (a door may ask for a board as it opens: the Aether Cup panel)', () => {
+    expect(src('../Rankings.tsx')).toMatch(/useLayoutEffect\(\(\) => \{ if \(!show\) setBoard\('solo'\); else \{ const asked = takeLeaderboardBoard\(\); if \(asked\) setBoard\(asked\); \} \}, \[show\]\)/);
   });
   it('Recent Games resets to Ranked whenever it closes', () => {
     expect(src('../RecentGames.tsx')).toMatch(/if \(!show\) \{ setTab\('ranked'\)/);

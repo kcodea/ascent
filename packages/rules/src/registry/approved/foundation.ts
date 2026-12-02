@@ -15108,7 +15108,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
       + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
       + 'limited-time modes and Location Trials and never moves your rating; its Start launches the current Location Trial (R-UNRANKED-01). '
-      + 'Ranked shows no description line under the tabs.',
+      + 'Ranked shows no description line under the tabs (the Aether Cup panel takes that space, R-CUP-06).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -15194,7 +15194,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Whenever you go to a page from the menus, its row of tabs starts on the leftmost one, never the tab you last left it on: '
       + 'Play opens on Ranked, the Compendium on Cards, Career on Match History, the Leaderboard on Solo, Recent Games on Ranked, '
       + 'Settings and Patch Notes on their first tab. A tab you pick lasts for that visit. A button that sends you to a specific tab '
-      + '(See all in Career, Rules from the Compendium, a guide to edit) still opens that tab.',
+      + '(See all in Career, Rules from the Compendium, a guide to edit, the Ranked tab\'s Aether Cup panel) still opens that tab.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -18694,6 +18694,123 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(the watch XP has none), pending owner review. The end notice lines are pinned by tests, not checked in a running game.',
     example: 'You watch the last 8 minutes of a friend\'s ranked game and they win the lobby: the end notice shows +50 XP and +200 Aether (Watched to the end +100, Player finished 1st +100). Had they finished 3rd it would show +100 Aether.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-CUP-01',
+    title: 'The Aether Cup scores every Ranked and Unranked lobby game: 1st is 3 points, 2nd to 4th is 1, 5th to 8th is 0',
+    statement:
+      'The Aether Cup is a weekly standings race. Every Ranked and Unranked lobby game counts, Solo and Duos. Versus, Gauntlet, '
+      + 'Learn and Practice never count. A lobby 1st earns 3 points (3, not 3 plus the top 4 point), 2nd to 4th earn 1, 5th to 8th '
+      + 'earn 0. A Duos game scores the placement each player receives from the lobby (the team\'s 1st to 4th) on the same short '
+      + 'table: 1st 3, 2nd to 4th 1. The server files the game from the placement it already accepted (the ranked result row, the '
+      + 'Ranked Duos result row, or the Unranked queue\'s accepted placement); no client ever sends points. A game counts once.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, Aether Cup decisions', quote: 'Points: 1st = 3, 2nd-4th = 1, 5th-8th = 0 (a 1st is 3, not 3+1)' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, on Duos', quote: 'keep the lobby\'s placement each player receives' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_config, aether_cup_record, the rank_results and duos_rank_results triggers); packages/progression/src/aetherCup.ts (cupPointsFor)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup); live once 2026-12-12-aether-cup.sql is applied. Ranked Solo and Ranked Duos file '
+      + 'themselves; Unranked files through aether_cup_record once its queue (feat/unranked-queue) calls it. A 4th-place Duos team '
+      + 'scoring 1 is the literal reading of the rule, pending owner review (in an eight-player lobby that team finished 7th or 8th).',
+    example: 'You finish 1st, 3rd and 6th in Ranked and 2nd in Unranked this week: 3 + 1 + 0 + 1 = 5 points.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-02',
+    title: 'The Aether Cup week runs Tuesday 10:00 to Monday 23:59 Eastern; a game counts for the week live when it settles',
+    statement:
+      'A Cup week starts Tuesday at 10:00 and runs until Monday at 23:59, in the game\'s clock zone (America/New_York, the zone '
+      + 'the pack shop refreshes on, daylight saving included). Between Monday\'s close and Tuesday 10:00 there is no live Cup. '
+      + 'A game counts for the week that is live when the server settles it; a game settled in that gap counts for no week. '
+      + 'The zone, the start day and the start hour live in the one server config row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Week: starts Tuesday 10:00 and runs until Monday 23:59' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at); packages/progression/src/aetherCup.ts (cupWeekAt); packages/progression/src/packShop.ts (refreshZone, the zone reused)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup). Eastern is the builder\'s choice: the pack shop\'s refresh zone is the only game clock '
+      + 'zone in the codebase, pending owner review (one row update moves it to UTC). Settle time, not start time, decides the week.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-03',
+    title: 'One game qualifies you for the Cup, and ties on points share the higher rank',
+    statement:
+      'One counted game puts a player in that week\'s standings, even at 0 points. Players are ranked by points; players on the same '
+      + 'points share the better rank (standard competition ranking: 1, 2, 2, 4) and nothing else breaks the tie.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'One game qualifies you. Ties on points tie UP' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (rank() over points desc in aether_cup_settle and aether_cup_standings); packages/progression/src/aetherCup.ts (competitionRanks)' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/aether-cup). The standings list tied rows by who reached the board first, but they show the same rank.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-04',
+    title: 'Everyone who plays the Cup wins: prizes by percentile band, paid automatically once when the week closes',
+    statement:
+      'When a week closes every player in its standings is paid Aether by their band: top 1%, top 10%, top 25%, top 50%, everyone. '
+      + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1, so the top band always holds someone and '
+      + 'tied players share a band. The prizes live in ONE server config row (placeholders: 1000, 500, 250, 150, 50). The payout '
+      + 'runs on the server with no client involved: an hourly job pays every closed, unpaid week, and every standings read does '
+      + 'the same as a fallback. A week can never pay twice (the locked week row and its paid stamp, one payout row per player, and '
+      + 'the Aether ledger\'s unique key per player and week).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'everyone who plays wins; packages by percentile band of the standings: top 1%, 10%, 25%, 50%, 100%' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Payout automatic at week end through the existing Aether ledger' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_settle, aether_cup_settle_due, aether_cup_band_of); supabase/migrations/2026-12-12-aether-cup-cron.sql; packages/progression/src/aetherCup.ts (bandOfRank, bandCutoff)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup); live once both 2026-12-12 files are applied. The prize amounts are placeholders. The '
+      + 'payout lands in the wallet and the Leaderboard\'s Cup section says what you won; there is no pop-up yet.',
+    example: '400 players: ranks 1 to 4 are top 1% (1000), 5 to 40 top 10% (500), 41 to 100 top 25% (250), 101 to 200 top 50% (150), the rest 50.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-05',
+    title: 'The Leaderboard has two sections: Ranked (Solo and Duos) and the Aether Cup standings',
+    statement:
+      'The Leaderboard\'s tabs are Ranked and Aether Cup. Ranked holds the Solo and Duos boards, picked beside the count. Aether Cup '
+      + 'shows a banner (the Cup, the week\'s dates, the time left, your points, rank and prize band; the scoring rule behind one info '
+      + 'mark) over ONE continuous full-width list of the standings. Each row is the Recent Games history row (the plate, the '
+      + 'player\'s most-played hero fading across it, the band edge). A thin bracket just outside the rows\' left edge spans each '
+      + 'prize band, and the band\'s name and Aether prize ride its first row. Your row is lit, or pinned at the foot when it is '
+      + 'below the rows shown. No other text.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'put the existing Solo / Duos boards under a "Ranked" heading, and add an "Aether Cup" section' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review of the first build (5.5/10)', quote: 'Clean up the text, there is a ton of fluff and too much going on. Make the breakpoints brackets on the side instead of broken into chunks.' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review round 3', quote: 'give the rows the same style we have for recent games and whatnot with the hero fade bar etc.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/leaderboard/PhLeaderboard.tsx; packages/ui/src/aetherCup/CupStandings.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). The Leaderboard still opens on Ranked Solo (R-PH-TAB-DEFAULT-01); the Ranked tab\'s Cup panel opens it on the Aether Cup.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-06',
+    title: 'The Ranked tab shows the Aether Cup panel under the mode tabs',
+    statement:
+      'On the Play page\'s Ranked tab (Solo and Duos), the line under the mode tabs is the Aether Cup strip, four things only: the '
+      + 'Cup\'s name, the time left (between weeks, when the next one opens), your rank with your prize band and its Aether, and a '
+      + 'Standings link that opens the Leaderboard on the Aether Cup. With no backend or a failed read the line stays empty.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'an Aether Cup panel in the empty space on the Ranked tab of the mode screen' },
+      { kind: 'code', ref: 'packages/ui/src/aetherCup/CupPanel.tsx; packages/ui/src/partyHome/PartyHome.tsx (the line under the tabs)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). Showing it on Ranked Duos too (where the line said "You and a teammate against three teams.") is the builder\'s call, since Duos games count; pending owner review.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-LOSS-CAP-LIFT-01',

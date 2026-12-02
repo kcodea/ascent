@@ -1,0 +1,149 @@
+/* ── THE AETHER CUP (CupPanel.tsx on the Ranked tab, CupStandings.tsx on the Leaderboard). Party home tokens
+   (../partyHome/shell/shell.css). Every LOOP here is transform / opacity on its own layer; the paint-heavy parts (the gilt,
+   the glow) are static. Reduced motion: no loops, no entrance. ── */
+
+.cup-panel, .cupb { --cup-ink-blue: #cfe8ff; }
+
+/* ══ THE STRIP (Ranked tab). Owner round 3: "make it a bit cleaner/more minimal". No capsule, no boxed button: a small gem,
+   the name, one quiet line (rank, band, prize), the time left, and Standings as a text link. One line, centred under the tabs. */
+.cup-panel {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(14 * var(--phu));
+  align-self: center; max-width: 100%; box-sizing: border-box; margin: calc(2 * var(--phu)) auto 0; padding: calc(6 * var(--phu)) calc(18 * var(--phu));
+  border-radius: 999px; background: radial-gradient(70% 140% at 50% 50%, rgba(8, 16, 36, 0.55), rgba(8, 16, 36, 0) 75%);
+  font-family: var(--ph-font); color: var(--ph-text); white-space: nowrap; text-shadow: var(--ph-shadow);
+}
+.cup-wait { visibility: hidden; min-height: calc(36 * var(--phu)); }
+.cup-gem.aether-icon { width: calc(24 * var(--phu)); height: calc(24 * var(--phu)); object-fit: contain; will-change: transform; filter: drop-shadow(0 0 calc(6 * var(--phu)) rgba(110, 180, 255, 0.6)); }
+.cup-name { font-weight: 900; font-size: var(--ph-t2); letter-spacing: 0.16em; text-transform: uppercase; color: #fbe6a6; }
+.cup-line { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); font-weight: 800; font-size: var(--ph-t2); }
+.cup-rank { position: relative; font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: var(--ph-ink); font-variant-numeric: tabular-nums; }
+.cup-bandword { color: var(--cup-ink-blue); }
+.cup-bandword.b-top1 { color: #fbe6a6; }
+.cup-sep { width: calc(4 * var(--phu)); height: calc(4 * var(--phu)); border-radius: 50%; background: var(--ph-hair); }
+.cup-quiet { color: var(--ph-muted); }
+.cup-left { font-weight: 700; font-size: var(--ph-t2); color: var(--ph-muted); font-variant-numeric: tabular-nums; }
+.cup-go { display: inline-flex; align-items: center; gap: calc(4 * var(--phu)); margin: 0; padding: calc(4 * var(--phu)) calc(2 * var(--phu)); border: 0; background: none;
+  color: var(--ph-gold-hi); font: inherit; font-weight: 900; font-size: var(--ph-t1); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--ph-shadow); }
+.cup-go:hover { color: #fff; }
+.cup-go:focus-visible { outline: calc(2 * var(--phu)) solid var(--ph-gold); outline-offset: calc(2 * var(--phu)); border-radius: calc(4 * var(--phu)); }
+.cup-chev { display: inline-block; font-size: 1.5em; line-height: 1; transition: transform 0.2s var(--ph-spring); }
+.cup-go:hover .cup-chev { transform: translateX(calc(3 * var(--phu))); }
+/* Thin gilt rules split the parts. */
+.cup-panel > :is(.cup-line, .cup-left, .cup-go) { position: relative; padding-left: calc(14 * var(--phu)); }
+.cup-panel > :is(.cup-line, .cup-left, .cup-go)::after { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: calc(1 * var(--phu)); background: var(--ph-hair); opacity: 0.7; }
+
+/* A band: its name on a sapphire pill, the prize beside it; the top band wears the podium gold. */
+.cup-band { display: inline-flex; align-items: center; gap: calc(8 * var(--phu)); white-space: nowrap; }
+.cup-bandname { padding: calc(3 * var(--phu)) calc(10 * var(--phu)); border-radius: 999px; font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t2); letter-spacing: 0.04em; color: #fff;
+  background: linear-gradient(180deg, #4b8fe0, #1d4c94); box-shadow: inset 0 0 0 calc(1 * var(--phu)) rgba(190, 225, 255, 0.55), inset 0 calc(1.5 * var(--phu)) 0 rgba(255, 255, 255, 0.35); text-shadow: 0 calc(1 * var(--phu)) 0 rgba(0, 0, 0, 0.5); }
+.cup-prize { display: inline-flex; align-items: center; gap: calc(4 * var(--phu)); font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: var(--cup-ink-blue); text-shadow: var(--ph-shadow); font-variant-numeric: tabular-nums; }
+.cup-prize .aether-icon { width: 1.2em; height: 1.2em; object-fit: contain; }
+.b-top1 .cup-bandname { background: var(--ph-metal-gold); color: #3a2506; text-shadow: 0 calc(1 * var(--phu)) 0 rgba(255, 240, 200, 0.6); box-shadow: inset 0 0 0 calc(1 * var(--phu)) rgba(255, 245, 210, 0.7); }
+
+/* The light sweep: a bright band crossing the plate (transform / opacity only, its own layer). */
+.cup-sheen { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.cup-sheen::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 28%; opacity: 0;
+  background: linear-gradient(100deg, rgba(255, 240, 200, 0) 0%, rgba(255, 240, 200, 0.12) 45%, rgba(190, 225, 255, 0.18) 50%, rgba(255, 240, 200, 0) 100%);
+  transform: translateX(-120%) skewX(-12deg); will-change: transform, opacity; }
+.cup-gain { position: absolute; left: 100%; top: -0.3em; margin-left: calc(4 * var(--phu)); font-size: 0.6em; color: #9be07f; text-shadow: var(--ph-shadow); opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cup-panel:not(.cup-wait) { animation: cup-rise 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+  .cup-gem.aether-icon { animation: cup-float 4.2s ease-in-out 0.6s infinite; }
+  .cup-rank.pop { animation: cup-pop 0.6s var(--ph-spring) 0.5s both; }
+  .cup-gain { animation: cup-gain 1.6s ease-out 0.6s both; }
+}
+@keyframes cup-in { from { opacity: 0; transform: translateY(calc(-8 * var(--phu))) scaleX(0.96); } to { opacity: 1; transform: none; } }
+@keyframes cup-rise { from { opacity: 0; transform: translateY(calc(6 * var(--phu))); } to { opacity: 1; transform: none; } }
+@keyframes cup-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(calc(-3 * var(--phu))) rotate(4deg); } }
+@keyframes cup-sweep { 0%, 62% { transform: translateX(-120%) skewX(-12deg); opacity: 0; } 66% { opacity: 1; } 86% { transform: translateX(460%) skewX(-12deg); opacity: 1; } 90%, 100% { transform: translateX(460%) skewX(-12deg); opacity: 0; } }
+@keyframes cup-pop { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes cup-gain { 0% { opacity: 0; transform: translateY(calc(6 * var(--phu))); } 20% { opacity: 1; } 75% { opacity: 1; transform: translateY(calc(-14 * var(--phu))); } 100% { opacity: 0; transform: translateY(calc(-18 * var(--phu))); } }
+
+/* COMPACT (the phone): the same one line, smaller; the name drops (the gem says it). */
+.cup-panel.compact { gap: calc(10 * var(--phu)); padding: calc(4 * var(--phu)) calc(10 * var(--phu)); }
+.cup-panel.compact .cup-name { display: none; }
+.cup-panel.compact > :is(.cup-line, .cup-left, .cup-go) { padding-left: calc(10 * var(--phu)); }
+
+/* ══ THE STANDINGS (Leaderboard > Aether Cup) ══ */
+.cupb { display: flex; flex-direction: column; gap: calc(20 * var(--phu)); }
+
+/* The banner: crest, name (+ the info mark), dates and time left; your points, rank and band on the right. */
+.cupb-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: calc(24 * var(--phu));
+  padding: calc(18 * var(--phu)) calc(24 * var(--phu)); border-radius: var(--ph-r-l); background: var(--ph-plate); box-shadow: var(--ph-gild); }
+.cupb-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(calc(380 * var(--phu)) 140% at calc(60 * var(--phu)) 50%, rgba(90, 170, 255, 0.24), rgba(90, 170, 255, 0) 70%); }
+.cup-crest { position: relative; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #1d3d72, #0a1631 72%); box-shadow: var(--ph-gild), 0 0 calc(18 * var(--phu)) rgba(110, 180, 255, 0.35); }
+.cup-crystal.aether-icon { width: 78%; height: 78%; object-fit: contain; will-change: transform; }
+.cupb-hero .cup-crest { width: calc(76 * var(--phu)); height: calc(76 * var(--phu)); }
+.cupb-title { display: flex; flex-direction: column; gap: calc(6 * var(--phu)); min-width: 0; }
+.cupb-namerow { display: flex; align-items: center; gap: calc(12 * var(--phu)); }
+.cupb-title .cup-name { font-size: var(--ph-t4); }
+.cupb-info { display: inline-grid; place-items: center; width: calc(26 * var(--phu)); height: calc(26 * var(--phu)); margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: var(--ph-well); box-shadow: var(--ph-gild-s); color: var(--ph-gold-hi); font-family: Georgia, serif; font-style: italic; font-weight: 700; font-size: var(--ph-t2); line-height: 1; }
+.cupb-info:hover { box-shadow: var(--ph-gild); }
+.cupb-sub { display: inline-flex; align-items: center; gap: calc(12 * var(--phu)); font-weight: 700; font-size: var(--ph-t2); color: var(--ph-muted); text-shadow: var(--ph-shadow); white-space: nowrap; }
+.cupb-sub b { font-family: var(--ph-name-font); font-weight: 900; color: var(--cup-ink-blue); font-variant-numeric: tabular-nums; }
+.cupb-dot { width: calc(5 * var(--phu)); height: calc(5 * var(--phu)); border-radius: 50%; background: var(--ph-hair); }
+.cupb-me { display: flex; align-items: center; gap: calc(28 * var(--phu)); }
+.cupb-mefact { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--phu)); }
+.cupb-mefact .cup-num { font-size: var(--ph-t4); }
+.cupb-mefact small { font-weight: 800; font-size: var(--ph-t1); color: var(--ph-muted); text-shadow: var(--ph-shadow); }
+
+/* THE LIST (owner round 3): full width under the banner, each row the Recent Games history row (`.phk-row.rgp-item` from
+   gamesPages.css: the plate, the hero art fading across, the band edge, the type). The band edge carries the prize band's
+   colour. Points and Games sit at the right in fixed columns, under one header. */
+.cupb-list { display: flex; flex-direction: column; gap: calc(8 * var(--phu)); }
+.cupb-head { display: grid; grid-template-columns: calc(56 * var(--phu)) minmax(0, 1fr) calc(84 * var(--phu)) calc(72 * var(--phu)); column-gap: calc(16 * var(--phu));
+  padding: 0 calc(16 * var(--phu)) 0 calc(20 * var(--phu)); font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); color: var(--ph-muted); }
+.cupb-head .r { text-align: right; }
+.cupb-group { position: relative; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); }
+.cupb-group + .cupb-group { margin-top: calc(10 * var(--phu)); }
+
+.cupb-row.rgp-item { min-height: calc(76 * var(--phu)); padding-top: calc(6 * var(--phu)); padding-bottom: calc(6 * var(--phu)); --band: rgba(120, 175, 245, 0.85); }
+.cupb-group.b-top1 .cupb-row.rgp-item { --band: #f6cf5a; }
+.cupb-row .rgp-itemart { width: 46%; right: calc(170 * var(--phu)); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 65%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 65%, transparent 100%); }
+.cupb-row.me .rgp-itemart { opacity: 0.9; }
+.cupb-place { min-width: calc(56 * var(--phu)); justify-content: center; color: var(--ph-text); }
+.cupb-group.b-top1 .cupb-place { color: #fbe6a6; }
+.cupb-row .phk-rowwho { flex: 1; }
+.cupb-row .phk-rowtitle { display: flex; align-items: center; gap: calc(8 * var(--phu)); font-size: var(--ph-t3); }
+.cupb-tag { flex: none; width: calc(240 * var(--phu)); display: inline-flex; align-items: center; justify-content: flex-end; gap: calc(8 * var(--phu)); }
+.cupb-tag .cup-prize { font-size: var(--ph-t2); }
+.cupb-pts { flex: none; width: calc(84 * var(--phu)); font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: #fbe6a6; text-align: right; text-shadow: var(--ph-shadow); font-variant-numeric: tabular-nums; }
+.cupb-games { flex: none; width: calc(72 * var(--phu)); font-weight: 800; font-size: var(--ph-t2); color: var(--ph-muted); text-align: right; text-shadow: var(--ph-shadow); font-variant-numeric: tabular-nums; }
+
+/* THE BRACKET: a thin bracket just outside the rows' left edge, spanning exactly its band's group (it is the group's own
+   child), so it never pushes the list in. Static paint. */
+.cupb-bracket { position: absolute; top: calc(10 * var(--phu)); bottom: calc(10 * var(--phu)); left: calc(-14 * var(--phu)); width: calc(8 * var(--phu)); pointer-events: none;
+  border: calc(2 * var(--phu)) solid rgba(120, 175, 245, 0.75); border-right: 0; border-radius: calc(6 * var(--phu)) 0 0 calc(6 * var(--phu)); }
+.cupb-group.b-top1 .cupb-bracket { border-color: color-mix(in srgb, var(--ph-gold) 85%, transparent); }
+
+.cupb-pin { position: sticky; bottom: 0; z-index: 3; padding-top: calc(8 * var(--phu)); background: linear-gradient(180deg, transparent, rgba(5, 10, 24, 0.85) 30%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cupb-hero { animation: cup-rise 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+  .cupb-group:nth-of-type(-n + 5) { animation: cup-rise 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+  .cupb-group:nth-of-type(3) { animation-delay: 0.05s; }
+  .cupb-group:nth-of-type(4) { animation-delay: 0.1s; }
+  .cupb-group:nth-of-type(5) { animation-delay: 0.15s; }
+  .cupb-hero .cup-crystal.aether-icon { animation: cup-float 4.2s ease-in-out 0.6s infinite; }
+  .cupb-hero .cup-sheen::after { animation: cup-sweep 8s ease-in-out 1.4s infinite; }
+}
+
+/* Narrow and phone: the gutter thins, the tag stacks small, Games drops. */
+@container phl (max-width: 1100px) {
+  .cupb-hero { grid-template-columns: auto minmax(0, 1fr); row-gap: calc(14 * var(--phu)); }
+  .cupb-me { grid-column: 1 / -1; justify-content: space-around; }
+}
+html[data-ph-compact] .cupb-hero { grid-template-columns: auto minmax(0, 1fr) auto; padding: calc(12 * var(--phu)) calc(16 * var(--phu)); }
+html[data-ph-compact] .cupb-hero .cup-crest { width: calc(56 * var(--phu)); height: calc(56 * var(--phu)); }
+html[data-ph-compact] .cupb-me { grid-column: auto; gap: calc(16 * var(--phu)); }
+html[data-ph-compact] .cupb-head { grid-template-columns: calc(48 * var(--phu)) minmax(0, 1fr) calc(70 * var(--phu)); }
+html[data-ph-compact] .cupb-head > :nth-child(4), html[data-ph-compact] .cupb-games { display: none; }
+html[data-ph-compact] .cupb-tag { width: auto; }
+html[data-ph-compact] .cupb-tag .cup-bandname { font-size: var(--ph-t1); }
+html[data-ph-compact] .cupb-pts { width: calc(70 * var(--phu)); }
+html[data-ph-compact] .cupb-row .rgp-itemart { right: calc(70 * var(--phu)); }
+html[data-ph-compact] .cupb-bracket { left: calc(-10 * var(--phu)); width: calc(6 * var(--phu)); }

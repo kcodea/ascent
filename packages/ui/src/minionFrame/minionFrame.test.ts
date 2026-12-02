@@ -10,7 +10,7 @@ import measured from './minionFrame.measured.json';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../../..');
-const SRC = join(root, 'assets-src/minion-frames');
+const SRC = join(root, 'assets-src/card-frames/minion');
 const SETS = ['silver', 'gilded'] as const;
 
 /** Every ordered [tribe, tribe2] a card prints, as "a/b" strings. */
@@ -29,15 +29,23 @@ describe('minion frame config', () => {
     for (const tribe of TRIBES) {
       const colour = colours[tribe];
       expect(colour, `gem colour for ${tribe}`).toBeTruthy();
-      for (const set of SETS) {
-        for (const piece of ['main', 'side']) {
-          const file = join(SRC, set, `${piece}-${colour}.png`);
-          expect(existsSync(file), `${set}/${piece}-${colour}.png`).toBe(true);
-        }
-      }
+      for (const set of SETS) expect(existsSync(join(SRC, set, `side-${colour}.png`)), `${set}/side-${colour}.png`).toBe(true);
     }
     for (const set of SETS) expect(existsSync(join(SRC, set, 'ring.png')), `${set}/ring.png`).toBe(true);
-    expect(existsSync(join(SRC, 'shadow.png')), 'shadow.png').toBe(true);
+  });
+
+  it('has the spell, Taunt and tier source art', () => {
+    const C = join(root, 'assets-src/card-frames');
+    for (const f of ['spell/silver.png', 'spell/gold.png', 'taunt/silver.png', 'taunt/gilded.png']) expect(existsSync(join(C, f)), f).toBe(true);
+    for (const set of SETS) for (let n = 1; n <= 7; n++) expect(existsSync(join(C, `tier/${set}-${n}.png`)), `tier/${set}-${n}.png`).toBe(true);
+  });
+
+  it('seats side gems on the centre line of the ring and has no top gem', () => {
+    for (const set of SETS) {
+      const s = (cfg.sets as Record<string, { sideGem: { at: number }; mainGem?: unknown }>)[set]!;
+      expect(s.sideGem.at).toBe(0.5);
+      expect(s.mainGem).toBeUndefined();
+    }
   });
 
   it('lists every printed two-tribe pairing', () => {

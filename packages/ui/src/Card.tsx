@@ -214,9 +214,9 @@ let tauntFrameAvailable = true;
 // Same pipeline as Taunt (portrait clipped to the frame's window → PNG over it → per-tribe tint → DOM data). Each
 // class is applied ONLY when its PNG loads; on a 404 the availability flag flips false (so we stop re-requesting)
 // and the card falls back to the original arched / spell look. See styles.css "AUTHORED FRAMES" for the geometry.
-// THE OVAL IS BUILT FROM LAYERS (owner 2026-11-30): a polished ring (silver, or gold when Gilded) with three gems in
-// the minion's tribe colour, one pre-built image per look (`minionFrame/minionFrame.ts` picks it;
-// `npm run frames:build` makes them). A two-tribe minion shows both tribes: top gem first tribe, side gems second.
+// THE OVAL IS BUILT FROM LAYERS (owner 2026-11-30): a polished ring (silver, or gold when Gilded) with a gem in the
+// minion's tribe colour on each side, one pre-built image per look (`minionFrame/minionFrame.ts` picks it;
+// `npm run frames:build` makes them). A two-tribe minion shows both tribes as a pair of gems on each side.
 // The frames are painted in their final colours, so every oval carries `.tribeframe`, which switches off the old
 // silver tone filter and brown overlay. Taunt minions keep their heater shield, spells their square.
 let stdFrameAvailable = true;

@@ -13,14 +13,26 @@
     "spirit": "orange"
   },
   "pairs": [
-    ["beast", "dragon"], ["beast", "mech"], ["beast", "undead"], ["celestial", "undead"], ["demon", "mech"],
-    ["dragon", "demon"], ["dragon", "spirit"], ["dragon", "undead"], ["dwarf", "demon"], ["dwarf", "dragon"],
-    ["dwarf", "kobold"], ["dwarf", "spirit"], ["dwarf", "undead"], ["kobold", "demon"], ["kobold", "undead"],
-    ["undead", "beast"], ["undead", "spirit"]
+    ["beast", "dragon"],
+    ["beast", "mech"],
+    ["beast", "undead"],
+    ["celestial", "undead"],
+    ["demon", "mech"],
+    ["dragon", "demon"],
+    ["dragon", "spirit"],
+    ["dragon", "undead"],
+    ["dwarf", "demon"],
+    ["dwarf", "dragon"],
+    ["dwarf", "kobold"],
+    ["dwarf", "spirit"],
+    ["dwarf", "undead"],
+    ["kobold", "demon"],
+    ["kobold", "undead"],
+    ["undead", "beast"],
+    ["undead", "spirit"]
   ],
   "sets": {
-    "silver": { "mainGem": { "dx": 0, "dy": 0, "scale": 1 }, "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.47 }, "shadow": { "dx": 0, "dy": -8, "scaleX": 1, "scaleY": 1.02 } },
-    "gilded": { "mainGem": { "dx": 0, "dy": 0, "scale": 1 }, "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.47 }, "shadow": { "dx": 0, "dy": -4, "scaleX": 1, "scaleY": 1.02 } }
-  },
-  "shadow": { "floor": 15 }
+    "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 } },
+    "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 } }
+  }
 }

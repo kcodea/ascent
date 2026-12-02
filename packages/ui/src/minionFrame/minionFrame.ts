@@ -4,8 +4,9 @@ import cfg from './minionFrames.json';
 /**
  * WHICH FRAME IMAGE A MINION WEARS (owner 2026-11-30: the new layered frames).
  *
- * Every non-Taunt minion wears one pre-built image: the ring (silver, or gold when Gilded) with three gems in its
- * tribe's colour. A two-tribe minion shows both: the big top gem is its first tribe, the two side gems its second.
+ * Every non-Taunt minion wears one pre-built image: the ring (silver, or gold when Gilded) with a gem in its tribe's
+ * colour on each side, and no top gem (owner 2026-12-01). A two-tribe minion shows both tribes on BOTH sides, as a
+ * pair: its first tribe's gem above its second's, the two stones touching.
  * The images are built from the layered source art by `npm run frames:build` (scripts/build-minion-frames.mjs),
  * which reads the same `minionFrames.json` this module does, so the names here and the files on disk cannot drift
  * (minionFrame.test.ts checks every name this can return exists).

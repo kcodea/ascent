@@ -23,8 +23,8 @@
  *         packages/ui/src/minionFrame/minionFrame.measured.json       the numbers styles.css uses
  *         tmp-frames-preview/minion-frames.png                        the review sheet (never shipped or committed)
  *
- * Every output sits on one shared canvas with the centre of the ring's opening on (canvas.cx, canvas.cy), so every
- * set shares one set of stylesheet numbers. Re-running is safe and repeatable: nudge a number in the JSON, run again.
+ * Every output of one frame (oval, arch or shield) sits on that frame's shared canvas with the centre of its opening
+ * on the canvas centre line, so every set shares one set of stylesheet numbers per frame. Re-running is safe and repeatable: nudge a number in the JSON, run again.
  * The inner shadow is NOT baked into the frame images: glows are cast from the frame image's own alpha, so a baked
  * shadow would glow too (see docs/superpowers/specs/2026-11-30-minion-frames-gems-design.md). The recipes live in
  * scripts/frames/ so they can be unit-tested (packages/ui/src/minionFrame/framesBuild.test.ts).

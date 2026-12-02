@@ -1,0 +1,52 @@
+# 2026-12-02: card frames, side gems and numbered tier shields
+
+Spec: [`docs/superpowers/specs/2026-12-01-card-frames-tier-shields-design.md`](../superpowers/specs/2026-12-01-card-frames-tier-shields-design.md).
+Plan: [`docs/superpowers/plans/2026-12-01-card-frames-tier-shields.md`](../superpowers/plans/2026-12-01-card-frames-tier-shields.md).
+
+## What shipped
+
+All three card frames (the minion oval, the Taunt shield, the spell arch) are now BUILT by `npm run frames:build`
+(`scripts/build-minion-frames.mjs` + `scripts/frames/`) from layered source art in `assets-src/card-frames/`. The build
+is byte-repeatable and writes the measured numbers the stylesheet reads to `minionFrame.measured.json`;
+`minionFrame.test.ts` fails until `styles.css` matches them.
+
+- **No top gem.** The tribe gems sit on the sides of the frame. A printed two-tribe minion shows a pair on each side.
+- **Numbered tier shields** (`frames/tier/<metal>-<n>.webp`, Cinzel Decorative numerals; silver, gold when Gilded)
+  replace the tier plaque, the stars and the Tier 7 halo. The badge is nudged 0.03 card widths down on the Taunt
+  shield.
+- **No tier badge on a board** (shop board and combat, R-TIER-BADGE-BOARD-01). An unpainted seat of the same size
+  stays, so the damage formation, the quest emblem and the `tier` FX anchor do not move.
+- **Spell arch:** a bare silver arch for every spell, Ruby and Gift (`frames/spell/`). The gold arch is stored and not
+  built. The Set 4 Whisper arch keeps its older painted art and geometry (`.whisperframe`).
+- **Taunt shield:** a heater shield per tribe look and metal (`frames/taunt/`) with the oval's tribe gems at the oval's
+  size on its side blocks. The build repaints the shield's soft edge from its own metal (`defringe`), centres the
+  opening on a 1120 x 1536 canvas and traces the art window into the `--heater` clip (`outlinePolygon`). The frozen-shop
+  ice moved onto the new box (R-FREEZE-TAUNT-01).
+- **Inner shadow:** traced from each frame's own inner edge at the "darker" setting, on all three frames (`.cinner`).
+
+## Hand-framed cards (auto-fixed, for review)
+
+`cardArtCover.ts` models whether a card's art covers its frame's opening, and `scripts/fix-card-art-cover.mjs` moves the
+fewest cards needed (minions against the oval AND the shield, since any minion can gain Taunt; spells and Rubies against
+the arch). Changed:
+
+- **Oval (50):** anubis, b2_dawnclaw, b2_echohorn, b2_packstrider, b2_trex, beetle, d2_embermouth, d2_matriarch,
+  d2_recaller, d2_scalechanter, d2_skald, d2_spellvault, d2_transcendence, d2_voicekeeper, dm_clerk, dm_gourmand,
+  dm_grobbus, dm_leech, dm_tallymonger, dm_wrangler, dw3_tromboneer, dw_bladethrower, dw_brakka, dw_oaf, dw_orin,
+  dw_pimm, dw_wardkeeper, forsakenweaver, k3_prismpick, k_boulderdash, k_candleback, k_gemline, k_pouchpincher,
+  k_prismcaster, manasaber, mumi, n2_spellsword, u3_robinson, u3_rodrick, u3_bicyclebob, u3_revenant, sylus,
+  k3_frackattack, plus the seven below.
+- **Taunt (7, after the oval pass):** b2_sunmane, d2_chorus, dm_avarice, nimbus, b2_beev, b2_raven, d2_humphry
+  (y 0.42 -> 0.17).
+- **Spell (2):** apples, bloodlust.
+
+## Dead end
+
+A crown of pips welded to the top of each frame, one image per tier, was explored at length. It never sat well on the
+Taunt shield's steep point and six versus seven pips was hard to count at board size, so none of that art ships.
+
+## Still open
+
+- Whether a tribe GAINED in play shows on the side gems (today the gems show the printed tribes only). Owner question.
+- Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art
+  painted for the old frames), and the cards above whose art y flipped sign.

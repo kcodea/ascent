@@ -56,6 +56,24 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-02',
+    label: 'Card Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Cards have new frames, and a numbered shield shows the tier.',
+        details: [
+          'The large gem at the top of the minion frame is gone.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame.',
+          'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
+          'Spells have a new silver frame.',
+          'Taunt minions have a new shield frame set with their tribe gems.',
+          'A darker shadow runs round the inside of every frame.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     label: 'New Minion Frames',
     changes: [

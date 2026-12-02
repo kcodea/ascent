@@ -32,6 +32,7 @@ describe('the Summary gem', () => {
     const btn = ui.container.querySelector<HTMLButtonElement>('button.sumgem')!;
     expect(btn.disabled).toBe(true);
     expect(btn.classList.contains('ready')).toBe(false);
+    expect(btn.querySelector('.sumgem-aura')).toBeNull(); // no aura (and no running loops) during the fight
     act(() => { btn.click(); });
     expect(onSummary).not.toHaveBeenCalled();
   });
@@ -43,6 +44,10 @@ describe('the Summary gem', () => {
     expect(btn.disabled).toBe(false);
     expect(btn.querySelector('.sumgem-tip')?.textContent).toBe('Summary');
     expect(btn.getAttribute('aria-label')).toBe('Combat summary');
+    // the Tier 6 medallion aura in yellow: the glow, its additive boost and the rising motes (owner: "yellow motes floating out")
+    const aura = btn.querySelector('.sumgem-aura.tieraura')!;
+    expect(aura.querySelector('.ta-glow')).not.toBeNull();
+    expect(aura.querySelectorAll('.ta-mote').length).toBeGreaterThan(10);
     expect(btn.hasAttribute('title')).toBe(false);
     act(() => { btn.click(); });
     expect(onSummary).toHaveBeenCalledTimes(1);
@@ -58,6 +63,8 @@ describe('the Summary gem', () => {
     expect(glow).not.toMatch(/animation/); // no loop: a static filter, the opacity fades once
     expect(rule('.sumgem.ready .sumgem-tip')).toMatch(/opacity:\s*1;/);
     expect(rule('.sumgem .sumgem-tip')).toMatch(/opacity:\s*0;/);
+    expect(rule('.sumgem .sumgem-tip')).toMatch(/bottom:\s*calc\(100%/); // the label stands ABOVE the gem
+    expect(rule('.sumgem .sumgem-aura')).toMatch(/--ta-body:\s*rgb\(255 196 40\)/); // yellow
   });
 
   it('the Summary pill is gone, and Recruit mounts the gem with the combat board', () => {

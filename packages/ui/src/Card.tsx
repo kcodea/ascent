@@ -520,7 +520,8 @@ const topMotes = (n: number, t: number, colours: number): { x: number; d: number
     const pace = Math.round((t + 0.35 * Math.sin(i * 1.9 + 1)) * 100) / 100;
     return { x: TOP_LANES[i % TOP_LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: (i + 1) % colours, s: 0, o: 0, up: true };
   });
-const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[]> = {
+/** Exported for the Summary gem's aura (R-SUMMARY-GEM-01), which wears the Tier 6 aura in yellow. */
+export const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[]> = {
   6: [...streamMotes(12, 3.0, 1), ...topMotes(6, 3.0, 1)],
   7: [...streamMotes(16, 2.8, 3), ...topMotes(8, 2.8, 3)],
 };

@@ -1547,7 +1547,7 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
 /* The gem cut-out (frames/summary_gem.webp, art px 1870-1986 x 469-589), seated over the painted gem, carrying the
    Skip diamond's STATIC yellow tint + halo (`.etb-skipglow`). Only its opacity moves: in as the fight ends. */
 .sumgem .sumgem-glow {
-  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none;
+  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none; z-index: 1;
   opacity: 0;
   filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.45)
     drop-shadow(0 0 calc(10 * var(--u)) rgba(255, 225, 80, 1)) drop-shadow(0 0 calc(30 * var(--u)) rgba(255, 200, 50, 0.9));
@@ -1558,12 +1558,24 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.75)
     drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
 }
-/* The SUMMARY label: the End Combat label's look (the Combat Controls tuner's --cc-end-* dials), standing under the gem
+/* THE AURA (owner 2026-12-02: "have it glow with yellow motes floating out (like the glow behind the new tier
+   medallions)"): the Tier 6 medallion aura (`.tieraura`, its glow, additive boost and motes; R-TIER-AURA-01) in yellow,
+   seated on the gem cut-out's box behind it. Its sizes are in `--ccw`, so `--ccw` is set to the width that makes the gem
+   box the shield's 0.26 card widths. Mounted only while lit; it fades in once. Loops move opacity and transform only. */
+.sumgem .sumgem-aura {
+  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; pointer-events: none;
+  --ccw: calc(var(--_sg-bw) * 0.030208 / 0.26);
+  --ta-body: rgb(255 196 40); --ta-core: rgb(255 250 214); --ta-mote: rgb(255 228 120);
+  --ta-lo: 0.64; --ta-hi: 0.92; --ta-breath: 3s; --ta-reach: -47%; --ta-mo: 0.6;
+  animation: sumgem-aura-in 0.6s ease both;
+}
+@keyframes sumgem-aura-in { from { opacity: 0; } to { opacity: 1; } }
+/* The SUMMARY label: the End Combat label's look (the Combat Controls tuner's --cc-end-* dials), standing ABOVE the gem
    while it is ready, floating up as it fades in. `--sg-tip-x/y` nudge it. */
 .sumgem .sumgem-tip {
-  position: absolute; left: 50%; top: calc(100% + var(--sg-tip-y, 2px));
+  position: absolute; left: 50%; bottom: calc(100% + var(--sg-tip-y, 2px));
   transform: translateX(calc(-50% + var(--sg-tip-x, 0px))) translateY(7px);
-  width: max-content; white-space: nowrap; pointer-events: none; z-index: 6;
+  width: max-content; white-space: nowrap; pointer-events: none; z-index: 8;
   font-family: var(--font-ui); font-weight: 800; letter-spacing: 0.03em; line-height: 1.25;
   font-size: var(--cc-end-size, 12px);
   border-radius: var(--cc-end-radius, 10px); padding: 8px 14px;

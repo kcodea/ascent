@@ -85,6 +85,25 @@ describe('the tier aura', () => {
     }
   });
 
+  // owner 2026-12-02: "can we have the motes also billow out to the left and right of the shield and then travel
+  // upwards?" Each mote has a side (-1 left, +1 right) and an outward reach; both sides are used.
+  it('the motes billow out to both sides before they rise', () => {
+    m = mount(<Card card={view({ tier: 6 })} />);
+    const motes = q('.tieraura .ta-mote') as HTMLElement[];
+    const sides = motes.map((el) => Number(el.style.getPropertyValue('--s')));
+    for (const s of sides) expect([-1, 1]).toContain(s);
+    expect(sides.filter((s) => s < 0).length).toBeGreaterThan(motes.length / 3);
+    expect(sides.filter((s) => s > 0).length).toBeGreaterThan(motes.length / 3);
+    for (const el of motes) expect(parseFloat(el.style.getPropertyValue('--o'))).toBeGreaterThan(0);
+  });
+
+  it('the rise keyframes push sideways by the mote\'s side and reach', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+    const rise = /@keyframes tieraura-rise \{([\s\S]*?\})\s*\}/.exec(css)![1]!;
+    expect(rise).toContain('var(--s)');
+    expect(rise).toContain('var(--o)');
+  });
+
   it('never on a board', () => {
     m = mount(<Card card={view({ tier: 7 })} onBoard />);
     expect(q('.tieraura')).toHaveLength(0);

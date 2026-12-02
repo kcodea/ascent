@@ -502,13 +502,17 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
  *  `n` motes whose starts are spread evenly through the cycle (mote i is already i/n of the way through it when the card
  *  appears, via a NEGATIVE delay), each in its own lane, at a pace within `t` ± 0.4 s. Deterministic, so every card of a
  *  tier streams the same way. */
-const LANES = [30, 64, 46, 18, 76, 54, 26, 70, 40, 84, 12, 58, 34, 80, 48, 22];
-const streamMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number }[] =>
+/** Start lanes across the middle of the shield (they emerge from BEHIND it), alternating sides, each pushing out its own
+ *  distance `o` (card widths) before it rises (owner 2026-12-02: "billow out to the left and right of the shield and then
+ *  travel upwards"). */
+const LANES = [44, 56, 40, 60, 48, 52, 36, 64, 46, 54, 42, 58, 38, 62, 50, 50];
+const REACH = [0.12, 0.15, 0.1, 0.17, 0.13, 0.11, 0.16, 0.12, 0.14, 0.1, 0.15, 0.13, 0.11, 0.16, 0.12, 0.14];
+const streamMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number; s: number; o: number }[] =>
   Array.from({ length: n }, (_, i) => {
     const pace = Math.round((t + 0.4 * Math.sin(i * 2.4)) * 100) / 100;
-    return { x: LANES[i % LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: i % colours };
+    return { x: LANES[i % LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: i % colours, s: i % 2 ? 1 : -1, o: REACH[i % REACH.length]! };
   });
-const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number }[]> = {
+const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number }[]> = {
   6: streamMotes(12, 3.0, 1),
   7: streamMotes(16, 2.8, 3),
 };
@@ -520,7 +524,7 @@ const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden
       <i className="ta-boost" />
       {tier >= 7 && <i className="ta-prism" />}
       {(TIER_MOTES[tier] ?? []).map((m, i) => (
-        <i key={i} className={`ta-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s` } as React.CSSProperties} />
+        <i key={i} className={`ta-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
       ))}
     </span>
   );

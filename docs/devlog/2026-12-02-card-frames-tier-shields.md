@@ -85,6 +85,11 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   -32/-44/-54% (was -55/-75/-95%); the prism is smaller (inset -44%) at 0.7. That hid the glow behind the shield (owner:
   "now i cant see the glow around the shield"), so the reach is -40/-50/-60% with a steeper gradient: the shield covers
   the inner ~55% of its radius and the visible band is bright at the shield's edge and gone a little past it.
+  Motes then BILLOW (owner: "billow out to the left and right of the shield and then travel upwards", "increase the size
+  of the motes a bit"): each starts behind the shield's middle, pushes out to its side (`--s` -1/+1 alternating, `--o`
+  0.10-0.17 card widths) over the first ~20% of its trip, then rises beside the shield; 0.044 card widths. Tier 7 only
+  (owner: "still too bright and lets get more white and pink involved in the glow", "only for tier 7"): a white core
+  with a pink body (was teal), breathing 0.42-0.62 (was 0.72-1), and a ring weighted to white and pink at 0.5.
 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
   `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).

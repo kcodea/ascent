@@ -116,6 +116,21 @@ function num(body: string, name: string): number {
   return Number(m[1]);
 }
 
+/** The spell arch family (`cover` fit, no boost), read from the stylesheet text and the arch's measured opening. */
+export function spellArtFrame(css: string, measured: { openW: number; openH: number; openCy: number; winCy: number }): ArtFrame {
+  const vars = rule(css, '.card.compact.spellframe');
+  const sh = num(vars, 'sh'), fill = num(vars, 'fill');
+  const winW = num(vars, 'artW') * sh * fill, winH = num(vars, 'artAR') * sh * fill;
+  // the window is centred on the measured window centre, so the opening sits (openCy - winCy) below it
+  const oc = (measured.openCy - measured.winCy) * sh;
+  const hw = (measured.openW * sh) / 2, hh = (measured.openH * sh) / 2;
+  return {
+    name: 'spell', winW, winH, fit: 'cover',
+    artY: num(vars, 'artY') / 100, zoom: num(vars, 'artZoom'), boost: 1,
+    open: { l: -hw, t: oc - hh, r: hw, b: oc + hh },
+  };
+}
+
 /** The oval minion family, read from the stylesheet text and the frame's measured opening. */
 export function ovalArtFrame(css: string, measured: { openW: number; openH: number; openCy: number }): ArtFrame {
   const vars = rule(css, '.card.compact.stdframe');

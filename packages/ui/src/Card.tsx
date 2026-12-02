@@ -220,15 +220,13 @@ let tauntFrameAvailable = true;
 // The frames are painted in their final colours, so every oval carries `.tribeframe`, which switches off the old
 // silver tone filter and brown overlay. Taunt minions keep their heater shield, spells their square.
 let stdFrameAvailable = true;
-// New spell frame art (owner-supplied, session 42). Filename-swapped for one-line revert (original untouched).
-// Same 1122×1346 dims + window as the original → geometry unchanged. NOTE: spells carry NO `--frame-tone`
-// (it's a no-op `brightness(1)`), so this renders as-authored — the new art is GOLD w/ purple gems. Add the
-// grayscale tone to `.spellframe` if a silver spell frame is wanted (to match the minion oval).
-const SPELL_FRAME_SRC = publicArt(`frames/spell-frame-arch.webp`);
+// THE SPELL ARCH (owner 2026-12-01): a bare silver arch, built by `npm run frames:build` from
+// assets-src/card-frames/spell/silver.png and measured like the oval (styles.css "SPELL ARCH", --sf* numbers).
+const SPELL_FRAME_SRC = publicArt(`frames/spell/silver.webp`);
 // SET 4 WHISPER arch (owner 2026-10-14: "add this to the whisper spell frames"): the owner's painted blue-violet
-// version of the spell arch, the SAME geometry (705x862 master, window and gems measured identical to
-// spell-frame-arch.webp), so it swaps in with no CSS change. Shipped at 768 px tall. Named outside `spell-*` so the
-// preload plan keeps it off the chrome lane while Set 4 is disabled.
+// version of the OLD spell arch (705x862 master, window and gems measured identical to spell-frame-arch.webp). It
+// keeps the old arch's numbers through the `whisperframe` class. Shipped at 768 px tall. Named outside `spell-*` so
+// the preload plan keeps it off the chrome lane while Set 4 is disabled.
 const WHISPER_SPELL_FRAME_SRC = publicArt(`frames/whisper-spell-frame.webp`);
 let spellFrameAvailable = true;
 // HAND CARD BACKPLATE — the ornate stone/gold card body behind a card in hand (and on the dragged copy).
@@ -1042,7 +1040,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1364,10 +1362,11 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
-        {/* SPELL SQUARE frame (regular spells) — the authored purple square. No tint layer: spells have no tribe,
-            and the frame carries its own purple accent. */}
+        {/* SPELL ARCH frame (regular spells; the Set 4 Whisper keeps its painted arch). */}
         {useSpellFrame && (
           <>
+            {/* INNER SHADOW on the arch, as on the oval (`.cinner`; the Whisper arch hides it). */}
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW") — a black, blurred copy of the square seated
                 behind the art so the spell sits on the board. */}
             <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={spellFrameSrc} alt="" aria-hidden="true" />

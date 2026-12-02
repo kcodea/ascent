@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import cardArt from './cardArt.data.json';
 import measured from './minionFrame/minionFrame.measured.json';
-import { type ArtEntry, covers, coverFix, ovalArtFrame, pictureBox } from './cardArtCover';
+import { type ArtEntry, covers, coverFix, ovalArtFrame, pictureBox, spellArtFrame } from './cardArtCover';
 
 // R-MINION-ART-FILL-01: a minion's square picture must cover the whole opening of its oval frame, so no flat picture
 // edge ever shows inside the ring. jsdom does not lay out, so this models what the stylesheet does (cardArtCover.ts)
@@ -16,6 +16,11 @@ const oval = ovalArtFrame(css, measured);
 function isOvalCard(id: string): boolean {
   const def = (CARD_INDEX as Record<string, { spell?: boolean; ruby?: boolean } | undefined>)[id];
   return !!def && !def.spell && !def.ruby;
+}
+/** A card that draws in the spell arch: a spell or a Ruby. */
+function isSpellCard(id: string): boolean {
+  const def = (CARD_INDEX as Record<string, { spell?: boolean; ruby?: boolean } | undefined>)[id];
+  return !!def && (!!def.spell || !!def.ruby);
 }
 
 describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
@@ -51,6 +56,20 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   });
 
   it('leaves a covering entry alone', () => expect(coverFix([oval], { x: 1, y: 1, zoom: 1.6 })).toEqual({ x: 1, y: 1, zoom: 1.6 }));
+
+  it('the spell family covers the arch', () => {
+    const spell = spellArtFrame(css, measured.spell);
+    expect(spell.fit).toBe('cover');
+    expect(spell.boost).toBe(1);
+    expect(covers(spell, {})).toBe(true);
+  });
+
+  it('every hand-framed spell covers the arch', () => {
+    const spell = spellArtFrame(css, measured.spell);
+    for (const [id, e] of Object.entries(cardArt as Record<string, ArtEntry>)) {
+      if (isSpellCard(id)) expect(covers(spell, e), id).toBe(true);
+    }
+  });
 
   it('keeps every other field of the entry', () => {
     const fixed = coverFix([oval], { y: 33, zoom: 0.9, contrast: 1.1 } as ArtEntry);

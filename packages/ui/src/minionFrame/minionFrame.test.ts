@@ -194,4 +194,58 @@ describe('the stylesheet follows the measured frame', () => {
     expect(rule).toMatch(/padding:\s*0;/);
     expect(rule).toMatch(/border:\s*none;/);
   });
+
+  // THE SPELL ARCH (owner 2026-12-01): a bare silver arch, built and measured like the oval. The Set 4 Whisper arch
+  // keeps its own painted art and the old arch's numbers.
+  describe('the spell arch', () => {
+    const m = (measured as unknown as { spell: Record<string, number | string> }).spell;
+    it('is built: frame, art window, shadow', () => {
+      for (const f of ['silver.webp', 'window.webp', 'shadow-silver.webp']) expect(existsSync(join(root, 'apps/web/public/frames/spell', f)), f).toBe(true);
+    });
+    it('the stylesheet follows the measured arch', () => {
+      const v = body('.card.compact.spellframe');
+      expect(v).toContain(`--sfW: ${m.frameW};`);
+      expect(v).toContain(`--sfL: ${m.frameLeft};`);
+      expect(v).toContain(`--sfT: ${m.frameTop};`);
+      expect(v).toContain(`--sfCy: ${m.winCy};`);
+      expect(v).toContain(`--tier: ${m.tierSeat};`);
+      expect(v).toContain("--sfMask: url('/frames/spell/window.webp?mask');");
+      expect(v).toContain(`--sfAspect: ${m.aspect};`);
+      const fill = Number(/--fill:\s*([\d.]+)/.exec(v)![1]);
+      expect(Number(/--artW:\s*([\d.]+)/.exec(v)![1])).toBeCloseTo((m.winW as number) / fill, 3);
+      expect(Number(/--artAR:\s*([\d.]+)/.exec(v)![1])).toBeCloseTo((m.winH as number) / fill, 3);
+      for (const layer of ['.cframe-img', '.cglow', '.cframe-tint', '.cinner']) {
+        expect(body(`.card.compact.spellframe ${layer}`), layer).toContain('width: calc(var(--ccw) * var(--sfW) * var(--sh));');
+      }
+    });
+    it('the Whisper arch keeps the old numbers', () => {
+      const w = body('.card.compact.spellframe.whisperframe');
+      for (const line of ['--sfW: 1.239;', '--sfL: 0.6194;', '--sfT: 0.8517;', '--tier: 0.68;', "--sfMask: url('/frames/spell-art-window-arch.webp?mask');", '--sfAspect: 705 / 862;']) expect(w).toContain(line);
+      expect(body('.card.compact.spellframe.whisperframe .cinner')).toMatch(/display:\s*none;/);
+      expect(body('.card.compact.spellframe.whisperframe .cglow-rim')).toContain("url('/frames/spell-frame-arch.webp?mask')");
+    });
+    it("has the inner shadow, static, on the arch's own box", () => {
+      const rule = body('.card.compact.spellframe .cinner');
+      expect(rule).toContain("url('/frames/spell/shadow-silver.webp')");
+      expect(rule).toContain('aspect-ratio: var(--sfAspect);');
+      expect(rule).toMatch(/z-index:\s*1;/);
+      expect(rule).not.toMatch(/animation|transition|filter/);
+    });
+    it('the glow rim and tint follow the new arch', () => {
+      expect(body('.card.compact.spellframe .cglow-rim')).toContain("url('/frames/spell/silver.webp?mask')");
+    });
+    it('the family --sh values match the frame definition', () => {
+      expect(Number(/--sh:\s*([\d.]+)/.exec(body('.card.compact.spellframe'))![1])).toBe((cfg as unknown as { sh: { spell: number; oval: number } }).sh.spell);
+      expect(Number(/--sh:\s*([\d.]+)/.exec(body('.card.compact.stdframe'))![1])).toBe((cfg as unknown as { sh: { oval: number } }).sh.oval);
+    });
+    it('Card uses the new arch, keeps the Whisper arch, and marks a Whisper card', () => {
+      const card = readFileSync(join(here, '../Card.tsx'), 'utf8');
+      expect(card).toContain("publicArt(`frames/spell/silver.webp`)");
+      expect(card).toContain('whisperframe');
+      // the spell block has its own inner shadow
+      const spellBlock = card.slice(card.indexOf('{useSpellFrame && ('));
+      expect(spellBlock.indexOf('className={`cinner${frameFade.cls}`}')).toBeGreaterThan(-1);
+      expect(spellBlock.indexOf('className={`cinner${frameFade.cls}`}')).toBeLessThan(spellBlock.indexOf('cframe-tint'));
+    });
+  });
 });

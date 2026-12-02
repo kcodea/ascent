@@ -10674,9 +10674,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms, FIXED 2026-10-27. The spell .cglow and .cframe-tint had kept the box of an older spell frame (1.387 wide, '
       + '1122/1346) after the arch frame (1.239, 705/862) replaced it, so the glow rim was stretched ~12% wider than the '
-      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR.',
+      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR. Since '
+      + '2026-12-02 (feat/card-frames-tier-shields) the box is the new silver arch, from its measured --sfW / --sfL / --sfT / --sfAspect, '
+      + 'read by the frame, the glow, the tint and the inner shadow alike; the Set 4 Whisper arch sets the old numbers.',
     example: 'Hovering a Vault spell in the Shop draws a thin white rim just outside its arch frame, the same snug fit a hovered minion gets.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-SKINS-20',

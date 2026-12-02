@@ -6,5 +6,18 @@
   "openCy": -0.0404,
   "tierSeat": 0.8672,
   "openW": 1.1715,
-  "openH": 1.5402
+  "openH": 1.5402,
+  "spell": {
+    "aspect": "1024 / 1536",
+    "frameW": 1.3894,
+    "frameLeft": 0.6947,
+    "frameTop": 1.1068,
+    "openCy": -0.0641,
+    "openW": 1.0312,
+    "openH": 1.2496,
+    "winW": 1.0474,
+    "winH": 1.2659,
+    "winCy": -0.0641,
+    "tierSeat": 0.7432
+  }
 }

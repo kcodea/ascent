@@ -5158,13 +5158,14 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   --hg-bloom-filter: var(--hg-s-bloom-filter,
     drop-shadow(0 0 3px rgba(184, 207, 255, 0.89)) drop-shadow(0 0 3px rgba(184, 207, 255, 0.89))
     drop-shadow(0 0 3px rgba(184, 207, 255, 0.89)));
-  /* Same box as the spell .cframe-img (the ARCH frame, 705x862) — was an older, larger spell frame's box (1.387,
-     1122/1346), which stretched the glow ~12% wider than the frame (R-SPELL-GLOW-FIT-01). */
-  width: calc(var(--ccw) * 1.239 * var(--sh)); aspect-ratio: 705 / 862;
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));
+  /* Same box as the spell .cframe-img (the arch's --sf* numbers), never a box of its own: a glow on a different
+     box than its frame stretches past it (R-SPELL-GLOW-FIT-01). */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
+.card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask'); }
+.card.compact.spellframe.whisperframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
 .card.compact.taunt .cglow {
   width: calc(var(--ccw) * 1.527 * var(--sh)); aspect-ratio: 1086 / 1448;
   left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh)));
@@ -5193,13 +5194,13 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
 }
 .card.compact.spellframe .cframe-tint {
-  /* Same box as the spell .cframe-img (the ARCH frame, 705x862) — was an older, larger spell frame's box (1.387,
-     1122/1346), which stretched the glow ~12% wider than the frame (R-SPELL-GLOW-FIT-01). */
-  width: calc(var(--ccw) * 1.239 * var(--sh)); aspect-ratio: 705 / 862;
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask');
+  /* Same box as the spell .cframe-img (the arch's --sf* numbers), as the glow above (R-SPELL-GLOW-FIT-01). */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
+  -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask');
 }
+.card.compact.spellframe.whisperframe .cframe-tint { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
 /* Light on hover — or when the tuner pins `body.hglow-preview`. Scoped to the frame class so they out-specify
    the scoped `opacity:0` default above (an unscoped `.card:hover .cglow` would LOSE to it). */
 .card.compact.stdframe:hover .cglow,
@@ -5306,41 +5307,58 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    cluster is NEVER moved. */
 .card.compact.stdframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }
 
-/* ---- SPELL SQUARE (regular spells) ------------------------------------------------------------------------ */
+/* ---- SPELL ARCH (regular spells) ------------------------------------------------------------------------- */
 /* Same LIVE KNOBS as the oval (see stdframe): --sh size · --fill window overfill · --dy whole composite ·
-   --frameY frame+tier only · --tier pill seat · --artY portrait framing · --artZoom portrait content zoom.
-   No tint layer (spells are tribeless). Window is an ARCH, masked from spell-art-window-arch.webp.
-   --artRound = the window's CORNER RADIUS (% of the box): raise for rounder corners, lower for squarer.
-   --artAR = window HEIGHT (× the base): >0.963 = TALLER.   --artW = window WIDTH (× the base): <1 = LESS WIDE.
-   (artAR and artW are independent, so you can make the window taller and narrower separately.) */
-/* WINDOW = the frame's real opening (measured), with a small --fill overfill to tuck the art under the gold so
-   there's no gap ring. Keep --artAR≈0.963 / --artW≈1.0 (that IS the opening) so it can't poke out; shape the
-   ART itself with --artZoom (crop tighter) + --artY (vertical framing), NOT by resizing the window past the hole. */
-.card.compact.spellframe { --sh: 0.83; --fill: 1.22; --dy: -0.045; --frameY: 0.02; --tier: 0.67; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.03; --artW: 0.89; --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+   --frameY frame+tier only · --tier badge seat · --artY portrait framing · --artZoom portrait content zoom.
+   THE ARCH (owner 2026-12-01: the new bare silver arch) is MEASURED by `npm run frames:build`
+   (minionFrame.measured.json `spell`), and minionFrame.test.ts pins these numbers to it:
+     --sfW / --sfL / --sfT   the frame image's box (width, left and top, in --sh units from the anchor line)
+     --sfAspect              its canvas
+     --sfCy                  the centre of the art window, in --sh units below the anchor line
+     --sfMask                the art window: the opening grown by 6px, so the art tucks under the metal
+     --artW / --artAR        the window's width / height as a share of --sh x --fill (= winW / fill, winH / fill)
+   The metal is as wide as the old arch's and its bottom sits on the old bottom line, so --dy, --frameY and the Spell
+   medallion keep their values. The Set 4 WHISPER arch is the old painted art and keeps the old numbers
+   (`.whisperframe` below). Shape the ART with --artZoom + --artY, never by resizing the window past the opening. */
+.card.compact.spellframe { --sh: 0.83; --fill: 1.22; --dy: -0.045; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: url('/frames/spell/window.webp?mask'); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+/* SET 4 WHISPER arch: the old arch's numbers, its window mask and its badge seat (the middle of the old arch's top
+   band, rows 1 to 193 of 862 on the centre line: 0.8517 - (97 / 705) x 1.239 = 0.68). */
+.card.compact.spellframe.whisperframe { --tier: 0.68; --artAR: 1.03; --artW: 0.89; --sfW: 1.239; --sfL: 0.6194; --sfT: 0.8517; --sfCy: 0; --sfAspect: 705 / 862; --sfMask: url('/frames/spell-art-window-arch.webp?mask'); }
 .card.compact.spellframe .art {
-  /* ARCH window mask (2026-08-05): the illustration is clipped to the frame's real arched opening, not a
-     rounded rectangle, so it can't poke out the arch shoulders. `--artRound` no longer applies here. */
-  -webkit-mask-image: url('/frames/spell-art-window-arch.webp?mask'); mask-image: url('/frames/spell-art-window-arch.webp?mask');
+  /* ARCH window mask: the illustration is clipped to the frame's real arched opening. */
+  -webkit-mask-image: var(--sfMask); mask-image: var(--sfMask);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center;
   width: calc(var(--ccw) * var(--sh) * var(--fill) * var(--artW));
   height: calc(var(--ccw) * var(--artAR) * var(--sh) * var(--fill));
   left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh) * var(--fill) * var(--artW)));
-  top: calc(var(--ccw) * (0.5 - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy)));
+  /* centred on the measured window, which moves with the frame (--frameY) */
+  top: calc(var(--ccw) * (0.5 + var(--sfCy) * var(--sh) - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy) + var(--frameY)));
 }
-/* spells COVER the window (fill the shape you set with --artW/--artAR/--artRound, cropping overflow) so every
-   spell frames identically. --artY sets the vertical crop framing; --artZoom fine-tunes the fill (1 = exact fill). */
+/* the Whisper window was placed on the card's anchor line, not on its frame */
+.card.compact.spellframe.whisperframe .art { top: calc(var(--ccw) * (0.5 - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy))); }
+/* spells COVER the window (cropping overflow) so every spell frames identically. --artY sets the vertical crop
+   framing; --artZoom fine-tunes the fill (1 = exact fill). */
 .card.compact.spellframe .art .artimg,
 .card.compact.spellframe .art canvas { object-fit: cover; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom)); }
 .card.compact.spellframe .cframe-img {
-  /* Re-measured for the ARCH frame (spell-frame-arch.webp, 2026-08-05). Window from alpha: w/canvas 0.8071,
-     centre (0.500, 0.5621), canvas ratio 0.818. The window is placed on the card centre so `--sh` sizes it. */
   position: absolute; inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.239 * var(--sh));                     /* 1.239 = 1/0.8071 (window w / canvas) */
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));             /* 0.6194 = 0.5 · 1.239 (centre the window) */
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));  /* 0.8517 = 0.5621 · 1.239/0.818 */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh));
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
 }
+/* INNER SHADOW on the arch (as the oval's `.cinner`): one static image on the frame's own box, above the portrait
+   and under every z2 aura and the frame. Never give it a filter, transition or animation. The Whisper arch's art is
+   painted with its own depth, so it has none. */
+.card.compact.spellframe .cinner {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
+  background: url('/frames/spell/shadow-silver.webp') center / 100% 100% no-repeat;
+}
+.card.compact.spellframe.whisperframe .cinner { display: none; }
 .card.compact.spellframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }
 /* the "✦ Spell" ribbon rides the frame's bottom gem instead of the arch base (tracks --dy / --frameY) */
 .card.compact.spellframe .ctype.spell { bottom: calc(var(--ccw) * (0.5 - 0.42 * var(--sh) - var(--dy) - var(--frameY))); }

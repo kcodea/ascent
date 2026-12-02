@@ -14,6 +14,9 @@
  *         apps/web/public/frames/minion/<set>-<tribe>-<tribe2>.webp   ring + a PAIR on each side (tribe over tribe2)
  *         apps/web/public/frames/minion/outline.webp                  ring + gems silhouette (glow rim / tint mask)
  *         apps/web/public/frames/tier/<set>-<n>.webp                  the tier badge, one per tier and metal
+ *         apps/web/public/frames/spell/silver.webp                    the spell arch (from assets-src/card-frames/spell/)
+ *         apps/web/public/frames/spell/window.webp                    the arch's art window (its opening + 6px), a mask
+ *         apps/web/public/frames/spell/shadow-silver.webp             the arch's inner shadow
  *         packages/ui/src/minionFrame/minionFrame.measured.json       the numbers styles.css uses
  *         tmp-frames-preview/minion-frames.png                        the review sheet (never shipped or committed)
  *
@@ -29,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SOLID, cleanFrame, fail, fromRaw, raw } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
-import { tracedShadow } from './frames/shadow.mjs';
+import { openingOf, tracedShadow } from './frames/shadow.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'assets-src/card-frames');
@@ -168,6 +171,75 @@ for (const set of SETS) {
   const k = measured.scale; delete measured.scale;
   measured.openW = r4(Math.max(...openings.map((o) => o.w)) * k);
   measured.openH = r4(Math.max(...openings.map((o) => o.h)) * k);
+}
+
+// ---- the spell arch (owner 2026-12-01): bare silver, built and measured like the oval --------------------------
+// spell/gold.png is stored for a gilded spell but not built (no golden spells today).
+{
+  const SPELL = join(FRAMES, 'spell');
+  mkdirSync(SPELL, { recursive: true });
+  const c = cleanFrame(await raw(join(SRC, 'spell', 'silver.png')), 'spell silver');
+  const { w: SW, h: SH } = c.img;
+  // the arch, moved so the centre of its opening is the centre of its own canvas
+  const ox = Math.round(SW / 2 - (c.opening.x0 + c.opening.x1 + 1) / 2);
+  const oy = Math.round(SH / 2 - (c.opening.y0 + c.opening.y1 + 1) / 2);
+  if (ox + c.body.x0 < 0 || oy + c.body.y0 < 0 || ox + c.body.x1 >= SW || oy + c.body.y1 >= SH) fail(`spell arch: centring its opening pushes it off its ${SW}x${SH} canvas`);
+  const archBuf = await fromRaw(c.img).extract({ left: c.body.x0, top: c.body.y0, width: c.body.x1 - c.body.x0 + 1, height: c.body.y1 - c.body.y0 + 1 }).png().toBuffer();
+  const placedPng = await blank(SW, SH).composite([{ input: archBuf, left: ox + c.body.x0, top: oy + c.body.y0 }]).png().toBuffer();
+  await sharp(placedPng).webp(WEBP).toFile(join(SPELL, 'silver.webp'));
+  const placed = await raw(placedPng);
+  await writeShadow(placed, join(SPELL, 'shadow-silver.webp'));
+
+  // the ART WINDOW: the opening grown by GROW px (so the art tucks under the metal), white, cropped to its own box
+  const GROW = 6;
+  const { open } = openingOf(placed);
+  const win = new Uint8Array(SW * SH);
+  let wx0 = SW, wx1 = -1, wy0 = SH, wy1 = -1;
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+    const p = y * SW + x;
+    if (!open[p]) continue;
+    // only the opening's edge pixels need stamping; inner ones are covered by their neighbours' stamps
+    const edge = !open[p - 1] || !open[p + 1] || !open[p - SW] || !open[p + SW];
+    if (!edge) { win[p] = 1; continue; }
+    for (let dy = -GROW; dy <= GROW; dy++) for (let dx = -GROW; dx <= GROW; dx++) {
+      if (dx * dx + dy * dy > GROW * GROW) continue;
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < SW && yy < SH) win[yy * SW + xx] = 1;
+    }
+  }
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (win[y * SW + x]) { if (x < wx0) wx0 = x; if (x > wx1) wx1 = x; if (y < wy0) wy0 = y; if (y > wy1) wy1 = y; }
+  const ww = wx1 - wx0 + 1, wh = wy1 - wy0 + 1;
+  const mask = { data: Buffer.alloc(ww * wh * 4), w: ww, h: wh };
+  for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) if (win[(y + wy0) * SW + x + wx0]) mask.data.fill(255, (y * ww + x) * 4, (y * ww + x) * 4 + 4);
+  await fromRaw(mask).webp({ lossless: true }).toFile(join(SPELL, 'window.webp'));
+
+  /** The OLD arch (spell-frame-arch.webp, 705x862, 701px of metal across) was 1.239 --sh wide on the card; the new
+   *  arch's metal is fitted to the same width. */
+  const frameW = 1.239 * (701 / 705) * SW / c.maxW;
+  /** Where the old arch's bottom edge sat below the anchor line, in --sh units: its canvas is 1.239 x 862/705 tall,
+   *  its metal ends on row 860 of 862, and its top was 0.8517 above the line: 1.239 x (862/705) x (860/862) - 0.8517.
+   *  The new arch's bottom lands on the same line, so --dy / --frameY and the Spell medallion keep their seat. */
+  const OLD_ARCH_BOTTOM = 1.239 * (862 / 705) * (860 / 862) - 0.8517;
+  const px = frameW / SW; // --sh units per canvas pixel
+  const yb = oy + c.body.y1 + 1;
+  const frameTop = (yb * px) - OLD_ARCH_BOTTOM;
+  /** canvas row → --sh units below the anchor line */
+  const below = (row) => row * px - frameTop;
+  measured.spell = {
+    aspect: `${SW} / ${SH}`,
+    frameW: r4(frameW),
+    frameLeft: r4(frameW / 2),
+    frameTop: r4(frameTop),
+    openCy: r4(below(oy + (c.opening.y0 + c.opening.y1 + 1) / 2)),
+    openW: r4((c.opening.x1 - c.opening.x0 + 1) * px),
+    openH: r4((c.opening.y1 - c.opening.y0 + 1) * px),
+    winW: r4(ww * px),
+    winH: r4(wh * px),
+    winCy: r4(below(wy0 + wh / 2)),
+    // the badge seat: the middle of the arch's top band on its centre line, in --sh units ABOVE the anchor line
+    tierSeat: r4(-below(oy + bandMid(c))),
+  };
+  console.log(`spell: arch ${c.body.x1 - c.body.x0 + 1}x${c.body.y1 - c.body.y0 + 1}, opening ${c.opening.x1 - c.opening.x0 + 1}x${c.opening.y1 - c.opening.y0 + 1}, window ${ww}x${wh}, placed at (${ox}, ${oy})`);
 }
 writeFileSync(join(CFG_DIR, 'minionFrame.measured.json'), `${JSON.stringify(measured, null, 2)}\n`);
 console.log('measured:', JSON.stringify(measured));

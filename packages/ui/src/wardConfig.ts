@@ -111,7 +111,7 @@ const DEFAULTS: WardConfig = {
   domeW: 1.05,
   domeH: 1,
   domeX: 0,
-  domeY: 3,
+  domeY: 8,
   rimW: 1.7,
   rimA: 1,
   rimIn: 56,

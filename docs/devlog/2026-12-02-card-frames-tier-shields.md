@@ -117,7 +117,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   fading in to the old 35% by `--wg-hex-edge` (now 60, was 47). New Ward tuner dials: Clear hole, Hole fade end, Hole
   height (wardConfig.ts `facetHole` / `facetEdge` / `facetHoleY`). Resilient Ward shares it. Then the owner's tuned Ward
   was baked as the defaults (tuner + CSS fallbacks): hole 35 at 46, fade end 59, rim inner glow 1 (was 0.84), rim outer
-  glow 6 (was 4), fill edge 0.84 (was 0.86), fill stop 67 (was 74).
+  glow 6 (was 4), fill edge 0.84 (was 0.86), fill stop 67 (was 74); vertical nudge 8px (was 3; owner: "change vertical nudge to 8px").
 
 ## Still open
 

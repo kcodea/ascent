@@ -84,7 +84,7 @@ export interface FreezeConfig {
 // 0.845), so the two read as a matched pair until the real art arrives and it gets tuned properly.
 const DEFAULTS: FreezeConfig = {
   // Base point is the board's TOP-CENTRE now (see styles.css .frzwrap); x/y fine-tune from there.
-  x: 8,
+  x: 18,
   y: 272,
   scale: 1.33,
   gemX: 0,

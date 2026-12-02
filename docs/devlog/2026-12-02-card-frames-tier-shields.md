@@ -158,6 +158,10 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   which would have trapped the foe's units in combat. Side effect: `.app`'s stacking context no longer switches at the
   End Turn press, so that repaint is gone too. Not measured in DevTools.
 
+- **Shop, warband and Freeze 10px right** (owner: "how possible is it to move the entire shop and the freeze button over the
+  same amount?", "Right 10px"): `shopX` 8 -> 18, `wbX` 9 -> 19 (layoutConfig.ts), Freeze `x` 8 -> 18 (freezeConfig.ts), and
+  their styles.css fallbacks. The board art and the End Turn diamond stay put.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell ice fit (it keeps ice art painted for the

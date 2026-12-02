@@ -13089,7 +13089,7 @@ export function recordRubyRiderFx(state: RunState, uid: string, rider: NonNullab
  * The ACTION half of a special Ruby's Kobold rider (owner Ruby batch 2026-09-24), resolved ONCE per cast on the
  * Ruby's DIRECT target, after its stats landed. (Ripple's "casts again" is not here: it is a second real landing,
  * which the play branch counts as its own cast.) The hops a Ruby takes afterwards (a Resonance / Conduit bounce,
- * Rune of Redirection, this Ruby's own Splinter) carry the stats and the Ward rider only, never these: a hop
+ * Rune of Redirection, this Ruby's own Splinter) carry the stats only (no Ward rider since 2026-12-02), never these: a hop
  * never re-bounces, and a hop is not a new cast.
  *
  *  · `gold`   — Golden Ruby: gain 2 Gold (`gainGold`, so the Golden Splinter mark and every Gold watcher hear it).
@@ -13167,7 +13167,7 @@ export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: n
     const pick = others[rng.int(others.length)]!;
     state.rngCursor = rng.state();
     addBuff(pick, 'Ruby', rubyAttack, rubyHealth);
-    grantRubyKeyword(pick, rubyKeyword); // the hop is the whole Ruby — its keyword rider lands too (Kobold-gated)
+    // No keyword rider: a bounce is not a cast, so a special Ruby's effect never rides it (R-RUBY-01).
     recordBounceFx(state, 'ruby', card.uid, pick.uid); // the hop: the landed-on body → the extra recipient
     if (b === 0 && state.runeConduit) procRuneId(state, 'rune_conduit');
   }

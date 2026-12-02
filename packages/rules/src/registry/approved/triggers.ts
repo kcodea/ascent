@@ -307,24 +307,25 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-01',
-    title: 'A bounced Ruby is the whole Ruby: its keyword rider lands on the hop destination',
+    title: 'A bounce is not a cast: a bounced Ruby carries its stats only, never a special Ruby\'s effect',
     statement:
-      'A Ruby that a minion bounces onward (Resonance Idol, a Candle Conduit or Conduit extra hop, '
-      + 'the Redirection second landing) resolves on its destination exactly as if it had been cast there: '
-      + 'the Ruby\'s current stats (base plus every Ruby improvement in force) AND its keyword rider (a Warding '
-      + 'Ruby\'s Ward). The rider keeps its own landing gate on every hop: Ward is granted only to a Kobold, and '
-      + 'never twice. A Gilded Idol\'s repeated hop stacks the stats and lands the keyword once. The hop is still '
-      + 'stats-and-rider only, never a fresh "Ruby played on" notification: a bounce never re-bounces, so two Idols '
-      + 'cannot ping a Ruby between them, and the destination\'s own Ruby watchers do not fire off a hop.',
+      'A Ruby that bounces onward (Reflektion, a Splintered Ruby, Resonance Idol, a Candle Conduit or Conduit rune hop, '
+      + 'Ruptured Rubies) lands the Ruby\'s current stats (base plus every Ruby improvement in force) on its destination '
+      + 'and nothing else. A bounce does not count as a cast of the spell or effect: no special Ruby effect rides it (a '
+      + 'Warding Ruby\'s Ward stays on the minion it was cast on), no "Ruby cast on" watcher hears it, it never re-bounces, '
+      + 'and no cast counter counts it. A Bounce keyword pill explains this on every card that says bounce. '
+      + 'The Redirection second landing is a real cast, not a bounce, and keeps the whole Ruby.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23)', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (reverses the 2026-09-23 report below)', quote: 'for reflektion - a "bounce" is not a cast, therefore special ruby effects should not trigger on it. create a keyword pill for bounce stating that it does not count as a cast of the spell or effect' },
+      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23), SUPERSEDED 2026-12-02', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts fireOnRubyPlayed / grantRubyKeyword (the one landing primitive: the rider rides the onRubyPlayed payload as rubyKeyword); packages/core/src/effects/arena.ts rubyPlayedBounce + EffectArena.gainRubyStats(t, a, h, grantKeyword?) (the bounce body, both phases); packages/core/src/effects/factories.ts combatArena.gainRubyStats (the combat adapter honours the rider through grantShield / the keyword log); packages/sim/src/reducer.ts play-Ruby branch (the direct landing and the Redirection tail both pass def.rubyGrantKeyword)' },
     ],
     contentIds: ['k_resonance', 'warding-ruby', 'k_candleconduit'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Before the fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
+      'Conforms as of 2026-12-02 (fix/reflektion-bounce-not-cast): arena rubyPlayedBounce and the Shop Conduit hop no longer pass the '
+      + 'keyword rider; the Bounce pill is in keywordGlossary.ts. HISTORY: from 2026-09-23 to 2026-12-02 a bounce carried the Ward. Before that fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
       + 'hand-play branch, applied to the direct target only AFTER fireOnRubyPlayed had already bounced the stats on: '
       + 'a Resonance Idol hop, a Candle Conduit hop and the Redirection\'s right-most landing all carried '
       + '+1/+1 and no Ward. The keyword now rides the landing primitive as part of the Ruby\'s payload, so every '
@@ -606,7 +607,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Resonance, Prismcaster, Yazzus, a Comet charge) repeats the whole cast, rider included: under Resonance a '
       + 'Ripple lands four times, a Golden pays 4 Gold, a Splintered bounces twice, a Dark eats twice. A HOP (a '
       + 'Splintered bounce, a Resonance Idol or Candle Conduit hop, Redirection / Distillation) carries '
-      + 'the stats and the Ward rider only, never the Gold, bounce, ripple or consume.',
+      + 'the stats only (R-RUBY-01: a bounce is not a cast; the Ward rode hops until 2026-12-02), never the Gold, bounce, ripple or consume.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -1880,8 +1881,8 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-REFLEKTION-01',
     title: 'Reflektion: a Ruby cast on it bounces once to a random other friendly minion, and never chains',
     statement:
-      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats (and its Ward, on a '
-      + 'Kobold) land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
+      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats, and only its stats '
+      + '(R-RUBY-01: never a special Ruby\'s effect), land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
       + 'another Reflektion included, hears it, and neither does Lorekeeping, Rosey or any other cast counter. A Ruby that reached Reflektion as a '
       + 'bounce does not bounce on. In a fight the bounce is permanent exactly when the Ruby was. Gilded bounces twice, each to a random other '
       + 'friendly minion. Alone on the board it does nothing.',
@@ -1893,7 +1894,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     ],
     cardText: 'When a **Ruby** is cast on this, it bounces **once**.',
     contentIds: ['k_reflektion'],
-    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner.',
+    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner. Since 2026-12-02 the bounce carries no Ward (R-RUBY-01).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/reflektion.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {

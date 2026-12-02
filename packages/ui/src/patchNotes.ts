@@ -75,6 +75,11 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'A bounce is not a cast. Bounced Rubies carry their stats only.',
+        details: ['A Warding Ruby that bounces no longer gives Ward to the minion it bounces onto. Cards that bounce now show a Bounce keyword that explains this.'],
+      },
+      {
+        category: 'Systems',
         text: 'Players knocked out in the same round now share the better placement.',
         details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
       },

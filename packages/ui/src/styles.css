@@ -2202,38 +2202,38 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
 .card.deal {
   animation:
-    sddrop var(--sd-drop-ms, 480ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms)) backwards,
-    sdclatz var(--sd-rattle-ms, 320ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
-    sdclaty var(--sd-rattle-y-ms, 260ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
-    sdclatx var(--sd-rattle-x-ms, 280ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards;
+    sddrop var(--sd-drop-ms, 535ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards;
   animation-composition: replace, add, add, add;
 }
 @keyframes sdclatz {
   0%   { transform: rotate(0); animation-timing-function: ease-out; }
-  20%  { transform: rotate(var(--sd-rattle-deg, 3.5deg)); animation-timing-function: ease-in-out; }
-  45%  { transform: rotate(calc(var(--sd-rattle-deg, 3.5deg) * -0.6)); animation-timing-function: ease-in-out; }
-  70%  { transform: rotate(calc(var(--sd-rattle-deg, 3.5deg) * 0.3)); animation-timing-function: ease-in-out; }
-  88%  { transform: rotate(calc(var(--sd-rattle-deg, 3.5deg) * -0.1)); animation-timing-function: ease-in-out; }
+  20%  { transform: rotate(var(--sd-rattle-deg, 1.6deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.1)); animation-timing-function: ease-in-out; }
   100% { transform: rotate(0); }
 }
 @keyframes sdclaty {
   0%   { transform: perspective(var(--sd-persp, 700px)) rotateY(0); animation-timing-function: ease-out; }
-  20%  { transform: perspective(var(--sd-persp, 700px)) rotateY(var(--sd-rattle-y, 18deg)); animation-timing-function: ease-in-out; }
-  45%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 18deg) * -0.6)); animation-timing-function: ease-in-out; }
-  70%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 18deg) * 0.3)); animation-timing-function: ease-in-out; }
-  88%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 18deg) * -0.1)); animation-timing-function: ease-in-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateY(var(--sd-rattle-y, 10deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.1)); animation-timing-function: ease-in-out; }
   100% { transform: perspective(var(--sd-persp, 700px)) rotateY(0); }
 }
 @keyframes sdclatx {
   0%   { transform: perspective(var(--sd-persp, 700px)) rotateX(0); animation-timing-function: ease-out; }
-  20%  { transform: perspective(var(--sd-persp, 700px)) rotateX(var(--sd-rattle-x, 11deg)); animation-timing-function: ease-in-out; }
-  45%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 11deg) * -0.6)); animation-timing-function: ease-in-out; }
-  70%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 11deg) * 0.3)); animation-timing-function: ease-in-out; }
-  88%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 11deg) * -0.1)); animation-timing-function: ease-in-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateX(var(--sd-rattle-x, 6.5deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.1)); animation-timing-function: ease-in-out; }
   100% { transform: perspective(var(--sd-persp, 700px)) rotateX(0); }
 }
 @keyframes sddrop {
-  0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.09)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   10%  { opacity: 1; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
@@ -5915,7 +5915,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    for its whole stagger delay (the spring-out is scale + lift, still no opacity). `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
    backwards fill shows during the delay), visible from the drop's first frame. */
 @keyframes sddrop-glass {
-  0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.09)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   1%   { visibility: visible; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
@@ -6152,7 +6152,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   0%   { opacity: 0; transform: translateY(7%) scale(0.93); }
   20%  { opacity: 0; transform: translateY(6%) scale(0.94); }
   65%  { opacity: 1; transform: translateY(-1%) scale(1); }
-  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 18deg) * 0)) rotateX(calc(var(--sd-rattle-x, 11deg) * 0)) rotate(calc(var(--sd-rattle-deg, 3.5deg) * 0)); }
+  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0)); }
 }
 /* REBIRTH PILLAR — the soft rising flame the body re-forms out of (fx/rebirthPillar.ts spawns + removes it), behind
    the card, and the brief white-blue FLASH over it as the body lands. */

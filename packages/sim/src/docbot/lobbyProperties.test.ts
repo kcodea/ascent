@@ -210,8 +210,8 @@ describe('Doc Bot — pairing + elimination invariants (the real loop, many seed
           }
         }
       }
-      // Final placements: all assigned in 1..8. Simultaneous knockouts SHARE a placement and the ranking
-      // skips by the tie size (competition ranking): seats placed strictly better than p == p − count(p).
+      // Final placements: all assigned in 1..8. Simultaneous knockouts SHARE the BEST place their tie covers (tie-up,
+      // R-LOBBY-TIE-UP-01; standard competition ranking): seats placed strictly better than p == p − 1.
       const placements = state.seats.map((s) => s.placement);
       expect(placements.every((p) => p !== undefined && p >= 1 && p <= 8), `seed ${seed}: unplaced seat or out-of-range placement (${placements.join(',')})`).toBe(true);
       const stalemate = state.round > state.rules.maxRounds && state.seats.filter((s) => s.alive).length > 1;
@@ -220,7 +220,7 @@ describe('Doc Bot — pairing + elimination invariants (the real loop, many seed
         for (const p of placements) counts.set(p!, (counts.get(p!) ?? 0) + 1);
         for (const [p, c] of counts) {
           const better = placements.filter((q) => q! < p).length;
-          expect(better, `seed ${seed}: placement ${p} held by ${c} seat(s) must have exactly ${p - c} seats above it (got ${better})`).toBe(p - c);
+          expect(better, `seed ${seed}: placement ${p} held by ${c} seat(s) must have exactly ${p - 1} seats above it (got ${better})`).toBe(p - 1);
         }
         expect(counts.get(1), `seed ${seed}: no single winner`).toBe(1);
       }

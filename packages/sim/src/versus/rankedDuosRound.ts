@@ -21,6 +21,7 @@ import { versusOddsInput, versusSideOrEmpty } from './combat';
 import { mirrorForEnemySeat } from './mirror';
 import { hitVitals, rankedDuosRoundCap, stampVersusDamage, vitalsTotal, type VersusVitals } from './vitals';
 import type { RankedDuosTeam } from './rankedDuos';
+import { tiedKnockoutPlacement } from '../lobby/placement';
 
 /** The lobby's no-repeat window (`NO_REPEAT_ROUNDS` in lobby/runLobby.ts). */
 export const RANKED_DUOS_NO_REPEAT_ROUNDS = 3;
@@ -284,8 +285,9 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     const survivor = [...aliveIn].sort((x, y) => vitalsTotal(before.get(y)!) - vitalsTotal(before.get(x)!) || x.localeCompare(y))[0]!;
     dead = dead.filter((t) => t !== survivor);
   }
-  for (const t of dead) placed.push({ team: t, placement: aliveIn.length });
   const still = aliveIn.filter((t) => !dead.includes(t));
+  // Teams out together share the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01).
+  for (const t of dead) placed.push({ team: t, placement: tiedKnockoutPlacement(still.length) });
   if (still.length === 1) placed.push({ team: still[0]!, placement: 1 });
   else if (still.length > 1 && input.round >= RANKED_DUOS_MAX_ROUNDS) {
     [...still].sort((x, y) => vitalsTotal(after.get(y)!) - vitalsTotal(after.get(x)!) || x.localeCompare(y))

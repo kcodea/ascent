@@ -86,6 +86,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-LOBBY-TIE-UP-01',
+    title: 'Knocked out together = the BEST place the tie covers (tie-up), in every mode',
+    statement:
+      'Seats (or teams) knocked out in the same round share a placement, and it is the BEST place their tie covers: the '
+      + 'place right below everyone still in. Two out at once with six still in are both 7th and nobody is 8th; three out '
+      + 'with five in are all 6th; two out from five are both 4th (top 4); two out from three are both 2nd. A lone knockout '
+      + 'is unchanged. The wipeout guard still runs first, so a round never leaves nobody standing and 1st is never shared '
+      + 'by a knockout. One rule everywhere: the solo lobby (Ranked, Unranked, Practice), Ranked Duos (by team) and the Versus '
+      + 'group room. Before 2026-12-02 a tie took the WORST place it covered (tie-down).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties)', quote: 'we need to fix ties - they currently tie-down and we want it to tie-up' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties, scope)', quote: 'yes they should. this rule changes everywhere.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/placement.ts tiedKnockoutPlacement; lobby.ts resolveRound; runLobby.ts closeRunLobbyRound; versus/rankedDuosRound.ts; workers/versus/src/core/groupMatch.ts (commit round)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/ties-share-upper). The Versus group room and Ranked Duos take it on the next Versus worker / versus-resolve deploy.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/lobby/placement.test.ts', 'packages/sim/src/versus/rankedDuosRound.test.ts', 'workers/versus/test/groupCore.test.ts'],
+      lastVerifiedAt: '2026-12-02',
+    },
+  },
+  {
     id: 'R-RANK-03',
     title: 'Ranked: the division numerals ascend with the climb',
     statement:
@@ -6139,7 +6163,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'surviving minions, read off the one authoritative fight, capped by the lobby\x27s round cap (5 on rounds 1-3, 10 on 4-7, 15 on '
       + '8-11, 20 on 12-14, none from 15). Armor absorbs it before Health. A draw costs nobody. A player at 0 Health is knocked out: '
       + 'in a 1v1 the match ends; in a group they go to the stands as before. In a group a Copy and a ghost never take damage, but '
-      + 'their win damages the facing player; players knocked out together share the lower placement, and if every player still in '
+      + 'their win damages the facing player; players knocked out together share the best place their tie covers (R-LOBBY-TIE-UP-01), and if every player still in '
       + 'would go out in one round, the one who entered it with the most Health + Armor (then by seat) survives. The game shows it '
       + 'all exactly as the lobby does: the Health box under your hero, the rail rows (Health and Armor), the opponent block\x27s '
       + 'Health box and the round\x27s Max dmg beside its Round plate, the damage formation and Fight Recap, the spectator plates, '
@@ -9095,7 +9119,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'seats and when each went out), so every client and the server agree before a round is fought. One server call resolves '
       + 'every fight of the round, one simulation per fight. The loser of a fight takes the lobby damage (R-VERSUS-HEALTH-01; 7 hearts '
       + 'until 2026-10-26), a draw costs nobody, a copy never takes damage (damage to a copy never hurts the copied player) but its win '
-      + 'damages the facing player. Players at 0 Health after a round are out together and share the lower placement (the lobby\x27s rule for simultaneous knockouts); '
+      + 'damages the facing player. Players at 0 Health after a round are out together and share the best place their tie covers (the lobby\x27s rule for simultaneous knockouts, R-LOBBY-TIE-UP-01; the lower place until 2026-12-02); '
       + 'the last one standing is 1st. Unrated: no rank, rating, MMR or medal.',
     domain: 'foundation',
     status: 'approved',
@@ -10208,7 +10232,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANKED-DUOS-ROUND-01',
     title: 'Ranked Duos rounds follow the lobby: team pairing, ghost byes, one tag-team fight per pairing, lobby damage to the team pool, round-exact recorded boards',
     statement:
-      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the lower place; the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
+      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the best place their tie covers (R-LOBBY-TIE-UP-01); the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

@@ -269,7 +269,7 @@ function playAndCheck(seed: number, heroId: string, rounds: number): { checked: 
     for (const [, b] of fallen) { b.alive = false; b.eliminatedRound = round; }
     const standing = [...book.values()].filter((b) => b.alive).length;
     if (standing === 0) throw new Error(`${where}: a wipeout round; pick another seed`);
-    for (const [, b] of fallen) b.placement = standing + fallen.length;
+    for (const [, b] of fallen) b.placement = standing + 1; // tie-up: out together = the best place the tie covers (R-LOBBY-TIE-UP-01)
     if (standing <= 1) for (const b of book.values()) if (b.alive) b.placement = 1;
     knockouts += fallen.length;
     // The table agrees with the ledger the moment it settles.

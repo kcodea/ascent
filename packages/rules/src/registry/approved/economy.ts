@@ -398,17 +398,19 @@ export const ECONOMY_RULES: GameRule[] = [
   },
   {
     id: 'R-BALANCE-1202-02',
-    title: 'Conductor (2026-12-02): the Shout gives adjacent minions +2/+2 (was +3/+3)',
-    statement: 'Conductor\x27s Shout gives its adjacent minions +2/+2 plus the run-wide Conductor improvement (Gilded doubles the grant: +4/+4 '
-      + 'at zero). Every trigger still improves all Conductors by +3/+3 this game; that step is unchanged.',
+    title: 'Conductor (2026-12-02): the Shout gives adjacent minions +2/+2 and improves all Conductors by +2/+2; Gilded doubles both',
+    statement: 'Conductor\x27s Shout gives its adjacent minions +2/+2 plus the run-wide Conductor improvement, then improves all '
+      + 'Conductors by +2/+2 this game. Gilded doubles BOTH: the grant (+4/+4 at zero) and the improve step (+4/+4). Rune of '
+      + 'Mastery multiplies the step on top. The printed text shows the step the card really applies.',
     domain: 'economy',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (read as the adjacent grant; the improve step stays +3/+3)', quote: "reduce conductor's buff to 2/2 from 3/3" },
-      { kind: 'code', ref: 'packages/content/src/cards/set2/neutral.ts (n2_conductor battlecryConductorAdjacent attack/health 2)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (follow-up)', quote: 'Gilded conductor isn\x27t improving the improve text. Please fix. Should be 4/4 under the new values' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/neutral.ts (n2_conductor attack/health/step 2); packages/core/src/effects/arena.ts battlecryConductorAdjacent (step x golden); packages/ui/src/cardText.ts conductorText' },
     ],
     contentIds: ['n2_conductor'],
-    currentBehaviour: 'Conforms since 2026-12-02 (was +3/+3, Gilded +6/+6).',
+    currentBehaviour: 'Conforms since 2026-12-02 (was a +3/+3 grant, Gilded +6/+6, and a +3/+3 step that Gilded did not double).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {

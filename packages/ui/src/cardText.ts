@@ -1303,7 +1303,7 @@ export function conductorText(cardId: string, golden: boolean, improvement: numb
   const g = golden ? 2 : 1;
   const a = (Number(params.attack ?? 3) + improvement) * g;
   const h = (Number(params.health ?? 3) + improvement) * g;
-  const step = Number(params.step ?? 3) * reps;
+  const step = Number(params.step ?? 3) * g * reps; // Gilded doubles the step too (owner 2026-12-02)
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let i = 0;
   return src.replace(/\+\d+\/\+\d+/g, (m) => {

@@ -413,10 +413,10 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter {
   --hm-c: #62b6ff; --hm-glow: rgb(98 182 255 / 0.55);
   position: absolute; z-index: 1; pointer-events: none;
-  left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.404));
-  width: calc(var(--_board-w) * var(--hm-w, 0.20));
+  left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.364));
+  width: calc(var(--_board-w) * var(--hm-w, 0.28));
   top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-y, 0.648));
-  height: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0019)));
+  height: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0024)));
   /* A glowing LINE, not a pill: no track plate, just hairline gaps so each slot still reads. */
   display: flex; gap: max(1px, calc(var(--_board-w) * 0.0007));
   transform-origin: center;

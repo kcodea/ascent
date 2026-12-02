@@ -60,6 +60,11 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Watching a game while the player picks an Ancient now shows the choice right away.',
+        details: ['Before, the watch screen could hide the Shop and wait until the player picked.'],
+      },
+      {
+        category: 'Systems',
         text: 'Players knocked out in the same round now share the better placement.',
         details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
       },

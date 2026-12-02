@@ -6901,6 +6901,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateOverlay.test.tsx'], lastVerifiedAt: '2026-10-16' },
   },
   {
+    id: 'R-SPECTATE-ANCIENT-01',
+    title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
+    statement:
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
+      + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
+      + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
+      + 'The safety net of the choice (shown if the awakening never reaches its reveal) is armed per offer, so the fresh copy of the run a watch screen gets on every keyframe no longer restarts it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02 (spectate bug report)', quote: 'hopping into spectate during an ancient selection got caught here until the player picked an ancient' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientGate.tsx (the OPEN effect, `awakeningEntry` in ancientsFx.ts, the unmount cleanup); AncientOffer.tsx (the safety net)' },
+    ],
+    currentBehaviour: 'Fixed on 2026-12-02. Before, a gate that started in its first effect pass (the ring already settled this session, so any second awakening seen on the page) lost its timers to the StrictMode re-mount and kept the offer marked as handled: the watch screen sat in the omen, Shop row hidden and no choice, until the pick.',
+    example: 'A spectator opens a game while the player is on the Ancient choice: within a moment they see the same three Ancients the player is choosing from.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/spectateAncientPick.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-ANCIENT-PEEK-01',
     title: 'The Ancient awakening pick has the Discover Peek: hide it to read the board, return to choose',
     statement:

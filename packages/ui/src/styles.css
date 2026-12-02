@@ -404,6 +404,60 @@ canvas.spr { image-rendering: pixelated; display: block; }
   opacity: var(--bd-shadow-a, 0.72);
   transform: translate(calc(var(--bd-shadow-x, 6px) * var(--scale)), calc(var(--bd-shadow-y, 8px) * var(--scale)));
 }
+/* HAND METER (HandMeter.tsx, owner 2026-12-02): one segment per hand slot just under the board frame's bottom edge,
+   between the two bottom corner sockets. A child of the shop `.boardbg`, so it reads the art's own geometry
+   (`--_board-l/w/tt/hh`) and stays on the painted frame at any zoom, grow or window size; z1 paints it over the art
+   (`::after`). `--hm-x0/w/y` are FRACTIONS of the art box, measured off playingboard.webp (frame's outer bottom edge
+   at 0.647 of its height; corner sockets at 0.259 / 0.749 of its width). Perf: the looping pulse/blink animate only
+   opacity + transform; the colour change is a one-shot transition. */
+.handmeter {
+  --hm-c: #62b6ff; --hm-glow: rgb(98 182 255 / 0.55);
+  position: absolute; z-index: 1; pointer-events: none;
+  left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.302));
+  width: calc(var(--_board-w) * var(--hm-w, 0.404));
+  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-y, 0.6525));
+  height: calc(var(--_board-hh) * var(--hm-h, 0.0085));
+  display: flex; gap: calc(var(--_board-w) * 0.0022);
+  padding: calc(var(--_board-hh) * 0.0018); box-sizing: content-box;
+  border-radius: 999px;
+  background: rgb(36 24 12 / 0.55);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 232 190 / 0.18);
+  transform-origin: center;
+}
+.handmeter[data-level='warn'] { --hm-c: #ffd84a; --hm-glow: rgb(255 216 74 / 0.6); }
+.handmeter[data-level='high'] { --hm-c: #ff9326; --hm-glow: rgb(255 147 38 / 0.65); }
+.handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-c: #ff3d32; --hm-glow: rgb(255 61 50 / 0.75); }
+.handmeter .hm-seg {
+  flex: 1 1 0; border-radius: 999px;
+  background: rgb(255 240 215 / 0.10);
+  transition: background-color 0.22s ease, box-shadow 0.22s ease;
+}
+.handmeter .hm-seg.on {
+  background: var(--hm-c);
+  box-shadow: 0 0 calc(var(--_board-hh) * 0.008) var(--hm-glow), inset 0 1px 0 rgb(255 255 255 / 0.45);
+  animation: hmfill 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes hmfill { from { transform: scaleY(1.9); } to { transform: scaleY(1); } }
+/* The warning glow: a static red halo whose OPACITY breathes (never the shadow itself), the kwglow pattern. */
+.handmeter::before {
+  content: ''; position: absolute; inset: calc(var(--_board-hh) * -0.004); border-radius: 999px;
+  box-shadow: 0 0 calc(var(--_board-hh) * 0.02) calc(var(--_board-hh) * 0.003) var(--hm-glow);
+  opacity: 0; pointer-events: none;
+}
+/* One slot left: the halo breathes and the strip swells gently. */
+.handmeter[data-level='crit'] { animation: hmswell 1.1s ease-in-out infinite; }
+.handmeter[data-level='crit']::before { animation: hmhalo 1.1s ease-in-out infinite; }
+/* Full: a faster pulse, and the filled segments blink. */
+.handmeter[data-level='full'] { animation: hmswell 0.7s ease-in-out infinite; }
+.handmeter[data-level='full']::before { animation: hmhalo 0.7s ease-in-out infinite; }
+.handmeter[data-level='full'] .hm-seg.on { animation: hmblink 0.7s steps(1, end) infinite; }
+@keyframes hmswell { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015, 1.35); } }
+@keyframes hmhalo { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
+@keyframes hmblink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .handmeter, .handmeter::before, .handmeter .hm-seg.on { animation: none !important; }
+  .handmeter[data-level='crit']::before, .handmeter[data-level='full']::before { opacity: 0.7; }
+}
 .boardbg::after {
   background:
     linear-gradient(rgb(28 22 16 / calc(0.34 * var(--scrim, 0))), rgb(28 22 16 / calc(0.46 * var(--scrim, 0)))),

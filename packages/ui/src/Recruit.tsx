@@ -200,6 +200,8 @@ import { RiftButton } from './RiftButton';
 import { RefreshButton } from './RefreshButton';
 import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
+import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
+import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
@@ -9417,7 +9419,10 @@ export function Recruit() {
     >
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
-      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" /></div>
+      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
+        {/* The hand meter rides the board art (its geometry vars live on .boardbg). */}
+        <HandMeter count={(duosHandRun ?? run).hand.length} cap={handCap(duosHandRun ?? run)} />
+      </div>
       {/* COMBAT board layer — a second `.boardbg` painting the combat art. No clip animation of its own any
           more: it snaps in/out while the CURTAIN below fully hides the swap (see the wipe state machine).
           Tree position after `.boardbg` keeps it painting above the shop art, below every zone. */}

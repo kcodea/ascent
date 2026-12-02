@@ -9,7 +9,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatResult } from '@game/core';
-import { createLobbyRun, loadStrengthReference, parseMatchDetails, scoreBoard, type BoardCard, type BoardSnapshot, type RunState, type StrengthHistogram } from '@game/sim';
+import { ROUND_SETS_VERSION, createLobbyRun, loadStrengthReference, parseMatchDetails, scoreBoard, type BoardCard, type BoardSnapshot, type RunState, type StrengthHistogram } from '@game/sim';
 
 let hist: StrengthHistogram | null = null;
 let runHist: Array<{ avg: number; count: number }> | null = null;
@@ -37,7 +37,7 @@ vi.mock('../remoteBoards', async (importOriginal) => {
 vi.mock('./index', async (importOriginal) => ({ ...(await importOriginal<typeof import('./index')>()), STRENGTH_RUN_END_WAIT_MS: 120_000 }));
 
 import { useGame } from '../store';
-import { carriedUploadOf, finalBoardOf, shouldScoreRunEnd } from './index';
+import { carriedUploadOf, finalBoardOf, resetRoundScoring, shouldScoreRunEnd } from './index';
 import { uploadBoards, uploadRunHistory } from '../remoteBoards';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -84,6 +84,30 @@ describe('run end freezes the board strength', () => {
     expect(me.strength).toBe(want);
     expect(me.roundStrength).toEqual([{ round: 1, value: pct(scores[0]!.raw) }, { round: 2, value: pct(scores[1]!.raw) }]);
     expect(useGame.getState().lastReplay?.result.boardStrength).toBe(want);
+  }, 30_000);
+
+  it('the boards upload with their ROUND scores too: fights won or tied against the round\'s 100, for the medal draw (R-LOBBY-23)', async () => {
+    const ref = await loadStrengthReference();
+    const captured = [1, 2].map((w) => ({ ...ref.waves[String(w)]![10]!, wave: w } as BoardSnapshot));
+    hist = null; runHist = null;
+    // A round scorer that has already fought both boards: 74 and 31 of 100 won or tied.
+    const WON: Record<number, number> = { 1: 0.74, 2: 0.31 };
+    const stub = {
+      enqueue: () => {}, enqueueCarried: () => {}, enqueueAt: () => {}, carried: () => new Map(), pending: () => 0,
+      progress: () => ({ done: 0, total: 0 }), rush: () => {}, settled: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
+      scores: () => new Map([1, 2].map((w) => [w, { raw: WON[w]!, ref: ROUND_SETS_VERSION, wave: w, fights: 100 }])),
+    } as unknown as Parameters<typeof resetRoundScoring>[0];
+    resetRoundScoring(stub);
+    try {
+      await finishWith(captured, 33);
+      const uploaded = vi.mocked(uploadBoards).mock.calls[0]![0] as Array<BoardSnapshot & { roundScore?: { ref: string; wins: number } }>;
+      expect(uploaded.map((b) => [b.wave, b.roundScore])).toEqual([[1, { ref: ROUND_SETS_VERSION, wins: 74 }], [2, { ref: ROUND_SETS_VERSION, wins: 31 }]]);
+    } finally { resetRoundScoring(); }
+    // With no round scorer (every other test here) the boards go up without one.
+    vi.mocked(uploadRunHistory).mockClear(); vi.mocked(uploadBoards).mockClear();
+    await finishWith(captured, 34);
+    const plain = vi.mocked(uploadBoards).mock.calls[0]![0] as Array<BoardSnapshot & { roundScore?: unknown }>;
+    expect(plain.every((b) => b.roundScore === undefined)).toBe(true);
   }, 30_000);
 
   it('without the histogram (the SQL not run): the boards still upload with their raw scores, nothing is frozen', async () => {

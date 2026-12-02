@@ -105,6 +105,13 @@ export interface BoardSnapshot {
    *  `runStrength` (the peak cap, R-LOBBY-21, 2026-11-17). Read only by seat selection for the matchmaking band.
    *  Absent = not delivered (a server or cache from before the peak SQL) or unscored. */
   runStrengthPeak?: number;
+  /** The RUN's MID GAME STRENGTH and FINAL BOARD STRENGTH (0-100, `pool_runs.strength_mid` / `strength_final`: fights
+   *  won or tied out of 100 against 100 random boards of the same round; R-LOBBY-23, 2026-12-01), stamped like
+   *  `runStrength`. Read only by seat selection for the matchmaking band. `runStrengthMid` is absent on a run that
+   *  ended before round 9; both are absent on a run with no round scores or from a server or cache from before the
+   *  round score SQL (the band's earlier limits then judge the run). */
+  runStrengthMid?: number;
+  runStrengthFinal?: number;
   /** The skins its owner wore (skins v1, 2026-09-28): the run's recorded `cosmetics`, SCOPED to this board's
    *  hero and cards (handoff §13: only what the payload can show). Display only, never read by combat or
    *  matchmaking. Absent on every board from before skins = default art. */

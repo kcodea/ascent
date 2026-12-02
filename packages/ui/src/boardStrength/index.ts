@@ -271,6 +271,21 @@ export function finalWinsOf(runSeed: number): Record<string, MatchRoundStrength>
   return out;
 }
 
+/**
+ * YOUR OWN boards' round scores so far, by round (fights won or tied out of 100), for the upload (R-LOBBY-23): the
+ * server derives your recorded game's Mid Game and Final Board Strength from them. Only boards that were fought are
+ * here: an empty board has no entry (the server reads it as 0), and neither has a board still in the queue.
+ */
+export function ownRoundWinsOf(runSeed: number): Map<number, number> {
+  const out = new Map<number, number>();
+  if (!roundsOn) return out;
+  for (const [round, score] of roundScorer().scores(roundScoreKey(runSeed, MID_GAME_SELF))) {
+    const wins = roundWinsOf(score, round);
+    if (wins !== null) out.set(round, wins);
+  }
+  return out;
+}
+
 /** Run a finished game's remaining round scoring now, and resolve when it is done or `maxWaitMs` has passed. */
 export function roundScoresSettled(runSeed: number, maxWaitMs: number = ROUND_SCORES_RUN_END_WAIT_MS): Promise<void> {
   if (!roundsOn || !books.has(runSeed)) return Promise.resolve();
@@ -289,7 +304,7 @@ export function forgetRoundScores(runSeed: number): void {
   books.delete(runSeed);
 }
 
-/** The matchmaking band a RATED lobby draws from, by the player's medal (Platinum: none). */
+/** The matchmaking band a RATED lobby draws from, by the player's medal (Ascendant: none). */
 export function lobbyBandFor(profile: Pick<PlayerProfile, 'rank'> | null | undefined): StrengthBand | null {
   const division = profile?.rank?.position?.divisionIndex;
   return typeof division === 'number' ? strengthBandForDivision(division) : null;

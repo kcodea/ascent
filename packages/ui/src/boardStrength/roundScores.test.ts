@@ -5,7 +5,7 @@ import {
 } from '@game/sim';
 import { createStrengthScorer, type IdleDeadlineLike, type StrengthScorer } from './strengthScorer';
 import {
-  MID_GAME_SELF, finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoard, queueFinalBoards, queueMidGameBoard, queueMidGameOpponents, queueOwnBoard, roundScoreKey, roundScorer,
+  MID_GAME_SELF, finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoard, queueFinalBoards, queueMidGameBoard, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoreKey, roundScorer,
   roundScoresSettled, resetRoundScoring,
 } from './index';
 
@@ -281,6 +281,25 @@ describe("queueing a seat's final board", () => {
     expect(scorer.scores(roundScoreKey(51, MID_GAME_SELF)).size).toBe(0);
   });
 
+  it('your own round scores, for the upload: every board that was fought, by round; an empty or unfinished board has none (R-LOBBY-23)', async () => {
+    const ref = await small(2);
+    const full = await midP;
+    const { scorer, drain } = crankedScorer(ref);
+    resetRoundScoring(scorer);
+    const own = [3, 7, 8, 9, 12].map((w) => boardOf(full, w, 44));
+    for (const b of own) queueOwnBoard(61, b);
+    queueOwnBoard(61, { ...boardOf(full, 10, 44), minions: [] } as BoardSnapshot); // an empty board: never fought
+    expect(ownRoundWinsOf(61).size).toBe(0); // nothing is finished yet
+    await drain();
+    const wins = ownRoundWinsOf(61);
+    expect([...wins.keys()].sort((a, b) => a - b)).toEqual([3, 7, 8, 9, 12]);
+    for (const b of own) expect(wins.get(b.wave), `round ${b.wave}`).toBe(roundWinsOf(scoreBoard(b, ref), b.wave));
+    // Another game, and a forgotten one, have none.
+    expect(ownRoundWinsOf(62).size).toBe(0);
+    forgetRoundScores(61);
+    expect(ownRoundWinsOf(61).size).toBe(0);
+  });
+
   it('under the test runner round scoring is off until a test installs a scorer', async () => {
     const full = await midP;
     resetRoundScoring(); // no scorer installed
@@ -290,6 +309,7 @@ describe("queueing a seat's final board", () => {
     queueFinalBoards(52, null, [boardOf(full, 8, 1)]);
     expect(midGameRoundsOf(52)).toEqual({});
     expect(finalWinsOf(52)).toEqual({});
+    expect(ownRoundWinsOf(52).size).toBe(0);
     await roundScoresSettled(52, 60_000); // resolves at once: nothing was queued
     forgetRoundScores(52);
   });

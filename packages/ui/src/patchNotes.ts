@@ -135,6 +135,18 @@ export const PATCH_NOTES: PatchNote[] = [
         ],
       },
       {
+        category: 'Balance',
+        text: 'Ranked opponents are now picked by Mid Game Strength and Final Board Strength, the two numbers a game\'s results show.',
+        details: [
+          'A past game sits at your table only if both of its numbers are at or under your medal\'s limit.',
+          'Bronze: 40 and 40. Silver: 55 and 55. Gold: 70 and 70. Platinum: 80 and 85. Diamond: 90 and 95. The first number is Mid Game Strength, the second Final Board Strength.',
+          'Ascendant can meet any game.',
+          'There is no lower limit: every medal can meet weaker games.',
+          'A game that ended before round 9 has no Mid Game Strength and is picked by its Final Board Strength alone.',
+          'Practice with Opponent Rank set to a medal seats opponents the same way.',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'Game results now show Mid Game Strength and Final Board Strength, in place of Relevant Strength and Run Strength. Both count fights won.',
         details: [

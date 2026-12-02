@@ -40,6 +40,10 @@ export interface PlayerRun {
   /** The run's PEAK (`BoardSnapshot.runStrengthPeak`, R-LOBBY-21): its best real board from round 4 on. Absent = not
    *  delivered; the band's peak cap then cannot be checked and lets the run through (`runUnderPeakCap`). */
   peak?: number;
+  /** The run's MID GAME STRENGTH and FINAL BOARD STRENGTH (`BoardSnapshot.runStrengthMid` / `runStrengthFinal`,
+   *  R-LOBBY-23). With a `final` the band's round score caps judge the run; without one its earlier limits do. */
+  mid?: number;
+  final?: number;
   /** The skins the run's owner wore: the UNION of every board's scoped `cosmetics` (a card skinned on wave 9 is
    *  known to the seat from round 1). Absent for runs from before skins. */
   cosmetics?: RunCosmeticSnapshot;
@@ -209,11 +213,14 @@ export function playerRunsFrom(
     const early = snaps.find((x) => typeof x.runStrengthEarly === 'number')?.runStrengthEarly;
     const late = snaps.find((x) => typeof x.runStrengthLate === 'number')?.runStrengthLate;
     const peak = snaps.find((x) => typeof x.runStrengthPeak === 'number')?.runStrengthPeak;
+    const mid = snaps.find((x) => typeof x.runStrengthMid === 'number')?.runStrengthMid;
+    const final = snaps.find((x) => typeof x.runStrengthFinal === 'number')?.runStrengthFinal;
     runs.push({
       key, author: ordered[0]!.author ?? 'anon', heroId: ordered[0]!.heroId, snaps: ordered,
       ...(ownerId ? { ownerId } : {}), ...(cosmetics ? { cosmetics } : {}), ...(typeof strength === 'number' ? { strength } : {}),
       ...(typeof early === 'number' ? { early } : {}), ...(typeof late === 'number' ? { late } : {}),
       ...(typeof peak === 'number' ? { peak } : {}),
+      ...(typeof mid === 'number' ? { mid } : {}), ...(typeof final === 'number' ? { final } : {}),
     });
   }
   // Deterministic order — the pool's iteration order is an accident of registration, and seat selection must

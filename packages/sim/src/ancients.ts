@@ -187,8 +187,10 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  · `avengeFreeRefresh`          a hero Avenge (N) on ONE running count across BOTH phases (`tradesDeaths`, the Xerox
  *                                 Death shape): SHOP at `fireOnFriendDeath` (`ancientTradesShopDeath`); COMBAT through
  *                                 `QuestCombatMods.ancientRefreshAvenge` (`grantFreeRolls`, the free-roll carry-back). (Death)
- *  · `buyNextRefreshFree`         the reducer's minion-buy paths (`ancientTradesBuy`) set ONE pending "next Refresh costs 0"
- *                                 (`tradesNextRefreshFree`, never stacks); the `roll` branch spends it first. (Fortune)
+ *  · `buyNextRefreshFree`         the reducer's minion-buy paths (`ancientTradesBuy`) bank ONE free Refresh into
+ *                                 `RunState.freeRolls` per Shop (`tradesBuyBankedThisShop`, reset by every new Shop roll,
+ *                                 owner 2026-12-02). The pre-2026-12-02 pending flag (`tradesNextRefreshFree`) is only read
+ *                                 for saves that still carry it. (Fortune)
  *  · `minionsRallyGold`           a graft on every friendly minion (`applyRuneGrafts` in the Shop, `ancientRallyGold` for
  *                                 combat summons): "Rally: gain N Gold next turn" (`rallyGoldNextTurn`). (War)
  *  · `refreshesCastSpell`         `ancientAfterRefresh`: every Nth Refresh casts the spell through `castSpell`. (Genesis)
@@ -1678,10 +1680,11 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'avengeFreeRefresh', every: 3 }],
     },
     fortune: {
-      // "when you buy a minion, your next refresh costs 0" (owner 2026-10-02, replacing "gain a free Refresh": "this
-      // way it doesn't stack up multiple free refreshes")
-      offerText: 'When you buy a minion, your next Refresh costs 0.',
-      powerText: '{base} When you buy a minion, your next Refresh costs 0. Next Refresh free: **{tNextFree}**.',
+      // Owner 2026-12-02: "it should just add a tick of a free refresh ... it's a max of 1 free refresh per shop with a
+      // minion purchase". The first minion bought from each Shop banks one free Refresh (the same `freeRolls` count the
+      // Refresh button shows). Was (2026-10-02): "your next refresh costs 0", a separate flag the counter never showed.
+      offerText: 'The first minion you buy from each Shop gives you a free Refresh.',
+      powerText: '{base} The first minion you buy from each Shop gives you a free Refresh. Free Refreshes: **{freeRolls}**. This Shop: **{tShopBuy}**.',
       effects: [{ do: 'buyNextRefreshFree' }],
     },
     war: {
@@ -3318,9 +3321,12 @@ export interface AncientsState {
   /** ROBIN × BONDS: the marked types, in the order they were marked (one each; `'all'` = an All-types sale, which
    *  matches any typed minion). A buy of a matching minion spends the first match. Kept until used, across turns. */
   robinBonds?: (Tribe | 'all')[];
-  /** TRADESMAN × FORTUNE: a minion was bought, so the next Refresh costs 0 (owner 2026-10-02). One pending flag, never a
-   *  count: more buys while it is set add nothing. Carries across turns until a Refresh spends it. */
+  /** TRADESMAN × FORTUNE, LEGACY (2026-10-02 to 2026-12-02): the old pending "next Refresh costs 0". No longer set; a
+   *  save that still carries it spends it on its next Refresh. */
   tradesNextRefreshFree?: boolean;
+  /** TRADESMAN × FORTUNE (owner 2026-12-02): this Shop already banked its free Refresh from a minion buy. Every new Shop
+   *  roll (a Refresh or the turn-start roll) clears it, so it is at most one per Shop. */
+  tradesBuyBankedThisShop?: boolean;
   /** RE-PETE × FORTUNE: the cardIds bought since the last Discover (every card, spells included; the running count). */
   repeteBuys?: string[];
   /** RE-PETE × WAR: the live +X/+X Second Hand's minion copies gain (set at the pick, improved after each trigger). */
@@ -3832,7 +3838,8 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = text.replace('{tDeathLeft}', String(ancientTradesAvengeLeft(state, combat.friendlyDeaths ?? 0) ?? 0))
     .replace('{freeRolls}', String(Math.max(0, state.freeRolls ?? 0) + (combat.freeRefreshes ?? 0)))
     .replace('{lassoLeft}', String(tradesLassoLeft(state))).replace('{rallyGold}', String(tradesRallyGoldNow(state) + (effectOf(state, 'minionsRallyGold')?.gold ?? 0) * (combat.rallyFires ?? 0)))
-    .replace('{upgradeNow}', tradesUpgradeText(state)).replace('{tNextFree}', ancientTradesRefreshFree(state) ? 'Yes' : 'No');
+    .replace('{upgradeNow}', tradesUpgradeText(state)).replace('{tNextFree}', ancientTradesRefreshFree(state) ? 'Yes' : 'No')
+    .replace('{tShopBuy}', live(state)?.tradesBuyBankedThisShop ? 'used' : 'ready');
   // SOREN × WAR: the live +X/+X (it improves every Start of Turn). Printed twice, so every occurrence.
   text = text.split('{reclaimGain}').join(String(ancientReclaimGain(state)));
   // ROBIN: Death's live per-summon gain, Fortune / Genesis countdowns, Time's total, Bonds' marked types.
@@ -4990,17 +4997,24 @@ export function ancientTradesShopDeath(state: RunState): void {
 }
 
 /** TRADESMAN × FORTUNE: a minion was BOUGHT from the Shop (a normal buy, the Starform, a displaced body re-bought).
- *  "Your next Refresh costs 0" (owner 2026-10-02): sets ONE pending flag, right then. Already set = nothing more (it
- *  never stacks). Separate from the `freeRolls` bank. Spells, Discovers and generated cards never reach this. */
+ *  Owner 2026-12-02: the FIRST such buy from each Shop banks one free Refresh into `freeRolls` (the count the Refresh
+ *  button shows), right then; later buys from the same Shop add nothing. Spells, Discovers and generated cards never
+ *  reach this. R-ANCTRADES-02. */
 export function ancientTradesBuy(state: RunState): void {
   const a = live(state);
-  if (a && effectOf(state, 'buyNextRefreshFree')) {
-    if (!a.tradesNextRefreshFree) procAncient(state); // TRADESMAN × FORTUNE fires: the next Refresh is now free (already pending = no new fire, R-FX-ANCIENT-PROC-01)
-    a.tradesNextRefreshFree = true;
-  }
+  if (!a || !effectOf(state, 'buyNextRefreshFree') || a.tradesBuyBankedThisShop) return;
+  a.tradesBuyBankedThisShop = true;
+  state.freeRolls = (state.freeRolls ?? 0) + 1;
+  procAncient(state); // TRADESMAN × FORTUNE fires (R-FX-ANCIENT-PROC-01)
 }
 
-/** TRADESMAN × FORTUNE: is the next Refresh's 0 cost pending (the price `refreshCostOf` shows, the power text)? */
+/** TRADESMAN × FORTUNE: a new Shop was rolled (a Refresh of any kind, or the turn-start roll): its buy may bank again. */
+export function ancientTradesNewShop(state: RunState): void {
+  const a = live(state);
+  if (a?.tradesBuyBankedThisShop) a.tradesBuyBankedThisShop = false;
+}
+
+/** TRADESMAN × FORTUNE, LEGACY: a save from before 2026-12-02 may still carry the old pending 0-cost Refresh. */
 export function ancientTradesRefreshFree(state: RunState): boolean {
   return !!live(state)?.tradesNextRefreshFree && !!effectOf(state, 'buyNextRefreshFree');
 }

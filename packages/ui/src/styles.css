@@ -2175,8 +2175,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 .card.compact.dscard .wg-fill {
   background: radial-gradient(ellipse 50% 50% at 50% 47%,
     rgba(var(--wg-fill-core-rgb, 77, 163, 254), var(--wg-fill-core, 0)) 0%,
-    rgba(var(--wg-fill-core-rgb, 77, 163, 254), var(--wg-fill-core, 0)) var(--wg-fill-stop, 67%),
-    rgba(var(--wg-fill-edge-rgb, 61, 223, 255), var(--wg-fill-edge, 0.84)) 100%);
+    rgba(var(--wg-fill-core-rgb, 77, 163, 254), var(--wg-fill-core, 0)) var(--wg-fill-stop, 74%),
+    rgba(var(--wg-fill-edge-rgb, 61, 223, 255), var(--wg-fill-edge, 0.72)) 100%);
 }
 /* 2 - HEX: the honeycomb. A clear HOLE in the middle (zero honeycomb out to --wg-hex-hole, centred at --wg-hex-cy;
    owner 2026-12-02: "clear the center so the hex pattern fades to literally zero opacity"), fading in by --wg-hex-edge.

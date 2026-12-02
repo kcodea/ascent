@@ -22332,10 +22332,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "medium",
-      "unparsed": [
-        "onFriendlyAttackPlayRubies.tribe"
-      ]
+      "confidence": "high"
     },
     "setIds": [
       "set2"
@@ -22352,27 +22349,30 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "triggers": [
       {
-        "event": "onAttack",
-        "phase": "both",
-        "phaseBasis": "derived:phaseRegistry"
+        "event": "avenge",
+        "phase": "combat",
+        "phaseBasis": "derived:phaseRegistry",
+        "threshold": 3
       }
     ],
     "effects": [
       {
-        "kind": "onFriendlyAttackPlayRubies",
+        "kind": "avengeRubyStatGain",
         "amount": {
           "kind": "const",
           "plain": {
-            "count": 1
+            "attack": 2,
+            "health": 1
           }
         }
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
+      "kind": "multiply",
+      "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"

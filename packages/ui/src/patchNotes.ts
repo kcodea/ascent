@@ -64,6 +64,10 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
         text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
       },
       {

@@ -99,6 +99,12 @@ describe('the Leaderboard section (R-CUP-05)', () => {
     }
     expect(m.container.querySelectorAll('.cupb-row').length).toBe(s.rows.length);
     expect(m.container.querySelector('.cupb-row.me')!.textContent).toContain('Claudebot1');
+    // Owner round 4: the player's chosen portrait is the row art (yours always), the title sits under the name, and no
+    // hero name line remains.
+    const me = m.container.querySelector('.cupb-row.me')!;
+    expect(me.querySelector('img.cupb-portrait')).not.toBeNull();
+    expect(m.container.querySelectorAll('.cupb-row .phk-rowsub').length).toBe(0);
+    expect(m.container.querySelectorAll('.cupb-row .cupb-name').length).toBe(s.rows.length);
     expect(m.container.querySelectorAll('.cupb-step, .cupb-divider').length).toBe(0);
     const text = m.container.textContent ?? '';
     expect(text).not.toMatch(/Last week|Ties share|Every Ranked and Unranked|Prizes pay/);

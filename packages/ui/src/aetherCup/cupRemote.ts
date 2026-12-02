@@ -8,8 +8,9 @@
  * DEV SAMPLE (`localStorage['ascent.cupSample'] = '1'`, DEV builds only, like the party home's sample party): a fixed
  * sample week so the layout can be reviewed without a deployed server. A production build never reads the flag.
  */
-import { DEFAULT_AETHER_CUP, bandCutoff, bandOfRank, competitionRanks, cupWeekAt, parseCupStandings, type CupStandings } from '@game/progression';
+import { DEFAULT_AETHER_CUP, TITLES, bandCutoff, bandOfRank, competitionRanks, cupWeekAt, parseCupStandings, type CupStandings } from '@game/progression';
 import { HEROES } from '@game/sim';
+import { AVATAR_ART } from '../art';
 import { supabaseClient } from '../remoteBoards';
 import { loadSocial, useSocial } from '../socialCache';
 
@@ -53,11 +54,15 @@ export function sampleCupStandings(now: number): CupStandings {
   const pts = Array.from({ length: players }, (_, i) => Math.max(0, Math.round(31 * Math.exp(-i / 55) - rnd() * 2))).sort((a, b) => b - a);
   const ranks = competitionRanks(pts);
   const heroIds = HEROES.map((h) => h.id);
+  // Every sample player has a chosen portrait and most wear a title, like real accounts (the read returns both).
+  const portraits = AVATAR_ART.map((a) => a.id);
+  const titleIds = Object.keys(TITLES);
   const rows = pts.slice(0, ROWS).map((p, i) => {
     const rank = ranks[i]!;
     return {
       rank, userId: `sample-${i}`, author: `${names[i % names.length]}${i >= names.length ? String(i) : ''}`, discriminator: '0001',
-      avatar: null, favoriteHero: heroIds[(i * 7) % heroIds.length] ?? null, titleId: null, points: p, games: Math.max(1, Math.round(p / 1.4) + (i % 4)),
+      avatar: portraits[(i * 11 + 3) % portraits.length] ?? null, favoriteHero: heroIds[(i * 7) % heroIds.length] ?? null,
+      titleId: i % 4 === 3 ? null : titleIds[(i * 5 + 1) % titleIds.length] ?? null, points: p, games: Math.max(1, Math.round(p / 1.4) + (i % 4)),
       bandId: bandOfRank(rank, players)?.id ?? null,
     };
   });

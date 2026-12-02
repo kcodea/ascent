@@ -1256,8 +1256,9 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 - **Where you see it (R-CUP-05, R-CUP-06).** The Play page's **Ranked** tab shows the Cup strip under the mode tabs:
   one quiet line: the name, your rank with your band and prize, the time left, a Standings link. The **Leaderboard** has two sections:
   **Ranked** (Solo and Duos) and **Aether Cup**: a banner (dates, time left, your points, rank and band; the scoring rule
-  behind one info mark) over one continuous standings list, each prize band's rows wrapped by a side bracket naming the
-  band and its prize.
+  behind one info mark) over one full-width standings list in the Recent Games row style: each player's chosen portrait
+  fades across the row, the name is large with their title under it, and a thin side bracket spans each prize band with
+  its name and prize on the band's first row.
 
 Source: `supabase/migrations/2026-12-12-aether-cup.sql` (the config, `aether_cup_record`, the triggers, `aether_cup_settle`,
 `aether_cup_standings`), `supabase/migrations/2026-12-12-aether-cup-cron.sql`, `packages/progression/src/aetherCup.ts`,

@@ -18782,7 +18782,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The Leaderboard\'s tabs are Ranked and Aether Cup. Ranked holds the Solo and Duos boards, picked beside the count. Aether Cup '
       + 'shows a banner (the Cup, the week\'s dates, the time left, your points, rank and prize band; the scoring rule behind one info '
       + 'mark) over ONE continuous full-width list of the standings. Each row is the Recent Games history row (the plate, the '
-      + 'player\'s most-played hero fading across it, the band edge). A thin bracket just outside the rows\' left edge spans each '
+      + 'player\'s chosen portrait fading across it, the band edge), the name large with the player\'s title under it. A thin bracket just outside the rows\' left edge spans each '
       + 'prize band, and the band\'s name and Aether prize ride its first row. Your row is lit, or pinned at the foot when it is '
       + 'below the rows shown. No other text.',
     domain: 'foundation',

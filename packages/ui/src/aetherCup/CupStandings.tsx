@@ -6,7 +6,7 @@
  *            small info mark (the game's own hover tip, never a native tooltip).
  *   LIST     one continuous list at the banner's full width (owner round 3: "the leaderboard looks ugly being indented
  *            like that"). Each row is the Recent Games / Career history row (gameView.tsx's `.phk-row.rgp-item`: the plate,
- *            the hero art fading across it, the band edge, the type), with the player's most-played hero as the art. Each
+ *            the hero art fading across it, the band edge, the type), with the player's chosen portrait as the art and their title under the name (owner round 4). Each
  *            prize band is marked by a thin bracket line just outside the rows' left edge, spanning its rows (it belongs to
  *            the band's group, so it always spans exactly them), and its label + prize ride the band's first row. Your row
  *            is lit; below the rows shown, your standing is pinned at the foot.
@@ -15,12 +15,11 @@
  * float and the banner's sweep are transform / opacity loops.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { getHero } from '@game/sim';
 import type { CupStandingRow } from '@game/progression';
 import { AetherIcon } from '../progression/AetherIcon';
 import { PhButton, PhEmpty, PhSection } from '../partyHome/kit';
-import { heroPortrait } from '../skins/skins';
-import { displayHandle } from '../store';
+import { avatarSrc } from '../art';
+import { displayHandle, useGame } from '../store';
 import { TitleBadge } from '../titles/TitleBadge';
 import { SAMPLE_ME_ID, reloadCupStandings, useCupStandings } from './cupRemote';
 import { CUP_RULE_TIP, aetherText, bandById, opensText, timeLeftText, weekRangeText } from './cupText';
@@ -37,22 +36,30 @@ function useMinuteClock(): number {
 
 function Row({ r, mine, showOpp, tag }: { r: CupStandingRow; mine: boolean; showOpp: boolean; tag: ReactNode }) {
   const handle = displayHandle(r.author, r.discriminator ?? undefined, r.userId);
-  // The hero fade: the player's most-played hero (profiles.favorite_hero), full art, as Recent Games draws its rows.
-  const art = heroPortrait(r.favoriteHero ?? undefined, null);
+  // Owner round 4: the PLAYER'S chosen portrait is the fading art (yours always; others through "Show opponent cosmetics",
+  // the rule every other screen follows), never a hero, and the title they wear sits under the name.
   return (
     <div role="row" className={`phk-row rgp-item cupb-row${mine ? ' sel me' : ''}`} data-rank={r.rank}
-      aria-label={`Rank ${r.rank}. ${handle}${r.favoriteHero ? `, ${getHero(r.favoriteHero).name}` : ''}. ${r.points} points, ${r.games} games`}>
-      {art && <img className="phk-rowart rgp-itemart" src={art} alt="" draggable={false} decoding="async" loading="lazy" />}
+      aria-label={`Rank ${r.rank}. ${handle}. ${r.points} points, ${r.games} games`}>
+      <CupPortrait r={r} mine={mine} showOpp={showOpp} />
       <span className="rgp-ord cupb-place">{r.rank}</span>
       <span className="phk-rowwho">
-        <span className="phk-rowtitle">{shown(handle)}<TitleBadge id={mine || showOpp ? r.titleId : null} className="phl-title" /></span>
-        {r.favoriteHero && <span className="phk-rowsub">{getHero(r.favoriteHero).name}</span>}
+        <span className="phk-rowtitle cupb-name">{shown(handle)}</span>
+        <TitleBadge id={mine || showOpp ? r.titleId : null} className="cupb-title" />
       </span>
       {tag}
       <b className="cupb-pts">{r.points}</b>
       <span className="cupb-games">{r.games}</span>
     </div>
   );
+}
+
+/** The row's fading art: the player's chosen portrait. Your own reads your live pick (it may be newer than the read). A
+ *  player with no portrait (or one hidden by the cosmetics switch) shows the plate alone, never a stand-in hero. */
+function CupPortrait({ r, mine, showOpp }: { r: CupStandingRow; mine: boolean; showOpp: boolean }) {
+  const live = useGame((st) => st.playerAvatar);
+  const art = avatarSrc(mine ? (live ?? r.avatar) : showOpp ? r.avatar : null);
+  return art ? <img className="phk-rowart rgp-itemart cupb-portrait" src={art} alt="" draggable={false} decoding="async" loading="lazy" /> : null;
 }
 
 /** The rows, grouped into consecutive runs of one band (the server's order, so a group is always contiguous). */

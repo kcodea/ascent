@@ -108,7 +108,11 @@
 .cupb-place { min-width: calc(56 * var(--phu)); justify-content: center; color: var(--ph-text); }
 .cupb-group.b-top1 .cupb-place { color: #fbe6a6; }
 .cupb-row .phk-rowwho { flex: 1; }
-.cupb-row .phk-rowtitle { display: flex; align-items: center; gap: calc(8 * var(--phu)); font-size: var(--ph-t3); }
+/* Owner round 4: the name larger, the title under it (the shared TitleBadge, sized to the row). */
+.cupb-row .phk-rowwho { gap: calc(4 * var(--phu)); }
+.cupb-row .phk-rowtitle.cupb-name { font-size: calc(24 * var(--phu)); line-height: 1.1; letter-spacing: 0.01em; }
+html[data-ph-shell] .cupb-row .cupb-title { --tb-fs: var(--ph-t2); align-self: flex-start; }
+.cupb-row .cupb-portrait { object-position: 50% 25%; }
 .cupb-tag { flex: none; width: calc(240 * var(--phu)); display: inline-flex; align-items: center; justify-content: flex-end; gap: calc(8 * var(--phu)); }
 .cupb-tag .cup-prize { font-size: var(--ph-t2); }
 .cupb-pts { flex: none; width: calc(84 * var(--phu)); font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: #fbe6a6; text-align: right; text-shadow: var(--ph-shadow); font-variant-numeric: tabular-nums; }

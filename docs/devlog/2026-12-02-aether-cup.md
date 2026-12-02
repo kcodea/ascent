@@ -42,6 +42,11 @@ Owner decisions 2026-12-02 (Parts 3 and 4 of the Unranked / Aether Cup project).
   `.phk-rowart.rgp-itemart`, gamesPages.css) with the player's `profiles.favorite_hero` (their most-played hero) as the
   fade art, at full width; the bracket is an absolutely placed child of each band group just outside the rows' left edge,
   and the band's label + prize ride its first row.
+- Owner round 4 ("it should show the player's portrait they selected, not a hero, and make the player names larger with
+  their title shown too"): the fade art is the player's chosen portrait (`profiles.avatar` through `avatarSrc`; yours
+  always, from your live pick; others through "Show opponent cosmetics", like every other screen; no portrait = no art,
+  never a stand-in hero). The name is larger and the equipped title (`TitleBadge`) sits under it; the hero line is gone.
+  The standings read already returned `avatar` and `titleId`; the DEV sample now fills both.
 - Motion: one-shot entrances; the crystal's float and the plate's light sweep are transform / opacity loops (the test
   pins every looped keyframe to those two properties).
 

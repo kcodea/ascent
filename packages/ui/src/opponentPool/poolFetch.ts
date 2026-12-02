@@ -38,8 +38,17 @@
  * (`strength_peak`), the loader stamps it on each board (`runStrengthPeak`), and seat selection refuses a run over
  * the cap at every widening step; a server from before that SQL delivers no peak, and the cap then cannot be checked
  * (`runUnderPeakCap`).
+ *
+ * THE ROUND SCORE CAPS (R-LOBBY-23, 2026-12-01): a band with a `midCap` / `finalCap` (every medal below Ascendant)
+ * also sends `p_mid_cap` / `p_final_cap`, and the server judges every run that has a Final Board Strength by those
+ * two alone (supabase/migrations/2026-12-11-round-score-bands.sql); a run without one is still judged by the older
+ * arguments, which are sent as before. Before the owner runs that SQL the RPC has neither argument, PostgREST answers
+ * "function not found", and the session drops ONLY the two round caps (`PoolFetchSession.roundCapsMissing`), tried
+ * before every older fallback: the draw is then exactly the one of before. Each delivered row carries the two scores
+ * (`strength_mid`, `strength_final`), the loader stamps them on each board (`runStrengthMid`, `runStrengthFinal`),
+ * and seat selection applies the same rule (`runInStrengthBand`).
  */
-import { MIN_RUN_WAVES, OPPONENT_SEATS, runLongEnough, bandSteps, runUnderOverallCap, runUnderPeakCap, runWavesCover, seatableRuns, type BoardSnapshot, type StrengthBand } from '@game/sim';
+import { MIN_RUN_WAVES, OPPONENT_SEATS, runLongEnough, bandSteps, hasRoundCaps, runUnderHardCaps, runWavesCover, seatableRuns, type BoardSnapshot, type StrengthBand } from '@game/sim';
 import type { SetId } from '@game/content';
 import type { PoolFetch, PoolRun } from './poolLoader';
 import { poolPatchArg } from './poolPatch';
@@ -61,7 +70,11 @@ export interface SampleRow { run_key: string; author: string; user_id: string | 
   strength_early?: number | string | null;
   strength_late?: number | string | null;
   /** The run's PEAK (R-LOBBY-21); absent before the 2026-11-24 peak SQL, null = unscored. */
-  strength_peak?: number | string | null }
+  strength_peak?: number | string | null;
+  /** The run's Mid Game and Final Board Strength (R-LOBBY-23); absent before the 2026-12-11 round score SQL, null =
+   *  no round scores (and `strength_mid` alone null on a run that ended before round 9). */
+  strength_mid?: number | string | null;
+  strength_final?: number | string | null }
 export interface SampleArgs {
   p_limit: number; p_set: string; p_patch_prefix: string | null; p_exclude_user: string | null;
   /** The matchmaking band (R-LOBBY-09). Only sent once the server has it (`PoolFetchSession.bandsMissing`). */
@@ -75,6 +88,10 @@ export interface SampleArgs {
   /** The band's peak cap (R-LOBBY-21): runs whose peak is above it are not drawn. Only sent once the server has it
    *  (`PoolFetchSession.peakCapsMissing`). */
   p_peak_cap?: number;
+  /** The band's Mid Game and Final Board caps (R-LOBBY-23): a run with a Final Board Strength is drawn by these two
+   *  alone. Only sent once the server has them (`PoolFetchSession.roundCapsMissing`). */
+  p_mid_cap?: number;
+  p_final_cap?: number;
 }
 export interface LightRow { author: string | null; hero_id: string; seed: number | null; wave: number; user_id: string | null; set_id: string | null }
 export interface ApiError { code?: string; message: string }
@@ -104,8 +121,10 @@ export interface PoolFetchOptions {
  *  `capsMissing`: the RPC takes no overall cap yet (the 2026-10-09 caps SQL has not been run), so the cap is not sent
  *  this session and holds client-side only (seat selection, R-LOBBY-15).
  *  `peakCapsMissing`: the RPC takes no peak cap yet (the 2026-11-24 peak SQL has not been run), so it is not sent this
- *  session (R-LOBBY-21). */
-export interface PoolFetchSession { rpcMissing: boolean; bandsMissing?: boolean; splitBandsMissing?: boolean; capsMissing?: boolean; peakCapsMissing?: boolean }
+ *  session (R-LOBBY-21).
+ *  `roundCapsMissing`: the RPC takes no Mid Game / Final Board cap yet (the 2026-12-11 round score SQL has not been
+ *  run), so they are not sent this session and every run is drawn by the older arguments (R-LOBBY-23). */
+export interface PoolFetchSession { rpcMissing: boolean; bandsMissing?: boolean; splitBandsMissing?: boolean; capsMissing?: boolean; peakCapsMissing?: boolean; roundCapsMissing?: boolean }
 
 /** PostgREST's "no such function" (schema cache miss), Postgres' undefined_function, or a bare 404. */
 export function isMissingFunction(error: ApiError | null | undefined): boolean {
@@ -161,8 +180,18 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
       const capped = !!splitArgs && typeof band?.overallCap === 'number' && !session.capsMissing && !session.splitBandsMissing;
       const cappedArgs: SampleArgs = splitArgs ? (capped ? { ...splitArgs, p_strength_cap: band!.overallCap } : splitArgs) : base;
       const peaked = !!splitArgs && typeof band?.peakCap === 'number' && !session.peakCapsMissing && !session.capsMissing && !session.splitBandsMissing;
-      const args: SampleArgs = peaked ? { ...cappedArgs, p_peak_cap: band!.peakCap } : cappedArgs;
+      const peakArgs: SampleArgs = peaked ? { ...cappedArgs, p_peak_cap: band!.peakCap } : cappedArgs;
+      const rounded = !!splitArgs && hasRoundCaps(band) && !session.roundCapsMissing && !session.peakCapsMissing && !session.capsMissing && !session.splitBandsMissing;
+      const args: SampleArgs = rounded
+        ? { ...peakArgs, ...(typeof band!.midCap === 'number' ? { p_mid_cap: band!.midCap } : {}), ...(typeof band!.finalCap === 'number' ? { p_final_cap: band!.finalCap } : {}) }
+        : peakArgs;
       let res = await api.sample(args, signal);
+      if (res.error && rounded && isMissingFunction(res.error)) {
+        // The RPC takes no round score caps yet (R-LOBBY-23 SQL not run): drop them for the session and ask for the
+        // same band the earlier way. That server delivers no round scores, so seat selection judges the same way.
+        session.roundCapsMissing = true;
+        res = await api.sample(peakArgs, signal);
+      }
       if (res.error && peaked && isMissingFunction(res.error)) {
         // The RPC takes no peak cap yet (R-LOBBY-21 SQL not run): drop it for the session and ask for the same band and
         // overall cap without it.
@@ -198,17 +227,20 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
         const early = strengthOfRow(r.strength_early);
         const late = strengthOfRow(r.strength_late);
         const peak = strengthOfRow(r.strength_peak);
+        const mid = strengthOfRow(r.strength_mid);
+        const final = strengthOfRow(r.strength_final);
         byKey.set(r.run_key, {
           key: r.run_key, ownerId: r.user_id, waves: r.wave_count, snaps: Array.isArray(r.boards) ? r.boards : [],
           ...(strength !== undefined ? { strength } : {}),
           ...(early !== undefined ? { early } : {}), ...(late !== undefined ? { late } : {}),
           ...(peak !== undefined ? { peak } : {}),
+          ...(mid !== undefined ? { mid } : {}), ...(final !== undefined ? { final } : {}),
         });
       }
       // Enough runs to seat a table (or nothing narrower to ask for): stop widening. Only runs under the overall cap
-      // count (R-LOBBY-15, and under the peak cap, R-LOBBY-21): before the caps SQL the server delivers over-cap runs
-      // that seat selection will refuse.
-      const seatable = [...byKey.values()].filter((r) => runUnderOverallCap(r, opts.band) && runUnderPeakCap(r, opts.band));
+      // count (R-LOBBY-15, and under the peak cap, R-LOBBY-21; the round score caps for a run they judge, R-LOBBY-23):
+      // before the caps SQL the server delivers over-cap runs that seat selection will refuse.
+      const seatable = [...byKey.values()].filter((r) => runUnderHardCaps(r, opts.band));
       if (session.bandsMissing || !steps[i] || seatableRuns(seatable.map(ownerOfRun)) >= OPPONENT_SEATS) break;
     }
     if (!session.rpcMissing) return { runs: [...byKey.values()], path: 'rpc', ...(opts.band && !session.bandsMissing ? { widenings } : {}) };

@@ -39,6 +39,10 @@ export interface RankedDuosSoloRow {
   strength_late: number | null;
   /** The run's PEAK (R-LOBBY-21). Absent from a server before 2026-11-24-strength-peak-cap.sql. */
   strength_peak?: number | null;
+  /** The run's Mid Game and Final Board Strength (R-LOBBY-23). Absent from a server before
+   *  2026-12-11-round-score-bands.sql. */
+  strength_mid?: number | null;
+  strength_final?: number | null;
   /** Every board of the run (`BoardSnapshot[]`), whole (R-LOBBY-08). */
   boards: unknown[] | null;
 }
@@ -135,6 +139,7 @@ export async function handleRankedDuosSeat(
     soloRuns.push({
       key: r.run_key, ownerId: r.user_id, author: r.author ?? 'anon', heroId,
       strength: num(r.strength), early: num(r.strength_early), late: num(r.strength_late), peak: num(r.strength_peak),
+      mid: num(r.strength_mid), final: num(r.strength_final),
     });
   }
   const duo = new Map<string, RankedDuosDuoRow>();

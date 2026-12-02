@@ -127,8 +127,8 @@ import { goldClockOf, goldClockReading, pinMedalAtStart } from './goldClock';
 import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced, withAnnounced } from './announcerSlice';
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
-import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueMidGameOpponents, queueOwnBoard, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
-import { STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
+import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
+import { ROUND_SETS_VERSION, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
@@ -2052,6 +2052,10 @@ function commitResolvedAction(
         // scoring to finish behind the unlocked screen and then go up once, complete (`sendBoards`), so the game is
         // scored like anyone else's instead of being left unscored.
         const lateBoards = scoreInFull && strengthScorer.pending(strengthSeed) > 0;
+        // THE ROUND SCORES (R-LOBBY-23): each of your boards' fights won or tied against its round's 100, read now
+        // (the run-end record below drops them). They ride the board upload; the server derives the recorded game's
+        // Mid Game and Final Board Strength, which is what a medal's table is drawn by.
+        const roundWins = ownRoundWinsOf(strengthSeed);
         const carriedAtCap = new Map(strengthScorer.carried(strengthSeed));
         if (!lateBoards) strengthScorer.forget(strengthSeed);
         // The frozen numbers: each round's percentile against the pool's boards as it stands now, and the run's
@@ -2066,7 +2070,8 @@ function commitResolvedAction(
           const carriedUpload = scoreInFull && lastCaptured ? carriedUploadOf(lastCaptured.wave, carried) : null;
           void uploadBoards(fresh.map((b) => {
             const score = scores.get(b.wave);
-            const scored = score ? { ...b, strengthScore: score } : b;
+            const wins = b.minions.length > 0 ? roundWins.get(b.wave) : undefined;
+            const scored = { ...b, ...(score ? { strengthScore: score } : {}), ...(wins !== undefined ? { roundScore: { ref: ROUND_SETS_VERSION, wins } } : {}) };
             return carriedUpload && lastCaptured && b.wave === lastCaptured.wave ? { ...scored, strengthCarried: carriedUpload } : scored;
           }), unratedLobby ? { unrated: true } : undefined);
         };

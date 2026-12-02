@@ -61,6 +61,26 @@ import type { PracticeRank } from '../state';
  * whose weighted strength is over 80 is never seated in a Platinum lobby, over 90 never in a Diamond lobby; exactly
  * the cap is allowed. Being bands, they also leave an unscored run out (R-LOBBY-20), and a cap alone has nothing to
  * widen: a table the capped runs cannot fill takes generated seats. Ascendant has no band: the whole pool.
+ *
+ * THE ROUND SCORE CAPS (owner 2026-12-01, R-LOBBY-23: "And then we will use these two scores to redo matchmaking ranks
+ * bronze through ascendant", then "use this draft" of the table below). A recorded game now carries the two numbers
+ * the recap shows: its MID GAME STRENGTH (the average of its round 7, 8 and 9 boards' fights won or tied out of 100
+ * against 100 random boards of the same round) and its FINAL BOARD STRENGTH (the same count for its last board, or its
+ * round 15 board when it went past round 15); `runRoundScoresOf` (boardStrength.ts) is the definition and
+ * `pool_runs.strength_mid` / `strength_final` the stored numbers. A band carries a `midCap` and a `finalCap`, and a
+ * game WITH a Final Board Strength is judged by those two ALONE: over either cap it is never seated in that medal's
+ * lobby (exactly the cap is in), under both it is in, whatever its older ratings say.
+ *
+ *     Bronze 40 / 40   Silver 55 / 55   Gold 70 / 70   Platinum 80 / 85   Diamond 90 / 95   Ascendant: no limit
+ *
+ * - There is no floor: every medal can meet the weakest games.
+ * - A game that ended before round 9 has no Mid Game Strength and is judged on its Final Board Strength alone.
+ * - The caps are HARD, like the overall and peak caps: no widening step moves them, and a table the capped games
+ *   cannot fill takes generated seats.
+ * - A game with NO Final Board Strength yet (uploaded by a version from before the round scores, or not yet
+ *   re-scored after the round sets were redrawn) is judged by the EARLIER limits (the score band, the overall cap and
+ *   the peak cap, all still on the band), so no version mix leaves a game unjudged or empties a table. Once every live
+ *   game carries its round scores those earlier limits decide nothing.
  */
 export interface StrengthBand {
   min: number;
@@ -74,6 +94,13 @@ export interface StrengthBand {
   /** The PEAK cap (R-LOBBY-21): a run whose best real board from round 4 on ranks above it is outside the band, at
    *  every widening step (the cap never widens). Absent = no cap (Platinum up, and a band saved before 2026-11-17). */
   peakCap?: number;
+  /** The MID GAME cap (R-LOBBY-23): a run whose Mid Game Strength is above it is outside the band (the cap never
+   *  widens). Read only for a run that has a Final Board Strength (`runJudgedByRoundScores`). Absent = no cap (a band
+   *  saved before 2026-12-01). */
+  midCap?: number;
+  /** The FINAL BOARD cap (R-LOBBY-23): a run whose Final Board Strength is above it is outside the band (the cap never
+   *  widens). Absent = no cap (a band saved before 2026-12-01). */
+  finalCap?: number;
 }
 
 /** A run's ratings as the pool delivers them: the weighted `strength` (R-LOBBY-12, what "Game strength" shows) and the
@@ -81,7 +108,13 @@ export interface StrengthBand {
 export interface RunStrengths { strength?: number | null; early?: number | null; late?: number | null;
   /** The run's PEAK (`pool_runs.strength_peak`): its best real board percentile from round 4 on. Absent / null = not
    *  delivered (a server, hub or cache from before the peak SQL). */
-  peak?: number | null }
+  peak?: number | null;
+  /** The run's MID GAME STRENGTH (`pool_runs.strength_mid`, 0..100, R-LOBBY-23). Null on a run that ended before
+   *  round 9; absent / null too when the run has no round scores. */
+  mid?: number | null;
+  /** The run's FINAL BOARD STRENGTH (`pool_runs.strength_final`, 0..100, R-LOBBY-23). Absent / null = the run has no
+   *  round scores (or a server, hub or cache from before the round score SQL): the earlier limits judge it. */
+  final?: number | null }
 
 const finiteOrNull = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -116,22 +149,23 @@ export function matchScoreOf(run: RunStrengths, weight: number | null | undefine
 }
 
 export const STRENGTH_BANDS: Readonly<Record<RankMedal, StrengthBand | null>> = Object.freeze({
-  Bronze: { min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90 },
-  Silver: { min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90 },
-  Gold: { min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90 },
-  Platinum: { min: 0, max: 100, overallCap: 80 },
-  Diamond: { min: 0, max: 100, overallCap: 90 },
+  Bronze: { min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 },
+  Silver: { min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 },
+  Gold: { min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90, midCap: 70, finalCap: 70 },
+  Platinum: { min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 },
+  Diamond: { min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 },
   Ascendant: null,
 });
 
-/** One band as a label: `"10-30"`, with the early weight as `/e80`, the overall cap as `/c60` and the peak cap as
- *  `/p90` when it has them; `"*"` = uncapped. */
+/** One band as a label: `"10-30"`, with the early weight as `/e80`, the overall cap as `/c60`, the peak cap as
+ *  `/p90`, the Mid Game cap as `/m40` and the Final Board cap as `/f40` when it has them; `"*"` = uncapped. */
 export const bandVersionLabel = (b: StrengthBand | null | undefined): string =>
-  (b ? `${b.min}-${b.max}${typeof b.earlyWeight === 'number' ? `/e${earlyWeightPct(b.earlyWeight)}` : ''}${typeof b.overallCap === 'number' ? `/c${b.overallCap}` : ''}${typeof b.peakCap === 'number' ? `/p${b.peakCap}` : ''}` : '*');
+  (b ? `${b.min}-${b.max}${typeof b.earlyWeight === 'number' ? `/e${earlyWeightPct(b.earlyWeight)}` : ''}${typeof b.overallCap === 'number' ? `/c${b.overallCap}` : ''}${typeof b.peakCap === 'number' ? `/p${b.peakCap}` : ''}${typeof b.midCap === 'number' ? `/m${b.midCap}` : ''}${typeof b.finalCap === 'number' ? `/f${b.finalCap}` : ''}` : '*');
 
 /** The band TABLE as a version string, read off `STRENGTH_BANDS` itself (2026-10-03, the Balance Report regime
- *  stamp): `"B0-20/e100/c40/p90 S10-30/e80/c60/p90 G10-50/e60/c75/p90 P0-100/c80 D0-100/c90 A*"` today (`*` = an uncapped null band, `/eN` = the
- *  early weight in percent, `/cN` = the overall cap, R-LOBBY-15, `/pN` = the peak cap, R-LOBBY-21). Any threshold or weight change changes the string, so a run stamped with it names the exact bands it
+ *  stamp): `"B0-20/e100/c40/p90/m40/f40 S10-30/e80/c60/p90/m55/f55 G10-50/e60/c75/p90/m70/f70 P0-100/c80/m80/f85 D0-100/c90/m90/f95 A*"` today (`*` = an uncapped null band, `/eN` = the
+ *  early weight in percent, `/cN` = the overall cap, R-LOBBY-15, `/pN` = the peak cap, R-LOBBY-21, `/mN` and `/fN` =
+ *  the Mid Game and Final Board caps, R-LOBBY-23). Any threshold or weight change changes the string, so a run stamped with it names the exact bands it
  *  was matched under, with no version number to forget. */
 export const STRENGTH_BANDS_VERSION: string = (Object.entries(STRENGTH_BANDS) as [RankMedal, StrengthBand | null][])
   .map(([medal, b]) => `${medal.charAt(0)}${bandVersionLabel(b)}`)
@@ -204,7 +238,40 @@ export function runUnderPeakCap(run: Pick<RunStrengths, 'peak'>, band: StrengthB
   return peak === null || peak <= cap;
 }
 
-/** Is a RUN inside the band? Its weighted strength must be at or under the band's overall cap (R-LOBBY-15,
+/** Does the band carry a round score cap (R-LOBBY-23)? */
+export const hasRoundCaps = (band: StrengthBand | null | undefined): boolean =>
+  typeof band?.midCap === 'number' || typeof band?.finalCap === 'number';
+
+/** Is this run judged by the band's ROUND SCORE caps (R-LOBBY-23) instead of the earlier limits? Only when the band
+ *  has such a cap AND the run carries a Final Board Strength: a run without one (uploaded before the round scores, or
+ *  delivered by a server, hub or cache from before 2026-12-11-round-score-bands.sql) keeps the earlier limits. */
+export function runJudgedByRoundScores(run: Pick<RunStrengths, 'final'>, band: StrengthBand | null | undefined): boolean {
+  return hasRoundCaps(band) && finiteOrNull(run.final) !== null;
+}
+
+/** Is a run at or under the band's Mid Game and Final Board caps (R-LOBBY-23)? Exactly a cap is under it. A run with
+ *  no Mid Game Strength (it ended before round 9) is judged on its Final Board Strength alone; a run with no Final
+ *  Board Strength is not judged here at all (true: see `runJudgedByRoundScores`). SQL twin: the `case` at the head of
+ *  the picking block of `pool_runs__pick` (supabase/migrations/2026-12-11-round-score-bands.sql). */
+export function runUnderRoundCaps(run: Pick<RunStrengths, 'mid' | 'final'>, band: StrengthBand | null | undefined): boolean {
+  const final = finiteOrNull(run.final);
+  if (!band || final === null) return true;
+  if (typeof band.finalCap === 'number' && Number.isFinite(band.finalCap) && final > band.finalCap) return false;
+  const mid = finiteOrNull(run.mid);
+  return !(typeof band.midCap === 'number' && Number.isFinite(band.midCap) && mid !== null && mid > band.midCap);
+}
+
+/** Is a run under every HARD cap of the band, the ones no widening step moves? The round score caps for a run they
+ *  judge (R-LOBBY-23), otherwise the overall cap (R-LOBBY-15) and the peak cap (R-LOBBY-21). The pool fetch counts
+ *  only these runs when it decides whether a band still has to widen. */
+export function runUnderHardCaps(run: RunStrengths, band: StrengthBand | null | undefined): boolean {
+  if (runJudgedByRoundScores(run, band)) return runUnderRoundCaps(run, band);
+  return runUnderOverallCap(run, band) && runUnderPeakCap(run, band);
+}
+
+/** Is a RUN inside the band? A run with a Final Board Strength is judged by the band's Mid Game and Final Board caps
+ *  ALONE (R-LOBBY-23, `runUnderRoundCaps`). Any other run keeps the earlier limits, as follows.
+ *  Its weighted strength must be at or under the band's overall cap (R-LOBBY-15,
  *  `runUnderOverallCap`), its peak at or under the band's peak cap (R-LOBBY-21, `runUnderPeakCap`), AND its match score for the band's early weight (R-LOBBY-13, `matchScoreOf`) inside min..max,
  *  checked in exact integers (score x 100 against min x 100 .. max x 100, as the SQL's exact numeric does). An
  *  UNSCORED run (no weighted `strength`) is OUTSIDE every band since strength v2 (owner ruling 2026-11-16: "Unscored
@@ -213,6 +280,8 @@ export function runUnderPeakCap(run: Pick<RunStrengths, 'peak'>, band: StrengthB
  *  `pool_runs__pick` (supabase/migrations/2026-11-23-strength-v2.sql). */
 export function runInStrengthBand(run: RunStrengths, band: StrengthBand | null): boolean {
   if (!band) return true;
+  // R-LOBBY-23: a run with a Final Board Strength is judged by the band's two round score caps alone.
+  if (runJudgedByRoundScores(run, band)) return runUnderRoundCaps(run, band);
   if (finiteOrNull(run.strength) === null) return false;
   if (!runUnderOverallCap(run, band) || !runUnderPeakCap(run, band)) return false;
   const s = matchScore100(run, band.earlyWeight);
@@ -234,8 +303,9 @@ export function duoRunInStrengthBand(run: RunStrengths, band: StrengthBand | nul
   return s >= band.min * 100 && s <= band.max * 100;
 }
 
-/** Does the band carry a HARD cap (the overall cap or the peak cap)? Such a band never widens to "no band". */
-const hasHardCap = (b: StrengthBand | null | undefined): boolean => typeof b?.overallCap === 'number' || typeof b?.peakCap === 'number';
+/** Does the band carry a HARD cap (the overall cap, the peak cap or a round score cap)? Such a band never widens to
+ *  "no band". */
+const hasHardCap = (b: StrengthBand | null | undefined): boolean => typeof b?.overallCap === 'number' || typeof b?.peakCap === 'number' || hasRoundCaps(b);
 const scoreBandOpen = (b: StrengthBand): boolean => b.min <= 0 && b.max >= 100;
 
 /** One widening step: each capped side of min..max moves `BAND_WIDEN_STEP` outwards; the early weight, the overall
@@ -250,6 +320,8 @@ export function widenBand(band: StrengthBand | null): StrengthBand | null {
   if (typeof band.earlyWeight === 'number') next.earlyWeight = band.earlyWeight;
   if (typeof band.overallCap === 'number') next.overallCap = band.overallCap;
   if (typeof band.peakCap === 'number') next.peakCap = band.peakCap;
+  if (typeof band.midCap === 'number') next.midCap = band.midCap;
+  if (typeof band.finalCap === 'number') next.finalCap = band.finalCap;
   return scoreBandOpen(next) && !hasHardCap(next) ? null : next;
 }
 
@@ -312,4 +384,4 @@ export function strengthSeatTierOf(strength: number | null | undefined): number 
 export const OPPONENT_SEATS = 7;
 
 export const sameBand = (a: StrengthBand | null | undefined, b: StrengthBand | null | undefined): boolean =>
-  (a ?? null) === (b ?? null) || (!!a && !!b && a.min === b.min && a.max === b.max && a.earlyWeight === b.earlyWeight && a.overallCap === b.overallCap && a.peakCap === b.peakCap);
+  (a ?? null) === (b ?? null) || (!!a && !!b && a.min === b.min && a.max === b.max && a.earlyWeight === b.earlyWeight && a.overallCap === b.overallCap && a.peakCap === b.peakCap && a.midCap === b.midCap && a.finalCap === b.finalCap);

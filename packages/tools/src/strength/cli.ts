@@ -18,6 +18,9 @@
  *                packages/tools/.cache (never committed, never read by the game).
  *  measure --v2  the live window under the v2 rules: carry-forward ranking, the drift alarm, the peak-cap table.
  *  validate      v2 board percentiles against real lobby fights (who actually won).
+ *  roundscores   fight every recorded board of rounds 1 to 15 against the 100 random boards of its round and write
+ *                the SQL an OWNER applies (the round score migration with the backfill inside); then what each medal
+ *                can seat under the Mid Game and Final Board caps (R-LOBBY-23). `--all` scores every game.
  *
  * Nothing here writes to the backend.
  */
@@ -33,6 +36,7 @@ import {
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
 import { backfillV2, buildReferenceV2, measureV2, validate, buildRoundSets } from './cliV2';
+import { roundScores } from './roundScoresCli';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
 
@@ -305,7 +309,8 @@ if (cmd === 'fetch') {
   if (!v2) { console.error('`ref` needs --v2: it builds a candidate reference in the tool cache'); process.exit(1); }
   await buildReferenceV2();
 } else if (cmd === 'roundsets') await buildRoundSets();
+else if (cmd === 'roundscores') await roundScores(process.argv.includes('--all'));
 else if (cmd === 'backfill') await backfillV2();
 else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
-else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|backfill|measure [--v2]|validate>'); process.exit(1); }
+else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|roundscores [--all]|backfill|measure [--v2]|validate>'); process.exit(1); }

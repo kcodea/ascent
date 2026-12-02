@@ -324,6 +324,44 @@ export function midGameStrengthOf(rounds: readonly { round: number; value: numbe
   return Math.min(100, Math.max(0, Math.floor(sum / byRound.size + 0.5)));
 }
 
+/** One recorded board of a run, as the matchmaking scores read it: its round, how many minions it fields, and its
+ *  round score (fights won or tied out of 100 against its round's set; null = not scored against the current sets). */
+export interface RunRoundBoard { round: number; minions: number; wins: number | null }
+
+/**
+ * A RECORDED GAME's two matchmaking scores (owner 2026-12-01, R-LOBBY-23: "we will use these two scores to redo
+ * matchmaking ranks bronze through ascendant"), from its boards in the order the pool serves them (the first board of
+ * a round is the one that counts):
+ *
+ * - `final`, its FINAL BOARD STRENGTH: the round score of its last board, or of its round 15 board when it went past
+ *   round 15 (`finalBoardRoundOf`), exactly as the recap scores your own seat.
+ * - `mid`, its MID GAME STRENGTH: the average of its round 7, 8 and 9 scores (`midGameStrengthOf`); null when the
+ *   game has no board on one of those rounds (it ended before round 9, or an old recording has a hole there).
+ *
+ * An empty board scores 0 and is never fought. The game has NO scores at all (both null) when the board `final` reads
+ * is missing, or when any board the two numbers read (rounds 7, 8, 9 and the final one) fields minions and is not
+ * scored: a half-scored game is never judged on the half it has. SQL twin: `pool_round_scores()`
+ * (supabase/migrations/2026-12-11-round-score-bands.sql); roundScoreBands.db.test.ts holds the two equal.
+ */
+export function runRoundScoresOf(boards: readonly RunRoundBoard[]): { mid: number | null; final: number | null } {
+  const none = { mid: null, final: null };
+  const first = new Map<number, RunRoundBoard>();
+  for (const b of boards) if (Number.isInteger(b.round) && b.round >= 1 && !first.has(b.round)) first.set(b.round, b);
+  if (!first.size) return none;
+  const finalRound = finalBoardRoundOf(Math.max(...first.keys()));
+  const winsAt = (round: number): number | null | undefined => {
+    const b = first.get(round);
+    if (!b) return undefined;
+    if (!(b.minions > 0)) return 0;
+    return typeof b.wins === 'number' && Number.isInteger(b.wins) && b.wins >= 0 && b.wins <= 100 ? b.wins : null;
+  };
+  const final = winsAt(finalRound);
+  const mids = MID_GAME_ROUNDS.map((round) => ({ round, value: winsAt(round) }));
+  if (final === undefined || final === null || mids.some((m) => m.value === null)) return none;
+  const have = mids.filter((m): m is { round: number; value: number } => typeof m.value === 'number');
+  return { mid: have.length === MID_GAME_ROUNDS.length ? midGameStrengthOf(have) : null, final };
+}
+
 /** The PLAIN mean of a run's per-board percentiles, rounded (null with none). This was the run's average until the
  *  round weighting (2026-09-30); the run now uses `runWeightedAverageOf`. Kept for the measure tool's before/after. */
 export function runAverageOf(percentiles: readonly (number | null | undefined)[]): number | null {

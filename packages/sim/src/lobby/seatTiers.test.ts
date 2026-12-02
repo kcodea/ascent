@@ -72,8 +72,8 @@ describe('strong runs per table', () => {
   });
 
   it('no rank leans toward stronger runs: Platinum and Diamond only carry a cap (no floor), Ascendant has no band', () => {
-    expect(STRENGTH_BANDS.Platinum).toEqual({ min: 0, max: 100, overallCap: 80 });
-    expect(STRENGTH_BANDS.Diamond).toEqual({ min: 0, max: 100, overallCap: 90 });
+    expect(STRENGTH_BANDS.Platinum).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
+    expect(STRENGTH_BANDS.Diamond).toEqual({ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 });
     expect(STRENGTH_BANDS.Ascendant).toBeNull();
   });
 

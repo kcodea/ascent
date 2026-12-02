@@ -93,6 +93,8 @@ export interface PoolParams {
   p_early_weight?: number | null;
   p_strength_cap?: number | null;
   p_peak_cap?: number | null;
+  p_mid_cap?: number | null;
+  p_final_cap?: number | null;
 }
 export interface PoolDigestRow {
   run_id: number;

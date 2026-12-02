@@ -413,7 +413,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter {
   /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
      --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
-  --hm-dk: #3f86ec; --hm-c: #2a8cff; --hm-lt: #a6e4ff; --hm-glow: rgb(140 205 255 / 0.55);
+  --hm-dk: #5a9cf2; --hm-c: #4ea2ff; --hm-lt: #bdecff; --hm-glow: rgb(140 205 255 / 0.55);
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
   width: calc(var(--_board-w) * var(--hm-w, 0.40));

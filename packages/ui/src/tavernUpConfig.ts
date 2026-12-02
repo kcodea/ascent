@@ -35,6 +35,10 @@ export interface TavernUpConfig {
   pipY: number;
   /** Pips size (× the art-true fit to the base's slots). */
   pipS: number;
+  /** Lit pips GLOW (owner 2026-12-02): blur radius (px) of the halo around each lit pip. 0 = no glow. */
+  pipGlowBlur: number;
+  /** Lit pips glow strength (0-1 opacity of the halo). */
+  pipGlowAlpha: number;
   /** Per-tier pip overrides — nudge x/y (design px) + size (×) for EACH tier's arc on top of the global pip
    *  seat above, so a single tier can be aligned independently. Tier 7 reuses tier 6. */
   pip1X: number; pip1Y: number; pip1S: number;
@@ -106,6 +110,8 @@ const DEFAULTS: TavernUpConfig = {
   pipX: -0.5,
   pipY: -7.5,
   pipS: 1,
+  pipGlowBlur: 5,
+  pipGlowAlpha: 0.85,
   pip1X: -44, pip1Y: 21, pip1S: 1, pip2X: -37.5, pip2Y: 7, pip2S: 1, pip3X: -27, pip3Y: 0, pip3S: 1,
   pip4X: -15.5, pip4Y: 0, pip4S: 1, pip5X: -5.5, pip5Y: 0, pip5S: 1, pip6X: 0, pip6Y: 0, pip6S: 1,
   costX: 50,
@@ -144,6 +150,8 @@ export const TVB_RANGES: Record<Exclude<keyof TavernUpConfig, 'glowColor'>, [num
   pipX: [-40, 40, 0.5],
   pipY: [-40, 40, 0.5],
   pipS: [0.7, 1.3, 0.005],
+  pipGlowBlur: [0, 20, 0.5],
+  pipGlowAlpha: [0, 1, 0.01],
   pip1X: [-80, 80, 0.5], pip1Y: [-80, 80, 0.5], pip1S: [0.5, 1.8, 0.005],
   pip2X: [-80, 80, 0.5], pip2Y: [-80, 80, 0.5], pip2S: [0.5, 1.8, 0.005],
   pip3X: [-80, 80, 0.5], pip3Y: [-80, 80, 0.5], pip3S: [0.5, 1.8, 0.005],
@@ -185,6 +193,8 @@ export const TVB_DESC: Record<keyof TavernUpConfig, string> = {
   pipX: 'Tier pips — nudge the whole pip arc horizontally (design px) onto the stone’s slots.',
   pipY: 'Tier pips — nudge the pip arc vertically (design px).',
   pipS: 'Tier pips — size of the pip arc (× the art-true fit).',
+  pipGlowBlur: 'Lit pips glow — how far the halo spreads around each lit pip (px). 0 = no glow.',
+  pipGlowAlpha: 'Lit pips glow — how strong the halo is.',
   pip1X: 'Tier 1 pip — nudge x.', pip1Y: 'Tier 1 pip — nudge y.', pip1S: 'Tier 1 pip — size (×).',
   pip2X: 'Tier 2 pip — nudge x.', pip2Y: 'Tier 2 pip — nudge y.', pip2S: 'Tier 2 pip — size (×).',
   pip3X: 'Tier 3 pip — nudge x.', pip3Y: 'Tier 3 pip — nudge y.', pip3S: 'Tier 3 pip — size (×).',
@@ -259,6 +269,8 @@ export function applyTavernUpVars(): void {
   root.setProperty('--tvb-pip-x', String(cfg.pipX));
   root.setProperty('--tvb-pip-y', String(cfg.pipY));
   root.setProperty('--tvb-pip-s', String(cfg.pipS));
+  root.setProperty('--tvb-pip-glow-blur', `${cfg.pipGlowBlur}px`);
+  root.setProperty('--tvb-pip-glow-a', String(cfg.pipGlowAlpha));
   root.setProperty('--tvb-pip1-x', String(cfg.pip1X)); root.setProperty('--tvb-pip1-y', String(cfg.pip1Y)); root.setProperty('--tvb-pip1-s', String(cfg.pip1S));
   root.setProperty('--tvb-pip2-x', String(cfg.pip2X)); root.setProperty('--tvb-pip2-y', String(cfg.pip2Y)); root.setProperty('--tvb-pip2-s', String(cfg.pip2S));
   root.setProperty('--tvb-pip3-x', String(cfg.pip3X)); root.setProperty('--tvb-pip3-y', String(cfg.pip3Y)); root.setProperty('--tvb-pip3-s', String(cfg.pip3S));

@@ -1700,6 +1700,15 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
   transform: translateX(-50%);
 }
 .tvbwrap .tvb-pips.on { display: block; }
+/* LIT PIPS GLOW (owner 2026-12-02): a soft halo hugging each lit pip's own shape. The pip art is the lit arc itself, so a
+   drop-shadow of its alpha glows every segment and nothing else. STATIC (never animated): one paint, no loop. The
+   colour runs DEEP blue hugging the pip, fading out to a LIGHTER blue (owner 2026-12-02): the tight deep shadow goes
+   first, then the wide light one, which (filters chain) haloes the deep one too. Size/strength are the 🍺 tuner's
+   "Lit pips" dials (fallbacks mirror DEFAULTS). */
+.tvbwrap .tvb-pips.on {
+  filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
+          drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
+}
 /* The GEM GLOW — a circular halo hugging the gem. NOT the diamond's drop-shadow-of-the-art construction:
    a drop-shadow halo is CLIPPED at its element box (and the mask coverage ends there too), so any real blur
    floods the box and reads as a SQUARE — padding only makes a bigger square. The gem is a circle, so the
@@ -2169,10 +2178,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
 .card.deal {
   animation:
-    sddrop var(--sd-drop-ms, 480ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 71ms)) backwards,
-    sdclatz var(--sd-rattle-ms, 320ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 71ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
-    sdclaty var(--sd-rattle-y-ms, 260ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 71ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
-    sdclatx var(--sd-rattle-x-ms, 280ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 71ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards;
+    sddrop var(--sd-drop-ms, 480ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 320ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 260ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 280ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms) + var(--sd-drop-ms, 480ms) * 0.7) backwards;
   animation-composition: replace, add, add, add;
 }
 @keyframes sdclatz {

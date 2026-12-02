@@ -50,7 +50,7 @@ export interface ShopDealConfig {
 export const SD_DEFAULTS: ShopDealConfig = {
   enabled: true,
   fadeOutMs: 50,
-  staggerMs: 71,
+  staggerMs: 45,
   dropMs: 480,
   dropPx: 14,
   startScale: 0.09,

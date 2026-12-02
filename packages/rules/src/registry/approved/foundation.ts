@@ -18724,4 +18724,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '500 games 100, 185, 288, 382 and 462.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
+  {
+    id: 'R-EQUIP-RAIL-HOVER-01',
+    title: 'The Equipment picker stays open while the pointer travels to it',
+    statement:
+      'Hovering the Equipment slot opens its picker, and it stays open while the pointer moves from the slot to the '
+      + 'options and between them, anywhere in the slot and picker area. It closes only after the pointer has left that '
+      + 'area for a short moment, or on a press elsewhere.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: "equipment's mouseover to swap between them is weirdly hard to do, it loses its tracking really easily and makes it so hard to navigate the equipment, please fix." },
+      { kind: 'code', ref: 'packages/ui/src/equipRailHover.ts useEquipRailHover (StatusBar.tsx; the open state is the `eqr-open` class, styles.css)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

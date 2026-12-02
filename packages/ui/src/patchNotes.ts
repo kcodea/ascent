@@ -56,6 +56,20 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-02',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
+        details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     changes: [
       {

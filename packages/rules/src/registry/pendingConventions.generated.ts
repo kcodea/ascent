@@ -386,7 +386,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'rally' family · 55 cards",
     "statement": "All 55 'rally' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "63 effect factories across 55 cards dispatch through the 'rally' presentation family, all on the single trigger 'onAttack' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "62 effect factories across 55 cards dispatch through the 'rally' presentation family, all on the single trigger 'onAttack' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Beev: \"When a Beast attacks, give it and this +2/+1.\" · Members: Beev · Bloodmoon Alpha · Echohorn · Hawkus · Kong · Packstrider · Raven · Sunmane · War Colt · Neptus · Chimerus · Chorus Engine · … and 43 more",
     "example": "Beev follows the 'rally' convention — its trigger fires on onAttack. its printed numbers double when the card is gilded.",
     "contentIds": [

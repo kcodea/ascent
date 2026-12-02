@@ -111,3 +111,25 @@ export function prefersReducedMotion(): boolean {
 if (import.meta.env?.DEV && typeof window !== 'undefined') {
   (window as unknown as { __ancients?: unknown }).__ancients = { playGateDemo };
 }
+
+/** A WATCH SCREEN's run: `spectatorRunOf` (versus/spectate.ts) names it `spectate:<game>:<seat>`, live lobby and Versus. */
+export function isWatchScreenRun(run: { runId?: string }): boolean {
+  return typeof run.runId === 'string' && run.runId.startsWith('spectate:');
+}
+
+/**
+ * HOW THE AWAKENING OPENS ON THIS SCREEN (R-SPECTATE-ANCIENT-01, owner report 2026-12-02: "hopping into spectate during
+ * an ancient selection got caught here until the player picked an ancient"). The player's awakening is a chain of
+ * LOCAL beats (the meter sweeps to full, the ring flashes, `markRingSettled`, then the omen, the eruption and the
+ * panels, and only then the choice), and the Shop row steps back the moment it starts. A spectator who joins while the
+ * choice is already open saw none of it, so their screen goes straight to the choice, as every other open decision
+ * (a Discover, a Quest pick, a hero-power pick) shows to the stands at once.
+ *  · `reveal`: open at the choice now. A watch screen whose first look at this offer found it already open.
+ *  · `full`:   the whole awakening, once the ring has settled (the player, and a spectator who watched it awaken).
+ *  · `wait`:   not yet (the ring is still filling).
+ * Pure; `joinedOpenSeq` is the offer that was already open when this screen first showed the run (null: none was).
+ */
+export function awakeningEntry(a: { watching: boolean; offerSeq: number; joinedOpenSeq: number | null; ringSettled: number }): 'reveal' | 'full' | 'wait' {
+  if (a.watching && a.joinedOpenSeq === a.offerSeq) return 'reveal';
+  return a.ringSettled >= a.offerSeq ? 'full' : 'wait';
+}

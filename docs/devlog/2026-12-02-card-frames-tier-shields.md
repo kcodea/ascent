@@ -131,6 +131,13 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   flicker floor `pulseMin` 0.81 -> 0.93 and `shardAlpha` 0.52 -> 0.6; that changes the look, so execute.avif and its still
   were re-captured (`VITE_PERF_BENCH=1 npm run build:web` with an 8 GB heap, then `capture.mjs --only execute`).
 
+- **Smaller tribe gems, bigger minions** (owner: "i want to adjust them so they arent peaking out the sides as much, so i can
+  increase the size of the entire minion across the board"): gem `scale` 1 -> 0.8 (`minionFrames.json`, side and Taunt
+  gems, silver and gilded), which makes the drawn oval 3.8% narrower and the shield 3.9%. The global Card size
+  (`--card-scale`, layoutConfig.ts + every CSS fallback) goes 0.75 -> 0.78 (+4%), so a framed minion is as wide as
+  before with a bigger frame and art inside. Every card grows, spells included. The Taunt shield body shrank with its
+  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

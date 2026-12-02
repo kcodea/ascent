@@ -286,7 +286,7 @@ html[data-touch-ui][data-phone-zoom] .fr-details-toggle { padding: calc(14 * var
 /* Zoomed phone: the build label is on the title only (in a game it crowds the rail's corner). */
 html[data-touch-ui][data-phone-zoom] .version { display: none; }
 /* Zoomed phone: minions a little larger in their rows, still inside the felt with the desktop gaps. */
-html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) { --cw: calc(var(--ch-base) * var(--card-scale, 0.75) * 0.752 * 1.06); --ccw: calc(var(--cw) * 0.85); --gap-tighten: 0.3; }
+html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) { --cw: calc(var(--ch-base) * var(--card-scale, 0.78) * 0.752 * 1.06); --ccw: calc(var(--cw) * 0.85); --gap-tighten: 0.3; }
 /* Zoomed phone: the lobby rail's names and Health a size up. */
 html[data-touch-ui][data-phone-zoom] .lobbyrail { --lby-name-size: 2.05; --lby-hp-size: 1.9; }
 
@@ -505,7 +505,7 @@ html[data-touch-ui][data-page-scale], html[data-touch-ui][data-page-scale] body 
    The rune tablet at the forge's own card size, the cards its reward grants beside it, the whole row enlarged as one
    like the card Inspect. The tablet is a picture here (its Pick button is the gold pill below), never a second tap. */
 html[data-touch-ui] .inspect-card.rune-inspect { gap: calc(24 * var(--u, 1px)); transform: translateY(-8%); animation: none;
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * 1.29); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85); }
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.78) * 1.29); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85); }
 html[data-touch-ui] .rune-inspect .rune-inspect-tablet { display: flex; pointer-events: none; }
 html[data-touch-ui] .rune-inspect .rune-inspect-rewards { display: flex; gap: calc(16 * var(--u, 1px)); align-items: center; }
 html[data-touch-ui] .rune-inspect .rune-inspect-rewards .card.plated { margin-inline: calc(var(--ccw) * (var(--plate-scale, 1.5) - 1) / 2); }

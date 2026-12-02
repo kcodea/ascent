@@ -31,7 +31,7 @@ export interface LayoutVarDef {
 
 /** The full set of tunable knobs, in panel order. */
 export const LAYOUT_VARS: LayoutVarDef[] = [
-  { key: 'cardScale', cssVar: '--card-scale', label: 'Card size', group: 'Global', min: 0.5, max: 1.6, step: 0.01, def: 0.75, fmt: 'mul' },
+  { key: 'cardScale', cssVar: '--card-scale', label: 'Card size', group: 'Global', min: 0.5, max: 1.6, step: 0.01, def: 0.78, fmt: 'mul' },
   { key: 'uiScale', cssVar: '--ui-scale', label: 'UI chrome', group: 'Global', min: 0.5, max: 1.6, step: 0.01, def: 0.96, fmt: 'mul' },
   // Fine-scale the board backdrop art (its height on `.boardbg`) so the painted frame lines up with the (fixed
   // 16:9) UI when you swap in new board art — 1 = art scaled to the stage height.

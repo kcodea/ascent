@@ -74,7 +74,7 @@
   --vs-seat-k: 1.6;
   --vsb-k: 0.72;
   --vsb-s: calc(var(--vsb-k) / var(--vs-seat-k));
-  --vsb-ccw: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--vsb-k) * 0.752 * 0.85);
+  --vsb-ccw: calc(var(--ch-base) * var(--card-scale, 0.78) * var(--vsb-k) * 0.752 * 0.85);
   --vsb-zoom: 2; }
 /* THE GRADE: a static vignette over the backdrop (gradients only, no blur, no animation). It dims the busy arena so
    the cards read first, keeps a soft pool of light on the two seats, and darkens the floor the hand rests on. */
@@ -94,7 +94,7 @@
 .vspcard > .vspcard-hold { position: absolute; left: 50%; top: 11.4%; translate: -50% 0; }
 .vspcard-hold {
   --vspcard-k: var(--vs-seat-k, 1.6);
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--vspcard-k)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.78) * var(--vspcard-k)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
   --plate-k: var(--vspcard-k);
   position: relative; display: grid; place-items: center;
 }

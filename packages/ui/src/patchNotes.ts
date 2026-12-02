@@ -129,6 +129,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
           'A darker shadow runs round the inside of every frame.',
           'The Execute aura sits a little lower on the card and is a little stronger.',
+          'Tribe gems are smaller, and every card is a little bigger.',
         ],
       },
     ],

@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mount, type Mounted } from './renderedText.mount';
 import { SummaryGem } from './SummaryGem';
+import { sfx } from './sfx';
 
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; });
@@ -39,6 +40,7 @@ describe('the Summary gem', () => {
 
   it('once the fight is over it is ready, labelled Summary, and a press opens it', () => {
     const onSummary = vi.fn();
+    const pulse = vi.spyOn(sfx, 'pulse').mockImplementation(() => undefined);
     ui = mount(<SummaryGem ready onSummary={onSummary} />);
     const btn = ui.container.querySelector<HTMLButtonElement>('button.sumgem.ready')!;
     expect(btn.disabled).toBe(false);
@@ -51,6 +53,8 @@ describe('the Summary gem', () => {
     expect(btn.hasAttribute('title')).toBe(false);
     act(() => { btn.click(); });
     expect(onSummary).toHaveBeenCalledTimes(1);
+    expect(pulse).toHaveBeenCalledTimes(1); // the End Combat gem's sound
+    pulse.mockRestore();
   });
 
   it('glows with the Skip recipe only when ready, on opacity alone', () => {

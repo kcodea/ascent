@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { publicArt } from './phoneArt';
 import { TIER_MOTES } from './Card';
+import { sfx } from './sfx';
 
 /** The Tier 6 medallion's motes (the side billow and the top stream), in yellow. */
 const MOTES = TIER_MOTES[6] ?? [];
@@ -27,7 +28,8 @@ export const SummaryGem = memo(function SummaryGem({ ready, onSummary }: {
       type="button"
       className={`sumgem${ready ? ' ready' : ''}`}
       disabled={!ready}
-      onClick={onSummary}
+      // The End Combat gem's press sound (owner 2026-12-02: "at the same sound that the return to shop gem makes").
+      onClick={() => { sfx.pulse(); onSummary(); }}
       aria-label="Combat summary"
     >
       {/* Mounted only while lit, so its loops (opacity + transform only) never run during the fight. */}

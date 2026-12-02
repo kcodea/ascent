@@ -4294,18 +4294,18 @@ describe('PvE course + record (@game/sim)', () => {
 
   it('Armor: per-hero starting values (a balance dial) carry into the run', () => {
     // A strong power tends to carry less armor. Values as of the 2026-08-17 per-hero rebalance pass.
-    expect(getHero('warden').armor).toBe(11);
-    expect(getHero('soren').armor).toBe(10);
-    expect(getHero('cassen').armor).toBe(13);
-    expect(getHero('darah').armor).toBe(18);
-    expect(getHero('hermithank').armor).toBe(9); // Tradesman
-    expect(getHero('nadja').armor).toBe(15); // owner balance 2026-11-01: 17 -> 15
-    expect(getHero('robin').armor).toBe(5); // owner balance 2026-11-06: 4 -> 5
-    expect(getHero('indy').armor).toBe(12);
+    expect(getHero('warden').armor).toBe(21);
+    expect(getHero('soren').armor).toBe(20);
+    expect(getHero('cassen').armor).toBe(23);
+    expect(getHero('darah').armor).toBe(28);
+    expect(getHero('hermithank').armor).toBe(19); // Tradesman
+    expect(getHero('nadja').armor).toBe(25); // owner balance 2026-11-01: 17 -> 15
+    expect(getHero('robin').armor).toBe(15); // owner balance 2026-11-06: 4 -> 5
+    expect(getHero('indy').armor).toBe(22);
     // …and the registry value is what the RUN actually starts with, not a separate constant.
     const s = createRun(1, 'indy');
-    expect(s.armor).toBe(12);
-    expect(s.maxArmor).toBe(12);
+    expect(s.armor).toBe(22);
+    expect(s.maxArmor).toBe(22);
   });
 
   it('Armor absorbs a loss before Resolve; overflow chips Resolve', () => {

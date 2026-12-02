@@ -212,6 +212,21 @@ describe('settlementParity with Aether on (2026-10-18)', () => {
     expect(settlementParity(aetherResult({ ...practice, aether: { base: 0, placement: 0, total: 0 }, aetherBalance: 0 }))).toBe(true);
     expect(settlementParity(aetherResult({ ...practice, aether: { base: 50, placement: 0, total: 50 }, aetherBalance: 50 }))).toBe(false);
   });
+  it('Spectate pays for a watched ranked game only, and never a 1st place bonus on its own (owner 2026-12-01)', () => {
+    const xp = xpForSettlement({ mode: 'spectate', placement: null, comeback: false });
+    const afterXp = xpReaching(21);
+    const watch = (runId: string, aether: { base: number; placement: number; total: number }) => aetherResult({
+      mode: 'spectate', runId, placement: null, xp, cratesAwarded: 0, crateIds: [], aether, aetherBalance: aether.total,
+      before: { lifetimeXp: afterXp - xp.total, level: levelOfXp(afterXp - xp.total) }, after: { lifetimeXp: afterXp, level: levelOfXp(afterXp) },
+    });
+    const duel = 'watch:versus:22222222-0000-4000-8000-000000000001';
+    expect(settlementParity(watch('watch:lobby:run-1', { base: 100, placement: 0, total: 100 }))).toBe(true);
+    expect(settlementParity(watch('watch:lobby:run-1', { base: 100, placement: 100, total: 200 }))).toBe(true);
+    expect(settlementParity(watch('watch:lobby:run-1', { base: 0, placement: 0, total: 0 }))).toBe(true); // a retune to 0, or an old server
+    expect(settlementParity(watch('watch:lobby:run-1', { base: 0, placement: 100, total: 100 }))).toBe(false);
+    expect(settlementParity(watch(duel, { base: 0, placement: 0, total: 0 }))).toBe(true);
+    expect(settlementParity(watch(duel, { base: 100, placement: 0, total: 100 }))).toBe(false);
+  });
   it('the level-crate rule still binds a result with no Aether (the switch was off)', () => {
     const afterXp = xpReaching(21);
     const off = okResult({ before: { lifetimeXp: afterXp - 160, level: levelOfXp(afterXp - 160) }, after: { lifetimeXp: afterXp, level: 21 }, unlockedTitles: [], cratesAwarded: 0, crateIds: [] });

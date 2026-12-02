@@ -1407,6 +1407,7 @@ function groupLobbyInputFor(raw: VersusGroupMatchRaw, seat: VersusGroupSeat, run
     entering: versusEnteringFor<VersusGroupSeat>(raw.id),
     complete: raw.phase === 'complete',
     pairing: groupPairingAt(raw, run.wave),
+    ...(isRankedDuosRaw(raw) ? { rankedDuos: true } : {}), // the Duos cap lift: 2 teams (R-LOSS-CAP-LIFT-01)
     ...(isDuosRaw(raw) ? {
       duos: {
         first: duosFirstAt(raw, run.wave),

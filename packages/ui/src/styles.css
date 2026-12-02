@@ -1967,14 +1967,14 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
 .btn.go { background: var(--acc); color: #fff; border-color: var(--acc-dk); box-shadow: 0 4px 0 var(--acc-dk); padding: 7px 20px; font-size: 14px; font-weight: 800; }
 .btn.go svg { color: #fff; }
 .btn.go:disabled { box-shadow: none; }
-.row { flex: none; height: var(--ch); display: flex; gap: calc(22px * var(--scale) / 0.745 * var(--gap-tighten, 1)); justify-content: center; align-items: center; }
+.row { flex: none; height: var(--ch); display: flex; --row-gap: calc(22px * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); justify-content: center; align-items: center; }
 /* Layout Lab (dev) — per-row card spacing. Layout-only (`gap`), so it's combat-safe (spaces the combat units
    too) and falls back to the shipped 22px; absent in production. The hand spaces via overlap (see below).
    The tuned px is authored at the owner's ~0.745 desktop scale, so `* --scale / 0.745` keeps desktop identical
    while the gap shrinks WITH the cards on a phone (raw px left 22px gaps between ~0.3-scale cards → the 7th
    warband minion fell off the board). */
-.zone[data-zone='tavern'] .row { gap: calc(var(--z-shop-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); }
-.row.warband { gap: calc(var(--z-wb-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); }
+.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.row.warband { --row-gap: calc(var(--z-wb-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
 /* Hand: a fixed fan pinned to the bottom edge, its lower half tucked behind the
    Embers/Hero/Resolve status bar; a hovered card pops up over the bar to read in full.
    The whole zone is a wide (mostly invisible) drop band so buying still works when empty. */
@@ -5939,8 +5939,11 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    here at its new slot (to the RIGHT of whatever it summoned). So `.unit.reborn` is a RE-ENTRY, not an
    in-place flicker: the slot opens and the card pops back in with the blue Rise glow. Soft spirit cues
    (`sfx.rebornShatter` on the death, `sfx.rebornSummon` here) fire from the replay — no board shake. */
-.unit.reborn { z-index: 14; animation: summonexpand 0.4s ease; }
-.unit.reborn .card { width: var(--cw); animation: risepop 0.7s ease forwards; }
+/* COMBAT SMOOTHNESS (owner 2026-12-01): the body's slot is HELD open from its death to its return (the replay's
+   `risingHeld` ghost), so the return must NOT regrow the slot from zero: that collapsed it for one frame (its
+   neighbours jumped ~65px) and slid them back out. It reappears in place; the card's own pop carries the return. */
+.unit.reborn { z-index: 14; }
+.unit.reborn .card { width: var(--unit-w, var(--cw)); animation: risepop 0.7s ease forwards; }
 /* REBIRTH — THE DEATH → RETURN (owner 2026-09-26: the first return "is pretty terrible when it dies and comes back";
    the reference is Rise's return, kept clean and tasteful). All one-shot, transform/opacity only, every duration
    divided by --combat-speed like the beat holds:
@@ -6085,9 +6088,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 @keyframes venomflash { 0%, 100% { filter: none; } 42% { filter: brightness(1.22) drop-shadow(0 0 13px rgba(255, 51, 70, 0.95)); } }
 @keyframes venomburst { 0% { opacity: 0.9; transform: scale(0.94); } 100% { opacity: 0; transform: scale(1.34); } }
 
-/* in-combat summon — the new minion pops in */
-.unit.summoned .card { animation: summonpop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes summonpop { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
 /* Ascend (transform: Tara→Taragosa, Spirit Pup→Worgen) — the NEW card pops in under the flash bloom (fired by
    onAscend). Overshoot peak ≈ 1.32 mirrors the owner-tuned `ascendPresets` overshoot (0.32); the swap itself is
    masked by the pixi flash, so the card starts small and bounces to full. */
@@ -6335,11 +6335,18 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 /* Death timings divide by `--combat-speed` (set from the speed slider in Recruit). The beat holds that gate
    these already divide by combatSpeed, but these CSS values were FIXED seconds — so above ~1.31x the unit was
    unmounted mid-animation and the card blinked out. `--death-dur` inherits to the .card rules below. */
-.unit.dying { --death-dur: calc(0.32s / var(--combat-speed, 1)); animation: dyingcollapse var(--death-dur) ease forwards; z-index: 1; }
-.unit.dying .card { width: var(--cw); animation: dyingpop var(--death-dur) ease forwards; }
+/* COMBAT SMOOTHNESS (owner + Mike 2026-12-01, recorded before/after at 60fps):
+   - `--death-hold`: a plain death waits a beat after the killing hit before it plays, so the hit reads first
+     ("certain things die right away… holding for a moment before the death animation");
+   - the card keeps the UNIT's width (`--unit-w`, the compact card) and is centred on its slot, so it shrinks where it
+     stood. Pinned to the full-size `--cw` and left-aligned, it drifted ~80px sideways as the slot closed, under its
+     neighbour, and the slot jumped 24px wider on the first frame;
+   - the slot closes exactly one ROW gap (`--row-gap`), never a hard-coded 22px that overshot and ticked back. */
+.unit.dying { --death-dur: calc(0.32s / var(--combat-speed, 1)); --death-hold: calc(0.14s / var(--combat-speed, 1)); animation: dyingcollapse var(--death-dur) ease var(--death-hold) both; z-index: 1; }
+.unit.dying .card { width: var(--unit-w, var(--cw)); flex: none; margin-left: calc((100% - var(--unit-w, var(--cw))) / 2); animation: dyingpop var(--death-dur) ease var(--death-hold) both; }
 @keyframes dyingcollapse {
-  from { width: var(--cw); margin-right: 0; }
-  to { width: 0; margin-right: -22px; }
+  from { width: var(--unit-w, var(--cw)); margin-right: 0; }
+  to { width: 0; margin-right: calc(-1 * var(--row-gap, 22px)); }
 }
 @keyframes dyingpop {
   0% { transform: scale(1); opacity: 1; }
@@ -6350,7 +6357,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    flex slot is HELD (no collapse) since the body re-forms right there on the reborn beat. Its blue spirit
    burst (fired by the aura tracker at this same moment) carries the drama instead. */
 .unit.dying.rising { animation: none; }
-.unit.dying.rising .card { width: var(--cw); animation: dyingfade var(--death-dur) ease forwards; }
+.unit.dying.rising .card { animation: dyingfade var(--death-dur) ease var(--death-hold) both; }
 /* A Rise ATTACKER dying to retaliation: hold the fade while GSAP pulls the unit back to its slot
    (~0.34s: 0.1s contact hold + 0.24s pull, see useCombatReplay), so it fades at HOME, not mid-lunge. */
 .unit.dying.rising.returning .card { animation: dyingfade var(--death-dur) ease calc(0.3s / var(--combat-speed, 1)) both; }
@@ -6358,24 +6365,32 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    over it (pixiFx.deathrattle). Reuses the Rise fade. The slot collapse (board reflow) is DELAYED until the
    skull BURSTS (~0.38s = pixiFx's pop + hold) so neighbours don't slide in to fill the gap until the
    explosion — the slot holds full width while the skull pops, then collapses on the burst. */
-.unit.dying.dr .card { width: var(--cw); animation: dyingfade var(--death-dur) ease forwards; }
+.unit.dying.dr .card { animation: dyingfade var(--death-dur) ease var(--death-hold) both; }
 .unit.dying.dr { animation-delay: calc(0.38s / var(--combat-speed, 1)); }
 /* A Deathrattle ATTACKER that died mid-lunge (`dying dr returning`): GSAP pulls it home (~0.34s), THEN the
    skull fires at `landed` and pops+bursts (~another 0.38s). Hold the card's fade AND the slot reflow through
    all of that, so the skull plays in the unit's OWN slot and neighbours don't slide in until it bursts. */
-.unit.dying.dr.returning .card { width: var(--cw); animation: dyingfade var(--death-dur) ease calc(0.6s / var(--combat-speed, 1)) both; }
+.unit.dying.dr.returning .card { animation: dyingfade var(--death-dur) ease calc(0.6s / var(--combat-speed, 1)) both; }
 .unit.dying.dr.returning { animation-delay: calc(0.72s / var(--combat-speed, 1)); }
 /* A launchOnDeath sprayer (Fel Spikes) sprays for SECONDS after death — `holdecho` CANCELS its slot-collapse
    entirely (the card still fades in place, above) so its slot stays FULL through the whole spray. Its invisible
    ghost then holds that slot for every wave beat; the survivors slide in ONCE, when the ghost is finally
    dropped after the last volley — never sliding in early and reversing (owner report 2026-08-21). */
 .unit.dying.dr.holdecho { animation: none; }
+/* A death that ENDS IN A SUMMON never closes its slot (owner ruling 2026-12-01, Cleave aside): `holdslot` (set by the
+   replay when a summon lands in this body's place) keeps the slot full while the card fades, and the summon that
+   follows takes it over in place (`.unit.summoned.inslot`), so the row never closes and snaps back open. */
+.unit.dying.holdslot { animation: none; }
+/* A held slot that is RELEASED (a sprayer's ghost after its last volley, a held body whose hold ends without a summon)
+   CLOSES like a death instead of vanishing in one frame (R-COMBAT-GHOST-CLOSE-01): the replay keeps the invisible ghost
+   one more beat with `ghostleave`. */
+.unit.ghostleave { animation: dyingcollapse calc(0.32s / var(--combat-speed, 1)) ease forwards; }
 /* A PLAIN ATTACKER (no Rise, no Deathrattle — e.g. a REBORN unit's true death) that died mid-lunge
    (`dying returning`): GSAP pulls it home (~0.34s), then it SOFT-FADES in its own slot (dyingfade, no bouncy
    pop), and the slot reflow is held so neighbours don't slide in until it's home. Unlike the Deathrattle
    variant above there is NO skull to read after landing, so the fade starts AS IT LANDS (0.36s) instead of
    waiting the DR skull's ~0.38s — that idle pause was ~260ms of dead air on every attacker trade. */
-.unit.dying.returning .card { width: var(--cw); animation: dyingfade var(--death-dur) ease calc(0.36s / var(--combat-speed, 1)) both; }
+.unit.dying.returning .card { animation: dyingfade var(--death-dur) ease calc(0.36s / var(--combat-speed, 1)) both; }
 .unit.dying.returning { animation-delay: calc(0.48s / var(--combat-speed, 1)); }
 @keyframes dyingfade {
   from { opacity: 1; }
@@ -6383,8 +6398,12 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 }
 /* The mirror image for a summon: the new unit grows its slot in, sliding its neighbours over to make
    room (the card itself pops in via scale so it never looks horizontally squashed). */
-.unit.summoned { animation: summonexpand 0.34s ease; }
-.unit.summoned .card { width: var(--cw); animation: summonpop 0.34s ease; }
+/* Speed-true like a death (`summoned` is a speed-timed anim, floatConfig.ts): a fixed 0.34s ran 3x slow against the
+   ramped beats, so the next swing started while the row was still opening. */
+.unit.summoned { animation: summonexpand calc(0.34s / var(--combat-speed, 1)) ease; }
+.unit.summoned .card { width: var(--unit-w, var(--cw)); animation: summonpop calc(0.34s / var(--combat-speed, 1)) ease; }
+/* …and a summon that takes over a dying body's HELD slot (`inslot`) does not open a new one: it pops in place. */
+.unit.summoned.inslot { animation: none; }
 /* VERSUS DUOS (R-DUOS-TAGTEAM-01): THE HAND-OFF. When a board falls, the teammate's board FLIES IN after it: each body
    drops into its slot, landing on a 70 ms stagger. One-shot, transform / opacity only (compositor), no fill so the lunge's inline transform still
    owns the unit afterwards.
@@ -6428,7 +6447,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 /* Grows to the unit's OWN width (`--unit-w`): under `.app.compactui` a unit is `--ccw` wide, and growing to `--cw` made
    every combat summon and Rise end about 24 px too wide, then snap back (hand-summon round 4 capture, 2026-11-30). */
 @keyframes summonexpand {
-  from { width: 0; margin-right: -22px; }
+  from { width: 0; margin-right: calc(-1 * var(--row-gap, 22px)); }
   to { width: var(--unit-w, var(--cw)); margin-right: 0; }
 }
 @keyframes summonpop {
@@ -15488,23 +15507,25 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .lp-tile.on .lp-tile-out { color: var(--ui-title); }
 .lp-tile .lp-chip-name { font-size: 14px; }
 .lp-tile .lp-chip-place { font-size: 13px; }
-/* Hover (or a tap: .tt-on) darkens the tile and prints "Relevant Strength X" over "Run Strength Y" over it, in place of a tip bubble
+/* Hover (or a tap: .tt-on) darkens the tile and prints "Mid Game Strength X" over "Final Board Strength Y" over it, in place of a tip bubble
    (R-LOBBY-TILE-STRENGTH-01). The overlay's paint is static; only its opacity moves. The KO sword stays on top. */
 .lp-tile-strength { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: inherit; pointer-events: none;
   background: rgba(4, 8, 16, 0.74); opacity: 0; transition: opacity 0.12s ease;
   font-family: var(--font-ui); font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: #f4eee2; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 /* Two stacked centred lines (2026-11-20), each nowrap and scaled to the tile (container-type: inline-size, so cqi is the
-   tile's own width) so the longer Relevant line never spills over a neighbour, even in the 2-column touch layout. */
+   tile's own width) so the longer Mid Game line never spills over a neighbour, even in the 2-column touch layout. */
 .lp-tile-strength { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.lp-tile-strength .lp-ts-rel { font-size: min(15px, 6.6cqi); }
-.lp-tile-strength .lp-ts-rel b { font-size: min(22px, 9.7cqi); }
+.lp-tile-strength .lp-ts-mid { font-size: min(15px, 6.6cqi); }
+.lp-tile-strength .lp-ts-mid b { font-size: min(22px, 9.7cqi); }
 .lp-tile-strength b { margin-left: 6px; font-weight: 900; font-size: 22px; color: var(--ui-title); }
-/* Two named numbers (2026-11-20): Relevant Strength is the headline, Run Strength the smaller second. */
-.lp-tile-strength .lp-ts-run { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
-.lp-tile-strength .lp-ts-run b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
+/* A run that ended before round 9 has no Mid Game Strength: the line is greyed out (owner 2026-12-01). */
+.lp-tile-strength .lp-ts-mid.none, .lp-tile-strength .lp-ts-mid.none b { color: rgba(244, 238, 226, 0.42); }
+/* Two named numbers (2026-11-20): Mid Game Strength is the headline, Final Board Strength the smaller second (Relevant and Run Strength until 2026-12-01). */
+.lp-tile-strength .lp-ts-final { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
+.lp-tile-strength .lp-ts-final b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { opacity: 1; }
 .lp-tile .lp-ko { z-index: 2; }
-/* The hovered tile's board blurs under its Relevant and Run Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
+/* The hovered tile's board blurs under its Mid Game and Final Board Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
    darkening background?"). The blur is set only while the overlay shows, so the eight resting tiles pay nothing for it. */
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) { .gc-board-in { animation: none; } .lp-tile, .lp-tile:hover, .lp-tile:active { transform: none; transition: border-color 0.1s ease; } }

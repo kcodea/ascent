@@ -230,7 +230,7 @@ function playAndCheck(seed: number, heroId: string, rounds: number): { checked: 
     expect(view.rows.filter((r) => r.next).length, `${where}: one next opponent`).toBe(opp ? 1 : 0);
 
     // ── THE ROUND ───────────────────────────────────────────────────────────────────────────────────────────────
-    const cap = roundLossCap(L.rules, L.round);
+    const cap = roundLossCap(L.rules, L.round, L.seats.filter((s) => s.alive).length); // the top-4 lift (R-LOSS-CAP-LIFT-01)
     expect(view.lossCap, `${where}: max damage`).toBe(cap);
     const others = otherFights(L, cap);
     const pending = new Map(L.seats.map((s) => [s.id, s.alive]));

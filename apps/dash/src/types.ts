@@ -163,6 +163,17 @@ export interface BalanceData {
   items: Partial<Record<'card' | 'rune', BalanceRow[]>>;
 }
 
+/** analytics_ancients: the Balance tab's Ancient selections PER HERO (owner 2026-12-01). Lobby runs that reached the
+ *  awakening, from run telemetry. A pair row: [hero, ancient, offered, takenWhenOffered, pickedRuns, pickedPlayers,
+ *  pickedAvg, pickedTop4]. "Offered" is recorded since 2026-11-19 (`derived.ancientOffer`); picks are read further back. */
+export type AncientPairRow = [string, string, number, number, number, number, number | null, number | null];
+export interface AncientsData {
+  tz: string; from: string; to: string; mode: 'ranked' | 'unrated' | 'all'; set: string | null;
+  runs: number; withOffer: number; withPick: number;
+  heroes: Array<{ id: string; runs: number; offers: number; players: number; picked: number; avg: number | null; top4: number | null }>;
+  pairs: AncientPairRow[];
+}
+
 export interface Breakdown {
   from: string;
   to: string;

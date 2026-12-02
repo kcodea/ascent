@@ -1,4 +1,4 @@
-import type { MatchDetails, MatchSeat } from '@game/sim';
+import { ROUND_SETS_LAST_ROUND, type MatchDetails, type MatchSeat } from '@game/sim';
 
 /**
  * MATCH DETAILS (owner ask 2026-09-28): the words the scoreboard prints. Pure, so the tests pin them. Every string
@@ -62,44 +62,72 @@ export const GAME_STRENGTH_LABEL = 'Game strength';
  *  2026-10-06 (R-LOBBY-12; the final board's from 2026-10-03 to 2026-10-06). */
 export const GAME_STRENGTH_TIP = "How strong your board was across the whole game, compared with everyone else's. Later rounds count more.";
 
-/** RELEVANT STRENGTH (R-RESULTS-STRENGTH-WINDOW-01, owner 2026-11-20: "lets call it Relevant Strength and Run Strength"):
- *  how strong a seat was across the rounds YOU played it. The headline number, shown first and larger. */
-export const RELEVANT_STRENGTH_LABEL = 'Relevant Strength';
-export const RELEVANT_STRENGTH_TIP = "How strong this board was across the rounds you played against it, compared with everyone else's. Later rounds count more.";
-/** RUN STRENGTH: the whole-run number (the old "Game strength"), shown second and smaller. */
-export const RUN_STRENGTH_LABEL = 'Run Strength';
-export const RUN_STRENGTH_TIP = "How strong this player's whole run was, compared with every other run.";
+/** MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01: "each round is simulated against 100 random boards
+ *  of the same round ... the strength will simply be how many wins or ties they get for each of the three rounds and
+ *  averaged"): a seat's boards on rounds 7, 8 and 9 each fought 100 random boards of the same round; the number is
+ *  the fights won or tied, averaged over the three rounds. Shown first. It replaced Relevant Strength (2026-11-20 to
+ *  2026-12-01), which no screen shows any more. */
+export const MID_GAME_STRENGTH_LABEL = 'Mid Game Strength';
+export const MID_GAME_STRENGTH_TIP = 'On rounds 7, 8 and 9 this board fought 100 random boards from the same round. This is how many of those fights it won or tied, averaged over the three rounds.';
+/** The tip for one seat: the explanation, then that seat's three round scores when the record has them
+ *  ("Round 7: 50. Round 8: 90. Round 9: 100."), so the number can be checked by eye. */
+export function midGameTip(seat: Pick<MatchSeat, 'midRounds'>): string {
+  const r = seat.midRounds;
+  if (!r || r.length !== 3) return MID_GAME_STRENGTH_TIP;
+  return `${MID_GAME_STRENGTH_TIP} Round 7: ${r[0]}. Round 8: ${r[1]}. Round 9: ${r[2]}.`;
+}
+/** A run that did not reach round 9 has no Mid Game Strength: the recap shows the label greyed out with this in place
+ *  of the number (owner 2026-12-01: "it should show as greyed out instead"). A plain hyphen, the game's "no value". */
+export const MID_GAME_NONE_VALUE = '-';
+export const MID_GAME_NONE_LABEL = `No ${MID_GAME_STRENGTH_LABEL}`;
+export const MID_GAME_NONE_TIP = 'This run ended before round 9, so it has no Mid Game Strength.';
+/** FINAL BOARD STRENGTH (R-RESULTS-STRENGTH-FINAL-01, owner 2026-12-01): the board the recap shows for a seat fought
+ *  100 random boards of the round it was fielded in; the number is the fights it won or tied. Shown second. It took
+ *  Run Strength's place on the recap (owner: "Replace Run Strength"); the whole-run number stays on the Career and
+ *  Recent Games lists as "Game strength". */
+export const FINAL_BOARD_STRENGTH_LABEL = 'Final Board Strength';
+/** The tip for one seat. It names the round, and says so when the number is not for the board on screen: a game that
+ *  went past round 15 is scored by its round 15 board (owner: "whatever the board was at 15"). */
+export function finalBoardTip(seat: Pick<MatchSeat, 'finalRound' | 'board'>): string {
+  const round = seat.finalRound;
+  if (typeof round !== 'number') return 'This board fought 100 random boards from the same round. This is how many of those fights it won or tied.';
+  if (round === ROUND_SETS_LAST_ROUND && (seat.board?.round ?? 0) > round) return `This game went past round ${round}, so this is for its round ${round} board. That board fought 100 random boards from round ${round}. This is how many of those fights it won or tied.`;
+  return `This board fought 100 random boards from round ${round}. This is how many of those fights it won or tied.`;
+}
+/** The selected seat's strip, one number per round. */
+export const ROUND_STRENGTH_LABEL = `${GAME_STRENGTH_LABEL} by round`;
+export const ROUND_STRENGTH_TIP = "How strong each round's board was, compared with everyone else's board that round.";
 
-/** The two numbers a seat shows. Relevant only when the record is a NEW one (`strengthWindow`) AND the seat has a
- *  `windowStrength` (a new record's unscored seat shows none, never Run Strength in its place); Run is the seat's
- *  whole-run `strength`. Either is null when absent. */
-export function seatStrengthParts(
-  seat: Pick<MatchSeat, 'strength' | 'windowStrength'>,
-  record: Pick<MatchDetails, 'strengthWindow'>,
-): { relevant: number | null; run: number | null } {
-  return {
-    relevant: record.strengthWindow && typeof seat.windowStrength === 'number' ? seat.windowStrength : null,
-    run: typeof seat.strength === 'number' ? seat.strength : null,
-  };
+/** What a seat shows: Mid Game Strength (`midStrength`: fights won or tied out of 100 on rounds 7, 8 and 9), or
+ *  `midShort` when its run ended before round 9 (shown greyed out, no number), and Final Board Strength
+ *  (`finalStrength`: the shown board's fights won or tied out of 100). 0 is a real score for both. A missing number
+ *  is null; neither is ever put in the other's place, and Run Strength is not shown on the recap. */
+export function seatStrengthParts(seat: Pick<MatchSeat, 'midStrength' | 'midShort' | 'finalStrength'>): { mid: number | null; midShort: boolean; final: number | null } {
+  const mid = typeof seat.midStrength === 'number' ? seat.midStrength : null;
+  return { mid, midShort: mid === null && seat.midShort === true, final: typeof seat.finalStrength === 'number' ? seat.finalStrength : null };
 }
 
-/** "Relevant Strength 90 · Run Strength 40" (either part dropped when null), or null when neither exists. */
-export function strengthLabel(seat: Pick<MatchSeat, 'strength' | 'windowStrength'>, record: Pick<MatchDetails, 'strengthWindow'>, sep = ' · '): string | null {
-  const { relevant, run } = seatStrengthParts(seat, record);
-  const bits = [relevant !== null ? `${RELEVANT_STRENGTH_LABEL} ${relevant}` : '', run !== null ? `${RUN_STRENGTH_LABEL} ${run}` : ''].filter(Boolean);
+/** "Mid Game Strength 90 · Final Board Strength 40" (a missing part dropped; "No Mid Game Strength" for a run that
+ *  ended before round 9), or null when the seat shows nothing. */
+export function strengthLabel(seat: Pick<MatchSeat, 'midStrength' | 'midShort' | 'finalStrength'>, sep = ' · '): string | null {
+  const { mid, midShort, final } = seatStrengthParts(seat);
+  const bits = [
+    mid !== null ? `${MID_GAME_STRENGTH_LABEL} ${mid}` : midShort ? MID_GAME_NONE_LABEL : '',
+    final !== null ? `${FINAL_BOARD_STRENGTH_LABEL} ${final}` : '',
+  ].filter(Boolean);
   return bits.length ? bits.join(sep) : null;
 }
 
-/** The game page's header facts: the record's own seat's Relevant Strength, then the run's Run Strength. */
-export function headerStrengthFacts(
-  record: MatchDetails | null | undefined,
-  runStrength: number | null | undefined,
-): { label: string; value: number; tip: string }[] {
+/** The game page's header facts: the record's own seat's Mid Game Strength (greyed out, `muted`, when the game ended
+ *  before round 9), then its Final Board Strength. */
+export function headerStrengthFacts(record: MatchDetails | null | undefined): { label: string; value: number | string; tip: string; muted?: true }[] {
   const self = record?.seats.find((s) => s.self);
-  const relevant = record && self ? seatStrengthParts(self, record).relevant : null;
+  if (!self) return [];
+  const parts = seatStrengthParts(self);
   return [
-    ...(relevant !== null ? [{ label: RELEVANT_STRENGTH_LABEL, value: relevant, tip: RELEVANT_STRENGTH_TIP }] : []),
-    ...(runStrength != null ? [{ label: RUN_STRENGTH_LABEL, value: runStrength, tip: RUN_STRENGTH_TIP }] : []),
+    ...(parts.mid !== null ? [{ label: MID_GAME_STRENGTH_LABEL, value: parts.mid, tip: midGameTip(self) }] : []),
+    ...(parts.midShort ? [{ label: MID_GAME_STRENGTH_LABEL, value: MID_GAME_NONE_VALUE, tip: MID_GAME_NONE_TIP, muted: true as const }] : []),
+    ...(parts.final !== null ? [{ label: FINAL_BOARD_STRENGTH_LABEL, value: parts.final, tip: finalBoardTip(self) }] : []),
   ];
 }
 

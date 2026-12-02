@@ -8,7 +8,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatResult } from '@game/core';
-import { createLobbyRun, createRunLobby, driverFor, parseMatchDetails, registerOpponents, type BoardCard, type BoardSnapshot, type RunState, type StrengthHistogram } from '@game/sim';
+import { ROUND_SETS_VERSION, createLobbyRun, createRunLobby, driverFor, parseMatchDetails, registerOpponents, type BoardCard, type BoardSnapshot, type RunState, type StrengthScore } from '@game/sim';
+import { resetRoundScoring } from '../boardStrength';
+import type { StrengthScorer } from '../boardStrength/strengthScorer';
 
 vi.mock('../remoteBoards', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../remoteBoards')>();
@@ -100,8 +102,8 @@ describe('run end records the match', () => {
   });
 });
 
-describe("run end freezes opponents' Relevant Strength", () => {
-  it('the store passes the v2 board histogram to the match record', async () => {
+describe("run end freezes each seat's Mid Game Strength and Final Board Strength", () => {
+  it("the record carries the scores the background scorer has: each recorded opponent's round 7 to 9 boards and its shown board", async () => {
     const HEROES = ['albus', 'warden', 'indy', 'myra', 'soren', 'nadja', 'cassen'];
     const pool: BoardSnapshot[] = [];
     for (let a = 0; a < 7; a++) for (let w = 1; w <= 20; w++) {
@@ -112,24 +114,40 @@ describe("run end freezes opponents' Relevant Strength", () => {
       } as unknown as BoardSnapshot);
     }
     registerOpponents(pool);
-    const hist: StrengthHistogram = Object.fromEntries(
-      Array.from({ length: 15 }, (_, i) => [String(i + 1), Array.from({ length: 20 }, (_, k) => ({ raw: k + 1, count: 1 }))]),
-    );
-    const play = async (withHist: boolean) => {
-      vi.mocked(strengthHistogram).mockReturnValue(withHist ? hist : null);
+    // A scorer that has already fought every board it is given: 50, 90 and 100 fights won on rounds 7, 8 and 9.
+    const queued: number[] = [];
+    const WON: Record<number, number> = { 6: 0.37, 7: 0.5, 8: 0.9, 9: 1 };
+    const stub: StrengthScorer = {
+      enqueue: (_key, board) => { queued.push(board.wave); }, enqueueCarried: () => {}, enqueueAt: (_key, board, atRound) => { queued.push(-atRound); void board; }, carried: () => new Map(), pending: () => 0,
+      progress: () => ({ done: 0, total: 0 }), rush: () => {}, settled: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
+      // ...and its final board (round 6 here: your game ended on round 6) won 37 of 100.
+      scores: () => new Map([6, 7, 8, 9].map((w) => [w, { raw: WON[w]!, ref: ROUND_SETS_VERSION, wave: w, fights: 100 } satisfies StrengthScore])),
+    };
+    resetRoundScoring(stub);
+    try {
+      vi.mocked(strengthHistogram).mockReturnValue(null);
       const base = lobbyRun(21, 'lobby', 6);
       const run = { ...base, lobby: { ...createRunLobby(4242, 'brackus'), round: 6 } }; // snapshot seats (the pool above)
       run.lobby!.seats[0]!.resolve = 1; run.lobby!.seats[0]!.armor = 0; run.resolve = 1; run.armor = 0;
       useGame.setState({ run: { ...run, lastCombat: combat('lose', 9, 0) }, showTitle: false, replaying: false, replayActions: [], capturedBoards: [], lastReplay: null, lastMatch: null });
       useGame.getState().dispatch({ type: 'resolveCombat' });
       await sleep(30);
-      return parseMatchDetails(useGame.getState().lastMatch!.details)!;
-    };
-    const without = await play(false);
-    expect(without.seats.every((s) => s.windowStrength === undefined || s.self)).toBe(true);
-    const match = await play(true);
-    expect(match.strengthWindow).toBe(1);
-    const scored = match.seats.filter((s) => !s.self && s.windowStrength !== undefined);
-    expect(scored.length).toBeGreaterThan(0);
+      const match = parseMatchDetails(useGame.getState().lastMatch!.details)!;
+      const recorded = run.lobby!.seats.slice(1).filter((s) => s.kind === 'snapshot').map((s) => s.id);
+      expect(recorded.length).toBeGreaterThan(0);
+      // Handed to the scorer: rounds 7, 8 and 9 of each recorded seat, and each seat's shown (round 6) board.
+      expect(queued.sort()).toEqual(recorded.flatMap(() => [6, 7, 8, 9]).sort());
+      for (const id of recorded) {
+        const seat = match.seats.find((s) => s.id === id)!;
+        expect(seat.midRounds, id).toEqual([50, 90, 100]);
+        expect(seat.midStrength, id).toBe(80);
+        // FINAL BOARD STRENGTH: the board the recap shows for the seat (round 6), fights won or tied out of 100.
+        expect(seat.board?.round, id).toBe(6);
+        expect(seat.finalStrength, id).toBe(37);
+        expect(seat.finalRound, id).toBe(6);
+      }
+      // Your own game ended before round 9: no number (and no scores were made up for it).
+      expect(match.seats.find((s) => s.self)!.midStrength).toBeUndefined();
+    } finally { resetRoundScoring(); }
   });
 });

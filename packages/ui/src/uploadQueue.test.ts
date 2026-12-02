@@ -76,6 +76,24 @@ describe('offline → queue, not lost', () => {
   });
 });
 
+describe('a board upload carries its round score in its own columns (R-LOBBY-23)', () => {
+  it('round_wins / round_ref ride beside the snapshot, only on a board that has a round score, and never inside the snapshot', async () => {
+    userId = 'u-1';
+    const { uploadBoards } = await mod();
+    const scored = { id: 'b7', patch: 'test+sha', wave: 7, heroId: 'gorr', minions: [{}], roundScore: { ref: 'set2-rounds-v1', wins: 74 }, strengthScore: { raw: 0.5, ref: 'set2-v2', wave: 7 } } as never;
+    const empty = { id: 'b8', patch: 'test+sha', wave: 8, heroId: 'gorr', minions: [] } as never;
+    await uploadBoards([scored, empty]);
+    const sent = calls.find((c) => c.op === 'upsert' && c.table === 'boards');
+    expect(sent, 'the boards must upload').toBeTruthy();
+    const rows = sent!.payload as Array<Record<string, unknown> & { snapshot: Record<string, unknown> }>;
+    expect(rows[0]).toMatchObject({ wave: 7, round_wins: 74, round_ref: 'set2-rounds-v1', strength_raw: 0.5, strength_ref: 'set2-v2' });
+    expect('roundScore' in rows[0]!.snapshot).toBe(false);
+    // A board with no round score names neither column (so the same upload works on a server without them).
+    expect('round_wins' in rows[1]!).toBe(false);
+    expect('round_ref' in rows[1]!).toBe(false);
+  });
+});
+
 describe('session lands → flush, tagged unrated', () => {
   it('replays a queued board and marks it unrated, then clears the queue', async () => {
     const { uploadBoards, flushUploadQueue, pendingRunWrites } = await mod();

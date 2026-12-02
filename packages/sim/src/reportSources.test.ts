@@ -11,7 +11,7 @@ import {
 } from './runTelemetry';
 import { applyReportFilters, buildBalanceExport, heroImpact, scopeReport, tierImpact, type RunTelemetryRow } from './playerReport';
 import { ALL_EPOCHS, dataQuality } from './reportCohorts';
-import { BANDS_V1, BANDS_V2, BANDS_V3, BANDS_V4, BANDS_V5, BANDS_V6, bestSources, combatsStacked, resolveRegime, tierFromDerived, withBestSources } from './reportSources';
+import { BANDS_V1, BANDS_V2, BANDS_V3, BANDS_V4, BANDS_V5, BANDS_V6, BANDS_V7, bestSources, combatsStacked, resolveRegime, tierFromDerived, withBestSources } from './reportSources';
 import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
@@ -274,7 +274,7 @@ describe('the regime: stamped going forward, inferred (and labelled) for old row
   it('currentRegime reads the band table and formula from the code, the band from the run', () => {
     const g = currentRegime({ strengthBand: '0-30', strengthBandUsed: '10-40' });
     expect(g).toEqual({ bandsVersion: STRENGTH_BANDS_VERSION, strengthFormula: RUN_STRENGTH_FORMULA, band: '0-30', bandUsed: '10-40' });
-    const band = String.raw`(\*|\d+-\d+(/e\d+)?(/c\d+)?(/p\d+)?)`;
+    const band = String.raw`(\*|\d+-\d+(/e\d+)?(/c\d+)?(/p\d+)?(/m\d+)?(/f\d+)?)`;
     expect(STRENGTH_BANDS_VERSION).toMatch(new RegExp(`^B${band} S${band} G${band} P${band} D${band} A${band}$`));
     expect(currentRegime(null)).toMatchObject({ band: null, bandUsed: null });
     // TRIPWIRE: the newest inference era must match the code. When the band table or the strength formula changes,
@@ -283,8 +283,9 @@ describe('the regime: stamped going forward, inferred (and labelled) for old row
     // bands into early / late blends (R-LOBBY-13). 2026-10-09: the overall caps on top (R-LOBBY-15): the newest era is
     // `bandsCapped`. 2026-11-16: strength v2 (same bands, new ratings behind them): `bandsV2Scoring`. 2026-11-17: the peak
     // cap of 90 on Bronze, Silver and Gold (R-LOBBY-21): `bandsPeakCap`. Same day: overall caps on Platinum (80) and
-    // Diamond (90) (R-LOBBY-22): the newest era is `bandsUpperCaps`.
-    expect([STRENGTH_BANDS_VERSION, RUN_STRENGTH_FORMULA], 'reportSources.ts needs a new era for this regime').toEqual([BANDS_V6, 'earlyLateV2']);
+    // Diamond (90) (R-LOBBY-22): `bandsUpperCaps`. 2026-12-01: the Mid Game and Final Board caps on every medal below
+    // Ascendant (R-LOBBY-23): the newest era is `bandsRoundScores`.
+    expect([STRENGTH_BANDS_VERSION, RUN_STRENGTH_FORMULA], 'reportSources.ts needs a new era for this regime').toEqual([BANDS_V7, 'earlyLateV2']);
   });
 
   it('a stamped row is "stamped"; old rows infer from the build first, then the date', () => {
@@ -317,6 +318,10 @@ describe('the regime: stamped going forward, inferred (and labelled) for old row
     const upper = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-11-20T00:00:00Z' }));
     expect(upper).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLateV2', bandsVersion: BANDS_V6 });
     expect(upper.key).not.toBe(peaked.key);
+    // After the round score caps (R-LOBBY-23): the same formula, the table with the Mid Game and Final Board caps.
+    const rounds = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-12-03T00:00:00Z' }));
+    expect(rounds).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLateV2', bandsVersion: BANDS_V7 });
+    expect(rounds.key).not.toBe(upper.key);
     expect(resolveRegime(row({ patch: null, createdAt: null }))).toMatchObject({ basis: 'unknown' });
     // The band itself comes from the row's lobbyPool when the run recorded one.
     const pool = { strengthBand: '0-30', strengthBandUsed: '0-30' } as RunTelemetryRow['lobbyPool'];

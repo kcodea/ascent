@@ -56,6 +56,10 @@ export interface SoloRunCandidate {
   late?: number | null;
   /** The run's PEAK (`pool_runs.strength_peak`), for the band's peak cap (R-LOBBY-21). */
   peak?: number | null;
+  /** The run's Mid Game and Final Board Strength (`pool_runs.strength_mid` / `strength_final`), for the band's round
+   *  score caps (R-LOBBY-23). */
+  mid?: number | null;
+  final?: number | null;
 }
 
 export interface RankedDuosServedMember {

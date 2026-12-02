@@ -565,21 +565,6 @@ export const SPELLS: CardDef[] = [
     text: 'Refresh the tavern. Fill it with **Shop spells** instead of minions. The first one you buy costs **1 less**.',
   },
   {
-    // Combat initiative: your board attacks first in the next fight, overriding the more-minions rule
-    // (ties included). One fight only — the flag clears when the combat settles. T4 (owner dial 2026-07-05).
-    id: 'preemptive',
-    name: 'Pre-emptive Assault',
-    tribe: 'neutral',
-    tier: 4,
-    attack: 0,
-    health: 1,
-    keywords: [],
-    spell: true,
-    cost: 3,
-    effects: [{ on: 'cast', do: 'spellAttackFirst' }],
-    text: 'You attack **first** next fight.',
-  },
-  {
     // Anomaly Reactor: target a friendly minion, then CHOOSE an extra type to bolt on — it now counts as that
     // type in addition to its own for every synergy (auras, Rally-of-a-type, tribe quests, Magnetic hosts, …)
     // for the rest of the run. The drag picks the target; the Choose One picks the type.
@@ -1041,21 +1026,6 @@ export const SPELLS: CardDef[] = [
     cost: 3,
     effects: [{ on: 'cast', do: 'spellWeakenNextCombat', params: { count: 1 } }],
     text: "**Start of Combat:** set a random enemy's Health to **1**.",
-  },
-  {
-    // Owner add 2026-08-19. A pre-combat setup spell: it buys nothing NOW, it arms the next fight. Banked on
-    // the run rather than on a body, because the minions it pays out to have not been summoned yet.
-    id: 'summoningbulwark',
-    name: 'Summoning Bulwark',
-    tribe: 'neutral',
-    tier: 3,
-    attack: 0,
-    health: 1,
-    keywords: [],
-    spell: true,
-    cost: 3,
-    effects: [{ on: 'cast', do: 'spellTauntNextSummons', params: { count: 2 } }],
-    text: 'The first **2 minions** you summon in combat gain **Taunt**.',
   },
   {
     // Distinct from the RUNE of Quick Study (which recurs a Gold Font + spells) — this is the spell-power spell.

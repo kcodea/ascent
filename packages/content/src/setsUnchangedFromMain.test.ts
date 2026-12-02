@@ -31,7 +31,15 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   dw3_valyou: 'Valyou: Tier 6',
   grim: 'Grim: improves with Spell Power',
   beetle: 'Runic Beetle: Rise and +2/+1, or a granted Echo',
+  // The owner's planner balance plan of 2026-12-01 (one design each, every set):
+  d2_cinderchef: 'Cinderchef: Rally +1/+1, repeat for each Shop spell',
+  k_candleconduit: 'Candle Conduit: 8/7, Rubies on 2 Kobolds (Gilded 2 each)',
+  dw_brisbane: 'High King Mykel: every 5 Shop spells',
+  greatpot: 'Great Pot: double spell power',
 };
+/** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
+ *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */
+const ARCHIVED_SINCE: ReadonlySet<string> = new Set(['summoningbulwark', 'preemptive']);
 /** The one rune change that is not tied to a location: its DEF changed, its set membership did not. Named here so the
  *  exception is on the record; the id-list comparison below needs no carve-out for it. */
 const CHANGED_RUNES: readonly string[] = ['rune_high_king'];
@@ -51,6 +59,13 @@ const now = fingerprintPools({
 });
 
 describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
+  it('the archived-since ids are archived for real (resolvable, in no pool)', () => {
+    for (const id of ARCHIVED_SINCE) {
+      expect(CARD_INDEX[id], id).toBeDefined();
+      for (const set of Object.keys(SETS)) expect(poolFor(set as SetId).all.some((c) => c.id === id), `${id} in ${set}`).toBe(false);
+    }
+  });
+
   it('the fixture is main\'s four sets', () => {
     expect(Object.keys(MAIN.sets)).toEqual([...MAIN_SETS]);
     expect(MAIN.source).toMatch(/^origin\/main [0-9a-f]{7,}$/);
@@ -58,7 +73,7 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
 
   for (const id of MAIN_SETS) {
     it(`${id}: the same card ids in the same order`, () => {
-      expect(now.sets[id]!.pool).toEqual(MAIN.sets[id]!.pool);
+      expect(now.sets[id]!.pool).toEqual(MAIN.sets[id]!.pool.filter((c) => !ARCHIVED_SINCE.has(c)));
     });
     it(`${id}: the same Basic and Epic rune ids in the same order`, () => {
       expect(now.sets[id]!.basicRunes).toEqual(MAIN.sets[id]!.basicRunes);
@@ -66,7 +81,7 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
     });
   }
 
-  it('every card def main has is unchanged, except exactly the thirteen', () => {
+  it('every card def main has is unchanged, except exactly the named owner changes', () => {
     const missing = Object.keys(MAIN.defs).filter((id) => !CARD_INDEX[id]);
     expect(missing, 'a card main has no longer resolves').toEqual([]);
     const changed = Object.keys(MAIN.defs).filter((id) => now.defs[id] !== MAIN.defs[id]).sort();

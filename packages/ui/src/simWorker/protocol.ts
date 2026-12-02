@@ -14,7 +14,9 @@ export type SimWorkerRequest =
   /** Load the strength reference now (its own chunk), so the first board is scored without waiting on it. */
   | { t: 'warm' }
   | ({ t: 'odds'; id: number } & OddsRequest)
-  | { t: 'strength'; id: number; board: BoardSnapshot; atRound?: number }
+  /** `ref: 'rounds'` scores against the Mid Game set (100 boards of the board's round, fought once each) instead of
+   *  the v2 reference. Absent = the v2 reference, exactly as before. */
+  | { t: 'strength'; id: number; board: BoardSnapshot; atRound?: number; ref?: 'rounds' }
   | { t: 'cancel'; id: number };
 
 export type SimWorkerReply =

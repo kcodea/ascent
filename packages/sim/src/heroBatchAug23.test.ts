@@ -194,9 +194,9 @@ describe('Cindara — Hoard', () => {
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('the shared spine — tallies survive the settle and follow the POWER, not the hero', () => {
   it('all three heroes carry the owner-specified armor', () => {
-    expect(getHero('aevor').armor).toBe(16);
-    expect(getHero('gorun').armor).toBe(11);
-    expect(getHero('cindara').armor).toBe(9);
+    expect(getHero('aevor').armor).toBe(26);
+    expect(getHero('gorun').armor).toBe(21);
+    expect(getHero('cindara').armor).toBe(19);
   });
 
   it('kills and attacks accumulate at settle for EVERY hero, not only the two who read them', () => {

@@ -40,7 +40,7 @@ import { skinArtOf } from '../skins/skins';
 import { MatchDetailsDialog, MatchScoreboard, seatTitle } from './MatchScoreboard';
 import { LobbyTiles } from './LobbyPicker';
 import { resetHallKeysForTests } from './hallKeys';
-import { RELEVANT_STRENGTH_TIP, RUN_STRENGTH_TIP, NO_DETAILS_TEXT, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
+import { MID_GAME_NONE_TIP, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_TIP, finalBoardTip, midGameTip, NO_DETAILS_TEXT, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
 
 const seat = (over: Partial<MatchSeat> & { id: string }): MatchSeat => ({
   name: over.id, heroId: 'warden', health: 0, armor: 0, board: { round: 11, tier: 4, minions: [{ cardId: 'pack', attack: 3, health: 3 }] }, ...over,
@@ -51,7 +51,7 @@ const LOSS: MatchDetails = {
   v: 1, endRound: 11, placement: 6, eliminated: true, knockedOutBy: 's4',
   seats: [
     seat({ id: 's3', name: 'Skye', heroId: 'albus', health: 22, armor: 5, runKey: 'Skye|albus|4242', cosmetics: { heroSkinByHeroId: { albus: 'skin_albus_1' } } }),
-    seat({ id: 's4', name: 'Rook', health: 18, strength: 18, board: { round: 11, tier: 5, minions: [{ cardId: 'pack', attack: 3, health: 3 }], runes: ['rune_broodpit', 'rune_epic_forge', 'rune_not_in_this_build'] } }),
+    seat({ id: 's4', name: 'Rook', health: 18, strength: 18, finalStrength: 63, finalRound: 11, board: { round: 11, tier: 5, minions: [{ cardId: 'pack', attack: 3, health: 3 }], runes: ['rune_broodpit', 'rune_epic_forge', 'rune_not_in_this_build'] } }),
     seat({ id: 's5', name: 'Pim', health: 12 }),
     seat({ id: 's6', name: 'Juno', health: 9 }),
     seat({ id: 's2', name: 'Vex', health: 3 }),
@@ -118,7 +118,7 @@ const flush = async (): Promise<void> => { await act(async () => { await Promise
 const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
 afterEach(() => { ui?.unmount(); ui = null; useGame.setState({ showCareer: false, showOpponentSkins: true }); });
 
-describe('board strength in match details (R-LOBBY-09)', () => {
+describe('the per-round strip in match details (R-LOBBY-09)', () => {
   let ui: Mounted | null = null;
   afterEach(() => { ui?.unmount(); ui = null; });
   const STRONG: MatchDetails = {
@@ -130,19 +130,26 @@ describe('board strength in match details (R-LOBBY-09)', () => {
     ],
   };
 
-  it("prints each scored seat's strength and your rounds; an unscored seat shows nothing", () => {
+  it('a record with only Run Strength shows no number on any row: Run Strength left the recap', () => {
     ui = mount(<MatchScoreboard details={STRONG} own />);
     const rows = [...ui.container.querySelectorAll('.mds-row')];
-    expect(rows.map((r) => r.querySelector('.mds-strength')?.textContent ?? null)).toEqual(['Run Strength 81', 'Run Strength 58', null]);
-    // Opens on who knocked you out: their strength is on their row only (2026-10-16 polish: no duplicate line under the
-    // board), and there are no rounds (those are yours only).
+    expect(rows.map((r) => r.querySelector('.mds-strength')?.textContent ?? null)).toEqual([null, null, null]);
+    expect(ui.container.innerHTML).not.toMatch(/Run Strength/);
+    for (const r of rows) expect(r.getAttribute('aria-label')).not.toMatch(/Strength/);
+    ui.unmount();
+    ui = mount(<LobbyTiles details={STRONG} selectedId={null} onPick={() => {}} own />);
+    expect(ui.container.querySelector('.lp-tile-strength')).toBeNull();
+    expect(headerStrengthFacts(STRONG)).toEqual([]);
+  });
+
+  it('your rounds still show under your seat, and a seat with none shows no strip', () => {
+    ui = mount(<MatchScoreboard details={STRONG} own />);
+    const rows = [...ui.container.querySelectorAll('.mds-row')];
+    // Opens on who knocked you out: no rounds were recorded for them.
     expect(ui.container.querySelector('.mds-strength-panel')).toBeNull();
-    // The run's number is "Run Strength" with the game's hover bubble, never title=.
-    expect(rows[0]!.querySelector('.mds-str-part.run')?.getAttribute('data-tip')).toBe(RUN_STRENGTH_TIP);
-    expect(rows[0]!.querySelector('.mds-strength')?.getAttribute('title')).toBeNull();
     act(() => { (rows[1] as HTMLButtonElement).click(); });
     expect([...ui.container.querySelectorAll('.mds-strength-round')].map((e) => e.textContent)).toEqual(['R140', 'R276']);
-    expect(ui.container.querySelector('.mds-strength-panel .cv2-row-label')?.textContent).toBe('Game strength by round'); // an older record (no strengthWindow) keeps its wording
+    expect(ui.container.querySelector('.mds-strength-panel .cv2-row-label')?.textContent).toBe('Game strength by round');
     act(() => { (rows[2] as HTMLButtonElement).click(); });
     expect(ui.container.querySelector('.mds-strength-panel')).toBeNull();
     // No em dash anywhere in what it prints.
@@ -152,7 +159,7 @@ describe('board strength in match details (R-LOBBY-09)', () => {
   it('survives the stored round trip, and drops garbage', async () => {
     const { parseMatchDetails } = await import('@game/sim');
     const back = parseMatchDetails(JSON.parse(JSON.stringify(STRONG)))!;
-    expect(back.seats.map((s) => s.strength ?? null)).toEqual([81, 58, null]);
+    expect(back.seats.map((s) => s.strength ?? null)).toEqual([81, 58, null]); // Run Strength is still stored
     expect(back.seats[1]!.roundStrength).toEqual([{ round: 1, value: 40 }, { round: 2, value: 76 }]);
     const bad = parseMatchDetails({ ...STRONG, seats: [{ ...STRONG.seats[0], strength: 400, roundStrength: [{ round: 'x', value: 5 }] }] })!;
     expect(bad.seats[0]!.strength).toBeUndefined();
@@ -160,69 +167,162 @@ describe('board strength in match details (R-LOBBY-09)', () => {
   });
 });
 
-describe('Relevant Strength and Run Strength (R-RESULTS-STRENGTH-WINDOW-01)', () => {
+describe('Mid Game Strength and Final Board Strength (R-RESULTS-STRENGTH-MID-01, R-RESULTS-STRENGTH-FINAL-01)', () => {
   let ui: Mounted | null = null;
   afterEach(() => { ui?.unmount(); ui = null; });
+  // Every seat's board here is a round 11 board (the `seat` helper), so a final board is scored in round 11.
   const NEW: MatchDetails = {
-    v: 1, endRound: 6, placement: 3, eliminated: true, knockedOutBy: 's2', strengthWindow: 1,
+    v: 1, endRound: 11, placement: 3, eliminated: true, knockedOutBy: 's2',
     seats: [
-      seat({ id: 's2', name: 'Orangez', strength: 40, windowStrength: 90, roundStrength: [{ round: 4, value: 88 }, { round: 5, value: 92 }] }),
-      seat({ id: 's0', name: 'Kev', self: true, placement: 3, eliminatedRound: 6, strength: 58, windowStrength: 61, roundStrength: [{ round: 1, value: 40 }] }),
-      seat({ id: 's5', name: 'Gen', placement: 8, eliminatedRound: 2, strength: 12 }),
+      seat({ id: 's2', name: 'Orangez', strength: 77, midStrength: 90, finalStrength: 40, finalRound: 11, roundStrength: [{ round: 4, value: 88 }, { round: 5, value: 92 }] }),
+      seat({ id: 's0', name: 'Kev', self: true, placement: 3, eliminatedRound: 11, strength: 58, midStrength: 61, finalStrength: 35, finalRound: 11, roundStrength: [{ round: 1, value: 40 }] }),
+      seat({ id: 's5', name: 'Gen', placement: 8, eliminatedRound: 2, strength: 12, finalStrength: 12, finalRound: 2 }),
     ],
   };
-  const OLD: MatchDetails = { ...NEW, strengthWindow: undefined, seats: NEW.seats.map((x) => ({ ...x, windowStrength: undefined })) };
+  /** A record with no Mid Game Strength on any seat. */
+  const NO_MID: MatchDetails = { ...NEW, seats: NEW.seats.map((x) => ({ ...x, midStrength: undefined })) };
 
-  it('the helper gives Relevant only on a new record with a scored seat', () => {
-    expect(seatStrengthParts(NEW.seats[0]!, NEW)).toEqual({ relevant: 90, run: 40 });
-    expect(seatStrengthParts(NEW.seats[2]!, NEW)).toEqual({ relevant: null, run: 12 });
-    expect(seatStrengthParts({ strength: 40, windowStrength: 90 }, {})).toEqual({ relevant: null, run: 40 });
+  it('the helper gives each number only when the seat has it, and never Run Strength', () => {
+    expect(seatStrengthParts(NEW.seats[0]!)).toEqual({ mid: 90, midShort: false, final: 40 });
+    expect(seatStrengthParts(NEW.seats[2]!)).toEqual({ mid: null, midShort: false, final: 12 });
+    expect(seatStrengthParts({ midStrength: 70 })).toEqual({ mid: 70, midShort: false, final: null });
+    expect(seatStrengthParts({})).toEqual({ mid: null, midShort: false, final: null });
+    expect(seatStrengthParts({ midShort: true, finalStrength: 30 })).toEqual({ mid: null, midShort: true, final: 30 });
+    expect(seatStrengthParts({ midShort: true, midStrength: 70 })).toEqual({ mid: 70, midShort: false, final: null }); // a number wins
+    expect(seatStrengthParts({ finalStrength: 0, midStrength: 0 })).toEqual({ mid: 0, midShort: false, final: 0 }); // 0 is a real score
+    expect(seatStrengthParts({ strength: 99 } as never)).toEqual({ mid: null, midShort: false, final: null });
   });
 
-  it('headerStrengthFacts: Relevant then Run on a new scored record, Run only when the self seat is unscored', () => {
-    expect(headerStrengthFacts(NEW, 40).map((f) => [f.label, f.value])).toEqual([['Relevant Strength', 61], ['Run Strength', 40]]);
-    const unscored: MatchDetails = { ...NEW, seats: NEW.seats.map((x) => (x.self ? { ...x, windowStrength: undefined } : x)) };
-    expect(headerStrengthFacts(unscored, 40).map((f) => [f.label, f.value])).toEqual([['Run Strength', 40]]);
-    expect(headerStrengthFacts(OLD, 40).map((f) => f.label)).toEqual(['Run Strength']);
+  /** A run that did not reach round 9 (owner 2026-12-01: "it should show as greyed out instead"). */
+  const SHORT: MatchDetails = {
+    v: 1, endRound: 6, placement: 8, eliminated: true, knockedOutBy: 's2',
+    seats: [
+      seat({ id: 's2', name: 'Orangez', strength: 40, midShort: true, finalStrength: 40, finalRound: 6 }),
+      seat({ id: 's0', name: 'Kev', self: true, placement: 8, eliminatedRound: 6, strength: 58, midShort: true, finalStrength: 22, finalRound: 6, roundStrength: [{ round: 1, value: 40 }] }),
+      seat({ id: 's5', name: 'Gen', placement: 7, eliminatedRound: 2 }),
+    ],
+  };
+
+  it('a run that ended before round 9 shows Mid Game Strength greyed out, with no number, on the row and the tile', () => {
+    ui = mount(<MatchScoreboard details={SHORT} own />);
+    const row = ui.container.querySelector('.mds-row[data-seat="s2"]')!;
+    const none = row.querySelector('.mds-str-part.mid.none')!;
+    expect(none).not.toBeNull();
+    expect(none.getAttribute('data-tip')).toBe(MID_GAME_NONE_TIP);
+    expect(none.querySelector('.mds-strength-v')?.textContent).toBe('-');
+    expect(row.querySelector('.mds-strength')?.textContent).toMatch(/No Mid Game Strength -\s+Final Board Strength 40/);
+    expect(row.getAttribute('aria-label')).toContain('No Mid Game Strength, Final Board Strength 40');
+    // A seat with nothing scored shows nothing at all, greyed or not.
+    expect(ui.container.querySelector('.mds-row[data-seat="s5"] .mds-strength')).toBeNull();
+    expect(ui.container.textContent).not.toMatch(/—/);
+    ui.unmount();
+    ui = mount(<LobbyTiles details={SHORT} selectedId={null} onPick={() => {}} own />);
+    const tile = ui.container.querySelector('.lp-tile[data-seat="s2"]')!;
+    const lines = [...tile.querySelectorAll('.lp-tile-strength > span')];
+    expect(lines.map((l) => l.textContent)).toEqual(['Mid Game Strength -', 'Final Board Strength 40']);
+    expect(lines.map((l) => l.className)).toEqual(['lp-ts-mid none', 'lp-ts-final']);
+    expect(tile.getAttribute('aria-label')).toMatch(/No Mid Game Strength\. Final Board Strength 40\./);
+    expect(ui.container.querySelector('.lp-tile[data-seat="s5"] .lp-tile-strength')).toBeNull();
   });
 
-  it('a seat shows both numbers, Relevant first (scoreboard row and tile hover text)', () => {
+  it('the greyed-out state has its own grey paint, and it is static', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('packages/ui/src/matchDetails/matchDetails.css', 'utf8') + readFileSync('packages/ui/src/styles.css', 'utf8') + readFileSync('packages/ui/src/partyHome/pages/gamesPages.css', 'utf8');
+    expect(css).toMatch(/\.mds-str-part\.none \.mds-strength-v \{[^}]*color: rgba\(255, 255, 255, 0\.38\)/);
+    expect(css).toMatch(/\.lp-tile-strength \.lp-ts-mid\.none, \.lp-tile-strength \.lp-ts-mid\.none b \{ color: rgba\(244, 238, 226, 0\.42\); \}/);
+    expect(css).toMatch(/\.rgp-muted > \* \{ opacity: 0\.45; \}/);
+    // The second number's styles follow the class the markup uses now.
+    expect(css).toMatch(/\.mds-str-part\.final \.mds-strength-v \{/);
+    expect(css).toMatch(/\.lp-tile-strength \.lp-ts-final \{/);
+    expect(css).not.toMatch(/lp-ts-run|mds-str-part\.run/);
+  });
+
+  it('headerStrengthFacts: your Mid Game Strength then your Final Board Strength; greyed out for a short game', () => {
+    expect(headerStrengthFacts(NEW)).toEqual([
+      { label: 'Mid Game Strength', value: 61, tip: MID_GAME_STRENGTH_TIP },
+      { label: 'Final Board Strength', value: 35, tip: finalBoardTip({ finalRound: 11, board: { round: 11, tier: 4, minions: [] } }) },
+    ]);
+    expect(headerStrengthFacts(SHORT)).toEqual([
+      { label: 'Mid Game Strength', value: '-', tip: MID_GAME_NONE_TIP, muted: true },
+      { label: 'Final Board Strength', value: 22, tip: finalBoardTip({ finalRound: 6, board: { round: 6, tier: 4, minions: [] } }) },
+    ]);
+    expect(headerStrengthFacts(NO_MID).map((f) => f.label)).toEqual(['Final Board Strength']);
+    expect(headerStrengthFacts(null)).toEqual([]);
+    expect(headerStrengthFacts({ ...NEW, seats: NEW.seats.filter((x) => !x.self) })).toEqual([]);
+  });
+
+  it('a seat shows both numbers, Mid Game first (scoreboard row and tile hover text)', () => {
     ui = mount(<MatchScoreboard details={NEW} own />);
     const row = ui.container.querySelector('.mds-row[data-seat="s2"]')!;
-    expect(row.querySelector('.mds-strength')?.textContent).toMatch(/Relevant Strength 90\s+Run Strength 40/);
-    expect(row.querySelector('.mds-str-part.rel')?.getAttribute('data-tip')).toBe(RELEVANT_STRENGTH_TIP);
-    expect(row.getAttribute('aria-label')).toContain('Relevant Strength 90, Run Strength 40');
+    expect(row.querySelector('.mds-strength')?.textContent).toMatch(/Mid Game Strength 90\s+Final Board Strength 40/);
+    expect(row.querySelector('.mds-str-part.mid')?.getAttribute('data-tip')).toBe(MID_GAME_STRENGTH_TIP);
+    expect(row.querySelector('.mds-str-part.final')?.getAttribute('data-tip')).toBe('This board fought 100 random boards from round 11. This is how many of those fights it won or tied.');
+    expect(row.getAttribute('aria-label')).toContain('Mid Game Strength 90, Final Board Strength 40');
     ui.unmount();
     ui = mount(<LobbyTiles details={NEW} selectedId={null} onPick={() => {}} own />);
     const tile = ui.container.querySelector('.lp-tile[data-seat="s2"]')!;
-    // Two stacked line elements, Relevant first, so neither can spill over the neighbouring tile.
+    // Two stacked line elements, Mid Game first, so neither can spill over the neighbouring tile.
     const lines = [...tile.querySelectorAll('.lp-tile-strength > span')];
-    expect(lines.map((l) => l.textContent)).toEqual(['Relevant Strength 90', 'Run Strength 40']);
-    expect(lines.map((l) => l.className)).toEqual(['lp-ts-rel', 'lp-ts-run']);
-    expect(tile.getAttribute('aria-label')).toMatch(/Relevant Strength 90\. Run Strength 40\./);
+    expect(lines.map((l) => l.textContent)).toEqual(['Mid Game Strength 90', 'Final Board Strength 40']);
+    expect(lines.map((l) => l.className)).toEqual(['lp-ts-mid', 'lp-ts-final']);
+    expect(tile.getAttribute('aria-label')).toMatch(/Mid Game Strength 90\. Final Board Strength 40\./);
   });
 
-  it('an old record shows Run Strength only', () => {
-    ui = mount(<MatchScoreboard details={OLD} own />);
+  it('a seat with no Mid Game Strength shows Final Board Strength only', () => {
+    ui = mount(<MatchScoreboard details={NO_MID} own />);
     const row = ui.container.querySelector('.mds-row[data-seat="s2"]')!;
-    expect(row.querySelector('.mds-strength')?.textContent).toBe('Run Strength 40');
-    expect(ui.container.textContent).not.toContain('Relevant');
+    expect(row.querySelector('.mds-strength')?.textContent).toBe('Final Board Strength 40');
+    expect(ui.container.textContent).not.toContain('Mid Game');
     ui.unmount();
-    ui = mount(<LobbyTiles details={OLD} selectedId={null} onPick={() => {}} own />);
-    expect(ui.container.querySelector('.lp-tile[data-seat="s2"] .lp-tile-strength')?.textContent).toBe('Run Strength 40');
+    ui = mount(<LobbyTiles details={NO_MID} selectedId={null} onPick={() => {}} own />);
+    expect(ui.container.querySelector('.lp-tile[data-seat="s2"] .lp-tile-strength')?.textContent).toBe('Final Board Strength 40');
   });
 
-  it('a new record, unscored seat shows Run Strength only', () => {
+  it('the Mid Game tip says what the number is and shows the three round scores behind it', () => {
+    expect(MID_GAME_STRENGTH_TIP).toBe('On rounds 7, 8 and 9 this board fought 100 random boards from the same round. This is how many of those fights it won or tied, averaged over the three rounds.');
+    expect(midGameTip({})).toBe(MID_GAME_STRENGTH_TIP);
+    expect(midGameTip({ midRounds: [50, 90, 100] })).toBe(`${MID_GAME_STRENGTH_TIP} Round 7: 50. Round 8: 90. Round 9: 100.`);
+    expect(midGameTip({ midRounds: [50, 90] })).toBe(MID_GAME_STRENGTH_TIP); // never half a breakdown
+    const WITH: MatchDetails = { ...NEW, seats: NEW.seats.map((x) => (x.id === 's2' ? { ...x, midStrength: 80, midRounds: [50, 90, 100] } : x.self ? { ...x, midStrength: 0, midRounds: [0, 0, 0], finalStrength: 0 } : x)) };
+    ui = mount(<MatchScoreboard details={WITH} own />);
+    const part = ui.container.querySelector('.mds-row[data-seat="s2"] .mds-str-part.mid')!;
+    expect(part.querySelector('.mds-strength-v')?.textContent).toBe('80');
+    expect(part.getAttribute('data-tip')).toBe(midGameTip({ midRounds: [50, 90, 100] }));
+    // A board that won nothing reads 0: a real score, not "no number".
+    const mine = ui.container.querySelector('.mds-row[data-seat="s0"]')!;
+    expect(mine.querySelector('.mds-str-part.mid .mds-strength-v')?.textContent).toBe('0');
+    expect(mine.querySelector('.mds-str-part.mid')!.classList.contains('none')).toBe(false);
+    expect(mine.querySelector('.mds-str-part.final .mds-strength-v')?.textContent).toBe('0');
+    expect(headerStrengthFacts(WITH)[0]).toEqual({ label: 'Mid Game Strength', value: 0, tip: midGameTip({ midRounds: [0, 0, 0] }) });
+  });
+
+  it('the Final Board tip names the round, and says so when the number is for the round 15 board', () => {
+    const board = (round: number) => ({ round, tier: 4, minions: [] });
+    expect(finalBoardTip({ finalRound: 12, board: board(12) })).toBe('This board fought 100 random boards from round 12. This is how many of those fights it won or tied.');
+    // A game that went past round 15: the tile shows the round 17 board, the number is for the round 15 board.
+    expect(finalBoardTip({ finalRound: 15, board: board(17) })).toBe('This game went past round 15, so this is for its round 15 board. That board fought 100 random boards from round 15. This is how many of those fights it won or tied.');
+    expect(finalBoardTip({ finalRound: 15, board: board(15) })).toBe('This board fought 100 random boards from round 15. This is how many of those fights it won or tied.');
+    expect(finalBoardTip({ board: board(9) })).toBe('This board fought 100 random boards from the same round. This is how many of those fights it won or tied.');
+    const LONG: MatchDetails = { ...NEW, endRound: 17, seats: NEW.seats.map((x) => (x.id === 's2' ? { ...x, board: board(17), finalStrength: 71, finalRound: 15 } : x)) };
+    ui = mount(<MatchScoreboard details={LONG} own />);
+    expect(ui.container.querySelector('.mds-row[data-seat="s2"] .mds-str-part.final')?.getAttribute('data-tip')).toMatch(/^This game went past round 15/);
+  });
+
+  it('Relevant Strength and Run Strength are gone from every recap surface', () => {
     ui = mount(<MatchScoreboard details={NEW} own />);
-    const row = ui.container.querySelector('.mds-row[data-seat="s5"]')!;
-    expect(row.querySelector('.mds-strength')?.textContent).toBe('Run Strength 12');
-    expect(row.textContent).not.toContain('Relevant');
+    expect(ui.container.innerHTML).not.toMatch(/Relevant|Run Strength/i);
+    ui.unmount();
+    ui = mount(<LobbyTiles details={NEW} selectedId={null} onPick={() => {}} own />);
+    expect(ui.container.innerHTML).not.toMatch(/Relevant|Run Strength/i);
+    expect(headerStrengthFacts(NEW).map((f) => f.label + f.tip).join(' ')).not.toMatch(/Relevant|Run Strength/i);
   });
 
-  it("an opponent's strip renders, labelled Relevant Strength by round", () => {
+  it("an opponent's strip renders, labelled Game strength by round", () => {
     ui = mount(<MatchScoreboard details={NEW} own />);
     // Opens on s2, the seat that knocked you out: an opponent.
-    expect(ui.container.querySelector('.mds-strength-panel .cv2-row-label')?.textContent).toBe('Relevant Strength by round');
+    const label = ui.container.querySelector('.mds-strength-panel .cv2-row-label');
+    expect(label?.textContent).toBe('Game strength by round');
+    expect(label?.getAttribute('data-tip')).toBe(ROUND_STRENGTH_TIP);
     expect([...ui.container.querySelectorAll('.mds-strength-round')].map((e) => e.textContent)).toEqual(['R488', 'R592']);
   });
 
@@ -446,12 +546,13 @@ describe('the Career match card', () => {
     expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toBe('Your board');
     // The seat that knocked you out wears the sword.
     expect(ui!.container.querySelector(`.lp-tile[data-seat="${LOSS.knockedOutBy}"] .lp-ko`)).not.toBeNull();
-    // R-LOBBY-TILE-STRENGTH-01: no tip bubble (and never a native title); a scored seat carries a "Run Strength X"
-    // overlay that hover reveals over the darkened tile, an unscored seat carries none.
+    // R-LOBBY-TILE-STRENGTH-01: no tip bubble (and never a native title); a scored seat carries a "Final Board
+    // Strength X" overlay that hover reveals over the darkened tile, an unscored seat carries none. Run Strength
+    // (`strength`) is not shown on the recap any more (R-RESULTS-STRENGTH-FINAL-01).
     expect(chips.every((c) => !c.getAttribute('data-tip') && !c.classList.contains('gtip') && !c.getAttribute('title'))).toBe(true);
     for (const seat of LOSS.seats) {
       const overlay = ui!.container.querySelector(`.gs-detail .lp-tile[data-seat="${seat.id}"] .lp-tile-strength`);
-      expect(overlay?.textContent ?? null).toBe(typeof seat.strength === 'number' ? `Run Strength ${seat.strength}` : null);
+      expect(overlay?.textContent ?? null).toBe(typeof seat.finalStrength === 'number' ? `Final Board Strength ${seat.finalStrength}` : null);
     }
     click(ui!.container.querySelector('.lp-tile[data-seat="s3"]'));
     expect(ui!.container.querySelector('.lp-tile[data-seat="s3"]')?.classList.contains('on')).toBe(true);

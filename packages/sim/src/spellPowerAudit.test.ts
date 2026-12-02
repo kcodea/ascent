@@ -81,13 +81,13 @@ describe('Great Pot folds spell power (regression — bug a17a48ab, Bug Board ro
     return out;
   };
 
-  it('cast from hand: each claimed minion gets the folded value', () => {
+  it('cast from hand: each claimed minion gets the folded value, spell power counted TWICE (planner balance 2026-12-01)', () => {
     let s: RunState = { ...set2(), phase: 'recruit', embers: 40, spellBonus: POWER, board: trio(), hand: [pot()] };
     const claimed = claimants(s.board);
     expect(claimed.size, 'the fixture must actually buff someone').toBeGreaterThan(0);
     s = reduce(s, { type: 'play', uid: 'gp' });
     for (const uid of ['L', 'T', 'R']) {
-      expect(gainOf(s, uid), uid).toEqual(claimed.has(uid) ? [9, 8] : [0, 0]);
+      expect(gainOf(s, uid), uid).toEqual(claimed.has(uid) ? [4 + 2 * 5, 4 + 2 * 4] : [0, 0]); // double spell power (R-SPELLPOWER-MULT-01)
     }
   });
 
@@ -101,7 +101,7 @@ describe('Great Pot folds spell power (regression — bug a17a48ab, Bug Board ro
   });
 
   it('the printed card text shows the live value, not the base (live-text rule)', () => {
-    expect(spellDisplayText('greatpot', 5, 0, 4)).toContain('{{+9/+8}}');
+    expect(spellDisplayText('greatpot', 5, 0, 4)).toContain('{{+14/+12}}'); // +4/+4 + 2 x (5/4) spell power
     expect(spellDisplayText('greatpot', 0, 0, 0)).toContain('+4/+4'); // no power → the authored base stands
     expect(CARD_INDEX['greatpot']!.text).toContain('+4/+4'); // the base is still what's authored
   });

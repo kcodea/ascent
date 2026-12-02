@@ -588,7 +588,7 @@ export type EffectFactoryId =
   | 'endOfTurnSelfAndNeighboursConsume' // Set 2 — Feastmaster Vhal: this minion + adjacent Demons each eat
   | 'rallyBuffShopPermanent' // Set 2 — Demon Horse: Rally buffs Shop minions permanently
   | 'deathrattleBuffShopPermanent' // Set 2 — Malphas Echo: death buffs Shop minions permanently
-  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`perShopSpell`: for each Shop spell cast this turn)
+  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`repeatPerShopSpell`: once, then again for each Shop spell cast this turn; `perShopSpell`: for each)
   | 'rallyCastNamedSpell' // Set 2 — Flamebeat Drake: Rally casts a named spell (Dragonflame)
   | 'rallyCastNamedSpellOnRight' // Set 3 Choosey Dragon (owner 2026-10-27): Rally casts a named TARGETED spell (Tribes Choice) on the minion to its right (both phases; golden twice)
   | 'onTribeAttackCastNamedSpell' // Set 2 — Warflame: a friendly Dragon attacks → cast a named spell (Dragonflame)
@@ -1732,7 +1732,7 @@ export type QuestReward =
   | { kind: 'runeProfitSharing'; tribe: Tribe; attack: number; health: number }
   /** Rune of the White Wolf: once per turn, buying a Shop spell teaches it to a Mage-Pup. */
   | { kind: 'runeWhiteWolf' }
-  /** Rune of the Spellstone: Rubies you cast count as Shop spells. */
+  /** Rune of the Spellstone: Rubies you cast FROM HAND count as Shop spells (R-SPELLSTONE-01); every Ruby gains the Shop-spell bonuses. */
   | { kind: 'runeSpellstone' }
   /** Rune of Investment: selling a minion mints `count` Rubies. */
   | { kind: 'runeSellRubies'; count: number }
@@ -2988,8 +2988,10 @@ export interface QuestCombatMods {
   /** Rune of Forthcoming (2026-07-31 rework): Start of Combat — the left-most minion gains Ward and attacks
    *  immediately. (Was a turn-priority flag read by the reducer, not a combat mod.) */
   runeForthcoming?: boolean;
-  /** Rune of the Spellstone, combat half (owner ask 2026-07-31): a Ruby played IN combat also counts as a
-   *  spell cast — it fires the `spellCast` trigger, so per-spell improvers (Groveweaver) advance. */
+  /** Rune of the Spellstone is held. Combat counts NO Ruby as a Shop spell (R-SPELLSTONE-01, owner 2026-12-01: only a
+   *  Ruby the player casts from hand counts, and combat has none; it did count them from 2026-07-31 until then). The
+   *  flag still travels on a board's mods: a served snapshot captured before 2026-10-17 recomputes its Ruby strength
+   *  from it (`snapshotRubyPower`, R-SNAPSHOT-RUBY-01). */
   runeSpellstone?: boolean;
   /** Rune of Full Measure: Baby Gastrid's Shout also grants Attack, 1:1 with the Health — read by its combat
    *  half too, so a Shout re-fired mid-fight pays the same +N/+N (R-REALTIME-03). */
@@ -3778,7 +3780,7 @@ export type CombatEvent = (
   | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true }
   | { type: 'dmg'; target: string; amount: number; remainingHp: number; source?: string } // `source` = the uid that dealt this hit (attacker, poisoner, an AoE's caster). Optional: truly sourceless damage omits it. Lets presentation attribute a sourceless-looking damage MOMENT to its actor — e.g. Fel Spikes' Echo volley fires FROM the dying body (source→target FX), the way an `sc` event carries a Start-of-Combat cast's source.
   | { type: 'proccrit'; source: string; mult: number }
-  | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune (a Spellstone Ruby emits it with an unchanged `count`). */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
+  | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
   | { type: 'spellcast'; side: Side; count: number } // a Shop Spell resolved mid-fight (Quil/Mammoth/Taragosa/…). `count` = that side's running total. The UI's live counters (Yirin's Attunement, Guel-style tallies) tick off this — carry-backs land at settle, so without it nothing can move in real time. // a chance-to-repeat effect rolled its multiplier (Karwind's 20% double) — the UI floats a crit-style "Nx" above `source`. Presentation only; the repeat itself is already in the buff events.
   | { type: 'shield'; target: string }
   | { type: 'wardDowngrade'; target: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
@@ -4998,8 +5000,6 @@ export interface CombatContext {
    *  `CombatResult.playerSpellsCast` to permanently bump the run's `spellsCast`. The spell's actual effect
    *  (the buff/damage) is applied by the caller — this just fires the `spellCast` trigger + counts it. */
   castSpell(side: Side): void;
-  /** Rune of the Spellstone (combat half): is the mod armed for `side`? Read by the Ruby-play primitive. */
-  spellstoneFor?(side: Side): boolean;
   /** Rune of the Groveweaver: is the self-buff armed for `side`? */
   groveweaverSelfFor?(side: Side): boolean;
   /** Bucky: Dwarven Ales that side cast LAST shop turn. */
@@ -5023,9 +5023,6 @@ export interface CombatContext {
   floodedVaultFor?(side: Side): boolean;
   /** Uninvited Guests — do this side's Party Crashers also cast their Rubies on its Beasts? */
   uninvitedGuestsFor?(side: Side): boolean;
-  /** Wizened Gems: a Ruby the Spellstone made count as a Shop spell was just cast on `side` (one per landing, what
-   *  `castSpell` counts), so the meter ticks. */
-  onSpellstoneRuby?(side: Side): void;
   /** Rune of Battle Refraction — extra combat-Ruby repeats this side's living Prismcasters grant. */
   battleRefractionRepsFor?(side: Side): number;
   /** Rune of Engraving Gems: this side's combat Rubies carry back to the run board (see `playRubyOn`). */

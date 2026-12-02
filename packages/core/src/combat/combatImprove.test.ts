@@ -4,7 +4,8 @@ import { CARD_INDEX } from '@game/content';
 
 /**
  * Owner ask 2026-07-31 (screenshot: Taragosa casting Growths beside a Groveweaver): spells cast IN COMBAT must
- * advance the per-spell improvers PERMANENTLY — and under Rune of the Spellstone, combat Rubies count too.
+ * advance the per-spell improvers PERMANENTLY. A combat Ruby never does, with or without Rune of the Spellstone
+ * (R-SPELLSTONE-01, owner 2026-12-01: the rune counts only Rubies the player casts from hand).
  *
  * The accrual rides `summonBonus`, which `playerSummonBonus` already persists, so the whole feature is the
  * combat twin of `onSpellCastImproveSummon` plus a `castSpell` fire on the Ruby-play primitive.
@@ -28,18 +29,18 @@ describe('per-spell improvers advance from COMBAT casts', () => {
     expect(gw!.bonus).toBeGreaterThan(0);
   });
 
-  it('under Rune of the Spellstone, a combat RUBY also counts as a spell cast', () => {
+  it('a combat RUBY is never a spell cast, with or without Rune of the Spellstone (R-SPELLSTONE-01)', () => {
     const p: BoardMinion[] = [
       { cardId: 'b2_groveweaver', attack: 3, health: 30, sourceUid: 'GW' },
       { cardId: 'ci_ruby', attack: 2, health: 40 },
     ];
     const run = (mods: Record<string, boolean>) => simulate(p, [{ cardId: 'drummer', attack: 0, health: 20 }], makeRng(3), cards,
       combatSide({ tier: 5, tribes: ['kobold', 'beast'], questMods: mods }), combatSide({ tier: 1 }));
+    // The Ruby is cast by a minion, not by the player from hand, so the Spellstone does not make it a Shop spell: the
+    // improver stays untouched either way. (Until 2026-12-01 the rune counted it, and Groveweaver grew.)
     const withStone = run({ runeSpellstone: true });
-    expect(withStone.playerSummonBonus?.find((b) => b.sourceUid === 'GW')?.bonus ?? 0,
-      'the Spellstone Ruby did not advance the improver').toBeGreaterThan(0);
-    // WITHOUT the rune a Ruby is not a spell — the improver must stay untouched, or every Ruby-heavy fight
-    // would grow Groveweaver with no rune involved.
+    expect(withStone.events.some((e) => e.type === 'buff' && (e as { ruby?: boolean }).ruby), 'the Ruby was cast').toBe(true);
+    expect(withStone.playerSummonBonus?.find((b) => b.sourceUid === 'GW'), 'a Spellstone combat Ruby advanced the improver').toBeUndefined();
     const without = run({});
     expect(without.playerSummonBonus?.find((b) => b.sourceUid === 'GW')).toBeUndefined();
   });

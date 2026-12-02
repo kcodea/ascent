@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { STRENGTH_REF_VERSION } from './boardStrength';
 
 /**
- * EVERY BOARD THE POOL SERVES CARRIES ITS STORED v2 SCORE (Relevant Strength, spec
+ * EVERY BOARD THE POOL SERVES CARRIES ITS STORED v2 SCORE (the recap's per-round strength and Mid Game Strength; spec
  * docs/superpowers/specs/2026-11-20-strength-while-you-faced-them-design.md; supabase/migrations/2026-11-26-pool-board-scores.sql).
  * `poolScore {ref, raw, wave}` rides on a board whose `strength_raw` is set at the CURRENT reference, `poolCarried`
  * on the final board when `strength_carried` is at the current reference; otherwise the keys are absent. The

@@ -19,7 +19,7 @@ import type { SetId } from '@game/content';
 import { HERO_INDEX, playableHeroes } from '../heroes';
 import { DEFAULT_LOBBY_RULES } from '../lobby/lobby';
 import { boardIntel, closeRunLobbyRound, hitSeat, knockOutIfDead, pairRunLobby, type LobbySeatState, type RunLobby, type SeatIntel } from '../lobby/runLobby';
-import { lossDamageCap } from '../reducer';
+import { modeLossCap, SOLO_CAP_LIFT } from '../lossCap';
 import type { ScoutedBoard, ScoutedSeat } from '../productionBots/scout';
 import type { LobbyEncounter } from '../lobby/types';
 import { makeRng } from '@game/core';
@@ -145,7 +145,7 @@ function selfPlayScout(me: Seat, foe: Seat | null, ghost: Seat | null, living: r
   return {
     nextOpponent: foe ? { ...view(foe), ...(foe === ghost ? { ghost: true } : {}) } : null,
     field: living.filter((s) => s !== me).map(view),
-    myHealth: me.state.resolve, myArmor: me.state.armor, lossCap: lossDamageCap(round),
+    myHealth: me.state.resolve, myArmor: me.state.armor, lossCap: modeLossCap(SOLO_CAP_LIFT, round, living.length),
   };
 }
 
@@ -255,7 +255,7 @@ export function runSelfPlayLobby(
       const b = byId.get(sb.id)!;
       let fight;
       try {
-        fight = prepareAndFight(a.run, b.run, seed ^ (pairIdx * 0x9e3779b9), { round, rules: fightRules });
+        fight = prepareAndFight(a.run, b.run, seed ^ (pairIdx * 0x9e3779b9), { round, rules: fightRules, seatsAlive: living.length });
       } catch (e) {
         fail(`round ${round} ${a.state.id} vs ${b.state.id}: ${(e as Error).message}`);
         break;
@@ -289,7 +289,7 @@ export function runSelfPlayLobby(
       }
       let fight;
       try {
-        fight = prepareAndFightGhost(me.run, ghost.lastFought!, seed ^ (pairIdx * 0x9e3779b9), { round, rules: fightRules });
+        fight = prepareAndFightGhost(me.run, ghost.lastFought!, seed ^ (pairIdx * 0x9e3779b9), { round, rules: fightRules, seatsAlive: living.length });
       } catch (e) {
         fail(`round ${round} ${bye.id} vs ghost ${ghost.state.id}: ${(e as Error).message}`);
         break;

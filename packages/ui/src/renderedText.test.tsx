@@ -127,6 +127,7 @@ const richBag = (id: string): LiveTextParams => ({
   duosUsesThisTurn: 1, /* Duos batch A: Galfagan / Hippie Hulk / Bratworst uses left this turn */
   attacksMade: 1, /* Immune Iggy's immune swings counting down (Set 3, 2026-10-15) */
   whisperTick: 2, /* Hatcher's Whisper tier (Set 3, 2026-10-15) */
+  shopSpellsThisTurn: 2, /* Cinderchef's Repeat count (planner balance 2026-12-01): its live text only moves once a Shop spell is cast */
 });
 
 /** Per-card additions the generic bags must not set globally: `taughtSpellId` early-returns for ANY card, so

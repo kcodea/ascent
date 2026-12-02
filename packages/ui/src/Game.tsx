@@ -286,6 +286,13 @@ export function Game() {
       void import('./hitClatter/clatterLab').then((m) => m.openClatterLab());
     }
   }, []);
+  // TRENDS LAB (DEV): `?trendslab=1` (or `empty` / `few`) opens the Career Trends tab on a sample career
+  // (careerTrendsLab.tsx). Dropped from a production build like the clatter lab.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const v = new URLSearchParams(window.location.search).get('trendslab');
+    if (v) void import('./careerTrendsLab').then((m) => m.openTrendsLab(v));
+  }, []);
   // LIVE RANKED LOBBY GAMES (2026-10-15): list the player's ranked lobby game and publish to its watchers (only while
   // someone watches; see live/livePublisher.ts).
   useEffect(() => installLivePublisher(), []);

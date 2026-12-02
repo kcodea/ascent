@@ -44,7 +44,7 @@ describe('the hero: Duos only, 10 Armor, a free once-per-game power', () => {
   it('prints what the owner asked for', () => {
     const h = getHero('cindy');
     expect(h.id).toBe('cindy');
-    expect([h.name, h.resolve, h.armor, h.duosOnly]).toEqual(['Cindy', 30, 10, true]);
+    expect([h.name, h.resolve, h.armor, h.duosOnly]).toEqual(['Cindy', 30, 20, true]);
     expect(h.power).toMatchObject({ name: 'Golden Gratitude', kind: 'gratitude', cost: 0, oncePerGame: true, untargeted: true });
     expect(h.power.passive).toBeUndefined();
     expect(h.power.text).toBe('The next minion your teammate buys gives you a **Gilded** copy of it. Once per game.');
@@ -66,7 +66,7 @@ describe('the hero: Duos only, 10 Armor, a free once-per-game power', () => {
   });
 
   it('her 10 Armor reaches the team pool', () => {
-    expect(createVersusRun(11, 'cindy', 'set2', { v: 1, mode: 'duel', modifiers: [] }).armor).toBe(10);
+    expect(createVersusRun(11, 'cindy', 'set2', { v: 1, mode: 'duel', modifiers: [] }).armor).toBe(20);
   });
 });
 

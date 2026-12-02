@@ -54,7 +54,7 @@ import { isPostGameHeld, onPostGameRelease } from './locationReveal/postGameHold
 import { CARD_INDEX } from '@game/content';
 import { ALE_IDS, TRIBES, type Tribe } from '@game/core';
 import {
-  boardIntel, chooseBothActive, chooseBothStateOf, CONFIG, defIsTribe, offerBuyStats, pairRunLobby, playerOpponent, roundLossCap, type PreparedBoard, type RunLobby,
+  boardIntel, chooseBothActive, chooseBothStateOf, CONFIG, defIsTribe, offerBuyStats, pairRunLobby, playerOpponent, roundLossCap, seatsAliveOf, type CapLiftRule, type PreparedBoard, type RunLobby,
   type RunState, type ShopCard,
 } from '@game/sim';
 import { runeTally } from './runeTally';
@@ -732,7 +732,7 @@ export interface AnnouncerRunLike {
   lobby?: {
     round?: number | undefined;
     /** The table's rules: the loss-cap reads (BigHit, BlowoutLoss) take its own `lossCaps` when it has one. */
-    rules?: { lossCaps?: (number | null)[] } | undefined;
+    rules?: { lossCaps?: (number | null)[]; capLift?: CapLiftRule } | undefined;
     seats: readonly {
       id?: string | undefined; alive: boolean; placement?: number | undefined; eliminatedRound?: number | undefined;
       /** LobbyLast / LeaderboardTop compare it across the standing seats. */
@@ -1821,7 +1821,7 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
       }
       // BigHit: the damage the opposing hero takes, round-capped exactly as the lobby charges it and the fight's
       // damage readout shows it (`roundLossCap`).
-      const dealt = Math.min(run.lastCombat?.enemyDamage ?? 0, roundLossCap(run.lobby?.rules, run.wave));
+      const dealt = Math.min(run.lastCombat?.enemyDamage ?? 0, roundLossCap(run.lobby?.rules, run.wave, seatsAliveOf(run.lobby)));
       if (dealt >= ANNOUNCER_BIG_HIT && !hasFired(slice, 'bigHit')) {
         enqueue({ event: 'bigHit', shelf: 'combat', notBefore: at, wave: run.wave });
       }
@@ -1958,7 +1958,7 @@ function detectVerdict(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRun
   // ArmorGone: Armor hits 0 for the first time.
   if ((p.armor ?? 0) > 0 && (run.armor ?? 0) === 0 && !hasFired(s, 'armorGone')) enqueue({ event: 'armorGone', shelf: 'combat', notBefore: at, wave: w });
   // BlowoutLoss: a loss that cost the round's full damage cap (Armor + Resolve taken; rounds past the cap never qualify).
-  const cap = roundLossCap(run.lobby?.rules, w);
+  const cap = roundLossCap(run.lobby?.rules, w, seatsAliveOf(p.lobby ?? run.lobby)); // seats alive going INTO the fight (R-LOSS-CAP-LIFT-01)
   const taken = (p.resolve + (p.armor ?? 0)) - (run.resolve + (run.armor ?? 0));
   if (result === 'lose' && Number.isFinite(cap) && taken >= cap && !hasFired(s, 'blowoutLoss')) {
     enqueue({ event: 'blowoutLoss', shelf: 'combat', notBefore: at, wave: w });

@@ -200,6 +200,7 @@ import { RiftButton } from './RiftButton';
 import { RefreshButton } from './RefreshButton';
 import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
+import { SummaryGem } from './SummaryGem';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
@@ -9974,7 +9975,7 @@ const ShopControls = memo(function ShopControls({
       </>
       ) : (
         <div className="combatctl">
-          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is a glass pill above it (below);
+          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is the board's top gem (below);
               the .combatctl footprint stays so the enemy warband keeps its vertical spot. */}
           <div className="cbtns" />
         </div>
@@ -9986,14 +9987,9 @@ const ShopControls = memo(function ShopControls({
           phase itself), NOT `fighting` (which waits for the intro), so the art swap is IMMEDIATE on the
           click. Once the replay finishes it doubles as END COMBAT (a loss holds it until the loss-damage
           blast lands, same as the old button) — clicking relights it with a clean shine, no strike. */}
-      {/* Summary — a small glass pill pinned ABOVE the End Combat diamond (same stage anchor + --etb-x/y
-          offsets, so it rides the tuner's position); fades in floating up like the diamond's tooltip. */}
-      {inCombat && replayDone && (
-        <button className="combatsummary" onClick={onSummary}>
-          <Icon name="battlecry" />
-          Summary
-        </button>
-      )}
+      {/* SUMMARY — the diamond painted on the combat board's top rail (R-SUMMARY-GEM-01, owner 2026-12-02, replacing the
+          Summary pill). Mounted with the combat board; it glows yellow and takes the click once the fight is over. */}
+      {inCombat && combatBgShown && <SummaryGem ready={replayDone} onSummary={onSummary} />}
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}

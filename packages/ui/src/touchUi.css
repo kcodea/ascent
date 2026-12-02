@@ -308,9 +308,8 @@ html[data-touch-ui][data-touch-small] .heroselect:not(.endscreen)::before { back
    so they don't overlap on board (mobile only)"). The hand keeps the desktop badges. */
 html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .atk { left: var(--pz-badge-in, calc(var(--ccw) * 0.03)); }
 html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .hp { right: var(--pz-badge-in, calc(var(--ccw) * 0.03)); }
-/* Zoomed phone: combat Skip / Summary at ~1.3x their desktop size (not the touch UI's 2x); End Turn's hover caption off. */
+/* Zoomed phone: combat Skip at ~1.3x their desktop size (not the touch UI's 2x); End Turn's hover caption off. */
 html[data-touch-ui][data-phone-zoom] .combathud-skip { transform: translate(-50%, -50%) scale(1.3); }
-html[data-touch-ui][data-phone-zoom] .combatsummary { scale: 1.3; left: calc(var(--bar-x) + 0.5 * var(--gw) + 96px * var(--scale) + var(--cc-skip-x, -95px) * var(--scale)); }
 html[data-touch-ui][data-phone-zoom] .etbwrap .etb-tip { display: none; }
 /* Zoomed phone: the round summary a size up (its labels were 6-7 pt). */
 html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.3; }

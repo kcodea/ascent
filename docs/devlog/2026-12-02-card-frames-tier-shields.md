@@ -165,6 +165,27 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   art `playingboard.webp` and its `playingboard-shadow.webp` had plain rail and felt cloned over it (a 240 x 260 px patch
   at 3840 wide, blended from the rail 250 px either side). Then the combat board too (owner: "do the same on the combat board"): `playingboard-combat.webp` and its shadow, same patch. The painted diamond carried its own cast shadow, so the Freeze button's base
   image gets a static drop-shadow in its place (owner: "we will need a shadow under it").
+- **The shop board patch, re-done** (owner: "theres a dark grey square that is noticeable"): the felt 250 px either side is
+  darker than the middle of the board's lighting, so the copied patch read as a darker square. Re-patched from the original
+  art (`9e721ae66^`) with a per-row correction: each row adds back the original-minus-copy difference measured on the
+  patch's left and right edge columns, interpolated across the row, so it meets the original at both sides.
+- **The combat gem is back, as the Summary button** (R-SUMMARY-GEM-01, owner: "actually no, i do want the gem. i want it to
+  glow yellow just like the skip glow and become the buttom for the Summary. then we remove the summary button and make it a
+  tooltip just like the end combat and go back to shop. and it only glows yellow after the combat ends"):
+  `playingboard-combat.webp` and its shadow are back to the original art (the diamond painted on the top rail). A new
+  `SummaryGem` button covers that painted housing, placed from the board art's own on-screen size (the `.boardbg`
+  `--_board-w` formula, so it follows any window size and `--board-grow`), with a diamond hit layer (hitShapes.css).
+  The glow is a cut-out of the painted gem (`frames/summary_gem.webp`, 116 x 120 from the 3840 board) carrying the Skip
+  diamond's exact static tint and halo; only its opacity moves. Inert during the replay; once it is done the gem glows,
+  a standing "Summary" label (the End Combat label's look and `--cc-end-*` dials, registered in tooltipRegistry.ts)
+  shows under it, and a press opens the recap. The old `.combatsummary` pill is gone, with its phone / touch / Gem-look
+  rules; its Combat Controls tuner dials are no longer listed. A spectator can still open the Summary (the hit layer stays
+  live on `.app.viewing.spectating`). Not checked on the phone layout: the gem follows the board art there, and the
+  label's place under the gem was not eyeballed against the foe's row.
+- **Duos teammate view keeps its frame under the hero cluster** (R-DUOS-VIEW-04, caught by teammateFrame.test.tsx): the
+  Shop's new order (board over a z0 bar) let the teal team frame (z39) wash over the hero cluster and split the board (over
+  the warband, under the shop row). While the frame is up and no fight is staged, versus.css restores the old order (`.app`
+  z1, `.statusbar` z40), keyed on the frame element so it only switches when the view opens or closes.
 
 ## Still open
 

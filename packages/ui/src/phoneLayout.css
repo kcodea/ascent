@@ -92,7 +92,6 @@ html[data-phone-layout] .row.hand .card:first-child:nth-last-child(n+7) ~ .card 
 /* ── Combat: the round title alone at the top centre, Skip on the Tier socket's corner (Tier is away in combat), so
    neither sits on the enemy row or on each other. ─────────────────────────────────────────────────────────────── */
 html[data-phone-layout] .combathud-skip { left: calc(var(--bar-x) + (var(--pl-ax) - 779px * var(--pl-z)) * var(--scale)); top: calc(var(--bar-y) + (var(--pl-ay) - 438px * var(--pl-z)) * var(--scale)); }
-html[data-phone-layout] .combatsummary { left: calc(var(--bar-x) + (var(--pl-ax) - 779px * var(--pl-z)) * var(--scale)); top: calc(var(--bar-y) + (var(--pl-ay) - 438px * var(--pl-z)) * var(--scale)); scale: 1.9; }
 /* The round summary (fight recap) reads at phone size: about 1.8x, still inside the box. */
 html[data-phone-layout] .fr-panel { scale: 1.8; }
 html[data-phone-layout] .combatround { left: calc(var(--bar-x) + 1380px * var(--scale)); top: calc(var(--bar-y) + 70px * var(--scale)); font-size: calc(34 * var(--u)); }
@@ -195,7 +194,6 @@ html[data-phone-layout] .hsc-power { --hsc-powersize: 38; }
 html[data-phone-layout][data-touch-ui] .hsback { scale: calc(var(--touch-k) * 1.35); }
 html[data-phone-layout] .statusbar .heropanel:not(.heropanel2):not(.equipslot) { --hpb-s: 1.2; }
 html[data-phone-layout] .combathud-skip { scale: 1.6; }
-html[data-phone-layout] .combatsummary { scale: 2.8; }
 html[data-phone-layout] .fr-btn { padding: calc(25 * var(--u)) calc(32 * var(--u)); }
 html[data-phone-layout] .fr-details-toggle { padding: calc(19 * var(--u)) calc(12 * var(--u)); font-size: calc(17 * var(--u)); }
 /* Small labels that carry information reach ~9 pt: the recap's odds captions, the foe's Shop Tier pill. */

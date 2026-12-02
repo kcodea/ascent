@@ -7,8 +7,8 @@ import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV-only look tuner for the three combat-control chips — the Summary pill, the End Combat pill and the Skip
- * button. Values write to CSS vars live (`combatCtlConfig.applyCombatCtlVars`), so the NEXT render shows the
+ * DEV-only look tuner for the combat-control chips: the End Combat pill (whose dials also paint the Summary gem's
+ * label, R-SUMMARY-GEM-01) and the Skip button. The Summary pill is gone (owner 2026-12-02), so its dials are not listed. Values write to CSS vars live (`combatCtlConfig.applyCombatCtlVars`), so the NEXT render shows the
  * change; open a combat replay to see them. "Copy values" grabs the JSON; ship a look by pasting it into the
  * config DEFAULTS and mirroring the styles.css `--cc-*` fallbacks.
  */
@@ -16,7 +16,6 @@ type Key = Extract<keyof CombatCtlConfig, string>;
 type NumKey = keyof typeof CC_RANGES;
 
 const ELEMENTS: { prefix: 'sum' | 'end' | 'skip'; group: string; scaled: boolean }[] = [
-  { prefix: 'sum', group: 'Summary pill', scaled: false },
   { prefix: 'end', group: 'End Combat pill', scaled: false },
   { prefix: 'skip', group: 'Skip button', scaled: true }, // Skip size/radius are × --u multipliers, not px
 ];

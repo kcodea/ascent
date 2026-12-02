@@ -1528,32 +1528,51 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
 .app.lobby .etbwrap:not(:disabled):hover .etb-tip,
 .app.lobby .etbwrap.urgent .etb-tip,
 .app.lobby .etbwrap.ready .etb-tip, .app.lobby .etbwrap:not(:disabled).tt-on .etb-tip { transform: translateX(calc(-50% + var(--etb-tip-x, 108px) - 100 * var(--u-base))) translateY(0); }
-/* Summary — a small glass pill ABOVE the End Combat diamond (owner note 2026-07-16: shrunk from the big
-   white button, dark-glass style, right side). Anchored to the SAME stage point + --etb-x/y offsets as the
-   diamond so the tuner moves them together; the one-shot mount animation floats it up as it fades in,
-   matching the diamond's tooltip feel. */
-.combatsummary {
+/* THE SUMMARY GEM (R-SUMMARY-GEM-01, owner 2026-12-02: "i want it to glow yellow just like the skip glow and become the
+   button for the Summary"). The diamond painted on the combat board's top rail is the Summary button; the old pill is gone.
+   The box covers the painted housing (art px 1835-2025 x 435-632 of the 3840 x 2143 board), placed from the board art's
+   own on-screen size, the same formula as `.boardbg`'s `--_board-w`, so it stays on the painting at any window size and
+   any --board-grow. Inert during the replay; `.ready` (the fight is over) fades in the yellow glow, the label and the click. */
+.sumgem {
+  --_sg-bw: calc(var(--gh) * var(--board-zoom, 1.25) * var(--board-grow, 1.05) * var(--board-mobile-zoom, 1) * var(--board-aspect) * var(--board-fill, 1));
   position: fixed;
-  /* Top-centre, where the turn timer sits (owner ask 2026-08-25) — just left of centre, with Skip to the right. */
-  left: calc(var(--bar-x) + 0.5 * var(--gw) - 96px * var(--scale) + var(--cc-sum-x, 89px) * var(--scale));
-  top: calc(var(--bar-y) + 0.055 * var(--gh) + var(--cc-sum-y, 57px) * var(--scale));
+  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--board-x, 0px) * var(--scale) + var(--_sg-bw) * 0.002604);
+  top: calc(var(--bar-y) + 0.5 * var(--gh) + var(--board-y, 5px) * var(--scale) - var(--_sg-bw) / var(--board-aspect) * 0.251050);
+  width: calc(var(--_sg-bw) * 0.049479); height: calc(var(--_sg-bw) / var(--board-aspect) * 0.091927);
   transform: translate(-50%, -50%);
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--font-ui); font-weight: 800; font-size: var(--cc-sum-size, 23px); letter-spacing: 0.03em; color: var(--cc-sum-text, #f2f2f2);
-  background: linear-gradient(180deg, var(--cc-sum-bg, #006fd6), color-mix(in srgb, var(--cc-sum-bg, #006fd6) 65%, #000));
-  border: var(--cc-sum-bw, 1px) solid var(--cc-sum-border, #b07047);
-  border-radius: var(--cc-sum-radius, 30px); padding: 8px 18px;
-  box-shadow: 0 3px 9px -3px rgba(0, 0, 0, 0.6);
+  background: none; border: none; padding: 0; z-index: 41;
   cursor: var(--cursor-open), pointer;
-  z-index: 41;
-  animation: sumfadein 0.38s ease both;
 }
-.combatsummary svg { width: 16px; height: 16px; color: #e8c877; flex: none; }
-.combatsummary:hover { border-color: var(--acc); color: #fff; }
-@keyframes sumfadein {
-  0% { opacity: 0; transform: translate(-50%, -50%) translateY(7px); }
-  100% { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+.sumgem:disabled { cursor: var(--cursor-default), default; }
+/* The gem cut-out (frames/summary_gem.webp, art px 1870-1986 x 469-589), seated over the painted gem, carrying the
+   Skip diamond's STATIC yellow tint + halo (`.etb-skipglow`). Only its opacity moves: in as the fight ends. */
+.sumgem .sumgem-glow {
+  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none;
+  opacity: 0;
+  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.45)
+    drop-shadow(0 0 calc(10 * var(--u)) rgba(255, 225, 80, 1)) drop-shadow(0 0 calc(30 * var(--u)) rgba(255, 200, 50, 0.9));
+  transition: opacity 0.6s ease, filter 0.16s ease;
 }
+.sumgem.ready .sumgem-glow { opacity: 1; }
+.sumgem.ready:not(:disabled):hover .sumgem-glow {
+  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.75)
+    drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
+}
+/* The SUMMARY label: the End Combat label's look (the Combat Controls tuner's --cc-end-* dials), standing under the gem
+   while it is ready, floating up as it fades in. `--sg-tip-x/y` nudge it. */
+.sumgem .sumgem-tip {
+  position: absolute; left: 50%; top: calc(100% + var(--sg-tip-y, 2px));
+  transform: translateX(calc(-50% + var(--sg-tip-x, 0px))) translateY(7px);
+  width: max-content; white-space: nowrap; pointer-events: none; z-index: 6;
+  font-family: var(--font-ui); font-weight: 800; letter-spacing: 0.03em; line-height: 1.25;
+  font-size: var(--cc-end-size, 12px);
+  border-radius: var(--cc-end-radius, 10px); padding: 8px 14px;
+  border: var(--cc-end-bw, 1px) solid var(--cc-end-border, #b07047);
+  background: linear-gradient(180deg, var(--cc-end-bg, #002242), color-mix(in srgb, var(--cc-end-bg, #002242) 65%, #000));
+  color: var(--cc-end-text, #f2f2f2);
+  opacity: 0; transition: opacity 0.38s ease, transform 0.38s ease;
+}
+.sumgem.ready .sumgem-tip { opacity: 1; transform: translateX(calc(-50% + var(--sg-tip-x, 0px))) translateY(0); }
 /* ---- Standalone TAVERN UP STONE (TavernUpButton.tsx) — the carved rock medallion replacing the "Upgrade
    Tavern" plaque (same playbook as the End Turn diamond). Stage-pinned to the board's LEFT (base point
    0.155/0.42 of the stage + tuner px offsets × --scale); everything below reads the `--tvb-*` vars the
@@ -4331,7 +4350,7 @@ body.modalup .app { z-index: auto; }
    The cluster's own POPOVERS still open above the board: while a hero-power / equipment diamond or a rune node
    is hovered (their `.herotip` / `.questbadge-tip` are trapped inside this fixed bar's stacking context, so
    they can only escape by lifting the bar), or the run-buffs pop-out is open, the whole bar lifts to z41:
-   over every unit and level with the combat HUD pills (`.combatsummary` / `.etbwrap` z41, earlier in the
+   over every unit and level with the combat HUD pills (`.sumgem` / `.etbwrap` z41, earlier in the
    tree), still under the foe portrait (z42) and the FX canvas (z110). Both rules are wrapped in `:where()`
    so they weigh (0,1,0), the same as the base rule above (they win by ORDER, so they must stay below it), and
    LESS than the DUEL rule (`body.duel-attacker-player .statusbar` z100 at (0,2,1), further down), which must
@@ -6584,7 +6603,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
       1  `.unit` (idle)                   both boards' units (was auto), z2 dying (was 1), z8 attacking,
                                           z12 struck + lunging, z13 poisoned, z14 reborn, as before
      25  hand zone                        (70 while a held card is hovered, its own rule)
-     41  `.combatsummary`, `.etbwrap`     the combat HUD pills, and `.statusbar` while one of its popovers is up
+     41  `.sumgem`, `.etbwrap`          the combat HUD pills, and `.statusbar` while one of its popovers is up
      41  `.heropowerbtn.opp-power`        the foe's power icon (a <body> portal, so it wins its tie by tree order)
      42  `.combatopp`                     the foe portrait (100 while it strikes; the player's bar also 100)
     110  `.pixifx`                        the FX canvas: impacts, shields, the duel burst

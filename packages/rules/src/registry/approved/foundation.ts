@@ -18947,4 +18947,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'combatZOrder.test.ts checks the declared z-indexes and their order, not a rendered stack. Not measured in DevTools.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-SUMMARY-GEM-01',
+    title: 'The gem painted on the combat board is the Summary button, lit only once the fight is over',
+    statement:
+      'In combat the fight\x27s Summary opens from the gem painted on the combat board\x27s top rail; there is no separate '
+      + 'Summary pill. While the fight plays the gem is plain board art: no glow, no label, and a press does nothing. Once '
+      + 'the replay is over it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
+      + 'End Combat label\x27s look appears with it, and a press opens the Summary. The glow is an opacity fade over a static '
+      + 'tint and halo, never a looping paint animation, and the button stays on the painted gem at any window size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want it to glow yellow just like the skip glow and become the buttom for the Summary. then we remove the summary button and make it a tooltip just like the end combat and go back to shop. and it only glows yellow after the combat ends' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/SummaryGem.tsx, styles.css .sumgem, hitShapes.css .sumgem::after, frames/summary_gem.webp' },
+    ],
+    example: 'A fight ends: the top gem turns gold and "Summary" appears under it; clicking the gem opens the recap. Mid-fight the same gem is just blue board art.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Replaced the .combatsummary pill. '
+      + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
+      + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

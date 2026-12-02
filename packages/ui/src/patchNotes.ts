@@ -130,6 +130,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'A darker shadow runs round the inside of every frame.',
           'The Execute aura sits a little lower on the card and is a little stronger.',
           'Tribe gems are smaller, and every card is a little bigger.',
+          'After a fight, the gem at the top of the combat board glows yellow: click it for the fight Summary. The Summary button is gone.',
         ],
       },
     ],

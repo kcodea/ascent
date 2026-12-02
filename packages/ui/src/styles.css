@@ -404,6 +404,85 @@ canvas.spr { image-rendering: pixelated; display: block; }
   opacity: var(--bd-shadow-a, 0.72);
   transform: translate(calc(var(--bd-shadow-x, 6px) * var(--scale)), calc(var(--bd-shadow-y, 8px) * var(--scale)));
 }
+/* HAND METER (HandMeter.tsx, owner 2026-12-02): one slot per hand card, INLAID in the gold trim along the board frame's
+   bottom edge, stretching across it between the two bottom corner sockets. Empty slots read as notches recessed into
+   the gold; filled slots glow. A child of the shop `.boardbg`, so it reads the art's own geometry (`--_board-l/w/tt/hh`)
+   and stays on the painted trim at any zoom, grow or window size; z1 paints it over the art (`::after`).
+   `--hm-x0/w/cy/h` are FRACTIONS of the art box, measured off playingboard.webp (3840x2143): the bottom bar runs
+   x 1100..2770 and its bright face spans y 1359..1381 (centre 0.6393 of the height). No looping animation. */
+.handmeter {
+  /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
+     --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
+  --hm-dk: #4b90ea; --hm-c: #3a95fb; --hm-lt: #afe6ff; --hm-glow: rgb(140 205 255 / 0.44);
+  position: absolute; z-index: 1; pointer-events: none;
+  left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
+  width: calc(var(--_board-w) * var(--hm-w, 0.40));
+  --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0038)));
+  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6405) - var(--_hm-h) / 2);
+  height: var(--_hm-h);
+  display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
+  opacity: var(--hm-a, 0.8); /* the whole meter (slots, gems, glows, notches) at 80% (owner 2026-12-02) */
+}
+.handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 228 130 / 0.6); }
+.handmeter[data-level='high'], .handmeter[data-level='crit'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 175 110 / 0.65); }
+/* Blue gems' tight glow at 80% (owner 2026-12-02); their wide glow's alpha is pre-cut in --hm-glow above. */
+.handmeter[data-level='calm'] { --hm-ga: 0.8; }
+/* Red is reserved for a FULL hand (owner 2026-12-02); one slot left stays orange, just brighter. */
+.handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 125 115 / 0.75); }
+/* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */
+.handmeter .hm-seg {
+  position: relative; flex: 1 1 0; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(52 26 8 / 0.92), rgb(92 52 18 / 0.88));
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 226 160 / 0.55), 0 -1px 0 rgb(120 66 20 / 0.5);
+}
+/* A FILLED slot keeps its notch and SEATS a smaller gem inside it (inset from the notch's walls, owner 2026-12-02), cut
+   like the board's gems: lit from the CENTRE (bright facet -> body -> deep facet toward every edge), a soft diagonal
+   glint, a deep-tone inner stroke; then the halo (tight + soft). Static. */
+.handmeter .hm-seg.on::after {
+  content: ''; position: absolute; border-radius: 999px;
+  inset: calc(var(--_hm-h) * 0.28) calc(var(--_hm-h) * 0.45);
+  background:
+    linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 50% 50%, var(--hm-lt) 0%, var(--hm-c) 55%, var(--hm-dk) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-dk) 40%, transparent), 0 0 calc(var(--_board-hh) * 0.0045 * var(--hm-g, 1)) calc(var(--_board-hh) * 0.0008) color-mix(in srgb, color-mix(in srgb, var(--hm-lt) 65%, var(--hm-c)) calc(var(--hm-ga, 1) * 100%), transparent), 0 0 calc(var(--_board-hh) * 0.003 * var(--hm-g, 1)) calc(var(--_board-hh) * 0.0008) color-mix(in srgb, color-mix(in srgb, var(--hm-lt) 65%, var(--hm-c)) calc(var(--hm-ga, 1) * 100%), transparent), 0 0 calc(var(--_board-hh) * 0.008 * var(--hm-g, 1)) var(--hm-glow);
+  animation: hmfill 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }
+/* HALFWAY MARK (owner 2026-12-02): two small triangles notched into the gold at the strip's centre (the gap after half
+   the slots), one above pointing down and one below pointing up, pinching the line. Plain dark bronze
+   notches, like the empty slots. Static. */
+.handmeter .hm-half {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
+  --_tw: calc(var(--_hm-h) * 2.25); --_th: calc(var(--_hm-h) * 1.42); --_tgap: calc(var(--_hm-h) * -0.41);
+  /* The lit lower lip, on the parent so the triangles' clip-path does not cut it off. */
+  filter: drop-shadow(0 1px 0 rgb(255 226 160 / 0.45));
+}
+.handmeter .hm-tri {
+  position: absolute; left: calc(var(--_tw) / -2); width: var(--_tw); height: var(--_th);
+  background: rgb(58 30 10 / 0.85);
+}
+.handmeter .hm-tri.down { bottom: calc(100% + var(--_tgap)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.handmeter .hm-tri.up { top: calc(100% + var(--_tgap)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* NEARING CAPACITY = MORE GLOW (owner 2026-12-02: no blink, and no thickening either). The strip's size never changes;
+   each level only raises the filled slots' glow (--hm-g scales both halos) and the strip's outer halo. Static values,
+   one-shot transitions between levels, nothing loops. */
+.handmeter[data-level='warn'] { --hm-g: 1.4; }
+.handmeter[data-level='high'] { --hm-g: 1.8; }
+.handmeter[data-level='crit'] { --hm-g: 2.3; }
+.handmeter[data-level='full'] { --hm-g: 2.8; }
+.handmeter::before {
+  content: ''; position: absolute; inset: 0; border-radius: 999px;
+  box-shadow: 0 0 calc(var(--_board-hh) * 0.02) calc(var(--_board-hh) * 0.003) var(--hm-glow);
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.handmeter[data-level='warn']::before { opacity: 0.2; }
+.handmeter[data-level='high']::before { opacity: 0.35; }
+.handmeter[data-level='crit']::before { opacity: 0.55; }
+.handmeter[data-level='full']::before { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) {
+  .handmeter::before { transition: none; }
+  .handmeter .hm-seg.on::after { animation: none; }
+}
 .boardbg::after {
   background:
     linear-gradient(rgb(28 22 16 / calc(0.34 * var(--scrim, 0))), rgb(28 22 16 / calc(0.46 * var(--scrim, 0)))),

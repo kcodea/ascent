@@ -98,6 +98,10 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, then orange as you near the 10-card limit, and red when your hand is full, and glows brighter as you run out of room.',
+      },
+      {
+        category: 'Systems',
         text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
         details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
       },

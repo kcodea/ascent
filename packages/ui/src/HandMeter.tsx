@@ -31,7 +31,7 @@ export const HandMeter = memo(function HandMeter({ count, cap }: { count: number
         <span key={i} className={i < filled ? 'hm-seg on' : 'hm-seg'} />
       ))}
       {/* The halfway mark: two small notches pinching the line at its centre (after slot cap/2). */}
-      <span className="hm-half" />
+      <span className="hm-half"><span className="hm-tri down" /><span className="hm-tri up" /></span>
     </div>
   );
 });

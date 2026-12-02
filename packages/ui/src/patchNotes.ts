@@ -67,6 +67,10 @@ export const PATCH_NOTES: PatchNote[] = [
         category: 'Systems',
         text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
       },
+      {
+        category: 'Balance',
+        text: 'Pre-emptive Assault is back in the Shop in The Outskirts.',
+      },
     ],
   },
   {

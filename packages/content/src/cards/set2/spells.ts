@@ -292,3 +292,26 @@ export const SET2_SPELLS: CardDef[] = [
     text: 'Give the right-most Shop minion **+8/+8** permanently.',
   },
 ];
+
+/**
+ * RETURNED to The Outskirts (owner 2026-12-02: "Put pre emptive assault back in the outskirts"). Archived the day before
+ * with the planner balance plan; back in The Outskirts ONLY: not Scrapyard (Set 1), and Cascades excludes it. Its own
+ * group, APPENDED at the very end of Set 2's `own`, so no existing Set 2 pool position moves.
+ */
+export const SET2_SPELLS_RETURNED_1202: CardDef[] = [
+  {
+    // Combat initiative: your board attacks first in the next fight, overriding the more-minions rule
+    // (ties included). One fight only — the flag clears when the combat settles. T4 (owner dial 2026-07-05).
+    id: 'preemptive',
+    name: 'Pre-emptive Assault',
+    tribe: 'neutral',
+    tier: 4,
+    attack: 0,
+    health: 1,
+    keywords: [],
+    spell: true,
+    cost: 3,
+    effects: [{ on: 'cast', do: 'spellAttackFirst' }],
+    text: 'You attack **first** next fight.',
+  },
+];

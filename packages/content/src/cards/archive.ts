@@ -12,7 +12,7 @@ import type { CardDef } from '@game/core';
  * one, move it back. Set counts in tests change by exactly the cards moved.
  */
 export const ARCHIVED_CARDS: CardDef[] = [
-  // -- 2026-12-01 owner planner balance plan: Summoning Bulwark and Pre-emptive Assault archived from Spells. --
+  // -- 2026-12-01 owner planner balance plan: Summoning Bulwark archived from Spells (Pre-emptive Assault returned to The Outskirts 2026-12-02). --
   {
     // Owner add 2026-08-19. A pre-combat setup spell: it buys nothing NOW, it arms the next fight. Banked on
     // the run rather than on a body, because the minions it pays out to have not been summoned yet.
@@ -29,23 +29,8 @@ export const ARCHIVED_CARDS: CardDef[] = [
     cost: 3,
     effects: [{ on: 'cast', do: 'spellTauntNextSummons', params: { count: 2 } }],
     text: 'The first **2 minions** you summon in combat gain **Taunt**.',
-  },  {
-    // Combat initiative: your board attacks first in the next fight, overriding the more-minions rule
-    // (ties included). One fight only — the flag clears when the combat settles. T4 (owner dial 2026-07-05).
-    // ARCHIVED 2026-12-01 (owner planner balance plan: "ARCHIVE from Spells"). Moved verbatim from set1/spells.ts; it
-    // left every set that sold it (Scrapyard, The Outskirts, Cascades). Its id still resolves for old saves and replays.
-    id: 'preemptive',
-    name: 'Pre-emptive Assault',
-    tribe: 'neutral',
-    tier: 4,
-    attack: 0,
-    health: 1,
-    keywords: [],
-    spell: true,
-    cost: 3,
-    effects: [{ on: 'cast', do: 'spellAttackFirst' }],
-    text: 'You attack **first** next fight.',
-  },  // -- 2026-10-27 owner ask: Falx archived (Set 3 only, so it leaves every set). --
+  },
+  // -- 2026-10-27 owner ask: Falx archived (Set 3 only, so it leaves every set). --
   {
     // ARCHIVED 2026-10-27 (owner Set 3 list: "archive falx"). Moved verbatim from set3/dragons.ts; belongs to no set
     // now (it was Set 3 only). Its Whisper Ripple (`w3_ripple`) still resolves by id,

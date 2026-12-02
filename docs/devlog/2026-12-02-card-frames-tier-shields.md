@@ -85,6 +85,11 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   a side (mirrored, blurred and darkened toward the new edge) and scaled back to 512. Same zoom and shift, so the dragon
   reads ~8% smaller and still covers the frame. Its skins are untouched.
 
+- **Flat crown on Gilded cards** (owner: "can we try replacing the gilded crown on units with this instead?",
+  Reference Art/flatcrown.png): `frames/gilded-flat.webp`, drawn on the same template as `frames/gilded.webp` but with
+  a flat base ending 13px higher, so it is moved down 13px to rest where the old band did. Only the card badge (Card.tsx
+  and its tuner) uses it; the Compendium toggle and the 1st-place menu icon keep the old crown.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

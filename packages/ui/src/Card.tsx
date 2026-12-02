@@ -217,7 +217,7 @@ let spellFrameAvailable = true;
 let tierArtAvailable = true;
 /** The gilded (tripled) corner badge — authored art replacing the old CSS gold-circle + crown glyph (owner ask
  *  2026-09-22). Shown top-left on a golden card. */
-const GILDED_BADGE_SRC = publicArt(`frames/gilded.webp`);
+const GILDED_BADGE_SRC = publicArt(`frames/gilded-flat.webp`); // the flat-based crown (owner 2026-12-02); menus keep frames/gilded.webp
 /** The dark shape seated behind the rules-text panel (see `.descbox`). Owner art, a full card-body silhouette. */
 const DESC_BOX_SRC = publicArt(`frames/desc-backbox.webp`);
 /** The darkening for the NEW standard plate (owner 2026-10-15: "the standard card needs the new darkening section, as

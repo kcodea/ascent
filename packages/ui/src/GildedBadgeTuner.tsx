@@ -2,7 +2,7 @@ import { SPEC } from './gildedBadgeConfig';
 import { TunerPanel } from './TunerPanel';
 import { publicArt } from './phoneArt';
 
-const GILDED_BADGE_SRC = publicArt(`frames/gilded.webp`);
+const GILDED_BADGE_SRC = publicArt(`frames/gilded-flat.webp`); // the flat-based crown (owner 2026-12-02); menus keep frames/gilded.webp
 
 /** Live preview of the gilded badge — the same art the card shows, reading the tuner's `--gcrown-*` vars, so
  *  size/placement track as you drag (the `.medprev` pattern). */

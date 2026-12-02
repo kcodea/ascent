@@ -66,6 +66,8 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   want it to dull gems"): `minionFrames.json` `metalContrast: 0.85`; the build pulls each frame's BARE metal (ring, arch,
   shield) toward its own mean colour (`softenMetal`, scripts/frames/lib.mjs) before any gem is composed. Geometry and
   measured numbers are unchanged.
+- **Shop row 12px higher** (owner: "can we move the shop row up slightly?"): `shopY` default 52 -> 40px
+  (layoutConfig.ts + the styles.css fallback). The opponent's combat board shares that zone, so it moved with it.
 
 ## Still open
 

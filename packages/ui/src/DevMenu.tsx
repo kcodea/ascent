@@ -132,6 +132,7 @@ import { GateEnterTuner } from './GateEnterTuner';
 import { RuneforgeLookTuner } from './RuneforgeLookTuner';
 import { OpponentsBackplateTuner } from './OpponentsBackplateTuner';
 import { RuneSheenTuner } from './RuneSheenTuner';
+import { SkinFinishTuner } from './skinFinish/SkinFinishTuner';
 import { CombatCtlTuner } from './CombatCtlTuner';
 import { GlowTuner } from './GlowTuner';
 import { AlignArcTuner } from './AlignArcTuner';
@@ -242,6 +243,7 @@ const GROUPS: Group[] = [
       { key: 'runeforgeentrance', icon: '🔥', label: 'Runeforge entrance', C: RuneforgeEntranceTuner, hint: 'The forge opening: the rune tablets dropping in with dust, the shade and embers, the glow sweep, the Epic variant and the sound cues. Has ▶ Play (Basic) and ▶ Play (Epic) buttons', alt: 'rune forge entrance opening drop dust land squash embers glow sweep epic flare sound cue sim' },
       { key: 'discoverentrance', icon: '💫', label: 'Discover entrance', C: DiscoverEntranceTuner, hint: 'The Discover (and Choose One) opening: the option cards floating in with a soft stagger, the golden dust and glints, the shimmer and the sound cues, plus the Look: the gold title banner size and the spotlight backdrop (tint, vignette, spotlight radius and strength). Has a ▶ Play button', alt: 'discover entrance opening fly float in cards stagger dust glint sparkle shimmer whoosh sound cue choose one sim look banner title spotlight vignette backdrop tint' },
       { key: 'cratefx', icon: '🎁', label: 'Chest opening', C: CrateFxTuner, hint: 'The crate opening in the Collection: anticipation, charge, burst, reveal and settle per rarity, particle counts, shake, flash, rays, colours and the sound cues. Has ▶ Play buttons per rarity (practice crates, never the server), Replay, Slow server, Failure, Open all and 1x / 0.5x / 0.25x speed. Also the Unlock everything (dev) switch: own every Collection item on this client only, off = your real account', alt: 'crate open chest loot reward reveal collection rarity common rare epic legendary burst charge rays sound unlock everything all owned store skins titles dev override' },
+      { key: 'skinfinish', icon: '🌈', label: 'Skin Finish Lab', C: SkinFinishTuner, hint: 'SPIKE: holo foil, gloss band, emboss and sparkles over a minion skin\'s art, shown on 8 Bit Sylus', alt: 'holographic holo foil sheen gloss emboss sparkle skin cosmetic finish texture 8 bit sylus' },
       { key: 'runesheen', icon: '💠', label: 'Rune Nodes', C: RuneSheenTuner, hint: 'The owned-rune node row — size/position + per-node nudges — and the glossy sheen over them', alt: 'rune sheen quest node badge row' },
       { key: 'titlelogo', icon: '🏔️', label: 'Title Logo', C: TitleLogoTuner, hint: 'The main-menu peak mark + ASCENT wordmark — size, spacing, and position', alt: 'main menu title wordmark' },
       { key: 'gateenter', icon: '🚪', label: 'Gate: ENTER word', C: GateEnterTuner, hint: 'The word under the crystal of the ranked gate: its place on the door, size, added glow (amount, blur, colour) and the colour and tint of the word itself. "Show gate" shuts the gate so you can see it', alt: 'ranked gate door crystal enter label text' },

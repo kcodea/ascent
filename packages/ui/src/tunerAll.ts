@@ -112,6 +112,7 @@ import { SPEC as RefreshSpec } from './RefreshTuner';
 import { SPEC as RubyPowerFxSpec } from './RubyPowerFxTuner';
 import { SPEC as RuneforgeLookSpec } from './RuneforgeLookTuner';
 import { SPEC as RuneSheenSpec } from './RuneSheenTuner';
+import { SPEC as SkinFinishSpec } from './skinFinish/SkinFinishTuner';
 import { SPEC as CombatCtlSpec } from './CombatCtlTuner';
 import { SPEC as SmokeSpec } from './SmokeTuner';
 import { SPEC as SpellPowerFxSpec } from './SpellPowerFxTuner';
@@ -228,6 +229,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   RubyPowerFxSpec,
   RuneforgeLookSpec,
   RuneSheenSpec,
+  SkinFinishSpec,
   CombatCtlSpec,
   SmokeSpec,
   SpellPowerFxSpec,

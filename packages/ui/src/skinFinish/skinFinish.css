@@ -1,0 +1,121 @@
+/* SKIN FINISH (SPIKE, skinFinish/SkinFinish.tsx): holo foil, a gloss band, a pressed emboss and sparkles over a minion
+   skin's art. Every knob is a `--sf-*` custom property or a `data-sf-*` attribute on :root (skinFinishConfig.ts).
+
+   PERF (docs/performance.md): every gradient, map and shadow here is STATIC paint. The only looping animations move
+   `transform` and `opacity` (the foil's sway, the band's sweep, the sparkles' twinkle). Blend modes are composited,
+   not repainted. Measure before this leaves the spike: several blended layers on many cards is the cost to watch. */
+
+/* A LAYER sits exactly on the picture: same box, same fit, same transform as `.artimg` for that frame (styles.css
+   "portrait framing"). Listed in the same order as the picture's own rules so the same one wins. */
+.sf-layer { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; user-select: none;
+  --sf-fit: cover; --sf-pos: center;
+  --sf-square: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E"); }
+.card.compact.taunt .art .sf-layer { --sf-pos: center var(--artY, center);
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1)); }
+.card.compact.stdframe .art .sf-layer { --sf-fit: contain; --sf-pos: center var(--artY);
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost))); }
+.card.compact.spellframe .art .sf-layer { --sf-fit: cover; --sf-pos: center var(--artY);
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom)); }
+
+/* A CUT layer shows only inside the picture's own box (the square stand-in), or only through one of the skin's maps
+   (`--sf-map`, inline). `container-type` lets the moving parts size and travel in units of the picture (cqw). */
+.sf-cut { overflow: hidden; container-type: size;
+  -webkit-mask: var(--sf-map, var(--sf-square)) var(--sf-pos) / var(--sf-fit) no-repeat;
+  mask: var(--sf-map, var(--sf-square)) var(--sf-pos) / var(--sf-fit) no-repeat; }
+
+/* EMBOSS: the grey lighting map (128 = flat) laid over the art. Static. */
+.sf-emboss { object-fit: var(--sf-fit); object-position: var(--sf-pos); display: block; -webkit-user-drag: none;
+  mix-blend-mode: var(--sf-emboss-blend, overlay); opacity: var(--sf-emboss-a, 0.5); }
+
+/* HOLO: a static striped sheet twice the picture's size, blended over it. It sways on its own (`sf-drift`) and leans
+   with the pointer (`--hx` / `--hy`, 0..1, written by SkinFinish at most once per frame). */
+.sf-holo { mix-blend-mode: var(--sf-holo-blend, screen); opacity: var(--sf-holo-a, 0.45); }
+html[data-sf-area="all"] .sf-holo { -webkit-mask-image: var(--sf-square); mask-image: var(--sf-square); }
+.sf-holo-move { position: absolute; inset: -50%;
+  transform: translate(calc((var(--hx, 0.5) - 0.5) * -22%), calc((var(--hy, 0.5) - 0.5) * -16%));
+  transition: transform 0.22s ease-out; }
+.sf-holo-sheet { position: absolute; inset: 0; --b: var(--sf-holo-band, 1); --a: var(--sf-holo-angle, 115deg);
+  animation: sf-drift var(--sf-holo-speed, 6s) ease-in-out infinite alternate; }
+@keyframes sf-drift { from { transform: translate(-14%, -8%); } to { transform: translate(14%, 8%); } }
+html[data-sf-motion="pointer"] .sf-holo-sheet, html[data-sf-motion="still"] .sf-holo-sheet { animation: none; }
+html[data-sf-motion="drift"] .sf-holo-move, html[data-sf-motion="still"] .sf-holo-move { transform: none; transition: none; }
+
+/* The four foils. Pearl, gold and opal are the pack card faces' recipes (packOpening.css `.pkf-holo-sheet`). */
+.sf-holo-sheet, html[data-sf-holo="pearl"] .sf-holo-sheet {
+  background: repeating-linear-gradient(var(--a), transparent 0%, rgba(196, 160, 255, 0.85) calc(7% * var(--b)), #fff6fb calc(10% * var(--b)),
+    rgba(150, 236, 255, 0.85) calc(13% * var(--b)), transparent calc(21% * var(--b)), transparent calc(26% * var(--b))); }
+html[data-sf-holo="gold"] .sf-holo-sheet {
+  background:
+    repeating-linear-gradient(var(--a), transparent 0%, rgba(255, 186, 72, 0.9) calc(6% * var(--b)), rgba(255, 255, 255, 0.95) calc(10% * var(--b)),
+      rgba(110, 170, 255, 0.8) calc(14% * var(--b)), transparent calc(21% * var(--b)), transparent calc(26% * var(--b))),
+    linear-gradient(160deg, rgba(255, 186, 72, 0.18), rgba(110, 170, 255, 0.14)); }
+html[data-sf-holo="opal"] .sf-holo-sheet {
+  background:
+    repeating-linear-gradient(var(--a), transparent 0%, rgba(70, 240, 222, 0.8) calc(6% * var(--b)), rgba(255, 255, 255, 0.95) calc(10% * var(--b)),
+      rgba(255, 120, 220, 0.8) calc(14% * var(--b)), transparent calc(21% * var(--b)), transparent calc(26% * var(--b))),
+    linear-gradient(160deg, rgba(70, 240, 222, 0.2), rgba(255, 120, 220, 0.2)); }
+html[data-sf-holo="rainbow"] .sf-holo-sheet {
+  background: repeating-linear-gradient(var(--a), #ff6b6b 0%, #ffd166 calc(4% * var(--b)), #7dffa0 calc(8% * var(--b)), #63d2ff calc(12% * var(--b)),
+    #a78bfa calc(16% * var(--b)), #ff7ad9 calc(20% * var(--b)), #ff6b6b calc(24% * var(--b))); }
+
+/* GLOSS: one soft band of light crossing the picture, then a rest. EDGE is the same band at the same moment, seen only
+   through the edges map, so the art's edges catch the light as it passes. */
+.sf-gloss { mix-blend-mode: var(--sf-gloss-blend, screen); opacity: var(--sf-gloss-a, 0.35); }
+.sf-edge { mix-blend-mode: plus-lighter; opacity: var(--sf-edge-a, 0.6); }
+.sf-bar { position: absolute; top: -40%; bottom: -40%; --w: var(--sf-gloss-w, 40%); left: calc(var(--w) * -0.5); width: var(--w);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 50%, transparent);
+  transform: translateX(-45cqw) rotate(18deg);
+  animation: sf-sweep var(--sf-gloss-cycle, 4.5s) linear infinite; }
+.sf-edge .sf-bar { --w: calc(var(--sf-gloss-w, 40%) * 1.5); }
+@keyframes sf-sweep {
+  0% { transform: translateX(-45cqw) rotate(18deg); }
+  42%, 100% { transform: translateX(145cqw) rotate(18deg); }
+}
+
+/* SPARKLES: up to twelve fixed points; the count knob shows the first N. Each twinkles on its own beat. */
+.sf-sparks { opacity: var(--sf-spark-a, 0.9); }
+.sf-spark { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0;
+  opacity: clamp(0, calc(var(--sf-spark-n, 6) - var(--i)), 1); }
+.sf-spark b { position: absolute; left: 0; top: 0; display: block; --u: calc(1.5cqw * var(--s) * var(--sf-spark-size, 1));
+  opacity: 0;
+  animation: sf-twinkle calc(var(--sf-spark-speed, 2.6) * var(--t) * 1s) ease-in-out infinite;
+  animation-delay: calc(var(--d) * var(--sf-spark-speed, 2.6) * var(--t) * -1s); }
+.sf-spark b::before, .sf-spark b::after { content: ''; position: absolute; background: #fff; }
+@keyframes sf-twinkle {
+  0%, 52%, 100% { opacity: 0; transform: scale(0.2); }
+  74% { opacity: 1; transform: scale(1); }
+}
+/* pixel: a hard-edged plus, stepped like a sprite */
+html[data-sf-shape="pixel"] .sf-spark b { animation-timing-function: steps(4, jump-none); }
+html[data-sf-shape="pixel"] .sf-spark b::before { left: calc(var(--u) * -1.5); top: calc(var(--u) * -0.5); width: calc(var(--u) * 3); height: var(--u);
+  box-shadow: 0 0 calc(var(--u) * 1.5) rgba(255, 255, 255, 0.55); }
+html[data-sf-shape="pixel"] .sf-spark b::after { left: calc(var(--u) * -0.5); top: calc(var(--u) * -1.5); width: var(--u); height: calc(var(--u) * 3); }
+/* star: a soft four-point glint */
+html[data-sf-shape="star"] .sf-spark b::before { left: calc(var(--u) * -4); top: calc(var(--u) * -0.35); width: calc(var(--u) * 8); height: calc(var(--u) * 0.7);
+  border-radius: 50%; background: linear-gradient(90deg, transparent, #fff 42%, #fff 58%, transparent); }
+html[data-sf-shape="star"] .sf-spark b::after { left: calc(var(--u) * -0.35); top: calc(var(--u) * -4); width: calc(var(--u) * 0.7); height: calc(var(--u) * 8);
+  border-radius: 50%; background: linear-gradient(180deg, transparent, #fff 42%, #fff 58%, transparent); }
+
+/* A finish at zero is not drawn at all. */
+html[data-sf-off~="all"] .sf-layer,
+html[data-sf-off~="holo"] .sf-holo,
+html[data-sf-off~="gloss"] .sf-gloss,
+html[data-sf-off~="edge"] .sf-edge,
+html[data-sf-off~="emboss"] .sf-emboss,
+html[data-sf-off~="spark"] .sf-sparks { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-holo-sheet, .sf-bar, .sf-spark b { animation: none; }
+  .sf-holo-move { transition: none; }
+  .sf-spark b { opacity: 1; }
+}
+
+/* THE LAB'S PREVIEW (SkinFinishTuner.tsx): the finished card at Collection size and at about board size, floating
+   beside the panel. */
+.sf-lab-preview { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 690; pointer-events: auto;
+  padding: 10px 14px 12px; border-radius: 14px; background: rgba(16, 20, 32, 0.92); box-shadow: 0 0 0 1px rgba(241, 212, 138, 0.35), 0 18px 44px -14px rgba(0, 0, 0, 0.85); }
+.sf-lab-row { display: flex; align-items: center; gap: 8px; }
+/* the plated card paints well outside its own box (frame above and beside, plate below): the cell leaves that room */
+.sf-lab-cell { padding: 68px 58px 252px; }
+.sf-lab-small { zoom: 0.5; }
+.sf-lab-cap { text-align: center; font-size: 12px; letter-spacing: 0.08em; color: #cdbf9a; }

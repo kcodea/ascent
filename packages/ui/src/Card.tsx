@@ -131,6 +131,8 @@ import { artFor, artVariantKey } from './art';
 import { requestArt, useArtFade } from './artPreload';
 import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
+import { skinFinishFor } from './skinFinish/skinFinishMaps';
+import { SkinFinish } from './skinFinish/SkinFinish';
 import { absoluteCssUrl } from './floatConfig';
 import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
@@ -984,6 +986,9 @@ export const Card = memo(function Card({
   // the frame, never the illustration. A token has its own card id, so it never matches a parent's skin.
   const skinArtUrl = useMinionSkinMap().get(card.cardId);
   const artUrl = card.artUrl ?? (card.skinArt !== undefined ? card.skinArt || undefined : skinArtUrl) ?? artFor(card.cardId, uid, card.chosenOption);
+  // SKIN FINISH (spike 2026-12-02): the holo / gloss / emboss / sparkle layers a skin under test wears over its art.
+  // One Map.get by the art url; undefined for every other card.
+  const finish = skinFinishFor(artUrl);
   // NEVER SHOW UNDECODED ART (art pop-in fix 2026-09-29): until the illustration is fetched AND decoded the image
   // stays invisible over the `.art-wait` placeholder and fades in once ready; art already decoded (the preload's
   // normal case) renders exactly as before, with no fade. See artPreload.ts.
@@ -1279,6 +1284,7 @@ export const Card = memo(function Card({
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />
           )}
+          {finish && <SkinFinish maps={finish} />}
           {/* Reborn — a faint ethereal aqua-green dome + rising randomized wisps (CSS, replacing the old Pixi
               wisp), clipped to the oval window. Each wisp carries its own random position/size/rise/drift. */}
           {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,

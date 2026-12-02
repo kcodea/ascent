@@ -319,6 +319,9 @@ export interface CueContext {
   combatSpeed: number;
   /** Called when a moment contains a real (non-Rise) death — the caller triggers the board shake. */
   onShake: () => void;
+  /** This moment's hit-stop in REAL ms when the caller knows it exactly (it built the swing's lunge: a Cleave's own
+   *  freeze, the punch divisor; R-HIT-OOMPH-01). Absent = the moment's own `hitStopMs` at `combatSpeed`. */
+  hitStopRealMs?: number;
   /** A unit's LAYOUT-frame centre + footprint (the caller's `layoutRectOf` reading — the SLOT, not a
    *  mid-lunge position), or null when it isn't measurable. Every float is positioned in the board-level
    *  overlay from ONE reading taken here at spawn — see `spawnFloats`. */
@@ -575,7 +578,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     else timers.push(setTimeout(fn, off));
   };
   // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): everything that belongs to the death waits, the hit does not.
-  const deathWait = deathWaitHoldMs(moment, ctx.combatSpeed);
+  const deathWait = deathWaitHoldMs(moment, ctx.combatSpeed, ctx.hitStopRealMs);
   const atDeath = (cue: Cue, fn: () => void): void => {
     if (deathWait <= 0) at(cue, fn);
     else timers.push(setTimeout(() => at(cue, fn), deathWait));

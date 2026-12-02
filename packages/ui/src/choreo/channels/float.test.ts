@@ -13,7 +13,7 @@ describe('spawnFloats', () => {
   it('spawns a damage float for the struck unit', () => {
     const evs: CombatEvent[] = [{ type: 'dmg', target: 'b', amount: 3, remainingHp: 5 }];
     const { floats, deathFloats } = spawnFloats(moment(evs), evs, rect, null);
-    expect(floats).toEqual([{ id: 0, uid: 'b', text: '3', kind: 'dmg', ...BOX }]);
+    expect(floats).toEqual([{ id: 0, uid: 'b', text: '3', kind: 'dmg', amount: 3, ...BOX }]);
     expect(deathFloats).toEqual([]);
   });
 
@@ -23,7 +23,7 @@ describe('spawnFloats', () => {
       { type: 'dmg', target: 'a', amount: 1, remainingHp: 9 },
     ];
     const { floats } = spawnFloats(moment(evs), evs, rect, 'a');
-    expect(floats).toEqual([{ id: 0, uid: 'b', text: '3', kind: 'dmg', ...BOX }]);
+    expect(floats).toEqual([{ id: 0, uid: 'b', text: '3', kind: 'dmg', amount: 3, ...BOX }]);
   });
 
   it('a killing blow on a dying unit becomes a board-overlay DeathFloat at the slot centre', () => {
@@ -34,7 +34,7 @@ describe('spawnFloats', () => {
     const rectOf = (uid: string) => (uid === 'b' ? { cx: 30, cy: 50, w: 40, h: 60 } : null);
     const { floats, deathFloats } = spawnFloats(moment(evs), evs, rectOf, null);
     expect(floats).toEqual([]);
-    expect(deathFloats).toEqual([{ id: 0, x: 30, y: 50, text: '9', kind: 'dmg' }]);
+    expect(deathFloats).toEqual([{ id: 0, x: 30, y: 50, text: '9', kind: 'dmg', amount: 9 }]);
   });
 
   it('carries the slot box so the board-level anchor can reproduce the card box', () => {

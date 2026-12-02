@@ -11,6 +11,8 @@
  * dev tuner) picks them up. "Reset" clears to defaults.
  */
 
+import { hitWeight, punchDivisor } from './hitClatter/hitWeight';
+
 export interface FloatConfig {
   /** Base float font size (px) — poison/shield/reborn numbers (the damage pill has its own size below). */
   size: number;
@@ -50,6 +52,11 @@ export interface FloatConfig {
   rotRandom: number;
   /** Max ± rotation (deg) applied to the splash when `rotRandom` is on. */
   rotRange: number;
+  /** THE NUMBER GROWS WITH THE HIT (R-HIT-OOMPH-01): on a hit of 500 and up the damage number is this big (px), pops
+   *  this far and this fast (ms). A small hit keeps `dmgSize` / `pop` / `popMs`; in between follows the shared hit weight. */
+  dmgSizeMassive: number;
+  popMassive: number;
+  popMsMassive: number;
 }
 
 // Owner-locked 2026-08-27 (dev Damage Float tuner): a 1.7× pop over a 400ms bounce, 0.3× entry, 0.9s on screen,
@@ -75,6 +82,10 @@ const DEFAULTS: FloatConfig = {
   numStrokeColor: '#000000',
   rotRandom: 1,
   rotRange: 45,
+  // R-HIT-OOMPH-01 (2026-12-02): new dials; a small hit's number is exactly the owner-locked look above.
+  dmgSizeMassive: 92,
+  popMassive: 1.9,
+  popMsMassive: 300,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per NUMERIC key (`numStrokeColor` is a colour and
@@ -96,6 +107,9 @@ export const FLOAT_RANGES: Record<Exclude<keyof FloatConfig, 'numStrokeColor' | 
   numStroke: [0, 4, 0.25],
   rotRandom: [0, 1, 1],
   rotRange: [0, 45, 1],
+  dmgSizeMassive: [20, 140, 1],
+  popMassive: [1, 2.5, 0.02],
+  popMsMassive: [80, 1200, 10],
 };
 
 /** A public asset path as an ABSOLUTE `url()` for use inside a CSS custom property.
@@ -222,6 +236,24 @@ export function speedVars(spd: number = live): Record<string, string> {
     '--float-dur': `${floatDur}ms`,
     '--death-float-dur': `${deathFloatDur}ms`,
     '--dmg-pop-dur': `${Math.round(cfg.popMs / s)}ms`,
+  };
+}
+
+/**
+ * A DAMAGE number's own size and pop (R-HIT-OOMPH-01), stamped on its anchor at spawn with `speedVars`: the size, the
+ * overshoot and the pop length slide from the small look to the massive one by the shared hit weight. The pop divides
+ * by the punch divisor, not the speed, so a fast fight's numbers still punch (never past the float's own life).
+ */
+export function dmgFloatVars(amount: number, spd: number = live, racing?: boolean): Record<string, string> {
+  const s = spd > 0 ? spd : 1;
+  const w = hitWeight(amount);
+  const size = cfg.dmgSize + (cfg.dmgSizeMassive - cfg.dmgSize) * w;
+  const pop = cfg.pop + (cfg.popMassive - cfg.pop) * w;
+  const popMs = cfg.popMs + (cfg.popMsMassive - cfg.popMs) * w;
+  return {
+    '--float-dmg-size': `${Math.round(size)}px`,
+    '--float-pop': `${+pop.toFixed(3)}`,
+    '--dmg-pop-dur': `${Math.round(Math.min(popMs / punchDivisor(s, racing), floatDurations(s).floatDur))}ms`,
   };
 }
 

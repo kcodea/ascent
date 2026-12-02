@@ -17,8 +17,11 @@ describe('hit tiers', () => {
     expect(hitStrength(5000)).toBe(1);
     expect(hitStrength(99999)).toBe(1);
   });
-  it('the death wait starts at large and grows', () => {
-    expect([0, 149, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, 0, 130, 190, 320, 320]);
+  it('the death wait: a short lethal hold under 150 (R-HIT-OOMPH-01), then the ring-out grows', () => {
+    const d = HIT_CLATTER_DEFAULTS;
+    expect([0, 1, 50, 150, 500, 5000, 90000].map(deathWaitMs)).toEqual([0, d.lethalSmall, d.lethalMedium, 130, 190, 320, 320]);
+    expect(deathWaitMs(20)).toBeGreaterThan(d.lethalSmall);
+    expect(deathWaitMs(149)).toBeLessThanOrEqual(130);
     expect(deathWaitMs(300)).toBeGreaterThan(130);
     expect(deathWaitMs(300)).toBeLessThan(190);
   });

@@ -53,8 +53,9 @@ const SPECS: Record<keyof CritFxConfig, [string, TunerUnit | undefined, string, 
   cardFlashAlpha: ['Flash opacity', 'opacity', 'How strongly the struck card flashes red.', 'Defender'],
   cardFlashMs:    ['Flash time', 'ms', 'How long that flash lasts.', 'Defender'],
 
-  shakePx:        ['Shake distance', 'px', 'How far the board shakes. Drives a CSS animation rather than anything Pixi draws. 0 removes the shake.', 'Board shake'],
-  shakeMs:        ['Shake time', 'ms', 'How long the shake lasts. Also CSS-driven.', 'Board shake'],
+  shakePx:        ['Shake distance', 'px', 'Any value above 0 lets a crit shake the board; 0 removes the crit shake. How far the board moves is the damage-scaled shake now (Hit Clatter, Shake).', 'Board shake'],
+  shakeMs:        ['Shake time', 'ms', 'Kept for the preview rig. The board shake now fades by Hit Clatter, Shake fade.', 'Board shake'],
+  critTrauma:     ['Crit shake', undefined, 'How much shake a crit adds on top of its hit, in the damage-scaled board shake (0 to 1). Shake distance 0 still turns the crit shake off.', 'Board shake'],
 };
 
 /** Declaration order IS render order; each colour sits inside its own group's run. */
@@ -65,7 +66,7 @@ const ORDER: (keyof CritFxConfig)[] = [
   'sparkCount', 'sparkSpeed', 'sparkLife', 'sparkSize', 'sparkSpread', 'colorSpark1', 'colorSpark2', 'colorSpark3',
   'textSize', 'textRise', 'textMs', 'textPop', 'colorText', 'colorTextEdge',
   'cardFlashAlpha', 'cardFlashMs',
-  'shakePx', 'shakeMs',
+  'shakePx', 'shakeMs', 'critTrauma',
 ];
 
 const controls: TunerControl<Extract<keyof CritFxConfig, string>>[] = ORDER.map((key) => {

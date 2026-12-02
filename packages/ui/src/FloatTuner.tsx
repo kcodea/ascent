@@ -36,10 +36,14 @@ const SPECS: Record<keyof FloatConfig, [string, TunerUnit | undefined, string, s
 
   numX:           ['Number X', 'px', 'Nudge the whole damage number (burst included) left/right from the card centre.', 'Position'],
   numY:           ['Number Y', 'px', 'Nudge the whole damage number (burst included) up/down from the card centre.', 'Position'],
+
+  dmgSizeMassive: ['Damage size, big hit', 'px', 'Size of the damage number on a hit of 500 and up. A small hit uses Damage number size; hits in between grow between the two.', 'By hit size'],
+  popMassive:     ['Pop overshoot, big hit', '×', 'How far the number punches past full size on a hit of 500 and up.', 'By hit size'],
+  popMsMassive:   ['Pop length, big hit', 'ms', 'How long the pop takes on a hit of 500 and up. Shorter is a harder snap.', 'By hit size'],
 };
 
 /** Declaration order IS render order, and controls sharing a group render together under its heading. */
-const ORDER: (keyof FloatConfig)[] = ['size', 'dmgSize', 'durMs', 'pop', 'popMs', 'rise', 'inScale', 'inY', 'numX', 'numY', 'splashImg', 'splashEm', 'splashX', 'splashY', 'numStroke', 'numStrokeColor', 'rotRandom', 'rotRange'];
+const ORDER: (keyof FloatConfig)[] = ['size', 'dmgSize', 'durMs', 'pop', 'popMs', 'rise', 'inScale', 'inY', 'numX', 'numY', 'splashImg', 'splashEm', 'splashX', 'splashY', 'numStroke', 'numStrokeColor', 'rotRandom', 'rotRange', 'dmgSizeMassive', 'popMassive', 'popMsMassive'];
 
 const SPLASH_IMG_OPTIONS = ['1', '2'] as const;
 const SPLASH_IMG_LABELS: Record<string, string> = { '1': 'Rounded', '2': 'Spiky' };

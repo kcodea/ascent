@@ -10,6 +10,7 @@ import { contactGeometry } from './contactGeometry';
 import { recordLunge } from '../lungeProbe';
 import { toScreen, toStage } from '../stage';
 import { hitPowerFor } from '../hitClatter/hitClatterConfig';
+import { hitWeight } from '../hitClatter/hitWeight';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
 
 export interface AttackCueCtx {
@@ -72,6 +73,12 @@ export interface AttackCueCtx {
   /** What this swing lands on its defender (R-HIT-CLATTER-01); 0 / absent = a Ward or an immunity took it. Sizes the
    *  hit effects. */
   hitDamage?: number;
+  /** HIT-STOP (R-HIT-OOMPH-01): this swing's freeze at contact, ms at 1x (`swingHitStopMs`: by damage, a Cleave's own
+   *  when longer), and what it divides by at speed (`punchDivisor`). The replay holds the following beat by exactly
+   *  `hitStopMs / punchDiv`, so the timeline and the beat clock stay in step. Absent = the old rule (a Cleave's freeze,
+   *  else none). */
+  hitStopMs?: number;
+  punchDiv?: number;
 }
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
@@ -211,7 +218,11 @@ export function runAttackExchangeCues(
     onSettle: immune ? () => dropImmuneShield(attacker) : undefined,
     onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card'), hitDamage); if (crit) ctx.onCritImpact?.(); } : undefined,
     impactOffsetMs: impact?.offset ?? 0,
-    hitStopMs: hasCleave ? getCleaveFxConfig().hitStopMs : 0,
+    hitStopMs: ctx.hitStopMs ?? (hasCleave ? getCleaveFxConfig().hitStopMs : 0),
+    ...(ctx.punchDiv !== undefined ? { punchDiv: ctx.punchDiv } : {}),
+    // The attacker squashes by what it lands (R-HIT-OOMPH-01); a blocked hit (0) gets the smallest squash.
+    squash: cfg.squashMin + (cfg.squashMax - cfg.squashMin) * hitWeight(hitDamage),
+    squashMs: cfg.squashMs,
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,
     onRallyPulse: ctx.onRallyPulse,
     onWindupBuffs: ctx.onWindupBuffs,

@@ -67,6 +67,22 @@ export interface HitClatterConfig {
   massiveRestMs: number;
   /** The crash and rumble layered under large and massive hits (gain). */
   crashGain: number;
+  /** R-HIT-OOMPH-01 (2026-12-02). A killing blow under 150 holds this long (ms, 1x) before its death plays: at 1 and at
+   *  50 damage (it reaches `waitLarge` at 150). */
+  lethalSmall: number; lethalMedium: number;
+  /** The energy ring on a small and a medium hit (size, x the large ring; 0 = off, as before). */
+  ringSmall: number; ringMedium: number;
+  /** The white flash on the struck card at contact: opacity on the smallest and the biggest hit, and its length (ms). */
+  hitFlashMin: number; hitFlashMax: number; hitFlashMs: number;
+  /** THE SHAKE: trauma a hit adds (small, 50, 150, 500), a kill adds on top, and a massive slam adds. */
+  traumaSmall: number; traumaMedium: number; traumaLarge: number; traumaMassive: number; traumaKill: number; traumaSlam: number;
+  /** The shake at full trauma (px and deg; it grows with trauma squared), how fast trauma drains (per second at 1x) and
+   *  how fast it jitters (Hz). */
+  shakeMaxPx: number; shakeMaxDeg: number; shakeDecay: number; shakeFreq: number;
+  /** The smack by hit size: loudness and pitch on the smallest and on a 500+ hit. */
+  smackGainMin: number; smackGainMax: number; smackRateMin: number; smackRateMax: number;
+  /** The low layer under a large or massive smack (the smack again, pitched down): loudness at 500+ and its pitch. */
+  smackLowGain: number; smackLowRate: number;
 }
 
 /* Owner-tuned 2026-11-30 (first hands-on pass in the Clatter Lab). */
@@ -79,6 +95,12 @@ const DEFAULTS: HitClatterConfig = {
   knockMin: 0.07, knockMax: 0.55, knockMs: 130, squash: 0.06, kickPx: 38, kickMs: 280,
   flashAlpha: 0.4, clackGain: 0.55, clackMax: 4, knockGain: 0.4, slamScale: 1.6, curve: 1.35, puffScale: 1.05,
   smear: 0.14, powerSmall: 0.3, powerMedium: 0.6, powerLarge: 0.85, powerMassive: 1.2, massiveRestMs: 900, crashGain: 0.4,
+  // R-HIT-OOMPH-01 (2026-12-02): new dials only. Every value above is the owner's.
+  lethalSmall: 45, lethalMedium: 80, ringSmall: 0.55, ringMedium: 0.75,
+  hitFlashMin: 0.3, hitFlashMax: 0.75, hitFlashMs: 70,
+  traumaSmall: 0.12, traumaMedium: 0.3, traumaLarge: 0.45, traumaMassive: 0.62, traumaKill: 0.25, traumaSlam: 0.3,
+  shakeMaxPx: 12, shakeMaxDeg: 1.2, shakeDecay: 1.8, shakeFreq: 22,
+  smackGainMin: 0.85, smackGainMax: 1.3, smackRateMin: 1.06, smackRateMax: 0.88, smackLowGain: 0.5, smackLowRate: 0.62,
 };
 export { DEFAULTS as HIT_CLATTER_DEFAULTS };
 
@@ -96,6 +118,11 @@ export const HIT_CLATTER_RANGES: Record<keyof HitClatterConfig, [number, number,
   knockGain: [0, 1.5, 0.01], slamScale: [0, 3, 0.05], curve: [0.5, 3, 0.05], puffScale: [0, 3, 0.05],
   smear: [0, 0.5, 0.01], powerSmall: [0.2, 2, 0.05], powerMedium: [0.2, 2, 0.05], powerLarge: [0.2, 3, 0.05], powerMassive: [0.2, 3, 0.05],
   massiveRestMs: [0, 4000, 50], crashGain: [0, 1.5, 0.01],
+  lethalSmall: [0, 400, 5], lethalMedium: [0, 400, 5], ringSmall: [0, 1.5, 0.05], ringMedium: [0, 1.5, 0.05],
+  hitFlashMin: [0, 1, 0.01], hitFlashMax: [0, 1, 0.01], hitFlashMs: [16, 200, 2],
+  traumaSmall: [0, 1, 0.01], traumaMedium: [0, 1, 0.01], traumaLarge: [0, 1, 0.01], traumaMassive: [0, 1, 0.01], traumaKill: [0, 1, 0.01], traumaSlam: [0, 1, 0.01],
+  shakeMaxPx: [0, 40, 0.5], shakeMaxDeg: [0, 5, 0.05], shakeDecay: [0.3, 6, 0.05], shakeFreq: [4, 60, 1],
+  smackGainMin: [0, 2, 0.01], smackGainMax: [0, 2, 0.01], smackRateMin: [0.5, 1.5, 0.01], smackRateMax: [0.5, 1.5, 0.01], smackLowGain: [0, 1.5, 0.01], smackLowRate: [0.3, 1, 0.01],
 };
 
 const KEY = 'ascent.hitClatter';
@@ -131,11 +158,14 @@ export function hitStrength(amount: number): number {
   return amount <= 0 ? 0 : Math.min(1, Math.log(1 + amount) / Math.log(1 + FULL));
 }
 
-/** How long a KILLING blow of `amount` rings out before its death plays. 0 below large. */
+/** How long a KILLING blow of `amount` rings out before its death plays. Under 150 it is the short lethal hold
+ *  (R-HIT-OOMPH-01): `lethalSmall` at 1, `lethalMedium` at 50, climbing to `waitLarge` at 150. 0 for no damage. */
 export function deathWaitMs(amount: number): number {
-  if (amount < 150) return 0;
+  if (!(amount > 0)) return 0;
   const along = (lo: number, hi: number, a: number, b: number): number =>
-    Math.round(a + (b - a) * Math.min(1, Math.log(amount / lo) / Math.log(hi / lo)));
+    Math.round(a + (b - a) * Math.min(1, Math.max(0, Math.log(amount / lo) / Math.log(hi / lo))));
+  if (amount < 50) return along(1, 50, cfg.lethalSmall, cfg.lethalMedium);
+  if (amount < 150) return along(50, 150, cfg.lethalMedium, cfg.waitLarge);
   return amount < 500 ? along(150, 500, cfg.waitLarge, cfg.waitMassive) : along(500, FULL, cfg.waitMassive, cfg.waitMax);
 }
 

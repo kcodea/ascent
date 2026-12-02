@@ -325,8 +325,9 @@ export const COMBAT_RULES: GameRule[] = [
       + 'other hit. A swing is as big as the ATTACKER hits: the size of an attack (its aftershock, shake and sounds) comes '
       + 'from what the attacker dealt, never from the counter-blow it took, so a 10 Attack unit swinging into a 5,000 '
       + 'Attack unit is a small hit. A kill by a large or massive hit rings out briefly before its death plays, and the beat waits with '
-      + 'it. All of it is presentation: damage still lands at contact, the event order and the result never change, no '
-      + 'new freeze is added, and a seek, a Skip, End Combat or leaving the fight returns every card to rest.',
+      + 'it (since R-HIT-OOMPH-01 a smaller kill holds briefly too). All of it is presentation: damage still lands at contact, the event '
+      + 'order and the result never change, the only freeze is the swing\'s own hit-stop (R-HIT-OOMPH-01), and a seek, a Skip, End '
+      + 'Combat or leaving the fight returns every card to rest.',
     domain: 'combat',
     status: 'approved',
     evidence: [
@@ -350,6 +351,43 @@ export const COMBAT_RULES: GameRule[] = [
         'packages/ui/src/choreo/engine.test.ts',
       ],
       lastVerifiedAt: '2026-11-30',
+    },
+  },
+  {
+    id: 'R-HIT-OOMPH-01',
+    title: 'Every hit has weight by its damage: a hit-stop, a bigger number, a squash and flash, a stacking shake, a sized smack and a lethal hold',
+    statement:
+      'Every melee hit is sized by the damage it lands, on the Hit Clatter scale (small under 50, medium 50 to 149, large '
+      + '150 to 499, massive 500 and up), through ONE shared curve (a value per tier at its threshold, smooth in between). '
+      + 'At contact the attacker and the defender FREEZE (the hit-stop: light for a small hit, longest for a massive one; '
+      + 'a Cleave keeps its own freeze when that is longer; a Ward-blocked hit is the lightest), the attacker squashes '
+      + 'and the struck card flashes white for a frame or two; the hit effects, the knock-back and the clatter play when '
+      + 'the freeze lets go, and the beat after the hit (and its deaths) waits exactly that long, so the timeline and the '
+      + 'beat clock never drift. The damage number is bigger and pops harder the bigger the hit (a small hit keeps the '
+      + 'shipped look). One damage-scaled board shake replaces the fixed kill and crit shakes: each hit adds to it by '
+      + 'its size, a kill, a crit and a massive slam add more, the shakes stack up to a cap and fade, and it moves the '
+      + 'cards only (never a row), with no shake under reduced motion or while a Skip races. The smack is louder and '
+      + 'deeper for a bigger hit, with a low layer from 150. Small and medium hits throw a smaller energy ring. A killing '
+      + 'blow under 150 holds briefly before its death plays. At a higher combat speed the travel and the gaps speed up '
+      + 'but the hit-stop and the number pop keep most of their length; a Skip is never slowed. Both sides are treated '
+      + 'the same. All of it is presentation: damage still lands at contact and the event order and result never change.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (combat feel direction, approved from a concept mock)', quote: 'BUILD ON what exists' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (hit size)', quote: 'Hit size = damage, using our CURRENT thresholds' },
+      { kind: 'code', ref: 'packages/ui/src/hitClatter/hitWeight.ts (the shared curve, the hit-stop, the punch divisor); hitClatter/traumaShake.ts; hitClatter/hitFlash.ts; hitClatter/hitSound.ts; choreo/channels/lunge.ts (hit-stop + squash); choreo/channels/impact.ts; choreo/deathWait.ts + compile.ts Moment.hitStopMs; floatConfig.ts dmgFloatVars; useCombatReplay.ts swingStopRef' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-02 (branch feat/hit-impact-oomph). Before, only a Cleave froze at contact, every damage number was the same size, the board shook a fixed 7 px on a kill and 13 px on a crit, and a kill under 150 died at once. Every new dial is a new key in the Lunge, Hit Clatter, Damage Float and Critical Strike tuners; no shipped value changed.',
+    enforcement: {
+      kind: 'scenario',
+      refs: [
+        'packages/ui/src/hitClatter/hitWeight.test.ts',
+        'packages/ui/src/choreo/deathWait.test.ts',
+        'packages/ui/src/choreo/channels/impact.test.ts',
+        'packages/ui/src/hitClatter/clatterPose.test.ts',
+      ],
+      lastVerifiedAt: '2026-12-02',
     },
   },
   {

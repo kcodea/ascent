@@ -5,7 +5,7 @@ import { pixiFx } from '../../pixiFx';
 import { playDef } from '../../fx/playDef';
 import { dustIntensity, hitPower, milestoneHitBinding, playContactImpact, strikeIntensity, strikeScale } from './impact';
 import { attackHitMilestoneKind, resetBindings, setBinding } from '../bindings';
-import { hitPowerFor } from '../../hitClatter/hitClatterConfig';
+import { HIT_CLATTER_DEFAULTS, hitPowerFor } from '../../hitClatter/hitClatterConfig';
 
 // Neither the tan billow nor the strike burst is a `pixiFx` method any more — they are the authored
 // `impact-dust` and `strike-impact` defs, fired through `playDef`. Mocked at the MODULE, not spied on an
@@ -182,12 +182,37 @@ describe('playContactImpact: dust by tier', () => {
   });
 });
 
-describe('playContactImpact: the energy ring is a big hit\'s', () => {
-  it.each([[20, 0], [100, 0], [150, 1], [2000, 1], [0, 1]])('%i damage fires %i ring(s)', (damage, rings) => {
+describe('playContactImpact: the energy ring grows with the hit', () => {
+  it.each([[150, 1], [2000, 1], [0, 1]])('%i damage fires the full ring', (damage, rings) => {
     vi.spyOn(sfx, 'hit').mockImplementation(() => {});
+    vi.spyOn(sfx, 'hitWeighted').mockImplementation(() => {});
     const pulse = vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
     playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);
     expect(pulse).toHaveBeenCalledTimes(rings);
+    expect(pulse.mock.calls[0]![3]).toBeUndefined();
+  });
+  // R-HIT-OOMPH-01: a small and a medium hit throw ONE smaller ring of the same pulse (the Hit Clatter's ring dials).
+  it.each([[20, HIT_CLATTER_DEFAULTS.ringSmall], [100, HIT_CLATTER_DEFAULTS.ringMedium]])('%i damage fires one ring at %f size', (damage, radius) => {
+    vi.spyOn(sfx, 'hitWeighted').mockImplementation(() => {});
+    const pulse = vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);
+    expect(pulse).toHaveBeenCalledTimes(1);
+    expect(pulse.mock.calls[0]![3]).toEqual({ radius, rings: 1 });
+  });
+  it('the smack is sized by the hit; the hero duel and a blocked hit keep the stock smack', () => {
+    const stock = vi.spyOn(sfx, 'hit').mockImplementation(() => {});
+    const sized = vi.spyOn(sfx, 'hitWeighted').mockImplementation(() => {});
+    vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, 20);
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, 900);
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, 0);
+    expect(stock).toHaveBeenCalledTimes(1);
+    expect(sized).toHaveBeenCalledTimes(2);
+    const [small, big] = sized.mock.calls;
+    expect(big![0]).toBeGreaterThan(small![0]); // louder
+    expect(big![1]).toBeLessThan(small![1]); // deeper
+    expect(small![2]).toBe(0); // no low layer under a small hit
+    expect(big![2]).toBeGreaterThan(0);
   });
 });
 

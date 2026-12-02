@@ -1,6 +1,6 @@
 import type { CombatEvent } from '@game/core';
-import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBeats';
-import { momentDeathWait } from './deathWait';
+import { RESULT_TYPES, attackerOfImpact, isRider, meleePairOfImpact, type Beat } from '../combatBeats';
+import { momentDeathWait, momentHitStop } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart } from './hitReactions';
 import { isQuestBeat } from './questBeats';
@@ -111,6 +111,10 @@ export interface Moment extends Beat {
   /** A BIG KILL rings out this long (ms, 1x) before its deaths play (R-HIT-CLATTER-01, `deathWait.ts`). The beat holds
    *  for it too. Absent = deaths play at once. */
   deathWaitMs?: number;
+  /** A melee swing's HIT-STOP (ms, 1x, R-HIT-OOMPH-01), set on the swing's impact moment: both cards freeze this long at
+   *  contact before the hit effects play, so the beat (and its deaths) wait for it too. By damage only; the replay
+   *  supplies the exact real figure (a Cleave's own freeze, the punch divisor) when it built the lunge. */
+  hitStopMs?: number;
 }
 
 /** Split a moment's index range into contiguous runs sharing a DEFINED `step` tag. */
@@ -240,6 +244,8 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
     if (m.kind === 'attackExchange') return; // the lunge owns that beat's advance
     const wait = momentDeathWait(events, m.start, m.end, attackerOfImpact(moments, k));
     if (wait > 0) m.deathWaitMs = wait;
+    const stop = momentHitStop(events, m.start, m.end, meleePairOfImpact(moments, k));
+    if (stop > 0) m.hitStopMs = stop;
   });
   return moments;
 }

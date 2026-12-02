@@ -32,6 +32,7 @@ export interface CritFxConfig {
   cardFlashMs: number;    // ms — red flash fade
   shakePx: number;        // px — board shake amplitude (reproduced by the .shaking-crit keyframe)
   shakeMs: number;        // ms — board shake decay (reproduced by the .shaking-crit keyframe)
+  critTrauma: number;     // R-HIT-OOMPH-01: shake a crit adds on top of its hit's (0 to 1); shakePx 0 still turns it off
   colorCore: string;
   colorShock: string;
   colorRing: string;
@@ -63,6 +64,7 @@ const DEFAULTS: CritFxConfig = {
   cardFlashMs: 100,
   shakePx: 13,
   shakeMs: 280,
+  critTrauma: 0.45,
   colorCore: '#fff0c0',
   colorShock: '#ff3320',
   colorRing: '#ff704d',
@@ -94,6 +96,7 @@ export const CRITFX_RANGES: Record<string, [number, number, number]> = {
   cardFlashMs: [100, 800, 10],
   shakePx: [0, 40, 1],
   shakeMs: [0, 700, 10],
+  critTrauma: [0, 1, 0.01],
 };
 
 /** Key order the tuner renders + the exported literal uses (matches the rig's export). */

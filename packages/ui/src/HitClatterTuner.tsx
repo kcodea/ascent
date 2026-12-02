@@ -5,6 +5,8 @@ import {
 import { planClatter, type SlotRect } from './hitClatter/clatterPlan';
 import { playMomentClatter } from './hitClatter/playMoment';
 import { liveCombatSpeed } from './floatConfig';
+import { addTrauma, hitTrauma } from './hitClatter/traumaShake';
+import { flashStruckCard } from './hitClatter/hitFlash';
 import { toStage } from './stage';
 import { TunerPanel } from './TunerPanel';
 import type { TunerAction, TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
@@ -71,6 +73,30 @@ const SPECS: Record<keyof HitClatterConfig, [string, TunerUnit | undefined, stri
   crashGain: ['Crash and rumble', undefined, 'The crash of pieces under a large hit, and the bigger crash and low rumble under a massive one.', 'Sound'],
   curve: ['Big-hit emphasis', undefined, 'How much harder big hits move than small ones. 1 is even; higher keeps small hits quiet and makes massive ones violent.', 'Impact'],
   puffScale: ['Slam-down dust', '×', 'The puff of dust as a card hit for 50 or more slams back onto the table. 0 turns it off.', 'Board'],
+
+  lethalSmall: ['Death wait, small kill', 'ms', 'A kill under 50 holds this long before the death plays, so the killing blow reads first.', 'Death wait'],
+  lethalMedium: ['Death wait at 50', 'ms', 'The same at 50 damage. It climbs to the 150 wait from here.', 'Death wait'],
+  ringSmall: ['Energy ring, small', '×', 'The energy ring on a hit under 50, against the large ring. 0 turns it off.', 'Hit effects'],
+  ringMedium: ['Energy ring, medium', '×', 'The energy ring on a hit of 50 to 149. 0 turns it off.', 'Hit effects'],
+  hitFlashMin: ['Contact flash, smallest hit', 'opacity', 'The white flash on the struck card the instant it is hit, on the weakest hit. 0 turns it off.', 'Contact'],
+  hitFlashMax: ['Contact flash, big hit', 'opacity', 'The same on a hit of 500 and up.', 'Contact'],
+  hitFlashMs: ['Contact flash length', 'ms', 'How long the flash lasts. Keep it to a frame or two.', 'Contact'],
+  traumaSmall: ['Shake, small hit', undefined, 'How much shake a hit under 50 adds (0 to 1). The board moves by the shake squared, so small values barely move it.', 'Shake'],
+  traumaMedium: ['Shake at 50', undefined, 'Shake a 50 damage hit adds.', 'Shake'],
+  traumaLarge: ['Shake at 150', undefined, 'Shake a 150 damage hit adds.', 'Shake'],
+  traumaMassive: ['Shake at 500', undefined, 'Shake a hit of 500 and up adds.', 'Shake'],
+  traumaKill: ['Shake, kill', undefined, 'Extra shake when a hit kills (more for a bigger killing blow).', 'Shake'],
+  traumaSlam: ['Shake, massive slam', undefined, "Extra shake from a massive hit's ground slam (follows Massive shake and Massive rest).", 'Shake'],
+  shakeMaxPx: ['Shake distance', 'px', 'How far the board moves at full shake. Hits stack, up to this.', 'Shake'],
+  shakeMaxDeg: ['Shake turn', '°', 'How far the board turns at full shake.', 'Shake'],
+  shakeDecay: ['Shake fade', undefined, 'How fast the shake dies away (per second). Higher is a shorter shake.', 'Shake'],
+  shakeFreq: ['Shake speed', undefined, 'How fast the board jitters while it shakes (times a second).', 'Shake'],
+  smackGainMin: ['Smack, small hit', '×', 'Loudness of the hit sound on the weakest hit.', 'Sound'],
+  smackGainMax: ['Smack, big hit', '×', 'Loudness of the hit sound on a hit of 500 and up.', 'Sound'],
+  smackRateMin: ['Smack pitch, small hit', '×', 'Pitch of the hit sound on the weakest hit. Above 1 is higher.', 'Sound'],
+  smackRateMax: ['Smack pitch, big hit', '×', 'Pitch on a hit of 500 and up. Below 1 is deeper.', 'Sound'],
+  smackLowGain: ['Smack low layer', '×', 'A deep second smack under a hit of 150 and up, at its loudest from 500. 0 turns it off.', 'Sound'],
+  smackLowRate: ['Smack low pitch', '×', 'How deep that low layer is.', 'Sound'],
 };
 
 const ORDER = Object.keys(SPECS) as (keyof HitClatterConfig)[];
@@ -114,17 +140,16 @@ function testHit(amount: number): void {
   const from = row(target.side === 'enemy' ? 'player' : 'enemy');
   const source = from[Math.floor(from.length / 2)];
   const events: CombatEvent[] = [{ type: 'dmg', target: target.uid, amount, remainingHp: 1, ...(source ? { source: source.uid } : {}) }];
+  // The hit's own shake and contact flash, as a real hit adds them (the clatter below adds the massive slam's).
+  addTrauma(hitTrauma(amount), liveCombatSpeed());
+  const struck = els.get(target.uid)?.querySelector('.card') ?? null;
+  if (struck) flashStruckCard(struck.getBoundingClientRect(), amount, liveCombatSpeed());
   playMomentClatter(planClatter(events, 0, 1, slots), {
     findEl: (uid) => els.get(uid) ?? null,
     slotH, speed: liveCombatSpeed, baseDelayMs: 0, extras: true,
     rows: () => [...document.querySelectorAll('[data-zone="tavern"] .card, [data-zone="warband"] .card')],
     slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
-    onShake: () => {
-      const app = document.querySelector('.app');
-      if (!app) return;
-      app.classList.add('shaking-crit');
-      window.setTimeout(() => app.classList.remove('shaking-crit'), 300);
-    },
+    onShake: () => addTrauma(getHitClatterConfig().traumaSlam, liveCombatSpeed()),
   });
 }
 

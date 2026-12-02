@@ -2541,6 +2541,16 @@ export const sfx = {
     if (playSample(pickVariant('smack'), 'smack')) return;
     tone({ freq: 170, dur: 0.12, type: 'square', vol: 0.15, slideTo: 80, category: 'smack' });
   },
+  // THE SMACK BY HIT SIZE (R-HIT-OOMPH-01): the same sourced smack clips, louder and deeper as the hit grows, plus a
+  // second smack pitched well down under a big hit (`low` > 0). No new audio: `hitClatter/hitSound.ts` picks the numbers.
+  hitWeighted: (gain: number, rate: number, low = 0, lowRate = 0.62) => {
+    const set = (g: number, r: number) => (n: PlayNodes): void => { n.gain.gain.value *= Math.max(0, g); n.src.playbackRate.value = Math.max(0.25, r); };
+    if (!playSample(pickVariant('smack'), 'smack', 0, set(gain, rate))) {
+      tone({ freq: 170 * rate, dur: 0.12, type: 'square', vol: 0.15 * gain, slideTo: 80 * rate, category: 'smack' });
+      return;
+    }
+    if (low > 0) playSample(pickVariant('smack'), 'smack', 0, set(low, lowRate));
+  },
   // FLURRY (W) — a windfury attacker's wind cues, layered OVER the normal attack on EVERY swing (both hits):
   // `flurryLunge` fires just after the wind-up ends (the gust as the strike launches; from the lunge channel),
   // and `flurryHit` fires alongside the smack when a hit lands. Sourced clips (no synth fallback — they're

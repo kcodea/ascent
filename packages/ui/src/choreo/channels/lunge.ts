@@ -39,6 +39,15 @@ export interface LungeCtx {
    *  defender recoil) is pushed to the END of the freeze, so the beat reads connect -> freeze -> gash.
    *  Rides the speed-scaled timeline like everything else here. 0 (default) = no hit-stop. */
   hitStopMs?: number;
+  /** SPEED KEEPS THE PUNCH (R-HIT-OOMPH-01): what the hit-stop divides by instead of `speed` (`hitClatter/hitWeight.ts`
+   *  `punchDivisor`), so at 3x the freeze is shortened by less than the swing. Absent = `speed` (the hit-stop scales like
+   *  the rest of the timeline, as before). */
+  punchDiv?: number;
+  /** The attacker's SQUASH at contact (share of its height, R-HIT-OOMPH-01): it presses flat as the blow lands, holds
+   *  through the hit-stop, and the rebound springs it back. 0 / absent = none. */
+  squash?: number;
+  /** How long the squash takes to press in (ms at 1x; it rides the punch divisor like the hit-stop). */
+  squashMs?: number;
   /** ms the attacker holds at the contact pose AFTER the impact fires, before settling home — so a
    *  Cleave's slash gets to play into a held frame instead of chasing a departing card. Rides the
    *  speed-scaled timeline. 0 (default) = settle immediately, the normal swing. */
@@ -211,14 +220,26 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   // CLEAVE hit-stop: hold the attacker frozen at the contact pose before it recoils, so the blow lands
   // with weight and the gash erupts out of a held frame. An empty tween is the same mechanism the
   // wind-up's rally pause uses — it stays inside this timeline, so it is killed/seekable/speed-scaled
-  // with the rest of the swing.
-  const hitStopS = Math.max(0, hitStopMs) / 1000;
+  // with the rest of the swing. Its TIMELINE length is stretched by speed / punchDiv, so after `timeScale(speed)` it
+  // lasts hitStopMs / punchDiv real ms (R-HIT-OOMPH-01): the replay holds the following beat by that same figure.
+  const punch = ctx.punchDiv !== undefined && ctx.punchDiv > 0 ? speed / ctx.punchDiv : 1;
+  const hitStopS = (Math.max(0, hitStopMs) / 1000) * punch;
+  const freezeAt = tl.duration();
   if (hitStopS > 0) tl.to({}, { duration: hitStopS });
+  // THE CONTACT SQUASH: pressed flat along the blow's main axis while frozen (inside the freeze, so no timing moves).
+  const squash = Math.max(0, ctx.squash ?? 0);
+  if (squash > 0) {
+    const vertical = Math.abs(dy) >= Math.abs(dx);
+    const flat = 1 - squash;
+    const wide = 1 + squash * 0.6;
+    const inS = Math.max(0.008, ((ctx.squashMs ?? 40) / 1000) * punch);
+    tl.to(attacker, { scaleX: vertical ? wide : flat, scaleY: vertical ? flat : wide, duration: hitStopS > 0 ? Math.min(inS, hitStopS) : inS, ease: 'power2.out' }, freezeAt);
+  }
   // …and then hold again AFTER the impact fires, so a Cleave's slash rakes across a still board before the
   // attacker pulls home. Same empty-tween mechanism; 0 for an ordinary swing, which settles immediately.
   const returnS = Math.max(0, returnDelayMs) / 1000;
   if (returnS > 0) tl.to({}, { duration: returnS });
-  tl.to(attacker, { rotation: -Math.sign(leadTilt) * attackerRebound, duration: 0.06, ease: 'power2.out' })                                                 // rotational rebound off the clack (leadTilt 0 → no lead, no rebound)
+  tl.to(attacker, { rotation: -Math.sign(leadTilt) * attackerRebound, ...(squash > 0 ? { scaleX: 1, scaleY: 1 } : {}), duration: 0.06, ease: 'power2.out' })                                                 // rotational rebound off the clack (leadTilt 0 → no lead, no rebound)
     .to(attacker, { x: 0, y: 0, rotation: 0, duration: c.settleDur, ease: 'elastic.out(1, 0.45)' });                                                        // settle
   if (onSettle) tl.add(onSettle, `-=${c.settleDur * (1 - SETTLE_CUE_FRACTION)}`); // home in its slot → the shield lets go
   // The impact (smack/FX/recoil) fires at contact + its offset — an ABSOLUTE timeline position so a negative

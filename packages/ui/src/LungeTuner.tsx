@@ -57,6 +57,14 @@ const SPECS: Record<keyof LungeConfig, [string, TunerUnit | undefined, string]> 
 
   settleDur:       ['Settle', 's', 'How long the attacker takes to travel home and level out.'],
   attackGap:       ['Gap after attack', 's', 'The pause before the next attack begins.'],
+  hitStopSmall:    ['Hit-stop, small', 'ms', 'How long both cards freeze at contact on a hit under 50. The hit effects play when the freeze lets go.'],
+  hitStopMedium:   ['Hit-stop at 50', 'ms', 'The freeze on a 50 damage hit. Hits in between fall between the steps.'],
+  hitStopLarge:    ['Hit-stop at 150', 'ms', 'The freeze on a 150 damage hit.'],
+  hitStopMassive:  ['Hit-stop at 500', 'ms', 'The freeze on a hit of 500 and up. A Cleave keeps its own freeze when that is longer.'],
+  punchShare:      ['Punch at speed', '×', 'At a higher combat speed the freeze and the damage number pop shrink by only this share of the speed, so a fast fight still hits hard. 1 shrinks them like everything else. A Skip always runs at full speed.'],
+  squashMin:       ['Squash, smallest hit', '×', 'How far the attacker squashes flat at contact on the weakest hit. 0 = none.'],
+  squashMax:       ['Squash, big hit', '×', 'How far it squashes on a hit of 500 and up.'],
+  squashMs:        ['Squash time', 'ms', 'How fast the squash presses in. The rebound springs it back.'],
 };
 
 const EASE_SET = new Set<string>(EASE_KEYS as string[]);

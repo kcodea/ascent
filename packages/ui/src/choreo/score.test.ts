@@ -58,7 +58,7 @@ describe('score', () => {
     const c = ctx([{ type: 'dmg', target: 'b', amount: 4, remainingHp: 2 }]);
     runMomentCues(moment('damage', c.events), c);
     // The float carries the anchor box `slotRectOf` reported at spawn — it renders board-level, not in the unit.
-    expect(c.onFloats).toHaveBeenCalledWith([{ id: 0, uid: 'b', text: '4', kind: 'dmg', x: 0, y: 0, w: 100, h: 140 }]);
+    expect(c.onFloats).toHaveBeenCalledWith([{ id: 0, uid: 'b', text: '4', kind: 'dmg', amount: 4, x: 0, y: 0, w: 100, h: 140 }]);
     expect(c.onDeathFloats).not.toHaveBeenCalled();
   });
 

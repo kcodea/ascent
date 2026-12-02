@@ -42,6 +42,8 @@ export interface Float {
   /** The speed-scaled animation vars at spawn (`speedVars`, floatConfig.ts), stamped on the anchor so the ramp
    *  never has to write :root. Set by useCombatReplay when it adds the float; absent = inherit :root's. */
   sv?: Record<string, string>;
+  /** A damage number's amount (the running total for a climbing one): sizes its pop (R-HIT-OOMPH-01). */
+  amount?: number;
 }
 
 /** Keyword-proc floats (shield/reborn/rally) that bloom big in the card centre, staggered after the damage
@@ -63,6 +65,8 @@ export interface DeathFloat {
   atkTier?: number;
   /** See `Float.sv`. */
   sv?: Record<string, string>;
+  /** See `Float.amount`. */
+  amount?: number;
 }
 
 /** Player-facing labels for granted keywords (the renamed terms — Reborn → Rise, etc.). Shared with
@@ -194,11 +198,12 @@ export function spawnFloats(
         }
       }
     }
+    const amount = f.kind === 'dmg' ? Number(text) || 0 : undefined;
     if (f.kind === 'dmg' && dying.has(f.uid)) {
-      deaths.push({ id, x: r.cx, y: r.cy, text, kind: f.kind, atkTier });
+      deaths.push({ id, x: r.cx, y: r.cy, text, kind: f.kind, atkTier, ...(amount !== undefined ? { amount } : {}) });
       continue;
     }
-    spawned.push({ id, uid: f.uid, text, kind: f.kind, x: r.cx, y: r.cy, w: r.w, h: r.h, climb, atkTier });
+    spawned.push({ id, uid: f.uid, text, kind: f.kind, x: r.cx, y: r.cy, w: r.w, h: r.h, climb, atkTier, ...(amount !== undefined ? { amount } : {}) });
   }
   return { floats: spawned, deathFloats: deaths };
 }

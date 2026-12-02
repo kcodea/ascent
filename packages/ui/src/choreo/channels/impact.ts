@@ -5,7 +5,10 @@ import { canPlayDefs, playDef } from '../../fx/playDef';
 import { attackHitMilestoneKind, bindingFor, type FxBinding } from '../bindings';
 import { setTransition } from './lunge';
 import { toStage } from '../../stage';
-import { dustScale, hitTier } from '../../hitClatter/hitClatterConfig';
+import { dustScale, getHitClatterConfig, hitTier } from '../../hitClatter/hitClatterConfig';
+import { smackFor } from '../../hitClatter/hitSound';
+import { flashStruckCard } from '../../hitClatter/hitFlash';
+import { addTrauma, hitTrauma } from '../../hitClatter/traumaShake';
 
 /** Map a HERO DUEL blow's damage → the impact's `power` scale (1 = baseline; a unit's swing uses `hitPowerFor`). Ramps gently: a 1-3 dmg chip
  *  stays at the familiar burst, ~8 dmg reads clearly heavier, and it caps at 2× so a 40-damage finisher
@@ -103,7 +106,10 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
   // unit, and the element is already in hand. `null` when the caller had no defender element, which a
   // react layer reads as "no subject" and skips.
   const defenderUid = defender?.getAttribute('data-uid') ?? null;
-  if (crit) sfx.critHit(); else sfx.hit();
+  // A unit's hit (damage > 0) smacks by its size (R-HIT-OOMPH-01); the hero duel and a Ward-blocked hit keep the stock smack.
+  if (crit) sfx.critHit();
+  else if (damage > 0) { const s = smackFor(damage); sfx.hitWeighted(s.gain, s.rate, s.low, s.lowRate); }
+  else sfx.hit();
   if (flurryHit) sfx.flurryHit(); // the Flurry hit layers OVER the smack on EVERY swing (owner note 2026-07-17)
   if (!defender) return;
   const r = defender.getBoundingClientRect();
@@ -158,12 +164,25 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
     strikeDust(fx.x, fx.y, power, defenderUid, damage); // card-drop-style tan billow from the strike point
     // The energy ring is a BIG hit's (R-HIT-CLATTER-01): a tap that threw the same ring as a massive blow made every
     // hit look alike. A caller that passes no damage (the hero duel) keeps it.
-    if (damage <= 0 || hitTier(damage) === 'large' || hitTier(damage) === 'massive') pixiFx.impactPulse(fx.x, fx.y, power);
+    // Since R-HIT-OOMPH-01 a small and a medium hit throw a smaller single ring of the same authored pulse (`ringSmall`,
+    // `ringMedium`; 0 = none, as before).
+    const tier = damage > 0 ? hitTier(damage) : null;
+    if (tier === null || tier === 'large' || tier === 'massive') pixiFx.impactPulse(fx.x, fx.y, power);
+    else {
+      const c = getHitClatterConfig();
+      const radius = tier === 'medium' ? c.ringMedium : c.ringSmall;
+      if (radius > 0) pixiFx.impactPulse(fx.x, fx.y, power, { radius, rings: 1 });
+    }
   }
   // The defender's RECOIL/knockback. Suppressed for the hero duel (owner ruling 2026-08-25: the struck hero
   // portrait must not react — the FX above and the health drop carry the blow). Everything above (the FX +
   // sound) still fires; only the DOM reaction on the defender is skipped.
   if (suppressRecoil) return;
+  // THE HIT'S WEIGHT (R-HIT-OOMPH-01): the card flashes white for a frame or two and the board takes the hit's trauma.
+  if (damage > 0) {
+    flashStruckCard(r, damage, speed);
+    addTrauma(hitTrauma(damage), speed);
+  }
   gsap.killTweensOf(defender);
   const kb = 0.14 * (0.75 + 0.25 * power) * (crit ? 1.4 : 1); // a crit knocks the defender harder
   // Suspend the `.unit` CSS transform-transition for the knockback (same probe finding as the lunge — see

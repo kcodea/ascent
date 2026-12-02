@@ -7,7 +7,8 @@ import { sfx } from '../sfx';
 import { playDef } from '../fx/playDef';
 import { playMomentSfx } from './channels/sfx';
 import { compileMoments, type Moment } from './compile';
-import { deathWaitHoldMs } from './deathWait';
+import { deathWaitHoldMs, impactHoldMs } from './deathWait';
+import { swingHitStopMs } from '../hitClatter/hitWeight';
 import { holdMs } from './clock';
 import { runMomentCues } from './score';
 import { resetBindings, setBinding } from './bindings';
@@ -23,8 +24,9 @@ const waits = (ev: CombatEvent[]): (number | undefined)[] => compileMoments(ev).
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); resetBindings(); });
 
 describe('the death wait stamp', () => {
-  it('stamps no moment below 150, or one with no death', () => {
-    expect(waits([attack('p1', 'e1'), dmg('e1', 149), death('e1')])).toEqual([undefined, undefined]);
+  it('stamps a short lethal hold below 150 (R-HIT-OOMPH-01), and none on a moment with no death', () => {
+    expect(waits([attack('p1', 'e1'), dmg('e1', 149), death('e1')])).toEqual([undefined, deathWaitMs(149)]);
+    expect(deathWaitMs(149)).toBeGreaterThan(0);
     expect(waits([attack('p1', 'e1'), dmg('e1', 900)])).toEqual([undefined, undefined]);
     expect(waits([attack('p1', 'e1'), dmg('e1', 900), death('e2')])).toEqual([undefined, undefined]);
   });
@@ -42,26 +44,34 @@ describe('the death wait stamp', () => {
 
 describe('the beat clock', () => {
   const ev = (n: number): CombatEvent[] => [attack('p1', 'e1'), dmg('e1', n), death('e1'), attack('p2', 'e2')];
-  it('the hold grows by exactly the wait, at 1x and 2x', () => {
+  it('the deaths wait for the hit-stop, then the ring-out, at 1x and 2x', () => {
     const shown = compileMoments(ev(600))[1]!;
-    expect(deathWaitHoldMs(shown, 1)).toBe(deathWaitMs(600));
-    expect(deathWaitHoldMs(shown, 2)).toBe(deathWaitMs(600) / 2);
+    expect(shown.hitStopMs).toBe(swingHitStopMs(600));
+    expect(deathWaitHoldMs(shown, 1)).toBe(swingHitStopMs(600) + deathWaitMs(600));
+    // At 2x the ring-out halves; the freeze divides by the punch divisor (1.2 at 2x), not the speed.
+    expect(deathWaitHoldMs(shown, 2)).toBeCloseTo(swingHitStopMs(600) / 1.2 + deathWaitMs(600) / 2, 6);
+    // The replay's exact figure (it built the lunge) replaces the moment's own.
+    expect(deathWaitHoldMs(shown, 1, 85)).toBe(85 + deathWaitMs(600));
     expect(deathWaitHoldMs(undefined, 1)).toBe(0);
   });
-  it('the authored timeline includes it, and a fight of small kills is timed exactly as before', () => {
-    const total = (n: number, wait: boolean): number => buildAuthoredTimeline(
-      compileMoments(ev(n)), (next, prev) => holdMs(next, prev, 1) + (wait ? deathWaitHoldMs(prev, 1) : 0), 100).totalMs;
-    expect(total(149, true)).toBe(total(149, false));
-    expect(total(600, true)).toBeCloseTo(total(600, false) + deathWaitMs(600), 6);
-    const holds = compileMoments(ev(40)).map((m) => deathWaitHoldMs(m, 1));
-    expect(holds).toEqual([0, 0, 0]);
+  it('the authored timeline includes the hit-stop on every swing and the wait on every kill', () => {
+    const total = (n: number, extra: boolean): number => buildAuthoredTimeline(
+      compileMoments(ev(n)), (next, prev) => holdMs(next, prev, 1) + (extra ? impactHoldMs(prev, 1) : 0), 100).totalMs;
+    expect(total(600, true)).toBeCloseTo(total(600, false) + swingHitStopMs(600) + deathWaitMs(600), 6);
+    expect(total(40, true)).toBeCloseTo(total(40, false) + swingHitStopMs(40) + deathWaitMs(40), 6);
+    // A swing that kills nothing still holds for its freeze.
+    const noKill = compileMoments([attack('p1', 'e1'), dmg('e1', 40), attack('p2', 'e2')]);
+    expect(noKill.map((m) => impactHoldMs(m, 1))).toEqual([0, swingHitStopMs(40), 0]);
   });
   const src = readFileSync(new URL('../useCombatReplay.ts', import.meta.url), 'utf8');
   it('the replay adds it after the spray and lead holds, to the final hold and to the authored timeline', () => {
     const sched = src.slice(src.indexOf('const echoHold = Math.max('), src.indexOf('const held = heldLungeRef.current;\n    if (parkedCommitLead'));
-    expect(sched.indexOf('d += deathWaitHoldMs(shown, combatSpeedRef.current)')).toBeGreaterThan(sched.indexOf('if (lead) d += lead'));
-    expect(src).toContain('holdMs(next, prev, 1) + deathWaitHoldMs(prev, 1)');
-    expect(src).toContain('+ deathWaitHoldMs(last, combatSpeed)');
+    expect(sched.indexOf('d += impactHoldMs(shown, combatSpeedRef.current, impactStopRealMs(beatIdx - 1))')).toBeGreaterThan(sched.indexOf('if (lead) d += lead'));
+    expect(src).toContain('holdMs(next, prev, 1) + impactHoldMs(prev, 1)');
+    expect(src).toContain('+ impactHoldMs(last, combatSpeed, impactStopRealMs(beats.length - 1))');
+    // The deaths and the cue runner use the same exact freeze the lunge was built with.
+    expect(src).toContain('deathWaitHoldMs(beat, combatSpeedRef.current, impactStopRealMs(beatIdx - 1))');
+    expect(src).toContain('hitStopRealMs: impactStopRealMs(beatIdx - 1)');
   });
 });
 
@@ -78,6 +88,7 @@ describe('what waits', () => {
     return { c, stop: runMomentCues(beat, c) };
   };
   const kill = (n: number): CombatEvent[] => [attack('p1', 'e1'), dmg('e1', n), death('e1')];
+  const waitOf = (n: number, speed = 1): number => deathWaitHoldMs(compileMoments(kill(n))[1], speed);
 
   it('death sound, voiceline, aura burst and shake fire after the wait, the float does not move', () => {
     const snd = vi.spyOn(sfx, 'death').mockImplementation(() => {});
@@ -85,7 +96,7 @@ describe('what waits', () => {
     const { c } = run(kill(200), 2);
     const floats = vi.mocked(c.onDeathFloats).mock.calls.length + vi.mocked(c.onFloats).mock.calls.length;
     expect(floats).toBeGreaterThan(0);
-    vi.advanceTimersByTime(deathWaitMs(200) / 2 - 1);
+    vi.advanceTimersByTime(waitOf(200, 2) - 1);
     for (const fn of [snd, vo, c.onAuraBurst, c.onShake]) expect(fn).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2);
     for (const fn of [snd, vo, c.onAuraBurst, c.onShake]) expect(fn).toHaveBeenCalledTimes(1);
@@ -104,7 +115,7 @@ describe('what waits', () => {
     vi.mocked(playDef).mockClear();
     run(kill(200));
     expect(fired()).toBe(false);
-    vi.advanceTimersByTime(deathWaitMs(200) + 1);
+    vi.advanceTimersByTime(waitOf(200) + 1);
     expect(fired()).toBe(true);
   });
   it('leaving the beat drops what was waiting', () => {
@@ -114,9 +125,12 @@ describe('what waits', () => {
     vi.advanceTimersByTime(2000);
     expect(snd).not.toHaveBeenCalled();
   });
-  it('a small kill plays everything at once, as before', () => {
+  it('a small kill holds briefly too (R-HIT-OOMPH-01): the hit-stop, then the lethal hold', () => {
     const snd = vi.spyOn(sfx, 'death').mockImplementation(() => {});
     const { c } = run(kill(40));
+    expect(waitOf(40)).toBe(swingHitStopMs(40) + deathWaitMs(40));
+    expect(snd).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(waitOf(40) + 1);
     expect(snd).toHaveBeenCalledTimes(1);
     expect(c.onAuraBurst).toHaveBeenCalledTimes(1);
     expect(c.onShake).toHaveBeenCalledTimes(1);

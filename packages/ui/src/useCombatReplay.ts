@@ -15,7 +15,7 @@ import { useGame } from './store'; // `useGame.getState()` — read the live han
 import { pixiFx } from './pixiFx';
 import { sfx, setSkipTurboAudio, endSkipTurboAudio } from './sfx';
 import { getChoreoConfig } from './choreo/choreoConfig';
-import { applyFloatSpeed, liveCombatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
+import { applyFloatSpeed, dmgFloatVars, liveCombatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
 import { tagAnimClass } from './choreo/channels/duosHandoffTiming';
 import { buildAuthoredTimeline, getCombatRampConfig, rampSpeed } from './combatRampConfig';
 import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './skipTurbo';
@@ -85,7 +85,11 @@ import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } fro
 import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
 import { onCombatHardStop } from './combatHardStop';
 import { hitDamageOf, planClatter, type SlotRect } from './hitClatter/clatterPlan';
-import { deathWaitHoldMs } from './choreo/deathWait';
+import { deathWaitHoldMs, impactHoldMs } from './choreo/deathWait';
+import { punchDivisor, swingHitStopMs } from './hitClatter/hitWeight';
+import { addTrauma, killTrauma, resetTrauma } from './hitClatter/traumaShake';
+import { getHitClatterConfig } from './hitClatter/hitClatterConfig';
+import { getCritFxConfig } from './critFxConfig';
 import { combatHeld } from './combatHold';
 import { cancelClatters } from './hitClatter/clatterPlayer';
 import { leadCorner, playMomentClatter } from './hitClatter/playMoment';
@@ -1389,8 +1393,6 @@ export interface CombatReplay {
   /** The beat on screen (a Versus spectator switching seats mid-fight resumes the other side at it). */
   beatIdx: number;
   result: CombatResult['result'] | null;
-  shaking: boolean;
-  critShaking: boolean;
   beatCount: number;
   /** The replay's event order (presentation order, the one `processedEnd` indexes) and its cursor: everything
    *  before `processedEnd` is on screen. The announcer's in-fight moments fold through it. */
@@ -2053,7 +2055,7 @@ export function useCombatReplay(
   // Authored (base-speed) duration table for "time remaining" — O(1) per frame. Rebuilt only when the fight
   // (its beats) changes. `holdMs(next, prev, 1)` is the base-speed hold before each beat shows.
   const authored = useMemo(
-    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1) + deathWaitHoldMs(prev, 1), getChoreoConfig().finalHold + deathWaitHoldMs(beats[beats.length - 1], 1)),
+    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1) + impactHoldMs(prev, 1), getChoreoConfig().finalHold + impactHoldMs(beats[beats.length - 1], 1)),
     [beats],
   );
   // Bumped by every seek. `beatIdx` alone cannot express "replay the beat you are already on": React bails
@@ -2460,10 +2462,31 @@ export function useCombatReplay(
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     releaseStat(uid); // safe/cheap no-op if nothing was actually held — covers the common undamaged-buff case
   }, []);
-  const [shake, setShake] = useState(0);
-  const [shaking, setShaking] = useState(false);
-  const [critShake, setCritShake] = useState(0);   // bumped at a crit's contact → the punchier `.shaking-crit`
-  const [critShaking, setCritShaking] = useState(false);
+  // THE SHAKE is one damage-scaled trauma shake now (R-HIT-OOMPH-01, `hitClatter/traumaShake.ts`): hits, kills, crits
+  // and massive slams ADD trauma to it. It replaced the fixed `.shaking` / `.shaking-crit` board shakes.
+  // A Skip racing to the end (R-SKIP-TURBO-01): nothing in it may be slowed by the punch rules.
+  const racingNow = (): boolean => !!turboRef.current && turboRef.current.landed !== true;
+  // THE SWING'S HIT-STOP, as its lunge was built (R-HIT-OOMPH-01): the real ms the attacker and defender froze, so the
+  // impact beat's hold, its clatter and its deaths wait exactly that long (the lunge timeline and the beat clock in step).
+  const swingStopRef = useRef<{ attacker: string; defender: string; realMs: number } | null>(null);
+  /** The real ms the impact moment at `idx` froze for: the swing's own figure when its lunge was built here, else the
+   *  moment's 1x hit-stop through the punch divisor. Undefined for a moment that is no swing's impact. */
+  const impactStopRealMs = (idx: number): number | undefined => {
+    const m = beats[idx];
+    if (!m?.hitStopMs) return undefined;
+    const pair = meleePairOfImpact(beats, idx);
+    const sw = swingStopRef.current;
+    if (pair && sw && sw.attacker === pair.attacker && sw.defender === pair.defender) return sw.realMs;
+    return m.hitStopMs / punchDivisor(combatSpeedRef.current, racingNow());
+  };
+  /** The biggest damage this moment deals to a unit that dies in it (sizes the kill's trauma). */
+  const killingBlowOf = (m: Moment): number => {
+    let dying: Set<string> | null = null;
+    for (let i = m.start; i < m.end; i++) { const e = events[i]; if (e?.type === 'death' && !e.rise) (dying ??= new Set()).add(e.target); }
+    let max = 0;
+    if (dying) for (let i = m.start; i < m.end; i++) { const e = events[i]; if (e?.type === 'dmg' && dying.has(e.target)) max = Math.max(max, e.amount); }
+    return max;
+  };
   // Which minion is mid-attack — drives the `attacking` glow class. The lunge MOTION is run
   // imperatively by GSAP (see the layout effect below); React never sets a transform on a unit.
   const [attackUid, setAttackUid] = useState<string | null>(null);
@@ -2624,13 +2647,8 @@ export function useCombatReplay(
     // (the `[data-zone] .unit` kill that stopped any lunge left mid-flight by the previous fight now runs
     //  first, at the top of this callback — see the comment there for why the ordering is load-bearing)
     setProjectiles([]);
-    setShake(0);
-    // …and drop the shake FLAGS with the counters. The shake effects bail on `!shake`, so zeroing the counter
-    // cancelled their 300ms clear (effect cleanup) and then early-returned — leaving `.shaking` latched on
-    // into the next fight. Only reachable when a fight starts within 300ms of a shake (a Skip), but it is the
-    // same cleanup-cancels-the-clear defect as #735 / #736.
-    setShaking(false);
-    setCritShaking(false);
+    resetTrauma(); // the shake stops with the fight (R-HIT-OOMPH-01)
+    swingStopRef.current = null;
     setHandGrant(null);
     // …and drop any withheld summon too (combat's own stat holds are cleared by `cancelPendingRolls` above
     // and by the install layout effect). A summon hold surviving a seek or a fresh fight would hide a live
@@ -3047,19 +3065,6 @@ export function useCombatReplay(
     // clear the grant and never restore it — that moment's animation just wouldn't replay.
   }, [active, beatIdx, seekNonce, beats]);
 
-  useEffect(() => {
-    if (!shake) return;
-    setShaking(true);
-    const t = window.setTimeout(() => setShaking(false), 300);
-    return () => window.clearTimeout(t);
-  }, [shake]);
-
-  useEffect(() => {
-    if (!critShake) return;
-    setCritShaking(true);
-    const t = window.setTimeout(() => setCritShaking(false), 300);
-    return () => window.clearTimeout(t);
-  }, [critShake]);
 
   // Advance one beat at a time (a beat = an action + all its result events) — only once `active` (the intro
   // animation has finished and the fight is on), and NOT while the tab is hidden (so beats + GSAP lunges
@@ -3119,7 +3124,8 @@ export function useCombatReplay(
       if (lead) d += lead / combatSpeedRef.current;
     }
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
-    d += deathWaitHoldMs(shown, combatSpeedRef.current);
+    // …and a swing's HIT-STOP before it (R-HIT-OOMPH-01): both cards froze at contact, so everything after waits that long.
+    d += impactHoldMs(shown, combatSpeedRef.current, impactStopRealMs(beatIdx - 1));
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
     const settle = passSettleMs(shown, events, cardIds, bindingFor);
     if (settle > 0) d += settle / combatSpeedRef.current;
@@ -3178,7 +3184,7 @@ export function useCombatReplay(
       finalHold: getChoreoConfig().finalHold, combatSpeed, pull,
       pendingPummelMs: pummelRemainingMs(lastPummelFireRef.current, performance.now()),
       pendingConsequenceMs: consequenceLedgerRef.current.remainingMs(performance.now()),
-    }) + deathWaitHoldMs(last, combatSpeed);
+    }) + impactHoldMs(last, combatSpeed, impactStopRealMs(beats.length - 1));
     // THE FINAL BEATS' CONSEQUENCES FINISH FIRST (R-FINAL-CONSEQUENCES-01). The last beat's cues may fire in the same
     // commit as this effect (or a beat timer a moment later), so the ledger is read AGAIN when the hold runs out: a
     // consequence still running then (an Avenge tendril launched with the last beat) is waited out, re-checked, and
@@ -3556,7 +3562,9 @@ export function useCombatReplay(
         }
       },
 
-      onShake: () => setShake((n) => n + 1),
+      // A kill adds trauma by its killing blow (R-HIT-OOMPH-01; the hit's own trauma landed at contact).
+      onShake: () => addTrauma(killTrauma(killingBlowOf(beat)), combatSpeedRef.current, racingNow()),
+      hitStopRealMs: impactStopRealMs(beatIdx - 1),
       // Every float (including the killing-blow one) is anchored from this SLOT reading, taken once at
       // spawn — see spawnFloats' "the position snapshot" note.
       slotRectOf: rectOf,
@@ -3565,7 +3573,8 @@ export function useCombatReplay(
       onFloats: (spawnedRaw) => {
         // Stamp the speed it STARTS at on the float itself (floatConfig.ts "The LIVE speed"), not on :root.
         const sv = speedVars(combatSpeedRef.current);
-        const spawned = spawnedRaw.map((s) => ({ ...s, sv }));
+        // A damage number is sized by its hit (R-HIT-OOMPH-01): its own size and pop ride along with the speed vars.
+        const spawned = spawnedRaw.map((s) => ({ ...s, sv: s.kind === 'dmg' && s.amount ? { ...sv, ...dmgFloatVars(s.amount, combatSpeedRef.current, racingNow()) } : sv }));
         // Upsert by id: a re-spawned float (a climbing Fel Spikes volley number — same stable id, higher
         // running total) REPLACES the prior one in place so the number ticks up on ONE anchor instead of
         // stacking a pop per volley. Non-climbing floats always carry a fresh event-index id, so for them this
@@ -3582,7 +3591,7 @@ export function useCombatReplay(
       },
       onDeathFloats: (deathsRaw) => {
         const sv = speedVars(combatSpeedRef.current);
-        const deaths = deathsRaw.map((d) => ({ ...d, sv }));
+        const deaths = deathsRaw.map((d) => ({ ...d, sv: d.kind === 'dmg' && d.amount ? { ...sv, ...dmgFloatVars(d.amount, combatSpeedRef.current, racingNow()) } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -3738,18 +3747,19 @@ export function useCombatReplay(
         const a = pair ? slots.find((x) => x.uid === pair.attacker) : undefined;
         const d = pair ? slots.find((x) => x.uid === pair.defender) : undefined;
         const lever = a && d ? leadCorner(toStage(d.cx - a.cx), toStage(d.cy - a.cy), getLungeConfig().faceOnRamp) : null;
-        // A melee moment opens at contact; its hit plays at the impact cue's offset, after a Cleave's hit-stop.
+        // A melee moment opens at contact; its hit plays at the impact cue's offset, after the swing's hit-stop (every
+        // swing has one since R-HIT-OOMPH-01; a Cleave's own when longer). `baseDelayMs` is 1x ms (the clatter divides by
+        // the speed), so the real freeze goes back through the speed.
         let baseDelayMs = 0;
         if (pair) {
           const cue = getScore().attackExchange.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
-          const unit = frameRef.current?.player.find((u) => u.uid === pair.attacker) ?? frameRef.current?.enemy.find((u) => u.uid === pair.attacker);
-          const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
-          baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
+          baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (impactStopRealMs(beatIdx - 1) ?? 0) * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
         }
         playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
           findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
           extras: !turboRef.current || turboRef.current.landed === true,
-          onShake: () => setCritShake((n) => n + 1),
+          // The massive slam adds its own trauma (it still follows `shakeOn` and `massiveRestMs`).
+          onShake: () => addTrauma(getHitClatterConfig().traumaSlam, combatSpeedRef.current, racingNow()),
           // The kick moves every CARD, never a row: a transform on a row makes each board its own stacking context for
           // its length, and attacker-over-defender only holds while all units sort in one (styles.css, the combat z-order note).
           rows: () => [...document.querySelectorAll('[data-zone="tavern"] .unit .card, [data-zone="warband"] .unit .card')],
@@ -3786,7 +3796,7 @@ export function useCombatReplay(
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
     // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): on a waiting beat the dying pose and everything launched by the
     // deaths start after the wait (the beat holds that much longer), together, exactly as they start at once otherwise.
-    const deathWait = deathWaitHoldMs(beat, combatSpeedRef.current);
+    const deathWait = deathWaitHoldMs(beat, combatSpeedRef.current, impactStopRealMs(beatIdx - 1));
     const onDeaths = (fn: () => void): void => {
       if (deathWait <= 0) fn();
       else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
@@ -4246,6 +4256,13 @@ export function useCombatReplay(
         let absorbedEcho = false;
         if (heldWindup && strikeFollowsWindup(cur, events, atkUid)) { heldWindup = false; absorbedEcho = true; }
         const advance = () => setBeatIdx((k) => k + 1);
+        // THE HIT-STOP (R-HIT-OOMPH-01): by what this swing lands, a Cleave's own freeze when longer; it divides by the
+        // punch divisor (a Skip by the full speed). Remembered so the impact beat holds exactly this long.
+        const swingDmg = hitDamageOf(events, cur.start);
+        const swingCleave = !!atkUnit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('C');
+        const swingStop1x = swingHitStopMs(swingDmg, swingCleave);
+        const swingPunch = punchDivisor(combatSpeedRef.current, racingNow());
+        swingStopRef.current = { attacker: atkUid, defender: cur.primary.defender, realMs: swingStop1x / swingPunch };
         const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
           holdAfterWindup: heldWindup,
@@ -4291,14 +4308,17 @@ export function useCombatReplay(
           onImpactAuras: breakWards,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
-          hitDamage: hitDamageOf(events, cur.start),
-          onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
+          hitDamage: swingDmg,
+          hitStopMs: swingStop1x,
+          punchDiv: swingPunch,
+          // A crit adds its own trauma on top of the hit's (Critical Strike's Shake distance 0 still turns it off).
+          onCritImpact: cur.primary.crit ? () => { const cc = getCritFxConfig(); if (cc.shakePx > 0) addTrauma(cc.critTrauma, combatSpeedRef.current, racingNow()); } : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's
           // LIVE keywords (covers Flurry granted mid-combat), then the printed keyword off the card index.
           flurry: !!atkUnit?.keywords.includes('W') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('W'),
           execute: executeSlash,
           // Cleave -> hit-stop + claw rake. Live keywords first so a mid-combat grant/strip is honoured.
-          cleave: !!atkUnit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('C'),
+          cleave: swingCleave,
         });
         engineAdvancingRef.current = tl !== null; // engine owns the advance; if it couldn't build, the scheduler falls back
         // Remember a PARKED lunge so a later beat can resume its strike (attacker's own hit) or kill it (attacker
@@ -4961,7 +4981,7 @@ export function useCombatReplay(
     rallyPulseUids: rallyPulse,
     watcherPulseUids: watcherPulse,
     framePulseUids: framePulse,
-    done, beatIdx, result: combat ? combat.result : null, shaking, critShaking,
+    done, beatIdx, result: combat ? combat.result : null,
     beatCount: beats.length, replayEvents: events, ownHand, processedEnd, enemyDeaths, combatBuffs, combatPreviews, questDelta, triggeredQuests, playerRuneProgress, enemyRuneProgress, completedQuests, skip: () => { settleStats(); setBeatIdx(beats.length); setEndNonce((n) => n + 1); },
     turbo: (onLand?: () => void) => {
       if (turbo) return;

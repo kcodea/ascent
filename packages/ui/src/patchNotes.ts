@@ -60,6 +60,19 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Hits in combat now land with weight that matches their damage.',
+        details: [
+          'Both minions freeze for a split second when a hit lands. Bigger hits freeze longer.',
+          'Damage numbers grow and pop harder on bigger hits. Small hits look the same as before.',
+          'The attacker squashes on contact and the struck minion flashes white.',
+          'The board shake now builds with each hit and fades, instead of one fixed shake for kills and crits.',
+          'Hit sounds get louder and deeper as the damage grows.',
+          'A killing blow holds for a moment before the minion dies.',
+          'At higher combat speeds the hits keep their punch. Skip is as fast as before.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
       },
       {

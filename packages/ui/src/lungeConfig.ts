@@ -104,6 +104,20 @@ export interface LungeConfig {
   /** Attack gap (s) — a breather held AFTER an impact, before the next swing, so back-to-back attacks
    *  don't blur together (the damage lands on contact, then this pause, then the next lunge). */
   attackGap: number;
+  /** HIT-STOP (R-HIT-OOMPH-01): ms the attacker and the defender freeze at contact, by what the swing lands (small,
+   *  50, 150, 500 damage; smooth in between, `hitClatter/hitWeight.ts`). A Cleave keeps its own when that is longer. */
+  hitStopSmall: number;
+  hitStopMedium: number;
+  hitStopLarge: number;
+  hitStopMassive: number;
+  /** Speed keeps the punch: the hit-stop and the number pop divide by max(1, speed x this) instead of the speed (a Skip
+   *  still divides by the full speed). 1 = they speed up like everything else. */
+  punchShare: number;
+  /** The attacker's squash at contact (share of its height) on the smallest and the biggest hit, and how long it takes
+   *  to press in (ms). The rebound springs it back. 0 = no squash. */
+  squashMin: number;
+  squashMax: number;
+  squashMs: number;
 }
 
 /** Selectable strike curves, slowest-to-snappiest acceleration. Index into this via the band ease keys. */
@@ -154,6 +168,15 @@ const DEFAULTS: LungeConfig = {
   attackGap: 0.14,   // breather between swings (the inter-attack pause). 0.34 -> 0.22 -> 0.14 across two
                      // tightening passes; with the attack lead this puts the post-impact hold at ~500ms.
                      // See combat-timing-reference.md.
+  // Hit feel (R-HIT-OOMPH-01, owner-approved direction 2026-12-02). New dials: every shipped value above is untouched.
+  hitStopSmall: 35,
+  hitStopMedium: 60,
+  hitStopLarge: 95,
+  hitStopMassive: 140,
+  punchShare: 0.6,
+  squashMin: 0.03,
+  squashMax: 0.1,
+  squashMs: 40,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per key. */
@@ -180,6 +203,14 @@ export const LUNGE_RANGES: Record<keyof LungeConfig, [number, number, number]> =
   smackLead: [0, 0.12, 0.005],
   settleDur: [0.1, 1.2, 0.01],
   attackGap: [0, 0.7, 0.02],
+  hitStopSmall: [0, 300, 5],
+  hitStopMedium: [0, 300, 5],
+  hitStopLarge: [0, 300, 5],
+  hitStopMassive: [0, 400, 5],
+  punchShare: [0.3, 1, 0.05],
+  squashMin: [0, 0.3, 0.005],
+  squashMax: [0, 0.3, 0.005],
+  squashMs: [10, 150, 5],
 };
 
 export const LUNGE_KEYS = Object.keys(DEFAULTS) as (keyof LungeConfig)[];
@@ -214,6 +245,7 @@ export const LUNGE_GROUPS: { title: string; keys: (keyof LungeConfig)[] }[] = [
   { title: 'Contact · angle → tilt', keys: ['leadTilt', 'faceOnRamp', 'tiltAngleScale', 'defenderSpin', 'attackerRebound', 'smackLead'] },
   { title: 'Wind-up · buffs', keys: ['buffLeadMs', 'windupSettleMs'] },
   { title: 'Recovery', keys: ['settleDur', 'attackGap'] },
+  { title: 'Hit feel · by damage', keys: ['hitStopSmall', 'hitStopMedium', 'hitStopLarge', 'hitStopMassive', 'punchShare', 'squashMin', 'squashMax', 'squashMs'] },
 ];
 
 /** Keys whose value is an index into `STRIKE_EASES` — the tuner shows the curve NAME for these. */

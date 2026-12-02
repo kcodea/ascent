@@ -104,10 +104,10 @@ describe('Broodfire / Karwind / Conductor numbers', () => {
     expect(totalFrom(on(g, 'd'), 'Karwind')).toEqual([8, 8]);
     expect(on(g, 'd')!.buffs!.find((b) => b.source === 'Karwind')!.count, 'two pulses, not one doubled grant').toBe(2);
   });
-  it('Conductor gives adjacent minions +3/+3', () => {
+  it('Conductor gives adjacent minions +2/+2 (owner balance 2026-12-02; was +3/+3)', () => {
     const s = act(set2({ board: [bc('a', 'stray'), bc('b', 'stray')], hand: [bc('c', 'n2_conductor')] }), { type: 'play', uid: 'c', toIndex: 1 });
-    expect(totalFrom(on(s, 'a'), 'Conductor')).toEqual([3, 3]);
-    expect(totalFrom(on(s, 'b'), 'Conductor')).toEqual([3, 3]);
+    expect(totalFrom(on(s, 'a'), 'Conductor')).toEqual([2, 2]);
+    expect(totalFrom(on(s, 'b'), 'Conductor')).toEqual([2, 2]);
   });
 });
 

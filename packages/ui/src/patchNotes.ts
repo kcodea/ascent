@@ -59,6 +59,11 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-02',
     changes: [
       {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2, down from +3/+3.',
+        details: ['Gilded gives +4/+4. Each Shout still improves all Conductors by +3/+3.'],
+      },
+      {
         category: 'Systems',
         text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
         details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],

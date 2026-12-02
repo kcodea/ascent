@@ -138,10 +138,15 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   before with a bigger frame and art inside. Every card grows, spells included. The Taunt shield body shrank with its
   gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it.
 
+- **Taunt ice = the minion ice; spell ice higher** (owner: "why is freeze so much larger on taunt?", "can we nudge up the
+  freeze on spells"): the Taunt ice sat on the shield image's whole canvas (1.682 wide) with its own slightly larger dials,
+  so it was much bigger than a minion's. It is now the oval ice box at the oval's frame numbers with the Minion dials as the
+  Taunt dial defaults (R-FREEZE-TAUNT-01). Spell ice vertical shift 6.75% -> 4.75% (`iceSpellY` + the CSS fallback).
+
 ## Still open
 
-- Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art
-  painted for the old frames), and the cards whose art y flipped sign (their own zoom left no upward room):
+- Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell ice fit (it keeps ice art painted for the
+  old arch), and the cards whose art y flipped sign (their own zoom left no upward room):
   dm_clerk (2.99 -> -1.3), n2_spellsword (2.66 -> -0.93), u3_bicyclebob (9.14 -> -0.93).
 - Not measured: no DevTools recording of a driven shop or combat was made. Only static images were added and the
   per-card layers went down (a shop card paints frame + shadow + one badge; a board card paints no badge).

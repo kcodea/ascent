@@ -11799,22 +11799,26 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-FREEZE-TAUNT-01',
-    title: 'Frozen Taunt minions get the same ice as every other minion, seated on their shield frame',
+    title: 'Frozen Taunt minions get exactly the same ice as every other minion',
     statement:
-      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, sized '
-      + 'and placed on its shield frame the way a regular minion gets it on its oval frame. A frame shape never leaves '
-      + 'a frozen card with a smaller or misplaced ice ring.',
+      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, at the '
+      + 'same size and place on the card as on an oval minion. A frame shape never leaves a frozen card with a smaller, '
+      + 'larger or misplaced ice ring.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
     currentBehaviour:
       'Conforms, FIXED 2026-10-28. The shop ice (PR #2340) only had frame-fitted seats for .stdframe minions and '
       + '.spellframe spells; Taunt minions are neither, so their ice fell back to the bare card box. They now sit on the '
       + 'shield box with the shared Minion ice dials. Since 2026-12-01 that box is the BUILT heater shield '
-      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it.',
+      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it, which made it much larger than a '
+      + 'minion\x27s because that box is the whole image canvas. Since 2026-12-02 the Taunt ice is the oval minion\x27s ice box '
+      + 'and fit dials, so it is identical in size and place (the drawn shield is the oval\x27s width once the gems shrank).',
     example: 'Freezing a Shop that offers a Taunt minion wraps its shield frame in the same jagged ice ring, at the same relative size, as the oval minion beside it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },

@@ -5670,20 +5670,22 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   aspect-ratio: 1059 / 1427;
 }
 /* TAUNT minions are not `.stdframe` (they wear the shield `.tframe`), so without this they fell back to the bare
-   card box and the ice sat small and low. Same art + Minion ice dials, seated on the shield's own box (the
-   `.tframe-img` geometry) — R-FREEZE-TAUNT-01. */
+   card box and the ice sat small and low (R-FREEZE-TAUNT-01). It is the MINION ice: the oval rule's box at the oval's
+   own frame numbers (.stdframe --sh 0.73), and the Taunt fit dials default to the Minion ones (owner 2026-12-02: "why
+   is freeze so much larger on taunt?"; seated on the shield's whole image canvas it was). The drawn shield is the
+   oval's width since the gems shrank, so the same ice wraps it. tauntFreezeFit.test.ts pins it to the oval rule. */
 [data-zone='tavern'].frozen .card.taunt:not(.spellcard)::after {
   inset: auto;
-  width: calc(var(--ccw) * 1.682 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
-  aspect-ratio: 1120 / 1536;
+  width: calc(var(--ccw) * 1.481 * 0.73);
+  left: calc(var(--ccw) * (0.5 - 0.737 * 0.73));
+  top: calc(var(--ccw) * (0.5 - 1.126 * 0.73));
+  aspect-ratio: 1059 / 1427;
   /* Taunt has its OWN fit dials (❄️ Freeze → "Taunt ice — fit"); look + grow-in stay the Minion ice dials. The
      fallbacks mirror freezeConfig.ts DEFAULTS (iceTaunt*). */
-  --frz-ice-w: var(--frz-ice-t-w, 1.18);
-  --frz-ice-h: var(--frz-ice-t-h, 1.105);
+  --frz-ice-w: var(--frz-ice-t-w, 1.16);
+  --frz-ice-h: var(--frz-ice-t-h, 1.095);
   --frz-ice-x: var(--frz-ice-t-x, 0.25%);
-  --frz-ice-y: var(--frz-ice-t-y, 0.75%);
+  --frz-ice-y: var(--frz-ice-t-y, 6.75%);
 }
 [data-zone='tavern'].frozen .card.spellframe::after {
   inset: auto;
@@ -5696,7 +5698,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   background-image: url('/frames/freeze-ice-spell.webp');
   scale: var(--frz-ice-sw, 1.165) var(--frz-ice-sh, 1.165);
   --frz-ice-x: var(--frz-ice-s-x, 0.75%);
-  --frz-ice-y: var(--frz-ice-s-y, 6.75%);
+  --frz-ice-y: var(--frz-ice-s-y, 4.75%);
   --frz-ice-op: var(--frz-ice-s-op, 0.86);
   --frz-ice-glow: var(--frz-ice-s-glow, none);
   --frz-ice-dur: var(--frz-ice-s-dur, 1.05s);

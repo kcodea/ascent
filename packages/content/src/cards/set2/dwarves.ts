@@ -415,10 +415,10 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     attack: 7,
     health: 7,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 8 } }],
+    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 5 } }], // planner balance 2026-12-01 (was 8)
     token: true, // forge-only: Source = Rune
-    text: 'When you cast **8 Shop spells**, trigger an **adjacent Shout**.',
-    goldenText: 'When you cast **8 Shop spells**, trigger **both adjacent Shouts**.',
+    text: 'When you cast **5 Shop spells**, trigger an **adjacent Shout**.',
+    goldenText: 'When you cast **5 Shop spells**, trigger **both adjacent Shouts**.',
   },
   {
     // Owner add 2026-08-19. The steal package's body: a Shout that hands over a Deep Delve Writ (steal a random

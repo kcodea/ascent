@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  boardIntel, getHero, lastRoundDamage, lobbyRailView, playerOpponent, railSeatIntel, roundLossCap, seatResults, snapshotBoard,
+  boardIntel, getHero, lastRoundDamage, lobbyRailView, playerOpponent, railSeatIntel, roundLossCap, seatResults, seatsAliveOf, snapshotBoard,
   type LobbySeatState, type RunLobby, type RunState, type SeatIntel,
   seatStartingArmor,
   VERSUS_COPY_SEAT_ID,
@@ -547,7 +547,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // this panel last saw FOR THIS RUN, so it fires once per real change (into "No cap" too), never on mount, a reload,
   // a new game or a re-render. Held for the combat -> shop curtain like the damage float, so it plays where the
   // player can see it. `capPop` keys the pill: each bump remounts it, which restarts the one-shot CSS animation.
-  const capNow = lobby ? roundLossCap(lobby.rules, lobby.round) : null;
+  const capNow = lobby ? roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)) : null; // lifted at the mode's threshold (R-LOSS-CAP-LIFT-01)
   const seenCap = useRef<{ run: string; cap: number } | null>(null);
   const [capPop, setCapPop] = useState(0);
   useEffect(() => {

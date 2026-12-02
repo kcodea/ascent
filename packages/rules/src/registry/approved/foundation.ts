@@ -754,8 +754,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       "Every lobby seat starts on the lobby's Resolve (30). Its ARMOR is its hero's own starting Armor, the same number "
       + "a live player of that hero starts with: a recorded player run, a generated (hybrid) seat and a live bot all "
-      + "start on their hero's `armor` (a recorded Brackus on 11, a recorded Disco Dan on 14), and the player seat is "
-      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15: Practice bots, tutorial and Gauntlet "
+      + "start on their hero's `armor` (a recorded Brackus on 18, a recorded Disco Dan on 24), and the player seat is "
+      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15 (unchanged by the +10 hero Armor of 2026-12-01, R-HERO-ARMOR-10-01): Practice bots, tutorial and Gauntlet "
       + "rivals (their hero is a portrait only). A lobby created before this ruling keeps the Armor its seats were dealt, "
       + "and a caller that pins `startingArmor` (tests, tools, Versus) gets that flat value on every seat. The rest of the "
       + "stale-final-board ruling stands: past its last recorded wave a seat keeps serving its final board verbatim. The "
@@ -4395,7 +4395,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'round 15 on there is no cap and a loss deals its full damage (it was 20 through round 15, uncapped from 16, '
       + 'before 2026-10-02). Every reader asks the same table through roundLossCap: the fight, the lobby settle, the '
       + 'odds probe and the HUD. The rail prints the cap above its top edge next to the round ("No cap" when uncapped), '
-      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01).',
+      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01). Since '
+      + '2026-12-01 each mode also LIFTS the cap early on top of this table (R-LOSS-CAP-LIFT-01): a solo lobby at 4 or fewer '
+      + 'seats alive, Ranked Duos at 2 or fewer teams, the Versus modes from round 12.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -18551,5 +18553,44 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(the watch XP has none), pending owner review. The end notice lines are pinned by tests, not checked in a running game.',
     example: 'You watch the last 8 minutes of a friend\'s ranked game and they win the lobby: the end notice shows +50 XP and +200 Aether (Watched to the end +100, Player finished 1st +100). Had they finished 3rd it would show +100 Aether.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-LOSS-CAP-LIFT-01',
+    title: 'The loss cap lifts early by mode: a solo lobby at 4 seats alive, Ranked Duos at 2 teams, Versus from round 12',
+    statement:
+      'On top of the round table (R-LOBBY-10: 5 / 10 / 15 / 20, uncapped from round 15), a round is UNCAPPED early, by mode. '
+      + 'A solo lobby (ranked, unrated, Practice, tutorial tables): once 4 or fewer seats are alive going into the round, the '
+      + 'top 4 (every seat still in is guaranteed a top-4 place). Ranked Duos: once 2 or fewer teams are alive. The Versus '
+      + 'modes (1v1, the group round robin, Versus Duos): from round 12. The Gauntlet keeps its own table. The alive count is '
+      + 'taken entering the round, so every fight of the round shares one cap. One function decides it (lossCap.ts CAP_LIFT, '
+      + 'capLifted, modeLossCap), read through roundLossCap / versusRoundCap / rankedDuosRoundCap by the reducer fight, the '
+      + 'lobby settle, the Versus resolvers, the rail\'s Max dmg, the HUD, the fight recap and the hero strike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: 'uncap damage in top 4 now. for duos, it is uncapped at top 2 teams. for versus modes, uncap at round 12 for now.' },
+      { kind: 'code', ref: 'packages/sim/src/lossCap.ts (CAP_LIFT, capLifted, modeLossCap); packages/sim/src/reducer.ts roundLossCap / runLossCap / seatsAliveOf; packages/sim/src/versus/vitals.ts versusRoundCap / rankedDuosRoundCap; versus lobbyView / groupLobbyView rules.capLift' },
+    ],
+    example: 'Round 9 with five seats alive: a loss costs at most 15. Round 9 with four alive: a loss deals its full damage.',
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, every mode used the round table only (uncapped from round 15).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/railAccuracy.test.ts', 'packages/sim/src/versus/versusCombat.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-HERO-ARMOR-10-01',
+    title: 'Every hero starts with 10 more Armor (2026-12-01)',
+    statement:
+      'Every hero\'s starting Armor is 10 higher than its 2026-11-30 value, in every mode (the value lives on the hero, so a '
+      + 'lobby seat, a Versus seat and a Duos team pool all read it). Seats that play no hero '
+      + '(Practice bots, tutorial seats, Gauntlet rivals) keep the flat startingArmor 15 (the ask named heroes; 25 slowed Practice). '
+      + 'Runs and lobbies already in progress keep the Armor they were dealt, and the tutorial\'s '
+      + 'authored mid-game state keeps its written Armor.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: '+10 armor to all heroes across the board' },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts (every hero armor, +10); packages/sim/src/lobby/lobby.ts DEFAULT_LOBBY_RULES.startingArmor (15, unchanged)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/seatArmor.test.ts', 'packages/sim/src/lobby/practiceBots.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

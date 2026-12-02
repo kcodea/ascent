@@ -588,7 +588,7 @@ export type EffectFactoryId =
   | 'endOfTurnSelfAndNeighboursConsume' // Set 2 — Feastmaster Vhal: this minion + adjacent Demons each eat
   | 'rallyBuffShopPermanent' // Set 2 — Demon Horse: Rally buffs Shop minions permanently
   | 'deathrattleBuffShopPermanent' // Set 2 — Malphas Echo: death buffs Shop minions permanently
-  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`perShopSpell`: for each Shop spell cast this turn)
+  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`repeatPerShopSpell`: once, then again for each Shop spell cast this turn; `perShopSpell`: for each)
   | 'rallyCastNamedSpell' // Set 2 — Flamebeat Drake: Rally casts a named spell (Dragonflame)
   | 'rallyCastNamedSpellOnRight' // Set 3 Choosey Dragon (owner 2026-10-27): Rally casts a named TARGETED spell (Tribes Choice) on the minion to its right (both phases; golden twice)
   | 'onTribeAttackCastNamedSpell' // Set 2 — Warflame: a friendly Dragon attacks → cast a named spell (Dragonflame)

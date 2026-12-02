@@ -108,15 +108,15 @@ describe('2026-10-07 rune numbers', () => {
     expect(t7(turn(legacy))).toBe(1);
   });
 
-  it('the Runic Hoard gives 3 random Dragons +3/+4 per spell cast, read off the reward', () => {
-    expect(rune('rune_runic_hoard').reward).toMatchObject({ kind: 'runeRunicHoard', attack: 3, health: 4 });
+  it('the Runic Hoard gives 3 random Dragons +3/+3 per Shop spell cast, read off the reward', () => {
+    expect(rune('rune_runic_hoard').reward).toMatchObject({ kind: 'runeRunicHoard', attack: 3, health: 3 }); // planner balance 2026-12-01 (was +3/+4)
     const s = recruit({
       runeRunicHoard: true, ownedRunes: ['rune_runic_hoard'],
       board: [body('karwind', 'k')], hand: [{ uid: 'p', cardId: 'emberpouch', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
     });
     const before = s.board[0]!;
     const after = (reduce(s, { type: 'play', uid: 'p' }) as RunState).board.find((c) => c.uid === 'k')!;
-    expect([after.attack - before.attack, after.health - before.health]).toEqual([3, 4]);
+    expect([after.attack - before.attack, after.health - before.health]).toEqual([3, 3]);
   });
 });
 

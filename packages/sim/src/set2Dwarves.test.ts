@@ -369,13 +369,13 @@ describe('tranche C — the five that needed machinery', () => {
     expect(statsOf('dw'), 'a Ruby landed on the non-Kobold too (tribe: all)').toBeGreaterThan(dBefore);
   });
 
-  it('High King Mykel triggers an adjacent Shout every 8 spells, carrying the meter across turns', () => {
+  it('High King Mykel triggers an adjacent Shout every 5 spells, carrying the meter across turns', () => {
     // Neighbour is Paymaster Pimm, whose Shout banks Gold for next turn — an observable payload. (It was Doubletap
     // Brewer until the owner balance 2026-10-10 took the Brewer's Shout away.)
     let s = set2();
     s = { ...s, board: [body('dw_pimm', 'left'), body('dw_brisbane', 'b')], hand: [], bonusEmbersNextTurn: 0 };
-    for (let i = 0; i < 7; i++) noteSpellCast(s, CARD_INDEX['wo_mine']!);
-    expect(s.bonusEmbersNextTurn ?? 0, 'fired before 8 spells').toBe(0);
+    for (let i = 0; i < 4; i++) noteSpellCast(s, CARD_INDEX['wo_mine']!); // planner balance 2026-12-01: every 5 (was 8)
+    expect(s.bonusEmbersNextTurn ?? 0, 'fired before 5 spells').toBe(0);
     noteSpellCast(s, CARD_INDEX['wo_mine']!);
     expect(s.bonusEmbersNextTurn ?? 0, 'the adjacent Shout never fired').toBeGreaterThan(0);
   });

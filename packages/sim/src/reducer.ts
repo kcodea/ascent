@@ -73,7 +73,7 @@ import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (
 import { HUM_PER_TURN, castWhisperFromHand, expireWhisperBuffs, grantWhispersOnPlay, mergeWhisperBuffs, seedEchoMerge, vanishWhispers, whisperTargetLegal } from './whisper';
 import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
-import { lossDamageCap } from './lossCap';
+import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { carryBackMinionQuests, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
@@ -756,15 +756,23 @@ export { lossDamageCap };
 /** The loss cap for `round` under a lobby's rules: its own `lossCaps` table when it has one (Gauntlet), else the
  *  normal game's `lossDamageCap`. The ONE cap every reader asks — the reducer's fight, the lobby settle, the
  *  odds probe and the HUD — so a mode with its own caps can't have two of them disagree. */
-export function roundLossCap(rules: Pick<LobbyRules, 'lossCaps'> | undefined, round: number): number {
+export function roundLossCap(rules: Pick<LobbyRules, 'lossCaps' | 'capLift'> | undefined, round: number, seatsAlive?: number): number {
   const caps = rules?.lossCaps;
-  if (!caps) return lossDamageCap(round);
+  if (!caps) {
+    // A lobby's cap LIFTS early (R-LOSS-CAP-LIFT-01): the solo rule (4 or fewer seats alive) unless its rules carry their
+    // own (`capLift`: Versus from round 12, Ranked Duos at 2 teams). No lobby (a lone run) = the round table only.
+    return rules ? modeLossCap(rules.capLift ?? SOLO_CAP_LIFT, round, seatsAlive) : lossDamageCap(round);
+  }
   const cap = caps[round - 1];
   return cap === null || cap === undefined ? Infinity : cap;
 }
 
-/** `roundLossCap` for a run's current round. */
-export const runLossCap = (run: Pick<RunState, 'lobby' | 'wave'>): number => roundLossCap(run.lobby?.rules, run.wave);
+/** Seats still in a lobby (the player's included), the count the solo cap lift reads; undefined with no lobby. */
+export const seatsAliveOf = (lobby: { seats: readonly { alive: boolean }[] } | null | undefined): number | undefined =>
+  lobby ? lobby.seats.filter((s) => s.alive).length : undefined;
+
+/** `roundLossCap` for a run's current round, with its table's seats alive. */
+export const runLossCap = (run: Pick<RunState, 'lobby' | 'wave'>): number => roundLossCap(run.lobby?.rules, run.wave, seatsAliveOf(run.lobby));
 
 /** Practice-BOT damage multiplier by difficulty (1 = every other mode, untouched). The stock face-damage formula
  *  tops out around 13 even against a tier-6 full board, which made bot games drag (owner ask 2026-08-25); this
@@ -2750,7 +2758,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // casts made the doubled first Ruby consume the whole window (2026-08-06, with the Resonance rework).
         s.rubyCastsThisTurn = (s.rubyCastsThisTurn ?? 0) + 1;
         advanceRuneThresholds(s, 'castRuby', landings); // Rune of the Cindergem / the Gem Dividend
-        fireRunicHoard(s, landings); // Rune of the Runic Hoard (balance 9/23): "When you cast a Spell" — a Ruby is a spell (Forsaken Mage ruling 2026-09-09)
+        // Rune of the Runic Hoard pays on SHOP spells only since 2026-12-01 (a Ruby pays only as a Spellstone Shop spell,
+        // in `countRubyAsShopSpell`), so the Ruby path no longer fires it.
         consumeGrimoireCharge(s); // a Ruby spends the Grimoire charge, same as a Shop Spell
         // Rune of the Spellstone: the Ruby ALSO counts as a Shop-spell cast. Deliberately after the Grimoire
         // spend and before the umbrella fire below, and via a narrow counter rather than `noteSpellCast` —

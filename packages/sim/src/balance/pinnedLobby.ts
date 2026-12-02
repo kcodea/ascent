@@ -33,7 +33,7 @@ import type { SetId } from '@game/content';
 import { HERO_INDEX, playableHeroes } from '../heroes';
 import { DEFAULT_LOBBY_RULES } from '../lobby/lobby';
 import { boardIntel, createLobbyRun, driverFor, playerOpponent, settleRunLobbyRound, type LobbySeatState, type RunLobby } from '../lobby/runLobby';
-import { lossDamageCap } from '../reducer';
+import { roundLossCap, seatsAliveOf } from '../reducer';
 import type { ScoutedBoard, ScoutedSeat } from '../productionBots/scout';
 import { playerRunByKey } from '../lobby/snapshotSeats';
 import type { LobbyEncounter } from '../lobby/types';
@@ -110,7 +110,7 @@ export function pinnedScout(run: RunState, lobby: RunLobby, round: number, memor
   return {
     nextOpponent: next ? { ...view(next.seat), intel: boardIntel(next.board, round), ...(next.ghost ? { ghost: true } : {}) } : null,
     field: lobby.seats.filter((s) => s.id !== 's0' && s.alive).map(view),
-    myHealth: run.resolve, myArmor: run.armor, lossCap: lossDamageCap(round),
+    myHealth: run.resolve, myArmor: run.armor, lossCap: roundLossCap(lobby.rules, round, seatsAliveOf(lobby)),
     seatedRecordings: lobby.seats.filter((s) => s.runKey).map((s) => s.runKey!),
   };
 }

@@ -8,7 +8,7 @@ import { seatCombatSide } from '../boardSide';
 import { setIdOf } from '../cardPool';
 import { CARD_INDEX } from '@game/content';
 import { HEROES, playableHeroes } from '../heroes';
-import { roundLossCap } from '../reducer';
+import { roundLossCap, seatsAliveOf } from '../reducer';
 import { createRun, type RunState, type PracticeConfig } from '../state';
 import { releaseAncients } from '../ancientsRelease';
 import { normalizePracticeTribes, practiceSetOf } from '../practiceTribes';
@@ -985,9 +985,9 @@ export function seatResults(lobby: RunLobby, seatId: string, n = 3): SeatResult[
  * Kept as a function rather than inlined because it is the SINGLE answer the HUD and the settle both read —
  * the two diverging is exactly what produced "I had 13 hp and it said I took 11 but I died".
  */
-export function playerLossDamage(lobby: Pick<RunLobby, 'rules' | 'round'>, result: CombatResult): number {
+export function playerLossDamage(lobby: Pick<RunLobby, 'rules' | 'round' | 'seats'>, result: CombatResult): number {
   if (result.result === 'win') return 0;
-  return Math.min(roundLossCap(lobby.rules, lobby.round), result.playerDamage);
+  return Math.min(roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)), result.playerDamage);
 }
 
 export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult): RunLobby {
@@ -996,7 +996,7 @@ export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult)
   const rng = makeRng(lobby.seed ^ (lobby.round * 0x51ed270b));
   const eliminated: LobbySeatState[] = [];
   const hpBefore = new Map(lobby.seats.map((s) => [s.id, s.armor + s.resolve]));
-  const cap = roundLossCap(lobby.rules, lobby.round);
+  const cap = roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)); // seats alive entering the round (R-LOSS-CAP-LIFT-01)
   // PRACTICE-BOT tables hit harder seat-to-seat (owner ask 2026-08-25). Read off the seats themselves - stamped
   // by `createPracticeBotLobby` - so the signature stays put and every other lobby (rated, practice-vs-players,
   // tutorial) keeps a multiplier of exactly 1.

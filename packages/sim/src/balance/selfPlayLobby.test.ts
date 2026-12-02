@@ -40,7 +40,10 @@ function checkLobby(rec: LobbyRecord): void {
   expect(rec.seats).toHaveLength(8);
   expect(rec.roundsPlayed).toBeGreaterThan(0);
   expect(new Set(rec.seats.map((s) => s.heroId)).size).toBe(8); // unique heroes per lobby
-  expect(rec.seats.every((s) => s.termination === 'placed')).toBe(true);
+  // Every seat is placed, or the lobby reached its documented stalemate backstop (`maxRounds`, 60) and the seats still in
+  // are 'capped' at 1st. Since the +10 hero Armor (2026-12-01) a greedy-pilot table can trade draws to the backstop
+  // (set2 seed 2: three seats left from round 34 to 60), which is the backstop doing its job, not a broken lobby.
+  expect(rec.seats.every((s) => s.termination === 'placed' || (s.termination === 'capped' && rec.roundsPlayed >= 60 && s.placement === 1))).toBe(true);
   expectCompetitionRanking(rec);
   // Exactly one seat is never eliminated (the winner) unless the cap hit; everyone else has an elimination round.
   const alive = rec.seats.filter((s) => s.eliminatedRound === undefined);

@@ -267,7 +267,10 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 //  - 1 spell: sp_tuneup (refresh an Equipment charge, next use costs less).
 // Held by packages/sim/src/cascadesDemonsDragons.test.ts, cascadesDwarvesKobolds.test.ts and
 // cascadesNeutrals.test.ts. 275 of 1330 objects is 20.7%, under the 35% hard ceiling below.
-const UNRESOLVED_CAP = 275;
+// 275 -> 276 (planner balance 2026-12-01): Great Pot's new sentence "This spell gains double spell power benefits." (the
+// `spellPowerMult` param, R-SPELLPOWER-MULT-01) has no grammar yet; pinned by packages/sim/src/spellPowerAudit.test.ts. The
+// two archived spells left the corpus (1328 objects): 276 of 1328 is 20.8%.
+const UNRESOLVED_CAP = 276;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

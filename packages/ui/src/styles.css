@@ -440,7 +440,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    glint, a deep-tone inner stroke; then the halo (tight + soft). Static. */
 .handmeter .hm-seg.on::after {
   content: ''; position: absolute; border-radius: 999px;
-  inset: calc(var(--_hm-h) * 0.2) calc(var(--_hm-h) * 0.3);
+  inset: calc(var(--_hm-h) * 0.28) calc(var(--_hm-h) * 0.45);
   background:
     linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%),
     radial-gradient(ellipse 60% 70% at 50% 50%, var(--hm-lt) 0%, var(--hm-c) 55%, var(--hm-dk) 100%);

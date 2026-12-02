@@ -18751,4 +18751,46 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and that each board view passes the flag (a source check for the views that are not rendered under test), not a pixel check.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-FRAME-GEMS-GAINED-01',
+    title: 'A minion\x27s side gems show every tribe it has, including one gained in play',
+    statement:
+      'The gems on the sides of a minion\x27s frame (the oval and the Taunt shield) show the tribes the minion has right now, '
+      + 'not only the ones printed on it. A minion that gains a tribe in play shows it in its gems, as a pair on each side when '
+      + 'it then has two. A neutral minion that gains a tribe shows that tribe. "All tribes" is not shown as gems.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Yes a tribe gained should be reflected in the gems on the side' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/minionFrame/minionFrame.ts (builtPairs + lookOf); scripts/build-minion-frames.mjs (LOOK_PAIRS: every two-tribe pairing is built, for the oval and the shield)' },
+    ],
+    example: 'A Beast that gains Mech from a spell shows a green gem over an indigo one on each side of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The card view already folds a gained '
+      + 'tribe into tribe / tribe2 (foldTribes); the frame now has an image for every pairing. A pairing no card prints shows its '
+      + 'gems in one fixed order, which may put the gained tribe on top. A minion with three or more tribes shows its first two.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-LAYER-01',
+    title: 'The tier medallion sits in front of the Ward, the Immune shield and the shop ice; the tribe gems sit behind them',
+    statement:
+      'On a card that shows its tier medallion, the medallion is always in front of the effects that cover the frame: the Ward '
+      + 'shell (and the Resilient Ward), the Immune shield and the frozen-shop ice. The tribe gems are part of the frame, so they '
+      + 'are always behind those effects. Those shells are sized to the frame they cover, gems included.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Tribe Gems should be behind ward, but the new tier medallion should be in front. Same as when frozen. Only tier medallion should be in front of the freeze image' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Use the new taunt grime under ward and immune. And resilient ward.' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt.dscard .wardglass and .card.compact.taunt .immshield on the measured taunt.body* box)' },
+    ],
+    example: 'A frozen Tier 4 Taunt offer with Ward: the ice and the blue shell wrap the shield and its gems, and the 4 sits on top of both.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The medallion was already above the '
+      + 'Ward (z 7 over z 4) and the Immune shield (z 5); the frozen-shop rule now lifts it above the ice (z 10 over z 9). The '
+      + 'attack / health medallions and a spell\x27s cost coin stay in front of the ice as before (owner 2026-10-27). PARTIAL '
+      + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

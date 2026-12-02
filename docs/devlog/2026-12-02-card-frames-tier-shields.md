@@ -45,9 +45,21 @@ the arch). Changed:
 A crown of pips welded to the top of each frame, one image per tier, was explored at length. It never sat well on the
 Taunt shield's steep point and six versus seven pips was hard to count at board size, so none of that art ships.
 
+## Owner follow-ups, same day
+
+- **A gained tribe shows on the side gems** (R-FRAME-GEMS-GAINED-01, owner: "Yes a tribe gained should be reflected in
+  the gems on the side"). The card view already folded gained tribes into `tribe` / `tribe2`; the frames only had images
+  for printed pairings. The build now makes every pairing (`LOOK_PAIRS` / `builtPairs`: printed orders, plus one order
+  of each unprinted pairing), 47 looks per metal per frame, about 9 MB more. A neutral minion that gains a tribe wears it.
+- **Ward, Resilient Ward and Immune fit the new shield.** They are seated on the built shield's measured body, gems
+  included (`taunt.bodyW/H/Cx/Cy`), with the old shells' margins. The Rebirth flame crown on a Taunt card walks the new
+  traced window (`rebirthCrown.ts` `HEATER_WALK`), and its baked picture (`kwfx/rebirth-shield.*`) was re-captured.
+- **Layering** (R-TIER-BADGE-LAYER-01): the tier medallion is in front of the Ward shell, the Immune shield and the shop
+  ice; the gems (part of the frame) are behind them. The attack / health medallions and the cost coin stay in front of the
+  ice, as ruled on 2026-10-27.
+
 ## Still open
 
-- Whether a tribe GAINED in play shows on the side gems (today the gems show the printed tribes only). Owner question.
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art
   painted for the old frames), and the cards whose art y flipped sign (their own zoom left no upward room):
   dm_clerk (2.99 -> -1.3), n2_spellsword (2.66 -> -0.93), u3_bicyclebob (9.14 -> -0.93).

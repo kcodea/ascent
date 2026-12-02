@@ -76,6 +76,8 @@ describe('minion frame config', () => {
 });
 
 const pairs = cfg.pairs as [Tribe, Tribe][];
+/** The tribes that have a gem of their own (every tribe but neutral). */
+const NAMED = (Object.keys(cfg.gemColour) as Tribe[]).filter((t) => t !== 'neutral');
 const isPair = (a: Tribe, b: Tribe) => pairs.some(([x, y]) => x === a && y === b);
 /** A pairing made during play that no card prints. */
 function unprintedPair(): [Tribe, Tribe] {
@@ -92,11 +94,24 @@ describe('minionFrameFile', () => {
     expect(minionFrameFile(a, b, false)).toBe(`frames/minion/silver-${a}-${b}.webp`);
     expect(minionFrameFile(a, b, true)).toBe(`frames/minion/gilded-${a}-${b}.webp`);
   });
-  it('an unbuilt pairing falls back to the first tribe, never a missing image', () => {
-    // a pairing made during play that no card prints (Review Focus 1)
+  it('a pairing made in play that no card prints still shows BOTH tribes (R-FRAME-GEMS-GAINED-01)', () => {
+    // owner 2026-12-02: "Yes a tribe gained should be reflected in the gems on the side"
     const [a, b] = unprintedPair();
-    expect(minionFrameFile(a, b, true)).toBe(`frames/minion/gilded-${a}.webp`);
-    expect(minionFrameFile(a, b, false)).toBe(`frames/minion/silver-${a}.webp`);
+    for (const golden of [false, true]) {
+      const f = minionFrameFile(a, b, golden);
+      expect([`frames/minion/${golden ? 'gilded' : 'silver'}-${a}-${b}.webp`, `frames/minion/${golden ? 'gilded' : 'silver'}-${b}-${a}.webp`]).toContain(f);
+    }
+  });
+  it('every two different tribes have a pair image, and a printed order is kept', () => {
+    for (const a of NAMED) for (const b of NAMED) {
+      if (a === b) continue;
+      const f = minionFrameFile(a, b, false);
+      expect([`frames/minion/silver-${a}-${b}.webp`, `frames/minion/silver-${b}-${a}.webp`], `${a} + ${b}`).toContain(f);
+      if (isPair(a, b)) expect(f).toBe(`frames/minion/silver-${a}-${b}.webp`);
+    }
+  });
+  it('a neutral minion that gains a tribe wears that tribe', () => {
+    expect(minionFrameFile('neutral', 'mech', false)).toBe('frames/minion/silver-mech.webp');
   });
   it('same tribe twice is a single-tribe frame', () => expect(minionFrameFile('mech', 'mech', false)).toBe('frames/minion/silver-mech.webp'));
   it('no tribe is neutral', () => expect(minionFrameFile(undefined, undefined, false)).toBe('frames/minion/silver-neutral.webp'));
@@ -266,9 +281,23 @@ describe('the stylesheet follows the measured frame', () => {
       expect(tauntFrameFile(undefined, undefined, true)).toBe('frames/taunt/gilded-neutral.webp');
       expect(tauntFrameFile(pairs[0]![0], pairs[0]![1], true)).toBe(`frames/taunt/gilded-${pairs[0]![0]}-${pairs[0]![1]}.webp`);
     });
-    it('an unprinted pairing wears its first tribe', () => {
+    it('an unprinted pairing shows both tribes (R-FRAME-GEMS-GAINED-01)', () => {
       const [a, b] = unprintedPair();
-      expect(tauntFrameFile(a, b, false)).toBe(`frames/taunt/silver-${a}.webp`);
+      expect([`frames/taunt/silver-${a}-${b}.webp`, `frames/taunt/silver-${b}-${a}.webp`]).toContain(tauntFrameFile(a, b, false));
+    });
+    it('the Ward shell, Resilient Ward and Immune shield are seated on the NEW shield body (gems included)', () => {
+      // owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient ward."
+      const ward = body('.card.compact.taunt.dscard .wardglass');
+      expect(ward).toContain(`--wg-base: calc(var(--ccw) * ${m.bodyW} * 1.0473 * var(--sh));`);
+      expect(ward).toContain(`--wg-ar: ${(Math.round(((Number(m.bodyH) * 1.0404) / (Number(m.bodyW) * 1.0473)) * 10000) / 10000)};`);
+      expect(ward).toContain(`left: calc(var(--ccw) * (0.5 + ${m.bodyCx} * var(--sh)));`);
+      expect(ward).toContain(`top: calc(var(--ccw) * (0.5 + ${m.bodyCy} * var(--sh)));`);
+      const imm = body('.card.compact.taunt .immshield');
+      expect(imm).toContain(`top: calc(var(--ccw) * (0.5 + ${m.bodyCy} * var(--sh, 1)) + 3px);`);
+      expect(imm).toContain(`width: calc(var(--ccw) * ${m.bodyW} * 1.0473 * var(--sh, 1) * 1.13);`);
+      expect(imm).toContain(`height: calc(var(--ccw) * ${m.bodyH} * 1.0404 * var(--sh, 1) * 1.05);`);
+      // nothing in the stylesheet still carries the old shield's numbers
+      expect(css).not.toMatch(/1\.527 \* var\(--sh/);
     });
     it('is built with an outline and a shadow per metal', () => {
       for (const f of ['outline.webp', 'shadow-silver.webp', 'shadow-gilded.webp']) expect(existsSync(join(root, 'apps/web/public/frames/taunt', f)), f).toBe(true);

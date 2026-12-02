@@ -48,6 +48,19 @@ const cfg = JSON.parse(readFileSync(join(CFG_DIR, 'minionFrames.json'), 'utf8'))
 const { w: CW, h: CH, cx: CX, cy: CY } = cfg.canvas;
 const SETS = Object.keys(cfg.sets);
 const TRIBES = Object.keys(cfg.gemColour);
+/** Every two-tribe look, as [upper gem, lower gem] (owner 2026-12-02: a tribe GAINED in play shows on the side gems,
+ *  R-FRAME-GEMS-GAINED-01): each printed pairing in its printed order, then one image, in `gemColour` order, for every
+ *  two named tribes no card prints together. MIRRORS `builtPairs` in packages/ui/src/minionFrame/minionFrame.ts. */
+const LOOK_PAIRS = (() => {
+  const out = cfg.pairs.map(([a, b]) => [a, b]);
+  const has = new Set(out.map(([a, b]) => `${a}-${b}`));
+  const named = TRIBES.filter((t) => t !== 'neutral');
+  for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
+    const a = named[i], b = named[j];
+    if (!has.has(`${a}-${b}`) && !has.has(`${b}-${a}`)) out.push([a, b]);
+  }
+  return out;
+})();
 const WEBP = { quality: 90, alphaQuality: 100 };
 /** The OLD oval's ring width (gems excluded) as a fraction of its 1059px canvas: 990px, measured once from
  *  oval-neutral.webp before that file was retired. The new ring is fitted to the same width on the card. */
@@ -159,7 +172,7 @@ for (const set of SETS) {
   await writeShadow(await raw(await blank().composite([ringLayer]).png().toBuffer()), join(OUT, `shadow-${set}.webp`));
 
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);
-  for (const [a, b] of cfg.pairs) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
+  for (const [a, b] of LOOK_PAIRS) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
 
   openings.push({ w: c.opening.x1 - c.opening.x0 + 1, h: c.opening.y1 - c.opening.y0 + 1 });
   if (set === SETS[0]) {
@@ -312,7 +325,7 @@ const tauntBuilt = []; // { set, label, file }
       tauntBuilt.push({ set, label, file });
     };
     for (const t of TRIBES) await compose(t, t, null, `${set} taunt ${t}`);
-    for (const [a, b] of cfg.pairs) await compose(`${a}-${b}`, a, b, `${set} taunt ${a} / ${b}`);
+    for (const [a, b] of LOOK_PAIRS) await compose(`${a}-${b}`, a, b, `${set} taunt ${a} / ${b}`);
     console.log(`${set} taunt: shield ${c.body.x1 - c.body.x0 + 1}x${c.body.y1 - c.body.y0 + 1}, opening ${c.opening.x1 - c.opening.x0 + 1}x${c.opening.y1 - c.opening.y0 + 1}, ${fringe} edge px repainted, side block rows ${rows[0]}-${rows[rows.length - 1]}, gem scale ${gemScale.toFixed(4)}`);
 
     if (set !== SETS[0]) continue;
@@ -343,6 +356,18 @@ const tauntBuilt = []; // { set, label, file }
       tierSeat: r4(-below(oy + bandMid(c))),
       heater: `polygon(${pts.map(([x, y]) => `${pct(x, win.x0, win.w)} ${pct(y, win.y0, win.h)}`).join(', ')})`,
     };
+    // the BODY: the drawn shield with its single side gems (the neutral look), as a box in --sh units: its size, and
+    // its centre right of the card's centre line and below the anchor line. The Ward shell, Resilient Ward and the
+    // Immune shield are seated on it (owner 2026-12-02), so they enclose the gems.
+    const look = await raw(join(TAUNT, `${set}-neutral.webp`));
+    let bx0 = TW, by0 = TH, bx1 = -1, by1 = -1;
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (look.data[(y * TW + x) * 4 + 3] > 24) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    Object.assign(measured.taunt, {
+      bodyW: r4((bx1 - bx0 + 1) * px),
+      bodyH: r4((by1 - by0 + 1) * px),
+      bodyCx: r4(((bx0 + bx1 + 1) / 2 - TW / 2) * px),
+      bodyCy: r4(below((by0 + by1 + 1) / 2)),
+    });
   }
   // the outline: the first set's neutral shield as a white silhouette (glow rim mask)
   const img = await raw(join(TAUNT, `${SETS[0]}-neutral.webp`));

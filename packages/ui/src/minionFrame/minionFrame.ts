@@ -11,15 +11,29 @@ import cfg from './minionFrames.json';
  * which reads the same `minionFrames.json` this module does, so the names here and the files on disk cannot drift
  * (minionFrame.test.ts checks every name this can return exists).
  *
- * The frame follows the `tribe` / `tribe2` the card VIEW carries, and never reads "all tribes". Note the view folds
- * tribes gained in play into those two fields, so a gained second tribe changes the side gems only when a card
- * prints that ordered pairing (Beast + Mech has an image, Dragon + Mech does not and shows Dragon alone). Whether
- * gained tribes should show at all is an open owner question (review 2026-12-01).
+ * The frame follows the `tribe` / `tribe2` the card VIEW carries, and never reads "all tribes". The view folds tribes
+ * gained in play into those two fields, and a GAINED tribe shows on the side gems (owner 2026-12-02: "Yes a tribe
+ * gained should be reflected in the gems on the side", R-FRAME-GEMS-GAINED-01), so the build makes an image for EVERY
+ * two-tribe pairing (`builtPairs`): each printed order, plus one order of every pairing no card prints.
  */
-const PAIRS: ReadonlySet<string> = new Set((cfg.pairs as string[][]).map(([a, b]) => `${a}-${b}`));
+const PAIRS: ReadonlySet<string> = new Set(builtPairs(cfg).map(([a, b]) => `${a}-${b}`));
 
-/** The built frame for a minion, as a public path (`frames/minion/silver-beast.webp`). A pairing with no built
- *  image (one made during play that no card prints) falls back to the first tribe's frame, never a missing file. */
+/** Every two-tribe look the build makes, as [upper gem, lower gem]: each pairing a card prints (`cfg.pairs`, in its
+ *  printed order), then, for every two named tribes no card prints together in either order, one image in the
+ *  `gemColour` order. scripts/build-minion-frames.mjs mirrors this; minionFrame.test.ts checks every file exists. */
+export function builtPairs(c: { pairs: string[][]; gemColour: Record<string, string> }): [string, string][] {
+  const out = c.pairs.map(([a, b]) => [a, b] as [string, string]);
+  const has = new Set(out.map(([a, b]) => `${a}-${b}`));
+  const named = Object.keys(c.gemColour).filter((t) => t !== 'neutral');
+  for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
+    const a = named[i]!, b = named[j]!;
+    if (!has.has(`${a}-${b}`) && !has.has(`${b}-${a}`)) out.push([a, b]);
+  }
+  return out;
+}
+
+/** The built frame for a minion, as a public path (`frames/minion/silver-beast.webp`). Two tribes always show as a
+ *  pair: the printed order when a card prints it, else the one order the build made. */
 export function minionFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
   return `frames/minion/${lookOf(tribe, tribe2, golden)}.webp`;
 }
@@ -30,12 +44,17 @@ export function tauntFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefin
   return `frames/taunt/${lookOf(tribe, tribe2, golden)}.webp`;
 }
 
-/** `<set>-<tribe>` or `<set>-<tribe>-<tribe2>`: a pairing no card prints falls back to the first tribe. */
+/** `<set>-<tribe>` or `<set>-<a>-<b>`. Neutral has no gem of its own, so a neutral minion with a second tribe wears
+ *  that tribe alone. */
 function lookOf(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
   const set = golden ? 'gilded' : 'silver';
-  const first = tribe ?? 'neutral';
-  const pair = tribe2 && tribe2 !== first ? `${first}-${tribe2}` : null;
-  return `${set}-${pair && PAIRS.has(pair) ? pair : first}`;
+  let first: string = tribe ?? 'neutral';
+  let second: string | undefined = tribe2 && tribe2 !== first && tribe2 !== 'neutral' ? tribe2 : undefined;
+  if (first === 'neutral' && second) { first = second; second = undefined; }
+  if (!second) return `${set}-${first}`;
+  if (PAIRS.has(`${first}-${second}`)) return `${set}-${first}-${second}`;
+  if (PAIRS.has(`${second}-${first}`)) return `${set}-${second}-${first}`;
+  return `${set}-${first}`; // a tribe the frame config has no gem for
 }
 
 /** The tier badge for a card, as a public path (`frames/tier/silver-3.webp`): the numbered shield, gold when Gilded.

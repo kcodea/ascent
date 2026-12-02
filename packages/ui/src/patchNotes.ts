@@ -64,10 +64,11 @@ export const PATCH_NOTES: PatchNote[] = [
         text: 'Cards have new frames, and a numbered shield shows the tier.',
         details: [
           'The large gem at the top of the minion frame is gone.',
-          'A minion with two tribes shows both as a pair of gems on each side of its frame.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
           'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
           'Spells have a new silver frame.',
-          'Taunt minions have a new shield frame set with their tribe gems.',
+          'Taunt minions have a new shield frame set with their tribe gems. Ward, Resilient Ward, the Immune shield and Rebirth\'s flames fit the new shield.',
+          'The tier shield sits in front of Ward and the Shop\'s ice.',
           'A darker shadow runs round the inside of every frame.',
         ],
       },

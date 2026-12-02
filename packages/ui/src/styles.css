@@ -2136,8 +2136,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    here IS that shipped value (the DEV Ward tuner only overrides them at runtime).
 
    The box is each frame's on-card footprint (the old oval image, 1059x1427 -> 1.3475, which the layered oval
-   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; the old taunt-shield 1086x1448 -> 1.3333, which the built
-   shield since 2026-12-01 matches: same metal width, 970x1285 of metal) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
+   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; the Taunt shield's is MEASURED from the built shield,
+   see its rule below) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
    with no JS measuring and the size dials grow symmetrically. Spell frames aren't covered: spells can't
    carry DS. NOTE `border-radius: 50%` (not a clip-path) is load-bearing — the halo is a box-shadow, and a
    clip-path would cut it away entirely. */
@@ -2158,12 +2158,16 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh) + var(--dy) + var(--frameY)));
 }
-/* TAUNT heater frame — same shell, seated on the shield's box. */
+/* TAUNT heater frame — same shell (and the Resilient Ward, which is this shell re-tinted), seated on the NEW shield's
+   drawn body, side gems included (owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient
+   ward."). MEASURED: minionFrame.measured.json `taunt.body*` (bodyW 1.5393, bodyH 1.9297, centre -0.0023 / -0.0542).
+   The old shell sat 1.0473 x 1.0404 of the old shield's drawn box; it keeps that margin, so the gems sit inside the
+   glass. --wg-ar = (bodyH x 1.0404) / (bodyW x 1.0473); minionFrame.test.ts pins all four. */
 .card.compact.taunt.dscard .wardglass {
-  --wg-base: calc(var(--ccw) * 1.527 * var(--sh));
-  --wg-ar: 1.3333;
-  left: calc(var(--ccw) * (0.5 + 0.0055 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.068 * var(--sh)));
+  --wg-base: calc(var(--ccw) * 1.5393 * 1.0473 * var(--sh));
+  --wg-ar: 1.2454;
+  left: calc(var(--ccw) * (0.5 + -0.0023 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 + -0.0542 * var(--sh)));
 }
 /* 1 - FILL: light at the core so the art still reads, denser toward the rim. */
 .card.compact.dscard .wg-fill {
@@ -2277,9 +2281,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh, 1) + var(--dy, 0) + var(--frameY, 0)) + 3px);
   width: calc(var(--ccw) * 1.481 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.481 * var(--sh, 1) * 1.3475 * 1.05);
 }
+/* Taunt: on the new shield's drawn body, like its Ward shell (owner 2026-12-02). */
 .card.compact.taunt .immshield {
-  top: calc(var(--ccw) * (0.5 - 0.068 * var(--sh, 1)) + 3px);
-  width: calc(var(--ccw) * 1.527 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.527 * var(--sh, 1) * 1.3333 * 1.05);
+  top: calc(var(--ccw) * (0.5 + -0.0542 * var(--sh, 1)) + 3px);
+  width: calc(var(--ccw) * 1.5393 * 1.0473 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.9297 * 1.0404 * var(--sh, 1) * 1.05);
 }
 .card.compact .immshield .ims-body, .card.compact .immshield .ims-body > i { position: absolute; inset: 0; border-radius: 50%; }
 /* FILL — clear at the core so the art reads, blue energy densening toward the rim. */
@@ -3208,6 +3213,10 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Gold cost coin in the top-left (owner ask 2026-10-27). */
 [data-zone="tavern"].frozen .card .badge,
 [data-zone="tavern"].frozen .card .cost { z-index: 10; }
+/* The TIER MEDALLION (and its text fallback) is in front of the ice too, while the tribe gems, which are part of the
+   frame image, stay under it (owner 2026-12-02, R-TIER-BADGE-LAYER-01: "Only tier medallion should be in front of
+   the freeze image"). Outranks `.card.compact img.tierbadge.tiershield` (0,3,1). */
+[data-zone="tavern"].frozen .card .tierbadge { z-index: 10; }
 /* slight per-card stagger so the freeze sweeps across the row instead of all at once */
 [data-zone="tavern"].frozen .card:nth-child(2)::after { animation-delay: 0.05s; }
 [data-zone="tavern"].frozen .card:nth-child(3)::after { animation-delay: 0.1s; }

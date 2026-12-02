@@ -5,13 +5,14 @@
  *
  * ONLY `dealRefresh` (the player's Refresh button) and the DEV tuner's test event start a deal. A Start-of-Turn shop,
  * a Shop Madness refill, a single-offer swap, Discover or a bot's roll change `run.shop` without passing through here,
- * so they never deal.
+ * so they never deal. Only the uids a roll brought IN deal: a survivor (Starform, a Layaway `kept` offer, an unchanged
+ * spell) holds its slot. The shop spell rerolls with the row and sits at its right end, so when it changed it deals first.
  *
  * Cost: one `deal` state, set once per Refresh and cleared once (timeout or interrupt). No per-frame work; the copies
- * read only offset* boxes, once, at the press.
+ * read the offset* boxes in one batched pass at the press.
  */
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { snapshotOutgoing, startDeal, type ShopDealHandle } from './shopDeal';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { dealtUids, snapshotOutgoing, startDeal, type OutgoingCopies, type ShopDealHandle } from './shopDeal';
 import { getShopDealConfig, type ShopDealConfig } from './shopDealConfig';
 import { sfx } from './sfx';
 import { useGame } from './store';
@@ -19,7 +20,13 @@ import { useGame } from './store';
 /** The DEV tuner's "Deal" button fires this; Recruit replays a deal on the current shop (DEV builds only). */
 export const SHOP_DEAL_TEST_EVENT = 'ascent:shopdeal-test';
 
-const liveShopUids = (): string[] => useGame.getState().run.shop.map((o) => o.uid);
+/** The tavern row's uids left to right: the minion offers, then the shop spell (it sits at the right end). */
+const liveShopUids = (): string[] => {
+  const run = useGame.getState().run;
+  const uids = run.shop.map((o) => o.uid);
+  if (run.spell?.uid) uids.push(run.spell.uid);
+  return uids;
+};
 const sameUids = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((u, i) => u === b[i]);
 
@@ -35,32 +42,51 @@ export interface ShopDeal {
 }
 
 export function useShopDeal(): ShopDeal {
-  const [deal, setDeal] = useState<{ seq: number; order: Map<string, number> } | null>(null);
+  const [deal, setDeal] = useState<{ order: Map<string, number>; handle: ShopDealHandle } | null>(null);
   const dealRef = useRef<ShopDealHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const seqRef = useRef(0);
+  // DEV tuner: a test deal waits one frame (rAF) holding copies it already took; cancelled with everything else.
+  const pendingTestRef = useRef<{ raf: number; outgoing: OutgoingCopies | null } | null>(null);
   const shopRowRef = useRef<HTMLDivElement>(null);
 
+  const cancelPendingTest = useCallback((): void => {
+    const p = pendingTestRef.current;
+    if (!p) return;
+    pendingTestRef.current = null;
+    cancelAnimationFrame(p.raf);
+    p.outgoing?.remove();
+  }, []);
+
   const finishDeal = useCallback((): void => {
+    cancelPendingTest();
     if (timerRef.current !== null) { clearTimeout(timerRef.current); timerRef.current = null; }
     if (!dealRef.current) return;
     dealRef.current.finish();
     dealRef.current = null;
     setDeal(null);
-  }, []);
+  }, [cancelPendingTest]);
 
-  /** Begin the deal of `uids` with copies already taken (`outgoing`). */
-  const begin = useCallback((uids: readonly string[], outgoing: (() => void) | null, cfg: ShopDealConfig): void => {
-    const h = startDeal({ row: null, outgoing: outgoing ?? undefined, newUids: uids, cfg, tick: () => sfx.shopDealTick() });
-    if (!h) { outgoing?.(); return; }
+  /** Begin the deal of `uids` with copies already taken (`outgoing`). The thuds and the clear timer start post-commit. */
+  const begin = useCallback((uids: readonly string[], outgoing: OutgoingCopies | null, cfg: ShopDealConfig): void => {
+    // Never overwrite a live handle: its copies and thuds would leak.
+    if (dealRef.current) finishDeal();
+    const h = startDeal({ row: null, outgoing: outgoing?.remove, newUids: uids, cfg, tick: () => sfx.shopDealTick() });
+    if (!h) { outgoing?.remove(); return; }
     dealRef.current = h;
-    seqRef.current += 1;
-    setDeal({ seq: seqRef.current, order: h.order });
-    timerRef.current = setTimeout(finishDeal, h.totalMs);
+    setDeal({ order: h.order, handle: h });
   }, [finishDeal]);
 
+  // POST-COMMIT: the dealt cards' `.deal` (and so their drop animations) is on the DOM now, so the landing thuds and the
+  // end-of-deal clear are timed from here, not from the click (which ran a render earlier).
+  useLayoutEffect(() => {
+    if (!deal || dealRef.current !== deal.handle) return;
+    deal.handle.start();
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(finishDeal, deal.handle.totalMs);
+  }, [deal, finishDeal]);
+
   const dealRefresh = useCallback((roll: () => void): void => {
-    // `interrupt: 'finish'` (the only mode built): a Refresh mid-deal snaps the running one to its end first.
+    // `interrupt: 'finish'` (the only mode built): a Refresh mid-deal snaps the running one (or a pending test) to its end.
     finishDeal();
     const cfg = getShopDealConfig();
     if (!cfg.enabled) { roll(); return; }
@@ -70,8 +96,15 @@ export function useShopDeal(): ShopDeal {
     const outgoing = row ? snapshotOutgoing(row, cfg.fadeOutMs) : null;
     roll(); // synchronous store dispatch
     const after = liveShopUids();
-    if (sameUids(before, after)) { outgoing?.(); return; } // the roll was refused: nothing to deal
-    begin(after, outgoing, cfg);
+    if (sameUids(before, after)) { outgoing?.remove(); return; } // the roll was refused: nothing to deal
+    // SURVIVORS (a Starform pinned in place, Layaway `kept` offers, an unchanged spell) keep their slot: no drop, and
+    // no copy fading over them. Only the newcomers deal, indexed right to left among themselves (the spell, rightmost,
+    // goes first when it changed).
+    const dealt = dealtUids(before, after);
+    const prev = new Set(before);
+    outgoing?.removeFor(after.filter((u) => prev.has(u)));
+    if (dealt.length === 0) { outgoing?.remove(); return; }
+    begin(dealt, outgoing, cfg);
   }, [finishDeal, begin]);
 
   // Unmount: no copies or thuds outlive the screen.
@@ -81,19 +114,21 @@ export function useShopDeal(): ShopDeal {
   // and the same cards drop back in, one frame later so a deal already running restarts its drop.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    let raf = 0;
     const onTest = (): void => {
       finishDeal();
-      cancelAnimationFrame(raf);
       const cfg = getShopDealConfig();
       if (!cfg.enabled) return;
       const row = shopRowRef.current;
       const outgoing = row ? snapshotOutgoing(row, cfg.fadeOutMs) : null;
-      raf = requestAnimationFrame(() => begin(liveShopUids(), outgoing, cfg));
+      const raf = requestAnimationFrame(() => {
+        pendingTestRef.current = null;
+        begin(liveShopUids(), outgoing, cfg);
+      });
+      pendingTestRef.current = { raf, outgoing };
     };
     window.addEventListener(SHOP_DEAL_TEST_EVENT, onTest);
-    return () => { window.removeEventListener(SHOP_DEAL_TEST_EVENT, onTest); cancelAnimationFrame(raf); };
-  }, [finishDeal, begin]);
+    return () => { window.removeEventListener(SHOP_DEAL_TEST_EVENT, onTest); cancelPendingTest(); };
+  }, [finishDeal, begin, cancelPendingTest]);
 
   return { dealOrder: deal?.order, shopRowRef, finishDeal, dealRefresh };
 }

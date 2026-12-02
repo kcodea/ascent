@@ -10270,6 +10270,7 @@ const TavernRow = memo(function TavernRow({
               dimmed={draggingShop && dragUid === spell.uid}
               card={spellView!}
               dragging={viewerDrag}
+              dealIndex={dealOrder?.get(spell.uid)}
               onPointerDown={heroArmed ? undefined : onCardPointerDown}
             />
           )}

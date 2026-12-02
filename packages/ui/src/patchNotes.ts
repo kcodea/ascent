@@ -60,7 +60,7 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
-        text: 'Refreshing the shop now deals the new offers onto the board one by one, right to left.',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
       },
       {
         category: 'Systems',

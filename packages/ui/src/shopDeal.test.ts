@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SD_DEFAULTS } from './shopDealConfig';
-import { dealOrder, dealTotalMs, scheduleDealTicks, shopDealVariation, snapshotOutgoing, startDeal } from './shopDeal';
+import { dealOrder, dealTotalMs, dealtUids, scheduleDealTicks, shopDealVariation, snapshotOutgoing, startDeal } from './shopDeal';
 
 function stubBox(el: HTMLElement, left: number, top: number, w: number, h: number): void {
   Object.defineProperty(el, 'offsetLeft', { value: left, configurable: true });
@@ -96,17 +96,57 @@ describe('snapshotOutgoing', () => {
   });
   it('remover removes at once', () => {
     const { host, row } = makeRow();
-    const remove = snapshotOutgoing(row, 90);
-    remove();
+    const copies = snapshotOutgoing(row, 90);
+    copies.remove();
     expect(host.querySelectorAll('.shopdeal-ghost').length).toBe(0);
+  });
+  it('removeFor drops only the named sources copies (a survivor keeps its slot uncovered)', () => {
+    const { host, row } = makeRow();
+    const copies = snapshotOutgoing(row, 90);
+    copies.removeFor(['a', 'zz']);
+    const left = [...host.querySelectorAll<HTMLElement>('.shopdeal-ghost')];
+    expect(left).toHaveLength(1);
+    expect(left[0]!.querySelector('span')).not.toBeNull();
+    copies.remove();
+    expect(host.querySelectorAll('.shopdeal-ghost').length).toBe(0);
+  });
+  it('reads every box before appending any copy (one batched layout read, never one per card)', () => {
+    const { host, row } = makeRow();
+    const log: string[] = [];
+    for (const c of Array.from(row.children) as HTMLElement[]) {
+      Object.defineProperty(c, 'offsetLeft', { configurable: true, get: () => { log.push('read'); return 10; } });
+    }
+    const append = host.appendChild.bind(host);
+    host.appendChild = (<T extends Node>(n: T): T => { log.push('write'); return append(n); }) as typeof host.appendChild;
+    snapshotOutgoing(row, 90);
+    expect(log).toEqual(['read', 'read', 'write', 'write']);
+  });
+});
+
+describe('dealtUids', () => {
+  it('only the newcomers, in left-to-right order; survivors excluded', () => {
+    expect(dealtUids(['a', 'b', 'sf', 'sp1'], ['n1', 'n2', 'sf', 'sp2'])).toEqual(['n1', 'n2', 'sp2']);
+    expect(dealOrder(dealtUids(['a', 'sf'], ['n1', 'sf', 'sp']))).toEqual(new Map([['n1', 1], ['sp', 0]]));
+    expect(dealtUids(['a'], ['a'])).toEqual([]);
   });
 });
 
 describe('startDeal', () => {
+  it('ticks wait for start(); finish cancels a schedule that never started', () => {
+    const tick = vi.fn();
+    const h = startDeal({ row: null, newUids: ['x', 'y'], tick })!;
+    vi.advanceTimersByTime(2000);
+    expect(tick).not.toHaveBeenCalled();
+    h.finish();
+    h.start();
+    vi.advanceTimersByTime(2000);
+    expect(tick).not.toHaveBeenCalled();
+  });
   it('finish removes copies and cancels ticks, idempotent', () => {
     const { host, row } = makeRow();
     const tick = vi.fn();
     const h = startDeal({ row, newUids: ['x', 'y'], tick });
+    h!.start();
     expect(h).not.toBeNull();
     expect(host.querySelectorAll('.shopdeal-ghost').length).toBe(2);
     h!.finish();
@@ -131,7 +171,10 @@ describe('startDeal', () => {
     const tick = vi.fn();
     const h = startDeal({ row: null, newUids: ['x'], tick });
     expect(h!.totalMs).toBe(dealTotalMs(1, SD_DEFAULTS));
+    h!.start();
+    h!.start(); // idempotent: one schedule
     vi.advanceTimersByTime(1000);
+    expect(tick).toHaveBeenCalledTimes(1);
     expect(tick).toHaveBeenCalledWith(0);
   });
 });
@@ -168,7 +211,7 @@ describe('snapshotOutgoing strips replaying animation state from the copies', ()
     card.style.animationDelay = '1s';
     row.appendChild(card);
     Object.defineProperty(card, 'offsetParent', { value: host });
-    const remove = snapshotOutgoing(row, 1000);
+    const { remove } = snapshotOutgoing(row, 1000);
     const g = host.querySelector<HTMLElement>('.shopdeal-ghost')!;
     expect(g).not.toBeNull();
     for (const c of ['deal', 'popin', 'popdelay']) expect(g.classList.contains(c)).toBe(false);

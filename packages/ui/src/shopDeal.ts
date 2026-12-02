@@ -30,20 +30,38 @@ export function scheduleDealTicks(n: number, cfg: ShopDealConfig, play: (i: numb
   };
 }
 
+/** The fading copies taken by `snapshotOutgoing`. */
+export interface OutgoingCopies {
+  /** Removes every copy now (idempotent) and cancels the self-removal timer. */
+  remove(): void;
+  /** Removes the copies of these source uids now: an offer that SURVIVED the roll (a Starform, a Layaway `kept`
+   *  offer, an unchanged spell) stays in its slot, so a copy fading over it would only read as a flicker. */
+  removeFor(uids: Iterable<string>): void;
+}
+
 /**
  * Clones each `.card[data-uid]` child of `row` (not `.dragsrc` placeholders) as a non-interactive ghost,
  * positioned at the source's offset box inside its offsetParent, that removes itself after `fadeOutMs`.
- * Returns an immediate remover. Reads only offsetLeft/Top/Width/Height/offsetParent (no layout reads).
+ * offsetParent/offsetLeft/Top/Width/Height ARE layout reads, so they are taken in ONE batched pass over every card
+ * before any copy is appended: at most one forced layout per press, never one per card (writes interleaved with
+ * reads would re-flush layout on each read).
  */
-export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): () => void {
-  const ghosts: HTMLElement[] = [];
+export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): OutgoingCopies {
+  // Pass 1: read every box (no DOM writes yet).
+  const boxes: { child: HTMLElement; uid: string; host: Element; left: number; top: number; width: number; height: number }[] = [];
   for (const child of Array.from(row.children)) {
     if (!(child instanceof HTMLElement)) continue;
     if (!child.classList.contains('card') || child.classList.contains('dragsrc')) continue;
-    if (!child.hasAttribute('data-uid')) continue;
+    const uid = child.getAttribute('data-uid');
+    if (!uid) continue;
     const host = child.offsetParent;
     if (!host) continue;
-    const g = child.cloneNode(true) as HTMLElement;
+    boxes.push({ child, uid, host, left: child.offsetLeft, top: child.offsetTop, width: child.offsetWidth, height: child.offsetHeight });
+  }
+  // Pass 2: clone, style and append.
+  const ghosts = new Map<string, HTMLElement>();
+  for (const b of boxes) {
+    const g = b.child.cloneNode(true) as HTMLElement;
     g.removeAttribute('data-uid');
     g.removeAttribute('id');
     g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
@@ -57,23 +75,40 @@ export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): () => voi
     g.setAttribute('aria-hidden', 'true');
     const s = g.style;
     s.position = 'absolute';
-    s.left = `${child.offsetLeft}px`;
-    s.top = `${child.offsetTop}px`;
-    s.width = `${child.offsetWidth}px`;
-    s.height = `${child.offsetHeight}px`;
+    s.left = `${b.left}px`;
+    s.top = `${b.top}px`;
+    s.width = `${b.width}px`;
+    s.height = `${b.height}px`;
     s.margin = '0';
     s.pointerEvents = 'none';
-    host.appendChild(g);
-    ghosts.push(g);
+    b.host.appendChild(g);
+    ghosts.set(b.uid, g);
   }
   let timer: ReturnType<typeof setTimeout> | null = null;
   const remove = (): void => {
     if (timer !== null) { clearTimeout(timer); timer = null; }
-    for (const g of ghosts) g.remove();
-    ghosts.length = 0;
+    for (const g of ghosts.values()) g.remove();
+    ghosts.clear();
   };
   timer = setTimeout(remove, fadeOutMs);
-  return remove;
+  return {
+    remove,
+    removeFor(uids) {
+      for (const u of uids) {
+        const g = ghosts.get(u);
+        if (!g) continue;
+        g.remove();
+        ghosts.delete(u);
+      }
+    },
+  };
+}
+
+/** The uids a roll brought in: `after` minus everything in `before`, in `after`'s left-to-right order. Survivors
+ *  (present before and after) are excluded, so the delay indices count over the dealt cards only. */
+export function dealtUids(before: readonly string[], after: readonly string[]): string[] {
+  const old = new Set(before);
+  return after.filter((u) => u && !old.has(u));
 }
 
 /** One landing tick's random feel: pitch (whole semitones within +/-pitchSemis) and gain multiplier (+/-volJitter). */
@@ -86,14 +121,17 @@ export function shopDealVariation(cfg: ShopDealConfig, rand: () => number = Math
 export interface ShopDealHandle {
   order: Map<string, number>;
   totalMs: number;
-  /** Idempotent: removes the outgoing copies and cancels pending thud ticks. */
+  /** Starts the landing thuds. Call once the dealt cards are COMMITTED (their drop animations begin), so a thud never
+   *  leads its visual landing by the render time. Idempotent; a no-op after `finish`. */
+  start(): void;
+  /** Idempotent: removes the outgoing copies and cancels pending thud ticks (or a schedule not yet started). */
   finish(): void;
 }
 
 /**
  * Starts a deal. Null when disabled. `row` is the OLD offers row (null = nothing to fade out). `outgoing`, when given,
  * removes copies the caller already took with `snapshotOutgoing` (before dispatching the roll, while the DOM still
- * showed the old cards): `row` is then not snapshotted again, and `finish` calls it.
+ * showed the old cards): `row` is then not snapshotted again, and `finish` calls it. The thuds wait for `start()`.
  */
 export function startDeal(args: {
   row: HTMLElement | null;
@@ -105,17 +143,21 @@ export function startDeal(args: {
   const cfg = args.cfg ?? getShopDealConfig();
   if (!cfg.enabled) return null;
   const order = dealOrder(args.newUids);
-  const removeGhosts = args.outgoing ?? (args.row ? snapshotOutgoing(args.row, cfg.fadeOutMs) : () => {});
-  const cancel = scheduleDealTicks(order.size, cfg, args.tick);
+  const removeGhosts = args.outgoing ?? (args.row ? snapshotOutgoing(args.row, cfg.fadeOutMs).remove : () => {});
+  let cancel: (() => void) | null = null;
   let done = false;
   return {
     order,
     totalMs: dealTotalMs(order.size, cfg),
+    start() {
+      if (done || cancel) return;
+      cancel = scheduleDealTicks(order.size, cfg, args.tick);
+    },
     finish() {
       if (done) return;
       done = true;
       removeGhosts();
-      cancel();
+      cancel?.();
     },
   };
 }

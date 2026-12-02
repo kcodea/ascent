@@ -5837,8 +5837,12 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: cardpop-glass; }
 .row.hand .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: handpop-glass; }
 .card.deal:has(.plate-frosted) { animation-name: sddrop-glass; }
+/* The glass drop has no opacity (above), so with `backwards` fill a frosted card would hang VISIBLE 18px above its slot
+   for its whole stagger delay. `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
+   backwards fill shows during the delay), visible from the drop's first frame. */
 @keyframes sddrop-glass {
-  0%   { transform: translateY(calc(-1 * var(--sd-drop-px, 18px))); }
+  0%   { visibility: hidden; transform: translateY(calc(-1 * var(--sd-drop-px, 18px))); }
+  1%   { visibility: visible; }
   60%  { transform: translateY(var(--sd-over-px, 3px)); }
   100% { transform: none; }
 }

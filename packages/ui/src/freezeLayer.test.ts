@@ -19,7 +19,7 @@ function lastZ(selector: string): number {
 
 describe('the shop cards show over the Freeze button', () => {
   it('the shop row is above the button, and the sell tint is not below the row', () => {
-    const row = lastZ(".zone[data-zone='tavern'] .row");
+    const row = lastZ(".app:not(.combat) .zone[data-zone='tavern'] .row");
     const button = lastZ('.frzwrap.frzwrap');
     expect(row).toBeGreaterThan(button);
     expect(lastZ('.sellzone')).toBeGreaterThanOrEqual(row);

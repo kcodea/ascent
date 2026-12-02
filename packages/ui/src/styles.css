@@ -310,7 +310,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    on touch devices — taps/buttons still fire. Scrollable overlays (balance report, settings) sit outside .app.
    Paddings/gap ride --u (were fixed 12/18/8px): the fixed overhead ate ~3× more of a short phone stage, pushing
    the shop row + controls visibly low ("shop ui and minions too low", owner's mobile test). */
-.app { position: relative; z-index: 1; flex: none; width: var(--gw); height: var(--gh); display: flex; flex-direction: column; padding: calc(12 * var(--u)) calc(18 * var(--u)) calc(var(--ch) * 0.92); gap: calc(8 * var(--u)); background: transparent; border-radius: 2px; touch-action: none; }
+.app { position: relative; z-index: auto; flex: none; width: var(--gw); height: var(--gh); display: flex; flex-direction: column; padding: calc(12 * var(--u)) calc(18 * var(--u)) calc(var(--ch) * 0.92); gap: calc(8 * var(--u)); background: transparent; border-radius: 2px; touch-action: none; }
 /* Board backdrop layer: full viewport, behind the stage. The wide (--board) art is scaled to the STAGE height and
    centred, so its ornate frame lands at the same size/place as the 16:9 UI expects — a wider window just reveals
    more of the surrounding floor art in the margins — EXCEPT on a window wider than the art's own aspect, where
@@ -1973,8 +1973,8 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
    The tuned px is authored at the owner's ~0.745 desktop scale, so `* --scale / 0.745` keeps desktop identical
    while the gap shrinks WITH the cards on a phone (raw px left 22px gaps between ~0.3-scale cards → the 7th
    warband minion fell off the board). */
-.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 16px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
-.row.warband { --row-gap: calc(var(--z-wb-gap, 16px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.row.warband { --row-gap: calc(var(--z-wb-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
 /* Hand: a fixed fan pinned to the bottom edge, its lower half tucked behind the
    Embers/Hero/Resolve status bar; a hovered card pops up over the bar to read in full.
    The whole zone is a wide (mostly invisible) drop band so buying still works when empty. */
@@ -4256,7 +4256,8 @@ body.modalup .app { z-index: auto; }
 /* The shop cards show OVER the Freeze button (owner 2026-12-02: "have cards show over the freeze button not under"):
    the row sits at z 40 and the button at z 39 (both in the same parent). The sell tint (.sellzone, z 40, later in the
    DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */
-.zone[data-zone='tavern'] .row { z-index: 40; }
+.app:not(.combat) .zone[data-zone='tavern'] .row { z-index: 40; }
+.app:not(.combat) .row.warband { z-index: 1; }
 /* Buying (dragging a shop card over the hand) shows ONLY the .buyzone gradient — no box/tint on the hand row. */
 /* live insertion bar — the exact slot a played / reordered minion will drop into */
 .row.warband { position: relative; }
@@ -4310,7 +4311,13 @@ body.modalup .app { z-index: auto; }
    `touch-action: manipulation` let the browser claim that finger move as a pan (pointercancel), so the aim never
    landed. The status bar holds no scrollable content. */
 .statusbar { touch-action: none; }
-.statusbar { position: fixed; bottom: calc(50% - 0.389444 * var(--_arth) - var(--board-y, 5px) * var(--scale) - var(--herogrp-y, 0px) * var(--scale)); left: calc(50% - 0.391888 * var(--_artw) + var(--board-x, 0px) * var(--scale) + var(--herogrp-x, -35px) * var(--scale)); display: flex; flex-direction: column; align-items: stretch; gap: 7px; z-index: 40; pointer-events: none; padding: 7px 10px 9px; }
+.statusbar { position: fixed; bottom: calc(50% - 0.389444 * var(--_arth) - var(--board-y, 5px) * var(--scale) - var(--herogrp-y, 0px) * var(--scale)); left: calc(50% - 0.391888 * var(--_artw) + var(--board-x, 0px) * var(--scale) + var(--herogrp-x, -35px) * var(--scale)); display: flex; flex-direction: column; align-items: stretch; gap: 7px; z-index: 0; pointer-events: none; padding: 7px 10px 9px; }
+/* THE SHOP USES THE COMBAT ORDER (owner 2026-12-02: "make sure the medallions are over the hero power and ancient counter
+   and all that"): `.app` no longer caps the board at z1 under this bar (z40). The bar sits at z0, after the board art
+   in the tree, so it paints over the plain board and still takes the pointer; the warband (z1) and the shop row (z40)
+   clear it; and a hovered power / rune node / open buffs list lifts the whole bar to z41 so its popovers open on top.
+   Combat already worked this way (the ladder at `.app.combat.staged`); combatZOrder.test.ts pins both. */
+.statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen)) { z-index: 41; }
 /* IN COMBAT THE HERO CLUSTER SITS UNDER THE ARENA (owner report 2026-09-23: "can you fix the z axis of the hero
    power art etc? it is on top of minions and heroes so when they attack they are behind it"). The z40 above is
    the SHOP order: the cluster over the whole `.app` (z1). In combat `.app` dissolves (see the COMBAT Z-ORDER

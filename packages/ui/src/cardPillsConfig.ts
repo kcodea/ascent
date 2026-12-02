@@ -78,7 +78,7 @@ export interface CardPillsConfig {
  *  (`.card.compact.spellframe .ctype.spell`), which would fight a hand-edited offset — and because `bottom`
  *  grows upward, making it the wrong axis to nudge "down". */
 const DEFAULTS: CardPillsConfig = {
-  costX: -6,
+  costX: -3,
   costY: -13,
   costScale: 0.81,
 

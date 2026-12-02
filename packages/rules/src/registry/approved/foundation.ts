@@ -18916,7 +18916,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'have cards show over the freeze button not under' },
-      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .zone[data-zone=tavern] .row z-index 40, .frzwrap.frzwrap z-index 39 (was 41)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app:not(.combat) .zone[data-zone=tavern] .row z-index 40 (shop only: in combat that row holds the foe units, which run the unit ladder), .frzwrap.frzwrap z-index 39 (was 41)' },
     ],
     example: 'A Tier 4 offer sits right under the Freeze gem: its tier shield is drawn over the gem, not tucked behind it.',
     currentBehaviour:
@@ -18924,5 +18924,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and the shop row had no layer of its own, so the button covered the top of the cards. PARTIAL pin: the test checks '
       + 'the declared z-indexes and the sibling order in Recruit.tsx, not a rendered stack.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freezeLayer.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HUD-BOARD-OVER-BAR-01',
+    title: 'In the Shop the cards are drawn over the hero cluster, and its popovers over the cards',
+    statement:
+      'In the Shop, as in combat, a minion on the warband or in the Shop is drawn in front of the hero cluster (portrait, '
+      + 'hero power, equipment, rune and quest nodes, counters) wherever they overlap, medallions included. While one of '
+      + 'the cluster\x27s popovers is open (a hovered power or node, the buffs list), the whole cluster is lifted over the '
+      + 'cards so the popover reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'make sure the medallions are over the hero power and ancient counter and all that.' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app z-index auto (was 1), .statusbar z 0 (was 40) with the :has(...hover, .buffsopen) lift to 41, .app:not(.combat) .row.warband z 1' },
+    ],
+    example: 'A minion at the left end of the warband overlapping the hero power: its attack medallion is drawn over the power diamond; hovering the diamond brings its tooltip up over the minion.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it, the whole board was '
+      + 'capped at z 1 under the bar (z 40) in the Shop; combat already used this order (the unit ladder at .app.combat.staged), '
+      + 'so the Shop now matches it and .app\x27s stacking context no longer changes at the End Turn press. PARTIAL pin: '
+      + 'combatZOrder.test.ts checks the declared z-indexes and their order, not a rendered stack. Not measured in DevTools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
 ];

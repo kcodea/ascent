@@ -136,7 +136,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   gems, silver and gilded), which makes the drawn oval 3.8% narrower and the shield 3.9%. The global Card size
   (`--card-scale`, layoutConfig.ts + every CSS fallback) goes 0.75 -> 0.78 (+4%), so a framed minion is as wide as
   before with a bigger frame and art inside. Every card grows, spells included. The Taunt shield body shrank with its
-  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it. Then Card size 0.82 (owner: "increase global card dize from .78 to .82"). Then 0.81, with the shop and warband card gap 20 -> 16px (owner: "lets reduce the spaceing between
+  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it. Then Card size 0.82 (owner: "increase global card dize from .78 to .82"). Then 0.81, with the shop and warband card gap 20 -> 16px, then 14px (owner: "lets reduce the spacing between units to 14") (owner: "lets reduce the spaceing between
   cards a little. make global card size .81").
 
 - **Taunt ice = the minion ice; spell ice higher** (owner: "why is freeze so much larger on taunt?", "can we nudge up the
@@ -149,7 +149,14 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   still paints over both. Side effect: the shop row now also sits over the hand-grant fly (z 33) and DOM projectiles (z 14)
   where they cross it; Pixi FX (z 110) are unaffected.
 - **Spell cost coin a touch right** (owner: "move the gold node slightly to the right for shop spells"): Card Pills
-  `costX` -9 -> -6 design px. The xN badge that mirrors it (`multX: 9`) was left alone.
+  `costX` -9 -> -6, then -3 (owner: "move the shop spell gold pip over to the right a little more") design px. The xN badge that mirrors it (`multX: 9`) was left alone.
+
+- **Cards over the hero cluster in the Shop** (R-HUD-BOARD-OVER-BAR-01, owner: "make sure the medallions are over the hero
+  power and ancient counter and all that"): the Shop now uses the combat order. `.app` no longer caps the board at z1
+  (now `auto`), `.statusbar` sits at z0 (was 40) and lifts to z41 while a popover is hovered or open, the warband row is
+  z1 and the shop row z40, both Shop-only (`.app:not(.combat)`). That also fixes the shop row's z40 from the Freeze change,
+  which would have trapped the foe's units in combat. Side effect: `.app`'s stacking context no longer switches at the
+  End Turn press, so that repaint is gone too. Not measured in DevTools.
 
 ## Still open
 

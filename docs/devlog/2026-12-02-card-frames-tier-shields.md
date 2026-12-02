@@ -109,7 +109,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   card widths left of the card's centre line, where the tier shield sits).
 
 - **Tier 5 glow up** (owner: "increase the glow on five"): breathing 0.5-0.78 (was 0.3-0.5), reach -45% (was -40%).
-  Tier 6 (owner: "incrase the glow on 6 a bit"): 0.64-0.92 (was 0.5-0.78), reach -54% (was -50%), so it stays above Tier 5.
+  Tier 6 (owner: "incrase the glow on 6 a bit"): 0.64-0.92 (was 0.5-0.78), reach -54% (was -50%), so it stays above Tier 5. Then tightened (owner: "lets tighten the glow on tier 5 and 6 medallions a bit"): reach -40% (Tier 5, was -45%) and -47% (Tier 6, was -54%), brightness unchanged.
 
 - **Ward hole** (owner: "for ward dome, i want to clear the center so the hex pattern fades to literally zero opacity
   around where the circle i drew is", "theres no current option in the def tuner to do so"): the `.wg-hex` mask is zero

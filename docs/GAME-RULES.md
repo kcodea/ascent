@@ -1236,6 +1236,34 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 `packages/progression/src/packEconomy.ts`, `packages/progression/src/packRoll.ts`, `packages/progression/src/packShop.ts`,
 `packages/ui/src/progression/packShop/`.
 
+### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-06)
+
+- **What counts (R-CUP-01).** Every **Ranked and Unranked lobby game**, Solo and Duos. Versus, Gauntlet, Learn and
+  Practice never count. A lobby **1st is 3 points**, **2nd to 4th is 1**, **5th to 8th is 0** (a 1st is 3, not 3 + 1).
+  A Duos game scores the placement each player receives from the lobby (the team's 1st to 4th): 1st 3, 2nd to 4th 1.
+  The server files each game from the placement it already accepted (the ranked result row, the Ranked Duos result row,
+  or the Unranked queue's accepted placement); a client never sends points, and a game counts once.
+- **The week (R-CUP-02).** **Tuesday 10:00 to Monday 23:59, Eastern** (America/New_York, the zone the pack shop
+  refreshes on; daylight saving included). A game counts for the week that is live **when the server settles it**.
+  Between Monday's close and Tuesday 10:00 there is no live Cup, and a game settled then counts for no week.
+- **Standings (R-CUP-03).** One game qualifies you, even at 0 points. Ranked by points; **ties share the higher rank**
+  (1, 2, 2, 4), nothing else breaks a tie.
+- **Prizes (R-CUP-04).** Everyone who played wins, by percentile band: **top 1%, top 10%, top 25%, top 50%, everyone**.
+  A band holds the ranks up to ceil(players x percent / 100), at least 1. Placeholder prizes: **1,000 / 500 / 250 / 150 /
+  50 Aether**, all in one server config row (`aether_cup_config`). Paid **automatically** when the week closes, through
+  the Aether ledger (reason `aether_cup`): an hourly server job pays every closed, unpaid week, and every standings read
+  does the same as a fallback. A week never pays twice.
+- **Where you see it (R-CUP-05, R-CUP-06).** The Play page's **Ranked** tab shows the Cup strip under the mode tabs:
+  one quiet line: the name, your rank with your band and prize, the time left, a Standings link. The **Leaderboard** has two sections:
+  **Ranked** (Solo and Duos) and **Aether Cup**: a banner (dates, time left, your points, rank and band; the scoring rule
+  behind one info mark) over one full-width standings list in the Recent Games row style: each player's chosen portrait
+  fades across the row, the name is large with their title under it, and a thin side bracket spans each prize band with
+  its name and prize on the band's first row.
+
+Source: `supabase/migrations/2026-12-12-aether-cup.sql` (the config, `aether_cup_record`, the triggers, `aether_cup_settle`,
+`aether_cup_standings`), `supabase/migrations/2026-12-12-aether-cup-cron.sql`, `packages/progression/src/aetherCup.ts`,
+`packages/ui/src/aetherCup/`.
+
 Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per level),
 `packages/progression/src/cosmetics.ts` (catalog, weights, the roll), `packages/sim/src/runDerive.ts`
 (`progressionFactsOf`), `supabase/migrations/2026-09-27-account-progression.sql` and

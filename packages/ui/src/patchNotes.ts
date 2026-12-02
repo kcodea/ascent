@@ -79,6 +79,18 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
+        details: [
+          'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'A minion with Rise comes back in its own spot without the row jumping.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
+          'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
         details: [
           'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',

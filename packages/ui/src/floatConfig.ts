@@ -207,7 +207,7 @@ export function liveCombatSpeed(): number {
  * contains, so it never matched and no unit was ever stamped. (Hence a word set here, with no escape to lose.) Deaths, Rises and Rebirths ran at the BASE speed while
  * the auto-ramp and the Skip raced ahead of them (found while making the Duos fly-in speed-true).
  */
-const SPEED_TIMED_ANIMS: ReadonlySet<string> = new Set(['dying', 'reborn', 'rebirthing', 'tagin']);
+const SPEED_TIMED_ANIMS: ReadonlySet<string> = new Set(['dying', 'reborn', 'rebirthing', 'tagin', 'summoned', 'ghostleave']);
 export function isSpeedTimedAnim(anim: string | null | undefined): boolean {
   return !!anim && anim.split(' ').some((c) => SPEED_TIMED_ANIMS.has(c));
 }

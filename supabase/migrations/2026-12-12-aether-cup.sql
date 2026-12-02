@@ -18,9 +18,11 @@
 -- HOW A GAME ENTERS (the server is the only writer; no client ever sends points):
 --  - RANKED SOLO: a trigger on `rank_results`. A row there IS the placement the ladder accepted (settle_rank).
 --  - RANKED DUOS: a trigger on `duos_rank_results`: both players of the team score the team's placement.
---  - UNRANKED: the Unranked queue's server path calls `aether_cup_record(user, 'unranked', 'solo' | 'duos', game id,
---    placement)` once it has accepted that placement (service role only). If it writes `rank_results` rows with a
---    `queue` column instead, the trigger reads that column and files the game as Unranked.
+--  - UNRANKED: a trigger on `run_history` (section 7b). An Unranked lobby game never reaches `rank_results` (it moves no
+--    rank), so its finished Career row (`queue = 'unranked'`, `mode = 'lobby'`, its placement) is what enters it, keyed on
+--    the row's `upload_key` (the run's seed|finish time, unique per account) so a retried upload never scores twice.
+--    The same trust as Ranked: the client reports the placement. `rank_results` rows carrying a `queue` column are
+--    still filed by that column.
 --  A trigger never fails the settlement that fired it: any Cup error is logged as a warning and the rated game lands.
 --  The game counts for the week LIVE AT SETTLE TIME (the server's own clock). A game settled in the gap between Monday's
 --  close and Tuesday 10:00 counts for no week.
@@ -311,6 +313,37 @@ begin
   end if;
 end;
 $$;
+
+-- ── 7b. Unranked lobby games enter on their Career row (run_history) ─────────────────────────────────────────
+-- Read through to_jsonb(new) so this file needs no column from 2026-12-12-unranked-queue.sql to exist at create time.
+create or replace function public.aether_cup_on_unranked_history()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  j jsonb := to_jsonb(new);
+  v_queue text := coalesce(nullif(j->>'queue', ''), nullif(j->'entry'->>'queue', ''));
+  v_place int;
+  v_game text;
+begin
+  if v_queue is distinct from 'unranked' or coalesce(j->>'mode', j->'entry'->>'mode') is distinct from 'lobby' then return null; end if;
+  begin
+    v_place := coalesce(nullif(j->>'placement', '')::int, nullif(j->'entry'->>'placement', '')::int);
+    v_game := coalesce(nullif(j->>'upload_key', ''), nullif(j->'entry'->>'seed', '') || '|' || coalesce(j->'entry'->>'at', ''), j->>'id');
+    if v_place is null or v_game is null then return null; end if;
+    perform public.aether_cup_record(new.user_id, 'unranked', 'solo', v_game, v_place, coalesce((j->>'created_at')::timestamptz, now()));
+  exception when others then
+    raise warning 'aether_cup_record (run_history %, unranked) failed: %', new.user_id, sqlerrm;
+  end;
+  return null;
+end;
+$$;
+revoke all on function public.aether_cup_on_unranked_history() from public, anon, authenticated;
+drop trigger if exists aether_cup_unranked_history on public.run_history;
+create trigger aether_cup_unranked_history after insert on public.run_history
+  for each row execute function public.aether_cup_on_unranked_history();
 
 -- ── 8. aether_cup_settle: pay one closed week, once ──────────────────────────────────────────────────────────
 -- Locks the week row, refuses a live or already-paid week, ranks the field (rank() = ties tie up), and for each player

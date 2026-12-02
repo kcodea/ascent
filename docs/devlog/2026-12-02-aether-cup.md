@@ -11,7 +11,9 @@ Owner decisions 2026-12-02 (Parts 3 and 4 of the Unranked / Aether Cup project).
   Ranked Duos reach it through AFTER INSERT triggers on `rank_results` / `duos_rank_results`, so no existing settle
   function was touched (no collision with the parallel Unranked branch). A trigger catches any Cup error as a warning:
   the Cup can never fail a rated settlement. If Unranked writes `rank_results` rows with a `queue` column, the trigger
-  files them as Unranked; otherwise the Unranked server path calls `aether_cup_record(..., 'unranked', ...)` directly.
+  files them as Unranked. Unranked lobby games (which never reach `rank_results`) enter through an AFTER INSERT trigger
+  on `run_history`: a row with `queue = 'unranked'` and `mode = 'lobby'` records its placement, keyed on the row's
+  `upload_key` so a retried upload never scores twice (added at merge time, after the Unranked queue landed).
 - **The clock**: Tuesday 10:00 to Monday 23:59 **America/New_York** (the pack shop's refresh zone, the only game clock
   zone in the codebase). The settle time decides the week; the gap after Monday's close counts for no week.
 - **Payout**: `aether_cup_settle(week)` locks the week row, ranks with `rank()` (ties tie up), writes one payout row per

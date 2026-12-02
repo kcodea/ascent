@@ -198,6 +198,24 @@ describe('recording games', () => {
     await db.exec(`alter table public.rank_results drop column queue`);
   });
 
+  it('an Unranked lobby game enters on its Career row, once, and only an Unranked lobby row counts', async () => {
+    const u = await newUser();
+    const row = (queue: string | null, mode: string, placement: number, seed: number) => ({ queue, mode, placement, seed, at: '2026-12-02T15:00:00Z' });
+    const put = (e: ReturnType<typeof row>) =>
+      db.query(`insert into public.run_history (user_id, mode, entry, wins, created_at) values ($1, $2, $3, 0, $4)`, [u, e.mode, JSON.stringify(e), IN]);
+    await put(row('unranked', 'lobby', 1, 11));
+    expect(await entry(u, WEEK)).toEqual({ points: 3, games: 1 });
+    await put(row('unranked', 'lobby', 1, 11)); // the same game uploaded again (a retry): no second score
+    expect(await entry(u, WEEK)).toEqual({ points: 3, games: 1 });
+    await put(row('unranked', 'lobby', 3, 12));
+    expect(await entry(u, WEEK)).toEqual({ points: 4, games: 2 });
+    await put(row('ranked', 'lobby', 1, 13)); // Ranked enters through rank_results, never through the Career row
+    await put(row('unranked', 'practice', 1, 14)); // not a lobby game
+    await put(row(null, 'lobby', 1, 15)); // a row from before queues
+    expect(await entry(u, WEEK)).toEqual({ points: 4, games: 2 });
+    expect((await one<{ queue: string }>(`select queue from public.aether_cup_games where user_id = $1 limit 1`, [u])).queue).toBe('unranked');
+  });
+
   it('a Ranked Duos result scores both players with the team placement', async () => {
     const a = await newUser();
     const b = await newUser();

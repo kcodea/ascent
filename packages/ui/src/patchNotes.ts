@@ -91,6 +91,18 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Career Trends is rebuilt. Your rating, placements and best heroes now tell the story of each window at a glance.',
+        details: [
+          'Six headline numbers show how each one moved against the window before it, in green or red.',
+          'Your rating is the big chart, with your rank zones, the moment you reached each new medal, and your peak.',
+          'A new placements chart shows how often you finished 1st through 8th.',
+          'Highlights show your best hero, best tribe, current and best Top 4 streak, and most played hero.',
+          'Recent games show each hero, your place and the rating you gained or lost. Click one to open it in Match History.',
+          'Form and Activity show your Top 4 rate and how much you played each day. Hover any chart for that game, or click to pin it.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
         details: [
           'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',

@@ -937,7 +937,15 @@ export function Career() {
             trends={{
               window: window_,
               onWindow: (d) => { if (window_ !== d) { sfx.pulse(); setWindow(d); } },
-              body: tab === 'trends' && !loading ? <TrendsBody runs={runs ?? []} window_={window_} nowMs={trendNow} live={trends.mmr.avg} own={own} allBig /> : null,
+              body: tab === 'trends' && !loading ? (
+                <TrendsBody
+                  runs={runs ?? []} window_={window_} nowMs={trendNow} live={trends.mmr.avg} own={own} allBig
+                  art={(id) => heroThumb(heroPortrait(id, shownLoadout))}
+                  // A recent game opens in Match History, selected (every hero shown).
+                  onOpenRun={(id) => { sfx.pulse(); setHeroFilter(null); setPickedRun(`r${id}`); pickTab('history'); }}
+                  onWindow={(d) => { if (window_ !== d) { sfx.pulse(); setWindow(d); } }}
+                />
+              ) : null,
             }}
             practice={{ state: practiceState, view: practiceState || tab !== 'practice' || practiceRows === undefined ? null : practiceView(practiceRows!) }}
             achievements={tab === 'achievements' && userId ? <AchievementsTab userId={userId} own={own} ownerName={shownName} shell /> : null}

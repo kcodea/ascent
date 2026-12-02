@@ -30,6 +30,7 @@ import { opponentSkins } from './skins/skins';
 import { apmOf, isMatchWin, ordinalOf, playedOnText, type CareerRun, type TrendWindow } from './careerData';
 import { medalOf, POINTS_PER_DIVISION } from './rank/types';
 import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
+import { TrendsDashboard } from './careerTrendsDash';
 
 const ROLL = 10;
 const DAY = 86_400_000;
@@ -93,6 +94,10 @@ function Delta({ v, better, unit = '', digits = 1 }: { v: number | null; better:
 // ── The MMR chart ──────────────────────────────────────────────────────────────────────────────────────────────
 
 const MW = 284, MH = 128, ML = 6, MR = 70, MT = 14, MB = 20;
+/** A chart's viewBox and margins. The focused layout keeps the original 284 x 128; the Trends dashboard draws its
+ *  charts at their own size so the text stays the size it was designed at instead of scaling up with the box. */
+export interface Dims { W: number; H: number; L: number; R: number; T: number; B: number }
+export const D0: Dims = { W: MW, H: MH, L: ML, R: MR, T: MT, B: MB };
 
 /** The hovered run's final board in the MMR tip: the real cards (frame, stars, Attack / Health badges) at ~68px, the
  *  game card's strip renderer. Memoised on the stored minions array, so moving the crosshair to another point swaps
@@ -135,24 +140,24 @@ function readFocus(): ChartKind {
 }
 
 interface Anchor { x: number; y: number; p: RunPoint & { now?: true }; head: ReactNode }
-interface BigGeo { svg: ReactNode; anchors: Anchor[]; label: string }
+export interface BigGeo { svg: ReactNode; anchors: Anchor[]; label: string; d: Dims }
 
-const placeY = (v: number): number => MT + ((v - 1) / 7) * (MH - MT - MB);
-const xAt = (i: number, n: number): number => (n <= 1 ? ML + (MW - ML - MR) / 2 : ML + (i / (n - 1)) * (MW - ML - MR));
+const placeY = (v: number, d: Dims = D0): number => d.T + ((v - 1) / 7) * (d.H - d.T - d.B);
+const xAt = (i: number, n: number, d: Dims = D0): number => (n <= 1 ? d.L + (d.W - d.L - d.R) / 2 : d.L + (i / (n - 1)) * (d.W - d.L - d.R));
 const ptsLine = (xs: readonly number[], ys: readonly number[]): string => xs.map((x, i) => `${x.toFixed(1)},${ys[i]!.toFixed(1)}`).join(' ');
 const dayText = (ms: number): string => playedOnText(ms).replace(/, \d{4}$/, '');
 const placeHead = (p: RunPoint): ReactNode => <span>{p.place !== null ? ordinalOf(p.place) : 'No placement'}{p.heroId ? `, ${getHero(p.heroId).name}` : ''}</span>;
 
 /** Date labels under any per-game chart: first, middle and last game. */
-function dateTicks(xs: readonly number[], pts: readonly RunPoint[]): ReactNode {
+function dateTicks(xs: readonly number[], pts: readonly RunPoint[], d: Dims = D0): ReactNode {
   if (xs.length === 0) return null;
   const idx = xs.length > 2 ? [0, Math.floor(xs.length / 2), xs.length - 1] : xs.length === 2 ? [0, 1] : [0];
-  return idx.map((i, k) => <text key={k} className="ct-date" x={xs[i]} y={MH - 6} textAnchor={k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}>{dayText(pts[i]!.atMs)}</text>);
+  return idx.map((i, k) => <text key={k} className="ct-date" x={xs[i]} y={d.H - 6} textAnchor={k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}>{dayText(pts[i]!.atMs)}</text>);
 }
 /** A right-hand axis label column (the MMR chart's band names sit there too). */
-const axisLabel = (y: number, t: string, k: string): ReactNode => <text key={k} className="ct-band-l" x={MW - MR + 6} y={y + 4}>{t}</text>;
+const axisLabel = (y: number, t: string, k: string, d: Dims = D0): ReactNode => <text key={k} className="ct-band-l" x={d.W - d.R + 6} y={y + 4}>{t}</text>;
 
-function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): BigGeo | null {
+export function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number, d: Dims = D0): BigGeo | null {
   const rated = pts.filter((p) => p.mmr !== null) as Array<RunPoint & { mmr: number; now?: true }>;
   const lastPt = rated[rated.length - 1];
   // The line ENDS on the live rating the crest prints (owner 2026-10-03): a closing "now" point, not a run.
@@ -161,9 +166,9 @@ function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): B
   const ys = rated.map((p) => p.mmr);
   const lo = Math.max(0, Math.floor((Math.min(...ys) - 1) / POINTS_PER_DIVISION) * POINTS_PER_DIVISION);
   const hi = Math.max(lo + POINTS_PER_DIVISION, Math.ceil((Math.max(...ys) + 1) / POINTS_PER_DIVISION) * POINTS_PER_DIVISION);
-  const ih = MH - MT - MB;
-  const yOf = (v: number): number => MT + (1 - (v - lo) / (hi - lo)) * ih;
-  const xs = rated.map((_, i) => xAt(i, rated.length));
+  const ih = d.H - d.T - d.B;
+  const yOf = (v: number): number => d.T + (1 - (v - lo) / (hi - lo)) * ih;
+  const xs = rated.map((_, i) => xAt(i, rated.length, d));
   const yv = rated.map((p) => yOf(p.mmr));
   const bands: Array<{ y0: number; y1: number; name: string; k: number }> = [];
   let k = 0;
@@ -173,6 +178,18 @@ function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): B
     if (last && last.name === name) last.y0 = yOf(v + POINTS_PER_DIVISION);
     else bands.push({ y0: yOf(v + POINTS_PER_DIVISION), y1: yOf(v), name, k: k++ });
   }
+  // The medal the line ends in is always named, even in a thin band (it went unlabelled for a Diamond player).
+  const nowMedal = medalOf(Math.floor(rated[rated.length - 1]!.mmr / POINTS_PER_DIVISION));
+  // MEDAL MILESTONES (the large chart only): where the line first reaches a new medal, a small flag on the line.
+  const milestones: Array<{ i: number; name: string }> = [];
+  if (d.W >= 500) {
+    let reached = medalOf(Math.floor(rated[0]!.mmr / POINTS_PER_DIVISION));
+    const order = (m: string): number => ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant'].indexOf(m);
+    for (let i = 1; i < rated.length; i++) {
+      const m = medalOf(Math.floor(rated[i]!.mmr / POINTS_PER_DIVISION));
+      if (order(m) > order(reached)) { milestones.push({ i, name: m }); reached = m; }
+    }
+  }
   const ticks: number[] = [];
   for (let v = lo; v <= hi; v += POINTS_PER_DIVISION) ticks.push(v);
   const step = Math.ceil(ticks.length / 5);
@@ -180,7 +197,7 @@ function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): B
   for (let i = 1; i < rated.length; i++) if (rated[i]!.mmr > rated[peak]!.mmr) peak = i;
   const line = ptsLine(xs, yv);
   const n = rated.length;
-  const area = `${xs[0]!.toFixed(1)},${(MH - MB).toFixed(1)} ${line} ${xs[n - 1]!.toFixed(1)},${(MH - MB).toFixed(1)}`;
+  const area = `${xs[0]!.toFixed(1)},${(d.H - d.B).toFixed(1)} ${line} ${xs[n - 1]!.toFixed(1)},${(d.H - d.B).toFixed(1)}`;
   const svg = (
     <>
       <defs>
@@ -191,22 +208,29 @@ function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): B
       </defs>
       {bands.map((b) => (
         <g key={b.name}>
-          <rect className={`ct-band${b.k % 2 ? ' alt' : ''}`} x={ML} y={b.y0} width={MW - ML - MR} height={Math.max(0, b.y1 - b.y0)} />
-          {b.y1 - b.y0 >= 11 && <text className="ct-band-l" x={MW - MR + 6} y={(b.y0 + b.y1) / 2 + 4}>{b.name}</text>}
+          <rect className={`ct-band${b.k % 2 ? ' alt' : ''}`} x={d.L} y={b.y0} width={d.W - d.L - d.R} height={Math.max(0, b.y1 - b.y0)} />
+          {(b.y1 - b.y0 >= 11 || b.name === nowMedal) && <text className={`ct-band-l${b.name === nowMedal ? ' now' : ''}`} x={d.W - d.R + (d.W >= 500 ? 14 : 6)} y={Math.max(d.T + 4, Math.min(d.H - d.B - 2, (b.y0 + b.y1) / 2 + 4))}>{b.name}</text>}
         </g>
       ))}
-      {ticks.filter((_, i) => i % step === 0 || i === ticks.length - 1).map((t) => <line key={t} className="ct-grid" x1={ML} x2={MW - MR} y1={yOf(t)} y2={yOf(t)} />)}
+      {ticks.filter((_, i) => i % step === 0 || i === ticks.length - 1).map((t) => <line key={t} className="ct-grid" x1={d.L} x2={d.W - d.R} y1={yOf(t)} y2={yOf(t)} />)}
       {n > 1 && <polygon className="ct-area" points={area} fill="url(#ct-mmr-fill)" />}
       {n > 1 && <polyline className="ct-glow" points={line} />}
       {n > 1 && <polyline className="ct-line" points={line} />}
+      {milestones.map((m) => (
+        <g key={m.i} className="ct-mile">
+          {/* Below the line: a rising line leaves that side open, and the peak label sits above it. */}
+          <line x1={xs[m.i]} x2={xs[m.i]} y1={yv[m.i]! + 6} y2={Math.min(d.H - d.B - 14, yv[m.i]! + 30)} />
+          <text x={xs[m.i]} y={Math.min(d.H - d.B - 3, yv[m.i]! + 42)} textAnchor="middle">{m.name}</text>
+        </g>
+      ))}
       {n > 1 && (
         <g className="ct-peak">
           <circle cx={xs[peak]} cy={yv[peak]} r="3.5" />
-          <text x={Math.min(xs[peak]!, MW - MR - 50)} y={Math.max(11, yv[peak]! - 7)}>Peak {rated[peak]!.mmr}</text>
+          <text x={Math.min(xs[peak]!, d.W - d.R - 50)} y={Math.max(11, yv[peak]! - 7)}>Peak {rated[peak]!.mmr}</text>
         </g>
       )}
       <circle className="ct-last" cx={xs[n - 1]} cy={yv[n - 1]} r="4.5" />
-      {dateTicks(xs, rated)}
+      {dateTicks(xs, rated, d)}
     </>
   );
   const anchors = rated.map((p, i) => ({
@@ -217,84 +241,85 @@ function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: number): B
       {p.now ? <span>Your rating now</span> : placeHead(p)}
     </>,
   }));
-  return { svg, anchors, label: `MMR after each rated run, latest ${rated[n - 1]!.mmr}` };
+  return { svg, anchors, label: `MMR after each rated run, latest ${rated[n - 1]!.mmr}`, d };
 }
 
-function placeGeo(pts: readonly RunPoint[]): BigGeo | null {
+export function placeGeo(pts: readonly RunPoint[], d: Dims = D0): BigGeo | null {
   const placed = pts.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
   if (placed.length === 0) return null;
-  const xs = placed.map((_, i) => xAt(i, placed.length));
-  const ys = placed.map((p) => placeY(p.place));
-  const roll = rolling(placed.map((p) => p.place)).map(placeY);
-  const w = MW - ML - MR;
+  const xs = placed.map((_, i) => xAt(i, placed.length, d));
+  const ys = placed.map((p) => placeY(p.place, d));
+  const roll = rolling(placed.map((p) => p.place)).map((v) => placeY(v, d));
+  const w = d.W - d.L - d.R;
   const svg = (
     <>
       {/* Placement bands: the win line, top 4 (green) and 5th to 8th (red). */}
-      <rect className="ct-pband top4" x={ML} y={placeY(1) - 4} width={w} height={placeY(4.5) - placeY(1) + 4} />
-      <rect className="ct-pband lost" x={ML} y={placeY(4.5)} width={w} height={placeY(8) - placeY(4.5) + 4} />
-      {[1, 4, 8].map((v) => <line key={v} className="ct-grid" x1={ML} x2={ML + w} y1={placeY(v)} y2={placeY(v)} />)}
-      <line className="ct-ref" x1={ML} x2={ML + w} y1={placeY(4.5)} y2={placeY(4.5)} />
-      {axisLabel(placeY(1), '1st', 'a1')}{axisLabel(placeY(4), '4th', 'a4')}{axisLabel(placeY(8), '8th', 'a8')}
+      <rect className="ct-pband top4" x={d.L} y={placeY(1, d) - 4} width={w} height={placeY(4.5, d) - placeY(1, d) + 4} />
+      <rect className="ct-pband lost" x={d.L} y={placeY(4.5, d)} width={w} height={placeY(8, d) - placeY(4.5, d) + 4} />
+      {[1, 4, 8].map((v) => <line key={v} className="ct-grid" x1={d.L} x2={d.L + w} y1={placeY(v, d)} y2={placeY(v, d)} />)}
+      <line className="ct-ref" x1={d.L} x2={d.L + w} y1={placeY(4.5, d)} y2={placeY(4.5, d)} />
+      {axisLabel(placeY(1, d), '1st', 'a1', d)}{axisLabel(placeY(4, d), '4th', 'a4', d)}{axisLabel(placeY(8, d), '8th', 'a8', d)}
       {placed.map((p, i) => (p.place === 1
         ? <rect key={i} className="ct-pt won" x={xs[i]! - 3.4} y={ys[i]! - 3.4} width="6.8" height="6.8" transform={`rotate(45 ${xs[i]} ${ys[i]})`} />
         : <circle key={i} className={`ct-pt ${p.place <= 4 ? 'top4' : 'lost'}`} cx={xs[i]} cy={ys[i]} r={p.place <= 4 ? 3.2 : 2.8} />))}
       {placed.length > 1 && <polyline className="ct-roll" points={ptsLine(xs, roll)} />}
-      {dateTicks(xs, placed)}
+      {dateTicks(xs, placed, d)}
     </>
   );
-  return { svg, anchors: placed.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{ordinalOf(p.place)}</b>{p.heroId && <span>{getHero(p.heroId).name}</span>}</> })), label: 'Placement of each game, with the last 10 games average' };
+  return { svg, anchors: placed.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{ordinalOf(p.place)}</b>{p.heroId && <span>{getHero(p.heroId).name}</span>}</> })), label: 'Placement of each game, with the last 10 games average', d };
 }
 
-function top4Geo(pts: readonly RunPoint[]): BigGeo | null {
+export function top4Geo(pts: readonly RunPoint[], d: Dims = D0, dots = true, roll = ROLL): BigGeo | null {
   const placed = pts.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
   if (placed.length === 0) return null;
-  const ih = MH - MT - MB;
-  const ty = (v: number): number => MT + (1 - v / 100) * ih;
-  const xs = placed.map((_, i) => xAt(i, placed.length));
-  const roll = rolling(placed.map((p) => (isMatchWin(p.place) ? 100 : 0))).map(ty);
+  const ih = d.H - d.T - d.B;
+  const ty = (v: number): number => d.T + (1 - v / 100) * ih;
+  const xs = placed.map((_, i) => xAt(i, placed.length, d));
+  const rollY = rolling(placed.map((p) => (isMatchWin(p.place) ? 100 : 0)), roll).map(ty);
   const marks = placed.map((p) => (isMatchWin(p.place) ? ty(100) : ty(0)));
   const n = placed.length;
-  const line = ptsLine(xs, roll);
+  const line = ptsLine(xs, rollY);
   const svg = (
     <>
-      {[0, 100].map((v) => <line key={v} className="ct-grid" x1={ML} x2={MW - MR} y1={ty(v)} y2={ty(v)} />)}
-      <line className="ct-ref" x1={ML} x2={MW - MR} y1={ty(50)} y2={ty(50)} />
-      {axisLabel(ty(100), '100%', 'a100')}{axisLabel(ty(50), '50%', 'a50')}{axisLabel(ty(0), '0%', 'a0')}
+      {[0, 100].map((v) => <line key={v} className="ct-grid" x1={d.L} x2={d.W - d.R} y1={ty(v)} y2={ty(v)} />)}
+      <line className="ct-ref" x1={d.L} x2={d.W - d.R} y1={ty(50)} y2={ty(50)} />
+      {axisLabel(ty(100), '100%', 'a100', d)}{axisLabel(ty(50), '50%', 'a50', d)}{axisLabel(ty(0), '0%', 'a0', d)}
       {n > 1 && <polygon className="ct-sarea" points={`${xs[0]},${ty(0)} ${line} ${xs[n - 1]},${ty(0)}`} />}
-      {placed.map((p, i) => <circle key={i} className={`ct-pt ${isMatchWin(p.place) ? 'top4' : 'lost'}`} cx={xs[i]} cy={marks[i]} r="2.4" />)}
+      {dots && placed.map((p, i) => <circle key={i} className={`ct-pt ${isMatchWin(p.place) ? 'top4' : 'lost'}`} cx={xs[i]} cy={marks[i]} r="2.4" />)}
       {n > 1 && <polyline className="ct-roll" points={line} />}
-      {dateTicks(xs, placed)}
+      {dateTicks(xs, placed, d)}
     </>
   );
   return {
     svg,
-    anchors: placed.map((p, i) => ({ x: xs[i]!, y: roll[i]!, p, head: <><b>{isMatchWin(p.place) ? 'Top 4' : 'Not top 4'}</b><span>Last 10: {Math.round(100 - ((roll[i]! - MT) / ih) * 100)}%</span>{placeHead(p)}</> })),
-    label: 'Top 4 rate over the last 10 games',
+    anchors: placed.map((p, i) => ({ x: xs[i]!, y: rollY[i]!, p, head: <><b>{isMatchWin(p.place) ? 'Top 4' : 'Not top 4'}</b><span>Last {roll}: {Math.round(100 - ((rollY[i]! - d.T) / ih) * 100)}%</span>{placeHead(p)}</> })),
+    label: `Top 4 rate over the last ${roll} games`,
+    d,
   };
 }
 
-function apmGeo(pts: readonly RunPoint[]): BigGeo | null {
+export function apmGeo(pts: readonly RunPoint[], d: Dims = D0): BigGeo | null {
   const withApm = pts.filter((p) => p.apm !== null) as Array<RunPoint & { apm: number }>;
   if (withApm.length === 0) return null;
   const hi = Math.max(1, Math.ceil(Math.max(...withApm.map((p) => p.apm)) * 1.15 * 2) / 2);
-  const ih = MH - MT - MB;
-  const ay = (v: number): number => MT + (1 - v / hi) * ih;
-  const xs = withApm.map((_, i) => xAt(i, withApm.length));
+  const ih = d.H - d.T - d.B;
+  const ay = (v: number): number => d.T + (1 - v / hi) * ih;
+  const xs = withApm.map((_, i) => xAt(i, withApm.length, d));
   const ys = withApm.map((p) => ay(p.apm));
   const roll = rolling(withApm.map((p) => p.apm)).map(ay);
   const svg = (
     <>
-      {[0, hi / 2, hi].map((v, k) => <line key={k} className="ct-grid" x1={ML} x2={MW - MR} y1={ay(v)} y2={ay(v)} />)}
-      {axisLabel(ay(hi), hi.toFixed(1), 'ah')}{axisLabel(ay(hi / 2), (hi / 2).toFixed(1), 'am')}{axisLabel(ay(0), '0', 'a0')}
+      {[0, hi / 2, hi].map((v, k) => <line key={k} className="ct-grid" x1={d.L} x2={d.W - d.R} y1={ay(v)} y2={ay(v)} />)}
+      {axisLabel(ay(hi), hi.toFixed(1), 'ah', d)}{axisLabel(ay(hi / 2), (hi / 2).toFixed(1), 'am', d)}{axisLabel(ay(0), '0', 'a0', d)}
       {withApm.map((p, i) => <circle key={i} className="ct-pt faint" cx={xs[i]} cy={ys[i]} r="2.4" />)}
       {withApm.length > 1 && <polyline className="ct-roll" points={ptsLine(xs, roll)} />}
-      {dateTicks(xs, withApm)}
+      {dateTicks(xs, withApm, d)}
     </>
   );
-  return { svg, anchors: withApm.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{p.apm.toFixed(1)} APM</b>{placeHead(p)}</> })), label: 'Actions per minute in each game' };
+  return { svg, anchors: withApm.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{p.apm.toFixed(1)} APM</b>{placeHead(p)}</> })), label: 'Actions per minute in each game', d };
 }
 
-function gamesGeo(pts: readonly RunPoint[], window_: TrendWindow, nowMs: number): BigGeo | null {
+export function gamesGeo(pts: readonly RunPoint[], window_: TrendWindow, nowMs: number, d: Dims = D0): BigGeo | null {
   if (pts.length === 0) return null;
   const span = window_ === 'all' ? Math.max(1, Math.ceil((nowMs - pts[0]!.atMs) / DAY)) : window_;
   const days = Math.min(span, 30);
@@ -302,38 +327,38 @@ function gamesGeo(pts: readonly RunPoint[], window_: TrendWindow, nowMs: number)
   const per: Array<RunPoint[]> = Array.from({ length: days }, () => []);
   for (const p of pts) { const d = Math.floor((p.atMs - start) / DAY); if (d >= 0 && d < days) per[d]!.push(p); }
   const hi = Math.max(1, ...per.map((g) => g.length));
-  const w = MW - ML - MR, ih = MH - MT - MB;
+  const w = d.W - d.L - d.R, ih = d.H - d.T - d.B;
   const bw = w / days;
   const svg = (
     <>
-      <line className="ct-grid" x1={ML} x2={ML + w} y1={MT + ih} y2={MT + ih} />
-      {axisLabel(MT, `${hi} a day`, 'ahi')}
+      <line className="ct-grid" x1={d.L} x2={d.L + w} y1={d.T + ih} y2={d.T + ih} />
+      {axisLabel(d.T, `${hi} a day`, 'ahi', d)}
       {per.map((g, i) => {
         if (g.length === 0) return null;
         const h = (g.length / hi) * (ih - 10);
-        const x = ML + i * bw;
+        const x = d.L + i * bw;
         return (
           <g key={i}>
-            <rect className="ct-bar" x={x + 1} y={MT + ih - h} width={Math.max(1.5, bw - 2)} height={h} rx="1.5" />
-            {bw >= 9 && <text className="ct-barlabel" x={x + bw / 2} y={MT + ih - h - 3} textAnchor="middle">{g.length}</text>}
+            <rect className="ct-bar" x={x + 1} y={d.T + ih - h} width={Math.max(1.5, bw - 2)} height={h} rx="1.5" />
+            {bw >= 9 && <text className="ct-barlabel" x={x + bw / 2} y={d.T + ih - h - 3} textAnchor="middle">{g.length}</text>}
           </g>
         );
       })}
-      <text className="ct-date" x={ML} y={MH - 6} textAnchor="start">{dayText(start + DAY / 2)}</text>
-      <text className="ct-date" x={ML + w} y={MH - 6} textAnchor="end">{dayText(nowMs)}</text>
+      <text className="ct-date" x={d.L} y={d.H - 6} textAnchor="start">{dayText(start + DAY / 2)}</text>
+      <text className="ct-date" x={d.L + w} y={d.H - 6} textAnchor="end">{dayText(nowMs)}</text>
     </>
   );
   const anchors: Anchor[] = [];
   per.forEach((g, i) => {
     if (g.length === 0) return;
     const last = g[g.length - 1]!;
-    anchors.push({ x: ML + i * bw + bw / 2, y: MT + ih - (g.length / hi) * (ih - 10), p: last, head: <><b>{g.length} {g.length === 1 ? 'game' : 'games'}</b><span>{dayText(last.atMs)}. The last one: </span>{placeHead(last)}</> });
+    anchors.push({ x: d.L + i * bw + bw / 2, y: d.T + ih - (g.length / hi) * (ih - 10), p: last, head: <><b>{g.length} {g.length === 1 ? 'game' : 'games'}</b><span>{dayText(last.atMs)}. The last one: </span>{placeHead(last)}</> });
   });
-  return { svg, anchors, label: 'Games played each day' };
+  return { svg, anchors, label: 'Games played each day', d };
 }
 
 /** The big chart: a memoised static SVG + cached anchors; the crosshair snaps to the nearest anchor by x. */
-function BigChart({ geo, own, kind }: { geo: BigGeo | null; own: boolean; kind: ChartKind }) {
+export function BigChart({ geo, own, kind, emptyText }: { geo: BigGeo | null; own: boolean; kind: ChartKind; emptyText?: string }) {
   const showOpp = useShowOpponentCosmetics();
   const wrap = useRef<HTMLDivElement>(null);
   const rect = useRef<{ left: number; width: number } | null>(null);
@@ -366,14 +391,15 @@ function BigChart({ geo, own, kind }: { geo: BigGeo | null; own: boolean; kind: 
     window.addEventListener('pointerdown', onDown, true);
     return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); };
   }, [pin]);
-  if (!geo || geo.anchors.length === 0) return <div className="ct-empty">{kind === 'mmr' ? 'No rated runs in this window' : 'No games in this window'}</div>;
+  if (!geo || geo.anchors.length === 0) return <div className="ct-empty">{emptyText ?? (kind === 'mmr' ? 'No rated runs in this window' : 'No games in this window')}</div>;
+  const d = geo.d;
   const shown = pin ?? hover;
   const h = shown === null ? null : geo.anchors[shown] ?? null;
   const pinned = pin !== null;
   const onMove = (e: React.PointerEvent): void => {
     if (!rect.current && wrap.current) { const r = wrap.current.getBoundingClientRect(); rect.current = { left: r.left, width: r.width }; stageRect.current = rectToStage(r); }
     const r = rect.current; if (!r) return;
-    const x = ((e.clientX - r.left) / r.width) * MW;
+    const x = ((e.clientX - r.left) / r.width) * d.W;
     let best = 0;
     for (let i = 1; i < geo.anchors.length; i++) if (Math.abs(geo.anchors[i]!.x - x) < Math.abs(geo.anchors[best]!.x - x)) best = i;
     if (best !== hover) setHover(best);
@@ -381,9 +407,9 @@ function BigChart({ geo, own, kind }: { geo: BigGeo | null; own: boolean; kind: 
   const onClick = (): void => { if (hover === null) return; setPin((p) => (p === hover ? null : hover)); };
   return (
     <div className="ct-mmr" ref={wrap} onPointerEnter={() => { rect.current = null; stageRect.current = null; }} onPointerMove={onMove} onPointerLeave={() => setHover(null)} onClick={onClick}>
-      <svg viewBox={`0 0 ${MW} ${MH}`} role="img" aria-label={geo.label}>
+      <svg viewBox={`0 0 ${d.W} ${d.H}`} role="img" aria-label={geo.label}>
         {geo.svg}
-        {h && <line className="ct-cross" x1={h.x} x2={h.x} y1={MT} y2={MH - MB} />}
+        {h && <line className="ct-cross" x1={h.x} x2={h.x} y1={d.T} y2={d.H - d.B} />}
         {h && <circle className="ct-hot" cx={h.x} cy={h.y} r="5" />}
       </svg>
       {h && stageRect.current && (() => {
@@ -391,8 +417,8 @@ function BigChart({ geo, own, kind }: { geo: BigGeo | null; own: boolean; kind: 
         // seated above the point (below when there is no room), clamped inside the stage on every side.
         const sr = stageRect.current;
         const vp = stageViewport();
-        const ax = sr.left + (h.x / MW) * sr.width;
-        const ay = sr.top + (h.y / MH) * sr.height;
+        const ax = sr.left + (h.x / d.W) * sr.width;
+        const ay = sr.top + (h.y / d.H) * sr.height;
         const board = !!h.p.minions && h.p.minions.length > 0;
         const showBoard = board && !pinned && rested === hover;
         const w = board || pinned ? TIP_W : 220;
@@ -438,9 +464,18 @@ const syOf = (lo: number, hi: number, invert = false) => (v: number): number => 
 };
 const poly = (ys: readonly number[], y: (v: number) => number): string => ys.map((v, i) => `${sx(i, ys.length).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
 
-/** `allBig` (the party home, owner 2026-11-06: "instead of having a view to click on to make it interactable, make them
- *  all interactable make each one bigger"): every chart is a full hover chart in its own panel; no focus swap. */
-export function TrendsBody({ runs, window_, nowMs, live, own = true, allBig = false }: { runs: readonly CareerRun[]; window_: TrendWindow; nowMs: number; live: number | null; own?: boolean; allBig?: boolean }) {
+/** `allBig` (the party home): the Trends DASHBOARD (careerTrendsDash.tsx, owner 2026-12-01: "make this trends screen a AAA
+ *  experience"), which replaced the five equal hover charts of 2026-11-06. `art` paints hero portraits, `onOpenRun` opens a
+ *  recent game in Match History and `onWindow` lets an empty window jump to All time. The old page keeps the focus layout. */
+export function TrendsBody({ runs, window_, nowMs, live, own = true, allBig = false, art, onOpenRun, onWindow }: {
+  runs: readonly CareerRun[]; window_: TrendWindow; nowMs: number; live: number | null; own?: boolean; allBig?: boolean;
+  art?: (heroId: string) => string | undefined; onOpenRun?: (runId: number) => void; onWindow?: (w: TrendWindow) => void;
+}) {
+  if (allBig) return <TrendsDashboard runs={runs} window_={window_} nowMs={nowMs} live={live} own={own} art={art} onOpenRun={onOpenRun} onWindow={onWindow} />;
+  return <TrendsFocus runs={runs} window_={window_} nowMs={nowMs} live={live} own={own} />;
+}
+
+function TrendsFocus({ runs, window_, nowMs, live, own }: { runs: readonly CareerRun[]; window_: TrendWindow; nowMs: number; live: number | null; own: boolean }) {
   const { cur, prev } = useMemo(() => trendRuns(runs, window_, nowMs), [runs, window_, nowMs]);
   const f = useMemo(() => trendFigures(cur, prev), [cur, prev]);
   const [focus, setFocusState] = useState<ChartKind>(readFocus);
@@ -449,10 +484,6 @@ export function TrendsBody({ runs, window_, nowMs, live, own = true, allBig = fa
   const geo = useMemo<BigGeo | null>(() => (
     focus === 'mmr' ? mmrGeo(cur, live, nowMs) : focus === 'place' ? placeGeo(cur) : focus === 'top4' ? top4Geo(cur) : focus === 'apm' ? apmGeo(cur) : gamesGeo(cur, window_, nowMs)
   ), [focus, cur, live, nowMs, window_]);
-  // Every chart's geometry for the all-big layout (built only there, once per range / data change).
-  const geos = useMemo<Record<ChartKind, BigGeo | null> | null>(() => (allBig
-    ? { mmr: mmrGeo(cur, live, nowMs), place: placeGeo(cur), top4: top4Geo(cur), apm: apmGeo(cur), games: gamesGeo(cur, window_, nowMs) }
-    : null), [allBig, cur, live, nowMs, window_]);
   const placed = cur.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
   const places = placed.map((p) => p.place);
   const top4 = rolling(places.map((p) => (isMatchWin(p) ? 100 : 0)));
@@ -515,26 +546,6 @@ export function TrendsBody({ runs, window_, nowMs, live, own = true, allBig = fa
     const bw = (SW - 2 * SP) / days;
     return per.map((n, i) => n > 0 && <rect key={i} className="ct-bar" x={SP + i * bw + 0.5} y={SH - SP - (n / hi) * (SH - 2 * SP)} width={Math.max(1, bw - 1)} height={(n / hi) * (SH - 2 * SP)} rx="1" />);
   };
-  const legend = (
-    <div className="ct-legend" aria-hidden="true">
-      <span><i className="ct-key won" />1st</span><span><i className="ct-key top4" />Top 4</span><span><i className="ct-key lost" />5th to 8th</span><span><i className="ct-key roll" />Last {ROLL} games</span>
-    </div>
-  );
-  if (geos) {
-    return (
-      <>
-        <div className="ct-allgrid">
-          {CHART_KINDS.map((k) => (
-            <div key={k} className="ct-panel" data-kind={k}>
-              <div className="ct-mmr-head"><span className="cv2-trend-title">{CHART_NAME[k]}</span><span className="cv2-trend-avg">{value[k]}</span>{k !== 'mmr' && <span className="ct-focus-d">{delta[k]}</span>}</div>
-              <BigChart geo={geos[k]} own={own} kind={k} />
-            </div>
-          ))}
-        </div>
-        {legend}
-      </>
-    );
-  }
   return (
     <>
       <div className="ct-mmr-head"><span className="cv2-trend-title">{CHART_NAME[focus]}</span><span className="cv2-trend-avg">{value[focus]}</span>{focus !== 'mmr' && <span className="ct-focus-d">{delta[focus]}</span>}</div>

@@ -47,6 +47,21 @@ Owner decisions 2026-12-02 (Parts 3 and 4 of the Unranked / Aether Cup project).
   always, from your live pick; others through "Show opponent cosmetics", like every other screen; no portrait = no art,
   never a stand-in hero). The name is larger and the equipped title (`TitleBadge`) sits under it; the hero line is gone.
   The standings read already returned `avatar` and `titleId`; the DEV sample now fills both.
+- Round 5 ("6/10, continue iterating until it is AAA quality"; a self-critique loop of 3 shoot / rate / fix passes):
+  - compact rows (58u, 64u on the podium) on a light plate with a hairline, no full borders; the hierarchy is type:
+    Points is the hero number (26u gold), Games small and muted;
+  - a crisp 40u circular portrait beside the name; the portrait art is masked into a fixed zone between the name and
+    the numbers, at 30% (never under text);
+  - places 1 to 3 wear gold / silver / bronze numerals, a metal edge and a warm wash (ties share them);
+  - no per-row prize chip: the band bracket now sits in the page MARGIN (the Cup page's scroll box reaches 150u further
+    left and pads back) with the band name + prize `position: sticky` inside it, so the label stays in view mid-band;
+    on a phone the bracket takes a slim lane inside the list instead;
+  - your row breathes (opacity of a static inset shadow, kwglow) and, while it is off screen, a bar pinned to the foot
+    of the view shows your standing; pressing it smooth-scrolls to your row (one IntersectionObserver, no layout reads);
+  - the banner gains a live 1 s countdown (only that span re-renders) and a thin week-progress bar (transform scaleX);
+  - entrances: rows rise in 180 ms with a 10 to 16 ms stagger on the first dozen.
+  - Bug found on the way: the title badge reused the banner's `.cupb-title` class (a flex column), which stacked a
+    themed title's star / seal above its text. The row badge is `.cupb-rowtitle` now.
 - Motion: one-shot entrances; the crystal's float and the plate's light sweep are transform / opacity loops (the test
   pins every looped keyframe to those two properties).
 

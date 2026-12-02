@@ -54,3 +54,12 @@ export function nudgeText(s: CupStandings): string {
 
 /** The scoring rule, behind the banner's one info mark (owner round 2: no explainer text on the page itself). */
 export const CUP_RULE_TIP = 'Ranked and Unranked games count. 1st scores 3 points, 2nd to 4th score 1. Ties share the higher rank.';
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+/** The banner's live countdown: "5d 10:12:05", or "10:12:05" in the last day. Never negative. */
+export function clockText(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(t / 86_400), h = Math.floor((t % 86_400) / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  const hms = `${pad2(h)}:${pad2(m)}:${pad2(sec)}`;
+  return d > 0 ? `${d}d ${hms}` : hms;
+}

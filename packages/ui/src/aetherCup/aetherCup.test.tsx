@@ -87,11 +87,11 @@ describe('the Leaderboard section (R-CUP-05)', () => {
     putSocial(CUP_KEY, s);
     const m = mount(<CupStandings myId={null} showOpp={false} />);
     const groups = [...m.container.querySelectorAll('.cupb-group')];
-    const tags = groups.map((g) => g.querySelector('.cupb-tag .cup-bandname')?.textContent);
+    const tags = groups.map((g) => g.querySelector('.cupb-tag .cupb-tagname')?.textContent);
     expect(tags.slice(0, 3)).toEqual(['Top 1%', 'Top 10%', 'Top 25%']);
     // Every row sits inside the group of its own band (the bracket spans exactly its rows).
     for (const g of groups) {
-      const label = g.querySelector('.cupb-tag .cup-bandname')!.textContent;
+      const label = g.querySelector('.cupb-tag .cupb-tagname')!.textContent;
       for (const row of g.querySelectorAll('.cupb-row')) {
         const r = s.rows.find((x) => String(x.rank) === row.getAttribute('data-rank'))!;
         expect(s.bands.find((b) => b.id === r.bandId)!.topPercent >= 100 ? 'Every player' : `Top ${s.bands.find((b) => b.id === r.bandId)!.topPercent}%`).toBe(label);
@@ -102,9 +102,12 @@ describe('the Leaderboard section (R-CUP-05)', () => {
     // Owner round 4: the player's chosen portrait is the row art (yours always), the title sits under the name, and no
     // hero name line remains.
     const me = m.container.querySelector('.cupb-row.me')!;
-    expect(me.querySelector('img.cupb-portrait')).not.toBeNull();
+    expect(me.querySelector('.cupb-face img')).not.toBeNull();
     expect(m.container.querySelectorAll('.cupb-row .phk-rowsub').length).toBe(0);
     expect(m.container.querySelectorAll('.cupb-row .cupb-name').length).toBe(s.rows.length);
+    // The podium: ranks 1 to 3 wear their metal (ties share it); no row repeats the band's prize chip.
+    expect(m.container.querySelectorAll('.cupb-row.p1').length).toBe(s.rows.filter((r) => r.rank === 1).length);
+    expect(m.container.querySelectorAll('.cupb-row .cup-prize').length).toBe(0);
     expect(m.container.querySelectorAll('.cupb-step, .cupb-divider').length).toBe(0);
     const text = m.container.textContent ?? '';
     expect(text).not.toMatch(/Last week|Ties share|Every Ranked and Unranked|Prizes pay/);
@@ -117,7 +120,7 @@ describe('the Leaderboard section (R-CUP-05)', () => {
     const s = standings();
     putSocial(CUP_KEY, { ...s, rows: s.rows.slice(0, 10).map((r) => ({ ...r, userId: `x${r.rank}-${r.author}` })) });
     const m = mount(<CupStandings myId="someone" showOpp={false} />);
-    expect(m.container.querySelector('.cupb-pin .cupb-row.me')!.textContent).toContain('You');
+    expect(m.container.querySelector('.cupb-pin')!.textContent).toContain('You');
     m.unmount();
   });
 });
@@ -132,6 +135,7 @@ describe('UI rules', () => {
     const looped = [...css.matchAll(/animation:\s*([a-z-]+)[^;]*infinite/g)].map((x) => x[1]!);
     expect(looped.length).toBeGreaterThan(0);
     for (const name of looped) {
+      if (name === 'kwglow') continue; // the shared opacity-only glow (styles.css)
       const body = css.match(new RegExp(`@keyframes ${name} \\{([^@]*?)\\}\\s*(?:@|$|\\n)`, 's'))?.[1] ?? '';
       expect(body.length).toBeGreaterThan(0);
       for (const prop of body.matchAll(/([a-z-]+)\s*:/g)) expect(['transform', 'opacity']).toContain(prop[1]);

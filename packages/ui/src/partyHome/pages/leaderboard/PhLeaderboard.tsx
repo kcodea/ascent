@@ -287,7 +287,7 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
       <MenuSidebar current="rankings" />
       <PhPage
         wide
-        className="phl-pg"
+        className={cup ? "phl-pg cup" : "phl-pg"}
         eyebrow={cup ? 'Weekly' : 'Season ranked'}
         title="Leaderboard"
         tabs={<PhTabs tabs={[{ id: 'ranked', label: 'Ranked' }, { id: 'cup', label: 'Aether Cup' }]} value={cup ? 'cup' : 'ranked'} onChange={(t) => p.onBoard(t === 'cup' ? 'cup' : 'solo')} label="Leaderboard" />}

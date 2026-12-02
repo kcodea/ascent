@@ -18780,11 +18780,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Leaderboard has two sections: Ranked (Solo and Duos) and the Aether Cup standings',
     statement:
       'The Leaderboard\'s tabs are Ranked and Aether Cup. Ranked holds the Solo and Duos boards, picked beside the count. Aether Cup '
-      + 'shows a banner (the Cup, the week\'s dates, the time left, your points, rank and prize band; the scoring rule behind one info '
-      + 'mark) over ONE continuous full-width list of the standings. Each row is the Recent Games history row (the plate, the '
-      + 'player\'s chosen portrait fading across it, the band edge), the name large with the player\'s title under it. A thin bracket just outside the rows\' left edge spans each '
-      + 'prize band, and the band\'s name and Aether prize ride its first row. Your row is lit, or pinned at the foot when it is '
-      + 'below the rows shown. No other text.',
+      + 'shows a banner (the Cup, the week\'s dates, a live countdown, a week-progress bar, your points, rank and prize band; the '
+      + 'scoring rule behind one info mark) over ONE continuous full-width list of compact rows: the rank (places 1 to 3 in gold, '
+      + 'silver and bronze, ties sharing them), a small circular portrait, the name with the player\'s title under it, their chosen '
+      + 'portrait as soft art in a zone clear of the text, then Points (the large number) and Games. A bracket in the page margin '
+      + 'spans each prize band, its name and Aether prize staying in view while the band scrolls. Your row is lit, and while it '
+      + 'is off screen your standing is pinned at the foot of the view; pressing it scrolls to your row. No other text.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

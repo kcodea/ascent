@@ -91,7 +91,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   Reference Art/flatcrown.png): `frames/gilded-flat.webp`, drawn on the same template as `frames/gilded.webp` but with
   a flat base ending 13px higher, so it is moved down 13px to rest where the old band did. Only the card badge (Card.tsx
   and its tuner) uses it; the Compendium toggle and the 1st-place menu icon keep the old crown. Owner: "shift slightly
-  right to be centered with the tier plate": the Gilded Badge `dx` default 78 -> 80 ref px (78 put its centre 0.0063
+  right to be centered with the tier plate": the Gilded Badge `dx` default 78 -> 80, then 79 ("move crown 1px left") ref px (78 put its centre 0.0063
   card widths left of the card's centre line, where the tier shield sits).
 
 ## Still open

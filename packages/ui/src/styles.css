@@ -1701,13 +1701,38 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
 }
 .tvbwrap .tvb-pips.on { display: block; }
 /* LIT PIPS GLOW (owner 2026-12-02): a soft halo hugging each lit pip's own shape. The pip art is the lit arc itself, so a
-   drop-shadow of its alpha glows every segment and nothing else. STATIC (never animated): one paint, no loop. The
-   colour runs DEEP blue hugging the pip, fading out to a LIGHTER blue (owner 2026-12-02): the tight deep shadow goes
-   first, then the wide light one, which (filters chain) haloes the deep one too. Size/strength are the 🍺 tuner's
-   "Lit pips" dials (fallbacks mirror DEFAULTS). */
-.tvbwrap .tvb-pips.on {
+   drop-shadow of its alpha glows every segment and nothing else. The colour runs DEEP blue hugging the pip, fading out
+   to a LIGHTER blue: the tight deep shadow goes first, then the wide light one, which (filters chain) haloes the deep
+   one too. Size/strength/flicker are the 🍺 tuner's "Lit pips" dials (fallbacks mirror DEFAULTS).
+   PER-PIP FLICKER: TavernUpButton renders one copy of the lit arc per pip, UNDER the arc art (z2 < the arc's z3), each
+   masked to its own slice of the arc (pip k of n, soft-edged), so each pip's halo flickers on its own clock. The
+   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md). */
+.tvbwrap .tvb-pipglow {
+  position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; height: auto;
+  transform: translateX(-50%);
   filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
           drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
+  --soft: calc(18% / var(--n));
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  /* A mask clips everything outside the element's box, and the halo spills past the arc art. So the copy carries a
+     transparent PADDING ring wide enough for the halo (the top is cancelled by an equal negative margin; sideways, translateX(-50%) of the padded box keeps it centred):
+     the masked box then includes the halo. The end slices' --a/--b run past 0%/100% (set inline) so nothing is cut. */
+  box-sizing: content-box;
+  padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
+  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.tvbwrap.maxed .tvb-pipglow { display: none; }
+@keyframes tvbpipflicker {
+  0%, 100% { opacity: 1; }
+  13% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.6); }
+  21% { opacity: 1; }
+  47% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.35); }
+  58% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2)); }
+  66% { opacity: 1; }
+  84% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.5); }
 }
 /* The GEM GLOW — a circular halo hugging the gem. NOT the diamond's drop-shadow-of-the-art construction:
    a drop-shadow halo is CLIPPED at its element box (and the mask coverage ends there too), so any real blur

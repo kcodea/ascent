@@ -15,7 +15,7 @@ import { useGame } from './store'; // `useGame.getState()` — read the live han
 import { pixiFx } from './pixiFx';
 import { sfx, setSkipTurboAudio, endSkipTurboAudio } from './sfx';
 import { getChoreoConfig } from './choreo/choreoConfig';
-import { applyFloatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
+import { applyFloatSpeed, liveCombatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
 import { tagAnimClass } from './choreo/channels/duosHandoffTiming';
 import { buildAuthoredTimeline, getCombatRampConfig, rampSpeed } from './combatRampConfig';
 import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './skipTurbo';
@@ -198,6 +198,8 @@ export interface UnitFrame {
    *  board doesn't reflow into the gap until the effect finishes. Set by `computeFrame`'s damage-source
    *  retention; never on a live unit. */
   ghost?: boolean;
+  /** A ghost released on this beat: kept one more beat, invisible, while its slot CLOSES (R-COMBAT-GHOST-CLOSE-01). */
+  ghostLeaving?: true;
   golden: boolean;
   /** Live summon-buff bonus (Kennelmaster) — climbs via `improve` events mid-fight. */
   summonBonus: number;
@@ -240,6 +242,8 @@ export interface UnitFrame {
   seedEchoes?: number;
   /** The triggers it carries beyond its print (the snapshot's `grantedTriggers`, by reference), for the medallion. */
   grantedTriggers?: MinionSnapshot['grantedTriggers'];
+  /** Its grafted / copied summon Echoes (the snapshot's `grantedEchoSummons`, by reference), for the text (R-TEXT-GRANTED-ECHO-01). */
+  grantedEchoSummons?: MinionSnapshot['grantedEchoSummons'];
   /** Hatcher (Set 3, 2026-10-15): its Whisper's tier progression, from the snapshot (display-only). */
   whisperTick?: number;
   /** Set 3 Whispers: this unit's SIDE's per-Whisper improvement as the fight has raised it so far (a combat Runebind),
@@ -319,6 +323,7 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   grantedRallyShout: s.grantedRallyShout, // Auctioneer × War: the combat card prints the granted Rally
   seedEchoes: s.seedEchoes, // Seed (Set 3): the Drake Pup Echo stacks print in combat too
   grantedTriggers: s.grantedTriggers, // granted triggers beyond the print: the medallion shows them (R-MEDAL-GRANTED-01)
+  grantedEchoSummons: s.grantedEchoSummons, // a Runic Beetle's grafted Echo prints in combat too (R-TEXT-GRANTED-ECHO-01)
   whisperTick: s.whisperTick, // Hatcher: its Whisper's tier prints in combat too
   riseTint: s.riseTint, // Risen × War: the Undying target's Rise is red from the first frame
   ...(s.linked ? { linked: true as const } : {}), // Cindy × Bonds: the combat card prints "Linked"
@@ -458,6 +463,8 @@ function foeHandMinions(): readonly HandCardLike[] {
  * no frame already handed out ever changes.
  */
 interface FrameFold {
+  /** The log being folded (set by the folder): per-fight lookups such as `riseLeftTokens` read it. */
+  log?: CombatEvent[];
   player: UnitFrame[];
   enemy: UnitFrame[];
   // ASHEN HEIR banks a dying Imp's MAX Health, not the 0 it has left after the killing blow — so the replay
@@ -754,7 +761,14 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     const arr = e.side === 'player' ? player : enemy;
     const arrived = fromSnap(e.minion);
     if (arrived.minionQuestProgress !== undefined) arrived.minionQuestStopped = true; // QUEST: a summoned copy does not track
-    arr.splice(Math.min(e.index, arr.length), 0, arrived);
+    // A token a dead RISE body summons goes to its LEFT: the body returns to the token's right (the `reborn` re-slot
+    // below), so placing the token there now means the held slot and the return never swap places (combat
+    // smoothness 2026-12-01: two minions visibly swapped in one frame).
+    const lefts = e.source && risePending.has(e.source) ? riseLeftTokens(f.log ?? []) : null;
+    let riser = lefts?.has(e.minion.uid) ? arr.findIndex((x) => x.uid === e.source) : -1;
+    // newest leftmost, as the sim stacks them: in front of the tokens already placed on the body's left
+    while (riser > 0 && lefts!.has(arr[riser - 1]!.uid)) riser--;
+    arr.splice(riser >= 0 ? riser : Math.min(e.index, arr.length), 0, arrived);
     maxHp.set(e.minion.uid, e.minion.health);
     // A SUMMONED body's Avenge counts from its own arrival (rule R-AVWIN-01 "Late entry starts at zero"): the
     // sim stamps `avengeBaseline = deaths[side]` in `placeSummon`, AFTER the death that summoned it was
@@ -787,11 +801,122 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
 }
 
 /**
+ * A DEATH THAT ENDS IN A SUMMON NEVER CLOSES ITS SLOT (owner ruling 2026-12-01, R-COMBAT-SLOT-HOLD-01: "there should
+ * never be a closing animation on an event that ultimately results in summoning a minion except for cleave"). Mike's
+ * report was the shape: the Echo minion dies, the warband holds the opening, closes it just before the summon, then
+ * the summon snaps it back open.
+ *
+ * Every non-Rise death whose body later SOURCES a summon (a Deathrattle / Echo summon names the dying body as
+ * `source`, and lands beside it) maps to that first summon. The body's slot is then held — its death fades in place
+ * (`holdslot`), its invisible ghost keeps the width — until that summon lands and takes the slot over in place
+ * (`summoned inslot`). Later summons from the same death genuinely add bodies and open their own slots. Built once
+ * per fight log.
+ */
+/** How long (ms at 1x) a dying body's SLOT keeps closing, mirroring styles.css: the collapse's delay + its length.
+ *  0 = its slot does not close (a Rise fade, a held slot): nothing to wait for. R-COMBAT-ANIM-LIFETIME-01. */
+export function dyingCollapseMs(cls: string): number {
+  const c = cls.split(' ');
+  if (c.includes('rising') || c.includes('holdslot') || c.includes('holdecho')) return 0;
+  if (c.includes('dr')) return (c.includes('returning') ? 720 : 380) + 320;
+  if (c.includes('returning')) return 480 + 320;
+  return 140 + 320; // --death-hold + --death-dur
+}
+/** The entrance token an anim class carries (kept through later beats until it has played), or null. */
+export function entranceToken(cls: string): string | null {
+  const c = cls.split(' ');
+  if (c.includes('summoned')) return c.includes('inslot') ? 'summoned inslot' : 'summoned';
+  if (c.includes('reborn')) return cls.slice(cls.indexOf('reborn'));
+  return null;
+}
+/** How long an entrance plays (ms): a summon is speed-true (0.34s), a Rise pop is 0.7s, a Rebirth re-form 0.9s. */
+export function entranceMs(tok: string, spd: number): number {
+  if (tok.startsWith('summoned')) return 340 / spd;
+  if (tok.includes('rebirthing')) return 900 / spd;
+  return 700;
+}
+/** The tokens a dead RISE body summons that it later returns BESIDE: its `reborn` re-slots it right of `after`, so
+ *  `after` and every summon it sourced after `after` go to its left, in the sim's order (newest leftmost); earlier
+ *  ones, and a hand summon anchored on the body afterwards, keep the sim's place. Per fight, memoised. */
+const riseLeftMemo = new WeakMap<CombatEvent[], Set<string>>();
+function riseLeftTokens(events: CombatEvent[]): Set<string> {
+  let s = riseLeftMemo.get(events);
+  if (s) return s;
+  s = new Set();
+  const since = new Map<string, string[]>(); // dead rising body -> summons it sourced since its death
+  for (const e of events) {
+    if (e.type === 'death' && e.rise) since.set(e.target, []);
+    else if (e.type === 'summon' && e.source && since.has(e.source)) since.get(e.source)!.push(e.minion.uid);
+    else if (e.type === 'reborn') {
+      const list = since.get(e.target);
+      since.delete(e.target);
+      if (!list || !e.after) continue;
+      const k = list.indexOf(e.after);
+      // The sim stacks each token just right of the body (newest nearest), then returns the body right of `after`: so
+      // `after` and every token summoned after it end on the body's left, newest leftmost.
+      if (k >= 0) for (const uid of list.slice(k)) s.add(uid);
+    }
+  }
+  riseLeftMemo.set(events, s);
+  return s;
+}
+/** uid -> the index of the LAST damage it sources in the log (per fight, memoised). */
+const lastDealtMemo = new WeakMap<CombatEvent[], Map<string, number>>();
+function lastDealtOf(events: CombatEvent[]): Map<string, number> {
+  let m = lastDealtMemo.get(events);
+  if (m) return m;
+  m = new Map();
+  for (let i = 0; i < events.length; i++) { const e = events[i]!; if (e.type === 'dmg' && typeof e.source === 'string') m.set(e.source, i); }
+  lastDealtMemo.set(events, m);
+  return m;
+}
+export interface SlotSummon { death: number; summon: number }
+const slotSummonMemo = new WeakMap<CombatEvent[], Map<string, SlotSummon>>();
+export function slotSummonsOf(events: CombatEvent[]): Map<string, SlotSummon> {
+  const hit = slotSummonMemo.get(events);
+  if (hit) return hit;
+  const out = new Map<string, SlotSummon>();
+  const pending = new Map<string, number>(); // dead uid -> its death index, awaiting the summon it sources
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]!;
+    if (e.type === 'death' && !e.rise) pending.set(e.target, i);
+    else if (e.type === 'reborn') pending.delete(e.target);
+    else if (e.type === 'summon' && e.source && pending.has(e.source)) {
+      out.set(e.source, { death: pending.get(e.source)!, summon: i });
+      pending.delete(e.source);
+    }
+  }
+  slotSummonMemo.set(events, out);
+  return out;
+}
+/** …except a CLEAVE kill (the same ruling): a death whose killing blow came from a Cleave attacker closes as before. */
+export function killedByCleave(events: CombatEvent[], deathIdx: number, victim: string, cleaves: (uid: string) => boolean): boolean {
+  const step = events[deathIdx]?.step;
+  for (let i = deathIdx - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (step !== undefined && e.step !== undefined && e.step !== step) break;
+    if (e.type === 'dmg' && e.target === victim && typeof e.source === 'string') return cleaves(e.source);
+  }
+  return false;
+}
+/** The held-slot pairs of this log that are not Cleave kills, plus the summon indexes that take a held slot over. */
+function heldSlots(events: CombatEvent[], cleaves: (uid: string) => boolean): { byDead: Map<string, SlotSummon>; bySummon: Map<number, number> } {
+  const byDead = new Map<string, SlotSummon>();
+  const bySummon = new Map<number, number>(); // summon index -> its death index
+  for (const [uid, s] of slotSummonsOf(events)) {
+    if (killedByCleave(events, s.death, uid, cleaves)) continue;
+    byDead.set(uid, s);
+    bySummon.set(s.summon, s.death);
+  }
+  return { byDead, bySummon };
+}
+
+/**
  * The frame to draw from a fold that has consumed `events[0, upto)`. Deaths from *before* the current beat (index <
  * `beatStart`) are removed outright; a minion dying in the current beat is kept one beat (rendered with its death
  * pop, no grey) so the killing blow reads, then it's gone next beat. READ-ONLY on the fold.
  */
-function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number): { player: UnitFrame[]; enemy: UnitFrame[] } {
+/** The dead bodies a frame keeps as invisible GHOSTS (slot holders), for the window `[beatStart, upto)`; see `frameOf`. */
+function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number): { held: Set<string>; handedOver: Set<string> } {
   const { deathAt, risePending } = f;
   const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
   // Keep a DEAD unit on screen for the beat in which it is still DEALING damage — a Deathrattle whose Echo
@@ -824,6 +949,11 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
   // the +Health), and without the hold the survivors slid into the empty slot on the first beat that was not the body's
   // own damage, then slid back out when it rose. Only a death whose Rise really returns LATER in the log holds (a Rise
   // that found no room stays dead, and its slot closes as before); the held body is a ghost, invisible.
+  // …AND FROM ITS DEATH TO ITS LAST HIT (combat smoothness 2026-12-01): a sprayer whose first volley is a beat or more
+  // after its death (a quiet beat between) was dropped on that beat and re-held on the volley, so its slot closed and
+  // reopened. A gone body that still SOURCES damage at or after this beat keeps its slot until then.
+  const lastDealt = lastDealtOf(events);
+  for (const [uid, li] of lastDealt) if (li >= beatStart && gone(uid)) dealingSources.add(uid);
   const risingHeld = new Set<string>();
   if (risePending.size > 0) {
     // The body's NEXT life event at or after the cursor decides: a `reborn` holds the slot, another death does not.
@@ -832,6 +962,46 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       if (!gone(uid)) continue;
       const next = life.get(uid)?.find((x) => x.i >= end);
       if (next?.reborn) risingHeld.add(uid);
+    }
+  }
+  // A body whose death ends in a summon keeps its (invisible) slot until that summon lands in it
+  // (R-COMBAT-SLOT-HOLD-01, `slotSummonsOf`). The summon itself is processed at `< end`: from that frame on the
+  // summon stands in the slot and the ghost is gone, in one commit, so the row never moves.
+  const slotHeld = new Set<string>();
+  const handedOver = new Set<string>();
+  const pairs = slotSummonsOf(events);
+  if (pairs.size > 0) {
+    const byUid = new Map<string, UnitFrame>();
+    for (const u of f.player) byUid.set(u.uid, u);
+    for (const u of f.enemy) byUid.set(u.uid, u);
+    const cleaves = (uid: string): boolean => !!byUid.get(uid)?.keywords.includes('C') || !!CARD_INDEX[byUid.get(uid)?.cardId ?? '']?.keywords?.includes('C');
+    for (const [uid, s] of heldSlots(events, cleaves).byDead) {
+      if (!gone(uid)) continue;
+      if (s.summon >= end) slotHeld.add(uid);
+      else handedOver.add(uid); // its summon has landed in the slot: released WITHOUT a close
+    }
+  }
+  const held = new Set<string>();
+  for (const set of [dealingSources, risingHeld, slotHeld]) for (const uid of set) if (gone(uid)) held.add(uid);
+  return { held, handedOver };
+}
+
+
+/**
+ * The frame to draw (see the doc above `slotSummonsOf` for the holds). A ghost RELEASED on this beat — held on the
+ * previous beat, not on this one, and not handed over to a summon that took its slot — is kept ONE more beat as
+ * `ghostLeaving`, so its slot CLOSES (`.unit.ghostleave`, styles.css) instead of vanishing in one frame. Owner
+ * report 2026-12-01 (R-COMBAT-GHOST-CLOSE-01): Fel Spikes' held slot after its last volley snapped the row ~65px in a
+ * single frame.
+ */
+function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number, prevBeatStart?: number): { player: UnitFrame[]; enemy: UnitFrame[] } {
+  const { deathAt } = f;
+  const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
+  const { held, handedOver } = ghostHolds(f, events, upto, beatStart);
+  const leaving = new Set<string>();
+  if (prevBeatStart !== undefined && prevBeatStart < beatStart && upto > beatStart) {
+    for (const uid of ghostHolds(f, events, beatStart, prevBeatStart).held) {
+      if (!held.has(uid) && !handedOver.has(uid) && gone(uid)) leaving.add(uid);
     }
   }
   const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;
@@ -843,7 +1013,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
     for (const src of arr) {
       let ghost = false;
       if (gone(src.uid)) {
-        if (!dealingSources.has(src.uid) && !risingHeld.has(src.uid)) continue;
+        if (!held.has(src.uid) && !leaving.has(src.uid)) continue;
         ghost = true; // kept ONLY to hold its slot / anchor its FX → invisible
       }
       const u: UnitFrame = { ...src };
@@ -854,6 +1024,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       const imp = whisperImp[side];
       if (imp) u.whisperImproveLive = imp;
       if (ghost) u.ghost = true;
+      if (leaving.has(u.uid)) u.ghostLeaving = true;
       out.push(u);
     }
     return out;
@@ -874,11 +1045,14 @@ export function computeFrame(
   upto: number,
   beatStart: number,
   names: Map<string, string>,
+  /** The previous beat's start: a ghost released on this beat closes its slot (`ghostLeaving`). */
+  prevBeatStart?: number,
 ): { player: UnitFrame[]; enemy: UnitFrame[] } {
   const f = newFrameFold(initial);
+  f.log = events;
   const n = Math.min(upto, events.length);
   for (let i = 0; i < n; i++) stepFrameFold(f, events[i]!, i, names);
-  return frameOf(f, events, upto, beatStart);
+  return frameOf(f, events, upto, beatStart, prevBeatStart);
 }
 
 /**
@@ -892,15 +1066,16 @@ export function makeFrameFolder(): typeof computeFrame {
   let fold: FrameFold | null = null;
   let pos = 0;
   let kInitial: unknown = null, kEvents: unknown = null, kNames: unknown = null;
-  return (initial, events, upto, beatStart, names) => {
+  return (initial, events, upto, beatStart, names, prevBeatStart) => {
     const n = Math.max(0, Math.min(upto, events.length));
     if (fold === null || initial !== kInitial || events !== kEvents || names !== kNames || n < pos) {
       fold = newFrameFold(initial);
+      fold.log = events;
       pos = 0;
       kInitial = initial; kEvents = events; kNames = names;
     }
     for (; pos < n; pos++) stepFrameFold(fold, events[pos]!, pos, names);
-    return frameOf(fold, events, upto, beatStart);
+    return frameOf(fold, events, upto, beatStart, prevBeatStart);
   };
 }
 
@@ -4228,13 +4403,14 @@ export function useCombatReplay(
   // Mid-replay, keep the current beat's dying minions one beat; once done, drop
   // every dead minion so the result shows only survivors.
   const beatStart = done ? processedEnd : beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.start ?? 0);
+  const prevBeatStart = done || beatIdx < 2 ? undefined : (beats[beatIdx - 2]?.start ?? undefined);
   // `choreo:frame` — the fold of the event log into this beat's board (perf). `choreo:step` is the cue
   // effects that fire on the beat (the five per-beat effects below); together they are a combat beat's JS.
   // CONTINUED, not rebuilt (R-PERF-COMBAT-FOLD-01): `foldFrame` is `computeFrame` that keeps its fold between beats and
   // applies only the new events. A backward cursor (seek / rewatch / spectator resume) or a new fight starts it over.
   const frame = useMemo(
-    () => perfMonitor.measure('choreo:frame', () => (combat ? foldFrame(combat.initial, events, processedEnd, beatStart, names) : { player: [], enemy: [] })),
-    [combat, events, processedEnd, beatStart, names, foldFrame],
+    () => perfMonitor.measure('choreo:frame', () => (combat ? foldFrame(combat.initial, events, processedEnd, beatStart, names, prevBeatStart) : { player: [], enemy: [] })),
+    [combat, events, processedEnd, beatStart, prevBeatStart, names, foldFrame],
   );
   frameRef.current = frame;
 
@@ -4583,6 +4759,12 @@ export function useCombatReplay(
     // A Rise ATTACKER dying to retaliation gets `returning` too: the fade DELAYS while GSAP pulls the unit
     // back to its slot (see the pull-back in the layout effect), so it dies in place, not mid-lunge.
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
+    // R-COMBAT-SLOT-HOLD-01: a death that ends in a summon holds its slot, and that summon takes it over in place.
+    const cleaver = (uid: string): boolean => {
+      const u = frame.player.find((x) => x.uid === uid) ?? frame.enemy.find((x) => x.uid === uid);
+      return !!u?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(uid) ?? '']?.keywords?.includes('C');
+    };
+    const held = slotSummonsOf(events).size > 0 ? heldSlots(events, cleaver) : null;
     for (let i = currentBeat.start; i < currentBeat.end; i++) {
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
@@ -4594,7 +4776,7 @@ export function useCombatReplay(
         // summon wins regardless of event order (it either survives this guard or overwrites below). Death is
         // exempt (`cls === 'dying'` falls through to the demise block), so a summoned-then-killed unit still
         // reads its death rather than its arrival.
-        if (anims[uid] === 'summoned' && cls !== 'dying') continue;
+        if (anims[uid]?.startsWith('summoned') && cls !== 'dying') continue;
         // A Rise body dies SOFT — `dying rising` fades it in place (no bounce/spin/slot collapse; see
         // styles.css) since its spirit bursts over it and the body re-forms in that same slot next beat.
         if (cls === 'dying') {
@@ -4628,9 +4810,15 @@ export function useCombatReplay(
           } else {
             anims[uid] = cls;
           }
+          // R-COMBAT-SLOT-HOLD-01: a summon will land in this body's place, so its slot never closes (styles.css).
+          // Only when that summon lands in a LATER beat: a death and its own summon in the same beat close and open
+          // together, or the row is a slot too wide for the beat and snaps.
+          const pair = held?.byDead.get(uid);
+          if (pair?.death === i && pair.summon >= currentBeat.end && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
           continue;
         }
-        anims[uid] = cls;
+        const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;
+        anims[uid] = heldDeath !== undefined && heldDeath < currentBeat.start ? 'summoned inslot' : cls;
       }
     }
   }
@@ -4641,6 +4829,89 @@ export function useCombatReplay(
   // 2026-07-21: the keyword's read is now the hit-stop plus the red claw rake on the TARGET, and the two were
   // competing cues on the same swing. Every attacker gets the same glow class again.
   if (lungeUid) anims[lungeUid] = 'attacking';
+
+  // ── ANIMATIONS OUTLIVE THEIR BEAT (R-COMBAT-ANIM-LIFETIME-01, combat smoothness 2026-12-01) ─────────────────────────
+  // An anim class lives for ONE beat, and a dying body is dropped from the frame the beat after its death. When the next
+  // beat comes sooner than the CSS animation (a summon riding the death at the overlap gap, the auto-ramp late in a
+  // fight), the animation was cut: a death's slot vanished mid-collapse and the row snapped 40 to 50px, a summon's
+  // slot stopped opening and snapped wide, a Rise return's pop was cut by its own next swing. Two time-based holds fix
+  // it without touching the beat clock:
+  //   - a DYING body dropped while its collapse is still running LINGERS (same element, same class, so the animation
+  //     simply continues) at its old place in the row until it ends;
+  //   - an ENTRANCE (`summoned`, `reborn`) keeps its class token through later beats until its animation is done.
+  // Durations mirror styles.css as an upper bound (never shorter than the 1x length). A seek, a Skip, a turbo or the end
+  // of the fight drops everything held.
+  const lifeRef = useRef<{
+    key: unknown; beat: number; prev: { player: UnitFrame[]; enemy: UnitFrame[] } | null;
+    dying: Map<string, { cls: string; until: number }>;
+    entrance: Map<string, { tok: string; until: number }>;
+    linger: Map<string, { u: UnitFrame; side: 'player' | 'enemy'; cls: string; until: number; before: string | null }>;
+  }>({ key: null, beat: -1, prev: null, dying: new Map(), entrance: new Map(), linger: new Map() });
+  const [, setLifeTick] = useState(0);
+  const life = lifeRef.current;
+  const lifeNow = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (life.key !== combat || beatIdx < life.beat || done || turbo !== null) {
+    life.key = combat; life.prev = null; life.dying.clear(); life.entrance.clear(); life.linger.clear();
+  }
+  life.beat = beatIdx;
+  let shownFrame = visibleFrame;
+  if (!done && turbo === null) {
+    // An UPPER bound on each animation's length: the speed it was stamped with can lag the live one, and holding a
+    // class or a collapsed body a little past its end changes nothing on screen, while dropping it early is the cut.
+    const spd = Math.min(1, liveCombatSpeed() || 1);
+    for (const [uid, cls] of Object.entries(anims)) {
+      if (cls.startsWith('dying')) {
+        const rec = life.dying.get(uid);
+        if (!rec || rec.cls !== cls) life.dying.set(uid, { cls, until: lifeNow + dyingCollapseMs(cls) / spd });
+      }
+      const tok = entranceToken(cls);
+      if (tok && !life.entrance.has(uid)) life.entrance.set(uid, { tok, until: lifeNow + entranceMs(tok, spd) });
+    }
+    // An entrance still playing keeps its token through this beat's class (never over a death).
+    for (const [uid, e] of life.entrance) {
+      if (e.until <= lifeNow) { life.entrance.delete(uid); continue; }
+      const cur = anims[uid];
+      if (cur?.startsWith('dying')) { life.entrance.delete(uid); continue; }
+      if (!cur || !cur.split(' ').includes(e.tok.split(' ')[0]!)) anims[uid] = cur ? `${cur} ${e.tok}` : e.tok;
+    }
+    // A dying body the frame has just dropped, while its slot is still closing, lingers.
+    if (life.prev) {
+      for (const side of ['player', 'enemy'] as const) {
+        const now = new Set(visibleFrame[side].map((u) => u.uid));
+        const prevSide = life.prev[side];
+        prevSide.forEach((u, i) => {
+          if (now.has(u.uid) || life.linger.has(u.uid) || u.ghost) return;
+          const d = life.dying.get(u.uid);
+          if (!d || d.until <= lifeNow || dyingCollapseMs(d.cls) === 0) return;
+          let before: string | null = null;
+          for (let j = i + 1; j < prevSide.length; j++) if (now.has(prevSide[j]!.uid)) { before = prevSide[j]!.uid; break; }
+          life.linger.set(u.uid, { u, side, cls: d.cls, until: d.until, before });
+        });
+      }
+    }
+    for (const [uid, l] of life.linger) if (l.until <= lifeNow || visibleFrame[l.side].some((u) => u.uid === uid)) life.linger.delete(uid);
+    if (life.linger.size > 0) {
+      const add = (side: 'player' | 'enemy'): UnitFrame[] => {
+        const out = [...visibleFrame[side]];
+        for (const l of life.linger.values()) {
+          if (l.side !== side) continue;
+          const at = l.before ? out.findIndex((u) => u.uid === l.before) : -1;
+          out.splice(at >= 0 ? at : out.length, 0, l.u);
+          anims[l.u.uid] = l.cls;
+        }
+        return out;
+      };
+      shownFrame = { player: add('player'), enemy: add('enemy') };
+    }
+  }
+  life.prev = shownFrame;
+  const nextLifeEnd = Math.min(Infinity, ...[...life.linger.values()].map((l) => l.until));
+  useEffect(() => {
+    if (!Number.isFinite(nextLifeEnd)) return;
+    const id = window.setTimeout(() => setLifeTick((n) => n + 1), Math.max(0, nextLifeEnd - performance.now()) + 20);
+    return () => window.clearTimeout(id);
+  }, [nextLifeEnd]);
+
 
   let log = 'The boards take their positions…';
   for (let i = processedEnd - 1; i >= 0; i--) {
@@ -4685,7 +4956,7 @@ export function useCombatReplay(
   ));
 
   return {
-    frame, visibleFrame, anims, lungeUid, projectiles, floats, deathFloats, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
+    frame, visibleFrame: shownFrame, anims, lungeUid, projectiles, floats, deathFloats, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
     triggerUids: triggers,
     rallyPulseUids: rallyPulse,
     watcherPulseUids: watcherPulse,

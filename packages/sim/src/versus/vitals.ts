@@ -27,7 +27,7 @@ import { CARD_INDEX } from '@game/content';
 import type { CombatResult } from '@game/core';
 import { RIFT_BONUS_ARMOR } from '../config';
 import { getHero } from '../heroes';
-import { lossDamageCap } from '../lossCap';
+import { DUOS_CAP_LIFT, modeLossCap, VERSUS_CAP_LIFT } from '../lossCap';
 import { normalizeVersusOptions, versusOptionsRift, type VersusRoomOptions } from './options';
 
 /** A seat's (Duos: a team's) Health and Armor. */
@@ -61,8 +61,13 @@ export function versusDuosStartingVitals(
   return { health: VERSUS_DUOS_TEAM_HEALTH, armor: getHero(heroA ?? undefined).armor + getHero(heroB ?? undefined).armor + 2 * bonus };
 }
 
-/** The round's loss cap: the lobby's own table (Infinity = uncapped). */
-export const versusRoundCap = (round: number): number => lossDamageCap(round);
+/** The round's loss cap for the VERSUS modes (1v1, the group round robin, Versus Duos): the lobby's round table, lifted
+ *  from round 12 (R-LOSS-CAP-LIFT-01, owner 2026-12-01; Infinity = uncapped). */
+export const versusRoundCap = (round: number): number => modeLossCap(VERSUS_CAP_LIFT, round);
+
+/** RANKED DUOS' loss cap: the lobby's round table, lifted once 2 or fewer TEAMS are alive entering the round
+ *  (R-LOSS-CAP-LIFT-01). */
+export const rankedDuosRoundCap = (round: number, teamsAlive: number): number => modeLossCap(DUOS_CAP_LIFT, round, teamsAlive);
 
 let armorFloorMax: number | null = null;
 /** The highest Armor any card SETS (Mend: 5): the most a fresh report may raise a pool's stored Armor to. */

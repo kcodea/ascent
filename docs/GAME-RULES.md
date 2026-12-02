@@ -246,7 +246,8 @@ medal + division — see *Ranked ladder* below).
 - **Armor absorbs damage before Resolve**. Every seat starts on `startingResolve: 30`; a seat that plays a hero
   (recorded, generated, bot, the player) starts on THAT hero's own Armor, the same as a live player of the hero
   (owner 2026-10-17: *"use the hero's own armor instead of 15"*, R-LOBBY-SEAT-ARMOR-01). Seats that play no hero
-  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15`. A seat whose total
+  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
+  on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
@@ -584,8 +585,8 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   player's result: a live ranked game (Live Games) or a Versus match (1v1 or Group). Once per game per spectator. It
   counts only when the server's own watch record (beats from the open watch screen) shows the spectator watching at
   the end and for at least half the game (5 minutes is always enough); time counts on one game at a time, so two watch
-  screens at once earn nothing. Never for your own game or a match you played a seat in. No Aether, no achievements,
-  no rank.
+  screens at once earn nothing. Never for your own game or a match you played a seat in. No achievements, no rank.
+  A watched live ranked game also pays Aether (see "Earning" under Aether below); a watched Versus match pays none.
 - **Comeback.** A loss adds to a streak, a draw neither adds nor clears it, a win after 4+ consecutive losses
   earns the bonus. Once per run.
 - **Curve.** 250 XP per level from Level 1 to 11, 400 per level to Level 26, 500 per level after, uncapped.
@@ -1052,6 +1053,10 @@ flipped, see "Before the Pack Shop" at the end of this section.
     1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
   - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
+  - **Watching (owner 2026-12-01, R-PROG-SPECTATE-AETHER-01):** watching a **live Ranked game** to its end pays **100**,
+    **+100** when the player you watched finishes **1st**. Same conditions as the watch XP (there at the end, at least
+    half the game or 5 minutes, never your own game), once per game. Watching a Versus match (1v1, Group or Duos) pays
+    no Aether. No daily cap.
   - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
     pay nothing.
 - **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
@@ -1235,7 +1240,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   versus so the experience is the same"; R-VERSUS-HEALTH-01). Each player starts on their hero's own Health and Armor
   (Summit adds +10 Armor, R-VERSUS-SUMMIT-01). The loser of a fight takes the lobby's damage: the winner's tavern tier plus
   each surviving minion's tier, read off the one authoritative fight, capped by the lobby's round cap (5 on rounds 1-3, 10
-  on 4-7, 15 on 8-11, 20 on 12-14, none from 15; the Max dmg beside the Round plate). Armor absorbs first. A draw costs
+  on 4-7, 15 on 8-11, none from round 12 in every Versus mode since 2026-12-01, R-LOSS-CAP-LIFT-01; the Max dmg beside the
+  Round plate). Armor absorbs first. A draw costs
   nobody. 0 Health loses the match. Your Health box drops when the fight settles, the opponent's when you leave the fight.
   The server owns the numbers (each seat's pools after every round); a locked turn reports the run's pools so Mend's "Set
   your Armor to 5" counts (never more Armor than a card sets, never Health). That raise reaches the server's stored pool the
@@ -1690,7 +1696,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   hero and the team's medal. Watch joins the party's stands and watches the two live teammates.
 
 - **The mode.** A ranked lobby for two players playing live together: 4 teams of 2. Your team is the two of you; the
-  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap,
+  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap
+  lifted once 2 or fewer teams are alive, R-LOSS-CAP-LIFT-01,
   placement), with tag-team fights as in Versus Duos (the fly-in included, R-DUOS-FLYIN-01) and passing as in Versus Duos (1 Gold, hand only, a full hand
   waits for room: R-DUOS-PASS-WAITS-01). Attack-first cards are allowed. Duo runs never feed the solo pool.
 - **Team pool.** 30 Health plus both heroes' Armor; Armor absorbs first. A team at 0 is out together; placement is 1st
@@ -1940,6 +1947,12 @@ Ranked Duos party).
   it was 20 through round 15 before). The lobby applies the same cap (`roundLossCap`, which falls back to
   `lossDamageCap` when a mode sets no table of its own) — so a lobby that runs long is uncapped for every
   round from 15 on, not just a "finale". The lobby rail prints the cap above its top edge, next to the round.
+- **The cap lifts early, per mode** (owner 2026-12-01, R-LOSS-CAP-LIFT-01: *"uncap damage in top 4 now. for duos, it is
+  uncapped at top 2 teams. for versus modes, uncap at round 12 for now."*). On top of the table above, a round is uncapped:
+  in a **solo lobby** (ranked, unrated, Practice, tutorial tables) once **4 or fewer seats are alive** going into it (the
+  top 4); in **Ranked Duos** once **2 or fewer teams** are alive; in the **Versus modes** (1v1, group, Versus Duos) from
+  **round 12**. The Gauntlet keeps its own table. One function decides it for the sim, the Versus resolvers and the HUD
+  (`packages/sim/src/lossCap.ts`: `CAP_LIFT`, `capLifted`, read through `roundLossCap` / `versusRoundCap`).
 - **The lobby rail, docked** (owner 2026-10-31, R-RAIL-DOCKED-01): in a lobby game the rail is a stack of slices against the
   board's right side. A round slice tied into the Refresh button shows the round and the max damage; below it, one slice
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn
@@ -2863,25 +2876,55 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
   first; only the copies still missing come from the **hand**, newest first. Any surplus copy stays where it was.
 - Two copies on the board + an effect that gives two copies to hand: both board copies and one new copy combine,
   the golden goes to hand as usual, and the other new copy stays in hand as a plain copy.
-- The merge itself is unchanged (the two best copies stacked, buffs and accruals carried), and so is where the
-  golden lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
+- The stats follow R-GILD-STATS-01 below (every copy's changes summed), and the golden still lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
   copy grants, the shop-open check for End-of-Turn and combat carry-back copies) goes through the one
   consumption point, `pullCopies` in `packages/sim/src/reducer.ts`.
 
-### A Gilded improver is the SUM of its two best copies (owner ruling 2026-10-25, R-GILD-SUM-01)
+### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+*"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
+
+- The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**
+  that combined, added together. Attack and Health are handled separately. A stat whose net change is **negative is
+  ignored**: a Gilded minion never has less than its base Gilded stats.
+- Three 200/200 copies of a 3/3: 6/6 + 3 x 197 = **597/597**. Three plain 3/3s: 6/6. A -2/-2 copy, a +7/+7 copy and a
+  plain copy: 6/6 + 5/5. Three 3/3s shrunk to 1/1: 6/6. Two copies (Gild at 2): the same rule over both.
+- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with count as
+  its buffs. Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
+- The buff breakdown lists every copy's buffs. When the floor applies, a "Gilded minimum" row records the top-up so
+  the breakdown still adds up to the stats.
+- **Rubies and carried bonuses** (owner add-on 2026-12-01: *"make sure rubies and that style 'carrying' buff also comes
+  over"*). A Ruby is stats plus a Ruby row (and its keyword), so every copy's Rubies come over with the stats. The other
+  carried fields come from ALL copies through `gildCarriedMerge`: banks and tallies sum (`impBank`, `attachments`, the
+  welds, `eotBonus`, `rallySpreadAtk`, `sellBonus` under Starpath Vendor's cap, `chefGranted`), sets union
+  (`addedTribes`, `tempGrants`), flags OR (`allTribes`, `bloodlust`, `bloodlustRally`, `partingCry`), a banked
+  next-combat keyword (`pendingCombatKeywords`) moves to the Gilded uid, grafted effects keep each graft every copy
+  shares once plus every graft a copy earned, and Gravetwin's pending `copiedEcho` concatenates. Deliberately not
+  carried: per-turn latches, hand locks, spell-only fields, `sellOverride` (a malus), `closedCasket` / `resummon`
+  (destroy marks), `echoStripped`.
+- Code: `goldenStatsFromCopies` + `gildCarriedMerge` in `packages/sim/src/reducer.ts`, called by `combineIntoGolden`
+  (every triple route).
+- Improving TEXT values (Kennelmaster and family) follow the same logic through their accrual: R-GILD-SUM-02 below.
+
+### A Gilded improver is its Gilded value + EVERY copy's growth (owner ruling 2026-12-01, R-GILD-SUM-02)
+
+Asked "Text-scaling cards like Kennelmaster would need the same decision: sum all three copies' growth instead of the
+best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*. Supersedes R-GILD-SUM-01 (2026-10-25,
 *"it should be at the sum of the 2 highest buff values. so if you had a +16 and a +10 and gilded it, it should be at
-+26."*
++26."*), whose two-copy example still holds.
 
-- A card that improves itself (Kennelmaster, Trophy Stalker, Beardsley, Vicious, Alchemist Brisbane) gilds into the
-  **sum of its two highest copies' current values**: a +16 and a +10 Kennelmaster make a +26 Gilded one; two fresh
-  copies make the printed Gilded +2. The third copy's value is ignored. Each later improvement adds the **Gilded step**
-  (+2 per Avenge on Kennelmaster); what the copies earned is never doubled.
-- Code: these cards pay `(base + step x accrual) x golden` (`GOLD_SCALED_ACCRUAL_CARDS`, `packages/sim/src/recruit.ts`),
-  so `combineIntoGolden` stores HALF the two best accruals and the x2 read lands on the sum. An in-place gild already
-  halves the accrual the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
-- Not yet covered (open owner call): Pack Leader, Den Mother and Hunter still keep the highest copy's accrual and read
-  it doubled.
+- A card whose value improves gilds into its **printed Gilded value plus the growth every copy earned**, summed: three
+  Kennelmasters at +16, +10 and +4 make +2 + 15 + 9 + 3 = **+29**; a +16 with two fresh copies makes +17; three
+  fresh copies the printed Gilded +2. Earned growth is never doubled. Each later improvement adds the **Gilded step**.
+- Covers every accruing card: Kennelmaster, Thunderous, Groveweaver, Broodwright, Vicious, Beardsley, Trophy Stalker,
+  Alchemist Brisbane, Pack Leader, Den Mother, Hunter, Rouge Rogue, Sunscale, Karthus, Crypt Drake, Thundeer, Muster
+  General, Flowing Monk (its flat top-up) and Sergey (its Health grant).
+- Code: `gildedAccrualMerge` (`packages/sim/src/recruit.ts`), called by `combineIntoGolden`. A card that reads
+  `(base + accrual) x golden` stores HALF the summed accrual, so the x2 read pays each copy once; a face-value accrual
+  (`FACE_VALUE_ACCRUAL_EFFECTS`: Karthus, Crypt Drake, Thundeer, Muster General) stores the plain sum. An in-place gild
+  halves `GOLD_SCALED_ACCRUAL_CARDS` the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
+- Not covered: values that are a LEVEL read off a progress meter (Spirit Pup / Archmagus Guel spell progress, Rosey,
+  Aspect, Leeds) keep the furthest copy's meter (R-GILD-PROGRESS-01).
 
 ---
 
@@ -3473,6 +3516,15 @@ while in hand."*) grows on every Shop spell cast by any source (your hand, a run
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a
 hand buff (R-HAND-02), shown live during the replay. Only your own casts count.
+
+### Spellstone counts only the Rubies you cast from hand (owner ruling 2026-12-01, R-SPELLSTONE-01)
+
+**Spellstone** (*"Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."*) makes
+a Ruby a Shop spell only when you cast it from your hand. Here "you cast" is the player: a Ruby one of your minions or
+runes casts (Blazer's Rally, Mountainbond's payout, Assembler's End of Turn, Attacking Gems) never counts as a Shop
+spell, in the Shop, at End of Turn or in combat. Nothing is cast from hand in combat, so no combat Ruby is a Shop
+spell. A hand-cast Ruby that repeats counts once per cast. The second sentence covers every Ruby, whoever casts it.
+Other cards keep the any-caster meaning of "you cast" (Goldilox above, Rosey).
 
 ### Embers doubles the final Health of a refresh (owner report 2026-10-18, R-EMBERS-LATE-01)
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALPHA_TESTER_TITLE_ID, levelProgress, type ProgressionResult } from '@game/progression';
 import { useGame } from '../store';
 import { cratesVisible, markProgressionPresented, useProgression, wasProgressionPresented, type CurrentRunProgression } from './progressionStore';
-import { aetherText, breakdownLines, placeOrdinal, xpText } from './progressionFormat';
+import { aetherLines, aetherText, breakdownLines, xpText } from './progressionFormat';
 import { AetherIcon } from './AetherIcon';
 import './achievements.css';
 
@@ -143,13 +143,10 @@ function SettledPanel({ result, reduced }: { result: ProgressionResult; reduced:
             <span className="acctxp-aether-eyebrow">Aether</span>
             <span className="acctxp-aether-total"><AetherIcon />{aetherText(aether.total)}</span>
           </div>
-          <div className="acctxp-line"><span>Played</span><b>+{aether.base}</b></div>
-          {result.placement !== null && aether.placement > 0 && (
-            <div className="acctxp-line">
-              {/* Versus pays the winner, not a lobby place: "Win", never "1st place". */}
-              <span>{result.mode === 'versus' ? 'Win' : `${placeOrdinal(result.placement)} place`}</span><b>+{aether.placement}</b>
-            </div>
-          )}
+          {/* Ranked: "Played" + the place. Versus: "Win". A watched ranked game: "Watched to the end" + "Player finished 1st". */}
+          {aetherLines(result, aether).map((l) => (
+            <div key={l.key} className="acctxp-line"><span>{l.label}</span><b>+{l.aether}</b></div>
+          ))}
         </div>
       )}
       </div>

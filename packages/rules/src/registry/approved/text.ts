@@ -789,6 +789,32 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/mechIcon.test.ts'], lastVerifiedAt: '2026-11-12' },
   },
   {
+    id: 'R-TEXT-GRANTED-ECHO-01',
+    title: 'A minion given a summon Echo prints it and wears the Echo medallion',
+    statement:
+      'A minion carrying a GRAFTED summon Echo (a Runic Beetle\'s "Echo: summon a T-Rex Baby with Taunt", any Shop or rune '
+      + '`deathrattleSummon` graft, a copied summon Echo) prints it as a blue note after its own text: "Echo: Summon a T-Rex '
+      + 'Baby with Taunt." A Gilded graft names the Gilded token, identical Echoes fold into one note with "(x2)", and '
+      + 'different ones each print. The grafted Echo also takes the medallion over the printed badge, for as long as the '
+      + 'body carries it, except that a Watcher keeps its eye (R-MEDAL-EYE-01) and a given Execute keeps its dagger '
+      + '(R-MEDAL-EXECUTE-GIVEN-01). An Echo-stripped copy shows neither. It holds in the Shop, board, hand, combat and '
+      + 'Versus inspect. A Seed stack keeps its own note and the ordinary medallion precedence (R-MEDAL-GRANTED-01).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-01, with a screenshot of a Sea Urchin a Runic Beetle had given the Echo', quote: 'this sea urchin has the echo summon a baby t rex from beetle - it needs this shown, like its mechanic icon should be echo here and should show it in text' },
+      { kind: 'fix-pr', ref: 'fix/granted-echo-shown: packages/ui/src/cardText.ts (grantedEchoSummonNote), instView.ts + Unit.tsx (both text chains), grantedTriggers.ts + mechIcon.ts (the graft mark and the gem), core MinionSnapshot.grantedEchoSummons + grantedEchoSummonOf' },
+    ],
+    contentIds: ['beetle', 'seaurchin', 'b2_trexbaby'],
+    currentBehaviour:
+      'Conforms from 2026-12-01 (fix/granted-echo-shown). Before, a Sea Urchin given the Echo kept its Shout medallion and '
+      + 'printed only its own text. The note names the token only, not its stats. Any grafted Echo now takes the gem over a '
+      + 'printed badge (other grafts such as a Rally keep the ordinary precedence). A graft made DURING a fight still does '
+      + 'not change that fight\'s card (the R-MEDAL-GRANTED-01 gap).',
+    example: 'Sea Urchin given the Beetle Echo reads "Shout: Discover a Beast. Echo: Summon a T-Rex Baby with Taunt." and shows the Echo skull.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grantedEchoText.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
     id: 'R-TEXT-PROPER-NAME-01',
     title: 'The keyword rename never rewrites a card, rune, quest or Equipment name',
     statement:

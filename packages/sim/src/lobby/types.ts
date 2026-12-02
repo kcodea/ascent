@@ -123,6 +123,10 @@ export interface LobbyRules {
    *  uncapped). Absent = the normal game's `lossDamageCap` table. Plain data so the lobby stays serializable.
    *  Read ONLY through `roundLossCap`. Gauntlet sets it (see `GAUNTLET_LOSS_CAPS`). */
   lossCaps?: (number | null)[];
+  /** When this lobby's cap LIFTS before the round table's round 15 (R-LOSS-CAP-LIFT-01, `lossCap.ts` `CAP_LIFT`): seats
+   *  alive at or under `alive`, or round `fromRound` and later. Absent = the solo rule (4 seats alive). A Versus view
+   *  carries `{ fromRound: 12 }`, a Ranked Duos view `{ alive: 4 }` (2 teams of 2). Read ONLY through `roundLossCap`. */
+  capLift?: import('../lossCap').CapLiftRule;
 }
 
 export interface LobbyEncounter {

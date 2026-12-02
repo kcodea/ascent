@@ -36,9 +36,9 @@ describe('gilding a grown minion', () => {
     expect(golden!.summonBonus ?? 0, 'the accrual was thrown away — this is the reported bug').toBeGreaterThan(0);
   });
 
-  it('combines the two highest copies, matching the rule already used elsewhere', () => {
+  it('combines every copy (R-GILD-SUM-02, Battlegrounds logic; was the two highest)', () => {
     const golden = tripleOf('n2_muster', [3, 2, 1]);
-    expect(golden!.summonBonus).toBe(5); // 3 + 2, the top two — same as Karthus / Crypt Drake
+    expect(golden!.summonBonus).toBe(6); // 3 + 2 + 1: a face-value accrual, like Karthus / Crypt Drake
   });
 
   it('three fresh copies still gild to a plain golden', () => {

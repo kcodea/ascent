@@ -542,7 +542,7 @@ export const RUNES: RuneDef[] = [
   {
     id: 'rune_coffers',
     name: 'Coffers',
-    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
+    cost: 2, // planner balance 2026-12-01 (was 3); owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
     text: '**End of Turn:** increase your **maximum Gold** by **1**.',
     reward: { kind: 'runeCoffers' },
   },
@@ -773,8 +773,10 @@ export const RUNES: RuneDef[] = [
     // Balance 9/23: per spell CAST (every spell — Shop spells, Gifts, Rubies), 3 random Dragons +2/+3 (was: per
     // Shop-spell copy added to hand, all Dragons +1/+1). See `fireRunicHoard`. Owner 2026-10-07: +3/+4 (was
     // +2/+3) — the numbers are params now, read by `fireRunicHoard`.
-    text: 'When you cast a **Spell**, give **3 random Dragons +3/+4**.',
-    reward: { kind: 'runeRunicHoard', attack: 3, health: 4 },
+    // Planner balance 2026-12-01: SHOP spells only (R-SHOPSPELL-01; a Ruby pays only when Rune of the Spellstone makes it
+    // count as a Shop spell), +3/+3 (was every spell, +3/+4).
+    text: 'When you cast a **Shop Spell**, give **3 random Dragons +3/+3**.',
+    reward: { kind: 'runeRunicHoard', attack: 3, health: 3 },
     sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
 
@@ -1099,9 +1101,9 @@ export const RUNES: RuneDef[] = [
     // 1 or 0 for this rune independently.
     id: 'rune_war_drum',
     name: 'War Drum',
-    cost: 4, // owner balance 2026-11-06 (was 2)
-    text: 'The first **Shout** you trigger each turn triggers **2** more times.', // reworded (owner 2026-09-27, Set 3 rune design pass); behaviour unchanged
-    reward: { kind: 'runeWarDrum', extra: 2 },
+    cost: 3, // planner balance 2026-12-01 (was 4); owner balance 2026-11-06 (was 2)
+    text: 'The first **Shout** you trigger each turn triggers an additional time.', // planner balance 2026-12-01 (was 2 more times)
+    reward: { kind: 'runeWarDrum', extra: 1 },
   },
   {
     // The tally lives on the RUNE, not on a card — a sell payoff whose counter died with the body it was
@@ -1226,8 +1228,8 @@ export const RUNES: RuneDef[] = [
     tribes: ['beast'], // TRIBE GATE (2026-09-10): the text names beasts on the board
     name: 'Returning Pack',
     cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: 'After you summon **5 Beasts** in combat, get a random **Beast**.', // balance 9/23 (was 6)
-    reward: { kind: 'combatFlag', flag: 'runeReturningPack', amount: 5 },
+    text: 'After you summon **6 Beasts** in combat, get a random **Beast**.', // planner balance 2026-12-01 (was 5); balance 9/23 (was 6)
+    reward: { kind: 'combatFlag', flag: 'runeReturningPack', amount: 6 },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
@@ -1301,7 +1303,8 @@ export const RUNES: RuneDef[] = [
     name: 'Compounding Wages',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: 'Every **10 Gold** spent, give your **Dwarves +2/+2** and improve this by **+2/+2**.', // balance 9/23 (was +1/+1 / +1/+1)
-    reward: { kind: 'runeThreshold', meter: 'gold', per: 10, buff: { target: 'tribe', tribe: 'dwarf', attack: 2, health: 2, step: { attack: 2, health: 2 } } },
+    // Planner balance 2026-12-01: board Dwarves only, never the hand (`tribeBoard`, R-WAGES-BOARD-01).
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 10, buff: { target: 'tribeBoard', tribe: 'dwarf', attack: 2, health: 2, step: { attack: 2, health: 2 } } },
     sets: ['set2', 'set3'], // Dwarves // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
   },
   {
@@ -2656,7 +2659,10 @@ export const RUNES: RuneDef[] = [
     // on top of your Ruby buffs, and everything downstream of a Ruby's stats inherits that (combat-played
     // Rubies, Veinstorm's shop stamp, Motherlode, Mountainbond). Before this the rune made a Ruby count as a
     // spell for every purpose except the one thing a spell is actually worth. See `rubyStatBonus`.
-    text: '**Rubies** you cast count as **Shop spells**, and gain your **Shop spell** bonuses.',
+    // HAND-CAST ONLY (owner 2026-12-01, R-SPELLSTONE-01: "make it hand-cast only, blazer stops counting"): "you cast" is
+    // the player, so only a Ruby cast from hand is a Shop spell. A Ruby a minion or rune casts (Blazer, Mountainbond,
+    // Assembler, Attacking Gems) never counts, in any phase. The bonuses half is every Ruby's, so it is its own sentence.
+    text: '**Rubies** you cast from hand count as **Shop spells**. Your **Rubies** gain your **Shop spell** bonuses.',
     previewCards: ['ruby'], // names Rubies — forge hover shows the live Ruby (audit 2026-08-06)
     reward: { kind: 'runeSpellstone' },
     sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
@@ -2664,7 +2670,7 @@ export const RUNES: RuneDef[] = [
   // ── WIZENED GEMS + PETAH, owner design 2026-11-23 (R-WIZENED-1123-01 / -02). Append only. ──
   {
     // A RUNNING meter (`runeWizenedGemsTick`), one count across turns and phases: 3 Shop spells cast (R-SHOPSPELL-01, any
-    // caster, each repeat; a Ruby too while the Spellstone is held) improve your Rubies +1/+1 for the run and mint one,
+    // caster, each repeat; a hand-cast Ruby too while the Spellstone is held) improve your Rubies +1/+1 for the run and mint one,
     // both once per copy held. Shop / End of Turn: `wizenedGemsOnCast` (packages/sim/src/wizenedGems.ts); combat:
     // `wizenedGemsCombat` (simulate.ts), paid mid-fight, the count carried home.
     id: 'rune_wizened_gems',
@@ -3539,7 +3545,7 @@ export const EPIC_RUNES: RuneDef[] = [
   {
     id: 'rune_guiding_candle',
     name: 'Guiding Candle',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
+    cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
     text: 'Your first **2 Shop refreshes** each turn contain only **Tier 6** minions.',
     reward: { kind: 'runeGuidingCandle', count: 2, tier: 6 },
@@ -3750,7 +3756,7 @@ export const EPIC_RUNES: RuneDef[] = [
     id: 'rune_jungle',
     tribes: ['beast'], // TRIBE GATE (2026-09-10): the text names beasts on the board
     name: 'Jungle',
-    cost: 2, // balance 9/23 (was 6)
+    cost: 3, // planner balance 2026-12-01 (was 2); balance 9/23 (was 6)
     epic: true,
     text: 'Your **Beasts** gain **double their Health** when summoned in combat.',
     reward: { kind: 'combatFlag', flag: 'runeJungle' },
@@ -3868,7 +3874,7 @@ export const EPIC_RUNES: RuneDef[] = [
     id: 'rune_blart',
     tribes: ['demon'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
     name: 'Blart',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
+    cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
     text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to **adjacent minions**, too.',
     previewCards: ['dm_gourmand'],

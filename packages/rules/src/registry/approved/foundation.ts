@@ -754,8 +754,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       "Every lobby seat starts on the lobby's Resolve (30). Its ARMOR is its hero's own starting Armor, the same number "
       + "a live player of that hero starts with: a recorded player run, a generated (hybrid) seat and a live bot all "
-      + "start on their hero's `armor` (a recorded Brackus on 11, a recorded Disco Dan on 14), and the player seat is "
-      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15: Practice bots, tutorial and Gauntlet "
+      + "start on their hero's `armor` (a recorded Brackus on 18, a recorded Disco Dan on 24), and the player seat is "
+      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15 (unchanged by the +10 hero Armor of 2026-12-01, R-HERO-ARMOR-10-01): Practice bots, tutorial and Gauntlet "
       + "rivals (their hero is a portrait only). A lobby created before this ruling keeps the Armor its seats were dealt, "
       + "and a caller that pins `startingArmor` (tests, tools, Versus) gets that flat value on every seat. The rest of the "
       + "stale-final-board ruling stands: past its last recorded wave a seat keeps serving its final board verbatim. The "
@@ -4395,7 +4395,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'round 15 on there is no cap and a loss deals its full damage (it was 20 through round 15, uncapped from 16, '
       + 'before 2026-10-02). Every reader asks the same table through roundLossCap: the fight, the lobby settle, the '
       + 'odds probe and the HUD. The rail prints the cap above its top edge next to the round ("No cap" when uncapped), '
-      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01).',
+      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01). Since '
+      + '2026-12-01 each mode also LIFTS the cap early on top of this table (R-LOSS-CAP-LIFT-01): a solo lobby at 4 or fewer '
+      + 'seats alive, Ranked Duos at 2 or fewer teams, the Versus modes from round 12.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -8232,7 +8234,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Aether is a currency an account earns by playing; it is never sold for real money. Apart from the one-time launch gifts '
       + '(1,000 Aether for every account when Aether launched, R-PROG-AETHER-05, and 3,000 Aether for every account that exists '
-      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more. Aether is spent '
+      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more, apart from '
+      + 'watching a live ranked game to its end (R-PROG-SPECTATE-AETHER-01). Aether is spent '
       + 'in the Shop: with packs on, in the Pack Shop (R-PROG-PACK-01); before that, in the Chest Shop. '
       + 'A placed, accepted Ranked game pays 250 Aether win or lose, plus a bonus by final place: 1st 700, 2nd 400, 3rd 225, '
       + '4th 175, 5th 125, 6th 75, 7th 50, 8th 0. A game with no valid placement pays 0. A completed Versus match pays 125, plus '
@@ -9209,8 +9212,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(two watch screens at once accrue nothing). The settlement (mode spectate, run id watch:<lobby|versus|group>:<game>) '
       + 'needs: the game over (a live game: a beat saw its end AND the player\'s rank row exists, retried for 2 hours; Versus: '
       + 'the match row complete with a round fought), the spectator present at the end (a beat within 45 s of it), at least '
-      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No Aether, '
-      + 'no achievements, no rank, no daily cap.',
+      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No '
+      + 'achievements, no rank, no daily cap. Aether is its own rule: a watched live ranked game pays some '
+      + '(R-PROG-SPECTATE-AETHER-01), a watched Versus match none.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -18525,5 +18529,68 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
       + 'were checked in the running shop, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-PROG-SPECTATE-AETHER-01',
+    title: 'Watching a live ranked game to its end pays 100 Aether, plus 100 when the watched player finishes 1st; watching Versus pays none',
+    statement:
+      'A spectator whose watch of a live ranked lobby game earns the watch XP (R-PROG-SPECTATE-XP-01: the game over, the '
+      + 'player\'s accepted rank row present, the spectator there at the end and for at least half the game, never their own '
+      + 'game) also earns 100 Aether, plus 100 more when the watched player\'s final placement is 1st. Once per game per '
+      + 'spectator. Watching a Versus match (1v1, Group or Duos) pays no Aether. Both amounts live in the server-held economy '
+      + '(spectateWatch, spectateFirst), not in the client, and are not part of the payouts for playing. With Aether off, or '
+      + 'an amount the server can not read, the watch pays its XP and no Aether. No daily cap.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player comes in first' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked what a watched Versus match pays: a flat 100, a bonus for the seat being watched, or Ranked only)', quote: 'Ranked only' },
+      { kind: 'code', ref: 'feat/spectate-aether: supabase/migrations/2026-12-10-spectate-aether.sql (aether_config keys, the ledger reason, settle_progression spectate arm); packages/progression/src/aether.ts (aetherForSettlement), server.ts (settlementParity); packages/ui/src/progression/progressionFormat.ts (aetherLines)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-01 (feat/spectate-aether); live once 2026-12-10-spectate-aether.sql is applied and '
+      + 'submit-progression is redeployed. Until then a watched game pays XP only. "No daily cap" is the builder\'s reading '
+      + '(the watch XP has none), pending owner review. The end notice lines are pinned by tests, not checked in a running game.',
+    example: 'You watch the last 8 minutes of a friend\'s ranked game and they win the lobby: the end notice shows +50 XP and +200 Aether (Watched to the end +100, Player finished 1st +100). Had they finished 3rd it would show +100 Aether.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-LOSS-CAP-LIFT-01',
+    title: 'The loss cap lifts early by mode: a solo lobby at 4 seats alive, Ranked Duos at 2 teams, Versus from round 12',
+    statement:
+      'On top of the round table (R-LOBBY-10: 5 / 10 / 15 / 20, uncapped from round 15), a round is UNCAPPED early, by mode. '
+      + 'A solo lobby (ranked, unrated, Practice, tutorial tables): once 4 or fewer seats are alive going into the round, the '
+      + 'top 4 (every seat still in is guaranteed a top-4 place). Ranked Duos: once 2 or fewer teams are alive. The Versus '
+      + 'modes (1v1, the group round robin, Versus Duos): from round 12. The Gauntlet keeps its own table. The alive count is '
+      + 'taken entering the round, so every fight of the round shares one cap. One function decides it (lossCap.ts CAP_LIFT, '
+      + 'capLifted, modeLossCap), read through roundLossCap / versusRoundCap / rankedDuosRoundCap by the reducer fight, the '
+      + 'lobby settle, the Versus resolvers, the rail\'s Max dmg, the HUD, the fight recap and the hero strike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: 'uncap damage in top 4 now. for duos, it is uncapped at top 2 teams. for versus modes, uncap at round 12 for now.' },
+      { kind: 'code', ref: 'packages/sim/src/lossCap.ts (CAP_LIFT, capLifted, modeLossCap); packages/sim/src/reducer.ts roundLossCap / runLossCap / seatsAliveOf; packages/sim/src/versus/vitals.ts versusRoundCap / rankedDuosRoundCap; versus lobbyView / groupLobbyView rules.capLift' },
+    ],
+    example: 'Round 9 with five seats alive: a loss costs at most 15. Round 9 with four alive: a loss deals its full damage.',
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, every mode used the round table only (uncapped from round 15).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/railAccuracy.test.ts', 'packages/sim/src/versus/versusCombat.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-HERO-ARMOR-10-01',
+    title: 'Every hero starts with 10 more Armor (2026-12-01)',
+    statement:
+      'Every hero\'s starting Armor is 10 higher than its 2026-11-30 value, in every mode (the value lives on the hero, so a '
+      + 'lobby seat, a Versus seat and a Duos team pool all read it). Seats that play no hero '
+      + '(Practice bots, tutorial seats, Gauntlet rivals) keep the flat startingArmor 15 (the ask named heroes; 25 slowed Practice). '
+      + 'Runs and lobbies already in progress keep the Armor they were dealt, and the tutorial\'s '
+      + 'authored mid-game state keeps its written Armor.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: '+10 armor to all heroes across the board' },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts (every hero armor, +10); packages/sim/src/lobby/lobby.ts DEFAULT_LOBBY_RULES.startingArmor (15, unchanged)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/seatArmor.test.ts', 'packages/sim/src/lobby/practiceBots.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

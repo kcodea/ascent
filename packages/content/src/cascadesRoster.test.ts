@@ -111,9 +111,9 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('194 buyable minions and 74 Shop spells', () => {
+  it('194 buyable minions and 72 Shop spells', () => {
     expect(buyable).toHaveLength(194);
-    expect(cascades.spells).toHaveLength(74);
+    expect(cascades.spells).toHaveLength(72); // 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id), ...NEW_SPELLS]);
   });
 

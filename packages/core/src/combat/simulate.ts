@@ -37,10 +37,10 @@ import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
-import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
+import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
-import type { AncientGrantOriginMod } from '../types'; // R-FX-ANCIENT-ORIGIN-01
+import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
 import { EMPTY_SIDE } from './side';
@@ -1558,6 +1558,19 @@ export function simulate(
     }
     return out ? { grantedTriggers: out } : {};
   };
+  /** The granted summon Echoes `m` carries beyond its print (a Runic Beetle graft, a copied summon Echo), one per graft,
+   *  for the combat card's text (R-TEXT-GRANTED-ECHO-01). Same identity rule as `grantedTriggersOf`; Seed stacks excluded. */
+  const grantedEchoSummonsOf = (m: Minion): { grantedEchoSummons?: GrantedEchoSummon[] } => {
+    const printed = cards[m.cardId]?.effects;
+    if (!printed || m.effects === printed) return {};
+    let out: GrantedEchoSummon[] | undefined;
+    for (const e of m.effects) {
+      if (printed.includes(e)) continue;
+      const g = grantedEchoSummonOf(e, !!m.golden);
+      if (g) (out ??= []).push(g);
+    }
+    return out ? { grantedEchoSummons: out } : {};
+  };
   const snapshot = (m: Minion): MinionSnapshot => ({
     uid: m.uid,
     cardId: m.cardId,
@@ -1575,6 +1588,7 @@ export function simulate(
     ...(m.effects.some((e) => e.do === 'rallyTriggerOwnShout') ? { grantedRallyShout: true as const } : {}), // Auctioneer × War: print the granted Rally
     ...(seedEchoCount(m.effects) > 0 ? { seedEchoes: seedEchoCount(m.effects) } : {}), // Seed (Set 3): the granted Drake Pup Echo stacks
     ...grantedTriggersOf(m), // granted triggers beyond the print, for the portrait medallion (R-MEDAL-GRANTED-01)
+    ...grantedEchoSummonsOf(m), // granted summon Echoes beyond the print, for the combat card text (R-TEXT-GRANTED-ECHO-01)
     ...(riseTint.has(m.uid) && m.keywords.includes('R') ? { riseTint: riseTint.get(m.uid) } : {}), // Risen × War / Death: the tinted Rise look
     ...(m.sourceUid && modsFor(m.side).duosLinks?.some((l) => l.uid === m.sourceUid) ? { linked: true as const } : {}), // Cindy × Bonds: "Linked"
     taughtSpellId: m.taughtSpellId, // Mage-Pup: display-only, so the combat card names the spell it cast
@@ -2637,11 +2651,9 @@ export function simulate(
         }
       }
     },
-    spellstoneFor: (side) => !!modsFor(side).runeSpellstone,
     groveweaverSelfFor: (side) => !!modsFor(side).runeGroveweaver,
     broodmasterSelfFor: (side) => !!modsFor(side).runeBroodmaster,
     floodedVaultFor: (side) => !!modsFor(side).runeFloodedVault,
-    onSpellstoneRuby: (side) => { wizenedGemsCombat(side); }, // Wizened Gems: a Spellstone Ruby counts as a Shop spell
     uninvitedGuestsFor: (side) => !!modsFor(side).runeUninvitedGuests, // Set 2 Epic (2026-11-23): Party Crasher also hits Beasts
     // Rune of Ruptured Rubies (owner 2026-09-25): each combat Ruby hops this many times after landing (see `playRubyOn`).
     rubyRuptureBouncesFor: (side) => (modsFor(side).runeRupturedRubies ? RUPTURED_RUBY_BOUNCES * flagCopiesOf(side, 'runeRupturedRubies') : 0),
@@ -5485,7 +5497,7 @@ export function simulate(
       }
       // Rune of Attacking Gems: every friendly attack PLAYS a Ruby on your whole board — through `playRubyOn`, the
       // one Ruby-play primitive, so it folds in the side's Ruby strength, Deepdelve Paragon's multiplier, Battle
-      // Refraction's repeats, Engraving permanence, the Spellstone cast-count, the target's on-Ruby watchers, the
+      // Refraction's repeats, Engraving permanence, the target's on-Ruby watchers, the
       // `rubyGain` ledger and the Ruby-landed cue. It used to hand-roll `ctx.buff(1 + strength)` — the exact bug
       // the Gemstorm rune shipped with (2026-08-06) — so a Paragon never amplified it (owner audit 2026-09-10).
       // The attacker is the play's source: its swing casts the Ruby.
@@ -6299,7 +6311,7 @@ export function simulate(
   }
   /** WIZENED GEMS: one Shop spell cast on `side` in combat. Counts on the run's ONE meter; the third pays right then: the
    *  side's Rubies +1/+1 (live, carried home) and a Ruby to hand, both once per copy held. A cast its own payout sets off
-   *  (a get-a-Ruby watcher under the Spellstone) does not count, so it can never feed itself. The silent `shopSpellTally`
+   *  (a watcher on the Ruby it hands over casting a Shop spell) does not count, so it can never feed itself. The silent `shopSpellTally`
    *  marker carries the new count, so the rune's x/3 ticks on this beat (R-REALTIME-01). False = not counted. */
   function wizenedGemsCombat(side: Side): boolean {
     if (!modsFor(side).runeWizenedGems || wizenedPaying) return false;
@@ -7551,10 +7563,10 @@ export function simulate(
         for (let r = 0; r < per && !w.dead; r++) FACTORIES.spellCastBuffAll!(ctx, w, eff.params ?? {}, { side });
       }
     }
-    // PETAH (rune-only token, owner design 2026-11-23): the same Ruby-is-a-spell rule for its random-Beast grant. With the
-    // Spellstone the landing is ALSO a `castSpell` right after this (which wakes every `spellCast` watcher once), so one
-    // of the cast's Rubies is already paid there and is not paid twice.
-    const rubyFires = per - (modsFor(side).runeSpellstone ? 1 : 0);
+    // PETAH (rune-only token, owner design 2026-11-23): the same Ruby-is-a-spell rule for its random-Beast grant, once
+    // per Ruby. The Spellstone adds nothing here: a combat Ruby is never a `castSpell` (R-SPELLSTONE-01), so no Ruby is
+    // paid a second time through the Shop-spell watchers.
+    const rubyFires = per;
     for (const w of living(side)) {
       for (const eff of w.effects) {
         if (eff.on !== 'spellCast' || eff.do !== 'onSpellCastBuffRandomTribe' || eff.params?.includeRubies !== true) continue;
@@ -8215,7 +8227,7 @@ export function simulate(
   });
   // RUNE OF THE DEEPENING VEIN: Engraving + Gemstorm in one Avenge — improve Rubies on BOTH axes, then play a
   // real Ruby on every friendly Kobold (the `playRubyOn` primitive, so the Paragon multiplier, the target's
-  // on-Ruby watchers and the Spellstone cast-count all fire). Improving FIRST is deliberate: the Rubies it
+  // on-Ruby watchers both fire). Improving FIRST is deliberate: the Rubies it
   // plays are worth the new, larger line.
   runeAvenge(3, 'runeDeepeningVein', (m) => !!m.runeDeepeningVein, (side) => {
     nextStep();
@@ -8226,7 +8238,7 @@ export function simulate(
   runeAvenge(2, 'runeGemstorm', (m) => !!m.runeGemstorm, (side) => {
     // "PLAY 2 Rubies", so it goes through the real Ruby-play primitive — which folds in the side's Ruby
     // strength (a late-run Gemstorm pays full value rather than 1/1s), Deepdelve Paragon's multiplier, the
-    // target's `onRubyPlayed` listeners, the Spellstone cast-count and the `rubyGain` ledger. The original
+    // target's `onRubyPlayed` listeners and the `rubyGain` ledger. The original
     // hand-rolled `ctx.buff` here carried only the first of those, which is why the Paragon was silently not
     // amplifying Gemstorm's Rubies (owner report 2026-08-06). Each Kobold is the play's own source: the rune
     // has no body on the board, and the side/attribution are what the primitive actually reads.

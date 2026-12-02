@@ -416,7 +416,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'runeFacetwright':
       return 'Your Facetwright casts give both effects';
     case 'runeSpellstone':
-      return 'Rubies you cast count as Shop spells';
+      return 'Rubies you cast from hand count as Shop spells';
     case 'runeWhiteWolf':
       return 'Once per turn, when you buy a Shop spell, teach it to a Mage-Pup';
     case 'runeProfitSharing':

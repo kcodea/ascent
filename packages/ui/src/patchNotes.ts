@@ -57,7 +57,6 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-01',
-    label: 'Find a Minion or Hero\'s Skins',
     changes: [
       {
         category: 'Systems',
@@ -69,6 +68,92 @@ export const PATCH_NOTES: PatchNote[] = [
           'By tribe, a row of tribe pills sits above the list. Press one or several to tick whole tribes at once.',
           'Type a name, or the name of one of its skins, to find it.',
           'Press the X in the dropdown, or choose All minions or All heroes, to see the whole album again.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Spellstone now counts only the Rubies you cast from your hand as Shop spells.',
+        details: [
+          'A Ruby that one of your minions or runes casts no longer counts as a Shop spell. Blazer counted one for every minion it hit in combat; Mountainbond and Assembler never counted.',
+          'So Earthbreaker, Enchantment and other "when you cast a Shop spell" effects no longer trigger from those Rubies.',
+          'Every Ruby still gains your Shop spell bonuses, whoever casts it.',
+          'New text: "Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'A round of card and rune changes. Two Shop spells leave the game. Every hero has more Armor, and late fights hit harder.',
+        details: [
+          'Every hero now starts with 10 more Armor.',
+          'Lobby games: once 4 or fewer players are left, losing a fight deals its full damage. There is no cap.',
+          'Ranked Duos: once 2 or fewer teams are left, there is no damage cap.',
+          'Versus modes: there is no damage cap from round 12.',
+          'Cinderchef: Rally now gains +1/+1, then repeats once for each Shop spell cast this turn. It always gains at least once.',
+          'Candle Conduit is now 8/7. Each Ruby you get casts a Ruby on 2 other Kobolds. Gilded casts 2 Rubies on each.',
+          'High King Mykel now triggers every 5 Shop spells (was 8).',
+          'Great Pot now gets double the benefit from spell power.',
+          'Call of the Wild now costs 3 Gold (was 1).',
+          'Summoning Bulwark and Pre-emptive Assault are no longer in the Shop.',
+          'Runic Hoard now triggers on Shop spells only and gives +3/+3 (was any spell, +3/+4).',
+          'Compounding Wages now buffs the Dwarves on your board only, not the ones in your hand.',
+          'Returning Pack now needs 6 Beasts summoned (was 5).',
+          'War Drum now costs 3 (was 4) and its Shout triggers 1 extra time (was 2).',
+          'Rune costs: Blart 4 (was 3), Coffers 2 (was 3), Guiding Candle 4 (was 3), Jungle 3 (was 2).',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
+        details: [
+          'You need to be watching when the game ends, and for at least half of it. 5 minutes is always enough.',
+          'It pays once per game, on top of the Account XP for watching. Your own games never count.',
+          'Watching a Versus match still earns Account XP only.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
+        details: [
+          'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'A minion with Rise comes back in its own spot without the row jumping.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
+          'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Career Trends is rebuilt. Your rating, placements and best heroes now tell the story of each window at a glance.',
+        details: [
+          'Six headline numbers show how each one moved against the window before it, in green or red.',
+          'Your rating is the big chart, with your rank zones, the moment you reached each new medal, and your peak.',
+          'A new placements chart shows how often you finished 1st through 8th.',
+          'Highlights show your best hero, best tribe, current and best Top 4 streak, and most played hero.',
+          'Recent games show each hero, your place and the rating you gained or lost. Click one to open it in Match History.',
+          'Form and Activity show your Top 4 rate and how much you played each day. Hover any chart for that game, or click to pin it.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
+        details: [
+          'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',
+          'A Gilded Beetle\'s Echo names the Gilded T-Rex Baby. Two of the same Echo show as (x2).',
+          'The Echo icon replaces the minion\'s own icon while it has the Echo. A Watcher keeps its eye.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Tripling now keeps the buffs from all three copies. Cards that grow keep all three copies\' growth too.',
+        details: [
+          'A Gilded minion gets double the card\'s base stats, plus every buff from every copy that went in.',
+          'Three 200/200 copies of a 3/3 now make a 597/597. Before, the weakest copy\'s buffs were lost and it made a 400/400.',
+          'Attack and Health are counted separately. A Gilded minion never ends up below double its base stats.',
+          'Rubies on every copy come over too, along with other carried bonuses like banked Imp stats, welded Attachments and extra types.',
+          'Cards that improve themselves work the same way. Three Kennelmasters at +16, +10 and +4 now make a Gilded one at +29.',
+          'This covers every growing card, like Trophy Stalker, Den Mother, Pack Leader, Hunter, Karthus and Flowing Monk.',
+          'The same goes for a Gild made from two copies.',
         ],
       },
     ],

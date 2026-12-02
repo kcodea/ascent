@@ -145,17 +145,18 @@ describe('Ruby engine (set 2)', () => {
     mintRubies(s, 1);
     expect(s.hand.filter((c) => c.cardId === RUBY_ID).length, 'the minted Ruby landed in hand').toBe(1);
     const after = s.board.reduce((sum, c) => sum + c.attack + c.health, 0);
-    expect(after - before, 'exactly one Ruby (+1/+1) cast onto the board').toBe(2);
+    expect(after - before, 'one Ruby (+1/+1) on each of 2 others (planner balance 2026-12-01; was one)').toBe(4);
+    expect(s.board.map((c) => c.attack), 'never itself').toEqual([2, 3, 3]);
   });
 
-  it('a golden Candle Conduit casts two Rubies per Ruby gained', () => {
+  it('a golden Candle Conduit casts two Rubies on each of two others per Ruby gained', () => {
     const mk = (uid: string, cardId: string, golden = false): BoardCard => ({ uid, cardId, tribe: 'kobold', attack: 2, health: 2, keywords: [], golden });
     const s: RunState = { ...createRun(1), board: [mk('cc', 'k_candleconduit', true), mk('k2', 'sandbag'), mk('k3', 'sandbag')], hand: [] };
     const before = s.board.reduce((sum, c) => sum + c.attack + c.health, 0);
     mintRubies(s, 1);
     const after = s.board.reduce((sum, c) => sum + c.attack + c.health, 0);
-    expect(after - before, 'two Rubies (+1/+1 each) cast onto the board').toBe(4);
-    expect(s.board.map((c) => c.attack), 'on two DIFFERENT minions, never itself').toEqual([2, 3, 3]);
+    expect(after - before, 'two Rubies (+1/+1 each) on each of two others (planner balance 2026-12-01)').toBe(8);
+    expect(s.board.map((c) => c.attack), 'on two DIFFERENT minions, never itself').toEqual([2, 4, 4]);
   });
 
   it('Prismcaster makes a hand Ruby cast an extra time', () => {

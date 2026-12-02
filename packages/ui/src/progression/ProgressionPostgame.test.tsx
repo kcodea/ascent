@@ -10,7 +10,7 @@ import { act } from 'react';
 import type { ProgressionResult } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
 import { ProgressionPostgame } from './ProgressionPostgame';
-import { aetherText, placeOrdinal } from './progressionFormat';
+import { aetherLines, aetherText, placeOrdinal } from './progressionFormat';
 import { resetProgressionForTests, useProgression, wasProgressionPresented, type CurrentRunProgression } from './progressionStore';
 import { useGame } from '../store';
 
@@ -234,6 +234,19 @@ describe('Aether earned (Aether + Crate Shop, Task 8)', () => {
     render();
     expect(all('.acctxp-aether .acctxp-line')).toEqual(['Played+25', 'Win+45']);
   });
+  // Owner 2026-12-01: "lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player
+  // comes in first" (R-PROG-SPECTATE-AETHER-01). A watch result has no placement of its own.
+  it('a watched ranked game reads "Watched to the end", and "Player finished 1st" when the bonus paid', () => {
+    setCurrent(aetherOf({ base: 100, placement: 100, total: 200 }, { mode: 'spectate', runId: 'watch:lobby:run-1', placement: null }));
+    render();
+    expect(text('.acctxp-aether')).toContain('+200 Aether');
+    expect(all('.acctxp-aether .acctxp-line')).toEqual(['Watched to the end+100', 'Player finished 1st+100']);
+  });
+  it('a watched ranked game the player did not win shows only the watch line', () => {
+    setCurrent(aetherOf({ base: 100, placement: 0, total: 100 }, { mode: 'spectate', runId: 'watch:lobby:run-1', placement: null }));
+    render();
+    expect(all('.acctxp-aether .acctxp-line')).toEqual(['Watched to the end+100']);
+  });
   it('no native title tooltips, no em dashes', () => {
     setCurrent(aetherOf({ base: 50, placement: 80, total: 130 }, { placement: 2 }));
     render();
@@ -247,5 +260,14 @@ describe('Aether format helpers', () => {
   it('aetherText and placeOrdinal', () => {
     expect(aetherText(190)).toBe('+190 Aether');
     expect([1, 2, 3, 4, 5, 6, 7, 8].map(placeOrdinal)).toEqual(['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']);
+  });
+  it('aetherLines: the flat part always, the result part only when it paid', () => {
+    expect(aetherLines({ mode: 'ranked', placement: 3 }, { base: 250, placement: 225 }).map((l) => l.label)).toEqual(['Played', '3rd place']);
+    expect(aetherLines({ mode: 'ranked', placement: 8 }, { base: 250, placement: 0 }).map((l) => l.label)).toEqual(['Played']);
+    expect(aetherLines({ mode: 'versus', placement: 1 }, { base: 125, placement: 225 }).map((l) => l.label)).toEqual(['Played', 'Win']);
+    expect(aetherLines({ mode: 'spectate', placement: null }, { base: 100, placement: 100 })).toEqual([
+      { key: 'base', label: 'Watched to the end', aether: 100 }, { key: 'result', label: 'Player finished 1st', aether: 100 },
+    ]);
+    expect(aetherLines({ mode: 'spectate', placement: null }, { base: 100, placement: 0 }).map((l) => l.label)).toEqual(['Watched to the end']);
   });
 });

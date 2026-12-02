@@ -48,7 +48,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'triples',
     topic: 'shop',
     q: 'What happens when I get three of the same minion?',
-    a: "They merge into one **Gilded** (golden) version. It gets the stats of your two best copies added together, keeps every buff and keyword they had, and its ability is usually **doubled** (the card says so if it works differently). It counts copies on your board and in your hand. When you **play** the Gilded minion, you get a **Triple Reward** card, which lets you **Discover** a minion from one tier **above** your current tavern tier.",
+    a: "They merge into one **Gilded** (golden) version. It gets double the card's base stats plus every buff from all the copies, keeps every keyword they had, and its ability is usually **doubled** (the card says so if it works differently). It counts copies on your board and in your hand. When you **play** the Gilded minion, you get a **Triple Reward** card, which lets you **Discover** a minion from one tier **above** your current tavern tier.",
     aliases: ['triple', 'golden', 'gold minion', 'three copies', 'merge', 'combine'],
     seeAlso: ['discover'],
     covers: [{ keyword: 'gilded', fp: '14fa614f' }, { rule: 'R-GILD-01', fp: 'd0abe88d' }],

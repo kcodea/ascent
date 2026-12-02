@@ -14,7 +14,6 @@ import { canonicalJson } from './canonical';
 import { preparedSideError, resolveVersusFight, versusChair, versusCombatSeed } from './combat';
 import { parityRecord } from './server';
 import { hitVitals, stampVersusDamage, versusArmorFloorMax, versusDuosStartingVitals, versusFreshSide, versusRoundCap, versusStartingVitals, versusVitalsBefore } from './vitals';
-import { lossDamageCap } from '../lossCap';
 import { getHero } from '../heroes';
 import { createVersusRun } from './run';
 
@@ -124,9 +123,9 @@ describe('Versus Health and Armor (R-VERSUS-HEALTH-01: the lobby damage, the lob
       const view = out[out.loser];
       const raw = view.damageBreakdown!.oppTier + view.damageBreakdown!.survivorTiers.reduce((x, y) => x + y, 0);
       expect(view.playerDamageUncapped).toBe(raw);
-      expect(out.damage[out.loser]).toBe(Math.min(raw, lossDamageCap(c.round)));
+      expect(out.damage[out.loser]).toBe(Math.min(raw, versusRoundCap(c.round))); // the Versus lift: uncapped from round 12 (R-LOSS-CAP-LIFT-01)
       expect(view.playerDamage).toBe(out.damage[out.loser]);
-      if (Number.isFinite(lossDamageCap(c.round))) expect(view.damageCap).toBe(lossDamageCap(c.round));
+      if (Number.isFinite(versusRoundCap(c.round))) expect(view.damageCap).toBe(versusRoundCap(c.round));
       expect(out.vitals![out.loser]).toEqual(hitVitals(vitals[out.loser], out.damage[out.loser]));
       expect(view.versusVitals).toEqual(out.vitals![out.loser]);
       // The winner's view shows the same (capped) blow it landed.
@@ -144,8 +143,8 @@ describe('Versus Health and Armor (R-VERSUS-HEALTH-01: the lobby damage, the lob
     expect(hitVitals({ health: 5, armor: 5 }, 0)).toEqual({ health: 5, armor: 5 });
   });
 
-  it('the cap is the lobby table: 5 / 10 / 15 / 20, uncapped from round 15', () => {
-    expect([1, 3, 4, 7, 8, 11, 12, 14, 15, 30].map(versusRoundCap)).toEqual([5, 5, 10, 10, 15, 15, 20, 20, Infinity, Infinity]);
+  it('the cap is the lobby table 5 / 10 / 15, uncapped from round 12 in every Versus mode (owner 2026-12-01, R-LOSS-CAP-LIFT-01)', () => {
+    expect([1, 3, 4, 7, 8, 11, 12, 14, 15, 30].map(versusRoundCap)).toEqual([5, 5, 10, 10, 15, 15, Infinity, Infinity, Infinity, Infinity]);
   });
 
   it('every seat starts on its hero Health + Armor; Summit adds +10 Armor (R-VERSUS-SUMMIT-01); Duos = 30 + both Armors', () => {

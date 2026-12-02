@@ -1770,7 +1770,7 @@ export function sellValueWithBonus(card: BoardCard, state: Pick<RunState, 'runeB
 /**
  * Turn a board minion Golden by doubling its **BASE** stats only — accrued buffs are NOT doubled. A buffed
  * 10/10 built from a 3/4 base gilds to 6/8 + its +7/+6 buffs = 13/14, NOT 20/20. This matches a natural triple,
- * whose golden keeps "the two highest copies' stats" (= two copies of base + the buffs). The 'Gild' buff records
+ * whose golden is double the base + every copy's stat changes (R-GILD-STATS-01, `goldenStatsFromCopies`). The 'Gild' buff records
  * the +base so the inspect breakdown still itemizes it. Flips the golden flag (which doubles combat EFFECTS —
  * Deathrattles twice, ×N multipliers). No-op if already golden. Shared by Eyes of Aresmar + Indy's Gild.
  */
@@ -1784,16 +1784,28 @@ export function sellValueWithBonus(card: BoardCard, state: Pick<RunState, 'runeB
  *  integer. Scoped to a card list because `summonBonus` is a SHARED field with two conventions: the
  *  `buffOnSummon` family (Mama Bear) reads it RAW ("no golden doubling here — a golden's bonus already
  *  encodes the combined magnitude"), and halving those would destroy real value.
- *  TRIPLES use the same set: a triple stores the half-sum of its two best copies' accruals, so the ×2 read pays
- *  the SUM of those two copies' grants (R-GILD-SUM-01, owner 2026-10-25). */
+ *  TRIPLES no longer read this set: `gildedAccrualMerge` (below) covers every accruing card (R-GILD-SUM-02). */
 // Flo Rida + Beardsley joined 2026-10-08 (owner: "yes fix", R-FLORIDA-01): `(base + improve x count) x golden`, every 1.
 // Trophy Stalker + Alchemist Brisbane joined 2026-10-25 (R-GILD-SUM-01): both read `(base + accrual) x golden` too.
 //
-// A TRIPLE reads the same set (owner ruling 2026-10-25, R-GILD-SUM-01: "it should be at the sum of the 2 highest buff
-// values. so if you had a +16 and a +10 and gilded it, it should be at +26."): `combineIntoGolden` stores the HALF-SUM
-// of the two highest copies' accruals, so the unchanged x2 read pays exactly copy A's grant + copy B's grant, and every
-// later improve runs at the golden step. (Pack Leader keeps its own Mama Bear-family merge, see combineIntoGolden.)
+// A TRIPLE used to read this set too (R-GILD-SUM-01, 2026-10-25: the half-sum of the two highest copies). Since
+// 2026-12-01 (R-GILD-SUM-02) a triple sums EVERY copy's growth through `gildedAccrualMerge`, for every accruing card.
 export const GOLD_SCALED_ACCRUAL_CARDS: ReadonlySet<string> = new Set(['kennel', 'd2_sovereign', 'packleader', 'dm_broodwright', 'b2_groveweaver', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist']);
+
+/** Effects whose per-instance `summonBonus` is stored at FACE VALUE: the read is `base x golden + accrual` and each
+ *  improve is already x golden (Karthus, Crypt Drake, Thundeer, Muster General). Every other accruing effect reads
+ *  `(base + accrual) x golden` (the count is doubled at read). Audited 2026-12-01 against every `summonBonus` writer
+ *  for R-GILD-SUM-02; a new accruing effect whose read does not multiply the accrual by golden must join this set. */
+export const FACE_VALUE_ACCRUAL_EFFECTS: ReadonlySet<string> = new Set(['onKillBuffUndeadAttack', 'onAllyAttackBuffAll', 'onAllyTribeAttackBuffSelf', 'avengeSummonAttackImproving']);
+
+/** R-GILD-SUM-02 (owner ruling 2026-12-01, Battlegrounds logic for improving values): the `summonBonus` a Gilded copy
+ *  stores so it pays its printed Gilded value PLUS the growth EVERY combined copy earned, summed, never doubled. A
+ *  face-value accrual sums as is; a doubled-at-read count stores half the sum, so the x2 read pays each copy's growth
+ *  exactly once (Kennelmaster +16, +10, +4 [sb 15, 9, 3] -> sb 13.5 -> (1 + 13.5) x 2 = +29). */
+export function gildedAccrualMerge(def: Pick<CardDef, 'effects'>, accruals: readonly number[]): number {
+  const sum = accruals.reduce((n, a) => n + Math.max(0, a), 0);
+  return def.effects.some((e) => FACE_VALUE_ACCRUAL_EFFECTS.has(e.do)) ? sum : sum / 2;
+}
 
 /** Spells the copy-last/first effects (Recaller, Spellvault Drake) may NOT reproduce (owner ruling
  *  2026-08-07). Second Draft is the loop: cast it ON the Recaller, replay the Recaller, receive another
@@ -2805,7 +2817,12 @@ export function teachMagePup(state: RunState, spellId: string): void {
 }
 
 /**
- * Rune of the Spellstone: make a Ruby cast COUNT as a Shop-spell cast.
+ * Rune of the Spellstone: make a HAND-CAST Ruby COUNT as a Shop-spell cast.
+ *
+ * HAND-CAST ONLY (R-SPELLSTONE-01, owner 2026-12-01: "make it hand-cast only, blazer stops counting"). The rune reads
+ * "Rubies YOU cast", and a minion or a rune is not the player: the reducer's hand-Ruby branch is the ONE caller, and no
+ * card-cast or rune-cast Ruby path (`shopArena().playRubiesOn`, Mountainbond, Assembler, combat's `playRubyOn`) may
+ * call this.
  *
  * Deliberately NOT `noteSpellCast`. That function also fires the Ruby+Spell umbrella and consumes the Living
  * Grimoire charge, and the Ruby cast path in the reducer already does both — routing a Ruby through it would
@@ -2847,10 +2864,11 @@ export function countRubyAsShopSpell(state: RunState, rubyDef: CardDef, casts: n
   state.spellsThisTurn += casts;
   advanceRuneThresholds(state, 'spellCast', casts);
   advanceRuneThresholds(state, 'spellCastNonAle', casts); // a Ruby is not an Ale
-  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a Spellstone Ruby counts as a Shop spell, each resolved cast
+  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a hand-cast Spellstone Ruby counts as a Shop spell, each resolved cast
   const ctx = makeContext(state);
   for (let i = 0; i < casts; i++) {
     fireShopSpellCastRunes(state); // Spellstone audit 2026-09-23: the per-cast Shop-spell RUNES hear the Ruby too
+    fireRunicHoard(state, 1); // Runic Hoard pays on Shop spells only (2026-12-01); a Spellstone Ruby counts as one
     for (const card of [...state.board]) {
       const def = CARD_INDEX[card.cardId];
       if (!def) continue;
@@ -3386,7 +3404,7 @@ export const RUBY_ID = 'ruby';
  * A Ruby's stat bonus over its printed 1/1 — the ONE read every Ruby source must use (owner ask 2026-08-14).
  *
  * Normally this is just the run's `rubyBonus`. With **Rune of the Spellstone** it also includes the run's SPELL
- * power, because that rune's whole promise is "Rubies you cast count as Shop spells" — and a Shop spell picks up
+ * power, because that rune also promises "Your Rubies gain your Shop spell bonuses" — and a Shop spell picks up
  * your spell buffs. Before this, the rune only made a Ruby *tick the spell-cast watchers*: it counted as a spell
  * for everything except the one thing a spell is actually worth. Folding the power in here means every
  * downstream consumer inherits it for free, exactly as the owner asked — combat-played Rubies (the combat side
@@ -3433,12 +3451,18 @@ function candleConduitCast(state: RunState, self: BoardCard, params: Record<stri
   const bonus = rubyStatBonus(state);
   const tribe = str(params.tribe);
   const pool = othersOnBoard(state, self, (m) => !tribe || isTribe(m, tribe as Tribe)); // never itself (R-TARGET-03)
-  for (let c = 0; c < gold(self) && pool.length > 0; c++) {
+  // `targets` other Kobolds (planner balance 2026-12-01: 2), each cast `gold(self)` Rubies (Gilded: 2 each), every Ruby a
+  // real cast. Without `targets` (an older def): one Ruby on `gold(self)` different bodies, as before.
+  const targets = params.targets === undefined ? gold(self) : Math.max(0, num(params.targets, 1));
+  const per = params.targets === undefined ? 1 : gold(self);
+  for (let c = 0; c < targets && pool.length > 0; c++) {
     const rng = makeRng(state.rngCursor);
     const target = pool.splice(rng.int(pool.length), 1)[0]!;
     state.rngCursor = rng.state();
-    addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
-    fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    for (let r = 0; r < per; r++) {
+      addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
+      fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    }
   }
 }
 
@@ -4712,7 +4736,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  like every stat-granting cast (bug a17a48ab, Bug Board round 1 — the owner's intent: it SHOULD scale;
    *  it shipped flat because its name slips the `spellBuff*` tripwire prefix, now covered as an extra). */
   buffOnePerTribe: (ctx, _self, params) => {
-    const a = num(params.attack, 4) + spellAttackBonus(ctx.state), h = num(params.health, 4) + spellHealthBonus(ctx.state);
+    // `spellPowerMult` (planner balance 2026-12-01, R-SPELLPOWER-MULT-01): spell power counts that many times on each grant.
+    const sm = Math.max(1, num(params.spellPowerMult, 1));
+    const a = num(params.attack, 4) + sm * spellAttackBonus(ctx.state), h = num(params.health, 4) + sm * spellHealthBonus(ctx.state);
     for (const c of onePerTribeTargets(ctx.state.board)) captureCastBuffFx(ctx.state, () => addBuff(c, 'Great Pot', a, h));
   },
 
@@ -12414,7 +12440,8 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   if (potBuff) {
     const pa = Number((potBuff.params as { attack?: number } | undefined)?.attack ?? 4);
     const ph = Number((potBuff.params as { health?: number } | undefined)?.health ?? 4);
-    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + bonusA}/+${ph + bonusH}}}`);
+    const sm = Math.max(1, Number((potBuff.params as { spellPowerMult?: number } | undefined)?.spellPowerMult ?? 1)); // double spell power (R-SPELLPOWER-MULT-01)
+    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + sm * bonusA}/+${ph + sm * bonusH}}}`);
   }
   // Champion's / Defensive / Bloody Ale (spell-power audit 2026-08-02): their factories fold spell power, so
   // the printed magnitude goes live too. Champion's is a symmetric "+A/+H"; the other two print a single-stat
@@ -15077,8 +15104,8 @@ export function fireShopEchoOf(state: RunState, minion: BoardCard): void {
 /**
  * THE PER-CAST SHOP-SPELL RUNES — everything a single Shop-spell cast pays that is not a counter or a board
  * watcher: Rune of Summoning, Rune of Might, Rune of Kindling, Rune of the Flagship, Rune of Scales. Called
- * once per cast from `castSpell`'s tail, and once per Ruby cast from `countRubyAsShopSpell` (Rune of the
- * Spellstone: "Rubies you cast count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
+ * once per cast from `castSpell`'s tail, and once per HAND-CAST Ruby from `countRubyAsShopSpell` (Rune of the
+ * Spellstone: "Rubies you cast from hand count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
  * works across all shop spell based triggers"). One function, so the two can never disagree about the set.
  * (Rune of Enchantment's shop half was retired by balance 9/23 — it is combat-only now.)
  */
@@ -15469,7 +15496,9 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // the counters and the board watchers but none of these). The Runic Hoard is fired beside it, not inside:
   // it pays on EVERY spell (a Ruby with or without the Spellstone) from the Ruby path directly.
   fireShopSpellCastRunes(state);
-  fireRunicHoard(state, 1);
+  // RUNIC HOARD (planner balance 2026-12-01): SHOP spells only (R-SHOPSPELL-01). A Ruby pays only as a Spellstone Shop
+  // spell (`countRubyAsShopSpell`); a Gift, a Clue or a token spell never does.
+  if (isShopPoolSpell(spellDef, poolOf(state).all)) fireRunicHoard(state, 1);
   // RUNE OF RUBYWIRE (owner 2026-09-25): a SHOP SPELL (R-SHOPSPELL-01: the set's Shop-spell pool, Ales included;
   // never a Ruby, a Clue or other Gift, or a token spell) cast by anyone casts a Ruby on 2 random friendly Kobolds,
   // once per copy held. The combat half lives in simulate's `spellResolved`.

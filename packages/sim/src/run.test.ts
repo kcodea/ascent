@@ -2712,9 +2712,10 @@ describe('run loop (@game/sim)', () => {
     expect(sym.health).toBe(1 + 2); // 3
   });
 
-  it('a Mama Bear triple picks up the accrual at its current value — no reset, no double', () => {
-    // Two Mama Bears at summonBonus 6 and 3 + a fresh one → the golden keeps the HIGHEST (6), NOT the
-    // Kennelmaster-style sum (which would be 9) and NOT 0. Its bigger +6/+6 step comes from being golden.
+  it('a Mama Bear triple pays its Gilded base plus every copy growth (R-GILD-SUM-02) — no reset, no double', () => {
+    // Two Mama Bears at summonBonus 6 and 3 + a fresh one. Since 2026-12-01 (R-GILD-SUM-02, Battlegrounds logic) the
+    // golden pays +4/+4 (its Gilded base) + 6 + 3 earned = +13/+13. Mama Bear reads (base + accrual) x golden, so it
+    // stores HALF the summed accrual (4.5). It used to keep the highest copy (6), which the x2 read doubled to +16.
     let s: RunState = {
       ...createRun(1), embers: 3,
       hand: [
@@ -2725,12 +2726,12 @@ describe('run loop (@game/sim)', () => {
     };
     s = reduce(s, { type: 'buy', uid: 'x' }); // the 3rd copy completes the triple
     const golden = s.hand.find((c) => c.cardId === 'mamabear' && c.golden)!;
-    expect(golden.summonBonus).toBe(6); // current value preserved, not 9 (sum) or 0 (reset)
-    // Played, it grants (base 2 + accrual 6) × 2 golden = +16/+16 to the next Beast played.
+    expect(golden.summonBonus).toBe(4.5); // (6 + 3 + 0) / 2: never reset, never doubled
+    // Played, it grants (base 2 + accrual 4.5) × 2 golden = +13/+13 to the next Beast played.
     s = reduce(s, { type: 'play', uid: golden.uid }); // golden Mama Bear → board
     s = { ...s, hand: [{ uid: 'a', cardId: 'alley', tribe: 'beast', attack: 1, health: 1, keywords: [], golden: false }] };
     s = reduce(s, { type: 'play', uid: 'a' });
-    expect(s.board.find((c) => c.uid === 'a')!.attack).toBe(1 + 16);
+    expect(s.board.find((c) => c.uid === 'a')!.attack).toBe(1 + 13);
   });
 
   it('Sea Urchin Battlecry offers a Discover of Beasts only (up to tavern tier)', () => {
@@ -3482,11 +3483,12 @@ describe('run loop (@game/sim)', () => {
     expect([m.attack, m.health]).toEqual([3, 3]); // 1/1 + 2/2 once
   });
 
-  it('tripling combines current stats (top two) and unions keywords', () => {
+  it('tripling sums every copy stat change onto the Gilded base (R-GILD-STATS-01) and unions keywords', () => {
     const mk = (uid: string, attack: number, health: number, keywords: ('V' | 'T')[]): BoardCard => ({
       uid, cardId: 'sandbag', tribe: 'neutral', attack, health, keywords, golden: false,
     });
-    // 1/1 Venomous · 2/3 · 1/3  →  3/6 Venomous
+    // Base 0/4. 1/1 Venomous · 2/3 · 1/3: Attack changes +1 +2 +1 = +4; Health changes -3 -1 -1 = -5, ignored.
+    // → 0/8 + 4/0 = 4/8 Venomous (was 3/6: the two best copies, below the Gilded base).
     let s: RunState = {
       ...createRun(1), embers: 0, shop: [], board: [],
       hand: [mk('a', 1, 1, ['V']), mk('b', 2, 3, []), mk('c', 1, 3, [])],
@@ -3495,8 +3497,8 @@ describe('run loop (@game/sim)', () => {
     s = reduce(s, { type: 'play', uid: 'b' });
     s = reduce(s, { type: 'play', uid: 'c' });
     const golden = [...s.board, ...s.hand].find((c) => c.golden)!;
-    expect(golden.attack).toBe(3); // 2 + 1 (top two attacks)
-    expect(golden.health).toBe(6); // 3 + 3 (top two healths)
+    expect(golden.attack).toBe(4); // 0 x 2 + (1 + 2 + 1)
+    expect(golden.health).toBe(8); // 4 x 2: the net -5 is ignored
     expect(golden.keywords).toContain('V'); // keyword retained across the combine
   });
 
@@ -3701,8 +3703,8 @@ describe('run loop (@game/sim)', () => {
     s = reduce(s, { type: 'play', uid: 'a' }); // 3rd copy lands → triple combines
     const golden = [...s.board, ...s.hand].find((c) => c.golden);
     expect(golden).toBeDefined();
-    expect([golden!.attack, golden!.health]).toEqual([6, 14]); // base 0/4 ×2 = 0/8, + merged +6/+6
-    expect(golden!.buffs).toEqual([{ source: 'Spirit Fire', attack: 6, health: 6, count: 2 }]);
+    expect([golden!.attack, golden!.health]).toEqual([9, 17]); // base 0/4 ×2 = 0/8, + every copy's +3/+3
+    expect(golden!.buffs).toEqual([{ source: 'Spirit Fire', attack: 9, health: 9, count: 3 }]);
   });
 
   it('createRun stocks the finite pool with the per-tier quantities', () => {
@@ -4292,18 +4294,18 @@ describe('PvE course + record (@game/sim)', () => {
 
   it('Armor: per-hero starting values (a balance dial) carry into the run', () => {
     // A strong power tends to carry less armor. Values as of the 2026-08-17 per-hero rebalance pass.
-    expect(getHero('warden').armor).toBe(11);
-    expect(getHero('soren').armor).toBe(10);
-    expect(getHero('cassen').armor).toBe(13);
-    expect(getHero('darah').armor).toBe(18);
-    expect(getHero('hermithank').armor).toBe(9); // Tradesman
-    expect(getHero('nadja').armor).toBe(15); // owner balance 2026-11-01: 17 -> 15
-    expect(getHero('robin').armor).toBe(5); // owner balance 2026-11-06: 4 -> 5
-    expect(getHero('indy').armor).toBe(12);
+    expect(getHero('warden').armor).toBe(21);
+    expect(getHero('soren').armor).toBe(20);
+    expect(getHero('cassen').armor).toBe(23);
+    expect(getHero('darah').armor).toBe(28);
+    expect(getHero('hermithank').armor).toBe(19); // Tradesman
+    expect(getHero('nadja').armor).toBe(25); // owner balance 2026-11-01: 17 -> 15
+    expect(getHero('robin').armor).toBe(15); // owner balance 2026-11-06: 4 -> 5
+    expect(getHero('indy').armor).toBe(22);
     // …and the registry value is what the RUN actually starts with, not a separate constant.
     const s = createRun(1, 'indy');
-    expect(s.armor).toBe(12);
-    expect(s.maxArmor).toBe(12);
+    expect(s.armor).toBe(22);
+    expect(s.maxArmor).toBe(22);
   });
 
   it('Armor absorbs a loss before Resolve; overflow chips Resolve', () => {

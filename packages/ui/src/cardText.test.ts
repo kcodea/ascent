@@ -323,9 +323,9 @@ describe('every-N-spells counters (owner ask 2026-08-03: "Baal needs a counter u
     expect(stepProgress('dw_baal', { spellProgress: 3 })).toEqual({ current: 1, total: 2 });
   });
 
-  it('the branch is generic — High King Mykel gets its x/8 too', () => {
+  it('the branch is generic — High King Mykel gets its x/5 too (planner balance 2026-12-01; was x/8)', () => {
     // Both were printing a static threshold with no progress before this branch existed.
-    expect(stepProgress('dw_brisbane', { spellProgress: 3 })).toEqual({ current: 3, total: 8 });
+    expect(stepProgress('dw_brisbane', { spellProgress: 3 })).toEqual({ current: 3, total: 5 });
   });
 
   it('does not hijack Guel, which has its own meter', () => {

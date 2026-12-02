@@ -86,7 +86,7 @@ describe('the Cascades Beasts as content', () => {
     expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 2, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
     expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', randomSecond: 'friendly' });
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
-    expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 1, targetMode: 'none' });
+    expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 3, targetMode: 'none' }); // planner balance 2026-12-01 (was 1)
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) {
       expect(EQUIPMENT_INDEX[id]!.goldenText, id).toBeTruthy();
       expect(EQUIPMENT_INDEX[id]!.gildedParams, id).toBeTruthy();
@@ -286,11 +286,11 @@ describe('Pack Elder: Equip Culling Knife (3): one aim, a random heir (owner 202
   });
 });
 
-describe('Beastmaster: Equip Call of the Wild (1)', () => {
+describe('Beastmaster: Equip Call of the Wild (3)', () => {
   it('opens a Discover of Tier 6 Beasts only', () => {
     const s = play(run([], [card('b2_beastmaster', 'm')]), 'm');
     const after = use(s);
-    expect(after.embers).toBe(s.embers - 1);
+    expect(after.embers).toBe(s.embers - 3); // planner balance 2026-12-01 (was 1)
     const options = after.discover!;
     expect(options.length).toBeGreaterThan(0);
     for (const id of options) {

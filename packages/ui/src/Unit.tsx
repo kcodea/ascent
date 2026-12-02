@@ -86,11 +86,13 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   // How many units actually re-rendered this second — the memo above is supposed to keep this at 1–3 per
   // beat; a number near the board size means the comparator is missing. One branch when the monitor is off.
   perfMonitor.count('unit renders');
-  const cls = ['unit', side, u.divineShield ? 'ds' : '', anim ?? ''].filter(Boolean).join(' ');
-  // A death / Rise / Rebirth animation is timed by `--combat-speed` (styles.css). Stamp the LIVE speed on the
+  // A released ghost closes its slot instead of vanishing (R-COMBAT-GHOST-CLOSE-01, `ghostLeaving`).
+  const animCls = u.ghostLeaving ? [anim, 'ghostleave'].filter(Boolean).join(' ') : anim;
+  const cls = ['unit', side, u.divineShield ? 'ds' : '', animCls ?? ''].filter(Boolean).join(' ');
+  // A death / Rise / Rebirth / summon animation is timed by `--combat-speed` (styles.css). Stamp the LIVE speed on the
   // unit as it starts, rather than the auto-ramp writing :root every frame (floatConfig.ts "The LIVE speed").
   // The Duos fly-in (`tagin`) too (R-DUOS-HANDOFF-BEAT-01). Which animations: `isSpeedTimedAnim`.
-  const speedTimed = isSpeedTimedAnim(anim);
+  const speedTimed = isSpeedTimedAnim(animCls);
   const unitStyle: CSSProperties | undefined = u.ghost || speedTimed
     ? { ...(u.ghost ? { visibility: 'hidden' } : null), ...(speedTimed ? { '--combat-speed': String(liveCombatSpeed()) } : null) } as CSSProperties
     : undefined;
@@ -180,6 +182,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         attacksMade: u.attacksMade, // Immune Iggy: "(Twice per combat)" counts down live
         avengeSeen: u.avengeSeen, // Brood Matron: "(Max 3 Imps per combat.)" counts down live
         seedEchoes: u.seedEchoes, // Seed (Set 3): the granted Drake Pup Echo stacks
+        grantedEchoSummons: u.grantedEchoSummons, // a Runic Beetle's grafted Echo (R-TEXT-GRANTED-ECHO-01)
         whisperTick: u.whisperTick, // Hatcher: its Whisper's current tier
         clingEnchant: foe ? enemyScalers?.cardBuffs.cling : run.cardBuffs?.cling,
         fodderConsumed: foe ? enemyScalers?.fodderConsumed : run.fodderConsumedThisTurn,
@@ -348,6 +351,7 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.health === b.u.health &&
   a.u.divineShield === b.u.divineShield &&
   a.u.ghost === b.u.ghost &&
+  a.u.ghostLeaving === b.u.ghostLeaving &&
   a.u.golden === b.u.golden &&
   a.u.summonBonus === b.u.summonBonus &&
   a.u.attackSeen === b.u.attackSeen &&
@@ -369,6 +373,7 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.attacksMade === b.u.attacksMade && // Immune Iggy's live immune countdown (only its own swings move it)
   a.u.seedEchoes === b.u.seedEchoes && // Seed's Drake Pup Echo stacks
   a.u.grantedTriggers === b.u.grantedTriggers && // granted triggers for the medallion (the snapshot's own array, copied by reference)
+  a.u.grantedEchoSummons === b.u.grantedEchoSummons && // grafted summon Echoes for the text (the snapshot's own array, by reference)
   a.u.grantedRallyShout === b.u.grantedRallyShout && // the Auctioneer's granted Rally (medallion + text)
   a.u.whisperTick === b.u.whisperTick && // Hatcher's tier
   sameNumRecord(a.u.whisperImproveLive, b.u.whisperImproveLive) && // a combat Runebind landed: compared BY VALUE (the frame rebuilds the map every beat)

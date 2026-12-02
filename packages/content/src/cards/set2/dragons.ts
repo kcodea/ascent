@@ -276,9 +276,11 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 1,
     health: 3,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyBuffSelf', params: { attack: 1, health: 1, perShopSpell: true } }],
-    text: '**Rally:** gain **+1/+1** for each **Shop spell** cast this turn.',
-    goldenText: '**Rally:** gain **+2/+2** for each **Shop spell** cast this turn.',
+    // Planner balance 2026-12-01: the REPEAT form (R-REPEAT-01). It gains once, then once more for each Shop spell
+    // cast this turn (it used to gain nothing with none cast). Golden doubles the step.
+    effects: [{ on: 'onAttack', do: 'rallyBuffSelf', params: { attack: 1, health: 1, repeatPerShopSpell: true } }],
+    text: '**Rally:** gain **+1/+1**. Repeat for each **Shop spell** cast this turn.',
+    goldenText: '**Rally:** gain **+2/+2**. Repeat for each **Shop spell** cast this turn.',
   },
   {
     // A Shout-fetcher on a Rally: each swing hands you a random SHOUT minion (a minion with a real Shout),

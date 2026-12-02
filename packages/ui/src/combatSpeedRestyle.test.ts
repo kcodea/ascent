@@ -56,11 +56,11 @@ describe('the live combat speed never writes :root', () => {
 });
 
 describe('which unit animations take the live speed stamp', () => {
-  it('a death, a Rise, a Rebirth and the Duos fly-in do; a plain beat does not', () => {
-    for (const anim of ['dying', 'dying dr', 'dying rising returning', 'reborn', 'reborn rebirthing', 'reborn risetint-blue', 'tagin', 'tagin tagi-3']) {
+  it('a death, a Rise, a Rebirth, a summon and the Duos fly-in do; a plain beat does not', () => {
+    for (const anim of ['dying', 'dying dr', 'dying rising returning', 'reborn', 'reborn rebirthing', 'reborn risetint-blue', 'tagin', 'tagin tagi-3', 'summoned', 'summoned inslot', 'ghostleave']) {
       expect(isSpeedTimedAnim(anim), anim).toBe(true);
     }
-    for (const anim of ['buffed', 'summoned', 'struck', 'sccast', 'undying', 'tagined', '', undefined, null]) expect(isSpeedTimedAnim(anim), String(anim)).toBe(false);
+    for (const anim of ['buffed', 'struck', 'sccast', 'undying', 'tagined', '', undefined, null]) expect(isSpeedTimedAnim(anim), String(anim)).toBe(false);
   });
 
   it('no source file of the stamp carries a control character (the old regex was written with BACKSPACE where its word boundaries were, and never matched)', () => {
@@ -86,7 +86,7 @@ describe('source contracts', () => {
     expect(src('Recruit.tsx')).toContain('style={{ ...f.sv, left: toStage(f.x), top: toStage(f.y), width: toStage(f.w), height: toStage(f.h) }');
     expect(src('Recruit.tsx')).toContain('className="deathfloat" style={{ ...f.sv,');
     expect(src('Unit.tsx')).toContain("'--combat-speed': String(liveCombatSpeed())");
-    expect(src('Unit.tsx')).toContain('const speedTimed = isSpeedTimedAnim(anim);');
+    expect(src('Unit.tsx')).toContain('const speedTimed = isSpeedTimedAnim(animCls);');
     expect(src('fx/rebirthPillar.ts').match(/'--combat-speed', String\(liveCombatSpeed\(\)\)/g)?.length).toBe(2);
   });
 

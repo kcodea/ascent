@@ -3269,7 +3269,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3.5s; --ta-reach: -45%; --ta-mo: 0.5;
 }
 .card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
-.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -50%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.64; --ta-hi: 0.92; --ta-breath: 3s; --ta-reach: -54%; --ta-mo: 0.6; }
 .card.compact .tierbadge.tieraura[data-tier="7"] {
   /* white core, PINK body (owner 2026-12-02: "still too bright and lets get more white and pink involved in the glow",
      "only for tier 7"); the Ancient cyan stays in the ring and the motes */

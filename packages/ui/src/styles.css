@@ -413,7 +413,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter {
   /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
      --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
-  --hm-dk: #0a3a9e; --hm-c: #2a8cff; --hm-lt: #a6e4ff; --hm-glow: rgb(60 150 255 / 0.55);
+  --hm-dk: #1d62d4; --hm-c: #2a8cff; --hm-lt: #a6e4ff; --hm-glow: rgb(60 150 255 / 0.55);
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
   width: calc(var(--_board-w) * var(--hm-w, 0.40));
@@ -422,9 +422,9 @@ canvas.spr { image-rendering: pixelated; display: block; }
   height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
 }
-.handmeter[data-level='warn'] { --hm-dk: #8a5600; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 200 50 / 0.6); }
-.handmeter[data-level='high'] { --hm-dk: #8c2a00; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 120 30 / 0.65); }
-.handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-dk: #74000a; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 50 40 / 0.75); }
+.handmeter[data-level='warn'] { --hm-dk: #c48c12; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 200 50 / 0.6); }
+.handmeter[data-level='high'] { --hm-dk: #c8520f; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 120 30 / 0.65); }
+.handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-dk: #b3161e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 50 40 / 0.75); }
 /* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */
 .handmeter .hm-seg {
   flex: 1 1 0; border-radius: 999px;
@@ -438,7 +438,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
   background:
     linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%),
     radial-gradient(ellipse 60% 70% at 50% 50%, var(--hm-lt) 0%, var(--hm-c) 55%, var(--hm-dk) 100%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-dk) 85%, transparent), 0 0 calc(var(--_board-hh) * 0.004 * var(--hm-g, 1)) var(--hm-c), 0 0 calc(var(--_board-hh) * 0.012 * var(--hm-g, 1)) var(--hm-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-dk) 60%, transparent), 0 0 calc(var(--_board-hh) * 0.004 * var(--hm-g, 1)) var(--hm-c), 0 0 calc(var(--_board-hh) * 0.012 * var(--hm-g, 1)) var(--hm-glow);
   animation: hmfill 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 @keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }

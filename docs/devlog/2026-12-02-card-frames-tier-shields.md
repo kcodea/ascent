@@ -76,7 +76,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7.
 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
-  `wbGap` defaults 18 -> 22px (layoutConfig.ts + the styles.css fallbacks).
+  `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).
 
 ## Still open
 

@@ -38,7 +38,16 @@ export function applyFanOut(row: HTMLElement | null, uids: Iterable<string>, fan
 
 /** Total time of a deal of `n` cards: the last card starts at (n-1)*stagger and drops for dropMs. */
 export function dealTotalMs(n: number, cfg: ShopDealConfig): number {
-  return n <= 0 ? 0 : (n - 1) * cfg.staggerMs + cfg.dropMs;
+  return n <= 0 ? 0 : (n - 1) * cfg.staggerMs + cardDealMs(cfg);
+}
+
+/** One card's whole deal: its spring, or its landing plus the slowest clatter axis still wiggling, whichever is later.
+ *  An axis set to 0 degrees does not count. */
+export function cardDealMs(cfg: ShopDealConfig): number {
+  const land = cfg.dropMs * LAND_AT;
+  const axes: [number, number][] = [[cfg.rattleDeg, cfg.rattleMs], [cfg.rattleYDeg, cfg.rattleYMs], [cfg.rattleXDeg, cfg.rattleXMs]];
+  const clatter = Math.max(0, ...axes.filter(([deg]) => deg > 0).map(([, ms]) => ms));
+  return Math.max(cfg.dropMs, Math.round(land + clatter));
 }
 
 /** Fires `play(i)` at each card's landing frame (i*stagger + LAND_AT of the drop). Returns a canceller. */

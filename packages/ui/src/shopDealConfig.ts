@@ -25,6 +25,12 @@ export interface ShopDealConfig {
   rattleYDeg: number;
   /** Clatter in depth: the card tips its top toward / away from you, about its horizontal axis (degrees); 0 = none. */
   rattleXDeg: number;
+  /** How long the flat-spin clatter takes to die out (ms); higher = a slower wiggle. */
+  rattleMs: number;
+  /** How long the side-swing clatter takes to die out (ms). */
+  rattleYMs: number;
+  /** How long the front-tip clatter takes to die out (ms). */
+  rattleXMs: number;
   /** How far toward the row's centre each card starts (0 = grows in place, 1 = every card springs out of the centre). */
   fanOut: number;
   /** Deal order: false = rightmost card first (owner default), true = leftmost first (the reference clip). */
@@ -52,6 +58,9 @@ export const SD_DEFAULTS: ShopDealConfig = {
   rattleDeg: 1.5,
   rattleYDeg: 10,
   rattleXDeg: 0,
+  rattleMs: 320,
+  rattleYMs: 420,
+  rattleXMs: 420,
   fanOut: 1,
   leftToRight: false,
   overshootPx: 2,
@@ -72,6 +81,9 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   rattleDeg: [0, 10, 0.1],
   rattleYDeg: [0, 40, 0.5],
   rattleXDeg: [0, 40, 0.5],
+  rattleMs: [60, 1500, 10],
+  rattleYMs: [60, 1500, 10],
+  rattleXMs: [60, 1500, 10],
   fanOut: [0, 1, 0.01],
   overshootPx: [0, 20, 1],
   thudVolume: [0, 3, 0.05],
@@ -91,6 +103,9 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   rattleDeg: 'The landing clatter: how far the card rattles (degrees). 0 = no clatter.',
   rattleYDeg: 'Clatter in depth: how far the card swings side to side, turning on its vertical axis (degrees). 0 = none.',
   rattleXDeg: 'Clatter in depth: how far the card tips its top toward you and back, on its horizontal axis (degrees). 0 = none.',
+  rattleMs: 'Flat-spin clatter speed: how long its wiggle takes to die out (ms). Higher = slower.',
+  rattleYMs: 'Side-swing clatter speed: how long its wiggle takes to die out (ms). Higher = slower.',
+  rattleXMs: 'Front-tip clatter speed: how long its wiggle takes to die out (ms). Higher = slower.',
   fanOut: 'Where cards spring out from: 1 = all from the centre of the shop row, 0 = each grows in its own slot.',
   leftToRight: 'Deal order. Off = the rightmost card first; on = the leftmost first.',
   overshootPx: 'How far a card dips past its slot as it lands (px).',
@@ -130,6 +145,9 @@ export function applyShopDealVars(): void {
   root.setProperty('--sd-rattle-deg', `${cfg.rattleDeg}deg`);
   root.setProperty('--sd-rattle-y', `${cfg.rattleYDeg}deg`);
   root.setProperty('--sd-rattle-x', `${cfg.rattleXDeg}deg`);
+  root.setProperty('--sd-rattle-ms', `${cfg.rattleMs}ms`);
+  root.setProperty('--sd-rattle-y-ms', `${cfg.rattleYMs}ms`);
+  root.setProperty('--sd-rattle-x-ms', `${cfg.rattleXMs}ms`);
 }
 
 export function setShopDealValue<K extends keyof ShopDealConfig>(key: K, value: ShopDealConfig[K]): void {

@@ -30,13 +30,16 @@ const SPECS: Record<NumKey | 'enabled' | 'leftToRight', [string, TunerUnit | und
   rattleDeg:   ['Clatter (flat spin)', undefined, 'Spring'],
   rattleYDeg:  ['Clatter (side swing)', undefined, 'Spring'],
   rattleXDeg:  ['Clatter (front tip)', undefined, 'Spring'],
+  rattleMs:    ['Flat spin speed', 'ms', 'Clatter speed'],
+  rattleYMs:   ['Side swing speed', 'ms', 'Clatter speed'],
+  rattleXMs:   ['Front tip speed', 'ms', 'Clatter speed'],
   fanOut:      ['Fan out from centre', undefined, 'Spring'],
   thudVolume:  ['Volume', undefined, 'Thud'],
   pitchSemis:  ['Pitch randomness', undefined, 'Thud'],
   volJitter:   ['Volume randomness', undefined, 'Thud'],
 };
 
-const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'rattleYDeg', 'rattleXDeg', 'fanOut', 'thudVolume', 'pitchSemis', 'volJitter'];
+const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'rattleYDeg', 'rattleXDeg', 'rattleMs', 'rattleYMs', 'rattleXMs', 'fanOut', 'thudVolume', 'pitchSemis', 'volJitter'];
 
 const controls: TunerControl<Extract<keyof ShopDealConfig, string>>[] = ORDER.map((key) => {
   const [label, unit, group] = SPECS[key];

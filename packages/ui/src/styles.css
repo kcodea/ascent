@@ -2161,19 +2161,50 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    2026-12-02: the units SPRING OUT of the row's centre (`--deal-dx`, written by applyFanOut), tiny, and fly to their
    slots growing past full size, LAND (70% = shopDeal.ts LAND_AT, where the thud plays), then CLATTER (a brief rattle
    on three axes: flat spin, a side swing about the vertical axis and a front tip about the horizontal one, owner
-   2026-12-02 "clatter for both axis") to rest. The 3D rattle is compositor-only like the rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
+   2026-12-02 "clatter for both axis"; each axis has its own speed) to rest. The 3D rattle is compositor-only like the rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
    as growth, not the small-pop art slide that comment warns about. Transform + opacity only, one-shot. Fallbacks
    mirror SD_DEFAULTS in shopDealConfig.ts. */
-.card.deal { animation: sddrop var(--sd-drop-ms, 520ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms)) backwards; }
+/* The CLATTER is three separate animations (one per axis) so each axis wiggles at its own speed, starting at the
+   landing (70% of the spring). `animation-composition: add` stacks their rotations on top of the spring's transform
+   instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
+.card.deal {
+  animation:
+    sddrop var(--sd-drop-ms, 520ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 320ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms) + var(--sd-drop-ms, 520ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 420ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms) + var(--sd-drop-ms, 520ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 420ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms) + var(--sd-drop-ms, 520ms) * 0.7) backwards;
+  animation-composition: replace, add, add, add;
+}
+@keyframes sdclatz {
+  0%   { transform: rotate(0); animation-timing-function: ease-out; }
+  20%  { transform: rotate(var(--sd-rattle-deg, 1.5deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0); }
+}
+@keyframes sdclaty {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateY(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateY(var(--sd-rattle-y, 10deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateY(0); }
+}
+@keyframes sdclatx {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateX(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateX(var(--sd-rattle-x, 0deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateX(0); }
+}
 @keyframes sddrop {
   0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.12)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   10%  { opacity: 1; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.12)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 2px)) scale(1); animation-timing-function: ease-out; }
-  80%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 1)) rotateX(calc(var(--sd-rattle-x, 0deg) * 1)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 1)); }
-  90%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.6)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
-  96%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.25)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0.25)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
-  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0)); }
+  100% { opacity: 1; transform: none; }
 }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
 .shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 90ms) linear forwards; }
@@ -5846,7 +5877,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    the first frame instead of after ~0.3 s. A delayed token pop keeps its fade (it must stay invisible while it waits). */
 .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: cardpop-glass; }
 .row.hand .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: handpop-glass; }
-.card.deal:has(.plate-frosted) { animation-name: sddrop-glass; }
+.card.deal:has(.plate-frosted) { animation-name: sddrop-glass, sdclatz, sdclaty, sdclatx; }
 /* The glass drop has no opacity (above), so with `backwards` fill a frosted card would hang VISIBLE 18px above its slot
    for its whole stagger delay (the spring-out is scale + lift, still no opacity). `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
    backwards fill shows during the delay), visible from the drop's first frame. */
@@ -5855,10 +5886,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   1%   { visibility: visible; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.12)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 2px)) scale(1); animation-timing-function: ease-out; }
-  80%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 1)) rotateX(calc(var(--sd-rattle-x, 0deg) * 1)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 1)); }
-  90%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.6)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
-  96%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.25)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0.25)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
-  100% { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0)); }
+  100% { transform: none; }
 }
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes handpop-glass { from { transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { transform: translateY(var(--hand-tuck, 32%)) scale(1); } }

@@ -69,7 +69,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   hue kept, on each frame's BARE metal (ring, arch, shield) before any gem is composed; darks and mids are untouched. It
   replaced a first try that cut the whole metal's contrast. Geometry and measured numbers are unchanged.
 - **Shop row 12px higher** (owner: "can we move the shop row up slightly?"): `shopY` default 52 -> 40px
-  (layoutConfig.ts + the styles.css fallback). The opponent's combat board shares that zone, so it moved with it.
+  (layoutConfig.ts + the styles.css fallback). The opponent's combat board shares that zone, so it moved with it. Then 44px (owner: "lower shop row by a tiny bit").
 
 - **Tier aura** (R-TIER-AURA-01, owner: "a faint glow behind the level medallion at level 5 ... more prismatic (our
   ancient rarity colors) at tier 7"): `TierAura` in Card.tsx + styles.css "TIER AURA", after the pack-opening rip spill
@@ -136,12 +136,20 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   gems, silver and gilded), which makes the drawn oval 3.8% narrower and the shield 3.9%. The global Card size
   (`--card-scale`, layoutConfig.ts + every CSS fallback) goes 0.75 -> 0.78 (+4%), so a framed minion is as wide as
   before with a bigger frame and art inside. Every card grows, spells included. The Taunt shield body shrank with its
-  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it. Then Card size 0.82 (owner: "increase global card dize from .78 to .82").
+  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it. Then Card size 0.82 (owner: "increase global card dize from .78 to .82"). Then 0.81, with the shop and warband card gap 20 -> 16px (owner: "lets reduce the spaceing between
+  cards a little. make global card size .81").
 
 - **Taunt ice = the minion ice; spell ice higher** (owner: "why is freeze so much larger on taunt?", "can we nudge up the
   freeze on spells"): the Taunt ice sat on the shield image's whole canvas (1.682 wide) with its own slightly larger dials,
   so it was much bigger than a minion's. It is now the oval ice box at the oval's frame numbers with the Minion dials as the
   Taunt dial defaults (R-FREEZE-TAUNT-01). Spell ice vertical shift 6.75% -> 4.75% (`iceSpellY` + the CSS fallback).
+
+- **Shop cards over the Freeze button** (R-FREEZE-BTN-UNDER-SHOP-01, owner: "have cards show over the freeze button not
+  under"): the shop row gets z 40 and the button drops 41 -> 39 (siblings in Recruit.tsx); the sell tint (z 40, later)
+  still paints over both. Side effect: the shop row now also sits over the hand-grant fly (z 33) and DOM projectiles (z 14)
+  where they cross it; Pixi FX (z 110) are unaffected.
+- **Spell cost coin a touch right** (owner: "move the gold node slightly to the right for shop spells"): Card Pills
+  `costX` -9 -> -6 design px. The xN badge that mirrors it (`multX: 9`) was left alone.
 
 ## Still open
 

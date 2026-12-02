@@ -42,7 +42,7 @@ export function previewPlateK(): number {
     const v = parseFloat(root.getPropertyValue(name));
     return Number.isFinite(v) && v > 0 ? v : def;
   };
-  const gameCcw = 384 * num('--scale', 1) * num('--mobile-boost', 1) * num('--card-scale', 0.82) * 0.752 * 0.85;
+  const gameCcw = 384 * num('--scale', 1) * num('--mobile-boost', 1) * num('--card-scale', 0.81) * 0.752 * 0.85;
   return gameCcw > 0 ? PREVIEW_CCW / gameCcw : 1;
 }
 const GAP = 14;

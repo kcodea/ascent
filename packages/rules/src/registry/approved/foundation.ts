@@ -18906,4 +18906,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-FREEZE-BTN-UNDER-SHOP-01',
+    title: 'The Shop cards show over the Freeze button',
+    statement:
+      'Where a Shop card and the Freeze button overlap, the card is drawn in front of the button. The Shop\x27s sell '
+      + 'highlight still shows over both while a minion is dragged to sell.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'have cards show over the freeze button not under' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .zone[data-zone=tavern] .row z-index 40, .frzwrap.frzwrap z-index 39 (was 41)' },
+    ],
+    example: 'A Tier 4 offer sits right under the Freeze gem: its tier shield is drawn over the gem, not tucked behind it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it the button was at z 41 '
+      + 'and the shop row had no layer of its own, so the button covered the top of the cards. PARTIAL pin: the test checks '
+      + 'the declared z-indexes and the sibling order in Recruit.tsx, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freezeLayer.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

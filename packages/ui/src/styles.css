@@ -2159,8 +2159,9 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 .row.hand .card.popin { animation: handpop 0.16s ease; }
 /* SHOP REFRESH DEAL (shopDeal.ts), right to left by default (`--deal-i` is 0 for the first card). Owner reference
    2026-12-02: the units SPRING OUT of the row's centre (`--deal-dx`, written by applyFanOut), tiny, and fly to their
-   slots growing past full size, LAND (70% = shopDeal.ts LAND_AT, where the thud plays), then CLATTER (a brief rotate
-   rattle) to rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
+   slots growing past full size, LAND (70% = shopDeal.ts LAND_AT, where the thud plays), then CLATTER (a brief rattle
+   on three axes: flat spin, a side swing about the vertical axis and a front tip about the horizontal one, owner
+   2026-12-02 "clatter for both axis") to rest. The 3D rattle is compositor-only like the rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
    as growth, not the small-pop art slide that comment warns about. Transform + opacity only, one-shot. Fallbacks
    mirror SD_DEFAULTS in shopDealConfig.ts. */
 .card.deal { animation: sddrop var(--sd-drop-ms, 520ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 50ms)) backwards; }
@@ -2169,10 +2170,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   10%  { opacity: 1; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.12)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 2px)) scale(1); animation-timing-function: ease-out; }
-  80%  { transform: rotate(var(--sd-rattle-deg, 1.5deg)); }
-  90%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
-  96%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
-  100% { opacity: 1; transform: none; }
+  80%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 1)) rotateX(calc(var(--sd-rattle-x, 0deg) * 1)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 1)); }
+  90%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.6)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
+  96%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.25)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0.25)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
+  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0)); }
 }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
 .shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 90ms) linear forwards; }
@@ -5854,10 +5855,10 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   1%   { visibility: visible; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.12)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
   70%  { transform: translateY(var(--sd-over-px, 2px)) scale(1); animation-timing-function: ease-out; }
-  80%  { transform: rotate(var(--sd-rattle-deg, 1.5deg)); }
-  90%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
-  96%  { transform: rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
-  100% { transform: none; }
+  80%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 1)) rotateX(calc(var(--sd-rattle-x, 0deg) * 1)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 1)); }
+  90%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)) rotateX(calc(var(--sd-rattle-x, 0deg) * -0.6)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * -0.6)); }
+  96%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.25)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0.25)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0.25)); }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0)); }
 }
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes handpop-glass { from { transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
@@ -6090,7 +6091,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   0%   { opacity: 0; transform: translateY(7%) scale(0.93); }
   20%  { opacity: 0; transform: translateY(6%) scale(0.94); }
   65%  { opacity: 1; transform: translateY(-1%) scale(1); }
-  100% { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 0deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.5deg) * 0)); }
 }
 /* REBIRTH PILLAR — the soft rising flame the body re-forms out of (fx/rebirthPillar.ts spawns + removes it), behind
    the card, and the brief white-blue FLASH over it as the body lands. */

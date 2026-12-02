@@ -21,6 +21,10 @@ export interface ShopDealConfig {
   peakScale: number;
   /** The landing clatter: how far the card rattles (degrees); 0 = no clatter. */
   rattleDeg: number;
+  /** Clatter in depth: the card swings side to side, turning about its vertical axis (degrees); 0 = none. */
+  rattleYDeg: number;
+  /** Clatter in depth: the card tips its top toward / away from you, about its horizontal axis (degrees); 0 = none. */
+  rattleXDeg: number;
   /** How far toward the row's centre each card starts (0 = grows in place, 1 = every card springs out of the centre). */
   fanOut: number;
   /** Deal order: false = rightmost card first (owner default), true = leftmost first (the reference clip). */
@@ -46,6 +50,8 @@ export const SD_DEFAULTS: ShopDealConfig = {
   startScale: 0.12,
   peakScale: 1.12,
   rattleDeg: 1.5,
+  rattleYDeg: 10,
+  rattleXDeg: 0,
   fanOut: 1,
   leftToRight: false,
   overshootPx: 2,
@@ -64,6 +70,8 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   startScale: [0, 1, 0.01],
   peakScale: [1, 1.6, 0.01],
   rattleDeg: [0, 10, 0.1],
+  rattleYDeg: [0, 40, 0.5],
+  rattleXDeg: [0, 40, 0.5],
   fanOut: [0, 1, 0.01],
   overshootPx: [0, 20, 1],
   thudVolume: [0, 3, 0.05],
@@ -81,6 +89,8 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   startScale: 'How small a card is as it starts springing out (x).',
   peakScale: 'How big a card gets at the top of its spring, before it lands (x).',
   rattleDeg: 'The landing clatter: how far the card rattles (degrees). 0 = no clatter.',
+  rattleYDeg: 'Clatter in depth: how far the card swings side to side, turning on its vertical axis (degrees). 0 = none.',
+  rattleXDeg: 'Clatter in depth: how far the card tips its top toward you and back, on its horizontal axis (degrees). 0 = none.',
   fanOut: 'Where cards spring out from: 1 = all from the centre of the shop row, 0 = each grows in its own slot.',
   leftToRight: 'Deal order. Off = the rightmost card first; on = the leftmost first.',
   overshootPx: 'How far a card dips past its slot as it lands (px).',
@@ -118,6 +128,8 @@ export function applyShopDealVars(): void {
   root.setProperty('--sd-start-s', String(cfg.startScale));
   root.setProperty('--sd-peak-s', String(cfg.peakScale));
   root.setProperty('--sd-rattle-deg', `${cfg.rattleDeg}deg`);
+  root.setProperty('--sd-rattle-y', `${cfg.rattleYDeg}deg`);
+  root.setProperty('--sd-rattle-x', `${cfg.rattleXDeg}deg`);
 }
 
 export function setShopDealValue<K extends keyof ShopDealConfig>(key: K, value: ShopDealConfig[K]): void {

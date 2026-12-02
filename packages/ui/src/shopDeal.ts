@@ -4,13 +4,36 @@
  */
 import { getShopDealConfig, type ShopDealConfig } from './shopDealConfig';
 
-/** uid -> delay index; the rightmost card is 0 (deals first). Empty and duplicate uids are skipped. */
-export function dealOrder(uids: readonly string[]): Map<string, number> {
+/** uid -> delay index; the rightmost card is 0 (deals first), or the leftmost with `leftToRight`. Empty and
+ *  duplicate uids are skipped. */
+export function dealOrder(uids: readonly string[], leftToRight = false): Map<string, number> {
   const seen: string[] = [];
   for (const u of uids) if (u && !seen.includes(u)) seen.push(u);
   const out = new Map<string, number>();
-  seen.forEach((u, i) => out.set(u, seen.length - 1 - i));
+  seen.forEach((u, i) => out.set(u, leftToRight ? i : seen.length - 1 - i));
   return out;
+}
+
+/** Where in a card's animation it LANDS (the `sddrop` keyframe at 70%): the thud plays here. Keep in lockstep with styles.css. */
+export const LAND_AT = 0.7;
+
+/**
+ * FAN-OUT (owner reference 2026-12-02): every dealt card springs out of the row's centre and flies to its own slot.
+ * Writes each card's `--deal-dx` (its offset from its slot to the row centre, x `fanOut`). Call once, after the
+ * dealt cards are committed and before paint: ONE batched read pass over the row, then the writes.
+ */
+export function applyFanOut(row: HTMLElement | null, uids: Iterable<string>, fanOut: number): void {
+  if (!row) return;
+  const want = new Set(uids);
+  const centre = row.offsetWidth / 2;
+  const reads: { el: HTMLElement; dx: number }[] = [];
+  for (const child of Array.from(row.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    const uid = child.getAttribute('data-uid');
+    if (!uid || !want.has(uid)) continue;
+    reads.push({ el: child, dx: (centre - (child.offsetLeft + child.offsetWidth / 2)) * fanOut });
+  }
+  for (const r of reads) r.el.style.setProperty('--deal-dx', `${Math.round(r.dx)}px`);
 }
 
 /** Total time of a deal of `n` cards: the last card starts at (n-1)*stagger and drops for dropMs. */
@@ -18,11 +41,11 @@ export function dealTotalMs(n: number, cfg: ShopDealConfig): number {
   return n <= 0 ? 0 : (n - 1) * cfg.staggerMs + cfg.dropMs;
 }
 
-/** Fires `play(i)` at each card's landing frame (i*stagger + 60% of the drop). Returns a canceller. */
+/** Fires `play(i)` at each card's landing frame (i*stagger + LAND_AT of the drop). Returns a canceller. */
 export function scheduleDealTicks(n: number, cfg: ShopDealConfig, play: (i: number) => void): () => void {
   const timers: ReturnType<typeof setTimeout>[] = [];
   for (let i = 0; i < n; i++) {
-    timers.push(setTimeout(() => play(i), i * cfg.staggerMs + cfg.dropMs * 0.6));
+    timers.push(setTimeout(() => play(i), i * cfg.staggerMs + cfg.dropMs * LAND_AT));
   }
   return () => {
     for (const t of timers) clearTimeout(t);
@@ -71,6 +94,7 @@ export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): OutgoingC
     g.style.removeProperty('animation');
     g.style.removeProperty('animation-delay');
     g.style.removeProperty('--deal-i');
+    g.style.removeProperty('--deal-dx');
     g.classList.add('shopdeal-ghost');
     g.setAttribute('aria-hidden', 'true');
     const s = g.style;
@@ -142,7 +166,7 @@ export function startDeal(args: {
 }): ShopDealHandle | null {
   const cfg = args.cfg ?? getShopDealConfig();
   if (!cfg.enabled) return null;
-  const order = dealOrder(args.newUids);
+  const order = dealOrder(args.newUids, cfg.leftToRight);
   const removeGhosts = args.outgoing ?? (args.row ? snapshotOutgoing(args.row, cfg.fadeOutMs).remove : () => {});
   let cancel: (() => void) | null = null;
   let done = false;

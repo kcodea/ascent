@@ -12,7 +12,7 @@
  * read the offset* boxes in one batched pass at the press.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { dealtUids, snapshotOutgoing, startDeal, type OutgoingCopies, type ShopDealHandle } from './shopDeal';
+import { applyFanOut, dealtUids, snapshotOutgoing, startDeal, type OutgoingCopies, type ShopDealHandle } from './shopDeal';
 import { getShopDealConfig, type ShopDealConfig } from './shopDealConfig';
 import { sfx } from './sfx';
 import { useGame } from './store';
@@ -80,6 +80,7 @@ export function useShopDeal(): ShopDeal {
   // end-of-deal clear are timed from here, not from the click (which ran a render earlier).
   useLayoutEffect(() => {
     if (!deal || dealRef.current !== deal.handle) return;
+    applyFanOut(shopRowRef.current, deal.order.keys(), getShopDealConfig().fanOut);
     deal.handle.start();
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(finishDeal, deal.handle.totalMs);

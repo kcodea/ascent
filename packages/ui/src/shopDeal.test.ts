@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SD_DEFAULTS } from './shopDealConfig';
-import { dealOrder, dealTotalMs, dealtUids, scheduleDealTicks, shopDealVariation, snapshotOutgoing, startDeal } from './shopDeal';
+import { applyFanOut, dealOrder, dealTotalMs, dealtUids, scheduleDealTicks, shopDealVariation, snapshotOutgoing, startDeal } from './shopDeal';
 
 function stubBox(el: HTMLElement, left: number, top: number, w: number, h: number): void {
   Object.defineProperty(el, 'offsetLeft', { value: left, configurable: true });
@@ -57,7 +57,7 @@ describe('dealOrder', () => {
 
 describe('dealTotalMs', () => {
   it('formula', () => {
-    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 45 + 360);
+    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 50 + 520);
     expect(dealTotalMs(0, SD_DEFAULTS)).toBe(0);
   });
 });
@@ -221,5 +221,30 @@ describe('snapshotOutgoing strips replaying animation state from the copies', ()
     expect(g.style.animationDelay).toBe('');
     remove();
     host.remove();
+  });
+});
+
+describe('fan-out (owner reference 2026-12-02)', () => {
+  it('dealOrder leftToRight puts the leftmost card first', () => {
+    expect(dealOrder(['a', 'b', 'c'], true)).toEqual(new Map([['a', 0], ['b', 1], ['c', 2]]));
+  });
+  it('applyFanOut writes each card its offset to the row centre, scaled by fanOut', () => {
+    const row = document.createElement('div');
+    Object.defineProperty(row, 'offsetWidth', { value: 600, configurable: true });
+    const mk = (uid: string, left: number): HTMLElement => {
+      const el = document.createElement('div');
+      el.setAttribute('data-uid', uid);
+      Object.defineProperty(el, 'offsetLeft', { value: left, configurable: true });
+      Object.defineProperty(el, 'offsetWidth', { value: 100, configurable: true });
+      row.appendChild(el);
+      return el;
+    };
+    const a = mk('a', 0);     // centre 50 -> +250 to the row centre (300)
+    const b = mk('b', 500);   // centre 550 -> -250
+    const c = mk('c', 250);   // not dealt: untouched
+    applyFanOut(row, ['a', 'b'], 0.5);
+    expect(a.style.getPropertyValue('--deal-dx')).toBe('125px');
+    expect(b.style.getPropertyValue('--deal-dx')).toBe('-125px');
+    expect(c.style.getPropertyValue('--deal-dx')).toBe('');
   });
 });

@@ -17,8 +17,9 @@ import { SHOP_DEAL_TEST_EVENT } from './useShopDeal';
 type NumKey = keyof typeof SD_RANGES;
 
 /** `[label, unit, group]` per control; the hint is the config module's own `SD_DESC` line. */
-const SPECS: Record<NumKey | 'enabled', [string, TunerUnit | undefined, string]> = {
+const SPECS: Record<NumKey | 'enabled' | 'leftToRight', [string, TunerUnit | undefined, string]> = {
   enabled:     ['Deal on Refresh', undefined, 'Deal'],
+  leftToRight: ['Leftmost first', undefined, 'Deal'],
   fadeOutMs:   ['Old offers fade', 'ms', 'Deal'],
   staggerMs:   ['Gap between cards', 'ms', 'Deal'],
   dropMs:      ['Spring duration', 'ms', 'Spring'],
@@ -27,16 +28,17 @@ const SPECS: Record<NumKey | 'enabled', [string, TunerUnit | undefined, string]>
   dropPx:      ['Lift height', 'px', 'Spring'],
   overshootPx: ['Landing dip', 'px', 'Spring'],
   rattleDeg:   ['Clatter', undefined, 'Spring'],
+  fanOut:      ['Fan out from centre', undefined, 'Spring'],
   pitchSemis:  ['Pitch randomness', undefined, 'Thud'],
   volJitter:   ['Volume randomness', undefined, 'Thud'],
 };
 
-const ORDER: (NumKey | 'enabled')[] = ['enabled', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'pitchSemis', 'volJitter'];
+const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'fanOut', 'pitchSemis', 'volJitter'];
 
 const controls: TunerControl<Extract<keyof ShopDealConfig, string>>[] = ORDER.map((key) => {
   const [label, unit, group] = SPECS[key];
   const hint = SD_DESC[key];
-  if (key === 'enabled') {
+  if (key === 'enabled' || key === 'leftToRight') {
     return { key, label, hint, group, kind: 'toggle' as const, min: 0, max: 1, step: 1 };
   }
   const [min, max, step] = SD_RANGES[key];
@@ -50,7 +52,7 @@ export const SPEC: TunerSpec<ShopDealConfig> = {
   read: getShopDealConfig,
   // The toggle writes 1/0; every other control is a plain number.
   write: (key, value) => {
-    if (key === 'enabled') setShopDealValue('enabled', value >= 1);
+    if (key === 'enabled' || key === 'leftToRight') setShopDealValue(key, value >= 1);
     else if (key !== 'interrupt') setShopDealValue(key, value);
   },
   reset: resetShopDealConfig,

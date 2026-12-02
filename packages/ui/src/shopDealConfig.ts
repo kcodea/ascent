@@ -11,7 +11,7 @@ export interface ShopDealConfig {
   fadeOutMs: number;
   /** Delay between successive cards of the deal (ms), rightmost first. */
   staggerMs: number;
-  /** One card's whole spring-out + land + clatter (ms). It lands at 60% of this, where the thud plays. */
+  /** One card's whole spring-out + land + clatter (ms). It lands at LAND_AT (70%) of this, where the thud plays. */
   dropMs: number;
   /** How high a card lifts at the top of its spring-out (px). */
   dropPx: number;
@@ -21,6 +21,10 @@ export interface ShopDealConfig {
   peakScale: number;
   /** The landing clatter: how far the card rattles (degrees); 0 = no clatter. */
   rattleDeg: number;
+  /** How far toward the row's centre each card starts (0 = grows in place, 1 = every card springs out of the centre). */
+  fanOut: number;
+  /** Deal order: false = rightmost card first (owner default), true = leftmost first (the reference clip). */
+  leftToRight: boolean;
   /** How far the card dips past its slot on landing (px). */
   overshootPx: number;
   /** Thud pitch jitter per card (semitones, +/-). */
@@ -34,20 +38,22 @@ export interface ShopDealConfig {
 export const SD_DEFAULTS: ShopDealConfig = {
   enabled: true,
   fadeOutMs: 90,
-  staggerMs: 45,
-  dropMs: 360,
-  dropPx: 26,
-  startScale: 0.35,
-  peakScale: 1.14,
-  rattleDeg: 2.5,
-  overshootPx: 3,
+  staggerMs: 50,
+  dropMs: 520,
+  dropPx: 14,
+  startScale: 0.12,
+  peakScale: 1.12,
+  rattleDeg: 1.5,
+  fanOut: 1,
+  leftToRight: false,
+  overshootPx: 2,
   pitchSemis: 1,
   volJitter: 0.12,
   interrupt: 'finish',
 };
 
 /** Slider bounds for the DEV tuner: [min, max, step] per NUMERIC key. */
-export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interrupt'>, [number, number, number]> = {
+export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interrupt' | 'leftToRight'>, [number, number, number]> = {
   fadeOutMs: [0, 400, 5],
   staggerMs: [0, 200, 1],
   dropMs: [60, 600, 5],
@@ -55,6 +61,7 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   startScale: [0, 1, 0.01],
   peakScale: [1, 1.6, 0.01],
   rattleDeg: [0, 10, 0.1],
+  fanOut: [0, 1, 0.01],
   overshootPx: [0, 20, 1],
   pitchSemis: [0, 4, 1],
   volJitter: [0, 0.5, 0.01],
@@ -65,11 +72,13 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   enabled: 'Master switch for the deal animation. Off = the shop swaps instantly.',
   fadeOutMs: 'How long the old offers take to fade out (ms).',
   staggerMs: 'Gap between each new card starting its drop (ms). The rightmost card goes first.',
-  dropMs: 'How long one card takes to spring out, land and clatter (ms). It lands at 60%, where the thud plays.',
+  dropMs: 'How long one card takes to spring out, land and clatter (ms). It lands at 70%, where the thud plays.',
   dropPx: 'How high a card lifts at the top of its spring-out (px).',
   startScale: 'How small a card is as it starts springing out (x).',
   peakScale: 'How big a card gets at the top of its spring, before it lands (x).',
   rattleDeg: 'The landing clatter: how far the card rattles (degrees). 0 = no clatter.',
+  fanOut: 'Where cards spring out from: 1 = all from the centre of the shop row, 0 = each grows in its own slot.',
+  leftToRight: 'Deal order. Off = the rightmost card first; on = the leftmost first.',
   overshootPx: 'How far a card dips past its slot as it lands (px).',
   pitchSemis: 'Thud pitch randomness per card (semitones, plus or minus).',
   volJitter: 'Thud volume randomness per card (fraction, plus or minus).',

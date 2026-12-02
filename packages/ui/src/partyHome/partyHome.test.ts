@@ -20,7 +20,7 @@ describe('party home prototype', () => {
   it('lists every mode, hiding Versus and dev-only modes when their flags are off', () => {
     expect(partyModes({ versus: true, dev: true }).map((m) => m.id)).toEqual(PARTY_MODES.map((m) => m.id));
     const prod = partyModes({ versus: false, dev: false }).map((m) => m.id);
-    expect(prod).toEqual(['ranked', 'practice', 'gauntlet', 'learn', 'learnancients']);
+    expect(prod).toEqual(['ranked', 'unranked', 'practice', 'gauntlet', 'learn', 'learnancients']);
   });
   it('sizes the party by mode: one card solo, two for Ranked Duos, four for the group modes', () => {
     expect(partyModeOf('ranked').slots).toBe(1);
@@ -48,27 +48,53 @@ describe('party home prototype', () => {
 
 describe('mode families (owner 2026-11-04: fewer top tabs, sub-modes on the side)', () => {
   it('the top row is five families and every mode belongs to exactly one', () => {
-    expect(MODE_FAMILIES.map((f) => f.label)).toEqual(['Ranked', 'Versus', 'Practice', 'Gauntlet', 'Learn']);
+    // Owner 2026-12-02: Ranked, Unranked, Versus, Gauntlet, Learn (Practice moved into Learn).
+    expect(MODE_FAMILIES.map((f) => f.label)).toEqual(['Ranked', 'Unranked', 'Versus', 'Gauntlet', 'Learn']);
     for (const m of PARTY_MODES) expect(MODE_FAMILIES.filter((f) => f.subs.some((x) => x.id === m.id))).toHaveLength(1);
     expect(familyOf('vduos').id).toBe('versus');
   });
   it('a build without Versus keeps Ranked (Solo only) and drops the Versus family', () => {
     const fams = partyFamilies(partyModes({ versus: false, dev: false }));
-    expect(fams.map((f) => f.id)).toEqual(['ranked', 'practice', 'gauntlet', 'learn']);
+    expect(fams.map((f) => f.id)).toEqual(['ranked', 'unranked', 'gauntlet', 'learn']);
     expect(fams[0]!.subs.map((x) => x.id)).toEqual(['ranked']);
   });
   it('a family with sub-modes has a settings tab', () => {
     expect(modeHasSettings('ranked')).toBe(true);
     expect(modeHasSettings('gauntlet')).toBe(true);
   });
-  it('Learn lists its two lessons as side-panel options (owner 2026-11-16), both always reachable', () => {
+  it('Learn lists its two lessons and Practice as side-panel options (owner 2026-11-16, Practice 2026-12-02), all reachable', () => {
     const learn = MODE_FAMILIES.find((f) => f.id === 'learn')!;
-    expect(learn.subs).toEqual([{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }]);
-    expect(modeHasSettings('learn') && modeHasSettings('learnancients')).toBe(true);
-    expect(partyFamilies(partyModes({ versus: false, dev: false })).find((f) => f.id === 'learn')!.subs.length).toBe(2);
+    expect(learn.subs).toEqual([{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }, { id: 'practice', label: 'Practice' }]);
+    expect(modeHasSettings('learn') && modeHasSettings('learnancients') && modeHasSettings('practice')).toBe(true);
+    expect(partyFamilies(partyModes({ versus: false, dev: false })).find((f) => f.id === 'learn')!.subs.length).toBe(3);
     const home = here('./PartyHome.tsx');
     expect(home).toMatch(/case 'learn': onStart = \(\) => startTutorial\(LEARN_ASCENT\)/);
     expect(home).toMatch(/case 'learnancients': onStart = \(\) => startTutorial\(LEARN_ANCIENTS\)/);
+  });
+});
+
+describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gauntlet, Learn; Practice inside Learn', () => {
+  it('the bar order is exactly Ranked, Unranked, Versus, Gauntlet, Learn', () => {
+    expect(partyFamilies(partyModes({ versus: true, dev: false })).map((f) => f.label)).toEqual(['Ranked', 'Unranked', 'Versus', 'Gauntlet', 'Learn']);
+  });
+  it('Practice is a Learn sub-mode and keeps its options panel and start path', () => {
+    expect(familyOf('practice').id).toBe('learn');
+    expect(partyModeOf('practice').options).toBe(true);
+    const home = here('./PartyHome.tsx');
+    expect(home).toContain("{mode.id === 'practice' && <PracticePanel />}");
+    expect(home).toContain("case 'practice':");
+    expect(home).toContain('onStart = startPracticeThroughGate;');
+  });
+  it('Unranked is a placeholder: no rating, START off with a note, a panel that says what is coming', () => {
+    const u = partyModeOf('unranked');
+    expect(u.ranked).toBe(false);
+    expect(modeHasSettings('unranked')).toBe(true);
+    const home = here('./PartyHome.tsx');
+    expect(home).toContain("case 'unranked':");
+    expect(home).toContain("startOk = false; note = 'Coming soon.';");
+  });
+  it('Ranked has no line under the tabs (that space is kept for the weekly leaderboard)', () => {
+    expect(partyModeOf('ranked').desc).toBe('');
   });
 });
 

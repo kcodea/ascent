@@ -60,6 +60,14 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Practice now lives in Learn. A new Unranked tab is coming.',
+        details: [
+          'Practice and all its settings are under Learn, next to the tutorials.',
+          'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
         details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
       },

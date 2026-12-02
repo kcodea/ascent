@@ -15059,6 +15059,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ph/CollectionPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
   },
   {
+    id: 'R-PH-MODE-BAR-01',
+    title: 'The Play mode bar is Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives in Learn',
+    statement:
+      'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
+      + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
+      + 'limited-time modes and Location Trials and never moves your rating; until its queue exists its Start stays off and says so. '
+      + 'Ranked shows no description line under the tabs.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (mode structure)', quote: 'move the current practice mode & settings into the learn category so players can do their testing there' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (asked where Versus goes)', quote: 'it keeps its own tab - we move practice into learn' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/partyModes.ts (MODE_FAMILIES, PARTY_MODES), packages/ui/src/partyHome/PartyHome.tsx (unranked case, plate)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/modes-unranked-learn). Before, the bar was Ranked, Versus, Practice, Gauntlet, Learn and Ranked read "The ranked eight-seat lobby.". The older title mode cards (party home switched off) still show Practice as a card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-PH-TAB-DEFAULT-01',
     title: 'Arriving at a page opens its leftmost tab',
     statement:

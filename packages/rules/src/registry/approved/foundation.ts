@@ -18777,21 +18777,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'On a card that shows its tier medallion, the medallion is always in front of the effects that cover the frame: the Ward '
       + 'shell (and the Resilient Ward), the Immune shield and the frozen-shop ice. The tribe gems are part of the frame, so they '
-      + 'are always behind those effects. Those shells are sized to the frame they cover, gems included.',
+      + 'are always behind those effects. The Immune shield and the ice are sized to the frame they cover, gems included; the Ward '
+      + 'shell is the same bubble on every minion frame, so a Taunt card wears the same Ward as an oval minion, unchanged in size, shape and seat.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Tribe Gems should be behind ward, but the new tier medallion should be in front. Same as when frozen. Only tier medallion should be in front of the freeze image' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Use the new taunt grime under ward and immune. And resilient ward.' },
-      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt.dscard .wardglass and .card.compact.taunt .immshield on the measured taunt.body* box)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i dont care that the bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt .immshield on the measured taunt.body* box; .card.compact.taunt.dscard .wardglass = the oval bubble)' },
     ],
-    example: 'A frozen Tier 4 Taunt offer with Ward: the ice and the blue shell wrap the shield and its gems, and the 4 sits on top of both.',
+    example: 'A frozen Tier 4 Taunt offer with Ward: the ice wraps the shield and its gems, the blue bubble is the same one a Ward minion wears, and the 4 sits on top of both.',
     currentBehaviour:
       'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The medallion was already above the '
       + 'Ward (z 7 over z 4) and the Immune shield (z 5); the frozen-shop rule now lifts it above the ice (z 10 over z 9). The '
       + 'attack / health medallions and a spell\x27s cost coin stay in front of the ice as before (owner 2026-10-27). PARTIAL '
       + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts'], lastVerifiedAt: '2026-12-02' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts', 'packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-TIER-AURA-01',

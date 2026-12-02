@@ -119,6 +119,12 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   was baked as the defaults (tuner + CSS fallbacks): hole 35 at 46, fade end 59, rim inner glow 1 (was 0.84), rim outer
   glow 6 (was 4), fill edge 0.84 (was 0.86), fill stop 67 (was 74); vertical nudge 8px (was 3; owner: "change vertical nudge to 8px").
 
+- **Taunt Ward = the minion Ward** (owner: "i dont care that the bubble doesnt fit the shield. di just want it identical
+  in shape to the ward bubble for non taunt"): the Taunt shell no longer sits on the shield's measured body. It re-declares
+  the oval's frame numbers (`--sh` 0.73, `--dy` 0, `--frameY` 0.03) on itself and uses the oval rule's size, aspect and
+  seat, so it is the same bubble at the same place on the card (Resilient Ward too). The Immune shield still fits the
+  shield. Still Taunt-only: the frame's blue edge glow (`.taunt.dscard .tframe` drop-shadow), which is the frame, not the bubble.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

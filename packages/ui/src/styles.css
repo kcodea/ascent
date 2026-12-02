@@ -2158,16 +2158,18 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh) + var(--dy) + var(--frameY)));
 }
-/* TAUNT heater frame — same shell (and the Resilient Ward, which is this shell re-tinted), seated on the NEW shield's
-   drawn body, side gems included (owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient
-   ward."). MEASURED: minionFrame.measured.json `taunt.body*` (bodyW 1.5393, bodyH 1.9297, centre -0.0023 / -0.0542).
-   The old shell sat 1.0473 x 1.0404 of the old shield's drawn box; it keeps that margin, so the gems sit inside the
-   glass. --wg-ar = (bodyH x 1.0404) / (bodyW x 1.0473); minionFrame.test.ts pins all four. */
+/* TAUNT heater frame — the SAME bubble as the oval minion (and the Resilient Ward, which is this shell re-tinted):
+   identical size, shape and seat on the card, whatever the shield under it (owner 2026-12-02: "i dont care that the
+   bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt"). The shell
+   re-declares the oval's frame numbers (.stdframe --sh / --dy / --frameY) on itself so the oval's own expressions
+   resolve exactly as they do on a minion; shards set their own --dy inline, so nothing inside is affected.
+   minionFrame.test.ts pins this to the oval rule. */
 .card.compact.taunt.dscard .wardglass {
-  --wg-base: calc(var(--ccw) * 1.5393 * 1.0473 * var(--sh));
-  --wg-ar: 1.2454;
-  left: calc(var(--ccw) * (0.5 + -0.0023 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 + -0.0542 * var(--sh)));
+  --sh: 0.73; --dy: 0; --frameY: 0.03;
+  --wg-base: calc(var(--ccw) * 1.481 * var(--sh));
+  --wg-ar: 1.3475;
+  left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh) + var(--dy) + var(--frameY)));
 }
 /* 1 - FILL: light at the core so the art still reads, denser toward the rim. */
 .card.compact.dscard .wg-fill {

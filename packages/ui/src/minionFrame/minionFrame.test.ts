@@ -285,13 +285,19 @@ describe('the stylesheet follows the measured frame', () => {
       const [a, b] = unprintedPair();
       expect([`frames/taunt/silver-${a}-${b}.webp`, `frames/taunt/silver-${b}-${a}.webp`]).toContain(tauntFrameFile(a, b, false));
     });
-    it('the Ward shell, Resilient Ward and Immune shield are seated on the NEW shield body (gems included)', () => {
-      // owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient ward."
+    it('the Ward shell (and Resilient Ward) on a Taunt card is the oval minion bubble, identical in size, shape and seat', () => {
+      // owner 2026-12-02: "i dont care that the bubble doesnt fit the shield. di just want it identical in shape to the
+      // ward bubble for non taunt"
+      const oval = body('.card.compact.stdframe.dscard .wardglass');
       const ward = body('.card.compact.taunt.dscard .wardglass');
-      expect(ward).toContain(`--wg-base: calc(var(--ccw) * ${m.bodyW} * 1.0473 * var(--sh));`);
-      expect(ward).toContain(`--wg-ar: ${(Math.round(((Number(m.bodyH) * 1.0404) / (Number(m.bodyW) * 1.0473)) * 10000) / 10000)};`);
-      expect(ward).toContain(`left: calc(var(--ccw) * (0.5 + ${m.bodyCx} * var(--sh)));`);
-      expect(ward).toContain(`top: calc(var(--ccw) * (0.5 + ${m.bodyCy} * var(--sh)));`);
+      const decl = (r: string, p: string): string => new RegExp(`(?:^|[;{\\s])${p.replace(/[-]/g, '\\-')}:\\s*([^;]+);`).exec(r)?.[1]?.trim() ?? '';
+      for (const p of ['--wg-base', '--wg-ar', 'left', 'top']) expect(decl(ward, p), p).toBe(decl(oval, p));
+      // ...read at the oval's own frame numbers, not the shield's
+      const ovalVars = body('.card.compact.stdframe');
+      for (const v of ['--sh', '--dy', '--frameY']) expect(decl(ward, v), v).toBe(decl(ovalVars, v));
+    });
+    it('the Immune shield is seated on the NEW shield body (gems included)', () => {
+      // owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient ward."
       const imm = body('.card.compact.taunt .immshield');
       expect(imm).toContain(`top: calc(var(--ccw) * (0.5 + ${m.bodyCy} * var(--sh, 1)) + 3px);`);
       expect(imm).toContain(`width: calc(var(--ccw) * ${m.bodyW} * 1.0473 * var(--sh, 1) * 1.13);`);

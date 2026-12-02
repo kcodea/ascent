@@ -438,8 +438,8 @@ canvas.spr { image-rendering: pixelated; display: block; }
 }
 @keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }
 /* HALFWAY MARK (owner 2026-12-02): two small triangles notched into the gold at the strip's centre (the gap after half
-   the slots), one above pointing down and one below pointing up, pinching the line. Subtle: dark bronze like the empty
-   slots, static. */
+   the slots), one above pointing down and one below pointing up, pinching the line. Light blue (owner 2026-12-02),
+   static. */
 .handmeter .hm-half {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
   --_tw: calc(var(--_hm-h) * 1.5); --_th: calc(var(--_hm-h) * 0.95); --_tgap: calc(var(--_hm-h) * -0.35);
@@ -448,7 +448,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 }
 .handmeter .hm-half::before, .handmeter .hm-half::after {
   content: ''; position: absolute; left: calc(var(--_tw) / -2); width: var(--_tw); height: var(--_th);
-  background: rgb(58 30 10 / 0.85);
+  background: #a8dcff;
 }
 .handmeter .hm-half::before { bottom: calc(100% + var(--_tgap)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .handmeter .hm-half::after { top: calc(100% + var(--_tgap)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }

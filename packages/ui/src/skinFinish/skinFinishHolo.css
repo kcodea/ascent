@@ -1,0 +1,64 @@
+/* SKIN FINISH, THE CARD HOLO (spike v2, owner 2026-12-02: "something more like a real pokemon holo card"). Three layers
+   that answer the pointer the way a real foil card answers being tilted in the hand:
+     BARS     saturated rainbow bars, dodged into the art, that RUN across it as the pointer moves (the colour at any
+              spot changes with the angle, which is what makes foil read as foil)
+     GLITTER  the same rainbow running the other way, seen only through a fleck texture, so the flecks change colour
+     GLARE    a soft white hot spot under the pointer, present only while the pointer is on the card
+   `--hx` / `--hy` (0..1 across the art) and `--ha` (1 while hovered) are written on `.art` by SkinFinish.tsx, at most
+   once per frame. Everything that moves is a `transform` or an `opacity`; the gradients and the texture are static. */
+
+.sf-pk { mix-blend-mode: var(--sf-pk-blend, color-dodge); filter: contrast(var(--sf-pk-contrast, 1.5)) saturate(1.25); }
+.sf-pk-sheet { position: absolute; inset: -100%; --S: calc(var(--sf-pk-band, 1) * 1.6%);
+  transform: translate(calc((var(--hx, 0.5) - 0.5) * var(--sf-pk-travel, 35) * -1%), calc((var(--hy, 0.5) - 0.5) * var(--sf-pk-travel, 35) * -1%));
+  transition: transform 0.18s ease-out;
+  background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+    hsl(2 100% 73%) 0%, hsl(53 100% 69%) calc(var(--S) * 1), hsl(93 100% 69%) calc(var(--S) * 2), hsl(176 100% 76%) calc(var(--S) * 3),
+    hsl(228 100% 74%) calc(var(--S) * 4), hsl(283 100% 73%) calc(var(--S) * 5), hsl(2 100% 73%) calc(var(--S) * 6)); }
+
+/* BARS */
+.sf-pk-bars { opacity: var(--sf-pk-a, 0.75); }
+html[data-sf-pk-area="all"] .sf-pk-bars { -webkit-mask-image: var(--sf-square); mask-image: var(--sf-square); }
+
+/* GLITTER: the fleck texture tiled over the picture, cut to the picture's box. Its rainbow runs the opposite way and
+   further, so a fleck and the bar behind it are rarely the same colour. */
+.sf-pk-glit { overflow: hidden; opacity: var(--sf-glit-a, 0.8);
+  -webkit-mask: var(--sf-glit) 0 0 / var(--sf-glit-size, 45%) auto repeat, var(--sf-area, var(--sf-square)) var(--sf-pos) / var(--sf-fit) no-repeat;
+  -webkit-mask-composite: source-in;
+  mask: var(--sf-glit) 0 0 / var(--sf-glit-size, 45%) auto repeat, var(--sf-area, var(--sf-square)) var(--sf-pos) / var(--sf-fit) no-repeat;
+  mask-composite: intersect; }
+.sf-pk-glit .sf-pk-sheet { --S: calc(var(--sf-pk-band, 1) * 0.9%);
+  transform: translate(calc((var(--hx, 0.5) - 0.5) * var(--sf-pk-travel, 35) * 1.6%), calc((var(--hy, 0.5) - 0.5) * var(--sf-pk-travel, 35) * 1.6%)); }
+
+/* GLARE */
+.sf-pk-glare { mix-blend-mode: var(--sf-glare-blend, overlay); opacity: calc(var(--sf-glare-a, 0.55) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
+.sf-pk-spot { position: absolute; left: 0; top: 0; width: calc(var(--sf-glare-size, 130) * 1cqw); height: calc(var(--sf-glare-size, 130) * 1cqw);
+  transform: translate(calc(var(--hx, 0.5) * 100cqw - 50%), calc(var(--hy, 0.5) * 100cqh - 50%));
+  background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.45) 35%, transparent 100%); }
+
+/* WHERE A FOIL SHOWS: the whole picture, its bright paint, the subject only, or the background only. The layer carries
+   every map inline (`--sf-map` = bright paint, `--sf-m-subject`, `--sf-m-bg`); the choice picks one. */
+html[data-sf-pk-area="subject"] .sf-pk-bars, html[data-sf-area="subject"] .sf-holo { -webkit-mask-image: var(--sf-m-subject); mask-image: var(--sf-m-subject); }
+html[data-sf-pk-area="background"] .sf-pk-bars, html[data-sf-area="background"] .sf-holo { -webkit-mask-image: var(--sf-m-bg); mask-image: var(--sf-m-bg); }
+html[data-sf-pk-area="highlights"] .sf-pk-glit { --sf-area: var(--sf-map); }
+html[data-sf-pk-area="subject"] .sf-pk-glit { --sf-area: var(--sf-m-subject); }
+html[data-sf-pk-area="background"] .sf-pk-glit { --sf-area: var(--sf-m-bg); }
+
+/* THE GLOSS BAND FOLLOWS THE POINTER (owner 2026-12-02: "i dont love all of the motion that the glint sliding provides.
+   can we have a gloss that is also reactive to mouse and or angle?"): no timed sweep; the band sits where the pointer is
+   across the card, and is there only while the pointer is on the card. `sweep` keeps the timed pass. */
+html[data-sf-gloss="pointer"] .sf-bar { animation: none; transition: transform 0.18s ease-out;
+  transform: translateX(calc(-45cqw + var(--hx, 0.5) * 190cqw)) rotate(18deg); }
+html[data-sf-gloss="pointer"] .sf-gloss { opacity: calc(var(--sf-gloss-a, 0.35) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
+html[data-sf-gloss="pointer"] .sf-edge { opacity: calc(var(--sf-edge-a, 0.6) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
+
+html[data-sf-off~="pk"] .sf-pk-bars,
+html[data-sf-off~="glit"] .sf-pk-glit,
+html[data-sf-off~="glare"] .sf-pk-glare { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .sf-pk-sheet, .sf-pk-glare { transition: none; } }
+
+/* THE LAB'S TILT (SkinFinishTuner.tsx): the preview card turns toward the pointer, like a card held in the hand.
+   `--tx` / `--ty` (0..1 across the cell) are written on the cell at most once per frame. */
+.sf-lab-cell { perspective: 900px; }
+.sf-lab-tilt { transform: rotateY(calc((var(--tx, 0.5) - 0.5) * 2 * var(--sf-tilt, 14) * 1deg)) rotateX(calc((0.5 - var(--ty, 0.5)) * 2 * var(--sf-tilt, 14) * 1deg));
+  transition: transform 0.18s ease-out; }

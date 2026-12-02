@@ -9,13 +9,16 @@
 import { cosmeticOf } from '@game/progression';
 import { skinArtOf } from '../skins/skinArt';
 
-export interface SkinFinishMaps { emboss: string; edges: string; shine: string }
+export interface SkinFinishMaps { emboss: string; edges: string; shine: string; subject: string; background: string }
 
 /** The skins under test. */
 const FINISHED_SKINS: readonly string[] = ['skin_sylus_4']; // 8 Bit Sylus
 
 const MAP_FILES = import.meta.glob('./maps/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const mapUrl = (key: string, kind: keyof SkinFinishMaps): string | undefined => MAP_FILES[`./maps/${key}-${kind}.webp`];
+
+/** The shared fleck texture the holo's glitter layer shows through (scripts/skin-finish-glitter.cjs). */
+export const GLITTER_URL: string | undefined = MAP_FILES['./maps/glitter.webp'];
 
 let byArt: Map<string, SkinFinishMaps> | null = null;
 
@@ -27,7 +30,8 @@ function build(): Map<string, SkinFinishMaps> {
     const key = def?.assets.art;
     if (!art || !key) continue;
     const emboss = mapUrl(key, 'emboss'), edges = mapUrl(key, 'edges'), shine = mapUrl(key, 'shine');
-    if (emboss && edges && shine) m.set(art, { emboss, edges, shine });
+    const subject = mapUrl(key, 'subject'), background = mapUrl(key, 'background');
+    if (emboss && edges && shine && subject && background) m.set(art, { emboss, edges, shine, subject, background });
   }
   return m;
 }

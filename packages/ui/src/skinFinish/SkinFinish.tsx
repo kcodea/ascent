@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
 import { absoluteCssUrl } from '../floatConfig';
-import type { SkinFinishMaps } from './skinFinishMaps';
+import { GLITTER_URL, type SkinFinishMaps } from './skinFinishMaps';
 import { SF_SPARK_MAX } from './skinFinishConfig';
 import './skinFinish.css';
+import './skinFinishHolo.css';
 
 /**
  * SKIN FINISH (SPIKE): the finish layers over a minion skin's art, mounted by `Card` inside `.art`, right after the
@@ -40,7 +41,8 @@ export const SkinFinish = memo(function SkinFinish({ maps }: { maps: SkinFinishM
 
   // THE POINTER LEAN: while the pointer is over this card the foil slides against it, like tilting a real card.
   useEffect(() => {
-    const layer = holo.current;
+    // the vars go on `.art`, the layers' shared parent, so every layer reads the same pointer
+    const layer = holo.current?.parentElement;
     const card = layer?.closest<HTMLElement>('.card');
     if (!layer || !card) return undefined;
     let rect: DOMRect | null = null;
@@ -51,9 +53,9 @@ export const SkinFinish = memo(function SkinFinish({ maps }: { maps: SkinFinishM
       layer.style.setProperty('--hx', String(Math.min(1, Math.max(0, (px - rect.left) / rect.width))));
       layer.style.setProperty('--hy', String(Math.min(1, Math.max(0, (py - rect.top) / rect.height))));
     };
-    const enter = (): void => { rect = card.getBoundingClientRect(); };
+    const enter = (): void => { rect = layer.getBoundingClientRect(); layer.style.setProperty('--ha', '1'); };
     const move = (e: PointerEvent): void => {
-      if (!rect) rect = card.getBoundingClientRect();
+      if (!rect) { rect = layer.getBoundingClientRect(); layer.style.setProperty('--ha', '1'); }
       px = e.clientX; py = e.clientY;
       if (!raf) raf = requestAnimationFrame(write);
     };
@@ -61,6 +63,7 @@ export const SkinFinish = memo(function SkinFinish({ maps }: { maps: SkinFinishM
       rect = null;
       layer.style.removeProperty('--hx');
       layer.style.removeProperty('--hy');
+      layer.style.removeProperty('--ha');
     };
     card.addEventListener('pointerenter', enter);
     card.addEventListener('pointermove', move);
@@ -73,12 +76,19 @@ export const SkinFinish = memo(function SkinFinish({ maps }: { maps: SkinFinishM
     };
   }, []);
 
+  // every map a foil can be cut by: bright paint (`--sf-map`), the subject, the background (skinFinishHolo.css picks one)
+  const area = { '--sf-map': absoluteCssUrl(maps.shine), '--sf-m-subject': absoluteCssUrl(maps.subject), '--sf-m-bg': absoluteCssUrl(maps.background) } as CSSProperties;
+  const glit = GLITTER_URL ? ({ ...area, '--sf-glit': absoluteCssUrl(GLITTER_URL) } as CSSProperties) : null;
+
   return (
     <>
       <img className="sf-layer sf-emboss" src={maps.emboss} alt="" draggable={false} decoding="sync" aria-hidden="true" />
-      <div className="sf-layer sf-cut sf-holo" ref={holo} style={maskVar(maps.shine)} aria-hidden="true">
+      <div className="sf-layer sf-cut sf-holo" ref={holo} style={area} aria-hidden="true">
         <div className="sf-holo-move"><div className="sf-holo-sheet" /></div>
       </div>
+      <div className="sf-layer sf-cut sf-pk sf-pk-bars" style={area} aria-hidden="true"><div className="sf-pk-sheet" /></div>
+      {glit && <div className="sf-layer sf-pk sf-pk-glit" style={glit} aria-hidden="true"><div className="sf-pk-sheet" /></div>}
+      <div className="sf-layer sf-cut sf-pk-glare" aria-hidden="true"><div className="sf-pk-spot" /></div>
       <div className="sf-layer sf-cut sf-gloss" aria-hidden="true"><div className="sf-bar" /></div>
       <div className="sf-layer sf-cut sf-edge" style={maskVar(maps.edges)} aria-hidden="true"><div className="sf-bar" /></div>
       <div className="sf-layer sf-cut sf-sparks" aria-hidden="true">

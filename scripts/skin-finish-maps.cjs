@@ -17,7 +17,13 @@ const fs = require('fs');
 const [, , SRC, OUT_DIR] = process.argv;
 if (!SRC || !OUT_DIR) { console.error('usage: node scripts/skin-finish-maps.cjs <art> <outDir>'); process.exit(1); }
 
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** The subject's paint per skin (art file id): hue ranges in degrees, the least saturation and brightness that count,
+ *  how wide the gap-closing blur is and where it cuts (0..255). */
+const SUBJECT = {
+  skin_sylus_4: { hues: [[240, 325], [22, 62]], minSat: 0.3, minVal: 0.22, close: 5, level: 96 }, // purple robe, gold scythe and trim
+};
+
+const smooth =(a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 async function luma(src, blur) {
   let img = sharp(src).removeAlpha().greyscale();
@@ -57,7 +63,34 @@ async function luma(src, blur) {
   await sharp(emboss, { raw: { width: w, height: h, channels: 1 } }).webp({ quality: 82 }).toFile(path.join(OUT_DIR, `${id}-emboss.webp`));
   await sharp(edges, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 85 }).toFile(path.join(OUT_DIR, `${id}-edges.webp`));
   await sharp(shine, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 85 }).toFile(path.join(OUT_DIR, `${id}-shine.webp`));
-  for (const k of ['emboss', 'edges', 'shine']) {
+  // SUBJECT / BACKGROUND (v2): white, alpha = the subject (or everything else), so a foil can sit on one and not the
+  // other. Read from the art's COLOUR: the hue ranges below are the subject's paint. A rough, per-skin cut; a hand-painted
+  // mask (same size) may replace either file.
+  const cut = SUBJECT[id];
+  const kinds = ['emboss', 'edges', 'shine'];
+  if (cut) {
+    const { data: rgb } = await sharp(SRC).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const raw = Buffer.alloc(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const r = rgb[i * 3] / 255, g = rgb[i * 3 + 1] / 255, b = rgb[i * 3 + 2] / 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let hue = 0;
+      if (d > 0) hue = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      hue *= 60;
+      const sat = mx > 0 ? d / mx : 0;
+      const inHue = cut.hues.some(([a, z]) => hue >= a && hue <= z);
+      raw[i] = inHue && sat >= cut.minSat && mx >= cut.minVal ? 255 : 0;
+    }
+    // close the gaps (dark outlines, shading) and drop specks: blur wide, threshold, soften the edge
+    const closed = await sharp(raw, { raw: { width: w, height: h, channels: 1 } }).blur(cut.close).threshold(cut.level).blur(1.2).extractChannel(0).raw().toBuffer();
+    for (const [name, inv] of [['subject', false], ['background', true]]) {
+      const out = Buffer.alloc(w * h * 4, 255);
+      for (let i = 0; i < w * h; i++) out[i * 4 + 3] = inv ? 255 - closed[i] : closed[i];
+      await sharp(out, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 85 }).toFile(path.join(OUT_DIR, `${id}-${name}.webp`));
+      kinds.push(name);
+    }
+  }
+  for (const k of kinds) {
     const f = path.join(OUT_DIR, `${id}-${k}.webp`);
     console.log(f, `${(fs.statSync(f).size / 1024).toFixed(1)} KB`);
   }

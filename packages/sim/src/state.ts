@@ -2711,6 +2711,11 @@ export interface RunState {
    *  the pool it was played under or every subsequent roll diverges. Read it via `poolOf(state)`, never
    *  `activeSet()`. Absent on saves written before sets existed → treated as `set1`. See `SETS` in content. */
   setId?: SetId;
+  /** UNRANKED (owner 2026-12-02, R-UNRANKED-01): the QUEUE a lobby run was started from. `'unranked'` = the Unranked tab
+   *  (no rank, no MMR); absent = Ranked (every lobby run before it). Pinned at creation like `rift` and `setId`; read
+   *  through `lobbyQueueOf`. `trialId` names the Unranked trial it plays (`UNRANKED_TRIALS`). */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
   /** `'freedom'` rift: the first minion bought each turn is free — set once that freebie is spent this
    *  turn, cleared at the start of the next turn. */
   freeBuyUsedThisTurn?: boolean;
@@ -3321,7 +3326,7 @@ export const metLine = (status: LineStatus): boolean =>
  */
 
 
-export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean }): RunState {
+export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean; rift?: RiftId | null }): RunState {
   // Draw the run's active tribes from the PINNED set's roster (set 1's five, set 2's Kobolds) — never the
   // global list, so a set-2 tribe can't leak into a set-1 run and vice-versa. `tribesOverride` (a Practice game
   // with picked tribes, `practiceRunTribes`) replaces the roll outright; the roll has its own RNG stream, so
@@ -3335,7 +3340,8 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
   // Rifts are OPT-IN as of the mode picker: only a RIFT run adopts the active rift, so a plain Ascent
   // (or Practice) climb is unmodified. Still pinned at creation, so a saved/replayed rift run keeps its
   // rules after the global switch flips off.
-  const pinnedRift = mode === 'rift' ? (activeRift()?.id ?? null) : null;
+  // An UNRANKED TRIAL (R-UNRANKED-01) names its own rift (`opts.rift`), pinned the same way.
+  const pinnedRift = opts?.rift !== undefined ? opts.rift : mode === 'rift' ? (activeRift()?.id ?? null) : null;
   const riftArmor = riftBonusArmor(pinnedRift as RiftId | null, mode); // Summit: +10 to every hero (never in Versus)
   const state: RunState = {
     seed,

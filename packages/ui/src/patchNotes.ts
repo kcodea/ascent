@@ -90,7 +90,16 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
-        text: 'Practice now lives in Learn. A new Unranked tab is coming.',
+        text: 'Unranked is open. The first Location Trial is the Summit Trial at The Outskirts.',
+        details: [
+          'The shop goes up to Tier 7, and every hero starts with 10 more Armor.',
+          'Unranked games never change your rank.',
+          'You meet other Unranked players first, then Ranked players.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn.',
         details: [
           'Practice and all its settings are under Learn, next to the tutorials.',
           'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',

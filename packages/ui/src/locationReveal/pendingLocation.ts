@@ -5,7 +5,7 @@
  */
 import type { Tribe } from '@game/core';
 import { activeSet, type SetId } from '@game/content';
-import { godPracticeConfig, practiceRunTribes, practiceSetOf, runTribesForSeed, type PracticeConfig } from '@game/sim';
+import { godPracticeConfig, practiceRunTribes, practiceSetOf, runTribesForSeed, trialById, type PracticeConfig } from '@game/sim';
 import { locationOfSet, postersFor, type LocationDef } from './locations';
 import type { LocationRevealRequest } from './revealPlayer';
 
@@ -14,6 +14,8 @@ export interface PendingLocationState {
   pendingMode: string | null;
   pendingSeed?: number | null | undefined;
   practiceDraft: PracticeConfig;
+  /** An Unranked trial's id (R-UNRANKED-01): the game is played at the trial's location. */
+  pendingTrial?: string | undefined;
 }
 
 /** The Practice config the game will be created with (God Mode plays the live set, whatever the draft holds). */
@@ -27,11 +29,13 @@ export function practiceLocation(cfg: PracticeConfig): LocationDef | null {
 /** The SET the game being started is played in, whether or not that set has a place to show (Cascades has a name and
  *  no art yet: its location is null, and it is still its own set). The live set for every mode but a Practice pick. */
 export function pendingSetId(s: PendingLocationState): SetId {
-  return s.pendingMode === 'practice' ? practiceSetOf(effectivePractice(s.practiceDraft)) : activeSet().id;
+  if (s.pendingMode === 'practice') return practiceSetOf(effectivePractice(s.practiceDraft));
+  const trial = s.pendingMode === 'lobby' ? trialById(s.pendingTrial) : null;
+  return trial ? trial.setId : activeSet().id;
 }
 
 export function pendingLocation(s: PendingLocationState): LocationDef | null {
-  if (s.pendingMode === 'lobby') return locationOfSet(activeSet().id);
+  if (s.pendingMode === 'lobby') return locationOfSet(pendingSetId(s));
   if (s.pendingMode === 'practice') return practiceLocation(s.practiceDraft);
   return null;
 }
@@ -40,7 +44,7 @@ export function pendingLocation(s: PendingLocationState): LocationDef | null {
 export function pendingTribes(s: PendingLocationState): Tribe[] {
   if (s.pendingSeed == null) return [];
   if (s.pendingMode === 'practice') return practiceRunTribes(s.pendingSeed, effectivePractice(s.practiceDraft));
-  return runTribesForSeed(s.pendingSeed);
+  return runTribesForSeed(s.pendingSeed, pendingSetId(s));
 }
 
 /** What the gate reveals for the game being started, or null (no location, or nothing is pending). */

@@ -85,13 +85,26 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     expect(home).toContain("case 'practice':");
     expect(home).toContain('onStart = startPracticeThroughGate;');
   });
-  it('Unranked is a placeholder: no rating, START off with a note, a panel that says what is coming', () => {
+  it('Unranked (R-UNRANKED-01): no rating, START launches the current trial through the gate, the panel shows the trial', () => {
     const u = partyModeOf('unranked');
     expect(u.ranked).toBe(false);
     expect(modeHasSettings('unranked')).toBe(true);
     const home = here('./PartyHome.tsx');
-    expect(home).toContain("case 'unranked':");
-    expect(home).toContain("startOk = false; note = 'Coming soon.';");
+    expect(home).toContain("case 'unranked': {");
+    expect(home).toContain('onStart = () => startUnrankedThroughGate(trial.id);');
+    expect(home).toContain("{mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}");
+    expect(home).not.toContain("note = 'Coming soon.'");
+    // A saved game waiting: START asks before an Unranked game replaces it, as Practice does.
+    expect(home).toContain("mode.id === 'practice' || mode.id === 'unranked'");
+    const gate = here('../locationReveal/startPractice.ts');
+    expect(gate).toMatch(/export function startUnrankedThroughGate[\s\S]*startUnranked\(trialId\)[\s\S]*'entry', \{ reveal: revealForPending \}/);
+  });
+  it('the Unranked panel paints no looping animation and no bare cursor (CLAUDE.md)', () => {
+    const css = here('./partyHome.css');
+    const block = css.slice(css.indexOf('UNRANKED: THE LOCATION TRIAL'));
+    expect(block).not.toMatch(/infinite/);
+    expect(block).not.toMatch(/cursor:\s*pointer/);
+    expect(here('./ModeOptions.tsx')).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/); // a native tooltip on an HTML tag
   });
   it('Ranked has no line under the tabs (that space is kept for the weekly leaderboard)', () => {
     expect(partyModeOf('ranked').desc).toBe('');

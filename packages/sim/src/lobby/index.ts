@@ -16,3 +16,4 @@ export * from './strengthBands';
 export * from './strengthV2';
 export * from './savedSeats';
 export * from './opponentsFirst';
+export * from './unranked';

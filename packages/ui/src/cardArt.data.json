@@ -5,7 +5,7 @@
     "zoom": 1.21
   },
   "apples": {
-    "y": 0.1899
+    "y": 0.1399
   },
   "b2_dawnclaw": {
     "zoom": 1.361367,
@@ -43,7 +43,7 @@
   },
   "bloodlust": {
     "x": 0,
-    "y": 0.1899,
+    "y": 0.1399,
     "zoom": 1.01
   },
   "d2_blazingkeeper": {

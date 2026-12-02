@@ -5352,7 +5352,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    The metal is as wide as the old arch's and its bottom sits on the old bottom line, so --dy, --frameY and the Spell
    medallion keep their values. The Set 4 WHISPER arch is the old painted art and keeps the old numbers
    (`.whisperframe` below). Shape the ART with --artZoom + --artY, never by resizing the window past the opening. */
-.card.compact.spellframe { --sh: 0.83; --fill: 1.22; --dy: -0.045; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: url('/frames/spell/window.webp?mask'); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+.card.compact.spellframe { --sh: 0.7885; --fill: 1.22; --dy: -0.025; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: url('/frames/spell/window.webp?mask'); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
 /* SET 4 WHISPER arch: the old arch's numbers, its window mask and its badge seat (the middle of the old arch's top
    band, rows 1 to 193 of 862 on the centre line: 0.8517 - (97 / 705) x 1.239 = 0.68). */
 .card.compact.spellframe.whisperframe { --tier: 0.68; --artAR: 1.03; --artW: 0.89; --sfW: 1.239; --sfL: 0.6194; --sfT: 0.8517; --sfCy: 0; --sfAspect: 705 / 862; --sfMask: url('/frames/spell-art-window-arch.webp?mask'); }

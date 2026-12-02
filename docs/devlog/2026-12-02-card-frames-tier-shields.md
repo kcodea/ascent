@@ -57,6 +57,9 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 - **Layering** (R-TIER-BADGE-LAYER-01): the tier medallion is in front of the Ward shell, the Immune shield and the shop
   ice; the gems (part of the frame) are behind them. The attack / health medallions and the cost coin stay in front of the
   ice, as ruled on 2026-10-27.
+- **Spell card 5% smaller and a touch lower** (owner: "shrink the size of the spell by 5% and shift it down
+  slightly"): spell `--sh` 0.83 -> 0.7885 (also `minionFrames.json` `sh.spell`), `--dy` -0.045 -> -0.025. The Whisper
+  arch shares `--sh`, so it shrank with it. apples and bloodlust re-fixed by the cover script (y 0.19 -> 0.14).
 
 ## Still open
 

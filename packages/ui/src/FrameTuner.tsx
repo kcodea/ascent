@@ -53,7 +53,7 @@ const STD_KNOBS: Knob[] = [
 ];
 
 const SPELL_KNOBS: Knob[] = [
-  ...COMMON({ sh: 0.83, fill: 1.22, dy: -0.045, frameY: 0.02, tier: 0.7432, artY: 48, artZoom: 1.01 }),
+  ...COMMON({ sh: 0.7885, fill: 1.22, dy: -0.025, frameY: 0.02, tier: 0.7432, artY: 48, artZoom: 1.01 }),
   { key: 'artRound', label: 'Window rounding', unit: '%', hint: 'How rounded the square art window’s corners are.', min: 0, max: 40, step: 1, def: 13, pct: true },
   { key: 'artAR',    label: 'Window height',   unit: '×', hint: 'Height of the art window, as a fraction of its width — the oval frame has no equivalent.', min: 0.6, max: 1.4, step: 0.01, def: 1.0376 },
   { key: 'artW',     label: 'Window width',    unit: '×', hint: 'Width of the art window, as a fraction of the frame.', min: 0.6, max: 1.2, step: 0.01, def: 0.8585 },

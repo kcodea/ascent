@@ -5389,6 +5389,8 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
   top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
   background: url('/frames/spell/shadow-silver.webp') center / 100% 100% no-repeat;
+  /* 20% lighter than the oval / shield shadow (owner 2026-12-02). Static; the art fade still lands on this value. */
+  opacity: 0.8;
 }
 .card.compact.spellframe.whisperframe .cinner { display: none; }
 .card.compact.spellframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }

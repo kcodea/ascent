@@ -60,6 +60,8 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 - **Spell card 5% smaller and a touch lower** (owner: "shrink the size of the spell by 5% and shift it down
   slightly"): spell `--sh` 0.83 -> 0.7885 (also `minionFrames.json` `sh.spell`), `--dy` -0.045 -> -0.025. The Whisper
   arch shares `--sh`, so it shrank with it. apples and bloodlust re-fixed by the cover script (y 0.19 -> 0.14).
+- **Spell inner shadow 20% lighter** (owner: "reduce the inner shadow on spells by 20%"): `.spellframe .cinner` at
+  `opacity: 0.8`; the oval and shield keep full strength.
 
 ## Still open
 

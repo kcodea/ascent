@@ -70,7 +70,9 @@ medal + division — see *Ranked ladder* below).
   want to increase the pool to 500 snapshots now from 250"*). The game is rebalanced often and
   a recorded run keeps the boards it was built with, so a new lobby (rated, Practice against players, and the solo runs
   that fill Ranked Duos seats) draws only from the 500 most recently started eligible runs of its set. Each new run
-  pushes the oldest one out; a set with fewer than 500 serves all of them. An older run is never deleted (Career,
+  pushes the oldest one out; a set with fewer than 500 serves all of them. The window is per POOL (R-UNRANKED-05):
+  the Ranked pool of a set and each Location Trial's own pool keep their own newest 500, so trial runs never take a
+  Ranked place. An older run is never deleted (Career,
   match details and replays keep it, and a game already seated with it keeps its table); it is only no longer drawn
   for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 500 runs. The recorded duo TEAMS of
   Ranked Duos are a separate pool and are not windowed. The number is one function in the database
@@ -346,10 +348,16 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 
 ---
 
-## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..04)
+## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..05)
 
 The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
 moves rank, MMR or Rating.
+
+> **OFF FOR NOW** (owner 2026-12-02: "let's actually leave unranked out for now - just grey it out", then "it's ok to
+> build up unranked correctly, but don't turn it on yet"). `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is
+> false: the tab is on the bar but locked and greyed out ("Unranked is coming soon."), START is off, and no door starts an
+> Unranked game. Everything below is built and tested; flipping that one constant opens it (and the Aether Cup tip then
+> says Ranked and Unranked). Ranked only ever seats Ranked runs either way (R-UNRANKED-05).
 
 - **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
   trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one
@@ -364,16 +372,24 @@ moves rank, MMR or Rating.
   request, no abandon penalty, no rank pin at start, no Ranked XP or Ranked achievements). The end screen reads
   "Unrated · Unranked". A ranked entry still owed is untouched: an Unranked pick is never the ranked hero select.
 - **Matchmaking** (R-UNRANKED-02): the same seat filling as Ranked (the player's medal band and its widening, two seats
-  per player, the strength tier limits, unique heroes, generated seats last), over every recorded run of the trial's set.
-  Inside that, runs recorded in Unranked are tried first: the same trial, then any other Unranked run, then Ranked runs,
-  keeping the seeded shuffle's order inside each group. The preference reorders the pool sample the client holds; the
-  server's draw does not look at the queue yet.
+  per player, the strength tier limits, unique heroes, generated seats last). Runs recorded in the SAME trial are tried
+  first, then Ranked runs fill what is left; a run of another trial (or an Unranked run with no trial) is never seated
+  (`seatQueuePriority`, keeping the seeded shuffle's order inside each group). The trial's runs come from its OWN pool,
+  fetched when the trial's hero picker opens (`ensureTrialPool`, one attempt of at most 8 s, awaited under the launch
+  curtain); a thin trial pool falls back to the Ranked pool on hand, then generated seats. Trial runs carry no percentile
+  strength, so a medal band judges them by Mid Game and Final Board Strength (R-LOBBY-23).
+- **Ranked never seats an Unranked run; every trial has its own pool** (R-UNRANKED-05, owner 2026-12-02: "ranked should
+  never seat unranked/trial boards ONLY ranked"). Every Ranked table, Practice game and Ranked Duos solo seat drops runs
+  recorded in Unranked (client side, deterministic). On the server each trial is its own pool LANE (`pool_runs.pool_id` =
+  `unranked:<trialId>`, Ranked and older runs `main`) with its own rolling window of 500 (R-POOL-ROLLING-01); a draw that
+  names no lane (`p_pool`) draws the Ranked lane, so no client asks for or downloads a trial run for Ranked. Strength
+  percentiles (run and board) are ranked among Ranked runs only. `supabase/migrations/2026-12-13-unranked-own-pool.sql`
+  (after `2026-12-11-round-score-bands.sql`; hub first).
 - **The queue is recorded** (R-UNRANKED-04) under the name `queue` ('ranked' | 'unranked') on every board of a lobby game
   (the Unranked board's snapshot also carries `queue` + `trialId`), the Career row and the telemetry row. An Unranked game's
   telemetry `source` is `unranked`, never `ladder`, so the Balance Report never reads a trial as the real game. Both queues
   feed the weekly Aether Cup. Columns: `supabase/migrations/2026-12-12-unranked-queue.sql`.
-- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result). Ranked lobbies still seat
-  Unranked runs like any other run of the set.
+- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result).
 
 ---
 

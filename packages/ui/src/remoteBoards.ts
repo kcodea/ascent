@@ -16,7 +16,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { activeSet, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { NAME_BLOCKED, STRENGTH_REF_VERSION, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_REF_VERSION, trialById, trialPoolId, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
@@ -24,6 +24,7 @@ import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { idbPoolCache } from './opponentPool/poolCache';
 import { fetchPoolRuns, type PoolApi, type PoolFetchSession } from './opponentPool/poolFetch';
+import { createTrialPool, type TrialPool, type TrialPoolState } from './opponentPool/trialPool';
 import { careerRunOf, joinTelemetry, lengthFieldsOf, type CareerRun, type RunHistoryRowLike, type TelemetryProbeRow } from './careerData';
 import { telemetryGameRankOf } from './gameRankData';
 import { hallHistoryKeyOf, ownGameRecordsOf, type HallLedgerFight, type HallOwnRecord } from './leaderboardData';
@@ -635,6 +636,37 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
   if (typeof window !== 'undefined') window.addEventListener('online', () => loader.onOnline());
   poolLoaderSingleton = loader;
   return loader;
+}
+
+let trialPoolSingleton: TrialPool | null = null;
+
+/** THE TRIAL POOL (R-UNRANKED-05): the session's fetcher of Location Trial lanes, or null without a backend. */
+export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | null {
+  if (trialPoolSingleton) return trialPoolSingleton;
+  const c = client();
+  if (!c) return null;
+  const api = poolApi(c);
+  const session: PoolFetchSession = { rpcMissing: false };
+  trialPoolSingleton = createTrialPool({
+    // No band: a trial lane is small, and seat selection applies the player's band to what arrives (R-UNRANKED-02).
+    fetchRuns: async (pool, setId, signal) => {
+      await sessionReady();
+      return fetchPoolRuns(api, { setId, patchPrefix, random: Math.random, band: null, pool }, signal, session);
+    },
+    registerRuns: registerOpponentRuns,
+    now: () => Date.now(),
+    schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  });
+  return trialPoolSingleton;
+}
+
+/** Fetch (or reuse) the runs of trial `trialId`'s own pool. Resolves at once with no backend or no such trial; never
+ *  rejects. Started when the trial's hero picker opens and awaited under the launch curtain (HeroLaunchCurtain). */
+export async function ensureTrialPool(trialId: string | undefined | null): Promise<TrialPoolState | null> {
+  const trial = trialById(trialId);
+  const pool = trial ? opponentTrialPool() : null;
+  if (!trial || !pool) return null;
+  return pool.ensure(trialPoolId(trial.id), trial.setId);
 }
 
 /**

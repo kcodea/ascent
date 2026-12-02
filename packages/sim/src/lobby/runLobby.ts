@@ -22,7 +22,7 @@ import type { LobbyEncounter, LobbyRules, PreparedBoard, SeatDriver } from './ty
 import { lobbyRulesOf, seatStartingArmor } from './lobby';
 import { tiedKnockoutPlacement } from './placement';
 import { authoredSeat, type AuthoredOmen } from './tutorialSeats';
-import { preferBy, trialById, trialSeatBonusArmor, unrankedSeatPriority, type LobbyQueue } from './unranked';
+import { seatableByQueue, trialById, trialSeatBonusArmor, type LobbyQueue } from './unranked';
 import { STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
 
 /**
@@ -462,9 +462,10 @@ export interface LobbySeatOptions {
    *  opponent wears the picked hero, another seed or set) it picks the table the old way, so heroes stay unique.
    *  Ignored by `createRunLobby` itself and by Practice. */
   table?: RunLobby | null;
-  /** UNRANKED (R-UNRANKED-02): seat runs recorded in Unranked FIRST (this trial's, then any Unranked run), then Ranked runs.
-   *  The order inside each group is the seeded shuffle's, so the draw stays a pure function of the seed; every other
-   *  rule (band, seat caps, tier limits, unique heroes, generated fill) is unchanged. Absent = the selection of before. */
+  /** UNRANKED (R-UNRANKED-02, R-UNRANKED-05): a trial table seats runs of THIS trial first, then Ranked runs, and never a
+   *  run of another trial (`seatQueuePriority`). The order inside each group is the seeded shuffle's, so the draw stays a
+   *  pure function of the seed; every other rule (band, seat caps, tier limits, unique heroes, generated fill) is
+   *  unchanged. Absent = a Ranked table (also Practice): it NEVER seats a run recorded in Unranked. */
   preferUnranked?: { trialId?: string };
 }
 
@@ -570,8 +571,10 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   const exclude = opts.excludeRuns?.size ? opts.excludeRuns : null;
   const shuffled = shuffleRuns(seatablePlayerRuns(undefined, setId), makeRng(seed ^ 0x2545f491));
   const unfiltered = exclude ? shuffled.filter((run) => !exclude.has(run.key)) : shuffled;
-  const prefer = opts.preferUnranked;
-  const available = prefer ? preferBy(unfiltered, (run) => unrankedSeatPriority(run, prefer.trialId)) : unfiltered;
+  // THE QUEUE (R-UNRANKED-05, owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked"): a Ranked
+  // table drops every run recorded in Unranked; a trial table puts its own trial's runs first and drops other trials'.
+  // A pool with no Unranked run passes through unchanged, so a Ranked table is the selection of before, seat for seat.
+  const available = seatableByQueue(unfiltered, opts.preferUnranked?.trialId ?? null);
   const seatsByOwner = new Map<string, number>();
   const maxSnapshotSeats = opts.setScopedBots ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length);
   const tableFull = (): boolean => picked >= r.seatCount - 1 || seats.filter((x) => x.kind === 'snapshot').length >= maxSnapshotSeats;

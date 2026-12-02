@@ -5,9 +5,9 @@ import { OPPONENT_POOL, registerOpponentRuns } from '../opponents';
 import { HERO_INDEX, playableHeroes } from '../heroes';
 import { maxTierFor } from '../config';
 import { telemetrySourceOf } from '../runTelemetry';
-import { createLobbyRun, createRunLobby, lobbyIsUnranked, lobbyIsUnrated, lobbyPoolTelemetryOf, resetLobbyDrivers } from './runLobby';
+import { createLobbyRun, createLobbyTable, createRunLobby, lobbyIsUnranked, lobbyIsUnrated, lobbyPoolTelemetryOf, resetLobbyDrivers } from './runLobby';
 import { playerRunsFrom } from './snapshotSeats';
-import { currentTrial, lobbyQueueOf, preferBy, trialById, UNRANKED_TRIALS, unrankedSeatPriority } from './unranked';
+import { currentTrial, lobbyQueueOf, preferBy, RANKED_POOL_ID, seatableByQueue, seatQueuePriority, trialById, trialPoolId, UNRANKED_TRIALS } from './unranked';
 
 /**
  * UNRANKED (owner 2026-12-02): R-UNRANKED-01 (the trial game, never rated), R-UNRANKED-02 (Unranked runs seated first,
@@ -99,17 +99,31 @@ describe('an Unranked game (R-UNRANKED-01, -03)', () => {
   });
 });
 
-describe('Unranked runs are seated first, Ranked runs fill the rest (R-UNRANKED-02)', () => {
-  it('priority: the same trial, then any Unranked run, then Ranked', () => {
-    expect(unrankedSeatPriority({ queue: 'unranked', trialId: 'a' }, 'a')).toBe(0);
-    expect(unrankedSeatPriority({ queue: 'unranked', trialId: 'b' }, 'a')).toBe(1);
-    expect(unrankedSeatPriority({ queue: 'unranked' }, 'a')).toBe(1);
-    expect(unrankedSeatPriority({}, 'a')).toBe(2);
-    expect(unrankedSeatPriority({ queue: 'ranked' }, 'a')).toBe(2);
+describe('a trial table seats its own trial first, then Ranked runs; a Ranked table never seats an Unranked run (R-UNRANKED-02, R-UNRANKED-05)', () => {
+  it('priority: a trial table takes its own trial, then Ranked, never another trial; a Ranked table never takes Unranked', () => {
+    expect(seatQueuePriority({ queue: 'unranked', trialId: 'a' }, 'a')).toBe(0);
+    expect(seatQueuePriority({}, 'a')).toBe(1);
+    expect(seatQueuePriority({ queue: 'ranked' }, 'a')).toBe(1);
+    expect(seatQueuePriority({ queue: 'unranked', trialId: 'b' }, 'a')).toBeNull();
+    expect(seatQueuePriority({ queue: 'unranked' }, 'a')).toBeNull();
+    expect(seatQueuePriority({}, null)).toBe(0);
+    expect(seatQueuePriority({ queue: 'ranked' })).toBe(0);
+    expect(seatQueuePriority({ queue: 'unranked', trialId: 'a' }, null)).toBeNull();
+    expect(seatQueuePriority({ queue: 'unranked' })).toBeNull();
   });
 
-  it('the partition is stable: the order inside each group is kept', () => {
+  it('the lanes are named as the server names them', () => {
+    expect(RANKED_POOL_ID).toBe('main');
+    expect(trialPoolId('outskirts-summit')).toBe('unranked:outskirts-summit');
+  });
+
+  it('the partition is stable: the order inside each group is kept, and a Ranked-only list passes through as it was', () => {
     expect(preferBy([5, 2, 8, 1, 4, 7], (x) => (x % 2 === 0 ? 0 : 1))).toEqual([2, 8, 4, 5, 1, 7]);
+    const ranked = [{ k: 3 }, { k: 1 }, { k: 2, queue: 'ranked' as const }];
+    expect(seatableByQueue(ranked, null)).toEqual(ranked);
+    const mixed = [{ k: 1 }, { k: 2, queue: 'unranked' as const, trialId: 'a' }, { k: 3, queue: 'unranked' as const, trialId: 'b' }, { k: 4 }, { k: 5, queue: 'unranked' as const, trialId: 'a' }];
+    expect(seatableByQueue(mixed, null).map((x) => x.k)).toEqual([1, 4]);
+    expect(seatableByQueue(mixed, 'a').map((x) => x.k)).toEqual([2, 5, 1, 4]);
   });
 
   it('a pool run recorded in Unranked knows it', () => {
@@ -120,30 +134,68 @@ describe('Unranked runs are seated first, Ranked runs fill the rest (R-UNRANKED-
     expect(by.get('Rk')!.queue).toBeUndefined();
   });
 
-  it('with more runs than seats, every Unranked run is seated and Ranked runs take only what is left', () => {
+  /** Three runs of this trial, two of another trial, one Unranked run with no trial, nine Ranked runs; all different
+   *  players and heroes. */
+  const mixedPool = (trialId: string): void => void registerOpponentRuns([
+    recorded('U0', HEROES[0]!, 100, 'unranked', trialId),
+    recorded('U1', HEROES[1]!, 101, 'unranked', trialId),
+    recorded('U2', HEROES[2]!, 102, 'unranked', trialId),
+    recorded('X0', HEROES[3]!, 103, 'unranked', 'another-trial'),
+    recorded('X1', HEROES[4]!, 104, 'unranked', 'another-trial'),
+    recorded('N0', HEROES[5]!, 105, 'unranked'),
+    ...Array.from({ length: 9 }, (_, i) => recorded(`R${i}`, HEROES[6 + i]!, 200 + i)),
+  ]);
+  const UNRANKED_AUTHORS = new Set(['U0', 'U1', 'U2', 'X0', 'X1', 'N0']);
+  const tableOf = (lobby: ReturnType<typeof createRunLobby>): string[] => {
+    resetLobbyDrivers(lobby.seats);
+    return lobby.seats.filter((s) => s.kind === 'snapshot').map((s) => s.label);
+  };
+
+  it('a Ranked table never seats an Unranked run (200 seeds, with and without a band), and a Ranked-only pool seats as before', () => {
     const trialId = currentTrial()!.id;
-    // Three Unranked runs (two of this trial), nine Ranked runs, all different players and heroes.
-    registerOpponentRuns([
-      recorded('U0', HEROES[0]!, 100, 'unranked', trialId),
-      recorded('U1', HEROES[1]!, 101, 'unranked', trialId),
-      recorded('U2', HEROES[2]!, 102, 'unranked', 'another-trial'),
-      ...Array.from({ length: 9 }, (_, i) => recorded(`R${i}`, HEROES[3 + i]!, 200 + i)),
-    ]);
+    mixedPool(trialId);
     const me = HEROES[HEROES.length - 1]!;
-    for (let seed = 1; seed <= 12; seed++) {
-      const lobby = createRunLobby(seed, me, {}, 'set2', { preferUnranked: { trialId } });
-      resetLobbyDrivers(lobby.seats);
-      const authors = lobby.seats.filter((s) => s.kind === 'snapshot').map((s) => s.label);
+    for (let seed = 1; seed <= 200; seed++) {
+      const authors = tableOf(createRunLobby(seed, me, {}, 'set2'));
       expect(authors.length, `seed ${seed}`).toBe(7);
-      for (const u of ['U0', 'U1', 'U2']) expect(authors, `seed ${seed}`).toContain(u);
-      // Same seed, same table: deterministic.
-      const again = createRunLobby(seed, me, {}, 'set2', { preferUnranked: { trialId } });
-      resetLobbyDrivers(again.seats);
-      expect(again.seats.map((s) => s.runKey ?? s.id)).toEqual(lobby.seats.map((s) => s.runKey ?? s.id));
+      for (const a of authors) expect(UNRANKED_AUTHORS.has(a), `seed ${seed} seated ${a}`).toBe(false);
+      // The opponents-first table (the ranked Play) is the same selection.
+      for (const a of tableOf(createLobbyTable(seed, {}, 'set2'))) expect(UNRANKED_AUTHORS.has(a), `table seed ${seed}`).toBe(false);
     }
   });
 
-  it('with no Unranked runs at all, the table is exactly the Ranked selection', () => {
+  it('a trial table seats every run of its own trial, fills the rest from Ranked, never another trial, deterministically', () => {
+    const trialId = currentTrial()!.id;
+    mixedPool(trialId);
+    const me = HEROES[HEROES.length - 1]!;
+    for (let seed = 1; seed <= 60; seed++) {
+      const authors = tableOf(createRunLobby(seed, me, {}, 'set2', { preferUnranked: { trialId } }));
+      expect(authors.length, `seed ${seed}`).toBe(7);
+      for (const u of ['U0', 'U1', 'U2']) expect(authors, `seed ${seed}`).toContain(u);
+      for (const x of ['X0', 'X1', 'N0']) expect(authors, `seed ${seed}`).not.toContain(x);
+      expect(authors.filter((a) => a.startsWith('R')).length, `seed ${seed}`).toBe(4);
+      // Same seed, same table.
+      expect(tableOf(createRunLobby(seed, me, {}, 'set2', { preferUnranked: { trialId } })), `seed ${seed} again`).toEqual(authors);
+    }
+  });
+
+  it('a trial with too few runs of its own (and Ranked runs too few as well) fills with generated seats, never another trial', () => {
+    const trialId = currentTrial()!.id;
+    registerOpponentRuns([
+      recorded('U0', HEROES[0]!, 100, 'unranked', trialId),
+      recorded('X0', HEROES[1]!, 101, 'unranked', 'another-trial'),
+      recorded('R0', HEROES[2]!, 200), recorded('R1', HEROES[3]!, 201),
+    ]);
+    const me = HEROES[HEROES.length - 1]!;
+    for (let seed = 1; seed <= 20; seed++) {
+      const lobby = createRunLobby(seed, me, {}, 'set2', { preferUnranked: { trialId } });
+      const authors = tableOf(lobby);
+      expect(authors.sort(), `seed ${seed}`).toEqual(['R0', 'R1', 'U0']);
+      expect(lobby.seats.length).toBe(8);
+    }
+  });
+
+  it('with no Unranked runs at all, a trial table is exactly the Ranked selection', () => {
     registerOpponentRuns(Array.from({ length: 12 }, (_, i) => recorded(`R${i}`, HEROES[i]!, 300 + i)));
     const me = HEROES[HEROES.length - 1]!;
     for (let seed = 1; seed <= 8; seed++) {

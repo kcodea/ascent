@@ -48,7 +48,7 @@ export interface PlayerRun {
    *  known to the seat from round 1). Absent for runs from before skins. */
   cosmetics?: RunCosmeticSnapshot;
   /** UNRANKED (R-UNRANKED-02): the queue and trial the run was recorded in (`BoardSnapshot.queue` / `trialId`). Absent =
-   *  Ranked. Read only by an Unranked table's seat preference (`unrankedSeatPriority`). */
+   *  Ranked. Read only by seat selection's queue rule (`seatQueuePriority`, R-UNRANKED-05). */
   queue?: 'ranked' | 'unranked';
   trialId?: string;
 }

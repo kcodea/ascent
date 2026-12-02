@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Ranked games only face opponents recorded in Ranked games.',
+      },
+      {
+        category: 'Systems',
         text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
       },
       {
@@ -106,16 +110,11 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
-        text: 'Unranked is open. The first Location Trial is the Summit Trial at The Outskirts.',
-        details: [
-          'The shop goes up to Tier 7, and every hero starts with 10 more Armor.',
-          'Unranked games never change your rank.',
-          'You meet other Unranked players first, then Ranked players.',
-        ],
+        text: 'Unranked is coming soon. Its tab is on the Play screen, but it is not open yet.',
       },
       {
         category: 'Systems',
-        text: 'New: the Aether Cup. A weekly race where every Ranked and Unranked game earns points, and everyone who plays wins Aether.',
+        text: 'New: the Aether Cup. A weekly race where every Ranked game earns points, and everyone who plays wins Aether.',
         details: [
           'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
           'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',

@@ -427,14 +427,16 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 50 40 / 0.75); }
 /* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */
 .handmeter .hm-seg {
-  flex: 1 1 0; border-radius: 999px;
+  position: relative; flex: 1 1 0; border-radius: 999px;
   background: linear-gradient(180deg, rgb(52 26 8 / 0.92), rgb(92 52 18 / 0.88));
   box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 226 160 / 0.55), 0 -1px 0 rgb(120 66 20 / 0.5);
-  transition: background 0.22s ease, box-shadow 0.22s ease;
 }
-/* A FILLED slot, cut like the board's gems: lit from the CENTRE (bright facet -> body -> deep facet toward every edge),
-   a soft diagonal glint, and a deep-tone inner stroke framing it; then the halo (tight + soft). Static. */
-.handmeter .hm-seg.on {
+/* A FILLED slot keeps its notch and SEATS a smaller gem inside it (inset from the notch's walls, owner 2026-12-02), cut
+   like the board's gems: lit from the CENTRE (bright facet -> body -> deep facet toward every edge), a soft diagonal
+   glint, a deep-tone inner stroke; then the halo (tight + soft). Static. */
+.handmeter .hm-seg.on::after {
+  content: ''; position: absolute; border-radius: 999px;
+  inset: calc(var(--_hm-h) * 0.2) calc(var(--_hm-h) * 0.3);
   background:
     linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%),
     radial-gradient(ellipse 60% 70% at 50% 50%, var(--hm-lt) 0%, var(--hm-c) 55%, var(--hm-dk) 100%);
@@ -474,8 +476,8 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter[data-level='crit']::before { opacity: 0.55; }
 .handmeter[data-level='full']::before { opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
-  .handmeter::before, .handmeter .hm-seg { transition: none; }
-  .handmeter .hm-seg.on { animation: none; }
+  .handmeter::before { transition: none; }
+  .handmeter .hm-seg.on::after { animation: none; }
 }
 .boardbg::after {
   background:

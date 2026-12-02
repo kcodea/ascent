@@ -202,8 +202,8 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
   return (
     <div className="pho-trial">
       <div className={loaded ? 'pho-trialart in' : 'pho-trialart'} style={focus}>
-        {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="async" />}
-        {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="async" onLoad={() => setLoaded(true)} />}
+        {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="sync" />}
+        {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="sync" onLoad={() => setLoaded(true)} />}
         <i className="pho-trialsheen" aria-hidden="true" />
         <span className="pho-trialkind">Location Trial</span>
         {rift && <PhChip tone="gold" className="pho-trialrift"><span>Rift</span><i aria-hidden="true" /><b>{rift.name}</b></PhChip>}

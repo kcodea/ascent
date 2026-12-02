@@ -46,7 +46,7 @@ const COMMON = (defs: Record<string, number>): Knob[] => [
 ];
 
 const STD_KNOBS: Knob[] = [
-  ...COMMON({ sh: 0.73, fill: 1.28, dy: 0.0, frameY: 0.03, tier: 0.83, artY: 60, artZoom: 1.12 }),
+  ...COMMON({ sh: 0.73, fill: 1.28, dy: 0.0, frameY: 0.03, tier: 0.8672, artY: 55, artZoom: 1.21 }),
   { key: 'wardsize', label: 'Ward dome size', unit: '×', hint: 'Size of the Ward dome that stacks over this frame, as a fraction of card height.', min: 0.4, max: 1.2, step: 0.01, def: 1.2 },
   { key: 'wardy',    label: 'Ward dome Y',    unit: '%', hint: 'How far down the card that dome is centred.', min: 30, max: 80, step: 1, def: 46, pct: true },
   { key: 'fovl-a',   label: 'Tint strength',  unit: 'opacity', hint: 'Opacity of the colour overlay below. 0 leaves the frame art untinted.', min: 0, max: 1, step: 0.01, def: 0.76 },

@@ -3266,20 +3266,22 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto;
   pointer-events: none; z-index: 6;
   --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255); --ta-mote: rgb(214 228 255);
-  --ta-lo: 0.3; --ta-hi: 0.5; --ta-breath: 3.5s; --ta-reach: -32%; --ta-mo: 0.5;
+  --ta-lo: 0.3; --ta-hi: 0.5; --ta-breath: 3.5s; --ta-reach: -40%; --ta-mo: 0.5;
 }
 .card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
-.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -44%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -50%; --ta-mo: 0.6; }
 .card.compact .tierbadge.tieraura[data-tier="7"] {
   --ta-body: rgb(46 242 219); --ta-core: rgb(255 255 255); --ta-mote: rgb(138 245 255);
-  --ta-lo: 0.72; --ta-hi: 1; --ta-breath: 2.3s; --ta-reach: -54%; --ta-mo: 0.9;
+  --ta-lo: 0.72; --ta-hi: 1; --ta-breath: 2.3s; --ta-reach: -60%; --ta-mo: 0.9;
 }
 [data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
 .tieraura > i { position: absolute; display: block; pointer-events: none; }
 .tieraura .ta-glow, .tieraura .ta-boost {
   inset: var(--ta-reach); border-radius: 50%;
-  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 80%, transparent) 16%,
-    color-mix(in srgb, var(--ta-body) 36%, transparent) 34%, color-mix(in srgb, var(--ta-body) 10%, transparent) 52%, transparent 68%); /* fades early (owner 2026-12-02: "fade earlier") */
+  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 85%, transparent) 34%,
+    color-mix(in srgb, var(--ta-body) 48%, transparent) 54%, color-mix(in srgb, var(--ta-body) 16%, transparent) 76%, transparent 100%);
+  /* the shield covers the inner ~55% of the radius, so the light that SHOWS is the 55-100% band: bright at the shield's
+     edge, gone a little past it (owner 2026-12-02: "fade earlier", then "now i cant see the glow around the shield") */
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }

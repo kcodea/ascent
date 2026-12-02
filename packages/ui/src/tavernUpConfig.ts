@@ -115,8 +115,9 @@ const DEFAULTS: TavernUpConfig = {
   pipGlowBlur: 5,
   pipGlowAlpha: 0.85,
   pipFlicker: 0.2,
-  pip1X: -44, pip1Y: 21, pip1S: 1, pip2X: -37.5, pip2Y: 7, pip2S: 1, pip3X: -27, pip3Y: 0, pip3S: 1,
-  pip4X: -15.5, pip4Y: 0, pip4S: 1, pip5X: -5.5, pip5Y: 0, pip5S: 1, pip6X: 0, pip6Y: 0, pip6S: 1,
+  // Per-tier seats re-tuned by the owner 2026-12-02 (tiers 1-5 sat off their slots).
+  pip1X: -43, pip1Y: 23, pip1S: 1, pip2X: -36.5, pip2Y: 9.5, pip2S: 1, pip3X: -26.5, pip3Y: 0.5, pip3S: 1,
+  pip4X: -13.5, pip4Y: 1, pip4S: 1, pip5X: -4.5, pip5Y: 0.5, pip5S: 1, pip6X: 0.5, pip6Y: 0.5, pip6S: 1,
   costX: 50,
   costY: 36,
   costS: 0.84,

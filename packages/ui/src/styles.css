@@ -1724,7 +1724,6 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
 }
-.tvbwrap.maxed .tvb-pipglow { display: none; }
 @keyframes tvbpipflicker {
   0%, 100% { opacity: 1; }
   13% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.6); }

@@ -69,8 +69,78 @@
 .phk-tab.on .phc-n { color: var(--ph-text); }
 .phc-rarities { display: flex; flex-wrap: wrap; gap: calc(8 * var(--phu)); padding-bottom: calc(20 * var(--phu)); }
 .phc-rchip { height: calc(32 * var(--phu)); padding: 0 calc(12 * var(--phu)); gap: calc(8 * var(--phu)); }
-.phc-rchip.t-gold .phc-n { color: var(--ph-navy); }
-.phc-rchip .phc-n { font-size: calc(11 * var(--phu)); font-weight: 600; }
+/* THE MINION / HERO PICKER (Minions and Heroes tabs; SkinPickerPh.tsx): a dropdown with a search box that stays open while you
+   tick. Desktop: in the title row, left of the Collected meter (the album never moves when it appears); compact: its own
+   full-width row above the rarity chips. The open list is drawn in the stage layer, so its classes are global. All paint here
+   is static: hover and the keyboard highlight are a colour or a background change, nothing loops. */
+.phc-pick { flex: none; height: calc(32 * var(--phu)); min-width: calc(232 * var(--phu)); font-size: var(--ph-t1); }
+.phc-pick .phk-selectval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* SORT BY sits left of the dropdown, in the page's small caps. */
+.phc-pickwrap { flex: none; display: flex; align-items: center; gap: calc(8 * var(--phu)); min-width: 0; }
+.phc-picklbl { flex: none; white-space: nowrap; }
+.phc-pickbox { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.phc-pickbox > .phc-pick { flex: 1 1 auto; }
+/* CLEAR: an X inside the dropdown, left of its arrow, only while something is ticked. The dropdown's arrow steps aside for it,
+   so a long name stops short of the X. Hover is a colour change only. */
+.phc-pick.hasclear .phk-selectcaret { margin-left: calc(28 * var(--phu)); }
+.phc-pickclear { position: absolute; top: 0; bottom: 0; right: calc(30 * var(--phu)); display: grid; place-items: center; width: calc(28 * var(--phu)); margin: 0; padding: 0; border: 0; background: none;
+  font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); line-height: 1; color: var(--ph-muted); }
+.phc-pickclear:hover, .phc-pickclear:focus-visible { color: var(--ph-ink); }
+.phc-pickclear:focus-visible { outline: calc(2 * var(--phu)) solid var(--ph-gold); outline-offset: calc(-4 * var(--phu)); border-radius: 999px; }
+html[data-ph-shell]:not([data-ph-compact]) .phc-pickwrap { margin-right: calc(8 * var(--phu)); }
+html[data-ph-shell]:not([data-ph-compact]) .phc-pick { max-width: calc(260 * var(--phu)); }
+/* THE OPEN LIST: the search box, the A to Z / Tribe / Tier switch and the tribe pills stay put, above a hairline; only the rows
+   under it scroll. */
+.phc-pk { overflow: hidden; gap: calc(8 * var(--phu)); padding: calc(12 * var(--phu)) calc(10 * var(--phu)) calc(8 * var(--phu)); max-height: calc(var(--lvh, 100vh) * 0.62); }
+.phc-pksearch, .phc-pkby { flex: none; }
+/* The switch is ONE track with three equal stops, the stop in use a gold thumb: it is a way of listing, so it must not read as
+   three more pills to tick. */
+.phc-pk .phc-pkby .phk-segrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: calc(3 * var(--phu)); border-radius: 999px; background: var(--ph-well);
+  box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 22%, transparent); }
+.phc-pk .phc-pkby .phk-segbtn { height: calc(28 * var(--phu)); font-size: var(--ph-t1); }
+.phc-pk .phc-pkby .phk-segbtn:not(.on), .phc-pk .phc-pkby .phk-segbtn:hover:not(.on) { background: none; box-shadow: none; color: var(--ph-muted); }
+.phc-pk .phc-pkby .phk-segbtn:hover:not(.on) { color: var(--ph-ink); }
+.phc-pk .phc-pkby .phk-segbtn:hover:not(:disabled) { transform: none; }
+.phc-pk .phc-pkby .phk-segbtn.on { box-shadow: none; }
+/* Under Tribe: a pill per tribe above the list, three to a row, each the same width. Gold = all of that tribe ticked; a gold
+   ring = some of it. The grid takes the list's own width (width 0 + min-width 100%: it never widens the dropdown). */
+.phc-pktribes { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(6 * var(--phu)); width: 0; min-width: 100%; }
+.phc-pkchip { justify-content: center; height: calc(28 * var(--phu)); padding: 0 calc(8 * var(--phu)); }
+.phc-pkchip.some { box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-gold); color: var(--ph-ink); }
+.phc-pkscroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; margin-top: calc(4 * var(--phu)); padding-top: calc(8 * var(--phu));
+  border-top: calc(1 * var(--phu)) solid color-mix(in srgb, var(--ph-gold) 22%, transparent); }
+.phc-pknone { padding: calc(12 * var(--phu)); font-family: var(--ph-body); font-size: var(--ph-t2); color: var(--ph-muted); }
+/* A line of the list: a checkbox, then the pill (a minion or hero) or the words (All, a tribe or tier heading), then a count
+   outside the pill. Every line starts at the same edge, so the checkboxes are one column and the counts another: a heading is
+   told from what sits under it by its lettering and the space above it, never by stepping the rows in. */
+.phc-pkrow { flex: none; display: flex; align-items: center; gap: calc(12 * var(--phu)); min-height: calc(44 * var(--phu)); margin: 0 0 calc(4 * var(--phu)); padding: 0 calc(8 * var(--phu)); border: 0; border-radius: var(--ph-r-s); background: none; text-align: left;
+  font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); letter-spacing: 0.02em; color: var(--ph-text); }
+.phc-pkrow.hi, .phc-pkrow.on { color: var(--ph-ink); }
+.phc-pkall, .phc-pkhead { min-height: calc(32 * var(--phu)); }
+/* The line under the pointer or the arrow keys: a minion's pill lights; All and the headings, which have no pill, light whole. */
+.phc-pkall.hi, .phc-pkhead.hi { background: var(--ph-plate-hover); }
+/* A tribe (or, listed by tier, a tier): gold small caps, a hairline running out to its count, and room above it. */
+.phc-pkhead { margin-top: calc(12 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--ph-t1); color: var(--ui-title, var(--ph-gold)); }
+.phc-pkhead > .phc-pkname, .phc-pkall > .phc-pkname { flex: 1 1 auto; }
+.phc-pkhead:not(.phc-pksub) > .phc-pkname { display: flex; align-items: center; gap: calc(12 * var(--phu)); }
+.phc-pkhead:not(.phc-pksub) > .phc-pkname::after { content: ''; flex: 1 1 auto; height: calc(1 * var(--phu)); background: color-mix(in srgb, var(--ph-gold) 22%, transparent); }
+/* A tier inside a tribe: quieter than the tribe's own heading, in plain lettering, close to the minions it holds. */
+.phc-pksub { margin-top: calc(8 * var(--phu)); letter-spacing: 0.04em; text-transform: none; font-size: var(--ph-t2); color: var(--ph-muted); }
+/* The checkbox: a drawn square (square = tick several), gold when ticked (a tick) or part ticked (a dash). */
+.phc-pkbox { flex: none; display: grid; place-items: center; width: calc(18 * var(--phu)); height: calc(18 * var(--phu)); border-radius: calc(5 * var(--phu)); background: var(--ph-well);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) color-mix(in srgb, var(--ph-gold) 55%, transparent); font-family: var(--ph-body); font-weight: 900; font-size: calc(13 * var(--phu)); line-height: 1; color: var(--ph-navy); }
+.phc-pkbox.on, .phc-pkbox.some { background: var(--ph-gold); box-shadow: none; }
+.phc-pkrow.hi > .phc-pkbox.off { box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-gold); }
+/* The pill: the art fills its right and fades in from the left (the Compendium's tribe rows); the name sits over it. */
+.phc-pkpill { position: relative; flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; min-width: calc(248 * var(--phu)); padding: 0 calc(12 * var(--phu)); overflow: hidden;
+  border-radius: var(--ph-r-s); background: var(--ph-well); box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 14%, transparent); }
+.phc-pkrow.hi > .phc-pkpill { background: var(--ph-plate-hover); }
+.phc-pkrow.on > .phc-pkpill { box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-gold); }
+.phc-pkart { position: absolute; right: 0; top: 0; width: 60%; height: 100%; object-fit: cover; object-position: 50% 28%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 70%); }
+.phc-pkpill > .phc-pkname { position: relative; white-space: nowrap; text-shadow: var(--ph-shadow); }
+.phc-pkn { flex: none; min-width: calc(40 * var(--phu)); text-align: right; white-space: nowrap; font-family: var(--ph-body); font-weight: 600; font-size: var(--ph-t1); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-transform: none; color: var(--ph-muted); }
+.phc-pkrow.hi > .phc-pkn, .phc-pkrow.on > .phc-pkn { color: var(--ph-text); }
 .phc-gem { flex: none; display: inline-block; width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); transform: rotate(45deg); background: var(--rc, var(--ph-gold)); }
 .r-ancient .phc-gem, .r-secret .phc-gem { background: var(--rc-grad); }
 

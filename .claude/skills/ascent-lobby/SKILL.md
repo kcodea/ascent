@@ -225,6 +225,33 @@ Spec: `docs/replay-v2-handoff.md`.
   `packages/ui/src/skins/` (it applies liveness, the target check and the opponent toggle); never read them in
   combat or matchmaking.
 
+- **Mid Game Strength and Final Board Strength (R-RESULTS-STRENGTH-MID-01, -FINAL-01, 2026-12-01)** are counts of
+  fights, not ranks. A board fights the 100 FIXED boards of its round's set once (`strengthReference.rounds.v1.json`,
+  rounds 1-15, drawn from the newest 500 games by `npm run strength -- roundsets`) and scores its wins plus ties
+  (`roundWinsOf`). Mid Game = the average of a seat's rounds 7, 8 and 9 (`midGameStrengthOf`; none, shown greyed out via
+  `midShort`, for a run that did not reach round 9). Final Board = the score of the board the recap SHOWS for the seat
+  in the round it was fielded, or its round 15 board past round 15 (`finalBoardRoundOf`, `finalBoardSeatBoards`). The
+  app scores them in the background (`roundScorer`, the sim worker's `ref: 'rounds'`); the record stores
+  `midStrength` + `midRounds` and `finalStrength` + `finalRound`. Run Strength is stored but NOT shown on the recap.
+  Never score a repeated final board as a Mid Game round, never read a RECAP number in matchmaking (matchmaking reads
+  the pool's own per-game numbers, next bullet), and never draw new boards per fight (the same board must always score
+  the same). Relevant Strength is gone.
+
+- **The medals match on the two round scores (R-LOBBY-23, 2026-12-01).** Each recorded game carries
+  `pool_runs.strength_mid` / `strength_final` (rows: `strength_mid` / `strength_final`; boards: `runStrengthMid` /
+  `runStrengthFinal`; `PlayerRun.mid` / `.final`), derived on the server from each board's uploaded round score
+  (`boards.round_wins` / `round_ref`, `pool_round_scores()`; TS twin `runRoundScoresOf`). A band carries `midCap` /
+  `finalCap` (Bronze 40/40, Silver 55/55, Gold 70/70, Platinum 80/85, Diamond 90/95, Ascendant no band). A run WITH a
+  `final` is judged by those two caps ALONE (`runInStrengthBand` -> `runUnderRoundCaps`; no `mid` = final alone); a run
+  WITHOUT one keeps the earlier limits (min/max + early weight, overall cap, peak cap), which is what keeps every
+  client / hub / database version mix working. The caps never widen (`widenBand` carries them). The same rule lives in
+  four places that must change together: `strengthBands.ts`, the `case` in BOTH picking blocks of
+  `2026-12-11-round-score-bands.sql`, the hub port `workers/versus/src/core/poolPick.ts`, and the pool fetch's
+  arguments (`p_mid_cap` / `p_final_cap`, dropped for the session via `roundCapsMissing` on a server without them).
+  `roundScoreBands.db.test.ts` holds SQL = TS for every medal; `sessionCf.db.test.ts` holds hub = SQL. Your own
+  boards upload their round score with the game (`ownRoundWinsOf` -> `BoardUpload.roundScore`); `npm run strength --
+  roundscores` writes the backfill / re-score an OWNER applies. R-LOBBY-17's tier limit still reads Run Strength.
+
 - **Match details (2026-09-28)** are a RECORD, not a derivation: `buildMatchDetails` (lobby/matchDetails.ts) reads each
   seat's board through the lobby's own `prepare(round) ?? finalBoard()` ONCE at run end (store `matchDetailsOf`, in
   the deferred run-end blocks, before the fight ledger's play-out) and it is stored in `run_history.entry.match` /

@@ -40,6 +40,10 @@ jobs:
       # The two halves of `npm run typecheck` (which is what CLAUDE.md tells a human to run), split into
       # separate steps so a red build names the layer that broke. Keep them in sync with package.json.
       - run: npm run typecheck:pkgs  # engine: core/content/sim/tools — the highest-value Claude-break catcher
+        env:
+          # The engine tsc sat at Node's default heap on the runner (about 2 GB); the 2.8 MB round sets file the
+          # compiler types whole (strengthReference.rounds.v1.json, +280 MB) put it over (OOM, exit 134, 2026-12-01).
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: npm run typecheck:web   # presentation: @game/ui + apps/web (vite build strips types, so this is the ONLY gate)
         env:
           # The UI's hero-attack folders push this tsc past Node's default heap on the runner (OOM, exit 134 on #2681/#2685).

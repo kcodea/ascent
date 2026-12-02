@@ -65,6 +65,11 @@ export interface PoolRun {
   /** The run's PEAK (`pool_runs.strength_peak`, R-LOBBY-21); absent = not delivered or unscored. Stamped on every
    *  board as `runStrengthPeak` (matchmaking band only). */
   peak?: number;
+  /** The run's Mid Game and Final Board Strength (`pool_runs.strength_mid` / `strength_final`, R-LOBBY-23); absent =
+   *  not delivered or no round scores. Stamped on every board as `runStrengthMid` / `runStrengthFinal` (matchmaking
+   *  band only). */
+  mid?: number;
+  final?: number;
 }
 
 export interface PoolFetch {
@@ -237,6 +242,8 @@ export function createPoolLoader(deps: PoolLoaderDeps): PoolLoader {
       ...(typeof r.early === 'number' ? { runStrengthEarly: r.early } : {}),
       ...(typeof r.late === 'number' ? { runStrengthLate: r.late } : {}),
       ...(typeof r.peak === 'number' ? { runStrengthPeak: r.peak } : {}),
+      ...(typeof r.mid === 'number' ? { runStrengthMid: r.mid } : {}),
+      ...(typeof r.final === 'number' ? { runStrengthFinal: r.final } : {}),
     })));
     const res = deps.registerRuns(stamped);
     runs += res.runs;

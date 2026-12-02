@@ -27,6 +27,7 @@ import type { AuthoredOmen } from '../lobby/tutorialSeats';
 import type { VersusGroupPairing, VersusGroupSeat } from './group';
 import { versusDuosStartingVitals, versusStartingVitals, type VersusVitals } from './vitals';
 import { duosMateOf } from './duos';
+import { CAP_LIFT, VERSUS_CAP_LIFT } from '../lossCap';
 import { enteringKey, type VersusEnteringVitals } from './lobbyView';
 
 /** The Copy row's seat id. */
@@ -94,6 +95,8 @@ export interface VersusGroupLobbyInput {
   entering?: VersusEnteringVitals<VersusGroupSeat> | null;
   /** The match is over: every seat's knockout shows even when the round that decided it was never committed (a leave). */
   complete?: boolean;
+  /** RANKED DUOS (four teams of two): the cap lifts at 2 teams alive (4 seats), not at Versus' round 12 (R-LOSS-CAP-LIFT-01). */
+  rankedDuos?: boolean;
 }
 
 /** The Copy row's name: who is copied this round. */
@@ -264,9 +267,11 @@ export function versusGroupLobby(input: VersusGroupLobbyInput): RunLobby {
     seats,
     encounters,
     finished: false,
-    // The lobby's rules: Health from the hero (Duos: the team's 30), each seat's own start Armor, the normal round cap
-    // (no `lossCaps`: the rail's MAX DMG reads `lossDamageCap`).
-    rules: { seatCount: seats.length, startingResolve: startOf(input.me).health, startingArmor: 0, exhaustion: 'repeatFinal', maxRounds: 1000 },
+    // The lobby's rules: Health from the hero (Duos: the team's 30), each seat's own start Armor, the normal round cap with
+    // the mode's lift (R-LOSS-CAP-LIFT-01): Ranked Duos at 2 teams alive (4 seats; a team's two seats fall together), every
+    // other Versus mode from round 12. The rail's MAX DMG reads it through `roundLossCap`, the same rule the resolver uses.
+    rules: { seatCount: seats.length, startingResolve: startOf(input.me).health, startingArmor: 0, exhaustion: 'repeatFinal', maxRounds: 1000,
+      capLift: input.rankedDuos ? { alive: 2 * CAP_LIFT.duosTeamsAlive } : VERSUS_CAP_LIFT },
     unrated: 'all-generated',
     ...(foeId ? { forcedOpponent: { round: Math.max(1, input.wave), seatId: foeId } } : {}),
     ...(input.duos ? { duosFirstIds: firstSeatsOf(input.duos).flatMap((s) => idOf.get(s) ?? []) } : {}),

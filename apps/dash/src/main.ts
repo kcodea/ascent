@@ -2,8 +2,9 @@ import './styles.css';
 import { lines, miniBar, sparkline, stackedBars } from './charts';
 import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, divisionLabel, medalOfDivision, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
-import type { BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
+import type { AncientsData, BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
 import { DEFAULT_FILTER, balanceItems, defaultSort, evidenceOf, itemBody, nextSort, renderBalance, type BalFilter, type BalView } from './balance';
+import { DEFAULT_ANC_SORT, nextAncSort, type AncMetric, type AncSort } from './ancientsByHero';
 import { PLAYER_TABS, PLAYER_TAB_LABEL, SECTIONS, SECTION_LABEL, playerTabOfHash, renderHealth, renderPlayers, renderProgression, sectionOfHash, withSection, type PlayerTab, type Section } from './sections';
 import { showModeration, wireModeration } from './moderation';
 import { viewOfHash, withView, type View } from './modLogic';
@@ -47,12 +48,17 @@ const state = {
   part: {} as {
     players?: PlayersData; social?: SocialData; progression?: ProgressionData; health?: HealthData; balance?: BalanceData;
     live?: LiveData; roster?: RosterData; fun?: FunData;
+    /** The Balance tab's Ancient picks per hero (its own read; null = it failed or is not deployed, the tab still shows). */
+    ancients?: AncientsData | null;
   },
   bal: { ...DEFAULT_FILTER } as BalFilter,
   /** Each Balance view's last sort, kept for the session (the dashboard stores nothing in the browser). */
   balSorts: {} as Partial<Record<BalView, { sort: string; dir: number }>>,
   balMode: 'ranked',
   balSet: null as string | null, // null = not chosen yet: the live set once the game data is in; '' = all sets
+  /** Ancient picks by hero: what each cell shows and the grid's sort; the Heroes-tab row that is open (owner 2026-12-01). */
+  ancSort: { ...DEFAULT_ANC_SORT } as AncSort,
+  openHero: null as string | null,
   roster: { ...DEFAULT_ROSTER } as RosterState,
   player: { id: playerOfHash(location.hash), data: null as PlayerData | null, seq: 0 },
   funKey: '', // the range the fun stats were read for (the Overview's Highlights reuse them)
@@ -195,9 +201,12 @@ async function refresh(poll = false): Promise<void> {
         if (state.balSet) q.set('set', state.balSet);
       }
       const ep = endpointOf(sec);
-      const [d] = await Promise.all([getJson<unknown>(`/api/${ep}?${q}`), loadNames()]);
+      // The Balance tab also reads the Ancient picks per hero, beside it (a failure there never holds the tab up).
+      const anc = sec === 'balance' ? getJson<AncientsData>(`/api/ancients?${q}`).catch(() => null) : null;
+      const [d, , a] = await Promise.all([getJson<unknown>(`/api/${ep}?${q}`), loadNames(), anc]);
       if (seq !== state.seq) return;
       (state.part as Record<string, unknown>)[ep] = d;
+      if (sec === 'balance') state.part.ancients = a;
     }
     state.updatedAt = Date.now();
   } catch (e) {
@@ -487,7 +496,7 @@ function renderPart(): void {
   else if (state.sec === 'fun' && p.fun) el.innerHTML = renderFun(p.fun, c);
   else if (state.sec === 'players') el.innerHTML = playersTabs() + playersBody(c);
   else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, c);
-  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '' });
+  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '', ancients: p.ancients ?? null, ancSort: state.ancSort, openHero: state.openHero });
 }
 function playersTabs(): string {
   return `<div class="dk-tabs dk-parttabs" role="group" aria-label="Players views">${PLAYER_TABS.map((t) =>
@@ -662,6 +671,13 @@ function wire(): void {
     if (mode && mode !== state.balMode) { state.balMode = mode; void refresh(); return; }
     const v = t.closest('#bal-view button')?.getAttribute('data-v') as BalView | null;
     if (v && v !== state.bal.view) { state.bal = { ...state.bal, view: v, q: '', ...(state.balSorts[v] ?? defaultSort(v)) }; renderPart(); return; }
+    // Ancient picks by hero: what the cells show, the grid's sort, and a Heroes-tab row opening its hero's picks.
+    const metric = t.closest('button[data-ametric]')?.getAttribute('data-ametric') as AncMetric | null;
+    if (metric) { state.ancSort = { ...state.ancSort, metric }; renderPart(); $('sec-balance').querySelector<HTMLButtonElement>(`button[data-ametric="${metric}"]`)?.focus(); return; }
+    const asort = t.closest('button[data-asort]')?.getAttribute('data-asort');
+    if (asort) { state.ancSort = nextAncSort(state.ancSort, asort); renderPart(); $('sec-balance').querySelector<HTMLButtonElement>(`button[data-asort="${CSS.escape(asort)}"]`)?.focus(); return; }
+    const hero = t.closest('tr[data-hhero]')?.getAttribute('data-hhero');
+    if (hero && !t.closest('button, a')) { state.openHero = state.openHero === hero ? null : hero; renderPart(); return; }
     const sort = t.closest('button[data-bsort]')?.getAttribute('data-bsort');
     if (sort) {
       const next = nextSort(state.bal, sort);
@@ -671,6 +687,16 @@ function wire(): void {
       // keep the keyboard on the header that was pressed (the table is re-rendered)
       $('sec-balance').querySelector<HTMLButtonElement>(`button[data-bsort="${sort}"]`)?.focus();
     }
+  });
+  // A Heroes-tab row is a keyboard target too (Enter or Space opens it).
+  $('sec-balance').addEventListener('keydown', (ev) => {
+    const row = (ev.target as HTMLElement).closest('tr[data-hhero]');
+    if (!row || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    const hero = row.getAttribute('data-hhero');
+    state.openHero = state.openHero === hero ? null : hero;
+    renderPart();
+    $('sec-balance').querySelector<HTMLElement>(`tr[data-hhero="${CSS.escape(hero ?? '')}"]`)?.focus();
   });
   $('sec-balance').addEventListener('change', (ev) => {
     const t = ev.target as HTMLSelectElement;

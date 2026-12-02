@@ -24,6 +24,8 @@ export interface SimWorkerHandlerDeps {
   defer(fn: () => void): void;
   now(): number;
   loadReference(): Promise<StrengthReference>;
+  /** The Mid Game set (`ref: 'rounds'` jobs). Without it such a job fails, and its caller scores it on the main thread. */
+  loadRoundSets?(): Promise<StrengthReference>;
   chunkMs?: number;
 }
 
@@ -42,31 +44,35 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHandler {
   const jobs: Job[] = [];
   const chunkMs = deps.chunkMs ?? SIM_WORKER_CHUNK_MS;
-  let ref: StrengthReference | null = null;
-  let refFailed: string | null = null;
-  let refLoading = false;
+  /** One reference file: loaded once, on first need. Two exist: the v2 reference and the Mid Game set. */
+  interface RefSlot { ref: StrengthReference | null; failed: string | null; loading: boolean; load: (() => Promise<StrengthReference>) | undefined }
+  const v2: RefSlot = { ref: null, failed: null, loading: false, load: deps.loadReference };
+  const mid: RefSlot = { ref: null, failed: deps.loadRoundSets ? null : 'no mid game reference in this worker', loading: false, load: deps.loadRoundSets };
   let scheduled = false;
 
-  const loadRef = (): void => {
-    if (ref || refFailed !== null || refLoading) return;
-    refLoading = true;
-    deps.loadReference().then((r) => { ref = r; }, (e) => { refFailed = messageOf(e); }).finally(() => { refLoading = false; schedule(); });
+  type StrengthJob = Extract<Job, { kind: 'strength' }>;
+  const slotOf = (job: StrengthJob): RefSlot => (job.req.ref === 'rounds' ? mid : v2);
+  const loadRef = (slot: RefSlot = v2): void => {
+    if (slot.ref || slot.failed !== null || slot.loading || !slot.load) return;
+    slot.loading = true;
+    slot.load().then((r) => { slot.ref = r; }, (e) => { slot.failed = messageOf(e); }).finally(() => { slot.loading = false; schedule(); });
   };
   const drop = (job: Job): void => { const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1); };
 
-  /** The job to work on now: the first odds probe, else the first board (once the reference is in). */
+  /** The job to work on now: the first odds probe, else the first board whose reference is in. A board whose
+   *  reference is still loading waits (and never holds up a board of the other reference); one whose reference
+   *  failed is answered with an error. */
   const next = (): Job | null => {
     const odds = jobs.find((j) => j.kind === 'odds');
     if (odds) return odds;
-    const board = jobs.find((j) => j.kind === 'strength');
-    if (!board) return null;
-    if (ref) return board;
-    if (refFailed !== null) {
-      for (const j of jobs.filter((x) => x.kind === 'strength')) { drop(j); deps.post({ t: 'error', id: j.id, message: `strength reference: ${refFailed}` }); }
-      return null;
+    let ready: Job | null = null;
+    for (const j of jobs.filter((x): x is StrengthJob => x.kind === 'strength')) {
+      const slot = slotOf(j);
+      if (slot.failed !== null) { drop(j); deps.post({ t: 'error', id: j.id, message: `strength reference: ${slot.failed}` }); }
+      else if (slot.ref) ready ??= j;
+      else loadRef(slot);
     }
-    loadRef();
-    return null;
+    return ready;
   };
 
   const pump = (): void => {
@@ -80,7 +86,7 @@ export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHan
         while (!done) { done = job.probe.step(1); if (deps.now() - start >= chunkMs) break; }
         if (done) { drop(job); deps.post({ t: 'odds', id: job.id, odds: job.probe.result() }); }
       } else {
-        const probe = (job.probe ??= createStrengthProbe(job.req.board, ref!, job.req.atRound));
+        const probe = (job.probe ??= createStrengthProbe(job.req.board, slotOf(job).ref!, job.req.atRound));
         let done = probe.done();
         while (!done) { done = probe.step(1); if (deps.now() - start >= chunkMs) break; }
         if (done) { drop(job); deps.post({ t: 'strength', id: job.id, score: probe.result(), total: probe.total() }); }

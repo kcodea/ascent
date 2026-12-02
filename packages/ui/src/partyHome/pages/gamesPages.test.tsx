@@ -63,7 +63,9 @@ describe('Recent Games on the shell', () => {
     expect(q('.rgp-verdict')?.textContent).toBe('Victory');
     expect(q('.rgp-name')?.textContent).toBe('Player0');
     expect(q('.rgp-record')?.textContent).toMatch(/^9.3/);
-    expect(qa('.rgp-facts .phk-statlbl').map((n) => n.textContent)).toEqual(['Played', 'Length', 'Rounds', 'Run Strength']);
+    // Run Strength left the game page header (R-RESULTS-STRENGTH-FINAL-01): this game's record has no round scores, so no
+    // strength fact shows. With them the header reads Mid Game Strength and Final Board Strength (matchDetails.test.tsx).
+    expect(qa('.rgp-facts .phk-statlbl').map((n) => n.textContent)).toEqual(['Played', 'Length', 'Rounds']);
   });
   it('wires the tabs, the list, Replay and Career to the page handlers', () => {
     const p = props();

@@ -13,8 +13,8 @@ const bm = (cardId: string, over: Partial<BoardMinion> = {}): BoardMinion => ({ 
 type Buff = { type: string; ruby?: boolean; source: string; target: string };
 
 describe('Candle Conduit', () => {
-  it('is a Tier 6 7/7 Set 2 Kobold in the Shop, out of the archive', () => {
-    expect(CARD_INDEX.k_candleconduit).toMatchObject({ tribe: 'kobold', tier: 6, attack: 7, health: 7 });
+  it('is a Tier 6 8/7 Set 2 Kobold in the Shop, out of the archive', () => {
+    expect(CARD_INDEX.k_candleconduit).toMatchObject({ tribe: 'kobold', tier: 6, attack: 8, health: 7 }); // planner balance 2026-12-01 (was 7/7)
     expect(poolFor('set2').buyable.some((c) => c.id === 'k_candleconduit')).toBe(true);
     expect(ARCHIVED_CARDS.some((c) => c.id === 'k_candleconduit')).toBe(false);
   });
@@ -39,14 +39,16 @@ describe('Candle Conduit', () => {
     return r.events.filter((e) => e.type === 'buff' && (e as Buff).ruby && (e as Buff).source === uid) as unknown as Buff[];
   };
 
-  it('COMBAT: a Ruby won mid-fight casts then and there (Gilded on two), never on itself', () => {
+  it('COMBAT: a Ruby won mid-fight casts then and there on 2 other Kobolds (Gilded: 2 Rubies each), never on itself', () => {
     const r = fight();
     expect(r.playerRubyGrantIds?.length).toBe(2); // Kobe pays twice a fight
-    expect(casts(r).length).toBe(2);
+    expect(casts(r).length).toBe(4); // planner balance 2026-12-01: 2 Rubies won x 2 targets (was 1 target)
     expect(casts(r).every((b) => b.target !== b.source)).toBe(true);
-    const g = casts(fight(true));
+    expect(casts(r)[0]!.target).not.toBe(casts(r)[1]!.target);
+    const g = casts(fight(true)) as unknown as (Buff & { attack: number })[];
     expect(g.length).toBe(4);
     expect(g[0]!.target).not.toBe(g[1]!.target);
+    expect(g.every((b) => b.attack === 2), 'Gilded: two Rubies on each').toBe(true);
   });
 
   it('COMBAT: nothing is cast again when the fight settles', () => {
@@ -63,6 +65,6 @@ describe('Candle Conduit', () => {
     const s = run([bc('c', 'k_candleconduit'), bc('d', 'k_candleconduit'), bc('g', 'k_gemsage'), bc('x', 'k_chipwick')]);
     mintRubies(s, 1); // the Ruby, and the Sage's one: two Rubies, two Conduits
     expect(s.hand.length).toBe(2);
-    expect(rubied(s)).toBe(4);
+    expect(rubied(s)).toBe(8); // planner balance 2026-12-01: each Conduit casts on 2 others (was 1): 2 Rubies x 2 Conduits x 2
   });
 });

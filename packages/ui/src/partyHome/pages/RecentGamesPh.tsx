@@ -272,7 +272,7 @@ const FeedDetail = memo(function FeedDetail({ row, practice, busy, unplayable, o
     ...(r.wave !== null ? [{ label: 'Rounds', value: r.wave }] : []),
     ...(cfg ? [{ label: 'Opponents', value: practiceOpponentsText(cfg) }, { label: 'Health', value: cfg.health === 'normal' ? 'Normal' : 'Unlimited' }] : []),
     ...(SHOW_LOBBY_STRENGTH && r.lobbyStrength ? [{ label: 'Lobby', value: strengthText(r.lobbyStrength) }] : []),
-    ...headerStrengthFacts('match' in r ? r.match : fetched, r.boardStrength),
+    ...headerStrengthFacts('match' in r ? r.match : fetched),
   ];
   return (
     <GameDetail

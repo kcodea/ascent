@@ -127,8 +127,8 @@ import { goldClockOf, goldClockReading, pinMedalAtStart } from './goldClock';
 import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced, withAnnounced } from './announcerSlice';
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
-import { boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
-import { STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
+import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
+import { ROUND_SETS_VERSION, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
@@ -1789,7 +1789,10 @@ function matchDetailsOf(
       name: author, placement, selfBoard: finalBoard, selfCosmetics: finalBoard?.cosmetics ?? run.cosmetics ?? null, titleId, selfRunKey,
       selfAncient: ancientSnapshotOf(run) ?? null, // R-ANCIENTS-RELEASE-04: the picked Ancient rides the match record
       ...(selfStrength ? { selfStrength } : {}),
-      strengthHistogram: strengthHistogram(), // Relevant Strength: the same v2 board histogram the run-end strength reads
+      strengthHistogram: strengthHistogram(), // opponents' round strip: the same v2 board histogram the run-end strength reads
+      // MID GAME STRENGTH and FINAL BOARD STRENGTH (R-RESULTS-STRENGTH-MID-01, -FINAL-01): what the background scorer has.
+      midRounds: midGameRoundsOf(run.seed),
+      finalWins: finalWinsOf(run.seed),
     });
   } catch (e) {
     if (import.meta.env.DEV) console.warn('[run-end] match details could not be assembled', e);
@@ -1944,6 +1947,17 @@ function commitResolvedAction(
     if (capturedBoards !== s.capturedBoards && !next.sandbox) {
       const scorer = boardStrengthScorer();
       for (const b of capturedBoards) scorer.enqueue(next.seed, { ...b, setId: next.setId });
+      // MID GAME + FINAL BOARD STRENGTH: each of your boards also fights the 100 boards of its round's set (rounds
+      // 1 to 15; a board already queued is skipped), so your final board is scored whenever the game ends.
+      for (const b of capturedBoards) queueOwnBoard(next.seed, { ...b, setId: next.setId });
+    }
+    // MID GAME STRENGTH: the recorded opponents' round 7, 8 and 9 boards are known from the start, so they are queued
+    // at the first End Turn of the game (or of a resumed session) and scored in the background long before the game
+    // ends. Once per game; off this click (the lookups are cheap, but nothing rides an End Turn that need not).
+    if (action.type === 'faceOmen' && next !== s.run && next.lobby && !next.sandbox) {
+      const lobby = next.lobby;
+      const seed = next.seed;
+      setTimeout(() => { try { queueMidGameOpponents(seed, lobby); } catch { /* a seat that cannot be read has no Mid Game Strength */ } }, 0);
     }
     // A run just ended → capture its boards into the library (loaded into the opponent pool next
     // startup, so you face boards you actually built). Deferred so it never hitches the end screen.
@@ -2011,9 +2025,25 @@ function commitResolvedAction(
         const tick = setInterval(() => set({ runScoring: strengthScorer.progress(strengthSeed) }), 100);
         stopScoringProgress = () => clearInterval(tick);
       }
-      const scoring = lobbyBoards && !next.sandbox
+      // MID GAME STRENGTH: anything still to fight (a game that ended on rounds 7 to 9, or a seat queued late) runs now;
+      // the record below waits for it, capped. Normally there is nothing left.
+      if (lobbyBoards && !next.sandbox) for (const b of lobbyBoards) queueOwnBoard(strengthSeed, { ...b, setId });
+      if (next.lobby && !next.sandbox) { try { queueMidGameOpponents(strengthSeed, next.lobby); } catch { /* see above */ } }
+      // FINAL BOARD STRENGTH: which board each seat shows is only known now, so the final boards are queued here
+      // (100 fights a seat), a task later: reading a generated seat's board can cost a driver rebuild, which must
+      // not ride the click that ended the game.
+      const ownBoards = lobbyBoards ? lobbyBoards.map((b) => ({ ...b, setId })) : null;
+      const endLobby = next.lobby ?? null;
+      const midReady = next.sandbox ? Promise.resolve() : new Promise<void>((resolve) => {
+        setTimeout(() => {
+          try { queueFinalBoards(strengthSeed, endLobby, ownBoards); } catch { /* a seat that cannot be read has no number */ }
+          void roundScoresSettled(strengthSeed).then(resolve);
+        }, 0);
+      });
+      const scoring = (lobbyBoards && !next.sandbox
         ? strengthScorer.settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS)
-        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>);
+        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>)
+      ).then((scores) => midReady.then(() => scores));
       // Unlock the moment the scores are in (or the cap passes), not a timer tick later.
       void scoring.then(() => { stopScoringProgress(); set({ runScoring: null }); });
       setTimeout(() => { void scoring.then((strengthScores) => {
@@ -2022,11 +2052,15 @@ function commitResolvedAction(
         // scoring to finish behind the unlocked screen and then go up once, complete (`sendBoards`), so the game is
         // scored like anyone else's instead of being left unscored.
         const lateBoards = scoreInFull && strengthScorer.pending(strengthSeed) > 0;
+        // THE ROUND SCORES (R-LOBBY-23): each of your boards' fights won or tied against its round's 100, read now
+        // (the run-end record below drops them). They ride the board upload; the server derives the recorded game's
+        // Mid Game and Final Board Strength, which is what a medal's table is drawn by.
+        const roundWins = ownRoundWinsOf(strengthSeed);
         const carriedAtCap = new Map(strengthScorer.carried(strengthSeed));
         if (!lateBoards) strengthScorer.forget(strengthSeed);
         // The frozen numbers: each round's percentile against the pool's boards as it stands now, and the run's
         // strength (their round-weighted average ranked among the pool's runs; R-LOBBY-12, restored 2026-10-06, the
-        // same number the matchmaking bands use).
+        // number the Career and Recent Games lists show; the medals themselves match on the two round scores, R-LOBBY-23).
         const boardStrength = lobbyBoards ? runStrengthFromScores(strengthScores, strengthHistogram(), runStrengthHistogram()) : null;
         const fresh = lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);
         set({ lastRunBoards: fresh.length }); // A6: surface "you contributed N boards" on the end screen
@@ -2036,7 +2070,8 @@ function commitResolvedAction(
           const carriedUpload = scoreInFull && lastCaptured ? carriedUploadOf(lastCaptured.wave, carried) : null;
           void uploadBoards(fresh.map((b) => {
             const score = scores.get(b.wave);
-            const scored = score ? { ...b, strengthScore: score } : b;
+            const wins = b.minions.length > 0 ? roundWins.get(b.wave) : undefined;
+            const scored = { ...b, ...(score ? { strengthScore: score } : {}), ...(wins !== undefined ? { roundScore: { ref: ROUND_SETS_VERSION, wins } } : {}) };
             return carriedUpload && lastCaptured && b.wave === lastCaptured.wave ? { ...scored, strengthCarried: carriedUpload } : scored;
           }), unratedLobby ? { unrated: true } : undefined);
         };
@@ -2109,6 +2144,7 @@ function commitResolvedAction(
         // of Champions wears the crown in its own Match details too.
         const match = next.mode === 'lobby' ? matchDetailsOf(next, author, finalBoard, lobbyPlacement, `${author}|${next.heroId}|${next.seed}`, boardStrength) : null;
         set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+        forgetRoundScores(next.seed); // the record holds the round scores now
         // THE FIGHT LEDGER + LOBBY STRENGTH (owner 2026-09-22). Every fight this table resolved — the ones this
         // player witnessed plus, when they fell early, the rounds a deterministic play-out resolves on a CLONE
         // (never the reducer's lobby, never `run.lobby`: see `playOutRunLobby`) — goes up as ONE batched upsert,
@@ -2310,23 +2346,32 @@ function commitResolvedAction(
       const localKey = String(next.seed);
       expectRunProgression(localKey, 'practice');
       setTimeout(() => {
-        try {
-          const finalBoard = endStateBoard(next);
-          const patch = `${__APP_VERSION__}+${__BUILD_SHA__}`;
-          const row = practiceGameOf(next, { author, patch, finalBoard, frames, activeMs: endedActiveMs });
-          // The recorded outcome is the placement the practice end screen showed (the row's own placement).
-          const v2 = assembleReplayV2(next, { author, partial, frames, inspectTrail, cursorTrail, stream, placement: row.placement ?? 0, finalBoard, activeMs: endedActiveMs });
-          // MATCH DETAILS (owner ask 2026-09-28): the table at this game's end, for the end screen now and the
-          // Practice tab later. It rides inside the row's `replay` jsonb (`replay.match`), so no new column.
-          const match = matchDetailsOf(next, author, finalBoard, row.placement);
-          set({ lastMatch: match ? { seed: next.seed, details: match } : null });
-          const facts = progressionFactsOf(deriveState, next, { runId: '', mode: 'practice', patch });
-          void uploadPracticeGame({ ...row, replay: { seed: next.seed, heroId: next.heroId, mode: next.mode, actions, v2, ...(match ? { match } : {}) } })
-            .then((id) => {
-              if (typeof id !== 'number') markRunProgressionUnavailable(localKey);
-              else beginRunProgression(localKey, { ...facts, runId: practiceRunId(id) }, id);
-            });
-        } catch { markRunProgressionUnavailable(localKey); /* best-effort: a practice row must never disrupt the end screen */ }
+        // FINAL BOARD STRENGTH (and any Mid Game score still running): the seats' final boards are queued now, and the
+        // record waits for them, capped. Practice captures no boards of yours, so only the other seats are scored.
+        let ready: Promise<void> = Promise.resolve();
+        if (!next.sandbox) {
+          try { queueFinalBoards(next.seed, next.lobby ?? null, null); ready = roundScoresSettled(next.seed); } catch { /* no numbers */ }
+        }
+        void ready.then(() => {
+          try {
+            const finalBoard = endStateBoard(next);
+            const patch = `${__APP_VERSION__}+${__BUILD_SHA__}`;
+            const row = practiceGameOf(next, { author, patch, finalBoard, frames, activeMs: endedActiveMs });
+            // The recorded outcome is the placement the practice end screen showed (the row's own placement).
+            const v2 = assembleReplayV2(next, { author, partial, frames, inspectTrail, cursorTrail, stream, placement: row.placement ?? 0, finalBoard, activeMs: endedActiveMs });
+            // MATCH DETAILS (owner ask 2026-09-28): the table at this game's end, for the end screen now and the
+            // Practice tab later. It rides inside the row's `replay` jsonb (`replay.match`), so no new column.
+            const match = matchDetailsOf(next, author, finalBoard, row.placement);
+            set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+            forgetRoundScores(next.seed); // the record holds the round scores now
+            const facts = progressionFactsOf(deriveState, next, { runId: '', mode: 'practice', patch });
+            void uploadPracticeGame({ ...row, replay: { seed: next.seed, heroId: next.heroId, mode: next.mode, actions, v2, ...(match ? { match } : {}) } })
+              .then((id) => {
+                if (typeof id !== 'number') markRunProgressionUnavailable(localKey);
+                else beginRunProgression(localKey, { ...facts, runId: practiceRunId(id) }, id);
+              });
+          } catch { markRunProgressionUnavailable(localKey); /* best-effort: a practice row must never disrupt the end screen */ }
+        });
       }, 0);
     }
     // ACCOUNT PROGRESSION (2026-09-27): finishing the Learn Ascent course earns its one-time XP. The server dedupes

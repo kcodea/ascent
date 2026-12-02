@@ -35,6 +35,9 @@ const STARTER_CHECK = ((t: string): string => t.slice(0, t.indexOf('-- ── 2.
 const AETHER = read('2026-10-18-aether.sql');
 // the live retune, run after the seed in production (owner 2026-11-28: Aether from playing x5)
 const AETHER_5X = read('2026-12-02-aether-play-5x.sql');
+/** The two watching amounts (2026-12-10-spectate-aether.sql, section 2 only: its settle_progression needs the pack
+ *  tables this chain stops short of). With it the seeded row is `DEFAULT_AETHER_ECONOMY` again. */
+const SPECTATE_ECONOMY = ((t: string): string => t.slice(t.indexOf('-- ── 2. The economy'), t.indexOf('-- ── 3. settle_progression')))(read('2026-12-10-spectate-aether.sql'));
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -120,6 +123,7 @@ beforeAll(async () => {
   await db.exec(STARTER_CHECK);
   await db.exec(AETHER);
   await db.exec(AETHER_5X);
+  await db.exec(SPECTATE_ECONOMY);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload();
   await db.query('select public.sync_cosmetic_catalog($1::jsonb, $2)', [JSON.stringify(c), catalogHash(c)]);

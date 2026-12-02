@@ -4,10 +4,11 @@
 // everyone else" gap is a survival statistic, so a card is compared with the runs that were OFFERED it and passed, a rune
 // with the runs offered it at the forge that skipped it. These are RAW associations at equal access, not causal and not
 // round-band adjusted; the page says so. The evidence gates and the Welch interval are the report's own numbers.
+import { renderAncientsByHero, renderHeroAncients, type AncSort } from './ancientsByHero';
 import { miniBar, trendSpark } from './charts';
 import { esc, int, minusDays, pct, place, titleCase } from './format';
 import { LOW_SAMPLE, section, stat, type Ctx } from './sections';
-import type { BalanceData, BalanceRow, GameData, GameNames, TrendItem } from './types';
+import type { AncientsData, BalanceData, BalanceRow, GameData, GameNames, TrendItem } from './types';
 
 // ── The report's gates (packages/sim/src/playerReport.ts) ──────────────────────────────────────────────────────
 export const WELCH_MIN_N = 5;
@@ -192,7 +193,10 @@ export function trendNameOf(kind: TrendKind, c: Pick<Ctx, 'game' | 'names'>): (i
   return (id) => (kind === 'hero' ? c.game?.heroes[id]?.name : kind === 'tribe' ? c.game?.tribes[id]?.name : c.names?.ancients[id]?.name) ?? titleCase(id);
 }
 
-function trendTable(kind: TrendKind, rows: TrendRow[], b: BalanceData, c: Ctx, f: BalFilter): string {
+/** Heroes tab: a row opens that hero's Ancient picks under it (owner 2026-12-01, `openHero`). */
+export interface HeroOpen { ancients: AncientsData | null; openHero: string | null }
+
+function trendTable(kind: TrendKind, rows: TrendRow[], b: BalanceData, c: Ctx, f: BalFilter, ho?: HeroOpen): string {
   const lead = (id: string) => kind === 'hero' ? c.heroCell(id) : kind === 'tribe' ? c.tribeCell(id)
     : `<span class="dk-hero">${c.names?.ancients[id]?.art ? c.img(c.names.ancients[id]!.art!, 'dk-icon', 36) : ''}<span class="dk-heroname">${esc(c.names?.ancients[id]?.name ?? titleCase(id))}</span></span>`;
   if (rows.length === 0) return '<p class="dk-empty">Nothing in this range.</p>';
@@ -200,8 +204,10 @@ function trendTable(kind: TrendKind, rows: TrendRow[], b: BalanceData, c: Ctx, f
   const none = '<span class="dk-sub">n/a</span>';
   return `<div class="dk-tablewrap"><table class="dk-baltable dk-trendtable"><thead><tr>${sortTh(f, 'name', kind === 'hero' ? 'Hero' : kind === 'tribe' ? 'Final-board tribe' : 'Ancient')}${sortTh(f, 'games', 'Games')}${sortTh(f, 'avg', 'Avg place')}${sortTh(f, 'vs', 'vs field')}${sortTh(f, 'top4', 'Top 4')}${sortTh(f, 'trend', `Avg place per ${b.trendBucket} <span class="dk-sub">(up is better)</span>`)}</tr></thead><tbody>${rows.map((r) => {
     const d = field == null || r.avgPlacement == null || !r.games ? null : field - r.avgPlacement;
-    return `<tr class="${r.games < LOW_SAMPLE ? 'low' : ''}"><td>${lead(r.id)}</td><td class="dk-num">${int(r.games)}</td><td>${r.games ? place(r.avgPlacement) : none}</td>
-      <td>${d == null ? none : `<span class="dk-drift ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d.toFixed(2)}</span>`}</td><td>${r.games ? pct(r.top4Rate) : none}</td><td>${r.series.length ? trendSpark(r.series, 140) : '<span class="dk-sub">no games in this range</span>'}</td></tr>`;
+    const open = kind === 'hero' && ho?.openHero === r.id;
+    const rowAttr = kind === 'hero' && ho ? ` data-hhero="${esc(r.id)}" aria-expanded="${open}" tabindex="0"` : '';
+    return `<tr class="${r.games < LOW_SAMPLE ? 'low' : ''}${rowAttr ? ' dk-heroopen' : ''}"${rowAttr}><td>${lead(r.id)}</td><td class="dk-num">${int(r.games)}</td><td>${r.games ? place(r.avgPlacement) : none}</td>
+      <td>${d == null ? none : `<span class="dk-drift ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d.toFixed(2)}</span>`}</td><td>${r.games ? pct(r.top4Rate) : none}</td><td>${r.series.length ? trendSpark(r.series, 140) : '<span class="dk-sub">no games in this range</span>'}</td></tr>${open && ho ? renderHeroAncients(ho.ancients, r.id, c, field, 6) : ''}`;
   }).join('')}</tbody></table></div>`;
 }
 
@@ -254,7 +260,7 @@ export function balanceItems(b: BalanceData, c: Pick<Ctx, 'names'>, f: BalFilter
   return rowsFor(b, f, c.names?.cards, setCards, c.names?.runes);
 }
 
-export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set: string; liveSet: string }): string {
+export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set: string; liveSet: string; ancients?: AncientsData | null; ancSort?: AncSort; openHero?: string | null }): string {
   const cards = c.names?.cards;
   const sets = c.names?.sets ?? {};
   const isCard = f.view === 'minions' || f.view === 'spells';
@@ -265,7 +271,9 @@ export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set:
   const items = isItem ? balanceItems(b, c, f, opts.set) : [];
   const trendKind = trendKindOf(f.view);
   const trends = isItem ? [] : trendRowsFor(b.trends[trendKind] ?? [], rosterFor(trendKind, c.names, c.game, opts.set), f, b.field.avg, trendNameOf(trendKind, c));
-  const body = isItem ? itemTable(f.view, items, f, c, cards) : trendTable(trendKind, trends, b, c, f);
+  const ho: HeroOpen | undefined = opts.ancSort ? { ancients: opts.ancients ?? null, openHero: opts.openHero ?? null } : undefined;
+  const body = isItem ? itemTable(f.view, items, f, c, cards)
+    : trendTable(trendKind, trends, b, c, f, ho) + (f.view === 'ancients' && opts.ancSort ? renderAncientsByHero(opts.ancients ?? null, c, opts.ancSort, b.field.avg) : '');
   const method = f.view === 'runes'
     ? 'Runs that picked the rune against runs offered it at the forge that skipped it (equal forge access).'
     : isCard ? 'Runs that took the card (shop or Discover) against runs whose shop or Discovers showed it and passed (equal access). One observation per run.'

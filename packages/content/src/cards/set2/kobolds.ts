@@ -431,11 +431,13 @@ export const SET2_KOBOLDS_LATE: CardDef[] = [
     name: 'Candle Conduit',
     tribe: 'kobold',
     tier: 6,
-    attack: 7,
+    attack: 8, // planner balance 2026-12-01 (was 7/7)
     health: 7,
     keywords: [],
-    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast', params: { tribe: 'kobold' } }],
-    text: 'When you get a **Ruby**, cast a **Ruby** on another friendly **Kobold**.',
-    goldenText: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    // Planner balance 2026-12-01: TWO other Kobolds (was one); Gilded casts TWO Rubies on each (it used to reach two
+    // Kobolds with one Ruby each). `targets` = how many other Kobolds; Gilded doubles the Rubies per target.
+    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast', params: { tribe: 'kobold', targets: 2 } }],
+    text: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    goldenText: 'When you get a **Ruby**, cast **2** **Rubies** on **2** other friendly **Kobolds**.',
   },
 ];

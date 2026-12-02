@@ -371,6 +371,9 @@ html[data-touch-small] .rgp-lobby { padding: calc(8 * var(--phu)) calc(24 * var(
 /* ROUND 12. The hover bubble is laid out even while invisible, and on a phone the Game strength one was wider than the
    column: that alone gave Ranked games a sideways scroll. Off the layout on a phone (no hover there; `:hover` rules are wrapped in a hover media query by the build). */
 html[data-touch-small] .rgp-tip.gtip[data-tip]:not(.tt-on)::after { display: none; }
+/* A fact the game does not have (no Mid Game Strength: the run ended before round 9) is greyed out. The tile is dimmed,
+   not its wrapper, so the hover tip stays at full strength. */
+.rgp-muted > * { opacity: 0.45; }
 
 /* ROUND 13, THE TYPE FLOOR: no text under the kit's smallest size (--ph-t1: 9 real px at 1366, 11 on a phone). The classic
    px or smaller sizes these pieces carry lift to it, in the shared detail too. */
@@ -381,11 +384,11 @@ html[data-touch-small] .rgp-spark { padding-left: calc(56 * var(--phu)); }
 .rgp .runtrophy-tip { --atip-title-size: var(--ph-t1); --atip-body-size: var(--ph-t1); --atip-pill-size: var(--ph-t1); --atip-k: 1; }
 .rgp .rgp-scope { font-size: var(--ph-t2); color: var(--ph-muted); white-space: nowrap; text-shadow: var(--ph-shadow); }
 .rgp-duos .gc.gc-detail .gc-record, .rgp-duos .gc.gc-detail .gc-record > * { font-size: var(--ph-t2); }
-.rgp .lp-tile .lp-tile-strength .lp-ts-rel b { font-size: min(var(--ph-t3), 9.7cqi); }
-.rgp .lp-tile .lp-tile-strength .lp-ts-run b { font-size: min(var(--ph-t2), 7.2cqi); }
+.rgp .lp-tile .lp-tile-strength .lp-ts-mid b { font-size: min(var(--ph-t3), 9.7cqi); }
+.rgp .lp-tile .lp-tile-strength .lp-ts-final b { font-size: min(var(--ph-t2), 7.2cqi); }
 /* The overlay's label spans never drop under the type floor (styles.css sizes them in cqi, which can fall below it). */
-.rgp .lp-tile .lp-tile-strength .lp-ts-rel { font-size: max(var(--ph-t1), min(15px, 6.6cqi)); }
-.rgp .lp-tile .lp-tile-strength .lp-ts-run { font-size: max(var(--ph-t1), min(12px, 5.3cqi)); }
+.rgp .lp-tile .lp-tile-strength .lp-ts-mid { font-size: max(var(--ph-t1), min(15px, 6.6cqi)); }
+.rgp .lp-tile .lp-tile-strength .lp-ts-final { font-size: max(var(--ph-t1), min(12px, 5.3cqi)); }
 
 /* The page's arrival: invisible until its first frame is drawn, then one soft fade (compositor-only opacity). */
 /* THE GATE IS RECENT GAMES' OWN (`.phc-pg` is the Career, which shares `.rgp` for the list and detail and has its own arrival;

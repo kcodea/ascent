@@ -3,7 +3,7 @@
 // contract (src/types.ts, supabase/migrations/2026-11-29-analytics-v2.sql). Ids come from the synced game data.
 import { fixtureOverview } from './fixture';
 import { medalOfDivision } from './format';
-import type { BalanceData, BalanceRow, HealthData, PlayersData, ProgressionData, SocialData, TrendItem } from './types';
+import type { AncientPairRow, AncientsData, BalanceData, BalanceRow, HealthData, PlayersData, ProgressionData, SocialData, TrendItem } from './types';
 
 function rng(seed: number): () => number {
   let a = seed >>> 0;
@@ -156,4 +156,32 @@ export function fixtureBalance(p: Range & { mode?: string | null; set?: string |
       tribe: trend(ids.tribes, 12), ancient: trend(ids.ancients, 4) },
     items: { card: cards, rune: runes },
   };
+}
+
+/** The Balance tab's Ancient picks by hero (made up): each hero offered three Ancients a run, with a taste per hero. */
+export function fixtureAncients(p: Range & { mode?: string | null; set?: string | null } = {}, now = new Date(), ids: Fixture2Ids = FALLBACK): AncientsData {
+  const o = fixtureOverview(p, now);
+  const r = rng(97);
+  const ancients = ids.ancients.length ? ids.ancients : ['genesis', 'time', 'war', 'bonds', 'fortune', 'death'];
+  const heroes: AncientsData['heroes'] = [];
+  const pairs: AncientPairRow[] = [];
+  let runs = 0, withOffer = 0;
+  for (const [i, hero] of ids.heroes.slice(0, Math.max(1, ids.heroes.length - 3)).entries()) {
+    const n = Math.max(2, Math.round(30 * (1 - i / ids.heroes.length) * (0.4 + r())));
+    const taste = ancients.map(() => 0.15 + r() * 0.8);
+    const base = 3 + r() * 2.5;
+    let picked = 0, sum = 0, top4 = 0;
+    for (const [k, anc] of ancients.entries()) {
+      const offered = Math.round(n * (0.35 + r() * 0.3));
+      const took = Math.round(offered * Math.min(0.95, taste[k]! / 1.4));
+      const pn = took + (r() < 0.3 ? 1 : 0);
+      const avg = pn ? round(Math.max(1, Math.min(8, base + (r() - 0.5) * 2.4)), 3) : null;
+      if (pn && avg != null) { picked += pn; sum += avg * pn; top4 += pn * Math.max(0, Math.min(1, 1 - (avg - 1) / 7)); }
+      pairs.push([hero, anc, offered, took, pn, Math.max(pn ? 1 : 0, Math.round(pn / 2)), avg, avg == null ? null : round(Math.max(0, Math.min(1, 1 - (avg - 1) / 7)), 4)]);
+    }
+    runs += n; withOffer += Math.round(n * 0.8);
+    heroes.push({ id: hero, runs: n, offers: Math.round(n * 0.8), players: Math.max(1, Math.round(n / 3)), picked, avg: picked ? round(sum / picked, 3) : null, top4: picked ? round(top4 / picked, 4) : null });
+  }
+  const mode = p.mode === 'unrated' || p.mode === 'all' ? p.mode : 'ranked';
+  return { tz: 'UTC', from: o.from, to: o.to, mode, set: p.set ?? null, runs, withOffer, withPick: Math.round(runs * 0.95), heroes, pairs };
 }

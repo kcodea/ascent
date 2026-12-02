@@ -490,6 +490,10 @@ export type BoardUpload = BoardSnapshot & {
   /** Strength v2 (2026-11-16): on the run's FINAL board only, its raw score against every later reference round
    *  (`boards.strength_carried`). */
   strengthCarried?: { ref: string; rounds: Record<string, number> };
+  /** The board's ROUND SCORE (R-LOBBY-23, 2026-12-01): the fights it won or tied out of 100 against the 100 random
+   *  boards of its own round, and the version of those sets (`boards.round_wins` / `boards.round_ref`). The server
+   *  derives a recorded game's Mid Game and Final Board Strength from them. */
+  roundScore?: { ref: string; wins: number };
 };
 
 /**
@@ -505,13 +509,17 @@ export async function uploadBoards(boards: BoardUpload[], opts?: { unrated?: boo
     const snap: BoardUpload = { ...b };
     delete snap.strengthScore;
     delete snap.strengthCarried;
+    delete snap.roundScore;
     const row: Record<string, unknown> = { ...toRow(snap), unrated: opts?.unrated ?? false };
     delete row.user_id; // stamped at send time from the account the run was played under
     const s = b.strengthScore;
     const scored = s ? { ...row, strength_raw: s.raw, strength_ref: s.ref, strength_wave: s.wave } : row;
     // Only a board that has them names the column: a server from before 2026-11-23-strength-v2.sql has no such column,
     // and a short or unfinished run's upload must keep working against it.
-    return b.strengthCarried ? { ...scored, strength_carried: b.strengthCarried } : scored;
+    const carried = b.strengthCarried ? { ...scored, strength_carried: b.strengthCarried } : scored;
+    // The same for the round score: only a board that has one names the columns (a server from before
+    // 2026-12-11-round-score-bands.sql has neither, so that SQL must be applied before this client ships).
+    return b.roundScore ? { ...carried, round_wins: b.roundScore.wins, round_ref: b.roundScore.ref } : carried;
   });
   const first = boards[0]!;
   const key = `boards:${first.id ?? `${first.author ?? 'anon'}|${first.heroId}|${first.seed ?? ''}|${first.capturedAt ?? ''}`}:${boards.length}`;

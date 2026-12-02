@@ -27,6 +27,7 @@ import type { LobbyEncounter } from '../lobby/types';
 import type { AuthoredOmen } from '../lobby/tutorialSeats';
 import type { VersusSeat } from './constants';
 import { versusStartingVitals, type VersusVitals } from './vitals';
+import { VERSUS_CAP_LIFT } from '../lossCap';
 
 /** One committed round, from this seat's side. */
 export interface VersusLobbyRound {
@@ -149,9 +150,9 @@ export function versusLobby(input: VersusLobbyInput): RunLobby {
     seats: [me, foe],
     encounters,
     finished: false,
-    // The lobby's rules: Health from the hero, the seats' own start Armor, the normal round cap (no `lossCaps`: the
-    // rail's MAX DMG reads `lossDamageCap`). Never settled locally.
-    rules: { seatCount: 2, startingResolve: myStart.health, startingArmor: 0, exhaustion: 'repeatFinal', maxRounds: 1000 },
+    // The lobby's rules: Health from the hero, the seats' own start Armor, the normal round cap lifted from round 12 (the
+    // Versus rule, R-LOSS-CAP-LIFT-01; the rail's MAX DMG reads it through `roundLossCap`). Never settled locally.
+    rules: { seatCount: 2, startingResolve: myStart.health, startingArmor: 0, exhaustion: 'repeatFinal', maxRounds: 1000, capLift: VERSUS_CAP_LIFT },
     unrated: 'all-generated',
   };
 }

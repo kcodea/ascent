@@ -197,6 +197,59 @@ describe('the cached pool answers exactly what pool_runs_sample answers', () => 
   });
 });
 
+describe('the round score caps through the per-run cache (R-LOBBY-23)', () => {
+  const row = (id: number, mid: number | null, final: number | null): KeyRow => ({ run_id: id, run_key: `A|h|${id}`, author: 'A', user_id: null, wave_count: 1, strength: 10, strength_early: 10, strength_late: 10, strength_peak: 50, strength_mid: mid, strength_final: final, rev: `r${id}` });
+  const memStore = (): RunCacheStore => { const m = new Map<string, CachedRun>(); return { getMany: async (ks) => new Map(ks.filter((k) => m.has(k)).map((k) => [k, m.get(k)!])), putMany: async (rs) => { for (const r of rs) m.set(r.key, r); } }; };
+  const signal = new AbortController().signal;
+  const args: SampleArgs = { p_limit: 10, p_set: 'set2', p_patch_prefix: null, p_exclude_user: null, p_strength_min: 0, p_strength_max: 20, p_early_weight: 1, p_strength_cap: 40, p_peak_cap: 90, p_mid_cap: 40, p_final_cap: 40 };
+  const boards: DeltaRpc['boards'] = async (ids) => ({ data: ids.map((id) => ({ run_id: id, run_key: `A|h|${id}`, rev: `r${id}`, boards: [] })), error: null });
+
+  it('a run\'s two scores ride the keys answer into the sample row; a server without them delivers neither key', async () => {
+    const rpc: DeltaRpc = {
+      keys: async () => ({ data: [row(1, 33, 21), row(2, null, 9), row(3, null, null)], error: null }),
+      boards,
+      sample: async () => ({ data: [], error: null }),
+    };
+    const got = await cachedSample(rpc, memStore(), {}, () => 0)(args, signal);
+    expect(got.data!.map((r) => [r.strength_mid, r.strength_final])).toEqual([[33, 21], [null, 9], [null, null]]);
+    const older: KeyRow = row(4, 1, 1);
+    delete older.strength_mid;
+    delete older.strength_final;
+    const before = await cachedSample({ ...rpc, keys: async () => ({ data: [older], error: null }) }, memStore(), {}, () => 0)(args, signal);
+    expect('strength_mid' in before.data![0]! || 'strength_final' in before.data![0]!).toBe(false);
+  });
+
+  it('a server without p_mid_cap / p_final_cap is NOT a server without the keys read: the error goes back and the next call still uses keys', async () => {
+    const calls: string[] = [];
+    const rpc: DeltaRpc = {
+      keys: async (a) => {
+        const rounded = a.p_mid_cap !== undefined || a.p_final_cap !== undefined;
+        calls.push(rounded ? 'keys+rounds' : 'keys');
+        if (rounded) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.pool_runs_sample_keys(..., p_final_cap, p_mid_cap, ...)' } };
+        return { data: [row(1, 1, 1)], error: null };
+      },
+      boards,
+      sample: async () => { calls.push('sample'); return { data: [], error: null }; },
+    };
+    const session: DeltaSession = {};
+    const sample = cachedSample(rpc, memStore(), session, () => 0);
+    const first = await sample(args, signal);
+    expect(first.error?.code).toBe('PGRST202');
+    expect(session.deltaMissing).toBeFalsy();
+    const without: SampleArgs = { ...args };
+    delete without.p_mid_cap;
+    delete without.p_final_cap;
+    const second = await sample(without, signal);
+    expect(second.data).toHaveLength(1);
+    expect(calls).toEqual(['keys+rounds', 'keys']); // never the 3 MB whole-run sample
+    // One cap alone is handed back the same way.
+    const finalOnly: SampleArgs = { ...args };
+    delete finalOnly.p_mid_cap;
+    delete finalOnly.p_peak_cap;
+    expect((await cachedSample(rpc, memStore(), {}, () => 0)(finalOnly, signal)).error?.code).toBe('PGRST202');
+  });
+});
+
 describe('the peak cap through the per-run cache (R-LOBBY-21)', () => {
   const row = (id: number, peak: number | null): KeyRow => ({ run_id: id, run_key: `A|h|${id}`, author: 'A', user_id: null, wave_count: 1, strength: 10, strength_early: 10, strength_late: 10, strength_peak: peak, rev: `r${id}` });
   const memStore = (): RunCacheStore => { const m = new Map<string, CachedRun>(); return { getMany: async (ks) => new Map(ks.filter((k) => m.has(k)).map((k) => [k, m.get(k)!])), putMany: async (rs) => { for (const r of rs) m.set(r.key, r); } }; };

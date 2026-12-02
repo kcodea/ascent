@@ -19,7 +19,7 @@ import { makeRng, simulate, type BoardMinion, type CombatConfig, type CombatResu
 import type { PreparedCombatSide } from '../state';
 import { versusOddsInput, versusSideOrEmpty } from './combat';
 import { mirrorForEnemySeat } from './mirror';
-import { hitVitals, stampVersusDamage, versusRoundCap, vitalsTotal, type VersusVitals } from './vitals';
+import { hitVitals, rankedDuosRoundCap, stampVersusDamage, vitalsTotal, type VersusVitals } from './vitals';
 import type { RankedDuosTeam } from './rankedDuos';
 
 /** The lobby's no-repeat window (`NO_REPEAT_ROUNDS` in lobby/runLobby.ts). */
@@ -218,7 +218,7 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     fallen: input.fallen.map((f) => ({ team: f.team, eliminatedRound: f.eliminatedRound })),
   });
   const byTeam = new Map<string, RankedDuosTeamSides>([...input.alive, ...input.fallen].map((t) => [t.team, t]));
-  const cap = versusRoundCap(input.round);
+  const cap = rankedDuosRoundCap(input.round, input.alive.length); // teams alive entering the round (R-LOSS-CAP-LIFT-01)
   const before = new Map(input.alive.map((t) => [t.team, t.vitals]));
   const after = new Map(input.alive.map((t) => [t.team, { ...t.vitals }]));
   const fights: RankedDuosFight[] = [];

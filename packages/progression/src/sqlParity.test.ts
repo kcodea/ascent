@@ -85,12 +85,16 @@ const packs = readFileSync(join(root, 'supabase/migrations/2026-12-01-packs.sql'
 /** The MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + rebuild"): the newest settle_progression (the packs one with
  *  Ascendant at division 20 and demotionEscape always 0). NOT in schema.sql either, so it rides the packs file's flag. */
 const mmrAch = readFileSync(join(root, 'supabase/migrations/2026-12-03-mmr-ladder-achievements.sql'), 'utf8');
+/** Spectator Aether (2026-12-10, owner 2026-12-01, R-PROG-SPECTATE-AETHER-01): the newest settle_progression (the MMR
+ *  ladder achievements body plus the spectate Aether arm), the two watching amounts in `aether_config`, and the
+ *  ledger reason `spectate`. Like the packs file it is not in schema.sql. */
+const spectateAether = readFileSync(join(root, 'supabase/migrations/2026-12-10-spectate-aether.sql'), 'utf8');
 const schema = readFileSync(join(root, 'schema.sql'), 'utf8');
 
-/** The body of a function's LATEST definition (the MMR ladder achievements file, else the packs file, else the Duos XP file, else the spectator XP file, else the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
+/** The body of a function's LATEST definition (the spectator Aether file, else the MMR ladder achievements file, else the packs file, else the Duos XP file, else the spectator XP file, else the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
 function newestDefining(name: string, withPacks = true): string {
   const defines = (t: string): boolean => t.includes(`create or replace function public.${name}(`);
-  return withPacks && defines(mmrAch) ? mmrAch : withPacks && defines(packs) ? packs : defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql;
+  return withPacks && defines(spectateAether) ? spectateAether : withPacks && defines(mmrAch) ? mmrAch : withPacks && defines(packs) ? packs : defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql;
 }
 function fnBody(name: string, from?: string): string {
   const text = from ?? newestDefining(name);
@@ -100,7 +104,7 @@ function fnBody(name: string, from?: string): string {
   const close = text.indexOf('$$', open + 2);
   return text.slice(open + 2, close);
 }
-/** The newest definition a paste of schema.sql leaves (every migration but the packs and MMR ladder achievements files, which schema.sql omits). */
+/** The newest definition a paste of schema.sql leaves (every migration but the packs, MMR ladder achievements and spectator Aether files, which schema.sql omits). */
 const schemaFnBody = (name: string): string => fnBody(name, newestDefining(name, false));
 function constOf(body: string, name: string): string {
   const m = new RegExp(`${name}\\s+constant\\s+[a-z]+\\s*:=\\s*([^;]+);`).exec(body);
@@ -598,15 +602,18 @@ describe('the Aether migration (2026-10-18): the wallet, the Crate Shop and the 
     return JSON.parse(lit);
   };
 
-  it('aether_config seed is DEFAULT_AETHER_ECONOMY before the 2026-11-28 retune: the play payouts a fifth, the rest equal (a re-run never overwrites a retuned row)', () => {
+  it('aether_config seed is DEFAULT_AETHER_ECONOMY before the 2026-11-28 retune and the 2026-12-10 watching amounts: the play payouts a fifth, no watching keys, the rest equal (a re-run never overwrites a retuned row)', () => {
     const PLAY = ['rankedBase', 'versusComplete', 'versusWin', 'gauntletFirstClear'] as const;
     const s = seed() as Record<string, unknown>;
     const d = JSON.parse(JSON.stringify(DEFAULT_AETHER_ECONOMY)) as Record<string, unknown>;
     for (const k of PLAY) expect((s[k] as number) * 5, k).toBe(d[k]);
     expect((s.rankedPlacementBonus as number[]).map((x) => x * 5)).toEqual(d.rankedPlacementBonus);
     expect(s.version).toBe(1);
-    expect(d.version).toBe(2);
-    const rest = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => ![...PLAY, 'rankedPlacementBonus', 'version'].includes(k)));
+    expect(d.version).toBe(3);
+    // The two watching amounts arrive with 2026-12-10-spectate-aether.sql (version 3), never in the seed.
+    const WATCH = ['spectateWatch', 'spectateFirst'];
+    for (const k of WATCH) expect(s, k).not.toHaveProperty(k);
+    const rest = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => ![...PLAY, ...WATCH, 'rankedPlacementBonus', 'version'].includes(k)));
     expect(rest(s)).toEqual(rest(d));
     const at = aether.indexOf('insert into public.aether_config (id, economy) values (1,');
     expect(aether.slice(at, aether.indexOf(';', at))).toMatch(/on conflict \(id\) do nothing$/);
@@ -913,7 +920,7 @@ describe('the MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + re
   it('settle_progression is the packs body with only Ascendant at division 20 and demotionEscape always 0', () => {
     const lf = (t: string): string => t.replace(/\r\n/g, '\n');
     const mine = lf(fnBody('settle_progression', mmrAch));
-    expect(fnBody('settle_progression')).toBe(fnBody('settle_progression', mmrAch)); // it is the newest definition
+    // (2026-12-10-spectate-aether.sql re-creates it since; that file's test proves it changed only the spectate Aether.)
     expect(n(mine, 'c_ascendant_div')).toBe(ASCENDANT_DIVISION);
     expect(ASCENDANT_DIVISION).toBe(20);
     expect(mine).toContain("      'demotionEscape', 0,\n");
@@ -928,5 +935,47 @@ describe('the MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + re
     const rows = achievementCatalogPayload().items.filter((r) => r.metric === 'demotionEscape');
     expect(rows.map((r) => r.achievementId).sort()).toEqual(['ranked.demotion_escape', 'ranked.demotion_escapes_10']);
     for (const r of rows) expect(r.active, r.achievementId).toBe(false);
+  });
+});
+
+describe('spectator Aether (2026-12-10, R-PROG-SPECTATE-AETHER-01)', () => {
+  // Owner 2026-12-01: "lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player
+  // comes in first"; asked what a watched Versus match pays: "Ranked only".
+  const lf = (t: string): string => t.replace(/\r\n/g, '\n');
+
+  it('settle_progression is the MMR ladder achievements body with only the spectate Aether added', () => {
+    const mine = lf(fnBody('settle_progression', spectateAether));
+    expect(lf(fnBody('settle_progression'))).toBe(mine); // it is the newest definition
+    const firstRead = '      -- AETHER (owner 2026-12-01): did the watched player finish 1st? Read from that same accepted rank row.\n'
+      + '      v_spec_first := exists (select 1 from public.rank_results rr where rr.user_id = v_spec.watched_user and rr.run_id = v_spec.target and rr.placement = 1);\n';
+    const arm = mine.slice(mine.indexOf("    elsif p_mode = 'spectate' and v_spec.kind = 'lobby' then\n"), mine.indexOf('    if v_ae_every is null or v_ae_every < 1 or v_ae_base is null or v_ae_place is null then'));
+    expect(mine).toContain(firstRead);
+    // The arm: a watched LIVE RANKED game only, both amounts read from the economy row, the bonus only for a 1st.
+    expect(arm).toContain("v_ae_base  := public.aether_economy_int(v_eco, array['spectateWatch']);");
+    expect(arm).toContain("v_ae_place := public.aether_economy_int(v_eco, array['spectateFirst']);");
+    expect(arm).toContain('if v_ae_place is not null and not v_spec_first then v_ae_place := 0; end if;');
+    expect(arm.endsWith('    end if;\n')).toBe(true);
+    const back = mine
+      .replace('  v_spec_first boolean := false;\n', '')
+      .replace(firstRead, '')
+      .replace(arm, '    end if;\n');
+    expect(back).toBe(lf(fnBody('settle_progression', mmrAch)));
+    expect(spectateAether).toContain('grant execute on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) to service_role;');
+    expect(spectateAether).toContain('revoke all on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) from public, anon, authenticated;');
+  });
+
+  it('the economy update sets the version and the two watching amounts of DEFAULT_AETHER_ECONOMY, and nothing else', () => {
+    const m = /update public\.aether_config\s+set economy = economy\s+\|\| jsonb_build_object\(([^)]*)\)\s+where id = 1;/.exec(lf(spectateAether));
+    expect(m).not.toBeNull();
+    const pairs = m![1]!.split(',').map((x) => x.trim().replace(/^'(.*)'$/, '$1'));
+    expect(pairs).toEqual(['version', String(DEFAULT_AETHER_ECONOMY.version), 'spectateWatch', String(DEFAULT_AETHER_ECONOMY.spectateWatch), 'spectateFirst', String(DEFAULT_AETHER_ECONOMY.spectateFirst)]);
+    expect([DEFAULT_AETHER_ECONOMY.spectateWatch, DEFAULT_AETHER_ECONOMY.spectateFirst]).toEqual([100, 100]);
+  });
+
+  it('the Aether ledger accepts the reason spectate on top of every reason the packs file left', () => {
+    const reasons = (t: string): string[] => /add constraint aether_ledger_reason_check\s+check \(reason in \(([^)]+)\)\)/.exec(t)![1]!.split(',').map((x) => x.trim().replace(/^'(.*)'$/, '$1'));
+    expect(reasons(spectateAether)).toEqual([...reasons(packs), 'spectate']);
+    // settle_progression credits with reason = the mode, so every paying mode must be a ledger reason
+    for (const mode of ['ranked', 'versus', 'spectate']) expect(reasons(spectateAether)).toContain(mode);
   });
 });

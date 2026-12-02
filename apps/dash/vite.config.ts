@@ -2,7 +2,7 @@ import { defineConfig, type Connect, type Plugin } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fixtureBreakdown, fixtureOverview, type FixtureIds } from './src/fixture';
 import { fixtureAction, fixtureQueue, fixtureSearch } from './src/modFixture';
-import { fixtureBalance, fixtureHealth, fixturePlayers, fixtureProgression, fixtureSocial, type Fixture2Ids } from './src/fixture2';
+import { fixtureAncients, fixtureBalance, fixtureHealth, fixturePlayers, fixtureProgression, fixtureSocial, type Fixture2Ids } from './src/fixture2';
 import { fixtureFun, fixtureLive, fixturePlayer, fixtureRoster, type Fixture3Ids } from './src/fixture3';
 
 /** Round three's ids: the live set's heroes, tribes and minions (with art), from the synced game data. */
@@ -80,6 +80,7 @@ const fixtureApi = (): Plugin => {
     if (url.pathname === '/api/progression') return send(200, fixtureProgression(range, new Date(), realIds2()));
     if (url.pathname === '/api/health') return send(200, fixtureHealth(range, new Date()));
     if (url.pathname === '/api/balance') return send(200, fixtureBalance({ ...range, mode: url.searchParams.get('mode'), set: url.searchParams.get('set') }, new Date(), realIds2()));
+    if (url.pathname === '/api/ancients') return send(200, fixtureAncients({ ...range, mode: url.searchParams.get('mode'), set: url.searchParams.get('set') }, new Date(), realIds2()));
     if (url.pathname !== '/api/overview' && url.pathname !== '/api/breakdown') return next();
     const body =
       url.pathname === '/api/overview'

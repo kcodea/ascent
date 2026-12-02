@@ -56,6 +56,16 @@ describe('the tier aura', () => {
     expect(q('.tieraura .ta-mote').length).toBeGreaterThan(six);
   });
 
+  // owner 2026-12-02: "lets amplify the glow effects by 100% on tiers 5 6 7". A second copy of the glow ADDS its light
+  // (mix-blend-mode: plus-lighter), which doubles the glow even where its opacity is already at 1.
+  it('every aura tier doubles its glow with an additive second copy', () => {
+    for (const tier of [5, 6, 7]) {
+      m = mount(<Card card={view({ tier })} />);
+      expect(q('.tieraura .ta-boost'), `tier ${tier}`).toHaveLength(1);
+      m.unmount(); m = null;
+    }
+  });
+
   it('never on a board', () => {
     m = mount(<Card card={view({ tier: 7 })} onBoard />);
     expect(q('.tieraura')).toHaveLength(0);
@@ -87,6 +97,11 @@ describe('the tier aura stylesheet', () => {
   it('is behind the shield, and behind the shop ice when frozen', () => {
     expect(zOf('.card.compact .tierbadge.tieraura')).toBeLessThan(zOf('.card.compact img.tierbadge.tiershield'));
     expect(zOf('[data-zone="tavern"].frozen .card .tierbadge.tieraura')).toBeLessThan(9);
+  });
+
+  it('the boost copy is the glow, added on top', () => {
+    expect(css).toMatch(/\.tieraura \.ta-glow, \.tieraura \.ta-boost \{/);
+    expect(css).toMatch(/\.tieraura \.ta-boost \{[^}]*mix-blend-mode:\s*plus-lighter/);
   });
 
   it('stops moving for reduced motion', () => {

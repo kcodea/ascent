@@ -18805,6 +18805,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
     ],
     example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',

@@ -513,6 +513,8 @@ const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden
   return (
     <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} aria-hidden="true">
       <i className="ta-glow" />
+      {/* the same glow again, ADDED on top: twice the light (owner 2026-12-02: "amplify the glow effects by 100%") */}
+      <i className="ta-boost" />
       {tier >= 7 && <i className="ta-prism" />}
       {(TIER_MOTES[tier] ?? []).map((m, i) => (
         <i key={i} className={`ta-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s` } as React.CSSProperties} />

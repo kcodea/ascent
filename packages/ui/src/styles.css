@@ -3276,13 +3276,16 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 }
 [data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
 .tieraura > i { position: absolute; display: block; pointer-events: none; }
-.tieraura .ta-glow {
+.tieraura .ta-glow, .tieraura .ta-boost {
   inset: var(--ta-reach); border-radius: 50%;
   background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 85%, transparent) 22%,
     color-mix(in srgb, var(--ta-body) 42%, transparent) 46%, color-mix(in srgb, var(--ta-body) 14%, transparent) 70%, transparent 100%);
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
+/* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
+   the light doubles even where the glow's opacity is already 1. Static gradient; only its opacity breathes. */
+.tieraura .ta-boost { mix-blend-mode: plus-lighter; }
 @keyframes tieraura-breathe { 0%, 100% { opacity: var(--ta-lo); } 50% { opacity: var(--ta-hi); } }
 /* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a slow-turning prismatic ring of light. */
 .tieraura .ta-prism {
@@ -3290,7 +3293,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   background: conic-gradient(from 0deg, #8af5ff, #c9b8ff, #ff7ae0, #c9b8ff, #8af5ff, #ff7ae0, #8af5ff);
   -webkit-mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
   mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
-  opacity: 0.55; will-change: transform;
+  opacity: 1; will-change: transform; /* 0.55 -> 1 with the x2 pass (owner 2026-12-02) */
   animation: tieraura-spin 11s linear infinite;
 }
 @keyframes tieraura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -3321,7 +3324,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   76% { opacity: calc(var(--ta-mo) * 0.85); }
   100% { opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-boost, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
 /* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
    when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
    empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on

@@ -75,7 +75,9 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   ancient rarity colors) at tier 7"): `TierAura` in Card.tsx + styles.css "TIER AURA", after the pack-opening rip spill
   (exp falloff around a white core), the sealed pack's breath and the rip flecks (fade in, twinkle, drift, shrink to 45%).
   Silver / gold colours from the pack's common / legendary aura, Tier 7 from the Ancient palette with an 11 s turning conic
-  ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7.
+  ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7. Then x2 (owner: "amplify
+  the glow effects by 100% on tiers 5 6 7"): a second, additive (plus-lighter) copy of the glow, `.ta-boost`, and the
+  Tier 7 prism at full opacity (was 0.55). The motes are unchanged.
 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
   `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).

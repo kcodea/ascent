@@ -89,12 +89,27 @@ describe('the tier aura', () => {
   // upwards?" Each mote has a side (-1 left, +1 right) and an outward reach; both sides are used.
   it('the motes billow out to both sides before they rise', () => {
     m = mount(<Card card={view({ tier: 6 })} />);
-    const motes = q('.tieraura .ta-mote') as HTMLElement[];
+    const motes = q('.tieraura .ta-mote:not(.up)') as HTMLElement[];
     const sides = motes.map((el) => Number(el.style.getPropertyValue('--s')));
     for (const s of sides) expect([-1, 1]).toContain(s);
     expect(sides.filter((s) => s < 0).length).toBeGreaterThan(motes.length / 3);
     expect(sides.filter((s) => s > 0).length).toBeGreaterThan(motes.length / 3);
     for (const el of motes) expect(parseFloat(el.style.getPropertyValue('--o'))).toBeGreaterThan(0);
+  });
+
+  // owner 2026-12-02: "now include motes that stream from the top like before". A second stream (`.up`) rises straight
+  // from the top of the shield alongside the side billow, its starts spread through its own cycle.
+  it('a second stream rises from the top of the shield', () => {
+    for (const tier of [6, 7]) {
+      m = mount(<Card card={view({ tier })} />);
+      const up = q('.tieraura .ta-mote.up') as HTMLElement[];
+      expect(up.length, `tier ${tier}`).toBeGreaterThanOrEqual(5);
+      for (const el of up) expect(parseFloat(el.style.getPropertyValue('--d'))).toBeLessThanOrEqual(0);
+      expect(q('.tieraura .ta-mote:not(.up)').length, `tier ${tier} billow`).toBeGreaterThanOrEqual(8);
+      m.unmount(); m = null;
+    }
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+    expect(css).toMatch(/\.tieraura \.ta-mote\.up \{[^}]*animation:\s*tieraura-rise-up /);
   });
 
   it('the rise keyframes push sideways by the mote\'s side and reach', () => {

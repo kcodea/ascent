@@ -89,7 +89,9 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   of the motes a bit"): each starts behind the shield's middle, pushes out to its side (`--s` -1/+1 alternating, `--o`
   0.10-0.17 card widths) over the first ~20% of its trip, then rises beside the shield; 0.044 card widths. Tier 7 only
   (owner: "still too bright and lets get more white and pink involved in the glow", "only for tier 7"): a white core
-  with a pink body (was teal), breathing 0.42-0.62 (was 0.72-1), and a ring weighted to white and pink at 0.5.
+  with a pink body (was teal), breathing 0.42-0.62 (was 0.72-1), and a ring weighted to white and pink at 0.5. Plus a
+  TOP stream (owner: "now include motes that stream from the top like before"): `.ta-mote.up`, 6 (Tier 6) / 8 (Tier 7)
+  more motes rising straight from the shield's crest with a sway (`tieraura-rise-up`), alongside the side billow.
 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
   `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).

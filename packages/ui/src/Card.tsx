@@ -512,9 +512,17 @@ const streamMotes = (n: number, t: number, colours: number): { x: number; d: num
     const pace = Math.round((t + 0.4 * Math.sin(i * 2.4)) * 100) / 100;
     return { x: LANES[i % LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: i % colours, s: i % 2 ? 1 : -1, o: REACH[i % REACH.length]! };
   });
-const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number }[]> = {
-  6: streamMotes(12, 3.0, 1),
-  7: streamMotes(16, 2.8, 3),
+/** The TOP stream (owner 2026-12-02: "now include motes that stream from the top like before"): straight up from the
+ *  shield's crest with a sway, alongside the side billow, its starts spread evenly through its own cycle. */
+const TOP_LANES = [34, 62, 46, 26, 74, 54, 40, 68];
+const topMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[] =>
+  Array.from({ length: n }, (_, i) => {
+    const pace = Math.round((t + 0.35 * Math.sin(i * 1.9 + 1)) * 100) / 100;
+    return { x: TOP_LANES[i % TOP_LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: (i + 1) % colours, s: 0, o: 0, up: true };
+  });
+const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[]> = {
+  6: [...streamMotes(12, 3.0, 1), ...topMotes(6, 3.0, 1)],
+  7: [...streamMotes(16, 2.8, 3), ...topMotes(8, 2.8, 3)],
 };
 const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden: boolean }) {
   return (
@@ -524,7 +532,7 @@ const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden
       <i className="ta-boost" />
       {tier >= 7 && <i className="ta-prism" />}
       {(TIER_MOTES[tier] ?? []).map((m, i) => (
-        <i key={i} className={`ta-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
+        <i key={i} className={`ta-mote c${m.c}${m.up ? ' up' : ''}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
       ))}
     </span>
   );

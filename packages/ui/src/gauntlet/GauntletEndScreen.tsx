@@ -115,7 +115,7 @@ export function GauntletEndScreen({ run, reward }: {
         <div className="endboard">
           {run.board.length === 0
             ? <span className="endempty">empty</span>
-            : run.board.map((m) => <Card key={m.uid} card={liveBoardView(m, run)} suppressPop />)}
+            : run.board.map((m) => <Card key={m.uid} card={liveBoardView(m, run)} suppressPop onBoard />)}
         </div>
         <div className="gauntletend-actions">
           {cleared

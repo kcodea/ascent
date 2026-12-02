@@ -178,4 +178,15 @@ describe('the stylesheet follows the measured frame', () => {
     expect(num('tier')).toBe(measured.tierSeat);
     expect(css).not.toMatch(/tierplate|tierstars|tierglow/);
   });
+
+  // R-TIER-BADGE-BOARD-01: a board minion shows no badge, but keeps an unpainted seat of the SAME box in the same
+  // place, so the FX that anchor to `.tierbadge` (damage formation, quest emblem) stand where the badge would be.
+  it('a board minion keeps an unpainted seat the size of the shield', () => {
+    const rule = body('.card.compact .tierbadge.tierseat');
+    expect(rule).toMatch(/visibility:\s*hidden;/);
+    expect(rule).toContain(`width: calc(var(--ccw) * ${cfg.tier.width});`);
+    expect(rule).toContain('aspect-ratio: 1010 / 1138;');
+    expect(rule).toMatch(/padding:\s*0;/);
+    expect(rule).toMatch(/border:\s*none;/);
+  });
 });

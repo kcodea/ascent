@@ -553,6 +553,7 @@ export const Card = memo(function Card({
   locked,
   lockLabel,
   plated,
+  onBoard,
   autoRoll = true,
   own = true,
   align,
@@ -646,6 +647,11 @@ export const Card = memo(function Card({
   /** Render the ornate card BACKPLATE behind this card — the full card body used in hand and on the card
    *  dragged out of hand. Board / shop / combat cards are never plated. */
   plated?: boolean;
+  /** This card is a minion shown as part of a BOARD (the live board in the Shop or in combat, or any other view
+   *  of a board: scouting, a saved team, the ladder, an end screen). It never shows its tier badge
+   *  (R-TIER-BADGE-BOARD-01, owner 2026-12-01); an unpainted seat of the same size stays in its place so the FX
+   *  that anchor to the tier (the damage formation, the quest emblem) stand where the badge would be. */
+  onBoard?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
@@ -1179,7 +1185,9 @@ export const Card = memo(function Card({
           A plain element rather than a pseudo-element: `::before` is already the keyword-glow layer on
           Venomous / Reborn / triple-ready cards, and `::after` is the drawer bridge. */}
       <span className="handpad" aria-hidden="true" />
-      {card.tier !== undefined && (tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
+      {card.tier !== undefined && (onBoard ? (
+        <span className="tierbadge tierseat" aria-hidden="true" />
+      ) : tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
         <FadeImg
           className="tierbadge tiershield"
           data-tier={card.tier}

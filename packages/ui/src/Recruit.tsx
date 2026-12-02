@@ -9783,7 +9783,7 @@ export function Recruit() {
               style={{ left: toStage(g.x0), top: toStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
               aria-hidden="true"
             >
-              <Card card={view} />
+              <Card card={view} onBoard />
             </div>
           );
         })}
@@ -10195,6 +10195,7 @@ const TavernRow = memo(function TavernRow({
                non-fighting branch, so a live combat can never be affected by this toggle. */
             (sbEnemySnap?.minions ?? []).map((m, i) => (
               <Card
+                onBoard
                 key={`sbfoe-${i}`}
                 uid={`sbfoe-${i}`}
                 card={{
@@ -10334,6 +10335,7 @@ const WarbandRow = memo(function WarbandRow({
                       transition glides it). The dragged card stays here rendered invisible (`dimmed`) so its
                       slot holds the row width — no re-centre jerk on pickup. */}
                   <Card
+                    onBoard
                     uid={m.uid}
                     align={boardAligns?.[i]}
                     slideDir={boardSlide(i)}
@@ -11011,7 +11013,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} />
             </div>
           </div>
         </div>
@@ -11279,7 +11281,7 @@ const ScoutOverlay = memo(function ScoutOverlay({ overlaysHeld, scouted, dispatc
                 const mul = m.golden ? 2 : 1;
                 return (
                   <div className="disc-slot" key={`${m.cardId}-${i}`} style={{ '--c': `var(--t-${c.tribe})` } as CSSProperties}>
-                    <Card card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
+                    <Card onBoard card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
                   </div>
                 );
               })}

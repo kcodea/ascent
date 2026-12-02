@@ -208,7 +208,7 @@ export function StageBoardCanvas() {
               onDragStart={(e) => e.preventDefault()}
               onDoubleClick={(e) => { setPicking(null); setEditing({ index: i, rect: toDomRect(e.currentTarget) }); }}
             >
-              <Card card={v} forceCompact own={false} />
+              <Card card={v} forceCompact own={false} onBoard />
             </div>
           ))}
         </MinionSkins>

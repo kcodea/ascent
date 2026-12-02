@@ -25,7 +25,7 @@ import { presentAction, type ScreenPoint } from '../actionPresenter';
 import { playsAsSpell } from '../instView';
 import { actionSfx, useGame } from '../store';
 import { emitPressCue, type PressCue } from '../pressCue';
-import { ghostCardView, holdGhostCard, playableDragPath, releaseGhostHold } from '../replay/replayPlayer';
+import { ghostCardView, ghostHoldFor, holdGhostCard, playableDragPath, releaseGhostHold } from '../replay/replayPlayer';
 import type { DragDecision, Zone } from '../dragDecision';
 import { NO_DRAG_DECISION } from '../dragDecision';
 import { dragStore } from '../dragStore';
@@ -597,7 +597,8 @@ function pump(): void {
     const durMs = Math.min(drag.durMs, MAX_FLIGHT_MS) / (queue.length ? 2 : 1);
     ghostKey += 1;
     presentAction({ kind: 'touch' }); // the pick-up, as the player's press on the card sounded it
-    useGame.setState({ replayDragGhost: { ...drag, durMs, key: ghostKey, view, ...(flight.t === 'play' ? { fromHand: true } : {}) } });
+    const fromBoard = ghostHoldFor(prevRun as never, item.view as never, flight.t as never, drag)?.source === 'board';
+    useGame.setState({ replayDragGhost: { ...drag, durMs, key: ghostKey, view, ...(flight.t === 'play' ? { fromHand: true } : {}), ...(fromBoard ? { fromBoard: true } : {}) } });
     holdGhostCard(prevRun as never, item.view as never, flight.t as never, drag, view);
     busy = window.setTimeout(() => land(item, prevRun), durMs);
     return;

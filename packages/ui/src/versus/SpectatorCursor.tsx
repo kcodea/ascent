@@ -227,7 +227,7 @@ export function SpectatorCursor(): JSX.Element | null {
   return (
     <div className="replay-dragghost vsspec-cursor" aria-hidden="true" style={{ opacity: visible || card ? 1 : 0 }}>
       <div className="ghostmover vsspec-cardmover" ref={cardRef}>
-        {view && <div className={`ghostcardwrap${card?.source === 'hand' ? ' fromhand' : ''}`}><div className="dragshrink"><Card card={view} suppressPop /></div></div>}
+        {view && <div className={`ghostcardwrap${card?.source === 'hand' ? ' fromhand' : ''}`}><div className="dragshrink"><Card card={view} suppressPop onBoard={card?.source === 'board'} /></div></div>}
       </div>
       <div className="ghostmover" ref={moverRef} style={{ opacity: visible && !aimOn && !handOff ? 1 : 0 }}>
         <img decoding="sync" className={fist ? 'ghostfist' : 'vsspec-cursor-open'} src={fist ? FIST_SRC : OPEN_SRC} alt="" draggable={false} />

@@ -18716,4 +18716,32 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '500 games 100, 185, 288, 382 and 462.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
+  {
+    id: 'R-TIER-BADGE-BOARD-01',
+    title: 'A minion shown as part of a board never shows its tier badge',
+    statement:
+      'The tier badge belongs to a card shown on its own: a Shop offer, a card in hand, a Discover or Choose One option, the '
+      + 'Compendium, an inspect or hover preview. A minion shown as part of a board never shows it: the player\x27s own board in '
+      + 'the Shop, both boards in combat, a board minion while it is being dragged, and every other view of a board (scouting an '
+      + 'opponent, a saved team, a ladder entry, a replay, the boards on an end screen). Hiding the badge moves nothing else: '
+      + 'anything that is placed by the badge (the end-of-combat damage formation, the quest emblem) stands where the badge would be.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'these tier badges do not need to show when the unit is played on the board, for both shop and combat phase' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked whether scouting, saved teams, ladder entries, the Versus player card and replays should show the badge)', quote: 'Hide it there too (Recommended)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx (the onBoard prop renders span.tierbadge.tierseat in place of the badge image); packages/ui/src/styles.css (.card.compact .tierbadge.tierseat, visibility: hidden, the shield\x27s box); the board callers in Recruit.tsx, Unit.tsx, StoredTeam.tsx, LadderBits.tsx, EndScreen.tsx, gauntlet/GauntletEndScreen.tsx, replay/ReplayDragGhost.tsx, versus/SpectatorCursor.tsx, guides/ and stageBuilder/' },
+    ],
+    example:
+      'A Tier 5 minion in the Shop row shows a shield with a 5 on top of its frame. Bought and played, it shows no shield on the '
+      + 'board, in the Shop or in the fight. At the end of the fight its damage still flies from the top of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. A board card renders an empty, '
+      + 'unpainted element with the badge\x27s size on the badge\x27s seat, so the damage formation, the quest emblem and the '
+      + 'tier FX anchor keep their place with no second way of finding it. Built without a ruling: (1) the guide and stage '
+      + 'builder boards hide the badge as boards do; (2) a replay or spectator drag ghost hides it only when the drag starts on '
+      + 'the board (a sell or a reorder), not for a buy or a play. PARTIAL pin: the test pins the element a board card renders '
+      + 'and that each board view passes the flag (a source check for the views that are not rendered under test), not a pixel check.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

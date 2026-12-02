@@ -3223,6 +3223,16 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto; max-width: none;
   z-index: 7;
 }
+/* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
+   when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
+   empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on
+   screen, so the FX that anchor to `.tierbadge` (the end-of-combat damage formation, the quest emblem) stand exactly
+   where the badge would be, with no second way of finding that spot. */
+.card.compact .tierbadge.tierseat {
+  visibility: hidden; pointer-events: none;
+  background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138;
+}
 /* circular, gold-set attack / health badges in the arch's bottom corners (relative to .archbox) */
 /* Border + ring track the badge size (were fixed 3px/2px — on a ~16px phone-scale badge that read as a huge
    goofy outline, owner's mobile test). Ratios = the tuned px at the desktop badge (~141px --ccw). */

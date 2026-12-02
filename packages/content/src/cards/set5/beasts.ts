@@ -107,7 +107,7 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
   },
   {
-    // Equip minion: Call of the Wild (1 Gold): a Discover of exactly Tier 6 Beasts, whatever your Shop tier.
+    // Equip minion: Call of the Wild (3 Gold; planner balance 2026-12-01, was 1): a Discover of exactly Tier 6 Beasts, whatever your Shop tier.
     id: 'b2_beastmaster',
     name: 'Beastmaster',
     tribe: 'beast',
@@ -116,8 +116,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 7,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'call_of_the_wild' } }],
-    text: '**Equip Call of the Wild (1):** **Discover** a **Tier 6 Beast**.',
-    goldenText: '**Equip Call of the Wild (1):** **Discover 2 Tier 6 Beasts**.',
+    text: '**Equip Call of the Wild (3):** **Discover** a **Tier 6 Beast**.',
+    goldenText: '**Equip Call of the Wild (3):** **Discover 2 Tier 6 Beasts**.',
   },
   {
     // QUEST: Rally triggers on your side, every fire, Shop and combat. Reward: it becomes Kong (an evolve: the body,

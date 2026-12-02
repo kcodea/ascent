@@ -1595,7 +1595,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const pool = ctx.living(self.side).filter((m) => m !== self && !m.dead && (!tribe || bodyIsTribe(m, tribe, ctx.getCard(m.cardId))));
     conduitCasting = true;
     try {
-      for (let c = 0; c < mul(self) && pool.length > 0; c++) playRubyOn(ctx, self, pool.splice(ctx.rng.int(pool.length), 1)[0]!, 1);
+      // `targets` other friendly bodies (planner balance 2026-12-01: 2), each cast `mul(self)` Rubies (Gilded: 2 each).
+      // Without `targets` (an older def) it is the old shape: one Ruby on `mul(self)` different bodies.
+      const targets = params.targets === undefined ? mul(self) : Math.max(0, num(params.targets, 1));
+      const per = params.targets === undefined ? 1 : mul(self);
+      for (let c = 0; c < targets && pool.length > 0; c++) playRubyOn(ctx, self, pool.splice(ctx.rng.int(pool.length), 1)[0]!, per);
     } finally { conduitCasting = false; }
   },
 

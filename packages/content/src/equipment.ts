@@ -751,7 +751,7 @@ export const CALL_OF_THE_WILD: EquipmentDefinition = {
   name: 'Call of the Wild',
   text: '**Discover** a **Tier 6 Beast**.',
   goldenText: '**Discover 2 Tier 6 Beasts**.',
-  baseCost: 1,
+  baseCost: 3, // planner balance 2026-12-01 (was 1)
   targetMode: 'none',
   effectId: 'battlecryDiscoverMinion',
   params: { tribe: 'beast', tier: 6 },

@@ -20,8 +20,10 @@ import type { RunState } from '../state';
 const ctx = (round: number) => ({ seatId: 'p1', round, scoutedOpponent: null });
 
 describe('Versus pool: attack-first is out (R-VERSUS-POOL-01)', () => {
-  it('Pre-emptive Assault is in the ordinary set 1 pool but never in a Versus run\'s pool or spell draws', () => {
-    expect(poolFor('set1').spells.some((c) => c.id === 'preemptive')).toBe(true);
+  it('Pre-emptive Assault is never in a Versus run\'s pool or spell draws', () => {
+    // Archived from every pool (planner balance 2026-12-01), so the ordinary set 1 pool no longer has it either; the
+    // Versus exclusion stays pinned in case it is ever restored.
+    expect(poolFor('set1').spells.some((c) => c.id === 'preemptive')).toBe(false);
     const run = createVersusRun(7, 'warden', 'set1');
     expect(poolOf(run).all.some((c) => c.id === 'preemptive')).toBe(false);
     expect(runSpells(run).some((c) => c.id === 'preemptive')).toBe(false);

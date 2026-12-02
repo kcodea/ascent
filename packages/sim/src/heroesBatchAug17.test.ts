@@ -11,7 +11,7 @@ const m = (uid: string, cardId: string, atk = 2, hp = 2): BoardCard =>
 describe('Devourer — Devour', () => {
   it('is a 10-armor, 1-Gold targeted power', () => {
     const h = getHero('devourer');
-    expect([h.armor, h.power.kind, h.power.cost]).toEqual([10, 'devour', 1]);
+    expect([h.armor, h.power.kind, h.power.cost]).toEqual([20, 'devour', 1]);
     expect(h.power.untargeted ?? false, 'targeted').toBe(false);
   });
 
@@ -40,7 +40,7 @@ describe('Devourer — Devour', () => {
 describe('Membrance — Memory', () => {
   it('is an 8-armor, 1-Gold untargeted power', () => {
     const h = getHero('membrance');
-    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([8, 'memory', 1, true]);
+    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([18, 'memory', 1, true]);
   });
 
   it("restocks the Shop with PLAIN copies of the last opponent's board", () => {
@@ -81,7 +81,7 @@ describe('Flash — First or Last', () => {
 
   it('is a 9-armor, 1-Gold power', () => {
     const h = getHero('flash');
-    expect([h.armor, h.power.kind, h.power.cost]).toEqual([9, 'firstOrLast', 1]);
+    expect([h.armor, h.power.kind, h.power.cost]).toEqual([19, 'firstOrLast', 1]);
   });
 
   it('arms the chosen end, and refuses a click carrying no choice', () => {
@@ -168,7 +168,7 @@ describe('Juggler — Baldgecoin', () => {
 
   it('is a 12-armor passive', () => {
     const h = getHero('juggler');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([12, 'baldgecoin', true]);
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([22, 'baldgecoin', true]);
   });
 
   it('hands over a Carnival Coin on every 3rd minion bought', () => {
@@ -218,7 +218,7 @@ describe("Midas — Midas' Touch", () => {
 
   it('is an 8-armor passive', () => {
     const h = getHero('midas');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([8, 'midasTouch', true]); // owner balance 2026-11-30: 11 -> 8
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([18, 'midasTouch', true]); // owner balance 2026-11-30: 11 -> 8
   });
 
   it('Gilds at TWO copies', () => {

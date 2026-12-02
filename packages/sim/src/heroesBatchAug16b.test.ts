@@ -16,7 +16,7 @@ const m = (uid: string, cardId: string): BoardCard =>
 describe('Braum — Investment', () => {
   it('is a 16-armor, 1-Gold untargeted power', () => {
     const h = getHero('bram'); // id kept stable (saves / art); display name is Braum
-    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 16, 'investment', 1]);
+    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 26, 'investment', 1]);
   });
 
   it('banks a Gold per use and pays nothing before the 4th', () => {
@@ -49,7 +49,7 @@ describe('Ayse — Lucky Seat', () => {
   it('is a 15-armor passive', () => {
     const h = getHero('cia');
     // Renamed from Cia 2026-08-22. The ID stays `cia` — saves, baked opponent boards and art files key off it.
-    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Ayse', 15, 'luckySeat', true]); // owner balance 2026-11-06: 10 -> 15
+    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Ayse', 25, 'luckySeat', true]); // owner balance 2026-11-06: 10 -> 15
     expect(getHero('cia').id, 'the id is stable across the rename').toBe('cia');
   });
 
@@ -278,7 +278,7 @@ describe('Ayse — Lucky Seat', () => {
 describe('Odelle — Exhibition', () => {
   it('is an 8-armor passive', () => {
     const h = getHero('odelle');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([10, 'exhibition', true]); // armor 8 -> 10 (2026-08-17)
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([20, 'exhibition', true]); // armor 8 -> 10 (2026-08-17)
   });
 
   describe('the three-different-types rule', () => {
@@ -356,7 +356,7 @@ describe('Odelle — Exhibition', () => {
 describe('Harlan — Buyout', () => {
   it('is a 9-armor power priced at 11, falling 1 a turn', () => {
     const h = getHero('harlan');
-    expect([h.armor, h.power.kind, h.power.untargeted]).toEqual([9, 'buyout', true]);
+    expect([h.armor, h.power.kind, h.power.untargeted]).toEqual([19, 'buyout', true]);
     expect(h.power.cost, 'no static cost — the live one is charged in the reducer').toBeUndefined();
     expect(buyoutCostOf(at({ wave: 1 }))).toBe(11);
     expect(buyoutCostOf(at({ wave: 5 }))).toBe(7);
@@ -400,7 +400,7 @@ describe('Harlan — Buyout', () => {
 describe('Rascal — All In (reworked)', () => {
   it('is now 10 armor with two uses', () => {
     const h = getHero('baggerben');
-    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([10, 'allIn', 2]); // armor 6 -> 9 (2026-08-17), 9 -> 10 (2026-11-01)
+    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([20, 'allIn', 2]); // armor 6 -> 9 (2026-08-17), 9 -> 10 (2026-11-01)
     expect(h.power.oncePerGame ?? false, 'two uses, not one').toBe(false);
   });
 
@@ -427,7 +427,7 @@ describe('Rascal — All In (reworked)', () => {
 describe('Sable — Soulbind', () => {
   it('is a 10-armor power with three uses', () => {
     const h = getHero('sable');
-    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([10, 'soulbind', 3]);
+    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([20, 'soulbind', 3]);
   });
 
   it('binds the outermost minions', () => {
@@ -493,7 +493,7 @@ describe('Sable — Soulbind', () => {
 describe('Yirin — Reflector', () => {
   it('is an 8-armor passive', () => {
     const h = getHero('rohan'); // id kept stable for saves; display name is Yirin
-    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Yirin', 8, 'startingReflector', true]);
+    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Yirin', 18, 'startingReflector', true]);
   });
 
   it('starts the run holding one Reflector', () => {

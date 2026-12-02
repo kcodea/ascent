@@ -19,8 +19,9 @@ export const SET2_SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 3,
-    effects: [{ on: 'cast', do: 'buffOnePerTribe', params: { attack: 4, health: 4 } }],
-    text: 'Give a minion of each type **+4/+4**.',
+    // Planner balance 2026-12-01: spell power counts TWICE on each grant (`spellPowerMult`, R-SPELLPOWER-MULT-01).
+    effects: [{ on: 'cast', do: 'buffOnePerTribe', params: { attack: 4, health: 4, spellPowerMult: 2 } }],
+    text: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.',
   },
   {
     // Ruby Shipment — cast: mint 2 RANDOM Rubies into your hand (owner Ruby batch 2026-09-24: cost 1 → 2, "Get 2

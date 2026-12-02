@@ -1,4 +1,4 @@
-import { roundLossCap } from '../reducer';
+import { roundLossCap, seatsAliveOf } from '../reducer';
 import { boardIntel, driverFor, playerOpponent, seatScoutIntel, type LobbySeatState, type RunLobby, type SeatIntel } from './runLobby';
 
 /**
@@ -71,7 +71,7 @@ export function lobbyRailView(
   });
   return {
     round: lobby.round,
-    lossCap: roundLossCap(lobby.rules, lobby.round),
+    lossCap: roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)),
     left: lobby.seats.filter((s) => s.alive).length,
     rows,
     opponent,

@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
+      },
+      {
+        category: 'Systems',
         text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
       },
       {

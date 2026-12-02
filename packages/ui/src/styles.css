@@ -417,7 +417,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
   width: calc(var(--_board-w) * var(--hm-w, 0.40));
-  --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0045)));
+  --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0038)));
   top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6405) - var(--_hm-h) / 2);
   height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
@@ -447,7 +447,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    notches, like the empty slots. Static. */
 .handmeter .hm-half {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
-  --_tw: calc(var(--_hm-h) * 1.9); --_th: calc(var(--_hm-h) * 1.2); --_tgap: calc(var(--_hm-h) * -0.35);
+  --_tw: calc(var(--_hm-h) * 2.25); --_th: calc(var(--_hm-h) * 1.42); --_tgap: calc(var(--_hm-h) * -0.41);
   /* The lit lower lip, on the parent so the triangles' clip-path does not cut it off. */
   filter: drop-shadow(0 1px 0 rgb(255 226 160 / 0.45));
 }

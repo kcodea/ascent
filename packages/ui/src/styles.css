@@ -3266,20 +3266,20 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto;
   pointer-events: none; z-index: 6;
   --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255); --ta-mote: rgb(214 228 255);
-  --ta-lo: 0.3; --ta-hi: 0.5; --ta-breath: 3.5s; --ta-reach: -55%; --ta-mo: 0.5;
+  --ta-lo: 0.3; --ta-hi: 0.5; --ta-breath: 3.5s; --ta-reach: -32%; --ta-mo: 0.5;
 }
 .card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
-.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -75%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -44%; --ta-mo: 0.6; }
 .card.compact .tierbadge.tieraura[data-tier="7"] {
   --ta-body: rgb(46 242 219); --ta-core: rgb(255 255 255); --ta-mote: rgb(138 245 255);
-  --ta-lo: 0.72; --ta-hi: 1; --ta-breath: 2.3s; --ta-reach: -95%; --ta-mo: 0.9;
+  --ta-lo: 0.72; --ta-hi: 1; --ta-breath: 2.3s; --ta-reach: -54%; --ta-mo: 0.9;
 }
 [data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
 .tieraura > i { position: absolute; display: block; pointer-events: none; }
 .tieraura .ta-glow, .tieraura .ta-boost {
   inset: var(--ta-reach); border-radius: 50%;
-  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 85%, transparent) 22%,
-    color-mix(in srgb, var(--ta-body) 42%, transparent) 46%, color-mix(in srgb, var(--ta-body) 14%, transparent) 70%, transparent 100%);
+  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 80%, transparent) 16%,
+    color-mix(in srgb, var(--ta-body) 36%, transparent) 34%, color-mix(in srgb, var(--ta-body) 10%, transparent) 52%, transparent 68%); /* fades early (owner 2026-12-02: "fade earlier") */
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
@@ -3289,17 +3289,17 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 @keyframes tieraura-breathe { 0%, 100% { opacity: var(--ta-lo); } 50% { opacity: var(--ta-hi); } }
 /* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a slow-turning prismatic ring of light. */
 .tieraura .ta-prism {
-  inset: -80%; border-radius: 50%;
+  inset: -44%; border-radius: 50%;
   background: conic-gradient(from 0deg, #8af5ff, #c9b8ff, #ff7ae0, #c9b8ff, #8af5ff, #ff7ae0, #8af5ff);
-  -webkit-mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
-  mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
-  opacity: 1; will-change: transform; /* 0.55 -> 1 with the x2 pass (owner 2026-12-02) */
+  -webkit-mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
+  mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
+  opacity: 0.7; will-change: transform; /* 0.55 -> 1 (x2 pass) -> 0.7 (owner 2026-12-02: "too bright") */
   animation: tieraura-spin 11s linear infinite;
 }
 @keyframes tieraura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 /* A MOTE: the pack's fleck (white core, soft falloff), rising out of the shield's lower half over ~1.2 shield heights. */
 .tieraura .ta-mote {
-  left: var(--x); top: 62%; width: calc(var(--ccw) * 0.032); aspect-ratio: 1; margin-left: calc(var(--ccw) * -0.016);
+  left: var(--x); top: 62%; width: calc(var(--ccw) * 0.037); aspect-ratio: 1; margin-left: calc(var(--ccw) * -0.0185);
   border-radius: 50%; opacity: 0;
   background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--ta-mote) 95%, transparent) 16%,
     color-mix(in srgb, var(--ta-mote) 30%, transparent) 40%, transparent 100%);
@@ -3310,11 +3310,13 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .tieraura .ta-mote.c2 { --ta-mote: #ff7ae0; }
 @keyframes tieraura-rise {
   0% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(calc(var(--ccw) * 0.012), calc(var(--ccw) * -0.09)) scale(0.92); }
-  50% { transform: translate(calc(var(--ccw) * -0.01), calc(var(--ccw) * -0.18)) scale(0.8); }
-  75% { transform: translate(calc(var(--ccw) * 0.014), calc(var(--ccw) * -0.27)) scale(0.64); }
-  100% { transform: translate(0, calc(var(--ccw) * -0.36)) scale(0.45); }
+  20% { transform: translate(calc(var(--ccw) * 0.03), calc(var(--ccw) * -0.11)) scale(0.95); }
+  40% { transform: translate(calc(var(--ccw) * -0.028), calc(var(--ccw) * -0.23)) scale(0.85); }
+  60% { transform: translate(calc(var(--ccw) * 0.032), calc(var(--ccw) * -0.35)) scale(0.72); }
+  80% { transform: translate(calc(var(--ccw) * -0.022), calc(var(--ccw) * -0.47)) scale(0.58); }
+  100% { transform: translate(calc(var(--ccw) * 0.01), calc(var(--ccw) * -0.58)) scale(0.45); }
 }
+
 @keyframes tieraura-twinkle {
   0% { opacity: 0; }
   14% { opacity: var(--ta-mo); }

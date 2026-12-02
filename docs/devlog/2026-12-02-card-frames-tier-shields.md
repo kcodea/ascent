@@ -77,7 +77,12 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   Silver / gold colours from the pack's common / legendary aura, Tier 7 from the Ancient palette with an 11 s turning conic
   ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7. Then x2 (owner: "amplify
   the glow effects by 100% on tiers 5 6 7"): a second, additive (plus-lighter) copy of the glow, `.ta-boost`, and the
-  Tier 7 prism at full opacity (was 0.55). The motes are unchanged.
+  Tier 7 prism at full opacity (was 0.55). Then (owner: "i want the motes from t6 to be constantly streaming", "more motes
+  and SLIGHTLY increase their size", "this is too bright, lets reduce the size a bit and have it fade earlier. we need
+  more motion with the motes"): `streamMotes` gives 12 (Tier 6) / 16 (Tier 7) motes with negative delays spread evenly
+  through the cycle, so the stream is already running when a card appears; motes 0.032 -> 0.037 card widths, rising
+  0.58 (was 0.36) with a wider sway over ~3 s (was ~4); the glow's gradient ends at 68% (was 100%) and its reach is
+  -32/-44/-54% (was -55/-75/-95%); the prism is smaller (inset -44%) at 0.7.
 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
   `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).

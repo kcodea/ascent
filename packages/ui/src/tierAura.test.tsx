@@ -66,6 +66,25 @@ describe('the tier aura', () => {
     }
   });
 
+  // owner 2026-12-02: "i want the motes from t6 to be constantly streaming". Every mote starts mid-flight (a delay of
+  // zero or less), and their starts are spread through the cycle so one is always rising.
+  it('the motes stream from the moment the card appears, with no gap in the cycle', () => {
+    for (const tier of [6, 7]) {
+      m = mount(<Card card={view({ tier })} />);
+      const motes = q('.tieraura .ta-mote') as HTMLElement[];
+      expect(motes.length, `tier ${tier}`).toBeGreaterThanOrEqual(8);
+      const phases = motes.map((el) => {
+        const d = parseFloat(el.style.getPropertyValue('--d')), t = parseFloat(el.style.getPropertyValue('--t'));
+        expect(d, `tier ${tier} delay`).toBeLessThanOrEqual(0);
+        return ((-d / t) % 1 + 1) % 1;
+      }).sort((a, b) => a - b);
+      // the largest gap between consecutive phases (wrapping) is under a quarter of the cycle
+      const gaps = phases.map((p, i) => (i + 1 < phases.length ? phases[i + 1]! : phases[0]! + 1) - p);
+      expect(Math.max(...gaps), `tier ${tier}`).toBeLessThan(0.25);
+      m.unmount(); m = null;
+    }
+  });
+
   it('never on a board', () => {
     m = mount(<Card card={view({ tier: 7 })} onBoard />);
     expect(q('.tieraura')).toHaveLength(0);

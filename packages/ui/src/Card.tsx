@@ -498,16 +498,19 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
  * up; Tier 7 is brighter, prismatic in the Ancient colours, with more motes. Static markup: every mote's lane, delay
  * and pace is fixed here (not random), and the stylesheet animates transform / opacity only (styles.css "TIER AURA").
  */
+/** A constant stream (owner 2026-12-02: "i want the motes from t6 to be constantly streaming", "i want more motes"):
+ *  `n` motes whose starts are spread evenly through the cycle (mote i is already i/n of the way through it when the card
+ *  appears, via a NEGATIVE delay), each in its own lane, at a pace within `t` ± 0.4 s. Deterministic, so every card of a
+ *  tier streams the same way. */
+const LANES = [30, 64, 46, 18, 76, 54, 26, 70, 40, 84, 12, 58, 34, 80, 48, 22];
+const streamMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number }[] =>
+  Array.from({ length: n }, (_, i) => {
+    const pace = Math.round((t + 0.4 * Math.sin(i * 2.4)) * 100) / 100;
+    return { x: LANES[i % LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: i % colours };
+  });
 const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number }[]> = {
-  6: [
-    { x: 30, d: 0, t: 3.6, c: 0 }, { x: 64, d: 1.3, t: 4.1, c: 0 }, { x: 46, d: 2.4, t: 3.8, c: 0 },
-    { x: 22, d: 3.1, t: 4.4, c: 0 }, { x: 74, d: 0.6, t: 3.9, c: 0 },
-  ],
-  7: [
-    { x: 28, d: 0, t: 3.1, c: 0 }, { x: 62, d: 0.7, t: 3.5, c: 1 }, { x: 44, d: 1.5, t: 3.3, c: 2 },
-    { x: 18, d: 2.2, t: 3.7, c: 1 }, { x: 78, d: 0.3, t: 3.2, c: 0 }, { x: 52, d: 2.8, t: 3.6, c: 2 },
-    { x: 36, d: 1.1, t: 3.9, c: 1 }, { x: 70, d: 1.9, t: 3.4, c: 0 }, { x: 10, d: 2.6, t: 3.8, c: 2 },
-  ],
+  6: streamMotes(12, 3.0, 1),
+  7: streamMotes(16, 2.8, 3),
 };
 const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden: boolean }) {
   return (

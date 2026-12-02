@@ -6,9 +6,10 @@ import { bandLabel, type CupBandView, type CupStandings } from '@game/progressio
 let rangeFmt: Intl.DateTimeFormat | null = null;
 let dayTimeFmt: Intl.DateTimeFormat | null = null;
 
-/** "Dec 1 to Dec 7": the week's first and last day, in the player's own clock. */
+/** "Dec 1 to Dec 7": the week's first and last day on the Cup's own clock (Eastern, the zone the week is defined in), so
+ *  a player in another zone never sees the Monday close as "Dec 8". */
 export function weekRangeText(startsAt: number, endsAt: number): string {
-  rangeFmt ??= new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  rangeFmt ??= new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
   // The close is the midnight after the last day: the last day is one minute earlier.
   return `${rangeFmt.format(new Date(startsAt))} to ${rangeFmt.format(new Date(endsAt - 60_000))}`;
 }

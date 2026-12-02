@@ -29,7 +29,7 @@ export async function fetchCupStandings(): Promise<CupStandings | null> {
   if (!c) return null;
   try {
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), TIMEOUT_MS));
-    const res = await Promise.race([Promise.resolve(c.rpc('aether_cup_standings', { p_week: null, p_limit: ROWS })), timeout]);
+    const res = await Promise.race([Promise.resolve(c.rpc('aether_cup_standings', { p_week: null, p_limit: ROWS })), timeout]); // rows: the RPC returns at most p_limit (ROWS = 100) rows plus the caller's own
     if (!res || res.error) return null;
     return parseCupStandings(res.data);
   } catch {

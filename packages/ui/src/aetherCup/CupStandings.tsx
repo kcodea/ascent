@@ -62,9 +62,9 @@ const Row = memo(function Row({ r, mine, showOpp, i, rowRef }: { r: CupStandingR
   return (
     <div role="row" ref={rowRef} className={`cupb-row${podium}${mine ? ' me' : ''}`} data-rank={r.rank} style={i < 12 ? { animationDelay: `${i * 16}ms` } : undefined}
       aria-label={`Rank ${r.rank}. ${handle}. ${r.points} points, ${r.games} games`}>
-      {art && <img className="cupb-art" src={art} alt="" draggable={false} decoding="async" loading="lazy" />}
+      {art && <img className="cupb-art" src={art} alt="" draggable={false} decoding="sync" loading="lazy" />}
       <span className="cupb-place">{r.rank}</span>
-      <span className="cupb-face">{art && <img src={art} alt="" draggable={false} decoding="async" loading="lazy" />}</span>
+      <span className="cupb-face">{art && <img src={art} alt="" draggable={false} decoding="sync" loading="lazy" />}</span>
       <span className="cupb-who">
         <span className="cupb-name">{shown(handle)}</span>
         <TitleBadge id={mine || showOpp ? r.titleId : null} className="cupb-rowtitle" />
@@ -176,7 +176,7 @@ export function CupStandings({ myId, showOpp }: { myId: string | null; showOpp: 
               <button type="button" className={`cupb-pin${myBand ? ` b-${myBand.id}` : ''}`} onClick={meShown ? toMe : undefined} disabled={!meShown}
                 aria-label={meShown ? `You are rank ${s.me.rank} with ${s.me.points} points. Jump to your row` : `You are rank ${s.me.rank} with ${s.me.points} points`}>
                 <span className="cupb-place">{s.me.rank}</span>
-                <span className="cupb-face">{myArt && <img src={myArt} alt="" draggable={false} decoding="async" />}</span>
+                <span className="cupb-face">{myArt && <img src={myArt} alt="" draggable={false} decoding="sync" />}</span>
                 <span className="cupb-pinwho">
                   <span className="cupb-pinyou">You</span>
                   {myBand && <span className="cupb-pinband"><span className="cupb-tagname">{myBand.label}</span><span className="cup-prize"><AetherIcon />{aetherText(myBand.aether)}</span></span>}

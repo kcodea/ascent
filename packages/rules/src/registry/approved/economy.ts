@@ -397,6 +397,21 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/koboldBalance1013.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {
+    id: 'R-BALANCE-1202-02',
+    title: 'Conductor (2026-12-02): the Shout gives adjacent minions +2/+2 (was +3/+3)',
+    statement: 'Conductor\x27s Shout gives its adjacent minions +2/+2 plus the run-wide Conductor improvement (Gilded doubles the grant: +4/+4 '
+      + 'at zero). Every trigger still improves all Conductors by +3/+3 this game; that step is unchanged.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (read as the adjacent grant; the improve step stays +3/+3)', quote: "reduce conductor's buff to 2/2 from 3/3" },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/neutral.ts (n2_conductor battlecryConductorAdjacent attack/health 2)' },
+    ],
+    contentIds: ['n2_conductor'],
+    currentBehaviour: 'Conforms since 2026-12-02 (was +3/+3, Gilded +6/+6).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-BALANCE-1125-01',
     title: 'The 2026-11-25 stat changes: Demon Horse, Contract Butcher, Gasket, Raven',
     statement: 'Demon Horse is a 4/5, Contract Butcher a 3/2, Gasket a 6/3 and Raven a 3/4. Tiers and text are unchanged.',

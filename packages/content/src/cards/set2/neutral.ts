@@ -62,9 +62,11 @@ export const SET2_NEUTRAL: CardDef[] = [
     attack: 2,
     health: 4,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 3, health: 3, step: 3 } }], // 2026-10-24: run-wide, +3/+3 per trigger
-    text: '**Shout:** give adjacent minions **+3/+3**. Improve all Conductors by **+3/+3** this game.',
-    goldenText: '**Shout:** give adjacent minions **+6/+6**. Improve all Conductors by **+3/+3** this game.',
+    // Owner balance 2026-12-02 ("reduce conductor's buff to 2/2 from 3/3"): the adjacent grant +3/+3 -> +2/+2 (Gilded
+    // +4/+4); the run-wide improve step stays +3/+3.
+    effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 2, health: 2, step: 3 } }], // 2026-10-24: run-wide, +3/+3 per trigger
+    text: '**Shout:** give adjacent minions **+2/+2**. Improve all Conductors by **+3/+3** this game.',
+    goldenText: '**Shout:** give adjacent minions **+4/+4**. Improve all Conductors by **+3/+3** this game.',
   },
   {
     // Echo: its death hands Ward to two survivors — a body that trades early and leaves the line tougher than

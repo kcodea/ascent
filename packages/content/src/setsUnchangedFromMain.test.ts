@@ -36,6 +36,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   k_candleconduit: 'Candle Conduit: 8/7, Rubies on 2 Kobolds (Gilded 2 each)',
   dw_brisbane: 'High King Mykel: every 5 Shop spells',
   greatpot: 'Great Pot: double spell power',
+  // Owner balance 2026-12-02:
+  n2_conductor: 'Conductor: Shout gives adjacent minions +2/+2',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

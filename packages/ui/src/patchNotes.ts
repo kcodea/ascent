@@ -59,6 +59,11 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-02',
     changes: [
       {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2, down from +3/+3.',
+        details: ['Gilded gives +4/+4. Each Shout still improves all Conductors by +3/+3.'],
+      },
+      {
         category: 'Systems',
         text: 'Players knocked out in the same round now share the better placement.',
         details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],

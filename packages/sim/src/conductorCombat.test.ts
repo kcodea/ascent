@@ -30,37 +30,37 @@ const recruit = (over: Partial<RunState>): RunState => ({ ...createRun(1), phase
 const ALLEY = CARD_INDEX['alley']!;
 
 describe('Conductor: every trigger improves EVERY Conductor by +3/+3 (run-wide)', () => {
-  it('play 1 grants +3/+3, play 2 (another copy) grants +6/+6, a re-trigger grants +9/+9 and steps again', () => {
+  it('play 1 grants +2/+2, play 2 (another copy) grants +5/+5, a re-trigger grants +8/+8 and steps again', () => {
     let s = recruit({
       board: [card('a', 'alley'), card('b', 'alley')],
       hand: [card('c1', 'n2_conductor'), card('c2', 'n2_conductor')],
     });
     s = reduce(s, { type: 'play', uid: 'c1', toIndex: 1 });
-    expect(s.board.map((c) => [c.attack, c.health])).toEqual([[ALLEY.attack + 3, ALLEY.health + 3], [2, 4], [ALLEY.attack + 3, ALLEY.health + 3]]);
+    expect(s.board.map((c) => [c.attack, c.health])).toEqual([[ALLEY.attack + 2, ALLEY.health + 2], [2, 4], [ALLEY.attack + 2, ALLEY.health + 2]]);
     expect(s.conductorBuff, 'the run-wide improvement stepped by +3').toBe(3);
     expect(s.board[1]!.summonBonus ?? 0, 'nothing per-copy is written any more').toBe(0);
     // The SECOND copy (found later, still in hand) already grants the improved value: +6/+6 to its one neighbour.
     s = reduce(s, { type: 'play', uid: 'c2', toIndex: 0 });
-    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([ALLEY.attack + 3 + 6, ALLEY.health + 3 + 6]);
+    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([ALLEY.attack + 2 + 5, ALLEY.health + 2 + 5]);
     expect(s.conductorBuff).toBe(6);
     // A RE-TRIGGER of the first copy (Moira / Ryme / Dawnclaw / hero power: `replayBattlecry`) pays +9/+9 and steps.
     const c1 = s.board.find((c) => c.uid === 'c1')!;
     replayBattlecry(s, c1);
     expect(s.conductorBuff, '"it improves by +3/+3 each trigger of the shout"').toBe(9);
     const right = s.board.find((c) => c.uid === 'b')!;
-    expect([right.attack, right.health]).toEqual([ALLEY.attack + 3 + 9, ALLEY.health + 3 + 9]);
+    expect([right.attack, right.health]).toEqual([ALLEY.attack + 2 + 8, ALLEY.health + 2 + 8]);
   });
 
   it('a Conductor still in the SHOP prints the improved grant', () => {
     let s = recruit({ board: [card('a', 'alley')], hand: [card('c', 'n2_conductor')] });
     s = reduce(s, { type: 'play', uid: 'c', toIndex: 1 });
-    expect(conductorText('n2_conductor', false, s.conductorBuff ?? 0)).toContain('{{+6/+6}}');
+    expect(conductorText('n2_conductor', false, s.conductorBuff ?? 0)).toContain('{{+5/+5}}');
   });
 
   it('gilded doubles the applied grant, not the step', () => {
     let s = recruit({ board: [card('a', 'alley')], hand: [card('g', 'n2_conductor', { golden: true, attack: 4, health: 8 })], conductorBuff: 3 });
     s = reduce(s, { type: 'play', uid: 'g', toIndex: 1 });
-    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([ALLEY.attack + 12, ALLEY.health + 12]); // (3 + 3) x 2
+    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([ALLEY.attack + 10, ALLEY.health + 10]); // (2 + 3) x 2
     expect(s.conductorBuff, 'the step is +3 gilded or not').toBe(6);
   });
 
@@ -73,20 +73,20 @@ describe('Conductor: every trigger improves EVERY Conductor by +3/+3 (run-wide)'
   it('a legacy per-copy accrual (the 2026-09-23 design) still pays on top', () => {
     const s = recruit({ board: [card('a', 'alley'), card('c', 'n2_conductor', { summonBonus: 2 })], conductorBuff: 3 });
     replayBattlecry(s, s.board[1]!);
-    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([ALLEY.attack + 8, ALLEY.health + 8]);
+    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([ALLEY.attack + 7, ALLEY.health + 7]); // 2 + N 3 + accrual 2
     expect(s.conductorBuff).toBe(6);
   });
 });
 
 describe('Conductor in combat: the grant is combat-only, the improvement is permanent', () => {
-  it("a Parting Cry re-fire pays (3 + the side's N), and the step rides the carry-back", () => {
+  it("a Parting Cry re-fire pays (2 + the side's N), and the step rides the carry-back", () => {
     const r = simulate(
       [bm('dw_orin', 'L', 4, 99), bm('n2_conductor', 'C', 1, 1, { partingCry: true }), bm('dw_orin', 'R', 4, 99)],
       [bm('sandbag', 'B', 6, 30)],
       makeRng(5), CARD_INDEX,
       combatSide({ tier: 4, conductorBuff: 6 }), combatSide({ tier: 6 }),
     );
-    expect(buffs(r.events).filter((b) => b.attack === 9 && b.health === 9).length, 'both live neighbours get +9/+9').toBe(2);
+    expect(buffs(r.events).filter((b) => b.attack === 8 && b.health === 8).length, 'both live neighbours get +8/+8').toBe(2);
     expect(r.playerShoutCarry?.conductorBuff, 'one trigger: +3 carried back').toBe(3);
     expect(r.events.some((e) => e.type === 'improve' && (e as { conductor?: number }).conductor === 3), 'logged for the live text').toBe(true);
   });
@@ -98,7 +98,7 @@ describe('Conductor in combat: the grant is combat-only, the improvement is perm
       makeRng(5), CARD_INDEX,
       combatSide({ tier: 6, conductorBuff: 30 }), combatSide({ tier: 4, conductorBuff: 3 }),
     );
-    expect(buffs(r.events).filter((b) => b.attack === 6 && b.health === 6).length, "the foe's N = 3: +6/+6").toBe(2);
+    expect(buffs(r.events).filter((b) => b.attack === 5 && b.health === 5).length, "the foe's N = 3: +5/+5").toBe(2);
     expect(r.playerShoutCarry?.conductorBuff ?? 0).toBe(0);
   });
 
@@ -134,15 +134,15 @@ describe('Conductor end to end: N combat triggers give +3/+3 x N in the next Sho
     expect(settled.conductorBuff, 'the improvement is permanent: +3/+3 x 2').toBe(6);
     expect(settled.board.find((c) => c.uid === 'w')!.attack, 'the combat grant was combat-only').toBe(CARD_INDEX['whelpling']!.attack);
     // ...and a Conductor in the next Shop prints the improved grant.
-    expect(conductorText('n2_conductor', false, settled.conductorBuff ?? 0)).toContain('{{+9/+9}}');
+    expect(conductorText('n2_conductor', false, settled.conductorBuff ?? 0)).toContain('{{+8/+8}}');
   });
 });
 
 describe("Conductor's live text", () => {
   it('prints (base + run-wide improvement) x golden; the step is untouched unless Mastery', () => {
     expect(conductorText('n2_conductor', false, 0)).toBeNull();
-    expect(conductorText('n2_conductor', false, 3)).toBe('**Shout:** give adjacent minions **{{+6/+6}}**. Improve all Conductors by **+3/+3** this game.');
-    expect(conductorText('n2_conductor', true, 3), 'gilded doubles the applied grant').toContain('{{+12/+12}}');
+    expect(conductorText('n2_conductor', false, 3)).toBe('**Shout:** give adjacent minions **{{+5/+5}}**. Improve all Conductors by **+3/+3** this game.');
+    expect(conductorText('n2_conductor', true, 3), 'gilded doubles the applied grant').toContain('{{+10/+10}}');
     expect(conductorText('n2_conductor', false, 0, 2), 'Rune of Mastery doubles the printed step').toContain('{{+6/+6}}** this game');
   });
 });

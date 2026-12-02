@@ -15471,7 +15471,7 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .lp-tile.on .lp-tile-out { color: var(--ui-title); }
 .lp-tile .lp-chip-name { font-size: 14px; }
 .lp-tile .lp-chip-place { font-size: 13px; }
-/* Hover (or a tap: .tt-on) darkens the tile and prints "Mid Game Strength X" over "Run Strength Y" over it, in place of a tip bubble
+/* Hover (or a tap: .tt-on) darkens the tile and prints "Mid Game Strength X" over "Final Board Strength Y" over it, in place of a tip bubble
    (R-LOBBY-TILE-STRENGTH-01). The overlay's paint is static; only its opacity moves. The KO sword stays on top. */
 .lp-tile-strength { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: inherit; pointer-events: none;
   background: rgba(4, 8, 16, 0.74); opacity: 0; transition: opacity 0.12s ease;
@@ -15484,12 +15484,12 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .lp-tile-strength b { margin-left: 6px; font-weight: 900; font-size: 22px; color: var(--ui-title); }
 /* A run that ended before round 9 has no Mid Game Strength: the line is greyed out (owner 2026-12-01). */
 .lp-tile-strength .lp-ts-mid.none, .lp-tile-strength .lp-ts-mid.none b { color: rgba(244, 238, 226, 0.42); }
-/* Two named numbers (2026-11-20): Mid Game Strength (Relevant Strength until 2026-12-01) is the headline, Run Strength the smaller second. */
-.lp-tile-strength .lp-ts-run { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
-.lp-tile-strength .lp-ts-run b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
+/* Two named numbers (2026-11-20): Mid Game Strength is the headline, Final Board Strength the smaller second (Relevant and Run Strength until 2026-12-01). */
+.lp-tile-strength .lp-ts-final { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
+.lp-tile-strength .lp-ts-final b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { opacity: 1; }
 .lp-tile .lp-ko { z-index: 2; }
-/* The hovered tile's board blurs under its Mid Game and Run Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
+/* The hovered tile's board blurs under its Mid Game and Final Board Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
    darkening background?"). The blur is set only while the overlay shows, so the eight resting tiles pay nothing for it. */
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) { .gc-board-in { animation: none; } .lp-tile, .lp-tile:hover, .lp-tile:active { transform: none; transition: border-color 0.1s ease; } }

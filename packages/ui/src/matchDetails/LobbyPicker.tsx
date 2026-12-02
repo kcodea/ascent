@@ -23,7 +23,7 @@ import { RuneEmblem } from '../RuneEmblem';
 import { opponentSkins } from '../skins/skins';
 import { SeatPortrait } from './MatchScoreboard';
 import { SeatAncientBadge } from './SeatPower';
-import { MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, RUN_STRENGTH_LABEL, ordinalOf, seatStrengthParts, strengthLabel } from './matchDetailsText';
+import { FINAL_BOARD_STRENGTH_LABEL, MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, ordinalOf, seatStrengthParts, strengthLabel } from './matchDetailsText';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /** The seat's place as a real place: "1st" ... "8th", or "Still in" for a seat standing when your game ended whose
@@ -178,18 +178,18 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
               {seat.id === details.knockedOutBy && <span className="lp-ko" aria-hidden="true"><Icon name="sword" /></span>}
             </span>
             <MiniBoard minions={minions} />
-            {/* Hover darkens the tile and prints Mid Game Strength 90 over Run Strength 40 (two stacked lines) over it (owner 2026-11-03: the tip
-                bubble under the tile was unnecessary; two named numbers since 2026-11-20, Mid Game in place of Relevant since 2026-12-01). Mid Game is first and larger.
+            {/* Hover darkens the tile and prints Mid Game Strength 90 over Final Board Strength 40 (two stacked lines) over it (owner 2026-11-03: the tip
+                bubble under the tile was unnecessary; two named numbers since 2026-11-20, Mid Game and Final Board in place of Relevant and Run since 2026-12-01). Mid Game is first and larger.
                 A part the seat lacks is omitted; a seat with neither shows nothing. */}
             {(() => {
               const p = seatStrengthParts(seat);
-              if (p.mid === null && !p.midShort && p.run === null) return null;
+              if (p.mid === null && !p.midShort && p.final === null) return null;
               return (
                 <span className="lp-tile-strength" aria-hidden="true">
                   {p.mid !== null && <span className="lp-ts-mid">{MID_GAME_STRENGTH_LABEL} <b>{p.mid}</b></span>}
                   {/* A run that ended before round 9: the same line, greyed out, no number (owner 2026-12-01). */}
                   {p.midShort && <span className="lp-ts-mid none">{MID_GAME_STRENGTH_LABEL} <b>{MID_GAME_NONE_VALUE}</b></span>}
-                  {p.run !== null && <span className="lp-ts-run">{RUN_STRENGTH_LABEL} <b>{p.run}</b></span>}
+                  {p.final !== null && <span className="lp-ts-final">{FINAL_BOARD_STRENGTH_LABEL} <b>{p.final}</b></span>}
                 </span>
               );
             })()}

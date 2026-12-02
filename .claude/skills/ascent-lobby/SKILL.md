@@ -224,14 +224,16 @@ Spec: `docs/replay-v2-handoff.md`.
   `packages/ui/src/skins/` (it applies liveness, the target check and the opponent toggle); never read them in
   combat or matchmaking.
 
-- **Mid Game Strength (R-RESULTS-STRENGTH-MID-01, 2026-12-01)** is a count of fights, not a rank: each seat's boards
-  on rounds 7, 8 and 9 fight the 100 boards of the FIXED Mid Game set for their round once
-  (`strengthReference.mid.v1.json`, drawn by `npm run strength -- midref`), a round scores its wins plus ties, and the
-  number is the plain average of the three (`midGameWinsOf`, `midGameStrengthOf`). The app scores it in the background
-  (`midGameScorer`, the sim worker's `ref: 'mid'`), your boards at capture and the recorded opponents'
-  (`midGameSeatBoards`) from the first End Turn; the record stores `midStrength` + `midRounds`, or `midShort` for a
-  run that did not reach round 9 (shown greyed out). Never score a repeated final board, never read it in matchmaking,
-  and never draw new boards per fight (the same board must always score the same). Relevant Strength is gone.
+- **Mid Game Strength and Final Board Strength (R-RESULTS-STRENGTH-MID-01, -FINAL-01, 2026-12-01)** are counts of
+  fights, not ranks. A board fights the 100 FIXED boards of its round's set once (`strengthReference.rounds.v1.json`,
+  rounds 1-15, drawn from the newest 500 games by `npm run strength -- roundsets`) and scores its wins plus ties
+  (`roundWinsOf`). Mid Game = the average of a seat's rounds 7, 8 and 9 (`midGameStrengthOf`; none, shown greyed out via
+  `midShort`, for a run that did not reach round 9). Final Board = the score of the board the recap SHOWS for the seat
+  in the round it was fielded, or its round 15 board past round 15 (`finalBoardRoundOf`, `finalBoardSeatBoards`). The
+  app scores them in the background (`roundScorer`, the sim worker's `ref: 'rounds'`); the record stores
+  `midStrength` + `midRounds` and `finalStrength` + `finalRound`. Run Strength is stored but NOT shown on the recap;
+  it still drives matchmaking. Never score a repeated final board as a Mid Game round, never read either number in
+  matchmaking, and never draw new boards per fight (the same board must always score the same). Relevant Strength is gone.
 
 - **Match details (2026-09-28)** are a RECORD, not a derivation: `buildMatchDetails` (lobby/matchDetails.ts) reads each
   seat's board through the lobby's own `prepare(round) ?? finalBoard()` ONCE at run end (store `matchDetailsOf`, in

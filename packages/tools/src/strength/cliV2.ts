@@ -8,10 +8,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
   createStrengthProbe, runLongEnough, STRENGTH_BANDS, RANK_MEDALS, bandVersionLabel, lastReferenceRound, loadStrengthReference, scoreBoard,
-  MID_GAME_REF_BOARDS, MID_GAME_REF_VERSION, MID_GAME_ROUNDS, midGameStrengthOf, midGameWinsOf,
+  ROUND_SET_BOARDS, ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, MID_GAME_ROUNDS, finalBoardRoundOf, midGameStrengthOf, roundWinsOf,
   type BoardSnapshot, type StrengthReference,
 } from '@game/sim';
-import { drawRandomKeys, midRefSeed, shareOfTopOwner } from './midRef.lib';
+import { ROUND_SETS_WINDOW, drawRandomKeys, newestRuns, roundSetSeed, shareOfTopOwner } from './roundSets.lib';
 import { getAll, liveRunsOf, loadLivePool, type LiveRun } from './livePool';
 import { SET, roundRobin, trimForReference } from './refBuild';
 import { pickReferenceIndices, referenceBuckets, REF_PICK_V2 } from './refPick.lib';
@@ -79,63 +79,78 @@ export async function buildReferenceV2(): Promise<void> {
   console.log(`wrote ${REF_V2_CANDIDATE} (${Math.round(text.length / 1024)} KB). NOT committed, NOT read by the game.`);
 }
 
-/** The file the GAME reads the Mid Game set from (a lazy chunk of the web build). */
-export const MID_REF_FILE = 'packages/sim/src/lobby/strengthReference.mid.v1.json';
+/** The file the GAME reads the round sets from (a lazy chunk of the web build). */
+export const ROUND_SETS_FILE = 'packages/sim/src/lobby/strengthReference.rounds.v1.json';
 
 /**
- * `midref`: draw the MID GAME set (R-RESULTS-STRENGTH-MID-01) from the cached live pool and write it where the game
- * reads it. For each of rounds 7, 8 and 9: 100 boards at random (seeded), from the real boards with minions that the
- * live recorded games fielded that round, one per game. Then it scores every live game against the new set and
- * prints the spread, so the numbers players will see are known before the file is committed. Nothing is written to
- * the backend.
+ * `roundsets`: draw the ROUND SETS (R-RESULTS-STRENGTH-MID-01, R-RESULTS-STRENGTH-FINAL-01) from the cached pool and
+ * write them where the game reads them. The body is the newest 500 recorded games a table can be seated from
+ * (owner 2026-12-01: "sample from within the 500 most recent snapshots, the same body of boards available to play
+ * against"). For each of rounds 1 to 15: 100 boards at random (seeded), from the real boards with minions those
+ * games fielded that round, one per game. Then it scores every game of the body against the new sets and prints the
+ * spread of both numbers, so what players will see is known before the file is committed. Nothing is written to the
+ * backend.
  */
-export async function buildMidReference(): Promise<void> {
-  const { runs, tooShort } = await v2Runs();
-  console.log(`live runs ${runs.length + tooShort}, dropped by the 7-round floor ${tooShort}`);
-  const out: StrengthReference = { version: MID_GAME_REF_VERSION, setId: SET, fightsPerRef: 1, drawPoints: 1, waves: {} };
-  for (const round of MID_GAME_ROUNDS) {
+export async function buildRoundSets(): Promise<void> {
+  const pool = await loadLivePool();
+  // The pool arrives in id order (oldest first); the server's window is the newest eligible runs of the set by id.
+  const eligible = pool.runs.filter((r) => r.eligible && r.setId === SET);
+  const body = newestRuns(eligible, ROUND_SETS_WINDOW);
+  const serverLive = eligible.filter((r) => r.live);
+  const sameAsServer = serverLive.length === body.length && serverLive.every((r, i) => r.key === body[i]!.key);
+  console.log(`eligible games ${eligible.length}; the body is the newest ${body.length}; the server's live window is ${serverLive.length} games${sameAsServer ? ' (the same games)' : serverLive.every((r) => body.some((b) => b.key === r.key)) ? ' (all inside the body)' : ' (NOT all inside the body: check the order)'}`);
+  if (body.length < ROUND_SETS_WINDOW) console.log(`  note: fewer than ${ROUND_SETS_WINDOW} eligible games exist`);
+  const all = shareOfTopOwner(body.map(ownerOf));
+  console.log(`  ${all.distinct} players in the body, the largest holds ${Math.round(all.top * 100)}%`);
+
+  const out: StrengthReference = { version: ROUND_SETS_VERSION, setId: SET, fightsPerRef: 1, drawPoints: 1, waves: {} };
+  for (let round = 1; round <= ROUND_SETS_LAST_ROUND; round++) {
     const byKey = new Map<string, { snap: BoardSnapshot; owner: string | null }>();
-    for (const r of runs) {
+    for (const r of body) {
       const b = r.boards.find((x) => x.wave === round); // the first board of the round, as a seat fields it
       if (b && minionsOf(b.snapshot) > 0) byKey.set(`${r.key}|${round}`, { snap: b.snapshot, owner: ownerOf(r) });
     }
-    const picked = drawRandomKeys([...byKey.keys()], MID_GAME_REF_BOARDS, midRefSeed(MID_GAME_REF_VERSION, round));
-    if (picked.length < MID_GAME_REF_BOARDS) throw new Error(`round ${round}: only ${picked.length} boards in the live pool, ${MID_GAME_REF_BOARDS} needed`);
+    const picked = drawRandomKeys([...byKey.keys()], ROUND_SET_BOARDS, roundSetSeed(ROUND_SETS_VERSION, round));
+    if (picked.length < ROUND_SET_BOARDS) throw new Error(`round ${round}: only ${picked.length} boards in the body, ${ROUND_SET_BOARDS} needed`);
     out.waves[String(round)] = picked.map((k) => trimForReference(byKey.get(k)!.snap));
     const share = shareOfTopOwner(picked.map((k) => byKey.get(k)!.owner));
-    console.log(`round ${round}: ${byKey.size} boards in the pool, drew ${picked.length}; ${share.distinct} players, the largest holds ${Math.round(share.top * 100)}%`);
+    console.log(`round ${String(round).padStart(2)}: ${String(byKey.size).padStart(3)} boards in the body, drew ${picked.length}; ${share.distinct} players, the largest holds ${Math.round(share.top * 100)}%`);
   }
   const text = JSON.stringify(out);
-  writeFileSync(MID_REF_FILE, text);
-  console.log(`wrote ${MID_REF_FILE} (${Math.round(text.length / 1024)} KB), version ${out.version}`);
+  writeFileSync(ROUND_SETS_FILE, text);
+  console.log(`wrote ${ROUND_SETS_FILE} (${Math.round(text.length / 1024)} KB), version ${out.version}`);
 
-  // What the live games score against it.
+  // What the body's own games score against the sets.
   const t0 = performance.now();
+  const q = (xs: number[], p: number): number => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))] ?? 0; };
+  const spread = (xs: number[]): string => (xs.length ? `min ${q(xs, 0)}  p10 ${q(xs, 0.1)}  p25 ${q(xs, 0.25)}  median ${q(xs, 0.5)}  p75 ${q(xs, 0.75)}  p90 ${q(xs, 0.9)}  max ${Math.max(...xs)}` : 'none');
+  const winsAt = (b: { snapshot: BoardSnapshot } | undefined, round: number): number | null => {
+    if (!b) return null;
+    if (minionsOf(b.snapshot) === 0) return 0;
+    return roundWinsOf(scoreBoard(b.snapshot, out), round);
+  };
   const mids: number[] = [];
-  const perRound = new Map<number, number[]>(MID_GAME_ROUNDS.map((r) => [r, []]));
-  let fights = 0;
-  for (const r of runs) {
+  const finals: number[] = [];
+  const finalsByEnd = new Map<number, number[]>();
+  for (const r of body) {
     const rounds: { round: number; value: number }[] = [];
-    for (const round of MID_GAME_ROUNDS) {
-      const b = r.boards.find((x) => x.wave === round);
-      if (!b) continue;
-      const score = minionsOf(b.snapshot) > 0 ? scoreBoard(b.snapshot, out) : null;
-      if (score) fights += score.fights;
-      const wins = minionsOf(b.snapshot) > 0 ? midGameWinsOf(score, round) : 0;
-      if (wins === null) continue;
-      rounds.push({ round, value: wins });
-      perRound.get(round)!.push(wins);
-    }
+    for (const round of MID_GAME_ROUNDS) { const w = winsAt(r.boards.find((x) => x.wave === round), round); if (w !== null) rounds.push({ round, value: w }); }
     const mid = midGameStrengthOf(rounds);
     if (mid !== null) mids.push(mid);
+    // The final board: the board of the round the game ended on, or its round 15 board when it went past round 15.
+    const last = lastRoundOf(r);
+    const at = finalBoardRoundOf(last);
+    const fin = winsAt(r.boards.find((x) => x.wave === at), at);
+    if (fin !== null) { finals.push(fin); const g = finalsByEnd.get(Math.min(last, 16)) ?? []; g.push(fin); finalsByEnd.set(Math.min(last, 16), g); }
   }
-  const q = (xs: number[], p: number): number => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))] ?? 0; };
-  console.log(`\nMID GAME STRENGTH of the ${runs.length} live games (${fights} fights, ${Math.round(performance.now() - t0)} ms):`);
-  console.log(`  games with a number ${mids.length}, without (did not reach round 9) ${runs.length - mids.length}`);
-  console.log(`  min ${q(mids, 0)}  p10 ${q(mids, 0.1)}  p25 ${q(mids, 0.25)}  median ${q(mids, 0.5)}  p75 ${q(mids, 0.75)}  p90 ${q(mids, 0.9)}  max ${Math.max(...mids)}`);
-  for (const round of MID_GAME_ROUNDS) {
-    const xs = perRound.get(round)!;
-    console.log(`  round ${round}: median ${q(xs, 0.5)}, boards at 100 of 100: ${xs.filter((x) => x === 100).length}, at 0: ${xs.filter((x) => x === 0).length}`);
+  console.log(`\nscored the ${body.length} games of the body in ${Math.round((performance.now() - t0) / 1000)} s`);
+  console.log(`MID GAME STRENGTH: games with a number ${mids.length}, without (did not reach round 9) ${body.length - mids.length}`);
+  console.log(`  ${spread(mids)}`);
+  console.log(`FINAL BOARD STRENGTH: games with a number ${finals.length}`);
+  console.log(`  ${spread(finals)}`);
+  for (const end of [...finalsByEnd.keys()].sort((a, b) => a - b)) {
+    const xs = finalsByEnd.get(end)!;
+    console.log(`  ended on round ${end === 16 ? '16+ (scored at 15)' : String(end)}: ${xs.length} games, median ${q(xs, 0.5)}`);
   }
 }
 

@@ -641,9 +641,9 @@ export const ENTRIES: readonly WikiEntry[] = [
   {
     id: 'strength-numbers',
     topic: 'lobby',
-    q: 'What do Game strength, Mid Game Strength and Run Strength mean?',
-    a: "They rate boards from **1 to 100** against everyone else's: 72 means stronger than 72 out of 100. **Game strength** (on Career and Recent Games) is how strong a board was across the whole game, with later rounds counting more. In a game's results, **Mid Game Strength** is different: a player's boards on rounds 7, 8 and 9 each fought 100 random boards from the same round, and it is how many of those fights they won or tied, averaged over the three rounds. **Run Strength** is how strong their whole game was. A game that ended before round 9 has no Mid Game Strength: it shows greyed out.",
-    aliases: ['strength', 'game strength', 'mid game strength', 'midgame strength', 'relevant strength', 'run strength', 'how strong was my opponent'],
+    q: 'What do Game strength, Mid Game Strength and Final Board Strength mean?',
+    a: "**Game strength** (on Career and Recent Games) rates a whole game from **1 to 100** against everyone else's: 72 means stronger than 72 out of 100, with later rounds counting more. A game's results show two other numbers, and both are counts of fights, not ranks. **Mid Game Strength**: a player's boards on rounds 7, 8 and 9 each fought 100 random boards from the same round, and it is how many of those fights they won or tied, averaged over the three rounds. A game that ended before round 9 has none: it shows greyed out. **Final Board Strength**: the board shown for that player fought 100 random boards from the same round, and it is how many of those fights it won or tied. A game that went past round 15 is scored by its round 15 board.",
+    aliases: ['strength', 'game strength', 'mid game strength', 'midgame strength', 'final board strength', 'board strength', 'relevant strength', 'run strength', 'how strong was my opponent'],
     seeAlso: ['match-details', 'opponents-by-rank', 'lobby-strength'],
   },
   {

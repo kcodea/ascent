@@ -44,8 +44,8 @@ export interface StrengthReference {
   version: string;
   setId: SetId;
   fightsPerRef: number;
-  /** What a drawn fight is worth, 0..1. Absent = 0.5 (the v2 reference: draws count half). The Mid Game reference
-   *  sets 1: a tie counts like a win (owner 2026-12-01: "how many wins or ties"). */
+  /** What a drawn fight is worth, 0..1. Absent = 0.5 (the v2 reference: draws count half). The round sets
+   *  set 1: a tie counts like a win (owner 2026-12-01: "how many wins or ties"). */
   drawPoints?: number;
   /** Reference boards by wave (keys are wave numbers as strings, JSON-shaped). */
   waves: Record<string, BoardSnapshot[]>;
@@ -144,7 +144,7 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
       const rng = makeRng(strengthFightSeed(ref.version, wave!, refIndex, fight));
       const otherSide = sideFromSnapshot(other, other.tier, poolIds);
       // Even fights: the scored board on the player side; odd fights: on the enemy side. A reference fought ONCE per
-      // board (the Mid Game set) alternates by reference board instead, so the first-attack edge still evens out.
+      // board (the round sets) alternates by reference board instead, so the first-attack edge still evens out.
       if ((perRef === 1 ? refIndex : fight) % 2 === 0) {
         const r = simulate(opponentBoard(board), opponentBoard(other), rng, CARD_INDEX, mySide!, otherSide);
         points += r.result === 'win' ? 1 : r.result === 'draw' ? drawPts : 0;
@@ -240,51 +240,73 @@ export function boardPctAtRound(board: BoardSnapshot, round: number, hist: Stren
 }
 
 /**
- * MID GAME STRENGTH (R-RESULTS-STRENGTH-MID-01, owner 2026-12-01).
+ * THE ROUND SETS, MID GAME STRENGTH AND FINAL BOARD STRENGTH (owner 2026-12-01; R-RESULTS-STRENGTH-MID-01,
+ * R-RESULTS-STRENGTH-FINAL-01).
  *
  * "each round is simulated against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so
  * on. the strength will simply be how many wins or ties they get for each of the three rounds and averaged. so if it
  * was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80".
  *
- * A board fielded on round 7, 8 or 9 fights each of the 100 boards of the Mid Game set for its round ONCE, and its
- * round score is the number of those fights it won or tied (0..100, `midGameWinsOf`). A run's Mid Game Strength is
- * the plain average of its three round scores (`midGameStrengthOf`). It is a win count, not a rank: nothing is
- * compared with the pool's other games, so it never moves when the pool does.
+ * A board fights each of the 100 boards of its round's set ONCE, and its ROUND SCORE is the number of those fights it
+ * won or tied (0..100, `roundWinsOf`). It is a count of fights, not a rank: nothing is compared with the pool's other
+ * games, so it never moves when the pool does.
  *
- * THE 100 BOARDS are random, but FROZEN (`strengthReference.mid.v1.json`, built by `npm run strength -- midref`): 100
- * boards drawn at random, seeded, from the live pool's real boards of that round, one per recorded game. Random per
- * fight would break the game's one rule that cannot bend (a deterministic simulation: the same board must always
- * score the same, on every device and in every replay), and would make two players' numbers for the same board
- * differ. Every board therefore meets the same 100 boards and the same dice. Re-draw the set (and bump the version)
- * when the pool has moved on. Scored through `createStrengthProbe`, like every other strength fight.
+ *  - MID GAME STRENGTH is the plain average of a run's round scores on rounds 7, 8 and 9 (`midGameStrengthOf`). A
+ *    run that did not reach round 9 has none.
+ *  - FINAL BOARD STRENGTH is the round score of ONE board: the board the recap shows for a seat, in the round it was
+ *    fielded (owner: "Same round instead"). A game that went past round 15 uses its ROUND 15 board against the round
+ *    15 set (owner: "Can we do whatever the baord was at 15? Against ither round fifteen"), because later rounds have
+ *    too few boards to draw 100 from. `finalBoardRoundOf` names the round.
+ *
+ * THE SETS are random, but FROZEN (`strengthReference.rounds.v1.json`, built by `npm run strength -- roundsets`): for
+ * each of rounds 1..15, 100 boards drawn at random, seeded, from the real boards of that round in the newest 500
+ * recorded games, one per game (owner: "sample from within the 500 most recent snapshots, the same body of boards
+ * available to play against"). Random per fight would break the game's one rule that cannot bend (a deterministic
+ * simulation: the same board must always score the same, on every device and in every replay), and would make two
+ * players' numbers for the same board differ. Every board therefore meets the same 100 boards and the same dice.
+ * Re-draw the sets (and bump the version) when the pool has moved on. Scored through `createStrengthProbe`, like
+ * every other strength fight.
  */
 export const MID_GAME_ROUNDS: readonly number[] = [7, 8, 9];
 /** The round a run must reach to have a Mid Game Strength (owner 2026-12-01: "a run that does not reach round 9 should
  *  not get a mid game strength. it should show as greyed out instead"). */
 export const MID_GAME_LAST_ROUND = 9;
-/** How many boards a round's Mid Game set holds: each is fought once. */
-export const MID_GAME_REF_BOARDS = 100;
-/** The Mid Game set a score was fought against (bump with the file when the 100 boards are drawn again). */
-export const MID_GAME_REF_VERSION = 'set2-mid-v1';
+/** How many boards a round's set holds: each is fought once. */
+export const ROUND_SET_BOARDS = 100;
+/** The last round that has a set. A final board from a later round is scored as the run's round 15 board. */
+export const ROUND_SETS_LAST_ROUND = 15;
+/** The round sets a score was fought against (bump with the file when the boards are drawn again). */
+export const ROUND_SETS_VERSION = 'set2-rounds-v1';
 
 /** Lazy: the JSON is its own chunk in the web build. */
-export async function loadMidGameReference(): Promise<StrengthReference> {
-  const mod = await import('./strengthReference.mid.v1.json');
+export async function loadRoundSets(): Promise<StrengthReference> {
+  const mod = await import('./strengthReference.rounds.v1.json');
   return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
 }
 
 /** Is `wave` a round Mid Game Strength reads? */
 export const isMidGameRound = (wave: number): boolean => MID_GAME_ROUNDS.includes(wave);
 
+/** The round whose board (and whose set) FINAL BOARD STRENGTH reads for a board shown at `shownRound`: that round,
+ *  or round 15 for a game that went past it. */
+export const finalBoardRoundOf = (shownRound: number): number => Math.min(Math.max(1, Math.floor(shownRound)), ROUND_SETS_LAST_ROUND);
+
+/** A raw score (0..1) as fights won or tied out of 100. A score from a set of another size (a test's) is scaled. */
+export const winsOfRaw = (raw: number): number | null => (Number.isFinite(raw) ? Math.min(100, Math.max(0, Math.round(raw * 100))) : null);
+
 /**
- * One round's score: the fights won or tied, out of 100. A score from a set of another size (a test's) is scaled to
- * 100. Null when the score is from another Mid Game set version, or the board was not scored on its OWN round (a
- * board is never read against another round's 100).
+ * One round's score: the fights a board won or tied against the set of round `wave`, out of 100. Null when the
+ * score is from another version of the sets, was fought against another round's set than `wave`, or `wave` has no
+ * set (a board is never read against another round's 100).
  */
-export function midGameWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = MID_GAME_REF_VERSION): number | null {
-  if (!score || score.ref !== version || score.wave !== wave || !isMidGameRound(wave)) return null;
-  if (!Number.isFinite(score.raw)) return null;
-  return Math.min(100, Math.max(0, Math.round(score.raw * 100)));
+export function roundWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = ROUND_SETS_VERSION): number | null {
+  if (!score || score.ref !== version || score.wave !== wave || !(wave >= 1 && wave <= ROUND_SETS_LAST_ROUND)) return null;
+  return winsOfRaw(score.raw);
+}
+
+/** A Mid Game round score: `roundWinsOf` for a round Mid Game Strength reads (7, 8 or 9), else null. */
+export function midGameWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = ROUND_SETS_VERSION): number | null {
+  return isMidGameRound(wave) ? roundWinsOf(score, wave, version) : null;
 }
 
 /**

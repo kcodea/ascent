@@ -24,8 +24,8 @@ export interface SimWorkerHandlerDeps {
   defer(fn: () => void): void;
   now(): number;
   loadReference(): Promise<StrengthReference>;
-  /** The Mid Game set (`ref: 'mid'` jobs). Without it such a job fails, and its caller scores it on the main thread. */
-  loadMidReference?(): Promise<StrengthReference>;
+  /** The Mid Game set (`ref: 'rounds'` jobs). Without it such a job fails, and its caller scores it on the main thread. */
+  loadRoundSets?(): Promise<StrengthReference>;
   chunkMs?: number;
 }
 
@@ -47,11 +47,11 @@ export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHan
   /** One reference file: loaded once, on first need. Two exist: the v2 reference and the Mid Game set. */
   interface RefSlot { ref: StrengthReference | null; failed: string | null; loading: boolean; load: (() => Promise<StrengthReference>) | undefined }
   const v2: RefSlot = { ref: null, failed: null, loading: false, load: deps.loadReference };
-  const mid: RefSlot = { ref: null, failed: deps.loadMidReference ? null : 'no mid game reference in this worker', loading: false, load: deps.loadMidReference };
+  const mid: RefSlot = { ref: null, failed: deps.loadRoundSets ? null : 'no mid game reference in this worker', loading: false, load: deps.loadRoundSets };
   let scheduled = false;
 
   type StrengthJob = Extract<Job, { kind: 'strength' }>;
-  const slotOf = (job: StrengthJob): RefSlot => (job.req.ref === 'mid' ? mid : v2);
+  const slotOf = (job: StrengthJob): RefSlot => (job.req.ref === 'rounds' ? mid : v2);
   const loadRef = (slot: RefSlot = v2): void => {
     if (slot.ref || slot.failed !== null || slot.loading || !slot.load) return;
     slot.loading = true;

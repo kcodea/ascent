@@ -34,8 +34,8 @@ export interface SimWorkerClient {
   /** Create the worker now and have it load the strength reference. False when there is no worker. */
   prewarm(): boolean;
   odds(req: OddsRequest): SimJob<CombatOdds> | null;
-  /** `ref: 'mid'` scores against the Mid Game set instead of the v2 reference. */
-  strength(board: BoardSnapshot, atRound: number | undefined, onProgress?: (done: number, total: number) => void, ref?: 'mid'): SimJob<StrengthResult> | null;
+  /** `ref: 'rounds'` scores against the Mid Game set instead of the v2 reference. */
+  strength(board: BoardSnapshot, atRound: number | undefined, onProgress?: (done: number, total: number) => void, ref?: 'rounds'): SimJob<StrengthResult> | null;
   /** Jobs in flight (tests). */
   inFlight(): number;
 }

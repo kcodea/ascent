@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardSnapshot } from '../snapshot';
 import {
-  MID_GAME_LAST_ROUND, MID_GAME_REF_BOARDS, MID_GAME_REF_VERSION, MID_GAME_ROUNDS, STRENGTH_REF_VERSION, boardPctAtRound, createStrengthProbe,
-  loadMidGameReference, midGameStrengthOf, midGameWinsOf, percentileOf, scoreBoard,
+  MID_GAME_LAST_ROUND, ROUND_SET_BOARDS, ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, MID_GAME_ROUNDS, STRENGTH_REF_VERSION, boardPctAtRound, createStrengthProbe,
+  finalBoardRoundOf, loadRoundSets, midGameStrengthOf, midGameWinsOf, percentileOf, roundWinsOf, scoreBoard, winsOfRaw,
   type StrengthHistogram,
 } from './boardStrength';
 
@@ -79,7 +79,7 @@ describe('mid game strength', () => {
 });
 
 describe('a round score: fights won or tied out of 100', () => {
-  const score = (raw: number, wave: number, ref = MID_GAME_REF_VERSION) => ({ raw, ref, wave });
+  const score = (raw: number, wave: number, ref = ROUND_SETS_VERSION) => ({ raw, ref, wave });
 
   it('is the win-or-tie count of the 100 fights', () => {
     expect(midGameWinsOf(score(0.5, 7), 7)).toBe(50);
@@ -98,18 +98,19 @@ describe('a round score: fights won or tied out of 100', () => {
   });
 });
 
-describe('the Mid Game set the game ships', () => {
-  it('is 100 boards for each of rounds 7, 8 and 9, fought once, a tie counting as a win', async () => {
-    const ref = await loadMidGameReference();
-    expect(ref.version).toBe(MID_GAME_REF_VERSION);
+describe('the round sets the game ships', () => {
+  it('are 100 boards for each of rounds 1 to 15, fought once, a tie counting as a win', async () => {
+    const ref = await loadRoundSets();
+    expect(ref.version).toBe(ROUND_SETS_VERSION);
     expect(ref.fightsPerRef).toBe(1);
     expect(ref.drawPoints).toBe(1);
-    expect(Object.keys(ref.waves).sort()).toEqual(['7', '8', '9']);
-    for (const r of MID_GAME_ROUNDS) {
+    expect(ROUND_SETS_LAST_ROUND).toBe(15);
+    expect(Object.keys(ref.waves).map(Number).sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    for (let r = 1; r <= ROUND_SETS_LAST_ROUND; r++) {
       const boards = ref.waves[String(r)]!;
-      expect(boards).toHaveLength(MID_GAME_REF_BOARDS);
+      expect(boards, `round ${r}`).toHaveLength(ROUND_SET_BOARDS);
       for (const b of boards) {
-        expect(b.wave).toBe(r);
+        expect(b.wave).toBe(r); // a round's set holds boards of THAT round only
         expect(b.minions.length).toBeGreaterThan(0);
         expect((b as unknown as Record<string, unknown>).author).toBeUndefined(); // no player names ship in the file
         expect((b as unknown as Record<string, unknown>).ownerId).toBeUndefined();
@@ -117,33 +118,78 @@ describe('the Mid Game set the game ships', () => {
     }
   });
 
-  it('scores a board as a whole number of fights out of 100, the same number every time', async () => {
-    const ref = await loadMidGameReference();
-    const board = ref.waves['8']![17]!;
-    const a = scoreBoard(board, ref)!;
-    expect(a.fights).toBe(100);
-    expect(a.wave).toBe(8);
-    expect(a.ref).toBe(MID_GAME_REF_VERSION);
-    const w = midGameWinsOf(a, 8)!;
-    expect(Number.isInteger(w)).toBe(true);
-    expect(a.raw * 100).toBeCloseTo(w, 6); // every fight is worth 0 or 1: no half points
-    expect(scoreBoard(board, ref)).toEqual(a);
-    // Sliced work gives the same score as one pass (the background scorer works in slices).
-    const probe = createStrengthProbe(board, ref);
-    while (!probe.step(7)) { /* keep stepping */ }
-    expect(probe.result()).toEqual(a);
+  it('score a board as a whole number of fights out of 100, the same number every time', async () => {
+    const ref = await loadRoundSets();
+    for (const round of [3, 8, 14]) {
+      const board = ref.waves[String(round)]![17]!;
+      const a = scoreBoard(board, ref)!;
+      expect(a.fights).toBe(100);
+      expect(a.wave).toBe(round);
+      expect(a.ref).toBe(ROUND_SETS_VERSION);
+      const w = roundWinsOf(a, round)!;
+      expect(Number.isInteger(w)).toBe(true);
+      expect(a.raw * 100).toBeCloseTo(w, 6); // every fight is worth 0 or 1: no half points
+      expect(scoreBoard(board, ref)).toEqual(a);
+      // Sliced work gives the same score as one pass (the background scorer works in slices).
+      const probe = createStrengthProbe(board, ref);
+      while (!probe.step(7)) { /* keep stepping */ }
+      expect(probe.result()).toEqual(a);
+    }
   });
 
-  it('a board past round 9 is never scored as a Mid Game round', async () => {
-    const ref = await loadMidGameReference();
-    const late = { ...ref.waves['9']![0]!, wave: 12 };
-    expect(midGameWinsOf(scoreBoard(late, ref), 12)).toBeNull();
+  it('a Mid Game round score is only ever read for rounds 7, 8 and 9', async () => {
+    const ref = await loadRoundSets();
+    const late = ref.waves['12']![0]!;
+    const s = scoreBoard(late, ref)!;
+    expect(roundWinsOf(s, 12)).not.toBeNull(); // a real round score...
+    expect(midGameWinsOf(s, 12)).toBeNull(); // ...but not a Mid Game one
+  });
+});
+
+/**
+ * FINAL BOARD STRENGTH (R-RESULTS-STRENGTH-FINAL-01, owner 2026-12-01: "Same round instead"; "Can we do whatever the
+ * baord was at 15? Against ither round fifteen").
+ */
+describe('final board strength: which round a final board is read in', () => {
+  it('the round it was shown in, up to round 15', () => {
+    for (const r of [1, 5, 9, 12, 15]) expect(finalBoardRoundOf(r)).toBe(r);
+  });
+
+  it('a game that went past round 15 is read by its round 15 board', () => {
+    for (const r of [16, 17, 22, 60]) expect(finalBoardRoundOf(r)).toBe(15);
+  });
+
+  it('never a round before the first', () => {
+    expect(finalBoardRoundOf(0)).toBe(1);
+    expect(finalBoardRoundOf(-3)).toBe(1);
+    expect(finalBoardRoundOf(7.9)).toBe(7);
+  });
+
+  it('a round score is the fights won or tied against THAT round\'s 100', () => {
+    const score = (raw: number, wave: number, ref = ROUND_SETS_VERSION) => ({ raw, ref, wave });
+    expect(roundWinsOf(score(0.63, 12), 12)).toBe(63);
+    expect(roundWinsOf(score(1, 15), 15)).toBe(100);
+    expect(roundWinsOf(score(0, 1), 1)).toBe(0);
+    expect(roundWinsOf(score(0.63, 12), 13)).toBeNull(); // fought against another round's set
+    expect(roundWinsOf(score(0.63, 16), 16)).toBeNull(); // no set past round 15
+    expect(roundWinsOf(score(0.63, 12, 'set2-v2'), 12)).toBeNull(); // another reference
+    expect(winsOfRaw(0.375)).toBe(38);
+    expect(winsOfRaw(Number.NaN)).toBeNull();
+  });
+
+  it('a board repeated past its recording is fought against the round it was shown in', async () => {
+    const ref = await loadRoundSets();
+    const board = ref.waves['8']![5]!;
+    const at12 = scoreBoard(board, ref, 12)!;
+    expect(at12.wave).toBe(12); // round 12's set, not round 8's
+    expect(at12.fights).toBe(100);
+    expect(at12).not.toEqual(scoreBoard(board, ref));
   });
 });
 
 describe('a tie counts as the reference says', () => {
   it('half a point by default (the v2 reference), a whole point in the Mid Game set, nothing changes for a decided fight', async () => {
-    const mid = await loadMidGameReference();
+    const mid = await loadRoundSets();
     const boards = mid.waves['7']!;
     let ties = 0;
     let decided = 0;

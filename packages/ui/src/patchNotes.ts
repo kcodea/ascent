@@ -60,14 +60,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
-        text: 'Game results now show Mid Game Strength in place of Relevant Strength: how many fights a player\'s round 7, 8 and 9 boards win.',
+        text: 'Game results now show Mid Game Strength and Final Board Strength, in place of Relevant Strength and Run Strength. Both count fights won.',
         details: [
-          'Each of the three boards fights 100 random boards from the same round. The number is how many it won or tied, averaged over the three rounds.',
+          'Mid Game Strength: each of a player\'s boards on rounds 7, 8 and 9 fights 100 random boards from the same round. The number is how many it won or tied, averaged over the three rounds.',
           'Example: 50 of 100 on round 7, 90 on round 8 and 100 on round 9 is a Mid Game Strength of 80.',
-          'Hover the number to see each round\'s score.',
-          'Run Strength is unchanged and still sits beside it.',
           'A game that ended before round 9 has no Mid Game Strength. It shows greyed out.',
-          'Games finished before this update show Run Strength only.',
+          'Final Board Strength: the board shown for a player fights 100 random boards from the same round. The number is how many it won or tied.',
+          'A game that went past round 15 is scored by its round 15 board.',
+          'The 100 boards come from the 500 most recent games, the same games you can be matched against.',
+          'Hover either number to see what it was scored against.',
+          'Games finished before this update show neither number.',
         ],
       },
       {

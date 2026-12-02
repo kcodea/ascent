@@ -413,7 +413,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter {
   /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
      --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
-  --hm-dk: #3f86ec; --hm-c: #2a8cff; --hm-lt: #a6e4ff; --hm-glow: rgb(60 150 255 / 0.55);
+  --hm-dk: #3f86ec; --hm-c: #2a8cff; --hm-lt: #a6e4ff; --hm-glow: rgb(140 205 255 / 0.55);
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
   width: calc(var(--_board-w) * var(--hm-w, 0.40));
@@ -422,9 +422,9 @@ canvas.spr { image-rendering: pixelated; display: block; }
   height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
 }
-.handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 200 50 / 0.6); }
-.handmeter[data-level='high'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 120 30 / 0.65); }
-.handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 50 40 / 0.75); }
+.handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 228 130 / 0.6); }
+.handmeter[data-level='high'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 175 110 / 0.65); }
+.handmeter[data-level='crit'], .handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 125 115 / 0.75); }
 /* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */
 .handmeter .hm-seg {
   position: relative; flex: 1 1 0; border-radius: 999px;

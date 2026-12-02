@@ -78,6 +78,11 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 - **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
   `wbGap` defaults 18 -> 20px (layoutConfig.ts + the styles.css fallbacks).
 
+- **Recaller art re-cropped** (owner: "can we shrink the recaller art a little?" then "Re-crop the art"): its zoom was
+  already at the oval's cover floor and the Game Assets master has the same framing, so the 512px art was extended 23px
+  a side (mirrored, blurred and darkened toward the new edge) and scaled back to 512. Same zoom and shift, so the dragon
+  reads ~8% smaller and still covers the frame. Its skins are untouched.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

@@ -584,19 +584,19 @@ describe('run loop (@game/sim)', () => {
         { uid: 'c3', cardId: 'n2_conductor', tribe: 'neutral', attack: 4, health: 8, keywords: [], golden: true },
       ],
     };
-    // Played BETWEEN the two: both neighbours get the printed +2/+2 (was +3/+3 until 2026-12-02), then every Conductor improves by +3/+3.
+    // Played BETWEEN the two: both neighbours get the printed +2/+2, then every Conductor improves by +2/+2 (both +3/+3 until 2026-12-02).
     s = reduce(s, { type: 'play', uid: 'c1', toIndex: 1 });
-    expect(s.conductorBuff).toBe(3);
+    expect(s.conductorBuff).toBe(2);
     expect(s.board.map((c) => [c.attack, c.health])).toEqual([[3, 3], [2, 4], [3, 3]]);
-    // The second Conductor, played on the LEFT edge: one neighbour only, at the improved +6/+6.
+    // The second Conductor, played on the LEFT edge: one neighbour only, at the improved +4/+4.
     s = reduce(s, { type: 'play', uid: 'c2', toIndex: 0 });
-    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([3 + 5, 3 + 5]);
+    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([3 + 4, 3 + 4]);
     expect(s.board[2]!.attack).toBe(2); // the middle Conductor is NOT adjacent to the edge play
-    expect(s.conductorBuff).toBe(6);
-    // A GILDED Conductor doubles the applied grant: (2 + 6) x 2 = +16/+16 to its neighbour; the step stays +3.
+    expect(s.conductorBuff).toBe(4);
+    // A GILDED Conductor doubles the applied grant AND the step: (2 + 4) x 2 = +12/+12 to its neighbour, then +4.
     s = reduce(s, { type: 'play', uid: 'c3', toIndex: 4 });
-    expect([s.board[3]!.attack, s.board[3]!.health]).toEqual([3 + 16, 3 + 16]);
-    expect(s.conductorBuff).toBe(9);
+    expect([s.board[3]!.attack, s.board[3]!.health]).toEqual([3 + 12, 3 + 12]);
+    expect(s.conductorBuff).toBe(8);
   });
 
   it('buying an Undead/Beast bakes the run-wide Attack aura exactly once (no double-count)', () => {

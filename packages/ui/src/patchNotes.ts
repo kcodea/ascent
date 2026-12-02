@@ -65,8 +65,8 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Balance',
-        text: 'Conductor now gives adjacent minions +2/+2, down from +3/+3.',
-        details: ['Gilded gives +4/+4. Each Shout still improves all Conductors by +3/+3.'],
+        text: 'Conductor now gives adjacent minions +2/+2 and improves all Conductors by +2/+2, down from +3/+3.',
+        details: ['Gilded Conductor doubles both: +4/+4 to adjacent minions, and all Conductors improve by +4/+4.'],
       },
       {
         category: 'Systems',

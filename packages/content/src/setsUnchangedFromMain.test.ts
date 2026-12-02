@@ -37,7 +37,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   dw_brisbane: 'High King Mykel: every 5 Shop spells',
   greatpot: 'Great Pot: double spell power',
   // Owner balance 2026-12-02:
-  n2_conductor: 'Conductor: Shout gives adjacent minions +2/+2',
+  n2_conductor: 'Conductor: Shout +2/+2, improve step +2/+2 (Gilded doubles both)',
   // The owner's planner balance plan of 2026-12-02:
   k_portsmith: 'Portsmith: 3/8, Avenge (3) give your Rubies +2/+1',
 };

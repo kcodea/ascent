@@ -108,6 +108,8 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   right to be centered with the tier plate": the Gilded Badge `dx` default 78 -> 80, then 79 ("move crown 1px left") ref px (78 put its centre 0.0063
   card widths left of the card's centre line, where the tier shield sits).
 
+- **Tier 5 glow up** (owner: "increase the glow on five"): breathing 0.5-0.78 (was 0.3-0.5), reach -45% (was -40%).
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

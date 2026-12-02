@@ -27,6 +27,8 @@ export interface ShopDealConfig {
   leftToRight: boolean;
   /** How far the card dips past its slot on landing (px). */
   overshootPx: number;
+  /** Landing thud loudness (x, on top of the mixing desk's `shopdeal` level). 0 = silent. */
+  thudVolume: number;
   /** Thud pitch jitter per card (semitones, +/-). */
   pitchSemis: number;
   /** Thud volume jitter per card (0-1 fraction, +/-). */
@@ -47,6 +49,7 @@ export const SD_DEFAULTS: ShopDealConfig = {
   fanOut: 1,
   leftToRight: false,
   overshootPx: 2,
+  thudVolume: 1,
   pitchSemis: 1,
   volJitter: 0.12,
   interrupt: 'finish',
@@ -63,6 +66,7 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   rattleDeg: [0, 10, 0.1],
   fanOut: [0, 1, 0.01],
   overshootPx: [0, 20, 1],
+  thudVolume: [0, 3, 0.05],
   pitchSemis: [0, 4, 1],
   volJitter: [0, 0.5, 0.01],
 };
@@ -80,6 +84,7 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   fanOut: 'Where cards spring out from: 1 = all from the centre of the shop row, 0 = each grows in its own slot.',
   leftToRight: 'Deal order. Off = the rightmost card first; on = the leftmost first.',
   overshootPx: 'How far a card dips past its slot as it lands (px).',
+  thudVolume: 'Landing thud loudness (x). 1 = as shipped, 0 = silent; the mixing desk shopdeal slider still sets the base level.',
   pitchSemis: 'Thud pitch randomness per card (semitones, plus or minus).',
   volJitter: 'Thud volume randomness per card (fraction, plus or minus).',
   interrupt: 'Refresh pressed mid-deal: finish = snap the running deal to its end first; playOut = let it run.',

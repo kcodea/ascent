@@ -135,11 +135,11 @@ export function dealtUids(before: readonly string[], after: readonly string[]): 
   return after.filter((u) => u && !old.has(u));
 }
 
-/** One landing tick's random feel: pitch (whole semitones within +/-pitchSemis) and gain multiplier (+/-volJitter). */
+/** One landing tick's feel: pitch (whole semitones within +/-pitchSemis) and gain (thudVolume, then +/-volJitter). */
 export function shopDealVariation(cfg: ShopDealConfig, rand: () => number = Math.random): { rate: number; gain: number } {
   const span = Math.max(0, Math.round(cfg.pitchSemis));
   const semis = Math.min(span, Math.floor(rand() * (2 * span + 1)) - span);
-  return { rate: 2 ** (semis / 12), gain: 1 + (rand() * 2 - 1) * cfg.volJitter };
+  return { rate: 2 ** (semis / 12), gain: Math.max(0, cfg.thudVolume) * (1 + (rand() * 2 - 1) * cfg.volJitter) };
 }
 
 export interface ShopDealHandle {

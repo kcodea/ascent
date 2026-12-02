@@ -29,11 +29,12 @@ const SPECS: Record<NumKey | 'enabled' | 'leftToRight', [string, TunerUnit | und
   overshootPx: ['Landing dip', 'px', 'Spring'],
   rattleDeg:   ['Clatter', undefined, 'Spring'],
   fanOut:      ['Fan out from centre', undefined, 'Spring'],
+  thudVolume:  ['Volume', undefined, 'Thud'],
   pitchSemis:  ['Pitch randomness', undefined, 'Thud'],
   volJitter:   ['Volume randomness', undefined, 'Thud'],
 };
 
-const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'fanOut', 'pitchSemis', 'volJitter'];
+const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'fanOut', 'thudVolume', 'pitchSemis', 'volJitter'];
 
 const controls: TunerControl<Extract<keyof ShopDealConfig, string>>[] = ORDER.map((key) => {
   const [label, unit, group] = SPECS[key];

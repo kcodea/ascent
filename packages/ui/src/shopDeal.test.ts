@@ -248,3 +248,10 @@ describe('fan-out (owner reference 2026-12-02)', () => {
     expect(c.style.getPropertyValue('--deal-dx')).toBe('');
   });
 });
+
+describe('thud volume knob', () => {
+  it('scales the gain and 0 silences it', () => {
+    expect(shopDealVariation({ ...SD_DEFAULTS, volJitter: 0, thudVolume: 2 }, () => 0.5).gain).toBe(2);
+    expect(shopDealVariation({ ...SD_DEFAULTS, volJitter: 0.12, thudVolume: 0 }, () => 0).gain).toBe(0);
+  });
+});

@@ -20,9 +20,9 @@ afterEach(() => {
 describe('the preview plate lift', () => {
   it('is preview width / the game card width, at every stage scale and card size', () => {
     const gameCcw = (scale: number, boost: number, cardScale: number): number => 384 * scale * boost * cardScale * 0.752 * 0.85;
-    expect(previewPlateK()).toBeCloseTo(PREVIEW_CCW / gameCcw(1, 1, 0.78), 6); // the defaults
+    expect(previewPlateK()).toBeCloseTo(PREVIEW_CCW / gameCcw(1, 1, 0.82), 6); // the defaults
     root.setProperty('--scale', '0.745');
-    expect(previewPlateK()).toBeCloseTo(PREVIEW_CCW / gameCcw(0.745, 1, 0.78), 6);
+    expect(previewPlateK()).toBeCloseTo(PREVIEW_CCW / gameCcw(0.745, 1, 0.82), 6);
     root.setProperty('--mobile-boost', '1.15');
     root.setProperty('--card-scale', '0.8');
     expect(previewPlateK()).toBeCloseTo(PREVIEW_CCW / gameCcw(0.745, 1.15, 0.8), 6);

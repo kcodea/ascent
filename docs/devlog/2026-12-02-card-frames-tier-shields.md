@@ -136,7 +136,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   gems, silver and gilded), which makes the drawn oval 3.8% narrower and the shield 3.9%. The global Card size
   (`--card-scale`, layoutConfig.ts + every CSS fallback) goes 0.75 -> 0.78 (+4%), so a framed minion is as wide as
   before with a bigger frame and art inside. Every card grows, spells included. The Taunt shield body shrank with its
-  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it.
+  gems (bodyW 1.5393 -> 1.4807), so the Immune shield follows it. Then Card size 0.82 (owner: "increase global card dize from .78 to .82").
 
 - **Taunt ice = the minion ice; spell ice higher** (owner: "why is freeze so much larger on taunt?", "can we nudge up the
   freeze on spells"): the Taunt ice sat on the shield image's whole canvas (1.682 wide) with its own slightly larger dials,

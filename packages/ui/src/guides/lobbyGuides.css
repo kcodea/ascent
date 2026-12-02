@@ -196,7 +196,7 @@ body:has(.guidesdock) .version { opacity: 0; }
 .lobbyguide-unitrow { display: flex; flex-wrap: wrap; column-gap: calc(3 * var(--lrow)); row-gap: calc(3 * var(--lrow)); justify-content: flex-start; }
 .lobbyguide-unit {
   /* The board card's own size (the warband's recipe at its default dial). `--lgu-w` is the card box once shrunk. */
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.78)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.82)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
   /* The shrink: a fraction of the board minion (🪑 Lobby Rail → Guides → Portrait size). */
   --lgu-s: var(--lby-guide-unit, 0.6);
   --lgu-w: calc(var(--ccw) * var(--lgu-s));

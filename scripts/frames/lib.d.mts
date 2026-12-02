@@ -11,3 +11,4 @@ export function cleanFrame(img: RawImage, what: string): {
 };
 export function defringe(img: RawImage): number;
 export function outlinePolygon(mask: Uint8Array, w: number, h: number, cx: number, cy: number, min?: number, max?: number): [number, number][];
+export function softenMetal(img: RawImage, k: number): void;

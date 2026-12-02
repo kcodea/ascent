@@ -1,4 +1,5 @@
 {
+  "metalContrast": 0.85,
   "canvas": { "w": 1240, "h": 1500, "cx": 620, "cy": 790 },
   "gemColour": {
     "beast": "green",

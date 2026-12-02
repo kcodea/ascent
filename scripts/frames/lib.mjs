@@ -162,3 +162,20 @@ export function outlinePolygon(mask, w, h, cx, cy, min = 24, max = 32) {
   if (pts.length < min || pts.length > max) fail(`outlinePolygon: could not land between ${min} and ${max} points (${pts.length})`);
   return pts;
 }
+
+/** Lower the METAL's contrast in place (owner 2026-12-02: the highlights read too hot): every channel of every visible
+ *  pixel is pulled toward the alpha-weighted mean colour by `k` (1 = unchanged, 0.85 = 15% less contrast), so the
+ *  overall tone stays and only the spread shrinks. Alpha is untouched. Run on the bare metal BEFORE any gem is
+ *  composed, so the gems keep their own contrast. */
+export function softenMetal(img, k) {
+  if (k === 1) return;
+  const d = img.data, sum = [0, 0, 0];
+  let wsum = 0;
+  for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (!a) continue; wsum += a; for (let c = 0; c < 3; c++) sum[c] += d[i + c] * a; }
+  if (!wsum) return;
+  const mean = sum.map((s) => s / wsum);
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(mean[c] + (d[i + c] - mean[c]) * k)));
+  }
+}

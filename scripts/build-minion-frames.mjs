@@ -33,7 +33,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { SOLID, cleanFrame, defringe, fail, fromRaw, outlinePolygon, raw } from './frames/lib.mjs';
+import { SOLID, cleanFrame, defringe, fail, fromRaw, outlinePolygon, raw, softenMetal } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
 import { openingOf, tracedShadow } from './frames/shadow.mjs';
 
@@ -48,6 +48,8 @@ const cfg = JSON.parse(readFileSync(join(CFG_DIR, 'minionFrames.json'), 'utf8'))
 const { w: CW, h: CH, cx: CX, cy: CY } = cfg.canvas;
 const SETS = Object.keys(cfg.sets);
 const TRIBES = Object.keys(cfg.gemColour);
+/** The metal's contrast (1 = as painted; owner 2026-12-02 asked for less), applied to every frame's bare metal only. */
+const METAL_K = cfg.metalContrast ?? 1;
 /** Every two-tribe look, as [upper gem, lower gem] (owner 2026-12-02: a tribe GAINED in play shows on the side gems,
  *  R-FRAME-GEMS-GAINED-01): each printed pairing in its printed order, then one image, in `gemColour` order, for every
  *  two named tribes no card prints together. MIRRORS `builtPairs` in packages/ui/src/minionFrame/minionFrame.ts. */
@@ -138,6 +140,7 @@ const openings = []; // every set's opening, canvas pixels
 // ---- the minion oval: the ring with a tribe gem (or a two-tribe pair) on each side -----------------------------
 for (const set of SETS) {
   const c = cleanFrame(await raw(join(SRC, 'minion', set, 'ring.png')), `${set} ring`);
+  softenMetal(c.img, METAL_K); // the bare ring, before its gems
   // the canvas position of a point given in the ring image's own pixels
   const ox = Math.round(CX - (c.opening.x0 + c.opening.x1 + 1) / 2);
   const oy = Math.round(CY - (c.opening.y0 + c.opening.y1 + 1) / 2);
@@ -229,6 +232,7 @@ for (const set of SETS) {
   const SPELL = join(FRAMES, 'spell');
   mkdirSync(SPELL, { recursive: true });
   const c = cleanFrame(await raw(join(SRC, 'spell', 'silver.png')), 'spell silver');
+  softenMetal(c.img, METAL_K);
   const { w: SW, h: SH } = c.img;
   // the arch, moved so the centre of its opening is the centre of its own canvas
   const { ox, oy, layer } = await centred(c, SW, SH, 'spell arch');
@@ -290,6 +294,7 @@ const tauntBuilt = []; // { set, label, file }
     if (src.w !== 1024 || src.h !== TH) fail(`taunt/${set}.png is ${src.w}x${src.h}, expected 1024x${TH}`);
     const c = cleanFrame(src, `${set} taunt`);
     const fringe = defringe(c.img);
+    softenMetal(c.img, METAL_K); // the bare shield, before its gems
     const { ox, oy, layer } = await centred(c, TW, TH, `${set} taunt`);
     const placedPng = await blank(TW, TH).composite([layer]).png().toBuffer();
     const placed = await raw(placedPng);

@@ -62,6 +62,10 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   arch shares `--sh`, so it shrank with it. apples and bloodlust re-fixed by the cover script (y 0.19 -> 0.14).
 - **Spell inner shadow 20% lighter** (owner: "reduce the inner shadow on spells by 20%"): `.spellframe .cinner` at
   `opacity: 0.8`; the oval and shield keep full strength.
+- **Softer metal, same gems** (owner: "the difference between the highlights on the metal is a bit too high", "i dont
+  want it to dull gems"): `minionFrames.json` `metalContrast: 0.85`; the build pulls each frame's BARE metal (ring, arch,
+  shield) toward its own mean colour (`softenMetal`, scripts/frames/lib.mjs) before any gem is composed. Geometry and
+  measured numbers are unchanged.
 
 ## Still open
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defringe, raw } from '../../../../scripts/frames/lib.mjs';
+import { defringe, raw, softenMetal } from '../../../../scripts/frames/lib.mjs';
 import { gemStack, stoneMask } from '../../../../scripts/frames/gems.mjs';
 import { darknessAt, tracedShadow } from '../../../../scripts/frames/shadow.mjs';
 import cfg from './minionFrames.json';
@@ -101,5 +101,27 @@ describe('traced inner shadow', () => {
     const s = tracedShadow(outline(400, 500, 40, 30), shadowCfg);
     expect(s.data[3]).toBe(0);
     expect(s.data[(280 * s.w + 15) * 4 + 3]).toBe(0);        // in the margin, beside the frame
+  });
+});
+
+describe('softenMetal', () => {
+  // owner 2026-12-02: lower the metal's contrast (the highlights read too hot) without dulling the gems, so it runs on
+  // the bare metal before any gem is composed.
+  const px = (rgba: number[][]) => ({ data: Buffer.from(rgba.flat()), w: rgba.length, h: 1 });
+  it('pulls every channel toward the metal mean, keeping that mean and the alpha', () => {
+    const img = px([[40, 40, 40, 255], [200, 200, 200, 255], [255, 0, 0, 0]]);
+    softenMetal(img, 0.5);
+    expect([...img.data]).toEqual([80, 80, 80, 255, 160, 160, 160, 255, 255, 0, 0, 0]);
+  });
+  it('is a no-op at 1', () => {
+    const img = px([[10, 20, 30, 255], [250, 240, 230, 200]]);
+    const before = Buffer.from(img.data);
+    softenMetal(img, 1);
+    expect(img.data.equals(before)).toBe(true);
+  });
+  it('is configured below 1 in minionFrames.json', () => {
+    const k = (cfg as unknown as { metalContrast: number }).metalContrast;
+    expect(k).toBeGreaterThan(0);
+    expect(k).toBeLessThan(1);
   });
 });

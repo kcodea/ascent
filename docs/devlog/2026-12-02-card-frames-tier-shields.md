@@ -163,7 +163,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   their styles.css fallbacks. The board art and the End Turn diamond stay put. That uncovered the diamond painted into the top rail
   under the Freeze button, so (owner: "can you take a part of the game board and clone it over that spot?") the shop board
   art `playingboard.webp` and its `playingboard-shadow.webp` had plain rail and felt cloned over it (a 240 x 260 px patch
-  at 3840 wide, blended from the rail 250 px either side). The combat board keeps its diamond (no Freeze button there).
+  at 3840 wide, blended from the rail 250 px either side). Then the combat board too (owner: "do the same on the combat board"): `playingboard-combat.webp` and its shadow, same patch.
 
 ## Still open
 

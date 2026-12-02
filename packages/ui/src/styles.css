@@ -442,7 +442,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    smaller light blue triangle set inside it, so the blue reads as recessed. Static. */
 .handmeter .hm-half {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
-  --_tw: calc(var(--_hm-h) * 1.5); --_th: calc(var(--_hm-h) * 0.95); --_tgap: calc(var(--_hm-h) * -0.35);
+  --_tw: calc(var(--_hm-h) * 1.9); --_th: calc(var(--_hm-h) * 1.2); --_tgap: calc(var(--_hm-h) * -0.35);
   /* The lit lower lip, on the parent so the triangles' clip-path does not cut it off. */
   filter: drop-shadow(0 1px 0 rgb(255 226 160 / 0.45));
 }

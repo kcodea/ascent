@@ -69,6 +69,12 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 - **Shop row 12px higher** (owner: "can we move the shop row up slightly?"): `shopY` default 52 -> 40px
   (layoutConfig.ts + the styles.css fallback). The opponent's combat board shares that zone, so it moved with it.
 
+- **Tier aura** (R-TIER-AURA-01, owner: "a faint glow behind the level medallion at level 5 ... more prismatic (our
+  ancient rarity colors) at tier 7"): `TierAura` in Card.tsx + styles.css "TIER AURA", after the pack-opening rip spill
+  (exp falloff around a white core), the sealed pack's breath and the rip flecks (fade in, twinkle, drift, shrink to 45%).
+  Silver / gold colours from the pack's common / legendary aura, Tier 7 from the Ancient palette with an 11 s turning conic
+  ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

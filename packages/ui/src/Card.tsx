@@ -492,6 +492,35 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
   );
 });
 
+/**
+ * THE TIER AURA (owner 2026-12-02, R-TIER-AURA-01): light behind the tier shield from Tier 5 up, after the pack
+ * opening's rip glow and its motes. Tier 5 is a faint breathing glow; Tier 6 glows more and sends a few faint motes
+ * up; Tier 7 is brighter, prismatic in the Ancient colours, with more motes. Static markup: every mote's lane, delay
+ * and pace is fixed here (not random), and the stylesheet animates transform / opacity only (styles.css "TIER AURA").
+ */
+const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number }[]> = {
+  6: [
+    { x: 30, d: 0, t: 3.6, c: 0 }, { x: 64, d: 1.3, t: 4.1, c: 0 }, { x: 46, d: 2.4, t: 3.8, c: 0 },
+    { x: 22, d: 3.1, t: 4.4, c: 0 }, { x: 74, d: 0.6, t: 3.9, c: 0 },
+  ],
+  7: [
+    { x: 28, d: 0, t: 3.1, c: 0 }, { x: 62, d: 0.7, t: 3.5, c: 1 }, { x: 44, d: 1.5, t: 3.3, c: 2 },
+    { x: 18, d: 2.2, t: 3.7, c: 1 }, { x: 78, d: 0.3, t: 3.2, c: 0 }, { x: 52, d: 2.8, t: 3.6, c: 2 },
+    { x: 36, d: 1.1, t: 3.9, c: 1 }, { x: 70, d: 1.9, t: 3.4, c: 0 }, { x: 10, d: 2.6, t: 3.8, c: 2 },
+  ],
+};
+const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden: boolean }) {
+  return (
+    <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} aria-hidden="true">
+      <i className="ta-glow" />
+      {tier >= 7 && <i className="ta-prism" />}
+      {(TIER_MOTES[tier] ?? []).map((m, i) => (
+        <i key={i} className={`ta-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s` } as React.CSSProperties} />
+      ))}
+    </span>
+  );
+});
+
 export const Card = memo(function Card({
   card,
   uid,
@@ -1164,15 +1193,19 @@ export const Card = memo(function Card({
       {card.tier !== undefined && (onBoard ? (
         <span className="tierbadge tierseat" aria-hidden="true" />
       ) : tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
-        <FadeImg
-          className="tierbadge tiershield"
-          data-tier={card.tier}
-          src={publicArt(tierBadgeFile(card.tier, !!card.golden))}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          onError={() => { tierArtAvailable = false; setTierArtOk(false); }}
-        />
+        <>
+          <FadeImg
+            className="tierbadge tiershield"
+            data-tier={card.tier}
+            src={publicArt(tierBadgeFile(card.tier, !!card.golden))}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            onError={() => { tierArtAvailable = false; setTierArtOk(false); }}
+          />
+          {/* AFTER the shield: FX that anchor on the first `.tierbadge` must still find the shield. */}
+          {card.tier >= 5 && <TierAura tier={card.tier} golden={!!card.golden} />}
+        </>
       ) : (
         <span className="tierbadge" data-tier={card.tier}>Tier {card.tier}</span>
       ))}

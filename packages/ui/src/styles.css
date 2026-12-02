@@ -3254,6 +3254,74 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto; max-width: none;
   z-index: 7;
 }
+/* TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
+   at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors)
+   at tier 7". Modelled on the pack opening: the rip SPILL (an exp falloff of the pack colour around a white-hot core),
+   the sealed pack's breath (Tier 5 / 6 ~3.5 s / 3 s; Ancient 2.3 s) and the rip FLECKS (a soft white-cored speck
+   that fades in, twinkles, drifts as it rises, shrinks to 45% and fades out). The box is the shield's own seat (it
+   wears the `.tierbadge` seat rules and nudges) behind the shield (z 6 < 7) and, when the shop is frozen, under the
+   ice. PERFORMANCE: every gradient is static; the loops move only opacity and transform. */
+.card.compact .tierbadge.tieraura {
+  background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto;
+  pointer-events: none; z-index: 6;
+  --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255); --ta-mote: rgb(214 228 255);
+  --ta-lo: 0.3; --ta-hi: 0.5; --ta-breath: 3.5s; --ta-reach: -55%; --ta-mo: 0.5;
+}
+.card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3s; --ta-reach: -75%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura[data-tier="7"] {
+  --ta-body: rgb(46 242 219); --ta-core: rgb(255 255 255); --ta-mote: rgb(138 245 255);
+  --ta-lo: 0.72; --ta-hi: 1; --ta-breath: 2.3s; --ta-reach: -95%; --ta-mo: 0.9;
+}
+[data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
+.tieraura > i { position: absolute; display: block; pointer-events: none; }
+.tieraura .ta-glow {
+  inset: var(--ta-reach); border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 85%, transparent) 22%,
+    color-mix(in srgb, var(--ta-body) 42%, transparent) 46%, color-mix(in srgb, var(--ta-body) 14%, transparent) 70%, transparent 100%);
+  opacity: var(--ta-lo); will-change: opacity;
+  animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
+}
+@keyframes tieraura-breathe { 0%, 100% { opacity: var(--ta-lo); } 50% { opacity: var(--ta-hi); } }
+/* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a slow-turning prismatic ring of light. */
+.tieraura .ta-prism {
+  inset: -80%; border-radius: 50%;
+  background: conic-gradient(from 0deg, #8af5ff, #c9b8ff, #ff7ae0, #c9b8ff, #8af5ff, #ff7ae0, #8af5ff);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
+  mask-image: radial-gradient(closest-side, transparent 18%, #000 36%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
+  opacity: 0.55; will-change: transform;
+  animation: tieraura-spin 11s linear infinite;
+}
+@keyframes tieraura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* A MOTE: the pack's fleck (white core, soft falloff), rising out of the shield's lower half over ~1.2 shield heights. */
+.tieraura .ta-mote {
+  left: var(--x); top: 62%; width: calc(var(--ccw) * 0.032); aspect-ratio: 1; margin-left: calc(var(--ccw) * -0.016);
+  border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--ta-mote) 95%, transparent) 16%,
+    color-mix(in srgb, var(--ta-mote) 30%, transparent) 40%, transparent 100%);
+  will-change: transform, opacity;
+  animation: tieraura-rise var(--t) linear var(--d) infinite, tieraura-twinkle var(--t) linear var(--d) infinite;
+}
+.tieraura .ta-mote.c1 { --ta-mote: #c9b8ff; }
+.tieraura .ta-mote.c2 { --ta-mote: #ff7ae0; }
+@keyframes tieraura-rise {
+  0% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(calc(var(--ccw) * 0.012), calc(var(--ccw) * -0.09)) scale(0.92); }
+  50% { transform: translate(calc(var(--ccw) * -0.01), calc(var(--ccw) * -0.18)) scale(0.8); }
+  75% { transform: translate(calc(var(--ccw) * 0.014), calc(var(--ccw) * -0.27)) scale(0.64); }
+  100% { transform: translate(0, calc(var(--ccw) * -0.36)) scale(0.45); }
+}
+@keyframes tieraura-twinkle {
+  0% { opacity: 0; }
+  14% { opacity: var(--ta-mo); }
+  30% { opacity: calc(var(--ta-mo) * 0.4); }
+  46% { opacity: var(--ta-mo); }
+  62% { opacity: calc(var(--ta-mo) * 0.5); }
+  76% { opacity: calc(var(--ta-mo) * 0.85); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
 /* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
    when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
    empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on

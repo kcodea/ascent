@@ -56,7 +56,8 @@ html[data-phone-layout] .zone .card.compact .badge > .value[data-fit='2'] { scal
 html[data-phone-layout] .zone .card.compact .badge > .value[data-fit='3'] { scale: 0.9; }
 
 /* ── The tier badge on top of each card grows a quarter so its number reads at a glance. ──────────────────────── */
-html[data-phone-layout] .zone .card.compact .tierbadge.tiershield { scale: 1.25; transform-origin: 50% 50%; }
+html[data-phone-layout] .zone .card.compact .tierbadge.tiershield,
+html[data-phone-layout] .zone .card.compact .tierbadge.tieraura { scale: 1.25; transform-origin: 50% 50%; }
 
 /* ── A held card (drag) is a readable card: half again its size, its rules text a size up. ────────────────────── */
 html[data-phone-layout] .dragcard > .dragtilt { scale: 1.55; }

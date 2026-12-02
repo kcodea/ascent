@@ -18793,4 +18793,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-TIER-AURA-01',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    statement:
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
+      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
+      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
+    ],
+    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
+      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
+      + 'opacity; how it looks is the owner\x27s eye.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

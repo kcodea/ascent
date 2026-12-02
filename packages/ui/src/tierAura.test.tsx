@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+/**
+ * THE TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
+ * at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at
+ * tier 7", modelled on the pack-opening rip glow and its motes. It lives only where the tier shield is drawn (never on a
+ * board), behind the shield and behind the shop's ice, and animates transform / opacity only.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mount, type Mounted } from './renderedText.mount';
+import { Card, type CardView } from './Card';
+
+const view = (over: Partial<CardView> = {}): CardView => ({
+  name: 'Test', cardId: 'ce3_seer', tribe: 'neutral', attack: 2, health: 2, keywords: [], text: '', tier: 3, baseAttack: 2, baseHealth: 2, ...over,
+} as CardView);
+
+let m: Mounted | null = null;
+afterEach(() => { m?.unmount(); m = null; });
+const q = (sel: string): Element[] => [...m!.container.querySelectorAll(sel)];
+
+describe('the tier aura', () => {
+  it('tiers 1 to 4 have none', () => {
+    for (const tier of [1, 2, 3, 4]) {
+      m = mount(<Card card={view({ tier })} />);
+      expect(q('.tieraura'), `tier ${tier}`).toHaveLength(0);
+      m.unmount(); m = null;
+    }
+  });
+
+  it('tier 5: a faint glow and no motes', () => {
+    m = mount(<Card card={view({ tier: 5 })} />);
+    const aura = q('.tieraura');
+    expect(aura).toHaveLength(1);
+    expect(aura[0]!.getAttribute('data-tier')).toBe('5');
+    expect(aura[0]!.getAttribute('aria-hidden')).toBe('true');
+    expect(q('.tieraura .ta-glow')).toHaveLength(1);
+    expect(q('.tieraura .ta-mote')).toHaveLength(0);
+    expect(q('.tieraura .ta-prism')).toHaveLength(0);
+  });
+
+  it('tier 6: a stronger glow with motes rising', () => {
+    m = mount(<Card card={view({ tier: 6 })} />);
+    expect(q('.tieraura .ta-glow')).toHaveLength(1);
+    expect(q('.tieraura .ta-mote').length).toBeGreaterThanOrEqual(4);
+    expect(q('.tieraura .ta-prism')).toHaveLength(0);
+  });
+
+  it('tier 7: amplified, prismatic, more motes than tier 6', () => {
+    m = mount(<Card card={view({ tier: 6 })} />);
+    const six = q('.tieraura .ta-mote').length;
+    m.unmount();
+    m = mount(<Card card={view({ tier: 7 })} />);
+    expect(q('.tieraura .ta-prism')).toHaveLength(1);
+    expect(q('.tieraura .ta-mote').length).toBeGreaterThan(six);
+  });
+
+  it('never on a board', () => {
+    m = mount(<Card card={view({ tier: 7 })} onBoard />);
+    expect(q('.tieraura')).toHaveLength(0);
+  });
+
+  it('sits after the shield, so anything anchored on the first .tierbadge still finds the shield', () => {
+    m = mount(<Card card={view({ tier: 7 })} />);
+    expect(m.container.querySelector('.tierbadge')!.className).toContain('tiershield');
+  });
+});
+
+describe('the tier aura stylesheet', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+  const zOf = (sel: string): number => {
+    const at = css.indexOf(`${sel} {`);
+    expect(at, sel).toBeGreaterThan(-1);
+    return Number(/z-index:\s*(\d+)/.exec(css.slice(at, css.indexOf('}', at)))![1]);
+  };
+
+  it('animates transform and opacity only (performance north star)', () => {
+    const frames = [...css.matchAll(/@keyframes (tieraura-[\w-]+) \{([\s\S]*?\})\s*\}/g)];
+    expect(frames.length).toBeGreaterThanOrEqual(3);
+    for (const [, name, body] of frames) {
+      const props = [...body!.matchAll(/([\w-]+)\s*:/g)].map((p) => p[1]);
+      for (const p of props) expect(['transform', 'opacity', 'translate', 'rotate', 'scale'], `${name}: ${p}`).toContain(p);
+    }
+  });
+
+  it('is behind the shield, and behind the shop ice when frozen', () => {
+    expect(zOf('.card.compact .tierbadge.tieraura')).toBeLessThan(zOf('.card.compact img.tierbadge.tiershield'));
+    expect(zOf('[data-zone="tavern"].frozen .card .tierbadge.tieraura')).toBeLessThan(9);
+  });
+
+  it('stops moving for reduced motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.tieraura[^{]*\{[^}]*animation:\s*none/);
+  });
+});

@@ -16,6 +16,9 @@
  *   2026-12-01  "Under tribe can we have pills that select one more multiple tribes?": under Tribe a pill per tribe sits above
  *               the list. A pill is that tribe's heading checkbox in reach without scrolling (gold = all of it ticked, a gold
  *               ring = some), and pressing it brings that tribe to the top of the list.
+ *   2026-12-01  "can we clean up that navigation? it feels clunky": the switch is one track (a way of listing, not three more
+ *               pills), the tribe pills sit three to a row at one width, and every line of the list starts at the same edge:
+ *               one column of checkboxes, one of counts. A heading is told by its lettering, not by stepping its rows in.
  *
  * PERFORMANCE. The list is long (about 150 minions), so a row's art mounts only when the row nears the list's window (one
  * IntersectionObserver, no layout read, nothing per frame; the browser's own lazy loading fetched every picture at once
@@ -36,11 +39,11 @@ const GROUPINGS: readonly { value: SkinGroupBy; label: string }[] = [
 ];
 
 /** One line of the open list, top to bottom: the All row, a section heading (a tribe or tier; `sub` = a tier inside a tribe),
- *  or a minion / hero (`depth` = how many headings it sits under). */
+ *  or a minion / hero. */
 type Entry =
   | { kind: 'all' }
   | { kind: 'head'; key: string; label: string; say: string; sub: boolean; ids: readonly string[]; owned: number; total: number }
-  | { kind: 'row'; key: string; target: SkinTarget; depth: number };
+  | { kind: 'row'; key: string; target: SkinTarget };
 
 const headOf = (key: string, label: string, say: string, sub: boolean, ts: readonly SkinTarget[]): Entry => ({
   kind: 'head', key, label, say, sub, ids: ts.map((t) => t.id), owned: ts.reduce((n, t) => n + t.owned, 0), total: ts.reduce((n, t) => n + t.total, 0),
@@ -52,15 +55,15 @@ function Box({ state }: { state: 'on' | 'some' | 'off' }): JSX.Element {
 }
 
 interface RowProps {
-  index: number; id: string; name: string; art: string | undefined; aside: string; on: boolean; hi: boolean; depth: number; optId: string;
+  index: number; id: string; name: string; art: string | undefined; aside: string; on: boolean; hi: boolean; optId: string;
   onToggle: (id: string) => void; onHi: (index: number) => void;
 }
 
-const Row = memo(function Row({ index, id, name, art, aside, on, hi, depth, optId, onToggle, onHi }: RowProps): JSX.Element {
+const Row = memo(function Row({ index, id, name, art, aside, on, hi, optId, onToggle, onHi }: RowProps): JSX.Element {
   return (
     <button
       type="button" id={optId} role="option" aria-selected={on} tabIndex={-1} data-i={index} data-id={id}
-      className={`phc-pkrow${on ? ' on' : ''}${hi ? ' hi' : ''}${depth === 1 ? ' nested' : depth > 1 ? ' nested2' : ''}`}
+      className={`phc-pkrow${on ? ' on' : ''}${hi ? ' hi' : ''}`}
       onPointerEnter={() => onHi(index)} onClick={() => onToggle(id)}
     >
       <Box state={on ? 'on' : 'off'} />
@@ -104,9 +107,9 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
       if (grouping === 'tribe') {
         for (const s of groupSkinTargets(g.targets, 'tier')) {
           out.push(headOf(`${g.key}/${s.key}`, s.label, `${g.label}, ${s.label}`, true, s.targets));
-          for (const t of s.targets) out.push({ kind: 'row', key: `${g.key}/${s.key}:${t.id}`, target: t, depth: 2 });
+          for (const t of s.targets) out.push({ kind: 'row', key: `${g.key}/${s.key}:${t.id}`, target: t });
         }
-      } else for (const t of g.targets) out.push({ kind: 'row', key: `${g.key}:${t.id}`, target: t, depth: g.key ? 1 : 0 });
+      } else for (const t of g.targets) out.push({ kind: 'row', key: `${g.key}:${t.id}`, target: t });
     }
     return out;
   }, [targets, q, grouping]);
@@ -246,7 +249,7 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
                   const t = e.target;
                   return (
                     <Row
-                      key={e.key} index={i} id={t.id} name={t.name} aside={`${t.owned}/${t.total}`} on={picked.has(t.id)} hi={i === hi} depth={e.depth} optId={`${listId}-${i}`}
+                      key={e.key} index={i} id={t.id} name={t.name} aside={`${t.owned}/${t.total}`} on={picked.has(t.id)} hi={i === hi} optId={`${listId}-${i}`}
                       art={!lazyArt || artSeen.current.has(t.id) ? (heroes ? heroArt(t.id) : artFor(t.id)) : undefined}
                       onToggle={toggle} onHi={setHi}
                     />

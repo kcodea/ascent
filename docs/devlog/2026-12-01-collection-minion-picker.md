@@ -19,6 +19,8 @@ Owner asks, in order:
 - 2026-12-01: "in the tribe section, have each tribe sorted by tier as well with a check mark option for that select as
   well".
 - 2026-12-01: "Under tribe can we have pills that select one more multiple tribes?"
+- 2026-12-01, after seeing it: "can we clean up that navigation? it feels clunky - can we like make it look prettier and
+  clean it up?"
 
 **Why.** The skin albums are ordered rarest first, so one minion's skins are scattered (594 minion skins across 147
 minions at the time; Black Belt Brian's five sat in five places). There was no way to ask "what exists for this minion?",
@@ -31,18 +33,27 @@ or "what exists for Beasts?".
   hero's own art, under the same left-to-right fade mask as the Compendium's tribe rows) and the owned / total count
   outside the pill. Under Tribe or Tier a heading's checkbox ticks everything listed under it (a dash when only some are
   ticked; pressed again when all are ticked, it unticks them). Under Tribe each tribe lists its minions by tier: a quieter
-  tier heading one step in (Tier 1 upward, A to Z inside), whose checkbox ticks that tribe's minions of that tier only. It
+  tier heading (Tier 1 upward, A to Z inside), whose checkbox ticks that tribe's minions of that tier only. It
   is `groupSkinTargets(tribe.targets, 'tier')` on each tribe's own minions, so the model did not change. The Tier list is
   as it was (tier headings, no tribes inside). Under Tribe a row of pills, one per tribe listed, sits between the switch
   and the list (the kit's `PhToggleChip`): a pill is its tribe's heading checkbox within reach without scrolling, gold
   when the whole tribe is ticked and a gold ring when some of it is, and pressing it brings that tribe to the top of the
-  list. The row wraps inside the dropdown's own width. The "All" row is ticked while nothing is. Up / Down / Enter
+  list. The pills sit three to a row, each the same width, inside the dropdown's own width. The "All" row is ticked while nothing is. Up / Down / Enter
   work from the search box; a letter or Space is typing, never a tick or a game hotkey. The closed dropdown names the one
   ticked, or says "3 minions".
 - **Row art is mounted by our own IntersectionObserver, not `loading="lazy"`.** Chrome's lazy loading fetched all 147
   pictures the moment the list opened (measured: 147 of 147 complete). One observer rooted on the list's scroll box, with
   half a window of margin, mounts a row's `<img>` when the row nears view and keeps it after (measured: 15 pictures on
   open). No layout reads, nothing per frame.
+- **The clean-up (same day).** What made it clunky: the switch and the tribe pills were two rows of look-alike pills meaning
+  different things, the tribe pills wrapped unevenly, and the list stepped in twice (tribe, tier, minion), so its
+  checkboxes made a staircase and the pills were three different widths. Now the switch is one track with three equal
+  stops and a gold thumb (a way of listing, not something to tick); the tribe pills are a three-column grid; a hairline
+  parts those controls from the list; and every line of the list starts at the same edge, so there is one column of
+  checkboxes and one of counts. A tribe heading is gold small caps with a hairline running out to its count and room
+  above it; a tier inside a tribe is plain quieter lettering. The checkbox is a rounded square (it was round, which reads
+  as "pick one"). All and the headings light whole under the pointer or the arrow keys. CSS only, apart from dropping the
+  row's indent class; nothing new animates.
 - `collectionModel.ts`: `skinTargets(album, owned)` lists the minions or heroes an album has skins for (A to Z, with
   owned / total, the skins' names, and a minion's tribes and tier); `groupSkinTargets(targets, by)` puts them under tribe
   or tier headings (a dual-type minion under both its tribes); `filterAlbum` takes the ticked set (empty = everything).

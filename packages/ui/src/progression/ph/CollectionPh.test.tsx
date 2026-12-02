@@ -477,13 +477,14 @@ describe('the Minions and Heroes tabs: tick minions or heroes, see all of their 
         expect(s.querySelector('.phc-pkn')!.textContent).toBe(`${counts.reduce((n, c) => n + c[0]!, 0)}/${counts.reduce((n, c) => n + c[1]!, 0)}`);
       }
     }
-    // Under a tier the minions are A to Z, one step further in than the tier's own heading.
+    // Under a tier the minions are A to Z. No line is stepped in (owner 2026-12-01, "clean up that navigation"): a row wears
+    // the same classes whichever way the list is grouped, so the checkboxes are one column.
     const tier = subsOf('Beasts')[0]!;
     const label = tier.querySelector('.phc-pkname')!.textContent!;
     const ids = underSub(tier);
     const names = ids.map((id) => rows().find((r) => r.dataset.id === id)!.querySelector('.phc-pkname')!.textContent!);
     expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y)));
-    expect(rows().find((r) => r.dataset.id === ids[0])!.classList.contains('nested2')).toBe(true);
+    expect(rows().find((r) => r.dataset.id === ids[0])!.className).toBe('phc-pkrow');
     // Its checkbox ticks exactly those; the tribe then shows a dash (some of it), unless that tier is the whole tribe.
     expect(tier.querySelector('.phc-pkbox')!.classList.contains('off')).toBe(true);
     expect(tier.getAttribute('aria-label')).toBe(`All Beasts, ${label}, 0 of ${ids.length} ticked`);

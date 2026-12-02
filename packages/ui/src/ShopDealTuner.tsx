@@ -21,14 +21,17 @@ const SPECS: Record<NumKey | 'enabled', [string, TunerUnit | undefined, string]>
   enabled:     ['Deal on Refresh', undefined, 'Deal'],
   fadeOutMs:   ['Old offers fade', 'ms', 'Deal'],
   staggerMs:   ['Gap between cards', 'ms', 'Deal'],
-  dropMs:      ['Drop duration', 'ms', 'Drop'],
-  dropPx:      ['Drop height', 'px', 'Drop'],
-  overshootPx: ['Landing dip', 'px', 'Drop'],
+  dropMs:      ['Spring duration', 'ms', 'Spring'],
+  startScale:  ['Start size', undefined, 'Spring'],
+  peakScale:   ['Peak size', undefined, 'Spring'],
+  dropPx:      ['Lift height', 'px', 'Spring'],
+  overshootPx: ['Landing dip', 'px', 'Spring'],
+  rattleDeg:   ['Clatter', undefined, 'Spring'],
   pitchSemis:  ['Pitch randomness', undefined, 'Thud'],
   volJitter:   ['Volume randomness', undefined, 'Thud'],
 };
 
-const ORDER: (NumKey | 'enabled')[] = ['enabled', 'fadeOutMs', 'staggerMs', 'dropMs', 'dropPx', 'overshootPx', 'pitchSemis', 'volJitter'];
+const ORDER: (NumKey | 'enabled')[] = ['enabled', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'pitchSemis', 'volJitter'];
 
 const controls: TunerControl<Extract<keyof ShopDealConfig, string>>[] = ORDER.map((key) => {
   const [label, unit, group] = SPECS[key];

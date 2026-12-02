@@ -1,5 +1,5 @@
 /**
- * Tunable feel for the shop REFRESH "deal": old offers fade out fast, the new ones drop in right to left,
+ * Tunable feel for the shop REFRESH "deal": old offers fade out fast, the new ones spring out right to left,
  * each landing with a soft thud. Modeled on `refreshConfig.ts`: localStorage-persisted in DEV only,
  * production always renders DEFAULTS. Values reflect to `--sd-*` CSS vars (the styles.css fallbacks MUST
  * mirror DEFAULTS).
@@ -11,10 +11,16 @@ export interface ShopDealConfig {
   fadeOutMs: number;
   /** Delay between successive cards of the deal (ms), rightmost first. */
   staggerMs: number;
-  /** One card's drop duration (ms). */
+  /** One card's whole spring-out + land + clatter (ms). It lands at 60% of this, where the thud plays. */
   dropMs: number;
-  /** Drop start offset above the slot (px). */
+  /** How high a card lifts at the top of its spring-out (px). */
   dropPx: number;
+  /** The card's size as it starts springing out (x). */
+  startScale: number;
+  /** The card's size at the top of the spring, before it lands (x). */
+  peakScale: number;
+  /** The landing clatter: how far the card rattles (degrees); 0 = no clatter. */
+  rattleDeg: number;
   /** How far the card dips past its slot on landing (px). */
   overshootPx: number;
   /** Thud pitch jitter per card (semitones, +/-). */
@@ -29,8 +35,11 @@ export const SD_DEFAULTS: ShopDealConfig = {
   enabled: true,
   fadeOutMs: 90,
   staggerMs: 45,
-  dropMs: 220,
-  dropPx: 18,
+  dropMs: 360,
+  dropPx: 26,
+  startScale: 0.35,
+  peakScale: 1.14,
+  rattleDeg: 2.5,
   overshootPx: 3,
   pitchSemis: 1,
   volJitter: 0.12,
@@ -43,6 +52,9 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   staggerMs: [0, 200, 1],
   dropMs: [60, 600, 5],
   dropPx: [0, 80, 1],
+  startScale: [0, 1, 0.01],
+  peakScale: [1, 1.6, 0.01],
+  rattleDeg: [0, 10, 0.1],
   overshootPx: [0, 20, 1],
   pitchSemis: [0, 4, 1],
   volJitter: [0, 0.5, 0.01],
@@ -53,8 +65,11 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   enabled: 'Master switch for the deal animation. Off = the shop swaps instantly.',
   fadeOutMs: 'How long the old offers take to fade out (ms).',
   staggerMs: 'Gap between each new card starting its drop (ms). The rightmost card goes first.',
-  dropMs: 'How long one card takes to drop into its slot (ms).',
-  dropPx: 'How far above its slot a card starts (px).',
+  dropMs: 'How long one card takes to spring out, land and clatter (ms). It lands at 60%, where the thud plays.',
+  dropPx: 'How high a card lifts at the top of its spring-out (px).',
+  startScale: 'How small a card is as it starts springing out (x).',
+  peakScale: 'How big a card gets at the top of its spring, before it lands (x).',
+  rattleDeg: 'The landing clatter: how far the card rattles (degrees). 0 = no clatter.',
   overshootPx: 'How far a card dips past its slot as it lands (px).',
   pitchSemis: 'Thud pitch randomness per card (semitones, plus or minus).',
   volJitter: 'Thud volume randomness per card (fraction, plus or minus).',
@@ -86,6 +101,9 @@ export function applyShopDealVars(): void {
   root.setProperty('--sd-drop-ms', `${cfg.dropMs}ms`);
   root.setProperty('--sd-drop-px', `${cfg.dropPx}px`);
   root.setProperty('--sd-over-px', `${cfg.overshootPx}px`);
+  root.setProperty('--sd-start-s', String(cfg.startScale));
+  root.setProperty('--sd-peak-s', String(cfg.peakScale));
+  root.setProperty('--sd-rattle-deg', `${cfg.rattleDeg}deg`);
 }
 
 export function setShopDealValue<K extends keyof ShopDealConfig>(key: K, value: ShopDealConfig[K]): void {

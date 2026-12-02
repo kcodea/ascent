@@ -57,7 +57,7 @@ describe('dealOrder', () => {
 
 describe('dealTotalMs', () => {
   it('formula', () => {
-    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 45 + 220);
+    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 45 + 360);
     expect(dealTotalMs(0, SD_DEFAULTS)).toBe(0);
   });
 });

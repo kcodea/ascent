@@ -2157,12 +2157,19 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    then drops to a lower slot"). handpop ends at the tucked resting transform, so the card lands once, in place
    — a small rise + fade into its slot, no second settle. */
 .row.hand .card.popin { animation: handpop 0.16s ease; }
-/* SHOP REFRESH DEAL (shopDeal.ts): new offers drop in right to left (`--deal-i` is 0 for the rightmost). translateY +
-   opacity only, no scale. Fallbacks mirror SD_DEFAULTS in shopDealConfig.ts. */
-.card.deal { animation: sddrop var(--sd-drop-ms, 220ms) cubic-bezier(.3,.7,.4,1) calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms)) backwards; }
+/* SHOP REFRESH DEAL (shopDeal.ts), right to left (`--deal-i` is 0 for the rightmost). Owner 2026-12-02: the units
+   SPRING OUT (small -> bigger than rest, lifted toward the viewer), LAND on the board (60%, where shopDeal.ts times the
+   thud), then CLATTER (a brief rotate rattle) to rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
+   as growth, not the small-pop art slide that comment warns about. Transform + opacity only, one-shot. Fallbacks
+   mirror SD_DEFAULTS in shopDealConfig.ts. */
+.card.deal { animation: sddrop var(--sd-drop-ms, 360ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 45ms)) backwards; }
 @keyframes sddrop {
-  0%   { opacity: 0; transform: translateY(calc(-1 * var(--sd-drop-px, 18px))); }
-  60%  { opacity: 1; transform: translateY(var(--sd-over-px, 3px)); }
+  0%   { opacity: 0; transform: translateY(0) scale(var(--sd-start-s, 0.35)); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  30%  { opacity: 1; transform: translateY(calc(-1 * var(--sd-drop-px, 26px))) scale(var(--sd-peak-s, 1.14)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  60%  { opacity: 1; transform: translateY(var(--sd-over-px, 3px)) scale(1); animation-timing-function: ease-out; }
+  72%  { transform: rotate(var(--sd-rattle-deg, 2.5deg)); }
+  84%  { transform: rotate(calc(var(--sd-rattle-deg, 2.5deg) * -0.6)); }
+  93%  { transform: rotate(calc(var(--sd-rattle-deg, 2.5deg) * 0.25)); }
   100% { opacity: 1; transform: none; }
 }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
@@ -5838,12 +5845,16 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .row.hand .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: handpop-glass; }
 .card.deal:has(.plate-frosted) { animation-name: sddrop-glass; }
 /* The glass drop has no opacity (above), so with `backwards` fill a frosted card would hang VISIBLE 18px above its slot
-   for its whole stagger delay. `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
+   for its whole stagger delay (the spring-out is scale + lift, still no opacity). `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
    backwards fill shows during the delay), visible from the drop's first frame. */
 @keyframes sddrop-glass {
-  0%   { visibility: hidden; transform: translateY(calc(-1 * var(--sd-drop-px, 18px))); }
+  0%   { visibility: hidden; transform: translateY(0) scale(var(--sd-start-s, 0.35)); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
   1%   { visibility: visible; }
-  60%  { transform: translateY(var(--sd-over-px, 3px)); }
+  30%  { transform: translateY(calc(-1 * var(--sd-drop-px, 26px))) scale(var(--sd-peak-s, 1.14)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  60%  { transform: translateY(var(--sd-over-px, 3px)) scale(1); animation-timing-function: ease-out; }
+  72%  { transform: rotate(var(--sd-rattle-deg, 2.5deg)); }
+  84%  { transform: rotate(calc(var(--sd-rattle-deg, 2.5deg) * -0.6)); }
+  93%  { transform: rotate(calc(var(--sd-rattle-deg, 2.5deg) * 0.25)); }
   100% { transform: none; }
 }
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }

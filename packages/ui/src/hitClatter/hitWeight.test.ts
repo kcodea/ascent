@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import gsap from 'gsap';
 import { alongTiers, hitStopRealMs, hitWeight, punchDivisor, swingHitStopMs, TIER_STOPS } from './hitWeight';
 import { hitTier } from './hitClatterConfig';
 import { getLungeConfig, LUNGE_DEFAULTS } from '../lungeConfig';

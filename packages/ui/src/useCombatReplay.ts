@@ -40,7 +40,6 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSumm
 import { notifyTutorialPresented } from './tutorial/presentationBus';
 import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
 import { getLungeConfig } from './lungeConfig';
-import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
 import { hasRuneHit, runeHitsIn, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, wavesAheadOf } from './choreo/channels/windupWaves';

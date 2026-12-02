@@ -18,13 +18,14 @@ describe('hand meter warning levels', () => {
     expect(handMeterLevel(20, 20)).toBe('full');
   });
 
-  it('loops only compositor properties (CLAUDE.md perf rule)', () => {
+  it('never loops: nearing capacity GROWS the line, no blink or pulse (owner 2026-12-02)', () => {
     const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
-    for (const name of ['hmswell', 'hmhalo', 'hmblink']) {
-      const m = css.match(new RegExp(`@keyframes ${name} \\{([^\\n]*)\\}\\n`));
-      expect(m, name).toBeTruthy();
-      const props = [...m![1].matchAll(/([a-z-]+):/g)].map((x) => x[1]);
-      expect(props.every((p) => p === 'transform' || p === 'opacity'), `${name}: ${props.join(',')}`).toBe(true);
-    }
+    const meterRules = css.split('\n').filter((l) => l.startsWith('.handmeter'));
+    expect(meterRules.length).toBeGreaterThan(0);
+    expect(meterRules.filter((l) => /\binfinite\b/.test(l))).toEqual([]);
+    const scale = (lvl: string): number => Number(css.match(new RegExp(`\\.handmeter\\[data-level='${lvl}'\\] \\{ transform: scaleY\\(([\\d.]+)\\)`))?.[1]);
+    const sizes = ['warn', 'high', 'crit', 'full'].map(scale);
+    expect(sizes.every((v) => v > 1)).toBe(true);
+    expect([...sizes].sort((x, y) => x - y)).toEqual(sizes);
   });
 });

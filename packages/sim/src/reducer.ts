@@ -91,7 +91,8 @@ function runeforgeHolderId(s: RunState): string {
  * (owner 2026-12-02, R-HAND-ORDER-01). `before` is `s.hand.length` read just before `spendGold`.
  */
 function pushBought(s: RunState, card: BoardCard, before: number): void {
-  s.hand.splice(Math.min(before, s.hand.length), 0, card);
+  const at = Math.min(before, s.hand.length);
+  s.hand.splice(at, 0, card);
 }
 
 function spendGold(s: RunState, amount: number): void {

@@ -100,61 +100,72 @@ describe('Tradesman × DEATH: Avenge (3), gain a free Refresh (Shop and combat, 
   });
 });
 
-describe('Tradesman × FORTUNE: when you buy a minion, your next Refresh costs 0', () => {
-  const fortuneFree = (s: RunState): boolean => !!s.ancients!.tradesNextRefreshFree;
-  it('a minion bought sets ONE pending 0-cost Refresh; more buys never stack it; the bank is untouched', () => {
+// Owner 2026-12-02 (R-ANCTRADES-02): "it should just add a tick of a free refresh ... it's a max of 1 free refresh per
+// shop with a minion purchase". Was (2026-10-02): a separate "next Refresh costs 0" flag the free-refresh count never showed.
+describe('Tradesman × FORTUNE: the first minion bought from each Shop banks one free Refresh', () => {
+  const banked = (s: RunState): boolean => !!s.ancients!.tradesBuyBankedThisShop;
+  it('the first minion buy adds one to the free Refreshes; more buys from the same Shop add nothing', () => {
     let s = picked('fortune');
     const rolls = s.freeRolls;
-    expect(refreshCostOf(s)).toBe(2);
-    expect(heroPowerText(s)).toContain('Next Refresh free: **No**');
+    expect(heroPowerText(s)).toContain('Free Refreshes: **0**. This Shop: **ready**.');
     const offer = minionOffer(s);
     s = reduce(s, { type: 'buy', uid: offer.uid });
     expect(s.hand.some((c) => c.cardId === offer.cardId)).toBe(true);
-    expect(fortuneFree(s)).toBe(true);
-    expect(refreshCostOf(s), 'the button / bots price').toBe(0);
-    expect(nextRefreshCostOf(s)).toBe(0);
-    expect(heroPowerText(s)).toContain('Next Refresh free: **Yes**');
+    expect(s.freeRolls, 'one tick on the free-refresh count').toBe(rolls + 1);
+    expect(banked(s)).toBe(true);
+    expect(heroPowerText(s)).toContain(`Free Refreshes: **${rolls + 1}**. This Shop: **used**.`);
     s = reduce(s, { type: 'buy', uid: minionOffer(s).uid });
-    expect(s.freeRolls, 'never banks into freeRolls').toBe(rolls);
-    // ONE free Refresh, then full price again: two buys did not stack two.
-    const gold = s.embers;
-    s = reduce(s, { type: 'roll' });
-    expect(s.embers, 'the next Refresh costs 0').toBe(gold);
-    expect(fortuneFree(s)).toBe(false);
-    expect(refreshCostOf(s)).toBe(2);
-    s = reduce(s, { type: 'roll' });
-    expect(s.embers, 'the one after is paid').toBe(gold - 2);
+    expect(s.freeRolls, 'a second buy from the same Shop adds nothing').toBe(rolls + 1);
+    expect(s.ancients!.tradesNextRefreshFree, 'the old pending flag is never set').toBeFalsy();
   });
-  it('spent BEFORE a banked free Refresh, which is kept', () => {
+  it('adds to an existing bank, a Refresh spends one tick, and the NEW Shop can bank again', () => {
     let s = picked('fortune', { freeRolls: 1 });
     s = reduce(s, { type: 'buy', uid: minionOffer(s).uid });
+    expect(s.freeRolls, '1 banked + 1 from the buy').toBe(2);
     const gold = s.embers;
     s = reduce(s, { type: 'roll' });
-    expect(fortuneFree(s)).toBe(false);
-    expect(s.freeRolls, 'the bank is kept').toBe(1);
-    expect(s.embers).toBe(gold);
+    expect(s.freeRolls, 'the Refresh spent one').toBe(1);
+    expect(s.embers, 'and cost nothing').toBe(gold);
+    expect(banked(s), 'a new Shop').toBe(false);
+    s = reduce(s, { type: 'buy', uid: minionOffer(s).uid });
+    expect(s.freeRolls, 'the new Shop banks again').toBe(2);
   });
-  it('carries across turns until used, and survives a JSON save / restore', () => {
+  it('the next turn is a new Shop, and the bank survives a JSON save / restore', () => {
     let s = picked('fortune');
     s = reduce(s, { type: 'buy', uid: minionOffer(s).uid });
+    const rolls = s.freeRolls;
     const wave = s.wave;
     s = reduce(fightNow(s), { type: 'resolveCombat' });
     expect(s.phase).toBe('recruit');
     expect(s.wave).toBe(wave + 1);
     const restored = JSON.parse(JSON.stringify(s)) as RunState;
-    expect(fortuneFree(restored), 'carried into the next turn').toBe(true);
-    expect(refreshCostOf(restored)).toBe(0);
+    expect(restored.freeRolls).toBeGreaterThanOrEqual(rolls);
+    expect(banked(restored), 'the next turn rolled a new Shop').toBe(false);
+  });
+  it('a save from before 2026-12-02 still spends its pending 0-cost Refresh once', () => {
+    let s = picked('fortune');
+    s = { ...s, ancients: { ...s.ancients!, tradesNextRefreshFree: true } };
+    expect(refreshCostOf(s)).toBe(0);
+    const gold = s.embers;
+    const rolls = s.freeRolls;
+    s = reduce(s, { type: 'roll' });
+    expect(s.embers).toBe(gold);
+    expect(s.freeRolls).toBe(rolls);
+    expect(s.ancients!.tradesNextRefreshFree).toBe(false);
+    expect(refreshCostOf(s)).toBe(2);
   });
   it('a spell buy does not count, and without the pairing a minion buy does nothing', () => {
     let s = picked('fortune');
+    const rolls = s.freeRolls;
     if (s.spell) {
       s = reduce(s, { type: 'buy', uid: s.spell.uid });
-      expect(fortuneFree(s)).toBe(false);
+      expect(s.freeRolls).toBe(rolls);
+      expect(banked(s)).toBe(false);
     }
     let plain = enableAncients(base());
-    const rolls = plain.freeRolls;
+    const plainRolls = plain.freeRolls;
     plain = reduce(plain, { type: 'buy', uid: minionOffer(plain).uid });
-    expect(plain.freeRolls).toBe(rolls);
+    expect(plain.freeRolls).toBe(plainRolls);
     expect(refreshCostOf(plain)).toBe(2);
   });
 });

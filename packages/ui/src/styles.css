@@ -443,8 +443,8 @@ canvas.spr { image-rendering: pixelated; display: block; }
 }
 @keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }
 /* HALFWAY MARK (owner 2026-12-02): two small triangles notched into the gold at the strip's centre (the gap after half
-   the slots), one above pointing down and one below pointing up, pinching the line. Each is a dark bronze notch with a
-   smaller light blue triangle set inside it, so the blue reads as recessed. Static. */
+   the slots), one above pointing down and one below pointing up, pinching the line. Plain dark bronze
+   notches, like the empty slots. Static. */
 .handmeter .hm-half {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
   --_tw: calc(var(--_hm-h) * 1.9); --_th: calc(var(--_hm-h) * 1.2); --_tgap: calc(var(--_hm-h) * -0.35);
@@ -457,10 +457,6 @@ canvas.spr { image-rendering: pixelated; display: block; }
 }
 .handmeter .hm-tri.down { bottom: calc(100% + var(--_tgap)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .handmeter .hm-tri.up { top: calc(100% + var(--_tgap)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-/* The inset: same shape, ~55% size, a light blue that darkens toward the notch's deep edge. */
-.handmeter .hm-tri::before { content: ''; position: absolute; inset: 0; }
-.handmeter .hm-tri.down::before { clip-path: polygon(23% 14%, 77% 14%, 50% 72%); background: linear-gradient(180deg, #6fb4e4, #b6e3ff); }
-.handmeter .hm-tri.up::before { clip-path: polygon(50% 28%, 77% 86%, 23% 86%); background: linear-gradient(0deg, #6fb4e4, #b6e3ff); }
 /* NEARING CAPACITY = MORE GLOW (owner 2026-12-02: no blink, and no thickening either). The strip's size never changes;
    each level only raises the filled slots' glow (--hm-g scales both halos) and the strip's outer halo. Static values,
    one-shot transitions between levels, nothing loops. */

@@ -1700,6 +1700,39 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
   transform: translateX(-50%);
 }
 .tvbwrap .tvb-pips.on { display: block; }
+/* LIT PIPS GLOW (owner 2026-12-02): a soft halo hugging each lit pip's own shape. The pip art is the lit arc itself, so a
+   drop-shadow of its alpha glows every segment and nothing else. The colour runs DEEP blue hugging the pip, fading out
+   to a LIGHTER blue: the tight deep shadow goes first, then the wide light one, which (filters chain) haloes the deep
+   one too. Size/strength/flicker are the 🍺 tuner's "Lit pips" dials (fallbacks mirror DEFAULTS).
+   PER-PIP FLICKER: TavernUpButton renders one copy of the lit arc per pip, UNDER the arc art (z2 < the arc's z3), each
+   masked to its own slice of the arc (pip k of n, soft-edged), so each pip's halo flickers on its own clock. The
+   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md). */
+.tvbwrap .tvb-pipglow {
+  position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
+          drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
+  --soft: calc(18% / var(--n));
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  /* A mask clips everything outside the element's box, and the halo spills past the arc art. So the copy carries a
+     transparent PADDING ring wide enough for the halo (the top is cancelled by an equal negative margin; sideways, translateX(-50%) of the padded box keeps it centred):
+     the masked box then includes the halo. The end slices' --a/--b run past 0%/100% (set inline) so nothing is cut. */
+  box-sizing: content-box;
+  padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
+  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes tvbpipflicker {
+  0%, 100% { opacity: 1; }
+  13% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.6); }
+  21% { opacity: 1; }
+  47% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.35); }
+  58% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2)); }
+  66% { opacity: 1; }
+  84% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.5); }
+}
 /* The GEM GLOW — a circular halo hugging the gem. NOT the diamond's drop-shadow-of-the-art construction:
    a drop-shadow halo is CLIPPED at its element box (and the mask coverage ends there too), so any real blur
    floods the box and reads as a SQUARE — padding only makes a bigger square. The gem is a circle, so the
@@ -2157,6 +2190,58 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    then drops to a lower slot"). handpop ends at the tucked resting transform, so the card lands once, in place
    — a small rise + fade into its slot, no second settle. */
 .row.hand .card.popin { animation: handpop 0.16s ease; }
+/* SHOP REFRESH DEAL (shopDeal.ts), right to left by default (`--deal-i` is 0 for the first card). Owner reference
+   2026-12-02: the units SPRING OUT of the row's centre (`--deal-dx`, written by applyFanOut), tiny, and fly to their
+   slots growing past full size, LAND (70% = shopDeal.ts LAND_AT, where the thud plays), then CLATTER (a brief rattle
+   on three axes: flat spin, a side swing about the vertical axis and a front tip about the horizontal one, owner
+   2026-12-02 "clatter for both axis"; each axis has its own speed) to rest. The 3D rattle is compositor-only like the rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
+   as growth, not the small-pop art slide that comment warns about. Transform + opacity only, one-shot. Fallbacks
+   mirror SD_DEFAULTS in shopDealConfig.ts. */
+/* The CLATTER is three separate animations (one per axis) so each axis wiggles at its own speed, starting at the
+   landing (70% of the spring). `animation-composition: add` stacks their rotations on top of the spring's transform
+   instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
+.card.deal {
+  animation:
+    sddrop var(--sd-drop-ms, 535ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards;
+  animation-composition: replace, add, add, add;
+}
+@keyframes sdclatz {
+  0%   { transform: rotate(0); animation-timing-function: ease-out; }
+  20%  { transform: rotate(var(--sd-rattle-deg, 1.6deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0); }
+}
+@keyframes sdclaty {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateY(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateY(var(--sd-rattle-y, 10deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateY(0); }
+}
+@keyframes sdclatx {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateX(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateX(var(--sd-rattle-x, 6.5deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateX(0); }
+}
+@keyframes sddrop {
+  0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  10%  { opacity: 1; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: none; }
+}
+/* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
+.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 50ms) linear forwards; }
+@keyframes sdfade { to { opacity: 0; } }
 @keyframes handpop { from { opacity: 0; transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { opacity: 1; transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 /* A battlecry-summoned token waits ~0.2s before popping in, so the trigger pulse reads first, THEN the
    token appears (e.g. Alleycat → Stray). `backwards` holds the invisible `from` frame during the delay. */
@@ -5825,6 +5910,17 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    the first frame instead of after ~0.3 s. A delayed token pop keeps its fade (it must stay invisible while it waits). */
 .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: cardpop-glass; }
 .row.hand .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: handpop-glass; }
+.card.deal:has(.plate-frosted) { animation-name: sddrop-glass, sdclatz, sdclaty, sdclatx; }
+/* The glass drop has no opacity (above), so with `backwards` fill a frosted card would hang VISIBLE 18px above its slot
+   for its whole stagger delay (the spring-out is scale + lift, still no opacity). `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
+   backwards fill shows during the delay), visible from the drop's first frame. */
+@keyframes sddrop-glass {
+  0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  1%   { visibility: visible; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes handpop-glass { from { transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 .card.plated .cardplate.plate-interior.plate-frosted.art-pending { opacity: 1 !important; }
@@ -6056,7 +6152,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   0%   { opacity: 0; transform: translateY(7%) scale(0.93); }
   20%  { opacity: 0; transform: translateY(6%) scale(0.94); }
   65%  { opacity: 1; transform: translateY(-1%) scale(1); }
-  100% { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0)); }
 }
 /* REBIRTH PILLAR — the soft rising flame the body re-forms out of (fx/rebirthPillar.ts spawns + removes it), behind
    the card, and the brief white-blue FLASH over it as the body lands. */

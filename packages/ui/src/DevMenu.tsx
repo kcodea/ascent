@@ -113,6 +113,7 @@ import { ModePickTuner } from './ModePickTuner';
 import { FrameTuner } from './FrameTuner';
 import { BookTuner } from './BookTuner';
 import { RefreshTuner } from './RefreshTuner';
+import { ShopDealTuner } from './ShopDealTuner';
 import { FreezeTuner } from './FreezeTuner';
 import { HeroFxTuner } from './HeroFxTuner';
 import { BuffDrawerTuner } from './BuffDrawerTuner';
@@ -293,6 +294,7 @@ const GROUPS: Group[] = [
     title: 'Buttons',
     items: [
       { key: 'refreshbtn', icon: '🔄', label: 'Refresh', C: RefreshTuner, hint: 'The refresh crystal', alt: 'reroll' },
+      { key: 'shopdeal', icon: '🂠', label: 'Shop Deal', C: ShopDealTuner, hint: 'Refresh deal animation' },
       { key: 'freezebtn', icon: '❄️', label: 'Freeze', C: FreezeTuner, hint: "The freeze button's placement" },
       { key: 'herofx', icon: '🃏', label: 'Hero Card FX', C: HeroFxTuner, hint: "Ayse's Enchanted glow + Sable's Soulbind ring" },
       { key: 'endturnbtn', icon: '💎', label: 'End Turn', C: EndTurnTuner, hint: 'The standalone End Turn diamond', alt: 'face the omen' },

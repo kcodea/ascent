@@ -60,6 +60,14 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
+      },
+      {
+        category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
         text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
       },
       {

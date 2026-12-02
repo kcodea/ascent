@@ -573,6 +573,7 @@ export const Card = memo(function Card({
   onDragOver,
   onDrop,
   suppressPop,
+  dealIndex,
   noReveal,
   tripleReady,
   mateTriple,
@@ -639,6 +640,9 @@ export const Card = memo(function Card({
   /** Suppress the one-shot mount pop (used when the warband re-mounts on return from combat). Read
    *  once at mount and frozen, so toggling it later can't re-trigger the animation. */
   suppressPop?: boolean;
+  /** Shop REFRESH deal: this card drops in with a `--deal-i` stagger (rightmost = 0). A number suppresses the mount
+   *  pop. Deliberately NOT frozen at mount: Recruit clears it to finish a deal early. */
+  dealIndex?: number;
   /** No hover reveal (the floating full card): a board shown only to look at, where it floated behind the page
    *  (owner 2026-11-06, the party home's game view: "we dont need that at all"). Right-click Inspect still works. */
   noReveal?: boolean;
@@ -789,7 +793,7 @@ export const Card = memo(function Card({
   const compactCards = useGame((s) => s.compactCards);
   const showText = forceFull || (!forceCompact && !compactCards);
   // Decide the mount-pop exactly once, at mount, so a later prop change never restarts the animation.
-  const [popin, setPopin] = useState(() => !suppressPop);
+  const [popin, setPopin] = useState(() => !suppressPop && dealIndex === undefined);
   /* Re-render when this card's art framing is dialled in the tuner. `useSyncExternalStore` rather than a
      store subscription: this module must not pull in Zustand, and the counter never moves in production
      (nothing there can write an override), so a shipped card subscribes to something permanently silent. */
@@ -1072,7 +1076,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${(useStdFrame && hasTribeOval(card.tribe)) || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${(useStdFrame && hasTribeOval(card.tribe)) || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1083,6 +1087,7 @@ export const Card = memo(function Card({
       data-whisper={card.whisperKey}
       style={{ '--c': `var(--t-${card.tribe})`, '--c2': `var(--t-${card.tribe2 ?? card.tribe})`,
         '--fan-rot': `${fanRot ?? 0}deg`,
+        ...(dealIndex !== undefined ? { '--deal-i': dealIndex } : {}),
         ...(dissipate !== undefined ? { '--wd-delay': `${dissipate}ms` } : {}),
         /* PER-CARD art framing (🖼️ Card Art tuner). Spread inline so it beats the frame family's own
            `--artY`/`--artZoom` on specificity; a card with no override contributes nothing at all here. */

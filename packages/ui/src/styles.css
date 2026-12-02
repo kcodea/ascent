@@ -421,6 +421,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
   top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6405) - var(--_hm-h) / 2);
   height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
+  opacity: var(--hm-a, 0.8); /* the whole meter (slots, gems, glows, notches) at 80% (owner 2026-12-02) */
 }
 .handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 228 130 / 0.6); }
 .handmeter[data-level='high'], .handmeter[data-level='crit'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 175 110 / 0.65); }

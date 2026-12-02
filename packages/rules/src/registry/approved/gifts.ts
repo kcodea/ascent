@@ -12,6 +12,22 @@ import type { GameRule } from '../../schema';
 
 export const GIFTS_RULES: GameRule[] = [
   {
+    id: 'R-HANDSPELL-LABEL-01',
+    title: 'Tower Shield and Clue read as Shop Spells, with the Shop spell medallion',
+    statement:
+      'The card-minted hand spells (Tower Shield, Clue) show "Shop Spell" as their kind and wear the normal Shop spell '
+      + 'medallion, never "Gift". Their rules are unchanged: they still trigger the effects a Shop spell triggers.',
+    domain: 'gifts',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'for the tower shield change -> nvm keep it as a shop spell but give it the shop spell name and icon' },
+      { kind: 'code', ref: 'packages/ui/src/Card.tsx HAND_SPELL_IDS (the spell kind line and medallion)' },
+    ],
+    contentIds: ['tower_shield', 'clue'],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/tower-shield-not-shop-spell). Before, both read "Gift" with the Gift crystal.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellKindLabel.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-GIFT-01',
     title: 'A targeted Gift pays out on the minion the player chose',
     statement:

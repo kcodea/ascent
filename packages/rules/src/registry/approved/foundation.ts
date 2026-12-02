@@ -11770,9 +11770,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms, FIXED 2026-10-28. The shop ice (PR #2340) only had frame-fitted seats for .stdframe minions and '
       + '.spellframe spells; Taunt minions are neither, so their ice fell back to the bare card box. They now sit on the '
-      + 'shield box (1.527 wide, 1086/1448) with the shared Minion ice dials.',
+      + 'shield box with the shared Minion ice dials. Since 2026-12-01 that box is the BUILT heater shield '
+      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it.',
     example: 'Freezing a Shop that offers a Taunt minion wraps its shield frame in the same jagged ice ring, at the same relative size, as the oval minion beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-10-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-VERSUS-CF-OFFLINE-LOCK-01',

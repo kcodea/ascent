@@ -9,3 +9,5 @@ export function cleanFrame(img: RawImage, what: string): {
   img: RawImage; body: Region; opening: Region; maxW: number;
   row(y: number): { o0: number; o1: number; i0: number; i1: number };
 };
+export function defringe(img: RawImage): number;
+export function outlinePolygon(mask: Uint8Array, w: number, h: number, cx: number, cy: number, min?: number, max?: number): [number, number][];

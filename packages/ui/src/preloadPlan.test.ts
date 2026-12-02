@@ -27,7 +27,8 @@ describe('splitPublicArt', () => {
     'frames/cardplate-mech.webp', 'frames/milestone-atk-1.webp', 'frames/milestone-atk-3.webp', 'frames/minion/gilded-beast.webp',
     'frames/minion/outline.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/shadow-silver.webp',
     'frames/minion/silver-beast-dragon.webp', 'frames/minion/silver-beast.webp', 'frames/minion/silver-mech.webp',
-    'frames/taunt-beast.webp', 'frames/taunt-shield.png',
+    'frames/taunt/gilded-beast.webp', 'frames/taunt/outline.webp', 'frames/taunt/shadow-silver.webp', 'frames/taunt/silver-beast-dragon.webp',
+    'frames/taunt/silver-beast.webp', 'frames/taunt/silver-mech.webp',
     'frames/tier/gilded-1.webp', 'frames/tier/silver-1.webp', 'frames/title-logo.png', 'fx/burst-blue.png', 'homescreen.webp', 'medallions/echo.webp',
   ];
   /** Drop the BASE_URL prefix ('/' under test, './' in the build). */
@@ -43,9 +44,11 @@ describe('splitPublicArt', () => {
     expect(c).toContain('frames/minion/shadow-silver.webp');
     expect(c).toContain('frames/minion/outline.webp');
     expect(c).toContain('frames/tier/silver-1.webp');
+    // the built Taunt shield (2026-12-01): the silver single-tribe looks, their shadow and outline are shop chrome
+    for (const f of ['frames/taunt/silver-beast.webp', 'frames/taunt/shadow-silver.webp', 'frames/taunt/outline.webp']) expect(c).toContain(f);
     expect(c.indexOf('medallions/echo.webp')).toBeLessThan(c.indexOf('frames/cardplate-beast.webp'));
     expect(c).toContain('frames/milestone-atk-1.webp');
-    for (const later of ['frames/tier/gilded-1.webp', 'frames/minion/gilded-beast.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/silver-beast-dragon.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt-shield.png', 'board.jpg']) {
+    for (const later of ['frames/tier/gilded-1.webp', 'frames/minion/gilded-beast.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/silver-beast-dragon.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt/gilded-beast.webp', 'frames/taunt/silver-beast-dragon.webp', 'board.jpg']) {
       expect(strip(rest), later).toContain(later);
       expect(c).not.toContain(later);
     }
@@ -55,6 +58,7 @@ describe('splitPublicArt', () => {
     const { chrome, rest } = splitPublicArt(list, new Set(['beast', 'neutral']));
     expect(chrome.some((u) => u.endsWith('frames/minion/silver-mech.webp'))).toBe(false);
     expect(chrome.some((u) => u.endsWith('frames/cardplate-mech.webp'))).toBe(false);
+    expect(chrome.some((u) => u.endsWith('frames/taunt/silver-mech.webp'))).toBe(false);
     expect(rest.some((u) => u.endsWith('frames/minion/silver-mech.webp'))).toBe(true);
     expect(chrome.some((u) => u.endsWith('frames/minion/silver-beast.webp'))).toBe(true);
   });

@@ -101,7 +101,7 @@ describe('the Card and the CSS keep the rule', () => {
     expect(card).toMatch(/className=\{artFade\.waiting \? 'art art-wait' : 'art'\}/);
     expect(card).toMatch(/className=\{`artimg\$\{artFade\.cls\}`\}/);
     expect(card).toMatch(/const frameFade = useArtFade\(frameSrc\)/);
-    expect((card.match(/\$\{frameFade\.cls\}/g) ?? []).length).toBe(8); // taunt / oval / spell, each with its shadow copy, plus the oval's and the spell arch's inner shadows (`.cinner`, 2026-12-01)
+    expect((card.match(/\$\{frameFade\.cls\}/g) ?? []).length).toBe(9); // taunt / oval / spell, each with its shadow copy and its inner shadow (`.cinner`, 2026-12-01)
     expect(card).toMatch(/const plateFade = useArtFade\(/);
   });
 

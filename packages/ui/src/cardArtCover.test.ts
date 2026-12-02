@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import cardArt from './cardArt.data.json';
 import measured from './minionFrame/minionFrame.measured.json';
-import { type ArtEntry, covers, coverFix, ovalArtFrame, pictureBox, spellArtFrame } from './cardArtCover';
+import { type ArtEntry, covers, coverFix, ovalArtFrame, pictureBox, spellArtFrame, tauntArtFrame } from './cardArtCover';
 
 // R-MINION-ART-FILL-01: a minion's square picture must cover the whole opening of its oval frame, so no flat picture
 // edge ever shows inside the ring. jsdom does not lay out, so this models what the stylesheet does (cardArtCover.ts)
@@ -68,6 +68,15 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
     const spell = spellArtFrame(css, measured.spell);
     for (const [id, e] of Object.entries(cardArt as Record<string, ArtEntry>)) {
       if (isSpellCard(id)) expect(covers(spell, e), id).toBe(true);
+    }
+  });
+
+  it('the Taunt family and every hand-framed minion cover the Taunt shield', () => {
+    const taunt = tauntArtFrame(css, measured.taunt);
+    expect(taunt.fit).toBe('cover');
+    expect(covers(taunt, {})).toBe(true);
+    for (const [id, e] of Object.entries(cardArt as Record<string, ArtEntry>)) {
+      if (isOvalCard(id)) expect(covers(taunt, e), id).toBe(true);
     }
   });
 

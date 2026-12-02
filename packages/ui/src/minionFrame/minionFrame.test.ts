@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { TRIBES, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import cfg from './minionFrames.json';
-import { minionFrameFile } from './minionFrame';
+import { minionFrameFile, tauntFrameFile } from './minionFrame';
 import measured from './minionFrame.measured.json';
 import { covers, ovalArtFrame } from '../cardArtCover';
 
@@ -75,9 +75,15 @@ describe('minion frame config', () => {
   });
 });
 
+const pairs = cfg.pairs as [Tribe, Tribe][];
+const isPair = (a: Tribe, b: Tribe) => pairs.some(([x, y]) => x === a && y === b);
+/** A pairing made during play that no card prints. */
+function unprintedPair(): [Tribe, Tribe] {
+  for (const a of TRIBES) for (const b of TRIBES) if (a !== b && !isPair(a, b)) return [a, b];
+  throw new Error('every pairing is printed');
+}
+
 describe('minionFrameFile', () => {
-  const pairs = cfg.pairs as [Tribe, Tribe][];
-  const isPair = (a: Tribe, b: Tribe) => pairs.some(([x, y]) => x === a && y === b);
 
   it('silver for a normal minion', () => expect(minionFrameFile('beast', undefined, false)).toBe('frames/minion/silver-beast.webp'));
   it('gilded for a golden minion', () => expect(minionFrameFile('beast', undefined, true)).toBe('frames/minion/gilded-beast.webp'));
@@ -88,9 +94,7 @@ describe('minionFrameFile', () => {
   });
   it('an unbuilt pairing falls back to the first tribe, never a missing image', () => {
     // a pairing made during play that no card prints (Review Focus 1)
-    let found: [Tribe, Tribe] | null = null;
-    for (const a of TRIBES) for (const b of TRIBES) if (!found && a !== b && !isPair(a, b)) found = [a, b];
-    const [a, b] = found!;
+    const [a, b] = unprintedPair();
     expect(minionFrameFile(a, b, true)).toBe(`frames/minion/gilded-${a}.webp`);
     expect(minionFrameFile(a, b, false)).toBe(`frames/minion/silver-${a}.webp`);
   });
@@ -246,6 +250,66 @@ describe('the stylesheet follows the measured frame', () => {
       const spellBlock = card.slice(card.indexOf('{useSpellFrame && ('));
       expect(spellBlock.indexOf('className={`cinner${frameFade.cls}`}')).toBeGreaterThan(-1);
       expect(spellBlock.indexOf('className={`cinner${frameFade.cls}`}')).toBeLessThan(spellBlock.indexOf('cframe-tint'));
+    });
+  });
+
+  // THE TAUNT SHIELD (owner 2026-12-01): a new silver and gilded shield, built like the oval, with the tribe gems on
+  // its side blocks at the oval's gem size.
+  describe('the Taunt shield', () => {
+    const m = (measured as unknown as { taunt: Record<string, number | string> }).taunt;
+    it('names a built image for every look it can be asked for', () => {
+      for (const golden of [false, true]) for (const a of [undefined, ...TRIBES]) for (const b of [undefined, ...TRIBES]) {
+        const f = tauntFrameFile(a, b, golden);
+        expect(existsSync(join(root, 'apps/web/public', f)), f).toBe(true);
+      }
+      expect(tauntFrameFile('beast', undefined, false)).toBe('frames/taunt/silver-beast.webp');
+      expect(tauntFrameFile(undefined, undefined, true)).toBe('frames/taunt/gilded-neutral.webp');
+      expect(tauntFrameFile(pairs[0]![0], pairs[0]![1], true)).toBe(`frames/taunt/gilded-${pairs[0]![0]}-${pairs[0]![1]}.webp`);
+    });
+    it('an unprinted pairing wears its first tribe', () => {
+      const [a, b] = unprintedPair();
+      expect(tauntFrameFile(a, b, false)).toBe(`frames/taunt/silver-${a}.webp`);
+    });
+    it('is built with an outline and a shadow per metal', () => {
+      for (const f of ['outline.webp', 'shadow-silver.webp', 'shadow-gilded.webp']) expect(existsSync(join(root, 'apps/web/public/frames/taunt', f)), f).toBe(true);
+    });
+    it('the window is traced as a 24 to 32 point heater', () => {
+      const pts = String(m.heater).replace(/^polygon\(|\)$/g, '').split(',');
+      expect(pts.length).toBeGreaterThanOrEqual(24);
+      expect(pts.length).toBeLessThanOrEqual(32);
+    });
+    it('the stylesheet follows the measured shield', () => {
+      const vars = body('.card.compact.taunt');
+      expect(vars).toContain(`--heater: ${m.heater};`);
+      expect(vars).toContain(`--tier: ${m.tierSeat};`);
+      expect(Number(/--sh:\s*([\d.]+)/.exec(vars)![1])).toBe((cfg as unknown as { sh: { taunt: number } }).sh.taunt);
+      const frame = body('.card.compact.taunt .tframe-img');
+      expect(frame).toContain(`width: calc(var(--ccw) * ${m.frameW} * var(--sh));`);
+      expect(frame).toContain(`left: calc(var(--ccw) * (0.5 - ${m.frameLeft} * var(--sh)));`);
+      expect(frame).toContain(`top: calc(var(--ccw) * (0.5 - ${m.frameTop} * var(--sh)));`);
+      const art = body('.card.compact.taunt .art');
+      expect(art).toContain(`width: calc(var(--ccw) * ${m.winW} * var(--sh));`);
+      expect(art).toContain(`height: calc(var(--ccw) * ${m.winH} * var(--sh));`);
+      expect(body('.card.compact.taunt .tierbadge')).toContain(`top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + ${(cfg as unknown as { tier: { tauntNudge: number } }).tier.tauntNudge}));`);
+      expect(body('.card.compact.taunt .cglow-rim')).toContain("url('/frames/taunt/outline.webp?mask')");
+      const glow = body('.card.compact.taunt .cglow');
+      expect(glow).toContain(`width: calc(var(--ccw) * ${m.frameW} * var(--sh)); aspect-ratio: ${m.aspect};`);
+    });
+    it('has the inner shadow per metal, static', () => {
+      const rule = body('.card.compact.taunt .cinner');
+      expect(rule).toContain("url('/frames/taunt/shadow-silver.webp')");
+      expect(rule).toContain(`aspect-ratio: ${m.aspect};`);
+      expect(body('.card.compact.taunt.golden .cinner')).toContain("url('/frames/taunt/shadow-gilded.webp')");
+      expect(rule).toMatch(/z-index:\s*1;/);
+      expect(rule).not.toMatch(/animation|transition|filter/);
+    });
+    it('the old painted shields are gone', () => {
+      expect(css).not.toContain('taunt-shield.png');
+      expect(css).not.toContain('tf-band');
+      const card = readFileSync(join(here, '../Card.tsx'), 'utf8');
+      expect(card).not.toMatch(/TRIBE_TAUNTS|tf-gold|taunt-shield/);
+      expect(existsSync(join(root, 'apps/web/public/frames/taunt-shield.png'))).toBe(false);
+      expect(existsSync(join(root, 'apps/web/public/frames/taunt-beast.webp'))).toBe(false);
     });
   });
 });

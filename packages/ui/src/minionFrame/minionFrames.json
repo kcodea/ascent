@@ -32,8 +32,8 @@
     ["undead", "spirit"]
   ],
   "sets": {
-    "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 } },
-    "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 } }
+    "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 1 } },
+    "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 1, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 1 } }
   },
   "shadow": {
     "strength": 1.45,

@@ -131,6 +131,20 @@ export function spellArtFrame(css: string, measured: { openW: number; openH: num
   };
 }
 
+/** The Taunt shield family (`cover` fit, no boost): its window is the measured one, and it has no family framing or
+ *  framing of its own (`--artY` centre); its `--artZoom` is the family zoom. */
+export function tauntArtFrame(css: string, measured: { openW: number; openH: number; openCy: number; winW: number; winH: number; winCy: number }): ArtFrame {
+  const vars = rule(css, '.card.compact.taunt');
+  const sh = num(vars, 'sh');
+  const oc = (measured.openCy - measured.winCy) * sh;
+  const hw = (measured.openW * sh) / 2, hh = (measured.openH * sh) / 2;
+  return {
+    name: 'taunt', winW: measured.winW * sh, winH: measured.winH * sh, fit: 'cover',
+    artY: 0.5, zoom: num(vars, 'artZoom'), boost: 1,
+    open: { l: -hw, t: oc - hh, r: hw, b: oc + hh },
+  };
+}
+
 /** The oval minion family, read from the stylesheet text and the frame's measured opening. */
 export function ovalArtFrame(css: string, measured: { openW: number; openH: number; openCy: number }): ArtFrame {
   const vars = rule(css, '.card.compact.stdframe');

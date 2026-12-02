@@ -2136,7 +2136,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    here IS that shipped value (the DEV Ward tuner only overrides them at runtime).
 
    The box is each frame's on-card footprint (the old oval image, 1059x1427 -> 1.3475, which the layered oval
-   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; taunt-shield 1086x1448 -> 1.3333) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
+   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; the old taunt-shield 1086x1448 -> 1.3333, which the built
+   shield since 2026-12-01 matches: same metal width, 970x1285 of metal) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
    with no JS measuring and the size dials grow symmetrically. Spell frames aren't covered: spells can't
    carry DS. NOTE `border-radius: 50%` (not a clip-path) is load-bearing — the halo is a box-shadow, and a
    clip-path would cut it away entirely. */
@@ -2662,16 +2663,20 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* Taunt (Tier B) — the unit is reshaped into a forged HEATER SHIELD (the T keyword: enemies must attack it
    first). Scoped to `.card.compact.taunt`; the `.taunt` class is reactive off the card's keywords, so a spell
    granting Taunt mid-combat FLIPS the card to the shield the instant the keyword lands.
-   LAYER STACK (the reusable pipeline): portrait (raster, clipped to the frame's window) → frame (authored PNG,
-   `.tframe-img`) → tint (per-tribe) → data (badges, DOM) → fx. Every constant below is MEASURED from the actual
-   frame art (`apps/web/public/frames/taunt-shield.png`, 1086×1448; window at x16.9–82.4% / y21.9–84.8%, centre
-   49.65% / 53.35%), so the masked portrait fills the window edge-to-edge. Retune if the frame art changes. */
+   LAYER STACK: portrait (raster, clipped to the shield's window) → inner shadow (`.cinner`) → frame (`.tframe-img`)
+   → data (badges, DOM) → fx. THE SHIELD (owner 2026-12-01) is BUILT by `npm run frames:build` from
+   assets-src/card-frames/taunt/ (silver / gilded, with the minion's tribe gems on its side blocks) and every constant
+   below is MEASURED from it (minionFrame.measured.json `taunt`; minionFrame.test.ts pins them): the frame box, the
+   art window (the opening grown by 6px), its `--heater` clip and the badge seat. Rebuild, never hand-tune. */
 .card.compact.taunt {
-  /* the frame's WINDOW silhouette, traced from its alpha — the portrait clips to exactly this */
-  --heater: polygon(19.5% 0%, 80.9% 0%, 97.1% 5%, 99% 12%, 99.9% 22%, 99.7% 35%, 97.6% 50%, 92.7% 65%, 84.1% 78%, 73.7% 88%, 64% 95%, 50% 100%, 36.7% 95%, 26.8% 88%, 16.2% 78%, 7.2% 65%, 2.1% 50%, 0.1% 35%, 0.1% 22%, 1.1% 12%, 3.2% 5%);
-  /* SHIELD SIZE — one knob for the whole composite (frame + portrait + tier, all centred on the archbox). 1.0
-     = window as wide as a normal card's art (huge, since the gold adds ~50% around it); 0.72 ≈ 1.1× a card.
-     Lower = smaller. (atk/hp/tribe are tuned for the current value; ping me to re-seat them if you change it a lot.) */
+  /* the shield's WINDOW silhouette, traced from the built shield (the opening grown by 6px): the portrait clips to it */
+  --heater: polygon(50.1% 0.1%, 66.5% 4.9%, 97.9% 12.7%, 99.2% 20.9%, 100% 34.4%, 99.7% 43.7%, 98% 54.3%, 95.2% 62.7%, 90.4% 71.2%, 84% 78.4%, 74.8% 86.3%, 61.5% 94.7%, 50.1% 99.9%, 42.9% 97%, 29.9% 89.5%, 20.8% 82.8%, 11.8% 74%, 7.7% 68.4%, 3.8% 60.4%, 1.4% 52.2%, 0% 39.7%, 0.3% 25.4%, 1.9% 12.7%, 34.1% 4.7%);
+  /* the badge seat: the middle of the shield's top band, --sh units above the anchor line (measured) */
+  --tier: 0.8907;
+  /* the family zoom: the window is the opening plus only 6px, so a hair of zoom keeps the picture past the metal */
+  --artZoom: 1.01;
+  /* SHIELD SIZE — one knob for the whole composite (frame + portrait + tier, all centred on the archbox). Lower =
+     smaller. (atk/hp/tribe are tuned for the current value; ping me to re-seat them if you change it a lot.) */
   --sh: 0.72;
 }
 /* PORTRAIT — fills the frame's (taller-than-square) window, clipped to its silhouette, centred on the archbox.
@@ -2680,15 +2685,18 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the heater clip shapes the art. */
 .card.compact.taunt .art {
   position: absolute; z-index: 1; clip-path: var(--heater); border: none; border-radius: 0;
-  width: calc(var(--ccw) * var(--sh)); height: calc(var(--ccw) * 1.279 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh))); top: calc(var(--ccw) * (0.5 - 0.6395 * var(--sh)));
+  /* the measured window: 1.0813 x 1.4987 --sh, centred -0.022 --sh below the anchor line */
+  width: calc(var(--ccw) * 1.0813 * var(--sh));
+  height: calc(var(--ccw) * 1.4987 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.5407 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 + -0.7713 * var(--sh)));
 }
 /* cover = art fills the window edge-to-edge (meets the gold, no gaps). Square art in a portrait window means
    the sides crop a little; object-position keeps the subject centred. Real fix = portrait-authored art. */
 .card.compact.taunt .art .artimg,
 .card.compact.taunt .art canvas { width: 100%; height: 100%; object-fit: cover; object-position: center var(--artY, center); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1)); }
-/* FRAME — the authored shield PNG (`.tframe-img`), sized/placed so its window lands dead-on the portrait; falls
-   back to the SVG placeholder when the asset is absent. z 3 = above the portrait (z1), below the badges (z6). */
+/* FRAME — the built shield (`.tframe-img`), sized/placed so its window lands dead-on the portrait. If it fails to
+   load there is no frame (Card.tsx). z 3 = above the portrait (z1), below the badges (z6). */
 .card.compact.taunt .tframe {
   position: absolute; z-index: 3; pointer-events: none; overflow: visible;
   /* Just the metal tone + grounding drop-shadow. The HOVER GLOW is NOT here — it lives on a separate `.cglow`
@@ -2697,13 +2705,27 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 }
 .card.compact.taunt .tframe-img {
   inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.527 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh))); top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
+  /* MEASURED (minionFrame.measured.json `taunt`): the metal is as wide as the old shield's, its point on the old
+     point's line */
+  width: calc(var(--ccw) * 1.682 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
 }
-.card.compact.taunt .tframe .tf-band { stroke: var(--c); }   /* TINT layer — recolours the SVG-fallback band per tribe */
+/* INNER SHADOW on the shield (as the oval's `.cinner`): one static image per metal on the frame's own box, above the
+   portrait and under every z2 aura and the frame. Never give it a filter, transition or animation. */
+.card.compact.taunt .cinner {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
+  background: url('/frames/taunt/shadow-silver.webp') center / 100% 100% no-repeat;
+}
+.card.compact.taunt.golden .cinner { background-image: url('/frames/taunt/shadow-gilded.webp'); }
 /* DATA — badges seated onto the shield: tier into the top banner, atk/hp on the lower body, tribe above the
    point. Starting positions measured from the art; expect a quick nudge pass over HMR. */
-.card.compact.taunt .tierbadge { top: calc(var(--ccw) * (0.5 - 0.775 * var(--sh))); }   /* rides the banner (nudged up ~6px to sit in the slot) */
+/* the badge is centred on the shield's top band (`--tier`, measured), nudged down 0.03 card widths (owner 2026-12-01: "can we nudge
+   the tier numbers down slightly on the taunt frame?") */
+.card.compact.taunt .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + 0.03)); }
 /* HARD RULE: the stat cluster (atk / hp / tribe medallion) is NEVER repositioned for Taunt — it must sit in the
    IDENTICAL place on every card, always. So there are deliberately NO .atk/.hp/.cgem overrides here; they
    inherit the standard positions. The shield frame is sized/placed around that fixed cluster, never the reverse. */
@@ -5053,6 +5075,7 @@ html:not(.lite-art) body:not(.dragging) .row.hand .card:hover > .card-ssl > .car
    AFTER the golden / dual / venom / spell rules so its `.art` reshape reliably wins the source-order cascade.
    GEOMETRY — MEASURED from the alpha of each PNG (retune the two `--sh` knobs + these constants if the art changes):
      minion oval: built by `npm run frames:build` onto a 1240×1500 canvas (ring + gems; see minionFrame.measured.json)
+     spell arch: built the same way onto 1024×1536 (frames/spell/; measured `spell`); the Set 4 Whisper arch keeps
      spell-frame-arch.webp  705×862 · window x9.6–90.4% / y18.2–94.2% (arch top) · banner ≈y15%
    Each derived multiplier below = (window metric) ÷ (window width fraction), so one `--sh` scales the whole
    composite. Expect a quick live NUDGE PASS over HMR to seat badges/tier/frame exactly (like the Taunt comments).
@@ -5167,11 +5190,11 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
 .card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask'); }
 .card.compact.spellframe.whisperframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
 .card.compact.taunt .cglow {
-  width: calc(var(--ccw) * 1.527 * var(--sh)); aspect-ratio: 1086 / 1448;
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
+  width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
 }
-.card.compact.taunt .cglow-rim { -webkit-mask-image: url('/frames/taunt-shield.png?mask'); mask-image: url('/frames/taunt-shield.png?mask'); }
+.card.compact.taunt .cglow-rim { -webkit-mask-image: url('/frames/taunt/outline.webp?mask'); mask-image: url('/frames/taunt/outline.webp?mask'); }
 /* COLOR OVERLAY layer (🖼️ Card Frames tuner): a solid tint masked to the frame's own PNG silhouette, laid
    directly OVER the frame img (same geometry as .cglow, later sibling at the same z). `--fovl` (colour) +
    `--fovl-a` (opacity) are per-frame-class knobs from the tuner; the opacity-0 default makes this a no-op in
@@ -5539,10 +5562,10 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    `.tframe-img` geometry) — R-FREEZE-TAUNT-01. */
 [data-zone='tavern'].frozen .card.taunt:not(.spellcard)::after {
   inset: auto;
-  width: calc(var(--ccw) * 1.527 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
-  aspect-ratio: 1086 / 1448;
+  width: calc(var(--ccw) * 1.682 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
+  aspect-ratio: 1120 / 1536;
   /* Taunt has its OWN fit dials (❄️ Freeze → "Taunt ice — fit"); look + grow-in stay the Minion ice dials. The
      fallbacks mirror freezeConfig.ts DEFAULTS (iceTaunt*). */
   --frz-ice-w: var(--frz-ice-t-w, 1.18);

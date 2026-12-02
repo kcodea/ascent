@@ -28,8 +28,8 @@ describe('frozen Taunt ice sits on the shield frame (R-FREEZE-TAUNT-01)', () => 
     expect(ice.width).toBe(shield.width);
     expect(ice.left).toBe(shield.left);
     expect(ice.top).toBe(shield.top);
-    // the shield frame art is 1086 x 1448 (the same ratio its hover glow uses)
-    expect(ice['aspect-ratio']).toBe('1086 / 1448');
+    // the built shield's canvas (the same ratio its hover glow uses; minionFrame.measured.json `taunt`, 2026-12-01)
+    expect(ice['aspect-ratio']).toBe('1120 / 1536');
   });
 
   it('the Taunt seat comes AFTER the base frozen rule, so it wins the cascade', () => {

@@ -21,11 +21,21 @@ const PAIRS: ReadonlySet<string> = new Set((cfg.pairs as string[][]).map(([a, b]
 /** The built frame for a minion, as a public path (`frames/minion/silver-beast.webp`). A pairing with no built
  *  image (one made during play that no card prints) falls back to the first tribe's frame, never a missing file. */
 export function minionFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
+  return `frames/minion/${lookOf(tribe, tribe2, golden)}.webp`;
+}
+
+/** The built TAUNT shield for a minion (`frames/taunt/silver-beast.webp`): the same looks and the same fallback as the
+ *  oval, on the heater shield (owner 2026-12-01). */
+export function tauntFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
+  return `frames/taunt/${lookOf(tribe, tribe2, golden)}.webp`;
+}
+
+/** `<set>-<tribe>` or `<set>-<tribe>-<tribe2>`: a pairing no card prints falls back to the first tribe. */
+function lookOf(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
   const set = golden ? 'gilded' : 'silver';
   const first = tribe ?? 'neutral';
   const pair = tribe2 && tribe2 !== first ? `${first}-${tribe2}` : null;
-  const name = pair && PAIRS.has(pair) ? pair : first;
-  return `frames/minion/${set}-${name}.webp`;
+  return `${set}-${pair && PAIRS.has(pair) ? pair : first}`;
 }
 
 /** The tier badge for a card, as a public path (`frames/tier/silver-3.webp`): the numbered shield, gold when Gilded.

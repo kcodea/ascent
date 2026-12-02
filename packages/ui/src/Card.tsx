@@ -28,7 +28,7 @@ import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
-import { minionFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
+import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -171,35 +171,13 @@ function CardName({ name }: { name: string }) {
   return <div ref={ref} className="cn"><span className="cn-t">{name}</span></div>;
 }
 
-// TAUNT frame — pipeline layer 2 (the authored shield). Prefer an authored raster PNG (painterly, drops into
-// `apps/web/public/frames/`); until it exists the SVG placeholder renders instead. `tauntFrameAvailable` flips
-// false after the first 404 this session so we don't re-request a missing asset on every Taunt card.
-// NB: BASE_URL-relative, NOT root-absolute — itch serves the game from a CDN sub-path, where '/frames/…' 404s
-// and the graceful fallback silently rendered the OLD pre-frame look (owner's mobile itch test). Vite rewrites
-// CSS url(/…) to relative at build, but it can't rewrite JS string literals — these must carry the base
-// themselves (BASE_URL is '/' in dev, './' in the build).
-const TAUNT_FRAME_SRC = publicArt(`frames/taunt-shield.png`);
-/* PER-TRIBE TAUNT SHIELDS (owner-authored, 2026-07-26) — the heater counterpart of the built oval frames (minionFrame.ts), so a
-   Taunt minion is themed like its non-Taunt kin instead of falling back to the shared gold shield. Same
-   1086×1448 dims and window silhouette as `taunt-shield.png`, so the `--heater` clip + geometry are unchanged. */
-const TRIBE_TAUNTS: Partial<Record<Tribe, { base: string; gold: string }>> = {
-  beast: { base: 'taunt-beast.webp', gold: 'taunt-beast-gilded.webp' },
-  dragon: { base: 'taunt-dragon.webp', gold: 'taunt-dragon-gilded.webp' },
-  mech: { base: 'taunt-mech.webp', gold: 'taunt-mech-gilded.webp' },
-  undead: { base: 'taunt-undead.webp', gold: 'taunt-undead-gilded.webp' },
-  demon: { base: 'taunt-demon.webp', gold: 'taunt-demon-gilded.webp' },
-  neutral: { base: 'taunt-neutral.webp', gold: 'taunt-neutral-gilded.webp' },
-  kobold: { base: 'taunt-kobold.webp', gold: 'taunt-kobold-gilded.webp' },
-  dwarf: { base: 'taunt-dwarf.webp', gold: 'taunt-dwarf-gilded.webp' },
-  celestial: { base: 'taunt-celestial.webp', gold: 'taunt-celestial-gilded.webp' },
-  spirit: { base: 'taunt-spirit.webp', gold: 'taunt-spirit-gilded.webp' },
-};
-/** The heater a Taunt card should wear: its tribe's shield (gilded variant when golden), else the shared gold. */
-function tauntFrameSrcFor(tribe: Tribe | undefined, golden: boolean): string {
-  const t = tribe && TRIBE_TAUNTS[tribe];
-  if (!t) return TAUNT_FRAME_SRC;
-  return publicArt(`frames/${golden ? t.gold : t.base}`);
-}
+// TAUNT frame — the built heater shield (owner 2026-12-01): silver or gilded, with the minion's tribe gems on its side
+// blocks (`tauntFrameFile`, minionFrame.ts; `npm run frames:build`). `tauntFrameAvailable` flips false after the
+// first failed load this session, so a missing shield is not re-requested on every Taunt card; the card then shows
+// its art with no frame, as the oval does.
+// NB: BASE_URL-relative, NOT root-absolute: itch serves the game from a CDN sub-path, where '/frames/…' 404s. Vite
+// rewrites CSS url(/…) to relative at build, but it can't rewrite JS string literals, so these carry the base
+// themselves through `publicArt` (BASE_URL is '/' in dev, './' in the build).
 /** A HAND card's own compositor layer (R-PERF-HAND-LAYER-01, styles.css "A SHARP LAYER PER HAND CARD"): two wrappers
  *  around the card's body. The outer one is the layer and is drawn at 1 / --hand-ss; the inner one scales the body
  *  back up, so the layer's texture holds the card at --hand-ss times its size and the fan tilt and the hover pop are
@@ -208,7 +186,6 @@ function tauntFrameSrcFor(tribe: Tribe | undefined, golden: boolean): string {
 function HandLayer({ on, children }: { on: boolean; children: ReactNode }): ReactElement {
   return on ? <div className="card-ssl"><div className="card-ss">{children}</div></div> : <>{children}</>;
 }
-const hasTribeTaunt = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_TAUNTS[tribe]);
 let tauntFrameAvailable = true;
 // STANDARD frame (every non-Taunt MINION) — the authored gold OVAL, and SPELL frame — the authored purple SQUARE.
 // Same pipeline as Taunt (portrait clipped to the frame's window → PNG over it → per-tribe tint → DOM data). Each
@@ -258,7 +235,7 @@ const GILDED_PLATE_SRC = publicArt(`frames/cardplate-gilded.webp`);
 // Milestone frame art — the disc a stat badge sits in once it crosses a value tier (see choreo/statMilestones.ts).
 // One per stat (`atk` sword motif / `hp` heart motif) per tier 1..5; tier 0 (below the first threshold) has no
 // frame and keeps the flat plate. BASE_URL-relative like every other public/frames asset (itch serves from a CDN
-// sub-path where a root-absolute '/frames/…' 404s — see the note on TAUNT_FRAME_SRC).
+// sub-path where a root-absolute '/frames/…' 404s — see the note on the Taunt frame).
 const msFrameSrc = (stat: 'atk' | 'hp', tier: number): string =>
   publicArt(`frames/milestone-${stat}-${tier}.webp`);
 // The tribes whose name prints on the plate's bottom edge (`.plate-tribe`, no icon) instead of in the text drawer:
@@ -675,7 +652,7 @@ export const Card = memo(function Card({
   // WARM THE SHIELD FRAME WHILE THE BEAM FLIES (owner 2026-11-13: "the card is switching over to the taunt frame a
   // bit late"). The frame image is only mounted once the hold lifts, so without this its fetch and decode START at
   // the landing and the frame shows a beat after it.
-  useEffect(() => { if (tauntHeld) requestArt(tauntFrameSrcFor(card.tribe, !!card.golden), 'now'); }, [tauntHeld, card.tribe, card.golden]);
+  useEffect(() => { if (tauntHeld) requestArt(publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden)), 'now'); }, [tauntHeld, card.tribe, card.tribe2, card.golden]);
   // (The stat hold itself is read by `StatBadge`, not here: a roll re-renders the two badges, never this card.)
   /**
    * ANY stat change rolls the badge — a shop buff, a gem, a Shout, a hero power, up or down, with nothing
@@ -1016,8 +993,9 @@ export const Card = memo(function Card({
   // window. Already-decoded frames — every one after the first seconds of a session — render exactly as before.
   // The oval follows the minion's own tribe(s) only (never "all tribes"): see minionFrame.ts.
   const stdFrameSrc = publicArt(minionFrameFile(card.tribe, card.tribe2, !!card.golden));
+  const tauntFrameSrc = publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden));
   const frameSrc = tauntShown
-    ? (frameOk ? tauntFrameSrcFor(card.tribe, !!card.golden) : undefined)
+    ? (frameOk ? tauntFrameSrc : undefined)
     : useStdFrame ? stdFrameSrc : useSpellFrame ? spellFrameSrc : undefined;
   const frameFade = useArtFade(frameSrc);
   // CARD PLATE cosmetic (owner 2026-10-14): the nearest skin scope's equipped plate replaces every standard plate,
@@ -1040,7 +1018,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1277,21 +1255,22 @@ export const Card = memo(function Card({
             Flurry's z2. Every gradient/mask/blur is static paint precomputed in executeConfig; only transform
             and opacity animate. Replaced the old lime venom rim + drip globs (2026-07-21). */}
         {card.keywords.includes('V') && !executeHeld && <ExecuteAura />}
-        {/* TAUNT frame layer (pipeline prototype) — an authored shield laid OVER the portrait, tracing the exact
-            `--heater` silhouette so it aligns with the art's clip. Prefers the raster PNG (painterly); falls back
-            to the SVG placeholder until that asset exists. The real frame drops into this same layer unchanged. */}
+        {/* TAUNT frame — the built shield laid OVER the portrait, whose clip (`--heater`) is traced from the same
+            shield's window. If it fails to load the card shows its art with no frame. */}
         {tauntShown && frameOk && (
           <>
+            {/* INNER SHADOW on the shield, as on the oval (`.cinner`). */}
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW"): a black, blurred copy of the frame seated
                 behind the art, so the shield reads as sitting on the board rather than floating. */}
-            <img decoding="sync" className={`tframe tframe-img cshadow${frameFade.cls}`} src={tauntFrameSrcFor(card.tribe, !!card.golden)} alt="" aria-hidden="true" />
+            <img decoding="sync" className={`tframe tframe-img cshadow${frameFade.cls}`} src={tauntFrameSrc} alt="" aria-hidden="true" />
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
             {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`tframe tframe-img${frameFade.cls}`}
-              src={tauntFrameSrcFor(card.tribe, !!card.golden)}
+              src={tauntFrameSrc}
               alt=""
               aria-hidden="true"
               ref={frameFade.ref}
@@ -1303,30 +1282,6 @@ export const Card = memo(function Card({
               }}
             />
           </>
-        )}
-        {tauntShown && !frameOk && (
-          <svg className="tframe" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="tf-gold" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#f9e19a" />
-                <stop offset="0.5" stopColor="#c89a3c" />
-                <stop offset="1" stopColor="#7d5a1e" />
-              </linearGradient>
-              <linearGradient id="tf-gem" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#ff7b7b" />
-                <stop offset="1" stopColor="#93101a" />
-              </linearGradient>
-            </defs>
-            {/* gold frame ring — a thick stroke on the heater outline (half over the portrait edge, half proud) */}
-            <path className="tf-ring" fill="none" stroke="url(#tf-gold)" strokeWidth="11" strokeLinejoin="round"
-              d="M8 0 L92 0 L97 5 L100 15 L100 40 L96 60 L86 78 L66 92 L50 100 L34 92 L14 78 L4 60 L0 40 L0 15 L3 5 Z" />
-            {/* tribe-tinted inner band (thin stroke inside the gold — the tint layer, driven by var(--c)) */}
-            <path className="tf-band" fill="none" strokeWidth="4" strokeLinejoin="round"
-              d="M8 0 L92 0 L97 5 L100 15 L100 40 L96 60 L86 78 L66 92 L50 100 L34 92 L14 78 L4 60 L0 40 L0 15 L3 5 Z" />
-            {/* top + bottom gems (static setting) */}
-            <path className="tf-gem" fill="url(#tf-gem)" stroke="#7d5a1e" strokeWidth="1.4" d="M50 -6 L61 5 L50 16 L39 5 Z" />
-            <path className="tf-gem" fill="url(#tf-gem)" stroke="#7d5a1e" strokeWidth="1.4" d="M50 94 L57 101 L50 109 L43 101 Z" />
-          </svg>
         )}
         {/* STANDARD OVAL frame (every non-Taunt minion) — the authored gold oval laid OVER the portrait, which is
             clipped to the frame's elliptical window. Neutral gold on every tribe. See styles.css "AUTHORED FRAMES". */}

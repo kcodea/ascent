@@ -82,3 +82,83 @@ export function cleanFrame(img, what) {
   for (let y = body.y0; y <= body.y1; y++) { const r = row(y); maxW = Math.max(maxW, r.o1 - r.o0 + 1); }
   return { img, body, opening, row, maxW };
 }
+
+/**
+ * Repaint a frame's SOFT EDGE from its own metal (owner 2026-12-01, the Taunt shields): a painted frame's
+ * anti-aliased edge carries the colour of whatever it was painted over, which shows as a coloured fringe on the board.
+ * Every pixel with alpha 1 to 200 takes the average colour of the solid pixels (alpha > 240) within 4 px and keeps its
+ * own alpha; one with no solid pixel that near is cleared. Repaints `img` in place; returns how many pixels changed.
+ */
+export function defringe(img) {
+  const { data, w, h } = img;
+  const src = Buffer.from(data);
+  const R = 4;
+  let changed = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, a = src[i + 3];
+    if (a < 1 || a > 200) continue;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dy * dy > R * R) continue;
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const j = (yy * w + xx) * 4;
+      if (src[j + 3] > 240) { r += src[j]; g += src[j + 1]; b += src[j + 2]; n++; }
+    }
+    if (n) { data[i] = Math.round(r / n); data[i + 1] = Math.round(g / n); data[i + 2] = Math.round(b / n); }
+    else data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * The outline of a filled region (`mask`, 1 inside) as a closed polygon of `min` to `max` points on its edge, starting
+ * at the top of the region straight above (cx, cy) and going clockwise on screen. The region must be star-shaped
+ * from (cx, cy) (every ray from it leaves the region once), which a frame's window is. The edge is sampled densely
+ * by rays and simplified (Douglas-Peucker), so corners survive and every point lies on the edge.
+ */
+export function outlinePolygon(mask, w, h, cx, cy, min = 24, max = 32) {
+  const N = 1440, dense = [];
+  for (let k = 0; k < N; k++) {
+    const t = -Math.PI / 2 + (k / N) * 2 * Math.PI;
+    const dx = Math.cos(t), dy = Math.sin(t);
+    let s = 0;
+    while (true) {
+      const x = Math.round(cx + dx * (s + 1)), y = Math.round(cy + dy * (s + 1));
+      if (x < 0 || y < 0 || x >= w || y >= h || !mask[y * w + x]) break;
+      s++;
+    }
+    dense.push([cx + dx * s, cy + dy * s]);
+  }
+  /** Douglas-Peucker on the closed ring, keeping the first point. */
+  const simplify = (eps) => {
+    const ring = [...dense, dense[0]], keep = new Uint8Array(ring.length);
+    keep[0] = keep[ring.length - 1] = 1;
+    // a closed ring starts and ends on the same point, so split it first at the point farthest from that one
+    let opp = 1;
+    for (let i = 1; i < ring.length - 1; i++) if (Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]) > Math.hypot(ring[opp][0] - ring[0][0], ring[opp][1] - ring[0][1])) opp = i;
+    keep[opp] = 1;
+    const stack = [[0, opp], [opp, ring.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      const [ax, ay] = ring[a], [bx, by] = ring[b];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      let far = -1, fd = eps;
+      for (let i = a + 1; i < b; i++) {
+        const d = Math.abs((bx - ax) * (ay - ring[i][1]) - (ax - ring[i][0]) * (by - ay)) / len;
+        if (d > fd) { fd = d; far = i; }
+      }
+      if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+    }
+    return ring.slice(0, -1).filter((_, i) => keep[i]);
+  };
+  let lo = 0.05, hi = 50, pts = simplify(hi);
+  for (let it = 0; it < 40; it++) {
+    const mid = (lo + hi) / 2;
+    pts = simplify(mid);
+    if (pts.length > max) lo = mid; else if (pts.length < min) hi = mid; else break;
+  }
+  if (pts.length < min || pts.length > max) fail(`outlinePolygon: could not land between ${min} and ${max} points (${pts.length})`);
+  return pts;
+}

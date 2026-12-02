@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { raw } from '../../../../scripts/frames/lib.mjs';
+import { defringe, raw } from '../../../../scripts/frames/lib.mjs';
 import { gemStack, stoneMask } from '../../../../scripts/frames/gems.mjs';
 import { darknessAt, tracedShadow } from '../../../../scripts/frames/shadow.mjs';
 import cfg from './minionFrames.json';
@@ -10,6 +10,31 @@ import cfg from './minionFrames.json';
 // outputs are checked on disk by minionFrame.test.ts; these pin HOW the non-obvious ones are made.
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = join(here, '../../../../assets-src/card-frames');
+
+describe('defringe', () => {
+  /** A 9x9 image: a solid grey block (alpha 255, rgb 200) on columns 0-4, a column of soft purple edge pixels
+   *  (alpha 120, rgb 255,0,255) on column 5, and a lone soft pixel far from any metal at (8, 8). */
+  function sample() {
+    const w = 9, h = 9, data = Buffer.alloc(w * h * 4);
+    const put = (x: number, y: number, r: number, g: number, b: number, a: number) => { const i = (y * w + x) * 4; data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a; };
+    for (let y = 0; y < 6; y++) { for (let x = 0; x < 5; x++) put(x, y, 200, 200, 200, 255); put(5, y, 255, 0, 255, 120); }
+    put(8, 8, 255, 0, 255, 90);
+    return { data, w, h };
+  }
+  it('repaints soft edges from the solid metal beside them, keeping their alpha', () => {
+    const img = sample();
+    expect(defringe(img)).toBeGreaterThan(0);
+    const edge = (2 * img.w + 5) * 4;
+    expect([img.data[edge], img.data[edge + 1], img.data[edge + 2]]).toEqual([200, 200, 200]);
+    expect(img.data[edge + 3]).toBe(120);
+  });
+  it('clears a soft pixel with no metal near it, and leaves solid pixels alone', () => {
+    const img = sample();
+    defringe(img);
+    expect(img.data[(8 * img.w + 8) * 4 + 3]).toBe(0);
+    expect([...img.data.subarray(0, 4)]).toEqual([200, 200, 200, 255]);
+  });
+});
 
 describe('two-tribe gem pair', () => {
   it('finds the stone in the green gem', async () => {

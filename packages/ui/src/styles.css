@@ -4934,8 +4934,10 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
   transition: opacity 0.15s ease var(--eqr-grace, 320ms),
               transform 0.19s cubic-bezier(0.2, 0.9, 0.25, 1) var(--eqr-grace, 320ms),
               visibility 0s linear calc(var(--eqr-grace, 320ms) + 0.19s); }
-.equipslot:hover .equiprail,
-.equipslot:focus-within .equiprail {
+/* Pointer: the `eqr-open` class (equipRailHover.ts, R-EQUIP-RAIL-HOVER-01). Keyboard: a VISIBLE focus inside the slot,
+   so a clicked option's lingering mouse focus does not pin the rail open after the pointer has left. */
+.equipslot.eqr-open .equiprail,
+.equipslot:has(:focus-visible) .equiprail {
   opacity: 1; visibility: visible; pointer-events: auto;
   transform: translate(0, -50%)
              translateY(calc(var(--eqr-y, 0) * 1px)) scale(var(--eqr-scale, 1));

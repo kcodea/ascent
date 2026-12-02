@@ -20,6 +20,7 @@ import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancient
 import { useEotAmplified } from './choreographer/equipmentFx';
 import { equipmentWillAmplify, equipmentCostOf, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
 import { playedThisTurnFor } from '@game/sim';
+import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { Keyword } from '@game/core';
@@ -390,6 +391,9 @@ export function StatusBar() {
   }, [shownEquipId]);
 
   const hasEquip = equipOptions.length > 0 && !!selectedEquip && !!selectedEquipDef;
+  // The rail's hover intent: opens off the art, stays open across the gap to the rail (R-EQUIP-RAIL-HOVER-01).
+  const equipSlotRef = useRef<HTMLDivElement | null>(null);
+  useEquipRailHover(equipSlotRef, hasEquip && equipOptions.length > 1 && !equipArmed);
 
   /**
    * THE AMPLIFIED LOOK (owner ask 2026-09-22): *"it should only play when a usable equipment is equipped/selected.
@@ -1371,7 +1375,7 @@ export function StatusBar() {
           </div>
         )}
         {hasEquip && selectedEquip && selectedEquipDef && (
-          <div className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
+          <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>
               {/* THE FRAME (owner art 2026-08-28: "add the equipment frame around the equipment"). A sibling
                   of the button rather than a background ON it: the button is a square box whose art is

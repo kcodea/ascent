@@ -85,6 +85,15 @@ function runeforgeHolderId(s: RunState): string {
 
 /** Spend `amount` Gold and fire any `goldSpent` payoffs (Acid, Banksly) — the single Gold-spend chokepoint
  *  for buys, rerolls, tier-ups, hero powers, runes and Equipment activations. */
+/**
+ * A bought card goes into the hand at the slot it would have had BEFORE its Gold was spent, so any card a "spend Gold"
+ * trigger granted during the payment (Rune of Dragon Hoard's Dragonflame, …) sits to its RIGHT, never its left
+ * (owner 2026-12-02, R-HAND-ORDER-01). `before` is `s.hand.length` read just before `spendGold`.
+ */
+function pushBought(s: RunState, card: BoardCard, before: number): void {
+  s.hand.splice(Math.min(before, s.hand.length), 0, card);
+}
+
 function spendGold(s: RunState, amount: number): void {
   s.embers -= amount;
   s.goldSpent = (s.goldSpent ?? 0) + amount; // career/post-run stat (REAL Gold)
@@ -2239,11 +2248,12 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // ANCIENT OF FORTUNE × Ayse: an Enchanted spell's printed cost is capped first (`ancientEnchantedSpellCut`).
         const cost = spellFree ? 0 : Math.max(0, (spellDef.cost ?? 0) - spellCostReduction(s, spellDef) - ancientEnchantedSpellCut(s, s.spell) - quarterCutOf(s.spell)); // `spellDef` is load-bearing: Rune of Thrift keys on it
         if (s.embers < cost || s.hand.length >= handCap(s)) return state;
+        const handBefore = s.hand.length;
         spendGold(s, cost);
         spendFreeCard(s, spellFree);
         if (s.cadenceSpellOff) procRuneId(s, 'rune_cadence');
       if (s.cadenceSpellOff) s.cadenceSpellOff = undefined; // Rune of Cadence: the armed spell discount is spent
-        s.hand.push({
+        const boughtSpell: BoardCard = {
           uid: `b${s.uidSeq++}`,
           cardId: spellDef.id,
           tribe: spellDef.tribe,
@@ -2251,8 +2261,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           health: spellDef.health,
           keywords: [...spellDef.keywords],
           golden: false,
-        });
-        magicHatBuy(s, s.hand[s.hand.length - 1] ?? null); // Magician: a bought spell goes into the hat like any card
+        };
+        pushBought(s, boughtSpell, handBefore);
+        magicHatBuy(s, boughtSpell); // Magician: a bought spell goes into the hat like any card
         // Croupier Ayse: an Enchanted slot spell advances her prize counter too (owner 2026-08-22: the slot rolls for the
         // mark). It never did: the slot was the one buy path without this call (R-LUCKYSEAT-01). After the push, so a
         // prize that lands in hand sees the real hand.
@@ -2274,13 +2285,15 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const rowSpellFree = (s.nextCardFree ?? 0) > 0; // Rune of Festival Wages (see the spell-slot buy above)
         const sCost = rowSpellFree ? 0 : Math.max(0, (card.cost ?? 0) - spellCostReduction(s, card) - ancientEnchantedSpellCut(s, offer) - (offer.cartCut ? 1 : 0) - quarterCutOf(offer)); // pass the def — see the spell-slot buy above
         if (s.embers < sCost || s.hand.length >= handCap(s)) return state;
+        const rowHandBefore = s.hand.length;
         spendGold(s, sCost);
         spendFreeCard(s, rowSpellFree);
         s.shop.splice(i, 1);
         if (offer.cartCut) for (const o of s.shop) o.cartCut = undefined; // Spell Cart: the first buy spends the cut
         ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
-        s.hand.push({ uid: `b${s.uidSeq++}`, cardId: card.id, tribe: card.tribe, attack: card.attack, health: card.health, keywords: [...card.keywords], golden: false });
-        magicHatBuy(s, s.hand[s.hand.length - 1] ?? null); // Magician: same for a spell bought out of the minion row
+        const rowSpell: BoardCard = { uid: `b${s.uidSeq++}`, cardId: card.id, tribe: card.tribe, attack: card.attack, health: card.health, keywords: [...card.keywords], golden: false };
+        pushBought(s, rowSpell, rowHandBefore);
+        magicHatBuy(s, rowSpell); // Magician: same for a spell bought out of the minion row
         tiffBuyDiscount(s, card); // Tiff: a spell buy banks a Dragon Tamer discount
         // There are TWO ways to buy a spell — the right-hand spell slot and a spell offer in the minion row —
         // and `spellBought` must fire from both. It only fired from the slot, so Moonhowl Mentor silently did
@@ -2337,6 +2350,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (offer.held) {
         const heldCost = heldOfferPrice(s, offer); // ANCIENT OF FORTUNE × Darah: a swapped-away minion buys back for 2
         if (s.embers < heldCost || s.hand.length >= handCap(s)) return state;
+        const heldHandBefore = s.hand.length;
         spendGold(s, heldCost);
         s.shop.splice(i, 1);
         ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
@@ -2345,7 +2359,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Fortify, …) and a Golden Touch re-gild — `restoreHeldOffer`, the one fold shared with the swap-back
         // path (owner bug report 2026-09-21: Veinstorm on a displaced Chimerus "did not buff it").
         const restored: BoardCard = restoreHeldOffer(s, offer);
-        s.hand.push(restored);
+        pushBought(s, restored, heldHandBefore);
         drakkoQuestBuy(s, card); // a paid buy still progresses Drakko's quest (it used to be skipped)
         chronosQuestBuy(s, card); // …and Chronos's End-of-Turn quest
         tiffBuyDiscount(s, card); // …and a restored Dragon banks Tiff's discount
@@ -2371,6 +2385,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       ancientTradesBuy(s); // ANCIENT OF FORTUNE × Tradesman: a minion bought gains a free Refresh, right then
       ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
       ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
+      const buyHandBefore = s.hand.length;
       spendGold(s, buyCost);
       spendFreeCard(s, freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
       if (spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
@@ -2476,7 +2491,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
       // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
       if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
-      s.hand.push(bought); // buy → hand (Battlegrounds flow)
+      pushBought(s, bought, buyHandBefore); // buy → hand (Battlegrounds flow), LEFT of anything its Gold granted
       // (a card reaching hand now fires `onGainCard` from the hand diff in `reduce` — see there)
       applyOnBuy(s, bought); // buy-triggers (Broker) bake in now (handoff C.5)
       // Dupes: the FIRST minion you buy each turn is copied into your hand (a fresh base copy, run buffs baked in).

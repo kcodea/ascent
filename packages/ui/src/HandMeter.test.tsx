@@ -18,12 +18,12 @@ describe('hand meter warning levels', () => {
     expect(handMeterLevel(20, 20)).toBe('full');
   });
 
-  it('never loops: nearing capacity GROWS the line, no blink or pulse (owner 2026-12-02)', () => {
+  it('never loops: nearing capacity THICKENS the line (same length), no blink or pulse (owner 2026-12-02)', () => {
     const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
     const meterRules = css.split('\n').filter((l) => l.startsWith('.handmeter'));
     expect(meterRules.length).toBeGreaterThan(0);
     expect(meterRules.filter((l) => /\binfinite\b/.test(l))).toEqual([]);
-    const scale = (lvl: string): number => Number(css.match(new RegExp(`\\.handmeter\\[data-level='${lvl}'\\] \\{ transform: scaleY\\(([\\d.]+)\\)`))?.[1]);
+    const scale = (lvl: string): number => Number(css.match(new RegExp(`\\.handmeter\\[data-level='${lvl}'\\] \\{ --hm-t: ([\\d.]+);`))?.[1]);
     const sizes = ['warn', 'high', 'crit', 'full'].map(scale);
     expect(sizes.every((v) => v > 1)).toBe(true);
     expect([...sizes].sort((x, y) => x - y)).toEqual(sizes);

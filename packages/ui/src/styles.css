@@ -415,8 +415,11 @@ canvas.spr { image-rendering: pixelated; display: block; }
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.364));
   width: calc(var(--_board-w) * var(--hm-w, 0.28));
-  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-y, 0.648));
-  height: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0024)));
+  /* --_hm-h: the base thickness; --hm-t: the level's thickness multiplier. The line grows about its centre (top
+     moves up half the extra), so it gets THICKER only: its length and end positions never change. */
+  --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0024)));
+  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-y, 0.648) - var(--_hm-h) * (var(--hm-t, 1) - 1) / 2);
+  height: calc(var(--_hm-h) * var(--hm-t, 1));
   /* A glowing LINE, not a pill: no track plate, just hairline gaps so each slot still reads. */
   display: flex; gap: max(1px, calc(var(--_board-w) * 0.0007));
   transform-origin: center;
@@ -439,12 +442,13 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter .hm-seg:first-child { border-radius: 999px 0 0 999px; }
 .handmeter .hm-seg:last-child { border-radius: 0 999px 999px 0; }
 /* NEARING CAPACITY = THE LINE GROWS (owner 2026-12-02: the blink read as aggressive). No looping animation at all:
-   each level is a static thickness (scaleY) plus a static halo, and the step between levels is a one-shot transition. */
-.handmeter { transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.handmeter[data-level='warn'] { transform: scaleY(1.35); }
-.handmeter[data-level='high'] { transform: scaleY(1.7); }
-.handmeter[data-level='crit'] { transform: scaleY(2.1); }
-.handmeter[data-level='full'] { transform: scaleY(2.5); }
+   each level is a static THICKNESS (--hm-t, real height, not a scale, so the round ends and the glow stay crisp and the
+   length never changes) plus a static halo; the step between levels is a one-shot transition on this small strip. */
+.handmeter { transition: height 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), top 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.handmeter[data-level='warn'] { --hm-t: 1.35; }
+.handmeter[data-level='high'] { --hm-t: 1.7; }
+.handmeter[data-level='crit'] { --hm-t: 2.1; }
+.handmeter[data-level='full'] { --hm-t: 2.5; }
 .handmeter::before {
   content: ''; position: absolute; inset: 0; border-radius: 999px;
   box-shadow: 0 0 calc(var(--_board-hh) * 0.02) calc(var(--_board-hh) * 0.003) var(--hm-glow);

@@ -7,8 +7,9 @@
  *   npm run frames:build
  *
  * Reads   assets-src/card-frames/minion/<set>/ring.png, side-<colour>.png
- *         packages/ui/src/minionFrame/minionFrames.json   (canvas, gem colour per tribe, pairings, gem nudges)
+ *         packages/ui/src/minionFrame/minionFrames.json   (canvas, gem colour per tribe, pairings, gem nudges, shadow)
  * Writes  apps/web/public/frames/minion/<set>-<tribe>.webp            ring + that tribe's gem on each side
+ *         apps/web/public/frames/minion/shadow-<set>.webp             the inner shadow, traced from the ring's opening
  *         apps/web/public/frames/minion/<set>-<tribe>-<tribe2>.webp   ring + a PAIR on each side (tribe over tribe2)
  *         apps/web/public/frames/minion/outline.webp                  ring + gems silhouette (glow rim / tint mask)
  *         packages/ui/src/minionFrame/minionFrame.measured.json       the numbers styles.css uses
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { cleanFrame, fail, fromRaw, raw } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
+import { tracedShadow } from './frames/shadow.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'assets-src/card-frames');
@@ -48,6 +50,9 @@ const OLD_BOTTOM = 0.8389;
 
 const blank = (w = CW, h = CH) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
 const r4 = (n) => Math.round(n * 10000) / 10000;
+
+/** A frame's inner shadow (scripts/frames/shadow.mjs), blurred, as a webp the size of `img`. */
+const writeShadow = (img, file) => fromRaw(tracedShadow(img, cfg.shadow)).blur(cfg.shadow.blur).webp(WEBP).toFile(file);
 
 /** A raw image as a layer centred on (cxPx, cyPx) of the shared canvas, scaled by `scale`. */
 async function layerAt(img, cxPx, cyPx, scale, what) {
@@ -98,6 +103,9 @@ for (const set of SETS) {
     await blank().composite(layers).webp(WEBP).toFile(file);
     built.push({ set, name, label, file });
   };
+  // the inner shadow: traced from this set's own ring on the shared canvas (the two rings differ by a few pixels)
+  await writeShadow(await raw(await blank().composite([ringLayer]).png().toBuffer()), join(OUT, `shadow-${set}.webp`));
+
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);
   for (const [a, b] of cfg.pairs) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
 

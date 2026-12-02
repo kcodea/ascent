@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { raw } from '../../../../scripts/frames/lib.mjs';
 import { gemStack, stoneMask } from '../../../../scripts/frames/gems.mjs';
+import { darknessAt, tracedShadow } from '../../../../scripts/frames/shadow.mjs';
+import cfg from './minionFrames.json';
 
 // Unit tests of the frame BUILD's recipes (`npm run frames:build`, scripts/build-minion-frames.mjs). The build's
 // outputs are checked on disk by minionFrame.test.ts; these pin HOW the non-obvious ones are made.
@@ -32,5 +34,47 @@ describe('two-tribe gem pair', () => {
     // and the lower gem's own stone is there, one stone-height down
     const mid = (stone.top + Math.floor(stone.height / 2) + stone.height) * pair.w + Math.floor(pair.w / 2);
     expect(pair.data[mid * 4 + 3]).toBeGreaterThan(240);
+  });
+});
+
+/** A solid rectangular outline `band` px thick, `w` x `h`, with `pad` px of nothing round it. */
+function outline(w: number, h: number, band: number, pad = 0): { data: Buffer; w: number; h: number } {
+  const W = w + pad * 2, H = h + pad * 2;
+  const data = Buffer.alloc(W * H * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (x >= band && x < w - band && y >= band && y < h - band) continue;
+    const i = ((y + pad) * W + x + pad) * 4;
+    data[i] = data[i + 1] = data[i + 2] = 180; data[i + 3] = 255;
+  }
+  return { data, w: W, h: H };
+}
+
+describe('traced inner shadow', () => {
+  const shadowCfg = cfg.shadow;
+
+  it('reads the darkness table', () => {
+    expect(darknessAt(shadowCfg, 'side', 2)).toBe(145);
+    expect(darknessAt(shadowCfg, 'side', 22.5)).toBeCloseTo(58.5, 1);   // between 66 at 20 and 51 at 25
+    expect(darknessAt(shadowCfg, 'bottom', 200)).toBe(0);
+    expect(darknessAt(shadowCfg, 'top', 0.2)).toBe(68);                 // closer than the first column: its value
+  });
+
+  it('is darkest at the metal, fades to nothing, and is lighter at the top than the bottom', () => {
+    const s = tracedShadow(outline(400, 500, 40), shadowCfg);
+    const a = (x: number, y: number) => s.data[(y * s.w + x) * 4 + 3]!;
+    expect([s.w, s.h]).toEqual([400, 500]);
+    expect(a(200, 250)).toBe(0);                             // the middle of the opening
+    expect(a(45, 250)).toBeGreaterThan(a(70, 250));          // side: nearer the metal is darker
+    expect(a(70, 250)).toBeGreaterThan(0);
+    expect(a(200, 45)).toBeLessThan(a(200, 455));            // top lighter than bottom
+    expect(a(20, 250)).toBeGreaterThan(a(45, 250));          // under the metal: full strength, no gap
+    expect(a(2, 2)).toBeGreaterThan(0);                      // the frame's own corner is metal too
+    expect([s.data[0], s.data[1], s.data[2]]).toEqual([0, 0, 0]);
+  });
+
+  it('is nothing outside the frame', () => {
+    const s = tracedShadow(outline(400, 500, 40, 30), shadowCfg);
+    expect(s.data[3]).toBe(0);
+    expect(s.data[(280 * s.w + 15) * 4 + 3]).toBe(0);        // in the margin, beside the frame
   });
 });

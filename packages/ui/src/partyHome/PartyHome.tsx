@@ -300,6 +300,10 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       note = `Stage ${stage}${stages[stage - 1]?.stage ? `: ${stages[stage - 1]!.stage!.name}` : ''}`;
       onStart = () => startGauntlet(stage);
       break;
+    case 'unranked':
+      // A placeholder until the Unranked queue lands (owner 2026-12-02): START stays off and the note says why.
+      startOk = false; note = 'Coming soon.';
+      break;
     case 'learn': onStart = () => startTutorial(LEARN_ASCENT); break;
     case 'learnancients': onStart = () => startTutorial(LEARN_ANCIENTS); break;
   }
@@ -589,6 +593,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         </PhPlate>
       )}
       {mode.id === 'practice' && <PracticePanel />}
+      {mode.id === 'unranked' && (
+        <PhPlate heading="Unranked">
+          <span className="pho-hint">No rating on the line. Limited-time modes and Location Trials land here soon.</span>
+        </PhPlate>
+      )}
       {mode.id === 'gauntlet' && <GauntletPanel selected={stage} onSelect={setStagePick} />}
       {mode.party === 'rivals' && <RoomRulesPanel hasMate={members.length > 1} room={versusRoom} me={homeMe()} modifier={modifier} onModifier={setModifier} name={roomName} onName={setRoomName}
         placeholder={hostName()} />}
@@ -754,7 +763,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
 
 /** A mode tab's label: the mode's medallion (owner 2026-11-05: cut-outs, no frame), then its name. Gauntlet wears the Avenge
  *  gauntlet; the rest are the owner's mode medallions (apps/web/public/medallions/mode-*.webp). */
-const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', versus: 'mode-versus', practice: 'mode-practice', gauntlet: 'avenge', learn: 'mode-learn' };
+// Unranked wears the Practice medallion for now (Practice moved into Learn 2026-12-02); it has no art of its own yet.
+const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', unranked: 'mode-practice', versus: 'mode-versus', gauntlet: 'avenge', learn: 'mode-learn' };
 function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Element {
   const art = id === 'gauntlet' ? mechMedallionSrc('avenge') : `${import.meta.env.BASE_URL}medallions/${MODE_MEDALLION[id]}.webp`;
   return (

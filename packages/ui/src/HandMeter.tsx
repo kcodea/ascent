@@ -3,7 +3,7 @@ import { memo, type CSSProperties } from 'react';
 /**
  * HAND METER (owner ask 2026-12-02): a segmented strip under the board frame's bottom edge, one segment per hand slot,
  * filling left to right as cards enter the hand. It warms as room runs out so a player sees "almost full" before a
- * grant fizzles: calm blue, then yellow (3 slots left), orange (2), red (1 and full), the line growing thicker each step.
+ * grant fizzles: calm blue, then yellow (3 slots left), orange (2), red (1 and full), the glow getting brighter each step.
  *
  * Drawn INSIDE the shop `.boardbg` so it reads the board art's own geometry vars (`--_board-*`) and sits on the
  * painted frame at any zoom / grow / window size (see `.handmeter` in styles.css). Board furniture: no pointer events,

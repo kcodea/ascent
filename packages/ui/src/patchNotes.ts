@@ -60,7 +60,7 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
-        text: 'A new meter under your board shows how full your hand is. It turns yellow, orange, then red as you near the 10-card limit, and grows thicker as you run out of room.',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, orange, then red as you near the 10-card limit, and glows brighter as you run out of room.',
       },
       {
         category: 'Systems',

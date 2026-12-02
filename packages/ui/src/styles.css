@@ -415,11 +415,9 @@ canvas.spr { image-rendering: pixelated; display: block; }
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.2935));
   width: calc(var(--_board-w) * var(--hm-w, 0.4205));
-  /* --_hm-h: the base thickness; --hm-t: the level's thickness multiplier. The strip grows about the trim's centre line
-     (top moves up half the extra), so it gets THICKER only: its length and end positions never change. */
   --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0045)));
-  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6393) - var(--_hm-h) * var(--hm-t, 1) / 2);
-  height: calc(var(--_hm-h) * var(--hm-t, 1));
+  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6393) - var(--_hm-h) / 2);
+  height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
 }
 .handmeter[data-level='warn'] { --hm-c: #ffd84a; --hm-glow: rgb(255 216 74 / 0.6); }
@@ -435,27 +433,28 @@ canvas.spr { image-rendering: pixelated; display: block; }
 /* A FILLED slot: a hot near-white core in the level's hue, haloed twice (tight + soft). Static shadow. */
 .handmeter .hm-seg.on {
   background: color-mix(in srgb, var(--hm-c) 60%, #fff);
-  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.25), 0 0 calc(var(--_board-hh) * 0.004) var(--hm-c), 0 0 calc(var(--_board-hh) * 0.012) var(--hm-glow);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.25), 0 0 calc(var(--_board-hh) * 0.004 * var(--hm-g, 1)) var(--hm-c), 0 0 calc(var(--_board-hh) * 0.012 * var(--hm-g, 1)) var(--hm-glow);
   animation: hmfill 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 @keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }
-/* NEARING CAPACITY = THE LINE GROWS (owner 2026-12-02: the blink read as aggressive). No looping animation at all:
-   each level is a static THICKNESS (--hm-t, real height, not a scale, so the round ends and the glow stay crisp and the
-   length never changes) plus a static halo; the step between levels is a one-shot transition on this small strip. */
-.handmeter { transition: height 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), top 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.handmeter[data-level='warn'] { --hm-t: 1.35; }
-.handmeter[data-level='high'] { --hm-t: 1.7; }
-.handmeter[data-level='crit'] { --hm-t: 2.1; }
-.handmeter[data-level='full'] { --hm-t: 2.5; }
+/* NEARING CAPACITY = MORE GLOW (owner 2026-12-02: no blink, and no thickening either). The strip's size never changes;
+   each level only raises the filled slots' glow (--hm-g scales both halos) and the strip's outer halo. Static values,
+   one-shot transitions between levels, nothing loops. */
+.handmeter[data-level='warn'] { --hm-g: 1.4; }
+.handmeter[data-level='high'] { --hm-g: 1.8; }
+.handmeter[data-level='crit'] { --hm-g: 2.3; }
+.handmeter[data-level='full'] { --hm-g: 2.8; }
 .handmeter::before {
   content: ''; position: absolute; inset: 0; border-radius: 999px;
   box-shadow: 0 0 calc(var(--_board-hh) * 0.02) calc(var(--_board-hh) * 0.003) var(--hm-glow);
   opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
 }
-.handmeter[data-level='crit']::before { opacity: 0.45; }
-.handmeter[data-level='full']::before { opacity: 0.8; }
+.handmeter[data-level='warn']::before { opacity: 0.2; }
+.handmeter[data-level='high']::before { opacity: 0.35; }
+.handmeter[data-level='crit']::before { opacity: 0.55; }
+.handmeter[data-level='full']::before { opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
-  .handmeter, .handmeter::before { transition: none; }
+  .handmeter::before, .handmeter .hm-seg { transition: none; }
   .handmeter .hm-seg.on { animation: none; }
 }
 .boardbg::after {

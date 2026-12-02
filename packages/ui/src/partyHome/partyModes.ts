@@ -1,13 +1,13 @@
 /**
  * THE PARTY HOME's MODES (prototype, owner 2026-11-02). Every mode the current menus reach. The top row shows the mode
- * FAMILIES (Ranked, Versus, Practice, Gauntlet, Learn); a family's sub-modes (Solo / Duos, 1v1 / Group / Duos) are picked in
+ * FAMILIES (Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives inside Learn since 2026-12-02); a family's sub-modes (Solo / Duos, 1v1 / Group / Duos) are picked in
  * the side panel (owner 2026-11-04: "consolidating ranked, and versus into one mode with the sub modifiers somewhere else").
  * The Valorant pattern: pick the mode, the party slots follow, START does the rest.
  *
  * `slots` is how many banner cards the mode shows (you plus the open seats); `party` says whether the other seats are
  * TEAMMATES (Ranked Duos) or RIVALS (the Versus rooms) or there are none (solo modes). Pure data, so it is testable.
  */
-export type PartyModeId = 'ranked' | 'duos' | 'versus' | 'group' | 'vduos' | 'practice' | 'gauntlet' | 'learn' | 'learnancients';
+export type PartyModeId = 'ranked' | 'duos' | 'unranked' | 'versus' | 'group' | 'vduos' | 'practice' | 'gauntlet' | 'learn' | 'learnancients';
 
 export interface PartyMode {
   id: PartyModeId;
@@ -27,8 +27,13 @@ export interface PartyMode {
 }
 
 export const PARTY_MODES: readonly PartyMode[] = [
-  { id: 'ranked', label: 'Ranked', desc: 'The ranked eight-seat lobby.', slots: 1, party: 'solo', ranked: true },
+  // No line under the tabs for Ranked (owner 2026-12-02: "you can remove the 'ranked 8 seat lobby' text as that is not important";
+  // that space is kept for the weekly leaderboard panel).
+  { id: 'ranked', label: 'Ranked', desc: '', slots: 1, party: 'solo', ranked: true },
   { id: 'duos', label: 'Ranked Duos', desc: 'You and a teammate against three teams.', slots: 2, party: 'team', ranked: true, versus: true },
+  // UNRANKED (owner 2026-12-02): limited-time modes and Location Trials, no rating on the line. A placeholder until its
+  // queue lands: START stays off and says so.
+  { id: 'unranked', label: 'Unranked', desc: 'No rating on the line. Limited-time modes and Location Trials land here soon.', slots: 1, party: 'solo', ranked: false, options: true },
   { id: 'versus', label: 'Versus 1v1', desc: 'Real-time 1v1 against a friend. Unranked.', slots: 2, party: 'rivals', ranked: false, versus: true, options: true },
   { id: 'group', label: 'Versus Group', desc: 'Three or four players, last one standing. Unranked.', slots: 4, party: 'rivals', ranked: false, versus: true, options: true },
   { id: 'vduos', label: 'Versus Duos', desc: 'Two teams of two, shared hearts. Unranked.', slots: 4, party: 'rivals', ranked: false, versus: true, options: true },
@@ -40,16 +45,18 @@ export const PARTY_MODES: readonly PartyMode[] = [
 ];
 
 /** A top-row tab: one mode, or several sub-modes picked in the side panel. */
-export type ModeFamilyId = 'ranked' | 'versus' | 'practice' | 'gauntlet' | 'learn';
+export type ModeFamilyId = 'ranked' | 'unranked' | 'versus' | 'gauntlet' | 'learn';
 export interface ModeFamily { id: ModeFamilyId; label: string; subs: readonly { id: PartyModeId; label: string }[] }
 export const MODE_FAMILIES: readonly ModeFamily[] = [
   { id: 'ranked', label: 'Ranked', subs: [{ id: 'ranked', label: 'Solo' }, { id: 'duos', label: 'Duos' }] },
+  { id: 'unranked', label: 'Unranked', subs: [{ id: 'unranked', label: 'Unranked' }] },
   { id: 'versus', label: 'Versus', subs: [{ id: 'versus', label: '1v1' }, { id: 'group', label: 'Group' }, { id: 'vduos', label: 'Duos' }] },
-  { id: 'practice', label: 'Practice', subs: [{ id: 'practice', label: 'Practice' }] },
   { id: 'gauntlet', label: 'Gauntlet', subs: [{ id: 'gauntlet', label: 'Gauntlet' }] },
   // Learn's two lessons are its sub-modes (owner 2026-11-16: "the ancient tutorial and 'ascent tutorial' should be options on
   // the right panel, like how the other modes have options"), so either can be replayed any time.
-  { id: 'learn', label: 'Learn', subs: [{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }] }, // short: the full names overflow the segmented pill
+  // PRACTICE LIVES IN LEARN (owner 2026-12-02: "move the current practice mode & settings into the learn category so players
+  // can do their testing there"): the same Practice mode, its options panel and its start path, as Learn's third sub-mode.
+  { id: 'learn', label: 'Learn', subs: [{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }, { id: 'practice', label: 'Practice' }] }, // short: the full names overflow the segmented pill
 ];
 /** The families this build shows, each with only the sub-modes it has. */
 export function partyFamilies(modes: readonly PartyMode[]): ModeFamily[] {

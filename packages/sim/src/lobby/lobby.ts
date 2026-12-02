@@ -4,6 +4,7 @@ import { CARD_INDEX } from '@game/content';
 import { roundLossCap } from '../reducer';
 import { HERO_INDEX } from '../heroes';
 import type { LobbyRules, LobbySeat, LobbyState, SeatDriver } from './types';
+import { tiedKnockoutPlacement } from './placement';
 
 export const DEFAULT_LOBBY_RULES: LobbyRules = {
   seatCount: 8,
@@ -220,9 +221,10 @@ export function resolveRound(state: LobbyState): LobbyState {
   }
 
   // Simultaneous knockouts SHARE a placement — nobody is ranked above anyone else for a tiebreak the players
-  // never saw. The next placement then skips by the size of the tie.
+  // never saw. They share the BEST place the tie covers (tie-up, owner 2026-12-02, R-LOBBY-TIE-UP-01): two out at
+  // once with six still in are both 7th, and nobody is 8th.
   const remaining = state.seats.filter((s) => s.alive).length;
-  for (const seat of eliminatedThisRound) seat.placement = remaining + eliminatedThisRound.length;
+  for (const seat of eliminatedThisRound) seat.placement = tiedKnockoutPlacement(remaining);
 
   state.round += 1;
 

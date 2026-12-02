@@ -86,6 +86,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-LOBBY-TIE-UP-01',
+    title: 'Knocked out together = the BEST place the tie covers (tie-up), in every mode',
+    statement:
+      'Seats (or teams) knocked out in the same round share a placement, and it is the BEST place their tie covers: the '
+      + 'place right below everyone still in. Two out at once with six still in are both 7th and nobody is 8th; three out '
+      + 'with five in are all 6th; two out from five are both 4th (top 4); two out from three are both 2nd. A lone knockout '
+      + 'is unchanged. The wipeout guard still runs first, so a round never leaves nobody standing and 1st is never shared '
+      + 'by a knockout. One rule everywhere: the solo lobby (Ranked, Unranked, Practice), Ranked Duos (by team) and the Versus '
+      + 'group room. Before 2026-12-02 a tie took the WORST place it covered (tie-down).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties)', quote: 'we need to fix ties - they currently tie-down and we want it to tie-up' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties, scope)', quote: 'yes they should. this rule changes everywhere.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/placement.ts tiedKnockoutPlacement; lobby.ts resolveRound; runLobby.ts closeRunLobbyRound; versus/rankedDuosRound.ts; workers/versus/src/core/groupMatch.ts (commit round)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/ties-share-upper). The Versus group room and Ranked Duos take it on the next Versus worker / versus-resolve deploy.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/lobby/placement.test.ts', 'packages/sim/src/versus/rankedDuosRound.test.ts', 'workers/versus/test/groupCore.test.ts'],
+      lastVerifiedAt: '2026-12-02',
+    },
+  },
+  {
     id: 'R-RANK-03',
     title: 'Ranked: the division numerals ascend with the climb',
     statement:
@@ -6139,7 +6163,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'surviving minions, read off the one authoritative fight, capped by the lobby\x27s round cap (5 on rounds 1-3, 10 on 4-7, 15 on '
       + '8-11, 20 on 12-14, none from 15). Armor absorbs it before Health. A draw costs nobody. A player at 0 Health is knocked out: '
       + 'in a 1v1 the match ends; in a group they go to the stands as before. In a group a Copy and a ghost never take damage, but '
-      + 'their win damages the facing player; players knocked out together share the lower placement, and if every player still in '
+      + 'their win damages the facing player; players knocked out together share the best place their tie covers (R-LOBBY-TIE-UP-01), and if every player still in '
       + 'would go out in one round, the one who entered it with the most Health + Armor (then by seat) survives. The game shows it '
       + 'all exactly as the lobby does: the Health box under your hero, the rail rows (Health and Armor), the opponent block\x27s '
       + 'Health box and the round\x27s Max dmg beside its Round plate, the damage formation and Fight Recap, the spectator plates, '
@@ -6875,6 +6899,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Fixed on 2026-10-16.',
     example: 'The player presses Inspect the board on an Epic Runeforge: the spectator sees the forge fold down to the Return to the Runeforge bar, and come back when the player returns.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateOverlay.test.tsx'], lastVerifiedAt: '2026-10-16' },
+  },
+  {
+    id: 'R-SPECTATE-ANCIENT-01',
+    title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
+    statement:
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
+      + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
+      + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
+      + 'The safety net of the choice (shown if the awakening never reaches its reveal) is armed per offer, so the fresh copy of the run a watch screen gets on every keyframe no longer restarts it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02 (spectate bug report)', quote: 'hopping into spectate during an ancient selection got caught here until the player picked an ancient' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientGate.tsx (the OPEN effect, `awakeningEntry` in ancientsFx.ts, the unmount cleanup); AncientOffer.tsx (the safety net)' },
+    ],
+    currentBehaviour: 'Fixed on 2026-12-02. Before, a gate that started in its first effect pass (the ring already settled this session, so any second awakening seen on the page) lost its timers to the StrictMode re-mount and kept the offer marked as handled: the watch screen sat in the omen, Shop row hidden and no choice, until the pick.',
+    example: 'A spectator opens a game while the player is on the Ancient choice: within a moment they see the same three Ancients the player is choosing from.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/spectateAncientPick.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCIENT-PEEK-01',
@@ -9095,7 +9138,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'seats and when each went out), so every client and the server agree before a round is fought. One server call resolves '
       + 'every fight of the round, one simulation per fight. The loser of a fight takes the lobby damage (R-VERSUS-HEALTH-01; 7 hearts '
       + 'until 2026-10-26), a draw costs nobody, a copy never takes damage (damage to a copy never hurts the copied player) but its win '
-      + 'damages the facing player. Players at 0 Health after a round are out together and share the lower placement (the lobby\x27s rule for simultaneous knockouts); '
+      + 'damages the facing player. Players at 0 Health after a round are out together and share the best place their tie covers (the lobby\x27s rule for simultaneous knockouts, R-LOBBY-TIE-UP-01; the lower place until 2026-12-02); '
       + 'the last one standing is 1st. Unrated: no rank, rating, MMR or medal.',
     domain: 'foundation',
     status: 'approved',
@@ -10208,7 +10251,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANKED-DUOS-ROUND-01',
     title: 'Ranked Duos rounds follow the lobby: team pairing, ghost byes, one tag-team fight per pairing, lobby damage to the team pool, round-exact recorded boards',
     statement:
-      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the lower place; the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
+      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the best place their tie covers (R-LOBBY-TIE-UP-01); the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -15062,6 +15105,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ph/CollectionPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
   },
   {
+    id: 'R-PH-MODE-BAR-01',
+    title: 'The Play mode bar is Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives in Learn',
+    statement:
+      'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
+      + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
+      + 'limited-time modes and Location Trials and never moves your rating; until its queue exists its Start stays off and says so. '
+      + 'Ranked shows no description line under the tabs.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (mode structure)', quote: 'move the current practice mode & settings into the learn category so players can do their testing there' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (asked where Versus goes)', quote: 'it keeps its own tab - we move practice into learn' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/partyModes.ts (MODE_FAMILIES, PARTY_MODES), packages/ui/src/partyHome/PartyHome.tsx (unranked case, plate)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/modes-unranked-learn). Before, the bar was Ranked, Versus, Practice, Gauntlet, Learn and Ranked read "The ranked eight-seat lobby.". The older title mode cards (party home switched off) still show Practice as a card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-PH-TAB-DEFAULT-01',
     title: 'Arriving at a page opens its leftmost tab',
     statement:
@@ -16139,27 +16200,35 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-POOL-ROLLING-01',
-    title: 'A new lobby is seated only from the newest 250 recorded runs of its card set',
+    title: 'A new lobby is seated only from the newest 500 recorded runs of its card set',
     statement:
-      'A new lobby is seated only from the newest 250 eligible recorded runs of its card set, in the order the runs were started. An older '
+      'A new lobby is seated only from the newest 500 eligible recorded runs of its card set, in the order the runs were started. An older '
       + 'run is kept but never seated in a new game; a game already seated keeps its table. Run strength and the rank '
-      + 'bands are ranked among those runs only. A set with fewer than 250 eligible runs serves all of them.',
+      + 'bands are ranked among those runs only. A set with fewer than 500 eligible runs serves all of them. (The window was 250 '
+      + 'from 2026-11-15 to 2026-12-01.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'its tough facing strong boards that are now weakened due to balancing changes' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'lets do newest 250 runs' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'i also want to increase the pool to 500 snapshots now from 250' },
       { kind: 'code', ref: 'supabase/migrations/2026-11-22-pool-rolling-window.sql (pool_runs.live, pool_live_limit, pool_live_refresh; pool_runs_sample, pool_runs__pick, pool_strength_refresh, pool_refresh_dirty, pool_mirror_index read live runs); workers/versus/src/core/poolMirrorCore.ts (deleteInChunks)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-09-pool-live-500.sql (pool_live_limit 250 -> 500, then the window, the strength ranking and the histograms are refreshed)' },
     ],
     currentBehaviour:
-      'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
+      'AMENDED 2026-12-01 (feat/pool-500-runs): the window is 500 runs, was 250. It is one number in the database (pool_live_limit); 500 conforms once '
+      + '2026-12-09-pool-live-500.sql is applied to production, and until then the window stays 250. Measured 2026-12-01 on production (read-only): 872 eligible '
+      + 'set-2 runs; the newest 500 reach back to 2026-10-24 (the newest 250 to 2026-11-20) and the largest share of one account falls from 116 of 250 to 116 of '
+      + '500. About 250 older runs re-enter the window with the scores they were uploaded with, so the owner re-scores the pool right after the SQL '
+      + '(npm run strength -- backfill). A client still asks for 150 runs per draw. '
+      + 'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
       + 'age is drawn with equal chance: 551 runs back to 2026-08-17 when measured on 2026-11-15, 225 of them more than five weeks old. It is all in the database: no '
       + 'client or Worker change, so installed copies follow on their next pool fetch. NOT windowed: the recorded duo TEAMS of Ranked Duos (duo_runs, a separate small '
       + 'pool) and the God Mode board sample; solo runs that fill Ranked Duos seats do follow the window. A game client that is already running keeps the runs it loaded '
       + 'until it restarts, so an old run can still be seated on that device for the rest of that session. The hub must be deployed BEFORE the SQL is applied: the first '
       + 'sync drops about 300 runs from the hub mirror, and a hub without deleteInChunks fails every sync from then on. The test runs the real SQL in PGlite with the limit shrunk to 10.',
-    example: 'With 551 eligible runs in the set, the 301 oldest are never drawn. When run 552 is uploaded, the oldest of the 250 drops out.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-11-15' },
+    example: 'With 872 eligible runs in the set, the 372 oldest are never drawn. When run 873 is uploaded, the oldest of the 500 drops out.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-MINION-ART-FILL-01',
@@ -18816,5 +18885,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
       + 'opacity; how it looks is the owner\x27s eye.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-EQUIP-RAIL-HOVER-01',
+    title: 'The Equipment picker stays open while the pointer travels to it',
+    statement:
+      'Hovering the Equipment slot opens its picker, and it stays open while the pointer moves from the slot to the '
+      + 'options and between them, anywhere in the slot and picker area. It closes only after the pointer has left that '
+      + 'area for a short moment, or on a press elsewhere.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: "equipment's mouseover to swap between them is weirdly hard to do, it loses its tracking really easily and makes it so hard to navigate the equipment, please fix." },
+      { kind: 'code', ref: 'packages/ui/src/equipRailHover.ts useEquipRailHover (StatusBar.tsx; the open state is the `eqr-open` class, styles.css)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
 ];

@@ -401,4 +401,20 @@ export const SUMMONING_RULES: GameRule[] = [
     contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
+  {
+    id: 'R-HAND-ORDER-01',
+    title: 'A card granted by a purchase lands to the right of the card bought',
+    statement:
+      'When buying a card grants another card (a "spend Gold" rune such as Dragon Hoard, or any trigger paid by that '
+      + 'purchase), the bought card takes the next hand slot and the granted card goes to its RIGHT, never its left.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'something that grants a card, like dragon hoard (rune) should grant the card to the right of the card purchased, not to the left.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts pushBought (every buy path: Shop minion, spell slot, spell in the minion row, a Displaced minion bought back)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the Gold was spent first, so a Dragonflame from Dragon Hoard was pushed into the hand ahead of the card that paid for it.',
+    contentIds: ['rune_dragon_hoard'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/grantRightOfBought.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

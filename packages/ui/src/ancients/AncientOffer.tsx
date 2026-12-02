@@ -55,13 +55,16 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   const closing = stage.stage === 'closing' && shown.current?.seq === stage.seq;
   const offer = closing ? shown.current!.offer : live;
   // Safety net: an awakening that never reaches its reveal (the hero power not on screen) still releases the offer.
+  // Armed per OFFER (its seq), never per array: a watch screen gets a fresh copy of the run (a new `offer` array) on every
+  // keyframe, and keying on the array restarted the timer each time, so the net never caught (R-SPECTATE-ANCIENT-01).
   const [timedOut, setTimedOut] = useState(0);
+  const offerUp = !!realOffer?.length;
   useEffect(() => {
-    if (!realOffer?.length) return;
+    if (!offerUp) return;
     const c = getAncientsConfig();
     const id = window.setTimeout(() => setTimedOut(offerSeq), 6000 + c.omenMs + panelTimeline(c).revealAt);
     return () => window.clearTimeout(id);
-  }, [realOffer, offerSeq]);
+  }, [offerUp, offerSeq]);
   if (!offer?.length || held || run.phase !== 'recruit') return null;
   if (!inReveal && !closing && !(timedOut === offerSeq && !demo)) return null;
   // THE PEEK TOGGLE: the Discover's own button (same component, same contract: one spot for both states). Offered

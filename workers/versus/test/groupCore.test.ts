@@ -154,6 +154,13 @@ describe('Group room (Cloudflare) — knockouts, placements, the end', () => {
     }
     const places = (['p2', 'p3', 'p4'] as GSeat[]).map((s) => h.seat(s).placement!);
     expect(Math.max(...places)).toBeLessThanOrEqual(4);
+    // Tie-up (R-LOBBY-TIE-UP-01): a seat out in round r is placed just below everyone still in after round r.
+    const all = ['p1', 'p2', 'p3', 'p4'] as GSeat[];
+    for (const s of ['p2', 'p3', 'p4'] as GSeat[]) {
+      const r = h.seat(s).eliminated_round!;
+      const stillIn = all.filter((x) => h.seat(x).eliminated_round == null || h.seat(x).eliminated_round! > r).length;
+      expect(h.seat(s).placement).toBe(stillIn + 1);
+    }
     expect(h.core.state.room.status).toBe('open');
     expect(h.log.flatMap((f) => f.persist).some((j) => j.kind === 'group_round')).toBe(true);
   });

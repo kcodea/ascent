@@ -479,6 +479,15 @@ export const ENTRIES: readonly WikiEntry[] = [
     seeAlso: ['starform', 'refresh-and-freeze-buttons'],
   },
   {
+    id: 'bounce',
+    topic: 'keywords',
+    q: 'What does Bounce do?',
+    a: "A bounced Ruby lands its **stats** again on another friendly minion. A bounce is **not a cast**: no special Ruby effect rides it (a Warding Ruby's Ward stays where it was cast), nothing that watches for a cast hears it, and it never bounces again.",
+    aliases: ['bounces', 'bounced', 'ruby bounce'],
+    seeAlso: ['collapse'],
+    covers: [{ keyword: 'bounce', fp: '26e4712f' }],
+  },
+  {
     id: 'collapse',
     topic: 'keywords',
     q: 'What does Collapse do?',

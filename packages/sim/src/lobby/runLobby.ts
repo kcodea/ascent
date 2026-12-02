@@ -20,6 +20,7 @@ import { OPPONENT_POOL } from '../opponents';
 import { handleKeyOf, uniqueHandleFor, adjectiveHandle } from './handles';
 import type { LobbyEncounter, LobbyRules, PreparedBoard, SeatDriver } from './types';
 import { lobbyRulesOf, seatStartingArmor } from './lobby';
+import { tiedKnockoutPlacement } from './placement';
 import { authoredSeat, type AuthoredOmen } from './tutorialSeats';
 import { STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
 
@@ -1169,8 +1170,9 @@ export function closeRunLobbyRound(lobby: RunLobby, eliminated: LobbySeatState[]
     eliminated.splice(eliminated.indexOf(winner), 1);
   }
 
+  // Out together = the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01).
   const remaining = lobby.seats.filter((s) => s.alive).length;
-  for (const seat of eliminated) seat.placement = remaining + eliminated.length;
+  for (const seat of eliminated) seat.placement = tiedKnockoutPlacement(remaining);
   lobby.round += 1;
 
   const living = lobby.seats.filter((s) => s.alive);

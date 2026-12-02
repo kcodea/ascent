@@ -20,6 +20,9 @@ import { duosFightPayload, duosRoundDigest, handleVersusDuosFinalize, type Versu
 import { handleRankedDuosSeat, type RankedDuosSeatStore } from './rankedDuosSeat';
 import { handleRankedDuosFinalize, type RankedDuosFinalizeStore } from './rankedDuosFinalize';
 import { uniqueAutoHeroIndex, versusDisjointHeroOffers, versusRerollCandidatesFree } from './heroOffers';
+import { tiedKnockoutPlacement } from '../lobby/placement';
+
+export { tiedKnockoutPlacement };
 
 export { canonicalDigest, canonicalJson, digestOf, emptyVersusSide, preparedSideError, versusSideOrEmpty, resolveVersusFight, versusChair, versusCombatSeed, VERSUS_LIMITS, VERSUS_PROTOCOL };
 export { handleVersusFinalize };

@@ -29,9 +29,9 @@ describe('Reflektion', () => {
     expect(s.bounceFx?.length).toBe(1);
     s = cast(run([bc('r', 'k_reflektion', true), bc('x', 'sandbag')]), 'r');
     expect([ruby(s, 'r'), ruby(s, 'x')]).toEqual([[1, 1], [2, 2]]);
-    // the Ward rider rides the hop, onto a Kobold only
+    // a bounce is not a cast (owner 2026-12-02, R-RUBY-01): the Warding Ruby's Ward never rides the hop
     s = cast(run([bc('r', 'k_reflektion'), bc('k', 'k_blazer')]), 'r', 'warding-ruby');
-    expect(at(s, 'k').keywords).toContain('DS');
+    expect(at(s, 'k').keywords).not.toContain('DS');
     // alone: nothing to bounce to; a Ruby cast elsewhere: nothing
     s = cast(run([bc('r', 'k_reflektion')]), 'r');
     expect(ruby(s, 'r')).toEqual([1, 1]);

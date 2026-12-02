@@ -117,3 +117,15 @@ describe('detectCardKeywords', () => {
     expect(ids({ keywords: [], text: "Seller's Market." })).toEqual([]);
   });
 });
+
+describe('Bounce pill (owner 2026-12-02, R-RUBY-01)', () => {
+  it('raises on every card that says bounce, and says a bounce is not a cast', () => {
+    for (const id of ['k_reflektion', 'splintered-ruby', 'k_candleconduit']) {
+      const c = CARD_INDEX[id];
+      if (!c || !/bounce/i.test(c.text)) continue;
+      expect(ids(c), id).toContain('bounce');
+    }
+    expect(ids({ keywords: [], text: 'When a **Ruby** is cast on this, it bounces **once**.' })).toContain('bounce');
+    expect(KEYWORD_GLOSSARY.find((d) => d.id === 'bounce')!.def).toContain('does not count as a cast of the spell or effect');
+  });
+});

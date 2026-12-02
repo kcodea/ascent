@@ -606,12 +606,13 @@ export const ARENA_EFFECTS = {
    *  UNIFICATION FIXED REAL DRIFT: the rework only ever landed in the shop half — combat ignored `random` and
    *  kept bouncing to neighbours, so the same card behaved differently by phase. One body now implements the
    *  reworked design everywhere. The Ruby amounts arrive via params (`rubyAttack`/`rubyHealth`, merged from
-   *  the dispatch payload by the wrappers), and so does the Ruby's keyword rider (`rubyKeyword` — a Warding
-   *  Ruby's Ward): the hop is the WHOLE Ruby, not its stat half (owner report 2026-09-23). */
+   *  the dispatch payload by the wrappers). The keyword rider (`rubyKeyword`, a Warding
+   *  Ruby's Ward) is IGNORED since 2026-12-02: a bounce is not a cast (R-RUBY-01), it carries the stats only. */
   rubyPlayedBounce(arena: EffectArena, params: Record<string, unknown>): void {
     const a = typeof params.rubyAttack === 'number' ? params.rubyAttack : 0;
     const h = typeof params.rubyHealth === 'number' ? params.rubyHealth : 0;
-    const kw = typeof params.rubyKeyword === 'string' && params.rubyKeyword ? params.rubyKeyword : undefined;
+    // A bounce is NOT a cast (owner 2026-12-02, R-RUBY-01): it carries the Ruby's stats only, never a
+    // special Ruby's effect (the Warding Ruby's Ward used to ride along).
     const perm = params.rubyPermanent === true;
     if (a <= 0 && h <= 0) return;
     const hops = arena.self.golden ? num(params.goldenHops, num(params.hops, 0)) : num(params.hops, 0);
@@ -620,7 +621,7 @@ export const ARENA_EFFECTS = {
       for (let i = 0; i < hops; i++) {
         const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
         if (pool.length === 0) return;
-        arena.gainRubyStats(pool[rng.int(pool.length)]!, a, h, kw, perm);
+        arena.gainRubyStats(pool[rng.int(pool.length)]!, a, h, undefined, perm);
       }
       return;
     }
@@ -631,12 +632,12 @@ export const ARENA_EFFECTS = {
       const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
       for (let i = 0; i < randomN && pool.length > 0; i++) {
         const t = pool.splice(rng.int(pool.length), 1)[0]!;
-        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, kw, perm);
+        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, undefined, perm);
       }
       return;
     }
     for (const adj of arena.neighboursOf(arena.self)) {
-      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, kw, perm);
+      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, undefined, perm);
     }
   },
 

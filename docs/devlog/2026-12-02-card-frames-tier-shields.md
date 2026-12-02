@@ -125,9 +125,11 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   seat, so it is the same bubble at the same place on the card (Resilient Ward too). The Immune shield still fits the
   shield. Still Taunt-only: the frame's blue edge glow (`.taunt.dscard .tframe` drop-shadow), which is the frame, not the bubble.
 
-- **Execute aura a touch lower** (owner: "can we nudge it down slightly?"): executeConfig `y` 46 -> 48 (% of the card). The
+- **Execute aura a touch lower** (owner: "can we nudge it down slightly?"): executeConfig `y` 46 -> 48, then 52 (owner: "i need it nudged down more"), then 50 (owner: "up to 50"), then 51 (owner: "51 and lock it in") (% of the card). The
   baked picture is cropped about the aura's own centre and seated from the same `y`, so the look is unchanged and the
-  manifest was re-stamped (`capture.mjs --stamp`), not re-captured.
+  manifest was re-stamped (`capture.mjs --stamp`), not re-captured. Then 15% more opaque (owner: "can we increase its opacity by 15%"): the arcs were already at 1, so the
+  flicker floor `pulseMin` 0.81 -> 0.93 and `shardAlpha` 0.52 -> 0.6; that changes the look, so execute.avif and its still
+  were re-captured (`VITE_PERF_BENCH=1 npm run build:web` with an 8 GB heap, then `capture.mjs --only execute`).
 
 ## Still open
 

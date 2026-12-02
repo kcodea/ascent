@@ -57,6 +57,62 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-02',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
+        details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2, down from +3/+3.',
+        details: ['Gilded gives +4/+4. Each Shout still improves all Conductors by +3/+3.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game while the player picks an Ancient now shows the choice right away.',
+        details: ['Before, the watch screen could hide the Shop and wait until the player picked.'],
+      },
+      {
+        category: 'Systems',
+        text: 'A bounce is not a cast. Bounced Rubies carry their stats only.',
+        details: ['A Warding Ruby that bounces no longer gives Ward to the minion it bounces onto. Cards that bounce now show a Bounce keyword that explains this.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Players knocked out in the same round now share the better placement.',
+        details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Portsmith reworked: Avenge (3): give your Rubies +2/+1. Now a 3/8.',
+        details: ['Gilded gives your Rubies +4/+2. It no longer casts a Ruby when a Kobold attacks.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn. A new Unranked tab is coming.',
+        details: [
+          'Practice and all its settings are under Learn, next to the tutorials.',
+          'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
+        details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
+      },
+      {
+        category: 'Balance',
+        text: 'Pre-emptive Assault is back in the Shop in The Outskirts.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
     label: 'Card Frames',
     changes: [
       {
@@ -67,11 +123,12 @@ export const PATCH_NOTES: PatchNote[] = [
           'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
           'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
           'Spells have a new silver frame.',
-          'Taunt minions have a new shield frame set with their tribe gems. Ward, Resilient Ward, the Immune shield and Rebirth\'s flames fit the new shield.',
+          'Taunt minions have a new shield frame set with their tribe gems. The Immune shield and Rebirth\'s flames fit the new shield; Ward is the same bubble as on every other minion.',
           'The tier shield sits in front of Ward and the Shop\'s ice.',
           'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
           'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
           'A darker shadow runs round the inside of every frame.',
+          'The Execute aura sits a little lower on the card and is a little stronger.',
         ],
       },
     ],
@@ -94,6 +151,15 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-01',
     changes: [
+      {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 500 most recently played games, up from 250.',
+        details: [
+          'You meet a wider mix of players and boards.',
+          'Opponent strength and the rank brackets are measured among those 500 games.',
+          'Games you have already started are not affected.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Tick minions or heroes to see every skin made for them.',

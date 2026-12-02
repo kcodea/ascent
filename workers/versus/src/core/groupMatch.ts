@@ -5,7 +5,7 @@
  * The room (`roomCore.ts`) owns members, seats, the gate and presence; this engine owns one group match: hero select,
  * the shop clock, End Turn as a ready signal, the round-robin round (pairings incl. Copy boards and ghosts, from
  * `versusGroupPairings`, resolved by the Edge Function's own `handleVersusGroupFinalize` over an in-memory store),
- * Health/Armor with the lobby cap, knockouts (together, sharing a placement; the wipeout guard), missed rounds, pauses
+ * Health/Armor with the lobby cap, knockouts (together, sharing the best place the tie covers; the wipeout guard), missed rounds, pauses
  * with auto-resume, `void` on an unresolvable round, and the end. Row shapes are the SQL's (`versus_group__match_json`,
  * `versus_group_rounds` + `versus_group_fights`), so the existing Group client reads them unchanged.
  *
@@ -30,6 +30,7 @@ import {
   versusDisjointHeroOffers,
   versusModeIsDuos,
   versusRerollCandidatesFree,
+  tiedKnockoutPlacement,
   type VersusDuosFinalizeStore,
   type VersusGroupFinalizeStore,
 } from '@game/sim/versus/server';
@@ -964,15 +965,17 @@ export class GroupEngine {
       const v = vit[s.seat];
       if (v) { s.health = v.health; s.armor = v.armor; }
     }
-    // Health 0: out together, sharing a placement; ordered by Health + Armor going in, then seat (the wipeout tiebreak).
+    // Health 0: out together, sharing the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01); ordered by Health +
+    // Armor going in, then seat (the wipeout tiebreak).
     let dead = this.stillIn().filter((s) => (s.health ?? 1) <= 0)
       .sort((a, b) => (vit[b.seat]?.before ?? 0) - (vit[a.seat]?.before ?? 0) || GSEATS.indexOf(a.seat) - GSEATS.indexOf(b.seat))
       .map((s) => s.seat);
     const living = this.living();
     if (dead.length > 0 && dead.length >= living) dead = dead.slice(1); // never a round with nobody standing
+    const tiedPlace = tiedKnockoutPlacement(living - dead.length);
     for (const seat of dead) {
       const s = this.row(seat);
-      s.eliminated_round = args.p_round; s.out_reason = 'hearts'; s.auto = false; s.placement = living;
+      s.eliminated_round = args.p_round; s.out_reason = 'hearts'; s.auto = false; s.placement = tiedPlace;
       this.h.toStands(s.user_id);
     }
     let reason: GEndReason = 'hearts';

@@ -952,19 +952,20 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCTRADES-02',
-    title: 'Tradesman × Ancient of Fortune: buying a minion makes your next Refresh cost 0 (never stacks)',
+    title: 'Tradesman × Ancient of Fortune: the first minion bought from each Shop banks one free Refresh',
     statement:
-      'With the Ancient of Fortune, every minion BOUGHT from the Shop (a normal buy, the Starform, a displaced body re-bought) sets ONE pending "next Refresh costs 0" (AncientsState.tradesNextRefreshFree). It never stacks: more buys while it is set add nothing, and it never banks into RunState.freeRolls. The next Refresh (the roll action) spends it FIRST, before any banked free Refresh (which is kept) or Window Shopping. It carries across turns until used and survives save / restore. The Refresh button, nextRefreshCostOf and the bots read refreshCostOf, which prints 0 while it is pending; the power text says whether the next Refresh is free. Spell buys, Discovers and generated cards do not count.',
+      'With the Ancient of Fortune, the FIRST minion bought from each Shop (a normal buy, the Starform, a displaced body re-bought) adds one free Refresh to RunState.freeRolls, the same count the Refresh button shows. More buys from the same Shop add nothing; every new Shop (a Refresh of any kind, or the turn-start roll) can bank one again. Free Refreshes are spent by Refreshes as usual. The power text prints the live free-Refresh count and whether this Shop has banked yet. Spell buys, Discovers and generated cards do not count. A save from before 2026-12-02 that still carries the old pending 0-cost Refresh spends it once on its next Refresh.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients)', quote: 'Fortune - When you buy a minion, gain a free Refresh' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients, owner rulings on PR #1905)', quote: 'All minion buys (as built)' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Fortune change)', quote: "change tradesman's fortune ancient to 'when you buy a minion, your next refresh costs 0' this way it doesn't stack up multiple free refreshes." },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesSpendFreeRefresh; packages/sim/src/reducer.ts refreshCostOf + roll branch' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Frugal free Refresh bug)', quote: "i think it should just add a tick of a free refresh. the biggest thing is that it doesnt add multiple stacks for minions bought in a shop, it's a max of 1 free refresh per shop with a minion purchase" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesNewShop (tradesBuyBankedThisShop); packages/sim/src/reducer.ts rollTavern + roll branch' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/frugal-free-refresh-stack). Was (2026-10-02): a separate pending "next Refresh costs 0" that never showed on the free-refresh count, so a banked free Refresh did not tick down when it was used.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCTRADES-03',

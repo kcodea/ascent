@@ -50,28 +50,32 @@ describe('Spell Cart: the first spell bought from its row costs 1 less', () => {
   });
 });
 
-describe('Portsmith: when a Kobold attacks, cast a permanent Ruby on it', () => {
-  const rubyBuffsOn = (r: ReturnType<typeof simulate>, uid: string) =>
-    r.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.target === uid && !!e.ruby);
-
-  it('keeps Ward, has no Avenge left, and prints the owner text', () => {
+// Owner balance plan 2026-12-02: Portsmith is an Avenge again (the 2026-11-06 "When a Kobold attacks" Ruby is gone).
+describe('Portsmith: Avenge (3) gives your Rubies +2/+1 (Gilded +4/+2); 3/8', () => {
+  it('keeps Ward, prints the owner text, and has the new stats', () => {
     const d = CARD_INDEX['k_portsmith']!;
     expect(d.keywords).toEqual(['DS']);
-    expect(d.effects.some((e) => e.on === 'avenge')).toBe(false);
-    expect(d.text).toBe('**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.');
+    expect([d.attack, d.health]).toEqual([3, 8]);
+    expect(d.effects).toEqual([{ on: 'avenge', do: 'avengeRubyStatGain', params: { count: 3, attack: 2, health: 1 } }]);
+    expect(d.text).toBe('**Ward.** **Avenge (3):** give your Rubies +2/+1.');
+    expect(d.goldenText).toBe('**Ward.** **Avenge (3):** give your Rubies +4/+2.');
   });
 
-  it.each([[false, 1], [true, 2]] as const)('golden=%s: each Kobold swing takes %i Ruby stat(s), and a non-Kobold takes none', (golden, n) => {
+  it.each([[false, 2, 1], [true, 4, 2]] as const)('golden=%s: three friendly deaths (plain fodder) raise your Ruby strength +%i/+%i, once', (golden, atk, hp) => {
+    // Three 1/1 fodder die (one Avenge), Portsmith (900 Health) never does: exactly one fire.
     const r = fight(
-      [bm('k_gemheart', 3, 900, { sourceUid: 'K' }), bm('k_portsmith', 6, 900, { sourceUid: 'P', golden }), bm('sandbag', 1, 900, { sourceUid: 'S' })],
-      [bm('sandbag', 0, 100000)],
+      [bm('k_portsmith', 3, 900, { sourceUid: 'P', golden }), bm('sandbag', 1, 1, { sourceUid: 'A' }), bm('sandbag', 1, 1, { sourceUid: 'B' }), bm('sandbag', 1, 1, { sourceUid: 'C' })],
+      [bm('sandbag', 5, 100000)],
     );
-    const uid = (id: string) => r.initial.player.find((m) => m.cardId === id)!.uid;
-    const kobold = rubyBuffsOn(r, uid('k_gemheart'));
-    expect(kobold.length).toBeGreaterThan(0);
-    expect(kobold[0]!.attack).toBe(n);
-    expect(rubyBuffsOn(r, uid('k_portsmith')).length, 'its own attacks count').toBeGreaterThan(0);
-    expect(rubyBuffsOn(r, uid('sandbag')).length, 'not a Kobold').toBe(0);
+    expect(r.playerRubyBonusGain).toMatchObject({ attack: atk, health: hp });
+  });
+
+  it('two friendly deaths are not enough', () => {
+    const r = fight(
+      [bm('k_portsmith', 3, 900, { sourceUid: 'P' }), bm('sandbag', 1, 1, { sourceUid: 'A' }), bm('sandbag', 1, 1, { sourceUid: 'B' })],
+      [bm('sandbag', 5, 100000)],
+    );
+    expect(r.playerRubyBonusGain ?? { attack: 0, health: 0 }).toMatchObject({ attack: 0, health: 0 });
   });
 });
 

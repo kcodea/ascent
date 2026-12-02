@@ -3,6 +3,7 @@ export * from './handles';
 export * from './seats';
 export * from './snapshotSeats';
 export * from './lobby';
+export * from './placement';
 export * from './runLobby';
 export * from './railView';
 export * from './fightLedger';

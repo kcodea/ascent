@@ -30,13 +30,13 @@ export type LeaveKind = 'watch' | 'replay' | 'abandon' | 'concede' | 'run';
 /** Which leave applies (the same reading the old Esc modal made): a spectator leaves the watched game, a replay ends,
  *  Versus (every Versus area, Duos and Ranked Duos included) concedes, a ranked hero select abandons, a run saves. */
 export function leaveKindOf(
-  s: Pick<ReturnType<typeof useGame.getState>, 'replaying' | 'showTitle' | 'run' | 'heroChoices' | 'pendingMode' | 'rankedEntry'>,
+  s: Pick<ReturnType<typeof useGame.getState>, 'replaying' | 'showTitle' | 'run' | 'heroChoices' | 'pendingMode' | 'rankedEntry'> & { pendingTrial?: string },
   watching: boolean,
 ): LeaveKind {
   if (watching) return 'watch';
   if (s.replaying) return 'replay';
   if (s.run.mode === 'versus' || (s.heroChoices !== null && s.pendingMode === 'versus')) return 'concede';
-  if (s.heroChoices !== null && s.pendingMode === 'lobby' && s.rankedEntry !== null) return 'abandon';
+  if (s.heroChoices !== null && s.pendingMode === 'lobby' && s.rankedEntry !== null && !s.pendingTrial) return 'abandon';
   return 'run';
 }
 

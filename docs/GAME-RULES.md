@@ -346,6 +346,37 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 
 ---
 
+## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..04)
+
+The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
+moves rank, MMR or Rating.
+
+- **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
+  trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one
+  (`currentTrial`), and its START opens a three-hero pick at that location through the gate, as Practice does. The trial,
+  its set and its rift are **pinned on the run** (`RunState.queue = 'unranked'`, `trialId`, `setId`, `rift`), so turning a
+  trial off never changes a game in progress or a replay.
+- **The first trial: Summit Trial**, The Outskirts (`set2`) under the **Summit** rift: the shop goes up to Tier 7 and every
+  hero starts with +10 Armor. Summit is the only rift that opens Tier 7.
+- **Every seat gets the rift's Armor** (R-UNRANKED-03): the opponents start with their hero's Armor + 10, exactly as the
+  player does (`LobbyRules.seatBonusArmor`, read in `seatStartingArmor`).
+- **Never rated** (R-UNRANKED-01): the lobby is stamped `unrated: 'unranked'`, so every unrated gate applies (no rank
+  request, no abandon penalty, no rank pin at start, no Ranked XP or Ranked achievements). The end screen reads
+  "Unrated · Unranked". A ranked entry still owed is untouched: an Unranked pick is never the ranked hero select.
+- **Matchmaking** (R-UNRANKED-02): the same seat filling as Ranked (the player's medal band and its widening, two seats
+  per player, the strength tier limits, unique heroes, generated seats last), over every recorded run of the trial's set.
+  Inside that, runs recorded in Unranked are tried first: the same trial, then any other Unranked run, then Ranked runs,
+  keeping the seeded shuffle's order inside each group. The preference reorders the pool sample the client holds; the
+  server's draw does not look at the queue yet.
+- **The queue is recorded** (R-UNRANKED-04) under the name `queue` ('ranked' | 'unranked') on every board of a lobby game
+  (the Unranked board's snapshot also carries `queue` + `trialId`), the Career row and the telemetry row. An Unranked game's
+  telemetry `source` is `unranked`, never `ladder`, so the Balance Report never reads a trial as the real game. Both queues
+  feed the weekly Aether Cup. Columns: `supabase/migrations/2026-12-12-unranked-queue.sql`.
+- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result). Ranked lobbies still seat
+  Unranked runs like any other run of the set.
+
+---
+
 ## Practice: God Mode and Sandbox Mode (owner design 2026-10-08)
 
 The Practice screen offers two modes side by side in two equal halves, **Sandbox Mode** on the left and **God

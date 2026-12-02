@@ -15107,7 +15107,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
       + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
-      + 'limited-time modes and Location Trials and never moves your rating; until its queue exists its Start stays off and says so. '
+      + 'limited-time modes and Location Trials and never moves your rating; its Start launches the current Location Trial (R-UNRANKED-01). '
       + 'Ranked shows no description line under the tabs.',
     domain: 'foundation',
     status: 'approved',
@@ -15118,6 +15118,74 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-02 (feat/modes-unranked-learn). Before, the bar was Ranked, Versus, Practice, Gauntlet, Learn and Ranked read "The ranked eight-seat lobby.". The older title mode cards (party home switched off) still show Practice as a card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-01',
+    title: 'An Unranked game is a Location Trial lobby that never moves rank or MMR',
+    statement:
+      'The Unranked tab offers the current Location Trial: an eight-seat lobby at one location (a card set), with an optional rift. '
+      + 'Start opens a three-hero pick at that location, and the game plays like any lobby game under the trial\'s rules. It is never '
+      + 'rated: no rank request is sent, leaving it costs nothing, it pins no starting rank and earns no ranked points, and the end screen '
+      + 'reads "Unrated" with the reason "Unranked". The trial (its set, rift and id) is pinned on the run when it starts, so turning a '
+      + 'trial off never changes a game in progress or a replay. The first trial is The Outskirts with the Summit rift (Tier 7).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked rulings)', quote: 'It never affects MMR / rank' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (first trial)', quote: 'The Outskirts (set id set2) with the Tier 7 rift active' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/unranked.ts (UNRANKED_TRIALS, currentTrial, trialById, lobbyQueueOf); packages/sim/src/lobby/runLobby.ts createLobbyRun (runOpts.trialId: set, rift, queue, lobby.unrated = unranked), lobbyIsUnrated, lobbyIsUnranked; packages/sim/src/state.ts createRun (opts.rift), RunState.queue / trialId; packages/ui/src/store.ts startUnranked, pickHero; packages/ui/src/locationReveal/startPractice.ts startUnrankedThroughGate; packages/ui/src/partyHome/ModeOptions.tsx UnrankedPanel' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue). Before, the Unranked tab was a placeholder with Start off. Unranked games earn no Account XP yet: the XP path rides the accepted rank result, which an Unranked game never has.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts', 'packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-02',
+    title: 'An Unranked table seats Unranked runs first, then Ranked runs',
+    statement:
+      'An Unranked table is filled by the same rules as a Ranked one (the player\'s medal band and its widening, at most two seats per '
+      + 'player, the strength tier limits, unique heroes, generated seats last), over every recorded run of the trial\'s set. Inside '
+      + 'that, runs recorded in Unranked are tried first: runs of the same trial, then any other Unranked run, then Ranked runs. The '
+      + 'seeded shuffle order is kept inside each group, so the table is still a pure function of the seed. A Ranked table is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked matchmaking)', quote: 'PRIORITIZE snapshots recorded from Unranked games, fall back to Ranked snapshots' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> preferBy over the shuffle); packages/sim/src/lobby/unranked.ts unrankedSeatPriority, preferBy; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue) among the runs the client holds: the pool sample (150 runs of the newest 500) is still drawn without regard to queue, so the preference reorders what was fetched. A server-side preference in the draw (pool_runs.queue) is not built.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-03',
+    title: 'Every seat at a trial table gets the trial rift\'s starting Armor',
+    statement:
+      'When a trial\'s rift adds starting Armor (Summit: +10), every seat that plays a hero starts with it on top of its hero\'s own '
+      + 'Armor, the player\'s and every opponent\'s, so both sides of every fight start alike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner rule (combat sides symmetric)', quote: 'player/enemy sides 1:1; asymmetry is a bug' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/lobby.ts seatStartingArmor (rules.seatBonusArmor); packages/sim/src/lobby/types.ts LobbyRules.seatBonusArmor; packages/sim/src/lobby/unranked.ts trialSeatBonusArmor' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue). Generated (hybrid) seats still record their boards without the rift, so they never reach Tier 7 themselves.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-04',
+    title: 'Every record of a lobby game names its queue',
+    statement:
+      'A lobby game records the queue it was played in, ranked or unranked, under the name queue: on each uploaded board (the '
+      + 'snapshot itself for Unranked, plus a boards.queue column), on the Career row (run_history.queue and inside the entry, with '
+      + 'the trial id), and on the telemetry row (run_telemetry.queue and inside derived). An Unranked game\'s telemetry source '
+      + 'is unranked, never ladder, so the Balance Report does not read a trial\'s bent rules as the real game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Aether Cup)', quote: "record the game's queue ('ranked' | 'unranked') wherever results/snapshots are persisted" },
+      { kind: 'code', ref: 'packages/sim/src/snapshot.ts snapshotBoard (queue, trialId); packages/sim/src/runTelemetry.ts telemetrySourceOf, RunTelemetry.queue; packages/ui/src/store.ts run end (lobbyQueueOf); packages/ui/src/remoteBoards.ts uploadBoards / uploadRunHistory / uploadRunTelemetry; supabase/migrations/2026-12-12-unranked-queue.sql' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/unranked-queue). The columns conform once supabase/migrations/2026-12-12-unranked-queue.sql is applied; until then the outbox drops the unknown column and the queue still rides the jsonb (board snapshot, Career entry, telemetry derived). Ranked Duos results are written by the Versus Worker and are always Ranked.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PH-TAB-DEFAULT-01',

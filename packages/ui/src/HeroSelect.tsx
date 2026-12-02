@@ -222,7 +222,8 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   // THE RANKED HERO SELECT (owner 2026-10-11, R-RANK-06): the player confirmed a ranked lobby to get here, so Back
   // is an ABANDON that settles as an 8th. One press arms it (the label then names the cost), a second press
   // leaves; pressing anything else, or a new offer, disarms it. Every other mode's Back is free and immediate.
-  const ranked = useGame((s) => !watch && s.pendingMode === 'lobby' && s.rankedEntry !== null);
+  // An Unranked trial's picker is never the ranked one, even while a ranked entry is owed (R-UNRANKED-01).
+  const ranked = useGame((s) => !watch && s.pendingMode === 'lobby' && s.rankedEntry !== null && !s.pendingTrial);
   const abandonRankedEntry = useGame((s) => s.abandonRankedEntry);
   const [abandonArmed, setAbandonArmed] = useState(false);
   useEffect(() => { setAbandonArmed(false); }, [choices]);

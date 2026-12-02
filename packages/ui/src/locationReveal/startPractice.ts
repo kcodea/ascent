@@ -23,3 +23,11 @@ export function startPracticeThroughGate(): void {
     useGame.getState().confirmPracticeSetup();
   }, 'entry', { reveal: revealForPending });
 }
+
+/** Start an Unranked trial (R-UNRANKED-01): the doors close, and its hero picker opens behind them at the trial's location. */
+export function startUnrankedThroughGate(trialId: string): void {
+  void requestRankedGate(() => {
+    useGame.setState({ showTitle: false, avatarPickerOpen: false });
+    useGame.getState().startUnranked(trialId);
+  }, 'entry', { reveal: revealForPending });
+}

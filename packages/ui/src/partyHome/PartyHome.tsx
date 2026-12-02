@@ -30,7 +30,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { levelProgress } from '@game/progression';
-import { defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
+import { currentTrial, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
 import { mechMedallionSrc } from '../mechMedallion';
 import { isPhone } from '../deviceClass';
@@ -61,7 +61,7 @@ import { PhFriends } from './shell/PhFriends';
 import { addSampleInvite, clearSampleInvites, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setPhInvite, usePhShell } from './shell/shellStore';
 import { OPEN_CARD_SELECTOR, PhButton, PhDialog, PhField, PhLeaderBadge, PhPlate, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, PhSegmented, PhTabs, phNum } from './kit';
 import type { PhCardSize } from './kit';
-import { GauntletPanel, PracticePanel, stagePlayable, useGauntletStages } from './ModeOptions';
+import { GauntletPanel, PracticePanel, UnrankedPanel, stagePlayable, useGauntletStages } from './ModeOptions';
 import { familyOf, modeHasSettings, partyFamilies, partyModeOf, partyModes, readFamilySub, rememberPartyMode, type ModeFamily, type ModeFamilyId, type PartyMode, type PartyModeId } from './partyModes';
 import { setPartyDemo, usePartyDemo, usePartyRoom } from './partyHomeFlag';
 import { homeMe, homeSetOptions, sampleHost, useSampleRoom } from './sampleRoom';
@@ -72,7 +72,7 @@ import { usePhLayer } from './shell/usePhLayer';
 import { ChangeNameDialog, selfCardMenu, type CardMenuItem } from './ChangeName';
 import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import { UpdateReadyNotice } from '../UpdateReadyNotice';
-import { startPracticeThroughGate } from '../locationReveal/startPractice';
+import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationReveal/startPractice';
 import './partyHome.css';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
@@ -300,10 +300,14 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       note = `Stage ${stage}${stages[stage - 1]?.stage ? `: ${stages[stage - 1]!.stage!.name}` : ''}`;
       onStart = () => startGauntlet(stage);
       break;
-    case 'unranked':
-      // A placeholder until the Unranked queue lands (owner 2026-12-02): START stays off and the note says why.
-      startOk = false; note = 'Coming soon.';
+    case 'unranked': {
+      // UNRANKED (owner 2026-12-02, R-UNRANKED-01): START launches the current Location Trial through the gate, like Practice.
+      const trial = currentTrial();
+      if (!trial) { startOk = false; note = note ?? 'No trial is open right now.'; break; }
+      note = note ?? trial.name;
+      onStart = () => startUnrankedThroughGate(trial.id);
       break;
+    }
     case 'learn': onStart = () => startTutorial(LEARN_ASCENT); break;
     case 'learnancients': onStart = () => startTutorial(LEARN_ANCIENTS); break;
   }
@@ -323,7 +327,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // A phone has no room for the description line: its first sentence sits beside START when nothing else needs the slot.
   if (phone && !note && !issue) note = mode.desc.split('. ')[0]!.replace(/\.$/, '');
   // A saved game waiting: Start asks first (Ranked's own confirmation already names it).
-  if (savedRun && (mode.id === 'practice' || mode.id === 'gauntlet' || mode.id === 'learn' || mode.id === 'learnancients')) {
+  if (savedRun && (mode.id === 'practice' || mode.id === 'unranked' || mode.id === 'gauntlet' || mode.id === 'learn' || mode.id === 'learnancients')) {
     const go = onStart;
     onStart = () => setConfirmOverwrite(() => go);
   }
@@ -593,11 +597,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         </PhPlate>
       )}
       {mode.id === 'practice' && <PracticePanel />}
-      {mode.id === 'unranked' && (
-        <PhPlate heading="Unranked">
-          <span className="pho-hint">No rating on the line. Limited-time modes and Location Trials land here soon.</span>
-        </PhPlate>
-      )}
+      {mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}
       {mode.id === 'gauntlet' && <GauntletPanel selected={stage} onSelect={setStagePick} />}
       {mode.party === 'rivals' && <RoomRulesPanel hasMate={members.length > 1} room={versusRoom} me={homeMe()} modifier={modifier} onModifier={setModifier} name={roomName} onName={setRoomName}
         placeholder={hostName()} />}
@@ -780,9 +780,9 @@ function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Elem
 function versusRuleName(id: VersusModifierId): string { return versusModifierName(id); }
 
 /** A saved run's mode, in player words. */
-function savedRunMode(run: { mode?: string } | null | undefined): string {
+function savedRunMode(run: { mode?: string; queue?: string } | null | undefined): string {
   const m = run?.mode;
-  return m === 'lobby' ? 'Ranked' : m === 'practice' ? 'Practice' : m === 'tutorial' ? 'Learn' : m === 'gauntlet' ? 'Gauntlet' : m === 'versus' ? 'Versus' : 'Game';
+  return m === 'lobby' ? (run?.queue === 'unranked' ? 'Unranked' : 'Ranked') : m === 'practice' ? 'Practice' : m === 'tutorial' ? 'Learn' : m === 'gauntlet' ? 'Gauntlet' : m === 'versus' ? 'Versus' : 'Game';
 }
 
 /** The sample party's Rename: a small window with the team name field (DEV, no server). */

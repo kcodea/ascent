@@ -7,14 +7,16 @@
  *    greys the Sandbox rows and lists what it gives you. Writes the same store draft (`setPracticeDraft`, persisted).
  *  - GAUNTLET (gauntlet/StageSelect.tsx): the ten stages with their state; pick one, START opens its hero picker.
  *  - VERSUS 1v1 / GROUP / DUOS: `RoomRulesPanel` in versusRoomHome.tsx.
+ *  - UNRANKED (owner 2026-12-02): the current Location Trial, its place's painting, its rift and what is different.
  * Built from the shell kit only. Static paint.
  */
-import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { gauntletStage, type SetId } from '@game/content';
 import {
   normalizePracticeRank, normalizePracticeTribes, PRACTICE_RANKS, practiceSetOf, practiceSetOptions, practiceTribeOptions,
-  togglePracticeTribe, type PracticeConfig, type PracticeRank, type PracticeTribe,
+  togglePracticeTribe, RIFTS, type PracticeConfig, type PracticeRank, type PracticeTribe, type UnrankedTrial,
 } from '@game/sim';
+import { locationArt, locationName, locationOfSet } from '../locationReveal/locations';
 import { sfx } from '../sfx';
 import { useGame } from '../store';
 import { fuseGoldOf } from '../goldClock';
@@ -177,5 +179,49 @@ export function GauntletPanel({ selected, onSelect }: { selected: number | null;
       </div>
       {soon.length > 0 && <span className="pho-hint">{soon.length === 1 ? `Stage ${soon[0]!.n} is coming soon.` : `Stages ${soon[0]!.n} to ${soon[soon.length - 1]!.n} are coming soon.`}</span>}
     </>
+  );
+}
+
+// ── UNRANKED ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * THE CURRENT LOCATION TRIAL (owner 2026-12-02, R-UNRANKED-01): its place's painting (the reveal's own flat art, the blurred
+ * copy under it while it loads), the rift on a gold chip, the trial's name and line, then what is different, one row each.
+ * Motion is one-shot transform / opacity only: the painting settles, a light passes once, the rows rise in turn.
+ */
+export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { warmRankedGate({ fx: false }); }, []); // START closes the gate: its art and cues are ready first
+  if (!trial) {
+    return (
+      <div className="pho-note"><span>No trial is open right now. Check back soon.</span></div>
+    );
+  }
+  const place = locationOfSet(trial.setId);
+  const rift = trial.rift ? RIFTS[trial.rift] : null;
+  const focus = place ? ({ '--pho-fx': `${Math.round(place.focus[0] * 100)}%`, '--pho-fy': `${Math.round(place.focus[1] * 100)}%` } as CSSProperties) : undefined;
+  return (
+    <div className="pho-trial">
+      <div className={loaded ? 'pho-trialart in' : 'pho-trialart'} style={focus}>
+        {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="async" />}
+        {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="async" onLoad={() => setLoaded(true)} />}
+        <i className="pho-trialsheen" aria-hidden="true" />
+        <span className="pho-trialkind">Location Trial</span>
+        {rift && <PhChip tone="gold" className="pho-trialrift"><span>Rift</span><i aria-hidden="true" /><b>{rift.name}</b></PhChip>}
+        <span className="pho-trialplace">{place ? locationName(place) : trial.name}</span>
+      </div>
+      <div className="pho-trialhead">
+        <span className="pho-trialname">{trial.name}</span>
+        <span className="pho-hint">{trial.blurb}</span>
+      </div>
+      <div className="pho-trialrules" role="list" aria-label="What is different">
+        {trial.rules.map((r, i) => (
+          <div key={r.title} className="pho-trialrule" role="listitem" style={{ '--pho-i': i } as CSSProperties}>
+            <span className="pho-triallead" aria-hidden="true">{phNum(r.lead)}</span>
+            <span className="pho-trialtext"><b>{r.title}</b><span>{r.text}</span></span>
+          </div>
+        ))}
+      </div>
+      <span className="pho-hint pho-trialnote">No rank on the line. Win or lose, your rank stays put.</span>
+    </div>
   );
 }

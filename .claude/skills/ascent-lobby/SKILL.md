@@ -81,8 +81,9 @@ behaviour from a legacy symbol.**
   `seatRuns` + `seatHybrids`) and restored at boot BEFORE any driver is built (`restoreLobbySeatRecordings`). A seat
   served by a stand-in must be visible (`lobbyStandIns`, telemetry `standIns`); a new door that resumes a lobby must
   restore the recordings first.
-- **The pool is a rolling window** (R-POOL-ROLLING-01, 2026-11-15): only the newest 250 eligible runs of a set
-  (`pool_runs.live`, by id; the number is `pool_live_limit()`) are drawn, mirrored to the hub and ranked for strength.
+- **The pool is a rolling window** (R-POOL-ROLLING-01, 2026-11-15): only the newest 500 eligible runs of a set
+  (`pool_runs.live`, by id; the number is `pool_live_limit()`, 250 until `2026-12-09-pool-live-500.sql`) are drawn,
+  mirrored to the hub and ranked for strength.
   It is all SQL (`2026-11-22-pool-rolling-window.sql`); a new function that seats a table must filter
   `eligible and live`. Nothing is deleted, and a saved game carries its own table. The hub mirror drops runs in
   chunks (`deleteInChunks`: a Durable Object deletes at most 128 keys per call).

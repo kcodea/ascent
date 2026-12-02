@@ -59,6 +59,15 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-01',
     changes: [
       {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 500 most recently played games, up from 250.',
+        details: [
+          'You meet a wider mix of players and boards.',
+          'Opponent strength and the rank brackets are measured among those 500 games.',
+          'Games you have already started are not affected.',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Tick minions or heroes to see every skin made for them.',
         details: [

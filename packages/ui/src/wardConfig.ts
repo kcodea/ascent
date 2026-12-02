@@ -63,6 +63,11 @@ export interface WardConfig {
   /** How much of the CENTRE stays clearer (%) before the facets densen toward the rim — this is what makes
    *  the honeycomb read as a curved surface instead of a flat texture. */
   facetEdge: number;
+  /** The HOLE (owner 2026-12-02: "clear the center so the hex pattern fades to literally zero opacity"): the honeycomb
+   *  is at exactly zero out to this radius (% of the shell's half-size), then fades in to the rim's density by facetEdge. */
+  facetHole: number;
+  /** The hole's centre, top to bottom (%; 50 = the shell's middle). */
+  facetHoleY: number;
 
   // ---- fill + sheen ----
   /** Tint at the CORE (0–1). Low keeps the art readable through the glass. */
@@ -121,7 +126,9 @@ const DEFAULTS: WardConfig = {
   facetX: 7,
   facetY: 50,
   facetAlpha: 1,
-  facetEdge: 47,
+  facetEdge: 60,
+  facetHole: 40,
+  facetHoleY: 55,
   fillCore: 0,
   fillEdge: 0.86,
   fillStop: 74,
@@ -169,6 +176,8 @@ export const WARD_RANGES: Record<WardNumKey, [number, number, number]> = {
   facetY: [-50, 150, 1],
   facetAlpha: [0, 1, 0.01],
   facetEdge: [0, 100, 1],
+  facetHole: [0, 100, 1],
+  facetHoleY: [0, 100, 1],
   fillCore: [0, 1, 0.01],
   fillEdge: [0, 1, 0.01],
   fillStop: [0, 100, 1],
@@ -187,7 +196,7 @@ export const WARD_GROUPS: { title: string; keys: WardNumKey[] }[] = [
   { title: 'Bubble box', keys: ['domeW', 'domeH', 'domeX', 'domeY'] },
   { title: 'Rim · white-hot edge', keys: ['rimW', 'rimA', 'rimIn', 'rimInA', 'rimOut', 'rimOutA'] },
   { title: 'Halo · outer bleed', keys: ['halo', 'haloSpread', 'haloA'] },
-  { title: 'Hex shell', keys: ['facetW', 'facetH', 'facetX', 'facetY', 'facetAlpha', 'facetEdge'] },
+  { title: 'Hex shell', keys: ['facetW', 'facetH', 'facetX', 'facetY', 'facetAlpha', 'facetHole', 'facetEdge', 'facetHoleY'] },
   { title: 'Fill & sheen', keys: ['fillCore', 'fillEdge', 'fillStop', 'sheen'] },
   { title: 'Breath', keys: ['pulseMin', 'pulseSec'] },
 ];
@@ -243,6 +252,8 @@ export function applyWardVars(): void {
   s.setProperty('--wg-hex-y', `${cfg.facetY}%`);
   s.setProperty('--wg-hex-a', String(cfg.facetAlpha));
   s.setProperty('--wg-hex-edge', `${cfg.facetEdge}%`);
+  s.setProperty('--wg-hex-hole', `${cfg.facetHole}%`);
+  s.setProperty('--wg-hex-cy', `${cfg.facetHoleY}%`);
   s.setProperty('--wg-fill-core', String(cfg.fillCore));
   s.setProperty('--wg-fill-edge', String(cfg.fillEdge));
   s.setProperty('--wg-fill-stop', `${cfg.fillStop}%`);

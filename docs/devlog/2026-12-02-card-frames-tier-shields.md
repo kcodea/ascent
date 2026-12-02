@@ -111,6 +111,12 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 - **Tier 5 glow up** (owner: "increase the glow on five"): breathing 0.5-0.78 (was 0.3-0.5), reach -45% (was -40%).
   Tier 6 (owner: "incrase the glow on 6 a bit"): 0.64-0.92 (was 0.5-0.78), reach -54% (was -50%), so it stays above Tier 5.
 
+- **Ward hole** (owner: "for ward dome, i want to clear the center so the hex pattern fades to literally zero opacity
+  around where the circle i drew is", "theres no current option in the def tuner to do so"): the `.wg-hex` mask is zero
+  out to `--wg-hex-hole` (40% of the shell's half-size), centred at `--wg-hex-cy` (55%, a little below the middle),
+  fading in to the old 35% by `--wg-hex-edge` (now 60, was 47). New Ward tuner dials: Clear hole, Hole fade end, Hole
+  height (wardConfig.ts `facetHole` / `facetEdge` / `facetHoleY`). Resilient Ward shares it.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

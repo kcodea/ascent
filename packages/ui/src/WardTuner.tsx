@@ -46,7 +46,9 @@ const SPECS: Record<keyof WardConfig, [string, TunerUnit | undefined, string]> =
   facetX:        ['Horizontal offset', '%', 'Shifts the honeycomb pattern sideways.'],
   facetY:        ['Vertical offset', '%', 'Shifts the pattern vertically.'],
   facetAlpha:    ['Opacity', 'opacity', 'Opacity of the honeycomb.'],
-  facetEdge:     ['Clear centre', '%', 'How much of the middle stays clear of honeycomb, so the art reads through it.'],
+  facetHole:     ['Clear hole', '%', 'The middle with NO honeycomb at all (zero opacity), as a share of the shell half-size.'],
+  facetEdge:     ['Hole fade end', '%', 'Where the honeycomb has faded back in past the hole, before it densens toward the rim.'],
+  facetHoleY:    ['Hole height', '%', 'Moves the clear hole up or down (50 = the shell middle; higher = lower on the card).'],
 
   fillCore:      ['Core tint', 'opacity', 'Tint strength at the centre of the shell.'],
   fillEdge:      ['Edge tint', 'opacity', 'Tint strength at its edge.'],

@@ -1,6 +1,7 @@
 import type { CombatEvent } from '@game/core';
 import { deferAvengeAfterSummons } from './avengeOrder';
 import { deferClashBuffs } from './clashOrder';
+import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
 import { stageQuestBeats } from './questBeats';
 
@@ -17,7 +18,9 @@ import { stageQuestBeats } from './questBeats';
  */
 export function replayOrder(events: CombatEvent[]): CombatEvent[] {
   // Last: a Quest completion is staged as its own beat at the next clean boundary (questBeats.ts).
-  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(stripEpicFires(events))));
+  // First: a body already at 0 dies before anything is summoned beside it, so a row never draws more than its 7
+  // (R-COMBAT-ROW-CAP-01, doomedDeaths.ts).
+  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(hoistDoomedDeaths(stripEpicFires(events)))));
 }
 
 /** Epic multiplier fires carried by the event they PRECEDED (by object identity, so it survives the reorders). */

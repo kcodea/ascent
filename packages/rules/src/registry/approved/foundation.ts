@@ -8232,7 +8232,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Aether is a currency an account earns by playing; it is never sold for real money. Apart from the one-time launch gifts '
       + '(1,000 Aether for every account when Aether launched, R-PROG-AETHER-05, and 3,000 Aether for every account that exists '
-      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more. Aether is spent '
+      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more, apart from '
+      + 'watching a live ranked game to its end (R-PROG-SPECTATE-AETHER-01). Aether is spent '
       + 'in the Shop: with packs on, in the Pack Shop (R-PROG-PACK-01); before that, in the Chest Shop. '
       + 'A placed, accepted Ranked game pays 250 Aether win or lose, plus a bonus by final place: 1st 700, 2nd 400, 3rd 225, '
       + '4th 175, 5th 125, 6th 75, 7th 50, 8th 0. A game with no valid placement pays 0. A completed Versus match pays 125, plus '
@@ -9209,8 +9210,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(two watch screens at once accrue nothing). The settlement (mode spectate, run id watch:<lobby|versus|group>:<game>) '
       + 'needs: the game over (a live game: a beat saw its end AND the player\'s rank row exists, retried for 2 hours; Versus: '
       + 'the match row complete with a round fought), the spectator present at the end (a beat within 45 s of it), at least '
-      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No Aether, '
-      + 'no achievements, no rank, no daily cap.',
+      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No '
+      + 'achievements, no rank, no daily cap. Aether is its own rule: a watched live ranked game pays some '
+      + '(R-PROG-SPECTATE-AETHER-01), a watched Versus match none.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -18525,6 +18527,30 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
       + 'were checked in the running shop, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-PROG-SPECTATE-AETHER-01',
+    title: 'Watching a live ranked game to its end pays 100 Aether, plus 100 when the watched player finishes 1st; watching Versus pays none',
+    statement:
+      'A spectator whose watch of a live ranked lobby game earns the watch XP (R-PROG-SPECTATE-XP-01: the game over, the '
+      + 'player\'s accepted rank row present, the spectator there at the end and for at least half the game, never their own '
+      + 'game) also earns 100 Aether, plus 100 more when the watched player\'s final placement is 1st. Once per game per '
+      + 'spectator. Watching a Versus match (1v1, Group or Duos) pays no Aether. Both amounts live in the server-held economy '
+      + '(spectateWatch, spectateFirst), not in the client, and are not part of the payouts for playing. With Aether off, or '
+      + 'an amount the server can not read, the watch pays its XP and no Aether. No daily cap.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player comes in first' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked what a watched Versus match pays: a flat 100, a bonus for the seat being watched, or Ranked only)', quote: 'Ranked only' },
+      { kind: 'code', ref: 'feat/spectate-aether: supabase/migrations/2026-12-10-spectate-aether.sql (aether_config keys, the ledger reason, settle_progression spectate arm); packages/progression/src/aether.ts (aetherForSettlement), server.ts (settlementParity); packages/ui/src/progression/progressionFormat.ts (aetherLines)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-01 (feat/spectate-aether); live once 2026-12-10-spectate-aether.sql is applied and '
+      + 'submit-progression is redeployed. Until then a watched game pays XP only. "No daily cap" is the builder\'s reading '
+      + '(the watch XP has none), pending owner review. The end notice lines are pinned by tests, not checked in a running game.',
+    example: 'You watch the last 8 minutes of a friend\'s ranked game and they win the lobby: the end notice shows +50 XP and +200 Aether (Watched to the end +100, Player finished 1st +100). Had they finished 3rd it would show +100 Aether.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-RESULTS-STRENGTH-MID-01',

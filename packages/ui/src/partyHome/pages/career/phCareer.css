@@ -343,3 +343,113 @@ html:not([data-ph-compact]) .phc-pg .phk-pagehead:has(> .phk-back) { padding-rig
 /* ADD FRIEND in another player's header (owner 2026-11-18): one button left of the X, a refusal's reason beside it. */
 .phc-addfriend { display: inline-flex; align-items: center; gap: calc(12 * var(--phu)); }
 .phc-addfriend-err { max-width: calc(260 * var(--phu)); font-size: var(--ph-t2); line-height: 1.3; text-align: right; color: var(--ph-text); text-shadow: var(--ph-shadow); }
+
+/* ── THE TRENDS DASHBOARD (careerTrendsDash.tsx, owner 2026-12-01: "make this trends screen a AAA experience") ──────────
+   Headline numbers, the rating as the hero chart beside the placement distribution, highlights, recent games, then form
+   and activity. Static: the only motion is one rise-in per panel, the distribution bars growing once and the numbers
+   counting up (all off under reduced motion). No looping animation, no paint-property animation. */
+html[data-ph-shell] .phc-page .phc-trends .ctd { display: flex; flex-direction: column; gap: calc(16 * var(--phu)); min-width: 0; container: ctd / inline-size; }
+html[data-ph-shell] .phc-page .phc-trends .ctd-rise { animation: ctd-rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes ctd-rise { from { opacity: 0; transform: translateY(calc(10 * var(--phu))); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-ph-shell] .phc-page .phc-trends .ctd-rise, html[data-ph-shell] .phc-page .phc-trends .ctd-dfill { animation: none; } }
+
+/* Shared type: a small gilt label, a big number in the title face. */
+html[data-ph-shell] .phc-page .ctd-label, html[data-ph-shell] .phc-page .ctd-title { font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-title { color: color-mix(in srgb, var(--ph-gold) 55%, #fff); }
+
+/* 1. Headline numbers */
+html[data-ph-shell] .phc-page .ctd-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(12 * var(--phu)); }
+html[data-ph-shell] .phc-page .ctd-kpi { position: relative; display: flex; flex-direction: column; gap: calc(6 * var(--phu)); min-width: 0; padding: calc(14 * var(--phu)) calc(16 * var(--phu)) calc(12 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-well); box-shadow: var(--ph-gild-s); }
+html[data-ph-shell] .phc-page .ctd-kv { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(36 * var(--phu)); line-height: 1; color: var(--ph-ink); font-variant-numeric: tabular-nums; text-shadow: var(--pill-num-shadow); white-space: nowrap; }
+html[data-ph-shell] .phc-page .ctd-kpi:first-child .ctd-kv { color: #ffe3a1; }
+html[data-ph-shell] .phc-page .ctd-kd { min-height: calc(18 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-chg { display: inline-flex; align-items: baseline; gap: calc(5 * var(--phu)); font-weight: 900; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+html[data-ph-shell] .phc-page .ctd-chg i { font-style: normal; font-size: 0.8em; }
+html[data-ph-shell] .phc-page .ctd-chg.up { color: #7fe8ac; }
+html[data-ph-shell] .phc-page .ctd-chg.down { color: #ff9a9a; }
+html[data-ph-shell] .phc-page .ctd-chg.flat { color: var(--ph-muted); font-weight: 700; }
+html[data-ph-shell] .phc-page .ctd-vs { font-weight: 600; color: color-mix(in srgb, var(--ph-muted) 80%, transparent); }
+
+/* Cards */
+html[data-ph-shell] .phc-page .ctd-card { position: relative; min-width: 0; display: flex; flex-direction: column; gap: calc(10 * var(--phu)); padding: calc(16 * var(--phu)) calc(20 * var(--phu)) calc(14 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-well); box-shadow: var(--ph-gild-s); }
+html[data-ph-shell] .phc-page .ctd-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(12 * var(--phu)); }
+html[data-ph-shell] .phc-page .ctd-headv { display: inline-flex; align-items: baseline; gap: calc(10 * var(--phu)); font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-headv b { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: #ffe3a1; font-variant-numeric: tabular-nums; }
+html[data-ph-shell] .phc-page .ctd-headsub { font-family: var(--ph-font); font-weight: 600; font-size: var(--ph-t1); color: var(--ph-muted); }
+
+/* 2. The hero chart beside the placements */
+html[data-ph-shell] .phc-page .ctd-main { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: calc(16 * var(--phu)); align-items: stretch; }
+html[data-ph-shell] .phc-page .ctd .ct-mmr svg { display: block; width: 100%; height: auto; max-height: none; }
+html[data-ph-shell] .phc-page .ctd .ct-band-l { font-size: 12px; letter-spacing: 0.1em; }
+html[data-ph-shell] .phc-page .ctd .ct-band-l.now { fill: #ffe3a1; }
+html[data-ph-shell] .phc-page .ctd .ct-date, html[data-ph-shell] .phc-page .ctd .ct-peak text { font-size: 12px; }
+html[data-ph-shell] .phc-page .ctd .ct-band.alt { fill: rgba(232, 200, 119, 0.045); }
+html[data-ph-shell] .phc-page .ctd .ct-mile line { stroke: rgba(255, 227, 161, 0.55); stroke-width: 1; stroke-dasharray: 2 3; }
+html[data-ph-shell] .phc-page .ctd .ct-mile text { font-family: var(--font-ui); font-weight: 900; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; fill: #ffe3a1; paint-order: stroke; stroke: #0b1428; stroke-width: 3px; }
+html[data-ph-shell] .phc-page .ctd .ct-empty { flex: 1; display: grid; place-items: center; min-height: calc(180 * var(--phu)); font-family: var(--ph-font); font-size: var(--ph-t2); color: var(--ph-muted); }
+
+/* The placement distribution, 1st to 8th */
+html[data-ph-shell] .phc-page .ctd-dist { display: flex; flex-direction: column; gap: calc(8 * var(--phu)); flex: 1; justify-content: center; }
+html[data-ph-shell] .phc-page .ctd-drow { display: grid; grid-template-columns: calc(40 * var(--phu)) minmax(0, 1fr) calc(78 * var(--phu)); align-items: center; gap: calc(10 * var(--phu)); }
+html[data-ph-shell] .phc-page .ctd-dplace { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: var(--ph-ink); text-align: right; }
+html[data-ph-shell] .phc-page .ctd-dtrack { position: relative; height: calc(16 * var(--phu)); border-radius: calc(8 * var(--phu)); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); overflow: hidden; }
+html[data-ph-shell] .phc-page .ctd-dfill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); border-radius: inherit; animation: ctd-grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes ctd-grow { from { transform: scaleX(0); } }
+html[data-ph-shell] .phc-page .ctd-drow.first .ctd-dfill { background: linear-gradient(90deg, #a77a26, #f3cf6e); }
+html[data-ph-shell] .phc-page .ctd-drow.top4 .ctd-dfill { background: linear-gradient(90deg, #2f8a5b, #63d698); }
+html[data-ph-shell] .phc-page .ctd-drow.out .ctd-dfill { background: linear-gradient(90deg, #7c3338, #d8646b); opacity: 0.85; }
+html[data-ph-shell] .phc-page .ctd-dn { display: inline-flex; align-items: baseline; gap: calc(6 * var(--phu)); font-family: var(--ph-font); font-variant-numeric: tabular-nums; }
+html[data-ph-shell] .phc-page .ctd-dn b { font-weight: 900; font-size: var(--ph-t2); color: var(--ph-ink); }
+html[data-ph-shell] .phc-page .ctd-dn span { font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-dfoot { display: flex; justify-content: space-between; gap: calc(12 * var(--phu)); margin-top: calc(6 * var(--phu)); padding-top: calc(10 * var(--phu)); border-top: 1px solid rgba(255, 233, 176, 0.14); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-dfoot b { margin-left: calc(6 * var(--phu)); font-family: var(--ph-name-font); font-size: var(--ph-t2); color: var(--ph-ink); }
+
+/* 3. Highlights */
+html[data-ph-shell] .phc-page .ctd-hls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(12 * var(--phu)); }
+html[data-ph-shell] .phc-page .ctd-hl { display: flex; align-items: center; gap: calc(14 * var(--phu)); min-width: 0; padding: calc(12 * var(--phu)) calc(16 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-well); box-shadow: var(--ph-gild-s); }
+html[data-ph-shell] .phc-page .ctd-hlart { flex: none; width: calc(64 * var(--phu)); height: calc(64 * var(--phu)); border-radius: calc(12 * var(--phu)); overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, #2a3c6b, #0d162d); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) color-mix(in srgb, var(--ph-gold) 70%, transparent); }
+html[data-ph-shell] .phc-page .ctd-hlart img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+html[data-ph-shell] .phc-page .ctd-hlart > :not(img):not(.ctd-hlbig) { width: 80%; height: 80%; }
+html[data-ph-shell] .phc-page .ctd-hlbig { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(30 * var(--phu)); color: #ffe3a1; font-variant-numeric: tabular-nums; }
+html[data-ph-shell] .phc-page .ctd-hlbody { display: flex; flex-direction: column; gap: calc(3 * var(--phu)); min-width: 0; }
+html[data-ph-shell] .phc-page .ctd-hlname { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: var(--ph-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-ph-shell] .phc-page .ctd-hlsub { font-family: var(--ph-font); font-weight: 600; font-size: var(--ph-t1); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-hlsub b { color: var(--ph-ink); font-weight: 900; }
+
+/* 4. Recent games */
+html[data-ph-shell] .phc-page .ctd-recent { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(10 * var(--phu)); }
+html[data-ph-shell] .phc-page .ctd-game { appearance: none; display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--phu)); min-width: 0; padding: calc(6 * var(--phu)) calc(4 * var(--phu)) calc(8 * var(--phu)); border: 0; border-radius: calc(12 * var(--phu)); background: transparent; color: inherit; font: inherit; transition: transform 0.12s ease, background-color 0.12s ease; }
+html[data-ph-shell] .phc-page button.ctd-game:hover { transform: translateY(calc(-2 * var(--phu))); background-color: rgba(255, 233, 176, 0.06); }
+html[data-ph-shell] .phc-page button.ctd-game:focus-visible { outline: 2px solid rgba(230, 200, 130, 0.95); outline-offset: 2px; }
+html[data-ph-shell] .phc-page .ctd-gart { position: relative; width: 100%; max-width: calc(86 * var(--phu)); aspect-ratio: 1; border-radius: calc(12 * var(--phu)); display: block; }
+html[data-ph-shell] .phc-page .ctd-gart img, html[data-ph-shell] .phc-page .ctd-gnoart { display: grid; place-items: center; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; border-radius: inherit; background: radial-gradient(circle at 50% 35%, #2a3c6b, #0d162d); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) color-mix(in srgb, var(--ph-gold) 60%, transparent); font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); color: var(--ph-muted); }
+html[data-ph-shell] .phc-page .ctd-gplace { position: absolute; left: calc(-6 * var(--phu)); top: calc(-6 * var(--phu)); min-width: calc(28 * var(--phu)); height: calc(28 * var(--phu)); padding: 0 calc(5 * var(--phu)); border-radius: calc(14 * var(--phu)); display: grid; place-items: center; font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: #fff; box-shadow: 0 calc(2 * var(--phu)) calc(5 * var(--phu)) rgba(0, 0, 0, 0.55), inset 0 0 0 calc(1.5 * var(--phu)) rgba(255, 255, 255, 0.3); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+html[data-ph-shell] .phc-page .ctd-gplace.first { background: linear-gradient(180deg, #f6d16f, #b9851f); color: #2a1a02; text-shadow: none; }
+html[data-ph-shell] .phc-page .ctd-gplace.top4 { background: linear-gradient(180deg, #4fc988, #22714a); }
+html[data-ph-shell] .phc-page .ctd-gplace.out { background: linear-gradient(180deg, #c95a61, #7a2a30); }
+html[data-ph-shell] .phc-page .ctd-gplace.none { background: #33405e; }
+html[data-ph-shell] .phc-page .ctd-gd { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: var(--ph-muted); font-variant-numeric: tabular-nums; }
+html[data-ph-shell] .phc-page .ctd-gd.up { color: #7fe8ac; }
+html[data-ph-shell] .phc-page .ctd-gd.down { color: #ff9a9a; }
+html[data-ph-shell] .phc-page .ctd-gwhen { font-family: var(--ph-font); font-weight: 600; font-size: calc(11 * var(--phu)); color: var(--ph-muted); white-space: nowrap; }
+
+/* 5. Form and activity */
+html[data-ph-shell] .phc-page .ctd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(16 * var(--phu)); }
+
+/* Empty windows and new accounts */
+html[data-ph-shell] .phc-page .ctd-emptypage { min-height: calc(280 * var(--phu)); display: grid; place-items: center; border-radius: var(--ph-r); background: var(--ph-well); box-shadow: var(--ph-gild-s); }
+
+/* Narrow layouts fold. CONTAINER queries, never viewport ones: the shell lays the page out at its stage width and scales
+   it to fit, so a phone held upright still lays out at desktop width (a viewport query folded it while the text stayed
+   tiny). The recent strip scrolls inside itself, never the page. */
+@container ctd (max-width: 1100px) {
+  html[data-ph-shell] .phc-page .ctd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-ph-shell] .phc-page .ctd-main, html[data-ph-shell] .phc-page .ctd-pair { grid-template-columns: minmax(0, 1fr); }
+  html[data-ph-shell] .phc-page .ctd-hls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container ctd (max-width: 640px) {
+  html[data-ph-shell] .phc-page .ctd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-ph-shell] .phc-page .ctd-hls { grid-template-columns: minmax(0, 1fr); }
+  html[data-ph-shell] .phc-page .ctd-recent { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(84 * var(--phu)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-top: calc(6 * var(--phu)); }
+  html[data-ph-shell] .phc-page .ctd-kv { font-size: calc(30 * var(--phu)); }
+}

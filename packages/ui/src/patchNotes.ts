@@ -59,6 +59,49 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-01',
     changes: [
       {
+        category: 'Balance',
+        text: 'Spellstone now counts only the Rubies you cast from your hand as Shop spells.',
+        details: [
+          'A Ruby that one of your minions or runes casts no longer counts as a Shop spell. Blazer counted one for every minion it hit in combat; Mountainbond and Assembler never counted.',
+          'So Earthbreaker, Enchantment and other "when you cast a Shop spell" effects no longer trigger from those Rubies.',
+          'Every Ruby still gains your Shop spell bonuses, whoever casts it.',
+          'New text: "Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
+        details: [
+          'You need to be watching when the game ends, and for at least half of it. 5 minutes is always enough.',
+          'It pays once per game, on top of the Account XP for watching. Your own games never count.',
+          'Watching a Versus match still earns Account XP only.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
+        details: [
+          'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'A minion with Rise comes back in its own spot without the row jumping.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
+          'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Career Trends is rebuilt. Your rating, placements and best heroes now tell the story of each window at a glance.',
+        details: [
+          'Six headline numbers show how each one moved against the window before it, in green or red.',
+          'Your rating is the big chart, with your rank zones, the moment you reached each new medal, and your peak.',
+          'A new placements chart shows how often you finished 1st through 8th.',
+          'Highlights show your best hero, best tribe, current and best Top 4 streak, and most played hero.',
+          'Recent games show each hero, your place and the rating you gained or lost. Click one to open it in Match History.',
+          'Form and Activity show your Top 4 rate and how much you played each day. Hover any chart for that game, or click to pin it.',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'Game results now show Mid Game Strength and Final Board Strength, in place of Relevant Strength and Run Strength. Both count fights won.',
         details: [

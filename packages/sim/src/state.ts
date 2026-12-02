@@ -1196,7 +1196,7 @@ export interface RunState {
    *  not a flag, so Rune of Duplication genuinely grants a second pup — owner ruling 2026-08-06: "white wolf
    *  should give a second pup as if you had 2 mentors"). Legacy saves stored `true`; read defensively. */
   runeWhiteWolf?: boolean | number;
-  /** Rune of the Spellstone: a Ruby you cast also counts as a Shop-spell cast. */
+  /** Rune of the Spellstone: a Ruby you cast FROM HAND also counts as a Shop-spell cast (R-SPELLSTONE-01), and every Ruby gains the Shop-spell bonuses. */
   runeSpellstone?: boolean;
   /** Rune of Investment: Rubies minted per minion sold. */
   runeSellRubies?: number;

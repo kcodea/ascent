@@ -612,8 +612,8 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   player's result: a live ranked game (Live Games) or a Versus match (1v1 or Group). Once per game per spectator. It
   counts only when the server's own watch record (beats from the open watch screen) shows the spectator watching at
   the end and for at least half the game (5 minutes is always enough); time counts on one game at a time, so two watch
-  screens at once earn nothing. Never for your own game or a match you played a seat in. No Aether, no achievements,
-  no rank.
+  screens at once earn nothing. Never for your own game or a match you played a seat in. No achievements, no rank.
+  A watched live ranked game also pays Aether (see "Earning" under Aether below); a watched Versus match pays none.
 - **Comeback.** A loss adds to a streak, a draw neither adds nor clears it, a win after 4+ consecutive losses
   earns the bonus. Once per run.
 - **Curve.** 250 XP per level from Level 1 to 11, 400 per level to Level 26, 500 per level after, uncapped.
@@ -1080,6 +1080,10 @@ flipped, see "Before the Pack Shop" at the end of this section.
     1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
   - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
+  - **Watching (owner 2026-12-01, R-PROG-SPECTATE-AETHER-01):** watching a **live Ranked game** to its end pays **100**,
+    **+100** when the player you watched finishes **1st**. Same conditions as the watch XP (there at the end, at least
+    half the game or 5 minutes, never your own game), once per game. Watching a Versus match (1v1, Group or Duos) pays
+    no Aether. No daily cap.
   - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
     pay nothing.
 - **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
@@ -3531,6 +3535,15 @@ while in hand."*) grows on every Shop spell cast by any source (your hand, a run
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a
 hand buff (R-HAND-02), shown live during the replay. Only your own casts count.
+
+### Spellstone counts only the Rubies you cast from hand (owner ruling 2026-12-01, R-SPELLSTONE-01)
+
+**Spellstone** (*"Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."*) makes
+a Ruby a Shop spell only when you cast it from your hand. Here "you cast" is the player: a Ruby one of your minions or
+runes casts (Blazer's Rally, Mountainbond's payout, Assembler's End of Turn, Attacking Gems) never counts as a Shop
+spell, in the Shop, at End of Turn or in combat. Nothing is cast from hand in combat, so no combat Ruby is a Shop
+spell. A hand-cast Ruby that repeats counts once per cast. The second sentence covers every Ruby, whoever casts it.
+Other cards keep the any-caster meaning of "you cast" (Goldilox above, Rosey).
 
 ### Embers doubles the final Health of a refresh (owner report 2026-10-18, R-EMBERS-LATE-01)
 

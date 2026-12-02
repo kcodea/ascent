@@ -352,4 +352,87 @@ export const COMBAT_RULES: GameRule[] = [
       lastVerifiedAt: '2026-11-30',
     },
   },
+  {
+    id: 'R-COMBAT-SLOT-HOLD-01',
+    title: 'A death that ends in a summon never closes its slot (Cleave aside), and dying cards stay where they stood',
+    statement:
+      'When a minion dies and its own Echo or Deathrattle summons in its place, its slot stays open: the card fades in '
+      + 'place, and the first minion it summons appears in that slot without the row closing and opening again. Later '
+      + 'summons from the same death open slots of their own; a death and its own summon in the SAME beat close and open '
+      + 'together instead. A kill by a Cleave attacker closes the slot as before. '
+      + 'A Rise minion returns into the slot it held while dead, without the row moving, and the tokens it summoned '
+      + 'while dead stand where they will stay. A dead minion that still deals damage later (Fel Spikes) keeps its '
+      + 'slot from its death to its last hit. Every dying card shrinks '
+      + 'centred on its own slot at its own size, a plain death waits a moment after the killing hit before it plays, '
+      + 'and a closing slot closes exactly one row gap. Summons open their slot at combat speed. Presentation only: the '
+      + 'event order, damage and result never change.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "there should never be a \"closing\" animation on an event that ultimately results in summoning a minion except for cleave" },
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'something with echo summon dies and the warband holds the opening and then JUST before the summon they close and then snap back open' },
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'certain things like die right away too ... holding for a moment before the death animation' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (slotSummonsOf, heldSlots, killedByCleave, ghostHolds, frameOf, the holdslot / inslot anims); packages/ui/src/styles.css (.unit.dying, dyingcollapse, summonexpand, .unit.reborn, holdslot, inslot); packages/ui/src/floatConfig.ts (summoned is speed-timed)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before: a plain dying card drifted ~80px sideways under its neighbour (pinned to the full-size card width, left-aligned) and its slot jumped 24px wider on the first frame; a closing slot overshot by a hard-coded 22px; a Deathrattle summoner closed its slot, then its summon reopened it; a Rise return regrew its held slot from zero (neighbours jumped ~65px in one frame).',
+    enforcement: {
+      kind: 'scenario',
+      refs: [
+        'packages/ui/src/combatSmoothness.test.ts',
+        'packages/ui/src/combatSpeedRestyle.test.ts',
+        'packages/ui/src/deathCssSpeed.test.ts',
+      ],
+      lastVerifiedAt: '2026-12-01',
+    },
+  },
+  {
+    id: 'R-COMBAT-GHOST-CLOSE-01',
+    title: 'A held slot that is released closes smoothly',
+    statement:
+      'A dead minion whose slot was held open (Fel Spikes spraying after it died, or any other held body) closes its '
+      + 'slot like a death when the hold ends, instead of vanishing in one frame and jumping the row. A slot handed over '
+      + 'to the summon that takes it never closes. Presentation only.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "another area of some jank is like.... triggering fel spikes with multipliers and enemies dying and whatnot, we want the entire experience to feel really smooth and cleanly" },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (frameOf ghostLeaving, prevBeatStart); packages/ui/src/Unit.tsx (ghostleave class); packages/ui/src/styles.css (.unit.ghostleave)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, Fel Spikes held slot dropped in one frame after its last volley and three neighbours jumped 65px.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-COMBAT-ROW-CAP-01',
+    title: 'A combat row never shows more than seven minions',
+    statement:
+      'Minions already at 0 Health die before anything is summoned beside them, so a row never draws more than its '
+      + 'seven slots, even when a volley drops several minions at once and one of them summons. Presentation order only: '
+      + 'the simulation order and result never change.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'ive seen some random moments where like the start of turn board (useually opponent) will expand beyond 7 minions momentarily before fixing itself' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/doomedDeaths.ts (hoistDoomedDeaths), wired first in packages/ui/src/choreo/replayOrder.ts' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, a Start of Combat volley that left four bodies at 0, followed by a Deathrattle summoning five, drew 11 minions in a row for several beats (found by folding 300 random full-board fights).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-COMBAT-ANIM-LIFETIME-01',
+    title: 'A death, summon or Rise animation always plays to its end',
+    statement:
+      'A dying minion stays on screen until its slot has finished closing, and a summon or a Rise return keeps its '
+      + 'entrance until it has finished playing, even when the next beat comes sooner (a summon right after a death, the '
+      + 'combat speed ramping up). Nothing is cut off mid-animation and the row never jumps to catch up. A seek, a Skip or '
+      + 'the end of the fight drops anything still playing. Presentation only.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness pass 2)', quote: 'look at the REST of combat and find any other potential jank that can be smoothed out' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01', quote: 'Fix the combat stuff' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (dyingCollapseMs, entranceToken, entranceMs, the lifeRef linger / entrance holds; visibleFrame is the held frame)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, measured live with the speed ramp on: a Deathrattle death removed at 0.45 of 0.67 s snapped its neighbours 51px, a summon opening cut by a buff beat snapped 41px, a Rise return pop was cut by its own next swing at 0.36 of 0.7 s.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
 ];

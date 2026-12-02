@@ -145,7 +145,7 @@ export interface ExecuteConfig {
  */
 const DEFAULTS: ExecuteConfig = {
   size: 1.41,
-  y: 46,
+  y: 48,
   sx: 1,
   sy: -1.02,
   pulse: 0.8,

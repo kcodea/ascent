@@ -125,6 +125,10 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   seat, so it is the same bubble at the same place on the card (Resilient Ward too). The Immune shield still fits the
   shield. Still Taunt-only: the frame's blue edge glow (`.taunt.dscard .tframe` drop-shadow), which is the frame, not the bubble.
 
+- **Execute aura a touch lower** (owner: "can we nudge it down slightly?"): executeConfig `y` 46 -> 48 (% of the card). The
+  baked picture is cropped about the aura's own centre and seated from the same `y`, so the look is unchanged and the
+  manifest was re-stamped (`capture.mjs --stamp`), not re-captured.
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

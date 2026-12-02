@@ -57,7 +57,7 @@ describe('dealOrder', () => {
 
 describe('dealTotalMs', () => {
   it('formula', () => {
-    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 50 + Math.round(520 * 0.7 + 420));
+    expect(dealTotalMs(7, SD_DEFAULTS)).toBe(6 * 71 + Math.round(480 * 0.7 + 320));
     expect(dealTotalMs(0, SD_DEFAULTS)).toBe(0);
   });
 });
@@ -180,7 +180,7 @@ describe('startDeal', () => {
 });
 
 describe('shopDealVariation', () => {
-  const base = { ...SD_DEFAULTS, pitchSemis: 1, volJitter: 0.12 };
+  const base = { ...SD_DEFAULTS, pitchSemis: 1, volJitter: 0.12, thudVolume: 1 };
   it('rand 0 gives the lowest pitch and quietest gain', () => {
     const v = shopDealVariation(base, () => 0);
     expect(v.rate).toBeCloseTo(2 ** (-1 / 12), 6);

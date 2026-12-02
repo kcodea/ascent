@@ -315,6 +315,9 @@ medal + division — see *Ranked ladder* below).
   (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
   on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
+- **Ties go UP** (owner 2026-12-02, R-LOBBY-TIE-UP-01, every mode): seats knocked out in the same round share the BEST
+  place their tie covers, the place right below everyone still in. Two out with six still in are both 7th and nobody is
+  8th; two out from five are both 4th (top 4). Before 2026-12-02 a tie took the worst place it covered.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
 - **The fight ledger** (owner 2026-09-22): at the end of every real lobby (never practice, the tutorial or a
@@ -1441,7 +1444,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Health and Armor** (R-VERSUS-HEALTH-01), as in 1v1: each player on their hero's own pools, the loser of a fight takes
   the lobby's capped damage, Armor first, a draw costs nobody. A Copy never takes damage (damage to a Copy never hurts the
   copied player), but a Copy's win damages the facing player. Players at 0 Health after a round are out together and
-  share the lower placement (the lobby's rule: two out at once from four are both 4th). The last one standing is 1st and
+  share the best place their tie covers (the lobby's rule, R-LOBBY-TIE-UP-01: two out at once from four are both 3rd). The last one standing is 1st and
   the room goes back to Open.
 - **Leaving and conceding** puts that player out at once, placed below everyone still in; the match goes on while two
   or more remain. A player who goes out during a round still fights that round as a **ghost** of their last locked
@@ -1799,7 +1802,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Rounds** follow the lobby: the teams still in are paired (no repeat within 3 rounds unless nothing else is left; at
   three teams the bye fights the most recently fallen team's boards from the round it fell), each pairing is one
   tag-team fight, the loser's pool takes the lobby damage (capped by the lobby round cap, Armor first), teams out in
-  the same round share the lower place, and round 60 places the rest by Health + Armor.
+  the same round share the best place their tie covers (R-LOBBY-TIE-UP-01), and round 60 places the rest by Health + Armor.
 - **Watching** (owner 2026-10-26: "no you dont watch other opponents in the lobby mode either, same experience as single
   player lobby. a spectator in this mode only watches the 2 live players, not the snapshot boards"). Players see what a
   solo lobby shows: their own fight, other pairings only as results on the rail. A spectator can watch only the two

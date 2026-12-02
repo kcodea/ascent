@@ -60,6 +60,11 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Players knocked out in the same round now share the better placement.',
+        details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
+      },
+      {
+        category: 'Systems',
         text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
         details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
       },

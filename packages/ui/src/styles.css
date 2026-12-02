@@ -10509,7 +10509,10 @@ body.dragging .row.hand .card.compact.showtext::after { pointer-events: none; }
   z-index: 39;   /* under the shop row (z 40), so the cards show over it (owner 2026-12-02) */
 }
 /* Layer stack — base art (z1) + the gem as its own overlay (z2) seated on the baked gem for effects. */
-.frzwrap .frz-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 1; }
+.frzwrap .frz-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 1;
+  /* The cast shadow the board art used to paint under its own diamond here, cloned out 2026-12-02 (owner: "we will
+     need a shadow under it"). STATIC: a drop-shadow on an image that never animates its filter (perf rule). */
+  filter: drop-shadow(0 calc(5 * var(--u)) calc(5 * var(--u)) rgba(46, 24, 6, 0.55)); }
 .frzwrap .frz-gembox {
   position: absolute; z-index: 2; pointer-events: none;
   left: calc(50% + var(--frz-gem-x, 0) * var(--u));

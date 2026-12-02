@@ -6,9 +6,11 @@
 --
 -- DO NOT APPLY THIS FILE ALONE ON THE LIVE DATABASE. On its own it stores no round scores, so every recorded game
 -- keeps being judged by the earlier limits and nothing changes. Instead run `npm run strength -- fetch` and then
--- `npm run strength -- roundscores`: it writes packages/tools/.cache/round-score-bands-apply.sql, which is THIS FILE
+-- `npm run strength -- roundscores`: it writes supabase/backfill/round-score-bands-apply.sql, which is THIS FILE
 -- with every live board's round score written inside the same transaction, just before step 7 rates the games. Apply
--- that one file with `npm run db:apply -- packages/tools/.cache/round-score-bands-apply.sql --yes`.
+-- that one file with `npm run db:apply -- supabase/backfill/round-score-bands-apply.sql --yes`.
+-- Then record THIS file in the ledger without running it:
+-- `npm run db:apply -- supabase/migrations/2026-12-11-round-score-bands.sql --record-only --yes`.
 --
 -- ORDER: AFTER 2026-11-26-pool-board-scores.sql (it replaces functions that file and 2026-11-24 / 2026-11-25 define,
 -- and refuses to run without them), and BEFORE the client that uploads round scores ships: that client names

@@ -33,7 +33,7 @@ score band, the overall cap, the peak cap) no longer decide it.
   The hub's port (`workers/versus/src/core/poolPick.ts`) does the same; `sessionCf.db.test.ts` compares the two on
   135 parameter sets. The client sends the caps, and re-checks them at seat selection on the numbers each row carries.
 - **The backfill.** `npm run strength -- roundscores` fights every recorded board of rounds 1 to 15 (the newest 500
-  eligible games plus the live ones; `--all` for every game) and writes two files in `packages/tools/.cache/`:
+  eligible games plus the live ones; `--all` for every game) and writes two files in `supabase/backfill/` (`db:apply` only takes files under `supabase/`; both are gitignored):
   `round-score-bands-apply.sql` (the migration with the scores inside its one transaction) and
   `round-scores-backfill.sql` (the scores alone, for a later top-up or re-score).
 
@@ -84,8 +84,10 @@ the 500), which have a Final Board Strength only.
 1. Merge kcodea/ascent#2958 first (this branch contains it), then this change.
 2. `npm run strength -- fetch`, then `npm run strength -- roundscores` (about 10 minutes). Check the printed table:
    every medal should show at least 7 seats.
-3. `npm run db:apply -- packages/tools/.cache/round-score-bands-apply.sql --yes`. Safe before the client ships: an
+3. `npm run db:apply -- supabase/backfill/round-score-bands-apply.sql --yes`. Safe before the client ships: an
    older client or hub does not send the two caps and its draw is unchanged.
+   Then record the migration itself, so the ledger does not list it as pending (it runs nothing):
+   `npm run db:apply -- supabase/migrations/2026-12-11-round-score-bands.sql --record-only --yes`.
 4. "Ship Ascent" (Mike or Kevin). It must come AFTER step 3: the new client names `round_wins` / `round_ref` in every
    board upload, and an upload naming a column that does not exist fails.
 

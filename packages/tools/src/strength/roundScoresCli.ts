@@ -17,8 +17,8 @@ import { SET } from './refBuild';
 import { ROUND_SETS_WINDOW, newestRuns } from './roundSets.lib';
 import { applyRoundScoresSql, medalRoundRow, roundScoreRowsOfRun, roundScoresTopUpSql, runScoresOfRows, type RoundScoreRow } from './roundScores.lib';
 
-export const ROUND_SCORES_APPLY_OUT = 'packages/tools/.cache/round-score-bands-apply.sql';
-export const ROUND_SCORES_TOPUP_OUT = 'packages/tools/.cache/round-scores-backfill.sql';
+export const ROUND_SCORES_APPLY_OUT = 'supabase/backfill/round-score-bands-apply.sql';
+export const ROUND_SCORES_TOPUP_OUT = 'supabase/backfill/round-scores-backfill.sql';
 const MIGRATION = 'supabase/migrations/2026-12-11-round-score-bands.sql';
 
 const ownerOf = (r: Pick<LiveRun, 'userId' | 'author'>): string | null =>

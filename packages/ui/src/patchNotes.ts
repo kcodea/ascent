@@ -69,6 +69,11 @@ export const PATCH_NOTES: PatchNote[] = [
         details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
       },
       {
+        category: 'Balance',
+        text: 'Portsmith reworked: Avenge (3): give your Rubies +2/+1. Now a 3/8.',
+        details: ['Gilded gives your Rubies +4/+2. It no longer casts a Ruby when a Kobold attacks.'],
+      },
+      {
         category: 'Systems',
         text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
         details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],

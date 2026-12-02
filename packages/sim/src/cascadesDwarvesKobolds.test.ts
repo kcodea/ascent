@@ -336,7 +336,7 @@ describe('Gem Bastion: Taunt, Ward, and a lost Ward comes back with the next Rub
   });
   /** A fight where the Bastion is hit first (losing Ward), then attacks. `caster` casts a Ruby on an attacking Kobold. */
   const wardEvents = (caster: string | undefined): { broke: number; back: number } => {
-    const board = [card('k_gembastion', 'b', { health: 200 }), ...(caster ? [card(caster, 'c', { attack: 0, health: 200 })] : [])];
+    const board = [card('k_gembastion', 'b', { health: 200 }), ...(caster ? [card(caster, 'c', { attack: 1, health: 200 })] : [])];
     const s = faceOmen(run(board), 1, 60);
     const evs = s.lastCombat!.events as CombatEvent[];
     const uid = s.lastCombat!.initial.player[0]!.uid;
@@ -344,8 +344,8 @@ describe('Gem Bastion: Taunt, Ward, and a lost Ward comes back with the next Rub
     const back = evs.findIndex((e, i) => i > broke && e.type === 'shieldUp' && e.target === uid);
     return { broke, back };
   };
-  it('combat: its Ward breaks, a Ruby is cast on it (Portsmith, on its attack), and the Ward comes back', () => {
-    const { broke, back } = wardEvents('k_portsmith');
+  it('combat: its Ward breaks, a Ruby is cast on it (Blazer, Rally: a Ruby on every minion), and the Ward comes back', () => {
+    const { broke, back } = wardEvents('k_blazer');
     expect(broke, 'the enemy broke its Ward').toBeGreaterThanOrEqual(0);
     expect(back, 'the Ruby cast on it gave the Ward back').toBeGreaterThan(broke);
   });

@@ -38,6 +38,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   greatpot: 'Great Pot: double spell power',
   // Owner balance 2026-12-02:
   n2_conductor: 'Conductor: Shout gives adjacent minions +2/+2',
+  // The owner's planner balance plan of 2026-12-02:
+  k_portsmith: 'Portsmith: 3/8, Avenge (3) give your Rubies +2/+1',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

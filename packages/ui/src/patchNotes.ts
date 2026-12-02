@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers onto the board one by one, right to left.',
+      },
+      {
+        category: 'Systems',
         text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
       },
       {

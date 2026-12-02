@@ -118,6 +118,15 @@ describe('startDeal', () => {
   it('null when disabled', () => {
     expect(startDeal({ row: null, newUids: ['x'], cfg: { ...SD_DEFAULTS, enabled: false }, tick: () => {} })).toBeNull();
   });
+  it('a pre-taken outgoing remover is used instead of snapshotting, and finish calls it', () => {
+    const { host, row } = makeRow();
+    const outgoing = vi.fn();
+    const h = startDeal({ row, outgoing, newUids: ['x'], tick: () => {} });
+    expect(host.querySelectorAll('.shopdeal-ghost').length).toBe(0);
+    h!.finish();
+    h!.finish();
+    expect(outgoing).toHaveBeenCalledTimes(1);
+  });
   it('handles null row', () => {
     const tick = vi.fn();
     const h = startDeal({ row: null, newUids: ['x'], tick });

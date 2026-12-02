@@ -90,9 +90,14 @@ export interface ShopDealHandle {
   finish(): void;
 }
 
-/** Starts a deal. Null when disabled. `row` is the OLD offers row (null = nothing to fade out). */
+/**
+ * Starts a deal. Null when disabled. `row` is the OLD offers row (null = nothing to fade out). `outgoing`, when given,
+ * removes copies the caller already took with `snapshotOutgoing` (before dispatching the roll, while the DOM still
+ * showed the old cards): `row` is then not snapshotted again, and `finish` calls it.
+ */
 export function startDeal(args: {
   row: HTMLElement | null;
+  outgoing?: () => void;
   newUids: readonly string[];
   cfg?: ShopDealConfig;
   tick: (i: number) => void;
@@ -100,7 +105,7 @@ export function startDeal(args: {
   const cfg = args.cfg ?? getShopDealConfig();
   if (!cfg.enabled) return null;
   const order = dealOrder(args.newUids);
-  const removeGhosts = args.row ? snapshotOutgoing(args.row, cfg.fadeOutMs) : () => {};
+  const removeGhosts = args.outgoing ?? (args.row ? snapshotOutgoing(args.row, cfg.fadeOutMs) : () => {});
   const cancel = scheduleDealTicks(order.size, cfg, args.tick);
   let done = false;
   return {

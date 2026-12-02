@@ -55,8 +55,8 @@ html[data-phone-layout] .zone .card.compact .badge > .value { scale: 1.24; }
 html[data-phone-layout] .zone .card.compact .badge > .value[data-fit='2'] { scale: 1.12; }
 html[data-phone-layout] .zone .card.compact .badge > .value[data-fit='3'] { scale: 0.9; }
 
-/* ── The tier plate on top of each minion grows a quarter so its stars read at a glance. ──────────────────────── */
-html[data-phone-layout] .zone .card.compact :is(.tierbadge.tierplate, .tierbadge.tierstars) { scale: 1.25; transform-origin: 50% 50%; }
+/* ── The tier badge on top of each card grows a quarter so its number reads at a glance. ──────────────────────── */
+html[data-phone-layout] .zone .card.compact .tierbadge.tiershield { scale: 1.25; transform-origin: 50% 50%; }
 
 /* ── A held card (drag) is a readable card: half again its size, its rules text a size up. ────────────────────── */
 html[data-phone-layout] .dragcard > .dragtilt { scale: 1.55; }

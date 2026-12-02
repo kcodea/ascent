@@ -40,9 +40,9 @@ const BASE = import.meta.env.BASE_URL;
 const PUBLIC_CHROME_ORDER: readonly RegExp[] = [
   // 1. the title + menus (incl. the painted menu medallions, menu/)
   /^(?:cursors\/|homescreen\.webp|backdrops\/|menu\/|frames\/title-logo|fx\/crystal-fuse)/,
-  // 2. the shop: board, card frames, tier stars, keyword medallions, the first stat-milestone disc, the shop
+  // 2. the shop: board, card frames, tier badges, keyword medallions, the first stat-milestone disc, the shop
   //    buttons (every state they mount with, e.g. the cracked gem sits hidden in the DOM), the opponent rail
-  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt-(?!.*(?:gilded|shield))|spell-|tier-stars-|tierplate\.|desc-backbox|end_button|freeze_|refresh_button|tavernup_|heropowerbutton))/,
+  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt-(?!.*(?:gilded|shield))|spell-|tier\/silver-|desc-backbox|end_button|freeze_|refresh_button|tavernup_|heropowerbutton))/,
   // 3. a card in hand (the plate)
   /^frames\/cardplate/,
 ];

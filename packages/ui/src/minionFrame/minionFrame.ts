@@ -27,3 +27,9 @@ export function minionFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefi
   const name = pair && PAIRS.has(pair) ? pair : first;
   return `frames/minion/${set}-${name}.webp`;
 }
+
+/** The tier badge for a card, as a public path (`frames/tier/silver-3.webp`): the numbered shield, gold when Gilded.
+ *  Only tiers 1 to 7 have one (Card.tsx shows a text pill for anything else). */
+export function tierBadgeFile(tier: number, golden: boolean): string {
+  return `frames/tier/${golden ? 'gilded' : 'silver'}-${tier}.webp`;
+}

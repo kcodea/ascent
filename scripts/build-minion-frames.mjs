@@ -7,11 +7,13 @@
  *   npm run frames:build
  *
  * Reads   assets-src/card-frames/minion/<set>/ring.png, side-<colour>.png
+ *         assets-src/card-frames/tier/<set>-<1..7>.png    the numbered tier shields
  *         packages/ui/src/minionFrame/minionFrames.json   (canvas, gem colour per tribe, pairings, gem nudges, shadow)
  * Writes  apps/web/public/frames/minion/<set>-<tribe>.webp            ring + that tribe's gem on each side
  *         apps/web/public/frames/minion/shadow-<set>.webp             the inner shadow, traced from the ring's opening
  *         apps/web/public/frames/minion/<set>-<tribe>-<tribe2>.webp   ring + a PAIR on each side (tribe over tribe2)
  *         apps/web/public/frames/minion/outline.webp                  ring + gems silhouette (glow rim / tint mask)
+ *         apps/web/public/frames/tier/<set>-<n>.webp                  the tier badge, one per tier and metal
  *         packages/ui/src/minionFrame/minionFrame.measured.json       the numbers styles.css uses
  *         tmp-frames-preview/minion-frames.png                        the review sheet (never shipped or committed)
  *
@@ -25,13 +27,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { cleanFrame, fail, fromRaw, raw } from './frames/lib.mjs';
+import { SOLID, cleanFrame, fail, fromRaw, raw } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
 import { tracedShadow } from './frames/shadow.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'assets-src/card-frames');
-const OUT = join(root, 'apps/web/public/frames/minion');
+const FRAMES = join(root, 'apps/web/public/frames');
+const OUT = join(FRAMES, 'minion');
 const CFG_DIR = join(root, 'packages/ui/src/minionFrame');
 const PREVIEW_DIR = join(root, 'tmp-frames-preview');
 const PREVIEW_ART = join(root, 'apps/web/public/fx/preview-art.webp');
@@ -61,6 +64,15 @@ async function layerAt(img, cxPx, cyPx, scale, what) {
   if (left < 0 || top < 0 || left + gw > CW || top + gh > CH) fail(`${what} falls outside the ${CW}x${CH} canvas (left ${left}, top ${top}, ${gw}x${gh})`);
   const input = scale === 1 ? await fromRaw(img).png().toBuffer() : await fromRaw(img).resize(gw, gh).png().toBuffer();
   return { input, left, top };
+}
+
+/** The middle row of a cleaned frame's top band on its centre column, in the frame image's own pixels. */
+function bandMid(c) {
+  const { data, w } = c.img;
+  const x = Math.round((c.body.x0 + c.body.x1 + 1) / 2);
+  let outer = c.body.y0; while (data[(outer * w + x) * 4 + 3] <= SOLID) outer++;
+  let inner = outer; while (data[(inner * w + x) * 4 + 3] > SOLID) inner++;
+  return (outer + inner) / 2;
 }
 
 mkdirSync(OUT, { recursive: true });
@@ -121,9 +133,27 @@ for (const set of SETS) {
       // the opening's centre, in --sh units below the frame's anchor line (add --frameY for the on-card offset)
       openCy: r4(OLD_BOTTOM - ((yb - CY) / CW) * frameW),
     };
+    // the TIER BADGE's seat: the middle of the ring's top band on the centre line, in --sh units ABOVE the anchor
+    // line (the stylesheet's `--tier`). The badge is centred on it.
+    measured.tierSeat = r4(measured.frameTop - ((oy + bandMid(c)) / CW) * frameW);
     measured.scale = frameW / CW; // filled in below with the widest / tallest opening across sets
   }
   console.log(`${set}: ring ${c.body.x1 - c.body.x0 + 1}x${c.body.y1 - c.body.y0 + 1}, opening ${c.opening.x1 - c.opening.x0 + 1}x${c.opening.y1 - c.opening.y0 + 1}, widest ${c.maxW}px, placed at (${ox}, ${oy})`);
+}
+
+// ---- the tier badges: each source trimmed to its shield, one small image per tier and metal ---------------------
+{
+  /** Every shield is drawn on one template: this box in the source, give or take a couple of pixels. */
+  const BOX = { x: 133, y: 43, w: 1010, h: 1138 };
+  mkdirSync(join(FRAMES, 'tier'), { recursive: true });
+  for (const set of SETS) for (let n = 1; n <= 7; n++) {
+    const img = await raw(join(SRC, 'tier', `${set}-${n}.png`));
+    let x0 = img.w, x1 = -1, y0 = img.h, y1 = -1;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.data[(y * img.w + x) * 4 + 3] > SOLID) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const got = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    for (const k of ['x', 'y', 'w', 'h']) if (Math.abs(got[k] - BOX[k]) > 2) fail(`tier/${set}-${n}.png: the shield's box is ${JSON.stringify(got)}, expected about ${JSON.stringify(BOX)}`);
+    await fromRaw(img).extract({ left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h }).resize({ width: cfg.tier.outWidth }).webp(WEBP).toFile(join(FRAMES, 'tier', `${set}-${n}.webp`));
+  }
 }
 
 // the outline: the first set's neutral frame as a white silhouette

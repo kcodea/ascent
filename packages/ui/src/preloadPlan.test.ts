@@ -28,7 +28,7 @@ describe('splitPublicArt', () => {
     'frames/minion/outline.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/shadow-silver.webp',
     'frames/minion/silver-beast-dragon.webp', 'frames/minion/silver-beast.webp', 'frames/minion/silver-mech.webp',
     'frames/taunt-beast.webp', 'frames/taunt-shield.png',
-    'frames/tier-stars-1.webp', 'frames/title-logo.png', 'fx/burst-blue.png', 'homescreen.webp', 'medallions/echo.webp',
+    'frames/tier/gilded-1.webp', 'frames/tier/silver-1.webp', 'frames/title-logo.png', 'fx/burst-blue.png', 'homescreen.webp', 'medallions/echo.webp',
   ];
   /** Drop the BASE_URL prefix ('/' under test, './' in the build). */
   const strip = (xs: string[]): string[] => xs.map((u) => u.replace(/^\.?\//, ''));
@@ -42,10 +42,10 @@ describe('splitPublicArt', () => {
     // the layered oval (2026-12-01): the silver ring, its inner shadow and the glow-rim outline are shop chrome
     expect(c).toContain('frames/minion/shadow-silver.webp');
     expect(c).toContain('frames/minion/outline.webp');
-    expect(c).toContain('frames/tier-stars-1.webp');
+    expect(c).toContain('frames/tier/silver-1.webp');
     expect(c.indexOf('medallions/echo.webp')).toBeLessThan(c.indexOf('frames/cardplate-beast.webp'));
     expect(c).toContain('frames/milestone-atk-1.webp');
-    for (const later of ['frames/minion/gilded-beast.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/silver-beast-dragon.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt-shield.png', 'board.jpg']) {
+    for (const later of ['frames/tier/gilded-1.webp', 'frames/minion/gilded-beast.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/silver-beast-dragon.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt-shield.png', 'board.jpg']) {
       expect(strip(rest), later).toContain(later);
       expect(c).not.toContain(later);
     }

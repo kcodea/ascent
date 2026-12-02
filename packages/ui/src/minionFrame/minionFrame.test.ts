@@ -163,32 +163,19 @@ describe('the stylesheet follows the measured frame', () => {
     expect(ratio * sh * fill - measured.openH * sh - 2 * Math.abs(openCy)).toBeGreaterThan(0.04);
   });
 
-  // The window is only the CLIP. The picture inside it is a SQUARE, `contain`-fitted (so as wide as the window),
-  // seated by --artY and scaled about the window's centre by --artZoom x --artBoost. It reaches the sides and the
-  // bottom of the opening, but stops a little short of the TOP: the new ring has no plaque band painted in, so its
-  // opening runs higher than the old oval's did. That strip (the tribe-tinted matte) is hidden by the TIER PLAQUE,
-  // which the owner ruled stays where it is (2026-12-01: "Keep it covering the gem"). So the plaque's seat is now
-  // load-bearing: move it down (--tier) and this fails, and the art needs growing before the plaque can move.
-  it('the picture fills the opening, except a strip at the top that sits behind the tier plaque', () => {
-    const artY = num('artY') / 100, zoom = num('artZoom') * num('artBoost'), tier = num('tier');
-    const W = sh * fill, H = ratio * W;
-    const centre = (-H / 2 + (H - W) * artY + W / 2) * zoom;
-    const picTop = centre - (W * zoom) / 2, picBottom = centre + (W * zoom) / 2;
-    expect(W * zoom).toBeGreaterThan(measured.openW * sh);
-    expect(picBottom).toBeGreaterThan(openBottom);
-    // the uncovered strip
-    const strip = picTop - openTop;
-    expect(strip).toBeGreaterThan(0);
-    expect(strip).toBeLessThan(0.06);
-    // the plaque: 0.765 card widths wide (its `--cpl-plate-all-w` default), as tall as its 1200x293 art makes it,
-    // hung from the tier seat. It must start above the opening and end well below the top of the picture.
-    const plaqueW = Number(/--cpl-plate-all-w, ([\d.]+)\)/.exec(body('.card.compact.stdframe img.tierbadge.tierplate'))![1]);
-    const plaqueTop = -tier * sh + frameY, plaqueBottom = plaqueTop + plaqueW * (293 / 1200);
-    expect(plaqueTop).toBeLessThan(openTop);
-    expect(plaqueBottom - picTop).toBeGreaterThan(0.1); // room for a per-card art nudge (cardArt.data.json)
-    // and it is wider than the strip: the opening's width on the line where the picture starts
-    const a = (measured.openW * sh) / 2, b = (measured.openH * sh) / 2;
-    const halfChord = a * Math.sqrt(1 - ((b - strip) / b) ** 2);
-    expect(plaqueW / 2).toBeGreaterThan(halfChord + 0.1);
+  // THE TIER BADGE (owner 2026-12-01): one numbered shield, in place of the plaque, the stars and the Tier 7 halo.
+  it('has a built tier shield for every tier and metal', () => {
+    for (const set of SETS) for (let n = 1; n <= 7; n++) {
+      expect(existsSync(join(root, `apps/web/public/frames/tier/${set}-${n}.webp`)), `tier/${set}-${n}.webp`).toBe(true);
+    }
+  });
+
+  it('the tier shield is one static image, a fixed share of the card wide, seated on the top band of the ring', () => {
+    const rule = body('.card.compact img.tierbadge.tiershield');
+    expect(rule).toContain(`width: calc(var(--ccw) * ${cfg.tier.width});`);
+    expect(rule).toContain('aspect-ratio: 1010 / 1138;');
+    expect(rule).not.toMatch(/animation|transition/);
+    expect(num('tier')).toBe(measured.tierSeat);
+    expect(css).not.toMatch(/tierplate|tierstars|tierglow/);
   });
 });

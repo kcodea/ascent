@@ -28,7 +28,7 @@ import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
-import { minionFrameFile } from './minionFrame/minionFrame';
+import { minionFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -234,19 +234,12 @@ let spellFrameAvailable = true;
 // HAND CARD BACKPLATE — the ornate stone/gold card body behind a card in hand (and on the dragged copy).
 // Same load pattern as the frames above: BASE_URL-relative (root-absolute 404s on itch's CDN sub-path) with a
 // module-level availability flag flipped on the first 404, so a missing asset degrades to today's look.
-/* TIER STARS — the tier is shown as N steel stars (owner art, 2026-07-26) instead of a "TIER N" text pill.
-   One image per tier, 78px tall and 55px wider per star (81→410), so the badge's WIDTH scales with tier and
-   the height is what we pin. Rendered with the `tierbadge` class as well as `tierstars`, so it inherits every
-   already-tuned per-frame-type anchor (oval / heater / plain) and only the pill chrome is overridden in CSS.
-   Falls back to the text pill if the asset 404s, same degrade-gracefully pattern as the frames. */
-const tierStarsSrc = (tier: number): string =>
-  publicArt(`frames/tier-stars-${tier}.webp`);
-let tierStarsAvailable = true;
-/* TIER PLATE — the steel plaque the stars sit ON. Rendered immediately BEFORE the stars so tree order paints
-   it behind them (both are positioned, so tree order is what decides — see the note on `.tierplate`). Gilded
-   cards get the gold variant. Shows on every card type: minion oval, spell square and Taunt heater alike. */
-const tierPlateSrc = (golden: boolean): string =>
-  publicArt(`frames/tierplate${golden ? '-gilded' : ''}.webp`);
+/* TIER BADGE — the tier is one numbered shield (owner art, 2026-12-01), silver or gold when Gilded, in place of the
+   steel plaque, its stars and the Tier 7 halo. `tierBadgeFile` names it (minionFrame/minionFrame.ts) and
+   `npm run frames:build` makes it. It carries the `tierbadge` class, so it inherits each frame family's seat (oval /
+   heater / spell); only the pill chrome is overridden in CSS. Falls back to the text pill if the image fails to
+   load, and remembers that for the session so a missing image is not re-requested by every card. */
+let tierArtAvailable = true;
 /** The gilded (tripled) corner badge — authored art replacing the old CSS gold-circle + crown glyph (owner ask
  *  2026-09-22). Shown top-left on a golden card. */
 const GILDED_BADGE_SRC = publicArt(`frames/gilded.webp`);
@@ -966,7 +959,7 @@ export const Card = memo(function Card({
   const artFade = useArtFade(artUrl);
   // TAUNT frame: render the raster shield if the asset loads; on 404 fall back to the SVG placeholder.
   const [frameOk, setFrameOk] = useState(tauntFrameAvailable);
-  const [starsOk, setStarsOk] = useState(tierStarsAvailable);
+  const [tierArtOk, setTierArtOk] = useState(tierArtAvailable);
   // STANDARD / SPELL frames: same load-or-fallback guard. A card wears exactly one authored frame — Taunt wins
   // for a Taunt minion; every spell-like card gets the purple square; every other minion gets the oval. On 404
   // the flag flips and the card renders its original arch/spell look. The Triple Reward (`discoverspell`) is an
@@ -1186,30 +1179,16 @@ export const Card = memo(function Card({
           A plain element rather than a pseudo-element: `::before` is already the keyword-glow layer on
           Venomous / Reborn / triple-ready cards, and `::after` is the drawer bridge. */}
       <span className="handpad" aria-hidden="true" />
-      {card.tier !== undefined && (starsOk && card.tier >= 1 && card.tier <= 7 ? (
-        <>
-        {/* TIER 7 ONLY — a soft pulsing halo marking the top tier. It carries `tierbadge`, so it inherits the
-            very same per-family transform the stars use and tracks them for free. Rendered FIRST and stacked
-            lowest, so it sits BEHIND the plaque (owner 2026-07-26) and reads as light radiating out from
-            behind it rather than washing over its face. Opacity is the only animated property (`.tierglow`). */}
-        {card.tier === 7 && <span className="tierbadge tierglow" aria-hidden="true" />}
+      {card.tier !== undefined && (tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
         <FadeImg
-          className="tierbadge tierplate"
-          src={tierPlateSrc(!!card.golden)}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-        />
-        <FadeImg
-          className="tierbadge tierstars"
+          className="tierbadge tiershield"
           data-tier={card.tier}
-          src={tierStarsSrc(card.tier)}
+          src={publicArt(tierBadgeFile(card.tier, !!card.golden))}
           alt=""
           aria-hidden="true"
           draggable={false}
-          onError={() => { tierStarsAvailable = false; setStarsOk(false); }}
+          onError={() => { tierArtAvailable = false; setTierArtOk(false); }}
         />
-        </>
       ) : (
         <span className="tierbadge" data-tier={card.tier}>Tier {card.tier}</span>
       ))}

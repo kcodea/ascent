@@ -34,7 +34,7 @@ describe('isReferenced', () => {
 describe('the real public folder', () => {
   const list = publicArtList(r('./public'), [r('../../packages/ui/src'), r('./src')]);
   it('includes the card chrome and the templated families, and leaves dead files out', () => {
-    for (const must of ['frames/minion/silver-beast.webp', 'frames/minion/gilded-beast-dragon.webp', 'frames/minion/shadow-silver.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/outline.webp', 'frames/tier-stars-1.webp', 'frames/tier-stars-7.webp', 'frames/cardplate-standard.webp', 'frames/cardplate-gilded.webp', 'playingboard.webp', 'cursors/gauntlet_open.svg']) {
+    for (const must of ['frames/minion/silver-beast.webp', 'frames/minion/gilded-beast-dragon.webp', 'frames/minion/shadow-silver.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/outline.webp', 'frames/tier/silver-1.webp', 'frames/tier/gilded-7.webp', 'frames/cardplate-standard.webp', 'frames/cardplate-gilded.webp', 'playingboard.webp', 'cursors/gauntlet_open.svg']) {
       expect(list, must).toContain(must);
     }
     for (const dead of ['board.jpg', 'board169.webp', 'icon-512.png']) expect(list, dead).not.toContain(dead);

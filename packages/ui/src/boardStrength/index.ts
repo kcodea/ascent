@@ -3,6 +3,10 @@
  * the player draws opponents from, and the frozen numbers a finished game records.
  */
 import { STRENGTH_REF_LAST_ROUND, STRENGTH_REF_VERSION, loadStrengthReference, runLongEnough, type RunState, normalizePracticeRank, practiceStrengthBand, strengthBandForDivision, type LobbySeatOptions, type PlayerProfile, type PracticeConfig, type PracticeRank, type RunMode, type StrengthBand } from '@game/sim';
+import {
+  MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, finalBoardRoundOf, finalBoardSeatBoards, isMidGameRound, loadRoundSets, midGameSeatBoards, midGameWinsOf, roundWinsOf, winsOfRaw,
+  type BoardSnapshot, type MatchRoundStrength, type RunLobby,
+} from '@game/sim';
 import { perfMonitor } from '../perfMonitor';
 import { simWorker } from '../simWorker/client';
 import { createStrengthScorer, STRENGTH_SLICE_TIMEOUT_MS, type StrengthScorer } from './strengthScorer';
@@ -95,6 +99,194 @@ export function boardStrengthScorer(): StrengthScorer {
     hold: () => fightPlaying(),
   });
   return scorer;
+}
+
+// ── ROUND SCORES: MID GAME STRENGTH AND FINAL BOARD STRENGTH (owner 2026-12-01) ─────────────────────────────────
+// R-RESULTS-STRENGTH-MID-01, R-RESULTS-STRENGTH-FINAL-01. A board fights the 100 boards of its round's set once each
+// and scores the fights it won or tied. Mid Game Strength reads each seat's round 7, 8 and 9 boards (300 fights a
+// seat); Final Board Strength reads the one board the recap shows for a seat (100 fights, none when that board is
+// already scored). All of it runs in the background like every other strength fight (the sim worker; idle slices
+// without one): each of YOUR boards as it is captured (100 fights a round, so your final board is ready whenever the
+// game ends), the recorded opponents' round 7 to 9 boards from the first End Turn of the game, and the other seats'
+// final boards when the game ends (which board a seat shows is not known before). The run-end record waits at most
+// `ROUND_SCORES_RUN_END_WAIT_MS` for what is still running.
+//
+// UNDER THE TEST RUNNER round scoring is OFF unless a test installs a scorer (`resetRoundScoring(scorer)`): every
+// store test that ends a game would otherwise run hundreds of real fights on the main thread and hold its run-end
+// record for seconds. `roundScores.test.ts` and `runEndMatch.test.ts` install one and pin the real behaviour.
+
+/** The longest the run-end record waits for round scores still running. After it, a seat still unscored simply has
+ *  no number. */
+export const ROUND_SCORES_RUN_END_WAIT_MS = 4000;
+/** Your own seat's id in the books. */
+export const MID_GAME_SELF = 's0';
+
+let rounds: StrengthScorer | null = null;
+/** Is round scoring on? Always in the app; under the test runner only once a test has installed a scorer. */
+const ON_BY_DEFAULT = !import.meta.env.VITEST;
+let roundsOn = ON_BY_DEFAULT;
+
+/** The session's round scorer: the same scorer as the board strength one, pointed at the round sets. */
+export function roundScorer(): StrengthScorer {
+  rounds ??= createStrengthScorer({
+    loadReference: loadRoundSets,
+    requestSlice: (fn) => {
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback((d) => fn(d), { timeout: STRENGTH_SLICE_TIMEOUT_MS });
+        return () => cancelIdleCallback(id);
+      }
+      const t = setTimeout(() => fn(), 32);
+      return () => clearTimeout(t);
+    },
+    requestRush: rushSoon,
+    setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+    measure: (label, fn) => perfMonitor.measure(label, fn),
+    remote: { score: (board, atRound, onProgress) => simWorker().strength(board, atRound, onProgress, 'rounds') },
+    hold: () => fightPlaying(),
+  });
+  return rounds;
+}
+/** Tests: start from a clean scorer (optionally a given one). */
+export function resetRoundScoring(next: StrengthScorer | null = null): void { rounds = next; books.clear(); roundsOn = next ? true : ON_BY_DEFAULT; }
+
+/** The scorer's key for one seat of one game (it keys work by a number: one board per round per key). */
+export function roundScoreKey(runSeed: number, seatId: string): number {
+  let h = 0x811c9dc5 | 0;
+  const s = `round|${runSeed}|${seatId}`;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h | 0;
+}
+
+/** What one game has queued: each seat's round 7 to 9 boards, each seat's final board, and whether the recorded
+ *  opponents' mid game boards were queued. */
+interface RoundBook {
+  mid: Map<string, Map<number, BoardSnapshot>>;
+  final: Map<string, { round: number; wave: number; empty: boolean }>;
+  opponents: boolean;
+}
+const books = new Map<number, RoundBook>();
+const bookOf = (runSeed: number): RoundBook => {
+  let b = books.get(runSeed);
+  if (!b) { b = { mid: new Map(), final: new Map(), opponents: false }; books.set(runSeed, b); }
+  return b;
+};
+const seatIdsOf = (b: RoundBook | undefined): string[] => (b ? [...new Set([...b.mid.keys(), ...b.final.keys()])] : []);
+
+/** Queue one board of a seat, if it is a round 7, 8 or 9 board (anything else is ignored). An empty board is noted
+ *  and never fought: it scores 0. Safe to call again with the same board. */
+export function queueMidGameBoard(runSeed: number, seatId: string, board: BoardSnapshot): void {
+  if (!roundsOn || !board || !isMidGameRound(board.wave)) return;
+  const book = bookOf(runSeed);
+  const boards = book.mid.get(seatId) ?? new Map<number, BoardSnapshot>();
+  if (boards.has(board.wave)) return;
+  boards.set(board.wave, board);
+  book.mid.set(seatId, boards);
+  roundScorer().enqueue(roundScoreKey(runSeed, seatId), board);
+}
+
+/**
+ * Queue one of YOUR boards as it is captured: any round that has a set (1..15) is fought now, so whichever round the
+ * game ends on, your final board is already scored (and rounds 7, 8 and 9 are your Mid Game rounds). A round past 15
+ * is ignored, and a board already queued is skipped.
+ */
+export function queueOwnBoard(runSeed: number, board: BoardSnapshot): void {
+  if (!roundsOn || !board || typeof board.wave !== 'number' || !(board.wave >= 1 && board.wave <= ROUND_SETS_LAST_ROUND)) return;
+  roundScorer().enqueue(roundScoreKey(runSeed, MID_GAME_SELF), board);
+  queueMidGameBoard(runSeed, MID_GAME_SELF, board);
+}
+
+/** Queue every recorded opponent's round 7, 8 and 9 boards (`midGameSeatBoards`). Once per game per session. */
+export function queueMidGameOpponents(runSeed: number, lobby: RunLobby): void {
+  if (!roundsOn) return;
+  const book = bookOf(runSeed);
+  if (book.opponents) return;
+  book.opponents = true;
+  for (const { seatId, boards } of midGameSeatBoards(lobby)) for (const b of boards) queueMidGameBoard(runSeed, seatId, b);
+}
+
+/** Every seat's Mid Game round scores so far (fights won or tied out of 100), for `MatchDetailsInput.midRounds`. A
+ *  round whose fights are not finished is absent, and the record then gives that seat no Mid Game Strength. */
+export function midGameRoundsOf(runSeed: number): Record<string, MatchRoundStrength[]> {
+  const out: Record<string, MatchRoundStrength[]> = {};
+  const scorer = roundScorer();
+  for (const [seatId, boards] of books.get(runSeed)?.mid ?? []) {
+    const scores = scorer.scores(roundScoreKey(runSeed, seatId));
+    const got: MatchRoundStrength[] = [];
+    for (const round of MID_GAME_ROUNDS) {
+      const board = boards.get(round);
+      if (!board) continue;
+      const wins = board.minions?.length ? midGameWinsOf(scores.get(round), round) : 0;
+      if (wins !== null) got.push({ round, value: wins });
+    }
+    if (got.length) out[seatId] = got;
+  }
+  return out;
+}
+
+/**
+ * Queue one seat's FINAL BOARD: `board` as it was fielded in `round` (1..15). A board of that very round is one
+ * ordinary job (and none at all when it is a round 7 to 9 board the seat already has queued); a board repeated past
+ * its recording's end is scored in `round`, as the table met it. An empty board scores 0 with no fight. The first
+ * board queued for a seat stands.
+ */
+export function queueFinalBoard(runSeed: number, seatId: string, board: BoardSnapshot, round: number): void {
+  if (!roundsOn || !board || typeof board.wave !== 'number' || !(round >= 1 && round <= ROUND_SETS_LAST_ROUND) || board.wave > round) return;
+  const book = bookOf(runSeed);
+  if (book.final.has(seatId)) return;
+  const empty = !board.minions?.length;
+  book.final.set(seatId, { round, wave: board.wave, empty });
+  if (empty) return;
+  const key = roundScoreKey(runSeed, seatId);
+  if (board.wave === round) roundScorer().enqueue(key, board);
+  else roundScorer().enqueueAt(key, board, round);
+}
+
+/**
+ * Queue every seat's final board when a game ends: yours from the boards you captured (the board of your last round,
+ * or your round 15 board when you went past round 15), everyone else's from `finalBoardSeatBoards`. Call it OFF the
+ * interaction path: reading a generated seat's board can cost a driver rebuild.
+ */
+export function queueFinalBoards(runSeed: number, lobby: RunLobby | null | undefined, ownBoards: readonly BoardSnapshot[] | null | undefined): void {
+  if (!roundsOn) return;
+  const last = finalBoardOf(ownBoards);
+  if (last) {
+    const round = finalBoardRoundOf(last.wave);
+    const own = (ownBoards ?? []).find((b) => b.wave === round);
+    if (own) queueFinalBoard(runSeed, MID_GAME_SELF, own, round);
+  }
+  if (lobby) for (const { seatId, board, round } of finalBoardSeatBoards(lobby)) queueFinalBoard(runSeed, seatId, board, round);
+}
+
+/** Every seat's final board score so far, for `MatchDetailsInput.finalWins`. A board still being fought is absent. */
+export function finalWinsOf(runSeed: number): Record<string, MatchRoundStrength> {
+  const out: Record<string, MatchRoundStrength> = {};
+  const scorer = roundScorer();
+  for (const [seatId, f] of books.get(runSeed)?.final ?? []) {
+    const key = roundScoreKey(runSeed, seatId);
+    const wins = f.empty ? 0
+      : f.wave === f.round ? roundWinsOf(scorer.scores(key).get(f.round), f.round)
+        : winsOfRaw(scorer.carried(key).get(f.round) ?? Number.NaN);
+    if (wins !== null) out[seatId] = { round: f.round, value: wins };
+  }
+  return out;
+}
+
+/** Run a finished game's remaining round scoring now, and resolve when it is done or `maxWaitMs` has passed. */
+export function roundScoresSettled(runSeed: number, maxWaitMs: number = ROUND_SCORES_RUN_END_WAIT_MS): Promise<void> {
+  if (!roundsOn || !books.has(runSeed)) return Promise.resolve();
+  const scorer = roundScorer();
+  const keys = seatIdsOf(books.get(runSeed)).map((id) => roundScoreKey(runSeed, id));
+  for (const k of keys) scorer.rush(k);
+  return Promise.all(keys.map((k) => scorer.settled(k, maxWaitMs))).then(() => undefined);
+}
+
+/** Drop a finished game's round scoring and results. */
+export function forgetRoundScores(runSeed: number): void {
+  if (!books.has(runSeed)) return;
+  const scorer = roundScorer();
+  // Your own key is dropped too: your boards are queued at capture, before any book entry names your seat.
+  for (const id of new Set([...seatIdsOf(books.get(runSeed)), MID_GAME_SELF])) scorer.forget(roundScoreKey(runSeed, id));
+  books.delete(runSeed);
 }
 
 /** The matchmaking band a RATED lobby draws from, by the player's medal (Platinum: none). */

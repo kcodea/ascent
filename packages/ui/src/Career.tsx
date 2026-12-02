@@ -733,7 +733,7 @@ export function Career() {
         { label: 'Gold spent', value: run.goldSpent === null ? '-' : run.goldSpent },
         ...(run.ratingDelta != null && run.ratingDelta !== 0 ? [{ label: 'Rating', value: run.ratingDelta > 0 ? `+${run.ratingDelta}` : `${run.ratingDelta}` }] : []),
         ...(SHOW_LOBBY_STRENGTH && run.lobbyStrength ? [{ label: 'Lobby', value: strengthText(run.lobbyStrength) }] : []),
-        ...headerStrengthFacts(run.match, run.boardStrength),
+        ...headerStrengthFacts(run.match),
       ];
       const watchable = run.replayRowId !== null;
       return {

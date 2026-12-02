@@ -32,7 +32,7 @@ import {
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
-import { backfillV2, buildReferenceV2, measureV2, validate } from './cliV2';
+import { backfillV2, buildReferenceV2, measureV2, validate, buildRoundSets } from './cliV2';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
 
@@ -304,7 +304,8 @@ if (cmd === 'fetch') {
   // The v1 reference is frozen history; only a v2 CANDIDATE can be built (strength v2, 2026-11-16).
   if (!v2) { console.error('`ref` needs --v2: it builds a candidate reference in the tool cache'); process.exit(1); }
   await buildReferenceV2();
-} else if (cmd === 'backfill') await backfillV2();
+} else if (cmd === 'roundsets') await buildRoundSets();
+else if (cmd === 'backfill') await backfillV2();
 else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
-else { console.error('usage: npm run strength -- <fetch|ref --v2|backfill|measure [--v2]|validate>'); process.exit(1); }
+else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|backfill|measure [--v2]|validate>'); process.exit(1); }

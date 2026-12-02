@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, COMBAT_ODDS_SIMS, computeCombatOdds, createRun, loadStrengthReference, reduce, runLossCap, scoreBoard, type BoardSnapshot, type CombatOddsInput, type RunState, type StrengthReference } from '@game/sim';
+import { CONFIG, COMBAT_ODDS_SIMS, computeCombatOdds, createRun, loadRoundSets, loadStrengthReference, reduce, runLossCap, scoreBoard, type BoardSnapshot, type CombatOddsInput, type RunState, type StrengthReference } from '@game/sim';
 import { createSimWorkerHandler, type SimWorkerHandler } from './handler';
 import type { SimWorkerReply, SimWorkerRequest } from './protocol';
 import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
@@ -56,7 +56,7 @@ function harvestOddsInputs(seed: number, maxWave: number): OddsSample[] {
 }
 
 /** The handler behind a fake port: requests and replies are structured-cloned, deferred chunks run on `drain`. */
-function port(over: { chunkMs?: number; loadReference?: () => Promise<StrengthReference> } = {}) {
+function port(over: { chunkMs?: number; loadReference?: () => Promise<StrengthReference>; loadRoundSets?: (() => Promise<StrengthReference>) | null } = {}) {
   const replies: SimWorkerReply[] = [];
   const tasks: (() => void)[] = [];
   let clock = 0;
@@ -65,6 +65,7 @@ function port(over: { chunkMs?: number; loadReference?: () => Promise<StrengthRe
     defer: (fn) => { tasks.push(fn); },
     now: () => (clock += 1), // every reading costs 1 ms: a chunk visibly spends its budget and yields
     loadReference: over.loadReference ?? loadStrengthReference,
+    ...(over.loadRoundSets === null ? {} : { loadRoundSets: over.loadRoundSets ?? loadRoundSets }),
     chunkMs: over.chunkMs,
   });
   return {
@@ -140,6 +141,42 @@ describe('the sim worker: odds', () => {
     expect(p.replies.find((r) => r.t === 'error')).toMatchObject({ t: 'error', id: 1 });
     expect(p.replies.find((r) => r.t === 'odds')).toEqual({ t: 'odds', id: 2, odds: computeCombatOdds(s.input, s.seed, s.wave, s.cap) });
   }, 30_000);
+});
+
+describe('the sim worker: mid game strength (R-RESULTS-STRENGTH-MID-01)', () => {
+  it('a mid job is fought against the Mid Game set, a plain job against the v2 reference, side by side', async () => {
+    const [ref, mid] = await Promise.all([loadStrengthReference(), loadRoundSets()]);
+    const board = { ...mid.waves['8']![9]!, wave: 8, setId: mid.setId } as BoardSnapshot;
+    const p = port();
+    p.send({ t: 'strength', id: 1, board, ref: 'rounds' });
+    p.send({ t: 'strength', id: 2, board });
+    await p.drain();
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 1)).toEqual({ t: 'strength', id: 1, score: scoreBoard(board, mid), total: 100 });
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 2)).toEqual({ t: 'strength', id: 2, score: scoreBoard(board, ref), total: 160 });
+  });
+
+  it('a worker with no Mid Game set answers a mid job with an error and still scores plain jobs', async () => {
+    const [ref, mid] = await Promise.all([loadStrengthReference(), loadRoundSets()]);
+    const board = { ...mid.waves['7']![2]!, wave: 7, setId: mid.setId } as BoardSnapshot;
+    const p = port({ loadRoundSets: null });
+    p.send({ t: 'strength', id: 1, board, ref: 'rounds' });
+    p.send({ t: 'strength', id: 2, board });
+    await p.drain();
+    expect(p.replies.find((r) => r.t === 'error' && r.id === 1)).toBeDefined();
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 2)).toEqual({ t: 'strength', id: 2, score: scoreBoard(board, ref), total: 160 });
+  });
+
+  it('a Mid Game set that fails to load fails only the mid jobs', async () => {
+    const [ref, mid] = await Promise.all([loadStrengthReference(), loadRoundSets()]);
+    const board = { ...mid.waves['9']![4]!, wave: 9, setId: mid.setId } as BoardSnapshot;
+    const p = port({ loadRoundSets: () => Promise.reject(new Error('chunk failed')) });
+    p.send({ t: 'strength', id: 1, board, ref: 'rounds' });
+    p.send({ t: 'strength', id: 2, board });
+    await p.drain();
+    const err = p.replies.find((r) => r.t === 'error' && r.id === 1) as { message: string } | undefined;
+    expect(err?.message).toContain('chunk failed');
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 2)).toEqual({ t: 'strength', id: 2, score: scoreBoard(board, ref), total: 160 });
+  });
 });
 
 describe('the sim worker: board strength', () => {

@@ -17110,7 +17110,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-RESULTS-STRENGTH-WINDOW-01',
     domain: 'foundation',
-    title: "A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
+    title: "RETIRED 2026-12-01 (R-RESULTS-STRENGTH-MID-01): A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
     statement:
       "On a game's results, each seat's Relevant Strength counts only the rounds that seat shared with you, weighted for "
       + "that game's length; Run Strength is the whole recorded run. The window is 1..your end round for your seat and "
@@ -17122,8 +17122,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-11-20', quote: "if a game ends on turn 8, i want the playler to go to their overview page, and see all of the board's strengths calculated as if 8 rounds was the full length of the game" },
       { kind: 'code', ref: 'packages/sim/src/lobby/matchDetails.ts buildMatchDetails, opponentRoundStrength; packages/sim/src/lobby/boardStrength.ts boardPctAtRound, windowStrengthOf' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/sim/src/lobby/relevantStrength.test.ts'], lastVerifiedAt: '2026-11-20' },
+    currentBehaviour: 'SUPERSEDED 2026-12-01 by R-RESULTS-STRENGTH-MID-01: the owner removed Relevant Strength ("lets remove relevant strength for now") and put Mid Game Strength in its place. No screen shows it, no new record stores it, and `windowStrength` / `strengthWindow` on an older stored record are dropped when it is read. Was: Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-PROG-GIFT-02',
@@ -18592,5 +18592,81 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/seatArmor.test.ts', 'packages/sim/src/lobby/practiceBots.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-RESULTS-STRENGTH-MID-01',
+    domain: 'foundation',
+    title: 'Mid Game Strength is the fights a run\x27s round 7, 8 and 9 boards won or tied against 100 random boards of the same round, averaged',
+    statement:
+      "On a game's results a scored seat shows Mid Game Strength, then Final Board Strength (R-RESULTS-STRENGTH-FINAL-01), and no other strength number. "
+      + 'Each of the seat\x27s boards on rounds 7, 8 and 9 fights 100 random boards of the same round once; the round\x27s score '
+      + 'is the number of those fights it won or tied (0 to 100), and Mid Game Strength is the plain average of the three '
+      + 'round scores. It is a count of fights, never a rank among other games. The 100 boards of a round are drawn at random '
+      + 'once, from the 500 most recent recorded games (the games a player can be matched against), and then fixed, so the '
+      + 'same board scores the same on every device and in every record. It describes the game the seat played: your seat '
+      + 'reads your own boards, and a recorded opponent reads the boards its recording fielded on those rounds, whatever round '
+      + 'you last saw it. A run that did not reach round 9 has no Mid Game Strength and shows the number greyed out; a final '
+      + 'board standing in for a later round is never scored. The three round scores are stored with the number and shown '
+      + 'with it. Relevant Strength is not shown anywhere. Matchmaking does not read Mid Game Strength.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'i want to change the logic. lets have a "turn 8 strength" and a "Run Strength" calc - lets remove relevant strength for now' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'Lets instead call it Mid game strength and have it equally weighed between turns 7 8 and 9' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'a run that does not reach round 9 should not get a mid game strength. it should show as greyed out instead.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'each round is simulated against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so on. the strength will simply be how many wins or ties they get for each of the three rounds and averaged. so if it was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'and sample from within the 500 most recent snapshots, the same body of boards available to play against' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, loadRoundSets, roundWinsOf, midGameWinsOf, midGameStrengthOf, finalBoardRoundOf, StrengthReference.drawPoints) and strengthReference.rounds.v1.json; packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength / midRounds / midShort / finalStrength / finalRound, midGameSeatBoards, finalBoardSeatBoards, buildMatchDetails, parseSeat); packages/ui/src/boardStrength/index.ts (roundScorer, queueMidGameBoard, queueMidGameOpponents, queueFinalBoards, midGameRoundsOf, finalWinsOf) and strengthScorer.ts (enqueueAt); packages/ui/src/simWorker (ref: rounds); packages/ui/src/matchDetails/matchDetailsText.ts; packages/tools/src/strength (npm run strength -- roundsets, roundSets.lib.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code; a record from before it shows no '
+      + 'Mid Game Strength (its per-round numbers are ranks and are never turned into one). Points the owner did not rule on, '
+      + 'built as follows: (1) "random" is a FIXED random draw per round (strengthReference.rounds.v1.json, set2-rounds-v1), '
+      + 'not new boards for every fight, because the same board must always score the same; `npm run strength -- roundsets` '
+      + 'draws it and it goes stale as the pool moves until it is drawn again. (2) The draw has no cap per player: the 500 games '
+      + 'of 2026-12-01 are 25% one player\x27s, and a round\x27s 100 are 22 to 40% one player\x27s. '
+      + '(3) One fight per board, the scored board taking each side in turn. (4) A seat whose fights were not finished when the '
+      + 'record was built (the wait is capped at 4 seconds) has no number and is not greyed out. (5) A generated or bot seat '
+      + 'has none. (6) The sets are drawn from the newest 500 games while the server\x27s live window is still 250 until the '
+      + '500 migration is applied. The recap was not looked at in a running game.',
+    example:
+      'A run whose boards won or tied 50, 90 and 100 of their 100 fights on rounds 7, 8 and 9 shows Mid Game Strength 80; '
+      + 'hovering it shows the three round scores. A run knocked out in round 8 shows Mid Game Strength greyed out with no number.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/roundSets.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-RESULTS-STRENGTH-FINAL-01',
+    domain: 'foundation',
+    title: 'Final Board Strength is the fights the board shown for a seat won or tied against 100 random boards of the same round, and it takes Run Strength\x27s place on the recap',
+    statement:
+      "On a game's results, Final Board Strength is for the board the recap shows for that seat: that board fights 100 random "
+      + 'boards of the round it was fielded in, once each, and the number is the fights it won or tied (0 to 100). It is a '
+      + 'count of fights, never a rank. A game that went past round 15 is scored by the board the seat fielded in round 15, '
+      + 'against the round 15 boards, and the recap says the number is for the round 15 board. The 100 boards of each round '
+      + 'are drawn at random, once, from the 500 most recent recorded games (the games a player can be matched against) and '
+      + 'then fixed. It takes Run Strength\x27s place on the recap: the recap does not show Run Strength. Run Strength still '
+      + 'drives matchmaking and still shows on the Career and Recent Games lists.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'after this lets think through final board strength' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked: 100 random final boards from all games, or 100 boards from the round it ended on)', quote: 'Same round instead' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'and sample from within the 500 most recent snapshots, the same body of boards available to play against' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked which board an opponent\x27s number scores; picked the option worded "The board shown")', quote: 'The board shown' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked what a final board from round 16 or later fights)', quote: 'Can we do whatever the baord was at 15? Against ither round fifteen' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked: a third number, or in Run Strength\x27s place)', quote: 'Replace Run Strength' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, loadRoundSets, roundWinsOf, midGameWinsOf, midGameStrengthOf, finalBoardRoundOf, StrengthReference.drawPoints) and strengthReference.rounds.v1.json; packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength / midRounds / midShort / finalStrength / finalRound, midGameSeatBoards, finalBoardSeatBoards, buildMatchDetails, parseSeat); packages/ui/src/boardStrength/index.ts (roundScorer, queueMidGameBoard, queueMidGameOpponents, queueFinalBoards, midGameRoundsOf, finalWinsOf) and strengthScorer.ts (enqueueAt); packages/ui/src/simWorker (ref: rounds); packages/ui/src/matchDetails/matchDetailsText.ts; packages/tools/src/strength (npm run strength -- roundsets, roundSets.lib.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code; a record from before it shows '
+      + 'neither number. Built without a ruling: (1) every seat that fielded a board from a snapshot gets one, generated '
+      + 'seats included. (2) A board repeated past its recording\x27s end is scored in the round it was shown, as the table '
+      + 'met it. (3) Your own seat in Practice has none: Practice captures none of your boards. (4) The final boards are '
+      + 'only known when the game ends, so they are fought then (100 fights a seat) and the run-end record, with the '
+      + '"Calculating Score" lock, waits for them, capped at 4 seconds; a seat unfinished then has no number. (5) Run Strength '
+      + 'is still stored on the record (`MatchSeat.strength`), only not shown. (6) The strip under a selected seat still '
+      + 'shows board ranks ("Game strength by round"). The recap was not looked at in a running game.',
+    example:
+      'You are knocked out in round 11. An opponent still standing shows its round 11 board with Final Board Strength 63: that board won or tied 63 of 100 fights '
+      + 'against random round 11 boards. A game that reached round 17 shows its round 17 board, and the number is for its round 15 board against round 15 boards.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/roundSets.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

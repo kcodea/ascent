@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { QUEST_FX } from './questFx/questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
 import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
 import { formatStat, statFit } from './formatStat';
@@ -156,6 +156,10 @@ import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
+
+/** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
+ *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
+const HAND_SPELL_IDS: ReadonlySet<string> = new Set(SET3_HAND_SPELLS.map((c) => c.id));
 
 /** The card NAME on the full card: always ONE line, gilded by an SVG filter sized to it. `trackCardName`
  *  (cardNameFilter.ts) fits an over-long name by shrinking its font and hands the matching filter to CSS as
@@ -1033,7 +1037,10 @@ export const Card = memo(function Card({
   // The Whisper LOOK is read off the def, like `universalTribe`, so every surface (hand, Compendium, Scene Builder,
   // cast preview) wears the Whisper plate, not only a hand instance that carries `whisperKey`.
   const whisperLook = !!card.whisperKey || isWhisper;
-  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
+  // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
+  // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
+  const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
+  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
   const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : 'Shop Spell';
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;

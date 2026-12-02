@@ -59,6 +59,10 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-02',
     changes: [
       {
+        category: 'Systems',
+        text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
+      },
+      {
         category: 'Balance',
         text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
         details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],

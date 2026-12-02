@@ -49,4 +49,7 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
 
 - Whether a tribe GAINED in play shows on the side gems (today the gems show the printed tribes only). Owner question.
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art
-  painted for the old frames), and the cards above whose art y flipped sign.
+  painted for the old frames), and the cards whose art y flipped sign (their own zoom left no upward room):
+  dm_clerk (2.99 -> -1.3), n2_spellsword (2.66 -> -0.93), u3_bicyclebob (9.14 -> -0.93).
+- Not measured: no DevTools recording of a driven shop or combat was made. Only static images were added and the
+  per-card layers went down (a shop card paints frame + shadow + one badge; a board card paints no badge).

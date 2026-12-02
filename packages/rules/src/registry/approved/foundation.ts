@@ -5070,7 +5070,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with EARLY 10 and LATE 90 scores 10 in Bronze (in band), 26 in Silver (in band) and 42 in Gold (in band); a run with EARLY 30 that ended in round 8 scores 30 everywhere (out of Bronze, in Silver and Gold). Live-pool audit 2026-10-06 (181 eligible runs, npm run strength -- measure): every band fills without widening (Bronze 38 runs / 20 seats under the cap, Silver 33 / 17, Gold 76 / 21), and the mean EARLY rating of the runs Bronze draws from drops from ~24 (weighted 0-30) to ~11.',
     currentBehaviour:
-      'Built 2026-10-06 in code: the client sends each medal\'s band with its early weight and seat selection filters the '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Built 2026-10-06 in code: the client sends each medal\'s band with its early weight and seat selection filters the '
       + 'blended score. The pool\'s EARLY / LATE ratings exist only once the owner runs '
       + 'supabase/migrations/2026-10-06-early-late-strength.sql (it adds the columns, extends pool_strength_refresh and '
       + 'pool_runs_sample, and recomputes every run). Until then the RPC rejects the early weight, the client drops it '
@@ -5552,7 +5553,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with EARLY rating 5 (deep inside Bronze\'s 0-20 band) and Game strength 41 is never in a Bronze lobby; the same run at Game strength 40 can be. Live pool 2026-10-09 (npm run strength -- measure, 212 eligible runs): Bronze 44 -> 38 runs (20 seats under the 4-per-player cap), Silver 39 -> 38 (17), Gold 97 -> 95 (21); no band needs to widen.',
     currentBehaviour:
-      'Conforms in code from 2026-10-09: seat selection applies the cap at every widening step, and the client sends it to '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-10-09: seat selection applies the cap at every widening step, and the client sends it to '
       + 'the pool sample as p_strength_cap. The server filters it only once the owner runs '
       + 'supabase/migrations/2026-10-09-strength-overall-caps.sql; until then the RPC rejects p_strength_cap, the client '
       + 'drops it for the session and asks for the same band without it, and seat selection still refuses every delivered '
@@ -16526,7 +16528,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run that ended on round 7 with one freak round-5 board at the 95th percentile is never at a Bronze table, though its Game strength is 30. The same run with that board at 90 can be.',
     currentBehaviour:
-      'Conforms in code from 2026-11-17; live once the owner applies 2026-11-24-strength-peak-cap.sql (after '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-11-17; live once the owner applies 2026-11-24-strength-peak-cap.sql (after '
       + '2026-11-23-strength-v2.sql) and the client and hub ship. PARTIAL before that SQL: no run carries a peak, the '
       + 'server rejects p_peak_cap, the client drops it for the session, and the cap cannot be checked, so it is not '
       + 'applied (a run delivered without a peak is let through; refusing it would fill every Bronze, Silver and Gold '
@@ -16562,7 +16565,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with Game strength 85 can sit at a Diamond or an Ascendant table, never at a Platinum one. A run at 95 is met only in Ascendant.',
     currentBehaviour:
-      'Conforms in code from 2026-11-17; live once the client and hub ship (no SQL: the draw already takes '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-11-17; live once the client and hub ship (no SQL: the draw already takes '
       + 'p_strength_cap, and seat selection re-checks the cap on every delivered run). Measured 2026-11-17 on the live '
       + 'window of 250 runs: Platinum keeps 202 runs and Diamond 228, each from 5 players, enough for seven recorded '
       + 'seats. A side effect the owner did not '
@@ -18644,7 +18648,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'against the round 15 boards, and the recap says the number is for the round 15 board. The 100 boards of each round '
       + 'are drawn at random, once, from the 500 most recent recorded games (the games a player can be matched against) and '
       + 'then fixed. It takes Run Strength\x27s place on the recap: the recap does not show Run Strength. Run Strength still '
-      + 'drives matchmaking and still shows on the Career and Recent Games lists.',
+      + 'shows on the Career and Recent Games lists; since R-LOBBY-23 the medals are matched by Mid Game Strength and Final Board Strength.',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'after this lets think through final board strength' },
@@ -18668,5 +18672,48 @@ export const FOUNDATION_RULES: GameRule[] = [
       'You are knocked out in round 11. An opponent still standing shows its round 11 board with Final Board Strength 63: that board won or tied 63 of 100 fights '
       + 'against random round 11 boards. A game that reached round 17 shows its round 17 board, and the number is for its round 15 board against round 15 boards.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/roundSets.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-LOBBY-23',
+    domain: 'foundation',
+    title: 'A medal\x27s table is drawn by two numbers: a recorded game\x27s Mid Game Strength and Final Board Strength must each be at or under the medal\x27s cap',
+    statement:
+      'Each medal below Ascendant carries a Mid Game cap and a Final Board cap: Bronze 40 and 40, Silver 55 and 55, Gold 70 '
+      + 'and 70, Platinum 80 and 85, Diamond 90 and 95. Ascendant has no limit. A recorded game\x27s Mid Game Strength is the '
+      + 'average of the fights its round 7, 8 and 9 boards won or tied out of 100 against 100 random boards of the same '
+      + 'round; its Final Board Strength is the same count for its last board, or for its round 15 board when it went past '
+      + 'round 15. A recorded game that has a Final Board Strength is seated at a medal\x27s table only when both numbers are '
+      + 'at or under that medal\x27s caps (exactly the cap is in), and nothing else about its strength is read. There is no '
+      + 'floor: every medal can meet the weakest games. A game that ended before round 9 has no Mid Game Strength and is '
+      + 'judged on its Final Board Strength alone. The caps are hard: they never widen, and seats the capped games cannot '
+      + 'fill go to generated seats. A recorded game with no Final Board Strength (uploaded before the round scores '
+      + 'existed, or not yet re-scored) is judged by the medal\x27s earlier limits instead (R-LOBBY-13, R-LOBBY-15, '
+      + 'R-LOBBY-21, R-LOBBY-22). Practice set to a rank draws the same way. The limit of two games at Run Strength 80 to '
+      + '89 and two at 90 or more per table (R-LOBBY-17) is unchanged.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'And then we will use these two scores to redo matchmaking ranks bronze through ascendant' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (shown a draft table that caps both scores per medal with no floor: Bronze 40 / 40, Silver 55 / 55, Gold 70 / 70, Platinum 80 / 85, Diamond 90 / 95, Ascendant no limit; asked for his limits)', quote: 'use this draft' },
+      { kind: 'code', ref: 'feat/medal-round-score-bands (2026-12-01): packages/sim/src/lobby/strengthBands.ts (StrengthBand.midCap / finalCap, STRENGTH_BANDS, runJudgedByRoundScores, runUnderRoundCaps, runUnderHardCaps, runInStrengthBand, widenBand); packages/sim/src/lobby/boardStrength.ts (runRoundScoresOf); packages/sim/src/snapshot.ts (runStrengthMid / runStrengthFinal), lobby/snapshotSeats.ts (PlayerRun.mid / final); supabase/migrations/2026-12-11-round-score-bands.sql (boards.round_wins / round_ref, pool_runs.strength_mid / strength_final, pool_round_scores, p_mid_cap / p_final_cap on the draw, the hub mirror); workers/versus/src/core/poolPick.ts pickRuns; packages/ui/src/opponentPool/poolFetch.ts (p_mid_cap, p_final_cap, roundCapsMissing), poolLoader.ts, poolRunCache.ts; packages/ui/src/remoteBoards.ts (BoardUpload.roundScore), store.ts and boardStrength/index.ts (ownRoundWinsOf); packages/tools/src/strength/roundScores.lib.ts and roundScoresCli.ts (npm run strength -- roundscores); packages/sim/src/reportSources.ts (BANDS_V7, era bandsRoundScores)' },
+    ],
+    example:
+      'A recorded game with Mid Game Strength 38 and Final Board Strength 22 can sit at any table. One with 62 and 30 is met from '
+      + 'Gold up. One with 30 and 88 is met from Diamond up. A game that ended on round 8 with a final board of 35 can sit at a Bronze table.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-01 (feat/medal-round-score-bands). NOT LIVE until an owner applies '
+      + 'supabase/migrations/2026-12-11-round-score-bands.sql with its backfill (npm run strength -- roundscores writes the one '
+      + 'file to apply) and the client and hub ship; until then no recorded game has the two numbers on the server and every '
+      + 'game is judged by the earlier limits. Built without a ruling: (1) a game with no Mid Game Strength is judged on its '
+      + 'final board alone; (2) a game with no round scores keeps the earlier limits instead of being left out of every medal, '
+      + 'so a client, hub or database from before this change never empties a table; (3) the caps never widen; (4) R-LOBBY-17 '
+      + 'still reads Run Strength, so a table holds at most two games whose Run Strength is 90 or more even when their two '
+      + 'numbers are low; (5) Ranked Duos: solo runs at a Duos table are judged by the same rule at seat selection, but the '
+      + 'server draw for them still sends only the overall cap, and recorded duo teams are never scored (inside every band, as '
+      + 'before); (6) a board\x27s round score is stored when its game uploads and is not recomputed on its own: after a balance '
+      + 'change or new round sets, npm run strength -- roundscores writes the re-score for an owner to apply, and Ship Ascent '
+      + 'does not run it yet. Measured 2026-12-01 on the pool fetched 21:59 UTC: in the server\x27s live window of 250 games '
+      + 'Bronze can seat 58 games (6 players), Silver 112, Gold 158, Platinum 195, Diamond 228 (7 players each); in the newest '
+      + '500 games 100, 185, 288, 382 and 462.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
 ];

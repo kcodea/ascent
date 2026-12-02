@@ -8,7 +8,7 @@ import { playerRunsFrom } from './snapshotSeats';
 import { runRoundScoresOf, type RunRoundBoard } from './boardStrength';
 import {
   STRENGTH_BANDS, bandSteps, bandVersionLabel, hasRoundCaps, practiceStrengthBand, runInStrengthBand, runJudgedByRoundScores, runUnderHardCaps,
-  runUnderRoundCaps, sameBand, widenBand, type StrengthBand,
+  runUnderRoundCaps, sameBand, widenBand, type RunStrengths, type StrengthBand,
 } from './strengthBands';
 import { selectRankedDuosTable, type SoloRunCandidate } from '../versus/rankedDuosSeating';
 
@@ -86,8 +86,11 @@ describe('the round score caps on a band', () => {
 
   it('a game with NO Final Board Strength keeps the earlier limits, exactly as before', () => {
     const bronze = STRENGTH_BANDS.Bronze!;
-    const { midCap: _m, finalCap: _f, ...earlier } = bronze;
-    for (const r of [IN, OUT, { strength: 30, early: 15, late: 90, peak: 80 }, { strength: 41, early: 5, late: 5, peak: 10 }, { strength: 20, early: 20, late: 20, peak: 91 }, {}, { strength: 10 }]) {
+    const earlier: StrengthBand = { ...bronze };
+    delete earlier.midCap;
+    delete earlier.finalCap;
+    const older: RunStrengths[] = [IN, OUT, { strength: 30, early: 15, late: 90, peak: 80 }, { strength: 41, early: 5, late: 5, peak: 10 }, { strength: 20, early: 20, late: 20, peak: 91 }, {}, { strength: 10 }];
+    for (const r of older) {
       expect(runInStrengthBand(r, bronze), JSON.stringify(r)).toBe(runInStrengthBand(r, earlier));
       expect(runInStrengthBand({ ...r, mid: 5 }, bronze), `mid alone: ${JSON.stringify(r)}`).toBe(runInStrengthBand(r, earlier)); // a Mid Game Strength alone judges nothing
       expect(runJudgedByRoundScores(r, bronze)).toBe(false);

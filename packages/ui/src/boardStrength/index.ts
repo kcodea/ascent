@@ -304,7 +304,7 @@ export function forgetRoundScores(runSeed: number): void {
   books.delete(runSeed);
 }
 
-/** The matchmaking band a RATED lobby draws from, by the player's medal (Platinum: none). */
+/** The matchmaking band a RATED lobby draws from, by the player's medal (Ascendant: none). */
 export function lobbyBandFor(profile: Pick<PlayerProfile, 'rank'> | null | undefined): StrengthBand | null {
   const division = profile?.rank?.position?.divisionIndex;
   return typeof division === 'number' ? strengthBandForDivision(division) : null;

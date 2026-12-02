@@ -212,8 +212,10 @@ describe('the round score caps through the per-run cache (R-LOBBY-23)', () => {
     };
     const got = await cachedSample(rpc, memStore(), {}, () => 0)(args, signal);
     expect(got.data!.map((r) => [r.strength_mid, r.strength_final])).toEqual([[33, 21], [null, 9], [null, null]]);
-    const { strength_mid: _m, strength_final: _f, ...older } = row(4, 1, 1);
-    const before = await cachedSample({ ...rpc, keys: async () => ({ data: [older as KeyRow], error: null }) }, memStore(), {}, () => 0)(args, signal);
+    const older: KeyRow = row(4, 1, 1);
+    delete older.strength_mid;
+    delete older.strength_final;
+    const before = await cachedSample({ ...rpc, keys: async () => ({ data: [older], error: null }) }, memStore(), {}, () => 0)(args, signal);
     expect('strength_mid' in before.data![0]! || 'strength_final' in before.data![0]!).toBe(false);
   });
 
@@ -234,12 +236,16 @@ describe('the round score caps through the per-run cache (R-LOBBY-23)', () => {
     const first = await sample(args, signal);
     expect(first.error?.code).toBe('PGRST202');
     expect(session.deltaMissing).toBeFalsy();
-    const { p_mid_cap: _m, p_final_cap: _f, ...without } = args;
+    const without: SampleArgs = { ...args };
+    delete without.p_mid_cap;
+    delete without.p_final_cap;
     const second = await sample(without, signal);
     expect(second.data).toHaveLength(1);
     expect(calls).toEqual(['keys+rounds', 'keys']); // never the 3 MB whole-run sample
     // One cap alone is handed back the same way.
-    const { p_mid_cap: _only, p_peak_cap: _p, ...finalOnly } = args;
+    const finalOnly: SampleArgs = { ...args };
+    delete finalOnly.p_mid_cap;
+    delete finalOnly.p_peak_cap;
     expect((await cachedSample(rpc, memStore(), {}, () => 0)(finalOnly, signal)).error?.code).toBe('PGRST202');
   });
 });

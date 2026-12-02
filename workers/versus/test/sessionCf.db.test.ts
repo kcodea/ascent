@@ -239,7 +239,7 @@ describe('THE POOL MIRROR serves exactly what Supabase serves (R-POOL-MIRROR-01)
   });
 
   it('an index synced BEFORE the round score SQL (neither number on any row): the caps are not applied and the keys rows carry neither, as that server answers', async () => {
-    const runs = (await source().index()).map(({ strength_mid: _m, strength_final: _f, ...r }) => r as MirrorRun);
+    const runs = (await source().index()).map((r): MirrorRun => { const o = { ...r }; delete o.strength_mid; delete o.strength_final; return o; });
     const args = { p_limit: 300, p_set: 'set2', p_seed: 'old', p_strength_min: 0, p_strength_max: 100, p_strength_cap: 60 };
     expect(pickRuns(runs, { ...args, p_mid_cap: 10, p_final_cap: 10 }, Math.random)).toEqual(pickRuns(runs, args, Math.random));
     const m = new PoolMirrorCore();
@@ -250,7 +250,7 @@ describe('THE POOL MIRROR serves exactly what Supabase serves (R-POOL-MIRROR-01)
   });
 
   it('an index synced BEFORE the peak SQL (no strength_peak on any row): the cap is not applied and the keys rows carry no peak, as that server answers', async () => {
-    const runs = (await source().index()).map(({ strength_peak: _drop, strength_mid: _m, strength_final: _f, ...r }) => r as MirrorRun);
+    const runs = (await source().index()).map((r): MirrorRun => { const o = { ...r }; delete o.strength_peak; delete o.strength_mid; delete o.strength_final; return o; });
     const args = { p_limit: 300, p_set: 'set2', p_seed: 'old', p_strength_min: 0, p_strength_max: 100 };
     expect(pickRuns(runs, { ...args, p_peak_cap: 90 }, Math.random)).toEqual(pickRuns(runs, args, Math.random));
     const m = new PoolMirrorCore();

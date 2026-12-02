@@ -381,7 +381,7 @@ describe('the pool fetch with a band', () => {
     const got = await fetchPoolRuns(a, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 20 }), new AbortController().signal, { rpcMissing: false });
     expect(got.widenings).toBeGreaterThan(0);
     const b = api(peaked, { bands: true, split: true, caps: true, peaks: 'ignored' });
-    const wide = await fetchPoolRuns(b, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 }), new AbortController().signal, { rpcMissing: false });
+    const wide = await fetchPoolRuns(b, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90 }), new AbortController().signal, { rpcMissing: false });
     expect(wide.widenings).toBe(0); // 18 under the cap: a table is seatable at once
   });
 

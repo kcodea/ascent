@@ -165,7 +165,41 @@ medal + division — see *Ranked ladder* below).
     (`pool_runs.strength_early` / `strength_late`, averages in `strength_early_avg` / `strength_late_avg`). A run with
     no scored board at round 10+ has no LATE rating. These two are for **matchmaking only**: the "Game strength" players
     see stays the weighted number above.
-  - **Bands by medal** (every division of a medal shares it; owner 2026-10-06: *"for bronze we should have a near 100%
+  - **The medals match on Mid Game Strength and Final Board Strength** (owner 2026-12-01, R-LOBBY-23: *"And then we
+    will use these two scores to redo matchmaking ranks bronze through ascendant"*, then *"use this draft"*). Every
+    recorded game carries the two numbers the recap shows, as counts of fights out of 100 against 100 random boards of
+    the same round: its **Mid Game Strength** (the average of its round 7, 8 and 9 boards) and its **Final Board
+    Strength** (its last board, or its round 15 board when it went past round 15). Each medal caps both:
+
+    | Medal | Mid Game Strength at most | Final Board Strength at most |
+    |---|---|---|
+    | Bronze | 40 | 40 |
+    | Silver | 55 | 55 |
+    | Gold | 70 | 70 |
+    | Platinum | 80 | 85 |
+    | Diamond | 90 | 95 |
+    | Ascendant | no limit | no limit |
+
+    - A recorded game **with a Final Board Strength is seated by these two numbers alone**: at or under both caps it
+      can sit at that medal's table (exactly the cap is in), over either it never does. Nothing else about its
+      strength is read, so the older ratings below no longer decide it.
+    - There is **no floor**: every medal can meet the weakest games.
+    - A game that **ended before round 9** has no Mid Game Strength and is judged on its Final Board Strength alone.
+    - The caps are **hard**: they never widen, and seats the capped games cannot fill go to generated seats.
+    - A recorded game with **no Final Board Strength** (uploaded by a version from before the round scores, or not yet
+      re-scored) is judged by the **earlier limits** in the next bullet, exactly as before. So a client, hub or
+      database from before this change never leaves a game unjudged or empties a table.
+    - The limit of **two games at Run Strength 80-89 and two at 90+ per table** (R-LOBBY-17) is unchanged and still
+      reads Run Strength.
+    - The numbers are stored per board (`boards.round_wins` / `round_ref`, uploaded with the game) and per game
+      (`pool_runs.strength_mid` / `strength_final`, `pool_round_scores()`; `runRoundScoresOf` is the same rule in
+      TypeScript). **Not live until an owner applies** `supabase/migrations/2026-12-11-round-score-bands.sql` with its
+      backfill: `npm run strength -- fetch`, then `npm run strength -- roundscores`, which writes the one file to
+      apply and prints what each medal can seat. Apply it before the client ships (its uploads name the new columns).
+      A stored round score is not recomputed on its own: after a balance change or new round sets, run
+      `roundscores` again and apply its top-up file.
+  - **The earlier limits by medal** (since R-LOBBY-23 these judge only a recorded game that has no Final Board
+    Strength; every division of a medal shares them; owner 2026-10-06: *"for bronze we should have a near 100%
     focus on making sure that the early board strength stat is 0-20 or w/e / then silver is like 10-30 with an 80%
     weight / etc / then gold is 10-50 with 60% weight"*, then *"Blend, then band"* and *"Open from Platinum"*). A
     run's **score** for a medal is **weight x EARLY + (1 - weight) x LATE** (EARLY alone when it has no LATE), and the
@@ -320,7 +354,8 @@ Ranks** by default. Set to a medal, the game's recorded seats are drawn **exactl
 them**: that medal's own band (R-LOBBY-13), its overall cap (R-LOBBY-15), the same widening and the same 4-seats-per-
 player cap. The numbers are read from the ranked band table, never copied, so a retune of ranked retunes Practice.
 **All Ranks** has no band: every recorded run is a candidate. **Platinum** carries its ranked overall cap of 80
-(R-LOBBY-22). The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
+(R-LOBBY-22). Since R-LOBBY-23 each medal's Mid Game and Final Board caps come with it too: a Practice game set to
+Bronze seats a recorded game with a Final Board Strength only when both numbers are 40 or under. The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
 ignores it.
 
 - The opponent pool is sampled per band, so a Practice launch fetches the picked rank's sample: it starts when the

@@ -75,6 +75,9 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   Silver / gold colours from the pack's common / legendary aura, Tier 7 from the Ancient palette with an 11 s turning conic
   ring. Static gradients; loops move opacity / transform only; 5 motes at Tier 6, 9 at Tier 7.
 
+- **Wider card spacing** (owner: "slightly widen both the shop / opponent and player warband spacing"): `shopGap` and
+  `wbGap` defaults 18 -> 22px (layoutConfig.ts + the styles.css fallbacks).
+
 ## Still open
 
 - Nudge pass for the owner: the spell `--dy` / `--frameY`, the frozen-spell and frozen-Taunt ice fit (both keep ice art

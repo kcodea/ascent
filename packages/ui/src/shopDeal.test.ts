@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SD_DEFAULTS } from './shopDealConfig';
-import { dealOrder, dealTotalMs, scheduleDealTicks, snapshotOutgoing, startDeal } from './shopDeal';
+import { dealOrder, dealTotalMs, scheduleDealTicks, shopDealVariation, snapshotOutgoing, startDeal } from './shopDeal';
 
 function stubBox(el: HTMLElement, left: number, top: number, w: number, h: number): void {
   Object.defineProperty(el, 'offsetLeft', { value: left, configurable: true });
@@ -124,5 +124,50 @@ describe('startDeal', () => {
     expect(h!.totalMs).toBe(dealTotalMs(1, SD_DEFAULTS));
     vi.advanceTimersByTime(1000);
     expect(tick).toHaveBeenCalledWith(0);
+  });
+});
+
+describe('shopDealVariation', () => {
+  const base = { ...SD_DEFAULTS, pitchSemis: 1, volJitter: 0.12 };
+  it('rand 0 gives the lowest pitch and quietest gain', () => {
+    const v = shopDealVariation(base, () => 0);
+    expect(v.rate).toBeCloseTo(2 ** (-1 / 12), 6);
+    expect(v.gain).toBeCloseTo(0.88, 6);
+  });
+  it('rand 0.5 is neutral', () => {
+    const v = shopDealVariation(base, () => 0.5);
+    expect(v.rate).toBe(1);
+    expect(v.gain).toBe(1);
+  });
+  it('no jitter is always neutral', () => {
+    const v = shopDealVariation({ ...base, pitchSemis: 0, volJitter: 0 }, Math.random);
+    expect(v).toEqual({ rate: 1, gain: 1 });
+  });
+});
+
+describe('snapshotOutgoing strips replaying animation state from the copies', () => {
+  it('removes deal/popin/popdelay, inline animation and --deal-i from each clone root', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const row = document.createElement('div');
+    host.appendChild(row);
+    const card = document.createElement('div');
+    card.className = 'card compact deal popin popdelay';
+    card.setAttribute('data-uid', 'a');
+    card.style.setProperty('--deal-i', '3');
+    card.style.animation = 'sddrop 1s';
+    card.style.animationDelay = '1s';
+    row.appendChild(card);
+    Object.defineProperty(card, 'offsetParent', { value: host });
+    const remove = snapshotOutgoing(row, 1000);
+    const g = host.querySelector<HTMLElement>('.shopdeal-ghost')!;
+    expect(g).not.toBeNull();
+    for (const c of ['deal', 'popin', 'popdelay']) expect(g.classList.contains(c)).toBe(false);
+    expect(g.classList.contains('card')).toBe(true);
+    expect(g.style.getPropertyValue('--deal-i')).toBe('');
+    expect(g.style.animation).toBe('');
+    expect(g.style.animationDelay).toBe('');
+    remove();
+    host.remove();
   });
 });

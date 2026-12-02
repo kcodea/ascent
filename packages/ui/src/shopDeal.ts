@@ -48,6 +48,11 @@ export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): () => voi
     g.removeAttribute('id');
     g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     g.querySelectorAll('[data-uid]').forEach((n) => n.removeAttribute('data-uid'));
+    // A copy of a still-dropping card must not replay the drop (`.card.deal` outranks `.shopdeal-ghost`).
+    g.classList.remove('deal', 'popin', 'popdelay');
+    g.style.removeProperty('animation');
+    g.style.removeProperty('animation-delay');
+    g.style.removeProperty('--deal-i');
     g.classList.add('shopdeal-ghost');
     g.setAttribute('aria-hidden', 'true');
     const s = g.style;
@@ -69,6 +74,13 @@ export function snapshotOutgoing(row: HTMLElement, fadeOutMs: number): () => voi
   };
   timer = setTimeout(remove, fadeOutMs);
   return remove;
+}
+
+/** One landing tick's random feel: pitch (whole semitones within +/-pitchSemis) and gain multiplier (+/-volJitter). */
+export function shopDealVariation(cfg: ShopDealConfig, rand: () => number = Math.random): { rate: number; gain: number } {
+  const span = Math.max(0, Math.round(cfg.pitchSemis));
+  const semis = Math.min(span, Math.floor(rand() * (2 * span + 1)) - span);
+  return { rate: 2 ** (semis / 12), gain: 1 + (rand() * 2 - 1) * cfg.volJitter };
 }
 
 export interface ShopDealHandle {

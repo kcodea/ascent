@@ -64,7 +64,7 @@ export const SD_DEFAULTS: ShopDealConfig = {
   fanOut: 0.6,
   leftToRight: false,
   overshootPx: 0,
-  thudVolume: 4,
+  thudVolume: 2,
   pitchSemis: 1,
   volJitter: 0.12,
   interrupt: 'finish',

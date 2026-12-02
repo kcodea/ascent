@@ -70,7 +70,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'Taunt minions have a new shield frame set with their tribe gems. Ward, Resilient Ward, the Immune shield and Rebirth\'s flames fit the new shield.',
           'The tier shield sits in front of Ward and the Shop\'s ice.',
           'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
-          'Ward's honeycomb clears completely in the middle, so the minion shows through.',
+          'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
           'A darker shadow runs round the inside of every frame.',
         ],
       },

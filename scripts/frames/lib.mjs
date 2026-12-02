@@ -163,19 +163,18 @@ export function outlinePolygon(mask, w, h, cx, cy, min = 24, max = 32) {
   return pts;
 }
 
-/** Lower the METAL's contrast in place (owner 2026-12-02: the highlights read too hot): every channel of every visible
- *  pixel is pulled toward the alpha-weighted mean colour by `k` (1 = unchanged, 0.85 = 15% less contrast), so the
- *  overall tone stays and only the spread shrinks. Alpha is untouched. Run on the bare metal BEFORE any gem is
- *  composed, so the gems keep their own contrast. */
-export function softenMetal(img, k) {
-  if (k === 1) return;
-  const d = img.data, sum = [0, 0, 0];
-  let wsum = 0;
-  for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (!a) continue; wsum += a; for (let c = 0; c < 3; c++) sum[c] += d[i + c] * a; }
-  if (!wsum) return;
-  const mean = sum.map((s) => s / wsum);
+/** Tame the METAL's highlights in place (owner 2026-12-02: "just reduce the highlight levels a bit"): a highlights
+ *  curve. A visible pixel whose luminance (Rec. 709) is above `knee` (0..1) is pulled toward it by `amount` (0 = as
+ *  painted, 1 = flattened to the knee); its three channels scale together so it keeps its hue. Darks, mids and alpha are
+ *  untouched. Run on the bare metal BEFORE any gem is composed, so the gems keep their own sparkle. */
+export function tameHighlights(img, { knee, amount }) {
+  if (!amount) return;
+  const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
-    for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(mean[c] + (d[i + c] - mean[c]) * k)));
+    const L = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    if (L <= knee) continue;
+    const k = (knee + (L - knee) * (1 - amount)) / L;
+    for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * k);
   }
 }

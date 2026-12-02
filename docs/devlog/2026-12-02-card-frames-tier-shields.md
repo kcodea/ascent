@@ -62,10 +62,12 @@ Taunt shield's steep point and six versus seven pips was hard to count at board 
   arch shares `--sh`, so it shrank with it. apples and bloodlust re-fixed by the cover script (y 0.19 -> 0.14).
 - **Spell inner shadow 20% lighter** (owner: "reduce the inner shadow on spells by 20%"): `.spellframe .cinner` at
   `opacity: 0.8`; the oval and shield keep full strength.
-- **Softer metal, same gems** (owner: "the difference between the highlights on the metal is a bit too high", "i dont
-  want it to dull gems"): `minionFrames.json` `metalContrast: 0.85`; the build pulls each frame's BARE metal (ring, arch,
-  shield) toward its own mean colour (`softenMetal`, scripts/frames/lib.mjs) before any gem is composed. Geometry and
-  measured numbers are unchanged.
+- **Tamer metal highlights, same gems** (owner: "the difference between the highlights on the metal is a bit too high",
+  "i dont want it to dull gems", then "instead of reducing contrast ... just reduce the highlight levels a bit"): a
+  highlights curve, `minionFrames.json` `metalHighlights: { knee: 0.6, amount: 0.3 }` (`tameHighlights`,
+  scripts/frames/lib.mjs). The build pulls every metal pixel brighter than 60% luminance 30% of the way back toward 60%,
+  hue kept, on each frame's BARE metal (ring, arch, shield) before any gem is composed; darks and mids are untouched. It
+  replaced a first try that cut the whole metal's contrast. Geometry and measured numbers are unchanged.
 - **Shop row 12px higher** (owner: "can we move the shop row up slightly?"): `shopY` default 52 -> 40px
   (layoutConfig.ts + the styles.css fallback). The opponent's combat board shares that zone, so it moved with it.
 

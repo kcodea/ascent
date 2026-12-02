@@ -46,12 +46,13 @@ export interface SkinFinishConfig {
   sparkleSpeed: number;
 }
 
+/* Owner-tuned 2026-12-02 on 8 Bit Sylus (pasted from the lab's Copy values). */
 export const SF_DEFAULTS: SkinFinishConfig = {
   on: 1,
-  holo: 0.45, holoStyle: 'opal', holoBlend: 'screen', holoArea: 'all', holoMotion: 'both', holoSpeed: 6, holoAngle: 115, holoBand: 1,
-  gloss: 0.35, glossBlend: 'screen', glossCycle: 4.5, glossWidth: 40, edge: 0.6,
-  emboss: 0.5, embossBlend: 'overlay',
-  sparkle: 0.9, sparkleCount: 6, sparkleShape: 'pixel', sparkleSize: 1, sparkleSpeed: 2.6,
+  holo: 0.7, holoStyle: 'gold', holoBlend: 'overlay', holoArea: 'all', holoMotion: 'pointer', holoSpeed: 3.5, holoAngle: 139, holoBand: 0.75,
+  gloss: 0.28, glossBlend: 'overlay', glossCycle: 8, glossWidth: 26, edge: 0.7,
+  emboss: 0.49, embossBlend: 'hard-light',
+  sparkle: 1, sparkleCount: 12, sparkleShape: 'star', sparkleSize: 0.75, sparkleSpeed: 2.5,
 };
 
 /** How many sparkles a card mounts (the count knob shows the first N). */

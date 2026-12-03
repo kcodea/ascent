@@ -4453,6 +4453,14 @@ body.modalup .app { z-index: auto; }
    DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */
 .app:not(.combat) .zone[data-zone='tavern'] .row { z-index: 40; }
 .app:not(.combat) .row.warband { z-index: 1; }
+/* THE WARBAND ROW'S EMPTY BOX PASSES THE POINTER THROUGH in the Shop (owner report 2026-12-02: a spectator hovering the
+   player's runes got no tooltip; R-RUNE-RACK-HOVER-01). The row spans the whole board width, and at z1 its empty
+   box sat over the hero cluster (z0): the rune nodes and the top of the power button took no hover, so no rune tip
+   opened (for the player too). Only the row's own box goes inert. Its children take the pointer as before, through a
+   zero-weight rule, so a child's own `pointer-events` rule still wins. Drag and drop never read the row's pointer
+   events (they hit-test cached rects). */
+.app:not(.combat) .row.warband { pointer-events: none; }
+:where(.app:not(.combat) .row.warband) > * { pointer-events: auto; }
 /* Buying (dragging a shop card over the hand) shows ONLY the .buyzone gradient — no box/tint on the hand row. */
 /* live insertion bar — the exact slot a played / reordered minion will drop into */
 .row.warband { position: relative; }
@@ -4510,9 +4518,11 @@ body.modalup .app { z-index: auto; }
 /* THE SHOP USES THE COMBAT ORDER (owner 2026-12-02: "make sure the medallions are over the hero power and ancient counter
    and all that"): `.app` no longer caps the board at z1 under this bar (z40). The bar sits at z0, after the board art
    in the tree, so it paints over the plain board and still takes the pointer; the warband (z1) and the shop row (z40)
-   clear it; and a hovered power / rune node / open buffs list lifts the whole bar to z41 so its popovers open on top.
+   clear it; and a hovered power / rune node / open buffs list lifts the whole bar to z41 so its popovers open on top. A
+   node lit by `.tt-on` lifts it too: the watched player's hover mirrored on a spectator's screen, or a touch tap
+   (R-RUNE-RACK-HOVER-01). Before, only a real `:hover` lifted it, so a mirrored rune tip opened UNDER the board.
    Combat already worked this way (the ladder at `.app.combat.staged`); combatZOrder.test.ts pins both. */
-.statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen)) { z-index: 41; }
+.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen)) { z-index: 41; }
 /* IN COMBAT THE HERO CLUSTER SITS UNDER THE ARENA (owner report 2026-09-23: "can you fix the z axis of the hero
    power art etc? it is on top of minions and heroes so when they attack they are behind it"). The z40 above is
    the SHOP order: the cluster over the whole `.app` (z1). In combat `.app` dissolves (see the COMBAT Z-ORDER
@@ -4534,7 +4544,7 @@ body.modalup .app { z-index: auto; }
 /* `.staged` (2026-11-18, R-PERF-PHASE-ART-HELD-01): the ladder switches when the combat scene is swapped in under the
    gate, not at the End Turn press. See `.app.combat.staged`. */
 :where(body:has(.app.combat.staged)) .statusbar { z-index: 0; }
-:where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen)) { z-index: 41; }
+:where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen)) { z-index: 41; }
 /* Player name — a small white box above the hero panel; black text (mirrors the opponent name up top). */
 /* Player name — a pill eclipsing the TOP edge of the hero box (mirrors the opponent's `.opp-name` on its frame):
    absolutely centered on the top border, nudged up so it half-overlaps. Cream/gold to read as friendly (the
@@ -4575,7 +4585,7 @@ body.modalup .app { z-index: auto; }
 .questbadges .quest-slot-3 { background-image: url('/rune-slot-3.webp'); transform: translate(calc(2 * (53 + var(--qb-gap, 11)) * var(--u) + var(--qb3-x, 36px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb3-y, 20px) * var(--scale) - var(--_qslot-pad))); }
 /* Each badge is its own stacking context (the `transform` above), so a later sibling's art paints over a
    hovered badge's tooltip. Lift the hovered badge above its siblings (owner report 2026-08-31). */
-.questbadges .questbadge:hover { z-index: 10; }
+.questbadges .questbadge:hover, .questbadges .questbadge.tt-on { z-index: 10; }
 /* Rune sheen — three glossy discs, each an independent overlay over a rune node. Absolutely placed inside the
    (already group-transformed) badge row and driven by the 💠 Rune Sheen tuner's `--rshN-*` vars; width in --u
    with height auto keeps each disc's native aspect; pointer-events off so they never eat a badge hover. */
@@ -4698,7 +4708,7 @@ body.modalup .app { z-index: auto; }
    own z-index (60) is trapped inside `.questbadges`' transform stacking context — so the power icon painted over a
    quest/rune tooltip. While a badge is hovered, lift the whole badge row above the hero power so the tip reads on
    top; drop back at rest so the (low-tuned) power button isn't covered when you're not inspecting a badge. */
-.questbadges:has(.questbadge:hover) { z-index: 62; }
+.questbadges:has(.questbadge:hover, .questbadge.tt-on) { z-index: 62; }
 /* Opponent's active reward trophies — a row of smaller badges under the opponent frame (top-right of screen),
    mirroring the player's completed-quest badges above their own hero panel. */
 .oppbadges { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)); justify-content: flex-end; margin-top: calc(6 * var(--u)); pointer-events: auto; }

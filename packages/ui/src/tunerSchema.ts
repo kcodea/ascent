@@ -80,6 +80,7 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   buffdrawer: '🧪',
   book: '📖',
   refreshbtn: '🔄',
+  shopdeal: '🂠',
   freezebtn: '❄️',
   endturnbtn: '💎',
   heropowerbtn: '💠',

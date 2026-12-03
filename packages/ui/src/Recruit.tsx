@@ -201,8 +201,11 @@ import { RefreshButton } from './RefreshButton';
 import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
 import { SummaryGem } from './SummaryGem';
+import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
+import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
+import { useShopDeal } from './useShopDeal';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
 import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
@@ -1557,6 +1560,11 @@ export function Recruit() {
   const screenId = screenIdOf(run);
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
+  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
+  const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal();
+  // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
+  // before paint rather than let it land on their cards.
+  useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
   // The lobby rail's prop keeps its identity across shop actions (R-PERF-LOBBY-STABLE-01, stableLobby.ts).
   const stableLobby = useStableLobby(run.lobby, run.mode === 'versus');
   const heroArmed = useGame((s) => s.heroArmed);
@@ -4985,6 +4993,8 @@ export function Recruit() {
       if (!uid) return;
       const zone = el.closest('[data-zone]')?.getAttribute('data-zone');
       const source: DragSource = zone === 'warband' ? 'board' : zone === 'hand' ? 'hand' : 'shop';
+      // Pressing a shop card mid-deal snaps the deal to its end, so the card under the pointer is at rest and takeable.
+      if (source === 'shop') finishDeal();
       // Disco Dan: a Setlist card is locked in hand until you reach its shop tier — it can't be dragged out
       // or played (the reducer also refuses the play). Read the LIVE run from the store (not this callback's
       // closed-over `run`, which is only refreshed on [timeUp, inCombat]): so an upgrade unlocks the card the
@@ -9354,7 +9364,8 @@ export function Recruit() {
     if (replay.done && rewatchingRef.current) { rewatchingRef.current = false; setShowLog(true); }
   }, [replay.done, inCombat]);
   const onFreeze = useCallback((): void => dispatch({ type: 'freeze' }), [dispatch]);
-  const onRefresh = useCallback((): void => dispatch({ type: 'roll' }), [dispatch]);
+  // The roll goes through `dealRefresh`: it snapshots the old offers, rolls, and deals the new ones right to left.
+  const onRefresh = useCallback((): void => dealRefresh(() => dispatch({ type: 'roll' })), [dispatch, dealRefresh]);
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {
@@ -9418,7 +9429,10 @@ export function Recruit() {
     >
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
-      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" /></div>
+      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
+        {/* The hand meter rides the board art (its geometry vars live on .boardbg). */}
+        <HandMeter count={(duosHandRun ?? run).hand.length} cap={handCap(duosHandRun ?? run)} />
+      </div>
       {/* COMBAT board layer — a second `.boardbg` painting the combat art. No clip animation of its own any
           more: it snaps in/out while the CURTAIN below fully hides the swap (see the wipe state machine).
           Tree position after `.boardbg` keeps it painting above the shop art, below every zone. */}
@@ -9584,6 +9598,7 @@ export function Recruit() {
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
         spell={run.spell} spellView={spellView}
+        dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>
 
@@ -10119,7 +10134,7 @@ export const selectHandDrag = (s: DragSnapshot) => ({
 const TavernRow = memo(function TavernRow({
   frozen, replay, sbEnemyShown, sbEnemySnap, sbEditMode, onSbEnemyPointerDown, displayShop, heldUids, shopOrder,
   shopViews, refViewsByUid, heroArmed, heroTargetsTavern, heroAimLegal,
-  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView,
+  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, dealOrder, rowRef,
 }: {
   frozen: boolean; replay: ReturnType<typeof useCombatReplay> | null; sbEnemyShown: boolean;
   sbEnemySnap: BoardSnapshot | null; sbEditMode: boolean; onSbEnemyPointerDown: (e: React.PointerEvent) => void;
@@ -10133,6 +10148,10 @@ const TavernRow = memo(function TavernRow({
   mateTripleUids: ReadonlySet<string>;
   onCardPointerDown: (e: ReactPointerEvent) => void; spell: RunState['spell'];
   spellView: CardView | null;
+  /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
+  dealOrder: ReadonlyMap<string, number> | undefined;
+  /** The tavern `.row`, read once per Refresh to copy the outgoing offers. */
+  rowRef: React.RefObject<HTMLDivElement>;
 }) {
   const { dragActive, viewerDrag, dragUid, dragSource, dragTarget, dragCardId, castingSpell, castTargetUid, aimTargetUid, shopGapIndex, collapsedLift } = useDragSlice(selectTavernDrag);
   const draggingShop = dragActive && dragSource === 'shop';
@@ -10166,7 +10185,7 @@ const TavernRow = memo(function TavernRow({
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
       <div className={`zone${frozen ? ' frozen' : ''}`} data-zone="tavern">
-        <div className="row">
+        <div className="row" ref={rowRef}>
           {replay ? (
             <MinionSkins snapshot={foeSkins}>
             {replay.visibleFrame.enemy.map((u) => (
@@ -10235,6 +10254,7 @@ const TavernRow = memo(function TavernRow({
                 contraband={o.contraband}
                 enchanted={o.enchanted}
                 suppressPop={returningFromCombat}
+                dealIndex={dealOrder?.get(o.uid)}
                 onPointerDown={heroArmed ? undefined : onCardPointerDown}
               />
               )}
@@ -10247,6 +10267,7 @@ const TavernRow = memo(function TavernRow({
               dimmed={draggingShop && dragUid === spell.uid}
               card={spellView!}
               dragging={viewerDrag}
+              dealIndex={dealOrder?.get(spell.uid)}
               onPointerDown={heroArmed ? undefined : onCardPointerDown}
             />
           )}

@@ -31,9 +31,9 @@ export const PARTY_MODES: readonly PartyMode[] = [
   // that space is kept for the weekly leaderboard panel).
   { id: 'ranked', label: 'Ranked', desc: '', slots: 1, party: 'solo', ranked: true },
   { id: 'duos', label: 'Ranked Duos', desc: 'You and a teammate against three teams.', slots: 2, party: 'team', ranked: true, versus: true },
-  // UNRANKED (owner 2026-12-02): limited-time modes and Location Trials, no rating on the line. A placeholder until its
-  // queue lands: START stays off and says so.
-  { id: 'unranked', label: 'Unranked', desc: 'No rating on the line. Limited-time modes and Location Trials land here soon.', slots: 1, party: 'solo', ranked: false, options: true },
+  // UNRANKED (owner 2026-12-02, R-UNRANKED-01): Location Trials and limited-time modes, no rank on the line. The side panel
+  // shows the current trial (`UnrankedPanel`); START launches it.
+  { id: 'unranked', label: 'Unranked', desc: 'Location Trials and limited-time modes. No rank on the line.', slots: 1, party: 'solo', ranked: false, options: true },
   { id: 'versus', label: 'Versus 1v1', desc: 'Real-time 1v1 against a friend. Unranked.', slots: 2, party: 'rivals', ranked: false, versus: true, options: true },
   { id: 'group', label: 'Versus Group', desc: 'Three or four players, last one standing. Unranked.', slots: 4, party: 'rivals', ranked: false, versus: true, options: true },
   { id: 'vduos', label: 'Versus Duos', desc: 'Two teams of two, shared hearts. Unranked.', slots: 4, party: 'rivals', ranked: false, versus: true, options: true },

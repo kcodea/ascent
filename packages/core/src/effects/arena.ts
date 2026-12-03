@@ -1585,7 +1585,8 @@ export const ARENA_EFFECTS = {
    *  it: the play, a shop re-fire (Moira, Ryme, Dawnclaw, a hero power), a combat re-fire (Parting Cry, Rune of
    *  Shared Scripture). Grant first, then improve: the triggers pay +3/+3, +6/+6, +9/+9, ... In combat the
    *  adjacent grant is a plain (combat-only) buff but the step is permanent — it carries back at settle (owner
-   *  2026-10-24). Gilded doubles the applied grant, not the step; Rune of Mastery multiplies the step.
+   *  2026-10-24). Gilded doubles the applied grant AND the step (owner 2026-12-02: "Gilded conductor isn't improving the
+   *  improve text ... should be 4/4"); Rune of Mastery multiplies the step.
    *  `summonBonus` is the LEGACY per-copy accrual of the 2026-09-23 design (no longer written): a copy that
    *  accrued one before this change, or an old recorded board, keeps paying it on top. */
   battlecryConductorAdjacent(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1594,7 +1595,7 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    const step = (typeof params.step === 'number' ? params.step : 3) * arena.improveReps();
+    const step = (typeof params.step === 'number' ? params.step : 3) * g * arena.improveReps();
     if (step !== 0) arena.growConductor(step);
   },
 

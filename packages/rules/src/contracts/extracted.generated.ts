@@ -23884,7 +23884,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           "plain": {
             "attack": 2,
             "health": 2,
-            "step": 3
+            "step": 2
           }
         }
       }

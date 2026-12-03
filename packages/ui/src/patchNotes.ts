@@ -59,14 +59,26 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-02',
     changes: [
       {
+        category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
+      },
+      {
+        category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
+        text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
+      },
+      {
         category: 'Balance',
         text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
         details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],
       },
       {
         category: 'Balance',
-        text: 'Conductor now gives adjacent minions +2/+2, down from +3/+3.',
-        details: ['Gilded gives +4/+4. Each Shout still improves all Conductors by +3/+3.'],
+        text: 'Conductor now gives adjacent minions +2/+2 and improves all Conductors by +2/+2, down from +3/+3.',
+        details: ['Gilded Conductor doubles both: +4/+4 to adjacent minions, and all Conductors improve by +4/+4.'],
       },
       {
         category: 'Systems',
@@ -90,11 +102,35 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
-        text: 'Practice now lives in Learn. A new Unranked tab is coming.',
+        text: 'Unranked is open. The first Location Trial is the Summit Trial at The Outskirts.',
+        details: [
+          'The shop goes up to Tier 7, and every hero starts with 10 more Armor.',
+          'Unranked games never change your rank.',
+          'You meet other Unranked players first, then Ranked players.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New: the Aether Cup. A weekly race where every Ranked and Unranked game earns points, and everyone who plays wins Aether.',
+        details: [
+          'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
+          'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',
+          'Prizes go by how high you finish: top 1%, 10%, 25%, 50%, and everyone else. They pay out on their own when the week ends.',
+          'Ties share the higher rank. One game is enough to enter.',
+          'See your week on the Ranked tab. The full standings are on the Leaderboard, under Aether Cup.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn.',
         details: [
           'Practice and all its settings are under Learn, next to the tutorials.',
           'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
         ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, then orange as you near the 10-card limit, and red when your hand is full, and glows brighter as you run out of room.',
       },
       {
         category: 'Systems',

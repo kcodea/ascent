@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { QUEST_FX } from './questFx/questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
 import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
 import { formatStat, statFit } from './formatStat';
@@ -157,6 +157,10 @@ import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
+
+/** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
+ *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
+const HAND_SPELL_IDS: ReadonlySet<string> = new Set(SET3_HAND_SPELLS.map((c) => c.id));
 
 /** The card NAME on the full card: always ONE line, gilded by an SVG filter sized to it. `trackCardName`
  *  (cardNameFilter.ts) fits an over-long name by shrinking its font and hands the matching filter to CSS as
@@ -560,6 +564,7 @@ export const Card = memo(function Card({
   onDragOver,
   onDrop,
   suppressPop,
+  dealIndex,
   noReveal,
   tripleReady,
   mateTriple,
@@ -627,6 +632,9 @@ export const Card = memo(function Card({
   /** Suppress the one-shot mount pop (used when the warband re-mounts on return from combat). Read
    *  once at mount and frozen, so toggling it later can't re-trigger the animation. */
   suppressPop?: boolean;
+  /** Shop REFRESH deal: this card drops in with a `--deal-i` stagger (rightmost = 0). A number suppresses the mount
+   *  pop. Deliberately NOT frozen at mount: Recruit clears it to finish a deal early. */
+  dealIndex?: number;
   /** No hover reveal (the floating full card): a board shown only to look at, where it floated behind the page
    *  (owner 2026-11-06, the party home's game view: "we dont need that at all"). Right-click Inspect still works. */
   noReveal?: boolean;
@@ -782,7 +790,7 @@ export const Card = memo(function Card({
   const compactCards = useGame((s) => s.compactCards);
   const showText = forceFull || (!forceCompact && !compactCards);
   // Decide the mount-pop exactly once, at mount, so a later prop change never restarts the animation.
-  const [popin, setPopin] = useState(() => !suppressPop);
+  const [popin, setPopin] = useState(() => !suppressPop && dealIndex === undefined);
   /* Re-render when this card's art framing is dialled in the tuner. `useSyncExternalStore` rather than a
      store subscription: this module must not pull in Zustand, and the counter never moves in production
      (nothing there can write an override), so a shipped card subscribes to something permanently silent. */
@@ -1030,7 +1038,10 @@ export const Card = memo(function Card({
   // The Whisper LOOK is read off the def, like `universalTribe`, so every surface (hand, Compendium, Scene Builder,
   // cast preview) wears the Whisper plate, not only a hand instance that carries `whisperKey`.
   const whisperLook = !!card.whisperKey || isWhisper;
-  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
+  // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
+  // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
+  const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
+  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
   const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : 'Shop Spell';
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;
@@ -1065,7 +1076,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1076,6 +1087,7 @@ export const Card = memo(function Card({
       data-whisper={card.whisperKey}
       style={{ '--c': `var(--t-${card.tribe})`, '--c2': `var(--t-${card.tribe2 ?? card.tribe})`,
         '--fan-rot': `${fanRot ?? 0}deg`,
+        ...(dealIndex !== undefined ? { '--deal-i': dealIndex } : {}),
         ...(dissipate !== undefined ? { '--wd-delay': `${dissipate}ms` } : {}),
         /* PER-CARD art framing (🖼️ Card Art tuner). Spread inline so it beats the frame family's own
            `--artY`/`--artZoom` on specificity; a card with no override contributes nothing at all here. */

@@ -127,6 +127,9 @@ export interface LobbyRules {
    *  alive at or under `alive`, or round `fromRound` and later. Absent = the solo rule (4 seats alive). A Versus view
    *  carries `{ fromRound: 12 }`, a Ranked Duos view `{ alive: 4 }` (2 teams of 2). Read ONLY through `roundLossCap`. */
   capLift?: import('../lossCap').CapLiftRule;
+  /** Extra starting Armor for EVERY seat that plays a hero, on top of `seatStartingArmor`'s own (an Unranked trial's rift:
+   *  Summit +10, R-UNRANKED-03), so the opponents start exactly as the player does. Absent = 0. */
+  seatBonusArmor?: number;
 }
 
 export interface LobbyEncounter {

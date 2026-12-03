@@ -27,6 +27,9 @@ describe('spell kind: medallion + tribe-line label', () => {
     ['invitationabove', 'spell', 'Shop Spell'],
     ['ruby', 'ruby', 'Ruby'],
     ['gift_allowance', 'gift', 'Gift'],
+    // The card-minted hand spells read as Shop Spells (owner 2026-12-02, R-HANDSPELL-LABEL-01).
+    ['tower_shield', 'spell', 'Shop Spell'],
+    ['clue', 'spell', 'Shop Spell'],
   ])('%s wears the %s medallion and reads "%s" (plated and unplated)', (cardId, med, label) => {
     for (const plated of [true, false]) {
       const el = render(cardId, { plated });

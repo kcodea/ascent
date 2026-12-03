@@ -19216,6 +19216,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-RUNE-RACK-HOVER-01',
+    title: 'The rune nodes and the hero power take the hover in the Shop, and a mirrored rune tip opens on top',
+    statement:
+      'In the Shop, hovering a rune node above the hero portrait opens its tip, for the player and for a spectator. The empty part of the '
+      + 'warband row never takes the pointer over the hero cluster (the rune nodes, the power button); the warband minions still do. '
+      + 'On the watch screen, when the watched player hovers a rune or their hero power, that tip opens on the spectator screen over the '
+      + 'Shop, the warband and the combat units, exactly as a real hover lifts it. The tip text is the player own tip with the current '
+      + 'values (R-RUNE-LIVE-TEXT-01), read off the watched run.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'a spectator mousing over runes for the player not getting proper tooltips' },
+      { kind: 'code', ref: 'fix/spectator-rune-tooltips: styles.css (.app:not(.combat) .row.warband pointer-events, the .statusbar / .questbadges lifts on .tt-on)' },
+    ],
+    example: 'A spectator watches a player with Wild Hunt grown to +8. They hover the rune in the Shop and read "+8 Attack". The player then hovers Baller, and the spectator sees the Baller tip above the shop cards.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (R-HUD-BOARD-OVER-BAR-01), the warband row (z1, board wide) '
+      + 'sat over the hero cluster (z0) and its empty box took the pointer over the rune nodes and the top of the power button, so no '
+      + 'rune tip opened in the Shop. Separately, the mirrored hover (.tt-on, R-SPECTATE-HOVER-01) never lifted the bar the way :hover '
+      + 'does, so a mirrored tip opened under the board. Checked live in an isolated headless Chromium: elementFromPoint on each rune '
+      + 'node returned the warband row before and the rune node after; with a mirrored hover the bar computes z41 and the rack z62.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorRuneTip.test.ts', 'packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
     id: 'R-TIER-BADGE-BOARD-02',
     title: 'A player setting shows the tier medallion on board minions; off by default',
     statement:

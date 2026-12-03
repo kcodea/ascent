@@ -66,6 +66,14 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Rune tooltips open again when you hover your runes in the Shop. This works when you watch someone play, too.',
+        details: [
+          'The empty part of your board no longer blocks the mouse over your runes and hero power.',
+          'When you watch a game and the player hovers a rune, its tooltip now shows on top of the board.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
       },
       {

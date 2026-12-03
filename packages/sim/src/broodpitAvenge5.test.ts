@@ -77,15 +77,25 @@ describe('the exodia is gone (real fights, normal result inside the guard)', () 
     expect(fight(fodder(7), wall, mods).result).toBe('lose');
   });
 
-  // STILL OPEN (reported to the owner 2026-12-03): 6+ Imps per 5 deaths still refills the board forever and draws at the
-  // iteration guard. `it.fails` = these are known loops today; when a fix lands they pass and this goes red, so flip them.
-  it.fails('OPEN: two Broodpits + Fury (8 Imps per 5 deaths) can lose', () => {
-    expect(fight(fodder(7), wall, { runeBroodpit: true, runeFury: true, flagCopies: { runeBroodpit: 2 } }).result).toBe('lose');
+});
+
+// OWNER-ACCEPTED, DOCUMENTATION ONLY (owner ruling 2026-12-03, R-RUNE-BROODPIT-AVENGE5-01): at 6+ Imps per 5 deaths the
+// Imps still refill the board and the fight draws at the iteration guard. Owner: "i dont think any hero can get those
+// combinations of runes anymore, so it's fine". These pin the CURRENT behaviour so the ruling stays visible. Do NOT
+// "fix" these loops without a new owner ruling; if one lands, change the expectations here with it.
+describe('Broodpit loops the owner accepted (2026-12-03): current behaviour, not a target', () => {
+  const draws = (mods: Partial<QuestCombatMods>) => {
+    const r = fight(fodder(7), wall, mods);
+    expect(r.result).toBe('draw');
+    expect(swings(r)).toBe(GUARD);
+  };
+  it('OWNER-ACCEPTED: two Broodpits + Fury (8 Imps per 5 deaths) draws at the guard', () => {
+    draws({ runeBroodpit: true, runeFury: true, flagCopies: { runeBroodpit: 2 } });
   });
-  it.fails('OPEN: one Broodpit + two Furies (6 Imps per 5 deaths) can lose', () => {
-    expect(fight(fodder(7), wall, { runeBroodpit: true, runeFury: true, flagCopies: { runeFury: 2 } }).result).toBe('lose');
+  it('OWNER-ACCEPTED: one Broodpit + two Furies (6 Imps per 5 deaths) draws at the guard', () => {
+    draws({ runeBroodpit: true, runeFury: true, flagCopies: { runeFury: 2 } });
   });
-  it.fails('OPEN: three Broodpits (6 Imps per 5 deaths) can lose', () => {
-    expect(fight(fodder(7), wall, { runeBroodpit: true, flagCopies: { runeBroodpit: 3 } }).result).toBe('lose');
+  it('OWNER-ACCEPTED: three Broodpits (6 Imps per 5 deaths) draws at the guard', () => {
+    draws({ runeBroodpit: true, flagCopies: { runeBroodpit: 3 } });
   });
 });

@@ -19,8 +19,9 @@ owner replaced it: "make it work with duplication and instead make it avenge (5)
 `BROODPIT_AVENGE` in core, read by `simulate` and the badge counter (`runeTally.ts`).
 
 Loop rule of thumb: Imps per window = 2 x Broodpit copies x (1 + Fury copies); it loops when that reaches 5. Fixed: two
-Broodpits, and Broodpit + Fury (both 4 per 5). STILL OPEN, reported to the owner: two Broodpits + Fury (8), one Broodpit
-+ two Furies (6), three Broodpits (6) still draw at the guard. Pinned with `it.fails` in `broodpitAvenge5.test.ts`.
+Broodpits, and Broodpit + Fury (both 4 per 5). Left unfixed: two Broodpits + Fury (8), one Broodpit
++ two Furies (6), three Broodpits (6) still draw at the guard. OWNER-ACCEPTED: "i dont think any hero can get those
+combinations of runes anymore, so it's fine". Pinned as current behaviour (documentation) in `broodpitAvenge5.test.ts`.
 
 Snapshots: a recorded board stores `questMods` (`runeBroodpit: true`, `flagCopies`), never the threshold, so a served
 seat fights at Avenge (5) from this build on (retroactive, as the owner expected). Replay v2 files store the combat

@@ -4000,11 +4000,12 @@ export const RUNES_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the ruling, replacing a first draft that made Broodpit unique)', quote: 'okay let\'s make it work with duplication and instead make it avenge (5) cause that\'ll remove the exodia portion of it right? that\'ll also retroactively fix the snapshot' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (ruling on the remaining 6+ Imps per 5 deaths loops)', quote: 'i dont think any hero can get those combinations of runes anymore, so it\'s fine' },
       { kind: 'card-text', ref: 'rune_broodpit', quote: '**Avenge (5):** summon **2 Imps with Taunt**.' },
       { kind: 'code', ref: 'packages/core/src/types.ts BROODPIT_AVENGE; packages/core/src/combat/simulate.ts runeAvenge(BROODPIT_AVENGE, \'runeBroodpit\'); packages/ui/src/runeTally.ts (the badge counter)' },
     ],
     contentIds: ['rune_broodpit', 'rune_duplication', 'rune_fury'],
-    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. STILL OPEN (reported to the owner): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. Pinned as it.fails in the test.',
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. OWNER-ACCEPTED (ruling 2026-12-03): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. The owner left these unfixed because no hero can reach those rune combinations now. The test pins the current draw as documentation; do not change it without a new ruling.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

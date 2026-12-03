@@ -18850,6 +18850,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-CUP-07',
+    title: 'The Aether Cup launches Thursday 2026-12-03 at 10:00 Eastern; the first week is Thursday to Monday',
+    statement:
+      'Before the launch there is no live Cup: no game counts and the Cup shows when it opens. The first week starts at the '
+      + 'launch (Thursday 10:00 Eastern) and closes with its regular week on Monday 23:59, a short first week. From then on '
+      + 'every week is the regular Tuesday 10:00 to Monday 23:59. The launch is the `opensAt` key of the Cup config, read by '
+      + 'the server clock (aether_cup_week_at) and mirrored in cupWeekAt.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'can we start the cup officially tomorrow morning at 10:00 am eastern?' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at, opensAt); packages/progression/src/aetherCup.ts cupWeekAt' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup-opens-at).',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.test.ts', 'packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-LOSS-CAP-LIFT-01',
     title: 'The loss cap lifts early by mode: a solo lobby at 4 seats alive, Ranked Duos at 2 teams, Versus from round 12',
     statement:

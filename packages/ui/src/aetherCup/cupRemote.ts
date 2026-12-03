@@ -46,7 +46,8 @@ export const useCupStandings = (on = true): CupStandings | null | undefined =>
 
 /** A fixed, plausible week for DEV review: 412 players, you at 14 points. Deterministic. */
 export function sampleCupStandings(now: number): CupStandings {
-  const week = cupWeekAt(now);
+  // The sample always shows a running week (the plain weekly clock, no launch gate), so the review is never empty.
+  const week = cupWeekAt(now, { ...DEFAULT_AETHER_CUP, opensAt: undefined });
   const names = ['Orangez', 'Arivas', 'LEMON', 'Kestrel', 'Mirewood', 'Quillon', 'Brasshand', 'Velka', 'Tamsin', 'Oduya', 'Pellmar', 'Rook', 'Siv', 'Halloran', 'Ysolde', 'Grimby', 'Nadia', 'Corvin', 'Wren', 'Thessaly'];
   const players = 412;
   let s = 7;
@@ -73,7 +74,7 @@ export function sampleCupStandings(now: number): CupStandings {
     week, settled: false, players,
     bands: DEFAULT_AETHER_CUP.bands.map((b) => ({ ...b, cutoff: bandCutoff(b, players) })),
     rows, me,
-    lastWeek: { weekId: cupWeekAt(week.startsAt - 86_400_000).weekId, rank: 22, points: 19, players: 388, bandId: 'top10', aether: 500 },
+    lastWeek: { weekId: cupWeekAt(week.startsAt - 86_400_000, { ...DEFAULT_AETHER_CUP, opensAt: undefined }).weekId, rank: 22, points: 19, players: 388, bandId: 'top10', aether: 500 },
   };
 }
 

@@ -1252,8 +1252,10 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 `packages/progression/src/packEconomy.ts`, `packages/progression/src/packRoll.ts`, `packages/progression/src/packShop.ts`,
 `packages/ui/src/progression/packShop/`.
 
-### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-06)
+### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-07)
 
+- **The launch (R-CUP-07).** The Cup opens **Thursday 2026-12-03 at 10:00 Eastern**. Nothing counts before then. The
+  first week runs Thursday 10:00 to Monday 23:59 (a short week); every week after is the regular Tuesday to Monday.
 - **What counts (R-CUP-01).** Every **Ranked and Unranked lobby game**, Solo and Duos. Versus, Gauntlet, Learn and
   Practice never count. A lobby **1st is 3 points**, **2nd to 4th is 1**, **5th to 8th is 0** (a 1st is 3, not 3 + 1).
   A Duos game scores the placement each player receives from the lobby (the team's 1st to 4th): 1st 3, 2nd to 4th 1.

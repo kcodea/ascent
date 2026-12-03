@@ -36,6 +36,9 @@ export interface AetherCupConfig {
   startDow: number;
   /** The local hour it starts at (0..23). It ends at the midnight that begins the next start day. */
   startHour: number;
+  /** THE LAUNCH (ISO instant). Before it there is no live Cup; the first week starts AT it and closes with its regular
+   *  week (a short first week). Absent = every week is a full week. */
+  opensAt?: string;
   /** Points by solo placement, index 0 = 1st. Length 8. */
   points: readonly number[];
   /** Points by Duos placement (the team's 1st to 4th), index 0 = 1st. Length 4. */
@@ -49,6 +52,7 @@ export const DEFAULT_AETHER_CUP: AetherCupConfig = Object.freeze({
   zone: 'America/New_York',
   startDow: 2,
   startHour: 10,
+  opensAt: '2026-12-03T10:00:00-05:00',
   points: Object.freeze([3, 1, 1, 1, 0, 0, 0, 0]),
   duosPoints: Object.freeze([3, 1, 1, 1]),
   bands: Object.freeze([
@@ -111,17 +115,23 @@ export interface CupWeek {
 
 /** The Cup week at instant `ms`: the one running, or (in the gap after a close) the one that just closed. */
 export function cupWeekAt(ms: number, cfg: AetherCupConfig = DEFAULT_AETHER_CUP): CupWeek {
-  const w = wallOf(ms, cfg.zone);
+  const opens = cfg.opensAt ? wallOf(Date.parse(cfg.opensAt), cfg.zone) : null;
+  const at = wallOf(ms, cfg.zone);
+  const w = opens !== null ? Math.max(at, opens) : at;
   const day0 = Math.floor(w / DAY) * DAY;
   let start = day0 - ((isoDow(w) - cfg.startDow + 7) % 7) * DAY + cfg.startHour * 3_600_000;
   if (start > w) start -= 7 * DAY;
   const startDay = Math.floor(start / DAY) * DAY;
   const end = startDay + 7 * DAY;
+  if (opens !== null && start < opens) start = opens;
+  if (opens !== null && at < opens) {
+    return { weekId: dateId(start), startsAt: instantOf(start, cfg.zone), endsAt: instantOf(end, cfg.zone), nextStartsAt: instantOf(opens, cfg.zone), live: false };
+  }
   return {
     weekId: dateId(start),
     startsAt: instantOf(start, cfg.zone),
     endsAt: instantOf(end, cfg.zone),
-    nextStartsAt: instantOf(start + 7 * DAY, cfg.zone),
+    nextStartsAt: instantOf(end + cfg.startHour * 3_600_000, cfg.zone),
     live: w < end,
   };
 }

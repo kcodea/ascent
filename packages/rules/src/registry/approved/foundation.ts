@@ -19240,6 +19240,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorRuneTip.test.ts', 'packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-RAIL-SCOUT-SHOP-ROW-01',
+    title: 'Every opponent rail seat takes the hover in the Shop, so its scout card opens',
+    statement:
+      'In the Shop, hovering any seat on the docked opponent rail opens the scout card for that seat (after the hover delay, '
+      + 'R-RAIL-SCOUT-DELAY-01), the top seats included. The empty part of the Shop row never takes the pointer over the rail; '
+      + 'the shop cards still do. The rail and the Shop row look and stack exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'nothing pops up on the opponent rail mouseover for some reason' },
+      { kind: 'code', ref: 'fix/rail-opponent-hover: styles.css (.app:not(.combat) .zone[data-zone=tavern] .row pointer-events)' },
+    ],
+    example: 'In round 1 the player hovers the top seat on the rail for a second. The scout card for that opponent opens beside the rail.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (#2978), .app is no longer a stacking context, so the '
+      + 'Shop row (z40, board wide) and the docked rail (z40) stack together and the row comes later in the tree: its empty box sat '
+      + 'over the top three rail seats and swallowed the hover. Checked live in an isolated headless Chromium on the flows build: '
+      + 'elementFromPoint on the top three seats returned the Shop row before and the seat after, and the scout card opened. Pairs '
+      + 'with the warband row rule in R-RUNE-RACK-HOVER-01.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailShopRowHover.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-TIER-BADGE-BOARD-02',
     title: 'A player setting shows the tier medallion on your Shop warband; off by default',
     statement:

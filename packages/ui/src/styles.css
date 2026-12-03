@@ -4448,6 +4448,15 @@ body.modalup .app { z-index: auto; }
 .buyzone.on { opacity: 1; background: linear-gradient(0deg, color-mix(in srgb, var(--acc) 22%, transparent), transparent 82%); }
 .buyzone-tag { font-family: var(--font-ui); font-weight: 800; font-size: calc(20 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--acc); padding: calc(7 * var(--u)) calc(22 * var(--u)); border-radius: calc(12 * var(--u)); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3); }
 .zone[data-zone='tavern'] .row { position: relative; transition: box-shadow 0.12s, background 0.12s; }
+/* THE SHOP ROW'S EMPTY BOX PASSES THE POINTER THROUGH in the Shop (owner report 2026-12-02: "nothing pops up on the
+   opponent rail mouseover"; R-RAIL-SCOUT-SHOP-ROW-01). The row spans the whole board width and, since the Shop took the
+   combat z-order (`.app` no longer a stacking context), its z40 ties the docked rail's z40 and comes later in the tree:
+   its empty box sat over the top rail seats, so hovering them opened no scout card. Only the row's own box goes inert.
+   Its cards take the pointer as before, through a zero-weight rule, so a child's own `pointer-events` rule still wins.
+   Drag, drop and spell aim never read the row's pointer events (they hit-test cards or cached rects). Pairs with the
+   warband row's matching rule (R-RUNE-RACK-HOVER-01). */
+.app:not(.combat) .zone[data-zone='tavern'] .row { pointer-events: none; }
+:where(.app:not(.combat) .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
 /* The shop cards show OVER the Freeze button (owner 2026-12-02: "have cards show over the freeze button not under"):
    the row sits at z 40 and the button at z 39 (both in the same parent). The sell tint (.sellzone, z 40, later in the
    DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */

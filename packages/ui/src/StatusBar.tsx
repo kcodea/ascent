@@ -14,7 +14,7 @@ import { instView } from './instView';
 import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
 import { countedGoldSpent } from '@game/sim';
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
-import { ancientContrabandEvery, ancientCoinNeed } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
+import { ancientContrabandEvery, ancientCoinNeed, ancientSecondHandCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientAvengeCountdown, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
@@ -120,7 +120,7 @@ function heroPowerCenterOf(power: HeroPower, run: RunState, combatEnemyDeaths: n
     default: return null;
   }
 }
-function heroPowerTallyOf(
+export function heroPowerTallyOf(
   power: HeroPower, run: RunState,
   o: { spent: boolean; uses: number; combatEnemyDeaths: number; diceLock: number },
 ): string | null {
@@ -143,7 +143,7 @@ function heroPowerTallyOf(
     case 'epicRuneforge': return run.epicForgeWave != null && run.wave < run.epicForgeWave ? `${run.epicForgeWave - run.wave}t` : null; // Runeguard
     case 'pathfinder': return run.wave < 10 ? `${10 - run.wave}t` : null; // Coran
     case 'dynamiteDig': return `Tier ${run.tier}`; // Jenkins
-    case 'secondHand': return run.wave % 3 === 0 ? 'now' : `${3 - (run.wave % 3)}t`; // Re-Pete
+    case 'secondHand': return ancientSecondHandCountdown(run).badge; // Re-Pete (the engine's cadence: every 2nd turn with the Ancient of Time)
     case 'fourPeat': return `${Math.min(3, run.gorrBuys?.length ?? 0)}/3`; // Gorr
     case 'dice': case 'preparation': return diceLock > 0 ? `${diceLock}t` : null; // Gambler / Aster
     case 'contraband': { const every = ancientContrabandEvery(run); return every <= 1 ? null : `${(run.refreshCount ?? 0) % every}/${every}`; } // Pete (Ancient of Time: every Shop, no count)

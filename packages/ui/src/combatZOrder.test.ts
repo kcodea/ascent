@@ -34,7 +34,7 @@ const lineIndexOf = (needle: string): number => {
 describe('combat z-order ladder: the hero cluster sits under the units, its popovers over them', () => {
   const bar = zOf('.statusbar');
   const barInCombat = zOf(':where(body:has(.app.combat.staged)) .statusbar');
-  const barLifted = zOf(':where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen))');
+  const barLifted = zOf(':where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))');
   const barDuel = zOf('body.duel-attacker-player .statusbar');
   const app = zRaw('.app');
   const appInCombat = zRaw('.app.combat.staged');
@@ -57,8 +57,8 @@ describe('combat z-order ladder: the hero cluster sits under the units, its popo
   it('the shop uses the same order: no app cap, the bar at z0 under the boards, lifted on a popover', () => {
     expect(app).toBe('auto');
     expect(bar).toBe(0);
-    expect(zOf('.statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen))')).toBe(barLifted);
-    expect(lineIndexOf('.statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen))')).toBeGreaterThan(lineIndexOf('.statusbar { position: fixed;'));
+    expect(zOf('.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))')).toBe(barLifted);
+    expect(lineIndexOf('.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))')).toBeGreaterThan(lineIndexOf('.statusbar { position: fixed;'));
     const warband = zOf('.app:not(.combat) .row.warband');
     const shop = zOf(".app:not(.combat) .zone[data-zone='tavern'] .row");
     expect(warband).toBeGreaterThan(bar);

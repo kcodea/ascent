@@ -20,5 +20,9 @@ How it fits together:
   union of its 14 trims, centred on the canvas centre for orbs and plates), so every tier shares a centre and the higher
   tiers' wings grow out of the same box. Output widths are 400 / 600 / 320, about 20 to 25 KB each.
 - `Card.tsx` puts `data-tstyle` on the medallion img; `styles.css` sizes each style by width in card widths
-  (`--tier-orb-w` 0.43, `--tier-plate-w` 0.56, `--tier-pip-w` 0.26). These are first guesses, to tune by eye.
+  (`--tier-orb-w` 0.43, `--tier-plate-w` 0.72, lowered by `--tier-plate-y` 0.035, `--tier-pip-w` 0.26). These are first guesses, to tune by eye.
 - `frames/tier-preview/<style>.webp` is a 16:9 sheet (Tiers 1, 4 and 7, silver over gilded) for the picker thumbnails.
+- Plate follow-up (owner: "too small", "the tier 5 6 and 7 glows are not the right shape to support them", "lower the
+  plates a bit"): width 0.56 -> 0.72, lowered by `--tier-plate-y` (0.035 card widths, via `translate` so the seat's
+  transform still applies), and its Tier 5+ aura is the plate's own box with a wide elliptical glow (per-axis reach
+  `--ta-reach-v` / `--ta-reach-h`); the Tier 7 prism ring breathes instead of spinning on the plate.

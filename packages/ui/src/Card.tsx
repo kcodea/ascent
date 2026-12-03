@@ -531,9 +531,9 @@ export const TIER_MOTES: Record<number, readonly { x: number; d: number; t: numb
   6: [...streamMotes(12, 3.0, 1), ...topMotes(6, 3.0, 1)],
   7: [...streamMotes(16, 2.8, 3), ...topMotes(8, 2.8, 3)],
 };
-const TierAura = memo(function TierAura({ tier, golden }: { tier: number; golden: boolean }) {
+const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number; golden: boolean; tstyle: string }) {
   return (
-    <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} aria-hidden="true">
+    <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} data-tstyle={tstyle} aria-hidden="true">
       <i className="ta-glow" />
       {/* the same glow again, ADDED on top: twice the light (owner 2026-12-02: "amplify the glow effects by 100%") */}
       <i className="ta-boost" />
@@ -1245,7 +1245,7 @@ export const Card = memo(function Card({
             onError={() => { tierArtAvailable = false; setTierArtOk(false); }}
           />
           {/* AFTER the shield: FX that anchor on the first `.tierbadge` must still find the shield. */}
-          {card.tier >= 5 && <TierAura tier={card.tier} golden={!!card.golden} />}
+          {card.tier >= 5 && <TierAura tier={card.tier} golden={!!card.golden} tstyle={tierStyle} />}
         </>
       ) : (
         <span className="tierbadge" data-tier={card.tier}>Tier {card.tier}</span>

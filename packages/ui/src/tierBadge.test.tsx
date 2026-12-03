@@ -46,6 +46,15 @@ describe('the tier medallion style setting', () => {
     expect(localStorage.getItem('ascent.tierBadgeStyle')).toBeNull();
   });
 
+  it('the Tier 5+ aura carries the style, so the plate gets its own wide glow', () => {
+    setTierBadgeStyle('plate');
+    m = mount(<Card card={view({ tier: 6 })} />);
+    expect(badges('.tieraura')[0]!.getAttribute('data-tstyle')).toBe('plate');
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+    expect(css).toContain('.tieraura[data-tstyle="plate"] .ta-glow, .tieraura[data-tstyle="plate"] .ta-boost {\n  inset: calc(var(--ccw) * var(--ta-reach-v)) var(--ta-reach-h);');
+    expect(css).toContain('.card.compact .tierbadge.tieraura[data-tstyle="plate"] {\n  width: calc(var(--ccw) * var(--tier-plate-w, 0.72)); aspect-ratio: 600 / 182;');
+  });
+
   it('a Gilded card wears the gold art of the chosen style', () => {
     setTierBadgeStyle('pip');
     m = mount(<Card card={view({ tier: 6, golden: true })} />);

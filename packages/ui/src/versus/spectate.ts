@@ -20,7 +20,7 @@
  */
 import { create } from 'zustand';
 import { CARD_INDEX } from '@game/content';
-import { chooseOneNeedsChoice, duosMateOf, resetLobbyDrivers, sellValueWithBonus, type RunState, type VersusGroupSeat } from '@game/sim';
+import { chooseOneNeedsChoice, duosMateOf, resetLobbyDrivers, sellValueWithBonus, settleVitals, type RunState, type VersusGroupSeat } from '@game/sim';
 import { presentAction, type ScreenPoint } from '../actionPresenter';
 import { playsAsSpell } from '../instView';
 import { actionSfx, useGame } from '../store';
@@ -41,7 +41,6 @@ import { playArrival, playEntryFlight, playWatchedDragPass } from './passLob';
 import { isDragPass, watchedPasses } from './spectatorPasses';
 import { sfx } from '../sfx';
 import { noteMateFrame, resetDuosMateSignals } from './duosMateSignals';
-import { settledVitals } from '../heroBlast/heroStrikeDamage';
 
 /** The broadcast event a spectator sends when it needs a fresh keyframe (a gap it could not repair from the table). */
 export const SPECTATE_KEY_EVENT = 'spectate_key';
@@ -1276,7 +1275,7 @@ export function spectatorStrikeLanded(): void {
  * frame arrived, and that frame follows the player's clock: their combat speed, their attack style, their idle-time
  * publish. A spectator whose replay ran ahead sat on the old Health for seconds after the blow, then it jumped. (A WIN
  * never waited: the foe's drop is presented locally, `setOppDmgDealt`.) Now the fight this screen has already landed
- * shows the pools the settle will leave (`settledVitals`, read off the fight result it holds) until the settled frame
+ * shows the pools the settle will leave (`settleVitals`, the engine's own function, on the fight result it holds) until the settled frame
  * itself arrives with the same numbers. Health and Armor only: everything else the settle carries still comes with it.
  */
 let landedKey: string | null = null;
@@ -1287,7 +1286,7 @@ function landedView(seat: VersusGroupSeat, view: VersusSpectatorView, fight: unk
   if (memo) return memo;
   const run = view as unknown as RunState;
   const lastCombat = (run.lastCombat ?? fight) as RunState['lastCombat'];
-  const v = typeof run.resolve === 'number' && typeof run.armor === 'number' ? settledVitals({ ...run, lastCombat }) : null;
+  const v = lastCombat && typeof run.resolve === 'number' && typeof run.armor === 'number' ? settleVitals(run, lastCombat) : null;
   const out = v && (v.resolve !== run.resolve || v.armor !== run.armor) ? { ...view, resolve: v.resolve, armor: v.armor } : view;
   landedViews.set(view, out);
   return out;

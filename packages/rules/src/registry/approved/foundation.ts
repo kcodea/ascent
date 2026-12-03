@@ -19477,13 +19477,13 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-03', quote: 'when spectating, when the player loses, the health doesnt update for a few seconds. please fix that.' },
       { kind: 'fix-pr', ref: 'fix/spectator-health-on-loss' },
-      { kind: 'code', ref: 'packages/ui/src/versus/spectate.ts (landedView, spectatorStrikeLanded); packages/ui/src/heroBlast/heroStrikeDamage.ts (settledVitals)' },
+      { kind: 'code', ref: 'packages/ui/src/versus/spectate.ts (landedView, spectatorStrikeLanded); packages/sim/src/settleVitals.ts (settleVitals: the one settle Health/Armor implementation, used by the reducer settleCombat and the watch screen)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-03 (fix/spectator-health-on-loss). Before, the watch screen swallowed the strike\x27s settle and '
       + 'the pill moved only when the player\x27s settled frame arrived, seconds after the blow on a screen whose replay ran '
       + 'ahead of the player\x27s.',
     example: 'A player on 30 Health and 2 Armor loses a fight for 5. On the spectator\x27s screen the hero strike lands and the pill reads 27 with no Armor at once.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHealthOnLoss.test.ts'], lastVerifiedAt: '2026-12-03' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHealthOnLoss.test.ts', 'packages/sim/src/settleVitals.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

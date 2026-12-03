@@ -14,14 +14,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatResult } from '@game/core';
-import { createLobbyRun, playerLossDamage, type RunState } from '@game/sim';
+import { createLobbyRun, playerLossDamage, settleVitals, type RunState } from '@game/sim';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 
 const sp = await import('./spectate');
 const sv = await import('./spectatorView');
 const { useGame } = await import('../store');
-const { settledVitals } = await import('../heroBlast/heroStrikeDamage');
 
 const GAME = 'g-loss';
 const base = createLobbyRun(5151, 'warden');
@@ -32,7 +31,10 @@ function inFight(result: 'lose' | 'win'): RunState {
   return { ...base, phase: 'combat', combatSettled: false, resolve: 30, armor: 2, lastCombat: fight } as RunState;
 }
 /** The player's settle, as their reducer leaves the run (the pools only; that is all this screen is asked about). */
-const settle = (r: RunState): RunState => ({ ...r, ...settledVitals(r), combatSettled: true });
+const settle = (r: RunState): RunState => {
+  const { resolve, armor } = settleVitals(r, r.lastCombat!);
+  return { ...r, resolve, armor, combatSettled: true };
+};
 
 let pub = sv.newPublisher('p1', 100);
 /** A real projected frame off the player's run, over the wire (JSON), as the live publisher sends it. */
@@ -111,11 +113,5 @@ describe('R-SPECTATE-HEALTH-LOSS-01: the watched player\'s Health drops on the s
     expect(useGame.getState().run.resolve).toBe(30);
     expect(useGame.getState().run.armor).toBe(2);
   });
-
-  it('settledVitals mirrors the settle: invulnerable Practice takes nothing; Versus lands the resolver\'s pools', () => {
-    const lose = inFight('lose');
-    expect(settledVitals({ ...lose, mode: 'practice', practiceConfig: undefined })).toEqual({ resolve: 30, armor: 2 });
-    const vs = { ...lose, mode: 'versus', lobby: undefined, lastCombat: { ...lose.lastCombat!, versusVitals: { health: 21, armor: 0 } } } as unknown as RunState;
-    expect(settledVitals(vs)).toEqual({ resolve: 21, armor: 0 });
-  });
 });
+// The settle math itself (every mode) is pinned against the reducer in packages/sim/src/settleVitals.test.ts.

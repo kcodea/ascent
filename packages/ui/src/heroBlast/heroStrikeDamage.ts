@@ -95,37 +95,3 @@ export function heroStrikeKnockout(
   if (!foe || foe.ghost || !foe.seat.alive || foe.seat.invulnerable) return false;
   return Math.max(0, foe.seat.resolve) + Math.max(0, foe.seat.armor) <= dmg;
 }
-
-/**
- * THE PLAYER'S HEALTH AND ARMOR ONCE THE BLOW LANDS, exactly as the reducer's `settleCombat` leaves the run's pools
- * (R-SPECTATE-HEALTH-LOSS-01, owner report 2026-12-03: "when spectating, when the player loses, the health doesnt update
- * for a few seconds"). The watch screen swallows the strike's `settleCombat` dispatch and used to wait for the watched
- * player's own settled frame, which follows THEIR clock, not the replay on this screen. It reads this instead, at its
- * own impact, from the fight result it already has. The same branches as the settle, in the same order:
- *  - outside the lobby family (not Practice / Lobby / Tutorial / Gauntlet / Versus): a loss's `playerDamage`, Armor first;
- *  - VERSUS: the resolver's stamped pools (`versusVitals`), when the result carries them;
- *  - a LOBBY run (not invulnerable Practice): `playerLossDamage` off the run's own pools, Armor first.
- * Pure, presentation only: the settled frame that follows lands on the same numbers.
- */
-export function settledVitals(
-  run: Pick<RunState, 'lobby' | 'mode' | 'lastCombat' | 'resolve' | 'armor' | 'practiceConfig'>,
-): { resolve: number; armor: number } {
-  let resolve = run.resolve;
-  let armor = run.armor;
-  const lc = run.lastCombat;
-  if (!lc) return { resolve, armor };
-  const hit = (dmg: number): void => {
-    if (!(dmg > 0)) return;
-    const fromArmor = Math.min(armor, dmg);
-    armor -= fromArmor;
-    resolve = Math.max(0, resolve - (dmg - fromArmor));
-  };
-  const m = run.mode;
-  if (lc.result === 'lose' && m !== 'practice' && m !== 'lobby' && m !== 'tutorial' && m !== 'gauntlet' && m !== 'versus') hit(lc.playerDamage);
-  if (m === 'versus' && lc.versusVitals) {
-    resolve = Math.max(0, lc.versusVitals.health);
-    armor = Math.max(0, lc.versusVitals.armor);
-  }
-  if (run.lobby && m !== 'versus' && !(m === 'practice' && run.practiceConfig?.health !== 'normal')) hit(playerLossDamage(run.lobby, lc));
-  return { resolve, armor };
-}

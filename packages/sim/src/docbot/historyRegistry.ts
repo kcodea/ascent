@@ -24,6 +24,10 @@ export const RUNE_DIFF_EXCUSED: Readonly<Record<string, { which: 'first' | 'seco
     which: 'second',
     why: 'OWNER RULED 2026-08-27 (q-runedup-oneshot revise): "rune of the ornate clock should do nothing if duplicated, that one is unique" — the forge filter stops offering it once owned; a Duplication copy is a deliberate no-op.',
   },
+  rune_broodpit: {
+    which: 'second',
+    why: 'OWNER RULED 2026-12-03 (R-RUNEDUP-BROODPIT-01): "Please remove this rune from the duplication list so it cannot break the game like this" — two copies made an endless Taunt-Imp loop that could not lose. Ruled unique (RUNE_DUP_UNIQUE): the forge stops offering it once owned; a second copy is a deliberate no-op.',
+  },
 };
 
 /**

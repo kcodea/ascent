@@ -3972,4 +3972,37 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it had no counter anywhere (tallyCoverage exempted it as combat-local).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  // ── Crucible summons exact copies (owner 2026-12-03, Lemon's report) ──
+  {
+    id: 'R-RUNE-CRUCIBLE-EXACT-01',
+    title: 'Crucible: after your last minion dies, summon exact copies of the minions it destroyed',
+    statement: 'Crucible destroys your 3 left-most minions at Start of Combat. When your last minion dies, it summons EXACT copies of them, as they were the moment they were destroyed: current Attack and Health, keywords, buffs and enchantments, Gilded, and every per-instance field (Rubies on the minion, tallies, quest counters, copied or granted Echoes, welded parts). The copies land in the order they were destroyed and are real combat summons (summon grants and watchers apply). A full board drops the ones that do not fit. It fires once per combat; a Twilight pass banks its own three, which return with the first.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by the owner, 2026-12-03 (Lemon)', quote: 'gem carver with this didnt summon the thing with its rubies as stats when it came back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (owner ruling)', quote: 'Make this rune say summon exact copies instead of resummon them. It should summon exact copies of the minions destroyed.' },
+      { kind: 'card-text', ref: 'rune_crucible', quote: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts exactCopyBody (the capture shared with The Reclaimer) + landResummon; the Crucible bank and its wipe check in killOrReborn' },
+    ],
+    contentIds: ['rune_crucible', 'k_gemheart'],
+    example: 'A Gem Carver with +6/+4 from Rubies is destroyed at Start of Combat (its Echo makes a 7/5 Golem). When your last minion dies, an 11/7 Gem Carver copy lands, and when it dies its Golem is 7/5 again.',
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, the bank kept only Attack, Health, keywords and Gilded, so the copy lost its buff ledger (a Gem Carver\'s Golem came back 1/1), its copied Echoes and its tallies, and it returned at full Health.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/crucibleExactCopies.test.ts', 'packages/core/src/combat/twilightRuneSoc.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Broodpit can never be duplicated (owner 2026-12-03, Rooks' report) ──
+  {
+    id: 'R-RUNEDUP-BROODPIT-01',
+    title: 'Broodpit is off the duplication list: a second copy does nothing',
+    statement: 'Broodpit ("Avenge (4): summon 2 Imps with Taunt") is ruled unique, the same as Ornate Clock. A second copy, however it arrives (Rune of Duplication, a second Epic forge buy, a God Mode grant, a recorded seat holding two), does nothing, and the Runeforge never offers it again once you own it. Its Runeforge card shows the "Does not stack" pill while Duplication is held. Two working copies summoned 4 Taunt Imps every 4 friendly deaths, so the Imps\' own deaths refilled the meter and the board never emptied: a fight that could not be lost.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario. Please remove this rune from the duplication list so it cannot break the game like this.' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts RUNE_DUP_UNIQUE; packages/sim/src/reducer.ts applyRuneCopyTo + runeCombatModsFor; packages/sim/src/runeDup.ts forgeFilteredDuplicate' },
+    ],
+    contentIds: ['rune_broodpit', 'rune_duplication'],
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, Broodpit stacked like every combat-flag rune (one extra fire per copy). Not changed by this rule: one Broodpit plus Rune of Fury fires the Avenge twice and reaches the same 4 Imps per 4 deaths (flagged to the owner for a ruling).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitNoDuplicate.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

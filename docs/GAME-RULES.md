@@ -2635,7 +2635,7 @@ card's kicker.
 `requiresDoublePower` only for a hero whose power can double (Empowerment) → the run's PINNED
 set (`sets` absent = every set; a scoped rune only where its mechanics exist) → the **tribe gate**: a rune
 with a `tribes` list is offered only when **any one** of those tribes is among the run's rolled tribes →
-owned runes whose duplicate would only pay the sweetener (or, for the ruled-unique Ornate Clock, nothing)
+owned runes whose duplicate would only pay the sweetener (or, for the ruled-unique Ornate Clock and Broodpit, nothing)
 are never re-offered; stacking runes stay offerable (see *Duplicates* below). Every eligible rune is
 weighted **equally**: no rarity tiers, no pity timer.
 
@@ -2851,8 +2851,8 @@ add +1 repetition per copy; one-shots simply grant again (banked to next turn wh
 impossible); engine runes double their output where a sensible doubling exists. A duplicate that genuinely
 cannot stack pays the universal sweetener — Gold equal to half the rune's printed cost rounded up, plus a
 free refresh — and the Runeforge stops OFFERING owned runes whose duplicate would only pay that sweetener
-(Duplication still reaches them deliberately). Ornate Clock is ruled unique: a duplicate
-does nothing. Classification lives in `packages/sim/src/runeDup.ts`.
+(Duplication still reaches them deliberately). Ornate Clock and Broodpit are ruled unique: a duplicate
+does nothing (Broodpit since 2026-12-03, because two copies made an endless Imp loop that could not lose). Classification lives in `packages/sim/src/runeDup.ts`.
 
 **Twilight repeats RUNE Start-of-Combat effects too** (owner ruling 2026-09-21; it used to repeat only
 your minions' Start-of-Combat effects, so Underdog + Twilight paid ×2 while two Underdog copies paid ×4). Every

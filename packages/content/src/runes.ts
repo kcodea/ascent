@@ -3522,7 +3522,8 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Crucible',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, **resummon** them.',
+    // Owner 2026-12-03 (R-RUNE-CRUCIBLE-EXACT-01): "Make this rune say summon exact copies instead of resummon them."
+    text: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.',
     reward: { kind: 'combatFlag', flag: 'runeCrucible', amount: 3 },
   },
   {
@@ -6042,7 +6043,13 @@ export const RUNE_DUP_SWEETENER: ReadonlySet<string> = new Set([
 
 /** Duplicates that do NOTHING — owner ruled unique ("rune of the ornate clock should do nothing if
  *  duplicated, that one is unique"). The forge filter never re-offers them once owned. */
-export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set(['rune_ornate_clock']);
+export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set([
+  'rune_ornate_clock',
+  // Broodpit (owner 2026-12-03, R-RUNEDUP-BROODPIT-01): "Rooks found another infinite exodia build that cannot
+  // lose. ... Please remove this rune from the duplication list". Two copies summon 4 Taunt Imps every 4
+  // friendly deaths: the Imps' own deaths refill the meter, so the board never empties. A copy does nothing.
+  'rune_broodpit',
+]);
 
 /** True when a second copy of `rune` genuinely stacks (the overwhelming majority since 2026-08-27) — the
  *  Runeforge shows a sweetener/no-stack pill for the exceptions while Rune of Duplication is held, so the

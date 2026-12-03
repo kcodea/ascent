@@ -41,6 +41,7 @@ import { playArrival, playEntryFlight, playWatchedDragPass } from './passLob';
 import { isDragPass, watchedPasses } from './spectatorPasses';
 import { sfx } from '../sfx';
 import { noteMateFrame, resetDuosMateSignals } from './duosMateSignals';
+import { settledVitals } from '../heroBlast/heroStrikeDamage';
 
 /** The broadcast event a spectator sends when it needs a fresh keyframe (a gap it could not repair from the table). */
 export const SPECTATE_KEY_EVENT = 'spectate_key';
@@ -1070,9 +1071,10 @@ function render(): void {
     pin.released = true;
     if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
   }
-  const view = pinnedView(seat, latest);
-  const round = rounds[view.wave];
+  const pinned = pinnedView(seat, latest);
+  const round = rounds[pinned.wave];
   const fight = roundResultFor(round, seat) ?? undefined;
+  const view = landedView(seat, pinned, fight);
   // Same view, same fight: the same run object (a re-render with nothing new does nothing).
   const run = last && last.view === view && last.fight === fight && last.seat === seat ? last.run : spectatorRunOf(view, seat, matchId, round);
   if (run && run !== last?.run && !run.lobby && io) {
@@ -1260,7 +1262,35 @@ export function spectatorStrikeLanded(): void {
     window.setTimeout(() => { fightShown = key; maybeEndWatch(); }, AFTER_IMPACT_MS);
   }
   if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
-  if (pin && !pin.released) { pin.released = true; schedule(); }
+  if (pin && !pin.released) pin.released = true;
+  // The blow lands HERE, on this screen's impact, whenever the player's settled frame arrives (R-SPECTATE-HEALTH-LOSS-01).
+  const run = useGame.getState().run;
+  if (run.phase === 'combat') landedKey = `${matchId}|${useSpectate.getState().seat}|${run.wave}`;
+  schedule();
+}
+
+/**
+ * THE HEALTH DROPS ON THIS SCREEN'S BLOW (R-SPECTATE-HEALTH-LOSS-01, owner report 2026-12-03: "when spectating, when the
+ * player loses, the health doesnt update for a few seconds"). The watched player's Health and Armor drop on their own
+ * strike's impact (`settleCombat`). This screen swallows that dispatch, so its pill only moved when the player's SETTLED
+ * frame arrived, and that frame follows the player's clock: their combat speed, their attack style, their idle-time
+ * publish. A spectator whose replay ran ahead sat on the old Health for seconds after the blow, then it jumped. (A WIN
+ * never waited: the foe's drop is presented locally, `setOppDmgDealt`.) Now the fight this screen has already landed
+ * shows the pools the settle will leave (`settledVitals`, read off the fight result it holds) until the settled frame
+ * itself arrives with the same numbers. Health and Armor only: everything else the settle carries still comes with it.
+ */
+let landedKey: string | null = null;
+let landedViews = new WeakMap<VersusSpectatorView, VersusSpectatorView>();
+function landedView(seat: VersusGroupSeat, view: VersusSpectatorView, fight: unknown): VersusSpectatorView {
+  if (view.phase !== 'combat' || view.combatSettled || landedKey !== `${matchId}|${seat}|${view.wave}`) return view;
+  const memo = landedViews.get(view);
+  if (memo) return memo;
+  const run = view as unknown as RunState;
+  const lastCombat = (run.lastCombat ?? fight) as RunState['lastCombat'];
+  const v = typeof run.resolve === 'number' && typeof run.armor === 'number' ? settledVitals({ ...run, lastCombat }) : null;
+  const out = v && (v.resolve !== run.resolve || v.armor !== run.armor) ? { ...view, resolve: v.resolve, armor: v.armor } : view;
+  landedViews.set(view, out);
+  return out;
 }
 function onReplayDone(done: boolean): void {
   // A finished match waits for its last fight (and the strike after it) before the end gate (R-SPECTATE-END-01).
@@ -1337,6 +1367,8 @@ export function watchSeat(seat: VersusGroupSeat): void {
     const other = rx[seat].view;
     if (other && other.phase === 'combat') pin = { key: `${matchId}|${seat}|${other.wave}`, view: { ...other, combatSettled: false }, released: pin.released, late: pin.late };
   }
+  // A blow already landed in this fight has landed for the other side of it too (R-SPECTATE-HEALTH-LOSS-01).
+  if (same && run.phase === 'combat' && landedKey === `${matchId}|${from}|${run.wave}`) landedKey = `${matchId}|${seat}|${run.wave}`;
   useGame.setState({ inspect: null });
   clearQueue();
   resetCursor();
@@ -1397,6 +1429,8 @@ export function stopSpectating(restoreOnly = false): void {
   if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
   pin = null;
   striking = false;
+  landedKey = null;
+  landedViews = new WeakMap();
   lateEntry = true;
   fightBeat = null;
   resumeAt = null;

@@ -19462,4 +19462,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann rests the pointer on Rayse\x27s seat: the card is up in about a tenth of a second. She drags a minion past the rail and brushes Rayse\x27s seat: no card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-SPECTATE-HEALTH-LOSS-01',
+    title: 'On the watch screen a lost fight drops the watched player\x27s Health and Armor on the blow, without waiting for their client',
+    statement:
+      'When the watched player loses a fight, their Health and Armor on the watch screen drop on the impact of the hero strike '
+      + 'shown on that screen, the same beat as on the player\x27s own screen (R-SPECTATE-STRIKE-01), to the pools the settle '
+      + 'leaves (Armor first, the same loss damage the settle reads). It never waits for the player\x27s own settled frame, which '
+      + 'follows their combat speed, attack style and publish timing. When that frame arrives it shows the same numbers, so '
+      + 'nothing jumps. A win leaves the watched player\x27s pools alone (the foe\x27s drop is shown on the same beat). '
+      + 'Nothing extra is sent: the drop is read off the fight result the watch screen already holds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-03', quote: 'when spectating, when the player loses, the health doesnt update for a few seconds. please fix that.' },
+      { kind: 'fix-pr', ref: 'fix/spectator-health-on-loss' },
+      { kind: 'code', ref: 'packages/ui/src/versus/spectate.ts (landedView, spectatorStrikeLanded); packages/ui/src/heroBlast/heroStrikeDamage.ts (settledVitals)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-03 (fix/spectator-health-on-loss). Before, the watch screen swallowed the strike\x27s settle and '
+      + 'the pill moved only when the player\x27s settled frame arrived, seconds after the blow on a screen whose replay ran '
+      + 'ahead of the player\x27s.',
+    example: 'A player on 30 Health and 2 Armor loses a fight for 5. On the spectator\x27s screen the hero strike lands and the pill reads 27 with no Armor at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHealthOnLoss.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

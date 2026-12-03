@@ -14692,6 +14692,9 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
   box-shadow: 0 0 0.75em -0.12em var(--lk-glow, rgba(255, 74, 74, 0.5)), inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 74, 74, 0.38), inset 0 1px 0 2px rgba(255, 255, 255, 0.06);
 }
 .titlebadge.tb-look > span { position: relative; z-index: 1; }
+/* A gradient-painted title's text is transparent, so an inherited text-shadow (a leaderboard row's name shadow) shows
+   THROUGH the letters as a dark smear. The badge never inherits one (R-TITLE-NO-INHERITED-SHADOW-01). */
+.titlebadge .tb-text { text-shadow: none; }
 .titlebadge.tb-look .tb-text { background: var(--lk-text); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
 .titlebadge.tb-look .tb-seal { flex: none; display: inline-flex; font-size: 0.6em; line-height: 1; margin-left: 0.05em; color: #ff5a5a; text-shadow: 0 0 0.45em rgba(255, 50, 50, 0.85); }

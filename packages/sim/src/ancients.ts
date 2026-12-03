@@ -1827,7 +1827,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     time: {
       // "second hand triggers every 2 turns instead"
       offerText: 'Second Hand triggers every **2** turns instead.',
-      powerText: 'At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: turn **{shNext}**.',
+      powerText: 'At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: {shNext}.',
       effects: [{ do: 'secondHandEvery', turns: 2 }],
     },
     bonds: {
@@ -3852,7 +3852,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   const rd = effectOf(state, 'buysDiscoverLocked');
   text = text.replace('{rBuysLeft}', String(rd ? Math.max(1, rd.every) - ((a?.repeteBuys?.length ?? 0) % Math.max(1, rd.every)) : 0))
     .replace('{rBondsA}', String(live(state)?.repeteBondsGain?.attack ?? 0)).replace('{rBondsH}', String(live(state)?.repeteBondsGain?.health ?? 0))
-    .replace('{shNext}', String(ancientSecondHandNextTurn(state)));
+    .replace('{shNext}', ancientSecondHandNextText(state));
   // GORR: Death's countdown (live through a fight), Fortune / Genesis "this turn" state, War's Pummel progress (live
   // through a fight), Time's buys this turn, Bonds' live +X/+X (printed twice) and countdown.
   const gp = effectOf(state, 'pummelCopyWarband');
@@ -5297,10 +5297,31 @@ export function ancientSecondHandEvery(state: RunState): number {
   return e ? Math.max(1, e.turns) : 3;
 }
 
-/** RE-PETE × TIME: the next turn Second Hand triggers on (this turn when it is due now). */
-export function ancientSecondHandNextTurn(state: RunState): number {
+/** Does Second Hand fire at the End of THIS turn (`state.wave`)? The reducer's End-of-Turn tail reads exactly this. */
+export function ancientSecondHandDue(state: RunState): boolean {
+  return state.wave % ancientSecondHandEvery(state) === 0;
+}
+
+/**
+ * THE ONE Second Hand countdown (R-ANCREPETE-07). Every surface reads it: the portrait badge ("now" / "Nt"), the Time
+ * tooltip's "Next: ...", and the armed glow. In the Shop the turn's End of Turn is still ahead, so a due turn is "now".
+ * Once the turn has ended (the fight, its replay, the end screen; `wave` only advances when you leave the fight) this
+ * turn's trigger is spent, so the count runs from the next turn.
+ */
+export function ancientSecondHandCountdown(state: RunState): { every: number; nextTurn: number; turnsLeft: number; dueThisTurn: boolean; badge: string } {
   const every = ancientSecondHandEvery(state);
-  return Math.ceil(Math.max(1, state.wave) / every) * every;
+  const wave = Math.max(1, state.wave);
+  const from = state.phase === 'recruit' ? wave : wave + 1;
+  const nextTurn = Math.ceil(from / every) * every;
+  const turnsLeft = nextTurn - wave;
+  const dueThisTurn = turnsLeft === 0;
+  return { every, nextTurn, turnsLeft, dueThisTurn, badge: dueThisTurn ? 'now' : `${turnsLeft}t` };
+}
+
+/** RE-PETE × TIME: the tooltip's "Next: ..." off the same countdown as the badge ("this turn" exactly when it reads "now"). */
+function ancientSecondHandNextText(state: RunState): string {
+  const c = ancientSecondHandCountdown(state);
+  return c.dueThisTurn ? 'end of **this** turn' : `turn **${c.nextTurn}**`;
 }
 
 /** What Second Hand copies: the left-most HAND card (a spell included). Empty = nothing to copy. */

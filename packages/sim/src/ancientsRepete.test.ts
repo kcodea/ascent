@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import type { CombatEvent } from '@game/core';
 import {
-  ANCIENT_IDS, ancientCombatMods, ancientOfferText, createRun, enableAncients, heroPowerText, reduce,
+  ANCIENT_IDS, ancientCombatMods, ancientOfferText, ancientSecondHandCountdown, createRun, enableAncients, handCap, heroPowerArmed, heroPowerText, reduce,
   type AncientId, type BoardCard, type BoardSnapshot, type RunState, type ShopCard,
 } from './index';
 
@@ -175,12 +175,96 @@ describe('Re-Pete × GENESIS: "Copied minions are now exact copies"', () => {
 describe('Re-Pete × TIME: "second hand triggers every 2 turns instead"', () => {
   it('fires at the end of turns 2 and 4 (not 3); the power prints the next trigger turn', () => {
     const s2 = picked('time', { wave: 2, hand: [card('h', N(0))] });
-    expect(heroPowerText(s2)).toBe('At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: turn **2**.');
+    expect(heroPowerText(s2)).toBe('At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: end of **this** turn.');
     expect(fightNow(s2).hand.length).toBe(2);
     const s3 = picked('time', { wave: 3, hand: [card('h', N(0))] });
     expect(heroPowerText(s3)).toContain('Next: turn **4**.');
     expect(fightNow(s3).hand.length).toBe(1);
     expect(fightNow(picked('time', { wave: 4, hand: [card('h', N(0))] })).hand.length).toBe(2);
+  });
+
+  // Owner report 2026-12-02: the badge read "now" while the tooltip said "Next: turn 10", and "2t" on a due turn. The
+  // badge was hard-coded to every 3rd turn. One countdown now feeds the badge, the tooltip, the glow and the reducer.
+  it('turns 1 to 12, real reducer: fires on the End of every even turn, and the badge, tooltip and glow agree every turn (R-ANCREPETE-07)', () => {
+    let s = picked('time', { wave: 1, hand: [card('h', N(0), { attack: 9 })] });
+    const fired: number[] = [];
+    for (let turn = 1; turn <= 12; turn++) {
+      expect(s.wave).toBe(turn);
+      expect(s.phase).toBe('recruit');
+      const c = ancientSecondHandCountdown(s);
+      const even = turn % 2 === 0;
+      expect(c.badge, `turn ${turn} Shop badge`).toBe(even ? 'now' : '1t');
+      expect(c.nextTurn, `turn ${turn} next`).toBe(even ? turn : turn + 1);
+      expect(heroPowerText(s), `turn ${turn} tooltip`).toContain(even ? 'Next: end of **this** turn.' : `Next: turn **${turn + 1}**.`);
+      expect(heroPowerArmed(s), `turn ${turn} glow`).toBe(even);
+      // Keep one plain card in hand so every fire is visible, and room to grow.
+      // (The turn-6 Runeforge offer would block the fight, and an empty board loses every fight: neither is what Second Hand reads.)
+      s = { ...s, hand: [card('h', N(0), { attack: 9 })], runeforgeOffer: undefined, discover: undefined, resolve: 30, armor: 30 };
+      s = fightNow(s);
+      if (s.hand.length > 1) fired.push(turn);
+      if (even) {
+        expect(s.hand.map((x) => x.cardId), `turn ${turn} copy`).toEqual([N(0), N(0)]);
+        expect(s.hand[1]!.attack, 'a plain copy').toBe(CARD_INDEX[N(0)]!.attack);
+      }
+      // The fight and its replay: this turn's trigger is spent, so the count runs to the next even turn.
+      expect(s.phase).toBe('combat');
+      const after = ancientSecondHandCountdown(s);
+      expect(after.badge, `turn ${turn} combat badge`).toBe(even ? '2t' : '1t');
+      expect(after.nextTurn).toBe(even ? turn + 2 : turn + 1);
+      expect(heroPowerText(s)).toContain(`Next: turn **${after.nextTurn}**.`);
+      expect(heroPowerArmed(s), `turn ${turn} combat glow`).toBe(false);
+      s = reduce(s, { type: 'resolveCombat' });
+    }
+    expect(fired).toEqual([2, 4, 6, 8, 10, 12]);
+  });
+
+  it('an empty hand copies nothing, and a full hand gets no copy (no overflow)', () => {
+    expect(fightNow(picked('time', { wave: 2, hand: [] })).hand).toEqual([]);
+    const full = Array.from({ length: handCap(base()) }, (_, i) => card(`h${i}`, N(i)));
+    const s = fightNow(picked('time', { wave: 2, hand: full }));
+    expect(s.hand.length).toBe(full.length);
+  });
+
+  it('without Ancients the same countdown runs every 3rd turn (the native badge is unchanged)', () => {
+    const at = (wave: number, phase: RunState['phase'] = 'recruit') => ancientSecondHandCountdown(base({ wave, phase })).badge;
+    expect([1, 2, 3, 4, 5, 6].map((w) => at(w))).toEqual(['2t', '1t', 'now', '2t', '1t', 'now']);
+    expect(at(3, 'combat')).toBe('3t');
+  });
+});
+
+// Owner report 2026-12-02: "chronos didnt trigger the extra hero power proc here - please fix that". Second Hand is an
+// End of Turn effect, so Chronos repeats it like every other one (R-ANCREPETE-08).
+describe('Re-Pete × Chronos: Second Hand repeats with your End of Turn effects', () => {
+  const chronos = (uid: string, golden = false) => card(uid, 'chronos', { golden, health: 99 });
+  const copiesAt = (board: BoardCard[], wave = 2, id: 'time' | null = 'time'): number => {
+    const start = id ? picked(id, { wave, hand: [card('h', N(0), { attack: 9 })], board }) : base({ wave, hand: [card('h', N(0), { attack: 9 })], board });
+    const s = fightNow(start);
+    const copies = s.hand.slice(1);
+    for (const c of copies) {
+      expect(c.cardId).toBe(N(0));
+      expect(c.attack, 'every copy is plain').toBe(CARD_INDEX[N(0)]!.attack);
+    }
+    return copies.length;
+  };
+  it('Chronos gives 2 copies, Gilded Chronos 3, two Chronos still 2 (best one counts)', () => {
+    expect(copiesAt([])).toBe(1);
+    expect(copiesAt([chronos('c')])).toBe(2);
+    expect(copiesAt([chronos('c', true)])).toBe(3);
+    expect(copiesAt([chronos('c1'), chronos('c2')])).toBe(2);
+    expect(copiesAt([chronos('c1'), chronos('c2', true)])).toBe(3);
+  });
+  it('Chronos adds nothing on a turn Second Hand does not fire, and works without Ancients too', () => {
+    expect(copiesAt([chronos('c')], 3)).toBe(0);
+    expect(copiesAt([chronos('c')], 3, null)).toBe(2);
+    expect(copiesAt([chronos('c')], 2, null)).toBe(0);
+  });
+  it('the countdown is unchanged by Chronos: "now" on the due turn, "2t" once it has fired', () => {
+    const s = picked('time', { wave: 2, hand: [card('h', N(0))], board: [chronos('c')] });
+    expect(ancientSecondHandCountdown(s).badge).toBe('now');
+    expect(heroPowerArmed(s)).toBe(true);
+    const after = fightNow(s);
+    expect(ancientSecondHandCountdown(after).badge).toBe('2t');
+    expect(heroPowerText(after)).toContain('Next: turn **4**.');
   });
 });
 

@@ -151,7 +151,8 @@ describe('the featured counts (owner 2026-11-28, when the Featured deals lost th
       }
     }
     expect(onShelf).toBeGreaterThan(0);
-    expect(offShelf).toBeGreaterThan(0);
+    // the off-shelf case was the Announcer Pack, which the shop no longer offers (R-PROG-PACK-26): every deal now has a shelf twin
+    expect(offShelf).toBe(0);
   });
 });
 

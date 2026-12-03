@@ -43,6 +43,8 @@ const PACKS = read('2026-12-01-packs.sql');
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 /** Roll version 4 (the minion-skin cap, R-PROG-PACK-22): runs right after it. */
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
+/** No Announcer pack on the shelves (R-PROG-PACK-26): runs right after it. */
+const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -180,6 +182,7 @@ beforeAll(async () => {
   await db.exec(PACKS);
   await db.exec(PER_ITEM);
   await db.exec(SKIN_CAP);
+  await db.exec(NO_ANNOUNCER);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -640,6 +643,18 @@ describe('claim_pack_reward', () => {
 });
 
 describe('open_pack', () => {
+  it('no Announcer pack is offered, but one already in a hand still opens to an Announcer (R-PROG-PACK-26)', async () => {
+    expect(crate.some((c) => c.category === 'announcer'), 'the catalog has Announcers to leave out').toBe(true);
+    const shelf = (await one<{ o: PackOffer[] }>("select public.progression_pack_shelf('2026-12-02T18', (select economy from public.pack_config where id = 1)) as o")).o;
+    expect(shelf.map((o) => o.look.id)).not.toContain('category-announcer');
+    expect(shelf.map((o) => o.look.id)).toContain('category-title');
+    const u = await newUser();
+    const [p] = await hand(u, [cat('announcer')]);
+    const a = await open(u, p!);
+    expect(a.status).toBe('opened');
+    expect(a.cards.some((c) => crate.find((x) => x.id === c.rewardId)?.category === 'announcer')).toBe(true);
+  });
+
   it('rolls from the pack row, grants the new cards, and a second open answers the same cards without paying again', async () => {
     const u = await newUser({ aether: 10 });
     const [p] = await hand(u, [rar('legendary')]);
@@ -812,6 +827,7 @@ describe('grants', () => {
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
     await db.exec(SKIN_CAP);
+    await db.exec(NO_ANNOUNCER);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);

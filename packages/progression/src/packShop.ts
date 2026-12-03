@@ -168,11 +168,19 @@ const CATEGORY_PACK_NAMES: Partial<Record<string, string>> = { hero_attack: 'Att
  * THE CATEGORY PACKS' SHELF ORDER (owner 2026-11-28: "the order left to right should be emote pack, minion pack, attack animatoin pack, card plate pack, hero pack, portrait frame pack, and emote pack" (Title, unnamed there, takes the last place)); a category not named here follows in COSMETIC_CATEGORIES order.
  */
 export const CATEGORY_PACK_ORDER: readonly CosmeticCategory[] = ['emote', 'minion_skin', 'hero_attack', 'card_plate', 'hero_skin', 'portrait_frame', 'title'];
-const CATEGORIES_IN_SHELF_ORDER: readonly CosmeticCategory[] = [...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))];
+/**
+ * THE CATEGORIES WITH NO PACK OF THEIR OWN (owner 2026-12-02: "please remove the announcer pack from being an option. i saw
+ * it in the featured shop rotation andit should not be there"; R-PROG-PACK-26). No Category pack is offered for them, so
+ * none stands on a shelf or comes up as a featured deal. Their items still drop from Rarity packs, and a pack of the kind
+ * already in a player's hand still opens. The SQL twin is `c_shelf_categories` in `progression_pack_shelf`.
+ */
+export const NO_PACK_CATEGORIES: readonly CosmeticCategory[] = ['announcer'];
+const CATEGORIES_IN_SHELF_ORDER: readonly CosmeticCategory[] = [...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))]
+  .filter((c) => !NO_PACK_CATEGORIES.includes(c));
 
 /**
  * THE SHELVES of a shop window, in shelf order: the Rarity Packs (common to ancient, shelf 'rarity'), then a pack per
- * Category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES (shelf 'category', the Category Packs tab), then a
+ * Category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES except NO_PACK_CATEGORIES (shelf 'category', the Category Packs tab), then a
  * pack per style in STYLE_PACK_IDS order (shelf 'themed', the Themed Packs tab; owner 2026-11-28: "i want to create
  * another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack,
  * Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live"). A pack is offered only when it can be opened

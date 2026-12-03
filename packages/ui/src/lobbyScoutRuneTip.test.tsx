@@ -48,7 +48,7 @@ describe('rail scout card: rune tips', () => {
     ui = mount(<LobbyPanel lobby={run.lobby!} />);
     const mine = ui.container.querySelector('.lobbyseat.you')!;
     fire(mine, 'mouseover');
-    wait(1000); // the open delay (R-RAIL-SCOUT-DELAY-01)
+    wait(1000); // past the open delay (R-RAIL-SCOUT-DELAY-01/02)
     expect(card()).not.toBeNull();
 
     // Moving from the seat onto its card keeps it up (R-RAIL-SCOUT-DELAY-01: only leaving the rail, the card and the strip

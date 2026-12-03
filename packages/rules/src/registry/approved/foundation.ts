@@ -14512,10 +14512,10 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RAIL-SCOUT-DELAY-01',
-    title: 'The game board comes first: a lobby rail seat opens its hover card only after a held 1 second hover (or a click); then the rail is warm until the pointer leaves it',
+    title: 'The game board comes first: a lobby rail seat opens its hover card only after a held hover (or a click); then the rail is warm until the pointer leaves it',
     statement:
       "Passing the pointer over the lobby rail never pops a seat's hover card: the card opens only after the pointer has stayed "
-      + 'on that one seat for 1 second, and leaving the seat before then opens nothing (sweeping down the rail opens nothing). '
+      + 'on that one seat for the hover intent (80 ms since 2026-12-03, R-RAIL-SCOUT-DELAY-02; it was 1 second), and leaving the seat before then opens nothing (sweeping down the rail opens nothing). '
       + "A click opens it at once (an opponent's card pins, as before; your own seat's card opens). Once a hover card is up "
       + "the rail is warm: moving onto another seat opens that seat's card at once. The pointer leaving the rail, the card and the "
       + 'strip between the card and its seat closes the card at once (no grace), and the rail is cold again. Every mode with the rail.',
@@ -14532,8 +14532,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is measured once per open card (the rail as the box around its seats, the card, the strip), never per move; the scenario pins the timing and the '
       + 'seat/card hand-offs, not the strip geometry (jsdom has no layout). The Duos teammate\'s seat '
       + 'keeps its click for watching their board; its card opens on the held hover or a right-click pin.',
-    example: "Dragging a minion past the rail's edge brushes Rayse's seat for half a second: no card. Resting on Rayse for a second opens their card; clicking Rayse opens it straight away.",
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-11-02' },
+    example: "Dragging a minion past the rail's edge brushes Rayse's seat for half a second: no card. Resting on Rayse a moment opens their card; clicking Rayse opens it straight away.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-RAIL-HERO-SHORTNAME-01',
@@ -19436,5 +19436,30 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'style while the board seat ignores it, that every style ships all 14 files plus its preview, and that both menus '
       + 'carry the picker. Not pinned: each style\x27s on-card size, which is tuned by eye (styles.css --tier-*-w).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RAIL-SCOUT-DELAY-02',
+    title: 'A lobby rail seat\x27s hover card shows almost at once: the held hover is an 80 ms intent, and a drag that brushes the rail opens nothing',
+    statement:
+      'Resting the pointer on a lobby rail seat shows its hover card within about a tenth of a second, the first time as fast as every '
+      + 'later time. The card waits only for a short hover intent (80 ms on the seat), so a pointer passing straight over a seat opens '
+      + 'nothing. A drag that brushes a seat (a mouse button held) opens nothing however long it rests there, so the board still comes '
+      + 'first. Everything else in R-RAIL-SCOUT-DELAY-01 stands: a click opens the card at once, the rail is warm seat to seat while a card '
+      + 'is up, and leaving the rail, the card and the strip between them closes it at once. Every mode with the rail.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report via the coordinator, 2026-12-03', quote: 'mousing over a lobby opponent takes like 1.5s before it shows the first time, please fix' },
+      { kind: 'code', ref: 'packages/ui/src/LobbyPanel.tsx (SCOUT_OPEN_DELAY_MS = 80; openScout arms nothing while e.buttons is not 0)' },
+      { kind: 'fix-pr', ref: 'PR fix/scout-first-hover (2026-12-03)' },
+    ],
+    currentBehaviour:
+      'Fixed 2026-12-03 (fix/scout-first-hover). Measured on the production build in headless Chromium, pointer reaching the seat to the '
+      + 'card\x27s first frame: before, about 1020 to 1030 ms on every cold hover (the 1 s open timer from R-RAIL-SCOUT-DELAY-01; the card itself '
+      + 'mounts in about 12 ms and paints about 15 ms later, its four images already decoded) and about 30 ms seat to seat once warm. After, '
+      + 'about 100 ms cold, the same 30 ms warm. Cold felt slow only on the first hover because every later one in a sweep was warm. No '
+      + 'chunk, image decode, fetch or heavy render sat on the path.',
+    example: 'Ann rests the pointer on Rayse\x27s seat: the card is up in about a tenth of a second. She drags a minion past the rail and brushes Rayse\x27s seat: no card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
 ];

@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
       { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
       {
         category: 'Systems',

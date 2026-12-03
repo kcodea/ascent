@@ -139,6 +139,11 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'New landing dust: when a minion lands on the board, dust now billows out from under it, swirls over its neighbours and fades away.',
+        details: ['The dust stays off the landing card itself, so its art and stats stay readable.', 'A hard hit that throws a card back down kicks up the same dust, more of it for a bigger hit.'],
+      },
+      {
+        category: 'Systems',
         text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
       },
       {

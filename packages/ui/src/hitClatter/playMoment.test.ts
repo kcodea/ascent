@@ -59,6 +59,16 @@ describe('playMomentClatter', () => {
     expect(defs()).toEqual(['landing-dust', 'landing-dust']);
     for (const fn of [pixiFx.flashBloom, row.animate, onShake]) expect(fn).not.toHaveBeenCalled();
   });
+  it('the dust sizes to the card (it keeps clear of the card face); a heavier hit kicks up more of it', () => {
+    const big = { u: 'a', offsetWidth: 444 } as unknown as Element;
+    run({ ...plan('medium'), aftershock: [] }, { findEl: (u) => (u === 'a' ? big : els[u] ?? null) });
+    slapOf(0)(0.8, 0);
+    expect(vi.mocked(playDef).mock.calls[0]![2]).toMatchObject({ scale: 2 * 1.05, intensity: 0.9 });
+    vi.mocked(playDef).mockClear();
+    run({ ...plan('massive'), aftershock: [] }, { findEl: (u) => (u === 'a' ? big : els[u] ?? null) });
+    slapOf(play.mock.calls.length - 2)(0.8, 0);
+    expect(vi.mocked(playDef).mock.calls.find((c) => c[0] === 'landing-dust')![2]).toMatchObject({ scale: 2 * 1.05, intensity: 1.5 });
+  });
   it('large: a flash, stone chips, the board kicked along the blow, a thump then a crash', () => {
     run(plan('large'));
     expect(pixiFx.flashBloom).toHaveBeenCalledTimes(1);

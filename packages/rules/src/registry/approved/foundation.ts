@@ -19333,4 +19333,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Packs opened from then on record roll version 5.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-PRESENT-LANDING-DUST-01',
+    title: 'The landing dust puffs out the moment a minion lands, where it comes to rest',
+    statement:
+      'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
+      + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
+      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-02 (landing-dust rework)', quote: 'how can i have it puff out much quicker? it feels so delayed' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (puffOnBoard, restingCenterOf); packages/ui/src/fx/defs/landing-dust.json' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
+      + 'measured the card rect, and the def\x27s puffs were born at a third of their size.',
+    example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

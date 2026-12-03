@@ -3453,6 +3453,21 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto; max-width: none;
   z-index: 7;
 }
+/* TIER MEDALLION STYLES (owner 2026-12-03, R-TIER-BADGE-STYLE-01): the player's Settings pick swaps the art
+   (`tierBadgeStyle.ts`). Each style's 14 files share one canvas per style, centred on the medallion, so the seat above
+   centres them all the same way; only the box size differs. Tune each with its `--tier-*-w` (in card widths).
+   ORB: the Tier 1 orb body is 56% of its canvas (the Tier 5-7 wings fill the rest), so 0.43 makes the bare orb about the
+   numbered shield's width. PLATE: wide and short, laid across the frame's top band. PIP: the numbered shield's size. */
+.card.compact img.tierbadge.tiershield[data-tstyle="orb"] { width: calc(var(--ccw) * var(--tier-orb-w, 0.43)); aspect-ratio: 400 / 395; }
+.card.compact img.tierbadge.tiershield[data-tstyle="plate"] { width: calc(var(--ccw) * var(--tier-plate-w, 0.76)); aspect-ratio: 600 / 182; }
+/* lowered onto the frame's top band (owner 2026-12-03: "can you lower the plates a bit too"). `translate` composes with the
+   seat's `transform`, so every frame family's nudge still applies; the plate's aura below moves with it. */
+.card.compact .tierbadge[data-tstyle="plate"] { translate: 0 calc(var(--ccw) * var(--tier-plate-y, 0.07)); }
+/* the Gold cost coin always sits OVER the tier medallion (owner 2026-12-03: "make sure the gold cost is over the badges"):
+   the wide plate reaches the coin's corner. Above the shield (z 7) and its aura (z 6); when frozen both are z 10 and
+   the coin comes later in the card, so it still wins. */
+.card .cost { z-index: 8; }
+.card.compact img.tierbadge.tiershield[data-tstyle="pip"] { width: calc(var(--ccw) * var(--tier-pip-w, 0.26)); aspect-ratio: 320 / 360; }
 /* TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
    at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors)
    at tier 7". Modelled on the pack opening: the rip SPILL (an exp falloff of the pack colour around a white-hot core),
@@ -3547,6 +3562,27 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   76% { opacity: calc(var(--ta-mo) * 0.85); }
   100% { opacity: 0; }
 }
+/* THE PLATE'S AURA (owner 2026-12-03: "the tier 5 6 and 7 glows are not the right shape to support them"): the box is
+   the plate's own box, and the glow is a WIDE ellipse hugging it. Each axis gets its own reach, chosen so the plate
+   covers about the same share of the glow's radius (~55%) as the shield does, so the visible band is as even around
+   the plate as it is around the shield. Tier 7's prismatic ring does not spin here (a spinning ellipse would swing);
+   it breathes on opacity instead. Same rule as the shield: static gradients, only opacity / transform move. */
+.card.compact .tierbadge.tieraura[data-tstyle="plate"] {
+  width: calc(var(--ccw) * var(--tier-plate-w, 0.76)); aspect-ratio: 600 / 182;
+  --ta-reach-v: -0.07; --ta-reach-h: -22%;
+}
+.card.compact .tierbadge.tieraura[data-tstyle="plate"][data-tier="6"] { --ta-reach-v: -0.085; --ta-reach-h: -26%; }
+.card.compact .tierbadge.tieraura[data-tstyle="plate"][data-tier="7"] { --ta-reach-v: -0.1; --ta-reach-h: -32%; }
+.tieraura[data-tstyle="plate"] .ta-glow, .tieraura[data-tstyle="plate"] .ta-boost {
+  inset: calc(var(--ccw) * var(--ta-reach-v)) var(--ta-reach-h);
+}
+.tieraura[data-tstyle="plate"] .ta-prism {
+  inset: calc(var(--ccw) * (var(--ta-reach-v) - 0.02)) calc(var(--ta-reach-h) - 6%);
+  animation: tieraura-breathe var(--ta-breath) ease-in-out infinite; will-change: opacity;
+}
+/* motes leave from the plate's top edge rather than the shield's lower half */
+.tieraura[data-tstyle="plate"] .ta-mote { top: 20%; }
+.tieraura[data-tstyle="plate"] .ta-mote.up { top: 0%; }
 @media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-boost, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
 /* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
    when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an

@@ -51,6 +51,8 @@ import { COSMETIC_TOGGLE_ROWS, setCosmeticShown, showAllCosmetics, useCosmeticVi
 import { hoverSoundsOn, setHoverSoundsOn } from '../../audio/hoverSounds';
 import { setFpsCounterOn, useFpsCounterOn } from '../../FpsCounter';
 import { setBoardTierBadgesOn, useBoardTierBadgesOn } from '../../boardTierBadges';
+import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from '../../tierBadgeStyle';
+import { publicArt } from '../../phoneArt';
 import { KeybindsTab } from './PhSettingsKeybinds';
 import { InfoRow, Row, Section } from './phSettingsParts';
 import './phSettings.css';
@@ -202,6 +204,7 @@ function VideoTab() {
   const [backdrop, setBackdropPick] = useState<BackdropId>(getBackdrop);
   const fpsOn = useFpsCounterOn();
   const boardTiersOn = useBoardTierBadgesOn();
+  const tierStyle = useTierBadgeStyle();
   return (
     <>
       <Section title="Board">
@@ -209,6 +212,10 @@ function VideoTab() {
           previewSide="left" previewSize={520} /* left of the list, twice the size (owner 2026-11-06) */ value={backdrop}
           options={BACKDROP_IDS.map((id) => ({ value: id, label: BACKDROPS[id].label, thumb: backdropThumbUrl(id), preview: backdropThumbUrl(id) }))}
           onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }} />
+        {/* R-TIER-BADGE-STYLE-01 (owner 2026-12-03): which art draws the tier medallion. Saved on this device. */}
+        <SelectRow label="Tier medallions" note="How a card shows its tier. Saved on this device." thumbAspect="16 / 9" value={tierStyle}
+          options={TIER_BADGE_STYLES.map((st) => ({ value: st, label: TIER_BADGE_STYLE_LABELS[st], thumb: publicArt(tierBadgePreviewFile(st)), preview: publicArt(tierBadgePreviewFile(st)) }))}
+          onChange={(st) => { if (st !== tierStyle) { setTierBadgeStyle(st); sfx.pulse(); } }} />
         {/* R-TIER-BADGE-BOARD-02 (owner 2026-12-02). Off by default. Saved on this device. */}
         <ToggleRow label="Board tier medallions" note={'Shows each minion\x27s tier medallion on your warband in the Shop too. Off shows it only on Shop and hand cards.'}
           on={boardTiersOn} onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }} />

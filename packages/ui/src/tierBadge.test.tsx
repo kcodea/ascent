@@ -11,6 +11,8 @@ import { act } from 'react';
 import { mount, type Mounted } from './renderedText.mount';
 import { Card, type CardView } from './Card';
 import { boardTierBadgesOn, setBoardTierBadgesOn } from './boardTierBadges';
+import { TIER_BADGE_STYLES, setTierBadgeStyle, tierBadgeStyle } from './tierBadgeStyle';
+import { existsSync } from 'node:fs';
 
 const view = (over: Partial<CardView> = {}): CardView => ({
   name: 'Test', cardId: 'ce3_seer', tribe: 'neutral', attack: 2, health: 2, keywords: [], text: '', tier: 3, baseAttack: 2, baseHealth: 2, ...over,
@@ -19,6 +21,67 @@ const view = (over: Partial<CardView> = {}): CardView => ({
 let m: Mounted | null = null;
 afterEach(() => { m?.unmount(); m = null; });
 const badges = (sel: string): Element[] => [...m!.container.querySelectorAll(sel)];
+
+// R-TIER-BADGE-STYLE-01 (owner 2026-12-03): "we are going to create medallion options for players to select from in the
+// settings menu": the numbered shields (default), orbs, horizontal plates and pip shields.
+describe('the tier medallion style setting', () => {
+  afterEach(() => { setTierBadgeStyle('shield'); });
+
+  it('defaults to the numbered shield and switches every card live, saved on this device', () => {
+    localStorage.removeItem('ascent.tierBadgeStyle');
+    expect(tierBadgeStyle()).toBe('shield');
+    m = mount(<Card card={view({ tier: 4 })} />);
+    const src = (): string => badges('img.tiershield')[0]!.getAttribute('src')!;
+    expect(src()).toContain('frames/tier/silver-4.webp');
+    act(() => { setTierBadgeStyle('orb'); });
+    expect(src()).toContain('frames/tier-orb/silver-4.webp');
+    expect(badges('img.tiershield')[0]!.getAttribute('data-tstyle')).toBe('orb');
+    expect(localStorage.getItem('ascent.tierBadgeStyle')).toBe('orb');
+    act(() => { setTierBadgeStyle('plate'); });
+    expect(src()).toContain('frames/tier-plate/silver-4.webp');
+    act(() => { setTierBadgeStyle('pip'); });
+    expect(src()).toContain('frames/tier-pip/silver-4.webp');
+    act(() => { setTierBadgeStyle('shield'); });
+    expect(src()).toContain('frames/tier/silver-4.webp');
+    expect(localStorage.getItem('ascent.tierBadgeStyle')).toBeNull();
+  });
+
+  it('a Gilded card wears the gold art of the chosen style', () => {
+    setTierBadgeStyle('pip');
+    m = mount(<Card card={view({ tier: 6, golden: true })} />);
+    expect(badges('img.tiershield')[0]!.getAttribute('src')).toContain('frames/tier-pip/gilded-6.webp');
+  });
+
+  it('the Shop warband medallion follows the style too, and the board seat ignores it', () => {
+    setTierBadgeStyle('orb');
+    setBoardTierBadgesOn(true);
+    try {
+      m = mount(<Card card={view()} onBoard shopWarband />);
+      expect(badges('img.tiershield')[0]!.getAttribute('src')).toContain('frames/tier-orb/silver-3.webp');
+      m.unmount(); m = mount(<Card card={view()} onBoard />);
+      expect(badges('img.tierbadge')).toHaveLength(0);
+      expect(badges('span.tierseat')).toHaveLength(1);
+    } finally { setBoardTierBadgesOn(false); }
+  });
+
+  it('every style ships silver and gilded art for Tiers 1 to 7, plus its settings preview', () => {
+    const pub = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/public/frames');
+    const dirOf = { shield: 'tier', orb: 'tier-orb', plate: 'tier-plate', pip: 'tier-pip' } as const;
+    for (const st of TIER_BADGE_STYLES) {
+      for (const metal of ['silver', 'gilded']) for (let t = 1; t <= 7; t++) expect(existsSync(join(pub, dirOf[st], `${metal}-${t}.webp`))).toBe(true);
+      expect(existsSync(join(pub, 'tier-preview', `${st}.webp`))).toBe(true);
+    }
+  });
+
+  it('the picker is in both settings menus', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const f of ['EscMenu.tsx', 'partyHome/pages/PhSettings.tsx']) {
+      const text = readFileSync(join(here, f), 'utf8');
+      expect(text).toContain('TIER_BADGE_STYLES.map(');
+      expect(text).toContain('setTierBadgeStyle(st)');
+    }
+  });
+});
 
 describe('the tier badge', () => {
   it('shows one shield for the tier', () => {
@@ -147,3 +210,4 @@ describe('the tier badge', () => {
     expect(badges('span.tierbadge')[0]!.textContent).toBe('Tier 3');
   });
 });
+

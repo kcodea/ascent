@@ -19387,4 +19387,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-TIER-BADGE-STYLE-01',
+    title: 'A player setting picks the tier medallion art: numbered shield (default), orb, plate or pip shield',
+    statement:
+      'Settings has a "Tier medallions" picker (the main Settings and the in-game menu), saved on the device. It chooses which '
+      + 'art draws a card\x27s tier medallion: the numbered shield (the default), the orb, the horizontal plate or the pip '
+      + 'shield. Every style has silver art and gilded art for Tiers 1 to 7, and a Gilded card wears the gilded art. The '
+      + 'pick applies everywhere the medallion shows (the Shop, the hand, and the Shop warband when Board tier medallions is '
+      + 'on), at once, with no reload. It changes only the art: where a medallion shows, the board seat and the Tier 5+ aura '
+      + 'stay as they are.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'we are going to create medallion options for players to select from in the settings menu' },
+      { kind: 'code', ref: 'feat/tier-medallion-styles (2026-12-03): packages/ui/src/tierBadgeStyle.ts, minionFrame.ts tierBadgeFile(tier, golden, style), Card.tsx data-tstyle, styles.css per-style sizes, EscMenu.tsx, partyHome/pages/PhSettings.tsx, apps/web/public/frames/tier-orb|tier-plate|tier-pip|tier-preview' },
+    ],
+    example: 'A player picks Orb. Every Shop card\x27s medallion becomes an orb holding one glowing pip per tier, winged from Tier 5; a Gilded Tier 6 shows the gold winged orb.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-03 (feat/tier-medallion-styles), not yet shipped. tierBadge.test.tsx pins the default, '
+      + 'the live switch through all four styles and back, the saved value, the gilded art, the Shop warband following the '
+      + 'style while the board seat ignores it, that every style ships all 14 files plus its preview, and that both menus '
+      + 'carry the picker. Not pinned: each style\x27s on-card size, which is tuned by eye (styles.css --tier-*-w).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

@@ -3453,6 +3453,14 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto; max-width: none;
   z-index: 7;
 }
+/* TIER MEDALLION STYLES (owner 2026-12-03, R-TIER-BADGE-STYLE-01): the player's Settings pick swaps the art
+   (`tierBadgeStyle.ts`). Each style's 14 files share one canvas per style, centred on the medallion, so the seat above
+   centres them all the same way; only the box size differs. Tune each with its `--tier-*-w` (in card widths).
+   ORB: the Tier 1 orb body is 56% of its canvas (the Tier 5-7 wings fill the rest), so 0.43 makes the bare orb about the
+   numbered shield's width. PLATE: wide and short, laid across the frame's top band. PIP: the numbered shield's size. */
+.card.compact img.tierbadge.tiershield[data-tstyle="orb"] { width: calc(var(--ccw) * var(--tier-orb-w, 0.43)); aspect-ratio: 400 / 395; }
+.card.compact img.tierbadge.tiershield[data-tstyle="plate"] { width: calc(var(--ccw) * var(--tier-plate-w, 0.56)); aspect-ratio: 600 / 182; }
+.card.compact img.tierbadge.tiershield[data-tstyle="pip"] { width: calc(var(--ccw) * var(--tier-pip-w, 0.26)); aspect-ratio: 320 / 360; }
 /* TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
    at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors)
    at tier 7". Modelled on the pack opening: the rip SPILL (an exp falloff of the pack colour around a white-hot core),

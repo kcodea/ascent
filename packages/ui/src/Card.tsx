@@ -30,6 +30,7 @@ import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
 import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
 import { useBoardTierBadgesOn } from './boardTierBadges';
+import { useTierBadgeStyle } from './tierBadgeStyle';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -694,6 +695,7 @@ export const Card = memo(function Card({
   autoRoll?: boolean;
 }) {
   const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
+  const tierStyle = useTierBadgeStyle(); // Settings: which medallion art draws the tier (R-TIER-BADGE-STYLE-01)
   // How many whole Cards rendered this second (perf HUD). `unit renders` counts the combat wrapper only, and a render
   // that starts inside the card (a hold, a keyword wait) never showed there. One branch when the monitor is off.
   perfMonitor.count('card renders');
@@ -1235,7 +1237,8 @@ export const Card = memo(function Card({
           <FadeImg
             className="tierbadge tiershield"
             data-tier={card.tier}
-            src={publicArt(tierBadgeFile(card.tier, !!card.golden))}
+            data-tstyle={tierStyle}
+            src={publicArt(tierBadgeFile(card.tier, !!card.golden, tierStyle))}
             alt=""
             aria-hidden="true"
             draggable={false}

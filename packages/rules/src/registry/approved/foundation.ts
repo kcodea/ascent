@@ -19197,4 +19197,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-CURSOR-URL-01',
+    title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
+    statement:
+      'Any cursor image the game swaps in while running (the Reactive Cursor\x27s tribe pointers, and any later cursor '
+      + 'skin) must load in every build players run: the desktop app, the web build and itch, not only the dev server. '
+      + 'Because every cursor rule reads the image through a shared setting, the image address is written as a full '
+      + 'address worked out from the page, never a relative one, which the browser would read from the stylesheet\x27s '
+      + 'folder instead.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-02', quote: 'i tried turning on the reactive cursor in ascent and it didnt work. worked in dev but not shipped verison of ascent' },
+      { kind: 'fix-pr', ref: 'fix/reactive-cursor-prod-url: packages/ui/src/reactiveCursor/reactiveCursor.ts (absoluteCursorBase, applyTribeCursor)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/reactive-cursor-prod-url). Before it the build base `./` produced `url(\x27./cursors/tribes/<tribe>.png\x27)`, which Chromium resolved against `assets/index-*.css` (a 404), so the shipped game kept the gauntlet while dev (base `/`) worked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

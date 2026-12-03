@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-02',
     changes: [
+      { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
       {
         category: 'Systems',
         text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',

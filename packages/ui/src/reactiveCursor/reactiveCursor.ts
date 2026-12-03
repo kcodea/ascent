@@ -88,9 +88,24 @@ export function tribeCursorValue(tribe: Tribe, base = '/'): string | null {
   return `image-set(url('${tribeCursorPath(tribe, 1, base)}') 1x, url('${tribeCursorPath(tribe, 2, base)}') 2x) ${hot[0]} ${hot[1]}`;
 }
 
+/**
+ * The image base as an ABSOLUTE URL (R-CURSOR-URL-01). The production build's base is `./`, and a relative `url()` that
+ * reaches a rule through a custom property resolves against the STYLESHEET using it (`assets/index-*.css`), not the
+ * page: `./cursors/…` became `assets/cursors/…`, a 404, so the shipped game kept the gauntlet while dev (base `/`)
+ * worked. Resolving against the document first makes the value mean the same thing wherever it is read.
+ */
+export function absoluteCursorBase(base: string, docBase: string): string {
+  return new URL(base, docBase).href;
+}
+
 /** Paint the cursor of `tribe` (null or no art: back to the gauntlet, the CSS defaults). */
-export function applyTribeCursor(tribe: Tribe | null, root: HTMLElement = document.documentElement, base = import.meta.env.BASE_URL ?? '/'): void {
-  const value = tribe === null ? null : tribeCursorValue(tribe, base);
+export function applyTribeCursor(
+  tribe: Tribe | null,
+  root: HTMLElement = document.documentElement,
+  base = import.meta.env.BASE_URL ?? '/',
+  docBase: string = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
+): void {
+  const value = tribe === null ? null : tribeCursorValue(tribe, absoluteCursorBase(base, docBase));
   for (const state of CURSOR_STATES) {
     if (value) root.style.setProperty(cursorVar(state), value);
     else root.style.removeProperty(cursorVar(state));

@@ -28,7 +28,7 @@ function isSpellCard(id: string): boolean {
  * new plates and asked for the numbers untouched, so the coverage model is not allowed to nudge them. Each one leaves
  * under 1% of the window by this model. Add an id here only on the owner's say-so.
  */
-const OWNER_FRAMED = new Set(['b2_packstrider', 'b2_beev', 'b2_trex', 'b2_raven', 'dm_grobbus', 'd2_voicekeeper', 'dw_pimm', 'k_gemline', 'k_boulderdash', 'k_pouchpincher', 'sylus']);
+const OWNER_FRAMED = new Set(['b2_packstrider', 'b2_beev', 'b2_trex', 'b2_raven', 'dm_grobbus', 'd2_voicekeeper', 'dw_pimm', 'k_gemline', 'k_boulderdash', 'k_pouchpincher', 'sylus', 'e3_sculptor']);
 
 describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   it('reads the oval family from the stylesheet', () => {

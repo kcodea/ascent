@@ -963,4 +963,20 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: "Built 2026-11-29 and 2026-11-30 (Cascades, not live). The text counter was removed 2026-11-30. Known gap: the tally draws only on the Shop board and on a tracking combat body, so a copy that carries progress off the board (a Gilded copy made by a triple, which goes to hand with the highest progress of its three) shows its count nowhere until it is played.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx", "packages/ui/src/cascadesBeastsText.test.ts", "packages/ui/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
+  {
+    id: 'R-TITLE-NO-INHERITED-SHADOW-01',
+    title: 'A title badge never inherits a text-shadow from the line it sits on',
+    statement:
+      'A player title reads the same on every surface. Its text never picks up a text-shadow from the surrounding name '
+      + '(the leaderboard rows give names one), because a gradient-painted title draws transparent letters and an inherited '
+      + 'shadow shows through them as a dark smear.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'can you fix the titles here for the leaderboard? they are messed up for non podiums' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.titlebadge .tb-text { text-shadow: none })' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/leaderboard-title-shadow). Before, styled titles in leaderboard rows 4 and down read dark and muddy.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titleNoInheritedShadow.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
+      },
+      {
+        category: 'Systems',
         text: 'Ranked games only face opponents recorded in Ranked games.',
       },
       {

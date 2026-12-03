@@ -198,4 +198,23 @@ export const ACTIONS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (2026-10-31). Before this one line (playLine) set both the react point and the release-to-play point, so lowering it for an earlier react shrank the cancel area and caused misplays. The right-click cancel is wired in the drag session handler and is not pinned by an automated test (PARTIAL).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-10-31' },
   },
+  {
+    id: 'R-HAND-REORDER-MINION-01',
+    title: 'A minion dragged within the hand reorders it, exactly like a spell',
+    statement:
+      'Dragging a hand card sideways and letting go inside the hand moves it to the slot the hand opened, for a minion '
+      + 'just as for a spell. A minion reorders once it is released at or below its own reorder line: the top edge of the '
+      + 'hand, never above the commit line and never below the react line. Dragging a minion up past the commit line '
+      + 'still plays it, and a minion let go between the commit line and the hand still springs back to its own slot '
+      + '(R-PLAYLINE-01). The reorder line is separate from the react line on purpose: the eager react line can sit below '
+      + 'the hand cards, and the warband keeps making room as early as it was tuned to.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (hand reorder bug)', quote: 'rearranging minions in hand isnt working. spells do but minions dont. please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/dragDecision.ts minionReorderLine / handReleaseKind / handDragLines().minionReorder; packages/ui/src/Recruit.tsx minionReorderFloorRef + applyDrop' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-03). Before, a minion reordered only below the react line. On the shipped layout the hand overlaps the warband, so the owner-tuned playLine of -4 put that line about 50 px below the hand card centres, and every sideways minion drag in the hand sprang back home (broken since R-PLAYLINE-01 on 2026-10-31).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

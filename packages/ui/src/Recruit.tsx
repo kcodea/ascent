@@ -90,7 +90,7 @@ import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from '
 import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
-import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
 import { RuneforgeDialog } from './runeforgeEntrance/RuneforgeDialog';
@@ -4404,6 +4404,9 @@ export function Recruit() {
   // A hand MINION's COMMIT line (R-PLAYLINE-01): the warband makes room at `playFloorRef`, but a release only
   // PLAYS the card above this (higher) line; between the two it goes back to hand. From the `playCommitLine` knob.
   const commitFloorRef = useSwapRef(Infinity, swapped);
+  // Where a hand MINION reorders the hand (R-HAND-REORDER-MINION-01): the hand's own top edge, clamped between the
+  // commit and react lines (`handDragLines().minionReorder`). Measured once per drag with the other lines.
+  const minionReorderFloorRef = useSwapRef(Infinity, swapped);
   /** `castAimRef` mirrors the move flush's `castingSpell` / `castTargetUid` so the same flush can keep the
    *  spell aim line exact every frame. `defId` picks the aim EFFECT for this cast: a Ruby dragged from hand plays
    *  `ruby-target`; everything else leaves it undefined so `setAimLine` uses its default (`spell-target`).
@@ -5117,6 +5120,7 @@ export function Recruit() {
     playFloorRef.current = lines.react;
     commitFloorRef.current = lines.commit;
     spellFloorRef.current = lines.spell;
+    minionReorderFloorRef.current = lines.minionReorder;
     // For a spell drag (targeting a friendly minion / any offer), cache the candidate card rects up front:
     // the board/shop don't shift during a spell drag, so targeting hit-tests these instead of elementFromPoint.
     const measureCards = (sel: string): { uid: string; r: DOMRect }[] =>
@@ -5215,6 +5219,7 @@ export function Recruit() {
     const decOf = (d0: DragState | null, x: number, y: number, z: Zone | null, magSlide = dragStore.get().magSlide): DragDecision =>
       deriveDragDecision({
         drag: d0, x, y, overZone: z, magSlide, playFloor: playFloorRef.current, spellFloor: spellFloorRef.current, commitFloor: commitFloorRef.current,
+        minionReorderFloor: minionReorderFloorRef.current,
         collapseY: toScreen(getDragFeel().collapseY) /* owner-tuned layout px vs a screen-px lift (stage.ts) */, boardMax: CONFIG.boardMax, board: run.board, spellUid: run.spell?.uid, geo: gateGeo,
         asksChoiceFirst: asksFirst, aimsStarform: !!d0 && aimsStarform, castRefuses,
       });
@@ -9243,13 +9248,17 @@ export function Recruit() {
     // Flip is captured here EXCLUDING the dragged card, so it just appears in its new slot — no replay of the
     // drag. A drop on its own slot is a no-op (it settles back in place). Spells use their own LOWER line, so
     // they only reorder when dropped down near the hand — lifted a little clear of it already arms the cast.
-    // A hand MINION released past the react line but short of the commit line (R-PLAYLINE-01) goes back to its
-    // OWN slot: the player changed their mind, so it must not reorder the hand or play. The green glow was off.
-    if (d.source === 'hand' && !d.view.spell && !d.view.ruby && y < playFloorRef.current
-      && !handMinionCommits(y, playFloorRef.current, commitFloorRef.current)) {
+    // A MINION reorders below its own line, the hand's top edge (R-HAND-REORDER-MINION-01): the eager react line
+    // sits below the hand cards on the default layout, so gating on it alone sent every sideways move back home.
+    // A hand MINION released short of the commit line (R-PLAYLINE-01) but above the hand goes back to its OWN
+    // slot: the player changed their mind, so it must not reorder the hand or play. The blue glow was off.
+    const handRelease = d.source === 'hand'
+      ? handReleaseKind(y, !!(d.view.spell || d.view.ruby), { play: playFloorRef.current, commit: commitFloorRef.current, spell: spellFloorRef.current, minionReorder: minionReorderFloorRef.current })
+      : null;
+    if (handRelease === 'home') {
       return false; // the snap-back springs it home, like any refused drop
     }
-    if (d.source === 'hand' && y >= (d.view.spell || d.view.ruby ? spellFloorRef.current : playFloorRef.current)) {
+    if (handRelease === 'reorder') {
       const from = run.hand.findIndex((c) => c.uid === d.uid);
       const to = prevHandGapRef.current >= 0 ? prevHandGapRef.current : handIndexAt(cx, d.uid);
       if (from >= 0 && from !== to) {

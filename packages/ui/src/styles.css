@@ -1609,13 +1609,13 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
 .app.lobby .etbwrap.ready .etb-tip, .app.lobby .etbwrap:not(:disabled).tt-on .etb-tip { transform: translateX(calc(-50% + var(--etb-tip-x, 108px) - 100 * var(--u-base))) translateY(0); }
 /* THE SUMMARY GEM (R-SUMMARY-GEM-01, owner 2026-12-02: "i want it to glow yellow just like the skip glow and become the
    button for the Summary"). The diamond painted on the combat board's top rail is the Summary button; the old pill is gone.
-   The box covers the painted housing (art px 1835-2025 x 435-632 of the 3840 x 2143 board), placed from the board art's
+   The box covers the painted housing (art px 1847-2037 x 435-632 of the 3840 x 2143 board; moved 12 art px right on 2026-12-03 to line up with the shop Freeze diamond), placed from the board art's
    own on-screen size, the same formula as `.boardbg`'s `--_board-w`, so it stays on the painting at any window size and
    any --board-grow. Inert during the replay; `.ready` (the fight is over) fades in the yellow glow, the label and the click. */
 .sumgem {
   --_sg-bw: calc(var(--gh) * var(--board-zoom, 1.25) * var(--board-grow, 1.05) * var(--board-mobile-zoom, 1) * var(--board-aspect) * var(--board-fill, 1));
   position: fixed;
-  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--board-x, 0px) * var(--scale) + var(--_sg-bw) * 0.002604);
+  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--board-x, 0px) * var(--scale) + var(--_sg-bw) * 0.005729);
   top: calc(var(--bar-y) + 0.5 * var(--gh) + var(--board-y, 5px) * var(--scale) - var(--_sg-bw) / var(--board-aspect) * 0.251050);
   width: calc(var(--_sg-bw) * 0.049479); height: calc(var(--_sg-bw) / var(--board-aspect) * 0.091927);
   transform: translate(-50%, -50%);
@@ -1623,7 +1623,7 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   cursor: var(--cursor-open), pointer;
 }
 .sumgem:disabled { cursor: var(--cursor-default), default; }
-/* The gem cut-out (frames/summary_gem.webp, art px 1870-1986 x 469-589), seated over the painted gem, carrying the
+/* The gem cut-out (frames/summary_gem.webp, art px 1882-1998 x 469-589), seated over the painted gem, carrying the
    Skip diamond's STATIC yellow tint + halo (`.etb-skipglow`). Only its opacity moves: in as the fight ends. */
 .sumgem .sumgem-glow {
   position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none; z-index: 1;
@@ -2233,10 +2233,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
 .card.deal {
   animation:
-    sddrop var(--sd-drop-ms, 535ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms)) backwards,
-    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
-    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
-    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards;
+    sddrop var(--sd-drop-ms, 365ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards;
   animation-composition: replace, add, add, add;
 }
 @keyframes sdclatz {
@@ -2267,11 +2267,11 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   10%  { opacity: 1; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
-  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
   100% { opacity: 1; transform: none; }
 }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
-.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 50ms) linear forwards; }
+.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 40ms) linear forwards; }
 @keyframes sdfade { to { opacity: 0; } }
 @keyframes handpop { from { opacity: 0; transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { opacity: 1; transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 /* A battlecry-summoned token waits ~0.2s before popping in, so the trigger pulse reads first, THEN the
@@ -6059,7 +6059,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   1%   { visibility: visible; }
   50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
-  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
   100% { transform: none; }
 }
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }

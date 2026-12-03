@@ -14961,8 +14961,8 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
  * with every other shop death — a discovered Rise carrier really does leave you a body, at base Attack with 1
  * Health, and that is the payoff for discovering one.
  *
- * Watchers are still not notified, exactly as before — whether a loan expiry should count as a friendly death
- * is an open design question, not something to alter while fixing presentation.
+ * Watchers ARE notified since 2026-12-02 (owner: "i played funeral on loan and it didnt buff huntsman",
+ * R-LOAN-DEATH-01): the borrowed body's death is a friendly death like any other Shop death.
  */
 /**
  * FUNERAL ON LOAN, step 1 — the borrowed minion LANDS, exactly as a played minion does, and stops there.
@@ -15034,9 +15034,10 @@ export function settlePendingDeath(state: RunState): void {
       try {
         if (pending.kind === 'loan') triggerBorrowedEcho(state, card);
         else fireRecruitDeathrattles(makeContext(state), card);
-        // A destroy is a real death for watchers (owner ruling 2026-08-26). A loan EXPIRY still is not —
-        // whether it should be is an open design question, deliberately unchanged here.
-        if (pending.kind === 'destroy') fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
+        // A destroy is a real death for watchers (owner ruling 2026-08-26), and so is the Funeral on Loan body dying
+        // (owner report 2026-12-02: "i played funeral on loan and it didnt buff huntsman", R-LOAN-DEATH-01): every
+        // death watcher (Huntsman, Avenge counts, Ruby Dust...) hears it.
+        fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
         if (pending.kind === 'destroy') afterShopDestroy(state, card); // Rune of Last Rites (Set 3 batch 2)
       } finally {
         state.vacatingUid = wasVacating;

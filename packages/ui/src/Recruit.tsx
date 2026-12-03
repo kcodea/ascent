@@ -9073,16 +9073,18 @@ export function Recruit() {
   // badges and tier banner painted across its top edge. The dust now simply plays over the card, the look it already
   // had at rest and on Ward / Reborn cards.
   const puffOnBoard = (uid: string): void => {
-    window.setTimeout(() => {
+    // Next frame, not after the Flip settles (a 200 ms wait read as the dust arriving late, owner 2026-12-02):
+    // the card is mounted by then, and its RESTING slot comes from layout (`restingCenterOf`, transform-immune),
+    // so the dust lands where the card ends up even while the slide is still running.
+    requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .row.warband .card[data-uid="${uid}"]`);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      // The authored `landing-dust` def: sized to this card (`scale`) and, as the hand-written call did with
-      // its `density` argument, +50% denser here than the combat-summon poof (`intensity`).
-      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const c = el && restingCenterOf(el);
+      if (!el || !c) return;
+      // The authored `landing-dust` def: sized to this card (`scale`, from the layout width so a mid-slide
+      // transform can't shrink it) and +50% denser here than the combat-summon poof (`intensity`).
       playDef('landing-dust', { source: c, target: c },
-        { scale: cardFxScale(r.width), intensity: 1.5, uids: { source: uid, target: uid } });
-    }, 200); // after the Flip settles, so the rect is the resting slot, not mid-slide
+        { scale: cardFxScale(toScreen(el.offsetWidth)), intensity: 1.5, uids: { source: uid, target: uid } });
+    });
   };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold

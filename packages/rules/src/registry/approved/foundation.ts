@@ -19196,6 +19196,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
       + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-CURSOR-URL-01',
     title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
     statement:

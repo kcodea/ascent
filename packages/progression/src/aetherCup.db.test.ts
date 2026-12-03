@@ -308,7 +308,7 @@ describe('the payout', () => {
 
   it('a running week does not pay, and a closed week refuses new games', async () => {
     const u = await newUser();
-    const now = cupWeekAt(Date.now());
+    const now = cupWeekAt(Date.now(), GENERAL); // the plain weekly clock, as this file's config row has no launch
     if (now.live) {
       expect((await record(u, 'ranked', 'solo', 'live1', 1, new Date().toISOString())).status).toBe('ok');
       expect((await one<{ r: { status: string } }>(`select public.aether_cup_settle('${now.weekId}') as r`)).r.status).toBe('live');

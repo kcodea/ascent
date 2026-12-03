@@ -24,7 +24,7 @@ export interface AetherCupBand {
   id: string;
   /** The band holds ranks up to ceil(players x topPercent / 100). The last band is 100 (everyone who played). */
   topPercent: number;
-  /** The prize, in Aether. PLACEHOLDER values until the owner sets them (owner 2026-12-02). */
+  /** The prize, in Aether. Set by the owner 2026-12-03: 2000 / 1750 / 1250 / 750 / 500. */
   aether: number;
 }
 
@@ -56,11 +56,11 @@ export const DEFAULT_AETHER_CUP: AetherCupConfig = Object.freeze({
   points: Object.freeze([3, 1, 1, 1, 0, 0, 0, 0]),
   duosPoints: Object.freeze([3, 1, 1, 1]),
   bands: Object.freeze([
-    Object.freeze({ id: 'top1', topPercent: 1, aether: 1000 }),
-    Object.freeze({ id: 'top10', topPercent: 10, aether: 500 }),
-    Object.freeze({ id: 'top25', topPercent: 25, aether: 250 }),
-    Object.freeze({ id: 'top50', topPercent: 50, aether: 150 }),
-    Object.freeze({ id: 'all', topPercent: 100, aether: 50 }),
+    Object.freeze({ id: 'top1', topPercent: 1, aether: 2000 }),
+    Object.freeze({ id: 'top10', topPercent: 10, aether: 1750 }),
+    Object.freeze({ id: 'top25', topPercent: 25, aether: 1250 }),
+    Object.freeze({ id: 'top50', topPercent: 50, aether: 750 }),
+    Object.freeze({ id: 'all', topPercent: 100, aether: 500 }),
   ]),
 });
 

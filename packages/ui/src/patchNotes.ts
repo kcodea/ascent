@@ -60,10 +60,14 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Balance',
-        text: 'Fixed: Chronos now makes Re-Pete\'s Second Hand trigger twice.',
+        text: 'Fixed: Chronos now repeats every End of Turn effect.',
         details: [
-          'Second Hand is an End of Turn effect, so Chronos repeats it like the others.',
-          'Chronos gives 2 copies. Gilded Chronos gives 3. Two Chronos still give 2.',
+          'Four End of Turn effects ignored Chronos. Now they repeat like the rest.',
+          'Re-Pete\'s Second Hand: 2 copies with Chronos.',
+          'Aevor\'s Tempest: both ends get the buff twice with Chronos.',
+          'Rune of the Coffers: +2 max Gold with Chronos.',
+          'Rune of Shopkeep: the upgrade cost drops by 6 with Chronos.',
+          'Gilded Chronos makes it 3 times. Two Chronos still make it 2.',
         ],
       },
       {

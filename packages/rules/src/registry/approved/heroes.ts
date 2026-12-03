@@ -1295,7 +1295,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: 'chronos didnt trigger the extra hero power proc here - please fix that' },
       { kind: 'code', ref: 'packages/sim/src/reducer.ts endRecruitTurn Second Hand (endOfTurnRepeats); packages/sim/src/recruit.ts endOfTurnRepeats' },
     ],
-    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: Second Hand fired once whatever Chronos said, because it resolves after applyEndOfTurn and never read the End-of-Turn repeat count. The Ancient pass-2 End-of-Turn entry (Juggler × Time, Mimic × War) already ran inside the Chronos loop and was not affected.',
+    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: Second Hand fired once whatever Chronos said, because it resolves after applyEndOfTurn and never read the End-of-Turn repeat count. The Ancient pass-2 End-of-Turn entry (Juggler × Time, Mimic × War) already ran inside the Chronos loop and was not affected. Owner 2026-12-02 ("yes it all end of turn effects") widened this to every End of Turn effect: see R-CHRONOS-ALL-EOT-01 (Tempest, Coffers and Shopkeep fixed alongside).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {

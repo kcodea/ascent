@@ -1,5 +1,6 @@
 import { pixiFx } from '../pixiFx';
 import { playFxSound, sfx } from '../sfx';
+import { cardFxScale } from '../fx/cardScale';
 import { playDef } from '../fx/playDef';
 import { toScreen } from '../stage';
 import type { ClatterHit, ClatterPlan } from './clatterPlan';
@@ -113,7 +114,9 @@ export function playMomentClatter(plan: ClatterPlan, o: {
           const slot = o.slotOf?.(h.uid);
           if (!slot) return;
           const at = { x: slot.cx, y: slot.cy };
-          if (c.puffScale > 0) playDef('landing-dust', { source: at, target: at }, { scale: (tier === 'massive' ? 1.2 : tier === 'large' ? 0.9 : 0.6) * c.puffScale, intensity: 1, uids: { source: h.uid, target: h.uid } });
+          // The dust is card-shaped (it billows out from under the card and keeps clear of the card's own face), so it sizes to
+          // the card, like every other landing: the hit's weight shows in how much dust kicks up, not in a smaller puff.
+          if (c.puffScale > 0) playDef('landing-dust', { source: at, target: at }, { scale: cardFxScale(toScreen((el as HTMLElement).offsetWidth)) * c.puffScale, intensity: tier === 'massive' ? 1.5 : tier === 'large' ? 1.2 : 0.9, uids: { source: h.uid, target: h.uid } });
           // A massive hit's own mark: the ground slam under the piece as it lands (smaller while the big one rests).
           if (tier === 'massive' && h.uid === plan.topUid && c.slamScale > 0) playDef('ground-slam', { source: at, target: at, cursor: at }, { scale: (full ? 2.1 : 1.1) * c.slamScale, uids: { source: h.uid, target: h.uid } });
         },

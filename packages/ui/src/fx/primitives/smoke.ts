@@ -75,6 +75,11 @@ const SPECS = {
     help: 'How wide the plume fans out. 1 pushes puffs in every direction like a burst of dust; 0.5 (the default) is a leaning column, and 0 a single narrow chimney.',
   },
 
+  radiate: {
+    kind: 'slider', label: 'Radiate', group: 'Emit', min: 0, max: 1, step: 0.01, default: 0,
+    enabledWhen: { param: 'emitShape', not: 'point' },
+    help: 'Turns the plume\'s heading away from "up" and toward "outward from the anchor through where each puff was born". 0 (the default) is the usual rising column; 1 makes every puff push straight out from the middle of its spawn shape, so a ring or box of puffs billows outward on all sides like dust kicked out from under something landing. Spread still fans each puff around that heading. Needs a spawn shape: a point has no "outward".',
+  },
   speed: {
     kind: 'slider', label: 'Speed', group: 'Motion', min: 0, max: 3000, step: 5, default: 30, axis: 'scale',
     help: 'px/sec initial — gentle drift.' },
@@ -343,6 +348,23 @@ export function advanceSmokeBudget(budget: number, rate: number, dtSec: number):
  * continuous emission produces a puff with a natural, self-similar density. Pure + standalone (smoke's own
  * copy) for the same reason as `advanceSmokeBudget`; mirrors `emitter.ts`'s `withinEmitWindow`.
  */
+/**
+ * A puff's launch heading (radians, screen convention: +y is down). The cone has half-width `spread * PI`; at
+ * spread 1 the half-width is PI, so it covers a full turn uniformly whatever its centre. The centre is "up"
+ * (-PI/2) turned `radiate` of the way (shortest arc) toward the outward direction of the puff's spawn point
+ * `(rx, ry)`, measured from the middle of the spawn shape with squash undone. Radiate 0, or a spawn point at the
+ * middle, keeps the plain upward cone: exactly the formula this replaced.
+ */
+export function smokeLaunchAngle(spreadRand: number, spread: number, radiate: number, rx: number, ry: number): number {
+  let centre = -Math.PI / 2;
+  if (radiate > 0 && rx * rx + ry * ry > 1e-6) {
+    const out = Math.atan2(ry, rx);
+    const d = Math.atan2(Math.sin(out - centre), Math.cos(out - centre));
+    centre += d * Math.min(1, radiate);
+  }
+  return centre + spreadRand * spread * Math.PI;
+}
+
 export function smokeWithinEmitWindow(elapsedMs: number, windowMs: number): boolean {
   return elapsedMs < windowMs;
 }
@@ -655,10 +677,6 @@ class SmokeInstance implements FxInstance<SmokeParams> {
     const p = this.params;
     const rand = this.rand();
     const spreadRand = this.rand() * 2 - 1;
-    // A cone of half-width `spread * PI` centred on "up" (-PI/2, screen convention: +y is down). At spread = 1
-    // the half-width is PI, so the range covers a full 2*PI uniformly regardless of centre — one formula
-    // naturally degenerates to "all directions" without a branch.
-    const angle = -Math.PI / 2 + spreadRand * p.spread * Math.PI;
     const speedJitter = 1 + (this.rand() * 2 - 1) * p.speedVar;
     const speed = Math.max(0, p.speed * speedJitter);
     const sizeJitter = 1 + (this.rand() * 2 - 1) * p.sizeVar;
@@ -675,6 +693,10 @@ class SmokeInstance implements FxInstance<SmokeParams> {
 
     // Spawn-position offset for the emission shape (point/radius 0 → (0, 0), i.e. no change).
     emissionOffset(p, this.rand(), this.rand(), this.emitScratch);
+    // The heading is resolved AFTER the spawn point (it can depend on it via Radiate) but from the SAME draws as
+    // before, so the seeded draw sequence documented above is unchanged and Radiate 0 replays every saved seed.
+    const angle = smokeLaunchAngle(spreadRand, p.spread, p.radiate,
+      (this.emitScratch.ox - p.offsetX) / (p.squashX || 1), (this.emitScratch.oy - p.offsetY) / (p.squashY || 1));
     spawnVelocity(angle, speed, p.squashX, p.squashY, this.velScratch);
     // REVERSE — a gather instead of a stream. A straight-line flight is its own inverse: put the puff where
     // that flight WOULD have ended (v * life) and negate the velocity, and it retraces the same line inward.

@@ -87,3 +87,69 @@ describe('Returning Pack counter: beat by beat in combat', () => {
     expect(liveRuneText('rune_returning_pack', TEXT, mid)).toBe(`${TEXT} (${(ev as { count: number }).count}/5)`);
   });
 });
+
+describe('Returning Pack text prints the threshold the run ACTUALLY holds (live card-text rule)', () => {
+  // A run that armed the rune before 2026-12-03 holds 6: its text must say 6 everywhere, never the content default.
+  const legacy = (): RunState => ({ ...ownedRun(), questFlags: { ...ownedRun().questFlags, runeReturningPack: 6 } } as RunState);
+  const SIX = 'Whenever you summon **6 Beasts** in combat, get a random **Beast**.';
+
+  it('own rack, tooltip and every run-fed surface (Shop, end screen, spectated seat)', () => {
+    const run = legacy();
+    const live = runeLiveStateOfRun(run);
+    expect(liveRuneText('rune_returning_pack', TEXT, live)).toBe(`${SIX} (0/6)`);
+    expect(runeTipLines('rune_returning_pack', { run })!.text).toBe(`${SIX} (0/6)`);
+    expect(runeTipLines('rune_returning_pack', { run })!.state).toBe('Rune · active · 0/6');
+  });
+
+  it('a captured board (opponent, scout card, match details, Career) reads its own stored threshold', () => {
+    const live = runeLiveStateOfSnapshot({ questMods: { runeReturningPack: 6 } });
+    expect(liveRuneText('rune_returning_pack', TEXT, live)).toBe(`${SIX} (0/6)`);
+    expect(runeTipLines('rune_returning_pack', { live })!.text).toBe(`${SIX} (0/6)`);
+  });
+
+  it('mid-fight: the engine\'s own per rides every tick', () => {
+    const r6 = simulate(mamas(4), wall(), makeRng(7), CARD_INDEX, combatSide({ tier: 6, questMods: { ...PACK, runeReturningPack: 6 } }), combatSide({ tier: 1 }));
+    const i = r6.events.findIndex((e) => e.type === 'runeMeter' && e.side === 'player');
+    const mid = runeLiveStateInCombat(runeLiveStateOfRun(legacy()), runeProgress(r6.events, i + 1, false, 'player', undefined));
+    expect(runeLiveTally('rune_returning_pack', mid)).toBe('1/6');
+    expect(liveRuneText('rune_returning_pack', TEXT, mid)).toBe(`${SIX} (1/6)`);
+  });
+
+  it('a current run prints 5', () => {
+    expect(liveRuneText('rune_returning_pack', TEXT, runeLiveStateOfRun(ownedRun()))).toBe(`${TEXT} (0/5)`);
+  });
+});
+
+describe('Grave Refreshment counter (2026-12-03, the same runeMeter pattern)', () => {
+  const GTEXT = 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.';
+  const graveRun = (): RunState => reduce(
+    { ...createRun(3, 'runesmith'), wave: 7, tier: 6, phase: 'recruit', embers: 40, runeforgeOffer: ['rune_grave_refreshment'] } as RunState,
+    { type: 'buyRune', index: 0 },
+  ) as RunState;
+
+  it('reads 0/2 in the Shop, on the badge and in the tooltip', () => {
+    const run = graveRun();
+    expect(runeLiveTally('rune_grave_refreshment', runeLiveStateOfRun(run))).toBe('0/2');
+    expect(runeTally(run, 'rune_grave_refreshment')).toBe('0/2');
+    expect(runeTipLines('rune_grave_refreshment', { run })!.text).toBe(`${GTEXT} (0/2)`);
+  });
+
+  it('ticks per Echo beat by beat, 0 on each payout, and Skip lands on the final count', () => {
+    const r = simulate(mamas(4), wall(), makeRng(7), CARD_INDEX, combatSide({ tier: 6, questMods: { runeGraveRefreshment: 2, runeMirrorMarch: true } }), combatSide({ tier: 1 }));
+    const ticks = r.events.map((e, i) => ({ e, i })).filter(({ e }) => e.type === 'runeMeter' && e.side === 'player' && e.flag === 'runeGraveRefreshment');
+    expect(ticks.length).toBe(5);
+    const base = runeLiveStateOfRun(graveRun());
+    let prev = '0/2';
+    for (const { e, i } of ticks) {
+      const count = (e as { count: number }).count;
+      const before = runeLiveStateInCombat(base, runeProgress(r.events, i, false, 'player', undefined));
+      const after = runeLiveStateInCombat(base, runeProgress(r.events, i + 1, false, 'player', undefined));
+      expect(runeLiveTally('rune_grave_refreshment', before)).toBe(prev);
+      expect(runeLiveTally('rune_grave_refreshment', after)).toBe(`${count}/2`);
+      expect(liveRuneText('rune_grave_refreshment', GTEXT, after)).toBe(`${GTEXT} (${count}/2)`);
+      prev = `${count}/2`;
+    }
+    const skipped = runeLiveStateInCombat(base, runeProgress(r.events, r.events.length, false, 'player', undefined));
+    expect(runeLiveTally('rune_grave_refreshment', skipped)).toBe('1/2');
+  });
+});

@@ -3440,6 +3440,9 @@ export function simulate(
       const graveN = modsFor(side).runeGraveRefreshment ?? 0;
       if (graveN > 0) {
         echoRefreshTick[side] += 1;
+        // The live meter (owner standard 2026-12-03, the Returning Pack pattern): every counted Echo moves the rune's
+        // x/N on this beat, 0 on the one that pays. Emitted HERE, the one place it counts.
+        emit({ type: 'runeMeter', side, flag: 'runeGraveRefreshment', count: echoRefreshTick[side] % graveN, per: graveN });
         // Same meter, one refresh per copy held (threshold family, owner revise 2026-08-27: doubled OUTPUT).
         if (echoRefreshTick[side] % graveN === 0) { fireTrigger('runeGraveRefreshment', side); ctx.grantFreeRolls(flagCopiesOf(side, 'runeGraveRefreshment'), side); }
       }

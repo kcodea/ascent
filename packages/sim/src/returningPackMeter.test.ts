@@ -24,9 +24,12 @@ const mamas = (n: number): BoardMinion[] =>
   Array.from({ length: n }, (_, i) => ({ cardId: 'pack', attack: 3, health: 2, sourceUid: `p${i}`, keywords: [], golden: true }));
 const wall = (): BoardMinion[] =>
   Array.from({ length: 7 }, (_, i) => ({ cardId: 'sandbag', attack: 50, health: 4000, sourceUid: `e${i}`, keywords: [] }));
+/** Both sides are real Tier 6 Beast runs: a random-Beast grant draws from a side's own Tier-capped, tribe-gated pool, so a
+ *  side set up differently would differ in what it CAN be granted, not in how the rune behaves. */
+const TRIBES = ['beast', 'dragon', 'demon', 'kobold', 'dwarf'] as const;
 const fight = (player: BoardMinion[], mods: QuestCombatMods, enemy: BoardMinion[] = wall(), enemyMods?: QuestCombatMods) =>
   simulate(player, enemy, makeRng(7), CARD_INDEX,
-    combatSide({ tier: 6, questMods: mods }), combatSide({ tier: 1, ...(enemyMods ? { questMods: enemyMods } : {}) }));
+    combatSide({ tier: 6, tribes: [...TRIBES], questMods: mods }), combatSide({ tier: 6, tribes: [...TRIBES], ...(enemyMods ? { questMods: enemyMods } : {}) }));
 /** The meter a run of `n` Beast summons must show: 1..4 then 0 on every 5th, never 5. */
 const cyclic = (n: number): number[] => Array.from({ length: n }, (_, i) => (i + 1) % 5);
 const PACK: QuestCombatMods = { runeReturningPack: 5, runeMirrorMarch: true };
@@ -104,13 +107,28 @@ describe('Rune of the Returning Pack: the live meter (owner ask 2026-12-03)', ()
     expect(meters(r.events).map((e) => e.count)[0]).toBe(1);
   });
 
-  it('the enemy side meters exactly like the player side', () => {
-    const r = fight(wall(), {}, mamas(4), PACK);
-    const counts = meters(r.events, 'enemy').map((e) => e.count);
-    expect(counts.length).toBeGreaterThanOrEqual(10);
-    expect(counts).toEqual(cyclic(counts.length));
-    expect(fires(r.events, 'enemy')).toBe(Math.floor(counts.length / 5));
-    expect(meters(r.events, 'player')).toEqual([]);
+  it('both sides meter AND pay identically: the event logged and the Beast in that side\'s own hand grants (R-SYMMETRY-01)', () => {
+    // The same board and rune, once as the player and once as the enemy (a recorded seat holding the rune).
+    const asPlayer = fight(mamas(4), PACK);
+    const asEnemy = fight(wall(), {}, mamas(4), PACK);
+    for (const [r, side, grants] of [
+      [asPlayer, 'player', asPlayer.playerHandGrants ?? []],
+      [asEnemy, 'enemy', asEnemy.enemyCarry?.handGrants ?? []],
+    ] as const) {
+      const counts = meters(r.events, side).map((e) => e.count);
+      expect(counts.length, `${side}: it counted`).toBeGreaterThanOrEqual(10);
+      expect(counts, `${side}: 1..4 then 0`).toEqual(cyclic(counts.length));
+      const paid = fires(r.events, side);
+      expect(paid, `${side}: one payout per 5`).toBe(Math.floor(counts.length / 5));
+      const toHand = r.events.filter((e) => e.type === 'toHand' && e.side === side);
+      expect(toHand, `${side}: a toHand per payout`).toHaveLength(paid);
+      expect([...grants], `${side}: the Beasts land in that side's hand grants`).toEqual(toHand.map((e) => (e as { cardId: string }).cardId));
+      for (const id of grants) {
+        const c = CARD_INDEX[id]!;
+        expect(c.tribe === 'beast' || c.tribe2 === 'beast' || !!c.universalTribe, `${side}: ${id} is a Beast`).toBe(true);
+      }
+      expect(meters(r.events, side === 'player' ? 'enemy' : 'player'), 'the other side never ticks').toEqual([]);
+    }
   });
 });
 
@@ -123,5 +141,50 @@ describe('Rune of the Returning Pack: live state off a snapshot and a stored rec
     expect(parseRuneLiveState({ returningPack: { count: 3, per: 5 } })?.returningPack).toEqual({ count: 3, per: 5 });
     expect(parseRuneLiveState({ returningPack: { count: 9, per: 5 } })?.returningPack, 'never holds full').toEqual({ count: 4, per: 5 });
     expect(parseRuneLiveState({ returningPack: { count: 'x', per: 5 } })).toBeUndefined();
+  });
+});
+
+describe('Rune of Grave Refreshment: the same live meter (2026-12-03)', () => {
+  type Gm = Extract<CombatEvent, { type: 'runeMeter' }>;
+  const graves = (evs: readonly CombatEvent[], side: 'player' | 'enemy' = 'player'): number[] =>
+    evs.filter((e): e is Gm => e.type === 'runeMeter' && e.side === side && e.flag === 'runeGraveRefreshment').map((e) => e.count);
+  const GRAVE: QuestCombatMods = { runeGraveRefreshment: 2, runeMirrorMarch: true };
+  const cyc2 = (n: number): number[] => Array.from({ length: n }, (_, i) => (i + 1) % 2);
+
+  it('ticks on every friendly Echo and pays a free refresh on each 2nd, resetting to 0', () => {
+    // Five Mama Pups die (four plus Mirror March's copy): five Echoes.
+    const r = fight(mamas(4), GRAVE);
+    expect(graves(r.events)).toEqual([1, 0, 1, 0, 1]);
+    expect(r.events.filter((e) => e.type === 'questTrigger' && e.flag === 'runeGraveRefreshment' && e.side === 'player')).toHaveLength(2);
+    expect(r.playerFreeRolls).toBe(2);
+  });
+
+  it('two copies bank 2 refreshes per payout on the same meter', () => {
+    const r = fight(mamas(4), { ...GRAVE, flagCopies: { runeGraveRefreshment: 2 } });
+    expect(graves(r.events)).toEqual([1, 0, 1, 0, 1]);
+    expect(r.playerFreeRolls).toBe(4);
+  });
+
+  it('resets between combats', () => {
+    expect(graves(fight(mamas(4), GRAVE).events).at(-1)).toBe(1);
+    expect(graves(fight(mamas(4), GRAVE).events)[0], 'the next fight starts again').toBe(1);
+  });
+
+  it('a minion with no Echo does not tick', () => {
+    expect(graves(fight([{ cardId: 'sandbag', attack: 3, health: 3, sourceUid: 'n', keywords: [] }], GRAVE).events)).toEqual([]);
+  });
+
+  it('the enemy side meters like the player side', () => {
+    const counts = graves(fight(wall(), {}, mamas(4), GRAVE).events, 'enemy');
+    expect(counts.length).toBeGreaterThanOrEqual(2);
+    expect(counts).toEqual(cyc2(counts.length));
+  });
+
+  it('live state: 0 of the held threshold off a run, a snapshot and a stored record', () => {
+    expect(runeLiveStateOfSnapshot({ questMods: { runeGraveRefreshment: 2 } }).graveRefreshment).toEqual({ count: 0, per: 2 });
+    expect(parseRuneLiveState({ graveRefreshment: { count: 1, per: 2 } })?.graveRefreshment).toEqual({ count: 1, per: 2 });
+    const s = reduce({ ...createRun(3, 'runesmith'), wave: 7, tier: 6, phase: 'recruit', embers: 40, runeforgeOffer: ['rune_grave_refreshment'] } as RunState,
+      { type: 'buyRune', index: 0 }) as RunState;
+    expect(runeLiveStateOfRun(s).graveRefreshment).toEqual({ count: 0, per: 2 });
   });
 });

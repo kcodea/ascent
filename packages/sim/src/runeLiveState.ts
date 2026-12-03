@@ -57,6 +57,9 @@ export interface RuneLiveState {
   /** Rune of the Returning Pack (owner ask 2026-12-03): Beasts summoned this fight toward the next payout, out of `per`
    *  (the held threshold). Combat-local, so 0 outside a fight; mid-fight it is the latest replayed `runeMeter`. */
   returningPack?: { count: number; per: number };
+  /** Rune of Grave Refreshment (2026-12-03): friendly Echoes triggered this fight toward the next free refresh, out of `per`
+   *  (the held threshold). Combat-local, like the Returning Pack. */
+  graveRefreshment?: { count: number; per: number };
 }
 
 /** Rune of the Haunted Hand's per-turn cap: the first N hand gains each turn pay (Shop through that turn's combat). */
@@ -127,6 +130,7 @@ export function runeLiveStateOfRun(run: RunState): RuneLiveState {
   if (f?.runeWizenedGems) out.wizenedGems = run.runeWizenedGemsTick ?? 0;
   // Returning Pack's meter resets every combat, so outside one it always reads 0 of its threshold.
   if (f?.runeReturningPack) out.returningPack = { count: 0, per: f.runeReturningPack };
+  if (f?.runeGraveRefreshment) out.graveRefreshment = { count: 0, per: f.runeGraveRefreshment };
   return out;
 }
 
@@ -155,6 +159,8 @@ export function runeLiveStateOfSnapshot(snap: object | null | undefined): RuneLi
   if (m?.runeWizenedGems) out.wizenedGems = intIn(m.runeWizenedGemsTick) ?? 0;
   const rp = intIn(m?.runeReturningPack); // the captured threshold; the count is combat-local, so 0 going in
   if (rp) out.returningPack = { count: 0, per: rp };
+  const gr = intIn(m?.runeGraveRefreshment);
+  if (gr) out.graveRefreshment = { count: 0, per: gr };
   const hh = intIn(m?.hauntedHandLeft); // what the fight had left of the turn's cap
   if (m?.runeHauntedHand && hh !== undefined) out.hauntedHandLeft = Math.min(HAUNTED_HAND_CAP, hh);
   return out;
@@ -207,6 +213,9 @@ export function runeLiveStateInCombat(base: RuneLiveState, prog: RuneCombatProgr
   // Rune of the Returning Pack: the replay's latest meter tick replaces the pre-fight 0 (the engine's own count).
   const rp = prog.meters?.['runeReturningPack'];
   if (rp) out.returningPack = { count: rp.count, per: rp.per };
+  // Rune of Grave Refreshment: the same, off its own flag's ticks.
+  const gm = prog.meters?.['runeGraveRefreshment'];
+  if (gm) out.graveRefreshment = { count: gm.count, per: gm.per };
   // Rune of the Haunted Hand: every fire (one paying hand gain) spends one of the turn's remaining uses.
   const hh = prog.triggers['runeHauntedHand'] ?? 0;
   if (hh > 0 && base.hauntedHandLeft != null) out.hauntedHandLeft = Math.max(0, base.hauntedHandLeft - hh);
@@ -239,6 +248,10 @@ export function parseRuneLiveState(v: unknown): RuneLiveState | undefined {
   const rpPer = rpo && typeof rpo === 'object' ? intIn(rpo.per) : undefined;
   const rpCount = rpo && typeof rpo === 'object' ? intIn(rpo.count) : undefined;
   if (rpPer && rpCount !== undefined) out.returningPack = { count: Math.min(rpPer - 1, rpCount), per: rpPer };
+  const gro = o.graveRefreshment as { count?: unknown; per?: unknown } | undefined;
+  const grPer = gro && typeof gro === 'object' ? intIn(gro.per) : undefined;
+  const grCount = gro && typeof gro === 'object' ? intIn(gro.count) : undefined;
+  if (grPer && grCount !== undefined) out.graveRefreshment = { count: Math.min(grPer - 1, grCount), per: grPer };
   return Object.keys(out).length ? out : undefined;
 }
 

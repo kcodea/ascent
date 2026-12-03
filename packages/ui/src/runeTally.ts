@@ -208,6 +208,8 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // RUNE OF THE RETURNING PACK (owner ask 2026-12-03): its Beast count resets every combat, so outside one it reads
   // 0 of its threshold; mid-fight `runeLiveTally` answers first with the replay's `runeMeter` count.
   if (runeId === 'rune_returning_pack' && run.questFlags?.runeReturningPack) return `0/${run.questFlags.runeReturningPack}`;
+  // Grave Refreshment: the same combat-local shape (Echoes toward the next free refresh), 0 outside a fight.
+  if (runeId === 'rune_grave_refreshment' && run.questFlags?.runeGraveRefreshment) return `0/${run.questFlags.runeGraveRefreshment}`;
   if (runeId === 'rune_combatative_rubies' && run.questFlags?.runeCombatativeRubies) {
     return `${Math.min(run.runeCombatativeTick ?? 0, COMBATATIVE_RUBIES_ATTACKS)}/${COMBATATIVE_RUBIES_ATTACKS}`;
   }
@@ -377,6 +379,8 @@ export function runeLiveTally(runeId: string, live: RuneLiveState | null | undef
   // Rune of the Returning Pack (owner ask 2026-12-03): Beasts summoned this fight toward the next payout. 0/5 in the Shop
   // (it resets each combat); mid-fight it ticks per Beast summon and drops to 0 on the beat it pays.
   if (runeId === 'rune_returning_pack' && live?.returningPack) return `${live.returningPack.count}/${live.returningPack.per}`;
+  // Grave Refreshment (2026-12-03): friendly Echoes this fight toward the next free refresh, the same way.
+  if (runeId === 'rune_grave_refreshment' && live?.graveRefreshment) return `${live.graveRefreshment.count}/${live.graveRefreshment.per}`;
   return null;
 }
 

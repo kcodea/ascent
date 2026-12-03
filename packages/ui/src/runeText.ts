@@ -26,6 +26,8 @@ export function sequencingReadout(seq: readonly string[]): string {
 const PAIR = /\+\d+\/\+\d+/;
 const ATTACK = /\*\*\+\d+ Attack\*\*/;
 const TURN_CAP = /\*\*\(\d+ times per turn\)\*\*/;
+const BEASTS_N = /\*\*\d+ Beasts\*\*/;
+const ECHOES_N = /\*\*\d+\*\* friendly/;
 
 const pair = (text: string, a: number, h: number): string => text.replace(PAIR, `+${a}/+${h}`);
 
@@ -68,9 +70,18 @@ export function liveRuneText(runeId: string, text: string, st: RuneLiveState | n
     case 'rune_haunted_hand':
       return st.hauntedHandLeft != null && st.hauntedHandLeft < HAUNTED_HAND_CAP ? text.replace(TURN_CAP, `**(${st.hauntedHandLeft} left this turn)**`) : text;
     // "The first 3 targeted spells you cast each turn cast twice." (Set 2 Epic, 2026-11-23): the doubles left this turn.
-    // "Whenever you summon 5 Beasts in combat, get a random Beast." (owner 2026-12-03): the count toward the next one.
+    // "Whenever you summon 5 Beasts in combat, get a random Beast." (owner 2026-12-03): the threshold this rune ACTUALLY
+    // uses (a run that armed it before 2026-12-03 holds 6, so it must say 6), and the count toward the next one.
     case 'rune_returning_pack':
-      return st.returningPack ? `${text} (${st.returningPack.count}/${st.returningPack.per})` : text;
+      return st.returningPack
+        ? `${text.replace(BEASTS_N, `**${st.returningPack.per} Beasts**`)} (${st.returningPack.count}/${st.returningPack.per})`
+        : text;
+    // "For every 2 friendly Echoes triggered in combat, gain a free refresh next turn.": same shape, its held threshold
+    // and the Echoes counted toward the next refresh (owner standard: real-time counters, 2026-12-03).
+    case 'rune_grave_refreshment':
+      return st.graveRefreshment
+        ? `${text.replace(ECHOES_N, `**${st.graveRefreshment.per}** friendly`)} (${st.graveRefreshment.count}/${st.graveRefreshment.per})`
+        : text;
     case 'rune_double_tap':
       return st.doubleTapLeft != null ? `${text} (${st.doubleTapLeft} left this turn.)` : text;
     default:

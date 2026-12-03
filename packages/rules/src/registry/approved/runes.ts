@@ -3933,7 +3933,10 @@ export const RUNES_RULES: GameRule[] = [
       + 'and a dual-tribe Beast count; a non-Beast does not. The count resets every combat. Each copy held adds one more '
       + 'Beast per payout on the same meter. The rune shows its count toward the next payout (x/5) on its badge and in '
       + 'its text, live: it ticks on every Beast summon, drops to 0 on the summon that pays (it never holds full), and '
-      + 'reads 0/5 in the Shop. Spectators, opponents and replays show the same number, and Skip lands on the final one.',
+      + 'reads 0/5 in the Shop. Spectators, opponents and replays show the same number, and Skip lands on the final one. '
+      + 'The text prints the threshold the rune actually uses: a run that armed it at 6 (before 2026-12-03) reads "6 Beasts" '
+      + 'and x/6 on every surface, never the content default. Both combat sides count and pay identically: an enemy seat '
+      + 'holding it logs the same ticks and payouts, and its Beasts land in that side\'s own hand grants.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -3945,6 +3948,28 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['rune_returning_pack'],
     example: 'Four Gilded Mama Pups and Mirror March summon 15 Beasts in one fight: the badge reads 1/5, 2/5, 3/5, 4/5, 0/5 three times over and the rune hands you 3 random Beasts (6 with two copies).',
     currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it read "After you summon 6 Beasts", paid every 6th, and had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-GRAVE-REFRESHMENT-01',
+    title: 'Grave Refreshment shows a live counter of Echoes toward its next free refresh',
+    statement:
+      'Rune of Grave Refreshment: "For every 2 friendly Echoes triggered in combat, gain a free refresh next turn." It '
+      + 'shows its count toward the next free refresh (x/2) on its badge and in its text, live: it ticks on every '
+      + 'friendly Echo trigger, drops to 0 on the one that pays (it never holds full), and reads 0/2 in the Shop because '
+      + 'the count resets each combat. It is driven by the same runeMeter combat event as the Returning Pack, emitted '
+      + 'at the one place the rune counts, so spectators, opponents, replays and Skip all read the engine\'s own number. '
+      + 'The text prints the threshold the rune actually holds.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the Returning Pack counter ask, extended to the twin meter)', quote: 'does it have a counter on it? if not make sure it does' },
+      { kind: 'card-text', ref: 'rune_grave_refreshment', quote: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the Echo chokepoint: echoRefreshTick + the runeMeter event); packages/sim/src/runeLiveState.ts graveRefreshment; packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.',
+    contentIds: ['rune_grave_refreshment'],
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it had no counter anywhere (tallyCoverage exempted it as combat-local).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

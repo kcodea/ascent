@@ -3805,7 +3805,8 @@ export type CombatEvent = (
   | { type: 'teamSend'; side: Side; member: number; idx: number; uid?: string }
   // A combat-local rune METER moved (owner ask 2026-12-03, R-RUNE-RETURNING-PACK-01): `side`'s rune with combat
   // flag `flag` now stands at `count` of `per` toward its next payout (0 on the beat it paid; it never holds full). Emitted
-  // at the rune's single counting chokepoint (Rune of the Returning Pack: every friendly Beast summon). Presentation only,
+  // at the rune's single counting chokepoint (Rune of the Returning Pack: every friendly Beast summon; Rune of Grave
+  // Refreshment: every friendly Echo trigger). Presentation only,
   // silent and zero hold: the rune's x/N pill and its tooltip read it in real time (R-REALTIME-01), so the UI never
   // re-derives the count. The payout itself rides its own `questTrigger` + `toHand`.
   | { type: 'runeMeter'; side: Side; flag: string; count: number; per: number }

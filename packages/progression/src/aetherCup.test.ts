@@ -26,15 +26,33 @@ describe('the Aether Cup rules (R-CUP-01..05)', () => {
   });
 
   it('the week: Tuesday 10:00 Eastern to Monday 23:59, then a gap', () => {
-    const w = cupWeekAt(Date.UTC(2026, 11, 2, 12));
+    const GENERAL = { ...DEFAULT_AETHER_CUP, opensAt: undefined };
+    const w = cupWeekAt(Date.UTC(2026, 11, 2, 12), GENERAL);
     expect(w.weekId).toBe('2026-12-01');
     expect(new Date(w.startsAt).toISOString()).toBe('2026-12-01T15:00:00.000Z');
     expect(new Date(w.endsAt).toISOString()).toBe('2026-12-08T05:00:00.000Z');
     expect(new Date(w.nextStartsAt).toISOString()).toBe('2026-12-08T15:00:00.000Z');
     expect(w.live).toBe(true);
-    expect(cupWeekAt(Date.UTC(2026, 11, 8, 8)).live).toBe(false);
+    expect(cupWeekAt(Date.UTC(2026, 11, 8, 8), GENERAL).live).toBe(false);
     // Summer: Eastern is UTC-4.
-    expect(new Date(cupWeekAt(Date.UTC(2026, 6, 15)).startsAt).toISOString()).toBe('2026-07-14T14:00:00.000Z');
+    expect(new Date(cupWeekAt(Date.UTC(2026, 6, 15), GENERAL).startsAt).toISOString()).toBe('2026-07-14T14:00:00.000Z');
+  });
+
+  it('THE LAUNCH (R-CUP-07): nothing is live before Thu 2026-12-03 10:00 Eastern; the first week is Thursday to Monday', () => {
+    const pre = cupWeekAt(Date.UTC(2026, 11, 3, 14, 59));
+    expect(pre.live).toBe(false);
+    expect(pre.weekId).toBe('2026-12-03');
+    expect(new Date(pre.nextStartsAt).toISOString()).toBe('2026-12-03T15:00:00.000Z');
+    expect(cupWeekAt(Date.UTC(2026, 10, 20)).live).toBe(false);
+    const first = cupWeekAt(Date.UTC(2026, 11, 3, 15, 0));
+    expect(first.live).toBe(true);
+    expect(first.weekId).toBe('2026-12-03');
+    expect(new Date(first.startsAt).toISOString()).toBe('2026-12-03T15:00:00.000Z');
+    expect(new Date(first.endsAt).toISOString()).toBe('2026-12-08T05:00:00.000Z');
+    expect(new Date(first.nextStartsAt).toISOString()).toBe('2026-12-08T15:00:00.000Z');
+    const second = cupWeekAt(Date.UTC(2026, 11, 9, 12));
+    expect([second.weekId, second.live]).toEqual(['2026-12-08', true]);
+    expect(cupWeekAt(Date.UTC(2026, 11, 8, 8)).weekId).toBe('2026-12-03');
   });
 
   it('parses the standings answer and refuses a malformed one', () => {

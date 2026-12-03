@@ -13,6 +13,7 @@ import { DEFAULT_AETHER_CUP, bandCutoff, bandOfRank, competitionRanks, cupPoints
  * once through the Aether ledger, and no API role can write a point.
  */
 const root = join(__dirname, '../../..');
+const GENERAL = { ...DEFAULT_AETHER_CUP, opensAt: undefined };
 const read = (f: string): string => readFileSync(join(root, 'supabase/migrations', f), 'utf8');
 const FILES = ['2026-09-27-account-progression.sql', '2026-09-28-progression-crates.sql', '2026-09-28-progression-skins.sql', '2026-09-28-achievements.sql', '2026-09-29-crate-fixed-rarity-odds.sql', '2026-09-29-crate-uniform-within-rarity.sql', '2026-09-29-gauntlet-progress.sql', '2026-10-02-ancient-rarity.sql', '2026-11-03-secret-plushie-plate.sql', '2026-10-03-placement-xp.sql', '2026-10-13-versus.sql', '2026-10-14-versus-shop-start.sql', '2026-10-14-versus-scout.sql', '2026-10-14-versus-ready-pause.sql', '2026-10-14-versus-progression.sql'];
 const STARTER_CHECK = ((t: string): string => t.slice(0, t.indexOf('-- ── 2. equip_cosmetic')))(read('2026-10-13-emotes.sql'));
@@ -80,6 +81,7 @@ async function asRole<T>(role: string, u: string | null, run: () => Promise<T>):
   }
 }
 
+let shipped: Record<string, unknown>;
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(STUB);
@@ -88,13 +90,16 @@ beforeAll(async () => {
   await db.exec(AETHER);
   await db.exec(API_GRANTS);
   await db.exec(CUP);
+  // The shipped row carries the launch (R-CUP-07). Keep it for the mirror check, then run every other case on the plain
+  // weekly clock; the launch has its own cases below.
+  shipped = (await one<{ config: Record<string, unknown> }>('select config from public.aether_cup_config where id = 1')).config;
+  await db.exec(`update public.aether_cup_config set config = config - 'opensAt' where id = 1`);
 }, 120_000);
 afterAll(async () => { await db?.close(); });
 
 describe('the config row', () => {
   it('mirrors DEFAULT_AETHER_CUP', async () => {
-    const { config } = await one<{ config: Record<string, unknown> }>('select config from public.aether_cup_config where id = 1');
-    const { enabled, ...rest } = config;
+    const { enabled, ...rest } = shipped;
     expect(enabled).toBe(true);
     expect(rest).toEqual(JSON.parse(JSON.stringify(DEFAULT_AETHER_CUP)));
   });
@@ -128,9 +133,25 @@ describe('the week clock (SQL = cupWeekAt)', () => {
          from unnest($1::timestamptz[]) with ordinality as t(at, i), lateral public.aether_cup_week_at(t.at) w order by t.i`,
       [instants.map((ms) => new Date(ms).toISOString())])).rows;
     rows.forEach((r, k) => {
-      const ts = cupWeekAt(instants[k]!);
+      const ts = cupWeekAt(instants[k]!, GENERAL);
       expect({ weekId: r.week_id, startsAt: r.starts_at.getTime(), endsAt: r.ends_at.getTime(), nextStartsAt: r.next_starts_at.getTime(), live: r.live }).toEqual(ts);
     });
+  });
+});
+
+describe('the launch (R-CUP-07, SQL = cupWeekAt)', () => {
+  it('nothing is live before Thu 2026-12-03 10:00 Eastern; the first week is Thursday to Monday; then Tuesdays', async () => {
+    const cfg = JSON.stringify(DEFAULT_AETHER_CUP);
+    const instants = [Date.UTC(2026, 10, 20), Date.UTC(2026, 11, 3, 14, 59), Date.UTC(2026, 11, 3, 15, 0), Date.UTC(2026, 11, 5),
+      Date.UTC(2026, 11, 8, 4, 59), Date.UTC(2026, 11, 8, 8), Date.UTC(2026, 11, 8, 15), Date.UTC(2027, 0, 20)];
+    for (const ms of instants) {
+      const r = await one<{ week_id: string; starts_at: Date; ends_at: Date; next_starts_at: Date; live: boolean }>(
+        'select week_id::text, starts_at, ends_at, next_starts_at, live from public.aether_cup_week_at($1, $2::jsonb)', [new Date(ms).toISOString(), cfg]);
+      expect({ weekId: r.week_id, startsAt: r.starts_at.getTime(), endsAt: r.ends_at.getTime(), nextStartsAt: r.next_starts_at.getTime(), live: r.live }, new Date(ms).toISOString())
+        .toEqual(cupWeekAt(ms));
+    }
+    expect(cupWeekAt(Date.UTC(2026, 11, 3, 14, 59)).live).toBe(false);
+    expect(cupWeekAt(Date.UTC(2026, 11, 3, 15, 0))).toMatchObject({ weekId: '2026-12-03', live: true });
   });
 });
 

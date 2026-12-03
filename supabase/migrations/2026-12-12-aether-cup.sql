@@ -50,6 +50,7 @@ insert into public.aether_cup_config (id, config) values (1, jsonb_build_object(
   'zone', 'America/New_York',
   'startDow', 2,
   'startHour', 10,
+  'opensAt', '2026-12-03T10:00:00-05:00',
   'points', jsonb_build_array(3, 1, 1, 1, 0, 0, 0, 0),
   'duosPoints', jsonb_build_array(3, 1, 1, 1),
   'bands', jsonb_build_array(
@@ -169,12 +170,20 @@ declare
   w   timestamp;
   s   timestamp;
   e   timestamp;
+  o   timestamp := case when cfg->>'opensAt' is null then null else (cfg->>'opensAt')::timestamptz at time zone z end;
 begin
-  w := p_at at time zone z;
+  -- THE LAUNCH (`opensAt`, owner 2026-12-02: "start the cup officially tomorrow morning at 10:00 am eastern"): before it
+  -- there is no live Cup; the first week starts AT it and closes with its regular week (a short first week).
+  w := greatest(p_at at time zone z, coalesce(o, '-infinity'::timestamp));
   s := date_trunc('day', w) - make_interval(days => ((extract(isodow from w)::int - sd + 7) % 7)) + make_interval(hours => sh);
   if s > w then s := s - interval '7 days'; end if;
   e := date_trunc('day', s) + interval '7 days';
-  return query select s::date, s at time zone z, e at time zone z, (s + interval '7 days') at time zone z, w < e;
+  if o is not null and s < o then s := o; end if;
+  if o is not null and (p_at at time zone z) < o then
+    return query select s::date, s at time zone z, e at time zone z, o at time zone z, false;
+    return;
+  end if;
+  return query select s::date, s at time zone z, e at time zone z, (e + make_interval(hours => sh)) at time zone z, w < e;
 end;
 $$;
 

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cupWeekAt, type CupStandings as Standings } from '@game/progression';
+import { DEFAULT_AETHER_CUP, cupWeekAt, type CupStandings as Standings } from '@game/progression';
 import { mount } from '../renderedText.mount';
 import { clearSocialCache, putSocial } from '../socialCache';
 import { useGame } from '../store';
@@ -35,7 +35,7 @@ describe('the words', () => {
     expect(timeLeftText(5 * 3_600_000 + 12 * 60_000)).toBe('5h 12m');
     expect(timeLeftText(12 * 60_000 + 30_000)).toBe('12m');
     expect(timeLeftText(-5)).toBe('Under a minute');
-    const w = cupWeekAt(LIVE_AT);
+    const w = cupWeekAt(LIVE_AT, { ...DEFAULT_AETHER_CUP, opensAt: undefined });
     expect(weekRangeText(w.startsAt, w.endsAt)).toMatch(/Dec 1 to Dec 7/);
     const bands = [{ id: 'top1', topPercent: 1, aether: 1, cutoff: 1 }, { id: 'top10', topPercent: 10, aether: 1, cutoff: 1 }, { id: 'all', topPercent: 100, aether: 1, cutoff: 5 }];
     expect(bandRanksText(bands, 0, 5)).toBe('Rank 1');

@@ -29,6 +29,7 @@ import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
 import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
+import { useBoardTierBadgesOn } from './boardTierBadges';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -687,6 +688,7 @@ export const Card = memo(function Card({
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
   autoRoll?: boolean;
 }) {
+  const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
   // How many whole Cards rendered this second (perf HUD). `unit renders` counts the combat wrapper only, and a render
   // that starts inside the card (a hold, a keyword wait) never showed there. One branch when the monitor is off.
   perfMonitor.count('card renders');
@@ -1220,7 +1222,8 @@ export const Card = memo(function Card({
           A plain element rather than a pseudo-element: `::before` is already the keyword-glow layer on
           Venomous / Reborn / triple-ready cards, and `::after` is the drawer bridge. */}
       <span className="handpad" aria-hidden="true" />
-      {card.tier !== undefined && (onBoard ? (
+      {/* A board minion draws only the unpainted seat, unless the player turned board medallions on (R-TIER-BADGE-BOARD-02). */}
+      {card.tier !== undefined && (onBoard && !boardTiersOn ? (
         <span className="tierbadge tierseat" aria-hidden="true" />
       ) : tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
         <>

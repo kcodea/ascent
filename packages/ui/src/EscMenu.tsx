@@ -33,6 +33,7 @@ import { setFilterMessages, setShowActivity, useFriendsPrefs } from './friends/f
 import { setLobbyChatEnabled, useLobbyChat } from './lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from './lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from './reactiveCursor/reactiveCursor';
+import { setBoardTierBadgesOn, useBoardTierBadgesOn } from './boardTierBadges';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from './progression/achievementToastPrefs';
 import { isTouchDevice, touchText } from './touchInput';
 import { TOUCH_UI_LABEL, TOUCH_UI_SIZES, setTouchUiSize, touchUi, type TouchUiSize } from './touchUi';
@@ -125,6 +126,7 @@ export function SettingsPanel() {
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
   const achPopupsOn = useAchievementPopupsOn();
+  const boardTiersOn = useBoardTierBadgesOn();
   const setShowOpponentSkins = useGame((s) => s.setShowOpponentSkins);
   const fpsCap = useGame((s) => s.fpsCap);
   const setFpsCap = useGame((s) => s.setFpsCap);
@@ -269,6 +271,13 @@ export function SettingsPanel() {
             onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }}
           />
         </div>
+        {/* TIER MEDALLIONS ON THE BOARD (owner 2026-12-02, R-TIER-BADGE-BOARD-02). Off by default. Saved on this device. */}
+        <ToggleRow
+          label="Board tier medallions"
+          note={'Shows each minion\x27s tier medallion on the board too, in the Shop and in combat. Off shows it only on cards in the Shop and your hand.'}
+          on={boardTiersOn}
+          onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }}
+        />
         {/* THE LOBBY REVEAL (owner 2026-10-31): the game-start line-up of every hero, flown to the rail. Saved on this device. */}
         <ToggleRow
           label="Lobby reveal"

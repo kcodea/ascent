@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { act } from 'react';
 import { mount, type Mounted } from './renderedText.mount';
 import { Card, type CardView } from './Card';
+import { boardTierBadgesOn, setBoardTierBadgesOn } from './boardTierBadges';
 
 const view = (over: Partial<CardView> = {}): CardView => ({
   name: 'Test', cardId: 'ce3_seer', tribe: 'neutral', attack: 2, health: 2, keywords: [], text: '', tier: 3, baseAttack: 2, baseHealth: 2, ...over,
@@ -63,6 +64,39 @@ describe('the tier badge', () => {
     m = mount(<Card card={view({ keywords: ['T'] })} onBoard />);
     expect(badges('img.tierbadge')).toHaveLength(0);
     expect(badges('span.tierbadge.tierseat')).toHaveLength(1);
+  });
+
+  // R-TIER-BADGE-BOARD-02 (owner 2026-12-02): "create a togglable setting for players to turn on the tier medallions for
+  // their warband minions or off (like we have now)". Off by default (the board as it shipped); on, a board minion wears
+  // the Shop's medallion, Tier 5+ aura included, and the switch applies live.
+  it('the board medallion setting: off by default, on shows the Shop medallion live', () => {
+    try {
+      localStorage.removeItem('ascent.boardTierBadges');
+      expect(boardTierBadgesOn()).toBe(false);
+      m = mount(<Card card={view({ tier: 6 })} onBoard />);
+      expect(badges('img.tierbadge')).toHaveLength(0);
+      expect(badges('.tieraura')).toHaveLength(0);
+      act(() => { setBoardTierBadgesOn(true); });
+      const img = badges('img.tierbadge.tiershield');
+      expect(img).toHaveLength(1);
+      expect(img[0]!.getAttribute('src')).toContain('frames/tier/silver-6.webp');
+      expect(badges('.tieraura')).toHaveLength(1);
+      expect(badges('.tierseat')).toHaveLength(0);
+      expect(localStorage.getItem('ascent.boardTierBadges')).toBe('1');
+      act(() => { setBoardTierBadgesOn(false); });
+      expect(badges('img.tierbadge')).toHaveLength(0);
+      expect(badges('span.tierbadge.tierseat')).toHaveLength(1);
+      expect(localStorage.getItem('ascent.boardTierBadges')).toBeNull();
+    } finally { setBoardTierBadgesOn(false); }
+  });
+
+  it('the switch is in both settings menus', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const f of ['EscMenu.tsx', 'partyHome/pages/PhSettings.tsx']) {
+      const text = readFileSync(join(here, f), 'utf8');
+      expect(text).toContain('label="Board tier medallions"');
+      expect(text).toContain('setBoardTierBadgesOn(!boardTiersOn)');
+    }
   });
 
   it('a board card with no tier has no seat', () => {

@@ -19215,4 +19215,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-02 (fix/reactive-cursor-prod-url). Before it the build base `./` produced `url(\x27./cursors/tribes/<tribe>.png\x27)`, which Chromium resolved against `assets/index-*.css` (a 404), so the shipped game kept the gauntlet while dev (base `/`) worked.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-TIER-BADGE-BOARD-02',
+    title: 'A player setting shows the tier medallion on board minions; off by default',
+    statement:
+      'Settings has a "Board tier medallions" switch (the main Settings and the in-game menu), saved on the device. Off, '
+      + 'which is the default, a minion on a board draws no tier medallion, as R-TIER-BADGE-BOARD-01 rules. On, every '
+      + 'board minion (your warband in the Shop, both sides in combat, the end screens) wears the same medallion it has '
+      + 'in the Shop, its Tier 5+ aura included. Flipping it applies at once, with no reload.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'create a togglable setting for players to turn on the tiear medallions for their warband minions or off (like we have now)' },
+      { kind: 'code', ref: 'feat/warband-tier-medallions-setting (2026-12-02): packages/ui/src/boardTierBadges.ts, Card.tsx (onBoard && !boardTiersOn), EscMenu.tsx, partyHome/pages/PhSettings.tsx' },
+    ],
+    example: 'With the switch on, a Tier 6 minion on your warband shows its 6 medallion with the glow and rising motes, as it did in the Shop.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/warband-tier-medallions-setting), not yet shipped. tierBadge.test.tsx pins the '
+      + 'default, the live switch both ways and the saved value, and that both menus carry the switch. Not measured: the cost '
+      + 'of Tier 5+ auras on a full combat board with the switch on.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

@@ -38,7 +38,7 @@
  *
  * Phase-agnostic on purpose, like `magicHatView`: the caller decides where a glow may show (the Shop only).
  */
-import { ancientArchiveNeed, ancientCoinNeed, ancientContrabandEvery, ancientDrumlineNeed, ancientLuckySeatNeed, ancientSecondHandEvery, ancientSecondHandSources } from './ancients';
+import { ancientArchiveNeed, ancientCoinNeed, ancientContrabandEvery, ancientDrumlineNeed, ancientLuckySeatNeed, ancientSecondHandCountdown, ancientSecondHandSources } from './ancients';
 import { activePowers, powerLatchSpent, wieldedPowerId } from './heroes';
 import { magicHatView } from './magicHat';
 import { runeStacksOf } from './runeDup';
@@ -63,7 +63,7 @@ export function heroPowerArmed(run: RunState, slot: 0 | 1 = 0): boolean {
   if (!power.passive) return false;
   switch (power.kind) {
     case 'magicHat': return magicHatView(run).active;
-    case 'secondHand': return run.wave % ancientSecondHandEvery(run) === 0 && ancientSecondHandSources(run).length > 0;
+    case 'secondHand': return ancientSecondHandCountdown(run).dueThisTurn && ancientSecondHandSources(run).length > 0;
     case 'fourPeat': return (run.gorrBuys?.length ?? 0) === FOUR_PEAT_BUYS - 1;
     case 'baldgecoin': return (run.jugglerBuys ?? 0) >= ancientCoinNeed(run) - 1; // the next buy pays
     case 'contraband': { const every = ancientContrabandEvery(run); return (run.refreshCount ?? 0) % every === every - 1; }

@@ -283,4 +283,25 @@ export const MULTIPLIERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, spell power counted once, like every stat spell.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellPowerAudit.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
+  {
+    id: 'R-CHRONOS-ALL-EOT-01',
+    title: 'Chronos repeats EVERY End of Turn effect: minions, runes, quests, hero powers and Ancient pairings',
+    statement:
+      'Every End of Turn effect fires `endOfTurnRepeats` times: Chronos twice, Gilded Chronos three times, two Chronos '
+      + 'still twice (the best one counts, no stacking), plus Chrono Staff and Parliament of Flame. That includes the '
+      + 'board\'s End of Turn minions, every recurring rune and quest reward, the Ancient End of Turn pairings, Rune of '
+      + 'the Coffers, Rune of Shopkeep, Aevor\'s Tempest and Re-Pete\'s Second Hand. The count is read once per End of '
+      + 'Turn and applied once per effect. Each repeat is its own beat and counts as one End of Turn trigger. Live text '
+      + 'prints the per-fire value.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: 'chronos didnt trigger the extra hero power proc here - please fix that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Chronos audit)', quote: 'yes it all end of turn effects' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts applyEndOfTurnBody (one `repeats` for every block); packages/sim/src/reducer.ts endRecruitTurn (Second Hand)' },
+    ],
+    contentIds: ['chronos', 'chronostaff', 'uron', 'rune_coffers', 'rune_shopkeep'],
+    currentBehaviour: 'Conforms as of 2026-12-02 (fix/repete-time-ancient). Before, four End of Turn effects fired once whatever Chronos said: Aevor\'s Tempest, Rune of the Coffers, Rune of Shopkeep and Re-Pete\'s Second Hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/chronosAllEot.test.ts', 'packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

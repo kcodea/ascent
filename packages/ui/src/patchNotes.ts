@@ -58,6 +58,27 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-02',
     changes: [
+      {
+        category: 'Balance',
+        text: 'Fixed: Chronos now repeats every End of Turn effect.',
+        details: [
+          'Four End of Turn effects ignored Chronos. Now they repeat like the rest.',
+          'Re-Pete\'s Second Hand: 2 copies with Chronos.',
+          'Aevor\'s Tempest: both ends get the buff twice with Chronos.',
+          'Rune of the Coffers: +2 max Gold with Chronos.',
+          'Rune of Shopkeep: the upgrade cost drops by 6 with Chronos.',
+          'Gilded Chronos makes it 3 times. Two Chronos still make it 2.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: Re-Pete\'s Second Hand countdown now matches when it fires with the Ancient of Time.',
+        details: [
+          'The badge counted every 3rd turn. With the Ancient of Time it fires every 2nd turn, and the badge now shows that.',
+          'The badge and the tooltip always agree. "now" means it fires at the end of this turn.',
+          'During a fight, the count runs to the next trigger.',
+        ],
+      },
       { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
       {
         category: 'Systems',

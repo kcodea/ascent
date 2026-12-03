@@ -16292,10 +16292,17 @@ function applyEndOfTurnBody(state: RunState): void {
       ...(owner ? beatIdentity(owner.key) : { policy: 'ownBeat' as PresentationPolicy }),
     };
   };
+  // CHRONOS REPEATS EVERY END OF TURN EFFECT (owner ruling 2026-12-02, R-CHRONOS-ALL-EOT-01: "yes it all end of turn
+  // effects"). Read ONCE here, before the first End-of-Turn effect below, and every block in this body repeats by it:
+  // the board, the recurring entries, Coffers, Shopkeep and Tempest. Re-Pete's Second Hand (the reducer's tail) reads
+  // the same `endOfTurnRepeats`.
+  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
+  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // Rune of the Coffers: every End of Turn raises the ceiling by 1 — before the EoT effects run, so anything
   // that reads maxEmbers this tick already sees the raise. BEAT SYSTEM (PR 5): these two economy runes changed
   // HUD numbers silently (handoff-doc gap §9.1) — now each emits an own-beat resourceChanged consequence.
-  if (state.runeCoffers) {
+  // Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeCoffers) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeCoffers');
     // +1 max Gold per copy held (recurring family, owner 2026-08-27: "+2 max Gold at End of Turn" with two).
     // ABOVE THE CAP (owner report 2026-10-06: "rune of the coffers only triggered once - it should trigger every
@@ -16307,13 +16314,14 @@ function applyEndOfTurnBody(state: RunState): void {
     state.maxGoldBonus = (state.maxGoldBonus ?? 0) + cf;
     state.runeCoffersGold = (state.runeCoffersGold ?? 0) + cf; // the running total its badge prints
     if (collector.enabled) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'maxGold', amount: cf, valueAfter: state.maxEmbers + (state.maxGoldBonus ?? 0) }),
     );
+    fires++;
   }
   // Rune of Shopkeep: reduce the running upgrade cost by 3 each End of Turn (the "repeat" half; the buy pass
-  // applied the first −3). Floored so it can't go negative.
-  if (state.runeShopkeep) {
+  // applied the first −3). Floored so it can't go negative. Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeShopkeep) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeShopkeep');
     // The PRICE the Tier button prints (Frugal's surcharge folded in), so the beat moves the number the player
     // reads by exactly what the commit will (R-EOT-ECON-01). The floor still applies to the running cost.
@@ -16322,9 +16330,10 @@ function applyEndOfTurnBody(state: RunState): void {
     const afterPrice = tradesUpgradeCost(state);
     const delta = afterPrice - beforePrice;
     if (collector.enabled && delta !== 0) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'upgradeCost', amount: delta, valueAfter: afterPrice }),
     );
+    fires++;
   }
   // Rune of the Lapidary + Rune of the Crucible Choir used to run RIGHT HERE, as hardcoded blocks — which
   // meant no projection beat and no FX: their effects landed silently after the phase flipped (owner report
@@ -16334,8 +16343,6 @@ function applyEndOfTurnBody(state: RunState): void {
   // End-of-Turn effects now, with the other recurring rewards.
 
   const ctx = makeContext(state);
-  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
-  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // BEAT SYSTEM (PR 5): board End-of-Turn effects emit source-attributed triggers LEFT-TO-RIGHT (the
   // resolution order, preserved), each Chronos repeat its own trigger (repeatIndex/repeatCount), stat changes
   // as consequences. `withRecruitTrigger` is a no-op wrapper when nothing is capturing.
@@ -16499,12 +16506,15 @@ function applyEndOfTurnBody(state: RunState): void {
     // scope opened a hero beat that emitted NO consequences, so the two grants landed silently at commit with
     // nothing to present. Diffed, each end minion's gain is its own `statsChanged`, which the presenter draws
     // as the tendril from the hero-power button (one per recipient). A no-op on the NOOP collector.
-    withRecruitTrigger(
-      ctx,
-      { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest') },
-      fire,
-    );
-    fires++;
+    // Chronos (R-CHRONOS-ALL-EOT-01): Tempest is an End of Turn effect, so it fires once per repeat, one beat each.
+    for (let r = 0; r < repeats; r++) {
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
+        fire,
+      );
+      fires++;
+    }
   }
   // Accumulate for the same reason as `lastShoutFires` — the reducer zeroes it per action, and an action can
   // reach applyEndOfTurn more than once (a hero power that procs an End of Turn, then the turn's own).

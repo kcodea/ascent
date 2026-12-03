@@ -21,6 +21,9 @@
  *  roundscores   fight every recorded board of rounds 1 to 15 against the 100 random boards of its round and write
  *                the SQL an OWNER applies (the round score migration with the backfill inside); then what each medal
  *                can seat under the Mid Game and Final Board caps (R-LOBBY-23). `--all` scores every game.
+ *  rescore       after a release: fetch, score every LIVE board with the checked-out rules and write an UPDATE for
+ *                only the rows whose stored score moved (default supabase/backfill/rescore.sql; `--out <file>`,
+ *                `--label <text>`). No file when nothing changed. Ship Ascent runs it (R-STRENGTH-RESCORE-01).
  *
  * Nothing here writes to the backend.
  */
@@ -35,7 +38,7 @@ import {
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
-import { backfillV2, buildReferenceV2, measureV2, validate, buildRoundSets } from './cliV2';
+import { backfillV2, buildReferenceV2, measureV2, rescore, validate, buildRoundSets } from './cliV2';
 import { roundScores } from './roundScoresCli';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
@@ -313,4 +316,7 @@ else if (cmd === 'roundscores') await roundScores(process.argv.includes('--all')
 else if (cmd === 'backfill') await backfillV2();
 else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
-else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|roundscores [--all]|backfill|measure [--v2]|validate>'); process.exit(1); }
+else if (cmd === 'rescore') {
+  const opt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+  await rescore(opt('--out'), opt('--label') ?? '');
+} else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|roundscores [--all]|backfill|measure [--v2]|validate|rescore [--out <file>] [--label <text>]>'); process.exit(1); }

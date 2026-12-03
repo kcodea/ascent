@@ -107,8 +107,19 @@ medal + division — see *Ranked ladder* below).
     ~30 real boards of its wave (`strengthReference.v1.json`, version `set2-v1`, generated once from the live pool,
     weakest to strongest), two seeded fights per reference board, the scored board once on each side, both sides
     fought with the full combat side a recorded seat fights with (runes, auras, spell power). Waves past the last
-    reference wave (15) are scored against it. Deterministic; stored permanently with the board
-    (`boards.strength_raw` / `strength_ref` / `strength_wave`), never recomputed.
+    reference wave (15) are scored against it. Deterministic; stored with the board
+    (`boards.strength_raw` / `strength_ref` / `strength_wave`) when its game is uploaded.
+    **A release that changes combat re-scores the live recorded boards** (owner 2026-12-01, R-STRENGTH-RESCORE-01:
+    *"how do we fix these discrepancies? this is bad for us"*, *"build the re-score into ship ascent"*). Until then a
+    stored score was never recomputed, so after a balance change a recorded game kept the strength it had under the old
+    rules while its boards fought under the new ones: measured 2026-12-01, a Gorun recording rated 64 with the Blade
+    Mastery it was recorded under and 37 with the one released that day. Now Ship Ascent, after the release is
+    published, fights every live recorded board again with the shipped rules whenever a combat file differs from the
+    previous release, and writes the scores that moved to `supabase/backfill/rescore-v<version>.sql`. That covers both
+    scores a board holds: its strength score (Run Strength) and its **round score** (R-LOBBY-23, the Mid Game and Final
+    Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
+    every recorded game is rated again, so the run strengths, medal limits and caps follow at once. A release that
+    changes no combat file (nor the round sets) re-scores nothing. Numbers already frozen in match history keep the value they were frozen with.
   - Its **percentile** (1-100) is its place among every scored board at the same reference wave: the share it is
     stronger than, ties counted half, rounded. Derived, so it follows the pool as it grows; never stored on a board.
   - A **run's strength** is a **percentile among runs** (owner-approved 2026-09-30, R-LOBBY-12): the **round-weighted**

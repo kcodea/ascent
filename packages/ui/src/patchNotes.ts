@@ -72,7 +72,7 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Systems', text: 'Hovering a player on the lobby rail now shows their card almost at once. Dragging a card past the rail still opens nothing.' },
       { category: 'Systems', text: "Spectating: when the player you watch loses a fight, their Health drops the moment the blow lands. It no longer lags a few seconds behind." },
       { category: 'Systems', text: "A finished game's page now shows the player's Final Health, and their Armor if they had any." },
-      { category: 'Balance', text: 'Broodpit can no longer be duplicated. A second copy does nothing, and the forge stops offering it once you own one. Two copies made an endless Imp loop that could not lose.' },
+      { category: 'Balance', text: 'Broodpit: Avenge (5), was 4.' },
       { category: 'Systems', text: 'Crucible now summons exact copies of the minions it destroyed. They keep their buffs, Rubies, Echoes and counters. A Gem Carver comes back with its Rubies.' },
       { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
       { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },

@@ -3990,19 +3990,21 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-03. Before, the bank kept only Attack, Health, keywords and Gilded, so the copy lost its buff ledger (a Gem Carver\'s Golem came back 1/1), its copied Echoes and its tallies, and it returned at full Health.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/crucibleExactCopies.test.ts', 'packages/core/src/combat/twilightRuneSoc.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
-  // ── Broodpit can never be duplicated (owner 2026-12-03, Rooks' report) ──
+  // ── Broodpit is Avenge (5) (owner 2026-12-03, Rooks' report) ──
   {
-    id: 'R-RUNEDUP-BROODPIT-01',
-    title: 'Broodpit is off the duplication list: a second copy does nothing',
-    statement: 'Broodpit ("Avenge (4): summon 2 Imps with Taunt") is ruled unique, the same as Ornate Clock. A second copy, however it arrives (Rune of Duplication, a second Epic forge buy, a God Mode grant, a recorded seat holding two), does nothing, and the Runeforge never offers it again once you own it. Its Runeforge card shows the "Does not stack" pill while Duplication is held. Two working copies summoned 4 Taunt Imps every 4 friendly deaths, so the Imps\' own deaths refilled the meter and the board never emptied: a fight that could not be lost.',
+    id: 'R-RUNE-BROODPIT-AVENGE5-01',
+    title: 'Broodpit: Avenge (5), and it stacks with Duplication',
+    statement: 'Broodpit reads "Avenge (5): summon 2 Imps with Taunt." Every 5th friendly death this combat summons 2 Taunt Imps, once per copy held, and Rune of Fury repeats it as for any Avenge. It stacks like every combat-flag rune: Rune of Duplication can copy it, the forge can offer a second copy, and both copies work. At Avenge (5), two copies (or one copy plus Fury) summon 4 Imps per 5 deaths, so the Imps no longer refill their own meter and the side can still lose. The threshold is engine code (BROODPIT_AVENGE), not snapshot data, so a recorded seat holding Broodpit fights at Avenge (5) from this change on.',
     domain: 'runes',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario. Please remove this rune from the duplication list so it cannot break the game like this.' },
-      { kind: 'code', ref: 'packages/content/src/runes.ts RUNE_DUP_UNIQUE; packages/sim/src/reducer.ts applyRuneCopyTo + runeCombatModsFor; packages/sim/src/runeDup.ts forgeFilteredDuplicate' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the ruling, replacing a first draft that made Broodpit unique)', quote: 'okay let\'s make it work with duplication and instead make it avenge (5) cause that\'ll remove the exodia portion of it right? that\'ll also retroactively fix the snapshot' },
+      { kind: 'card-text', ref: 'rune_broodpit', quote: '**Avenge (5):** summon **2 Imps with Taunt**.' },
+      { kind: 'code', ref: 'packages/core/src/types.ts BROODPIT_AVENGE; packages/core/src/combat/simulate.ts runeAvenge(BROODPIT_AVENGE, \'runeBroodpit\'); packages/ui/src/runeTally.ts (the badge counter)' },
     ],
-    contentIds: ['rune_broodpit', 'rune_duplication'],
-    currentBehaviour: 'Conforms as of 2026-12-03. Before, Broodpit stacked like every combat-flag rune (one extra fire per copy). Not changed by this rule: one Broodpit plus Rune of Fury fires the Avenge twice and reaches the same 4 Imps per 4 deaths (flagged to the owner for a ruling).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitNoDuplicate.test.ts'], lastVerifiedAt: '2026-12-03' },
+    contentIds: ['rune_broodpit', 'rune_duplication', 'rune_fury'],
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. STILL OPEN (reported to the owner): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. Pinned as it.fails in the test.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

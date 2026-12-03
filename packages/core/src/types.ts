@@ -300,6 +300,9 @@ export const RUPTURED_RUBY_BOUNCES = 2;
  *  Summon a Gemheart Golem and cast 6 Rubies on it." Rosey's Garden: "give a random minion +4/+5 permanently". */
 export const GOLEMING_AVENGE = 5;
 export const GOLEMING_RUBIES = 6;
+/** Broodpit: "Avenge (5): summon 2 Imps with Taunt." The one number the engine and the badge counter read (owner
+ *  2026-12-03, R-RUNE-BROODPIT-AVENGE5-01: 4 -> 5, so two copies no longer refill their own meter). */
+export const BROODPIT_AVENGE = 5;
 export const ROSEYS_GARDEN_GAIN = { attack: 4, health: 5 } as const;
 /** Set 3 Dragon runes, Basic (owner 2026-10-21): the printed numbers both phases read (the Shop module
  *  `packages/sim/src/dragonRunesBasic.ts` and simulate), so the two halves cannot drift. */
@@ -2049,7 +2052,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Rallying: at Start of Combat, trigger each of your minions' Rally (on-attack) effects once.
   | 'runeRallying'
   // Epic combat runes (run-wide, no minion source): Rising Graves = Start of Combat give 2 Undead Rise;
-  // Broodpit = Avenge 6 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
+  // Broodpit = Avenge 5 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
   // Appraisal = Avenge 4 improve your spells +1/+1.
   | 'runeRisingGraves' | 'runeBroodpit' | 'runeSpearline' | 'runeAppraisal'
   // Rune of Soul Taxes: every 4 friendly deaths, gain +1 max Gold (carried back).
@@ -3006,7 +3009,7 @@ export interface QuestCombatMods {
   bankedSkeletons?: number;
   /** Rune of Rising Graves: at Start of Combat, give two friendly Undead Rise (Reborn). */
   runeRisingGraves?: boolean;
-  /** Rune of the Broodpit: every 6 friendly deaths, summon 2 Imps with Taunt. */
+  /** Rune of the Broodpit: every 5 friendly deaths (`BROODPIT_AVENGE`), summon 2 Imps with Taunt. */
   runeBroodpit?: boolean;
   /** Rune of the Spearline: every 4 friendly deaths, summon a Spear Warden that attacks immediately. */
   runeSpearline?: boolean;

@@ -2790,7 +2790,9 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Broodpit',
     cost: 3,
     epic: true,
-    text: '**Avenge (4):** summon **2 Imps with Taunt**.', // owner rebalance 2026-08-03 (was 3)
+    // Avenge (5) since owner 2026-12-03 (R-RUNE-BROODPIT-AVENGE5-01, was 4): two copies made 4 Imps per 4 deaths, an
+    // endless loop that could not lose. Owner rebalance 2026-08-03 had it at 4 (was 3).
+    text: '**Avenge (5):** summon **2 Imps with Taunt**.',
     previewCards: ['impscrap'], // text names it — the forge hover shows the card
     reward: { kind: 'combatFlag', flag: 'runeBroodpit' },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
@@ -6043,13 +6045,7 @@ export const RUNE_DUP_SWEETENER: ReadonlySet<string> = new Set([
 
 /** Duplicates that do NOTHING — owner ruled unique ("rune of the ornate clock should do nothing if
  *  duplicated, that one is unique"). The forge filter never re-offers them once owned. */
-export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set([
-  'rune_ornate_clock',
-  // Broodpit (owner 2026-12-03, R-RUNEDUP-BROODPIT-01): "Rooks found another infinite exodia build that cannot
-  // lose. ... Please remove this rune from the duplication list". Two copies summon 4 Taunt Imps every 4
-  // friendly deaths: the Imps' own deaths refill the meter, so the board never empties. A copy does nothing.
-  'rune_broodpit',
-]);
+export const RUNE_DUP_UNIQUE: ReadonlySet<string> = new Set(['rune_ornate_clock']);
 
 /** True when a second copy of `rune` genuinely stacks (the overwhelming majority since 2026-08-27) — the
  *  Runeforge shows a sweetener/no-stack pill for the exceptions while Rune of Duplication is held, so the

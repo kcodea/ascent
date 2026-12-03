@@ -54,7 +54,7 @@ export const SD_DEFAULTS: ShopDealConfig = {
   dropMs: 365,
   dropPx: 14,
   startScale: 0.03,
-  peakScale: 1.25,
+  peakScale: 1.2,
   rattleDeg: 1.6,
   rattleYDeg: 10,
   rattleXDeg: 6.5,

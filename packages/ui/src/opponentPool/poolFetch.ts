@@ -92,6 +92,9 @@ export interface SampleArgs {
    *  alone. Only sent once the server has them (`PoolFetchSession.roundCapsMissing`). */
   p_mid_cap?: number;
   p_final_cap?: number;
+  /** The pool LANE (R-UNRANKED-05, 2026-12-13-unranked-own-pool.sql): a trial's lane (`trialPoolId`). Absent = the Ranked
+   *  lane, which is what every Ranked and Practice fetch asks for (it is never sent for them, so their draw is unchanged). */
+  p_pool?: string;
 }
 export interface LightRow { author: string | null; hero_id: string; seed: number | null; wave: number; user_id: string | null; set_id: string | null }
 export interface ApiError { code?: string; message: string }
@@ -112,6 +115,8 @@ export interface PoolFetchOptions {
   random(): number;
   /** The player's matchmaking band (R-LOBBY-09); null = uncapped (no rank yet). */
   band?: StrengthBand | null;
+  /** UNRANKED (R-UNRANKED-05): fetch this pool lane (a trial's, `trialPoolId`) instead of the Ranked one. Absent = Ranked. */
+  pool?: string;
 }
 
 /** Session memory: once the RPC answered "not found", go straight to the fallback. `bandsMissing`: the RPC exists
@@ -168,7 +173,7 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
   if (!session.rpcMissing) {
     // `p_exclude_user` stays null (owner 2026-09-30: your own runs are opponents too). The SQL keeps the parameter,
     // defaulting to null.
-    const base: SampleArgs = { p_limit: POOL_SAMPLE_RUNS, p_set: opts.setId, p_patch_prefix: poolPatchArg(opts.patchPrefix), p_exclude_user: null };
+    const base: SampleArgs = { p_limit: POOL_SAMPLE_RUNS, p_set: opts.setId, p_patch_prefix: poolPatchArg(opts.patchPrefix), p_exclude_user: null, ...(opts.pool ? { p_pool: opts.pool } : {}) };
     const steps = bandSteps(opts.band ?? null);
     const byKey = new Map<string, PoolRun>();
     let widenings = 0;
@@ -245,6 +250,9 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
     }
     if (!session.rpcMissing) return { runs: [...byKey.values()], path: 'rpc', ...(opts.band && !session.bandsMissing ? { widenings } : {}) };
   }
+  // A trial lane has no fallback: the listing below cannot tell lanes apart, and a trial table falls back to the Ranked
+  // pool on hand anyway (R-UNRANKED-02).
+  if (opts.pool) return { runs: [], path: 'fallback' };
   return { runs: await fallbackRuns(api, opts, signal), path: 'fallback' };
 }
 

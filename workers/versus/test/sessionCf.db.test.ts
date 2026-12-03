@@ -43,6 +43,8 @@ const PEAK_CAP = mig('2026-11-24-strength-peak-cap.sql');
 // in the index and the keys answer. (It replaces functions of the two files before it, so they are applied first.)
 const BOARD_SCORES = mig('2026-11-26-pool-board-scores.sql');
 const ROUND_BANDS = mig('2026-12-11-round-score-bands.sql');
+// ...then the lanes (R-UNRANKED-05): an absent `p_pool` draws the Ranked lane only, a trial lane is always shuffled whole.
+const LANES = mig('2026-12-13-unranked-own-pool.sql');
 const SESSION = mig('2026-11-20-game-session-cf.sql');
 const SAVED = mig('2026-09-30-saved-runs.sql');
 const KEY = 'test-hub-writer-secret';
@@ -92,7 +94,7 @@ const STUB = `
 
 let db: PGlite;
 const HEROES = ['warden', 'soren', 'albus', 'myra', 'indy'];
-async function upload(author: string, hero: string, seed: number, waves: number, opts: { empty?: number[] } = {}): Promise<void> {
+async function upload(author: string, hero: string, seed: number, waves: number, opts: { empty?: number[]; extra?: Record<string, unknown> } = {}): Promise<void> {
   const values: string[] = [];
   const params: unknown[] = [];
   for (let w = 1; w <= waves; w++) {
@@ -101,6 +103,7 @@ async function upload(author: string, hero: string, seed: number, waves: number,
     const snap = {
       v: 1, wave: w, heroId: hero, resolve: 30, tier: Math.min(6, 1 + Math.floor(w / 3)), triples: 0, tribes: [], threat: 'glass',
       power: w + 0.5, seed, origin: 'self', author, setId: 'set2', note: `é "q" ${seed}`,
+      ...opts.extra,
       minions: empty ? [] : [{ cardId: 'k_geode', attack: w + (seed % 7), health: 3 + w, keywords: ['taunt'], golden: false, text: `Live ${seed}:${w}`, m: { z: 1, a: [1.25, 2] } }],
     };
     const i = params.length;
@@ -126,6 +129,7 @@ beforeAll(async () => {
   await db.exec(mig('2026-11-25-strength-peak-from-round-4.sql'));
   await db.exec(BOARD_SCORES);
   await db.exec(ROUND_BANDS);
+  await db.exec(LANES);
   // 7 to 15 rounds each: a run that ends before round 7 is not eligible (the 7-round floor).
   for (let i = 0; i < 40; i++) await upload(`P${i}`, HEROES[i % HEROES.length]!, 1000 + i, 7 + (i % 9), i % 6 === 0 ? { empty: [1] } : {});
   expect((await db.query<{ n: number }>('select public.pool_refresh_dirty() as n')).rows[0]!.n).toBe(40);
@@ -386,5 +390,35 @@ describe('session_cf_flush (R-SESSION-CF-01)', () => {
     const b = await flush({ game: 'rate-limit', writes: [{ key: 'fights:rl', table: 'lobby_fights', rows: [{ lobby_seed: 77, round: 1, run_a: 'a', run_b: 'b', outcome: 'a' }] }], rating: { run_id: 'rate-limit', placement: 8, season: 3, rules_version: 1, seed: null, seat_keys: null } });
     expect(b.rating.error).toMatch(/rate_limited/);
     expect(b.writes[0].status).toBe('applied');
+  });
+});
+
+describe('ONE LANE PER DRAW: the hub draws exactly what the database draws (R-UNRANKED-05)', () => {
+  it('an absent pool is the Ranked lane only; a trial lane is its own runs, shuffled whole, as in SQL', async () => {
+    // Trial runs uploaded AFTER the Ranked ones (higher ids, inside the Ranked id span once more Ranked runs follow).
+    for (let i = 0; i < 6; i++) await upload(`TA${i}`, HEROES[i % HEROES.length]!, 5000 + i, 8 + (i % 4), { extra: { queue: 'unranked', trialId: 'tA' } });
+    for (let i = 0; i < 3; i++) await upload(`TB${i}`, HEROES[i % HEROES.length]!, 6000 + i, 9, { extra: { queue: 'unranked', trialId: 'tB' } });
+    for (let i = 0; i < 4; i++) await upload(`RK${i}`, HEROES[i % HEROES.length]!, 7000 + i, 9);
+    await db.query('select public.pool_refresh_dirty()');
+    const lanes = new Map((await db.query<{ id: string; pool_id: string }>('select id::text, pool_id from public.pool_runs where eligible and live')).rows.map((r) => [Number(r.id), r.pool_id]));
+    expect([...lanes.values()].filter((l) => l === 'unranked:tA').length).toBe(6);
+    expect([...lanes.values()].filter((l) => l === 'unranked:tB').length).toBe(3);
+    const runs = await source().index();
+    expect(runs.length).toBe(lanes.size); // the mirror holds every lane
+    for (const seed of ['l1', 'l2', 'l3']) {
+      for (const pool of [null, 'main', 'unranked:tA', 'unranked:tB', 'unranked:none']) {
+        for (const limit of [150, 4, 2]) {
+          for (const tail of [[null, null, null, null, null, null] as const, [0, 100, 0.6, 75, 90, 55] as const]) {
+            const a: Args = [limit, 'set2', '0.1.0+', null, seed, tail[0], tail[1], pool, tail[2], tail[3], tail[4], tail[5], tail[5]];
+            const sql = (await sqlKeys(a)).map((r) => Number(r.run_id));
+            expect(pickRuns(runs, asPick(a), () => { throw new Error('seeded'); }), `${seed} ${pool} ${limit}`).toEqual(sql);
+            for (const id of sql) expect(lanes.get(id), `${pool}`).toBe(pool ?? 'main');
+          }
+        }
+      }
+    }
+    // The whole trial lane (no band): every one of its runs, never a Ranked one.
+    const tA = (await sqlKeys([300, 'set2', '0.1.0+', null, 'all', null, null, 'unranked:tA', null, null, null, null, null])).map((r) => Number(r.run_id));
+    expect(tA.length).toBe(6);
   });
 });

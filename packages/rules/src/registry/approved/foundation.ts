@@ -15142,25 +15142,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-12-02 (first trial)', quote: 'The Outskirts (set id set2) with the Tier 7 rift active' },
       { kind: 'code', ref: 'packages/sim/src/lobby/unranked.ts (UNRANKED_TRIALS, currentTrial, trialById, lobbyQueueOf); packages/sim/src/lobby/runLobby.ts createLobbyRun (runOpts.trialId: set, rift, queue, lobby.unrated = unranked), lobbyIsUnrated, lobbyIsUnranked; packages/sim/src/state.ts createRun (opts.rift), RunState.queue / trialId; packages/ui/src/store.ts startUnranked, pickHero; packages/ui/src/locationReveal/startPractice.ts startUnrankedThroughGate; packages/ui/src/partyHome/ModeOptions.tsx UnrankedPanel' },
     ],
-    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue). Before, the Unranked tab was a placeholder with Start off. Unranked games earn no Account XP yet: the XP path rides the accepted rank result, which an Unranked game never has.',
+    currentBehaviour: 'OFF FOR NOW (owner 2026-12-02: "let\'s actually leave unranked out for now - just grey it out", then "it\'s ok to build up unranked correctly, but don\'t turn it on yet"; feat/unranked-own-pool): UNRANKED_OPEN (packages/sim/src/lobby/unranked.ts) is false, so the Unranked tab is a locked, greyed-out tab whose reason reads "Unranked is coming soon.", START is off, and startUnranked / startUnrankedThroughGate refuse. Everything below is built and tested; flipping UNRANKED_OPEN is the one switch. Built 2026-12-02 (feat/unranked-queue). Before, the Unranked tab was a placeholder with Start off. Unranked games earn no Account XP yet: the XP path rides the accepted rank result, which an Unranked game never has.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts', 'packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-UNRANKED-02',
-    title: 'An Unranked table seats Unranked runs first, then Ranked runs',
+    title: 'An Unranked table seats its own trial\'s runs first, then Ranked runs, never another trial\'s',
     statement:
       'An Unranked table is filled by the same rules as a Ranked one (the player\'s medal band and its widening, at most two seats per '
-      + 'player, the strength tier limits, unique heroes, generated seats last), over every recorded run of the trial\'s set. Inside '
-      + 'that, runs recorded in Unranked are tried first: runs of the same trial, then any other Unranked run, then Ranked runs. The '
-      + 'seeded shuffle order is kept inside each group, so the table is still a pure function of the seed. A Ranked table is unchanged.',
+      + 'player, the strength tier limits, unique heroes, generated seats last). Runs recorded in the SAME trial are tried first, from '
+      + 'that trial\'s own pool; Ranked runs fill what is left. A run recorded in another trial (or in Unranked with no trial) is never '
+      + 'seated. The seeded shuffle order is kept inside each group, so the table is still a pure function of the seed.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked matchmaking)', quote: 'PRIORITIZE snapshots recorded from Unranked games, fall back to Ranked snapshots' },
-      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> preferBy over the shuffle); packages/sim/src/lobby/unranked.ts unrankedSeatPriority, preferBy; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> seatableByQueue over the shuffle); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, trialPoolId; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId; packages/ui/src/opponentPool/trialPool.ts and packages/ui/src/remoteBoards.ts ensureTrialPool (store.startUnranked, HeroLaunchCurtain)' },
     ],
-    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue) among the runs the client holds: the pool sample (150 runs of the newest 500) is still drawn without regard to queue, so the preference reorders what was fetched. A server-side preference in the draw (pool_runs.queue) is not built.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts'], lastVerifiedAt: '2026-12-02' },
+    currentBehaviour: 'Built but OFF while UNRANKED_OPEN is false (R-UNRANKED-01): no Unranked table is seated today. AMENDED 2026-12-02 (feat/unranked-own-pool): before, every Unranked run was tried first (another trial\'s too), out of the Ranked sample the client held. Now a trial table fetches its trial\'s own pool (R-UNRANKED-05) when its hero picker opens (one attempt of at most 8 s, awaited under the launch curtain), seats those runs first, falls back to the Ranked pool on hand, and never seats another trial\'s run. Until 2026-12-13-unranked-own-pool.sql is applied the trial pool answers empty and trial runs still arrive inside the Ranked sample, where only their own trial\'s table takes them. Trial runs carry no percentile strength, so under a medal band they are judged by their Mid Game and Final Board Strength (R-LOBBY-23); one without those is out of a banded table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-UNRANKED-03',
@@ -15193,6 +15194,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-02 (feat/unranked-queue). The columns conform once supabase/migrations/2026-12-12-unranked-queue.sql is applied; until then the outbox drops the unknown column and the queue still rides the jsonb (board snapshot, Career entry, telemetry derived). Ranked Duos results are written by the Versus Worker and are always Ranked.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-05',
+    title: 'Ranked never seats an Unranked run; every trial has its own pool',
+    statement:
+      'A Ranked lobby, a Practice game and the solo seats of Ranked Duos only ever seat runs recorded in Ranked (and runs from before '
+      + 'queues). A run recorded in Unranked is never one of their opponents. On the server every Location Trial is its own pool, with '
+      + 'its own rolling window of its newest runs: a draw that names no pool draws the Ranked pool, so trial runs never take a place in '
+      + 'the Ranked window and a busy trial never pushes Ranked runs out. Run strength and the board strength population are ranked '
+      + 'among Ranked runs only, so a trial\'s rules never move a Ranked number.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Ranked pool)', quote: 'ranked should never seat unranked/trial boards ONLY ranked' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_runs.pool_id lane via pool_lane_of in pool_runs_upsert_from, back-fill; pool_live_refresh per (set, lane); pool_runs_sample / pool_runs__pick: r.pool_id = coalesce(p_pool, main), a trial lane shuffled whole; pool_strength_entries and pool_live_unscored: Ranked lane only); workers/versus/src/core/poolPick.ts (the hub port); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, RANKED_POOL_ID, trialPoolId; packages/sim/src/lobby/runLobby.ts seatRunLobby; packages/sim/src/versus/rankedDuosSeat.ts (solo rows)' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/unranked-own-pool), and holds whether or not Unranked is open (UNRANKED_OPEN). The client side conforms on release: every table filters by the queue its runs were recorded in, deterministically. The server side conforms once the hub is deployed and then 2026-12-13-unranked-own-pool.sql is applied (after 2026-12-11-round-score-bands.sql); until then trial runs are still drawn into the Ranked sample, take places in the Ranked window and are kept off Ranked tables only by the client. A game client that is already running keeps the runs it loaded. NOT covered: the per-wave opponent of the retired non-lobby modes (pickOpponent), which no Ranked table uses.',
+    example: 'A Summit Trial game is uploaded. Ranked lobbies never draw it; the next Summit Trial table seats it first, ahead of Ranked runs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PH-TAB-DEFAULT-01',
@@ -16272,11 +16293,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-POOL-ROLLING-01',
-    title: 'A new lobby is seated only from the newest 500 recorded runs of its card set',
+    title: 'A new lobby is seated only from the newest 500 recorded runs of its card set and pool',
     statement:
-      'A new lobby is seated only from the newest 500 eligible recorded runs of its card set, in the order the runs were started. An older '
+      'A new lobby is seated only from the newest 500 eligible recorded runs of its card set and pool (the Ranked pool, or one Location '
+      + 'Trial\'s own pool: each has its own window, R-UNRANKED-05), in the order the runs were started. An older '
       + 'run is kept but never seated in a new game; a game already seated keeps its table. Run strength and the rank '
-      + 'bands are ranked among those runs only. A set with fewer than 500 eligible runs serves all of them. (The window was 250 '
+      + 'bands are ranked among the Ranked window\'s runs only. A set with fewer than 500 eligible runs serves all of them. (The window was 250 '
       + 'from 2026-11-15 to 2026-12-01.)',
     domain: 'foundation',
     status: 'approved',
@@ -16286,9 +16308,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'i also want to increase the pool to 500 snapshots now from 250' },
       { kind: 'code', ref: 'supabase/migrations/2026-11-22-pool-rolling-window.sql (pool_runs.live, pool_live_limit, pool_live_refresh; pool_runs_sample, pool_runs__pick, pool_strength_refresh, pool_refresh_dirty, pool_mirror_index read live runs); workers/versus/src/core/poolMirrorCore.ts (deleteInChunks)' },
       { kind: 'code', ref: 'supabase/migrations/2026-12-09-pool-live-500.sql (pool_live_limit 250 -> 500, then the window, the strength ranking and the histograms are refreshed)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_live_refresh partitions by (set_id, pool_id))' },
     ],
     currentBehaviour:
-      'AMENDED 2026-12-01 (feat/pool-500-runs): the window is 500 runs, was 250. It is one number in the database (pool_live_limit); 500 conforms once '
+      'AMENDED 2026-12-02 (feat/unranked-own-pool): the window is per (set, pool), so each Location Trial keeps its own newest 500 and none of them count against the Ranked 500; conforms once 2026-12-13-unranked-own-pool.sql is applied. '
+      + 'AMENDED 2026-12-01 (feat/pool-500-runs): the window is 500 runs, was 250. It is one number in the database (pool_live_limit); 500 conforms once '
       + '2026-12-09-pool-live-500.sql is applied to production, and until then the window stays 250. Measured 2026-12-01 on production (read-only): 872 eligible '
       + 'set-2 runs; the newest 500 reach back to 2026-10-24 (the newest 250 to 2026-11-20) and the largest share of one account falls from 116 of 250 to 116 of '
       + '500. About 250 older runs re-enter the window with the scores they were uploaded with, so the owner re-scores the pool right after the SQL '
@@ -16300,7 +16324,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'until it restarts, so an old run can still be seated on that device for the rest of that session. The hub must be deployed BEFORE the SQL is applied: the first '
       + 'sync drops about 300 runs from the hub mirror, and a hub without deleteInChunks fails every sync from then on. The test runs the real SQL in PGlite with the limit shrunk to 10.',
     example: 'With 872 eligible runs in the set, the 372 oldest are never drawn. When run 873 is uploaded, the oldest of the 500 drops out.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-12-01' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-MINION-ART-FILL-01',
@@ -18723,7 +18747,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_config, aether_cup_record, the rank_results and duos_rank_results triggers); packages/progression/src/aetherCup.ts (cupPointsFor)' },
     ],
     currentBehaviour:
-      'Built 2026-12-02 (feat/aether-cup); live once 2026-12-12-aether-cup.sql is applied. Ranked Solo and Ranked Duos file '
+      'UNRANKED IS OFF FOR NOW (UNRANKED_OPEN false, R-UNRANKED-01), so in practice only Ranked games count, and the Cup tip (CUP_RULE_TIP) says "Ranked games count" until the switch flips. '
+      + 'Built 2026-12-02 (feat/aether-cup); live once 2026-12-12-aether-cup.sql is applied. Ranked Solo and Ranked Duos file '
       + 'themselves; Unranked files through aether_cup_record once its queue (feat/unranked-queue) calls it. A 4th-place Duos team '
       + 'scoring 1 is the literal reading of the rule, pending owner review (in an eight-player lobby that team finished 7th or 8th).',
     example: 'You finish 1st, 3rd and 6th in Ranked and 2nd in Unranked this week: 3 + 1 + 0 + 1 = 5 points.',

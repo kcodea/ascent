@@ -6,15 +6,29 @@
  *  - A trial is plain data (`UNRANKED_TRIALS`). Turning one on or off is one `enabled` flip, like a rift or a set: the
  *    Unranked tab shows `currentTrial()` (the first enabled entry), START launches it. A run PINS its trial at creation
  *    (`RunState.queue`, `RunState.trialId`, its `setId` and `rift`), so a flip never changes a game in flight or a replay.
- *  - Matchmaking (R-UNRANKED-02): the same seat filling as Ranked (the player's medal band, the seat caps, the tier
- *    limits, generated seats last), over every recorded run of the set, but runs recorded IN UNRANKED are tried first:
- *    the same trial first, then any other Unranked run, then Ranked runs. `unrankedSeatPriority` is that order; the
- *    seated walk keeps the seeded shuffle inside each group, so it stays a pure function of the lobby seed.
+ *  - Matchmaking (R-UNRANKED-02, R-UNRANKED-05; owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY
+ *    ranked. yeah trials/unranked should prob get their own pool"): the same seat filling as Ranked (the player's medal
+ *    band, the seat caps, the tier limits, generated seats last). A trial table seats runs of ITS OWN trial first, then
+ *    Ranked runs; never a run of another trial. A Ranked (or Practice) table never seats an Unranked run at all.
+ *    `seatQueuePriority` is that order; the seated walk keeps the seeded shuffle inside each group, so it stays a pure
+ *    function of the lobby seed. On the server each trial is its own pool LANE (`trialPoolId`, `pool_runs.pool_id`,
+ *    supabase/migrations/2026-12-13-unranked-own-pool.sql) with its own rolling window, and a draw that names no lane
+ *    is the Ranked lane (`RANKED_POOL_ID`).
  *  - The queue rides every record of the game (`queue`: 'ranked' | 'unranked'), so the weekly Aether Cup can tell
  *    the two apart (R-UNRANKED-04).
  */
 import type { SetId } from '@game/content';
 import { riftBonusArmor, type RiftId } from '../config';
+
+/**
+ * THE UNRANKED SWITCH (owner 2026-12-02: "let's actually leave unranked out for now - just grey it out. keep the game
+ * ranked only as i iron out some of these details", then "it's ok to build up unranked correctly, but don't turn it on
+ * yet"; R-UNRANKED-01). While false the Unranked tab is greyed out ("Coming soon"), its START is off, no door starts an
+ * Unranked game (`startUnranked` / `startUnrankedThroughGate` refuse), and player copy (the Aether Cup tip) says Ranked
+ * games only. Everything else (trials, the trial pool, seat selection, the server lanes) is built and tested: flipping
+ * this to true is the one switch that opens Unranked (then update the patch notes).
+ */
+export const UNRANKED_OPEN = false;
 
 /** Which queue a lobby game was played in. Absent on a lobby run = `ranked` (every lobby before 2026-12-02). */
 export type LobbyQueue = 'ranked' | 'unranked';
@@ -73,13 +87,36 @@ export function lobbyQueueOf(run: { mode?: string; queue?: LobbyQueue }): LobbyQ
   return run.queue === 'unranked' ? 'unranked' : 'ranked';
 }
 
+/** The server pool lane of every run not recorded in Unranked (Ranked, and every run from before queues). Mirrors
+ *  `pool_runs.pool_id` = 'main' (2026-12-13-unranked-own-pool.sql); a draw that names no lane draws this one. */
+export const RANKED_POOL_ID = 'main';
+
+/** The server pool lane of a trial's runs (`pool_lane_of` in 2026-12-13-unranked-own-pool.sql). */
+export const trialPoolId = (trialId: string): string => `unranked:${trialId}`;
+
 /**
- * The seat-filling preference of an Unranked table (R-UNRANKED-02): 0 = a run recorded in the SAME trial, 1 = any other
- * Unranked run, 2 = a Ranked run (or one from before queues). Lower is tried first.
+ * Which recorded runs a table may seat, and in which order (R-UNRANKED-02, R-UNRANKED-05). Lower is tried first; null
+ * = never seated at this table.
+ *  - A Ranked table (no trial; also Practice and every other lobby): a Ranked run (or one from before queues) is 0, an
+ *    Unranked run is NEVER seated (owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked").
+ *  - A trial table: a run of the SAME trial is 0, a Ranked run is 1 (the fallback when the trial's own pool is thin),
+ *    a run of another trial (or an Unranked run that names no trial) is never seated: each trial is its own pool
+ *    ("trials/unranked should prob get their own pool"), and another trial's bent rules made a board this table's
+ *    rules never could.
  */
-export function unrankedSeatPriority(run: { queue?: LobbyQueue; trialId?: string }, trialId?: string): number {
-  if (run.queue !== 'unranked') return 2;
-  return trialId && run.trialId === trialId ? 0 : 1;
+export function seatQueuePriority(run: { queue?: LobbyQueue; trialId?: string }, trialId?: string | null): number | null {
+  const unranked = run.queue === 'unranked';
+  if (!trialId) return unranked ? null : 0;
+  if (!unranked) return 1;
+  return run.trialId === trialId ? 0 : null;
+}
+
+/** Order a seeded run list for a table (`seatQueuePriority`): the runs it may not seat are dropped, the rest are
+ *  grouped by priority with the shuffle order kept inside each group. A list with no Unranked run comes back as it
+ *  was (same order), so a Ranked table over a Ranked-only pool is the selection of before, seat for seat. */
+export function seatableByQueue<T extends { queue?: LobbyQueue; trialId?: string }>(list: readonly T[], trialId?: string | null): T[] {
+  const kept = list.filter((x) => seatQueuePriority(x, trialId) !== null);
+  return trialId ? preferBy(kept, (x) => seatQueuePriority(x, trialId)!) : kept;
 }
 
 /** Stable partition by priority: the order inside each group is kept, so a seeded shuffle stays a seeded shuffle. */

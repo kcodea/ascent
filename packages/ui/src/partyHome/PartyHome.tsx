@@ -30,7 +30,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { levelProgress } from '@game/progression';
-import { currentTrial, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
+import { currentTrial, UNRANKED_OPEN, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
 import { mechMedallionSrc } from '../mechMedallion';
 import { isPhone } from '../deviceClass';
@@ -200,6 +200,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const roomTab: PartyModeId | null = versusRoom ? ({ duel: 'versus', group: 'group', duos: 'vduos' } as const)[roomModeOf(versusRoom.options)] : null;
   const roomHost = !!versusRoom && versusRoom.host_user_id === homeMe() && versusRoom.status === 'open';
   const lockReason = (m: PartyMode): string | null => {
+    // UNRANKED IS NOT OPEN YET (owner 2026-12-02, `UNRANKED_OPEN`): the tab stays on the bar, greyed out like any locked tab.
+    if (m.id === 'unranked' && !UNRANKED_OPEN) return UNRANKED_SOON;
     if (versusRoom) {
       if (m.id === roomTab || (roomHost && m.party === 'rivals')) return null;
       if (m.party === 'rivals') return versusRoom.host_user_id === homeMe() ? 'You can change this between games.' : 'Only the host can change this.';
@@ -304,6 +306,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     case 'unranked': {
       // UNRANKED (owner 2026-12-02, R-UNRANKED-01): START launches the current Location Trial through the gate, like Practice.
       const trial = currentTrial();
+      if (!UNRANKED_OPEN) { startOk = false; note = UNRANKED_SOON; onStart = () => undefined; break; }
       if (!trial) { startOk = false; note = note ?? 'No trial is open right now.'; break; }
       note = note ?? trial.name;
       onStart = () => startUnrankedThroughGate(trial.id);
@@ -765,6 +768,9 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     </div>
   );
 }
+
+/** The greyed-out Unranked tab's line while `UNRANKED_OPEN` is false (owner 2026-12-02: "just grey it out"). */
+const UNRANKED_SOON = 'Unranked is coming soon.';
 
 /** A mode tab's label: the mode's medallion (owner 2026-11-05: cut-outs, no frame), then its name. Gauntlet wears the Avenge
  *  gauntlet; the rest are the owner's mode medallions (apps/web/public/medallions/mode-*.webp). */

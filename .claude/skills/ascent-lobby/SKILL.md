@@ -108,6 +108,11 @@ behaviour from a legacy symbol.**
   per strength tier (90-100, 80-89; `STRENGTH_TIER_LIMITS`, R-LOBBY-17), all without weighting the shuffle. The player's
   OWN runs are seated like anyone else's under that same cap (owner 2026-09-30); nothing excludes them (the client
   sends `p_exclude_user: null`, and `excludeOwnerId` is gone).
+- **Pool lanes** (R-UNRANKED-05, 2026-12-02): `pool_runs.pool_id` is the lane, `main` (Ranked) or `unranked:<trialId>`;
+  the rolling window is per (set, lane) and a draw with no `p_pool` is the Ranked lane. Seat selection filters by queue
+  (`seatQueuePriority`): Ranked/Practice never seat an Unranked run, a trial table seats its own trial then Ranked. A new
+  door that seats recorded runs must go through `seatRunLobby` (or apply `seatableByQueue`); an Unranked door fetches its
+  lane with `ensureTrialPool`. A change to the draw changes `workers/versus/src/core/poolPick.ts` in the same PR.
 - **The game session + the pool mirror** (R-SESSION-CF-01, R-POOL-MIRROR-01, 2026-10-31): with the hub switch on
   (`/session/config`), a lobby / Practice game is a SESSION game for life (`session/sessionRemote.ts` `sessionGame`, kept
   per game id). Its Durable Object on the stable hub (`workers/versus/src/session.ts`) is its live host (`/session/<game>/ws`,

@@ -99,6 +99,28 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     const gate = here('../locationReveal/startPractice.ts');
     expect(gate).toMatch(/export function startUnrankedThroughGate[\s\S]*startUnranked\(trialId\)[\s\S]*'entry', \{ reveal: revealForPending \}/);
   });
+  it('UNRANKED IS NOT OPEN YET (owner 2026-12-02: "just grey it out"): one switch, the tab is locked, START cannot launch a game', async () => {
+    const sim = await import('@game/sim');
+    expect(sim.UNRANKED_OPEN).toBe(false);
+    const home = here('./PartyHome.tsx');
+    // The tab: locked (greyed out, the reason on hover, no native tooltip), with the "coming soon" line.
+    expect(home).toContain("if (m.id === 'unranked' && !UNRANKED_OPEN) return UNRANKED_SOON;");
+    expect(home).toContain("const UNRANKED_SOON = 'Unranked is coming soon.';");
+    // START: off, and its action does nothing, ahead of the trial launch.
+    const block = home.slice(home.indexOf("case 'unranked': {"), home.indexOf("case 'learn':"));
+    expect(block.indexOf('if (!UNRANKED_OPEN) { startOk = false;')).toBeGreaterThan(-1);
+    expect(block.indexOf('if (!UNRANKED_OPEN)')).toBeLessThan(block.indexOf('startUnrankedThroughGate'));
+    // Every other door refuses too: the gate never closes for it and the store opens no picker.
+    const { startUnrankedThroughGate } = await import('../locationReveal/startPractice');
+    const { useGame } = await import('../store');
+    const before = useGame.getState();
+    startUnrankedThroughGate(sim.currentTrial()!.id);
+    useGame.getState().startUnranked(sim.currentTrial()!.id);
+    const after = useGame.getState();
+    expect(after.pendingTrial).toBeUndefined();
+    expect(after.heroChoices).toBe(before.heroChoices);
+    expect(after.pendingMode).toBe(before.pendingMode);
+  }, 60_000);
   it('the Unranked panel paints no looping animation and no bare cursor (CLAUDE.md)', () => {
     const css = here('./partyHome.css');
     const block = css.slice(css.indexOf('UNRANKED: THE LOCATION TRIAL'));

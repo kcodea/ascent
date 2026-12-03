@@ -191,13 +191,17 @@ describe('playContactImpact: the energy ring grows with the hit', () => {
     expect(pulse).toHaveBeenCalledTimes(rings);
     expect(pulse.mock.calls[0]![3]).toBeUndefined();
   });
-  // R-HIT-OOMPH-01: a small and a medium hit throw ONE smaller ring of the same pulse (the Hit Clatter's ring dials).
-  it.each([[20, HIT_CLATTER_DEFAULTS.ringSmall], [100, HIT_CLATTER_DEFAULTS.ringMedium]])('%i damage fires one ring at %f size', (damage, radius) => {
+  // R-HIT-OOMPH-01: a medium hit throws ONE smaller ring of the same pulse (`ringMedium`); a small hit throws none by
+  // default (`ringSmall` 0 since the gentle pass: a ring on every tap was noise).
+  it('a medium hit fires one smaller ring; a small hit none at the default', () => {
     vi.spyOn(sfx, 'hitWeighted').mockImplementation(() => {});
     const pulse = vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {});
-    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, damage);
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, 100);
     expect(pulse).toHaveBeenCalledTimes(1);
-    expect(pulse.mock.calls[0]![3]).toEqual({ radius, rings: 1 });
+    expect(pulse.mock.calls[0]![3]).toEqual({ radius: HIT_CLATTER_DEFAULTS.ringMedium, rings: 1 });
+    pulse.mockClear();
+    playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, false, false, false, 0, null, 20);
+    expect(pulse).toHaveBeenCalledTimes(HIT_CLATTER_DEFAULTS.ringSmall > 0 ? 1 : 0);
   });
   it('the smack is sized by the hit; the hero duel and a blocked hit keep the stock smack', () => {
     const stock = vi.spyOn(sfx, 'hit').mockImplementation(() => {});

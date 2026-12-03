@@ -5,7 +5,10 @@ import { hitTier } from './hitClatterConfig';
 import { getLungeConfig, LUNGE_DEFAULTS } from '../lungeConfig';
 import { getCleaveFxConfig } from '../cleaveFxConfig';
 import { playLunge } from '../choreo/channels/lunge';
-import { dmgFloatVars, getFloatConfig } from '../floatConfig';
+import { dmgFloatVars, dmgTextWidth, fitDmgFont, getFloatConfig } from '../floatConfig';
+import { spawnFloats } from '../choreo/channels/float';
+import { compileMoments } from '../choreo/compile';
+import type { CombatEvent } from '@game/core';
 import { shakeOffset, stackTrauma, traumaAt, hitTrauma, killTrauma } from './traumaShake';
 import { getHitClatterConfig } from './hitClatterConfig';
 import { hitFlashAlpha } from './hitFlash';
@@ -55,6 +58,50 @@ describe('speed keeps the punch', () => {
     expect(dmgFloatVars(1, 1)).toEqual({ '--float-dmg-size': `${f.dmgSize}px`, '--float-pop': `${f.pop}`, '--dmg-pop-dur': `${f.popMs}ms` });
     expect(dmgFloatVars(900, 1)['--float-dmg-size']).toBe(`${f.dmgSizeMassive}px`);
     expect(parseInt(dmgFloatVars(200, 1)['--float-dmg-size']!, 10)).toBeGreaterThan(f.dmgSize);
+  });
+});
+
+describe('damage numbers never overlap (owner 2026-12-02: a Cleave read "11C1100100")', () => {
+  it('stays within about +25% of the shipped 48 px', () => {
+    const f = getFloatConfig();
+    expect(f.dmgSizeMassive).toBeLessThanOrEqual(f.dmgSize * 1.26);
+    expect(f.popMassive).toBeLessThanOrEqual(1.8);
+  });
+  it('a Cleave three 1100s on neighbouring slots fit side by side, at rest and at the top of the pop', () => {
+    const PITCH = 150, W = 130;
+    const xOf: Record<string, number> = { e1: 600, e2: 600 + PITCH, e3: 600 + 2 * PITCH, p1: 750 };
+    const rect = (uid: string) => ({ cx: xOf[uid]!, cy: uid[0] === 'e' ? 300 : 600, w: W, h: 160 });
+    const ev: CombatEvent[] = [
+      { type: 'attack', attacker: 'p1', defender: 'e2', swing: 0 },
+      { type: 'dmg', target: 'e1', amount: 1100, remainingHp: 5, source: 'p1' },
+      { type: 'dmg', target: 'e2', amount: 1100, remainingHp: -5, source: 'p1' },
+      { type: 'dmg', target: 'e3', amount: 1100, remainingHp: 5, source: 'p1' },
+      { type: 'death', target: 'e2', side: 'enemy' },
+    ];
+    const impact = compileMoments(ev)[1]!;
+    const { floats, deathFloats } = spawnFloats(impact, ev, rect, 'p1');
+    const nums = [...floats, ...deathFloats].filter((f) => f.kind === 'dmg');
+    expect(nums).toHaveLength(3);
+    const drawn = nums.map((f) => {
+      expect(f.room).toBe(PITCH);
+      const v = dmgFloatVars(f.amount!, 1, false, { room: f.room!, chars: f.text.length });
+      const font = parseFloat(v['--float-dmg-size']!);
+      const pop = parseFloat(v['--float-pop']!);
+      return { x: f.x, rest: dmgTextWidth(font, f.text.length), peak: dmgTextWidth(font, f.text.length) * pop };
+    }).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < drawn.length; i++) {
+      const gap = drawn[i]!.x - drawn[i - 1]!.x;
+      expect(drawn[i]!.rest / 2 + drawn[i - 1]!.rest / 2).toBeLessThan(gap);
+      expect(drawn[i]!.peak / 2 + drawn[i - 1]!.peak / 2).toBeLessThan(gap);
+    }
+  });
+  it('a lone number is never shrunk; the fit only ever makes a number smaller', () => {
+    expect(dmgFloatVars(1100, 1)['--float-dmg-size']).toBe(`${getFloatConfig().dmgSizeMassive}px`);
+    for (const room of [60, 120, 200, 400]) for (const n of [1, 2, 3, 4, 5]) {
+      const crowded = parseFloat(dmgFloatVars(1100, 1, false, { room, chars: n })['--float-dmg-size']!);
+      expect(crowded).toBeLessThanOrEqual(getFloatConfig().dmgSizeMassive);
+    }
+    expect(fitDmgFont(150, 2, 1.7)).toBeGreaterThan(getFloatConfig().dmgSize); // two digits fit at full size
   });
 });
 

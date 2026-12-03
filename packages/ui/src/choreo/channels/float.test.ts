@@ -34,7 +34,7 @@ describe('spawnFloats', () => {
     const rectOf = (uid: string) => (uid === 'b' ? { cx: 30, cy: 50, w: 40, h: 60 } : null);
     const { floats, deathFloats } = spawnFloats(moment(evs), evs, rectOf, null);
     expect(floats).toEqual([]);
-    expect(deathFloats).toEqual([{ id: 0, x: 30, y: 50, text: '9', kind: 'dmg', amount: 9 }]);
+    expect(deathFloats).toMatchObject([{ id: 0, x: 30, y: 50, text: '9', kind: 'dmg', amount: 9 }]);
   });
 
   it('carries the slot box so the board-level anchor can reproduce the card box', () => {

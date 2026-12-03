@@ -64,7 +64,7 @@ const DEFAULTS: CritFxConfig = {
   cardFlashMs: 100,
   shakePx: 13,
   shakeMs: 280,
-  critTrauma: 0.45,
+  critTrauma: 0.27,
   colorCore: '#fff0c0',
   colorShock: '#ff3320',
   colorRing: '#ff704d',

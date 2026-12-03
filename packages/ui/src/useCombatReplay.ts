@@ -2478,6 +2478,9 @@ export function useCombatReplay(
     if (pair && sw && sw.attacker === pair.attacker && sw.defender === pair.defender) return sw.realMs;
     return m.hitStopMs / punchDivisor(combatSpeedRef.current, racingNow());
   };
+  /** A crowded damage number's room (stage px) and digit count, for `dmgFloatVars`'s fit (never overlap). */
+  const crowdOf = (f: { room?: number; text: string }): { room: number; chars: number } | undefined =>
+    f.room !== undefined ? { room: toStage(f.room), chars: f.text.length } : undefined;
   /** The biggest damage this moment deals to a unit that dies in it (sizes the kill's trauma). */
   const killingBlowOf = (m: Moment): number => {
     let dying: Set<string> | null = null;
@@ -3573,7 +3576,7 @@ export function useCombatReplay(
         // Stamp the speed it STARTS at on the float itself (floatConfig.ts "The LIVE speed"), not on :root.
         const sv = speedVars(combatSpeedRef.current);
         // A damage number is sized by its hit (R-HIT-OOMPH-01): its own size and pop ride along with the speed vars.
-        const spawned = spawnedRaw.map((s) => ({ ...s, sv: s.kind === 'dmg' && s.amount ? { ...sv, ...dmgFloatVars(s.amount, combatSpeedRef.current, racingNow()) } : sv }));
+        const spawned = spawnedRaw.map((s) => ({ ...s, sv: s.kind === 'dmg' && s.amount ? { ...sv, ...dmgFloatVars(s.amount, combatSpeedRef.current, racingNow(), crowdOf(s)) } : sv }));
         // Upsert by id: a re-spawned float (a climbing Fel Spikes volley number — same stable id, higher
         // running total) REPLACES the prior one in place so the number ticks up on ONE anchor instead of
         // stacking a pop per volley. Non-climbing floats always carry a fresh event-index id, so for them this
@@ -3590,7 +3593,7 @@ export function useCombatReplay(
       },
       onDeathFloats: (deathsRaw) => {
         const sv = speedVars(combatSpeedRef.current);
-        const deaths = deathsRaw.map((d) => ({ ...d, sv: d.kind === 'dmg' && d.amount ? { ...sv, ...dmgFloatVars(d.amount, combatSpeedRef.current, racingNow()) } : sv }));
+        const deaths = deathsRaw.map((d) => ({ ...d, sv: d.kind === 'dmg' && d.amount ? { ...sv, ...dmgFloatVars(d.amount, combatSpeedRef.current, racingNow(), crowdOf(d)) } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));

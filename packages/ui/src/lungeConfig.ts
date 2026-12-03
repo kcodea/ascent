@@ -169,14 +169,15 @@ const DEFAULTS: LungeConfig = {
                      // tightening passes; with the attack lead this puts the post-impact hold at ~500ms.
                      // See combat-timing-reference.md.
   // Hit feel (R-HIT-OOMPH-01, owner-approved direction 2026-12-02). New dials: every shipped value above is untouched.
-  hitStopSmall: 35,
-  hitStopMedium: 60,
-  hitStopLarge: 95,
-  hitStopMassive: 140,
+  // Gentle pass (owner 2026-12-02, 7.4/10: "the hit stop seems a bit long"): about half the first pass.
+  hitStopSmall: 18,
+  hitStopMedium: 30,
+  hitStopLarge: 45,
+  hitStopMassive: 65,
   punchShare: 0.6,
-  squashMin: 0.03,
-  squashMax: 0.1,
-  squashMs: 40,
+  squashMin: 0.015,
+  squashMax: 0.045,
+  squashMs: 30,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per key. */

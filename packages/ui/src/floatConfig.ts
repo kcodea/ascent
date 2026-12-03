@@ -83,9 +83,11 @@ const DEFAULTS: FloatConfig = {
   rotRandom: 1,
   rotRange: 45,
   // R-HIT-OOMPH-01 (2026-12-02): new dials; a small hit's number is exactly the owner-locked look above.
-  dmgSizeMassive: 92,
-  popMassive: 1.9,
-  popMsMassive: 300,
+  // Gentle pass (owner 2026-12-02: "the dmg numbers get too large"): at most +25% (48 -> 60 px), a pop only a little
+  // above the shipped 1.7.
+  dmgSizeMassive: 60,
+  popMassive: 1.8,
+  popMsMassive: 340,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per NUMERIC key (`numStrokeColor` is a colour and
@@ -239,16 +241,35 @@ export function speedVars(spd: number = live): Record<string, string> {
   };
 }
 
+/** A damage number's digits are this wide (em): Outfit 900's tabular digits measure 0.667 em in the built game, plus a hair for the outline. Then the pill's 6 px side padding. */
+export const DMG_DIGIT_EM = 0.68;
+const DMG_PAD_PX = 12;
+/** The widest the number may be drawn: at rest within 90% of `room` (stage px between its centre and its nearest
+ *  neighbour's), and at the top of its pop (`pop`) within 96%, so two neighbours' halves never meet. */
+export function fitDmgFont(room: number, chars: number, pop: number): number {
+  const n = Math.max(1, chars);
+  const rest = (room * 0.9 - DMG_PAD_PX) / (DMG_DIGIT_EM * n);
+  const peak = (room * 0.96 / Math.max(1, pop) - DMG_PAD_PX) / (DMG_DIGIT_EM * n);
+  return Math.max(18, Math.min(rest, peak));
+}
+/** How wide a damage number of `chars` digits is drawn at `fontPx` (scale 1). */
+export function dmgTextWidth(fontPx: number, chars: number): number {
+  return DMG_DIGIT_EM * fontPx * Math.max(1, chars) + DMG_PAD_PX;
+}
+
 /**
  * A DAMAGE number's own size and pop (R-HIT-OOMPH-01), stamped on its anchor at spawn with `speedVars`: the size, the
  * overshoot and the pop length slide from the small look to the massive one by the shared hit weight. The pop divides
  * by the punch divisor, not the speed, so a fast fight's numbers still punch (never past the float's own life).
  */
-export function dmgFloatVars(amount: number, spd: number = live, racing?: boolean): Record<string, string> {
+export function dmgFloatVars(amount: number, spd: number = live, racing?: boolean, crowd?: { room: number; chars: number }): Record<string, string> {
   const s = spd > 0 ? spd : 1;
   const w = hitWeight(amount);
-  const size = cfg.dmgSize + (cfg.dmgSizeMassive - cfg.dmgSize) * w;
   const pop = cfg.pop + (cfg.popMassive - cfg.pop) * w;
+  let size = cfg.dmgSize + (cfg.dmgSizeMassive - cfg.dmgSize) * w;
+  // NEVER OVERLAP (owner 2026-12-02: a Cleave's three 1100s read "11C1100100"): a number that shares its beat and its row
+  // with another is fitted to the room between them, at the top of its pop too.
+  if (crowd) size = Math.min(size, fitDmgFont(crowd.room, crowd.chars, pop));
   const popMs = cfg.popMs + (cfg.popMsMassive - cfg.popMs) * w;
   return {
     '--float-dmg-size': `${Math.round(size)}px`,

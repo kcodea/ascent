@@ -6469,7 +6469,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .floatanchor.symanchor { z-index: 113; }
 /* THE CONTACT FLASH (R-HIT-OOMPH-01, hitClatter/hitFlash.ts): a static white card-shaped box over the struck card. Only
    its opacity animates (one-shot, a frame or two), so it never repaints. Under the FX canvas (z110), over the board. */
-.hitflash { position: fixed; z-index: 109; pointer-events: none; background: #fff; opacity: 0; }
+.hitflash { position: fixed; z-index: 109; pointer-events: none; background: #fff; border-radius: 50%; opacity: 0; }
 /* Same overlay, same z112 — the COMBAT killing-blow copy is portalled to <body> alongside `.floatanchor`.
    (Recruit's sell-gold pill reuses this class but stays inside `.app`, where z112 is scoped under `.app`'s
    z1 and the coin sprinkle still reads over it — deliberate; see the comment at that render site.) */

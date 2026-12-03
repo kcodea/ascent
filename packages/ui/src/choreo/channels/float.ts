@@ -44,6 +44,9 @@ export interface Float {
   sv?: Record<string, string>;
   /** A damage number's amount (the running total for a climbing one): sizes its pop (R-HIT-OOMPH-01). */
   amount?: number;
+  /** Screen px from this damage number's centre to the nearest OTHER damage number spawned in the same beat on the same
+   *  row (a Cleave, a spray). Set only when one is near enough to collide: the number is then fitted to it. */
+  room?: number;
 }
 
 /** Keyword-proc floats (shield/reborn/rally) that bloom big in the card centre, staggered after the damage
@@ -67,6 +70,11 @@ export interface DeathFloat {
   sv?: Record<string, string>;
   /** See `Float.amount`. */
   amount?: number;
+  /** See `Float.room`. */
+  room?: number;
+  /** The dying unit's footprint at spawn (screen px), so a crowded killing blow can be fitted (`markCrowding`). */
+  w?: number;
+  h?: number;
 }
 
 /** Player-facing labels for granted keywords (the renamed terms — Reborn → Rise, etc.). Shared with
@@ -200,10 +208,32 @@ export function spawnFloats(
     }
     const amount = f.kind === 'dmg' ? Number(text) || 0 : undefined;
     if (f.kind === 'dmg' && dying.has(f.uid)) {
-      deaths.push({ id, x: r.cx, y: r.cy, text, kind: f.kind, atkTier, ...(amount !== undefined ? { amount } : {}) });
+      deaths.push({ id, x: r.cx, y: r.cy, w: r.w, h: r.h, text, kind: f.kind, atkTier, ...(amount !== undefined ? { amount } : {}) });
       continue;
     }
     spawned.push({ id, uid: f.uid, text, kind: f.kind, x: r.cx, y: r.cy, w: r.w, h: r.h, climb, atkTier, ...(amount !== undefined ? { amount } : {}) });
   }
+  markCrowding(spawned, deaths);
   return { floats: spawned, deathFloats: deaths };
+}
+
+/**
+ * NEVER OVERLAP (owner 2026-12-02): every damage number of one beat that sits on the same row as another, closer than
+ * two card widths, gets the distance to its nearest such neighbour as `room` (the float is fitted to it at spawn).
+ */
+export function markCrowding(floats: Float[], deaths: DeathFloat[]): void {
+  const all: { f: Float | DeathFloat; x: number; y: number; w: number; h: number }[] = [];
+  for (const f of floats) if (f.kind === 'dmg' && !f.climb) all.push({ f, x: f.x, y: f.y, w: f.w, h: f.h });
+  for (const f of deaths) if (f.kind === 'dmg') all.push({ f, x: f.x, y: f.y, w: f.w ?? 0, h: f.h ?? 0 });
+  for (const a of all) {
+    let room = Infinity;
+    for (const b of all) {
+      if (a === b) continue;
+      const h = Math.max(a.h, b.h, 1);
+      if (Math.abs(a.y - b.y) > h * 0.5) continue; // another row
+      room = Math.min(room, Math.abs(a.x - b.x));
+    }
+    const reach = Math.max(a.w, 1) * 2;
+    if (room < reach) a.f.room = room;
+  }
 }

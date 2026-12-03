@@ -97,7 +97,7 @@ export function SeatBoard({ seat, own, noReveal }: { seat: MatchSeat; own: boole
 export function SeatRuneRow({ seat }: { seat: MatchSeat }) {
   const known = (seat.board?.runes ?? []).filter((id) => RUNE_INDEX[id]);
   return known.length > 0
-    ? <div className="cv2-runes" aria-label={`${seat.name}'s runes`}>{known.map((id, i) => <RuneEmblem runeId={id} key={`${id}#${i}`} />)}</div>
+    ? <div className="cv2-runes" aria-label={`${seat.name}'s runes`}>{known.map((id, i) => <RuneEmblem runeId={id} live={seat.board?.runeLive} key={`${id}#${i}`} />)}</div>
     : <div className="cv2-row-none cv2-norunes">No runes</div>;
 }
 

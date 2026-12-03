@@ -582,6 +582,7 @@ export const Card = memo(function Card({
   lockLabel,
   plated,
   onBoard,
+  shopWarband,
   autoRoll = true,
   own = true,
   align,
@@ -683,6 +684,10 @@ export const Card = memo(function Card({
    *  (R-TIER-BADGE-BOARD-01, owner 2026-12-01); an unpainted seat of the same size stays in its place so the FX
    *  that anchor to the tier (the damage formation, the quest emblem) stand where the badge would be. */
   onBoard?: boolean;
+  /** This board card is the player's own warband in the SHOP (Recruit's warband row, and a warband card being dragged):
+   *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
+   *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
+  shopWarband?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
@@ -1222,8 +1227,8 @@ export const Card = memo(function Card({
           A plain element rather than a pseudo-element: `::before` is already the keyword-glow layer on
           Venomous / Reborn / triple-ready cards, and `::after` is the drawer bridge. */}
       <span className="handpad" aria-hidden="true" />
-      {/* A board minion draws only the unpainted seat, unless the player turned board medallions on (R-TIER-BADGE-BOARD-02). */}
-      {card.tier !== undefined && (onBoard && !boardTiersOn ? (
+      {/* A board minion draws only the unpainted seat, except the Shop warband with the setting on (R-TIER-BADGE-BOARD-02). */}
+      {card.tier !== undefined && (onBoard && !(shopWarband && boardTiersOn) ? (
         <span className="tierbadge tierseat" aria-hidden="true" />
       ) : tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
         <>

@@ -210,7 +210,7 @@ function VideoTab() {
           options={BACKDROP_IDS.map((id) => ({ value: id, label: BACKDROPS[id].label, thumb: backdropThumbUrl(id), preview: backdropThumbUrl(id) }))}
           onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }} />
         {/* R-TIER-BADGE-BOARD-02 (owner 2026-12-02). Off by default. Saved on this device. */}
-        <ToggleRow label="Board tier medallions" note={'Shows each minion\x27s tier medallion on the board too, in the Shop and in combat. Off shows it only on cards in the Shop and your hand.'}
+        <ToggleRow label="Board tier medallions" note={'Shows each minion\x27s tier medallion on your warband in the Shop too. Off shows it only on Shop and hand cards.'}
           on={boardTiersOn} onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }} />
       </Section>
       <Section title="Performance">

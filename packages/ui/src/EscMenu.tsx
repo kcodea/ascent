@@ -274,7 +274,7 @@ export function SettingsPanel() {
         {/* TIER MEDALLIONS ON THE BOARD (owner 2026-12-02, R-TIER-BADGE-BOARD-02). Off by default. Saved on this device. */}
         <ToggleRow
           label="Board tier medallions"
-          note={'Shows each minion\x27s tier medallion on the board too, in the Shop and in combat. Off shows it only on cards in the Shop and your hand.'}
+          note={'Shows each minion\x27s tier medallion on your warband in the Shop too. Off shows it only on Shop and hand cards.'}
           on={boardTiersOn}
           onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }}
         />

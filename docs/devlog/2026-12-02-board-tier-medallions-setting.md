@@ -9,8 +9,9 @@ have now)".
   the Shop path (the shield image plus the Tier 5+ `TierAura`). It applies live through `useSyncExternalStore`.
 - **Where.** "Board tier medallions" in Settings > Video > Board (PhSettings) and in the in-game menu's Board section
   (EscMenu), beside the backdrop picker.
-- **Scope call.** "Warband minions" was read as every board minion (`onBoard`): your warband in the Shop, BOTH sides in
-  combat, and the end screens, guides and ladder boards that pass `onBoard`. Narrowing it to your own side only would
-  need the `own` flag Unit.tsx already passes.
-- **Not measured.** With the switch on, Tier 5+ cards on a full combat board run their auras (opacity and transform loops,
-  up to 18 motes each at Tier 6). Off by default, so the shipped board pays nothing.
+- **Scope (owner: "just in shop on tohe players warband when they play them").** Only the player's warband row in the
+  Shop and a warband card being dragged pass `shopWarband` (Recruit.tsx); `Card.tsx` dresses a board card only when it
+  carries that flag AND the switch is on. Combat units (Unit.tsx), the foe's board, the sandbox foe preview and the end
+  screens keep the bare seat either way. (A first cut dressed every `onBoard` card; narrowed before merge.)
+- **Not measured.** With the switch on, Tier 5+ warband cards in the Shop run their auras (opacity and transform loops, up
+  to 18 motes each at Tier 6). Off by default, so the shipped board pays nothing.

@@ -2,8 +2,9 @@
  * TIER MEDALLIONS ON BOARD MINIONS (owner 2026-12-02, R-TIER-BADGE-BOARD-02: "create a togglable setting for players to
  * turn on the tier medallions for their warband minions or off (like we have now)"). A player setting, saved on this
  * device. OFF by default, which is the board as it shipped (R-TIER-BADGE-BOARD-01: a board minion draws no medallion,
- * only its unpainted seat). ON, a minion on a board (your warband in the Shop, both sides in combat, and the end
- * screens) wears the same tier medallion as in the Shop, with its Tier 5+ aura. `Card.tsx` reads it.
+ * only its unpainted seat). ON, the minions on YOUR warband in the Shop (owner: "just in shop on the players warband when
+ * they play them") wear the same tier medallion as the Shop row, with its Tier 5+ aura. Combat, the foe and the end screens
+ * keep the bare seat either way. `Card.tsx` reads it for a card marked `shopWarband`.
  */
 import { useSyncExternalStore } from 'react';
 

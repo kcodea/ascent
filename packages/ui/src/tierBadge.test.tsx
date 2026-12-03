@@ -69,11 +69,11 @@ describe('the tier badge', () => {
   // R-TIER-BADGE-BOARD-02 (owner 2026-12-02): "create a togglable setting for players to turn on the tier medallions for
   // their warband minions or off (like we have now)". Off by default (the board as it shipped); on, a board minion wears
   // the Shop's medallion, Tier 5+ aura included, and the switch applies live.
-  it('the board medallion setting: off by default, on shows the Shop medallion live', () => {
+  it('the board medallion setting: off by default, on shows the Shop medallion on the Shop warband, live', () => {
     try {
       localStorage.removeItem('ascent.boardTierBadges');
       expect(boardTierBadgesOn()).toBe(false);
-      m = mount(<Card card={view({ tier: 6 })} onBoard />);
+      m = mount(<Card card={view({ tier: 6 })} onBoard shopWarband />);
       expect(badges('img.tierbadge')).toHaveLength(0);
       expect(badges('.tieraura')).toHaveLength(0);
       act(() => { setBoardTierBadgesOn(true); });
@@ -88,6 +88,23 @@ describe('the tier badge', () => {
       expect(badges('span.tierbadge.tierseat')).toHaveLength(1);
       expect(localStorage.getItem('ascent.boardTierBadges')).toBeNull();
     } finally { setBoardTierBadgesOn(false); }
+  });
+
+  // owner 2026-12-02: "just in shop on tohe players warband when they play them". Any other board card (combat units, the
+  // foe, end screens) keeps the bare seat with the switch on.
+  it('the setting dresses only the Shop warband: other board cards keep the seat', () => {
+    try {
+      setBoardTierBadgesOn(true);
+      m = mount(<Card card={view({ tier: 6 })} onBoard />);
+      expect(badges('img.tierbadge')).toHaveLength(0);
+      expect(badges('.tieraura')).toHaveLength(0);
+      expect(badges('span.tierbadge.tierseat')).toHaveLength(1);
+    } finally { setBoardTierBadgesOn(false); }
+    const here = dirname(fileURLToPath(import.meta.url));
+    const recruit = readFileSync(join(here, 'Recruit.tsx'), 'utf8');
+    expect(recruit.match(/\bshopWarband\b/g)).toHaveLength(2); // the warband row + the board drag
+    expect(recruit).toContain("onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'}");
+    expect(readFileSync(join(here, 'Unit.tsx'), 'utf8')).not.toContain('shopWarband'); // combat never
   });
 
   it('the switch is in both settings menus', () => {

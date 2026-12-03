@@ -56,6 +56,22 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-03',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',
+        details: [
+          'Every card in every pack: Common 55%, Rare 35%, Epic 7.5%, Legendary 2%, Ancient 0.5%.',
+          'Epic Pack, last card: Epic 85%, Legendary 12%, Ancient 3%.',
+          'Legendary Pack, last card: Legendary 93%, Ancient 7%.',
+          'Rare Pack, last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%.',
+          'Each Rarity Pack tag shows these exact odds.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-02',
     changes: [
       {

@@ -42,6 +42,8 @@ const PACKS = read('2026-12-01-packs.sql');
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 /** Roll version 4 (the minion-skin cap, R-PROG-PACK-22): runs right after it. */
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
+/** Roll version 5 (per-mille odds, per-pack card-5 rows, R-PROG-PACK-27): runs right after it. */
+const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -138,6 +140,7 @@ beforeAll(async () => {
   await db.exec(PACKS);
   await db.exec(PER_ITEM);
   await db.exec(SKIN_CAP);
+  await db.exec(PERMILLE);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload();
   await db.query('select public.sync_cosmetic_catalog($1::jsonb, $2)', [JSON.stringify(c), catalogHash(c)]);
@@ -475,6 +478,7 @@ describe('the migration', () => {
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
     await db.exec(SKIN_CAP);
+    await db.exec(PERMILLE);
     expect(await switchOn()).toBe(true);
     expect((await one<{ j: { status: string } }>('select public.pack_rollout() as j')).j.status).toBe('already_rolled_out');
     const u = await newUser();

@@ -18222,8 +18222,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-PROG-PACK-12',
     title: 'A Rarity pack\x27s tag shows its odds (cards 1-4 and card 5), equal to the odds it rolls; Category and style packs show none',
     statement:
-      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the Standard odds kept only for '
-      + 'its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
+      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the pack\x27s own card-5 odds '
+      + 'when it has them (R-PROG-PACK-27), else the Standard odds kept only for its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
       + 'shown are the odds rolled, and a retune reaches both. The pack\x27s tag shows them. A Category or style pack carries '
       + 'and shows no odds.',
     domain: 'foundation',
@@ -18418,23 +18418,27 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-16',
-    title: 'Card packs roll at the owner\x27s Standard odds: Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2',
+    title: 'Card packs roll at the owner\x27s Standard odds: Common 55, Rare 35, Epic 7.5, Legendary 2, Ancient 0.5',
     statement:
-      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 45%, Rare 32%, Epic 15%, '
-      + 'Legendary 6%, Ancient 2%. A Rarity pack\x27s guaranteed last card rolls the same odds limited to its rarity and above, '
-      + 'renormalized (an Epic pack\x27s last card: Epic 65.2%, Legendary 26.1%, Ancient 8.7%). The client default, the server\x27s '
-      + 'live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
+      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 55%, Rare 35%, Epic 7.5%, '
+      + 'Legendary 2%, Ancient 0.5%. The odds can be set to a tenth of a percent. A Rarity pack\x27s guaranteed last card rolls '
+      + 'the pack\x27s own card-5 odds when it has them (R-PROG-PACK-27), else the same Standard odds limited to its rarity and '
+      + 'above, renormalized (a Rare pack\x27s last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%). The client '
+      + 'default, the server\x27s live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, relayed to a Claude Code session 2026-11-29', quote: 'too high right now for good stuff' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'lets do common 45, rare 32, epic 15, legendary 6, ancient 2' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02 (asked whether half percents should round or be supported: "Support decimals")', quote: '55 / 35 / 7.5 / 2 / .5' },
       { kind: 'code', ref: 'feat/pack-odds-retune: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY.standardOdds); supabase/migrations/2026-12-05-pack-odds-retune.sql (the live row); 2026-12-01-packs.sql (the seed)' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (standardOddsPermille); supabase/migrations/2026-12-15-pack-odds-permille.sql (the live row, the roll, the tag)' },
     ],
     currentBehaviour:
-      'Conforms in code as of 2026-11-29 (feat/pack-odds-retune). The live database keeps 35 / 31 / 22 / 9 / 3 until '
-      + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
-    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
+      'Conforms in code as of 2026-12-02 (feat/pack-odds-tenths): the odds are stored per mille (whole numbers, 1000 in all, '
+      + 'so 7.5% is 75) in standardOddsPermille, which replaces the percent key. The live database keeps 45 / 32 / 15 / 6 / 2 '
+      + 'until 2026-12-15-pack-odds-permille.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   // ── Cascades (Set 5), a location that is not live (owner 2026-11-29) ──
   {
@@ -19304,5 +19308,29 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'default, the live switch both ways and the saved value, that only a shopWarband card follows it, and that both menus carry the switch. Not measured: the cost '
       + 'of Tier 5+ auras on a full combat board with the switch on.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PROG-PACK-27',
+    title: 'A Rarity pack can have its own card-5 odds: the Epic pack 85 / 12 / 3, the Legendary pack 93 / 7',
+    statement:
+      'A Rarity pack\x27s guaranteed last card can roll odds of its own instead of the Standard odds limited to its rarity. '
+      + 'The Epic pack\x27s card 5 is Epic 85%, Legendary 12%, Ancient 3%. The Legendary pack\x27s card 5 is Legendary 93%, '
+      + 'Ancient 7%. A Rarity pack with no odds of its own (Common, Rare, Ancient) keeps the Standard odds limited to its '
+      + 'rarity and above. Own odds never include a rarity below the pack\x27s, total exactly 100% and can be set to a tenth '
+      + 'of a percent; they are server-held, so a retune needs no release. Cards 1 to 4 of every pack still roll the Standard odds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'epic pack s hould be 12% legendary, and 3% ancient. the rest goes to epic' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'legendary should be 93 legendary and 7 ancient' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (lastCardOddsPermille, lastCardOdds, rarityPackOdds); packRoll.ts (rollPack); supabase/migrations/2026-12-15-pack-odds-permille.sql (progression_pack_roll, progression_pack_odds, open_pack roll version 5)' },
+    ],
+    example: 'A player opens an Epic pack. Cards 1 to 4 roll Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5. Card 5 is Epic 85% of the time, Legendary 12% and Ancient 3%; its tag reads exactly that.',
+    currentBehaviour:
+      'Built 2026-12-02 (feat/pack-odds-tenths), live once 2026-12-15-pack-odds-permille.sql runs in Supabase. The rows live '
+      + 'in pack_config.economy.lastCardOddsPermille keyed by the pack\x27s rarity; the TS roll and the SQL roll agree draw for '
+      + 'draw with the owner\x27s rows and with a retune (packRoll.db.test.ts), and the tag equals the roll (packs.db.test.ts). '
+      + 'Packs opened from then on record roll version 5.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
 ];

@@ -110,7 +110,7 @@ describe('rollPack', () => {
         const same = pool.filter((x) => x.rarity === c.rarity);
         const skins = same.filter((x) => x.category === 'minion_skin').length;
         const share = Math.min(skins / same.length, 0.45);
-        const p = DEFAULT_PACK_ECONOMY.standardOdds[c.rarity as CrateRarity] * (c.category === 'minion_skin' ? share / skins : (1 - share) / (same.length - skins));
+        const p = (DEFAULT_PACK_ECONOMY.standardOddsPermille[c.rarity as CrateRarity] / 10) * (c.category === 'minion_skin' ? share / skins : (1 - share) / (same.length - skins));
         expect(p, c.id).toBeLessThan(1);
       }
       // and the roll really does that: the sampled skin share per rarity

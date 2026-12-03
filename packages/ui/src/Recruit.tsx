@@ -10353,6 +10353,7 @@ const WarbandRow = memo(function WarbandRow({
                       slot holds the row width — no re-centre jerk on pickup. */}
                   <Card
                     onBoard
+                    shopWarband
                     uid={m.uid}
                     align={boardAligns?.[i]}
                     slideDir={boardSlide(i)}
@@ -11030,7 +11031,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} />
             </div>
           </div>
         </div>

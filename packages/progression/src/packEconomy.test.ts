@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PACK_ECONOMY, PACK_LAUNCH_GRANT, PACK_ROLL_VERSION, parsePackEconomy, rarityPackOdds } from './packEconomy';
+import { DEFAULT_PACK_ECONOMY, PACK_LAUNCH_GRANT, PACK_ROLL_VERSION, lastCardOdds, parsePackEconomy, rarityPackOdds } from './packEconomy';
 import { nextShopRefresh, shopWindowId } from './packShop';
 
 const clone = (): Record<string, unknown> => JSON.parse(JSON.stringify(DEFAULT_PACK_ECONOMY));
@@ -12,14 +12,20 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect(e.themedPackPrice).toBe(200);
     expect(e.categoryPackPrice).toEqual({ card_plate: 350, hero_attack: 800 }); // owner 2026-11-28
     expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
-    expect(e.standardOdds).toEqual({ common: 45, rare: 32, epic: 15, legendary: 6, ancient: 2 }); // owner 2026-11-29 (was 35 / 31 / 22 / 9 / 3)
+    // owner 2026-12-02, per mille: 55 / 35 / 7.5 / 2 / 0.5 (was 45 / 32 / 15 / 6 / 2 percent, and 35 / 31 / 22 / 9 / 3 before that)
+    expect(e.standardOddsPermille).toEqual({ common: 550, rare: 350, epic: 75, legendary: 20, ancient: 5 });
+    // owner 2026-12-02: the Epic pack's card 5 85 / 12 / 3, the Legendary pack's 93 / 7 (R-PROG-PACK-27); no other row
+    expect(e.lastCardOddsPermille).toEqual({
+      epic: { common: 0, rare: 0, epic: 850, legendary: 120, ancient: 30 },
+      legendary: { common: 0, rare: 0, epic: 0, legendary: 930, ancient: 70 },
+    });
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
     expect(e.welcomePacks).toEqual({ common: 5, rare: 2, epic: 1, legendary: 1, ancient: 0 });
     expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
     expect(e.skinCapPercent).toBe(45); // owner 2026-11-30
-    expect(PACK_ROLL_VERSION).toBe(4);
+    expect(PACK_ROLL_VERSION).toBe(5);
   });
 });
 
@@ -45,8 +51,21 @@ describe('parsePackEconomy', () => {
     for (const bad of [-1, 101, 45.5, '45', null]) expect(parsePackEconomy({ ...clone(), skinCapPercent: bad })).toBeNull();
     const negative = clone(); (negative.duplicateAether as Record<string, number>).epic = -1;
     expect(parsePackEconomy(negative)).toBeNull();
-    const odds = clone(); (odds.standardOdds as Record<string, number>).common = 36;
+    const odds = clone(); (odds.standardOddsPermille as Record<string, number>).common = 551;
     expect(parsePackEconomy(odds)).toBeNull();
+    const percent = clone(); delete percent.standardOddsPermille; percent.standardOdds = { common: 45, rare: 32, epic: 15, legendary: 6, ancient: 2 };
+    expect(parsePackEconomy(percent), 'the retired percent key is not read').toBeNull();
+    const half = clone(); (half.standardOddsPermille as Record<string, number>).epic = 74.5;
+    expect(parsePackEconomy(half), 'per mille is whole numbers').toBeNull();
+    // card-5 rows: absent is none; each keyed by a rarity, 1000 in all, 0 below its floor
+    const noRows = clone(); delete noRows.lastCardOddsPermille;
+    expect(parsePackEconomy(noRows)!.lastCardOddsPermille).toEqual({});
+    const row = (v: number[]) => ({ common: v[0], rare: v[1], epic: v[2], legendary: v[3], ancient: v[4] });
+    expect(parsePackEconomy({ ...clone(), lastCardOddsPermille: { rare: row([0, 800, 150, 40, 10]) } })!.lastCardOddsPermille.rare).toEqual(row([0, 800, 150, 40, 10]));
+    expect(parsePackEconomy({ ...clone(), lastCardOddsPermille: { epic: row([0, 0, 850, 120, 31]) } }), 'not 1000').toBeNull();
+    expect(parsePackEconomy({ ...clone(), lastCardOddsPermille: { epic: row([0, 10, 840, 120, 30]) } }), 'below its floor').toBeNull();
+    expect(parsePackEconomy({ ...clone(), lastCardOddsPermille: { secret: row([0, 0, 850, 120, 30]) } }), 'not a rarity').toBeNull();
+    expect(parsePackEconomy({ ...clone(), lastCardOddsPermille: [1] })).toBeNull();
     expect(parsePackEconomy({ ...clone(), stackMax: 0 })).toBeNull();
     const unknownKey = clone(); (unknownKey.rarityPackPrice as Record<string, number>).secret = 5;
     expect(parsePackEconomy(unknownKey)).toBeNull();
@@ -57,14 +76,22 @@ describe('parsePackEconomy', () => {
 });
 
 describe('rarityPackOdds', () => {
-  it('shows the standard odds for the cards and the floor-renormalized odds for the last card', () => {
+  it('shows the Standard odds for cards 1-4 and card 5 at the pack row, else the floor-renormalized Standard odds', () => {
     const o = rarityPackOdds('rare');
-    expect(o.cards).toEqual({ common: 45, rare: 32, epic: 15, legendary: 6, ancient: 2 });
-    expect(o.last).toEqual({ common: 0, rare: 58.2, epic: 27.3, legendary: 10.9, ancient: 3.6 });
-    // R-PROG-PACK-16 (owner 2026-11-29): the Epic pack's card 5 follows the retuned table
-    expect(rarityPackOdds('epic').last).toEqual({ common: 0, rare: 0, epic: 65.2, legendary: 26.1, ancient: 8.7 });
-    expect(rarityPackOdds('legendary').last).toEqual({ common: 0, rare: 0, epic: 0, legendary: 75, ancient: 25 });
-    expect(rarityPackOdds('ancient').last.ancient).toBe(100);
+    expect(o.cards).toEqual({ common: 55, rare: 35, epic: 7.5, legendary: 2, ancient: 0.5 });
+    // no Rare row: 350 / 75 / 20 / 5 of 450
+    expect(o.last).toEqual({ common: 0, rare: 77.8, epic: 16.7, legendary: 4.4, ancient: 1.1 });
+    expect(rarityPackOdds('common').last).toEqual(o.cards);
+    // R-PROG-PACK-27 (owner 2026-12-02): the Epic and Legendary packs' own card-5 rows
+    expect(rarityPackOdds('epic').last).toEqual({ common: 0, rare: 0, epic: 85, legendary: 12, ancient: 3 });
+    expect(rarityPackOdds('legendary').last).toEqual({ common: 0, rare: 0, epic: 0, legendary: 93, ancient: 7 });
+    expect(rarityPackOdds('ancient').last).toEqual({ common: 0, rare: 0, epic: 0, legendary: 0, ancient: 100 });
+    for (const r of ['common', 'rare', 'epic', 'legendary', 'ancient'] as const) expect(rarityPackOdds(r).cards).toEqual(o.cards);
+  });
+  it('lastCardOdds: the pack row, else the Standard odds zeroed below the floor', () => {
+    expect(lastCardOdds('epic')).toBe(DEFAULT_PACK_ECONOMY.lastCardOddsPermille.epic);
+    expect(lastCardOdds('rare')).toEqual({ common: 0, rare: 350, epic: 75, legendary: 20, ancient: 5 });
+    expect(lastCardOdds('common')).toEqual(DEFAULT_PACK_ECONOMY.standardOddsPermille);
   });
 });
 

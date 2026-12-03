@@ -863,8 +863,9 @@ describe('PackShop', () => {
     const tag = (): Element => document.querySelector('[data-testid="pks-tag"]')!;
     expect([...tag().querySelectorAll('.pks-odds thead th')].map((x) => x.textContent)).toEqual(COSMETIC_RARITIES.map((r) => RARITY_LABELS[r]));
     expect(rowsOf(tag())).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
-    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '45%', '32%', '15%', '6%', '2%']);
-    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '58.2%', '27.3%', '10.9%', '3.6%']);
+    // tenths of a percent read as they are (owner 2026-12-02: "55 / 35 / 7.5 / 2 / .5")
+    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '55%', '35%', '7.5%', '2%', '0.5%']);
+    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '77.8%', '16.7%', '4.4%', '1.1%']);
     expect(tag().querySelector('.pks-odds-r.r-epic')).not.toBeNull();
     fire((e) => { e.onHover('cat', R); });
     expect(tag().textContent).toContain('Emote Pack');

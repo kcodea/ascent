@@ -1199,10 +1199,12 @@ flipped, see "Before the Pack Shop" at the end of this section.
   you see is the price you pay: if it changed since your screen loaded, the purchase is refused, uncharged, and you see
   the new price. A double-click or a retry is charged once, and a pack opens once (R-PROG-PACK-11).
 - **What is inside (R-PROG-PACK-02).** The server rolls all five cards when you open the pack. Each card first rolls a
-  rarity at the **Standard odds** (Common 45 / Rare 32 / Epic 15 / Legendary 6 / Ancient 2) over the whole catalog;
-  card 5 of a Category or style pack rolls its rarity at the Standard odds too. Card 5 of a Rarity pack keeps only the
-  pack's rarity and above, scaled to total 100% (a Rare pack's card 5: Rare 58.2, Epic 27.3, Legendary 10.9,
-  Ancient 3.6). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
+  rarity at the **Standard odds** (Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5, R-PROG-PACK-16; odds go
+  to a tenth of a percent) over the whole catalog; card 5 of a Category or style pack rolls its rarity at the Standard
+  odds too. Card 5 of a Rarity pack rolls the pack's **own card-5 odds** where it has them (R-PROG-PACK-27): the Epic
+  pack **Epic 85 / Legendary 12 / Ancient 3**, the Legendary pack **Legendary 93 / Ancient 7**. A Rarity pack without
+  its own keeps only its rarity and above of the Standard odds, scaled to total 100% (a Rare pack's card 5: Rare 77.8,
+  Epic 16.7, Legendary 4.4, Ancient 1.1). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
   skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
   inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
   rarity. No pack ever gives a Secret item.

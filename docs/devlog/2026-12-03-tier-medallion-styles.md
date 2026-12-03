@@ -6,6 +6,7 @@ Owner ask: "we are going to create medallion options for players to select from 
 | Style | Art | Notes |
 |---|---|---|
 | Numbered shield | `frames/tier/` | the default, unchanged |
+| Metal Numbers | `frames/tier-metal/` | stamped-metal numbered shields; the numbered shield's exact size, seat and aura (no CSS of its own) |
 | Orb | `frames/tier-orb/` | one pip per tier, winged from Tier 5 |
 | Plate | `frames/tier-plate/` | horizontal, one gem per tier |
 | Pip shield | `frames/tier-pip/` | the shield shape with pips instead of a number |

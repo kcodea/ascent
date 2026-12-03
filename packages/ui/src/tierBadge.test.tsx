@@ -39,6 +39,8 @@ describe('the tier medallion style setting', () => {
     expect(localStorage.getItem('ascent.tierBadgeStyle')).toBe('orb');
     act(() => { setTierBadgeStyle('plate'); });
     expect(src()).toContain('frames/tier-plate/silver-4.webp');
+    act(() => { setTierBadgeStyle('metal'); });
+    expect(src()).toContain('frames/tier-metal/silver-4.webp');
     act(() => { setTierBadgeStyle('pip'); });
     expect(src()).toContain('frames/tier-pip/silver-4.webp');
     act(() => { setTierBadgeStyle('shield'); });
@@ -84,7 +86,7 @@ describe('the tier medallion style setting', () => {
 
   it('every style ships silver and gilded art for Tiers 1 to 7, plus its settings preview', () => {
     const pub = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/public/frames');
-    const dirOf = { shield: 'tier', orb: 'tier-orb', plate: 'tier-plate', pip: 'tier-pip' } as const;
+    const dirOf = { shield: 'tier', metal: 'tier-metal', orb: 'tier-orb', plate: 'tier-plate', pip: 'tier-pip' } as const;
     for (const st of TIER_BADGE_STYLES) {
       for (const metal of ['silver', 'gilded']) for (let t = 1; t <= 7; t++) expect(existsSync(join(pub, dirOf[st], `${metal}-${t}.webp`))).toBe(true);
       expect(existsSync(join(pub, 'tier-preview', `${st}.webp`))).toBe(true);

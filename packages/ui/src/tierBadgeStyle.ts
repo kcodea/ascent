@@ -5,6 +5,7 @@
  * is on). The default is the numbered shield the game shipped with.
  *
  *  - `shield` numbered shields (`frames/tier/`), the default
+ *  - `metal`  Metal Numbers: stamped-metal numbered shields, the numbered shield's exact size and seat (`frames/tier-metal/`)
  *  - `orb`    orbs with one glowing pip per tier, winged from Tier 5 (`frames/tier-orb/`)
  *  - `plate`  horizontal plates with one gem per tier (`frames/tier-plate/`)
  *  - `pip`    shields with one glowing pip per tier (`frames/tier-pip/`)
@@ -15,11 +16,12 @@ import { useSyncExternalStore } from 'react';
 import { tierBadgeFile } from './minionFrame/minionFrame';
 import { publicArt } from './phoneArt';
 
-export const TIER_BADGE_STYLES = ['shield', 'orb', 'plate', 'pip'] as const;
+export const TIER_BADGE_STYLES = ['shield', 'metal', 'orb', 'plate', 'pip'] as const;
 export type TierBadgeStyle = (typeof TIER_BADGE_STYLES)[number];
 
 export const TIER_BADGE_STYLE_LABELS: Record<TierBadgeStyle, string> = {
   shield: 'Numbered shield',
+  metal: 'Metal Numbers',
   orb: 'Orb',
   plate: 'Plate',
   pip: 'Pip shield',

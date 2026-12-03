@@ -61,9 +61,10 @@ function lookOf(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boo
  *  (R-TIER-BADGE-STYLE-01, `tierBadgeStyle.ts`; the numbered shield by default), gold when Gilded.
  *  Only tiers 1 to 7 have one (Card.tsx shows a text pill for anything else). Each style's path is written out whole so
  *  the public-art list (apps/web/publicArt.ts) sees every folder referenced. */
-export function tierBadgeFile(tier: number, golden: boolean, style: 'shield' | 'orb' | 'plate' | 'pip' = 'shield'): string {
+export function tierBadgeFile(tier: number, golden: boolean, style: 'shield' | 'metal' | 'orb' | 'plate' | 'pip' = 'shield'): string {
   const metal = golden ? 'gilded' : 'silver';
   switch (style) {
+    case 'metal': return `frames/tier-metal/${metal}-${tier}.webp`;
     case 'orb': return `frames/tier-orb/${metal}-${tier}.webp`;
     case 'plate': return `frames/tier-plate/${metal}-${tier}.webp`;
     case 'pip': return `frames/tier-pip/${metal}-${tier}.webp`;

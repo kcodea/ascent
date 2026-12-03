@@ -19396,11 +19396,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'shield. Every style has silver art and gilded art for Tiers 1 to 7, and a Gilded card wears the gilded art. The '
       + 'pick applies everywhere the medallion shows (the Shop, the hand, and the Shop warband when Board tier medallions is '
       + 'on), at once, with no reload. It changes only the art: where a medallion shows, the board seat and the Tier 5+ aura '
-      + 'stay as they are.',
+      + 'stay as they are. A card's Gold cost coin (a spell's, or a minion's when its cost is changed) always sits over the medallion.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'we are going to create medallion options for players to select from in the settings menu' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'make sure the gold cost is over the badges' },
       { kind: 'code', ref: 'feat/tier-medallion-styles (2026-12-03): packages/ui/src/tierBadgeStyle.ts, minionFrame.ts tierBadgeFile(tier, golden, style), Card.tsx data-tstyle, styles.css per-style sizes, EscMenu.tsx, partyHome/pages/PhSettings.tsx, apps/web/public/frames/tier-orb|tier-plate|tier-pip|tier-preview' },
     ],
     example: 'A player picks Orb. Every Shop card\x27s medallion becomes an orb holding one glowing pip per tier, winged from Tier 5; a Gilded Tier 6 shows the gold winged orb.',

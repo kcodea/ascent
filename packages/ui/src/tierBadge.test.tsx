@@ -52,7 +52,16 @@ describe('the tier medallion style setting', () => {
     expect(badges('.tieraura')[0]!.getAttribute('data-tstyle')).toBe('plate');
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
     expect(css).toContain('.tieraura[data-tstyle="plate"] .ta-glow, .tieraura[data-tstyle="plate"] .ta-boost {\n  inset: calc(var(--ccw) * var(--ta-reach-v)) var(--ta-reach-h);');
-    expect(css).toContain('.card.compact .tierbadge.tieraura[data-tstyle="plate"] {\n  width: calc(var(--ccw) * var(--tier-plate-w, 0.72)); aspect-ratio: 600 / 182;');
+    expect(css).toContain('.card.compact .tierbadge.tieraura[data-tstyle="plate"] {\n  width: calc(var(--ccw) * var(--tier-plate-w, 0.8)); aspect-ratio: 600 / 182;');
+  });
+
+  it('the Gold cost coin sits over the medallion, a discounted minion coin included', () => {
+    setTierBadgeStyle('plate');
+    m = mount(<Card card={view({ cost: 2, costChanged: true })} />); // a minion off its flat 3 shows its coin
+    expect(badges('.cost.discount')).toHaveLength(1);
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+    expect(css).toContain('.card .cost { z-index: 8; }'); // over the medallion (z 7) and its aura (z 6)
+    expect(css).toMatch(/\.card\.compact img\.tierbadge\.tiershield \{[^}]*z-index: 7;/);
   });
 
   it('a Gilded card wears the gold art of the chosen style', () => {

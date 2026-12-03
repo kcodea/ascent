@@ -48,7 +48,9 @@ export interface PhCareerProps {
   ready: boolean;
   /** A way back to the page it was opened from. */
   back: { label: string; onClick: () => void } | null;
-  /** The equipped title, already rendered. Not shown on this page (owner 2026-11-06: "remove the tag from the top right"). */
+  /** The equipped title, already rendered: it sits right after the name in the page header, the way a title sits beside a
+   *  name on the Leaderboard (owner 2026-12-03: "where can we put the player's equipped title here?"). It is not the old
+   *  top-right tag (owner 2026-11-06: "remove the tag from the top right"). */
   title: ReactNode;
   /** The Add friend control for another player's page (`PhAddFriend`), null on your own. */
   addFriend: ReactNode;
@@ -245,7 +247,7 @@ export function PhCareer(p: PhCareerProps) {
         className={`phc-pg rgp${!arrived ? ' hold' : held.current ? ' arrive' : ''}`}
         back={p.back ?? undefined}
         eyebrow={p.own ? 'Your Career' : 'Career'}
-        title={p.name}
+        title={p.title ? <span className="phc-namerow">{p.name}{p.title}</span> : p.name}
         tabs={p.pageState ? undefined : <PhTabs tabs={tabs} value={p.tab} onChange={p.onTab} label="Career view" />}
         actions={actions}
       >

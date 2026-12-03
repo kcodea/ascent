@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      { category: 'Systems', text: 'Career pages show the player's equipped title beside their name, and the stats across the top are larger.' },
       {
         category: 'Systems',
         text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',

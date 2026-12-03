@@ -3302,10 +3302,14 @@ export function simulate(
     if (packN > 0 && minion.side === side
         && (minion.tribe === 'beast' || minion.tribe2 === 'beast' || (!!minion.universalTribe || !!cards[minion.cardId]?.universalTribe))) {
       packSummonTick[side] += 1;
+      // The live meter (owner ask 2026-12-03): every counted Beast moves the rune's x/N on this beat, and the payout
+      // beat reads 0 (it resets, never holds full). Emitted HERE, the one place it counts, so the badge, the
+      // tooltip, a spectator and a skipped replay all read the engine's own number.
+      emit({ type: 'runeMeter', side, flag: 'runeReturningPack', count: packSummonTick[side] % packN, per: packN });
       if (packSummonTick[side] % packN === 0) {
         fireTrigger('runeReturningPack', side);
-        // Same 6-summon meter, one Beast per copy held (owner revise 2026-08-27: "2 rune of the returning
-        // pack, every 6 beast summons you'd get 2 random beasts").
+        // Same meter, one Beast per copy held (owner revise 2026-08-27: "2 rune of the returning
+        // pack, every 6 beast summons you'd get 2 random beasts"; the threshold is 5 since owner 2026-12-03).
         ctx.grantRandomMinion(flagCopiesOf(side, 'runeReturningPack'), 'beast', side, undefined, minion.uid);
       }
     }

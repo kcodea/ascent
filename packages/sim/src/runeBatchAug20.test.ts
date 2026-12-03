@@ -475,14 +475,14 @@ const fight = (player: BoardMinion[], mods: QuestCombatMods, tribes = ['beast', 
 describe('Rune of the Returning Pack — a combat meter paying into the next shop', () => {
   it('arms as a combat flag carrying its THRESHOLD, and the reducer threads it', () => {
     const s = armed('rune_returning_pack');
-    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(6); // planner balance 2026-12-01: 6 (was 5)
-    expect(questCombatMods(s).runeReturningPack).toBe(6);
+    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(5); // owner 2026-12-03: 5 (was 6)
+    expect(questCombatMods(s).runeReturningPack).toBe(5);
   });
 
   it('a second copy must not double the THRESHOLD (that would be strictly worse)', () => {
     let s = armed('rune_returning_pack');
     s = reduce({ ...s, runeforgeOffer: ['rune_returning_pack'], embers: 40 } as RunState, { type: 'buyRune', index: 0 }) as RunState;
-    expect(s.questFlags?.runeReturningPack).toBe(6);
+    expect(s.questFlags?.runeReturningPack).toBe(5);
   });
 
   it('pays a Beast on the Nth Beast summoned, and not before', () => {

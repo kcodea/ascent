@@ -34,7 +34,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rune duplicates: threshold runes double the payoff, not the meter',
     statement:
       'A second copy of a threshold/meter rune doubles the OUTPUT paid when the threshold is reached — the '
-      + 'threshold itself is unchanged: two Returning Pack = every 6 Beast summons yields 2 '
+      + 'threshold itself is unchanged: two Returning Pack = every 5 Beast summons (its threshold since owner 2026-12-03) yields 2 '
       + 'random Beasts. (Not parallel meters, and never a naive threshold sum.)',
     domain: 'runes',
     status: 'approved',
@@ -3922,5 +3922,29 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['rune_compounding_wages'],
     currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, it used the board-and-hand tribe grant, so Dwarves in hand were paid too.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeBatchAug20.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  // -- Rune of the Returning Pack: every 5 Beasts, with a live counter (owner 2026-12-03) --
+  {
+    id: 'R-RUNE-RETURNING-PACK-01',
+    title: 'Returning Pack pays on every 5th Beast summoned in a fight and shows a live counter',
+    statement:
+      'Rune of the Returning Pack: "Whenever you summon 5 Beasts in combat, get a random Beast." It pays on every 5th '
+      + 'friendly Beast summoned in one combat (5, 10, 15 ...), so it can pay several times a fight. An All-types minion '
+      + 'and a dual-tribe Beast count; a non-Beast does not. The count resets every combat. Each copy held adds one more '
+      + 'Beast per payout on the same meter. The rune shows its count toward the next payout (x/5) on its badge and in '
+      + 'its text, live: it ticks on every Beast summon, drops to 0 on the summon that pays (it never holds full), and '
+      + 'reads 0/5 in the Shop. Spectators, opponents and replays show the same number, and Skip lands on the final one.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'does it have a counter on it? if not make sure it does, and change it to \'whenever you summon 5 Beasts in combat, get a random Beast.\' so it can trigger multiple times in combat' },
+      { kind: 'card-text', ref: 'rune_returning_pack', quote: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the summon chokepoint: packSummonTick + the runeMeter event); packages/sim/src/runeLiveState.ts returningPack; packages/ui/src/choreo/triggerCounts.ts runeProgress (meters); packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.',
+    contentIds: ['rune_returning_pack'],
+    example: 'Four Gilded Mama Pups and Mirror March summon 15 Beasts in one fight: the badge reads 1/5, 2/5, 3/5, 4/5, 0/5 three times over and the rune hands you 3 random Beasts (6 with two copies).',
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it read "After you summon 6 Beasts", paid every 6th, and had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

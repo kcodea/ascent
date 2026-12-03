@@ -205,6 +205,9 @@ export function runeTally(run: RunState, runeId: string): string | null {
   }
   // SET 3 RUNE BATCH 3 (owner 2026-09-25): the two RUNNING meters, carried across fights (and, for Body Counting,
   // the Shop's deaths too) — the countdown to the next payout, the card-text live-accuracy rule on the badge.
+  // RUNE OF THE RETURNING PACK (owner ask 2026-12-03): its Beast count resets every combat, so outside one it reads
+  // 0 of its threshold; mid-fight `runeLiveTally` answers first with the replay's `runeMeter` count.
+  if (runeId === 'rune_returning_pack' && run.questFlags?.runeReturningPack) return `0/${run.questFlags.runeReturningPack}`;
   if (runeId === 'rune_combatative_rubies' && run.questFlags?.runeCombatativeRubies) {
     return `${Math.min(run.runeCombatativeTick ?? 0, COMBATATIVE_RUBIES_ATTACKS)}/${COMBATATIVE_RUBIES_ATTACKS}`;
   }
@@ -371,6 +374,9 @@ export function runeLiveTally(runeId: string, live: RuneLiveState | null | undef
   if (runeId === 'rune_sequencing' && live?.sequence) return `${Math.min(SEQUENCING_DISTINCT, live.sequence.length)}/${SEQUENCING_DISTINCT}`;
   // Wizened Gems: the same x/3, the moment each combat Shop spell moves it.
   if (runeId === 'rune_wizened_gems' && live?.wizenedGems != null) return `${live.wizenedGems}/${WIZENED_GEMS.per}`;
+  // Rune of the Returning Pack (owner ask 2026-12-03): Beasts summoned this fight toward the next payout. 0/5 in the Shop
+  // (it resets each combat); mid-fight it ticks per Beast summon and drops to 0 on the beat it pays.
+  if (runeId === 'rune_returning_pack' && live?.returningPack) return `${live.returningPack.count}/${live.returningPack.per}`;
   return null;
 }
 

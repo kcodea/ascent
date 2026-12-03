@@ -68,6 +68,9 @@ export function liveRuneText(runeId: string, text: string, st: RuneLiveState | n
     case 'rune_haunted_hand':
       return st.hauntedHandLeft != null && st.hauntedHandLeft < HAUNTED_HAND_CAP ? text.replace(TURN_CAP, `**(${st.hauntedHandLeft} left this turn)**`) : text;
     // "The first 3 targeted spells you cast each turn cast twice." (Set 2 Epic, 2026-11-23): the doubles left this turn.
+    // "Whenever you summon 5 Beasts in combat, get a random Beast." (owner 2026-12-03): the count toward the next one.
+    case 'rune_returning_pack':
+      return st.returningPack ? `${text} (${st.returningPack.count}/${st.returningPack.per})` : text;
     case 'rune_double_tap':
       return st.doubleTapLeft != null ? `${text} (${st.doubleTapLeft} left this turn.)` : text;
     default:

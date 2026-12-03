@@ -1228,8 +1228,10 @@ export const RUNES: RuneDef[] = [
     tribes: ['beast'], // TRIBE GATE (2026-09-10): the text names beasts on the board
     name: 'Returning Pack',
     cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: 'After you summon **6 Beasts** in combat, get a random **Beast**.', // planner balance 2026-12-01 (was 5); balance 9/23 (was 6)
-    reward: { kind: 'combatFlag', flag: 'runeReturningPack', amount: 6 },
+    // Owner 2026-12-03 (was 6): "whenever you summon 5 Beasts in combat, get a random Beast", so it can pay several
+    // times a fight. Its x/5 meter ticks live off the `runeMeter` event (resets each combat, so the Shop shows 0/5).
+    text: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.',
+    reward: { kind: 'combatFlag', flag: 'runeReturningPack', amount: 5 },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {

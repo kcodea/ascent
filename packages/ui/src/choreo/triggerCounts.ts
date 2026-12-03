@@ -90,10 +90,18 @@ export function runeProgress(
   for (const { e } of eventsOfType(events, 'shopSpellTally')) {
     if (e.side === side && e.wizened !== undefined && (e.step ?? 0) <= curStep) wizened = e.wizened;
   }
-  return { triggers, deaths, ...(sequence ? { sequence } : {}), ...(wizened !== undefined ? { wizened } : {}) };
+  // Combat-local rune meters (Returning Pack): the last tick ON SCREEN per flag for this side (the engine's own count). By
+  // POSITION, not step: one step can summon several Beasts (a Deathrattle's three), and each rides its own summon's beat,
+  // so the meter steps 1, 2, 3 with the bodies instead of jumping to the step's final count before they land.
+  let meters: Record<string, { count: number; per: number }> | undefined;
+  for (const { i, e } of eventsOfType(events, 'runeMeter')) {
+    if (i >= processedEnd) break;
+    if (e.side === side) (meters ??= {})[e.flag] = { count: e.count, per: e.per };
+  }
+  return { triggers, deaths, ...(sequence ? { sequence } : {}), ...(wizened !== undefined ? { wizened } : {}), ...(meters ? { meters } : {}) };
 }
 
 /** A stable signature of a progress fold, so a per-beat memo only changes identity when a rune actually moved. */
 export function runeProgressKey(p: RuneCombatProgress | null): string {
-  return p ? `${p.deaths}|${Object.entries(p.triggers).sort().map(([k, v]) => `${k}:${v}`).join(',')}${p.sequence ? `|seq:${p.sequence.join(',')}` : ''}${p.wizened !== undefined ? `|wiz:${p.wizened}` : ''}` : '';
+  return p ? `${p.deaths}|${Object.entries(p.triggers).sort().map(([k, v]) => `${k}:${v}`).join(',')}${p.sequence ? `|seq:${p.sequence.join(',')}` : ''}${p.wizened !== undefined ? `|wiz:${p.wizened}` : ''}${p.meters ? `|m:${Object.entries(p.meters).sort().map(([k, v]) => `${k}:${v.count}/${v.per}`).join(',')}` : ''}` : '';
 }

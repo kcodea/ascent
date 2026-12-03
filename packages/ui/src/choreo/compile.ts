@@ -63,6 +63,7 @@ export const DEFAULT_RULES: GroupingRules = {
     'bonusGold', // R-COMBAT-GOLD-EVENT-01: Gold banked for next turn rides the moment that banked it
     'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders beside what they counted
     'runeSequence', // Rune of Sequencing's meter tick rides the cast that moved it
+    'runeMeter', // a combat-local rune meter tick (Returning Pack) rides the summon that moved it
     'shopSpellTally', // Cinderchef's live Shop-spell count rides the cast that moved it
   ]),
 };

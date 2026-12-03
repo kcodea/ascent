@@ -37,6 +37,22 @@ export function runScoresOfRows(boards: readonly { rowId: string; wave: number; 
   return runRoundScoresOf(boards.map((b): RunRoundBoard => ({ round: b.wave, minions: b.minions, wins: byId.get(b.rowId) ?? null })));
 }
 
+/** What the database holds for one board row's round score (`boards.round_wins` / `round_ref`). */
+export interface StoredRoundScore { wins: number | null; ref: string | null }
+
+/** Does the database already hold exactly this fresh round score? A score must carry the current round sets version:
+ *  the same count under other sets is a different score. An unscored board matches only an unscored row. */
+export function storedRoundMatches(fresh: RoundScoreRow, stored: StoredRoundScore | undefined, version: string): boolean {
+  if (!stored) return false;
+  if (fresh.wins === null) return stored.wins === null && stored.ref === null;
+  return stored.wins === fresh.wins && stored.ref === version;
+}
+
+/** The fresh round rows the database does not hold yet (R-STRENGTH-RESCORE-01; a row with no stored score is changed). */
+export function roundRowsThatChanged(rows: readonly RoundScoreRow[], stored: ReadonlyMap<string, StoredRoundScore>, version: string): RoundScoreRow[] {
+  return rows.filter((r) => !storedRoundMatches(r, stored.get(r.rowId), version));
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The UPDATE alone (no transaction lines): each value is (boards.id, fights won or tied). It REPLACES every listed

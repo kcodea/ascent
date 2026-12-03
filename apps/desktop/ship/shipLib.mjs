@@ -132,6 +132,8 @@ export const COMBAT_DIRS = ['packages/core/src/', 'packages/content/src/'];
 export const COMBAT_FILES = [
   'packages/sim/src/boardSide.ts', 'packages/sim/src/opponents.ts', 'packages/sim/src/snapshot.ts',
   'packages/sim/src/lobby/boardStrength.ts', 'packages/sim/src/lobby/strengthReference.v2.json',
+  // The round scores (R-LOBBY-23) fight each board against its round's set: new sets mean new scores.
+  'packages/sim/src/lobby/strengthReference.rounds.v1.json',
 ];
 
 /** Of the files changed between two releases (`git diff --name-only`), the ones that can change a fight's result. Tests and docs never do. */

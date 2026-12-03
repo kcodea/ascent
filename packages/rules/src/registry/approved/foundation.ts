@@ -19340,13 +19340,17 @@ export const FOUNDATION_RULES: GameRule[] = [
       'A recorded board\x27s strength score must be the one the rules players are running produce. A score is saved when its '
       + 'game is uploaded, so after a release that changes how a fight resolves, every live recorded board is fought again '
       + 'with the shipped rules and the scores that moved are replaced. The re-score runs after the release is published '
-      + 'and never delays or fails it. A score that still matches is left alone.',
+      + 'and never delays or fails it. A score that still matches is left alone. This covers every score a recorded board '
+      + 'holds that a fight produces: its strength score and its round score (R-LOBBY-23), and every recorded game is '
+      + 'rated again from the new scores in the same step.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'how do we fix these discrepancies? this is bad for us' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'build the re-score into ship ascent' },
       { kind: 'code', ref: 'feat/ship-rescore: scripts/ship.mjs (step 9), apps/desktop/ship/shipLib.mjs (combatFilesChanged, rescorePlan, rescoreFile, rescoreEnv), packages/tools/src/strength/cliV2.ts (rescore), backfillV2.lib.ts (storedMatches, rowsThatChanged, rescoreSql), livePool.ts (storedScoreOf)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03 (after the medal limits moved to round scores)', quote: 'Yes, update #2954' },
+      { kind: 'code', ref: 'feat/ship-rescore 2026-12-03: roundScores.lib.ts (storedRoundMatches, roundRowsThatChanged), livePool.ts (storedRoundOf), backfillV2.lib.ts (rescoreSql: both scores, the lock and the full refresh in one transaction), shipLib.mjs (the round sets in COMBAT_FILES)' },
     ],
     currentBehaviour:
       'Built 2026-12-01 (feat/ship-rescore); in force from the first Ship Ascent after it merges. Until 2026-12-01 a stored score was never '
@@ -19357,8 +19361,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
       + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
       + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
-      + 're-score. The tests pin the decision, the row comparison and the SQL; the step itself has not been run in a real ship.',
+      + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
+      + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
+      + 'has not been run in a real ship.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
-    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts'], lastVerifiedAt: '2026-12-01' },
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

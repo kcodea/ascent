@@ -10,6 +10,7 @@ import { dirname } from 'node:path';
 import type { BoardSnapshot } from '@game/sim';
 import { toolReadKey } from '../supabaseReadKey';
 import type { StoredScore } from './backfillV2.lib';
+import type { StoredRoundScore } from './roundScores.lib';
 
 export const POOL_CACHE = 'packages/tools/.cache/strength-pool.json';
 
@@ -21,6 +22,9 @@ export interface LiveBoard {
   /** The score the database holds for this row right now (`boards.strength_*`), for `rescore` to compare a fresh
    *  score against. Absent in a cache fetched before 2026-12-01. */
   stored?: StoredScore;
+  /** The ROUND score the database holds for this row (`boards.round_wins` / `round_ref`, R-LOBBY-23), for `rescore`.
+   *  Absent in a cache fetched before 2026-12-03. */
+  storedRound?: StoredRoundScore;
 }
 export interface LiveRun {
   key: string;
@@ -74,6 +78,14 @@ interface PoolRunRow { author: string; hero_id: string; seed: number; user_id: s
 interface BoardRow {
   id: string; author: string | null; hero_id: string; seed: number; wave: number; origin: string | null; snapshot: BoardSnapshot;
   strength_raw: number | string | null; strength_ref: string | null; strength_wave: number | null; strength_carried: { ref?: unknown; rounds?: unknown } | null;
+  round_wins: number | string | null; round_ref: string | null;
+}
+
+/** A board row's stored round score as plain values (R-LOBBY-23). */
+export function storedRoundOf(b: Pick<BoardRow, 'round_wins' | 'round_ref'>): StoredRoundScore {
+  const v = b.round_wins;
+  const wins = v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+  return { wins, ref: b.round_ref ?? null };
 }
 
 /** A board row's stored score as plain values (PostgREST may send a numeric as a string). */
@@ -101,13 +113,13 @@ export async function fetchLivePool(): Promise<LivePool> {
   const seeds = [...new Set(runRows.map((r) => r.seed))];
   for (let i = 0; i < seeds.length; i += 40) {
     const chunk = seeds.slice(i, i + 40);
-    const rows = await getAll<BoardRow>(`boards?select=id,author,hero_id,seed,wave,origin,snapshot,strength_raw,strength_ref,strength_wave,strength_carried&seed=in.(${chunk.join(',')})&order=id.asc`);
+    const rows = await getAll<BoardRow>(`boards?select=id,author,hero_id,seed,wave,origin,snapshot,strength_raw,strength_ref,strength_wave,strength_carried,round_wins,round_ref&seed=in.(${chunk.join(',')})&order=id.asc`);
     for (const b of rows) {
       if (!b.snapshot || !Array.isArray(b.snapshot.minions)) continue; // an EMPTY board is a real round (R-LOBBY-08, 2026-10-17)
       if ((b.origin ?? 'self') === 'synthetic') continue;
       const run = runs.get(`${b.author ?? 'anon'}|${b.hero_id}|${b.seed}`);
       if (!run) continue;
-      run.boards.push({ rowId: b.id, wave: b.wave, snapshot: b.snapshot, stored: storedScoreOf(b) });
+      run.boards.push({ rowId: b.id, wave: b.wave, snapshot: b.snapshot, stored: storedScoreOf(b), storedRound: storedRoundOf(b) });
     }
   }
   for (const r of runs.values()) r.boards.sort((a, b) => a.wave - b.wave || a.rowId.localeCompare(b.rowId));

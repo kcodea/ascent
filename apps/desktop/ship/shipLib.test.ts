@@ -155,6 +155,9 @@ describe('the pool re-score decision', () => {
     expect(combatFilesChanged(['packages\\core\\src\\rng.ts', ' packages/content/src/runes.ts '])).toEqual(['packages/core/src/rng.ts', 'packages/content/src/runes.ts']);
     expect(combatFilesChanged(null)).toEqual([]);
   });
+  it('new round sets count: the round scores the medal limits read are fought against them (R-LOBBY-23)', () => {
+    expect(combatFilesChanged(['packages/sim/src/lobby/strengthReference.rounds.v1.json'])).toEqual(['packages/sim/src/lobby/strengthReference.rounds.v1.json']);
+  });
   it('every listed sim file exists (a rename must update the list, or the re-score silently stops covering it)', () => {
     for (const f of COMBAT_FILES) expect(existsSync(path.join(root, f)), f).toBe(true);
   });

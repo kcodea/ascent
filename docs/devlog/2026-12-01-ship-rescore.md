@@ -23,8 +23,8 @@ Measured on the live pool on 2026-12-01 (read-only, `npm run strength`):
 
 1. **`npm run strength -- rescore [--out <file>] [--label <text>]`.** Fetches the pool (now with each board's stored
    score), fights every LIVE board with the checked-out rules, and compares. It writes one SQL file holding only the
-   rows whose score moved or that had no current score: one `UPDATE` of `public.boards` in one transaction, then
-   `select public.pool_refresh_dirty();`. Nothing changed means no file, and a stale file is removed. It never writes
+   rows whose score moved or that had no current score, then rates the pool again, in one transaction (see the
+   2026-12-03 update below). Nothing changed means no file, and a stale file is removed. It never writes
    to the backend.
 2. **Ship Ascent, step 9.** After the release is published and the saved state is gone, ship compares the shipped
    commit with the previous release. If a file under `packages/core/src` or `packages/content/src`, or one of five
@@ -74,3 +74,20 @@ fought with this branch's rules:
 - The reference boards are fought under the shipped rules too, so a balance change also moves how hard the reference
   set is. That is inherent to a fixed reference and is the reason every live board is fought again, not only the
   boards that hold a changed card.
+
+## Update 2026-12-03: round scores, and the full refresh
+
+Owner, 2026-12-03: "Yes, update #2954", after the PR was found to predate the medal limits.
+
+- **The round scores are re-scored too.** Since #2963 (R-LOBBY-23) the medal limits read Mid Game and Final Board
+  Strength, made from each board's ROUND score (`boards.round_wins` / `round_ref`: fights won or tied out of 100
+  against the round's set). Those go stale after a balance change exactly like the strength score, and the original
+  PR never touched them. `rescore` now fights every live board of rounds 1 to 15 against its round's set as well,
+  compares with the stored round score (`roundRowsThatChanged`) and writes only the moved rows.
+- **The file runs the full refresh itself.** It used to end with `select public.pool_refresh_dirty();` after the
+  commit. That job works only on games queued in `pool_dirty`, and an UPDATE of `boards` queues nothing, so the games
+  would have kept their old ratings (found while re-scoring by hand on 2026-12-02). The file is now one transaction:
+  the pool job's advisory lock, the strength UPDATE, the round UPDATE, `pool_strength_refresh(null, null, null)` and
+  `pool_strength_hist_refresh()`. This is what the hand re-score of 2026-12-02 ran.
+- **New round sets trigger it.** `strengthReference.rounds.v1.json` joined `COMBAT_FILES`.
+

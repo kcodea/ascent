@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { RoundScoreRow } from './roundScores.lib';
 import { applyV2Sql, backfillRowsOfRun, backfillV2Sql, rescoreSql, rescoreSummary, rowsThatChanged, storedMatches, type BackfillRow, type StoredScore } from './backfillV2.lib';
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -152,22 +153,49 @@ describe('rescore: only the rows whose stored score no longer matches', () => {
     expect(s.largest).toBeCloseTo(0.1031, 4);
   });
 
-  it('the file is one transaction over public.boards, then the pool job; it lists only the changed rows', () => {
+  const R = 'set2-rounds-v1';
+  const noRounds = { version: R, rows: [] as RoundScoreRow[] };
+  const statementsOf = (sql: string): string[] => sql.split('\n').filter((l) => /^(update|insert|delete|select|alter|drop|create|truncate|begin|commit)\b/i.test(l));
+
+  it('the file is one transaction: the lock, the changed rows, then the full pool refresh; it lists only the changed rows', () => {
     const changed = rowsThatChanged(fresh, stored({ 2: { raw: 0.3344 } }), V);
-    const sql = rescoreSql(V, changed, 'v0.2.23');
+    const sql = rescoreSql({ version: V, rows: changed }, noRounds, 'v0.2.23');
     expect(sql).toContain('POOL RE-SCORE (v0.2.23)');
-    expect(sql.match(/^begin;$/gm)?.length).toBe(1);
-    expect(sql.match(/^commit;$/gm)?.length).toBe(1);
-    expect(sql).toContain('update public.boards b set strength_raw');
+    expect(statementsOf(sql)).toEqual([
+      'begin;',
+      "select pg_advisory_xact_lock(hashtext('public.pool_refresh_dirty'));",
+      `update public.boards b set strength_raw = v.raw::numeric, strength_ref = case when v.raw is null then null else '${V}' end,`,
+      'select public.pool_strength_refresh(null, null, null);',
+      'select public.pool_strength_hist_refresh();',
+      'commit;',
+    ]);
     expect(sql).toContain(`('${id(2)}'::uuid, 0.2313, 10, null)`);
     expect(sql).not.toContain(id(1));
-    expect(sql.trimEnd().endsWith('select public.pool_refresh_dirty();')).toBe(true);
-    expect(sql.indexOf('select public.pool_refresh_dirty();')).toBeGreaterThan(sql.indexOf('commit;'));
     expect(sql.replace(/--[^\n]*/g, '')).not.toMatch(/\b(delete|drop|truncate|insert)\b/i);
   });
+  it('never leaves the rating to pool_refresh_dirty: an UPDATE of boards queues nothing for it (2026-12-02)', () => {
+    const sql = rescoreSql({ version: V, rows: fresh }, noRounds, '');
+    expect(sql.replace(/--[^\n]*/g, '')).not.toContain('pool_refresh_dirty()');
+  });
+  it('carries the changed ROUND scores too (R-LOBBY-23: the medal limits read them), in the same transaction before the refresh', () => {
+    const round = { version: R, rows: [{ rowId: id(1), wins: 37 }, { rowId: id(3), wins: null }] };
+    const sql = rescoreSql({ version: V, rows: [] }, round, 'v0.2.23');
+    expect(statementsOf(sql)).toEqual([
+      'begin;',
+      "select pg_advisory_xact_lock(hashtext('public.pool_refresh_dirty'));",
+      `update public.boards b set round_wins = v.wins::smallint, round_ref = case when v.wins is null then null else '${R}' end`,
+      'select public.pool_strength_refresh(null, null, null);',
+      'select public.pool_strength_hist_refresh();',
+      'commit;',
+    ]);
+    expect(sql).toContain(`('${id(1)}'::uuid, 37)`);
+    expect(sql).toContain(`('${id(3)}'::uuid, null::int)`);
+    const both = statementsOf(rescoreSql({ version: V, rows: fresh }, round, ''));
+    expect(both.filter((l) => l.startsWith('update public.boards'))).toHaveLength(2);
+  });
   it('writes nothing when nothing changed, and refuses a label that could break out of the comment', () => {
-    expect(() => rescoreSql(V, [], 'v0.2.23')).toThrow(/nothing changed/);
-    expect(() => rescoreSql(V, fresh, 'v1\nselect 1')).toThrow(/label/);
+    expect(() => rescoreSql({ version: V, rows: [] }, noRounds, 'v0.2.23')).toThrow(/nothing changed/);
+    expect(() => rescoreSql({ version: V, rows: fresh }, noRounds, 'v1\nselect 1')).toThrow(/label/);
   });
 });
 

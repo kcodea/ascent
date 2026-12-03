@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { liveRunsOf, storedScoreOf, LIVE_CACHE_ERROR, type LivePool, type LiveRun } from './livePool';
+import { liveRunsOf, storedRoundOf, storedScoreOf, LIVE_CACHE_ERROR, type LivePool, type LiveRun } from './livePool';
+
+describe('storedRoundOf: the round score a board row holds (R-LOBBY-23, R-STRENGTH-RESCORE-01)', () => {
+  it('reads a count PostgREST sent as text, and an unscored row as nulls', () => {
+    expect(storedRoundOf({ round_wins: '37', round_ref: 'set2-rounds-v1' })).toEqual({ wins: 37, ref: 'set2-rounds-v1' });
+    expect(storedRoundOf({ round_wins: 0, round_ref: 'set2-rounds-v1' })).toEqual({ wins: 0, ref: 'set2-rounds-v1' });
+    expect(storedRoundOf({ round_wins: null, round_ref: null })).toEqual({ wins: null, ref: null });
+  });
+});
 
 describe('storedScoreOf: the score a board row holds, as the re-score compares it (R-STRENGTH-RESCORE-01)', () => {
   it('reads numbers PostgREST sent as text, and the carried map', () => {

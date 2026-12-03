@@ -33,7 +33,7 @@
 -- (user, 'aether_cup', 'cup:<week>') key refuses a second credit even if everything else were replayed.
 
 -- ── 1. The config: ONE row the owner edits (prizes, points, the clock) ──────────────────────────────────────
--- Mirrors DEFAULT_AETHER_CUP. The prizes were set by the owner on 2026-12-03 (2000 / 1750 / 1250 / 750 / 500; 2026-12-17-aether-cup-prizes.sql). A retune is an UPDATE of this row; the
+-- Mirrors DEFAULT_AETHER_CUP. The prizes were set by the owner on 2026-12-03 (15000 / 7500 / 4000 / 2500 / 500; 2026-12-18-aether-cup-prizes-raise.sql). A retune is an UPDATE of this row; the
 -- payout reads it when the week closes (and stamps the copy it used on the week row).
 create table if not exists public.aether_cup_config (
   id         int primary key default 1 check (id = 1),
@@ -54,10 +54,10 @@ insert into public.aether_cup_config (id, config) values (1, jsonb_build_object(
   'points', jsonb_build_array(3, 1, 1, 1, 0, 0, 0, 0),
   'duosPoints', jsonb_build_array(3, 1, 1, 1),
   'bands', jsonb_build_array(
-    jsonb_build_object('id', 'top1', 'topPercent', 1, 'aether', 2000),
-    jsonb_build_object('id', 'top10', 'topPercent', 10, 'aether', 1750),
-    jsonb_build_object('id', 'top25', 'topPercent', 25, 'aether', 1250),
-    jsonb_build_object('id', 'top50', 'topPercent', 50, 'aether', 750),
+    jsonb_build_object('id', 'top1', 'topPercent', 1, 'aether', 15000),
+    jsonb_build_object('id', 'top10', 'topPercent', 10, 'aether', 7500),
+    jsonb_build_object('id', 'top25', 'topPercent', 25, 'aether', 4000),
+    jsonb_build_object('id', 'top50', 'topPercent', 50, 'aether', 2500),
     jsonb_build_object('id', 'all', 'topPercent', 100, 'aether', 500))
 )) on conflict (id) do nothing;
 

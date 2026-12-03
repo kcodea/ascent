@@ -907,9 +907,7 @@ export function Career() {
             own={own}
             name={shownName}
             loading={loading}
-            title={headerTitle ? (headerTitleMaster
-              ? <TitleBadge id={accountProgression?.equippedTitleId ?? null} className="cv2-titleplate" />
-              : <span className={`cv2-titlechip phc-titlechip${headerTitleRarity ? ` r-${headerTitleRarity}` : ''}`}>{headerTitle}</span>) : null}
+            title={headerTitle ? <TitleBadge id={accountProgression?.equippedTitleId ?? null} className="phc-nametitle" /> : null}
             addFriend={viewing ? <PhAddFriend userId={viewing.userId} /> : null}
             pageState={pageState}
             profileArt={profileArt}

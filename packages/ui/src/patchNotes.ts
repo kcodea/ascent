@@ -61,6 +61,11 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
       {
         category: 'Systems',
+        text: 'A Carnival Coin in your hand now shows its real Gold and buff with an Ancient picked.',
+        details: ['With the Ancient of War or Time, the Coin shows its bigger buff. With the Ancient of Fortune, it shows its 2 Gold.'],
+      },
+      {
+        category: 'Systems',
         text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
       },
       {

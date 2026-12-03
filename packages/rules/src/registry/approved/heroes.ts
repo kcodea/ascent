@@ -5029,4 +5029,20 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Supersedes the max Gold part of R-CASSEN-02.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCassen.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
+  {
+    id: 'R-ANCJUGGLER-COIN-HAND-TEXT-01',
+    title: 'Juggler × Ancients: a Carnival Coin in hand prints its live Gold and buff',
+    statement:
+      "A Carnival Coin held in hand prints exactly what its cast gives right now: the Ancient of Fortune's Gold, and its buff with the "
+      + 'improvement the Ancient of War (per Coin cast) or the Ancient of Time (per Coin held at End of Turn) has banked, on top of spell power. '
+      + 'The hand reads the same `carnivalCoinLive` value as the Shop, Discover and grant previews.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report with screenshot, 2026-12-02 (Juggler with the Ancient of War)', quote: 'this effect works but the spell doesnt show the increase in stats' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx handLiveOf (carnivalCoin); packages/ui/src/instView.ts instView passes live.carnivalCoin to liveCardText' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/carnival-coin-live-text). Before, the hand row never carried carnivalCoinLive, so a held Coin printed its base 1 Gold and +1/+1 while the cast paid more.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 ];

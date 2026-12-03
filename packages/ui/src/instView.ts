@@ -557,8 +557,11 @@ export function instView(
 /** A live `CardView` for a final-warband minion — wires the run-wide inputs into `instView` so scaling cards
  *  (Guel, Sergeant, Taragosa, …) show their *accumulated* magnitude at run's end, not the printed base, and
  *  run-wide auras (Lantern of Souls on Undead) fold into the shown stats. Shared by the end screen and the
- *  final-board capture (leaderboard / Career), so all three read identically. */
-export function liveBoardView(m: BoardCard, run: RunState): CardView {
+ *  final-board capture (leaderboard / Career), so all three read identically.
+ *  `onBoard`: the card stands on the board (the end screen's final warband), so it wears its step counters, the Quest
+ *  tally included, the same as on the Shop board (R-MINIONQUEST-TALLY-02, owner 2026-12-03: "That is our standard is
+ *  real time updating"). Left off for a hand card and for the final-board capture, which stores text, not counters. */
+export function liveBoardView(m: BoardCard, run: RunState, onBoard = false): CardView {
   return instView(
     m, run.tier, undefined, spellAttackBonus(run), spellHealthBonus(run), run.spellsThisTurn,
     run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, run.frontToBackBonus,
@@ -583,6 +586,7 @@ export function liveBoardView(m: BoardCard, run: RunState): CardView {
       runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: bankedSpellPowerLive(run) },
       chooseBothState: { runeFacetwright: run.runeFacetwright, runeUnbrokenVein: run.runeUnbrokenVein },
       whisperImprove: run.whisperImprove, // Set 4: Tolan's live Runebind value on the final warband
+      ...(onBoard ? { onBoard: true } : {}),
     },
   );
 }

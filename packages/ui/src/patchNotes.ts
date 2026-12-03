@@ -75,6 +75,7 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Balance', text: 'Broodpit: Avenge (5), was 4.' },
       { category: 'Systems', text: 'Crucible now summons exact copies of the minions it destroyed. They keep their buffs, Rubies, Echoes and counters. A Gem Carver comes back with its Rubies.' },
       { category: 'Balance', text: 'Roomworks moves to Tier 6 and is now a 6/8 (was Tier 4, 4/3).' },
+      { category: 'Systems', text: 'The end screen now shows the counters under your final minions, like Avenge counts. Before, they were hidden there.' },
       { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
       { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },
       { category: 'Systems', text: 'New setting: Tier medallions. Choose how cards show their tier: Numbered shield (the default), Metal Numbers, Orb, Plate or Pip shield.' },

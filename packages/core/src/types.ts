@@ -1207,7 +1207,7 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `spellCombat`  spells your side casts during combat.
  *  - `goldSpent`    Gold you spend (counted Gold, the `spendGold` chokepoint).
  *  - `buffed`       stat gains landing on THIS minion (one per gain), Shop and combat.
- *  - `rubies`       Rubies you get.
+ *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
  *  - `sell`         minions you Sell (`tribe` narrows it).
  *  - `turns`        turns this minion starts on your board.
  */

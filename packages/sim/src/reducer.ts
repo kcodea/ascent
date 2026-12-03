@@ -76,7 +76,7 @@ import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
-import { carryBackMinionQuests, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -5856,10 +5856,12 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // run's live rubyBonus (identical to a shop-minted Ruby).
   // R-RUBY-03: Gem Sage paid for every one of these LIVE, mid-fight (its own Rubies are in `playerRubyGrantIds`), so
   // the three combat Ruby mints run with the Sages held.
-  if (result.playerRubyGrants) withGemSagesHeld(() => mintRubies(s, result.playerRubyGrants!));
+  // R-MINIONQUEST-RUBIES-01: a Quest already counted each of these Rubies mid-fight (its tally moved on the Ruby's beat
+  // and came home through `carryBackMinionQuests`), so the three combat Ruby mints hold the `rubies` count.
+  if (result.playerRubyGrants) withMinionQuestKindHeld('rubies', () => withGemSagesHeld(() => mintRubies(s, result.playerRubyGrants!)));
   // RANDOM Rubies won in combat (Kobe's Pummel, owner Ruby batch 2026-09-24): the TYPE was drawn in combat (so the
   // replay flew the real Ruby); the mint is here, one at a time, with the live Ruby strength.
-  withGemSagesHeld(() => { for (const id of result.playerRubyGrantIds ?? []) mintRubies(s, 1, id); });
+  withMinionQuestKindHeld('rubies', () => withGemSagesHeld(() => { for (const id of result.playerRubyGrantIds ?? []) mintRubies(s, 1, id); }));
   // Set 2 — Ruby STRENGTH gained in combat (Veinbreaker's Avenge "buff your Rubies"): raise the run's rubyBonus
   // AND grow every held Ruby — the same effect as the recruit-phase `rubyStatGain`.
   if (result.playerNextTurnSpellCopies) {
@@ -5894,7 +5896,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   }
   // A combat-refired "get N Rubies" Shout: the REAL mint (rubyBonus baked in — the bonus gain above lands
   // first deliberately — Candle Conduit fired, hand cap respected), not a plain hand grant.
-  if (result.playerRubyMints) withGemSagesHeld(() => mintRubies(s, result.playerRubyMints!));
+  if (result.playerRubyMints) withMinionQuestKindHeld('rubies', () => withGemSagesHeld(() => mintRubies(s, result.playerRubyMints!)));
   // ROPE WRANGLER no longer EATS the card it summons (owner report 2026-08-08: "summons a minion and then
   // you don't have it next turn"). Its printed text is "Echo: summon a random minion from your hand" — it
   // never says the card is spent, and the summoned body is a combat-only body like every other summon, so

@@ -964,6 +964,21 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx", "packages/ui/src/cascadesBeastsText.test.ts", "packages/ui/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
   {
+    id: "R-MINIONQUEST-TALLY-02",
+    title: "A Quest tally moves the moment it counts: on its End of Turn beat, and on the end screen's final board",
+    statement: "A Quest minion's tally shows the count it has right now on every surface that draws the board. At End of Turn each count lands on the beat of the trigger that made it (a buff, a Shout, a Rally, a Ruby, a Consume), not when End of Turn finishes; a Quest that End of Turn fills reads full on that beat, and its evolve plays after the last End of Turn beat, before the fight. The end screen's final board wears the same tally the Shop board did. A card in hand still wears none (R-MINIONQUEST-TALLY-01).",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "I'm pretty sure some of our cascades evolve minions also aren't tracking data in real time and we definitely need them to. That is our standard is real time updating." },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts (MINION_QUEST_COUNTER, logMinionQuestTick); packages/ui/src/choreographer/questTally.ts; packages/ui/src/Recruit.tsx (eotQuestTally); packages/ui/src/instView.ts liveBoardView(onBoard); packages/ui/src/EndScreen.tsx" },
+    ],
+    currentBehaviour: "Conforms, FIXED 2026-12-03: a Quest count logged nothing for the End of Turn presentation, so the tally sat on its old number through every End of Turn beat and jumped at the commit; and the end screen dropped every step counter. Builder reading the owner has not confirmed: the End of Turn evolve still plays after the last End of Turn beat (the approved Quest animation), not inside the beat that filled it. Cascades only (Set 5, not live).",
+    example: "Young Thane is at 4 of 15 with Kringle and two cards played: End of Turn buffs it three times, on three beats, and its tally reads 5, then 6, then 7.",
+    contentIds: ["dw_youngthane", "d2_towncrier", "dw_vaultguard"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreographer/questTallyEot.test.ts", "packages/ui/src/questTallyEndScreen.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  {
     id: 'R-TITLE-NO-INHERITED-SHADOW-01',
     title: 'A title badge never inherits a text-shadow from the line it sits on',
     statement:

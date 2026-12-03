@@ -3489,7 +3489,7 @@ Goal kinds (`CardDef.quest.goal`, each counted at the one place the event alread
 | `spellCombat` | spells your side casts in combat | combat |
 | `goldSpent` | Gold you spend | Shop |
 | `buffed` | stat gains landing on THIS minion, one per gain (a Gild is not a gain) | Shop and combat |
-| `rubies` | Rubies you get, per Ruby that lands in hand (Rubies earned in a fight count when they arrive) | Shop |
+| `rubies` | Rubies you get, per Ruby that lands in hand (a Ruby won in a fight counts the moment it flies to your hand, mid-fight, and is not counted again when the fight settles; R-MINIONQUEST-RUBIES-01) | Shop, End of Turn and combat |
 | `sell` | minions you Sell (`tribe` narrows it) | Shop |
 | `turns` | turns this minion starts on your board | Start of Turn |
 
@@ -3515,6 +3515,11 @@ Details as built:
   summoned or Risen body, a body that died) wears none, and a paid Quest wears none. **The tally is the only place
   the count shows** (owner 2026-11-30): the card text prints no `(n/N)`. This is the owner's explicit exception to
   the CLAUDE.md "card text shows the current value" rule: for a Quest, the tally is the current-value display.
+  **It moves the moment it counts** (owner 2026-12-03: "That is our standard is real time updating"; R-MINIONQUEST-TALLY-02):
+  in the Shop on the action, in a fight on each counted event, and at End of Turn on the beat of the trigger that
+  counted it (every count is logged into the End of Turn batch as a `minionQuest:<uid>` counter). A Quest End of Turn
+  fills reads full on that beat; its evolve plays after the last End of Turn beat, before the fight. The end screen's
+  final board wears the tally too.
 - **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
   need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or

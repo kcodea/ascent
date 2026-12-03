@@ -61,6 +61,7 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
       { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
       { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },
+      { category: 'Systems', text: 'New setting: Tier medallions. Choose how cards show their tier: Numbered shield (the default), Metal Numbers, Orb, Plate or Pip shield.' },
       {
         category: 'Systems',
         text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',

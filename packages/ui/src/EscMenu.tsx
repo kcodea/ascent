@@ -34,6 +34,8 @@ import { setLobbyChatEnabled, useLobbyChat } from './lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from './lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from './reactiveCursor/reactiveCursor';
 import { setBoardTierBadgesOn, useBoardTierBadgesOn } from './boardTierBadges';
+import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from './tierBadgeStyle';
+import { publicArt } from './phoneArt';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from './progression/achievementToastPrefs';
 import { isTouchDevice, touchText } from './touchInput';
 import { TOUCH_UI_LABEL, TOUCH_UI_SIZES, setTouchUiSize, touchUi, type TouchUiSize } from './touchUi';
@@ -127,6 +129,7 @@ export function SettingsPanel() {
   const reactiveCursorOn = useReactiveCursorEnabled();
   const achPopupsOn = useAchievementPopupsOn();
   const boardTiersOn = useBoardTierBadgesOn();
+  const tierStyle = useTierBadgeStyle();
   const setShowOpponentSkins = useGame((s) => s.setShowOpponentSkins);
   const fpsCap = useGame((s) => s.fpsCap);
   const setFpsCap = useGame((s) => s.setFpsCap);
@@ -269,6 +272,16 @@ export function SettingsPanel() {
             value={backdrop}
             options={BACKDROP_IDS.map((id) => ({ value: id, label: BACKDROPS[id].label, thumb: backdropThumbUrl(id) }))}
             onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }}
+          />
+        </div>
+        {/* TIER MEDALLION STYLE (owner 2026-12-03, R-TIER-BADGE-STYLE-01): which art draws the tier. Saved on this device. */}
+        <div className="escvol escselectrow">
+          <span className="evl" id="esc-tierstyle-label">Tier medallions</span>
+          <SettingSelect
+            labelledBy="esc-tierstyle-label"
+            value={tierStyle}
+            options={TIER_BADGE_STYLES.map((st) => ({ value: st, label: TIER_BADGE_STYLE_LABELS[st], thumb: publicArt(tierBadgePreviewFile(st)) }))}
+            onChange={(st) => { if (st !== tierStyle) { setTierBadgeStyle(st); sfx.pulse(); } }}
           />
         </div>
         {/* TIER MEDALLIONS ON THE BOARD (owner 2026-12-02, R-TIER-BADGE-BOARD-02). Off by default. Saved on this device. */}

@@ -19238,6 +19238,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'does, so a mirrored tip opened under the board. Checked live in an isolated headless Chromium: elementFromPoint on each rune '
       + 'node returned the warband row before and the rune node after; with a mirrored hover the bar computes z41 and the rack z62.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorRuneTip.test.ts', 'packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-TIER-BADGE-BOARD-02',
     title: 'A player setting shows the tier medallion on board minions; off by default',
     statement:

@@ -492,3 +492,8 @@ html[data-ph-shell]:not([data-touch-small]) .rgp .rgp-banner { min-height: calc(
 .rgp-sbrow b { font-family: var(--ph-font); font-weight: 900; color: var(--ph-ink); white-space: nowrap; }
 .rgp-sbsrc { padding-left: calc(14 * var(--phu)); color: var(--ph-muted); }
 .rgp-sbnone { font-size: var(--ph-t2); color: var(--ph-muted); }
+
+/* END OF GAME HEALTH (owner 2026-12-03): the heart and armor pills inline in the header fact, icons sized to the text. */
+.rgp-endhp { display: inline-flex; align-items: center; gap: 0.3em; }
+.rgp-endhp svg { width: 0.95em; height: 0.95em; flex: none; }
+.rgp-endhp svg + * , .rgp-endhp > svg:not(:first-child) { margin-left: 0.35em; }

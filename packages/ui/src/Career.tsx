@@ -34,6 +34,7 @@ import type { RunHistoryRowLike } from './careerData';
 import { usePartyHome } from './partyHome/partyHomeFlag';
 import type { PhCareerTab, PhState } from './partyHome/pages/career/PhCareer';
 import type { GameDetailProps, GameFact, GameSplitView } from './partyHome/pages/gameView';
+import { endHealthFacts } from './matchDetails/endHealth';
 import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** The Career on the party home's app shell (DEV switch; lazy and null in production, so the shipped bundle never carries it). */
 const PhCareer = lazy(() => import('./partyHome/pages/career/PhCareer').then((m) => ({ default: m.PhCareer })));
@@ -733,6 +734,7 @@ export function Career() {
         { label: 'Gold spent', value: run.goldSpent === null ? '-' : run.goldSpent },
         ...(run.ratingDelta != null && run.ratingDelta !== 0 ? [{ label: 'Rating', value: run.ratingDelta > 0 ? `+${run.ratingDelta}` : `${run.ratingDelta}` }] : []),
         ...(SHOW_LOBBY_STRENGTH && run.lobbyStrength ? [{ label: 'Lobby', value: strengthText(run.lobbyStrength) }] : []),
+        ...endHealthFacts(run.match),
         ...headerStrengthFacts(run.match),
       ];
       const watchable = run.replayRowId !== null;

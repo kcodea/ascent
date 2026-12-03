@@ -19486,4 +19486,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'A player on 30 Health and 2 Armor loses a fight for 5. On the spectator\x27s screen the hero strike lands and the pill reads 27 with no Armor at once.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHealthOnLoss.test.ts', 'packages/sim/src/settleVitals.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-RESULTS-END-HEALTH-01',
+    title: 'A finished game\'s page shows the player\'s Health, and Armor if any, at the end of the game',
+    statement:
+      'The game page header (Recent Games and Career match history) shows a Final Health fact for the record\'s own '
+      + 'player: their Health at the end of the game, plus their Armor when they had any, with the game\'s heart and armor '
+      + 'icons. A knocked-out player shows 0. It reads the match record\'s own seat; a game with no match details shows nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-03', quote: 'can you add the health + armor (if they had any) the player had at the end of the game to this screen' },
+      { kind: 'code', ref: 'packages/ui/src/matchDetails/endHealth.tsx endHealthFacts; Career.tsx and partyHome/pages/RecentGamesPh.tsx header facts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-03 (feat/game-detail-end-health).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/matchDetails/endHealth.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

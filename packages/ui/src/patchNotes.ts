@@ -74,6 +74,13 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Hovering an opponent on the lobby rail shows their scout card again.',
+        details: [
+          'The top seats on the rail work in the Shop again. The shop row no longer blocks the mouse there.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
       },
       {

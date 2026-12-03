@@ -2233,10 +2233,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
 .card.deal {
   animation:
-    sddrop var(--sd-drop-ms, 535ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms)) backwards,
-    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
-    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards,
-    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 40ms) + var(--sd-drop-ms, 535ms) * 0.7) backwards;
+    sddrop var(--sd-drop-ms, 365ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards;
   animation-composition: replace, add, add, add;
 }
 @keyframes sdclatz {
@@ -2266,12 +2266,12 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 @keyframes sddrop {
   0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   10%  { opacity: 1; }
-  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
-  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.25)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
   100% { opacity: 1; transform: none; }
 }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
-.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 50ms) linear forwards; }
+.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 40ms) linear forwards; }
 @keyframes sdfade { to { opacity: 0; } }
 @keyframes handpop { from { opacity: 0; transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { opacity: 1; transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 /* A battlecry-summoned token waits ~0.2s before popping in, so the trigger pulse reads first, THEN the
@@ -6058,8 +6058,8 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 @keyframes sddrop-glass {
   0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
   1%   { visibility: visible; }
-  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
-  70%  { transform: translateY(var(--sd-over-px, 0px)) scale(1); animation-timing-function: ease-out; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.25)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
   100% { transform: none; }
 }
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }

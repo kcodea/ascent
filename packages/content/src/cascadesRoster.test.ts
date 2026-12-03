@@ -132,13 +132,13 @@ describe('Cascades census', () => {
     expect(curves).toEqual({
       //        T1 T2 T3 T4 T5 T6 T7
       kobold: [3, 3, 6, 7, 6, 5, 2],
-      dragon: [2, 4, 5, 6, 7, 6, 2],
+      dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
       demon: [3, 3, 5, 6, 7, 7, 2],
       dwarf: [3, 2, 6, 6, 7, 6, 2],
       neutral: [3, 4, 5, 8, 7, 3, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([16, 19, 33, 39, 41, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([16, 19, 33, 38, 41, 32, 15]);
   });
 
   it('sixteen Quest minions', () => {

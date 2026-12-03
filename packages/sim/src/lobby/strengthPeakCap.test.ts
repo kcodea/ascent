@@ -35,9 +35,9 @@ const seatedKeys = (seed: number, band: StrengthBand | null): string[] => {
 
 describe('the peak cap on a band', () => {
   it('Bronze, Silver and Gold cap the peak at 90; Platinum, Diamond and Ascendant have no peak cap', () => {
-    expect(STRENGTH_BANDS.Bronze).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90 });
-    expect(STRENGTH_BANDS.Silver).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90 });
-    expect(STRENGTH_BANDS.Gold).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90 });
+    expect(STRENGTH_BANDS.Bronze).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 });
+    expect(STRENGTH_BANDS.Silver).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 });
+    expect(STRENGTH_BANDS.Gold).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90, midCap: 70, finalCap: 70 });
     expect([STRENGTH_BANDS.Platinum?.peakCap, STRENGTH_BANDS.Diamond?.peakCap, STRENGTH_BANDS.Ascendant]).toEqual([undefined, undefined, null]);
   });
 
@@ -68,7 +68,7 @@ describe('the peak cap on a band', () => {
     for (const medal of ['Bronze', 'Silver', 'Gold'] as const) {
       const steps = bandSteps(STRENGTH_BANDS[medal]);
       expect(steps.every((s) => s?.peakCap === 90), medal).toBe(true);
-      expect(steps.at(-1), medal).toEqual({ min: 0, max: 100, earlyWeight: STRENGTH_BANDS[medal]!.earlyWeight, overallCap: STRENGTH_BANDS[medal]!.overallCap, peakCap: 90 });
+      expect(steps.at(-1), medal).toEqual({ min: 0, max: 100, earlyWeight: STRENGTH_BANDS[medal]!.earlyWeight, overallCap: STRENGTH_BANDS[medal]!.overallCap, peakCap: 90, midCap: STRENGTH_BANDS[medal]!.midCap, finalCap: STRENGTH_BANDS[medal]!.finalCap });
     }
     // A band with ONLY a peak cap ends on the cap alone too, never on "no band".
     const onlyPeak = bandSteps({ min: 40, max: 60, peakCap: 80 });
@@ -82,13 +82,13 @@ describe('the peak cap on a band', () => {
     expect(practiceStrengthBand('bronze')?.peakCap).toBe(90);
     expect(practiceStrengthBand('all')).toBeNull();
     // Platinum carries an overall cap alone since R-LOBBY-22: a band, but no peak cap.
-    expect(practiceStrengthBand('platinum')).toEqual({ min: 0, max: 100, overallCap: 80 });
+    expect(practiceStrengthBand('platinum')).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
   });
 
   it('the regime stamp names it, and two bands that differ only by the peak cap are different bands', () => {
-    expect(bandVersionLabel(STRENGTH_BANDS.Bronze)).toBe('0-20/e100/c40/p90');
+    expect(bandVersionLabel(STRENGTH_BANDS.Bronze)).toBe('0-20/e100/c40/p90/m40/f40');
     expect(bandVersionLabel({ min: 0, max: 20 })).toBe('0-20');
-    expect(STRENGTH_BANDS_VERSION).toBe('B0-20/e100/c40/p90 S10-30/e80/c60/p90 G10-50/e60/c75/p90 P0-100/c80 D0-100/c90 A*');
+    expect(STRENGTH_BANDS_VERSION).toBe('B0-20/e100/c40/p90/m40/f40 S10-30/e80/c60/p90/m55/f55 G10-50/e60/c75/p90/m70/f70 P0-100/c80/m80/f85 D0-100/c90/m90/f95 A*');
     expect(sameBand({ min: 0, max: 20, peakCap: 90 }, { min: 0, max: 20, peakCap: 90 })).toBe(true);
     expect(sameBand({ min: 0, max: 20, peakCap: 90 }, { min: 0, max: 20 })).toBe(false);
     expect(sameBand({ min: 0, max: 20, peakCap: 90 }, { min: 0, max: 20, peakCap: 80 })).toBe(false);

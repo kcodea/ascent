@@ -1,0 +1,84 @@
+/**
+ * The INNER SHADOW of a card frame, traced from the frame's own opening (owner 2026-12-01: "trace the inside of the
+ * frame and add a black gradient towards the inside"; "Let's stay consistent. Let's use darker").
+ *
+ * Black, darkest against the frame's inner edge and fading toward the middle, lighter at the top of the opening than
+ * at the bottom. HOW dark at each distance is a table (minionFrames.json `shadow`) measured once from the owner's
+ * painted oval shadow; `strength` and `depth` are the "darker" setting he chose. One recipe for every frame and
+ * metal, so silver and gold match by construction. Images are raw RGBA, `{ data, w, h }`.
+ */
+import { SOLID } from './lib.mjs';
+
+/**
+ * The opening (transparent pixels reachable from the middle of the image) and, for each of its pixels, the distance
+ * to the frame in pixels (two-pass 3-4 chamfer, close to true distance). `dist` is 0 outside the opening.
+ */
+export function openingOf(img) {
+  const { data, w, h } = img;
+  const open = new Uint8Array(w * h);
+  const stack = [Math.round(h * 0.52) * w + Math.round(w / 2)];
+  if (data[stack[0] * 4 + 3] > SOLID) throw new Error('openingOf: the middle of the image is not transparent');
+  open[stack[0]] = 1;
+  let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  while (stack.length) {
+    const p = stack.pop();
+    const x = p % w, y = (p - x) / w;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+      if (q >= 0 && !open[q] && data[q * 4 + 3] <= SOLID) { open[q] = 1; stack.push(q); }
+    }
+  }
+  const INF = 1e9;
+  const d = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) d[p] = open[p] ? INF : 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x;
+    if (d[p]) d[p] = Math.min(d[p], d[p - 1] + 3, d[p - w] + 3, d[p - w - 1] + 4, d[p - w + 1] + 4);
+  }
+  for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) {
+    const p = y * w + x;
+    if (d[p]) d[p] = Math.min(d[p], d[p + 1] + 3, d[p + w] + 3, d[p + w + 1] + 4, d[p + w - 1] + 4);
+  }
+  for (let p = 0; p < w * h; p++) d[p] /= 3;
+  return { open, dist: d, x0, x1, y0, y1 };
+}
+
+/** The table's darkness (0-255) for a zone at `d` ring pixels from the metal: linear between columns, the first
+ *  column's value closer than it, 0 beyond the last. */
+export function darknessAt(shadowCfg, zone, d) {
+  const px = shadowCfg.px, v = shadowCfg[zone];
+  if (d <= px[0]) return v[0];
+  for (let i = 1; i < px.length; i++) {
+    if (d <= px[i]) return v[i - 1] + (v[i] - v[i - 1]) * (d - px[i - 1]) / (px[i] - px[i - 1]);
+  }
+  return 0;
+}
+
+/**
+ * The shadow for one frame, as a black image the size of `img` (the caller blurs it by `shadowCfg.blur`).
+ * Distances are converted to "ring pixels" (`ringWidth / this frame's solid width`) and divided by `depth`, so the
+ * shadow is the same depth on a card for every frame. Under the frame's own metal it stays at full strength, so no
+ * gap shows at the edge; outside the frame altogether there is nothing.
+ */
+export function tracedShadow(img, shadowCfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = shadowCfg.ringWidth / (fx1 - fx0 + 1) / shadowCfg.depth;
+  const last = shadowCfg.px[shadowCfg.px.length - 1];
+  const out = { data: Buffer.alloc(w * h * 4), w, h };
+  const span = Math.max(1, o.y1 - o.y0);
+  for (let p = 0; p < w * h; p++) {
+    const solid = data[p * 4 + 3] > SOLID;
+    if (!o.open[p] && !solid) continue;
+    const d = o.open[p] ? o.dist[p] * k : 1;
+    if (d > last) continue;
+    const y = (p - (p % w)) / w;
+    const fy = Math.max(0, Math.min(1, (y - o.y0) / span));
+    const top = darknessAt(shadowCfg, 'top', d), side = darknessAt(shadowCfg, 'side', d), bottom = darknessAt(shadowCfg, 'bottom', d);
+    const a = fy < 0.5 ? top + (side - top) * (fy / 0.5) : side + (bottom - side) * ((fy - 0.5) / 0.5);
+    out.data[p * 4 + 3] = Math.min(255, Math.round(a * shadowCfg.strength));
+  }
+  return out;
+}

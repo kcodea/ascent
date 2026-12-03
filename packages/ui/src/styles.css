@@ -166,7 +166,7 @@
      on phones while the chrome (--u) stays put. `--ch` multiplies in the dev Layout Lab's `--card-scale`;
      per-region rules can multiply again for a row. */
   --ch-base: calc(384px * var(--scale) * var(--mobile-boost, 1));
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75)); --cw: calc(var(--ch) * 0.752);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81)); --cw: calc(var(--ch) * 0.752);
   /* compact-card size: 15% smaller than the full card width, used at rest + in combat (kept in sync). */
   --ccw: calc(var(--cw) * 0.85);
   /* Reference card width — the board card's --ccw at --scale 1 (384 * card-scale 0.75 * 0.752 * 0.85 ≈ 184px).
@@ -310,7 +310,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    on touch devices — taps/buttons still fire. Scrollable overlays (balance report, settings) sit outside .app.
    Paddings/gap ride --u (were fixed 12/18/8px): the fixed overhead ate ~3× more of a short phone stage, pushing
    the shop row + controls visibly low ("shop ui and minions too low", owner's mobile test). */
-.app { position: relative; z-index: 1; flex: none; width: var(--gw); height: var(--gh); display: flex; flex-direction: column; padding: calc(12 * var(--u)) calc(18 * var(--u)) calc(var(--ch) * 0.92); gap: calc(8 * var(--u)); background: transparent; border-radius: 2px; touch-action: none; }
+.app { position: relative; z-index: auto; flex: none; width: var(--gw); height: var(--gh); display: flex; flex-direction: column; padding: calc(12 * var(--u)) calc(18 * var(--u)) calc(var(--ch) * 0.92); gap: calc(8 * var(--u)); background: transparent; border-radius: 2px; touch-action: none; }
 /* Board backdrop layer: full viewport, behind the stage. The wide (--board) art is scaled to the STAGE height and
    centred, so its ornate frame lands at the same size/place as the 16:9 UI expects — a wider window just reveals
    more of the surrounding floor art in the margins — EXCEPT on a window wider than the art's own aspect, where
@@ -404,6 +404,85 @@ canvas.spr { image-rendering: pixelated; display: block; }
   opacity: var(--bd-shadow-a, 0.72);
   transform: translate(calc(var(--bd-shadow-x, 6px) * var(--scale)), calc(var(--bd-shadow-y, 8px) * var(--scale)));
 }
+/* HAND METER (HandMeter.tsx, owner 2026-12-02): one slot per hand card, INLAID in the gold trim along the board frame's
+   bottom edge, stretching across it between the two bottom corner sockets. Empty slots read as notches recessed into
+   the gold; filled slots glow. A child of the shop `.boardbg`, so it reads the art's own geometry (`--_board-l/w/tt/hh`)
+   and stays on the painted trim at any zoom, grow or window size; z1 paints it over the art (`::after`).
+   `--hm-x0/w/cy/h` are FRACTIONS of the art box, measured off playingboard.webp (3840x2143): the bottom bar runs
+   x 1100..2770 and its bright face spans y 1359..1381 (centre 0.6393 of the height). No looping animation. */
+.handmeter {
+  /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
+     --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
+  --hm-dk: #4b90ea; --hm-c: #3a95fb; --hm-lt: #afe6ff; --hm-glow: rgb(140 205 255 / 0.44);
+  position: absolute; z-index: 1; pointer-events: none;
+  left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
+  width: calc(var(--_board-w) * var(--hm-w, 0.40));
+  --_hm-h: max(2px, calc(var(--_board-hh) * var(--hm-h, 0.0038)));
+  top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6405) - var(--_hm-h) / 2);
+  height: var(--_hm-h);
+  display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
+  opacity: var(--hm-a, 0.8); /* the whole meter (slots, gems, glows, notches) at 80% (owner 2026-12-02) */
+}
+.handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 228 130 / 0.6); }
+.handmeter[data-level='high'], .handmeter[data-level='crit'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 175 110 / 0.65); }
+/* Blue gems' tight glow at 80% (owner 2026-12-02); their wide glow's alpha is pre-cut in --hm-glow above. */
+.handmeter[data-level='calm'] { --hm-ga: 0.8; }
+/* Red is reserved for a FULL hand (owner 2026-12-02); one slot left stays orange, just brighter. */
+.handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 125 115 / 0.75); }
+/* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */
+.handmeter .hm-seg {
+  position: relative; flex: 1 1 0; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(52 26 8 / 0.92), rgb(92 52 18 / 0.88));
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 226 160 / 0.55), 0 -1px 0 rgb(120 66 20 / 0.5);
+}
+/* A FILLED slot keeps its notch and SEATS a smaller gem inside it (inset from the notch's walls, owner 2026-12-02), cut
+   like the board's gems: lit from the CENTRE (bright facet -> body -> deep facet toward every edge), a soft diagonal
+   glint, a deep-tone inner stroke; then the halo (tight + soft). Static. */
+.handmeter .hm-seg.on::after {
+  content: ''; position: absolute; border-radius: 999px;
+  inset: calc(var(--_hm-h) * 0.28) calc(var(--_hm-h) * 0.45);
+  background:
+    linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 50% 50%, var(--hm-lt) 0%, var(--hm-c) 55%, var(--hm-dk) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-dk) 40%, transparent), 0 0 calc(var(--_board-hh) * 0.0045 * var(--hm-g, 1)) calc(var(--_board-hh) * 0.0008) color-mix(in srgb, color-mix(in srgb, var(--hm-lt) 65%, var(--hm-c)) calc(var(--hm-ga, 1) * 100%), transparent), 0 0 calc(var(--_board-hh) * 0.003 * var(--hm-g, 1)) calc(var(--_board-hh) * 0.0008) color-mix(in srgb, color-mix(in srgb, var(--hm-lt) 65%, var(--hm-c)) calc(var(--hm-ga, 1) * 100%), transparent), 0 0 calc(var(--_board-hh) * 0.008 * var(--hm-g, 1)) var(--hm-glow);
+  animation: hmfill 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes hmfill { from { transform: scaleY(1.8); } to { transform: scaleY(1); } }
+/* HALFWAY MARK (owner 2026-12-02): two small triangles notched into the gold at the strip's centre (the gap after half
+   the slots), one above pointing down and one below pointing up, pinching the line. Plain dark bronze
+   notches, like the empty slots. Static. */
+.handmeter .hm-half {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none;
+  --_tw: calc(var(--_hm-h) * 2.25); --_th: calc(var(--_hm-h) * 1.42); --_tgap: calc(var(--_hm-h) * -0.41);
+  /* The lit lower lip, on the parent so the triangles' clip-path does not cut it off. */
+  filter: drop-shadow(0 1px 0 rgb(255 226 160 / 0.45));
+}
+.handmeter .hm-tri {
+  position: absolute; left: calc(var(--_tw) / -2); width: var(--_tw); height: var(--_th);
+  background: rgb(58 30 10 / 0.85);
+}
+.handmeter .hm-tri.down { bottom: calc(100% + var(--_tgap)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.handmeter .hm-tri.up { top: calc(100% + var(--_tgap)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* NEARING CAPACITY = MORE GLOW (owner 2026-12-02: no blink, and no thickening either). The strip's size never changes;
+   each level only raises the filled slots' glow (--hm-g scales both halos) and the strip's outer halo. Static values,
+   one-shot transitions between levels, nothing loops. */
+.handmeter[data-level='warn'] { --hm-g: 1.4; }
+.handmeter[data-level='high'] { --hm-g: 1.8; }
+.handmeter[data-level='crit'] { --hm-g: 2.3; }
+.handmeter[data-level='full'] { --hm-g: 2.8; }
+.handmeter::before {
+  content: ''; position: absolute; inset: 0; border-radius: 999px;
+  box-shadow: 0 0 calc(var(--_board-hh) * 0.02) calc(var(--_board-hh) * 0.003) var(--hm-glow);
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.handmeter[data-level='warn']::before { opacity: 0.2; }
+.handmeter[data-level='high']::before { opacity: 0.35; }
+.handmeter[data-level='crit']::before { opacity: 0.55; }
+.handmeter[data-level='full']::before { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) {
+  .handmeter::before { transition: none; }
+  .handmeter .hm-seg.on::after { animation: none; }
+}
 .boardbg::after {
   background:
     linear-gradient(rgb(28 22 16 / calc(0.34 * var(--scrim, 0))), rgb(28 22 16 / calc(0.46 * var(--scrim, 0)))),
@@ -425,7 +504,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    and the foe's corner cluster use their socket's measured offset from the board centre (reference px: --scale is the 1440 reference). */
 .etbwrap { translate: calc((var(--board-grow, 1.05) - 1) * (0.31 * var(--gw) + (var(--etb-x, 10px) - var(--board-x, 0px)) * var(--scale))) calc((var(--board-grow, 1.05) - 1) * (-0.05 * var(--gh) + (var(--etb-y, -23px) - var(--board-y, 5px)) * var(--scale))); }
 .rfbwrap { translate: calc((var(--board-grow, 1.05) - 1) * (0.35 * var(--gw) + (var(--rfb-x, -123px) - var(--board-x, 0px)) * var(--scale))) calc((var(--board-grow, 1.05) - 1) * ((var(--rfb-y, 275px) - var(--board-y, 5px)) * var(--scale) - 0.5 * var(--gh))); }
-.frzwrap.frzwrap { translate: calc((var(--board-grow, 1.05) - 1) * (var(--frz-x, 8px) - var(--board-x, 0px)) * var(--scale)) calc((var(--board-grow, 1.05) - 1) * ((var(--frz-y, 272px) - var(--board-y, 5px)) * var(--scale) - 0.5 * var(--gh))); }
+.frzwrap.frzwrap { translate: calc((var(--board-grow, 1.05) - 1) * (var(--frz-x, 18px) - var(--board-x, 0px)) * var(--scale)) calc((var(--board-grow, 1.05) - 1) * ((var(--frz-y, 272px) - var(--board-y, 5px)) * var(--scale) - 0.5 * var(--gh))); }
 .goldpill { translate: calc((var(--board-grow, 1.05) - 1) * (0.5 * var(--gw) - (var(--gold-x, 407px) + var(--board-x, 0px)) * var(--scale))) calc((var(--board-grow, 1.05) - 1) * (0.5 * var(--gh) - (var(--gold-y, 421px) + var(--board-y, 5px)) * var(--scale))); }
 .tvbwrap { translate: calc((var(--board-grow, 1.05) - 1) * (-0.345 * var(--gw) + (var(--tvb-x, 104px) - var(--board-x, 0px)) * var(--scale))) calc((var(--board-grow, 1.05) - 1) * (-0.08 * var(--gh) + (var(--tvb-y, -318px) - var(--board-y, 5px)) * var(--scale))); }
 /* The whole hero group (portrait, rune slots, name pill, Health, hero power) nudged as one: Layout tuner "Hero group"
@@ -923,8 +1002,8 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 /* Tavern offers and Warband mirror each other across the board's centre rope: each half
    grows to fill its space and centres its cards. Warband gets extra bottom padding so it
    rides a little higher, opening a gap above the hand. */
-.zone[data-zone='tavern'] { position: relative; flex: 1 1 0; justify-content: center; --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--z-shop-s, 1)); top: calc((var(--z-shop-y, 52px) + var(--shop-drop, 0px)) * var(--scale)); left: calc(var(--z-shop-x, 8px) * var(--scale)); }
-.zone[data-zone='warband'] { position: relative; flex: 1 1 0; justify-content: center; padding-bottom: calc(var(--ch) * 0.13); --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--z-wb-s, 1)); top: calc((var(--z-wb-y, -130px) + var(--wb-drop, 0px)) * var(--scale)); left: calc(var(--z-wb-x, 9px) * var(--scale)); }
+.zone[data-zone='tavern'] { position: relative; flex: 1 1 0; justify-content: center; --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * var(--z-shop-s, 1)); top: calc((var(--z-shop-y, 44px) + var(--shop-drop, 0px)) * var(--scale)); left: calc(var(--z-shop-x, 18px) * var(--scale)); }
+.zone[data-zone='warband'] { position: relative; flex: 1 1 0; justify-content: center; padding-bottom: calc(var(--ch) * 0.13); --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * var(--z-wb-s, 1)); top: calc((var(--z-wb-y, -130px) + var(--wb-drop, 0px)) * var(--scale)); left: calc(var(--z-wb-x, 19px) * var(--scale)); }
 /* Nudge the whole Warband DOWN a touch so it sits clearly UNDER the board's centre line instead of hugging
    it. Done with `position: relative; top` (the zone is ALREADY position:relative) — NOT a `transform`: a
    transform on the row makes it a stacking/transform context wrapping the combat units, and their per-swing
@@ -1030,7 +1109,7 @@ body.wipe-up .bgrtoast { z-index: 3170; }
    vars (--cw/--ccw) so it actually resizes the hand cards, instead of only inflating --ch → --hand-tuck (which
    just slid the hand up/down — the reported bug). The width is built from the ROOT basis (--ch-base * --card-scale,
    NOT the 1.18-inflated --ch) × the lever, so at the default 1 the hand card is exactly a shop/warband card. */
-.zone[data-zone='hand'] { --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * 1.18); --cw: calc(var(--ch-base) * var(--card-scale, 0.75) * 0.752 * var(--z-hand-s, 1)); --ccw: calc(var(--cw) * 0.85); translate: calc(var(--z-hand-x, 0px) * var(--scale)) calc(var(--z-hand-y, -107px) * var(--scale)); }
+.zone[data-zone='hand'] { --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 1.18); --cw: calc(var(--ch-base) * var(--card-scale, 0.81) * 0.752 * var(--z-hand-s, 1)); --ccw: calc(var(--cw) * 0.85); translate: calc(var(--z-hand-x, 0px) * var(--scale)) calc(var(--z-hand-y, -107px) * var(--scale)); }
 
 /* HUD */
 .bar { display: flex; align-items: center; gap: calc(12 * var(--u)); flex: none; position: relative; --u: calc(var(--u-base) * var(--ui-scale, 0.96) * var(--z-hud-s, 1) * var(--hud-mobile, 1)); top: calc(var(--z-hud-y, -21px) * var(--scale)); left: calc(var(--z-hud-x, 0px) * var(--scale)); }
@@ -1528,32 +1607,63 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
 .app.lobby .etbwrap:not(:disabled):hover .etb-tip,
 .app.lobby .etbwrap.urgent .etb-tip,
 .app.lobby .etbwrap.ready .etb-tip, .app.lobby .etbwrap:not(:disabled).tt-on .etb-tip { transform: translateX(calc(-50% + var(--etb-tip-x, 108px) - 100 * var(--u-base))) translateY(0); }
-/* Summary — a small glass pill ABOVE the End Combat diamond (owner note 2026-07-16: shrunk from the big
-   white button, dark-glass style, right side). Anchored to the SAME stage point + --etb-x/y offsets as the
-   diamond so the tuner moves them together; the one-shot mount animation floats it up as it fades in,
-   matching the diamond's tooltip feel. */
-.combatsummary {
+/* THE SUMMARY GEM (R-SUMMARY-GEM-01, owner 2026-12-02: "i want it to glow yellow just like the skip glow and become the
+   button for the Summary"). The diamond painted on the combat board's top rail is the Summary button; the old pill is gone.
+   The box covers the painted housing (art px 1847-2037 x 435-632 of the 3840 x 2143 board; moved 12 art px right on 2026-12-03 to line up with the shop Freeze diamond), placed from the board art's
+   own on-screen size, the same formula as `.boardbg`'s `--_board-w`, so it stays on the painting at any window size and
+   any --board-grow. Inert during the replay; `.ready` (the fight is over) fades in the yellow glow, the label and the click. */
+.sumgem {
+  --_sg-bw: calc(var(--gh) * var(--board-zoom, 1.25) * var(--board-grow, 1.05) * var(--board-mobile-zoom, 1) * var(--board-aspect) * var(--board-fill, 1));
   position: fixed;
-  /* Top-centre, where the turn timer sits (owner ask 2026-08-25) — just left of centre, with Skip to the right. */
-  left: calc(var(--bar-x) + 0.5 * var(--gw) - 96px * var(--scale) + var(--cc-sum-x, 89px) * var(--scale));
-  top: calc(var(--bar-y) + 0.055 * var(--gh) + var(--cc-sum-y, 57px) * var(--scale));
+  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--board-x, 0px) * var(--scale) + var(--_sg-bw) * 0.005729);
+  top: calc(var(--bar-y) + 0.5 * var(--gh) + var(--board-y, 5px) * var(--scale) - var(--_sg-bw) / var(--board-aspect) * 0.251050);
+  width: calc(var(--_sg-bw) * 0.049479); height: calc(var(--_sg-bw) / var(--board-aspect) * 0.091927);
   transform: translate(-50%, -50%);
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--font-ui); font-weight: 800; font-size: var(--cc-sum-size, 23px); letter-spacing: 0.03em; color: var(--cc-sum-text, #f2f2f2);
-  background: linear-gradient(180deg, var(--cc-sum-bg, #006fd6), color-mix(in srgb, var(--cc-sum-bg, #006fd6) 65%, #000));
-  border: var(--cc-sum-bw, 1px) solid var(--cc-sum-border, #b07047);
-  border-radius: var(--cc-sum-radius, 30px); padding: 8px 18px;
-  box-shadow: 0 3px 9px -3px rgba(0, 0, 0, 0.6);
+  background: none; border: none; padding: 0; z-index: 41;
   cursor: var(--cursor-open), pointer;
-  z-index: 41;
-  animation: sumfadein 0.38s ease both;
 }
-.combatsummary svg { width: 16px; height: 16px; color: #e8c877; flex: none; }
-.combatsummary:hover { border-color: var(--acc); color: #fff; }
-@keyframes sumfadein {
-  0% { opacity: 0; transform: translate(-50%, -50%) translateY(7px); }
-  100% { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+.sumgem:disabled { cursor: var(--cursor-default), default; }
+/* The gem cut-out (frames/summary_gem.webp, art px 1882-1998 x 469-589), seated over the painted gem, carrying the
+   Skip diamond's STATIC yellow tint + halo (`.etb-skipglow`). Only its opacity moves: in as the fight ends. */
+.sumgem .sumgem-glow {
+  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none; z-index: 1;
+  opacity: 0;
+  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.45)
+    drop-shadow(0 0 calc(10 * var(--u)) rgba(255, 225, 80, 1)) drop-shadow(0 0 calc(30 * var(--u)) rgba(255, 200, 50, 0.9));
+  transition: opacity 0.6s ease, filter 0.16s ease;
 }
+.sumgem.ready .sumgem-glow { opacity: 1; }
+.sumgem.ready:not(:disabled):hover .sumgem-glow {
+  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.75)
+    drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
+}
+/* THE AURA (owner 2026-12-02: "have it glow with yellow motes floating out (like the glow behind the new tier
+   medallions)"): the Tier 6 medallion aura (`.tieraura`, its glow, additive boost and motes; R-TIER-AURA-01) in yellow,
+   seated on the gem cut-out's box behind it. Its sizes are in `--ccw`, so `--ccw` is set to the width that makes the gem
+   box the shield's 0.26 card widths. Mounted only while lit; it fades in once. Loops move opacity and transform only. */
+.sumgem .sumgem-aura {
+  position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; pointer-events: none;
+  --ccw: calc(var(--_sg-bw) * 0.030208 / 0.26);
+  --ta-body: rgb(255 196 40); --ta-core: rgb(255 250 214); --ta-mote: rgb(255 228 120);
+  --ta-lo: 0.64; --ta-hi: 0.92; --ta-breath: 3s; --ta-reach: -47%; --ta-mo: 0.6;
+  animation: sumgem-aura-in 0.6s ease both;
+}
+@keyframes sumgem-aura-in { from { opacity: 0; } to { opacity: 1; } }
+/* The SUMMARY label: the End Combat label's look (the Combat Controls tuner's --cc-end-* dials), standing ABOVE the gem
+   while it is ready, floating up as it fades in. `--sg-tip-x/y` nudge it. */
+.sumgem .sumgem-tip {
+  position: absolute; left: 50%; bottom: calc(100% + var(--sg-tip-y, 2px));
+  transform: translateX(calc(-50% + var(--sg-tip-x, 0px))) translateY(7px);
+  width: max-content; white-space: nowrap; pointer-events: none; z-index: 8;
+  font-family: var(--font-ui); font-weight: 800; letter-spacing: 0.03em; line-height: 1.25;
+  font-size: var(--cc-end-size, 12px);
+  border-radius: var(--cc-end-radius, 10px); padding: 8px 14px;
+  border: var(--cc-end-bw, 1px) solid var(--cc-end-border, #b07047);
+  background: linear-gradient(180deg, var(--cc-end-bg, #002242), color-mix(in srgb, var(--cc-end-bg, #002242) 65%, #000));
+  color: var(--cc-end-text, #f2f2f2);
+  opacity: 0; transition: opacity 0.38s ease, transform 0.38s ease;
+}
+.sumgem.ready .sumgem-tip { opacity: 1; transform: translateX(calc(-50% + var(--sg-tip-x, 0px))) translateY(0); }
 /* ---- Standalone TAVERN UP STONE (TavernUpButton.tsx) — the carved rock medallion replacing the "Upgrade
    Tavern" plaque (same playbook as the End Turn diamond). Stage-pinned to the board's LEFT (base point
    0.155/0.42 of the stage + tuner px offsets × --scale); everything below reads the `--tvb-*` vars the
@@ -1621,6 +1731,39 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
   transform: translateX(-50%);
 }
 .tvbwrap .tvb-pips.on { display: block; }
+/* LIT PIPS GLOW (owner 2026-12-02): a soft halo hugging each lit pip's own shape. The pip art is the lit arc itself, so a
+   drop-shadow of its alpha glows every segment and nothing else. The colour runs DEEP blue hugging the pip, fading out
+   to a LIGHTER blue: the tight deep shadow goes first, then the wide light one, which (filters chain) haloes the deep
+   one too. Size/strength/flicker are the 🍺 tuner's "Lit pips" dials (fallbacks mirror DEFAULTS).
+   PER-PIP FLICKER: TavernUpButton renders one copy of the lit arc per pip, UNDER the arc art (z2 < the arc's z3), each
+   masked to its own slice of the arc (pip k of n, soft-edged), so each pip's halo flickers on its own clock. The
+   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md). */
+.tvbwrap .tvb-pipglow {
+  position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
+          drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
+  --soft: calc(18% / var(--n));
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
+  /* A mask clips everything outside the element's box, and the halo spills past the arc art. So the copy carries a
+     transparent PADDING ring wide enough for the halo (the top is cancelled by an equal negative margin; sideways, translateX(-50%) of the padded box keeps it centred):
+     the masked box then includes the halo. The end slices' --a/--b run past 0%/100% (set inline) so nothing is cut. */
+  box-sizing: content-box;
+  padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
+  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes tvbpipflicker {
+  0%, 100% { opacity: 1; }
+  13% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.6); }
+  21% { opacity: 1; }
+  47% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.35); }
+  58% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2)); }
+  66% { opacity: 1; }
+  84% { opacity: calc(1 - var(--tvb-pip-flicker, 0.2) * 0.5); }
+}
 /* The GEM GLOW — a circular halo hugging the gem. NOT the diamond's drop-shadow-of-the-art construction:
    a drop-shadow halo is CLIPPED at its element box (and the mask coverage ends there too), so any real blur
    floods the box and reads as a SQUARE — padding only makes a bigger square. The gem is a circle, so the
@@ -1967,14 +2110,14 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
 .btn.go { background: var(--acc); color: #fff; border-color: var(--acc-dk); box-shadow: 0 4px 0 var(--acc-dk); padding: 7px 20px; font-size: 14px; font-weight: 800; }
 .btn.go svg { color: #fff; }
 .btn.go:disabled { box-shadow: none; }
-.row { flex: none; height: var(--ch); display: flex; gap: calc(22px * var(--scale) / 0.745 * var(--gap-tighten, 1)); justify-content: center; align-items: center; }
+.row { flex: none; height: var(--ch); display: flex; --row-gap: calc(22px * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); justify-content: center; align-items: center; }
 /* Layout Lab (dev) — per-row card spacing. Layout-only (`gap`), so it's combat-safe (spaces the combat units
    too) and falls back to the shipped 22px; absent in production. The hand spaces via overlap (see below).
    The tuned px is authored at the owner's ~0.745 desktop scale, so `* --scale / 0.745` keeps desktop identical
    while the gap shrinks WITH the cards on a phone (raw px left 22px gaps between ~0.3-scale cards → the 7th
    warband minion fell off the board). */
-.zone[data-zone='tavern'] .row { gap: calc(var(--z-shop-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); }
-.row.warband { gap: calc(var(--z-wb-gap, 18px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); }
+.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.row.warband { --row-gap: calc(var(--z-wb-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
 /* Hand: a fixed fan pinned to the bottom edge, its lower half tucked behind the
    Embers/Hero/Resolve status bar; a hovered card pops up over the bar to read in full.
    The whole zone is a wide (mostly invisible) drop band so buying still works when empty. */
@@ -2078,6 +2221,58 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    then drops to a lower slot"). handpop ends at the tucked resting transform, so the card lands once, in place
    — a small rise + fade into its slot, no second settle. */
 .row.hand .card.popin { animation: handpop 0.16s ease; }
+/* SHOP REFRESH DEAL (shopDeal.ts), right to left by default (`--deal-i` is 0 for the first card). Owner reference
+   2026-12-02: the units SPRING OUT of the row's centre (`--deal-dx`, written by applyFanOut), tiny, and fly to their
+   slots growing past full size, LAND (70% = shopDeal.ts LAND_AT, where the thud plays), then CLATTER (a brief rattle
+   on three axes: flat spin, a side swing about the vertical axis and a front tip about the horizontal one, owner
+   2026-12-02 "clatter for both axis"; each axis has its own speed) to rest. The 3D rattle is compositor-only like the rest. Scale is deliberate here, unlike cardpop: a big spring-out reads
+   as growth, not the small-pop art slide that comment warns about. Transform + opacity only, one-shot. Fallbacks
+   mirror SD_DEFAULTS in shopDealConfig.ts. */
+/* The CLATTER is three separate animations (one per axis) so each axis wiggles at its own speed, starting at the
+   landing (70% of the spring). `animation-composition: add` stacks their rotations on top of the spring's transform
+   instead of replacing it. Every axis is an opacity-free, transform-only one-shot. */
+.card.deal {
+  animation:
+    sddrop var(--sd-drop-ms, 365ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms)) backwards,
+    sdclatz var(--sd-rattle-ms, 220ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclaty var(--sd-rattle-y-ms, 370ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards,
+    sdclatx var(--sd-rattle-x-ms, 270ms) linear calc(var(--deal-i, 0) * var(--sd-stagger-ms, 36ms) + var(--sd-drop-ms, 365ms) * 0.7) backwards;
+  animation-composition: replace, add, add, add;
+}
+@keyframes sdclatz {
+  0%   { transform: rotate(0); animation-timing-function: ease-out; }
+  20%  { transform: rotate(var(--sd-rattle-deg, 1.6deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: rotate(calc(var(--sd-rattle-deg, 1.6deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0); }
+}
+@keyframes sdclaty {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateY(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateY(var(--sd-rattle-y, 10deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateY(0); }
+}
+@keyframes sdclatx {
+  0%   { transform: perspective(var(--sd-persp, 700px)) rotateX(0); animation-timing-function: ease-out; }
+  20%  { transform: perspective(var(--sd-persp, 700px)) rotateX(var(--sd-rattle-x, 6.5deg)); animation-timing-function: ease-in-out; }
+  45%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.6)); animation-timing-function: ease-in-out; }
+  70%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0.3)); animation-timing-function: ease-in-out; }
+  88%  { transform: perspective(var(--sd-persp, 700px)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * -0.1)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(var(--sd-persp, 700px)) rotateX(0); }
+}
+@keyframes sddrop {
+  0%   { opacity: 0; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  10%  { opacity: 1; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: none; }
+}
+/* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
+.shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 40ms) linear forwards; }
+@keyframes sdfade { to { opacity: 0; } }
 @keyframes handpop { from { opacity: 0; transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { opacity: 1; transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 /* A battlecry-summoned token waits ~0.2s before popping in, so the trigger pulse reads first, THEN the
    token appears (e.g. Alleycat → Stray). `backwards` holds the invisible `from` frame during the delay. */
@@ -2135,8 +2330,9 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    cast by the container. Look dialled by the owner on `fx/ward-bubble-preview.html`; every `--wg-*` fallback
    here IS that shipped value (the DEV Ward tuner only overrides them at runtime).
 
-   The box is derived from each frame asset's real pixel aspect (standard-oval-v2 1059x1427 -> 1.3475;
-   taunt-shield 1086x1448 -> 1.3333) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
+   The box is each frame's on-card footprint (the old oval image, 1059x1427 -> 1.3475, which the layered oval
+   built since 2026-12-01 is fitted to, so 1.481 / 1.3475 stay; the Taunt shield's is MEASURED from the built shield,
+   see its rule below) and expressed CENTRE-anchored, so it tracks the frame at any --ccw/--sh
    with no JS measuring and the size dials grow symmetrically. Spell frames aren't covered: spells can't
    carry DS. NOTE `border-radius: 50%` (not a clip-path) is load-bearing — the halo is a box-shadow, and a
    clip-path would cut it away entirely. */
@@ -2144,7 +2340,7 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   position: absolute; z-index: 4; pointer-events: none; border-radius: 50%;
   width: calc(var(--wg-base) * var(--wg-w, 1.05));
   height: calc(var(--wg-base) * var(--wg-ar) * var(--wg-h, 1));
-  transform: translate(calc(-50% + var(--wg-x, 0px)), calc(-50% + var(--wg-y, 3px)));
+  transform: translate(calc(-50% + var(--wg-x, 0px)), calc(-50% + var(--wg-y, 8px)));
   box-shadow: 0 0 var(--wg-halo, 0px) var(--wg-halo-spread, -10px) rgba(var(--wg-halo-rgb, 77, 154, 254), var(--wg-halo-a, 0));
   animation: wardbreathe var(--wg-pulse-s, 2.3s) ease-in-out infinite; will-change: opacity;
 }
@@ -2157,28 +2353,36 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh) + var(--dy) + var(--frameY)));
 }
-/* TAUNT heater frame — same shell, seated on the shield's box. */
+/* TAUNT heater frame — the SAME bubble as the oval minion (and the Resilient Ward, which is this shell re-tinted):
+   identical size, shape and seat on the card, whatever the shield under it (owner 2026-12-02: "i dont care that the
+   bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt"). The shell
+   re-declares the oval's frame numbers (.stdframe --sh / --dy / --frameY) on itself so the oval's own expressions
+   resolve exactly as they do on a minion; shards set their own --dy inline, so nothing inside is affected.
+   minionFrame.test.ts pins this to the oval rule. */
 .card.compact.taunt.dscard .wardglass {
-  --wg-base: calc(var(--ccw) * 1.527 * var(--sh));
-  --wg-ar: 1.3333;
-  left: calc(var(--ccw) * (0.5 + 0.0055 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.068 * var(--sh)));
+  --sh: 0.73; --dy: 0; --frameY: 0.03;
+  --wg-base: calc(var(--ccw) * 1.481 * var(--sh));
+  --wg-ar: 1.3475;
+  left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh) + var(--dy) + var(--frameY)));
 }
 /* 1 - FILL: light at the core so the art still reads, denser toward the rim. */
 .card.compact.dscard .wg-fill {
   background: radial-gradient(ellipse 50% 50% at 50% 47%,
     rgba(var(--wg-fill-core-rgb, 77, 163, 254), var(--wg-fill-core, 0)) 0%,
     rgba(var(--wg-fill-core-rgb, 77, 163, 254), var(--wg-fill-core, 0)) var(--wg-fill-stop, 74%),
-    rgba(var(--wg-fill-edge-rgb, 61, 223, 255), var(--wg-fill-edge, 0.86)) 100%);
+    rgba(var(--wg-fill-edge-rgb, 61, 223, 255), var(--wg-fill-edge, 0.72)) 100%);
 }
-/* 2 - HEX: the honeycomb. Masked so the centre stays clearer and the pattern densens at the rim, which is
+/* 2 - HEX: the honeycomb. A clear HOLE in the middle (zero honeycomb out to --wg-hex-hole, centred at --wg-hex-cy;
+   owner 2026-12-02: "clear the center so the hex pattern fades to literally zero opacity"), fading in by --wg-hex-edge.
+   Masked so the centre stays clearer and the pattern densens at the rim, which is
    what reads as a curved surface rather than a flat texture. The SVG carries `preserveAspectRatio='none'`,
    so width/height warp independently. */
 .card.compact.dscard .wg-hex {
   background: var(--wg-hex-color, #e0f2ff);
   opacity: var(--wg-hex-a, 1); mix-blend-mode: screen;
-  -webkit-mask-image: url("/fx/ward-hexsphere.svg?mask"), radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.35) var(--wg-hex-edge, 47%), #000 88%, #000 100%);
-          mask-image: url("/fx/ward-hexsphere.svg?mask"), radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.35) var(--wg-hex-edge, 47%), #000 88%, #000 100%);
+  -webkit-mask-image: url("/fx/ward-hexsphere.svg?mask"), radial-gradient(ellipse 50% 50% at 50% var(--wg-hex-cy, 46%), transparent 0%, transparent var(--wg-hex-hole, 35%), rgba(0,0,0,0.35) var(--wg-hex-edge, 59%), #000 88%, #000 100%);
+          mask-image: url("/fx/ward-hexsphere.svg?mask"), radial-gradient(ellipse 50% 50% at 50% var(--wg-hex-cy, 46%), transparent 0%, transparent var(--wg-hex-hole, 35%), rgba(0,0,0,0.35) var(--wg-hex-edge, 59%), #000 88%, #000 100%);
   -webkit-mask-size: var(--wg-hex-w, 101%) var(--wg-hex-h, 102%), 100% 100%;
           mask-size: var(--wg-hex-w, 101%) var(--wg-hex-h, 102%), 100% 100%;
   -webkit-mask-position: var(--wg-hex-x, 7%) var(--wg-hex-y, 50%), 50% 50%;
@@ -2195,8 +2399,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    shell SURFACE; a soft gradient alone never does. */
 .card.compact.dscard .wg-rim {
   border: var(--wg-rim-w, 1.7px) solid rgba(var(--wg-rim-rgb, 229, 241, 255), var(--wg-rim-a, 1));
-  box-shadow: inset 0 0 var(--wg-rim-in, 56px) rgba(var(--wg-rim-in-rgb, 170, 159, 254), var(--wg-rim-in-a, 0.84)),
-              0 0 var(--wg-rim-out, 4px) rgba(var(--wg-rim-out-rgb, 189, 242, 255), var(--wg-rim-out-a, 0.97));
+  box-shadow: inset 0 0 var(--wg-rim-in, 56px) rgba(var(--wg-rim-in-rgb, 170, 159, 254), var(--wg-rim-in-a, 1)),
+              0 0 var(--wg-rim-out, 6px) rgba(var(--wg-rim-out-rgb, 189, 242, 255), var(--wg-rim-out-a, 0.97));
 }
 /* RESILIENT WARD (owner 2026-09-26: "a red-and-orange version of the existing Ward shell with a clean orange
    outline"). The SAME shell, re-tinted by swapping its colour vars on the shell itself (so they beat the DEV Ward
@@ -2276,9 +2480,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   top: calc(var(--ccw) * (0.5 - 0.12815 * var(--sh, 1) + var(--dy, 0) + var(--frameY, 0)) + 3px);
   width: calc(var(--ccw) * 1.481 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.481 * var(--sh, 1) * 1.3475 * 1.05);
 }
+/* Taunt: on the new shield's drawn body, like its Ward shell (owner 2026-12-02). */
 .card.compact.taunt .immshield {
-  top: calc(var(--ccw) * (0.5 - 0.068 * var(--sh, 1)) + 3px);
-  width: calc(var(--ccw) * 1.527 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.527 * var(--sh, 1) * 1.3333 * 1.05);
+  top: calc(var(--ccw) * (0.5 + -0.0542 * var(--sh, 1)) + 3px);
+  width: calc(var(--ccw) * 1.4807 * 1.0473 * var(--sh, 1) * 1.13); height: calc(var(--ccw) * 1.9297 * 1.0404 * var(--sh, 1) * 1.05);
 }
 .card.compact .immshield .ims-body, .card.compact .immshield .ims-body > i { position: absolute; inset: 0; border-radius: 50%; }
 /* FILL — clear at the core so the art reads, blue energy densening toward the rim. */
@@ -2662,16 +2867,20 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* Taunt (Tier B) — the unit is reshaped into a forged HEATER SHIELD (the T keyword: enemies must attack it
    first). Scoped to `.card.compact.taunt`; the `.taunt` class is reactive off the card's keywords, so a spell
    granting Taunt mid-combat FLIPS the card to the shield the instant the keyword lands.
-   LAYER STACK (the reusable pipeline): portrait (raster, clipped to the frame's window) → frame (authored PNG,
-   `.tframe-img`) → tint (per-tribe) → data (badges, DOM) → fx. Every constant below is MEASURED from the actual
-   frame art (`apps/web/public/frames/taunt-shield.png`, 1086×1448; window at x16.9–82.4% / y21.9–84.8%, centre
-   49.65% / 53.35%), so the masked portrait fills the window edge-to-edge. Retune if the frame art changes. */
+   LAYER STACK: portrait (raster, clipped to the shield's window) → inner shadow (`.cinner`) → frame (`.tframe-img`)
+   → data (badges, DOM) → fx. THE SHIELD (owner 2026-12-01) is BUILT by `npm run frames:build` from
+   assets-src/card-frames/taunt/ (silver / gilded, with the minion's tribe gems on its side blocks) and every constant
+   below is MEASURED from it (minionFrame.measured.json `taunt`; minionFrame.test.ts pins them): the frame box, the
+   art window (the opening grown by 6px), its `--heater` clip and the badge seat. Rebuild, never hand-tune. */
 .card.compact.taunt {
-  /* the frame's WINDOW silhouette, traced from its alpha — the portrait clips to exactly this */
-  --heater: polygon(19.5% 0%, 80.9% 0%, 97.1% 5%, 99% 12%, 99.9% 22%, 99.7% 35%, 97.6% 50%, 92.7% 65%, 84.1% 78%, 73.7% 88%, 64% 95%, 50% 100%, 36.7% 95%, 26.8% 88%, 16.2% 78%, 7.2% 65%, 2.1% 50%, 0.1% 35%, 0.1% 22%, 1.1% 12%, 3.2% 5%);
-  /* SHIELD SIZE — one knob for the whole composite (frame + portrait + tier, all centred on the archbox). 1.0
-     = window as wide as a normal card's art (huge, since the gold adds ~50% around it); 0.72 ≈ 1.1× a card.
-     Lower = smaller. (atk/hp/tribe are tuned for the current value; ping me to re-seat them if you change it a lot.) */
+  /* the shield's WINDOW silhouette, traced from the built shield (the opening grown by 6px): the portrait clips to it */
+  --heater: polygon(50.1% 0.1%, 66.5% 4.9%, 97.9% 12.7%, 99.2% 20.9%, 100% 34.4%, 99.7% 43.7%, 98% 54.3%, 95.2% 62.7%, 90.4% 71.2%, 84% 78.4%, 74.8% 86.3%, 61.5% 94.7%, 50.1% 99.9%, 42.9% 97%, 29.9% 89.5%, 20.8% 82.8%, 11.8% 74%, 7.7% 68.4%, 3.8% 60.4%, 1.4% 52.2%, 0% 39.7%, 0.3% 25.4%, 1.9% 12.7%, 34.1% 4.7%);
+  /* the badge seat: the middle of the shield's top band, --sh units above the anchor line (measured) */
+  --tier: 0.8907;
+  /* the family zoom: the window is the opening plus only 6px, so a hair of zoom keeps the picture past the metal */
+  --artZoom: 1.01;
+  /* SHIELD SIZE — one knob for the whole composite (frame + portrait + tier, all centred on the archbox). Lower =
+     smaller. (atk/hp/tribe are tuned for the current value; ping me to re-seat them if you change it a lot.) */
   --sh: 0.72;
 }
 /* PORTRAIT — fills the frame's (taller-than-square) window, clipped to its silhouette, centred on the archbox.
@@ -2680,15 +2889,18 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the heater clip shapes the art. */
 .card.compact.taunt .art {
   position: absolute; z-index: 1; clip-path: var(--heater); border: none; border-radius: 0;
-  width: calc(var(--ccw) * var(--sh)); height: calc(var(--ccw) * 1.279 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh))); top: calc(var(--ccw) * (0.5 - 0.6395 * var(--sh)));
+  /* the measured window: 1.0813 x 1.4987 --sh, centred -0.022 --sh below the anchor line */
+  width: calc(var(--ccw) * 1.0813 * var(--sh));
+  height: calc(var(--ccw) * 1.4987 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.5407 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 + -0.7713 * var(--sh)));
 }
 /* cover = art fills the window edge-to-edge (meets the gold, no gaps). Square art in a portrait window means
    the sides crop a little; object-position keeps the subject centred. Real fix = portrait-authored art. */
 .card.compact.taunt .art .artimg,
 .card.compact.taunt .art canvas { width: 100%; height: 100%; object-fit: cover; object-position: center var(--artY, center); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1)); }
-/* FRAME — the authored shield PNG (`.tframe-img`), sized/placed so its window lands dead-on the portrait; falls
-   back to the SVG placeholder when the asset is absent. z 3 = above the portrait (z1), below the badges (z6). */
+/* FRAME — the built shield (`.tframe-img`), sized/placed so its window lands dead-on the portrait. If it fails to
+   load there is no frame (Card.tsx). z 3 = above the portrait (z1), below the badges (z6). */
 .card.compact.taunt .tframe {
   position: absolute; z-index: 3; pointer-events: none; overflow: visible;
   /* Just the metal tone + grounding drop-shadow. The HOVER GLOW is NOT here — it lives on a separate `.cglow`
@@ -2697,13 +2909,27 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 }
 .card.compact.taunt .tframe-img {
   inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.527 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh))); top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
+  /* MEASURED (minionFrame.measured.json `taunt`): the metal is as wide as the old shield's, its point on the old
+     point's line */
+  width: calc(var(--ccw) * 1.682 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
 }
-.card.compact.taunt .tframe .tf-band { stroke: var(--c); }   /* TINT layer — recolours the SVG-fallback band per tribe */
+/* INNER SHADOW on the shield (as the oval's `.cinner`): one static image per metal on the frame's own box, above the
+   portrait and under every z2 aura and the frame. Never give it a filter, transition or animation. */
+.card.compact.taunt .cinner {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
+  background: url('/frames/taunt/shadow-silver.webp') center / 100% 100% no-repeat;
+}
+.card.compact.taunt.golden .cinner { background-image: url('/frames/taunt/shadow-gilded.webp'); }
 /* DATA — badges seated onto the shield: tier into the top banner, atk/hp on the lower body, tribe above the
    point. Starting positions measured from the art; expect a quick nudge pass over HMR. */
-.card.compact.taunt .tierbadge { top: calc(var(--ccw) * (0.5 - 0.775 * var(--sh))); }   /* rides the banner (nudged up ~6px to sit in the slot) */
+/* the badge is centred on the shield's top band (`--tier`, measured), nudged down 0.03 card widths (owner 2026-12-01: "can we nudge
+   the tier numbers down slightly on the taunt frame?") */
+.card.compact.taunt .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + 0.03)); }
 /* HARD RULE: the stat cluster (atk / hp / tribe medallion) is NEVER repositioned for Taunt — it must sit in the
    IDENTICAL place on every card, always. So there are deliberately NO .atk/.hp/.cgem overrides here; they
    inherit the standard positions. The shield frame is sized/placed around that fixed cluster, never the reverse. */
@@ -2805,7 +3031,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   display: grid; place-items: center;
   transform: var(--cpl-mult-t, none); transform-origin: center;
 }
-.tierbadge { position: absolute; top: -11px; left: 50%; transform: var(--cpl-tier-t, translateX(-50%)); background: var(--ink); color: #fff; font-family: var(--font-ui); font-weight: 800; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 13px; border-radius: 9px; z-index: 4; white-space: nowrap; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22); }
+.tierbadge { position: absolute; top: -11px; left: 50%; transform: var(--cpl-tier-t, translate(-50%, -50%)); background: var(--ink); color: #fff; font-family: var(--font-ui); font-weight: 800; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 13px; border-radius: 9px; z-index: 4; white-space: nowrap; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22); }
 /* per-tier colour ramp (cool → warm as the tier climbs) so 1–6 read at a glance */
 .tierbadge[data-tier="1"] { background: var(--tier-1); }
 .tierbadge[data-tier="2"] { background: var(--tier-2); }
@@ -3186,6 +3412,10 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Gold cost coin in the top-left (owner ask 2026-10-27). */
 [data-zone="tavern"].frozen .card .badge,
 [data-zone="tavern"].frozen .card .cost { z-index: 10; }
+/* The TIER MEDALLION (and its text fallback) is in front of the ice too, while the tribe gems, which are part of the
+   frame image, stay under it (owner 2026-12-02, R-TIER-BADGE-LAYER-01: "Only tier medallion should be in front of
+   the freeze image"). Outranks `.card.compact img.tierbadge.tiershield` (0,3,1). */
+[data-zone="tavern"].frozen .card .tierbadge { z-index: 10; }
 /* slight per-card stagger so the freeze sweeps across the row instead of all at once */
 [data-zone="tavern"].frozen .card:nth-child(2)::after { animation-delay: 0.05s; }
 [data-zone="tavern"].frozen .card:nth-child(3)::after { animation-delay: 0.1s; }
@@ -3202,127 +3432,131 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* SPELL tier badge gets its OWN nudge. A spell's frame is a square whose banner seat differs from the minion
    oval's, so one shared offset can't serve both (owner 2026-07-26). `.spellcard` covers spells AND Rubies, and
    at (0,3,0) this outranks the base `.tierbadge` transform (0,1,0). Falls back to plain centring if unset. */
-.card.compact.spellcard .tierbadge { transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-stier-n, translate(0, 0)); }
+.card.compact.spellcard .tierbadge { transform: var(--cpl-tier-t, translate(-50%, -50%)) var(--cpl-stier-n, translate(0, 0)); }
 /* TAUNT tier badge — third seat. The heater's banner is higher and narrower than the oval's or the spell
    square's, so it gets its own nudge. Same (0,3,0) as the spell rule and they never co-occur on one card. */
-.card.compact.taunt .tierbadge { transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-ttier-n, translate(0, 0)); }
+.card.compact.taunt .tierbadge { transform: var(--cpl-tier-t, translate(-50%, -50%)) var(--cpl-ttier-n, translate(0, 0)); }
 /* CIRCLE (oval) frame tier badge — its own seat. The oval used to fall through to the generic `.tierbadge`
    transform; giving it a rule means all four families are independently dialable. No card is both `.stdframe`
    and `.spellcard`/`.taunt` (see `useStdFrame`), so these three (0,3,0) rules can never fight each other. */
-.card.compact.stdframe .tierbadge { transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-otier-n, translate(0, 0)); }
+.card.compact.stdframe .tierbadge { transform: var(--cpl-tier-t, translate(-50%, -50%)) var(--cpl-otier-n, translate(0, 0)); }
 .card.compact .tierbadge { top: calc(var(--ccw) * -0.055); border-radius: 999px; font-size: calc(var(--ccw) * 0.072); padding: calc(var(--ccw) * 0.018) calc(var(--ccw) * 0.075); border: calc(var(--ccw) * 0.014) solid color-mix(in srgb, #fff 55%, var(--c)); z-index: 6; }
-/* TIER STARS — the tier badge as N steel stars instead of a coloured "TIER N" pill. The img carries BOTH
-   `tierbadge` (so every already-tuned per-frame-type anchor applies: the oval's `--tier` seat, the heater's
-   banner nudge, the plain card's top offset) and `tierstars`, which strips the pill chrome the text version
-   needed. Specificity is deliberate: `.card.compact img.tierbadge.tierstars` (0,3,1) has to outrank BOTH
-   `.tierbadge[data-tier="N"]` (0,2,0 — the per-tier background colours) and `.card.compact .tierbadge`
-   (0,3,0 — the padding/border/radius), so a plain 2-class selector would lose. HEIGHT is pinned and width is
-   auto: the art is 78px tall and 55px wider per star, so width scales with tier on its own. */
-/* TIER PLATE — the steel plaque the stars sit on. It carries `tierbadge` too, so it inherits every per-frame-type
-   `top` anchor for free (oval seat / heater banner nudge / plain-card offset) and only needs its chrome, its size
-   and its transform overridden. It is rendered immediately BEFORE the stars and both are positioned, so TREE ORDER
-   puts the plate behind them — no z-index needed (and none wanted: z-index here would lift it past the frame).
-   Sized by WIDTH with `height: auto` so the art's 4.09 ratio holds at any card size; 0 hides it.
-   The three transform rules below re-apply whichever tier SEAT the card uses and append the plate's own nudge, so
-   one set of plate knobs serves minions, spells and Taunts. Specificity is deliberate — `.card.compact
-   img.tierbadge.tierplate` (0,3,1) must beat `.card.compact .tierbadge` (0,3,0), and the spell/taunt variants
-   (0,4,1) must beat their own `.card.compact.spellcard/.taunt .tierbadge` seat rules (0,3,0). */
-/* TIER 7 GLOW — a pulsing halo behind the stars, on top-tier cards only. It carries `tierbadge`, so the
-   per-family star transforms above ALSO match it and it tracks the stars for free — no extra seat needed.
-   PERF: the gradient is STATIC and only OPACITY animates, per docs/performance.md (a looping box-shadow or
-   filter repaints every frame). Sized by --ccw so it scales with the card; 0 hides it. Selector is (0,4,0) to
-   beat `.card.compact .tierbadge`'s padding/border/radius. */
-.card.compact .tierbadge.tierglow {
-  width: calc(var(--ccw) * var(--cpl-glow-w, 0.945));
-  height: calc(var(--ccw) * var(--cpl-glow-h, 0.47));
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  /* Explicit stacking, glow LOWEST: glow 5 · plate 6 · stars 7 (owner 2026-07-26 — the halo belongs behind the
-     plaque, so only the part spilling past its silhouette shows). All three stay above the frame (z3), exactly
-     as when they shared z6, so nothing changes relative to the artwork. */
-  z-index: 5;
-  background: radial-gradient(ellipse closest-side,
-    color-mix(in srgb, var(--cpl-glow-color, #ff7ae7) 85%, transparent) 0%,
-    color-mix(in srgb, var(--cpl-glow-color, #ff7ae7) 45%, transparent) 42%,
-    transparent 72%);
-  box-shadow: none;
-  pointer-events: none;
-  animation: tiersevenpulse var(--cpl-glow-speed, 0.7s) ease-in-out infinite;
+/* TIER SHIELD (owner 2026-12-01) — the tier is ONE numbered shield image, silver or gold when Gilded, in place of
+   the steel plaque, its stars and the Tier 7 halo. The img carries `tierbadge`, so every per-frame-family seat
+   applies (the `top` rules by the frame geometry, the transforms above) and it is CENTRED on that seat: the
+   middle of the frame's top band. `tiershield` strips the pill chrome the text fallback needs; the selector is
+   (0,3,1) so it outranks both `.tierbadge[data-tier="N"]` (0,2,0) and `.card.compact .tierbadge` (0,3,0).
+   Sized by WIDTH in card widths, so it is the same share of the card on every frame and at every card size.
+   STATIC: never give it a filter or motion (it sits on every card in the shop and the hand). */
+.card.compact img.tierbadge.tiershield {
+  background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto; max-width: none;
+  z-index: 7;
 }
-.card.compact img.tierbadge.tierplate { z-index: 6; }
-.card.compact img.tierbadge.tierstars { z-index: 7; }
-/* The glow rides the same per-family seat as the stars, then adds its own offset — mirroring how the plate
-   composes, so it can be nudged off the stars without touching them. (0,4,0)/(0,5,0) beat the star rules. */
-.card.compact .tierbadge.tierglow {
-  transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-glow-t, translate(0, 0));
+/* TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
+   at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors)
+   at tier 7". Modelled on the pack opening: the rip SPILL (an exp falloff of the pack colour around a white-hot core),
+   the sealed pack's breath (Tier 5 / 6 ~3.5 s / 3 s; Ancient 2.3 s) and the rip FLECKS (a soft white-cored speck
+   that fades in, twinkles, drifts as it rises, shrinks to 45% and fades out). The box is the shield's own seat (it
+   wears the `.tierbadge` seat rules and nudges) behind the shield (z 6 < 7) and, when the shop is frozen, under the
+   ice. PERFORMANCE: every gradient is static; the loops move only opacity and transform. */
+.card.compact .tierbadge.tieraura {
+  background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto;
+  pointer-events: none; z-index: 6;
+  --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255); --ta-mote: rgb(214 228 255);
+  --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3.5s; --ta-reach: -40%; --ta-mo: 0.5;
 }
-.card.compact.stdframe .tierbadge.tierglow {
-  transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-otier-n, translate(0, 0)) var(--cpl-glow-t, translate(0, 0));
+.card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.64; --ta-hi: 0.92; --ta-breath: 3s; --ta-reach: -47%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura[data-tier="7"] {
+  /* white core, PINK body (owner 2026-12-02: "still too bright and lets get more white and pink involved in the glow",
+     "only for tier 7"); the Ancient cyan stays in the ring and the motes */
+  --ta-body: rgb(255 138 222); --ta-core: rgb(255 255 255); --ta-mote: rgb(138 245 255);
+  --ta-lo: 0.42; --ta-hi: 0.62; --ta-breath: 2.3s; --ta-reach: -60%; --ta-mo: 0.9;
 }
-.card.compact.spellcard .tierbadge.tierglow {
-  transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-stier-n, translate(0, 0)) var(--cpl-glow-t, translate(0, 0));
+[data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
+.tieraura > i { position: absolute; display: block; pointer-events: none; }
+.tieraura .ta-glow, .tieraura .ta-boost {
+  inset: var(--ta-reach); border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ta-core) 0%, color-mix(in srgb, var(--ta-body) 85%, transparent) 34%,
+    color-mix(in srgb, var(--ta-body) 48%, transparent) 54%, color-mix(in srgb, var(--ta-body) 16%, transparent) 76%, transparent 100%);
+  /* the shield covers the inner ~55% of the radius, so the light that SHOWS is the 55-100% band: bright at the shield's
+     edge, gone a little past it (owner 2026-12-02: "fade earlier", then "now i cant see the glow around the shield") */
+  opacity: var(--ta-lo); will-change: opacity;
+  animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
-.card.compact.taunt .tierbadge.tierglow {
-  transform: var(--cpl-tier-t, translateX(-50%)) var(--cpl-ttier-n, translate(0, 0)) var(--cpl-glow-t, translate(0, 0));
+/* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
+   the light doubles even where the glow's opacity is already 1. Static gradient; only its opacity breathes. */
+.tieraura .ta-boost { mix-blend-mode: plus-lighter; }
+@keyframes tieraura-breathe { 0%, 100% { opacity: var(--ta-lo); } 50% { opacity: var(--ta-hi); } }
+/* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a slow-turning prismatic ring of light. */
+.tieraura .ta-prism {
+  inset: -44%; border-radius: 50%;
+  background: conic-gradient(from 0deg, #ffffff, #ff9be6, #ff7ae0, #c9b8ff, #ffffff, #ff9be6, #8af5ff, #ffffff);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
+  mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
+  opacity: 0.5; will-change: transform; /* 0.55 -> 1 (x2 pass) -> 0.7 -> 0.5 (owner 2026-12-02: "too bright", twice) */
+  animation: tieraura-spin 11s linear infinite;
 }
-@keyframes tiersevenpulse {
-  0%, 100% { opacity: calc(var(--cpl-glow-a, 1) * var(--cpl-glow-dip, 0.83)); }
-  50%      { opacity: var(--cpl-glow-a, 1); }
+@keyframes tieraura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* A MOTE: the pack's fleck (white core, soft falloff), rising out of the shield's lower half over ~1.2 shield heights. */
+.tieraura .ta-mote {
+  left: var(--x); top: 46%; width: calc(var(--ccw) * 0.044); aspect-ratio: 1; margin-left: calc(var(--ccw) * -0.022);
+  border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--ta-mote) 95%, transparent) 16%,
+    color-mix(in srgb, var(--ta-mote) 30%, transparent) 40%, transparent 100%);
+  will-change: transform, opacity;
+  animation: tieraura-rise var(--t) linear var(--d) infinite, tieraura-twinkle var(--t) linear var(--d) infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .card.compact .tierbadge.tierglow { animation: none; opacity: var(--cpl-glow-a, 1); }
+.tieraura .ta-mote.c1 { --ta-mote: #c9b8ff; }
+.tieraura .ta-mote.c2 { --ta-mote: #ff7ae0; }
+@keyframes tieraura-rise {
+  /* BILLOW then RISE (owner 2026-12-02): out from behind the shield to its side (--s -1 left / +1 right, --o card
+     widths), fast at first and easing as it reaches, then up with a sway that keeps it beside the shield. */
+  0% { transform: translate(0, 0) scale(0.7); }
+  10% { transform: translate(calc(var(--s) * var(--o) * var(--ccw) * 0.7), calc(var(--ccw) * -0.01)) scale(1); }
+  22% { transform: translate(calc(var(--s) * var(--o) * var(--ccw)), calc(var(--ccw) * -0.05)) scale(0.97); }
+  40% { transform: translate(calc(var(--s) * (var(--o) + 0.02) * var(--ccw)), calc(var(--ccw) * -0.17)) scale(0.88); }
+  60% { transform: translate(calc(var(--s) * (var(--o) - 0.01) * var(--ccw)), calc(var(--ccw) * -0.31)) scale(0.75); }
+  80% { transform: translate(calc(var(--s) * (var(--o) + 0.015) * var(--ccw)), calc(var(--ccw) * -0.45)) scale(0.6); }
+  100% { transform: translate(calc(var(--s) * var(--o) * var(--ccw)), calc(var(--ccw) * -0.58)) scale(0.45); }
 }
-img.tierbadge.tierplate,
-.card.compact img.tierbadge.tierplate {
-  background: none;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  border-radius: 0;
-  height: auto;   /* width is set per family below */
-  max-width: none;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-}
-/* Per-family plate seats — one per frame family, each with its own nudge AND width.
-   The plate does NOT re-apply the family's STAR seat: it is anchored independently (`translateX(-50%)` off the
-   shared `.tierbadge` `top`) and offset only by its own knobs. That decoupling is the point — with the star
-   seat folded in, nudging the stars dragged the plate along and you could never align the two against each
-   other (caught while verifying, 2026-07-26).
 
-   Each family rule COMPOSES the ALL row rather than replacing it: `…-all-t` then the family delta, and width is
-   `all × family` (family defaults to 1). Without that the family rules, being more specific, shadowed the ALL
-   row entirely and its knobs did nothing at all — every real card matches one of the three families (owner
-   report 2026-07-26). Base is (0,3,1) to beat `.card.compact .tierbadge`; the variants are (0,4,1). */
-.card.compact img.tierbadge.tierplate {
-  transform: translateX(-50%) var(--cpl-plate-all-t, translate(0, 0));
-  width: calc(var(--ccw) * var(--cpl-plate-all-w, 0.765));
+
+/* THE TOP STREAM (owner 2026-12-02: "now include motes that stream from the top like before"): from the shield's crest,
+   straight up with a sway, the path the motes had before the billow. */
+.tieraura .ta-mote.up {
+  top: 14%;
+  animation: tieraura-rise-up var(--t) linear var(--d) infinite, tieraura-twinkle var(--t) linear var(--d) infinite;
 }
-.card.compact.stdframe img.tierbadge.tierplate {
-  transform: translateX(-50%) var(--cpl-plate-all-t, translate(0, 0)) var(--cpl-plate-ov-t, translate(0, 0));
-  width: calc(var(--ccw) * var(--cpl-plate-all-w, 0.765) * var(--cpl-plate-ov-w, 1));
+@keyframes tieraura-rise-up {
+  0% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(calc(var(--ccw) * 0.03), calc(var(--ccw) * -0.11)) scale(0.95); }
+  40% { transform: translate(calc(var(--ccw) * -0.028), calc(var(--ccw) * -0.23)) scale(0.85); }
+  60% { transform: translate(calc(var(--ccw) * 0.032), calc(var(--ccw) * -0.35)) scale(0.72); }
+  80% { transform: translate(calc(var(--ccw) * -0.022), calc(var(--ccw) * -0.47)) scale(0.58); }
+  100% { transform: translate(calc(var(--ccw) * 0.01), calc(var(--ccw) * -0.58)) scale(0.45); }
 }
-.card.compact.spellcard img.tierbadge.tierplate {
-  transform: translateX(-50%) var(--cpl-plate-all-t, translate(0, 0)) var(--cpl-plate-sp-t, translate(0, 0));
-  width: calc(var(--ccw) * var(--cpl-plate-all-w, 0.765) * var(--cpl-plate-sp-w, 1));
+@keyframes tieraura-twinkle {
+  0% { opacity: 0; }
+  14% { opacity: var(--ta-mo); }
+  30% { opacity: calc(var(--ta-mo) * 0.4); }
+  46% { opacity: var(--ta-mo); }
+  62% { opacity: calc(var(--ta-mo) * 0.5); }
+  76% { opacity: calc(var(--ta-mo) * 0.85); }
+  100% { opacity: 0; }
 }
-.card.compact.taunt img.tierbadge.tierplate {
-  transform: translateX(-50%) var(--cpl-plate-all-t, translate(0, 0)) var(--cpl-plate-ta-t, translate(0, 0));
-  width: calc(var(--ccw) * var(--cpl-plate-all-w, 0.765) * var(--cpl-plate-ta-w, 1));
-}
-img.tierbadge.tierstars,
-.card.compact img.tierbadge.tierstars {
-  background: none;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  border-radius: 0;
-  height: calc(var(--ccw) * var(--tier-stars-h, 0.115));
-  width: auto;
-  max-width: none;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+@media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-boost, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
+/* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
+   when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
+   empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on
+   screen, so the FX that anchor to `.tierbadge` (the end-of-combat damage formation, the quest emblem) stand exactly
+   where the badge would be, with no second way of finding that spot. */
+.card.compact .tierbadge.tierseat {
+  visibility: hidden; pointer-events: none;
+  background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138;
 }
 /* circular, gold-set attack / health badges in the arch's bottom corners (relative to .archbox) */
 /* Border + ring track the badge size (were fixed 3px/2px — on a ~16px phone-scale badge that read as a huge
@@ -3629,12 +3863,12 @@ img.tierbadge.tierstars,
   position: absolute; top: calc(var(--ccw) * -0.045); left: calc(var(--ccw) * -0.035); z-index: 5;
   width: calc(var(--ccw) * 0.21); height: calc(var(--ccw) * 0.21); display: grid; place-items: center;
   /* 👑 Gilded Badge tuner (gildedBadgeConfig.ts): scale + px nudge on top of the corner seat. Fallbacks = DEFAULTS. */
-  transform: translate(calc(var(--gcrown-dx, 78px) * (var(--ccw) / var(--ccw-ref))), calc(var(--gcrown-dy, -44.5px) * (var(--ccw) / var(--ccw-ref)))) scale(var(--gcrown-size, 1.58));
+  transform: translate(calc(var(--gcrown-dx, 79px) * (var(--ccw) / var(--ccw-ref))), calc(var(--gcrown-dy, -44.5px) * (var(--ccw) / var(--ccw-ref)))) scale(var(--gcrown-size, 1.58));
 }
 .card.compact .goldcrown > .goldcrown-img { width: 100%; height: 100%; object-fit: contain; }
 /* 👑 Gilded Badge tuner preview (GildedBadgeTuner.tsx) — the badge art outside a card, reading the same vars. */
 .gcrownprev { display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.28); border-radius: 8px; }
-.gcrownprev-img { width: 64px; height: 64px; object-fit: contain; --ccw: 64px; transform: translate(calc(var(--gcrown-dx, 78px) * (var(--ccw) / var(--ccw-ref))), calc(var(--gcrown-dy, -44.5px) * (var(--ccw) / var(--ccw-ref)))) scale(var(--gcrown-size, 1.58)); }
+.gcrownprev-img { width: 64px; height: 64px; object-fit: contain; --ccw: 64px; transform: translate(calc(var(--gcrown-dx, 79px) * (var(--ccw) / var(--ccw-ref))), calc(var(--gcrown-dy, -44.5px) * (var(--ccw) / var(--ccw-ref)))) scale(var(--gcrown-size, 1.58)); }
 
 /* ✴️ EPIC medallion — the separate badge on "epic" units (epicMedallion.ts): trigger/cast multipliers like
    Drakko / Sylus / Chronos / Yazzus. Own size/placement (--epic-*), ALWAYS the same icon (no gild/silver, unlike
@@ -3773,7 +4007,7 @@ body.modalup .app { z-index: auto; }
    with it rather than needing separate numbers. */
 .disc-cards {
   display: flex; gap: calc(26 * var(--u)); justify-content: center; margin-top: calc(24 * var(--u));
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * 1.3);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 1.3);
   --cw: calc(var(--ch) * 0.752);
   /* `--ccw` is what a compact card actually sizes off (`.card.compact` reads it, not --cw), so redeclaring
      only --ch/--cw left the cards at their inherited size — the bump measured as a no-op until this line. */
@@ -3790,7 +4024,7 @@ body.modalup .app { z-index: auto; }
 .disc-sub { font-family: var(--font-ui); font-weight: 700; font-size: calc(13 * var(--u)); color: #ece1c8; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 /* Chunkier, more exciting quest cards (owner) — the quest offer is a big turn-opening choice, so bump the cards
    ~22% over a normal card + a bit more gap. `--ch` drives both the card width (`--cw`) and its height. */
-.quest-ov-cards { margin-top: calc(18 * var(--u)); align-items: stretch; gap: calc(28 * var(--u)); --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * 1.22); --cw: calc(var(--ch) * 0.752); }
+.quest-ov-cards { margin-top: calc(18 * var(--u)); align-items: stretch; gap: calc(28 * var(--u)); --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 1.22); --cw: calc(var(--ch) * 0.752); }
 /* (The quest overlay's dark-glass banner override was folded into the base `.disc-banner` rule above — all
    three overlays now share it, so there is nothing left to scope here.) */
 /* The taller art-forward quest cards reach lower than a Discover row, so drop the toggle clear of them (it stays
@@ -3811,7 +4045,7 @@ body.modalup .app { z-index: auto; }
    `.disc-cards` rule above without touching it, so Discover/Quest's own 1.3 stays exactly as shipped. The
    `--rfl-card-scale` default (1.3) reproduces that same multiplier. */
 .disc-cards.forge-cards {
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--rfl-card-scale, 1.29));
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * var(--rfl-card-scale, 1.29));
   --cw: calc(var(--ch) * 0.752);
   --ccw: calc(var(--cw) * 0.85);
 }
@@ -4214,6 +4448,28 @@ body.modalup .app { z-index: auto; }
 .buyzone.on { opacity: 1; background: linear-gradient(0deg, color-mix(in srgb, var(--acc) 22%, transparent), transparent 82%); }
 .buyzone-tag { font-family: var(--font-ui); font-weight: 800; font-size: calc(20 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--acc); padding: calc(7 * var(--u)) calc(22 * var(--u)); border-radius: calc(12 * var(--u)); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3); }
 .zone[data-zone='tavern'] .row { position: relative; transition: box-shadow 0.12s, background 0.12s; }
+/* THE SHOP ROW'S EMPTY BOX PASSES THE POINTER THROUGH in the Shop (owner report 2026-12-02: "nothing pops up on the
+   opponent rail mouseover"; R-RAIL-SCOUT-SHOP-ROW-01). The row spans the whole board width and, since the Shop took the
+   combat z-order (`.app` no longer a stacking context), its z40 ties the docked rail's z40 and comes later in the tree:
+   its empty box sat over the top rail seats, so hovering them opened no scout card. Only the row's own box goes inert.
+   Its cards take the pointer as before, through a zero-weight rule, so a child's own `pointer-events` rule still wins.
+   Drag, drop and spell aim never read the row's pointer events (they hit-test cards or cached rects). Pairs with the
+   warband row's matching rule (R-RUNE-RACK-HOVER-01). */
+.app:not(.combat) .zone[data-zone='tavern'] .row { pointer-events: none; }
+:where(.app:not(.combat) .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
+/* The shop cards show OVER the Freeze button (owner 2026-12-02: "have cards show over the freeze button not under"):
+   the row sits at z 40 and the button at z 39 (both in the same parent). The sell tint (.sellzone, z 40, later in the
+   DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */
+.app:not(.combat) .zone[data-zone='tavern'] .row { z-index: 40; }
+.app:not(.combat) .row.warband { z-index: 1; }
+/* THE WARBAND ROW'S EMPTY BOX PASSES THE POINTER THROUGH in the Shop (owner report 2026-12-02: a spectator hovering the
+   player's runes got no tooltip; R-RUNE-RACK-HOVER-01). The row spans the whole board width, and at z1 its empty
+   box sat over the hero cluster (z0): the rune nodes and the top of the power button took no hover, so no rune tip
+   opened (for the player too). Only the row's own box goes inert. Its children take the pointer as before, through a
+   zero-weight rule, so a child's own `pointer-events` rule still wins. Drag and drop never read the row's pointer
+   events (they hit-test cached rects). */
+.app:not(.combat) .row.warband { pointer-events: none; }
+:where(.app:not(.combat) .row.warband) > * { pointer-events: auto; }
 /* Buying (dragging a shop card over the hand) shows ONLY the .buyzone gradient — no box/tint on the hand row. */
 /* live insertion bar — the exact slot a played / reordered minion will drop into */
 .row.warband { position: relative; }
@@ -4267,7 +4523,15 @@ body.modalup .app { z-index: auto; }
    `touch-action: manipulation` let the browser claim that finger move as a pan (pointercancel), so the aim never
    landed. The status bar holds no scrollable content. */
 .statusbar { touch-action: none; }
-.statusbar { position: fixed; bottom: calc(50% - 0.389444 * var(--_arth) - var(--board-y, 5px) * var(--scale) - var(--herogrp-y, 0px) * var(--scale)); left: calc(50% - 0.391888 * var(--_artw) + var(--board-x, 0px) * var(--scale) + var(--herogrp-x, -35px) * var(--scale)); display: flex; flex-direction: column; align-items: stretch; gap: 7px; z-index: 40; pointer-events: none; padding: 7px 10px 9px; }
+.statusbar { position: fixed; bottom: calc(50% - 0.389444 * var(--_arth) - var(--board-y, 5px) * var(--scale) - var(--herogrp-y, 0px) * var(--scale)); left: calc(50% - 0.391888 * var(--_artw) + var(--board-x, 0px) * var(--scale) + var(--herogrp-x, -35px) * var(--scale)); display: flex; flex-direction: column; align-items: stretch; gap: 7px; z-index: 0; pointer-events: none; padding: 7px 10px 9px; }
+/* THE SHOP USES THE COMBAT ORDER (owner 2026-12-02: "make sure the medallions are over the hero power and ancient counter
+   and all that"): `.app` no longer caps the board at z1 under this bar (z40). The bar sits at z0, after the board art
+   in the tree, so it paints over the plain board and still takes the pointer; the warband (z1) and the shop row (z40)
+   clear it; and a hovered power / rune node / open buffs list lifts the whole bar to z41 so its popovers open on top. A
+   node lit by `.tt-on` lifts it too: the watched player's hover mirrored on a spectator's screen, or a touch tap
+   (R-RUNE-RACK-HOVER-01). Before, only a real `:hover` lifted it, so a mirrored rune tip opened UNDER the board.
+   Combat already worked this way (the ladder at `.app.combat.staged`); combatZOrder.test.ts pins both. */
+.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen)) { z-index: 41; }
 /* IN COMBAT THE HERO CLUSTER SITS UNDER THE ARENA (owner report 2026-09-23: "can you fix the z axis of the hero
    power art etc? it is on top of minions and heroes so when they attack they are behind it"). The z40 above is
    the SHOP order: the cluster over the whole `.app` (z1). In combat `.app` dissolves (see the COMBAT Z-ORDER
@@ -4281,7 +4545,7 @@ body.modalup .app { z-index: auto; }
    The cluster's own POPOVERS still open above the board: while a hero-power / equipment diamond or a rune node
    is hovered (their `.herotip` / `.questbadge-tip` are trapped inside this fixed bar's stacking context, so
    they can only escape by lifting the bar), or the run-buffs pop-out is open, the whole bar lifts to z41:
-   over every unit and level with the combat HUD pills (`.combatsummary` / `.etbwrap` z41, earlier in the
+   over every unit and level with the combat HUD pills (`.sumgem` / `.etbwrap` z41, earlier in the
    tree), still under the foe portrait (z42) and the FX canvas (z110). Both rules are wrapped in `:where()`
    so they weigh (0,1,0), the same as the base rule above (they win by ORDER, so they must stay below it), and
    LESS than the DUEL rule (`body.duel-attacker-player .statusbar` z100 at (0,2,1), further down), which must
@@ -4289,7 +4553,7 @@ body.modalup .app { z-index: auto; }
 /* `.staged` (2026-11-18, R-PERF-PHASE-ART-HELD-01): the ladder switches when the combat scene is swapped in under the
    gate, not at the End Turn press. See `.app.combat.staged`. */
 :where(body:has(.app.combat.staged)) .statusbar { z-index: 0; }
-:where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen)) { z-index: 41; }
+:where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen)) { z-index: 41; }
 /* Player name — a small white box above the hero panel; black text (mirrors the opponent name up top). */
 /* Player name — a pill eclipsing the TOP edge of the hero box (mirrors the opponent's `.opp-name` on its frame):
    absolutely centered on the top border, nudged up so it half-overlaps. Cream/gold to read as friendly (the
@@ -4330,7 +4594,7 @@ body.modalup .app { z-index: auto; }
 .questbadges .quest-slot-3 { background-image: url('/rune-slot-3.webp'); transform: translate(calc(2 * (53 + var(--qb-gap, 11)) * var(--u) + var(--qb3-x, 36px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb3-y, 20px) * var(--scale) - var(--_qslot-pad))); }
 /* Each badge is its own stacking context (the `transform` above), so a later sibling's art paints over a
    hovered badge's tooltip. Lift the hovered badge above its siblings (owner report 2026-08-31). */
-.questbadges .questbadge:hover { z-index: 10; }
+.questbadges .questbadge:hover, .questbadges .questbadge.tt-on { z-index: 10; }
 /* Rune sheen — three glossy discs, each an independent overlay over a rune node. Absolutely placed inside the
    (already group-transformed) badge row and driven by the 💠 Rune Sheen tuner's `--rshN-*` vars; width in --u
    with height auto keeps each disc's native aspect; pointer-events off so they never eat a badge hover. */
@@ -4453,7 +4717,7 @@ body.modalup .app { z-index: auto; }
    own z-index (60) is trapped inside `.questbadges`' transform stacking context — so the power icon painted over a
    quest/rune tooltip. While a badge is hovered, lift the whole badge row above the hero power so the tip reads on
    top; drop back at rest so the (low-tuned) power button isn't covered when you're not inspecting a badge. */
-.questbadges:has(.questbadge:hover) { z-index: 62; }
+.questbadges:has(.questbadge:hover, .questbadge.tt-on) { z-index: 62; }
 /* Opponent's active reward trophies — a row of smaller badges under the opponent frame (top-right of screen),
    mirroring the player's completed-quest badges above their own hero panel. */
 .oppbadges { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)); justify-content: flex-end; margin-top: calc(6 * var(--u)); pointer-events: auto; }
@@ -4934,8 +5198,10 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
   transition: opacity 0.15s ease var(--eqr-grace, 320ms),
               transform 0.19s cubic-bezier(0.2, 0.9, 0.25, 1) var(--eqr-grace, 320ms),
               visibility 0s linear calc(var(--eqr-grace, 320ms) + 0.19s); }
-.equipslot:hover .equiprail,
-.equipslot:focus-within .equiprail {
+/* Pointer: the `eqr-open` class (equipRailHover.ts, R-EQUIP-RAIL-HOVER-01). Keyboard: a VISIBLE focus inside the slot,
+   so a clicked option's lingering mouse focus does not pin the rail open after the pointer has left. */
+.equipslot.eqr-open .equiprail,
+.equipslot:has(:focus-visible) .equiprail {
   opacity: 1; visibility: visible; pointer-events: auto;
   transform: translate(0, -50%)
              translateY(calc(var(--eqr-y, 0) * 1px)) scale(var(--eqr-scale, 1));
@@ -5143,7 +5409,8 @@ html:not(.lite-art) body:not(.dragging) .row.hand .card:hover > .card-ssl > .car
    the PNG loads; a 404 drops the class and the card renders its original arch / spell look. This block is placed
    AFTER the golden / dual / venom / spell rules so its `.art` reshape reliably wins the source-order cascade.
    GEOMETRY — MEASURED from the alpha of each PNG (retune the two `--sh` knobs + these constants if the art changes):
-     standard-oval.png 1059×1427 · window x16.0–83.5% / y24.2–88.6% (H/W 1.285) · banner ≈y21%
+     minion oval: built by `npm run frames:build` onto a 1240×1500 canvas (ring + gems; see minionFrame.measured.json)
+     spell arch: built the same way onto 1024×1536 (frames/spell/; measured `spell`); the Set 4 Whisper arch keeps
      spell-frame-arch.webp  705×862 · window x9.6–90.4% / y18.2–94.2% (arch top) · banner ≈y15%
    Each derived multiplier below = (window metric) ÷ (window width fraction), so one `--sh` scales the whole
    composite. Expect a quick live NUDGE PASS over HMR to seat badges/tier/frame exactly (like the Taunt comments).
@@ -5233,11 +5500,11 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
 }
 /* per-frame geometry (mirrors the frame-img rules) + the mask silhouette (the card's own frame PNG alpha). */
 .card.compact.stdframe .cglow {
-  width: calc(var(--ccw) * 1.481 * var(--sh)); aspect-ratio: 1059 / 1427;
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/standard-oval-v2.png?mask'); mask-image: url('/frames/standard-oval-v2.png?mask'); }
+.card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask'); }
 /* Spell cards have their OWN glow dials (🔆 Hover Glow tuner → "Spell …" groups, owner ask 2026-10-27):
    re-pointing the shared --hg-* vars here lets the base .cglow / .cglow-rim rules pick the spell values up
    unchanged. The fallbacks mirror glowConfig.ts DEFAULTS (spell*). */
@@ -5249,19 +5516,20 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   --hg-bloom-filter: var(--hg-s-bloom-filter,
     drop-shadow(0 0 3px rgba(184, 207, 255, 0.89)) drop-shadow(0 0 3px rgba(184, 207, 255, 0.89))
     drop-shadow(0 0 3px rgba(184, 207, 255, 0.89)));
-  /* Same box as the spell .cframe-img (the ARCH frame, 705x862) — was an older, larger spell frame's box (1.387,
-     1122/1346), which stretched the glow ~12% wider than the frame (R-SPELL-GLOW-FIT-01). */
-  width: calc(var(--ccw) * 1.239 * var(--sh)); aspect-ratio: 705 / 862;
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));
+  /* Same box as the spell .cframe-img (the arch's --sf* numbers), never a box of its own: a glow on a different
+     box than its frame stretches past it (R-SPELL-GLOW-FIT-01). */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
+.card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask'); }
+.card.compact.spellframe.whisperframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
 .card.compact.taunt .cglow {
-  width: calc(var(--ccw) * 1.527 * var(--sh)); aspect-ratio: 1086 / 1448;
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
+  width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
+  left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
 }
-.card.compact.taunt .cglow-rim { -webkit-mask-image: url('/frames/taunt-shield.png?mask'); mask-image: url('/frames/taunt-shield.png?mask'); }
+.card.compact.taunt .cglow-rim { -webkit-mask-image: url('/frames/taunt/outline.webp?mask'); mask-image: url('/frames/taunt/outline.webp?mask'); }
 /* COLOR OVERLAY layer (🖼️ Card Frames tuner): a solid tint masked to the frame's own PNG silhouette, laid
    directly OVER the frame img (same geometry as .cglow, later sibling at the same z). `--fovl` (colour) +
    `--fovl-a` (opacity) are per-frame-class knobs from the tuner; the opacity-0 default makes this a no-op in
@@ -5278,19 +5546,19 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   -webkit-mask-position: center; mask-position: center;
 }
 .card.compact.stdframe .cframe-tint {
-  width: calc(var(--ccw) * 1.481 * var(--sh)); aspect-ratio: 1059 / 1427;
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/standard-oval-v2.png?mask'); mask-image: url('/frames/standard-oval-v2.png?mask');
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
 }
 .card.compact.spellframe .cframe-tint {
-  /* Same box as the spell .cframe-img (the ARCH frame, 705x862) — was an older, larger spell frame's box (1.387,
-     1122/1346), which stretched the glow ~12% wider than the frame (R-SPELL-GLOW-FIT-01). */
-  width: calc(var(--ccw) * 1.239 * var(--sh)); aspect-ratio: 705 / 862;
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask');
+  /* Same box as the spell .cframe-img (the arch's --sf* numbers), as the glow above (R-SPELL-GLOW-FIT-01). */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
+  -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask');
 }
+.card.compact.spellframe.whisperframe .cframe-tint { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
 /* Light on hover — or when the tuner pins `body.hglow-preview`. Scoped to the frame class so they out-specify
    the scoped `opacity:0` default above (an unscoped `.card:hover .cglow` would LOSE to it). */
 .card.compact.stdframe:hover .cglow,
@@ -5343,7 +5611,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
      --frameY   shift ONLY the gold frame (+ its banner + tier) DOWN by ×ccw, leaving the art window put. Big
                 shifts expose the art oval's top edge above the frame — raise --artZoom / --fill to compensate.
    `--dy` moves EVERYTHING together; `--frameY` moves just the frame relative to the art. */
-.card.compact.stdframe { --sh: 0.73; --fill: 1.28; --dy: 0; --frameY: 0.03; --tier: 0.83; --artY: 60%; --artZoom: 1.12; --artBoost: 1.05; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
+.card.compact.stdframe { --sh: 0.73; --fill: 1.28; --dy: 0; --frameY: 0.03; --tier: 0.8672; --artY: 55%; --artZoom: 1.21; --artBoost: 1.05; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
 /* PER-TRIBE OVAL — the art is authored in its tribe's colours (and has its own gilded variant), so BOTH of the
    shared oval's recolour passes must stand down or the authored colour is destroyed:
      • `--frame-tone: grayscale(0.92) brightness(1.2) contrast(0.9)` (set on `.stdframe` above) desaturates the
@@ -5371,49 +5639,86 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.compact.stdframe .art canvas { object-fit: contain; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost))); }
 .card.compact.stdframe .cframe-img {
   position: absolute; inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.481 * var(--sh));                     /* 1.481 = 1/0.675 (window is 67.5% of canvas W) */
-  left: calc(var(--ccw) * (0.5 - 0.737 * var(--sh)));             /* 0.737 = windowCx 0.4975 / 0.675 */
-  top: calc(var(--ccw) * (0.5 - 1.126 * var(--sh) + var(--dy) + var(--frameY)));  /* 1.126 = windowCy 0.564 · (1427/1059) / 0.675 */
+  /* MEASURED from the built frames by `npm run frames:build` (minionFrame/minionFrame.measured.json: frameW /
+     frameLeft / frameTop). The new ring is fitted to the old oval's width, with its bottom rim on the old rim's line,
+     so --sh / --dy / --frameY and the stat cluster's seat are unchanged. minionFrame.test.ts pins these numbers. */
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
+/* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art") — one shared image per
+   metal on the frame's own box. z1 and later in the card than `.art` (also z1), so it paints above the portrait but
+   UNDER every z2 keyword aura on the art (Flurry, the Rise dome, Rebirth's veil) and the ring (z3). It hides with its
+   frame while that frame is decoding (`art-pending` from Card.tsx). It is NOT part of the frame image:
+   glows are drop-shadows cast from the frame's alpha, so a baked-in shadow would glow too. Static: never give it a
+   filter, transition or animation (it sits on every minion). */
+.card.compact.stdframe .cinner {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
+}
+.card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
-/* tier rides the oval's banner plaque; the atk/hp/tribe cluster is NEVER moved. `--tier` + `--dy` seat it. */
+/* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
+   cluster is NEVER moved. */
 .card.compact.stdframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }
 
-/* ---- SPELL SQUARE (regular spells) ------------------------------------------------------------------------ */
+/* ---- SPELL ARCH (regular spells) ------------------------------------------------------------------------- */
 /* Same LIVE KNOBS as the oval (see stdframe): --sh size · --fill window overfill · --dy whole composite ·
-   --frameY frame+tier only · --tier pill seat · --artY portrait framing · --artZoom portrait content zoom.
-   No tint layer (spells are tribeless). Window is an ARCH, masked from spell-art-window-arch.webp.
-   --artRound = the window's CORNER RADIUS (% of the box): raise for rounder corners, lower for squarer.
-   --artAR = window HEIGHT (× the base): >0.963 = TALLER.   --artW = window WIDTH (× the base): <1 = LESS WIDE.
-   (artAR and artW are independent, so you can make the window taller and narrower separately.) */
-/* WINDOW = the frame's real opening (measured), with a small --fill overfill to tuck the art under the gold so
-   there's no gap ring. Keep --artAR≈0.963 / --artW≈1.0 (that IS the opening) so it can't poke out; shape the
-   ART itself with --artZoom (crop tighter) + --artY (vertical framing), NOT by resizing the window past the hole. */
-.card.compact.spellframe { --sh: 0.83; --fill: 1.22; --dy: -0.045; --frameY: 0.02; --tier: 0.67; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.03; --artW: 0.89; --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+   --frameY frame+tier only · --tier badge seat · --artY portrait framing · --artZoom portrait content zoom.
+   THE ARCH (owner 2026-12-01: the new bare silver arch) is MEASURED by `npm run frames:build`
+   (minionFrame.measured.json `spell`), and minionFrame.test.ts pins these numbers to it:
+     --sfW / --sfL / --sfT   the frame image's box (width, left and top, in --sh units from the anchor line)
+     --sfAspect              its canvas
+     --sfCy                  the centre of the art window, in --sh units below the anchor line
+     --sfMask                the art window: the opening grown by 6px, so the art tucks under the metal
+     --artW / --artAR        the window's width / height as a share of --sh x --fill (= winW / fill, winH / fill)
+   The metal is as wide as the old arch's and its bottom sits on the old bottom line, so --dy, --frameY and the Spell
+   medallion keep their values. The Set 4 WHISPER arch is the old painted art and keeps the old numbers
+   (`.whisperframe` below). Shape the ART with --artZoom + --artY, never by resizing the window past the opening. */
+.card.compact.spellframe { --sh: 0.7885; --fill: 1.22; --dy: -0.025; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: url('/frames/spell/window.webp?mask'); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+/* SET 4 WHISPER arch: the old arch's numbers, its window mask and its badge seat (the middle of the old arch's top
+   band, rows 1 to 193 of 862 on the centre line: 0.8517 - (97 / 705) x 1.239 = 0.68). */
+.card.compact.spellframe.whisperframe { --tier: 0.68; --artAR: 1.03; --artW: 0.89; --sfW: 1.239; --sfL: 0.6194; --sfT: 0.8517; --sfCy: 0; --sfAspect: 705 / 862; --sfMask: url('/frames/spell-art-window-arch.webp?mask'); }
 .card.compact.spellframe .art {
-  /* ARCH window mask (2026-08-05): the illustration is clipped to the frame's real arched opening, not a
-     rounded rectangle, so it can't poke out the arch shoulders. `--artRound` no longer applies here. */
-  -webkit-mask-image: url('/frames/spell-art-window-arch.webp?mask'); mask-image: url('/frames/spell-art-window-arch.webp?mask');
+  /* ARCH window mask: the illustration is clipped to the frame's real arched opening. */
+  -webkit-mask-image: var(--sfMask); mask-image: var(--sfMask);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center;
   width: calc(var(--ccw) * var(--sh) * var(--fill) * var(--artW));
   height: calc(var(--ccw) * var(--artAR) * var(--sh) * var(--fill));
   left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh) * var(--fill) * var(--artW)));
-  top: calc(var(--ccw) * (0.5 - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy)));
+  /* centred on the measured window, which moves with the frame (--frameY) */
+  top: calc(var(--ccw) * (0.5 + var(--sfCy) * var(--sh) - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy) + var(--frameY)));
 }
-/* spells COVER the window (fill the shape you set with --artW/--artAR/--artRound, cropping overflow) so every
-   spell frames identically. --artY sets the vertical crop framing; --artZoom fine-tunes the fill (1 = exact fill). */
+/* the Whisper window was placed on the card's anchor line, not on its frame */
+.card.compact.spellframe.whisperframe .art { top: calc(var(--ccw) * (0.5 - 0.5 * var(--artAR) * var(--sh) * var(--fill) + var(--dy))); }
+/* spells COVER the window (cropping overflow) so every spell frames identically. --artY sets the vertical crop
+   framing; --artZoom fine-tunes the fill (1 = exact fill). */
 .card.compact.spellframe .art .artimg,
 .card.compact.spellframe .art canvas { object-fit: cover; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom)); }
 .card.compact.spellframe .cframe-img {
-  /* Re-measured for the ARCH frame (spell-frame-arch.webp, 2026-08-05). Window from alpha: w/canvas 0.8071,
-     centre (0.500, 0.5621), canvas ratio 0.818. The window is placed on the card centre so `--sh` sizes it. */
   position: absolute; inset: auto; height: auto;
-  width: calc(var(--ccw) * 1.239 * var(--sh));                     /* 1.239 = 1/0.8071 (window w / canvas) */
-  left: calc(var(--ccw) * (0.5 - 0.6194 * var(--sh)));             /* 0.6194 = 0.5 · 1.239 (centre the window) */
-  top: calc(var(--ccw) * (0.5 - 0.8517 * var(--sh) + var(--dy) + var(--frameY)));  /* 0.8517 = 0.5621 · 1.239/0.818 */
+  width: calc(var(--ccw) * var(--sfW) * var(--sh));
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
 }
+/* INNER SHADOW on the arch (as the oval's `.cinner`): one static image on the frame's own box, above the portrait
+   and under every z2 aura and the frame. Never give it a filter, transition or animation. The Whisper arch's art is
+   painted with its own depth, so it has none. */
+.card.compact.spellframe .cinner {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
+  left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
+  background: url('/frames/spell/shadow-silver.webp') center / 100% 100% no-repeat;
+  /* 20% lighter than the oval / shield shadow (owner 2026-12-02). Static; the art fade still lands on this value. */
+  opacity: 0.8;
+}
+.card.compact.spellframe.whisperframe .cinner { display: none; }
 .card.compact.spellframe .tierbadge { top: calc(var(--ccw) * (0.5 - var(--tier) * var(--sh) + var(--dy) + var(--frameY))); }
 /* the "✦ Spell" ribbon rides the frame's bottom gem instead of the arch base (tracks --dy / --frameY) */
 .card.compact.spellframe .ctype.spell { bottom: calc(var(--ccw) * (0.5 - 0.42 * var(--sh) - var(--dy) - var(--frameY))); }
@@ -5590,20 +5895,22 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   aspect-ratio: 1059 / 1427;
 }
 /* TAUNT minions are not `.stdframe` (they wear the shield `.tframe`), so without this they fell back to the bare
-   card box and the ice sat small and low. Same art + Minion ice dials, seated on the shield's own box (the
-   `.tframe-img` geometry) — R-FREEZE-TAUNT-01. */
+   card box and the ice sat small and low (R-FREEZE-TAUNT-01). It is the MINION ice: the oval rule's box at the oval's
+   own frame numbers (.stdframe --sh 0.73), and the Taunt fit dials default to the Minion ones (owner 2026-12-02: "why
+   is freeze so much larger on taunt?"; seated on the shield's whole image canvas it was). The drawn shield is the
+   oval's width since the gems shrank, so the same ice wraps it. tauntFreezeFit.test.ts pins it to the oval rule. */
 [data-zone='tavern'].frozen .card.taunt:not(.spellcard)::after {
   inset: auto;
-  width: calc(var(--ccw) * 1.527 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.758 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.086 * var(--sh)));
-  aspect-ratio: 1086 / 1448;
+  width: calc(var(--ccw) * 1.481 * 0.73);
+  left: calc(var(--ccw) * (0.5 - 0.737 * 0.73));
+  top: calc(var(--ccw) * (0.5 - 1.126 * 0.73));
+  aspect-ratio: 1059 / 1427;
   /* Taunt has its OWN fit dials (❄️ Freeze → "Taunt ice — fit"); look + grow-in stay the Minion ice dials. The
      fallbacks mirror freezeConfig.ts DEFAULTS (iceTaunt*). */
-  --frz-ice-w: var(--frz-ice-t-w, 1.18);
-  --frz-ice-h: var(--frz-ice-t-h, 1.105);
+  --frz-ice-w: var(--frz-ice-t-w, 1.16);
+  --frz-ice-h: var(--frz-ice-t-h, 1.095);
   --frz-ice-x: var(--frz-ice-t-x, 0.25%);
-  --frz-ice-y: var(--frz-ice-t-y, 0.75%);
+  --frz-ice-y: var(--frz-ice-t-y, 6.75%);
 }
 [data-zone='tavern'].frozen .card.spellframe::after {
   inset: auto;
@@ -5616,7 +5923,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   background-image: url('/frames/freeze-ice-spell.webp');
   scale: var(--frz-ice-sw, 1.165) var(--frz-ice-sh, 1.165);
   --frz-ice-x: var(--frz-ice-s-x, 0.75%);
-  --frz-ice-y: var(--frz-ice-s-y, 6.75%);
+  --frz-ice-y: var(--frz-ice-s-y, 4.75%);
   --frz-ice-op: var(--frz-ice-s-op, 0.86);
   --frz-ice-glow: var(--frz-ice-s-glow, none);
   --frz-ice-dur: var(--frz-ice-s-dur, 1.05s);
@@ -5744,6 +6051,17 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    the first frame instead of after ~0.3 s. A delayed token pop keeps its fade (it must stay invisible while it waits). */
 .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: cardpop-glass; }
 .row.hand .card.popin:not(.popdelay):has(.plate-frosted) { animation-name: handpop-glass; }
+.card.deal:has(.plate-frosted) { animation-name: sddrop-glass, sdclatz, sdclaty, sdclatx; }
+/* The glass drop has no opacity (above), so with `backwards` fill a frosted card would hang VISIBLE 18px above its slot
+   for its whole stagger delay (the spring-out is scale + lift, still no opacity). `visibility` is discrete (one flip per card, no looping paint): hidden at 0% (what the
+   backwards fill shows during the delay), visible from the drop's first frame. */
+@keyframes sddrop-glass {
+  0%   { visibility: hidden; transform: translateX(var(--deal-dx, 0px)) scale(var(--sd-start-s, 0.03)); animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  1%   { visibility: visible; }
+  50%  { transform: translateX(0) translateY(calc(-1 * var(--sd-drop-px, 14px))) scale(var(--sd-peak-s, 1.2)); animation-timing-function: cubic-bezier(.55,0,.85,.4); }
+  70%  { transform: translateY(var(--sd-over-px, 1px)) scale(1); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
 @keyframes cardpop-glass { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes handpop-glass { from { transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 .card.plated .cardplate.plate-interior.plate-frosted.art-pending { opacity: 1 !important; }
@@ -5922,8 +6240,11 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    here at its new slot (to the RIGHT of whatever it summoned). So `.unit.reborn` is a RE-ENTRY, not an
    in-place flicker: the slot opens and the card pops back in with the blue Rise glow. Soft spirit cues
    (`sfx.rebornShatter` on the death, `sfx.rebornSummon` here) fire from the replay — no board shake. */
-.unit.reborn { z-index: 14; animation: summonexpand 0.4s ease; }
-.unit.reborn .card { width: var(--cw); animation: risepop 0.7s ease forwards; }
+/* COMBAT SMOOTHNESS (owner 2026-12-01): the body's slot is HELD open from its death to its return (the replay's
+   `risingHeld` ghost), so the return must NOT regrow the slot from zero: that collapsed it for one frame (its
+   neighbours jumped ~65px) and slid them back out. It reappears in place; the card's own pop carries the return. */
+.unit.reborn { z-index: 14; }
+.unit.reborn .card { width: var(--unit-w, var(--cw)); animation: risepop 0.7s ease forwards; }
 /* REBIRTH — THE DEATH → RETURN (owner 2026-09-26: the first return "is pretty terrible when it dies and comes back";
    the reference is Rise's return, kept clean and tasteful). All one-shot, transform/opacity only, every duration
    divided by --combat-speed like the beat holds:
@@ -5972,7 +6293,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   0%   { opacity: 0; transform: translateY(7%) scale(0.93); }
   20%  { opacity: 0; transform: translateY(6%) scale(0.94); }
   65%  { opacity: 1; transform: translateY(-1%) scale(1); }
-  100% { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: perspective(var(--sd-persp, 700px)) rotateY(calc(var(--sd-rattle-y, 10deg) * 0)) rotateX(calc(var(--sd-rattle-x, 6.5deg) * 0)) rotate(calc(var(--sd-rattle-deg, 1.6deg) * 0)); }
 }
 /* REBIRTH PILLAR — the soft rising flame the body re-forms out of (fx/rebirthPillar.ts spawns + removes it), behind
    the card, and the brief white-blue FLASH over it as the body lands. */
@@ -6068,9 +6389,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 @keyframes venomflash { 0%, 100% { filter: none; } 42% { filter: brightness(1.22) drop-shadow(0 0 13px rgba(255, 51, 70, 0.95)); } }
 @keyframes venomburst { 0% { opacity: 0.9; transform: scale(0.94); } 100% { opacity: 0; transform: scale(1.34); } }
 
-/* in-combat summon — the new minion pops in */
-.unit.summoned .card { animation: summonpop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes summonpop { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
 /* Ascend (transform: Tara→Taragosa, Spirit Pup→Worgen) — the NEW card pops in under the flash bloom (fired by
    onAscend). Overshoot peak ≈ 1.32 mirrors the owner-tuned `ascendPresets` overshoot (0.32); the swap itself is
    masked by the pixi flash, so the card starts small and bounces to full. */
@@ -6318,11 +6636,18 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 /* Death timings divide by `--combat-speed` (set from the speed slider in Recruit). The beat holds that gate
    these already divide by combatSpeed, but these CSS values were FIXED seconds — so above ~1.31x the unit was
    unmounted mid-animation and the card blinked out. `--death-dur` inherits to the .card rules below. */
-.unit.dying { --death-dur: calc(0.32s / var(--combat-speed, 1)); animation: dyingcollapse var(--death-dur) ease forwards; z-index: 1; }
-.unit.dying .card { width: var(--cw); animation: dyingpop var(--death-dur) ease forwards; }
+/* COMBAT SMOOTHNESS (owner + Mike 2026-12-01, recorded before/after at 60fps):
+   - `--death-hold`: a plain death waits a beat after the killing hit before it plays, so the hit reads first
+     ("certain things die right away… holding for a moment before the death animation");
+   - the card keeps the UNIT's width (`--unit-w`, the compact card) and is centred on its slot, so it shrinks where it
+     stood. Pinned to the full-size `--cw` and left-aligned, it drifted ~80px sideways as the slot closed, under its
+     neighbour, and the slot jumped 24px wider on the first frame;
+   - the slot closes exactly one ROW gap (`--row-gap`), never a hard-coded 22px that overshot and ticked back. */
+.unit.dying { --death-dur: calc(0.32s / var(--combat-speed, 1)); --death-hold: calc(0.14s / var(--combat-speed, 1)); animation: dyingcollapse var(--death-dur) ease var(--death-hold) both; z-index: 1; }
+.unit.dying .card { width: var(--unit-w, var(--cw)); flex: none; margin-left: calc((100% - var(--unit-w, var(--cw))) / 2); animation: dyingpop var(--death-dur) ease var(--death-hold) both; }
 @keyframes dyingcollapse {
-  from { width: var(--cw); margin-right: 0; }
-  to { width: 0; margin-right: -22px; }
+  from { width: var(--unit-w, var(--cw)); margin-right: 0; }
+  to { width: 0; margin-right: calc(-1 * var(--row-gap, 22px)); }
 }
 @keyframes dyingpop {
   0% { transform: scale(1); opacity: 1; }
@@ -6333,7 +6658,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    flex slot is HELD (no collapse) since the body re-forms right there on the reborn beat. Its blue spirit
    burst (fired by the aura tracker at this same moment) carries the drama instead. */
 .unit.dying.rising { animation: none; }
-.unit.dying.rising .card { width: var(--cw); animation: dyingfade var(--death-dur) ease forwards; }
+.unit.dying.rising .card { animation: dyingfade var(--death-dur) ease var(--death-hold) both; }
 /* A Rise ATTACKER dying to retaliation: hold the fade while GSAP pulls the unit back to its slot
    (~0.34s: 0.1s contact hold + 0.24s pull, see useCombatReplay), so it fades at HOME, not mid-lunge. */
 .unit.dying.rising.returning .card { animation: dyingfade var(--death-dur) ease calc(0.3s / var(--combat-speed, 1)) both; }
@@ -6341,24 +6666,32 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
    over it (pixiFx.deathrattle). Reuses the Rise fade. The slot collapse (board reflow) is DELAYED until the
    skull BURSTS (~0.38s = pixiFx's pop + hold) so neighbours don't slide in to fill the gap until the
    explosion — the slot holds full width while the skull pops, then collapses on the burst. */
-.unit.dying.dr .card { width: var(--cw); animation: dyingfade var(--death-dur) ease forwards; }
+.unit.dying.dr .card { animation: dyingfade var(--death-dur) ease var(--death-hold) both; }
 .unit.dying.dr { animation-delay: calc(0.38s / var(--combat-speed, 1)); }
 /* A Deathrattle ATTACKER that died mid-lunge (`dying dr returning`): GSAP pulls it home (~0.34s), THEN the
    skull fires at `landed` and pops+bursts (~another 0.38s). Hold the card's fade AND the slot reflow through
    all of that, so the skull plays in the unit's OWN slot and neighbours don't slide in until it bursts. */
-.unit.dying.dr.returning .card { width: var(--cw); animation: dyingfade var(--death-dur) ease calc(0.6s / var(--combat-speed, 1)) both; }
+.unit.dying.dr.returning .card { animation: dyingfade var(--death-dur) ease calc(0.6s / var(--combat-speed, 1)) both; }
 .unit.dying.dr.returning { animation-delay: calc(0.72s / var(--combat-speed, 1)); }
 /* A launchOnDeath sprayer (Fel Spikes) sprays for SECONDS after death — `holdecho` CANCELS its slot-collapse
    entirely (the card still fades in place, above) so its slot stays FULL through the whole spray. Its invisible
    ghost then holds that slot for every wave beat; the survivors slide in ONCE, when the ghost is finally
    dropped after the last volley — never sliding in early and reversing (owner report 2026-08-21). */
 .unit.dying.dr.holdecho { animation: none; }
+/* A death that ENDS IN A SUMMON never closes its slot (owner ruling 2026-12-01, Cleave aside): `holdslot` (set by the
+   replay when a summon lands in this body's place) keeps the slot full while the card fades, and the summon that
+   follows takes it over in place (`.unit.summoned.inslot`), so the row never closes and snaps back open. */
+.unit.dying.holdslot { animation: none; }
+/* A held slot that is RELEASED (a sprayer's ghost after its last volley, a held body whose hold ends without a summon)
+   CLOSES like a death instead of vanishing in one frame (R-COMBAT-GHOST-CLOSE-01): the replay keeps the invisible ghost
+   one more beat with `ghostleave`. */
+.unit.ghostleave { animation: dyingcollapse calc(0.32s / var(--combat-speed, 1)) ease forwards; }
 /* A PLAIN ATTACKER (no Rise, no Deathrattle — e.g. a REBORN unit's true death) that died mid-lunge
    (`dying returning`): GSAP pulls it home (~0.34s), then it SOFT-FADES in its own slot (dyingfade, no bouncy
    pop), and the slot reflow is held so neighbours don't slide in until it's home. Unlike the Deathrattle
    variant above there is NO skull to read after landing, so the fade starts AS IT LANDS (0.36s) instead of
    waiting the DR skull's ~0.38s — that idle pause was ~260ms of dead air on every attacker trade. */
-.unit.dying.returning .card { width: var(--cw); animation: dyingfade var(--death-dur) ease calc(0.36s / var(--combat-speed, 1)) both; }
+.unit.dying.returning .card { animation: dyingfade var(--death-dur) ease calc(0.36s / var(--combat-speed, 1)) both; }
 .unit.dying.returning { animation-delay: calc(0.48s / var(--combat-speed, 1)); }
 @keyframes dyingfade {
   from { opacity: 1; }
@@ -6366,8 +6699,12 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 }
 /* The mirror image for a summon: the new unit grows its slot in, sliding its neighbours over to make
    room (the card itself pops in via scale so it never looks horizontally squashed). */
-.unit.summoned { animation: summonexpand 0.34s ease; }
-.unit.summoned .card { width: var(--cw); animation: summonpop 0.34s ease; }
+/* Speed-true like a death (`summoned` is a speed-timed anim, floatConfig.ts): a fixed 0.34s ran 3x slow against the
+   ramped beats, so the next swing started while the row was still opening. */
+.unit.summoned { animation: summonexpand calc(0.34s / var(--combat-speed, 1)) ease; }
+.unit.summoned .card { width: var(--unit-w, var(--cw)); animation: summonpop calc(0.34s / var(--combat-speed, 1)) ease; }
+/* …and a summon that takes over a dying body's HELD slot (`inslot`) does not open a new one: it pops in place. */
+.unit.summoned.inslot { animation: none; }
 /* VERSUS DUOS (R-DUOS-TAGTEAM-01): THE HAND-OFF. When a board falls, the teammate's board FLIES IN after it: each body
    drops into its slot, landing on a 70 ms stagger. One-shot, transform / opacity only (compositor), no fill so the lunge's inline transform still
    owns the unit afterwards.
@@ -6411,7 +6748,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 /* Grows to the unit's OWN width (`--unit-w`): under `.app.compactui` a unit is `--ccw` wide, and growing to `--cw` made
    every combat summon and Rise end about 24 px too wide, then snap back (hand-summon round 4 capture, 2026-11-30). */
 @keyframes summonexpand {
-  from { width: 0; margin-right: -22px; }
+  from { width: 0; margin-right: calc(-1 * var(--row-gap, 22px)); }
   to { width: var(--unit-w, var(--cw)); margin-right: 0; }
 }
 @keyframes summonpop {
@@ -6472,7 +6809,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
       1  `.unit` (idle)                   both boards' units (was auto), z2 dying (was 1), z8 attacking,
                                           z12 struck + lunging, z13 poisoned, z14 reborn, as before
      25  hand zone                        (70 while a held card is hovered, its own rule)
-     41  `.combatsummary`, `.etbwrap`     the combat HUD pills, and `.statusbar` while one of its popovers is up
+     41  `.sumgem`, `.etbwrap`          the combat HUD pills, and `.statusbar` while one of its popovers is up
      41  `.heropowerbtn.opp-power`        the foe's power icon (a <body> portal, so it wins its tie by tree order)
      42  `.combatopp`                     the foe portrait (100 while it strikes; the player's bar also 100)
     110  `.pixifx`                        the FX canvas: impacts, shields, the duel burst
@@ -10388,16 +10725,19 @@ body.dragging .row.hand .card.compact.showtext::after { pointer-events: none; }
   position: fixed;
   /* TOP-CENTRE of the board now (owner ask 2026-08-11) — base point is the stage's horizontal centre + top;
      `--frz-x/y` fine-tune from there. */
-  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--frz-x, 8px) * var(--scale));
+  left: calc(var(--bar-x) + 0.5 * var(--gw) + var(--frz-x, 18px) * var(--scale));
   top: calc(var(--bar-y) + var(--frz-y, 272px) * var(--scale));
   transform: translate(-50%, -50%) scale(calc(var(--frz-s, 1.33) * var(--piece-grow, 1.05)));
   /* Art box — the freeze_base.webp diamond (833×915 ≈ 0.9104 aspect). No skin: the art IS the button. */
   width: calc(96 * var(--u)); height: calc(105.4 * var(--u));
   background: none; border: none; padding: 0;
-  z-index: 41;
+  z-index: 39;   /* under the shop row (z 40), so the cards show over it (owner 2026-12-02) */
 }
 /* Layer stack — base art (z1) + the gem as its own overlay (z2) seated on the baked gem for effects. */
-.frzwrap .frz-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 1; }
+.frzwrap .frz-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 1;
+  /* The cast shadow the board art used to paint under its own diamond here, cloned out 2026-12-02 (owner: "we will
+     need a shadow under it"). STATIC: a drop-shadow on an image that never animates its filter (perf rule). */
+  filter: drop-shadow(0 calc(5 * var(--u)) calc(5 * var(--u)) rgba(46, 24, 6, 0.55)); }
 .frzwrap .frz-gembox {
   position: absolute; z-index: 2; pointer-events: none;
   left: calc(50% + var(--frz-gem-x, 0) * var(--u));
@@ -10751,7 +11091,7 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    dev panel, z600+) and the unit editor (.uned, z5000); above the in-game layers and overlays (≤ z400), below the card hover reveal (.cardref, z460). */
 .stbc { position: fixed; inset: 0; z-index: 440; overflow: hidden; background: #15101c;
   display: flex; flex-direction: column; align-items: center; font-family: var(--font-ui); color: #efe7db;
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75)); }
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81)); }
 .stbc .boardbg { z-index: 0; }
 .stbc-head { position: relative; z-index: 1; margin-top: calc(70 * var(--u)); display: flex; align-items: baseline; gap: calc(16 * var(--u));
   padding: calc(8 * var(--u)) calc(22 * var(--u)); border-radius: calc(12 * var(--u)); background: rgb(16 13 8 / 0.82); border: 1px solid #4a4136;
@@ -13193,7 +13533,7 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .replay-dragghost { position: fixed; inset: 0; z-index: 540; pointer-events: none; }
 .replay-dragghost .ghostmover { position: absolute; left: 0; top: 0; will-change: transform; }
 .replay-dragghost .ghostcardwrap { position: absolute; transform: translate(-50%, -58%);
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
   filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); }
 .replay-dragghost .ghostfist { position: absolute; left: 0; top: 0; width: 30px; height: 30px;
   transform: translate(-13px, -12px); /* the live cursor hotspot (13 12) lands on the path point */ }
@@ -14371,6 +14711,9 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
   box-shadow: 0 0 0.75em -0.12em var(--lk-glow, rgba(255, 74, 74, 0.5)), inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 74, 74, 0.38), inset 0 1px 0 2px rgba(255, 255, 255, 0.06);
 }
 .titlebadge.tb-look > span { position: relative; z-index: 1; }
+/* A gradient-painted title's text is transparent, so an inherited text-shadow (a leaderboard row's name shadow) shows
+   THROUGH the letters as a dark smear. The badge never inherits one (R-TITLE-NO-INHERITED-SHADOW-01). */
+.titlebadge .tb-text { text-shadow: none; }
 .titlebadge.tb-look .tb-text { background: var(--lk-text); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
 .titlebadge.tb-look .tb-seal { flex: none; display: inline-flex; font-size: 0.6em; line-height: 1; margin-left: 0.05em; color: #ff5a5a; text-shadow: 0 0 0.45em rgba(255, 50, 50, 0.85); }
@@ -15471,23 +15814,25 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .lp-tile.on .lp-tile-out { color: var(--ui-title); }
 .lp-tile .lp-chip-name { font-size: 14px; }
 .lp-tile .lp-chip-place { font-size: 13px; }
-/* Hover (or a tap: .tt-on) darkens the tile and prints "Relevant Strength X" over "Run Strength Y" over it, in place of a tip bubble
+/* Hover (or a tap: .tt-on) darkens the tile and prints "Mid Game Strength X" over "Final Board Strength Y" over it, in place of a tip bubble
    (R-LOBBY-TILE-STRENGTH-01). The overlay's paint is static; only its opacity moves. The KO sword stays on top. */
 .lp-tile-strength { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: inherit; pointer-events: none;
   background: rgba(4, 8, 16, 0.74); opacity: 0; transition: opacity 0.12s ease;
   font-family: var(--font-ui); font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: #f4eee2; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 /* Two stacked centred lines (2026-11-20), each nowrap and scaled to the tile (container-type: inline-size, so cqi is the
-   tile's own width) so the longer Relevant line never spills over a neighbour, even in the 2-column touch layout. */
+   tile's own width) so the longer Mid Game line never spills over a neighbour, even in the 2-column touch layout. */
 .lp-tile-strength { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.lp-tile-strength .lp-ts-rel { font-size: min(15px, 6.6cqi); }
-.lp-tile-strength .lp-ts-rel b { font-size: min(22px, 9.7cqi); }
+.lp-tile-strength .lp-ts-mid { font-size: min(15px, 6.6cqi); }
+.lp-tile-strength .lp-ts-mid b { font-size: min(22px, 9.7cqi); }
 .lp-tile-strength b { margin-left: 6px; font-weight: 900; font-size: 22px; color: var(--ui-title); }
-/* Two named numbers (2026-11-20): Relevant Strength is the headline, Run Strength the smaller second. */
-.lp-tile-strength .lp-ts-run { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
-.lp-tile-strength .lp-ts-run b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
+/* A run that ended before round 9 has no Mid Game Strength: the line is greyed out (owner 2026-12-01). */
+.lp-tile-strength .lp-ts-mid.none, .lp-tile-strength .lp-ts-mid.none b { color: rgba(244, 238, 226, 0.42); }
+/* Two named numbers (2026-11-20): Mid Game Strength is the headline, Final Board Strength the smaller second (Relevant and Run Strength until 2026-12-01). */
+.lp-tile-strength .lp-ts-final { font-size: min(12px, 5.3cqi); font-weight: 700; color: rgba(244, 238, 226, 0.8); }
+.lp-tile-strength .lp-ts-final b { font-size: min(16px, 7.2cqi); color: rgba(255, 214, 107, 0.85); }
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { opacity: 1; }
 .lp-tile .lp-ko { z-index: 2; }
-/* The hovered tile's board blurs under its Relevant and Run Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
+/* The hovered tile's board blurs under its Mid Game and Final Board Strength (owner 2026-11-06: "can you blur the content behind the strength numbers
    darkening background?"). The blur is set only while the overlay shows, so the eight resting tiles pay nothing for it. */
 .lp-tile:hover .lp-tile-strength, .lp-tile.tt-on .lp-tile-strength { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) { .gc-board-in { animation: none; } .lp-tile, .lp-tile:hover, .lp-tile:active { transform: none; transition: border-color 0.1s ease; } }

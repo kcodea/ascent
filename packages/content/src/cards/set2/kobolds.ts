@@ -291,16 +291,18 @@ export const SET2_KOBOLDS: CardDef[] = [
   {
     // Owner rework 2026-11-06: the Avenge pair is gone. Every friendly Kobold attack, its own included, takes a
     // PERMANENT Ruby. Gilded casts two.
+    // Owner balance plan 2026-12-02: back to an Avenge. Avenge (3): give your Rubies +2/+1 (Gilded +4/+2), the run-wide
+    // Ruby strength (`avengeRubyStatGain`, carried back to rubyBonus); 6/7 -> 3/8.
     id: 'k_portsmith',
     name: 'Portsmith', // was 'Gem Portsmith' (owner 2026-10-09); id unchanged
     tribe: 'kobold',
     tier: 5,
-    attack: 6,
-    health: 7,
+    attack: 3,
+    health: 8,
     keywords: ['DS'],
-    effects: [{ on: 'onAttack', do: 'onFriendlyAttackPlayRubies', params: { tribe: 'kobold', count: 1 } }],
-    text: '**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.',
-    goldenText: '**Ward.** When a **Kobold** attacks, cast **2** permanent **Rubies** on it.',
+    effects: [{ on: 'avenge', do: 'avengeRubyStatGain', params: { count: 3, attack: 2, health: 1 } }],
+    text: '**Ward.** **Avenge (3):** give your Rubies +2/+1.',
+    goldenText: '**Ward.** **Avenge (3):** give your Rubies +4/+2.',
   },
   {
     // Owner rework 2026-09-18: "When this takes damage" (was Start of Combat) — every landed hit plays PERMANENT
@@ -431,11 +433,13 @@ export const SET2_KOBOLDS_LATE: CardDef[] = [
     name: 'Candle Conduit',
     tribe: 'kobold',
     tier: 6,
-    attack: 7,
+    attack: 8, // planner balance 2026-12-01 (was 7/7)
     health: 7,
     keywords: [],
-    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast', params: { tribe: 'kobold' } }],
-    text: 'When you get a **Ruby**, cast a **Ruby** on another friendly **Kobold**.',
-    goldenText: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    // Planner balance 2026-12-01: TWO other Kobolds (was one); Gilded casts TWO Rubies on each (it used to reach two
+    // Kobolds with one Ruby each). `targets` = how many other Kobolds; Gilded doubles the Rubies per target.
+    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast', params: { tribe: 'kobold', targets: 2 } }],
+    text: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    goldenText: 'When you get a **Ruby**, cast **2** **Rubies** on **2** other friendly **Kobolds**.',
   },
 ];

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { CardDef, Tribe } from '@game/core';
 import { TRIBES } from '@game/core';
-import { CURSOR_STATES, TRIBES_WITH_CURSOR_ART, TRIBE_CURSOR_HOTSPOTS, applyTribeCursor, dominantTribe, tribeCursorPath } from './reactiveCursor';
+import { CURSOR_STATES, TRIBES_WITH_CURSOR_ART, TRIBE_CURSOR_HOTSPOTS, absoluteCursorBase, applyTribeCursor, dominantTribe, tribeCursorPath } from './reactiveCursor';
 
 // R-CURSOR-REACTIVE-01: the Reactive Cursor's tribe pick.
 const def = (id: string, tribe: Tribe, extra: Partial<CardDef> = {}): CardDef => ({ id, name: id, tribe, ...extra }) as CardDef;
@@ -92,10 +92,22 @@ describe('tribe cursor art', () => {
     ({ style: { setProperty: (k: string, v: string) => set.set(k, v), removeProperty: (k: string) => set.delete(k) } }) as unknown as HTMLElement;
   it('a tribe with art writes all three states with its image-set and hotspot', () => {
     const set = new Map<string, string>();
-    applyTribeCursor('dragon', fakeRoot(set), './');
+    applyTribeCursor('dragon', fakeRoot(set), './', 'app://ascent/index.html');
     const [x, y] = TRIBE_CURSOR_HOTSPOTS.dragon!;
-    const want = `image-set(url('./cursors/tribes/dragon.png') 1x, url('./cursors/tribes/dragon@2x.png') 2x) ${x} ${y}`;
+    const want = `image-set(url('app://ascent/cursors/tribes/dragon.png') 1x, url('app://ascent/cursors/tribes/dragon@2x.png') 2x) ${x} ${y}`;
     expect(Object.fromEntries(set)).toEqual(Object.fromEntries(CURSOR_STATES.map((s) => [`--cursor-${s}`, want])));
+  });
+  // R-CURSOR-URL-01: a relative url() read through var() resolves against the stylesheet (assets/), so the shipped
+  // build (base './') must write an absolute URL, resolved against the PAGE.
+  it('the image URL is absolute, resolved against the page, for every base the builds use', () => {
+    expect(absoluteCursorBase('./', 'app://ascent/index.html')).toBe('app://ascent/');
+    expect(absoluteCursorBase('./', 'https://html.itch.zone/html/123/index.html')).toBe('https://html.itch.zone/html/123/');
+    expect(absoluteCursorBase('/', 'http://localhost:5173/')).toBe('http://localhost:5173/');
+    const set = new Map<string, string>();
+    applyTribeCursor('beast', fakeRoot(set), './', 'https://html.itch.zone/html/123/index.html');
+    for (const v of set.values()) {
+      for (const [, url] of v.matchAll(/url\('([^']+)'\)/g)) expect(url, v).toMatch(/^https:\/\/html\.itch\.zone\/html\/123\/cursors\/tribes\//);
+    }
   });
   it('no tribe (or Neutral) puts the gauntlet back (the custom properties are removed)', () => {
     const set = new Map<string, string>([['--cursor-open', 'stale']]);

@@ -60,12 +60,12 @@ describe('the Rally gate — what counts as "a Rally to trigger"', () => {
 describe('Rune of Lasting Cadence — End of Turn fires every Rally', () => {
   const board = () => [bc('a', 'd2_cinderchef'), bc('b', 'stray')];
 
-  it('ARMED: the board Rally fires (Cinderchef gains its +1/+1)', () => {
+  it('ARMED: the board Rally fires (Cinderchef gains +1/+1, repeated once for the 1 Shop spell this turn)', () => {
     const s = run(board(), { runeLastingCadence: true });
     const before = statsOf(s, 'a');
     applyEndOfTurn(s);
     expect(before).toBe('1/3');
-    expect(statsOf(s, 'a'), 'Rally: gain +1/+1').toBe('2/4');
+    expect(statsOf(s, 'a'), 'Rally: gain +1/+1, repeat for each Shop spell (planner balance 2026-12-01)').toBe('3/5');
   });
 
   it('UNARMED: nothing fires', () => {

@@ -38,8 +38,8 @@ medal + division — see *Ranked ladder* below).
 - A non-player seat is a **snapshot** (a recorded player run), a **hybrid**, a **bot**, or — in the tutorial
   only — an **authored** seat. Player snapshots fill every seat the pool can cover; bots take what is left,
   so an empty pool degrades to a fully generated table rather than a smaller one. **Which** snapshot runs sit
-  at the table is a seeded uniform shuffle of the newest 250 eligible runs in the lobby's set (owner 2026-09-13;
-  the 250 window: R-POOL-ROLLING-01, below): every
+  at the table is a seeded uniform shuffle of the newest 500 eligible runs in the lobby's set (owner 2026-09-13;
+  the 500 window: R-POOL-ROLLING-01, below): every
   run is equally likely, the same lobby seed always seats the same table (restore / replay), and nothing
   weights the draw inside that window — no recency weighting, no win-rate weighting (that exists only on the pre-lobby pool pick). A RATED
   lobby draws only from the runs inside the player's **strength band** (below, R-LOBBY-09); inside the band the
@@ -65,18 +65,24 @@ medal + division — see *Ranked ladder* below).
   waves, the first at wave 1 or 2, never more than one wave missing in a row, and no board above a plausible
   shop tier for its wave (the all-in tavern-up curve + 2). Such a run is skipped. A generated seat's recording
   buys the first rune it can afford at each Runeforge, as a real player does.
-- **Only the newest 250 runs of a card set are seated** (owner 2026-11-15, R-POOL-ROLLING-01: *"its tough facing strong
-  boards that are now weakened due to balancing changes"*, *"lets do newest 250 runs"*). The game is rebalanced often and
+- **Only the newest 500 runs of a card set are seated** (owner 2026-11-15, R-POOL-ROLLING-01: *"its tough facing strong
+  boards that are now weakened due to balancing changes"*, *"lets do newest 250 runs"*; raised on 2026-12-01: *"i also
+  want to increase the pool to 500 snapshots now from 250"*). The game is rebalanced often and
   a recorded run keeps the boards it was built with, so a new lobby (rated, Practice against players, and the solo runs
-  that fill Ranked Duos seats) draws only from the 250 most recently started eligible runs of its set. Each new run
-  pushes the oldest one out; a set with fewer than 250 serves all of them. An older run is never deleted (Career,
+  that fill Ranked Duos seats) draws only from the 500 most recently started eligible runs of its set. Each new run
+  pushes the oldest one out; a set with fewer than 500 serves all of them. The window is per POOL (R-UNRANKED-05):
+  the Ranked pool of a set and each Location Trial's own pool keep their own newest 500, so trial runs never take a
+  Ranked place. An older run is never deleted (Career,
   match details and replays keep it, and a game already seated with it keeps its table); it is only no longer drawn
-  for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 250 runs. The recorded duo TEAMS of
-  Ranked Duos are a separate pool and are not windowed.
+  for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 500 runs. The recorded duo TEAMS of
+  Ranked Duos are a separate pool and are not windowed. The number is one function in the database
+  (`pool_live_limit()`); 500 is live once the owner applies `supabase/migrations/2026-12-09-pool-live-500.sql`, and the
+  pool is re-scored right after it (`npm run strength -- backfill`), because a board's stored score is never
+  recomputed and the runs that re-enter the window were scored under older balance.
 - **The pool is made of WHOLE RUNS, drawn at random** (owner 2026-09-29, R-LOBBY-08: "isnt it just replaying
   snapshots from the player's game?", "make sure this is firmly fixed and will be scalable and a non issue moving
   forward", "i want them random from all snapshots in the pool"). The client receives a uniform random sample of
-  the newest 250 eligible runs of its set (150 runs; every run in that window equally likely), each run with
+  the newest 500 eligible runs of its set (150 runs; every run in that window equally likely), each run with
   ALL of its boards, or not at all: the server picks runs (`pool_runs_sample`), a run that arrives incomplete is
   refused whole, and the local cache stores whole runs. A device keeps the runs it already downloaded and fetches
   only the drawn runs it lacks, by run and content revision; what it serves is byte-identical to the server's answer
@@ -126,19 +132,47 @@ medal + division — see *Ranked ladder* below).
     instead (#1928); the owner reverted it on 2026-10-06 (*"matchmaking algorithm -> backtrack to the weighted
     version"*) after a live-pool audit showed it barely tracked how strong a run's boards were in rounds 3-7. Numbers
     frozen in match history keep the value they were frozen with.
-  - **Relevant Strength and Run Strength** (owner 2026-11-20: *"lets call it Relevant Strength and Run Strength"*,
-    R-RESULTS-STRENGTH-WINDOW-01; `docs/superpowers/specs/2026-11-20-strength-while-you-faced-them-design.md`). A game's
-    recap shows TWO named numbers per seat. **Relevant Strength** (`MatchSeat.windowStrength`, 1-100) is how strong that
-    seat's board was across only the rounds YOU played it, the round-weighted mean of its per-round board percentiles
-    (`roundStrength`, frozen into the match record for your seat and for recorded opponents whose boards were scored; generated and bot seats carry no per-round numbers, so they show neither number, and usually no Run Strength either). It is the headline: shown first and
-    larger. **Run Strength** (`MatchSeat.strength`, the number this section called "Game strength" above) is the seat's
-    whole-run percentile among runs, shown second and smaller. Format: `Relevant Strength 90 · Run Strength 40`, on the
-    lobby tiles (hover), the scoreboard rows and the game page header. Clicking any seat shows its strip, "Relevant
-    Strength by round". A record built by the new code carries `strengthWindow: 1`; in it a seat with no Relevant Strength
-    shows none (Run Strength is never put in its place). An older record has no marker: it shows Run Strength alone, and
-    its own-seat strip keeps the old "Game strength by round" wording. The two are on different scales (an average of
-    board ranks sits nearer the middle; a run percentile spreads to the ends); the hover tips say what each one is.
-    Career and Recent Games list rows still read "Game strength" (the run number).
+  - **Mid Game Strength and Final Board Strength** (owner 2026-12-01, R-RESULTS-STRENGTH-MID-01,
+    R-RESULTS-STRENGTH-FINAL-01: *"each round is simulated against 100 random boards of the same round. so round 7
+    against 100 round 7 boards, and so on. the strength will simply be how many wins or ties they get for each of the
+    three rounds and averaged. so if it was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would
+    be an 80"*). A game's recap shows TWO named numbers per seat, and both are **counts of fights, not ranks**: nothing
+    is compared with the pool's other games, and 0 is a real score.
+    - **The round sets** (`packages/sim/src/lobby/strengthReference.rounds.v1.json`, version `set2-rounds-v1`): for
+      each of rounds 1 to 15, 100 boards drawn at random, seeded, from the real boards of that round in the **500 most
+      recent recorded games** (owner: *"sample from within the 500 most recent snapshots, the same body of boards
+      available to play against"*), one per game, with no weighting and no cap per player.
+      `npm run strength -- roundsets` draws them. **Random but fixed**, because the same board must score the same on
+      every device; draw them again (and bump the version) when the pool has moved on. A board fights each of its
+      round's 100 once, taking each side in turn, and its **round score** is the fights it **won or tied**
+      (`roundWinsOf`).
+    - **Mid Game Strength** (`MatchSeat.midStrength`, with its three round scores in `midRounds`): the plain average
+      of the seat's round scores on rounds **7, 8 and 9** (`midGameStrengthOf`), rounded half up. It describes the game
+      the seat played: your seat reads your own boards, and a recorded opponent reads the boards its recording fielded
+      on those rounds, whatever round you last saw it. **A run that did not reach round 9 has none** and shows the
+      number greyed out with no value (`MatchSeat.midShort`; owner: *"a run that does not reach round 9 should not get
+      a mid game strength. it should show as greyed out instead"*): never an average of one or two rounds, and a final
+      board repeated past a recording's end is never scored. Generated and bot seats have none. Shown first and
+      larger; hovering it shows the three round scores.
+    - **Final Board Strength** (`MatchSeat.finalStrength`, with `finalRound`): the round score of the board the recap
+      **shows** for that seat, in the round it was fielded (owner: *"Same round instead"*). **A game that went past
+      round 15** is scored by the board the seat fielded in **round 15**, against the round 15 set (owner: *"Can we do
+      whatever the baord was at 15? Against ither round fifteen"*; later rounds have too few boards to draw 100 from),
+      and the tip says so. Every seat that fielded a board from a snapshot gets one. Shown second and smaller; the tip
+      names the round. **It took Run Strength's place on the recap** (owner: *"Replace Run Strength"*): the recap shows
+      no Run Strength. Run Strength (`MatchSeat.strength`, still stored) keeps driving matchmaking and still shows on
+      the Career and Recent Games lists as "Game strength".
+    - Format: `Mid Game Strength 80 · Final Board Strength 63`, on the lobby tiles (hover), the scoreboard rows and
+      the game page header. A seat without one of the two shows the other alone. Clicking any seat shows its strip,
+      "Game strength by round" (board ranks, a different measure from the round scores).
+    - The fights run in the background (the sim worker): each of your boards as it is captured, the recorded
+      opponents' round 7 to 9 boards from the game's first End Turn, and every seat's final board when the game ends
+      (which board a seat shows is not known before). The run-end record waits at most 4 seconds for them, and a seat
+      still unfinished then has no number. Neither number is stored on the server and **matchmaking reads neither.**
+    - **Relevant Strength** (2026-11-20 to 2026-12-01, R-RESULTS-STRENGTH-WINDOW-01) was removed on 2026-12-01 (owner:
+      *"lets remove relevant strength for now"*): no screen shows it, no new record stores it, and an older record's
+      `windowStrength` / `strengthWindow` are dropped when it is read. A record from before 2026-12-01 shows neither
+      new number.
   - **Early and late ratings** (owner 2026-10-06, R-LOBBY-13: *"perhaps we have multiple ratings like the weighted
     system / and we lean into those different ratings depending on the rank / ... early is 1-9 / late is 10+"*). Each
     run also has an **EARLY** rating (the plain mean of its board percentiles in rounds **1-9**) and a **LATE** rating
@@ -146,7 +180,41 @@ medal + division — see *Ranked ladder* below).
     (`pool_runs.strength_early` / `strength_late`, averages in `strength_early_avg` / `strength_late_avg`). A run with
     no scored board at round 10+ has no LATE rating. These two are for **matchmaking only**: the "Game strength" players
     see stays the weighted number above.
-  - **Bands by medal** (every division of a medal shares it; owner 2026-10-06: *"for bronze we should have a near 100%
+  - **The medals match on Mid Game Strength and Final Board Strength** (owner 2026-12-01, R-LOBBY-23: *"And then we
+    will use these two scores to redo matchmaking ranks bronze through ascendant"*, then *"use this draft"*). Every
+    recorded game carries the two numbers the recap shows, as counts of fights out of 100 against 100 random boards of
+    the same round: its **Mid Game Strength** (the average of its round 7, 8 and 9 boards) and its **Final Board
+    Strength** (its last board, or its round 15 board when it went past round 15). Each medal caps both:
+
+    | Medal | Mid Game Strength at most | Final Board Strength at most |
+    |---|---|---|
+    | Bronze | 40 | 40 |
+    | Silver | 55 | 55 |
+    | Gold | 70 | 70 |
+    | Platinum | 80 | 85 |
+    | Diamond | 90 | 95 |
+    | Ascendant | no limit | no limit |
+
+    - A recorded game **with a Final Board Strength is seated by these two numbers alone**: at or under both caps it
+      can sit at that medal's table (exactly the cap is in), over either it never does. Nothing else about its
+      strength is read, so the older ratings below no longer decide it.
+    - There is **no floor**: every medal can meet the weakest games.
+    - A game that **ended before round 9** has no Mid Game Strength and is judged on its Final Board Strength alone.
+    - The caps are **hard**: they never widen, and seats the capped games cannot fill go to generated seats.
+    - A recorded game with **no Final Board Strength** (uploaded by a version from before the round scores, or not yet
+      re-scored) is judged by the **earlier limits** in the next bullet, exactly as before. So a client, hub or
+      database from before this change never leaves a game unjudged or empties a table.
+    - The limit of **two games at Run Strength 80-89 and two at 90+ per table** (R-LOBBY-17) is unchanged and still
+      reads Run Strength.
+    - The numbers are stored per board (`boards.round_wins` / `round_ref`, uploaded with the game) and per game
+      (`pool_runs.strength_mid` / `strength_final`, `pool_round_scores()`; `runRoundScoresOf` is the same rule in
+      TypeScript). **Not live until an owner applies** `supabase/migrations/2026-12-11-round-score-bands.sql` with its
+      backfill: `npm run strength -- fetch`, then `npm run strength -- roundscores`, which writes the one file to
+      apply and prints what each medal can seat. Apply it before the client ships (its uploads name the new columns).
+      A stored round score is not recomputed on its own: after a balance change or new round sets, run
+      `roundscores` again and apply its top-up file.
+  - **The earlier limits by medal** (since R-LOBBY-23 these judge only a recorded game that has no Final Board
+    Strength; every division of a medal shares them; owner 2026-10-06: *"for bronze we should have a near 100%
     focus on making sure that the early board strength stat is 0-20 or w/e / then silver is like 10-30 with an 80%
     weight / etc / then gold is 10-50 with 60% weight"*, then *"Blend, then band"* and *"Open from Platinum"*). A
     run's **score** for a medal is **weight x EARLY + (1 - weight) x LATE** (EARLY alone when it has no LATE), and the
@@ -255,8 +323,12 @@ medal + division — see *Ranked ladder* below).
 - **Armor absorbs damage before Resolve**. Every seat starts on `startingResolve: 30`; a seat that plays a hero
   (recorded, generated, bot, the player) starts on THAT hero's own Armor, the same as a live player of the hero
   (owner 2026-10-17: *"use the hero's own armor instead of 15"*, R-LOBBY-SEAT-ARMOR-01). Seats that play no hero
-  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15`. A seat whose total
+  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
+  on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
+- **Ties go UP** (owner 2026-12-02, R-LOBBY-TIE-UP-01, every mode): seats knocked out in the same round share the BEST
+  place their tie covers, the place right below everyone still in. Two out with six still in are both 7th and nobody is
+  8th; two out from five are both 4th (top 4). Before 2026-12-02 a tie took the worst place it covered.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
 - **The fight ledger** (owner 2026-09-22): at the end of every real lobby (never practice, the tutorial or a
@@ -285,6 +357,51 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 
 ---
 
+## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..05)
+
+The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
+moves rank, MMR or Rating.
+
+> **OFF FOR NOW** (owner 2026-12-02: "let's actually leave unranked out for now - just grey it out", then "it's ok to
+> build up unranked correctly, but don't turn it on yet"). `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is
+> false: the tab is on the bar but locked and greyed out ("Unranked is coming soon."), START is off, and no door starts an
+> Unranked game. Everything below is built and tested; flipping that one constant opens it (and the Aether Cup tip then
+> says Ranked and Unranked). Ranked only ever seats Ranked runs either way (R-UNRANKED-05).
+
+- **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
+  trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one
+  (`currentTrial`), and its START opens a three-hero pick at that location through the gate, as Practice does. The trial,
+  its set and its rift are **pinned on the run** (`RunState.queue = 'unranked'`, `trialId`, `setId`, `rift`), so turning a
+  trial off never changes a game in progress or a replay.
+- **The first trial: Summit Trial**, The Outskirts (`set2`) under the **Summit** rift: the shop goes up to Tier 7 and every
+  hero starts with +10 Armor. Summit is the only rift that opens Tier 7.
+- **Every seat gets the rift's Armor** (R-UNRANKED-03): the opponents start with their hero's Armor + 10, exactly as the
+  player does (`LobbyRules.seatBonusArmor`, read in `seatStartingArmor`).
+- **Never rated** (R-UNRANKED-01): the lobby is stamped `unrated: 'unranked'`, so every unrated gate applies (no rank
+  request, no abandon penalty, no rank pin at start, no Ranked XP or Ranked achievements). The end screen reads
+  "Unrated · Unranked". A ranked entry still owed is untouched: an Unranked pick is never the ranked hero select.
+- **Matchmaking** (R-UNRANKED-02): the same seat filling as Ranked (the player's medal band and its widening, two seats
+  per player, the strength tier limits, unique heroes, generated seats last). Runs recorded in the SAME trial are tried
+  first, then Ranked runs fill what is left; a run of another trial (or an Unranked run with no trial) is never seated
+  (`seatQueuePriority`, keeping the seeded shuffle's order inside each group). The trial's runs come from its OWN pool,
+  fetched when the trial's hero picker opens (`ensureTrialPool`, one attempt of at most 8 s, awaited under the launch
+  curtain); a thin trial pool falls back to the Ranked pool on hand, then generated seats. Trial runs carry no percentile
+  strength, so a medal band judges them by Mid Game and Final Board Strength (R-LOBBY-23).
+- **Ranked never seats an Unranked run; every trial has its own pool** (R-UNRANKED-05, owner 2026-12-02: "ranked should
+  never seat unranked/trial boards ONLY ranked"). Every Ranked table, Practice game and Ranked Duos solo seat drops runs
+  recorded in Unranked (client side, deterministic). On the server each trial is its own pool LANE (`pool_runs.pool_id` =
+  `unranked:<trialId>`, Ranked and older runs `main`) with its own rolling window of 500 (R-POOL-ROLLING-01); a draw that
+  names no lane (`p_pool`) draws the Ranked lane, so no client asks for or downloads a trial run for Ranked. Strength
+  percentiles (run and board) are ranked among Ranked runs only. `supabase/migrations/2026-12-13-unranked-own-pool.sql`
+  (after `2026-12-11-round-score-bands.sql`; hub first).
+- **The queue is recorded** (R-UNRANKED-04) under the name `queue` ('ranked' | 'unranked') on every board of a lobby game
+  (the Unranked board's snapshot also carries `queue` + `trialId`), the Career row and the telemetry row. An Unranked game's
+  telemetry `source` is `unranked`, never `ladder`, so the Balance Report never reads a trial as the real game. Both queues
+  feed the weekly Aether Cup. Columns: `supabase/migrations/2026-12-12-unranked-queue.sql`.
+- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result).
+
+---
+
 ## Practice: God Mode and Sandbox Mode (owner design 2026-10-08)
 
 The Practice screen offers two modes side by side in two equal halves, **Sandbox Mode** on the left and **God
@@ -300,7 +417,8 @@ Ranks** by default. Set to a medal, the game's recorded seats are drawn **exactl
 them**: that medal's own band (R-LOBBY-13), its overall cap (R-LOBBY-15), the same widening and the same 4-seats-per-
 player cap. The numbers are read from the ranked band table, never copied, so a retune of ranked retunes Practice.
 **All Ranks** has no band: every recorded run is a candidate. **Platinum** carries its ranked overall cap of 80
-(R-LOBBY-22). The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
+(R-LOBBY-22). Since R-LOBBY-23 each medal's Mid Game and Final Board caps come with it too: a Practice game set to
+Bronze seats a recorded game with a Final Board Strength only when both numbers are 40 or under. The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
 ignores it.
 
 - The opponent pool is sampled per band, so a Practice launch fetches the picked rank's sample: it starts when the
@@ -593,8 +711,8 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   player's result: a live ranked game (Live Games) or a Versus match (1v1 or Group). Once per game per spectator. It
   counts only when the server's own watch record (beats from the open watch screen) shows the spectator watching at
   the end and for at least half the game (5 minutes is always enough); time counts on one game at a time, so two watch
-  screens at once earn nothing. Never for your own game or a match you played a seat in. No Aether, no achievements,
-  no rank.
+  screens at once earn nothing. Never for your own game or a match you played a seat in. No achievements, no rank.
+  A watched live ranked game also pays Aether (see "Earning" under Aether below); a watched Versus match pays none.
 - **Comeback.** A loss adds to a streak, a draw neither adds nor clears it, a win after 4+ consecutive losses
   earns the bonus. Once per run.
 - **Curve.** 250 XP per level from Level 1 to 11, 400 per level to Level 26, 500 per level after, uncapped.
@@ -1061,6 +1179,10 @@ flipped, see "Before the Pack Shop" at the end of this section.
     1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
   - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
+  - **Watching (owner 2026-12-01, R-PROG-SPECTATE-AETHER-01):** watching a **live Ranked game** to its end pays **100**,
+    **+100** when the player you watched finishes **1st**. Same conditions as the watch XP (there at the end, at least
+    half the game or 5 minutes, never your own game), once per game. Watching a Versus match (1v1, Group or Duos) pays
+    no Aether. No daily cap.
   - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
     pay nothing.
 - **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
@@ -1086,10 +1208,12 @@ flipped, see "Before the Pack Shop" at the end of this section.
   you see is the price you pay: if it changed since your screen loaded, the purchase is refused, uncharged, and you see
   the new price. A double-click or a retry is charged once, and a pack opens once (R-PROG-PACK-11).
 - **What is inside (R-PROG-PACK-02).** The server rolls all five cards when you open the pack. Each card first rolls a
-  rarity at the **Standard odds** (Common 45 / Rare 32 / Epic 15 / Legendary 6 / Ancient 2) over the whole catalog;
-  card 5 of a Category or style pack rolls its rarity at the Standard odds too. Card 5 of a Rarity pack keeps only the
-  pack's rarity and above, scaled to total 100% (a Rare pack's card 5: Rare 58.2, Epic 27.3, Legendary 10.9,
-  Ancient 3.6). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
+  rarity at the **Standard odds** (Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5, R-PROG-PACK-16; odds go
+  to a tenth of a percent) over the whole catalog; card 5 of a Category or style pack rolls its rarity at the Standard
+  odds too. Card 5 of a Rarity pack rolls the pack's **own card-5 odds** where it has them (R-PROG-PACK-27): the Epic
+  pack **Epic 85 / Legendary 12 / Ancient 3**, the Legendary pack **Legendary 93 / Ancient 7**. A Rarity pack without
+  its own keeps only its rarity and above of the Standard odds, scaled to total 100% (a Rare pack's card 5: Rare 77.8,
+  Epic 16.7, Legendary 4.4, Ancient 1.1). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
   skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
   inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
   rarity. No pack ever gives a Secret item.
@@ -1138,6 +1262,36 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 `supabase/migrations/2026-12-01-packs.sql` (`pack_config`, `buy_pack`, `open_pack`, `claim_pack_reward`, `pack_rollout`),
 `packages/progression/src/packEconomy.ts`, `packages/progression/src/packRoll.ts`, `packages/progression/src/packShop.ts`,
 `packages/ui/src/progression/packShop/`.
+
+### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-07)
+
+- **The launch (R-CUP-07).** The Cup opens **Thursday 2026-12-03 at 10:00 Eastern**. Nothing counts before then. The
+  first week runs Thursday 10:00 to Monday 23:59 (a short week); every week after is the regular Tuesday to Monday.
+- **What counts (R-CUP-01).** Every **Ranked and Unranked lobby game**, Solo and Duos. Versus, Gauntlet, Learn and
+  Practice never count. A lobby **1st is 3 points**, **2nd to 4th is 1**, **5th to 8th is 0** (a 1st is 3, not 3 + 1).
+  A Duos game scores the placement each player receives from the lobby (the team's 1st to 4th): 1st 3, 2nd to 4th 1.
+  The server files each game from the placement it already accepted (the ranked result row, the Ranked Duos result row,
+  or the Unranked queue's accepted placement); a client never sends points, and a game counts once.
+- **The week (R-CUP-02).** **Tuesday 10:00 to Monday 23:59, Eastern** (America/New_York, the zone the pack shop
+  refreshes on; daylight saving included). A game counts for the week that is live **when the server settles it**.
+  Between Monday's close and Tuesday 10:00 there is no live Cup, and a game settled then counts for no week.
+- **Standings (R-CUP-03).** One game qualifies you, even at 0 points. Ranked by points; **ties share the higher rank**
+  (1, 2, 2, 4), nothing else breaks a tie.
+- **Prizes (R-CUP-04).** Everyone who played wins, by percentile band: **top 1%, top 10%, top 25%, top 50%, everyone**.
+  A band holds the ranks up to ceil(players x percent / 100), at least 1. Placeholder prizes: **1,000 / 500 / 250 / 150 /
+  50 Aether**, all in one server config row (`aether_cup_config`). Paid **automatically** when the week closes, through
+  the Aether ledger (reason `aether_cup`): an hourly server job pays every closed, unpaid week, and every standings read
+  does the same as a fallback. A week never pays twice.
+- **Where you see it (R-CUP-05, R-CUP-06).** The Play page's **Ranked** tab shows the Cup strip under the mode tabs:
+  one quiet line: the name, your rank with your band and prize, the time left, a Standings link. The **Leaderboard** has two sections:
+  **Ranked** (Solo and Duos) and **Aether Cup**: a banner (dates, time left, your points, rank and band; the scoring rule
+  behind one info mark) over one full-width standings list in the Recent Games row style: each player's chosen portrait
+  fades across the row, the name is large with their title under it, and a thin side bracket spans each prize band with
+  its name and prize on the band's first row.
+
+Source: `supabase/migrations/2026-12-12-aether-cup.sql` (the config, `aether_cup_record`, the triggers, `aether_cup_settle`,
+`aether_cup_standings`), `supabase/migrations/2026-12-12-aether-cup-cron.sql`, `packages/progression/src/aetherCup.ts`,
+`packages/ui/src/aetherCup/`.
 
 Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per level),
 `packages/progression/src/cosmetics.ts` (catalog, weights, the roll), `packages/sim/src/runDerive.ts`
@@ -1244,7 +1398,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   versus so the experience is the same"; R-VERSUS-HEALTH-01). Each player starts on their hero's own Health and Armor
   (Summit adds +10 Armor, R-VERSUS-SUMMIT-01). The loser of a fight takes the lobby's damage: the winner's tavern tier plus
   each surviving minion's tier, read off the one authoritative fight, capped by the lobby's round cap (5 on rounds 1-3, 10
-  on 4-7, 15 on 8-11, 20 on 12-14, none from 15; the Max dmg beside the Round plate). Armor absorbs first. A draw costs
+  on 4-7, 15 on 8-11, none from round 12 in every Versus mode since 2026-12-01, R-LOSS-CAP-LIFT-01; the Max dmg beside the
+  Round plate). Armor absorbs first. A draw costs
   nobody. 0 Health loses the match. Your Health box drops when the fight settles, the opponent's when you leave the fight.
   The server owns the numbers (each seat's pools after every round); a locked turn reports the run's pools so Mend's "Set
   your Armor to 5" counts (never more Armor than a card sets, never Health). That raise reaches the server's stored pool the
@@ -1377,7 +1532,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Health and Armor** (R-VERSUS-HEALTH-01), as in 1v1: each player on their hero's own pools, the loser of a fight takes
   the lobby's capped damage, Armor first, a draw costs nobody. A Copy never takes damage (damage to a Copy never hurts the
   copied player), but a Copy's win damages the facing player. Players at 0 Health after a round are out together and
-  share the lower placement (the lobby's rule: two out at once from four are both 4th). The last one standing is 1st and
+  share the best place their tie covers (the lobby's rule, R-LOBBY-TIE-UP-01: two out at once from four are both 3rd). The last one standing is 1st and
   the room goes back to Open.
 - **Leaving and conceding** puts that player out at once, placed below everyone still in; the match goes on while two
   or more remain. A player who goes out during a round still fights that round as a **ghost** of their last locked
@@ -1699,7 +1854,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   hero and the team's medal. Watch joins the party's stands and watches the two live teammates.
 
 - **The mode.** A ranked lobby for two players playing live together: 4 teams of 2. Your team is the two of you; the
-  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap,
+  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap
+  lifted once 2 or fewer teams are alive, R-LOSS-CAP-LIFT-01,
   placement), with tag-team fights as in Versus Duos (the fly-in included, R-DUOS-FLYIN-01) and passing as in Versus Duos (1 Gold, hand only, a full hand
   waits for room: R-DUOS-PASS-WAITS-01). Attack-first cards are allowed. Duo runs never feed the solo pool.
 - **Team pool.** 30 Health plus both heroes' Armor; Armor absorbs first. A team at 0 is out together; placement is 1st
@@ -1734,7 +1890,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Rounds** follow the lobby: the teams still in are paired (no repeat within 3 rounds unless nothing else is left; at
   three teams the bye fights the most recently fallen team's boards from the round it fell), each pairing is one
   tag-team fight, the loser's pool takes the lobby damage (capped by the lobby round cap, Armor first), teams out in
-  the same round share the lower place, and round 60 places the rest by Health + Armor.
+  the same round share the best place their tie covers (R-LOBBY-TIE-UP-01), and round 60 places the rest by Health + Armor.
 - **Watching** (owner 2026-10-26: "no you dont watch other opponents in the lobby mode either, same experience as single
   player lobby. a spectator in this mode only watches the 2 live players, not the snapshot boards"). Players see what a
   solo lobby shows: their own fight, other pairings only as results on the rail. A spectator can watch only the two
@@ -1949,6 +2105,12 @@ Ranked Duos party).
   it was 20 through round 15 before). The lobby applies the same cap (`roundLossCap`, which falls back to
   `lossDamageCap` when a mode sets no table of its own) — so a lobby that runs long is uncapped for every
   round from 15 on, not just a "finale". The lobby rail prints the cap above its top edge, next to the round.
+- **The cap lifts early, per mode** (owner 2026-12-01, R-LOSS-CAP-LIFT-01: *"uncap damage in top 4 now. for duos, it is
+  uncapped at top 2 teams. for versus modes, uncap at round 12 for now."*). On top of the table above, a round is uncapped:
+  in a **solo lobby** (ranked, unrated, Practice, tutorial tables) once **4 or fewer seats are alive** going into it (the
+  top 4); in **Ranked Duos** once **2 or fewer teams** are alive; in the **Versus modes** (1v1, group, Versus Duos) from
+  **round 12**. The Gauntlet keeps its own table. One function decides it for the sim, the Versus resolvers and the HUD
+  (`packages/sim/src/lossCap.ts`: `CAP_LIFT`, `capLifted`, read through `roundLossCap` / `versusRoundCap`).
 - **The lobby rail, docked** (owner 2026-10-31, R-RAIL-DOCKED-01): in a lobby game the rail is a stack of slices against the
   board's right side. A round slice tied into the Refresh button shows the round and the max damage; below it, one slice
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn
@@ -3512,6 +3674,15 @@ while in hand."*) grows on every Shop spell cast by any source (your hand, a run
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a
 hand buff (R-HAND-02), shown live during the replay. Only your own casts count.
+
+### Spellstone counts only the Rubies you cast from hand (owner ruling 2026-12-01, R-SPELLSTONE-01)
+
+**Spellstone** (*"Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."*) makes
+a Ruby a Shop spell only when you cast it from your hand. Here "you cast" is the player: a Ruby one of your minions or
+runes casts (Blazer's Rally, Mountainbond's payout, Assembler's End of Turn, Attacking Gems) never counts as a Shop
+spell, in the Shop, at End of Turn or in combat. Nothing is cast from hand in combat, so no combat Ruby is a Shop
+spell. A hand-cast Ruby that repeats counts once per cast. The second sentence covers every Ruby, whoever casts it.
+Other cards keep the any-caster meaning of "you cast" (Goldilox above, Rosey).
 
 ### Embers doubles the final Health of a refresh (owner report 2026-10-18, R-EMBERS-LATE-01)
 

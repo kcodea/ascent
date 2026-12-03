@@ -86,6 +86,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-LOBBY-TIE-UP-01',
+    title: 'Knocked out together = the BEST place the tie covers (tie-up), in every mode',
+    statement:
+      'Seats (or teams) knocked out in the same round share a placement, and it is the BEST place their tie covers: the '
+      + 'place right below everyone still in. Two out at once with six still in are both 7th and nobody is 8th; three out '
+      + 'with five in are all 6th; two out from five are both 4th (top 4); two out from three are both 2nd. A lone knockout '
+      + 'is unchanged. The wipeout guard still runs first, so a round never leaves nobody standing and 1st is never shared '
+      + 'by a knockout. One rule everywhere: the solo lobby (Ranked, Unranked, Practice), Ranked Duos (by team) and the Versus '
+      + 'group room. Before 2026-12-02 a tie took the WORST place it covered (tie-down).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties)', quote: 'we need to fix ties - they currently tie-down and we want it to tie-up' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties, scope)', quote: 'yes they should. this rule changes everywhere.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/placement.ts tiedKnockoutPlacement; lobby.ts resolveRound; runLobby.ts closeRunLobbyRound; versus/rankedDuosRound.ts; workers/versus/src/core/groupMatch.ts (commit round)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/ties-share-upper). The Versus group room and Ranked Duos take it on the next Versus worker / versus-resolve deploy.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/lobby/placement.test.ts', 'packages/sim/src/versus/rankedDuosRound.test.ts', 'workers/versus/test/groupCore.test.ts'],
+      lastVerifiedAt: '2026-12-02',
+    },
+  },
+  {
     id: 'R-RANK-03',
     title: 'Ranked: the division numerals ascend with the climb',
     statement:
@@ -754,8 +778,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       "Every lobby seat starts on the lobby's Resolve (30). Its ARMOR is its hero's own starting Armor, the same number "
       + "a live player of that hero starts with: a recorded player run, a generated (hybrid) seat and a live bot all "
-      + "start on their hero's `armor` (a recorded Brackus on 11, a recorded Disco Dan on 14), and the player seat is "
-      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15: Practice bots, tutorial and Gauntlet "
+      + "start on their hero's `armor` (a recorded Brackus on 18, a recorded Disco Dan on 24), and the player seat is "
+      + "its own run. A seat that plays NO hero keeps the flat `startingArmor` 15 (unchanged by the +10 hero Armor of 2026-12-01, R-HERO-ARMOR-10-01): Practice bots, tutorial and Gauntlet "
       + "rivals (their hero is a portrait only). A lobby created before this ruling keeps the Armor its seats were dealt, "
       + "and a caller that pins `startingArmor` (tests, tools, Versus) gets that flat value on every seat. The rest of the "
       + "stale-final-board ruling stands: past its last recorded wave a seat keeps serving its final board verbatim. The "
@@ -4395,7 +4419,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'round 15 on there is no cap and a loss deals its full damage (it was 20 through round 15, uncapped from 16, '
       + 'before 2026-10-02). Every reader asks the same table through roundLossCap: the fight, the lobby settle, the '
       + 'odds probe and the HUD. The rail prints the cap above its top edge next to the round ("No cap" when uncapped), '
-      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01).',
+      + 'and hovering it explains it with the live number. The Gauntlet keeps its own table (R-GAUNTLET-01). Since '
+      + '2026-12-01 each mode also LIFTS the cap early on top of this table (R-LOSS-CAP-LIFT-01): a solo lobby at 4 or fewer '
+      + 'seats alive, Ranked Duos at 2 or fewer teams, the Versus modes from round 12.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5068,7 +5094,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with EARLY 10 and LATE 90 scores 10 in Bronze (in band), 26 in Silver (in band) and 42 in Gold (in band); a run with EARLY 30 that ended in round 8 scores 30 everywhere (out of Bronze, in Silver and Gold). Live-pool audit 2026-10-06 (181 eligible runs, npm run strength -- measure): every band fills without widening (Bronze 38 runs / 20 seats under the cap, Silver 33 / 17, Gold 76 / 21), and the mean EARLY rating of the runs Bronze draws from drops from ~24 (weighted 0-30) to ~11.',
     currentBehaviour:
-      'Built 2026-10-06 in code: the client sends each medal\'s band with its early weight and seat selection filters the '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Built 2026-10-06 in code: the client sends each medal\'s band with its early weight and seat selection filters the '
       + 'blended score. The pool\'s EARLY / LATE ratings exist only once the owner runs '
       + 'supabase/migrations/2026-10-06-early-late-strength.sql (it adds the columns, extends pool_strength_refresh and '
       + 'pool_runs_sample, and recomputes every run). Until then the RPC rejects the early weight, the client drops it '
@@ -5550,7 +5577,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with EARLY rating 5 (deep inside Bronze\'s 0-20 band) and Game strength 41 is never in a Bronze lobby; the same run at Game strength 40 can be. Live pool 2026-10-09 (npm run strength -- measure, 212 eligible runs): Bronze 44 -> 38 runs (20 seats under the 4-per-player cap), Silver 39 -> 38 (17), Gold 97 -> 95 (21); no band needs to widen.',
     currentBehaviour:
-      'Conforms in code from 2026-10-09: seat selection applies the cap at every widening step, and the client sends it to '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-10-09: seat selection applies the cap at every widening step, and the client sends it to '
       + 'the pool sample as p_strength_cap. The server filters it only once the owner runs '
       + 'supabase/migrations/2026-10-09-strength-overall-caps.sql; until then the RPC rejects p_strength_cap, the client '
       + 'drops it for the session and asks for the same band without it, and seat selection still refuses every delivered '
@@ -6135,7 +6163,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'surviving minions, read off the one authoritative fight, capped by the lobby\x27s round cap (5 on rounds 1-3, 10 on 4-7, 15 on '
       + '8-11, 20 on 12-14, none from 15). Armor absorbs it before Health. A draw costs nobody. A player at 0 Health is knocked out: '
       + 'in a 1v1 the match ends; in a group they go to the stands as before. In a group a Copy and a ghost never take damage, but '
-      + 'their win damages the facing player; players knocked out together share the lower placement, and if every player still in '
+      + 'their win damages the facing player; players knocked out together share the best place their tie covers (R-LOBBY-TIE-UP-01), and if every player still in '
       + 'would go out in one round, the one who entered it with the most Health + Armor (then by seat) survives. The game shows it '
       + 'all exactly as the lobby does: the Health box under your hero, the rail rows (Health and Armor), the opponent block\x27s '
       + 'Health box and the round\x27s Max dmg beside its Round plate, the damage formation and Fight Recap, the spectator plates, '
@@ -6871,6 +6899,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Fixed on 2026-10-16.',
     example: 'The player presses Inspect the board on an Epic Runeforge: the spectator sees the forge fold down to the Return to the Runeforge bar, and come back when the player returns.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateOverlay.test.tsx'], lastVerifiedAt: '2026-10-16' },
+  },
+  {
+    id: 'R-SPECTATE-ANCIENT-01',
+    title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
+    statement:
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
+      + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
+      + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
+      + 'The safety net of the choice (shown if the awakening never reaches its reveal) is armed per offer, so the fresh copy of the run a watch screen gets on every keyframe no longer restarts it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02 (spectate bug report)', quote: 'hopping into spectate during an ancient selection got caught here until the player picked an ancient' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientGate.tsx (the OPEN effect, `awakeningEntry` in ancientsFx.ts, the unmount cleanup); AncientOffer.tsx (the safety net)' },
+    ],
+    currentBehaviour: 'Fixed on 2026-12-02. Before, a gate that started in its first effect pass (the ring already settled this session, so any second awakening seen on the page) lost its timers to the StrictMode re-mount and kept the offer marked as handled: the watch screen sat in the omen, Shop row hidden and no choice, until the pick.',
+    example: 'A spectator opens a game while the player is on the Ancient choice: within a moment they see the same three Ancients the player is choosing from.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/spectateAncientPick.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCIENT-PEEK-01',
@@ -8232,7 +8279,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Aether is a currency an account earns by playing; it is never sold for real money. Apart from the one-time launch gifts '
       + '(1,000 Aether for every account when Aether launched, R-PROG-AETHER-05, and 3,000 Aether for every account that exists '
-      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more. Aether is spent '
+      + 'when packs launch, R-PROG-PACK-09), an account starts with 0 and playing is the only way to earn more, apart from '
+      + 'watching a live ranked game to its end (R-PROG-SPECTATE-AETHER-01). Aether is spent '
       + 'in the Shop: with packs on, in the Pack Shop (R-PROG-PACK-01); before that, in the Chest Shop. '
       + 'A placed, accepted Ranked game pays 250 Aether win or lose, plus a bonus by final place: 1st 700, 2nd 400, 3rd 225, '
       + '4th 175, 5th 125, 6th 75, 7th 50, 8th 0. A game with no valid placement pays 0. A completed Versus match pays 125, plus '
@@ -9090,7 +9138,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'seats and when each went out), so every client and the server agree before a round is fought. One server call resolves '
       + 'every fight of the round, one simulation per fight. The loser of a fight takes the lobby damage (R-VERSUS-HEALTH-01; 7 hearts '
       + 'until 2026-10-26), a draw costs nobody, a copy never takes damage (damage to a copy never hurts the copied player) but its win '
-      + 'damages the facing player. Players at 0 Health after a round are out together and share the lower placement (the lobby\x27s rule for simultaneous knockouts); '
+      + 'damages the facing player. Players at 0 Health after a round are out together and share the best place their tie covers (the lobby\x27s rule for simultaneous knockouts, R-LOBBY-TIE-UP-01; the lower place until 2026-12-02); '
       + 'the last one standing is 1st. Unrated: no rank, rating, MMR or medal.',
     domain: 'foundation',
     status: 'approved',
@@ -9209,8 +9257,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(two watch screens at once accrue nothing). The settlement (mode spectate, run id watch:<lobby|versus|group>:<game>) '
       + 'needs: the game over (a live game: a beat saw its end AND the player\'s rank row exists, retried for 2 hours; Versus: '
       + 'the match row complete with a round fought), the spectator present at the end (a beat within 45 s of it), at least '
-      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No Aether, '
-      + 'no achievements, no rank, no daily cap.',
+      + 'half the game watched (5 minutes always enough), never their own game or a match they held a seat in. No '
+      + 'achievements, no rank, no daily cap. Aether is its own rule: a watched live ranked game pays some '
+      + '(R-PROG-SPECTATE-AETHER-01), a watched Versus match none.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -10202,7 +10251,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANKED-DUOS-ROUND-01',
     title: 'Ranked Duos rounds follow the lobby: team pairing, ghost byes, one tag-team fight per pairing, lobby damage to the team pool, round-exact recorded boards',
     statement:
-      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the lower place; the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
+      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the best place their tie covers (R-LOBBY-TIE-UP-01); the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -10668,9 +10717,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms, FIXED 2026-10-27. The spell .cglow and .cframe-tint had kept the box of an older spell frame (1.387 wide, '
       + '1122/1346) after the arch frame (1.239, 705/862) replaced it, so the glow rim was stretched ~12% wider than the '
-      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR.',
+      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR. Since '
+      + '2026-12-02 (feat/card-frames-tier-shields) the box is the new silver arch, from its measured --sfW / --sfL / --sfT / --sfAspect, '
+      + 'read by the frame, the glow, the tint and the inner shadow alike; the Set 4 Whisper arch sets the old numbers.',
     example: 'Hovering a Vault spell in the Shop draws a thin white rim just outside its arch frame, the same snug fit a hovered minion gets.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-SKINS-20',
@@ -11748,23 +11799,28 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-FREEZE-TAUNT-01',
-    title: 'Frozen Taunt minions get the same ice as every other minion, seated on their shield frame',
+    title: 'Frozen Taunt minions get exactly the same ice as every other minion',
     statement:
-      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, sized '
-      + 'and placed on its shield frame the way a regular minion gets it on its oval frame. A frame shape never leaves '
-      + 'a frozen card with a smaller or misplaced ice ring.',
+      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, at the '
+      + 'same size and place on the card as on an oval minion. A frame shape never leaves a frozen card with a smaller, '
+      + 'larger or misplaced ice ring.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
     currentBehaviour:
       'Conforms, FIXED 2026-10-28. The shop ice (PR #2340) only had frame-fitted seats for .stdframe minions and '
       + '.spellframe spells; Taunt minions are neither, so their ice fell back to the bare card box. They now sit on the '
-      + 'shield box (1.527 wide, 1086/1448) with the shared Minion ice dials.',
+      + 'shield box with the shared Minion ice dials. Since 2026-12-01 that box is the BUILT heater shield '
+      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it, which made it much larger than a '
+      + 'minion\x27s because that box is the whole image canvas. Since 2026-12-02 the Taunt ice is the oval minion\x27s ice box '
+      + 'and fit dials, so it is identical in size and place (the drawn shield is the oval\x27s width once the gems shrank).',
     example: 'Freezing a Shop that offers a Taunt minion wraps its shield frame in the same jagged ice ring, at the same relative size, as the oval minion beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-10-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-VERSUS-CF-OFFLINE-LOCK-01',
@@ -15053,13 +15109,120 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ph/CollectionPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
   },
   {
+    id: 'R-PH-MODE-BAR-01',
+    title: 'The Play mode bar is Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives in Learn',
+    statement:
+      'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
+      + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
+      + 'limited-time modes and Location Trials and never moves your rating; its Start launches the current Location Trial (R-UNRANKED-01). '
+      + 'Ranked shows no description line under the tabs (the Aether Cup panel takes that space, R-CUP-06).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (mode structure)', quote: 'move the current practice mode & settings into the learn category so players can do their testing there' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (asked where Versus goes)', quote: 'it keeps its own tab - we move practice into learn' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/partyModes.ts (MODE_FAMILIES, PARTY_MODES), packages/ui/src/partyHome/PartyHome.tsx (unranked case, plate)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/modes-unranked-learn). Before, the bar was Ranked, Versus, Practice, Gauntlet, Learn and Ranked read "The ranked eight-seat lobby.". The older title mode cards (party home switched off) still show Practice as a card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-01',
+    title: 'An Unranked game is a Location Trial lobby that never moves rank or MMR',
+    statement:
+      'The Unranked tab offers the current Location Trial: an eight-seat lobby at one location (a card set), with an optional rift. '
+      + 'Start opens a three-hero pick at that location, and the game plays like any lobby game under the trial\'s rules. It is never '
+      + 'rated: no rank request is sent, leaving it costs nothing, it pins no starting rank and earns no ranked points, and the end screen '
+      + 'reads "Unrated" with the reason "Unranked". The trial (its set, rift and id) is pinned on the run when it starts, so turning a '
+      + 'trial off never changes a game in progress or a replay. The first trial is The Outskirts with the Summit rift (Tier 7).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked rulings)', quote: 'It never affects MMR / rank' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (first trial)', quote: 'The Outskirts (set id set2) with the Tier 7 rift active' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/unranked.ts (UNRANKED_TRIALS, currentTrial, trialById, lobbyQueueOf); packages/sim/src/lobby/runLobby.ts createLobbyRun (runOpts.trialId: set, rift, queue, lobby.unrated = unranked), lobbyIsUnrated, lobbyIsUnranked; packages/sim/src/state.ts createRun (opts.rift), RunState.queue / trialId; packages/ui/src/store.ts startUnranked, pickHero; packages/ui/src/locationReveal/startPractice.ts startUnrankedThroughGate; packages/ui/src/partyHome/ModeOptions.tsx UnrankedPanel' },
+    ],
+    currentBehaviour: 'OFF FOR NOW (owner 2026-12-02: "let\'s actually leave unranked out for now - just grey it out", then "it\'s ok to build up unranked correctly, but don\'t turn it on yet"; feat/unranked-own-pool): UNRANKED_OPEN (packages/sim/src/lobby/unranked.ts) is false, so the Unranked tab is a locked, greyed-out tab whose reason reads "Unranked is coming soon.", START is off, and startUnranked / startUnrankedThroughGate refuse. Everything below is built and tested; flipping UNRANKED_OPEN is the one switch. Built 2026-12-02 (feat/unranked-queue). Before, the Unranked tab was a placeholder with Start off. Unranked games earn no Account XP yet: the XP path rides the accepted rank result, which an Unranked game never has.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts', 'packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-02',
+    title: 'An Unranked table seats its own trial\'s runs first, then Ranked runs, never another trial\'s',
+    statement:
+      'An Unranked table is filled by the same rules as a Ranked one (the player\'s medal band and its widening, at most two seats per '
+      + 'player, the strength tier limits, unique heroes, generated seats last). Runs recorded in the SAME trial are tried first, from '
+      + 'that trial\'s own pool; Ranked runs fill what is left. A run recorded in another trial (or in Unranked with no trial) is never '
+      + 'seated. The seeded shuffle order is kept inside each group, so the table is still a pure function of the seed.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked matchmaking)', quote: 'PRIORITIZE snapshots recorded from Unranked games, fall back to Ranked snapshots' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> seatableByQueue over the shuffle); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, trialPoolId; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId; packages/ui/src/opponentPool/trialPool.ts and packages/ui/src/remoteBoards.ts ensureTrialPool (store.startUnranked, HeroLaunchCurtain)' },
+    ],
+    currentBehaviour: 'Built but OFF while UNRANKED_OPEN is false (R-UNRANKED-01): no Unranked table is seated today. AMENDED 2026-12-02 (feat/unranked-own-pool): before, every Unranked run was tried first (another trial\'s too), out of the Ranked sample the client held. Now a trial table fetches its trial\'s own pool (R-UNRANKED-05) when its hero picker opens (one attempt of at most 8 s, awaited under the launch curtain), seats those runs first, falls back to the Ranked pool on hand, and never seats another trial\'s run. Until 2026-12-13-unranked-own-pool.sql is applied the trial pool answers empty and trial runs still arrive inside the Ranked sample, where only their own trial\'s table takes them. Trial runs carry no percentile strength, so under a medal band they are judged by their Mid Game and Final Board Strength (R-LOBBY-23); one without those is out of a banded table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-03',
+    title: 'Every seat at a trial table gets the trial rift\'s starting Armor',
+    statement:
+      'When a trial\'s rift adds starting Armor (Summit: +10), every seat that plays a hero starts with it on top of its hero\'s own '
+      + 'Armor, the player\'s and every opponent\'s, so both sides of every fight start alike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner rule (combat sides symmetric)', quote: 'player/enemy sides 1:1; asymmetry is a bug' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/lobby.ts seatStartingArmor (rules.seatBonusArmor); packages/sim/src/lobby/types.ts LobbyRules.seatBonusArmor; packages/sim/src/lobby/unranked.ts trialSeatBonusArmor' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue). Generated (hybrid) seats still record their boards without the rift, so they never reach Tier 7 themselves.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-04',
+    title: 'Every record of a lobby game names its queue',
+    statement:
+      'A lobby game records the queue it was played in, ranked or unranked, under the name queue: on each uploaded board (the '
+      + 'snapshot itself for Unranked, plus a boards.queue column), on the Career row (run_history.queue and inside the entry, with '
+      + 'the trial id), and on the telemetry row (run_telemetry.queue and inside derived). An Unranked game\'s telemetry source '
+      + 'is unranked, never ladder, so the Balance Report does not read a trial\'s bent rules as the real game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Aether Cup)', quote: "record the game's queue ('ranked' | 'unranked') wherever results/snapshots are persisted" },
+      { kind: 'code', ref: 'packages/sim/src/snapshot.ts snapshotBoard (queue, trialId); packages/sim/src/runTelemetry.ts telemetrySourceOf, RunTelemetry.queue; packages/ui/src/store.ts run end (lobbyQueueOf); packages/ui/src/remoteBoards.ts uploadBoards / uploadRunHistory / uploadRunTelemetry; supabase/migrations/2026-12-12-unranked-queue.sql' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/unranked-queue). The columns conform once supabase/migrations/2026-12-12-unranked-queue.sql is applied; until then the outbox drops the unknown column and the queue still rides the jsonb (board snapshot, Career entry, telemetry derived). Ranked Duos results are written by the Versus Worker and are always Ranked.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-05',
+    title: 'Ranked never seats an Unranked run; every trial has its own pool',
+    statement:
+      'A Ranked lobby, a Practice game and the solo seats of Ranked Duos only ever seat runs recorded in Ranked (and runs from before '
+      + 'queues). A run recorded in Unranked is never one of their opponents. On the server every Location Trial is its own pool, with '
+      + 'its own rolling window of its newest runs: a draw that names no pool draws the Ranked pool, so trial runs never take a place in '
+      + 'the Ranked window and a busy trial never pushes Ranked runs out. Run strength and the board strength population are ranked '
+      + 'among Ranked runs only, so a trial\'s rules never move a Ranked number.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Ranked pool)', quote: 'ranked should never seat unranked/trial boards ONLY ranked' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_runs.pool_id lane via pool_lane_of in pool_runs_upsert_from, back-fill; pool_live_refresh per (set, lane); pool_runs_sample / pool_runs__pick: r.pool_id = coalesce(p_pool, main), a trial lane shuffled whole; pool_strength_entries and pool_live_unscored: Ranked lane only); workers/versus/src/core/poolPick.ts (the hub port); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, RANKED_POOL_ID, trialPoolId; packages/sim/src/lobby/runLobby.ts seatRunLobby; packages/sim/src/versus/rankedDuosSeat.ts (solo rows)' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/unranked-own-pool), and holds whether or not Unranked is open (UNRANKED_OPEN). The client side conforms on release: every table filters by the queue its runs were recorded in, deterministically. The server side conforms once the hub is deployed and then 2026-12-13-unranked-own-pool.sql is applied (after 2026-12-11-round-score-bands.sql); until then trial runs are still drawn into the Ranked sample, take places in the Ranked window and are kept off Ranked tables only by the client. A game client that is already running keeps the runs it loaded. NOT covered: the per-wave opponent of the retired non-lobby modes (pickOpponent), which no Ranked table uses.',
+    example: 'A Summit Trial game is uploaded. Ranked lobbies never draw it; the next Summit Trial table seats it first, ahead of Ranked runs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-PH-TAB-DEFAULT-01',
     title: 'Arriving at a page opens its leftmost tab',
     statement:
       'Whenever you go to a page from the menus, its row of tabs starts on the leftmost one, never the tab you last left it on: '
       + 'Play opens on Ranked, the Compendium on Cards, Career on Match History, the Leaderboard on Solo, Recent Games on Ranked, '
       + 'Settings and Patch Notes on their first tab. A tab you pick lasts for that visit. A button that sends you to a specific tab '
-      + '(See all in Career, Rules from the Compendium, a guide to edit) still opens that tab.',
+      + '(See all in Career, Rules from the Compendium, a guide to edit, the Ranked tab\'s Aether Cup panel) still opens that tab.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -16130,27 +16293,38 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-POOL-ROLLING-01',
-    title: 'A new lobby is seated only from the newest 250 recorded runs of its card set',
+    title: 'A new lobby is seated only from the newest 500 recorded runs of its card set and pool',
     statement:
-      'A new lobby is seated only from the newest 250 eligible recorded runs of its card set, in the order the runs were started. An older '
+      'A new lobby is seated only from the newest 500 eligible recorded runs of its card set and pool (the Ranked pool, or one Location '
+      + 'Trial\'s own pool: each has its own window, R-UNRANKED-05), in the order the runs were started. An older '
       + 'run is kept but never seated in a new game; a game already seated keeps its table. Run strength and the rank '
-      + 'bands are ranked among those runs only. A set with fewer than 250 eligible runs serves all of them.',
+      + 'bands are ranked among the Ranked window\'s runs only. A set with fewer than 500 eligible runs serves all of them. (The window was 250 '
+      + 'from 2026-11-15 to 2026-12-01.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'its tough facing strong boards that are now weakened due to balancing changes' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'lets do newest 250 runs' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'i also want to increase the pool to 500 snapshots now from 250' },
       { kind: 'code', ref: 'supabase/migrations/2026-11-22-pool-rolling-window.sql (pool_runs.live, pool_live_limit, pool_live_refresh; pool_runs_sample, pool_runs__pick, pool_strength_refresh, pool_refresh_dirty, pool_mirror_index read live runs); workers/versus/src/core/poolMirrorCore.ts (deleteInChunks)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-09-pool-live-500.sql (pool_live_limit 250 -> 500, then the window, the strength ranking and the histograms are refreshed)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_live_refresh partitions by (set_id, pool_id))' },
     ],
     currentBehaviour:
-      'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
+      'AMENDED 2026-12-02 (feat/unranked-own-pool): the window is per (set, pool), so each Location Trial keeps its own newest 500 and none of them count against the Ranked 500; conforms once 2026-12-13-unranked-own-pool.sql is applied. '
+      + 'AMENDED 2026-12-01 (feat/pool-500-runs): the window is 500 runs, was 250. It is one number in the database (pool_live_limit); 500 conforms once '
+      + '2026-12-09-pool-live-500.sql is applied to production, and until then the window stays 250. Measured 2026-12-01 on production (read-only): 872 eligible '
+      + 'set-2 runs; the newest 500 reach back to 2026-10-24 (the newest 250 to 2026-11-20) and the largest share of one account falls from 116 of 250 to 116 of '
+      + '500. About 250 older runs re-enter the window with the scores they were uploaded with, so the owner re-scores the pool right after the SQL '
+      + '(npm run strength -- backfill). A client still asks for 150 runs per draw. '
+      + 'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
       + 'age is drawn with equal chance: 551 runs back to 2026-08-17 when measured on 2026-11-15, 225 of them more than five weeks old. It is all in the database: no '
       + 'client or Worker change, so installed copies follow on their next pool fetch. NOT windowed: the recorded duo TEAMS of Ranked Duos (duo_runs, a separate small '
       + 'pool) and the God Mode board sample; solo runs that fill Ranked Duos seats do follow the window. A game client that is already running keeps the runs it loaded '
       + 'until it restarts, so an old run can still be seated on that device for the rest of that session. The hub must be deployed BEFORE the SQL is applied: the first '
       + 'sync drops about 300 runs from the hub mirror, and a hub without deleteInChunks fails every sync from then on. The test runs the real SQL in PGlite with the limit shrunk to 10.',
-    example: 'With 551 eligible runs in the set, the 301 oldest are never drawn. When run 552 is uploaded, the oldest of the 250 drops out.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-11-15' },
+    example: 'With 872 eligible runs in the set, the 372 oldest are never drawn. When run 873 is uploaded, the oldest of the 500 drops out.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-MINION-ART-FILL-01',
@@ -16159,21 +16333,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The art of a minion in the oval frame is drawn large enough that the straight edges of the picture sit under the frame, '
       + 'on every surface a minion card appears (Shop, board, hand, combat, Discover, Collection, end screen). The art is '
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
-      + 'tribe badges, the tier plaque and the description box stay where they are.',
+      + 'tribe badges, the tier badge and the description box stay where they are.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15', quote: 'the card art in the game is slightly too small. i can see the flat bottom edge of every card in its minion frame. can we expand the art size itself by 5% across the board for minions?' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (after an annotated picture of the straight edge on Shop, board and hand minions)', quote: "Yes, that's it" },
       { kind: 'fix-pr', ref: 'feat/minion-art-5pct: packages/ui/src/styles.css (.card.compact.stdframe --artBoost: 1.05, multiplied into the oval art scale)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/cardArtCover.ts (the picture-over-opening model), styles.css (--artY 55%, --artZoom 1.21), scripts/fix-card-art-cover.mjs (50 hand-framed minions pulled back over the opening)' },
     ],
     currentBehaviour:
       'Conforms on the cards rendered, since 2026-11-15. Oval minion art is drawn at --artZoom x --artBoost (1.05); a multiplier, so a '
       + 'card with its own Card Art tuner zoom grows by the same 5%. Spells and Taunt shields have their own art rules and are '
       + 'unchanged. PARTIAL pin: the test pins the CSS tokens (the 1.05 multiplier, contain, spell and Taunt untouched), not a rendered '
-      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR.',
+      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR. Since 2026-12-02 (feat/card-frames-tier-shields) '
+      + 'the tier plaque no longer hides the top of the opening, so the square picture must cover the WHOLE opening, top and bottom: the family '
+      + 'framing moved to --artY 55% / --artZoom 1.21, and cardArtCover.test.ts models the picture against the measured opening for the family '
+      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check).',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts'], lastVerifiedAt: '2026-11-15' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-ATTACK-46',
@@ -16522,7 +16700,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run that ended on round 7 with one freak round-5 board at the 95th percentile is never at a Bronze table, though its Game strength is 30. The same run with that board at 90 can be.',
     currentBehaviour:
-      'Conforms in code from 2026-11-17; live once the owner applies 2026-11-24-strength-peak-cap.sql (after '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-11-17; live once the owner applies 2026-11-24-strength-peak-cap.sql (after '
       + '2026-11-23-strength-v2.sql) and the client and hub ship. PARTIAL before that SQL: no run carries a peak, the '
       + 'server rejects p_peak_cap, the client drops it for the session, and the cap cannot be checked, so it is not '
       + 'applied (a run delivered without a peak is let through; refusing it would fill every Bronze, Silver and Gold '
@@ -16558,7 +16737,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'A run with Game strength 85 can sit at a Diamond or an Ascendant table, never at a Platinum one. A run at 95 is met only in Ascendant.',
     currentBehaviour:
-      'Conforms in code from 2026-11-17; live once the client and hub ship (no SQL: the draw already takes '
+      'SINCE 2026-12-01 (R-LOBBY-23, once its SQL is applied) this limit judges only a recorded game that has no Final Board Strength; a game with one is seated by its Mid Game and Final Board Strength alone. '
+      + 'Conforms in code from 2026-11-17; live once the client and hub ship (no SQL: the draw already takes '
       + 'p_strength_cap, and seat selection re-checks the cap on every delivered run). Measured 2026-11-17 on the live '
       + 'window of 250 runs: Platinum keeps 202 runs and Diamond 228, each from 5 players, enough for seven recorded '
       + 'seats. A side effect the owner did not '
@@ -17106,7 +17286,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-RESULTS-STRENGTH-WINDOW-01',
     domain: 'foundation',
-    title: "A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
+    title: "RETIRED 2026-12-01 (R-RESULTS-STRENGTH-MID-01): A results seat's Relevant Strength counts only the rounds it shared with you, weighted for the game's length",
     statement:
       "On a game's results, each seat's Relevant Strength counts only the rounds that seat shared with you, weighted for "
       + "that game's length; Run Strength is the whole recorded run. The window is 1..your end round for your seat and "
@@ -17118,8 +17298,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-11-20', quote: "if a game ends on turn 8, i want the playler to go to their overview page, and see all of the board's strengths calculated as if 8 rounds was the full length of the game" },
       { kind: 'code', ref: 'packages/sim/src/lobby/matchDetails.ts buildMatchDetails, opponentRoundStrength; packages/sim/src/lobby/boardStrength.ts boardPctAtRound, windowStrengthOf' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/sim/src/lobby/relevantStrength.test.ts'], lastVerifiedAt: '2026-11-20' },
+    currentBehaviour: 'SUPERSEDED 2026-12-01 by R-RESULTS-STRENGTH-MID-01: the owner removed Relevant Strength ("lets remove relevant strength for now") and put Mid Game Strength in its place. No screen shows it, no new record stores it, and `windowStrength` / `strengthWindow` on an older stored record are dropped when it is read. Was: Conforms from 2026-11-20 on records built by this code (`strengthWindow: 1`). An older record has no Relevant Strength; the UI shows Run Strength only. Generated and bot seats carry no per-round numbers, so they show neither number.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-PROG-GIFT-02',
@@ -18042,8 +18222,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-PROG-PACK-12',
     title: 'A Rarity pack\x27s tag shows its odds (cards 1-4 and card 5), equal to the odds it rolls; Category and style packs show none',
     statement:
-      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the Standard odds kept only for '
-      + 'its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
+      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the pack\x27s own card-5 odds '
+      + 'when it has them (R-PROG-PACK-27), else the Standard odds kept only for its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
       + 'shown are the odds rolled, and a retune reaches both. The pack\x27s tag shows them. A Category or style pack carries '
       + 'and shows no odds.',
     domain: 'foundation',
@@ -18238,23 +18418,27 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-16',
-    title: 'Card packs roll at the owner\x27s Standard odds: Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2',
+    title: 'Card packs roll at the owner\x27s Standard odds: Common 55, Rare 35, Epic 7.5, Legendary 2, Ancient 0.5',
     statement:
-      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 45%, Rare 32%, Epic 15%, '
-      + 'Legendary 6%, Ancient 2%. A Rarity pack\x27s guaranteed last card rolls the same odds limited to its rarity and above, '
-      + 'renormalized (an Epic pack\x27s last card: Epic 65.2%, Legendary 26.1%, Ancient 8.7%). The client default, the server\x27s '
-      + 'live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
+      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 55%, Rare 35%, Epic 7.5%, '
+      + 'Legendary 2%, Ancient 0.5%. The odds can be set to a tenth of a percent. A Rarity pack\x27s guaranteed last card rolls '
+      + 'the pack\x27s own card-5 odds when it has them (R-PROG-PACK-27), else the same Standard odds limited to its rarity and '
+      + 'above, renormalized (a Rare pack\x27s last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%). The client '
+      + 'default, the server\x27s live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, relayed to a Claude Code session 2026-11-29', quote: 'too high right now for good stuff' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'lets do common 45, rare 32, epic 15, legendary 6, ancient 2' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02 (asked whether half percents should round or be supported: "Support decimals")', quote: '55 / 35 / 7.5 / 2 / .5' },
       { kind: 'code', ref: 'feat/pack-odds-retune: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY.standardOdds); supabase/migrations/2026-12-05-pack-odds-retune.sql (the live row); 2026-12-01-packs.sql (the seed)' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (standardOddsPermille); supabase/migrations/2026-12-15-pack-odds-permille.sql (the live row, the roll, the tag)' },
     ],
     currentBehaviour:
-      'Conforms in code as of 2026-11-29 (feat/pack-odds-retune). The live database keeps 35 / 31 / 22 / 9 / 3 until '
-      + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
-    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
+      'Conforms in code as of 2026-12-02 (feat/pack-odds-tenths): the odds are stored per mille (whole numbers, 1000 in all, '
+      + 'so 7.5% is 75) in standardOddsPermille, which replaces the percent key. The live database keeps 45 / 32 / 15 / 6 / 2 '
+      + 'until 2026-12-15-pack-odds-permille.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   // ── Cascades (Set 5), a location that is not live (owner 2026-11-29) ──
   {
@@ -18525,6 +18709,629 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-11-30 (feat/pack-contents-view). The tests pin what is shown; the centring and the count\x27s corner '
       + 'were checked in the running shop, not tested.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-PROG-SPECTATE-AETHER-01',
+    title: 'Watching a live ranked game to its end pays 100 Aether, plus 100 when the watched player finishes 1st; watching Versus pays none',
+    statement:
+      'A spectator whose watch of a live ranked lobby game earns the watch XP (R-PROG-SPECTATE-XP-01: the game over, the '
+      + 'player\'s accepted rank row present, the spectator there at the end and for at least half the game, never their own '
+      + 'game) also earns 100 Aether, plus 100 more when the watched player\'s final placement is 1st. Once per game per '
+      + 'spectator. Watching a Versus match (1v1, Group or Duos) pays no Aether. Both amounts live in the server-held economy '
+      + '(spectateWatch, spectateFirst), not in the client, and are not part of the payouts for playing. With Aether off, or '
+      + 'an amount the server can not read, the watch pays its XP and no Aether. No daily cap.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player comes in first' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked what a watched Versus match pays: a flat 100, a bonus for the seat being watched, or Ranked only)', quote: 'Ranked only' },
+      { kind: 'code', ref: 'feat/spectate-aether: supabase/migrations/2026-12-10-spectate-aether.sql (aether_config keys, the ledger reason, settle_progression spectate arm); packages/progression/src/aether.ts (aetherForSettlement), server.ts (settlementParity); packages/ui/src/progression/progressionFormat.ts (aetherLines)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-01 (feat/spectate-aether); live once 2026-12-10-spectate-aether.sql is applied and '
+      + 'submit-progression is redeployed. Until then a watched game pays XP only. "No daily cap" is the builder\'s reading '
+      + '(the watch XP has none), pending owner review. The end notice lines are pinned by tests, not checked in a running game.',
+    example: 'You watch the last 8 minutes of a friend\'s ranked game and they win the lobby: the end notice shows +50 XP and +200 Aether (Watched to the end +100, Player finished 1st +100). Had they finished 3rd it would show +100 Aether.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-CUP-01',
+    title: 'The Aether Cup scores every Ranked and Unranked lobby game: 1st is 3 points, 2nd to 4th is 1, 5th to 8th is 0',
+    statement:
+      'The Aether Cup is a weekly standings race. Every Ranked and Unranked lobby game counts, Solo and Duos. Versus, Gauntlet, '
+      + 'Learn and Practice never count. A lobby 1st earns 3 points (3, not 3 plus the top 4 point), 2nd to 4th earn 1, 5th to 8th '
+      + 'earn 0. A Duos game scores the placement each player receives from the lobby (the team\'s 1st to 4th) on the same short '
+      + 'table: 1st 3, 2nd to 4th 1. The server files the game from the placement it already accepted (the ranked result row, the '
+      + 'Ranked Duos result row, or the Unranked queue\'s accepted placement); no client ever sends points. A game counts once.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, Aether Cup decisions', quote: 'Points: 1st = 3, 2nd-4th = 1, 5th-8th = 0 (a 1st is 3, not 3+1)' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, on Duos', quote: 'keep the lobby\'s placement each player receives' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_config, aether_cup_record, the rank_results and duos_rank_results triggers); packages/progression/src/aetherCup.ts (cupPointsFor)' },
+    ],
+    currentBehaviour:
+      'UNRANKED IS OFF FOR NOW (UNRANKED_OPEN false, R-UNRANKED-01), so in practice only Ranked games count, and the Cup tip (CUP_RULE_TIP) says "Ranked games count" until the switch flips. '
+      + 'Built 2026-12-02 (feat/aether-cup); live once 2026-12-12-aether-cup.sql is applied. Ranked Solo and Ranked Duos file '
+      + 'themselves; Unranked files through aether_cup_record once its queue (feat/unranked-queue) calls it. A 4th-place Duos team '
+      + 'scoring 1 is the literal reading of the rule, pending owner review (in an eight-player lobby that team finished 7th or 8th).',
+    example: 'You finish 1st, 3rd and 6th in Ranked and 2nd in Unranked this week: 3 + 1 + 0 + 1 = 5 points.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-02',
+    title: 'The Aether Cup week runs Tuesday 10:00 to Monday 23:59 Eastern; a game counts for the week live when it settles',
+    statement:
+      'A Cup week starts Tuesday at 10:00 and runs until Monday at 23:59, in the game\'s clock zone (America/New_York, the zone '
+      + 'the pack shop refreshes on, daylight saving included). Between Monday\'s close and Tuesday 10:00 there is no live Cup. '
+      + 'A game counts for the week that is live when the server settles it; a game settled in that gap counts for no week. '
+      + 'The zone, the start day and the start hour live in the one server config row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Week: starts Tuesday 10:00 and runs until Monday 23:59' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at); packages/progression/src/aetherCup.ts (cupWeekAt); packages/progression/src/packShop.ts (refreshZone, the zone reused)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup). Eastern is the builder\'s choice: the pack shop\'s refresh zone is the only game clock '
+      + 'zone in the codebase, pending owner review (one row update moves it to UTC). Settle time, not start time, decides the week.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-03',
+    title: 'One game qualifies you for the Cup, and ties on points share the higher rank',
+    statement:
+      'One counted game puts a player in that week\'s standings, even at 0 points. Players are ranked by points; players on the same '
+      + 'points share the better rank (standard competition ranking: 1, 2, 2, 4) and nothing else breaks the tie.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'One game qualifies you. Ties on points tie UP' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (rank() over points desc in aether_cup_settle and aether_cup_standings); packages/progression/src/aetherCup.ts (competitionRanks)' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/aether-cup). The standings list tied rows by who reached the board first, but they show the same rank.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-04',
+    title: 'Everyone who plays the Cup wins: prizes by percentile band, paid automatically once when the week closes',
+    statement:
+      'When a week closes every player in its standings is paid Aether by their band: top 1%, top 10%, top 25%, top 50%, everyone. '
+      + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1, so the top band always holds someone and '
+      + 'tied players share a band. The prizes live in ONE server config row (placeholders: 1000, 500, 250, 150, 50). The payout '
+      + 'runs on the server with no client involved: an hourly job pays every closed, unpaid week, and every standings read does '
+      + 'the same as a fallback. A week can never pay twice (the locked week row and its paid stamp, one payout row per player, and '
+      + 'the Aether ledger\'s unique key per player and week).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'everyone who plays wins; packages by percentile band of the standings: top 1%, 10%, 25%, 50%, 100%' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Payout automatic at week end through the existing Aether ledger' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_settle, aether_cup_settle_due, aether_cup_band_of); supabase/migrations/2026-12-12-aether-cup-cron.sql; packages/progression/src/aetherCup.ts (bandOfRank, bandCutoff)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup); live once both 2026-12-12 files are applied. The prize amounts are placeholders. The '
+      + 'payout lands in the wallet and the Leaderboard\'s Cup section says what you won; there is no pop-up yet.',
+    example: '400 players: ranks 1 to 4 are top 1% (1000), 5 to 40 top 10% (500), 41 to 100 top 25% (250), 101 to 200 top 50% (150), the rest 50.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-05',
+    title: 'The Leaderboard has two sections: Ranked (Solo and Duos) and the Aether Cup standings',
+    statement:
+      'The Leaderboard\'s tabs are Ranked and Aether Cup. Ranked holds the Solo and Duos boards, picked beside the count. Aether Cup '
+      + 'shows a banner (the Cup, the week\'s dates, a live countdown, a week-progress bar, your points, rank and prize band; the '
+      + 'scoring rule behind one info mark) over ONE continuous full-width list of compact rows: the rank (places 1 to 3 in gold, '
+      + 'silver and bronze, ties sharing them), a small circular portrait, the name with the player\'s title under it, their chosen '
+      + 'portrait as soft art in a zone clear of the text, then Points (the large number) and Games. A bracket in the page margin '
+      + 'spans each prize band, its name and Aether prize staying in view while the band scrolls. Your row is lit, and while it '
+      + 'is off screen your standing is pinned at the foot of the view; pressing it scrolls to your row. No other text.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'put the existing Solo / Duos boards under a "Ranked" heading, and add an "Aether Cup" section' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review of the first build (5.5/10)', quote: 'Clean up the text, there is a ton of fluff and too much going on. Make the breakpoints brackets on the side instead of broken into chunks.' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review round 3', quote: 'give the rows the same style we have for recent games and whatnot with the hero fade bar etc.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/leaderboard/PhLeaderboard.tsx; packages/ui/src/aetherCup/CupStandings.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). The Leaderboard still opens on Ranked Solo (R-PH-TAB-DEFAULT-01); the Ranked tab\'s Cup panel opens it on the Aether Cup.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-06',
+    title: 'The Ranked tab shows the Aether Cup panel under the mode tabs',
+    statement:
+      'On the Play page\'s Ranked tab (Solo and Duos), the line under the mode tabs is the Aether Cup strip, four things only: the '
+      + 'Cup\'s name, the time left (between weeks, when the next one opens), your rank with your prize band and its Aether, and a '
+      + 'Standings link that opens the Leaderboard on the Aether Cup. With no backend or a failed read the line stays empty.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'an Aether Cup panel in the empty space on the Ranked tab of the mode screen' },
+      { kind: 'code', ref: 'packages/ui/src/aetherCup/CupPanel.tsx; packages/ui/src/partyHome/PartyHome.tsx (the line under the tabs)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). Showing it on Ranked Duos too (where the line said "You and a teammate against three teams.") is the builder\'s call, since Duos games count; pending owner review.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-07',
+    title: 'The Aether Cup launches Thursday 2026-12-03 at 10:00 Eastern; the first week is Thursday to Monday',
+    statement:
+      'Before the launch there is no live Cup: no game counts and the Cup shows when it opens. The first week starts at the '
+      + 'launch (Thursday 10:00 Eastern) and closes with its regular week on Monday 23:59, a short first week. From then on '
+      + 'every week is the regular Tuesday 10:00 to Monday 23:59. The launch is the `opensAt` key of the Cup config, read by '
+      + 'the server clock (aether_cup_week_at) and mirrored in cupWeekAt.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'can we start the cup officially tomorrow morning at 10:00 am eastern?' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at, opensAt); packages/progression/src/aetherCup.ts cupWeekAt' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup-opens-at).',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.test.ts', 'packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-LOSS-CAP-LIFT-01',
+    title: 'The loss cap lifts early by mode: a solo lobby at 4 seats alive, Ranked Duos at 2 teams, Versus from round 12',
+    statement:
+      'On top of the round table (R-LOBBY-10: 5 / 10 / 15 / 20, uncapped from round 15), a round is UNCAPPED early, by mode. '
+      + 'A solo lobby (ranked, unrated, Practice, tutorial tables): once 4 or fewer seats are alive going into the round, the '
+      + 'top 4 (every seat still in is guaranteed a top-4 place). Ranked Duos: once 2 or fewer teams are alive. The Versus '
+      + 'modes (1v1, the group round robin, Versus Duos): from round 12. The Gauntlet keeps its own table. The alive count is '
+      + 'taken entering the round, so every fight of the round shares one cap. One function decides it (lossCap.ts CAP_LIFT, '
+      + 'capLifted, modeLossCap), read through roundLossCap / versusRoundCap / rankedDuosRoundCap by the reducer fight, the '
+      + 'lobby settle, the Versus resolvers, the rail\'s Max dmg, the HUD, the fight recap and the hero strike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: 'uncap damage in top 4 now. for duos, it is uncapped at top 2 teams. for versus modes, uncap at round 12 for now.' },
+      { kind: 'code', ref: 'packages/sim/src/lossCap.ts (CAP_LIFT, capLifted, modeLossCap); packages/sim/src/reducer.ts roundLossCap / runLossCap / seatsAliveOf; packages/sim/src/versus/vitals.ts versusRoundCap / rankedDuosRoundCap; versus lobbyView / groupLobbyView rules.capLift' },
+    ],
+    example: 'Round 9 with five seats alive: a loss costs at most 15. Round 9 with four alive: a loss deals its full damage.',
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, every mode used the round table only (uncapped from round 15).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/railAccuracy.test.ts', 'packages/sim/src/versus/versusCombat.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-HERO-ARMOR-10-01',
+    title: 'Every hero starts with 10 more Armor (2026-12-01)',
+    statement:
+      'Every hero\'s starting Armor is 10 higher than its 2026-11-30 value, in every mode (the value lives on the hero, so a '
+      + 'lobby seat, a Versus seat and a Duos team pool all read it). Seats that play no hero '
+      + '(Practice bots, tutorial seats, Gauntlet rivals) keep the flat startingArmor 15 (the ask named heroes; 25 slowed Practice). '
+      + 'Runs and lobbies already in progress keep the Armor they were dealt, and the tutorial\'s '
+      + 'authored mid-game state keeps its written Armor.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01, relayed by the coordinator (balance PR #2957)', quote: '+10 armor to all heroes across the board' },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts (every hero armor, +10); packages/sim/src/lobby/lobby.ts DEFAULT_LOBBY_RULES.startingArmor (15, unchanged)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lossCapLift.test.ts', 'packages/sim/src/lobby/seatArmor.test.ts', 'packages/sim/src/lobby/practiceBots.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-RESULTS-STRENGTH-MID-01',
+    domain: 'foundation',
+    title: 'Mid Game Strength is the fights a run\x27s round 7, 8 and 9 boards won or tied against 100 random boards of the same round, averaged',
+    statement:
+      "On a game's results a scored seat shows Mid Game Strength, then Final Board Strength (R-RESULTS-STRENGTH-FINAL-01), and no other strength number. "
+      + 'Each of the seat\x27s boards on rounds 7, 8 and 9 fights 100 random boards of the same round once; the round\x27s score '
+      + 'is the number of those fights it won or tied (0 to 100), and Mid Game Strength is the plain average of the three '
+      + 'round scores. It is a count of fights, never a rank among other games. The 100 boards of a round are drawn at random '
+      + 'once, from the 500 most recent recorded games (the games a player can be matched against), and then fixed, so the '
+      + 'same board scores the same on every device and in every record. It describes the game the seat played: your seat '
+      + 'reads your own boards, and a recorded opponent reads the boards its recording fielded on those rounds, whatever round '
+      + 'you last saw it. A run that did not reach round 9 has no Mid Game Strength and shows the number greyed out; a final '
+      + 'board standing in for a later round is never scored. The three round scores are stored with the number and shown '
+      + 'with it. Relevant Strength is not shown anywhere. Matchmaking does not read Mid Game Strength.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'i want to change the logic. lets have a "turn 8 strength" and a "Run Strength" calc - lets remove relevant strength for now' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'Lets instead call it Mid game strength and have it equally weighed between turns 7 8 and 9' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'a run that does not reach round 9 should not get a mid game strength. it should show as greyed out instead.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'each round is simulated against 100 random boards of the same round. so round 7 against 100 round 7 boards, and so on. the strength will simply be how many wins or ties they get for each of the three rounds and averaged. so if it was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would be an 80' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'and sample from within the 500 most recent snapshots, the same body of boards available to play against' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, loadRoundSets, roundWinsOf, midGameWinsOf, midGameStrengthOf, finalBoardRoundOf, StrengthReference.drawPoints) and strengthReference.rounds.v1.json; packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength / midRounds / midShort / finalStrength / finalRound, midGameSeatBoards, finalBoardSeatBoards, buildMatchDetails, parseSeat); packages/ui/src/boardStrength/index.ts (roundScorer, queueMidGameBoard, queueMidGameOpponents, queueFinalBoards, midGameRoundsOf, finalWinsOf) and strengthScorer.ts (enqueueAt); packages/ui/src/simWorker (ref: rounds); packages/ui/src/matchDetails/matchDetailsText.ts; packages/tools/src/strength (npm run strength -- roundsets, roundSets.lib.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code; a record from before it shows no '
+      + 'Mid Game Strength (its per-round numbers are ranks and are never turned into one). Points the owner did not rule on, '
+      + 'built as follows: (1) "random" is a FIXED random draw per round (strengthReference.rounds.v1.json, set2-rounds-v1), '
+      + 'not new boards for every fight, because the same board must always score the same; `npm run strength -- roundsets` '
+      + 'draws it and it goes stale as the pool moves until it is drawn again. (2) The draw has no cap per player: the 500 games '
+      + 'of 2026-12-01 are 25% one player\x27s, and a round\x27s 100 are 22 to 40% one player\x27s. '
+      + '(3) One fight per board, the scored board taking each side in turn. (4) A seat whose fights were not finished when the '
+      + 'record was built (the wait is capped at 4 seconds) has no number and is not greyed out. (5) A generated or bot seat '
+      + 'has none. (6) The sets are drawn from the newest 500 games while the server\x27s live window is still 250 until the '
+      + '500 migration is applied. The recap was not looked at in a running game.',
+    example:
+      'A run whose boards won or tied 50, 90 and 100 of their 100 fights on rounds 7, 8 and 9 shows Mid Game Strength 80; '
+      + 'hovering it shows the three round scores. A run knocked out in round 8 shows Mid Game Strength greyed out with no number.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/roundSets.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-RESULTS-STRENGTH-FINAL-01',
+    domain: 'foundation',
+    title: 'Final Board Strength is the fights the board shown for a seat won or tied against 100 random boards of the same round, and it takes Run Strength\x27s place on the recap',
+    statement:
+      "On a game's results, Final Board Strength is for the board the recap shows for that seat: that board fights 100 random "
+      + 'boards of the round it was fielded in, once each, and the number is the fights it won or tied (0 to 100). It is a '
+      + 'count of fights, never a rank. A game that went past round 15 is scored by the board the seat fielded in round 15, '
+      + 'against the round 15 boards, and the recap says the number is for the round 15 board. The 100 boards of each round '
+      + 'are drawn at random, once, from the 500 most recent recorded games (the games a player can be matched against) and '
+      + 'then fixed. It takes Run Strength\x27s place on the recap: the recap does not show Run Strength. Run Strength still '
+      + 'shows on the Career and Recent Games lists; since R-LOBBY-23 the medals are matched by Mid Game Strength and Final Board Strength.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'after this lets think through final board strength' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked: 100 random final boards from all games, or 100 boards from the round it ended on)', quote: 'Same round instead' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'and sample from within the 500 most recent snapshots, the same body of boards available to play against' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked which board an opponent\x27s number scores; picked the option worded "The board shown")', quote: 'The board shown' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked what a final board from round 16 or later fights)', quote: 'Can we do whatever the baord was at 15? Against ither round fifteen' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked: a third number, or in Run Strength\x27s place)', quote: 'Replace Run Strength' },
+      { kind: 'code', ref: 'feat/mid-game-strength: packages/sim/src/lobby/boardStrength.ts (MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, loadRoundSets, roundWinsOf, midGameWinsOf, midGameStrengthOf, finalBoardRoundOf, StrengthReference.drawPoints) and strengthReference.rounds.v1.json; packages/sim/src/lobby/matchDetails.ts (MatchSeat.midStrength / midRounds / midShort / finalStrength / finalRound, midGameSeatBoards, finalBoardSeatBoards, buildMatchDetails, parseSeat); packages/ui/src/boardStrength/index.ts (roundScorer, queueMidGameBoard, queueMidGameOpponents, queueFinalBoards, midGameRoundsOf, finalWinsOf) and strengthScorer.ts (enqueueAt); packages/ui/src/simWorker (ref: rounds); packages/ui/src/matchDetails/matchDetailsText.ts; packages/tools/src/strength (npm run strength -- roundsets, roundSets.lib.ts)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-01 (feat/mid-game-strength) for records built by this code; a record from before it shows '
+      + 'neither number. Built without a ruling: (1) every seat that fielded a board from a snapshot gets one, generated '
+      + 'seats included. (2) A board repeated past its recording\x27s end is scored in the round it was shown, as the table '
+      + 'met it. (3) Your own seat in Practice has none: Practice captures none of your boards. (4) The final boards are '
+      + 'only known when the game ends, so they are fought then (100 fights a seat) and the run-end record, with the '
+      + '"Calculating Score" lock, waits for them, capped at 4 seconds; a seat unfinished then has no number. (5) Run Strength '
+      + 'is still stored on the record (`MatchSeat.strength`), only not shown. (6) The strip under a selected seat still '
+      + 'shows board ranks ("Game strength by round"). The recap was not looked at in a running game.',
+    example:
+      'You are knocked out in round 11. An opponent still standing shows its round 11 board with Final Board Strength 63: that board won or tied 63 of 100 fights '
+      + 'against random round 11 boards. A game that reached round 17 shows its round 17 board, and the number is for its round 15 board against round 15 boards.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/midGameStrength.test.ts', 'packages/sim/src/lobby/matchDetails.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/matchDetails/matchDetails.test.tsx', 'packages/ui/src/matchDetails/runEndMatch.test.ts', 'packages/tools/src/strength/roundSets.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-LOBBY-23',
+    domain: 'foundation',
+    title: 'A medal\x27s table is drawn by two numbers: a recorded game\x27s Mid Game Strength and Final Board Strength must each be at or under the medal\x27s cap',
+    statement:
+      'Each medal below Ascendant carries a Mid Game cap and a Final Board cap: Bronze 40 and 40, Silver 55 and 55, Gold 70 '
+      + 'and 70, Platinum 80 and 85, Diamond 90 and 95. Ascendant has no limit. A recorded game\x27s Mid Game Strength is the '
+      + 'average of the fights its round 7, 8 and 9 boards won or tied out of 100 against 100 random boards of the same '
+      + 'round; its Final Board Strength is the same count for its last board, or for its round 15 board when it went past '
+      + 'round 15. A recorded game that has a Final Board Strength is seated at a medal\x27s table only when both numbers are '
+      + 'at or under that medal\x27s caps (exactly the cap is in), and nothing else about its strength is read. There is no '
+      + 'floor: every medal can meet the weakest games. A game that ended before round 9 has no Mid Game Strength and is '
+      + 'judged on its Final Board Strength alone. The caps are hard: they never widen, and seats the capped games cannot '
+      + 'fill go to generated seats. A recorded game with no Final Board Strength (uploaded before the round scores '
+      + 'existed, or not yet re-scored) is judged by the medal\x27s earlier limits instead (R-LOBBY-13, R-LOBBY-15, '
+      + 'R-LOBBY-21, R-LOBBY-22). Practice set to a rank draws the same way. The limit of two games at Run Strength 80 to '
+      + '89 and two at 90 or more per table (R-LOBBY-17) is unchanged.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'And then we will use these two scores to redo matchmaking ranks bronze through ascendant' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (shown a draft table that caps both scores per medal with no floor: Bronze 40 / 40, Silver 55 / 55, Gold 70 / 70, Platinum 80 / 85, Diamond 90 / 95, Ascendant no limit; asked for his limits)', quote: 'use this draft' },
+      { kind: 'code', ref: 'feat/medal-round-score-bands (2026-12-01): packages/sim/src/lobby/strengthBands.ts (StrengthBand.midCap / finalCap, STRENGTH_BANDS, runJudgedByRoundScores, runUnderRoundCaps, runUnderHardCaps, runInStrengthBand, widenBand); packages/sim/src/lobby/boardStrength.ts (runRoundScoresOf); packages/sim/src/snapshot.ts (runStrengthMid / runStrengthFinal), lobby/snapshotSeats.ts (PlayerRun.mid / final); supabase/migrations/2026-12-11-round-score-bands.sql (boards.round_wins / round_ref, pool_runs.strength_mid / strength_final, pool_round_scores, p_mid_cap / p_final_cap on the draw, the hub mirror); workers/versus/src/core/poolPick.ts pickRuns; packages/ui/src/opponentPool/poolFetch.ts (p_mid_cap, p_final_cap, roundCapsMissing), poolLoader.ts, poolRunCache.ts; packages/ui/src/remoteBoards.ts (BoardUpload.roundScore), store.ts and boardStrength/index.ts (ownRoundWinsOf); packages/tools/src/strength/roundScores.lib.ts and roundScoresCli.ts (npm run strength -- roundscores); packages/sim/src/reportSources.ts (BANDS_V7, era bandsRoundScores)' },
+    ],
+    example:
+      'A recorded game with Mid Game Strength 38 and Final Board Strength 22 can sit at any table. One with 62 and 30 is met from '
+      + 'Gold up. One with 30 and 88 is met from Diamond up. A game that ended on round 8 with a final board of 35 can sit at a Bronze table.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-01 (feat/medal-round-score-bands). NOT LIVE until an owner applies '
+      + 'supabase/migrations/2026-12-11-round-score-bands.sql with its backfill (npm run strength -- roundscores writes the one '
+      + 'file to apply) and the client and hub ship; until then no recorded game has the two numbers on the server and every '
+      + 'game is judged by the earlier limits. Built without a ruling: (1) a game with no Mid Game Strength is judged on its '
+      + 'final board alone; (2) a game with no round scores keeps the earlier limits instead of being left out of every medal, '
+      + 'so a client, hub or database from before this change never empties a table; (3) the caps never widen; (4) R-LOBBY-17 '
+      + 'still reads Run Strength, so a table holds at most two games whose Run Strength is 90 or more even when their two '
+      + 'numbers are low; (5) Ranked Duos: solo runs at a Duos table are judged by the same rule at seat selection, but the '
+      + 'server draw for them still sends only the overall cap, and recorded duo teams are never scored (inside every band, as '
+      + 'before); (6) a board\x27s round score is stored when its game uploads and is not recomputed on its own: after a balance '
+      + 'change or new round sets, npm run strength -- roundscores writes the re-score for an owner to apply, and Ship Ascent '
+      + 'does not run it yet. Measured 2026-12-01 on the pool fetched 21:59 UTC: in the server\x27s live window of 250 games '
+      + 'Bronze can seat 58 games (6 players), Silver 112, Gold 158, Platinum 195, Diamond 228 (7 players each); in the newest '
+      + '500 games 100, 185, 288, 382 and 462.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-TIER-BADGE-BOARD-01',
+    title: 'A minion shown as part of a board never shows its tier badge',
+    statement:
+      'The tier badge belongs to a card shown on its own: a Shop offer, a card in hand, a Discover or Choose One option, the '
+      + 'Compendium, an inspect or hover preview. A minion shown as part of a board never shows it: the player\x27s own board in '
+      + 'the Shop, both boards in combat, a board minion while it is being dragged, and every other view of a board (scouting an '
+      + 'opponent, a saved team, a ladder entry, a replay, the boards on an end screen). Hiding the badge moves nothing else: '
+      + 'anything that is placed by the badge (the end-of-combat damage formation, the quest emblem) stands where the badge would be.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'these tier badges do not need to show when the unit is played on the board, for both shop and combat phase' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked whether scouting, saved teams, ladder entries, the Versus player card and replays should show the badge)', quote: 'Hide it there too (Recommended)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx (the onBoard prop renders span.tierbadge.tierseat in place of the badge image); packages/ui/src/styles.css (.card.compact .tierbadge.tierseat, visibility: hidden, the shield\x27s box); the board callers in Recruit.tsx, Unit.tsx, StoredTeam.tsx, LadderBits.tsx, EndScreen.tsx, gauntlet/GauntletEndScreen.tsx, replay/ReplayDragGhost.tsx, versus/SpectatorCursor.tsx, guides/ and stageBuilder/' },
+    ],
+    example:
+      'A Tier 5 minion in the Shop row shows a shield with a 5 on top of its frame. Bought and played, it shows no shield on the '
+      + 'board, in the Shop or in the fight. At the end of the fight its damage still flies from the top of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. A board card renders an empty, '
+      + 'unpainted element with the badge\x27s size on the badge\x27s seat, so the damage formation, the quest emblem and the '
+      + 'tier FX anchor keep their place with no second way of finding it. Built without a ruling: (1) the guide and stage '
+      + 'builder boards hide the badge as boards do; (2) a replay or spectator drag ghost hides it only when the drag starts on '
+      + 'the board (a sell or a reorder), not for a buy or a play. PARTIAL pin: the test pins the element a board card renders '
+      + 'and that each board view passes the flag (a source check for the views that are not rendered under test), not a pixel check.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FRAME-GEMS-GAINED-01',
+    title: 'A minion\x27s side gems show every tribe it has, including one gained in play',
+    statement:
+      'The gems on the sides of a minion\x27s frame (the oval and the Taunt shield) show the tribes the minion has right now, '
+      + 'not only the ones printed on it. A minion that gains a tribe in play shows it in its gems, as a pair on each side when '
+      + 'it then has two. A neutral minion that gains a tribe shows that tribe. "All tribes" is not shown as gems.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Yes a tribe gained should be reflected in the gems on the side' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/minionFrame/minionFrame.ts (builtPairs + lookOf); scripts/build-minion-frames.mjs (LOOK_PAIRS: every two-tribe pairing is built, for the oval and the shield)' },
+    ],
+    example: 'A Beast that gains Mech from a spell shows a green gem over an indigo one on each side of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The card view already folds a gained '
+      + 'tribe into tribe / tribe2 (foldTribes); the frame now has an image for every pairing. A pairing no card prints shows its '
+      + 'gems in one fixed order, which may put the gained tribe on top. A minion with three or more tribes shows its first two.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-LAYER-01',
+    title: 'The tier medallion sits in front of the Ward, the Immune shield and the shop ice; the tribe gems sit behind them',
+    statement:
+      'On a card that shows its tier medallion, the medallion is always in front of the effects that cover the frame: the Ward '
+      + 'shell (and the Resilient Ward), the Immune shield and the frozen-shop ice. The tribe gems are part of the frame, so they '
+      + 'are always behind those effects. The Immune shield and the ice are sized to the frame they cover, gems included; the Ward '
+      + 'shell is the same bubble on every minion frame, so a Taunt card wears the same Ward as an oval minion, unchanged in size, shape and seat.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Tribe Gems should be behind ward, but the new tier medallion should be in front. Same as when frozen. Only tier medallion should be in front of the freeze image' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Use the new taunt grime under ward and immune. And resilient ward.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i dont care that the bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt .immshield on the measured taunt.body* box; .card.compact.taunt.dscard .wardglass = the oval bubble)' },
+    ],
+    example: 'A frozen Tier 4 Taunt offer with Ward: the ice wraps the shield and its gems, the blue bubble is the same one a Ward minion wears, and the 4 sits on top of both.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The medallion was already above the '
+      + 'Ward (z 7 over z 4) and the Immune shield (z 5); the frozen-shop rule now lifts it above the ice (z 10 over z 9). The '
+      + 'attack / health medallions and a spell\x27s cost coin stay in front of the ice as before (owner 2026-10-27). PARTIAL '
+      + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts', 'packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-AURA-01',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    statement:
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
+      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
+      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
+    ],
+    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
+      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
+      + 'opacity; how it looks is the owner\x27s eye.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-EQUIP-RAIL-HOVER-01',
+    title: 'The Equipment picker stays open while the pointer travels to it',
+    statement:
+      'Hovering the Equipment slot opens its picker, and it stays open while the pointer moves from the slot to the '
+      + 'options and between them, anywhere in the slot and picker area. It closes only after the pointer has left that '
+      + 'area for a short moment, or on a press elsewhere.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: "equipment's mouseover to swap between them is weirdly hard to do, it loses its tracking really easily and makes it so hard to navigate the equipment, please fix." },
+      { kind: 'code', ref: 'packages/ui/src/equipRailHover.ts useEquipRailHover (StatusBar.tsx; the open state is the `eqr-open` class, styles.css)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FREEZE-BTN-UNDER-SHOP-01',
+    title: 'The Shop cards show over the Freeze button',
+    statement:
+      'Where a Shop card and the Freeze button overlap, the card is drawn in front of the button. The Shop\x27s sell '
+      + 'highlight still shows over both while a minion is dragged to sell.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'have cards show over the freeze button not under' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app:not(.combat) .zone[data-zone=tavern] .row z-index 40 (shop only: in combat that row holds the foe units, which run the unit ladder), .frzwrap.frzwrap z-index 39 (was 41)' },
+    ],
+    example: 'A Tier 4 offer sits right under the Freeze gem: its tier shield is drawn over the gem, not tucked behind it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it the button was at z 41 '
+      + 'and the shop row had no layer of its own, so the button covered the top of the cards. PARTIAL pin: the test checks '
+      + 'the declared z-indexes and the sibling order in Recruit.tsx, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freezeLayer.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HUD-BOARD-OVER-BAR-01',
+    title: 'In the Shop the cards are drawn over the hero cluster, and its popovers over the cards',
+    statement:
+      'In the Shop, as in combat, a minion on the warband or in the Shop is drawn in front of the hero cluster (portrait, '
+      + 'hero power, equipment, rune and quest nodes, counters) wherever they overlap, medallions included. While one of '
+      + 'the cluster\x27s popovers is open (a hovered power or node, the buffs list), the whole cluster is lifted over the '
+      + 'cards so the popover reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'make sure the medallions are over the hero power and ancient counter and all that.' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app z-index auto (was 1), .statusbar z 0 (was 40) with the :has(...hover, .buffsopen) lift to 41, .app:not(.combat) .row.warband z 1' },
+    ],
+    example: 'A minion at the left end of the warband overlapping the hero power: its attack medallion is drawn over the power diamond; hovering the diamond brings its tooltip up over the minion.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it, the whole board was '
+      + 'capped at z 1 under the bar (z 40) in the Shop; combat already used this order (the unit ladder at .app.combat.staged), '
+      + 'so the Shop now matches it and .app\x27s stacking context no longer changes at the End Turn press. PARTIAL pin: '
+      + 'combatZOrder.test.ts checks the declared z-indexes and their order, not a rendered stack. Not measured in DevTools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-SUMMARY-GEM-01',
+    title: 'The gem painted on the combat board is the Summary button, lit only once the fight is over',
+    statement:
+      'In combat the fight\x27s Summary opens from the gem painted on the combat board\x27s top rail; there is no separate '
+      + 'Summary pill. While the fight plays the gem is plain board art: no glow, no label, and a press does nothing. Once '
+      + 'the replay is over it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
+      + 'End Combat label\x27s look appears with it, and a press opens the Summary. The glow is an opacity fade over a static '
+      + 'tint and halo, never a looping paint animation, and the button stays on the painted gem at any window size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want it to glow yellow just like the skip glow and become the buttom for the Summary. then we remove the summary button and make it a tooltip just like the end combat and go back to shop. and it only glows yellow after the combat ends' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/SummaryGem.tsx, styles.css .sumgem, hitShapes.css .sumgem::after, frames/summary_gem.webp' },
+    ],
+    example: 'A fight ends: the top gem turns gold and "Summary" appears under it; clicking the gem opens the recap. Mid-fight the same gem is just blue board art.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Replaced the .combatsummary pill. '
+      + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
+      + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CURSOR-URL-01',
+    title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
+    statement:
+      'Any cursor image the game swaps in while running (the Reactive Cursor\x27s tribe pointers, and any later cursor '
+      + 'skin) must load in every build players run: the desktop app, the web build and itch, not only the dev server. '
+      + 'Because every cursor rule reads the image through a shared setting, the image address is written as a full '
+      + 'address worked out from the page, never a relative one, which the browser would read from the stylesheet\x27s '
+      + 'folder instead.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-02', quote: 'i tried turning on the reactive cursor in ascent and it didnt work. worked in dev but not shipped verison of ascent' },
+      { kind: 'fix-pr', ref: 'fix/reactive-cursor-prod-url: packages/ui/src/reactiveCursor/reactiveCursor.ts (absoluteCursorBase, applyTribeCursor)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/reactive-cursor-prod-url). Before it the build base `./` produced `url(\x27./cursors/tribes/<tribe>.png\x27)`, which Chromium resolved against `assets/index-*.css` (a 404), so the shipped game kept the gauntlet while dev (base `/`) worked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-RUNE-RACK-HOVER-01',
+    title: 'The rune nodes and the hero power take the hover in the Shop, and a mirrored rune tip opens on top',
+    statement:
+      'In the Shop, hovering a rune node above the hero portrait opens its tip, for the player and for a spectator. The empty part of the '
+      + 'warband row never takes the pointer over the hero cluster (the rune nodes, the power button); the warband minions still do. '
+      + 'On the watch screen, when the watched player hovers a rune or their hero power, that tip opens on the spectator screen over the '
+      + 'Shop, the warband and the combat units, exactly as a real hover lifts it. The tip text is the player own tip with the current '
+      + 'values (R-RUNE-LIVE-TEXT-01), read off the watched run.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'a spectator mousing over runes for the player not getting proper tooltips' },
+      { kind: 'code', ref: 'fix/spectator-rune-tooltips: styles.css (.app:not(.combat) .row.warband pointer-events, the .statusbar / .questbadges lifts on .tt-on)' },
+    ],
+    example: 'A spectator watches a player with Wild Hunt grown to +8. They hover the rune in the Shop and read "+8 Attack". The player then hovers Baller, and the spectator sees the Baller tip above the shop cards.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (R-HUD-BOARD-OVER-BAR-01), the warband row (z1, board wide) '
+      + 'sat over the hero cluster (z0) and its empty box took the pointer over the rune nodes and the top of the power button, so no '
+      + 'rune tip opened in the Shop. Separately, the mirrored hover (.tt-on, R-SPECTATE-HOVER-01) never lifted the bar the way :hover '
+      + 'does, so a mirrored tip opened under the board. Checked live in an isolated headless Chromium: elementFromPoint on each rune '
+      + 'node returned the warband row before and the rune node after; with a mirrored hover the bar computes z41 and the rack z62.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorRuneTip.test.ts', 'packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-RAIL-SCOUT-SHOP-ROW-01',
+    title: 'Every opponent rail seat takes the hover in the Shop, so its scout card opens',
+    statement:
+      'In the Shop, hovering any seat on the docked opponent rail opens the scout card for that seat (after the hover delay, '
+      + 'R-RAIL-SCOUT-DELAY-01), the top seats included. The empty part of the Shop row never takes the pointer over the rail; '
+      + 'the shop cards still do. The rail and the Shop row look and stack exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'nothing pops up on the opponent rail mouseover for some reason' },
+      { kind: 'code', ref: 'fix/rail-opponent-hover: styles.css (.app:not(.combat) .zone[data-zone=tavern] .row pointer-events)' },
+    ],
+    example: 'In round 1 the player hovers the top seat on the rail for a second. The scout card for that opponent opens beside the rail.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (#2978), .app is no longer a stacking context, so the '
+      + 'Shop row (z40, board wide) and the docked rail (z40) stack together and the row comes later in the tree: its empty box sat '
+      + 'over the top three rail seats and swallowed the hover. Checked live in an isolated headless Chromium on the flows build: '
+      + 'elementFromPoint on the top three seats returned the Shop row before and the seat after, and the scout card opened. Pairs '
+      + 'with the warband row rule in R-RUNE-RACK-HOVER-01.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailShopRowHover.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PROG-PACK-26',
+    title: 'The pack shop never offers an Announcer pack; Announcers still drop from Rarity packs',
+    statement:
+      'No Announcer pack is ever offered in the pack shop: not on the Category Packs shelf and not as a featured deal. '
+      + 'Announcers stay in the pool every Rarity pack rolls from, and an Announcer pack already in a player\x27s hand still '
+      + 'opens and gives an Announcer. A shop window already open when this shipped keeps its offers until it refreshes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'please remove the announcer pack from being an option. i saw it in the featured shop rotation andit should not be there' },
+      { kind: 'code', ref: 'fix/no-announcer-pack: packages/progression/src/packShop.ts (NO_PACK_CATEGORIES, shelfOffers); supabase/migrations/2026-12-14-no-announcer-pack.sql (progression_pack_shelf)' },
+    ],
+    example: 'A new shop window opens. Its Category Packs shelf shows the Emote, Minion, Attack Animation, Card Plate, Hero, Portrait Frame and Title packs, and none of its four featured deals is an Announcer pack. A Legendary pack can still give Lemon.',
+    currentBehaviour:
+      'Fixed 2026-12-02 (fix/no-announcer-pack), live once the migration runs in Supabase. Before it the Announcers category, '
+      + 'enabled and pack-sourced, got its own Category pack after the ordered ones, so it could also be drawn as a deal. '
+      + 'packWindow.test.ts pins the TS shelf and deals; packs.db.test.ts pins the SQL shelf (the draw-for-draw window parity '
+      + 'test plus an explicit shelf check) and that a held Announcer pack still opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packWindow.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-BOARD-02',
+    title: 'A player setting shows the tier medallion on your Shop warband; off by default',
+    statement:
+      'Settings has a "Board tier medallions" switch (the main Settings and the in-game menu), saved on the device. Off, '
+      + 'which is the default, a minion on a board draws no tier medallion, as R-TIER-BADGE-BOARD-01 rules. On, the '
+      + 'minions on the player\x27s own warband in the Shop (and one being dragged from it) wear the same medallion as the '
+      + 'Shop row, Tier 5+ aura included. Combat, the foe\x27s board and the end screens keep no medallion either way. '
+      + 'Flipping it applies at once, with no reload.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'create a togglable setting for players to turn on the tiear medallions for their warband minions or off (like we have now)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'just in shop on tohe players warband when they play them' },
+      { kind: 'code', ref: 'feat/warband-tier-medallions-setting (2026-12-02): packages/ui/src/boardTierBadges.ts, Card.tsx (onBoard && !(shopWarband && boardTiersOn)), Recruit.tsx warband row + board drag pass shopWarband, EscMenu.tsx, partyHome/pages/PhSettings.tsx' },
+    ],
+    example: 'With the switch on, a Tier 6 minion on your warband shows its 6 medallion with the glow and rising motes, as it did in the Shop.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/warband-tier-medallions-setting), not yet shipped. tierBadge.test.tsx pins the '
+      + 'default, the live switch both ways and the saved value, that only a shopWarband card follows it, and that both menus carry the switch. Not measured: the cost '
+      + 'of Tier 5+ auras on a full combat board with the switch on.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PROG-PACK-27',
+    title: 'A Rarity pack can have its own card-5 odds: the Epic pack 85 / 12 / 3, the Legendary pack 93 / 7',
+    statement:
+      'A Rarity pack\x27s guaranteed last card can roll odds of its own instead of the Standard odds limited to its rarity. '
+      + 'The Epic pack\x27s card 5 is Epic 85%, Legendary 12%, Ancient 3%. The Legendary pack\x27s card 5 is Legendary 93%, '
+      + 'Ancient 7%. A Rarity pack with no odds of its own (Common, Rare, Ancient) keeps the Standard odds limited to its '
+      + 'rarity and above. Own odds never include a rarity below the pack\x27s, total exactly 100% and can be set to a tenth '
+      + 'of a percent; they are server-held, so a retune needs no release. Cards 1 to 4 of every pack still roll the Standard odds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'epic pack s hould be 12% legendary, and 3% ancient. the rest goes to epic' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'legendary should be 93 legendary and 7 ancient' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (lastCardOddsPermille, lastCardOdds, rarityPackOdds); packRoll.ts (rollPack); supabase/migrations/2026-12-15-pack-odds-permille.sql (progression_pack_roll, progression_pack_odds, open_pack roll version 5)' },
+    ],
+    example: 'A player opens an Epic pack. Cards 1 to 4 roll Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5. Card 5 is Epic 85% of the time, Legendary 12% and Ancient 3%; its tag reads exactly that.',
+    currentBehaviour:
+      'Built 2026-12-02 (feat/pack-odds-tenths), live once 2026-12-15-pack-odds-permille.sql runs in Supabase. The rows live '
+      + 'in pack_config.economy.lastCardOddsPermille keyed by the pack\x27s rarity; the TS roll and the SQL roll agree draw for '
+      + 'draw with the owner\x27s rows and with a retune (packRoll.db.test.ts), and the tag equals the roll (packs.db.test.ts). '
+      + 'Packs opened from then on record roll version 5.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-STRENGTH-RESCORE-01',

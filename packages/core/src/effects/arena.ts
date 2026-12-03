@@ -606,12 +606,13 @@ export const ARENA_EFFECTS = {
    *  UNIFICATION FIXED REAL DRIFT: the rework only ever landed in the shop half — combat ignored `random` and
    *  kept bouncing to neighbours, so the same card behaved differently by phase. One body now implements the
    *  reworked design everywhere. The Ruby amounts arrive via params (`rubyAttack`/`rubyHealth`, merged from
-   *  the dispatch payload by the wrappers), and so does the Ruby's keyword rider (`rubyKeyword` — a Warding
-   *  Ruby's Ward): the hop is the WHOLE Ruby, not its stat half (owner report 2026-09-23). */
+   *  the dispatch payload by the wrappers). The keyword rider (`rubyKeyword`, a Warding
+   *  Ruby's Ward) is IGNORED since 2026-12-02: a bounce is not a cast (R-RUBY-01), it carries the stats only. */
   rubyPlayedBounce(arena: EffectArena, params: Record<string, unknown>): void {
     const a = typeof params.rubyAttack === 'number' ? params.rubyAttack : 0;
     const h = typeof params.rubyHealth === 'number' ? params.rubyHealth : 0;
-    const kw = typeof params.rubyKeyword === 'string' && params.rubyKeyword ? params.rubyKeyword : undefined;
+    // A bounce is NOT a cast (owner 2026-12-02, R-RUBY-01): it carries the Ruby's stats only, never a
+    // special Ruby's effect (the Warding Ruby's Ward used to ride along).
     const perm = params.rubyPermanent === true;
     if (a <= 0 && h <= 0) return;
     const hops = arena.self.golden ? num(params.goldenHops, num(params.hops, 0)) : num(params.hops, 0);
@@ -620,7 +621,7 @@ export const ARENA_EFFECTS = {
       for (let i = 0; i < hops; i++) {
         const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
         if (pool.length === 0) return;
-        arena.gainRubyStats(pool[rng.int(pool.length)]!, a, h, kw, perm);
+        arena.gainRubyStats(pool[rng.int(pool.length)]!, a, h, undefined, perm);
       }
       return;
     }
@@ -631,12 +632,12 @@ export const ARENA_EFFECTS = {
       const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
       for (let i = 0; i < randomN && pool.length > 0; i++) {
         const t = pool.splice(rng.int(pool.length), 1)[0]!;
-        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, kw, perm);
+        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, undefined, perm);
       }
       return;
     }
     for (const adj of arena.neighboursOf(arena.self)) {
-      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, kw, perm);
+      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, undefined, perm);
     }
   },
 
@@ -1584,7 +1585,8 @@ export const ARENA_EFFECTS = {
    *  it: the play, a shop re-fire (Moira, Ryme, Dawnclaw, a hero power), a combat re-fire (Parting Cry, Rune of
    *  Shared Scripture). Grant first, then improve: the triggers pay +3/+3, +6/+6, +9/+9, ... In combat the
    *  adjacent grant is a plain (combat-only) buff but the step is permanent — it carries back at settle (owner
-   *  2026-10-24). Gilded doubles the applied grant, not the step; Rune of Mastery multiplies the step.
+   *  2026-10-24). Gilded doubles the applied grant AND the step (owner 2026-12-02: "Gilded conductor isn't improving the
+   *  improve text ... should be 4/4"); Rune of Mastery multiplies the step.
    *  `summonBonus` is the LEGACY per-copy accrual of the 2026-09-23 design (no longer written): a copy that
    *  accrued one before this change, or an old recorded board, keeps paying it on top. */
   battlecryConductorAdjacent(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1593,7 +1595,7 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    const step = (typeof params.step === 'number' ? params.step : 3) * arena.improveReps();
+    const step = (typeof params.step === 'number' ? params.step : 3) * g * arena.improveReps();
     if (step !== 0) arena.growConductor(step);
   },
 
@@ -2102,9 +2104,16 @@ export const ARENA_EFFECTS = {
    *  spell cast this turn, so with none cast it gains nothing. The count is `shopSpellsThisTurn()`, live in combat, so a
    *  Shop spell cast mid-fight raises the very next Rally (R-CINDERCHEF-01). */
   rallyBuffSelf(arena: EffectArena, params: Record<string, unknown>): void {
+    const g = gold(arena);
+    // `repeatPerShopSpell` (Cinderchef, planner balance 2026-12-01): the REPEAT form (R-REPEAT-01). It gains once, then
+    // once more per Shop spell cast this turn, each its own grant so every repeat lands as its own tick.
+    if (params.repeatPerShopSpell === true) {
+      const reps = 1 + Math.max(0, arena.shopSpellsThisTurn());
+      for (let r = 0; r < reps; r++) arena.buff(arena.self, num(params.attack, 1) * g, num(params.health, 1) * g);
+      return;
+    }
     const n = params.perShopSpell === true ? arena.shopSpellsThisTurn() : 1;
     if (n <= 0) return;
-    const g = gold(arena);
     arena.buff(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n);
   },
 

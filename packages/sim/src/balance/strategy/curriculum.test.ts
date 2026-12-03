@@ -103,7 +103,9 @@ describe.each(CURRICULA)('curriculum — $pkg', ({ pkg, ready, engine, forge }) 
     // 3/4 on 2026-11-06: the pilot keeps Packstrider again, so rally is back under the live guard. PINNED AGAIN 2026-11-25:
     // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.)
     const soldEngine = actions.some((a) => a.type === 'sell');
-    if (pkg === 'spellEngine' || pkg === 'rally') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
+    // spellEngine is back under the live guard 2026-12-02: Pre-emptive Assault returned to the Set 2 pool, the Shop the pilot
+    // sees changed, and it keeps Spellsword again (the 2026-10-10 regression no longer reproduces).
+    if (pkg === 'rally') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
     else expect(soldEngine, 'the engine was sold').toBe(false);
   });
 

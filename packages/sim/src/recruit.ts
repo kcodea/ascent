@@ -2817,7 +2817,12 @@ export function teachMagePup(state: RunState, spellId: string): void {
 }
 
 /**
- * Rune of the Spellstone: make a Ruby cast COUNT as a Shop-spell cast.
+ * Rune of the Spellstone: make a HAND-CAST Ruby COUNT as a Shop-spell cast.
+ *
+ * HAND-CAST ONLY (R-SPELLSTONE-01, owner 2026-12-01: "make it hand-cast only, blazer stops counting"). The rune reads
+ * "Rubies YOU cast", and a minion or a rune is not the player: the reducer's hand-Ruby branch is the ONE caller, and no
+ * card-cast or rune-cast Ruby path (`shopArena().playRubiesOn`, Mountainbond, Assembler, combat's `playRubyOn`) may
+ * call this.
  *
  * Deliberately NOT `noteSpellCast`. That function also fires the Ruby+Spell umbrella and consumes the Living
  * Grimoire charge, and the Ruby cast path in the reducer already does both — routing a Ruby through it would
@@ -2859,10 +2864,11 @@ export function countRubyAsShopSpell(state: RunState, rubyDef: CardDef, casts: n
   state.spellsThisTurn += casts;
   advanceRuneThresholds(state, 'spellCast', casts);
   advanceRuneThresholds(state, 'spellCastNonAle', casts); // a Ruby is not an Ale
-  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a Spellstone Ruby counts as a Shop spell, each resolved cast
+  wizenedGemsOnCast(state, casts); // WIZENED GEMS: a hand-cast Spellstone Ruby counts as a Shop spell, each resolved cast
   const ctx = makeContext(state);
   for (let i = 0; i < casts; i++) {
     fireShopSpellCastRunes(state); // Spellstone audit 2026-09-23: the per-cast Shop-spell RUNES hear the Ruby too
+    fireRunicHoard(state, 1); // Runic Hoard pays on Shop spells only (2026-12-01); a Spellstone Ruby counts as one
     for (const card of [...state.board]) {
       const def = CARD_INDEX[card.cardId];
       if (!def) continue;
@@ -3398,7 +3404,7 @@ export const RUBY_ID = 'ruby';
  * A Ruby's stat bonus over its printed 1/1 — the ONE read every Ruby source must use (owner ask 2026-08-14).
  *
  * Normally this is just the run's `rubyBonus`. With **Rune of the Spellstone** it also includes the run's SPELL
- * power, because that rune's whole promise is "Rubies you cast count as Shop spells" — and a Shop spell picks up
+ * power, because that rune also promises "Your Rubies gain your Shop spell bonuses" — and a Shop spell picks up
  * your spell buffs. Before this, the rune only made a Ruby *tick the spell-cast watchers*: it counted as a spell
  * for everything except the one thing a spell is actually worth. Folding the power in here means every
  * downstream consumer inherits it for free, exactly as the owner asked — combat-played Rubies (the combat side
@@ -3445,12 +3451,18 @@ function candleConduitCast(state: RunState, self: BoardCard, params: Record<stri
   const bonus = rubyStatBonus(state);
   const tribe = str(params.tribe);
   const pool = othersOnBoard(state, self, (m) => !tribe || isTribe(m, tribe as Tribe)); // never itself (R-TARGET-03)
-  for (let c = 0; c < gold(self) && pool.length > 0; c++) {
+  // `targets` other Kobolds (planner balance 2026-12-01: 2), each cast `gold(self)` Rubies (Gilded: 2 each), every Ruby a
+  // real cast. Without `targets` (an older def): one Ruby on `gold(self)` different bodies, as before.
+  const targets = params.targets === undefined ? gold(self) : Math.max(0, num(params.targets, 1));
+  const per = params.targets === undefined ? 1 : gold(self);
+  for (let c = 0; c < targets && pool.length > 0; c++) {
     const rng = makeRng(state.rngCursor);
     const target = pool.splice(rng.int(pool.length), 1)[0]!;
     state.rngCursor = rng.state();
-    addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
-    fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    for (let r = 0; r < per; r++) {
+      addBuff(target, 'Ruby', 1 + bonus.attack, 1 + bonus.health);
+      fireOnRubyPlayed(state, target, 1 + bonus.attack, 1 + bonus.health); // a real Ruby cast: its target and every cast watcher hear it
+    }
   }
 }
 
@@ -4724,7 +4736,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  like every stat-granting cast (bug a17a48ab, Bug Board round 1 — the owner's intent: it SHOULD scale;
    *  it shipped flat because its name slips the `spellBuff*` tripwire prefix, now covered as an extra). */
   buffOnePerTribe: (ctx, _self, params) => {
-    const a = num(params.attack, 4) + spellAttackBonus(ctx.state), h = num(params.health, 4) + spellHealthBonus(ctx.state);
+    // `spellPowerMult` (planner balance 2026-12-01, R-SPELLPOWER-MULT-01): spell power counts that many times on each grant.
+    const sm = Math.max(1, num(params.spellPowerMult, 1));
+    const a = num(params.attack, 4) + sm * spellAttackBonus(ctx.state), h = num(params.health, 4) + sm * spellHealthBonus(ctx.state);
     for (const c of onePerTribeTargets(ctx.state.board)) captureCastBuffFx(ctx.state, () => addBuff(c, 'Great Pot', a, h));
   },
 
@@ -12426,7 +12440,8 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   if (potBuff) {
     const pa = Number((potBuff.params as { attack?: number } | undefined)?.attack ?? 4);
     const ph = Number((potBuff.params as { health?: number } | undefined)?.health ?? 4);
-    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + bonusA}/+${ph + bonusH}}}`);
+    const sm = Math.max(1, Number((potBuff.params as { spellPowerMult?: number } | undefined)?.spellPowerMult ?? 1)); // double spell power (R-SPELLPOWER-MULT-01)
+    return def.text.replace(`+${pa}/+${ph}`, `{{+${pa + sm * bonusA}/+${ph + sm * bonusH}}}`);
   }
   // Champion's / Defensive / Bloody Ale (spell-power audit 2026-08-02): their factories fold spell power, so
   // the printed magnitude goes live too. Champion's is a symmetric "+A/+H"; the other two print a single-stat
@@ -13074,7 +13089,7 @@ export function recordRubyRiderFx(state: RunState, uid: string, rider: NonNullab
  * The ACTION half of a special Ruby's Kobold rider (owner Ruby batch 2026-09-24), resolved ONCE per cast on the
  * Ruby's DIRECT target, after its stats landed. (Ripple's "casts again" is not here: it is a second real landing,
  * which the play branch counts as its own cast.) The hops a Ruby takes afterwards (a Resonance / Conduit bounce,
- * Rune of Redirection, this Ruby's own Splinter) carry the stats and the Ward rider only, never these: a hop
+ * Rune of Redirection, this Ruby's own Splinter) carry the stats only (no Ward rider since 2026-12-02), never these: a hop
  * never re-bounces, and a hop is not a new cast.
  *
  *  · `gold`   — Golden Ruby: gain 2 Gold (`gainGold`, so the Golden Splinter mark and every Gold watcher hear it).
@@ -13152,7 +13167,7 @@ export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: n
     const pick = others[rng.int(others.length)]!;
     state.rngCursor = rng.state();
     addBuff(pick, 'Ruby', rubyAttack, rubyHealth);
-    grantRubyKeyword(pick, rubyKeyword); // the hop is the whole Ruby — its keyword rider lands too (Kobold-gated)
+    // No keyword rider: a bounce is not a cast, so a special Ruby's effect never rides it (R-RUBY-01).
     recordBounceFx(state, 'ruby', card.uid, pick.uid); // the hop: the landed-on body → the extra recipient
     if (b === 0 && state.runeConduit) procRuneId(state, 'rune_conduit');
   }
@@ -14946,8 +14961,8 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
  * with every other shop death — a discovered Rise carrier really does leave you a body, at base Attack with 1
  * Health, and that is the payoff for discovering one.
  *
- * Watchers are still not notified, exactly as before — whether a loan expiry should count as a friendly death
- * is an open design question, not something to alter while fixing presentation.
+ * Watchers ARE notified since 2026-12-02 (owner: "i played funeral on loan and it didnt buff huntsman",
+ * R-LOAN-DEATH-01): the borrowed body's death is a friendly death like any other Shop death.
  */
 /**
  * FUNERAL ON LOAN, step 1 — the borrowed minion LANDS, exactly as a played minion does, and stops there.
@@ -15019,9 +15034,10 @@ export function settlePendingDeath(state: RunState): void {
       try {
         if (pending.kind === 'loan') triggerBorrowedEcho(state, card);
         else fireRecruitDeathrattles(makeContext(state), card);
-        // A destroy is a real death for watchers (owner ruling 2026-08-26). A loan EXPIRY still is not —
-        // whether it should be is an open design question, deliberately unchanged here.
-        if (pending.kind === 'destroy') fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
+        // A destroy is a real death for watchers (owner ruling 2026-08-26), and so is the Funeral on Loan body dying
+        // (owner report 2026-12-02: "i played funeral on loan and it didnt buff huntsman", R-LOAN-DEATH-01): every
+        // death watcher (Huntsman, Avenge counts, Ruby Dust...) hears it.
+        fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
         if (pending.kind === 'destroy') afterShopDestroy(state, card); // Rune of Last Rites (Set 3 batch 2)
       } finally {
         state.vacatingUid = wasVacating;
@@ -15089,8 +15105,8 @@ export function fireShopEchoOf(state: RunState, minion: BoardCard): void {
 /**
  * THE PER-CAST SHOP-SPELL RUNES — everything a single Shop-spell cast pays that is not a counter or a board
  * watcher: Rune of Summoning, Rune of Might, Rune of Kindling, Rune of the Flagship, Rune of Scales. Called
- * once per cast from `castSpell`'s tail, and once per Ruby cast from `countRubyAsShopSpell` (Rune of the
- * Spellstone: "Rubies you cast count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
+ * once per cast from `castSpell`'s tail, and once per HAND-CAST Ruby from `countRubyAsShopSpell` (Rune of the
+ * Spellstone: "Rubies you cast from hand count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
  * works across all shop spell based triggers"). One function, so the two can never disagree about the set.
  * (Rune of Enchantment's shop half was retired by balance 9/23 — it is combat-only now.)
  */
@@ -15481,7 +15497,9 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // the counters and the board watchers but none of these). The Runic Hoard is fired beside it, not inside:
   // it pays on EVERY spell (a Ruby with or without the Spellstone) from the Ruby path directly.
   fireShopSpellCastRunes(state);
-  fireRunicHoard(state, 1);
+  // RUNIC HOARD (planner balance 2026-12-01): SHOP spells only (R-SHOPSPELL-01). A Ruby pays only as a Spellstone Shop
+  // spell (`countRubyAsShopSpell`); a Gift, a Clue or a token spell never does.
+  if (isShopPoolSpell(spellDef, poolOf(state).all)) fireRunicHoard(state, 1);
   // RUNE OF RUBYWIRE (owner 2026-09-25): a SHOP SPELL (R-SHOPSPELL-01: the set's Shop-spell pool, Ales included;
   // never a Ruby, a Clue or other Gift, or a token spell) cast by anyone casts a Ruby on 2 random friendly Kobolds,
   // once per copy held. The combat half lives in simulate's `spellResolved`.
@@ -16274,10 +16292,17 @@ function applyEndOfTurnBody(state: RunState): void {
       ...(owner ? beatIdentity(owner.key) : { policy: 'ownBeat' as PresentationPolicy }),
     };
   };
+  // CHRONOS REPEATS EVERY END OF TURN EFFECT (owner ruling 2026-12-02, R-CHRONOS-ALL-EOT-01: "yes it all end of turn
+  // effects"). Read ONCE here, before the first End-of-Turn effect below, and every block in this body repeats by it:
+  // the board, the recurring entries, Coffers, Shopkeep and Tempest. Re-Pete's Second Hand (the reducer's tail) reads
+  // the same `endOfTurnRepeats`.
+  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
+  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // Rune of the Coffers: every End of Turn raises the ceiling by 1 — before the EoT effects run, so anything
   // that reads maxEmbers this tick already sees the raise. BEAT SYSTEM (PR 5): these two economy runes changed
   // HUD numbers silently (handoff-doc gap §9.1) — now each emits an own-beat resourceChanged consequence.
-  if (state.runeCoffers) {
+  // Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeCoffers) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeCoffers');
     // +1 max Gold per copy held (recurring family, owner 2026-08-27: "+2 max Gold at End of Turn" with two).
     // ABOVE THE CAP (owner report 2026-10-06: "rune of the coffers only triggered once - it should trigger every
@@ -16289,13 +16314,14 @@ function applyEndOfTurnBody(state: RunState): void {
     state.maxGoldBonus = (state.maxGoldBonus ?? 0) + cf;
     state.runeCoffersGold = (state.runeCoffersGold ?? 0) + cf; // the running total its badge prints
     if (collector.enabled) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'maxGold', amount: cf, valueAfter: state.maxEmbers + (state.maxGoldBonus ?? 0) }),
     );
+    fires++;
   }
   // Rune of Shopkeep: reduce the running upgrade cost by 3 each End of Turn (the "repeat" half; the buy pass
-  // applied the first −3). Floored so it can't go negative.
-  if (state.runeShopkeep) {
+  // applied the first −3). Floored so it can't go negative. Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeShopkeep) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeShopkeep');
     // The PRICE the Tier button prints (Frugal's surcharge folded in), so the beat moves the number the player
     // reads by exactly what the commit will (R-EOT-ECON-01). The floor still applies to the running cost.
@@ -16304,9 +16330,10 @@ function applyEndOfTurnBody(state: RunState): void {
     const afterPrice = tradesUpgradeCost(state);
     const delta = afterPrice - beforePrice;
     if (collector.enabled && delta !== 0) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'upgradeCost', amount: delta, valueAfter: afterPrice }),
     );
+    fires++;
   }
   // Rune of the Lapidary + Rune of the Crucible Choir used to run RIGHT HERE, as hardcoded blocks — which
   // meant no projection beat and no FX: their effects landed silently after the phase flipped (owner report
@@ -16316,8 +16343,6 @@ function applyEndOfTurnBody(state: RunState): void {
   // End-of-Turn effects now, with the other recurring rewards.
 
   const ctx = makeContext(state);
-  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
-  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // BEAT SYSTEM (PR 5): board End-of-Turn effects emit source-attributed triggers LEFT-TO-RIGHT (the
   // resolution order, preserved), each Chronos repeat its own trigger (repeatIndex/repeatCount), stat changes
   // as consequences. `withRecruitTrigger` is a no-op wrapper when nothing is capturing.
@@ -16481,12 +16506,15 @@ function applyEndOfTurnBody(state: RunState): void {
     // scope opened a hero beat that emitted NO consequences, so the two grants landed silently at commit with
     // nothing to present. Diffed, each end minion's gain is its own `statsChanged`, which the presenter draws
     // as the tendril from the hero-power button (one per recipient). A no-op on the NOOP collector.
-    withRecruitTrigger(
-      ctx,
-      { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest') },
-      fire,
-    );
-    fires++;
+    // Chronos (R-CHRONOS-ALL-EOT-01): Tempest is an End of Turn effect, so it fires once per repeat, one beat each.
+    for (let r = 0; r < repeats; r++) {
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
+        fire,
+      );
+      fires++;
+    }
   }
   // Accumulate for the same reason as `lastShoutFires` — the reducer zeroes it per action, and an action can
   // reach applyEndOfTurn more than once (a hero power that procs an End of Turn, then the turn's own).

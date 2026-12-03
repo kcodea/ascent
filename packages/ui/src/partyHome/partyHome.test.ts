@@ -20,7 +20,7 @@ describe('party home prototype', () => {
   it('lists every mode, hiding Versus and dev-only modes when their flags are off', () => {
     expect(partyModes({ versus: true, dev: true }).map((m) => m.id)).toEqual(PARTY_MODES.map((m) => m.id));
     const prod = partyModes({ versus: false, dev: false }).map((m) => m.id);
-    expect(prod).toEqual(['ranked', 'practice', 'gauntlet', 'learn', 'learnancients']);
+    expect(prod).toEqual(['ranked', 'unranked', 'practice', 'gauntlet', 'learn', 'learnancients']);
   });
   it('sizes the party by mode: one card solo, two for Ranked Duos, four for the group modes', () => {
     expect(partyModeOf('ranked').slots).toBe(1);
@@ -48,27 +48,88 @@ describe('party home prototype', () => {
 
 describe('mode families (owner 2026-11-04: fewer top tabs, sub-modes on the side)', () => {
   it('the top row is five families and every mode belongs to exactly one', () => {
-    expect(MODE_FAMILIES.map((f) => f.label)).toEqual(['Ranked', 'Versus', 'Practice', 'Gauntlet', 'Learn']);
+    // Owner 2026-12-02: Ranked, Unranked, Versus, Gauntlet, Learn (Practice moved into Learn).
+    expect(MODE_FAMILIES.map((f) => f.label)).toEqual(['Ranked', 'Unranked', 'Versus', 'Gauntlet', 'Learn']);
     for (const m of PARTY_MODES) expect(MODE_FAMILIES.filter((f) => f.subs.some((x) => x.id === m.id))).toHaveLength(1);
     expect(familyOf('vduos').id).toBe('versus');
   });
   it('a build without Versus keeps Ranked (Solo only) and drops the Versus family', () => {
     const fams = partyFamilies(partyModes({ versus: false, dev: false }));
-    expect(fams.map((f) => f.id)).toEqual(['ranked', 'practice', 'gauntlet', 'learn']);
+    expect(fams.map((f) => f.id)).toEqual(['ranked', 'unranked', 'gauntlet', 'learn']);
     expect(fams[0]!.subs.map((x) => x.id)).toEqual(['ranked']);
   });
   it('a family with sub-modes has a settings tab', () => {
     expect(modeHasSettings('ranked')).toBe(true);
     expect(modeHasSettings('gauntlet')).toBe(true);
   });
-  it('Learn lists its two lessons as side-panel options (owner 2026-11-16), both always reachable', () => {
+  it('Learn lists its two lessons and Practice as side-panel options (owner 2026-11-16, Practice 2026-12-02), all reachable', () => {
     const learn = MODE_FAMILIES.find((f) => f.id === 'learn')!;
-    expect(learn.subs).toEqual([{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }]);
-    expect(modeHasSettings('learn') && modeHasSettings('learnancients')).toBe(true);
-    expect(partyFamilies(partyModes({ versus: false, dev: false })).find((f) => f.id === 'learn')!.subs.length).toBe(2);
+    expect(learn.subs).toEqual([{ id: 'learn', label: 'Ascent' }, { id: 'learnancients', label: 'Ancients' }, { id: 'practice', label: 'Practice' }]);
+    expect(modeHasSettings('learn') && modeHasSettings('learnancients') && modeHasSettings('practice')).toBe(true);
+    expect(partyFamilies(partyModes({ versus: false, dev: false })).find((f) => f.id === 'learn')!.subs.length).toBe(3);
     const home = here('./PartyHome.tsx');
     expect(home).toMatch(/case 'learn': onStart = \(\) => startTutorial\(LEARN_ASCENT\)/);
     expect(home).toMatch(/case 'learnancients': onStart = \(\) => startTutorial\(LEARN_ANCIENTS\)/);
+  });
+});
+
+describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gauntlet, Learn; Practice inside Learn', () => {
+  it('the bar order is exactly Ranked, Unranked, Versus, Gauntlet, Learn', () => {
+    expect(partyFamilies(partyModes({ versus: true, dev: false })).map((f) => f.label)).toEqual(['Ranked', 'Unranked', 'Versus', 'Gauntlet', 'Learn']);
+  });
+  it('Practice is a Learn sub-mode and keeps its options panel and start path', () => {
+    expect(familyOf('practice').id).toBe('learn');
+    expect(partyModeOf('practice').options).toBe(true);
+    const home = here('./PartyHome.tsx');
+    expect(home).toContain("{mode.id === 'practice' && <PracticePanel />}");
+    expect(home).toContain("case 'practice':");
+    expect(home).toContain('onStart = startPracticeThroughGate;');
+  });
+  it('Unranked (R-UNRANKED-01): no rating, START launches the current trial through the gate, the panel shows the trial', () => {
+    const u = partyModeOf('unranked');
+    expect(u.ranked).toBe(false);
+    expect(modeHasSettings('unranked')).toBe(true);
+    const home = here('./PartyHome.tsx');
+    expect(home).toContain("case 'unranked': {");
+    expect(home).toContain('onStart = () => startUnrankedThroughGate(trial.id);');
+    expect(home).toContain("{mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}");
+    expect(home).not.toContain("note = 'Coming soon.'");
+    // A saved game waiting: START asks before an Unranked game replaces it, as Practice does.
+    expect(home).toContain("mode.id === 'practice' || mode.id === 'unranked'");
+    const gate = here('../locationReveal/startPractice.ts');
+    expect(gate).toMatch(/export function startUnrankedThroughGate[\s\S]*startUnranked\(trialId\)[\s\S]*'entry', \{ reveal: revealForPending \}/);
+  });
+  it('UNRANKED IS NOT OPEN YET (owner 2026-12-02: "just grey it out"): one switch, the tab is locked, START cannot launch a game', async () => {
+    const sim = await import('@game/sim');
+    expect(sim.UNRANKED_OPEN).toBe(false);
+    const home = here('./PartyHome.tsx');
+    // The tab: locked (greyed out, the reason on hover, no native tooltip), with the "coming soon" line.
+    expect(home).toContain("if (m.id === 'unranked' && !UNRANKED_OPEN) return UNRANKED_SOON;");
+    expect(home).toContain("const UNRANKED_SOON = 'Unranked is coming soon.';");
+    // START: off, and its action does nothing, ahead of the trial launch.
+    const block = home.slice(home.indexOf("case 'unranked': {"), home.indexOf("case 'learn':"));
+    expect(block.indexOf('if (!UNRANKED_OPEN) { startOk = false;')).toBeGreaterThan(-1);
+    expect(block.indexOf('if (!UNRANKED_OPEN)')).toBeLessThan(block.indexOf('startUnrankedThroughGate'));
+    // Every other door refuses too: the gate never closes for it and the store opens no picker.
+    const { startUnrankedThroughGate } = await import('../locationReveal/startPractice');
+    const { useGame } = await import('../store');
+    const before = useGame.getState();
+    startUnrankedThroughGate(sim.currentTrial()!.id);
+    useGame.getState().startUnranked(sim.currentTrial()!.id);
+    const after = useGame.getState();
+    expect(after.pendingTrial).toBeUndefined();
+    expect(after.heroChoices).toBe(before.heroChoices);
+    expect(after.pendingMode).toBe(before.pendingMode);
+  }, 60_000);
+  it('the Unranked panel paints no looping animation and no bare cursor (CLAUDE.md)', () => {
+    const css = here('./partyHome.css');
+    const block = css.slice(css.indexOf('UNRANKED: THE LOCATION TRIAL'));
+    expect(block).not.toMatch(/infinite/);
+    expect(block).not.toMatch(/cursor:\s*pointer/);
+    expect(here('./ModeOptions.tsx')).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/); // a native tooltip on an HTML tag
+  });
+  it('Ranked has no line under the tabs (that space is kept for the weekly leaderboard)', () => {
+    expect(partyModeOf('ranked').desc).toBe('');
   });
 });
 

@@ -90,6 +90,9 @@ export interface StrengthScorer {
   /** Queue the run's FINAL board against every round after its own, up to `toRound` (the last reference round).
    *  An empty final board carries 0 for each, at once, with no fight. */
   enqueueCarried(seed: number, finalBoard: BoardSnapshot, toRound: number): void;
+  /** Queue one board against ONE later round (`atRound` above its own): the single carried job `enqueueCarried`
+   *  queues a run of. Its raw score lands in `carried`. Ignored when `atRound` is not above the board's round. */
+  enqueueAt(seed: number, board: BoardSnapshot, atRound: number): void;
   /** The scores so far, by wave. */
   scores(seed: number): ReadonlyMap<number, StrengthScore>;
   /** The carried raw scores so far, by round. */
@@ -273,6 +276,21 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     cancelScheduled = scheduledRush ? deps.requestRush!(rushSlice) : deps.requestSlice(slice);
   }
 
+  /** Queue one carried job: `board` against the later round `round` (a round already queued or scored is skipped). */
+  const queueCarried = (seed: number, board: BoardSnapshot, round: number): void => {
+    const key = keyOf(board.wave, round);
+    if (has(seed, key)) return;
+    if (!board.minions?.length) {
+      // An empty board loses every fight: raw 0, no fight run.
+      const m = carriedBy.get(seed) ?? new Map<number, number>();
+      m.set(round, 0);
+      carriedBy.set(seed, m);
+      markDone(seed, key);
+      return;
+    }
+    queue.push({ seed, wave: board.wave, atRound: round, board, probe: null });
+  };
+
   return {
     enqueue(seed, board) {
       // An empty board has nothing to score (and is never uploaded): never queue it, so it can never hold up the
@@ -286,19 +304,12 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     },
     enqueueCarried(seed, finalBoard, toRound) {
       if (!finalBoard || typeof finalBoard.wave !== 'number') return;
-      for (let round = finalBoard.wave + 1; round <= toRound; round++) {
-        const key = keyOf(finalBoard.wave, round);
-        if (has(seed, key)) continue;
-        if (!finalBoard.minions?.length) {
-          // An empty board loses every fight: raw 0, no fight run.
-          const m = carriedBy.get(seed) ?? new Map<number, number>();
-          m.set(round, 0);
-          carriedBy.set(seed, m);
-          markDone(seed, key);
-          continue;
-        }
-        queue.push({ seed, wave: finalBoard.wave, atRound: round, board: finalBoard, probe: null });
-      }
+      for (let round = finalBoard.wave + 1; round <= toRound; round++) queueCarried(seed, finalBoard, round);
+      schedule();
+    },
+    enqueueAt(seed, board, atRound) {
+      if (!board || typeof board.wave !== 'number' || !(atRound > board.wave)) return;
+      queueCarried(seed, board, atRound);
       schedule();
     },
     scores: (seed) => results.get(seed) ?? NO_SCORES,

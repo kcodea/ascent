@@ -18,7 +18,7 @@
  */
 import { markPhPage, PhBackContext, PhCoveredContext } from '../shell/PhPageGuard';
 import { usePhLayer } from '../shell/usePhLayer';
-import { isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { rectToStage, stageHost, toStage } from '../../stage';
 import '../shell/shell.css';
@@ -565,10 +565,10 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   );
 }
 
-/** A search box in the shell's look (a well with the gold focus edge). Pass any input props. */
-export function PhSearch({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input type="search" spellCheck={false} autoComplete="off" {...rest} className={cx('phk-search', className)} />;
-}
+/** A search box in the shell's look (a well with the gold focus edge). Pass any input props; the ref reaches the input. */
+export const PhSearch = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function PhSearch({ className, ...rest }, ref) {
+  return <input ref={ref} type="search" spellCheck={false} autoComplete="off" {...rest} className={cx('phk-search', className)} />;
+});
 
 /** A profile / info plate: a small muted heading over its content (a career identity block, a details card). */
 export function PhPlate({ heading, children, className }: { heading?: ReactNode; children: ReactNode; className?: string }) {

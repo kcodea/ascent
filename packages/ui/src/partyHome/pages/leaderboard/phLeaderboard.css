@@ -158,3 +158,8 @@ html[data-ph-shell]:not([data-ph-compact]) .phl-page .phk-pagebody {
   box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) rgba(214, 226, 242, 0.85), inset 0 calc(2.5 * var(--phu)) 0 calc(-1 * var(--phu)) rgba(255, 255, 255, 0.45), inset 0 calc(-2.5 * var(--phu)) 0 calc(-1 * var(--phu)) rgba(30, 38, 54, 0.6); }
 .phl-pod.p3 .phl-podbtn::after, .phl-pod.p3 .phl-podbtn:hover::after {
   box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) rgba(205, 127, 72, 0.88), inset 0 calc(2.5 * var(--phu)) 0 calc(-1 * var(--phu)) rgba(255, 205, 165, 0.45), inset 0 calc(-2.5 * var(--phu)) 0 calc(-1 * var(--phu)) rgba(60, 26, 8, 0.6); }
+
+/* ── THE TWO SECTIONS (owner 2026-12-02): Ranked | Aether Cup on the tabs; Ranked's Solo | Duos sit beside the count. ── */
+.phl-actions { display: inline-flex; align-items: center; gap: calc(20 * var(--phu)); }
+.phl-actions .phk-seg { flex-direction: row; align-items: center; gap: calc(10 * var(--phu)); }
+.phl-actions .phk-seglbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* named for readers only */

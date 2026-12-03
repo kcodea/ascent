@@ -415,10 +415,10 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     attack: 7,
     health: 7,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 8 } }],
+    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 5 } }], // planner balance 2026-12-01 (was 8)
     token: true, // forge-only: Source = Rune
-    text: 'When you cast **8 Shop spells**, trigger an **adjacent Shout**.',
-    goldenText: 'When you cast **8 Shop spells**, trigger **both adjacent Shouts**.',
+    text: 'When you cast **5 Shop spells**, trigger an **adjacent Shout**.',
+    goldenText: 'When you cast **5 Shop spells**, trigger **both adjacent Shouts**.',
   },
   {
     // Owner add 2026-08-19. The steal package's body: a Shout that hands over a Deep Delve Writ (steal a random
@@ -455,7 +455,7 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     // BIG BRAIN BILLY (owner add 2026-10-07): a T2 Dwarf that grows itself off Shop spells. A DRAWABLE card (no
     // `token`), appended LAST in this list (the set's final `own` slot) so no existing set-2 pool position moves.
     // `spellCast` + `spellCastBuffSelf`, the house "Shop spell" watcher: a Ruby does not count (no `includeRubies`;
-    // Rune of the Spellstone's run-wide "a Ruby IS a Shop spell" rule still reaches it). Gilded +2/+2.
+    // Rune of the Spellstone's run-wide "a hand-cast Ruby IS a Shop spell" rule still reaches it). Gilded +2/+2.
     id: 'dw_bigbrainbilly',
     name: 'Big Brain Billy',
     tribe: 'dwarf',

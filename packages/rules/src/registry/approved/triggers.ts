@@ -12,6 +12,23 @@ import type { GameRule } from '../../schema';
 import { AVWIN_HANDOFF } from './shared';
 
 export const TRIGGERS_RULES: GameRule[] = [
+  {
+    id: 'R-LOAN-DEATH-01',
+    title: 'Funeral on Loan: the borrowed minion dying is a friendly death every death watcher hears',
+    statement:
+      'When the minion Discovered by Funeral on Loan is played that turn, it lands, fires its Shout and Echo, and dies. '
+      + 'That death is a friendly Shop death like any other: Huntsman gains (doubled in the Shop), Avenge counts tick, and '
+      + 'every other "when a minion dies" effect triggers. Rune of Last Rites still pays only on a destroy.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'i played funeral on loan and it didnt buff huntsman. please fix this' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts settlePendingDeath (fireOnFriendDeath for a loan death too)' },
+    ],
+    contentIds: ['funeralonloan', 'n2_huntsman'],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/funeral-loan-death-watchers). Before, a loan death fired its Echo but notified no death watcher (left as an open question in 2026-08-28).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/loanDeathWatchers.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 
   // ── Per-instance temporal windows (Docbot handoff §5.0, owner rulings 2026-08-26) ──────────────────────
   {
@@ -307,24 +324,25 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-01',
-    title: 'A bounced Ruby is the whole Ruby: its keyword rider lands on the hop destination',
+    title: 'A bounce is not a cast: a bounced Ruby carries its stats only, never a special Ruby\'s effect',
     statement:
-      'A Ruby that a minion bounces onward (Resonance Idol, a Candle Conduit or Conduit extra hop, '
-      + 'the Redirection second landing) resolves on its destination exactly as if it had been cast there: '
-      + 'the Ruby\'s current stats (base plus every Ruby improvement in force) AND its keyword rider (a Warding '
-      + 'Ruby\'s Ward). The rider keeps its own landing gate on every hop: Ward is granted only to a Kobold, and '
-      + 'never twice. A Gilded Idol\'s repeated hop stacks the stats and lands the keyword once. The hop is still '
-      + 'stats-and-rider only, never a fresh "Ruby played on" notification: a bounce never re-bounces, so two Idols '
-      + 'cannot ping a Ruby between them, and the destination\'s own Ruby watchers do not fire off a hop.',
+      'A Ruby that bounces onward (Reflektion, a Splintered Ruby, Resonance Idol, a Candle Conduit or Conduit rune hop, '
+      + 'Ruptured Rubies) lands the Ruby\'s current stats (base plus every Ruby improvement in force) on its destination '
+      + 'and nothing else. A bounce does not count as a cast of the spell or effect: no special Ruby effect rides it (a '
+      + 'Warding Ruby\'s Ward stays on the minion it was cast on), no "Ruby cast on" watcher hears it, it never re-bounces, '
+      + 'and no cast counter counts it. A Bounce keyword pill explains this on every card that says bounce. '
+      + 'The Redirection second landing is a real cast, not a bounce, and keeps the whole Ruby.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23)', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (reverses the 2026-09-23 report below)', quote: 'for reflektion - a "bounce" is not a cast, therefore special ruby effects should not trigger on it. create a keyword pill for bounce stating that it does not count as a cast of the spell or effect' },
+      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23), SUPERSEDED 2026-12-02', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts fireOnRubyPlayed / grantRubyKeyword (the one landing primitive: the rider rides the onRubyPlayed payload as rubyKeyword); packages/core/src/effects/arena.ts rubyPlayedBounce + EffectArena.gainRubyStats(t, a, h, grantKeyword?) (the bounce body, both phases); packages/core/src/effects/factories.ts combatArena.gainRubyStats (the combat adapter honours the rider through grantShield / the keyword log); packages/sim/src/reducer.ts play-Ruby branch (the direct landing and the Redirection tail both pass def.rubyGrantKeyword)' },
     ],
     contentIds: ['k_resonance', 'warding-ruby', 'k_candleconduit'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Before the fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
+      'Conforms as of 2026-12-02 (fix/reflektion-bounce-not-cast): arena rubyPlayedBounce and the Shop Conduit hop no longer pass the '
+      + 'keyword rider; the Bounce pill is in keywordGlossary.ts. HISTORY: from 2026-09-23 to 2026-12-02 a bounce carried the Ward. Before that fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
       + 'hand-play branch, applied to the direct target only AFTER fireOnRubyPlayed had already bounced the stats on: '
       + 'a Resonance Idol hop, a Candle Conduit hop and the Redirection\'s right-most landing all carried '
       + '+1/+1 and no Ward. The keyword now rides the landing primitive as part of the Ruby\'s payload, so every '
@@ -606,7 +624,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Resonance, Prismcaster, Yazzus, a Comet charge) repeats the whole cast, rider included: under Resonance a '
       + 'Ripple lands four times, a Golden pays 4 Gold, a Splintered bounces twice, a Dark eats twice. A HOP (a '
       + 'Splintered bounce, a Resonance Idol or Candle Conduit hop, Redirection / Distillation) carries '
-      + 'the stats and the Ward rider only, never the Gold, bounce, ripple or consume.',
+      + 'the stats only (R-RUBY-01: a bounce is not a cast; the Ward rode hops until 2026-12-02), never the Gold, bounce, ripple or consume.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -908,7 +926,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Chorus run mode (+1 each), Blasting Voices (+2), Demand an Encore (+1 this turn), and Orivax on the board '
       + '(+2 each copy, +4 golden; a board aura since 2026-10-07, R-AURA-ONBOARD-02); '
       + '(2) the ONE-PER-TURN CHARGES are spent by the first Shout TRIGGERED, not only the first played: Warm Embers / '
-      + 'Opening Act (+1; per phase, so each fight has its own, R-SHOUT-01) and War Drum (+2; an unspent '
+      + 'Opening Act (+1; per phase, so each fight has its own, R-SHOUT-01) and War Drum (+1, +2 until 2026-12-01; an unspent '
       + 'Shop charge carries to the first combat Shout, owner 2026-08-26); '
       + '(3) Drakko\'s repeats apply, and all extras ADD (one fold, never multiplied); '
       + '(4) EVERY fire, extras included, is a Shout for every listener: the Shout objectives and tallies (quests, Bane\'s '
@@ -917,7 +935,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'the Ancients), and Twin Sun Oath / Drake Skull, which now hear combat Shouts too (a combat buff '
       + 'for that fight). Each fire is its own counted beat. '
       + 'SPECIFIC CASE: the Auctioneer with Choir. Pulse on a minion fires its Shout twice (three times with '
-      + 'Drakko; five with an unspent Warm Embers and War Drum, which the Pulse then spends), and the Choir\'s badge '
+      + 'Drakko; four with an unspent Warm Embers and War Drum, which the Pulse then spends), and the Choir\'s badge '
       + 'pulses. REASONING: the runes say "your Shouts" and "the first Shout you trigger", and the Pulse says "trigger a '
       + 'Shout"; Drakko already followed the trigger into every re-fire, so everything else skipping them was an '
       + 'inconsistency, not a design. ROOT CAUSE (the class Doc Bot must keep catching): there was no single fold for '
@@ -1805,26 +1823,28 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-CINDERCHEF-01',
-    title: 'Cinderchef gains +1/+1 per Shop spell cast this turn on each Rally; combat Shop casts count the moment they resolve',
+    title: 'Cinderchef gains +1/+1 on each Rally and repeats it for each Shop spell cast this turn; combat Shop casts count the moment they resolve',
     statement:
-      'Cinderchef: "Rally: gain +1/+1 for each Shop spell cast this turn." Gilded: +2/+2 for each. "Shop spell" is '
+      'Cinderchef: "Rally: gain +1/+1. Repeat for each Shop spell cast this turn." Gilded: +2/+2, repeated the same way. Each '
+      + 'repeat is its own grant (R-REPEAT-01), so a Rally lands 1 + N times for N Shop spells. "Shop spell" is '
       + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included; a Ruby, a Clue or other Gift, and a token spell never '
-      + 'count, a Spellstone Ruby included). With no Shop spell cast this turn a Rally gains nothing. Each side counts its '
+      + 'count, a Spellstone Ruby included). With no Shop spell cast this turn a Rally gains once. Each side counts its '
       + 'own: the Shop tally (`shopSpellsThisTurn`, reset each turn) seeds combat, and every Shop spell that '
       + 'resolves mid-fight raises it at once (real time by default), so the next Rally is bigger. A Shop Rally (a re-fire '
       + 'path) is permanent; a combat Rally gain is combat-only. Snapshot-captured, so a served Cinderchef reads the count '
-      + 'of its owner. Its live text prints the gain of the next Rally, (+N/+N), on every surface, ticking mid-fight on the '
-      + '`shopSpellTally` marker.',
+      + 'of its owner. Its live text folds how many times the next Rally lands, (×N), into the Repeat sentence on every surface '
+      + 'once a Shop spell is cast, ticking mid-fight on the `shopSpellTally` marker.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner card change 2026-11-15 (Cinderchef)', quote: 'Rally: Gain +1/+1 for each Shop spell cast this turn.' },
-      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallyBuffSelf (perShopSpell); packages/core/src/combat/simulate.ts spellResolved (shopSpellsLive + shopSpellTally); packages/sim/src/recruit.ts noteSpellCast (shopSpellsThisTurn); packages/ui/src/cardText.ts shopSpellRallyText' },
+      { kind: 'owner-chat', ref: 'Owner planner balance plan 2026-12-01 (Cinderchef note)', quote: 'Rally: gain +1/+1. Repeat for each shop spell cast this turn.' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallyBuffSelf (repeatPerShopSpell); packages/core/src/combat/simulate.ts spellResolved (shopSpellsLive + shopSpellTally); packages/sim/src/recruit.ts noteSpellCast (shopSpellsThisTurn); packages/ui/src/cardText.ts shopSpellRallyText' },
     ],
-    cardText: '**Rally:** gain **+1/+1** for each **Shop spell** cast this turn.',
+    cardText: '**Rally:** gain **+1/+1**. Repeat for each **Shop spell** cast this turn.',
     contentIds: ['d2_cinderchef'],
-    currentBehaviour: 'Conforms as of 2026-11-15 (balance/cinderchef-earthbreaker). Before, Cinderchef gained a flat +1/+1 per Rally.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cinderchefEarthbreaker1115.test.ts', 'packages/ui/src/cinderchefText.test.ts'], lastVerifiedAt: '2026-11-15' },
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). From 2026-11-15 to 2026-12-01 it gained +1/+1 for each Shop spell (nothing with none cast); before that a flat +1/+1 per Rally.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cinderchefEarthbreaker1115.test.ts', 'packages/ui/src/cinderchefText.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   {
     id: 'R-SHOUT-NOTARGET-01',
@@ -1878,8 +1898,8 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-REFLEKTION-01',
     title: 'Reflektion: a Ruby cast on it bounces once to a random other friendly minion, and never chains',
     statement:
-      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats (and its Ward, on a '
-      + 'Kobold) land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
+      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats, and only its stats '
+      + '(R-RUBY-01: never a special Ruby\'s effect), land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
       + 'another Reflektion included, hears it, and neither does Lorekeeping, Rosey or any other cast counter. A Ruby that reached Reflektion as a '
       + 'bounce does not bounce on. In a fight the bounce is permanent exactly when the Ruby was. Gilded bounces twice, each to a random other '
       + 'friendly minion. Alone on the board it does nothing.',
@@ -1891,15 +1911,15 @@ export const TRIGGERS_RULES: GameRule[] = [
     ],
     cardText: 'When a **Ruby** is cast on this, it bounces **once**.',
     contentIds: ['k_reflektion'],
-    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner.',
+    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner. Since 2026-12-02 the bounce carries no Ward (R-RUBY-01).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/reflektion.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {
     id: 'R-CONDUIT-01',
-    title: 'Candle Conduit: every Ruby you get casts a Ruby on a random other friendly Kobold, live in both phases',
+    title: 'Candle Conduit: every Ruby you get casts a Ruby on 2 random other friendly Kobolds, live in both phases',
     statement:
-      'Candle Conduit (Set 2, Tier 6, 7/7): each Ruby that reaches your hand, plain or Special, from any source, makes each of your Conduits cast a '
-      + 'plain Ruby on a random OTHER friendly Kobold, All-types minions included (Gilded: on two different ones). It is a real cast: its target and every cast watcher hear '
+      'Candle Conduit (Set 2, Tier 6, 8/7): each Ruby that reaches your hand, plain or Special, from any source, makes each of your Conduits cast a '
+      + 'plain Ruby on each of 2 random different OTHER friendly Kobolds, All-types minions included (Gilded: 2 Rubies on each). Each Ruby is a real cast: its target and every cast watcher hear '
       + 'it. In a fight it casts at that moment, on a living minion, for the fight only (an Engraved minion or a permanent-Ruby rune keeps it), '
       + 'and nothing is cast again when the Rubies are minted after the fight. A Ruby gotten because a Conduit cast one never makes a Conduit '
       + 'cast again, so it cannot loop. With no other Kobold on the board it does nothing.',
@@ -1911,10 +1931,10 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25 (wording only)', quote: `make candle conduit's text say "another friendly kobold" so it is clear it doesnt buff itself` },
       { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts (k_candleconduit); packages/sim/src/recruit.ts candleConduitCast / withGemSagesHeld; packages/core/src/effects/factories.ts rubyGainedCast' },
     ],
-    cardText: 'When you get a **Ruby**, cast a **Ruby** on another friendly **Kobold**.',
+    cardText: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
     contentIds: ['k_candleconduit'],
-    currentBehaviour: 'Conforms, built 2026-11-25. The card is the archived one (its rework of 2026-08-11) with Kobold targets; its fight half is new (a combat Ruby used to reach it at settle), and Gilded now picks two different minions.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/candleConduit.test.ts', 'packages/sim/src/rubies.test.ts'], lastVerifiedAt: '2026-11-25' },
+    currentBehaviour: 'Conforms as of 2026-12-01 (owner planner balance plan: 8/7, two Kobolds, Gilded two Rubies on each). Built 2026-11-25 as 7/7 on one Kobold (Gilded: one Ruby on two different Kobolds).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/candleConduit.test.ts', 'packages/sim/src/rubies.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   // ── The owner's card notes of 2026-11-29: thirteen existing cards changed in place, for every set ──
   {

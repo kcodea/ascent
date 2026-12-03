@@ -584,19 +584,19 @@ describe('run loop (@game/sim)', () => {
         { uid: 'c3', cardId: 'n2_conductor', tribe: 'neutral', attack: 4, health: 8, keywords: [], golden: true },
       ],
     };
-    // Played BETWEEN the two: both neighbours get the printed +3/+3, then every Conductor improves by +3/+3.
+    // Played BETWEEN the two: both neighbours get the printed +2/+2, then every Conductor improves by +2/+2 (both +3/+3 until 2026-12-02).
     s = reduce(s, { type: 'play', uid: 'c1', toIndex: 1 });
-    expect(s.conductorBuff).toBe(3);
-    expect(s.board.map((c) => [c.attack, c.health])).toEqual([[4, 4], [2, 4], [4, 4]]);
-    // The second Conductor, played on the LEFT edge: one neighbour only, at the improved +6/+6.
+    expect(s.conductorBuff).toBe(2);
+    expect(s.board.map((c) => [c.attack, c.health])).toEqual([[3, 3], [2, 4], [3, 3]]);
+    // The second Conductor, played on the LEFT edge: one neighbour only, at the improved +4/+4.
     s = reduce(s, { type: 'play', uid: 'c2', toIndex: 0 });
-    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([4 + 6, 4 + 6]);
+    expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([3 + 4, 3 + 4]);
     expect(s.board[2]!.attack).toBe(2); // the middle Conductor is NOT adjacent to the edge play
-    expect(s.conductorBuff).toBe(6);
-    // A GILDED Conductor doubles the applied grant: (3 + 6) x 2 = +18/+18 to its neighbour; the step stays +3.
+    expect(s.conductorBuff).toBe(4);
+    // A GILDED Conductor doubles the applied grant AND the step: (2 + 4) x 2 = +12/+12 to its neighbour, then +4.
     s = reduce(s, { type: 'play', uid: 'c3', toIndex: 4 });
-    expect([s.board[3]!.attack, s.board[3]!.health]).toEqual([4 + 18, 4 + 18]);
-    expect(s.conductorBuff).toBe(9);
+    expect([s.board[3]!.attack, s.board[3]!.health]).toEqual([3 + 12, 3 + 12]);
+    expect(s.conductorBuff).toBe(8);
   });
 
   it('buying an Undead/Beast bakes the run-wide Attack aura exactly once (no double-count)', () => {
@@ -4294,18 +4294,18 @@ describe('PvE course + record (@game/sim)', () => {
 
   it('Armor: per-hero starting values (a balance dial) carry into the run', () => {
     // A strong power tends to carry less armor. Values as of the 2026-08-17 per-hero rebalance pass.
-    expect(getHero('warden').armor).toBe(11);
-    expect(getHero('soren').armor).toBe(10);
-    expect(getHero('cassen').armor).toBe(13);
-    expect(getHero('darah').armor).toBe(18);
-    expect(getHero('hermithank').armor).toBe(9); // Tradesman
-    expect(getHero('nadja').armor).toBe(15); // owner balance 2026-11-01: 17 -> 15
-    expect(getHero('robin').armor).toBe(5); // owner balance 2026-11-06: 4 -> 5
-    expect(getHero('indy').armor).toBe(12);
+    expect(getHero('warden').armor).toBe(21);
+    expect(getHero('soren').armor).toBe(20);
+    expect(getHero('cassen').armor).toBe(23);
+    expect(getHero('darah').armor).toBe(28);
+    expect(getHero('hermithank').armor).toBe(19); // Tradesman
+    expect(getHero('nadja').armor).toBe(25); // owner balance 2026-11-01: 17 -> 15
+    expect(getHero('robin').armor).toBe(15); // owner balance 2026-11-06: 4 -> 5
+    expect(getHero('indy').armor).toBe(22);
     // …and the registry value is what the RUN actually starts with, not a separate constant.
     const s = createRun(1, 'indy');
-    expect(s.armor).toBe(12);
-    expect(s.maxArmor).toBe(12);
+    expect(s.armor).toBe(22);
+    expect(s.maxArmor).toBe(22);
   });
 
   it('Armor absorbs a loss before Resolve; overflow chips Resolve', () => {

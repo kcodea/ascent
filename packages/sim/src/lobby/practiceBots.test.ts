@@ -7,6 +7,7 @@ import { practiceBotBoard, createLobbyRun, createPracticeBotLobby, adjectiveHand
 import { reduce, type RunState, type Action } from '../index';
 import { HEROES } from '../heroes';
 import { CARD_INDEX } from '@game/content';
+import { DEFAULT_LOBBY_RULES } from './lobby';
 
 const totals = (b: { attack: number; health: number }[]) => ({
   atk: b.reduce((n, m) => n + m.attack, 0),
@@ -157,7 +158,9 @@ describe('practice bots sit at a real lobby seat (owner ask 2026-08-30)', () => 
     const me = s.lobby!.seats.find((x) => x.id === 's0')!;
     for (const seat of seats) {
       expect(seat.resolve, `${seat.label} starts on the player's Resolve`).toBe(me.resolve);
-      expect(seat.armor, `${seat.label} starts on the player's Armor`).toBe(me.armor);
+      // Armor: a bot plays no hero, so it starts on the flat startingArmor (R-LOBBY-SEAT-ARMOR-01). The player's is its
+      // hero's (+10 since 2026-12-01), so the two no longer coincide the way Aster's old 15 did.
+      expect(seat.armor, `${seat.label} starts on the flat bot Armor`).toBe(DEFAULT_LOBBY_RULES.startingArmor);
     }
     // …and no descending stagger hiding in there.
     expect(new Set(seats.map((x) => x.resolve)).size, 'no per-seat health stagger').toBe(1);

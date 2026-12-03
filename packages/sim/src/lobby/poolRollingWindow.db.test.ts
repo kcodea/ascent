@@ -9,6 +9,8 @@ import { join } from 'node:path';
  * balancing changes", "lets do newest 250 runs"; supabase/migrations/2026-11-22-pool-rolling-window.sql).
  * A new lobby is seated only from the newest `pool_live_limit()` eligible runs of its card set, by `pool_runs.id`
  * (upload order). Older runs stay stored and are never drawn. The tests shrink the limit to 10 so fixtures stay small.
+ * The window file ships 250; `2026-12-09-pool-live-500.sql` raises it to 500 (owner 2026-12-01: "i also want to
+ * increase the pool to 500 snapshots now from 250"), tested at the end of this file.
  */
 const root = join(__dirname, '../../../..');
 const read = (f: string): string => readFileSync(join(root, 'supabase/migrations', f), 'utf8');
@@ -92,8 +94,31 @@ const sampleKeys = async (fn: string, seed: string, limit = 300): Promise<string
   (await rows<{ run_key: string }>(`select run_key from public.${fn}(p_limit => $1, p_set => 'set2', p_seed => $2)`, [limit, seed])).map((r) => r.run_key);
 
 describe('the rolling pool window', () => {
-  it('the limit is 250', async () => {
+  it('the window file itself ships a limit of 250', async () => {
     expect((await one<{ n: number }>('select public.pool_live_limit() as n')).n).toBe(250);
+  });
+
+  it('2026-12-09-pool-live-500.sql: the limit is 500, the window is re-marked and re-rated, and it is safe to re-run', async () => {
+    const FILE = read('2026-12-09-pool-live-500.sql');
+    await limitTo(5);
+    await uploadRuns(1, 12);
+    expect(await liveSeeds()).toEqual(range(8, 12));
+    // The seven runs outside the window are not ranked while they are outside it.
+    const ranked = async (): Promise<number[]> =>
+      (await rows<{ seed: number }>('select seed::int from public.pool_runs where live and strength is not null order by id')).map((r) => r.seed);
+    expect(await ranked()).toEqual(range(8, 12));
+
+    await db.exec(FILE);
+    expect((await one<{ n: number }>('select public.pool_live_limit() as n')).n).toBe(500);
+    expect(await liveSeeds()).toEqual(range(1, 12)); // every eligible run of the set is inside a 500 window
+    expect(await ranked()).toEqual(range(1, 12)); // and ranked among the wider window
+    // The draw reaches the runs that came back.
+    expect((await sampleKeys('pool_runs_sample', 'k')).length).toBe(12);
+
+    await db.exec(FILE); // idempotent
+    expect((await one<{ n: number }>('select public.pool_live_limit() as n')).n).toBe(500);
+    expect(await liveSeeds()).toEqual(range(1, 12));
+    expect(Number((await one<{ n: number }>('select public.pool_live_refresh() as n')).n)).toBe(0); // nothing left to change
   });
 
   it('window: only the newest N eligible runs of a set are live, and only those are ever drawn', async () => {

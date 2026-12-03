@@ -206,6 +206,16 @@ describe('Rune of Compounding Wages — the ESCALATING threshold', () => {
     expect([s.board[1]!.attack, s.board[1]!.health], 'the neutral body is untouched').toEqual([1, 1]);
   });
 
+  it('pays your BOARD Dwarves only, never a Dwarf in hand, and still improves (planner balance 2026-12-01, R-WAGES-BOARD-01)', () => {
+    const s = armed('rune_compounding_wages', { board: [minion('d', 'dw_orin', 1, 1)], hand: [minion('h', 'dw_orin', 1, 1)] });
+    advanceRuneThresholds(s, 'gold', 10);
+    expect([s.board[0]!.attack, s.board[0]!.health], 'the board Dwarf takes the printed +2/+2').toEqual([3, 3]);
+    expect([s.hand[0]!.attack, s.hand[0]!.health], 'the Dwarf in hand is untouched').toEqual([1, 1]);
+    advanceRuneThresholds(s, 'gold', 10);
+    expect([s.board[0]!.attack, s.board[0]!.health], 'it still improves: +4/+4 next').toEqual([7, 7]);
+    expect([s.hand[0]!.attack, s.hand[0]!.health]).toEqual([1, 1]);
+  });
+
   it('the escalation never writes through to the shared rune DEF', () => {
     // The def is module-level and shared by every run in the process; growing it in place would make the
     // printed rune bigger for everyone. The reducer clones the buff — this is what proves it.
@@ -465,14 +475,14 @@ const fight = (player: BoardMinion[], mods: QuestCombatMods, tribes = ['beast', 
 describe('Rune of the Returning Pack — a combat meter paying into the next shop', () => {
   it('arms as a combat flag carrying its THRESHOLD, and the reducer threads it', () => {
     const s = armed('rune_returning_pack');
-    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(5); // balance 9/23: 5 (was 6)
-    expect(questCombatMods(s).runeReturningPack).toBe(5);
+    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(6); // planner balance 2026-12-01: 6 (was 5)
+    expect(questCombatMods(s).runeReturningPack).toBe(6);
   });
 
   it('a second copy must not double the THRESHOLD (that would be strictly worse)', () => {
     let s = armed('rune_returning_pack');
     s = reduce({ ...s, runeforgeOffer: ['rune_returning_pack'], embers: 40 } as RunState, { type: 'buyRune', index: 0 }) as RunState;
-    expect(s.questFlags?.runeReturningPack).toBe(5);
+    expect(s.questFlags?.runeReturningPack).toBe(6);
   });
 
   it('pays a Beast on the Nth Beast summoned, and not before', () => {

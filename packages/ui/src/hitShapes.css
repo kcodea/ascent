@@ -59,6 +59,14 @@ body.dragging .tvbwrap .tvb-cost, body.dragging .tvbwrap .tvb-tierpill, body.dra
   filter: drop-shadow(0 0 2px #fff4d0) drop-shadow(0 0 calc(5 * var(--u)) var(--acc));
 }
 
+/* THE SUMMARY GEM (R-SUMMARY-GEM-01): the painted housing on the combat board's top rail, a plain diamond over its box
+   (the box is traced to the painting's bounds, styles.css `.sumgem`). Off while disabled, dragging, or on a viewer's screen. */
+.sumgem { pointer-events: none; }
+.sumgem::after { content: ''; position: absolute; inset: 0; z-index: 7; pointer-events: auto; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+.sumgem:disabled::after, body.dragging .sumgem::after, .app.viewing:not(.spectating) .sumgem::after { pointer-events: none; }
+.sumgem:focus { outline: none; }
+.sumgem:focus-visible .sumgem-glow { filter: drop-shadow(0 0 2px #fff4d0) drop-shadow(0 0 calc(5 * var(--u)) var(--acc)); }
+
 /* ── 2. THE HERO POWER BUTTONS (first and second power, the Equipment slot) ─────────────────────────────────────────
    The panel, its wrapper and the square button box are click-through; the round art window (`.hpb-artwrap`, the circle
    the art is clipped to, or the Equipment socket's rounded square) takes the pointer. In the Equipment looks the slot's

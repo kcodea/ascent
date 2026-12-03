@@ -14,12 +14,13 @@ import { instView } from './instView';
 import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
 import { countedGoldSpent } from '@game/sim';
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
-import { ancientContrabandEvery, ancientCoinNeed } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
+import { ancientContrabandEvery, ancientCoinNeed, ancientSecondHandCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientAvengeCountdown, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
 import { equipmentWillAmplify, equipmentCostOf, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
 import { playedThisTurnFor } from '@game/sim';
+import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { Keyword } from '@game/core';
@@ -119,7 +120,7 @@ function heroPowerCenterOf(power: HeroPower, run: RunState, combatEnemyDeaths: n
     default: return null;
   }
 }
-function heroPowerTallyOf(
+export function heroPowerTallyOf(
   power: HeroPower, run: RunState,
   o: { spent: boolean; uses: number; combatEnemyDeaths: number; diceLock: number },
 ): string | null {
@@ -142,7 +143,7 @@ function heroPowerTallyOf(
     case 'epicRuneforge': return run.epicForgeWave != null && run.wave < run.epicForgeWave ? `${run.epicForgeWave - run.wave}t` : null; // Runeguard
     case 'pathfinder': return run.wave < 10 ? `${10 - run.wave}t` : null; // Coran
     case 'dynamiteDig': return `Tier ${run.tier}`; // Jenkins
-    case 'secondHand': return run.wave % 3 === 0 ? 'now' : `${3 - (run.wave % 3)}t`; // Re-Pete
+    case 'secondHand': return ancientSecondHandCountdown(run).badge; // Re-Pete (the engine's cadence: every 2nd turn with the Ancient of Time)
     case 'fourPeat': return `${Math.min(3, run.gorrBuys?.length ?? 0)}/3`; // Gorr
     case 'dice': case 'preparation': return diceLock > 0 ? `${diceLock}t` : null; // Gambler / Aster
     case 'contraband': { const every = ancientContrabandEvery(run); return every <= 1 ? null : `${(run.refreshCount ?? 0) % every}/${every}`; } // Pete (Ancient of Time: every Shop, no count)
@@ -390,6 +391,9 @@ export function StatusBar() {
   }, [shownEquipId]);
 
   const hasEquip = equipOptions.length > 0 && !!selectedEquip && !!selectedEquipDef;
+  // The rail's hover intent: opens off the art, stays open across the gap to the rail (R-EQUIP-RAIL-HOVER-01).
+  const equipSlotRef = useRef<HTMLDivElement | null>(null);
+  useEquipRailHover(equipSlotRef, hasEquip && equipOptions.length > 1 && !equipArmed);
 
   /**
    * THE AMPLIFIED LOOK (owner ask 2026-09-22): *"it should only play when a usable equipment is equipped/selected.
@@ -1371,7 +1375,7 @@ export function StatusBar() {
           </div>
         )}
         {hasEquip && selectedEquip && selectedEquipDef && (
-          <div className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
+          <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>
               {/* THE FRAME (owner art 2026-08-28: "add the equipment frame around the equipment"). A sibling
                   of the button rather than a background ON it: the button is a square box whose art is

@@ -229,11 +229,15 @@ describe('Leaderboard on the app shell', () => {
     expect(p.onRetry).toHaveBeenCalled();
     m.unmount();
   });
-  it('switches Solo / Duos through its tabs', () => {
+  it('sections are Ranked and Aether Cup; Ranked picks Solo / Duos beside the count (R-CUP-05)', () => {
     const p = boardProps();
     const m = mount(<PhLeaderboard {...p} />);
-    act(() => { [...m.container.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent === 'Duos')!.click(); });
+    const tabs = [...m.container.querySelectorAll<HTMLButtonElement>('.phk-pagetabs [role=tab]')];
+    expect(tabs.map((t) => t.textContent)).toEqual(['Ranked', 'Aether Cup']);
+    act(() => { [...m.container.querySelectorAll<HTMLButtonElement>('.phl-actions button')].find((b) => b.textContent === 'Duos')!.click(); });
     expect(p.onBoard).toHaveBeenCalledWith('duos');
+    act(() => { tabs.find((b) => b.textContent === 'Aether Cup')!.click(); });
+    expect(p.onBoard).toHaveBeenCalledWith('cup');
     m.unmount();
   });
 });

@@ -229,12 +229,14 @@ describe('WIZENED GEMS in combat', () => {
     expect(tallies(foe, 'enemy').map((e) => e.wizened)).toEqual(tallies(one).map((e) => e.wizened));
     expect(foe.playerRubyBonusGain?.attack ?? 0).toBe(0);
   });
-  it('with the Spellstone a combat Ruby counts; its own payout\'s Rubies never do', () => {
+  it('a combat Ruby never counts, with or without the Spellstone', () => {
     const blazer = [bm('k_blazer', 'bz', 1, 900), bm('k_gemsage', 'gs', 0, 900)];
+    // R-SPELLSTONE-01 (owner 2026-12-01): only a Ruby the player casts from hand is a Shop spell, so a combat Ruby never
+    // ticks the meter, with or without the Spellstone. (Until then the rune counted every combat Ruby landing.)
     const r = fight(blazer, WALL(), { runeWizenedGems: true, runeSpellstone: true });
-    const landings = r.events.filter((e) => e.type === 'buff' && e.ruby === true).length;
-    expect(tallies(r)).toHaveLength(landings);
-    expect(r.playerRubyGrants).toBe(Math.floor(landings / 3));
+    expect(r.events.filter((e) => e.type === 'buff' && e.ruby === true).length, 'Blazer did cast Rubies').toBeGreaterThan(0);
+    expect(tallies(r), 'a Spellstone combat Ruby ticked the meter').toHaveLength(0);
+    expect(r.playerRubyGrants ?? 0).toBe(0);
     expect(tallies(fight(blazer, WALL(), { runeWizenedGems: true })), 'no Spellstone, no count').toHaveLength(0);
   });
   it('the badge ticks live off the replay, and an opponent\'s rail reads its snapshot', () => {
@@ -587,7 +589,7 @@ describe('HUNTSMAN in the recruit phase: every destroy and every death', () => {
     expect(gain(s) - fromFight).toBe(12);
     expect(s.sotBeatFx?.some((b) => JSON.stringify(b).includes('"H"')), 'a Start of Turn beat carries the gain').toBe(true);
   });
-  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, Devour Soul, a return to hand, a loan expiry', () => {
+  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, Devour Soul, a return to hand (a loan expiry IS a death: R-LOAN-DEATH-01)', () => {
     const none = (s: RunState, why: string): void => expect(gain(s), why).toBe(0);
     none(act(base({ board: [H(), body('v', 'sandbag')] }), { type: 'sell', uid: 'v' }), 'a sale');
     const eat = base({ board: [H(), body('d', 'dm_felspikes')], shop: [{ uid: 'o', cardId: 'sandbag' }] as RunState['shop'] });
@@ -603,6 +605,6 @@ describe('HUNTSMAN in the recruit phase: every destroy and every death', () => {
     loan.pendingDeath = { uid: 'v', kind: 'loan' };
     settlePendingDeath(loan);
     expect(loan.board.map((c) => c.uid)).toEqual(['H']);
-    none(loan, 'a Funeral on Loan expiry');
+    expect(gain(loan), 'a Funeral on Loan expiry is a friendly death (R-LOAN-DEATH-01)').toBe(12);
   });
 });

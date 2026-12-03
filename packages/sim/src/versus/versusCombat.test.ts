@@ -14,7 +14,6 @@ import { canonicalJson } from './canonical';
 import { preparedSideError, resolveVersusFight, versusChair, versusCombatSeed } from './combat';
 import { parityRecord } from './server';
 import { hitVitals, stampVersusDamage, versusArmorFloorMax, versusDuosStartingVitals, versusFreshSide, versusRoundCap, versusStartingVitals, versusVitalsBefore } from './vitals';
-import { lossDamageCap } from '../lossCap';
 import { getHero } from '../heroes';
 import { createVersusRun } from './run';
 
@@ -124,9 +123,9 @@ describe('Versus Health and Armor (R-VERSUS-HEALTH-01: the lobby damage, the lob
       const view = out[out.loser];
       const raw = view.damageBreakdown!.oppTier + view.damageBreakdown!.survivorTiers.reduce((x, y) => x + y, 0);
       expect(view.playerDamageUncapped).toBe(raw);
-      expect(out.damage[out.loser]).toBe(Math.min(raw, lossDamageCap(c.round)));
+      expect(out.damage[out.loser]).toBe(Math.min(raw, versusRoundCap(c.round))); // the Versus lift: uncapped from round 12 (R-LOSS-CAP-LIFT-01)
       expect(view.playerDamage).toBe(out.damage[out.loser]);
-      if (Number.isFinite(lossDamageCap(c.round))) expect(view.damageCap).toBe(lossDamageCap(c.round));
+      if (Number.isFinite(versusRoundCap(c.round))) expect(view.damageCap).toBe(versusRoundCap(c.round));
       expect(out.vitals![out.loser]).toEqual(hitVitals(vitals[out.loser], out.damage[out.loser]));
       expect(view.versusVitals).toEqual(out.vitals![out.loser]);
       // The winner's view shows the same (capped) blow it landed.
@@ -144,8 +143,8 @@ describe('Versus Health and Armor (R-VERSUS-HEALTH-01: the lobby damage, the lob
     expect(hitVitals({ health: 5, armor: 5 }, 0)).toEqual({ health: 5, armor: 5 });
   });
 
-  it('the cap is the lobby table: 5 / 10 / 15 / 20, uncapped from round 15', () => {
-    expect([1, 3, 4, 7, 8, 11, 12, 14, 15, 30].map(versusRoundCap)).toEqual([5, 5, 10, 10, 15, 15, 20, 20, Infinity, Infinity]);
+  it('the cap is the lobby table 5 / 10 / 15, uncapped from round 12 in every Versus mode (owner 2026-12-01, R-LOSS-CAP-LIFT-01)', () => {
+    expect([1, 3, 4, 7, 8, 11, 12, 14, 15, 30].map(versusRoundCap)).toEqual([5, 5, 10, 10, 15, 15, Infinity, Infinity, Infinity, Infinity]);
   });
 
   it('every seat starts on its hero Health + Armor; Summit adds +10 Armor (R-VERSUS-SUMMIT-01); Duos = 30 + both Armors', () => {
@@ -200,7 +199,7 @@ describe('Versus server bundle — core + content only', () => {
     // Pure DATA modules are allowed (the hero table, the rift table, the loss cap: R-VERSUS-HEALTH-01; and for the RANKED
     // DUOS seating, 2026-10-26: the ranked bands, the Duos rank table, generated handles; and the run's tribe roll, `runTribes`, for the room's hero deal, 2026-10-31; the dependency-free name filter, `nameFilter`, for room names, R-NAME-FILTER-01, 2026-11-22); never the reducer, the run
     // state or any UI. Named one by one so nothing else slips in.
-    const allowed = /sim[\\/]src[\\/](config|heroes|lossCap|rank|lobbyStrength|boardSide|runTribes|nameFilter|lobby[\\/](strengthBands|seatCap|handles))\.ts$/;
+    const allowed = /sim[\\/]src[\\/](config|heroes|lossCap|rank|lobbyStrength|boardSide|runTribes|nameFilter|lobby[\\/](strengthBands|seatCap|handles|placement))\.ts$/;
     const leaked = inputs.filter((p) => /packages[\/](sim[\/]src[\/](?!versus[\/])|ui[\/])/.test(p) && !allowed.test(p));
     expect(leaked).toEqual([]);
   }, 60_000);

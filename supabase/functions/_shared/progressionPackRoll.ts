@@ -16,7 +16,7 @@ import {
   COSMETICS, COSMETIC_CATEGORIES, COSMETIC_CATEGORY_DEFS, COSMETIC_RARITIES, crateRarityFallback,
   type CosmeticCategory, type CosmeticDef, type CrateRarity,
 } from './progressionCosmetics.ts';
-import { DEFAULT_PACK_ECONOMY, type PackEconomy } from './progressionPackEconomy.ts';
+import { DEFAULT_PACK_ECONOMY, lastCardOdds, type PackEconomy } from './progressionPackEconomy.ts';
 import { STYLE_PACK_IDS, type PackCard, type PackLook } from './progressionPacks.ts';
 
 export const PACK_CARD_COUNT = 5;
@@ -99,7 +99,8 @@ function ownPoolKind(look: PackLook): PoolKind {
 /**
  * Roll a pack: exactly 5 cards, the guaranteed one last. Cards 1-4 draw from the whole catalog at the Standard odds.
  * A card drawn from the whole catalog obeys the minion-skin cap; a category / style pack's own card 5 does not.
- * Card 5: a rarity pack draws the whole catalog at the odds restricted to its rarity and above; a category / style
+ * Card 5: a rarity pack draws the whole catalog at its `lastCardOdds` (its own card-5 row, else the Standard odds
+ * restricted to its rarity and above; R-PROG-PACK-27); a category / style
  * pack draws its own pool at the Standard odds. No card is protected from duplicates (owner 2026-11-28: "remove all
  * duplicate protection"). A card is a duplicate if owned before the pack or granted by an earlier card.
  */
@@ -120,9 +121,9 @@ export function rollPack(input: {
     const d: [number, number, number] = [draws[i * 3]!, draws[i * 3 + 1]!, draws[i * 3 + 2]!];
     const last = i === PACK_CARD_COUNT - 1;
     let c: CosmeticDef;
-    if (!last) c = drawCard(all, d, eco.standardOdds, 'common', eco.skinCapPercent);
-    else if (look.kind === 'rarity') c = drawCard(all, d, eco.standardOdds, look.guaranteedFloor, eco.skinCapPercent);
-    else c = drawCard(own, d, eco.standardOdds, 'common', 100);
+    if (!last) c = drawCard(all, d, eco.standardOddsPermille, 'common', eco.skinCapPercent);
+    else if (look.kind === 'rarity') c = drawCard(all, d, lastCardOdds(look.guaranteedFloor, eco), look.guaranteedFloor, eco.skinCapPercent);
+    else c = drawCard(own, d, eco.standardOddsPermille, 'common', 100);
     const rarity = c.rarity as CrateRarity;
     cards.push({ rewardId: c.id, rarity, guaranteed: last, duplicate: have.has(c.id) ? { aether: eco.duplicateAether[rarity] } : null });
     have.add(c.id);

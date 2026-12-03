@@ -10,6 +10,8 @@ import { CARD_INDEX, EQUIPMENT_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, SETS, activ
  * This file pins Cascades itself: membership, the census per tribe and per Tier, the spell count, the Equip and Quest
  * minions, the rune pool, and how it follows Set 2's set-gated rules.
  */
+/** Spells The Outskirts sells that Cascades does not (Pre-emptive Assault returned to The Outskirts only, 2026-12-02). */
+const LEFT_SPELLS: readonly string[] = ['preemptive'];
 const LEFT = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
@@ -66,7 +68,7 @@ describe('Cascades is a set of its own, and is not live', () => {
 
 describe('Cascades membership', () => {
   it("is Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards, in that order", () => {
-    const left = new Set<string>(LEFT);
+    const left = new Set<string>([...LEFT, ...LEFT_SPELLS]);
     const kept = set2.all.map((c) => c.id).filter((id) => !left.has(id));
     const all = cascades.all.map((c) => c.id);
     expect(all.slice(0, kept.length)).toEqual(kept);
@@ -111,10 +113,10 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('194 buyable minions and 74 Shop spells', () => {
+  it('194 buyable minions and 72 Shop spells', () => {
     expect(buyable).toHaveLength(194);
-    expect(cascades.spells).toHaveLength(74);
-    expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id), ...NEW_SPELLS]);
+    expect(cascades.spells).toHaveLength(72); // 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
+    expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
   it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves, 35 Neutrals', () => {

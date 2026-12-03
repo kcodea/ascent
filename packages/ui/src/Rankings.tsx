@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getHero } from '@game/sim';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { Icon } from './Icon';
@@ -21,6 +21,7 @@ import { DuosLeaderboard, DUOS_ROWS } from './versus/DuosBoards';
 import { versusEnabled } from './versus/versusFlag';
 import { usePartyHome } from './partyHome/partyHomeFlag';
 import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
+import { takeLeaderboardBoard, type LeaderboardBoard } from './aetherCup/cupNav';
 /** The Leaderboard on the party home's app shell (DEV switch; lazy and null in production, so the shipped bundle never carries it). */
 const PhLeaderboard = lazy(() => import('./partyHome/pages/leaderboard/PhLeaderboard').then((m) => ({ default: m.PhLeaderboard })));
 
@@ -98,9 +99,11 @@ export function Rankings() {
   const myLoadout = useLiveLoadout();
   const mineRef = useRef<HTMLDivElement | null>(null);
   // RANKED DUOS (owner 2026-10-26, Q5): Solo players | Duos teams (the Career's tab style).
-  const [board, setBoard] = useState<'solo' | 'duos'>('solo');
-  // Every open starts on Solo, the leftmost tab (R-PH-TAB-DEFAULT-01); the host stays mounted, so reset on close.
-  useEffect(() => { if (!show) setBoard('solo'); }, [show]);
+  // AETHER CUP (owner 2026-12-02): a third board, the weekly Cup, beside Ranked's Solo and Duos (the app shell only).
+  const [board, setBoard] = useState<LeaderboardBoard>('solo');
+  // Every open starts on Solo, the leftmost tab (R-PH-TAB-DEFAULT-01), unless a door asked for a board (the Ranked tab's
+  // Aether Cup panel opens the Cup); the host stays mounted, so reset on close.
+  useLayoutEffect(() => { if (!show) setBoard('solo'); else { const asked = takeLeaderboardBoard(); if (asked) setBoard(asked); } }, [show]);
   const duosTab = versusEnabled() && board === 'duos';
   const shell = usePartyHome() && !!PhLeaderboard;
 

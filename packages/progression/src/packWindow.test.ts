@@ -15,6 +15,20 @@ const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>
 
 describe('shelfOffers', () => {
   const shelf = shelfOffers(W, catalog);
+  it('offers no Announcer pack, while an Announcer still counts toward the Rarity packs (R-PROG-PACK-26)', () => {
+    const withVoice = [...catalog, item('announcer-legendary', 'announcer', 'legendary')];
+    const ids = shelfOffers(W, withVoice).map((o) => o.look.id);
+    expect(ids).not.toContain('category-announcer');
+    expect(ids).toEqual(shelf.map((o) => o.look.id));
+    // the real catalogue has crate Announcers, and still no Announcer pack on any shelf or among the deals
+    expect(shelfOffers(W).some((o) => o.look.id === 'category-announcer')).toBe(false);
+    for (let k = 0; k < 50; k++) {
+      expect(windowOffers(W, Array.from({ length: 12 }, seeded(k + 1))).some((o) => o.look.id === 'category-announcer')).toBe(false);
+    }
+    // an Announcer is the only item at Ancient-or-above? Then the Ancient pack still needs it: Rarity packs keep counting them
+    const onlyVoiceAncient = [item('emote-common', 'emote', 'common'), item('announcer-ancient', 'announcer', 'ancient')];
+    expect(shelfOffers(W, onlyVoiceAncient).map((o) => o.look.id)).toContain('rarity-ancient');
+  });
   it('lists rarity packs, then categories (CATEGORY_PACK_ORDER), then styles (STYLE_PACK_IDS order)', () => {
     expect(shelf.map((o) => o.look.id)).toEqual([
       'rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary', 'rarity-ancient',

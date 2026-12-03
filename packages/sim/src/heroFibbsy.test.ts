@@ -15,7 +15,7 @@ const fibbsy = (): RunState => ({ ...createRun(5, 'fibbsy', 'practice'), embers:
 describe('Fibbsy — Ruby Wealth', () => {
   it('the hero exists with 15 armor and the power reads as printed', () => {
     const h = getHero('fibbsy');
-    expect(h.armor).toBe(15);
+    expect(h.armor).toBe(25);
     expect(h.power.kind).toBe('rubyWealth');
     expect(h.power.cost).toBe(1);
     expect(h.power.usesPerTurn).toBe(2);

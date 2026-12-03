@@ -52,7 +52,7 @@ describe('the Taunt beam', () => {
     expect(card).toContain("const tauntShown = card.keywords.includes('T') && !tauntHeld;");
     expect(card.split("card.keywords.includes('T')").length).toBe(2); // every other read goes through tauntShown
     // The shield frame is fetched and decoded while the beam flies, not when it lands.
-    expect(card).toContain("useEffect(() => { if (tauntHeld) requestArt(tauntFrameSrcFor(card.tribe, !!card.golden), 'now'); }, [tauntHeld, card.tribe, card.golden]);");
+    expect(card).toContain("useEffect(() => { if (tauntHeld) requestArt(publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden)), 'now'); }, [tauntHeld, card.tribe, card.tribe2, card.golden]);");
   });
   it('the Shop sends it mid-turn (a board read) and at End of Turn (a rune or the hero)', () => {
     const recruit = read('../Recruit.tsx');

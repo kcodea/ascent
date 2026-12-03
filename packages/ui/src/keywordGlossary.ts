@@ -142,6 +142,9 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'shopspell', name: 'Shop spell', aliases: ['Shop spells', 'Shop Spell', 'Shop Spells'], section: 'tokens', icon: 'mana', def: 'A spell offered from the shop. Cannot be sold.' },
   { id: 'ruby', name: 'Ruby', aliases: ['Rubies'], match: /(?<![A-Za-z])(?<!Special )(?:Ruby|Rubies)(?![A-Za-z])/, section: 'tokens', icon: 'ember', def: 'A Kobold spell that can be applied to minions to permanently increase their stats. Not a shop spell.' },
   { id: 'specialruby', name: 'Special Ruby', aliases: ['Special Rubies'], section: 'tokens', icon: 'ember', def: 'A Ruby that is not the plain one: Warding, Golden, Splintered, Ripple or Dark, each as likely. It does something extra on a Kobold.' },
+  // BOUNCE (owner 2026-12-02, R-RUBY-01): Reflektion, Splintered Ruby, Candle Conduit and the Conduit runes
+  // print "bounces". A bounce is never a cast. Lower-case in card text, so `detectRe` raises it.
+  { id: 'bounce', name: 'Bounce', aliases: ['Bounces'], section: 'tokens', icon: 'refresh', detectRe: /\bbounce(?:s|d)?\b/i, def: 'The stats land again on another friendly minion. A bounce does not count as a cast of the spell or effect.' },
   { id: 'ale', name: 'Dwarven Ale', aliases: ['Ale', 'Ales'], section: 'tokens', icon: 'flame', def: 'A set of Dwarf spells that provide various benefits. Count as shop spells.' },
   // Gifts (owner design 2026-08-26): a spell class of its own — see `cards/gifts.ts`.
   { id: 'gift', name: 'Gift', aliases: ['Gifts'], section: 'tokens', icon: 'gift', def: 'A free spell put into your hand by a rune, hero or card. It casts like any spell but is never a Shop spell: never in the Shop and never copied, and only a rune that says so can Discover one.' },

@@ -906,7 +906,7 @@ describe('Runes batch 4b — new cards (Feasting Bogrot / Reconfigured Combinato
 
   it('Guardian: Runeguard — 6 armor + schedules the Epic Runeforge for turn 8', () => {
     const s = createRun(1, 'runeguard');
-    expect(s.armor).toBe(6); // owner balance 2026-11-01: 10 -> 6
+    expect(s.armor).toBe(16); // owner balance 2026-11-01: 10 -> 6
     expect(s.epicForgeWave).toBe(8);
     const next = reduce({ ...s, wave: 7, phase: 'combat', epicForgeWave: 8, lastCombat: win }, { type: 'resolveCombat' });
     expect(next.wave).toBe(8);

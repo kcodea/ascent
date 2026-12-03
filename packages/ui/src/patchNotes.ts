@@ -56,8 +56,317 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-03',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',
+        details: [
+          'Every card in every pack: Common 55%, Rare 35%, Epic 7.5%, Legendary 2%, Ancient 0.5%.',
+          'Epic Pack, last card: Epic 85%, Legendary 12%, Ancient 3%.',
+          'Legendary Pack, last card: Legendary 93%, Ancient 7%.',
+          'Rare Pack, last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%.',
+          'Each Rarity Pack tag shows these exact odds.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Fixed: Chronos now repeats every End of Turn effect.',
+        details: [
+          'Four End of Turn effects ignored Chronos. Now they repeat like the rest.',
+          'Re-Pete\'s Second Hand: 2 copies with Chronos.',
+          'Aevor\'s Tempest: both ends get the buff twice with Chronos.',
+          'Rune of the Coffers: +2 max Gold with Chronos.',
+          'Rune of Shopkeep: the upgrade cost drops by 6 with Chronos.',
+          'Gilded Chronos makes it 3 times. Two Chronos still make it 2.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: Re-Pete\'s Second Hand countdown now matches when it fires with the Ancient of Time.',
+        details: [
+          'The badge counted every 3rd turn. With the Ancient of Time it fires every 2nd turn, and the badge now shows that.',
+          'The badge and the tooltip always agree. "now" means it fires at the end of this turn.',
+          'During a fight, the count runs to the next trigger.',
+        ],
+      },
+      { category: 'Systems', text: 'The pack shop no longer sells an Announcer Pack. Announcers can still drop from Rarity Packs.' },
+      { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
+      {
+        category: 'Systems',
+        text: 'A Carnival Coin in your hand now shows its real Gold and buff with an Ancient picked.',
+        details: ['With the Ancient of War or Time, the Coin shows its bigger buff. With the Ancient of Fortune, it shows its 2 Gold.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Rune tooltips open again when you hover your runes in the Shop. This works when you watch someone play, too.',
+        details: [
+          'The empty part of your board no longer blocks the mouse over your runes and hero power.',
+          'When you watch a game and the player hovers a rune, its tooltip now shows on top of the board.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hovering an opponent on the lobby rail shows their scout card again.',
+        details: [
+          'The top seats on the rail work in the Shop again. The shop row no longer blocks the mouse there.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
+      },
+      {
+        category: 'Systems',
+        text: 'Ranked games only face opponents recorded in Ranked games.',
+      },
+      {
+        category: 'Systems',
+        text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
+      },
+      {
+        category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
+      },
+      {
+        category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
+        text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
+      },
+      {
+        category: 'Balance',
+        text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
+        details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2 and improves all Conductors by +2/+2, down from +3/+3.',
+        details: ['Gilded Conductor doubles both: +4/+4 to adjacent minions, and all Conductors improve by +4/+4.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game while the player picks an Ancient now shows the choice right away.',
+        details: ['Before, the watch screen could hide the Shop and wait until the player picked.'],
+      },
+      {
+        category: 'Systems',
+        text: 'A bounce is not a cast. Bounced Rubies carry their stats only.',
+        details: ['A Warding Ruby that bounces no longer gives Ward to the minion it bounces onto. Cards that bounce now show a Bounce keyword that explains this.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Players knocked out in the same round now share the better placement.',
+        details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Portsmith reworked: Avenge (3): give your Rubies +2/+1. Now a 3/8.',
+        details: ['Gilded gives your Rubies +4/+2. It no longer casts a Ruby when a Kobold attacks.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Unranked is coming soon. Its tab is on the Play screen, but it is not open yet.',
+      },
+      {
+        category: 'Systems',
+        text: 'New: the Aether Cup. A weekly race where every Ranked game earns points, and everyone who plays wins Aether.',
+        details: [
+          'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
+          'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',
+          'Prizes go by how high you finish: top 1%, 10%, 25%, 50%, and everyone else. They pay out on their own when the week ends.',
+          'Ties share the higher rank. One game is enough to enter.',
+          'See your week on the Ranked tab. The full standings are on the Leaderboard, under Aether Cup.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn.',
+        details: [
+          'Practice and all its settings are under Learn, next to the tutorials.',
+          'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, then orange as you near the 10-card limit, and red when your hand is full, and glows brighter as you run out of room.',
+      },
+      {
+        category: 'Systems',
+        text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
+        details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
+      },
+      {
+        category: 'Balance',
+        text: 'Pre-emptive Assault is back in the Shop in The Outskirts.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    label: 'Card Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Cards have new frames, and a numbered shield shows the tier.',
+        details: [
+          'The large gem at the top of the minion frame is gone.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
+          'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
+          'Spells have a new silver frame.',
+          'Taunt minions have a new shield frame set with their tribe gems. The Immune shield and Rebirth\'s flames fit the new shield; Ward is the same bubble as on every other minion.',
+          'The tier shield sits in front of Ward and the Shop\'s ice.',
+          'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
+          'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
+          'A darker shadow runs round the inside of every frame.',
+          'The Execute aura sits a little lower on the card and is a little stronger.',
+          'Tribe gems are smaller, and every card is a little bigger.',
+          'New setting: Board tier medallions. Turn it on to see each minion\x27s tier medallion on your warband in the Shop too. It starts off.',
+          'After a fight, the gem at the top of the combat board glows yellow: click it for the fight Summary. The Summary button is gone.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-01',
+    label: 'New Minion Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions have a new frame: a polished silver ring set with gems in their tribe\'s colour, and a gold ring when Gilded.',
+        details: [
+          'A minion with two tribes shows both: the large top gem is its first tribe and the two side gems are its second.',
+          'A soft shadow now runs round the inside of the ring, so the art sits behind the frame.',
+          'Taunt minions keep their shield frame, and tier stars are where they were.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     changes: [
+      {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 500 most recently played games, up from 250.',
+        details: [
+          'You meet a wider mix of players and boards.',
+          'Opponent strength and the rank brackets are measured among those 500 games.',
+          'Games you have already started are not affected.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Tick minions or heroes to see every skin made for them.',
+        details: [
+          'It lists the skins you own and the ones you are missing, side by side.',
+          'Tick as many as you like. Each row shows the minion or hero\'s art and how many of its skins you have.',
+          'On Minions, list them A to Z, by tribe or by tier. Tick a tribe or a tier to tick every minion in it. Each tribe is split by tier, so you can tick just its Tier 3 minions.',
+          'By tribe, a row of tribe pills sits above the list. Press one or several to tick whole tribes at once.',
+          'Type a name, or the name of one of its skins, to find it.',
+          'Press the X in the dropdown, or choose All minions or All heroes, to see the whole album again.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Spellstone now counts only the Rubies you cast from your hand as Shop spells.',
+        details: [
+          'A Ruby that one of your minions or runes casts no longer counts as a Shop spell. Blazer counted one for every minion it hit in combat; Mountainbond and Assembler never counted.',
+          'So Earthbreaker, Enchantment and other "when you cast a Shop spell" effects no longer trigger from those Rubies.',
+          'Every Ruby still gains your Shop spell bonuses, whoever casts it.',
+          'New text: "Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'A round of card and rune changes. Two Shop spells leave the game. Every hero has more Armor, and late fights hit harder.',
+        details: [
+          'Every hero now starts with 10 more Armor.',
+          'Lobby games: once 4 or fewer players are left, losing a fight deals its full damage. There is no cap.',
+          'Ranked Duos: once 2 or fewer teams are left, there is no damage cap.',
+          'Versus modes: there is no damage cap from round 12.',
+          'Cinderchef: Rally now gains +1/+1, then repeats once for each Shop spell cast this turn. It always gains at least once.',
+          'Candle Conduit is now 8/7. Each Ruby you get casts a Ruby on 2 other Kobolds. Gilded casts 2 Rubies on each.',
+          'High King Mykel now triggers every 5 Shop spells (was 8).',
+          'Great Pot now gets double the benefit from spell power.',
+          'Call of the Wild now costs 3 Gold (was 1).',
+          'Summoning Bulwark and Pre-emptive Assault are no longer in the Shop.',
+          'Runic Hoard now triggers on Shop spells only and gives +3/+3 (was any spell, +3/+4).',
+          'Compounding Wages now buffs the Dwarves on your board only, not the ones in your hand.',
+          'Returning Pack now needs 6 Beasts summoned (was 5).',
+          'War Drum now costs 3 (was 4) and its Shout triggers 1 extra time (was 2).',
+          'Rune costs: Blart 4 (was 3), Coffers 2 (was 3), Guiding Candle 4 (was 3), Jungle 3 (was 2).',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
+        details: [
+          'You need to be watching when the game ends, and for at least half of it. 5 minutes is always enough.',
+          'It pays once per game, on top of the Account XP for watching. Your own games never count.',
+          'Watching a Versus match still earns Account XP only.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
+        details: [
+          'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'A minion with Rise comes back in its own spot without the row jumping.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
+          'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Career Trends is rebuilt. Your rating, placements and best heroes now tell the story of each window at a glance.',
+        details: [
+          'Six headline numbers show how each one moved against the window before it, in green or red.',
+          'Your rating is the big chart, with your rank zones, the moment you reached each new medal, and your peak.',
+          'A new placements chart shows how often you finished 1st through 8th.',
+          'Highlights show your best hero, best tribe, current and best Top 4 streak, and most played hero.',
+          'Recent games show each hero, your place and the rating you gained or lost. Click one to open it in Match History.',
+          'Form and Activity show your Top 4 rate and how much you played each day. Hover any chart for that game, or click to pin it.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ranked opponents are now picked by Mid Game Strength and Final Board Strength, the two numbers a game\'s results show.',
+        details: [
+          'A past game sits at your table only if both of its numbers are at or under your medal\'s limit.',
+          'Bronze: 40 and 40. Silver: 55 and 55. Gold: 70 and 70. Platinum: 80 and 85. Diamond: 90 and 95. The first number is Mid Game Strength, the second Final Board Strength.',
+          'Ascendant can meet any game.',
+          'There is no lower limit: every medal can meet weaker games.',
+          'A game that ended before round 9 has no Mid Game Strength and is picked by its Final Board Strength alone.',
+          'Practice with Opponent Rank set to a medal seats opponents the same way.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Game results now show Mid Game Strength and Final Board Strength, in place of Relevant Strength and Run Strength. Both count fights won.',
+        details: [
+          'Mid Game Strength: each of a player\'s boards on rounds 7, 8 and 9 fights 100 random boards from the same round. The number is how many it won or tied, averaged over the three rounds.',
+          'Example: 50 of 100 on round 7, 90 on round 8 and 100 on round 9 is a Mid Game Strength of 80.',
+          'A game that ended before round 9 has no Mid Game Strength. It shows greyed out.',
+          'Final Board Strength: the board shown for a player fights 100 random boards from the same round. The number is how many it won or tied.',
+          'A game that went past round 15 is scored by its round 15 board.',
+          'The 100 boards come from the 500 most recent games, the same games you can be matched against.',
+          'Hover either number to see what it was scored against.',
+          'Games finished before this update show neither number.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',

@@ -1,8 +1,8 @@
-import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
-import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandEvery, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
+import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandDue, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientTradesNewShop, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { ancientInvestmentPassive, ancientInvestmentTime, ancientRunInvestmentTime, ancientInvestmentDiscovers, ancientRunInvestmentGenesis, ancientOnTripleReward, ancientOnDiscoverPick } from './ancients'; // Braum
 import { ancientSyncEchoEnchants, ancientEnchantedPrice, ancientEnchantedSpellCut, ancientOnEnchantedBuy } from './ancients'; // Ayse
@@ -63,7 +63,7 @@ import { buyStarform, fireStarformGainRemainder, starformFollowShopBuff, starfor
 import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, equipIsNews } from './equipment';
 import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurnace, GEM_STAR_CAP, syncUnity, isTribeNatural, syncRunTribes, stampRunTribes } from './recruit';
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
-import { withWhisperMult, spendNextSpellCharge, spendLastCall } from './recruit';
+import { withWhisperMult, spendNextSpellCharge, spendLastCall, endOfTurnRepeats, stampEpicFire } from './recruit';
 import { unusedEquipmentCount } from './equipment';
 import { equipmentRandomSecondPool, resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { borrowedFlameValue, clearVoicesOnHandCast, payRunicPrimer, runicPrimerTurnStart, SPELL_TEMPERING_PER } from './dragonRunesBasic';
@@ -73,7 +73,7 @@ import { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (
 import { HUM_PER_TURN, castWhisperFromHand, expireWhisperBuffs, grantWhispersOnPlay, mergeWhisperBuffs, seedEchoMerge, vanishWhispers, whisperTargetLegal } from './whisper';
 import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
-import { lossDamageCap } from './lossCap';
+import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { carryBackMinionQuests, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
@@ -85,6 +85,16 @@ function runeforgeHolderId(s: RunState): string {
 
 /** Spend `amount` Gold and fire any `goldSpent` payoffs (Acid, Banksly) — the single Gold-spend chokepoint
  *  for buys, rerolls, tier-ups, hero powers, runes and Equipment activations. */
+/**
+ * A bought card goes into the hand at the slot it would have had BEFORE its Gold was spent, so any card a "spend Gold"
+ * trigger granted during the payment (Rune of Dragon Hoard's Dragonflame, …) sits to its RIGHT, never its left
+ * (owner 2026-12-02, R-HAND-ORDER-01). `before` is `s.hand.length` read just before `spendGold`.
+ */
+function pushBought(s: RunState, card: BoardCard, before: number): void {
+  const at = Math.min(before, s.hand.length);
+  s.hand.splice(at, 0, card);
+}
+
 function spendGold(s: RunState, amount: number): void {
   s.embers -= amount;
   s.goldSpent = (s.goldSpent ?? 0) + amount; // career/post-run stat (REAL Gold)
@@ -447,8 +457,9 @@ export function upgradeCostOf(s: RunState): number {
 /** The Gold a tavern refresh (reroll) costs right now: the config default, but Tradesman (cheapMinions) pays 2
  *  — cheap to shop, dear to churn. The single source of truth for the reducer's roll charge + the UI button. */
 export function refreshCostOf(s: RunState): number {
-  // Tradesman × Ancient of Fortune (owner 2026-10-02): a minion bought makes the next Refresh cost 0. Folded in here so
-  // the button, `nextRefreshCostOf` and both bot price reads agree; the `roll` branch spends it before anything else.
+  // Tradesman × Ancient of Fortune, LEGACY (2026-10-02 to 2026-12-02): a save may still carry the old pending 0-cost
+  // Refresh. Folded in here so the button, `nextRefreshCostOf` and both bot price reads agree. (Fortune now banks into
+  // `freeRolls` instead, R-ANCTRADES-02.)
   if (ancientTradesRefreshFree(s)) return 0;
   return hasPower(s, 'cheapMinions') ? 2 : CONFIG.refreshCost;
 }
@@ -756,15 +767,23 @@ export { lossDamageCap };
 /** The loss cap for `round` under a lobby's rules: its own `lossCaps` table when it has one (Gauntlet), else the
  *  normal game's `lossDamageCap`. The ONE cap every reader asks — the reducer's fight, the lobby settle, the
  *  odds probe and the HUD — so a mode with its own caps can't have two of them disagree. */
-export function roundLossCap(rules: Pick<LobbyRules, 'lossCaps'> | undefined, round: number): number {
+export function roundLossCap(rules: Pick<LobbyRules, 'lossCaps' | 'capLift'> | undefined, round: number, seatsAlive?: number): number {
   const caps = rules?.lossCaps;
-  if (!caps) return lossDamageCap(round);
+  if (!caps) {
+    // A lobby's cap LIFTS early (R-LOSS-CAP-LIFT-01): the solo rule (4 or fewer seats alive) unless its rules carry their
+    // own (`capLift`: Versus from round 12, Ranked Duos at 2 teams). No lobby (a lone run) = the round table only.
+    return rules ? modeLossCap(rules.capLift ?? SOLO_CAP_LIFT, round, seatsAlive) : lossDamageCap(round);
+  }
   const cap = caps[round - 1];
   return cap === null || cap === undefined ? Infinity : cap;
 }
 
-/** `roundLossCap` for a run's current round. */
-export const runLossCap = (run: Pick<RunState, 'lobby' | 'wave'>): number => roundLossCap(run.lobby?.rules, run.wave);
+/** Seats still in a lobby (the player's included), the count the solo cap lift reads; undefined with no lobby. */
+export const seatsAliveOf = (lobby: { seats: readonly { alive: boolean }[] } | null | undefined): number | undefined =>
+  lobby ? lobby.seats.filter((s) => s.alive).length : undefined;
+
+/** `roundLossCap` for a run's current round, with its table's seats alive. */
+export const runLossCap = (run: Pick<RunState, 'lobby' | 'wave'>): number => roundLossCap(run.lobby?.rules, run.wave, seatsAliveOf(run.lobby));
 
 /** Practice-BOT damage multiplier by difficulty (1 = every other mode, untouched). The stock face-damage formula
  *  tops out around 13 even against a tier-6 full board, which made bot games drag (owner ask 2026-08-25); this
@@ -2231,11 +2250,12 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // ANCIENT OF FORTUNE × Ayse: an Enchanted spell's printed cost is capped first (`ancientEnchantedSpellCut`).
         const cost = spellFree ? 0 : Math.max(0, (spellDef.cost ?? 0) - spellCostReduction(s, spellDef) - ancientEnchantedSpellCut(s, s.spell) - quarterCutOf(s.spell)); // `spellDef` is load-bearing: Rune of Thrift keys on it
         if (s.embers < cost || s.hand.length >= handCap(s)) return state;
+        const handBefore = s.hand.length;
         spendGold(s, cost);
         spendFreeCard(s, spellFree);
         if (s.cadenceSpellOff) procRuneId(s, 'rune_cadence');
       if (s.cadenceSpellOff) s.cadenceSpellOff = undefined; // Rune of Cadence: the armed spell discount is spent
-        s.hand.push({
+        const boughtSpell: BoardCard = {
           uid: `b${s.uidSeq++}`,
           cardId: spellDef.id,
           tribe: spellDef.tribe,
@@ -2243,8 +2263,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           health: spellDef.health,
           keywords: [...spellDef.keywords],
           golden: false,
-        });
-        magicHatBuy(s, s.hand[s.hand.length - 1] ?? null); // Magician: a bought spell goes into the hat like any card
+        };
+        pushBought(s, boughtSpell, handBefore);
+        magicHatBuy(s, boughtSpell); // Magician: a bought spell goes into the hat like any card
         // Croupier Ayse: an Enchanted slot spell advances her prize counter too (owner 2026-08-22: the slot rolls for the
         // mark). It never did: the slot was the one buy path without this call (R-LUCKYSEAT-01). After the push, so a
         // prize that lands in hand sees the real hand.
@@ -2266,13 +2287,15 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const rowSpellFree = (s.nextCardFree ?? 0) > 0; // Rune of Festival Wages (see the spell-slot buy above)
         const sCost = rowSpellFree ? 0 : Math.max(0, (card.cost ?? 0) - spellCostReduction(s, card) - ancientEnchantedSpellCut(s, offer) - (offer.cartCut ? 1 : 0) - quarterCutOf(offer)); // pass the def — see the spell-slot buy above
         if (s.embers < sCost || s.hand.length >= handCap(s)) return state;
+        const rowHandBefore = s.hand.length;
         spendGold(s, sCost);
         spendFreeCard(s, rowSpellFree);
         s.shop.splice(i, 1);
         if (offer.cartCut) for (const o of s.shop) o.cartCut = undefined; // Spell Cart: the first buy spends the cut
         ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
-        s.hand.push({ uid: `b${s.uidSeq++}`, cardId: card.id, tribe: card.tribe, attack: card.attack, health: card.health, keywords: [...card.keywords], golden: false });
-        magicHatBuy(s, s.hand[s.hand.length - 1] ?? null); // Magician: same for a spell bought out of the minion row
+        const rowSpell: BoardCard = { uid: `b${s.uidSeq++}`, cardId: card.id, tribe: card.tribe, attack: card.attack, health: card.health, keywords: [...card.keywords], golden: false };
+        pushBought(s, rowSpell, rowHandBefore);
+        magicHatBuy(s, rowSpell); // Magician: same for a spell bought out of the minion row
         tiffBuyDiscount(s, card); // Tiff: a spell buy banks a Dragon Tamer discount
         // There are TWO ways to buy a spell — the right-hand spell slot and a spell offer in the minion row —
         // and `spellBought` must fire from both. It only fired from the slot, so Moonhowl Mentor silently did
@@ -2329,6 +2352,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (offer.held) {
         const heldCost = heldOfferPrice(s, offer); // ANCIENT OF FORTUNE × Darah: a swapped-away minion buys back for 2
         if (s.embers < heldCost || s.hand.length >= handCap(s)) return state;
+        const heldHandBefore = s.hand.length;
         spendGold(s, heldCost);
         s.shop.splice(i, 1);
         ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
@@ -2337,7 +2361,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Fortify, …) and a Golden Touch re-gild — `restoreHeldOffer`, the one fold shared with the swap-back
         // path (owner bug report 2026-09-21: Veinstorm on a displaced Chimerus "did not buff it").
         const restored: BoardCard = restoreHeldOffer(s, offer);
-        s.hand.push(restored);
+        pushBought(s, restored, heldHandBefore);
         drakkoQuestBuy(s, card); // a paid buy still progresses Drakko's quest (it used to be skipped)
         chronosQuestBuy(s, card); // …and Chronos's End-of-Turn quest
         tiffBuyDiscount(s, card); // …and a restored Dragon banks Tiff's discount
@@ -2363,6 +2387,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       ancientTradesBuy(s); // ANCIENT OF FORTUNE × Tradesman: a minion bought gains a free Refresh, right then
       ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
       ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
+      const buyHandBefore = s.hand.length;
       spendGold(s, buyCost);
       spendFreeCard(s, freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
       if (spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
@@ -2468,7 +2493,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
       // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
       if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
-      s.hand.push(bought); // buy → hand (Battlegrounds flow)
+      pushBought(s, bought, buyHandBefore); // buy → hand (Battlegrounds flow), LEFT of anything its Gold granted
       // (a card reaching hand now fires `onGainCard` from the hand diff in `reduce` — see there)
       applyOnBuy(s, bought); // buy-triggers (Broker) bake in now (handoff C.5)
       // Dupes: the FIRST minion you buy each turn is copied into your hand (a fresh base copy, run buffs baked in).
@@ -2750,7 +2775,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // casts made the doubled first Ruby consume the whole window (2026-08-06, with the Resonance rework).
         s.rubyCastsThisTurn = (s.rubyCastsThisTurn ?? 0) + 1;
         advanceRuneThresholds(s, 'castRuby', landings); // Rune of the Cindergem / the Gem Dividend
-        fireRunicHoard(s, landings); // Rune of the Runic Hoard (balance 9/23): "When you cast a Spell" — a Ruby is a spell (Forsaken Mage ruling 2026-09-09)
+        // Rune of the Runic Hoard pays on SHOP spells only since 2026-12-01 (a Ruby pays only as a Spellstone Shop spell,
+        // in `countRubyAsShopSpell`), so the Ruby path no longer fires it.
         consumeGrimoireCharge(s); // a Ruby spends the Grimoire charge, same as a Shop Spell
         // Rune of the Spellstone: the Ruby ALSO counts as a Shop-spell cast. Deliberately after the Grimoire
         // spend and before the umbrella fire below, and via a narrow counter rather than `noteSpellCast` —
@@ -3443,7 +3469,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // The UI pill reads `nextRefreshCostOf` (above) — keep this branch and that helper in lockstep.
       const wsFree = !!s.runeWindowShopping && (s.windowShopRolls ?? 0) < 3 * runeStacksOf(s, 'rune_window_shopping');
       if (s.runeWindowShopping) s.windowShopRolls = (s.windowShopRolls ?? 0) + 1;
-      // Tradesman × Ancient of Fortune: a pending "next Refresh costs 0" pays FIRST, so the free-roll bank is kept.
+      // Tradesman × Ancient of Fortune, LEGACY: an old save's pending "next Refresh costs 0" pays first.
       // Refreshing Texts bank free rerolls — spend one before charging Mana.
       if (ancientTradesSpendFreeRefresh(s)) {
         // free — Fortune's next-Refresh discount covers it (and is spent)
@@ -5289,30 +5315,39 @@ function endRecruitTurn(s: RunState): void {
   // end-of-turn, not start-of-shop.)
   // ANCIENTS × Re-Pete (no-ops unless the run has them): Time changes the cadence (every 2nd turn), Bonds the source
   // (the left-most and right-most BOARD minions), Genesis the copy (an exact one), War what each copy gains.
-  const shSources = hasPower(s, 'secondHand') && s.wave % ancientSecondHandEvery(s) === 0 ? ancientSecondHandSources(s) : [];
+  const shSources = hasPower(s, 'secondHand') && ancientSecondHandDue(s) ? ancientSecondHandSources(s) : [];
   if (shSources.length > 0) {
     // CHOREOGRAPHER PR 9 — hero powers emit. Re-Pete's Second Hand conjured a card into hand with no
     // event at all, so it had no beat to schedule and nothing in the Beat Lab to reclassify: the owner
     // flipping it from folded to its own beat correctly changed nothing, because there was no beat.
     // The hero is the SOURCE, so the cue can anchor on the portrait rather than on the card that appears.
     const heroDef = getHero(s.heroId);
-    heroBeat(s, 'secondHand', heroDef.name, () => {
-      const made: BoardCard[] = [];
-      const lastOf: BoardCard[] = []; // each source's last copy: its `cardGranted` arrival (Bonds' two edges get one each)
-      const exact = ancientSecondHandIsExact(s);
-      for (const src of shSources) {
-        let last: BoardCard | undefined;
-        for (let r = 0; r < wishboneReps(s); r++) { // Wishbone: a second copy
-          const copy = exact ? ancientSecondHandExactCopy(s, src) : conjurePlainCopy(s, src.cardId);
-          if (copy) { made.push(copy); last = copy; }
+    // CHRONOS (owner report 2026-12-02, R-ANCREPETE-08: "chronos didnt trigger the extra hero power proc"). Second
+    // Hand is an End of Turn effect, so it repeats by `endOfTurnRepeats` exactly like every effect `applyEndOfTurn`
+    // runs: Chronos x2, Gilded Chronos x3, best one only, plus Chrono Staff / Parliament of Flame. Applied HERE, once;
+    // `applyEndOfTurn` never sees Second Hand. One beat per repeat, and each repeat counts as an End-of-Turn trigger.
+    const eotReps = endOfTurnRepeats(s);
+    if (eotReps > 1) stampEpicFire(s, extraTriggerContributors('endOfTurn', s.board, (id) => CARD_INDEX[id]));
+    for (let rep = 0; rep < eotReps; rep++) {
+      heroBeat(s, 'secondHand', heroDef.name, () => {
+        const made: BoardCard[] = [];
+        const lastOf: BoardCard[] = []; // each source's last copy: its `cardGranted` arrival (Bonds' two edges get one each)
+        const exact = ancientSecondHandIsExact(s);
+        for (const src of shSources) {
+          let last: BoardCard | undefined;
+          for (let r = 0; r < wishboneReps(s); r++) { // Wishbone: a second copy
+            const copy = exact ? ancientSecondHandExactCopy(s, src) : conjurePlainCopy(s, src.cardId);
+            if (copy) { made.push(copy); last = copy; }
+          }
+          if (last) lastOf.push(last);
         }
-        if (last) lastOf.push(last);
-      }
-      const c = currentCollector();
-      if (c.enabled) {
-        for (const m of lastOf) c.emit({ type: 'cardGranted', target: { zone: 'hand', uid: m.uid, cardId: m.cardId, side: 'player' }, cardId: m.cardId });
-      }
-    });
+        const c = currentCollector();
+        if (c.enabled) {
+          for (const m of lastOf) c.emit({ type: 'cardGranted', target: { zone: 'hand', uid: m.uid, cardId: m.cardId, side: 'player' }, cardId: m.cardId });
+        }
+      });
+    }
+    s.lastEotFires = (s.lastEotFires ?? 0) + eotReps; // Parliament of Flame counts End-of-Turn triggers
   }
   advanceQuestsBy(s, (o) => o.event === 'endOfTurn', s.lastEotFires ?? 0); // Parliament of Flame: "Trigger N End-of-Turn effects"
   piggyBankCarry(s); // Piggy Bank (Set 2 batch): the Gold left now opens next turn (no cap)
@@ -7236,7 +7271,7 @@ export const DOUBLEABLE_POWERS = new Set([
   'baldgecoin',       // Juggler — 2 Carnival Coins
   'crownTally',       // Keshi — the purchase banks its tier twice
   'exhibition',       // Odelle — the Exhibition trio is paid twice
-  'secondHand',       // Re-Pete — 2 copies (stacks with a Chronos replay, which re-enters the same beat)
+  'secondHand',       // Re-Pete — 2 copies per fire (stacks with Chronos: each End-of-Turn repeat fires it again)
   'firstOrLast',      // Flash — the CLAIM grants 2 copies (owner ruling 2026-08-19). The mark itself can't
                       //         double — arming it twice is the same mark — so the payout is what doubles.
 ]);
@@ -9329,6 +9364,7 @@ function refreshTavern(s: RunState, hold = false): void {
 }
 
 function rollTavern(s: RunState, hold: boolean): void {
+  ancientTradesNewShop(s); // TRADESMAN × FORTUNE: every new Shop may bank one free Refresh from a minion buy again
   // ANCIENTS: every Shop REFRESH fills the meter (paid or free, no distinction). `hold` marks the turn-start
   // roll, which is the new Shop rather than a refresh. A no-op unless the run has Ancients.
   if (!hold) ancientsRefreshTick(s);

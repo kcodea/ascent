@@ -23,6 +23,8 @@ import {
   type CompConfig,
   type CategoryConfig,
 } from './audio/config';
+import { shopDealVariation } from './shopDeal';
+import { getShopDealConfig } from './shopDealConfig';
 import { familyOf } from './audio/clipFamily';
 import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
@@ -1914,6 +1916,12 @@ export const sfx = {
     if (playSample('cardlanding', 'cardlanding')) return;
     tone({ freq: 260, dur: 0.13, type: 'triangle', vol: 0.2, slideTo: 150, category: 'cardlanding' });
   },
+  // One card LANDS in the shop's refresh deal: a soft thud with a random pitch / volume nudge so a row of them
+  // never machine-guns. No synth fallback: silent until the clip decodes. Clip: `audio/shopdeal.mp3`.
+  shopDealTick: () => {
+    const v = shopDealVariation(getShopDealConfig());
+    playSample('shopdeal', 'shopdeal', 0, ({ src, gain }) => { src.playbackRate.value = v.rate; gain.gain.value *= v.gain; });
+  },
   // A SPELL is cast from hand — kept distinct from a minion landing. The sourced "castspell" clip; synth
   // slide fallback until it decodes / if absent.
   castSpell: () => {
@@ -2637,7 +2645,7 @@ export function setSampleVolume(key: string, v: number): void {
 
 /** Play a sourced clip by its category key (for the dev SFX mixer's preview button). */
 const SFX_PREVIEW: Record<string, () => void> = {
-  buy: sfx.buy, sell: sfx.sell, smack: sfx.hit, crit: sfx.critHit, attack: sfx.attack, death: sfx.death, shield: sfx.shield, triple: sfx.triple, cast: sfx.cast, maxgold: sfx.maxGold, cardlanding: sfx.play, castspell: sfx.castSpell,
+  buy: sfx.buy, sell: sfx.sell, smack: sfx.hit, crit: sfx.critHit, attack: sfx.attack, death: sfx.death, shield: sfx.shield, triple: sfx.triple, cast: sfx.cast, maxgold: sfx.maxGold, cardlanding: sfx.play, shopdeal: () => sfx.shopDealTick(), castspell: sfx.castSpell,
   discover: sfx.discover, discoverSelect: sfx.discoverSelect, taunt: sfx.taunt, reorder: sfx.reorder, deny: sfx.deny, freeze: sfx.freeze,
   unfreeze: sfx.unfreeze, pulse: sfx.pulse, triggerpulse: sfx.triggerPulse, triggerglow: sfx.triggerGlow, clickthock: sfx.clickThock, cardtouch: sfx.cardTouch, gemapply: sfx.gemApply, rubypower: sfx.rubyPower, divineshieldbreak: sfx.shieldBreak, rebornshatter: sfx.rebornShatter, rebornsummon: sfx.rebornSummon, skullburst: sfx.skullBurst, inspect: sfx.inspect, upgrade: sfx.upgrade, roll: sfx.roll,
   uihover: sfx.uiHover, chatpop: sfx.chatPop, achievement: sfx.achievement,

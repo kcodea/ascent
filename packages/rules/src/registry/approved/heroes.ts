@@ -952,19 +952,20 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCTRADES-02',
-    title: 'Tradesman × Ancient of Fortune: buying a minion makes your next Refresh cost 0 (never stacks)',
+    title: 'Tradesman × Ancient of Fortune: the first minion bought from each Shop banks one free Refresh',
     statement:
-      'With the Ancient of Fortune, every minion BOUGHT from the Shop (a normal buy, the Starform, a displaced body re-bought) sets ONE pending "next Refresh costs 0" (AncientsState.tradesNextRefreshFree). It never stacks: more buys while it is set add nothing, and it never banks into RunState.freeRolls. The next Refresh (the roll action) spends it FIRST, before any banked free Refresh (which is kept) or Window Shopping. It carries across turns until used and survives save / restore. The Refresh button, nextRefreshCostOf and the bots read refreshCostOf, which prints 0 while it is pending; the power text says whether the next Refresh is free. Spell buys, Discovers and generated cards do not count.',
+      'With the Ancient of Fortune, the FIRST minion bought from each Shop (a normal buy, the Starform, a displaced body re-bought) adds one free Refresh to RunState.freeRolls, the same count the Refresh button shows. More buys from the same Shop add nothing; every new Shop (a Refresh of any kind, or the turn-start roll) can bank one again. Free Refreshes are spent by Refreshes as usual. The power text prints the live free-Refresh count and whether this Shop has banked yet. Spell buys, Discovers and generated cards do not count. A save from before 2026-12-02 that still carries the old pending 0-cost Refresh spends it once on its next Refresh.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients)', quote: 'Fortune - When you buy a minion, gain a free Refresh' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients, owner rulings on PR #1905)', quote: 'All minion buys (as built)' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Fortune change)', quote: "change tradesman's fortune ancient to 'when you buy a minion, your next refresh costs 0' this way it doesn't stack up multiple free refreshes." },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesSpendFreeRefresh; packages/sim/src/reducer.ts refreshCostOf + roll branch' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Frugal free Refresh bug)', quote: "i think it should just add a tick of a free refresh. the biggest thing is that it doesnt add multiple stacks for minions bought in a shop, it's a max of 1 free refresh per shop with a minion purchase" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesNewShop (tradesBuyBankedThisShop); packages/sim/src/reducer.ts rollTavern + roll branch' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/frugal-free-refresh-stack). Was (2026-10-02): a separate pending "next Refresh costs 0" that never showed on the free-refresh count, so a banked free Refresh did not tick down when it was used.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCTRADES-03',
@@ -1264,10 +1265,38 @@ export const HEROES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Re-Pete Ancients)', quote: 'time - second hand triggers every 2 turns instead' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandEvery / ancientSecondHandEvery; packages/sim/src/reducer.ts endRecruitTurn' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandEvery / ancientSecondHandEvery / ancientSecondHandDue; packages/sim/src/reducer.ts endRecruitTurn' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Conforms (built 2026-10-02; re-verified 2026-12-02 over turns 1 to 12 of the real reducer: fires at the End of turns 2, 4, 6, 8, 10, 12). The countdown display is R-ANCREPETE-07. Dev-only (the Ancients flag).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-ANCREPETE-07',
+    title: 'Second Hand\'s countdown badge, its "Next:" tooltip and its armed glow all read the engine\'s one cadence',
+    statement:
+      "Second Hand fires at the End of every turn where wave % every === 0 (every = 3, or 2 with the Ancient of Time). One countdown (ancientSecondHandCountdown) feeds every surface: the portrait badge, the Time tooltip's \"Next:\" and the armed glow. In the Shop a due turn reads \"now\" and the tooltip says \"Next: end of this turn\"; otherwise the badge reads \"Nt\" and the tooltip names the turn N turns ahead. Once the turn has ended (the fight and its replay, before wave advances) that turn's trigger is spent, so the count runs from the next turn. The turn the text names is the engine's wave, the same number the HUD shows as the turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: "can you look at re-pete's time ancient and make sure it works and shows correctly? it is wrong" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientSecondHandCountdown / ancientSecondHandDue; packages/ui/src/StatusBar.tsx heroPowerTallyOf secondHand; packages/sim/src/powerArmed.ts secondHand' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: the badge was hard-coded to every 3rd turn, so with the Ancient of Time it read "now" on turn 9 while the tooltip said "Next: turn 10", and "2t" on turn 10, the turn it fired. The engine was right; only the badge was wrong.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts', 'packages/ui/src/repeteSecondHandBadge.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-ANCREPETE-08',
+    title: 'Second Hand is an End of Turn effect: Chronos repeats it (x2, Gilded x3, best one only)',
+    statement:
+      "When Second Hand fires it repeats by endOfTurnRepeats, the same count every End of Turn effect uses: Chronos makes it fire twice (2 plain copies), Gilded Chronos three times (3), two Chronos still twice (the best one counts, no stacking), and Chrono Staff / Parliament of Flame add theirs. The multiplier is applied once, at Second Hand's fire site in the reducer's End-of-Turn tail (applyEndOfTurn never runs it). Each repeat is its own beat and counts as one End-of-Turn trigger. Wishbone still doubles each fire. Chronos never makes it fire on a turn it is not due, and the countdown is unchanged. With or without an Ancient.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: 'chronos didnt trigger the extra hero power proc here - please fix that' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts endRecruitTurn Second Hand (endOfTurnRepeats); packages/sim/src/recruit.ts endOfTurnRepeats' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: Second Hand fired once whatever Chronos said, because it resolves after applyEndOfTurn and never read the End-of-Turn repeat count. The Ancient pass-2 End-of-Turn entry (Juggler × Time, Mimic × War) already ran inside the Chronos loop and was not affected. Owner 2026-12-02 ("yes it all end of turn effects") widened this to every End of Turn effect: see R-CHRONOS-ALL-EOT-01 (Tempest, Coffers and Shopkeep fixed alongside).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCREPETE-06',
@@ -5027,5 +5056,21 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Supersedes the max Gold part of R-CASSEN-02.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCassen.test.ts'], lastVerifiedAt: '2026-11-25' },
+  },
+  {
+    id: 'R-ANCJUGGLER-COIN-HAND-TEXT-01',
+    title: 'Juggler × Ancients: a Carnival Coin in hand prints its live Gold and buff',
+    statement:
+      "A Carnival Coin held in hand prints exactly what its cast gives right now: the Ancient of Fortune's Gold, and its buff with the "
+      + 'improvement the Ancient of War (per Coin cast) or the Ancient of Time (per Coin held at End of Turn) has banked, on top of spell power. '
+      + 'The hand reads the same `carnivalCoinLive` value as the Shop, Discover and grant previews.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report with screenshot, 2026-12-02 (Juggler with the Ancient of War)', quote: 'this effect works but the spell doesnt show the increase in stats' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx handLiveOf (carnivalCoin); packages/ui/src/instView.ts instView passes live.carnivalCoin to liveCardText' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/carnival-coin-live-text). Before, the hand row never carried carnivalCoinLive, so a held Coin printed its base 1 Gold and +1/+1 while the cast paid more.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
 ];

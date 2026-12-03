@@ -3,7 +3,7 @@ import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 
 const bm = (cardId: string, uid: string, attack: number, health: number): BoardMinion =>
   ({ cardId, attack, health, sourceUid: uid, keywords: [] });
-import { CARD_INDEX, RUNES, EPIC_RUNES, RUNE_INDEX, poolFor } from '@game/content';
+import { ARCHIVED_CARDS, CARD_INDEX, RUNES, EPIC_RUNES, RUNE_INDEX, poolFor } from '@game/content';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 import { applyCardsPlayed, applyCastEffects, applyEndOfTurn, applyShopRefreshed, resolveRefreshMultipliers, fireSummonBuffs, makeContext, offerBuyStats, spellCasts, advanceRuneThresholds, fireOnSell, noteSpellCast } from './recruit';
 import { runeTally } from '../../ui/src/runeTally';
@@ -25,7 +25,7 @@ describe('rune batch 2026-08-19 — the four reworks', () => {
     // `runeforgePool` reads ARRAY membership, so moving a rune between tiers means moving the DEF — dropping
     // or adding `epic: true` alone would leave it in the wrong forge while presenting as the other. It went
     // basic on 2026-08-19 and back to Epic the same day; this pins where it actually is.
-    expect(rune('rune_blart').cost).toBe(3); // owner 2026-10-23: was 4
+    expect(rune('rune_blart').cost).toBe(4); // planner balance 2026-12-01 (was 3; owner 2026-10-23: was 4)
     expect(EPIC_RUNES.some((r) => r.id === 'rune_blart'), 'must be in the EPIC pool').toBe(true);
     expect(RUNES.some((r) => r.id === 'rune_blart'), 'must have left the basic pool').toBe(false);
   });
@@ -143,9 +143,9 @@ describe('rune batch 2026-08-19b — Herding Horn / Bubble Crown / War Drum / Ba
     expect(tick(s), 'a Shop spell counts too').toBe(2);
   });
 
-  it('War Drum gives ONE Shout +2 triggers per turn, and the charge comes back next turn', () => {
+  it('War Drum gives ONE Shout +1 trigger per turn, and the charge comes back next turn', () => {
     const s = armed('rune_war_drum');
-    expect(s.runeWarDrum).toBe(2);
+    expect(s.runeWarDrum).toBe(1); // planner balance 2026-12-01 (was +2)
     expect(s.runeWarDrumUsedThisTurn, 'the charge starts available (the readout reads 1)').toBeFalsy();
   });
 
@@ -409,10 +409,11 @@ describe('Rune of the Tip Jar — promoted to Epic (owner rework 2026-08-19)', (
 });
 
 describe('Summoning Bulwark — the first 2 summons gain Taunt', () => {
-  it('the spell is a real T3 3-Gold Shop spell', () => {
+  it('the spell is a T3 3-Gold spell, archived from every pool (planner balance 2026-12-01) but still resolvable', () => {
     const def = CARD_INDEX['summoningbulwark']!;
     expect([def.tier, def.cost, def.spell]).toEqual([3, 3, true]);
-    expect(poolFor('set2').all.some((c) => c.id === 'summoningbulwark'), 'buyable').toBe(true);
+    expect(poolFor('set2').all.some((c) => c.id === 'summoningbulwark'), 'no longer offered').toBe(false);
+    expect(ARCHIVED_CARDS.some((c) => c.id === 'summoningbulwark'), 'in the archive').toBe(true);
   });
 
   it('casting banks 2 for the next combat', () => {

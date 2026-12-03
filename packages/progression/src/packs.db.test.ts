@@ -43,6 +43,10 @@ const PACKS = read('2026-12-01-packs.sql');
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 /** Roll version 4 (the minion-skin cap, R-PROG-PACK-22): runs right after it. */
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
+/** No Announcer pack on the shelves (R-PROG-PACK-26): runs right after it. */
+const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
+/** Roll version 5 (per-mille odds, per-pack card-5 rows, R-PROG-PACK-27): runs right after it. */
+const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -180,6 +184,8 @@ beforeAll(async () => {
   await db.exec(PACKS);
   await db.exec(PER_ITEM);
   await db.exec(SKIN_CAP);
+  await db.exec(NO_ANNOUNCER);
+  await db.exec(PERMILLE);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -640,6 +646,18 @@ describe('claim_pack_reward', () => {
 });
 
 describe('open_pack', () => {
+  it('no Announcer pack is offered, but one already in a hand still opens to an Announcer (R-PROG-PACK-26)', async () => {
+    expect(crate.some((c) => c.category === 'announcer'), 'the catalog has Announcers to leave out').toBe(true);
+    const shelf = (await one<{ o: PackOffer[] }>("select public.progression_pack_shelf('2026-12-02T18', (select economy from public.pack_config where id = 1)) as o")).o;
+    expect(shelf.map((o) => o.look.id)).not.toContain('category-announcer');
+    expect(shelf.map((o) => o.look.id)).toContain('category-title');
+    const u = await newUser();
+    const [p] = await hand(u, [cat('announcer')]);
+    const a = await open(u, p!);
+    expect(a.status).toBe('opened');
+    expect(a.cards.some((c) => crate.find((x) => x.id === c.rewardId)?.category === 'announcer')).toBe(true);
+  });
+
   it('rolls from the pack row, grants the new cards, and a second open answers the same cards without paying again', async () => {
     const u = await newUser({ aether: 10 });
     const [p] = await hand(u, [rar('legendary')]);
@@ -727,7 +745,11 @@ describe('pack_shop_json', () => {
       else expect(o.odds, o.offerId).toBeUndefined();
     }
     expect(s.offers.find((o) => o.look.id === 'rarity-rare' && o.shelf === 'rarity')!.odds!.last)
-      .toEqual({ common: 0, rare: 58.2, epic: 27.3, legendary: 10.9, ancient: 3.6 });
+      .toEqual({ common: 0, rare: 77.8, epic: 16.7, legendary: 4.4, ancient: 1.1 });
+    // the owner's numbers on the tag (2026-12-02): every card 55 / 35 / 7.5 / 2 / 0.5; the Epic pack's card 5 its own row
+    const epicTag = s.offers.find((o) => o.look.id === 'rarity-epic' && o.shelf === 'rarity')!.odds!;
+    expect(epicTag.cards).toEqual({ common: 55, rare: 35, epic: 7.5, legendary: 2, ancient: 0.5 });
+    expect(epicTag.last).toEqual({ common: 0, rare: 0, epic: 85, legendary: 12, ancient: 3 });
     const emote = s.offers.find((o) => o.offerId === `${w}:category-emote`)!;
     expect(emote.newToYou).toEqual({ unowned: 0, total: packPool(CATALOG, { category: 'emote' }).length });
     const all = packPool(CATALOG, 'all').length;
@@ -760,11 +782,18 @@ describe('pack_shop_json', () => {
 
   it('the odds a Rarity offer shows are re-read from pack_config (what the roll uses)', async () => {
     await setWindow();
-    const eco: PackEconomy = { ...DEFAULT_PACK_ECONOMY, standardOdds: { common: 40, rare: 30, epic: 20, legendary: 7, ancient: 3 } };
+    const eco: PackEconomy = {
+      ...DEFAULT_PACK_ECONOMY, standardOddsPermille: { common: 400, rare: 300, epic: 200, legendary: 67, ancient: 33 },
+      lastCardOddsPermille: { rare: { common: 0, rare: 777, epic: 111, legendary: 77, ancient: 35 } },
+    };
     await setEconomy(eco);
     try {
       const s = await shop(await newUser());
       for (const o of s.offers.filter((x) => x.look.kind === 'rarity')) expect(o.odds).toEqual(json(rarityPackOdds(o.look.guaranteedFloor, eco)));
+      // every rarity pack's tag, own row or not, float for float (the SQL twin's arithmetic and rounding)
+      for (const f of ['common', 'rare', 'epic', 'legendary', 'ancient'] as const) {
+        expect((await one<{ o: unknown }>('select public.progression_pack_odds($1::jsonb, $2) as o', [JSON.stringify(eco), f])).o, f).toEqual(json(rarityPackOdds(f, eco)));
+      }
     } finally {
       await setEconomy(DEFAULT_PACK_ECONOMY);
     }
@@ -812,6 +841,8 @@ describe('grants', () => {
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
     await db.exec(SKIN_CAP);
+    await db.exec(NO_ANNOUNCER);
+    await db.exec(PERMILLE);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);

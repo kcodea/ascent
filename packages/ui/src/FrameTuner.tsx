@@ -46,17 +46,17 @@ const COMMON = (defs: Record<string, number>): Knob[] => [
 ];
 
 const STD_KNOBS: Knob[] = [
-  ...COMMON({ sh: 0.73, fill: 1.28, dy: 0.0, frameY: 0.03, tier: 0.83, artY: 60, artZoom: 1.12 }),
+  ...COMMON({ sh: 0.73, fill: 1.28, dy: 0.0, frameY: 0.03, tier: 0.8672, artY: 55, artZoom: 1.21 }),
   { key: 'wardsize', label: 'Ward dome size', unit: '×', hint: 'Size of the Ward dome that stacks over this frame, as a fraction of card height.', min: 0.4, max: 1.2, step: 0.01, def: 1.2 },
   { key: 'wardy',    label: 'Ward dome Y',    unit: '%', hint: 'How far down the card that dome is centred.', min: 30, max: 80, step: 1, def: 46, pct: true },
   { key: 'fovl-a',   label: 'Tint strength',  unit: 'opacity', hint: 'Opacity of the colour overlay below. 0 leaves the frame art untinted.', min: 0, max: 1, step: 0.01, def: 0.76 },
 ];
 
 const SPELL_KNOBS: Knob[] = [
-  ...COMMON({ sh: 0.83, fill: 1.22, dy: -0.045, frameY: 0.02, tier: 0.67, artY: 48, artZoom: 1.01 }),
+  ...COMMON({ sh: 0.7885, fill: 1.22, dy: -0.025, frameY: 0.02, tier: 0.7432, artY: 48, artZoom: 1.01 }),
   { key: 'artRound', label: 'Window rounding', unit: '%', hint: 'How rounded the square art window’s corners are.', min: 0, max: 40, step: 1, def: 13, pct: true },
-  { key: 'artAR',    label: 'Window height',   unit: '×', hint: 'Height of the art window, as a fraction of its width — the oval frame has no equivalent.', min: 0.6, max: 1.4, step: 0.01, def: 1.03 },
-  { key: 'artW',     label: 'Window width',    unit: '×', hint: 'Width of the art window, as a fraction of the frame.', min: 0.6, max: 1.2, step: 0.01, def: 0.89 },
+  { key: 'artAR',    label: 'Window height',   unit: '×', hint: 'Height of the art window, as a fraction of its width — the oval frame has no equivalent.', min: 0.6, max: 1.4, step: 0.01, def: 1.0376 },
+  { key: 'artW',     label: 'Window width',    unit: '×', hint: 'Width of the art window, as a fraction of the frame.', min: 0.6, max: 1.2, step: 0.01, def: 0.8585 },
   { key: 'fovl-a',   label: 'Tint strength',   unit: 'opacity', hint: 'Opacity of the colour overlay below. 0 leaves the frame art untinted.', min: 0, max: 1, step: 0.01, def: 0 },
 ];
 

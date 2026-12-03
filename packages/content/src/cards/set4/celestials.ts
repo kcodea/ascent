@@ -87,7 +87,7 @@ export const SET4_CELESTIALS: readonly CardDef[] = [
   {
     // T6: every 3 Shop spells cast while it is ON THE BOARD (owner 2026-09-11: hand-time casts do not count;
     // repeatable, not once per turn) — this copy's own `spellProgress` meter, shown Avenge-style as N/3 by the
-    // shared step counter, never in the text. A Ruby under Rune of the Spellstone counts (booked as a Shop
+    // shared step counter, never in the text. A hand-cast Ruby under Rune of the Spellstone counts (booked as a Shop
     // spell); a bare Ruby does not. Buffs every friendly Celestial on the board, itself included.
     id: 'ce3_spellcore',
     name: 'Astral Spellcore',

@@ -200,8 +200,12 @@ import { RiftButton } from './RiftButton';
 import { RefreshButton } from './RefreshButton';
 import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
+import { SummaryGem } from './SummaryGem';
+import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
+import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
+import { useShopDeal } from './useShopDeal';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
 import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
@@ -1226,7 +1230,7 @@ interface ShopViewOpts {
  * audit (`liveTextSurfaces.test.ts`) builds the hand exactly as the screen does.
  */
 export function handLiveOf(run: RunState, cardBuffsLive: Record<string, { attack: number; health: number }>, sellState: SellTextState) {
-  return { grimToast: grimToastFold(run), unityAura: unityAuraFold(run), undeadBuyAtk: run.undeadBuyAtk, soulsmanGold: run.soulsmanGold ?? 0, nextSpellBonus: run.nextSpellBonus, cardBuffs: cardBuffsLive, cardTribes: run.cardTribes /* Rune of Drakko: a re-typed card counts for its run tribes in hand too */, growthBonus: run.growthBonus /* Rune of Living Growth: the hand's Growth starved it (R-TEXT-SURFACES-01) */, impAura: run.impBuff, rubyCasts: run.rubyCasts, tribeUnionPlays: run.tribeUnionPlays ?? {} /* Vaultkeeper: the run-wide improve tally ({} = none yet, never the copy's own) */, goldSpent: countedGoldSpentThisTurn(run), goldSpentRun: countedGoldSpent(run), goldPouchValue: run.goldPouchValue, playedThisTurn: run.playedThisTurn, squirlScoutBuff: squirlScoutBuffLive(run), conductorBuff: conductorBuffLive(run), alesThisTurn: run.alesCastThisTurn, unusedEquipment: unusedEquipmentCount(run), shopSpellsBought: shopSpellsBoughtThisTurn(run), lastSpellName: run.lastSpellCastId ? CARD_INDEX[run.lastSpellCastId]?.name : undefined, firstSpellThisTurnName: run.firstSpellThisTurnId ? CARD_INDEX[run.firstSpellThisTurnId]?.name : undefined, lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined, topTribe: dominantBoardTribe(run), frontToBackBonusH: spellEscalationLive(run).health, improveReps: run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1, rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0 /* Cinderchef */, anySpellsThisTurn: anySpellsCastThisTurn(run) /* Stellar Chorus's live total in HAND — the shop chain threaded it, this one starved it (owner report 2026-09-12) */, tier7Access: hasTier7Access(run), grimoireCharged: (run.grimoireMult ?? 0) > 1, runeMammoth: !!run.questFlags?.runeMammoth, runeFlags: runeTextFlagsOf(run), chooseBothState: chooseBothStateOf(run), sellState, whisperImprove: run.whisperImprove /* Set 4: Runebind's run-wide improvement (Whisper + Tolan text) */ };
+  return { grimToast: grimToastFold(run), unityAura: unityAuraFold(run), undeadBuyAtk: run.undeadBuyAtk, soulsmanGold: run.soulsmanGold ?? 0, nextSpellBonus: run.nextSpellBonus, cardBuffs: cardBuffsLive, cardTribes: run.cardTribes /* Rune of Drakko: a re-typed card counts for its run tribes in hand too */, growthBonus: run.growthBonus /* Rune of Living Growth: the hand's Growth starved it (R-TEXT-SURFACES-01) */, impAura: run.impBuff, rubyCasts: run.rubyCasts, tribeUnionPlays: run.tribeUnionPlays ?? {} /* Vaultkeeper: the run-wide improve tally ({} = none yet, never the copy's own) */, goldSpent: countedGoldSpentThisTurn(run), goldSpentRun: countedGoldSpent(run), goldPouchValue: run.goldPouchValue, playedThisTurn: run.playedThisTurn, squirlScoutBuff: squirlScoutBuffLive(run), conductorBuff: conductorBuffLive(run), alesThisTurn: run.alesCastThisTurn, unusedEquipment: unusedEquipmentCount(run), shopSpellsBought: shopSpellsBoughtThisTurn(run), lastSpellName: run.lastSpellCastId ? CARD_INDEX[run.lastSpellCastId]?.name : undefined, firstSpellThisTurnName: run.firstSpellThisTurnId ? CARD_INDEX[run.firstSpellThisTurnId]?.name : undefined, lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined, topTribe: dominantBoardTribe(run), frontToBackBonusH: spellEscalationLive(run).health, improveReps: run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1, rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0 /* Cinderchef */, anySpellsThisTurn: anySpellsCastThisTurn(run) /* Stellar Chorus's live total in HAND — the shop chain threaded it, this one starved it (owner report 2026-09-12) */, tier7Access: hasTier7Access(run), grimoireCharged: (run.grimoireMult ?? 0) > 1, runeMammoth: !!run.questFlags?.runeMammoth, runeFlags: runeTextFlagsOf(run), chooseBothState: chooseBothStateOf(run), sellState, whisperImprove: run.whisperImprove /* Set 4: Runebind's run-wide improvement (Whisper + Tolan text) */, carnivalCoin: carnivalCoinLive(run) /* Juggler x Ancients: Fortune's Gold, War / Time's improved buff on a Coin in hand (R-ANCJUGGLER-COIN-HAND-TEXT-01) */ };
 }
 
 /** One HAND card's view, exactly as the hand row builds it (spells carry their cast count, minions the in-hand flag). */
@@ -1556,6 +1560,11 @@ export function Recruit() {
   const screenId = screenIdOf(run);
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
+  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
+  const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal();
+  // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
+  // before paint rather than let it land on their cards.
+  useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
   // The lobby rail's prop keeps its identity across shop actions (R-PERF-LOBBY-STABLE-01, stableLobby.ts).
   const stableLobby = useStableLobby(run.lobby, run.mode === 'versus');
   const heroArmed = useGame((s) => s.heroArmed);
@@ -4682,7 +4691,7 @@ export function Recruit() {
     // (and the stale spell names) until some other dep happened to move (audit find, live-verified 2026-07-31).
     // `cardBuffsLive` is the value actually consumed (not raw `run.cardBuffs`) — listing it explicitly was an
     // audit find 2026-08-06: coverage was previously incidental via the board dep.
-    [run.whisperImprove, run.cardTribes, run.growthBonus, run.questFlags?.runeGrimToast, run.questFlags?.runeUnity, run.undeadAttackBonus, run.undeadHealthBonus, run.undeadBuyAtk, run.soulsmanGold, run.nextSpellBonus, cardBuffsLive, run.goldSpentThisTurn, run.goldSpent, run.goldSpentExtraThisTurn, run.goldSpentExtra, run.goldPouchValue, run.playedThisTurn, run.squirlScoutBuff, run.fxScoutPreview, run.conductorBuff, run.fxConductorPreview, run.alesCastThisTurn, run.shopSpellBuys, run.wave, run.lastSpellCastId, run.firstSpellThisTurnId, run.lastSpellThisTurnId, run.shopSpellsThisTurn, run.board, ftbBonusH, run.runeMastery, run.runeStacks, run.rubyBonus, run.grimoireMult, run.questFlags?.runeMammoth, run.runeMatriarch, run.runeBrokerage, run.questFlags?.runeLivingTreasure, run.questFlags?.runeDeepBond, run.questFlags?.runeUninvitedGuests, run.spellBonus, run.fxSpellPowerPreview, run.runeFacetwright, run.runeUnbrokenVein, run.impBuff, sellState],
+    [run.ancientsEnabled, run.ancients?.picked, run.ancients?.jugglerCoinBonus?.attack, run.ancients?.jugglerCoinBonus?.health /* carnivalCoinLive */, run.whisperImprove, run.cardTribes, run.growthBonus, run.questFlags?.runeGrimToast, run.questFlags?.runeUnity, run.undeadAttackBonus, run.undeadHealthBonus, run.undeadBuyAtk, run.soulsmanGold, run.nextSpellBonus, cardBuffsLive, run.goldSpentThisTurn, run.goldSpent, run.goldSpentExtraThisTurn, run.goldSpentExtra, run.goldPouchValue, run.playedThisTurn, run.squirlScoutBuff, run.fxScoutPreview, run.conductorBuff, run.fxConductorPreview, run.alesCastThisTurn, run.shopSpellBuys, run.wave, run.lastSpellCastId, run.firstSpellThisTurnId, run.lastSpellThisTurnId, run.shopSpellsThisTurn, run.board, ftbBonusH, run.runeMastery, run.runeStacks, run.rubyBonus, run.grimoireMult, run.questFlags?.runeMammoth, run.runeMatriarch, run.runeBrokerage, run.questFlags?.runeLivingTreasure, run.questFlags?.runeDeepBond, run.questFlags?.runeUninvitedGuests, run.spellBonus, run.fxSpellPowerPreview, run.runeFacetwright, run.runeUnbrokenVein, run.impBuff, sellState],
   );
   // The board as RENDERED during End-of-Turn playback: the real board, plus any minion summoned this beat
   // (Moira re-firing a summoner) injected as a synthetic card, plus keywords granted this beat overlaid so the
@@ -4984,6 +4993,8 @@ export function Recruit() {
       if (!uid) return;
       const zone = el.closest('[data-zone]')?.getAttribute('data-zone');
       const source: DragSource = zone === 'warband' ? 'board' : zone === 'hand' ? 'hand' : 'shop';
+      // Pressing a shop card mid-deal snaps the deal to its end, so the card under the pointer is at rest and takeable.
+      if (source === 'shop') finishDeal();
       // Disco Dan: a Setlist card is locked in hand until you reach its shop tier — it can't be dragged out
       // or played (the reducer also refuses the play). Read the LIVE run from the store (not this callback's
       // closed-over `run`, which is only refreshed on [timeUp, inCombat]): so an upgrade unlocks the card the
@@ -9353,7 +9364,8 @@ export function Recruit() {
     if (replay.done && rewatchingRef.current) { rewatchingRef.current = false; setShowLog(true); }
   }, [replay.done, inCombat]);
   const onFreeze = useCallback((): void => dispatch({ type: 'freeze' }), [dispatch]);
-  const onRefresh = useCallback((): void => dispatch({ type: 'roll' }), [dispatch]);
+  // The roll goes through `dealRefresh`: it snapshots the old offers, rolls, and deals the new ones right to left.
+  const onRefresh = useCallback((): void => dealRefresh(() => dispatch({ type: 'roll' })), [dispatch, dealRefresh]);
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {
@@ -9417,7 +9429,10 @@ export function Recruit() {
     >
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
-      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" /></div>
+      <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
+        {/* The hand meter rides the board art (its geometry vars live on .boardbg). */}
+        <HandMeter count={(duosHandRun ?? run).hand.length} cap={handCap(duosHandRun ?? run)} />
+      </div>
       {/* COMBAT board layer — a second `.boardbg` painting the combat art. No clip animation of its own any
           more: it snaps in/out while the CURTAIN below fully hides the swap (see the wipe state machine).
           Tree position after `.boardbg` keeps it painting above the shop art, below every zone. */}
@@ -9583,6 +9598,7 @@ export function Recruit() {
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
         spell={run.spell} spellView={spellView}
+        dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>
 
@@ -9783,7 +9799,7 @@ export function Recruit() {
               style={{ left: toStage(g.x0), top: toStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
               aria-hidden="true"
             >
-              <Card card={view} />
+              <Card card={view} onBoard />
             </div>
           );
         })}
@@ -9974,7 +9990,7 @@ const ShopControls = memo(function ShopControls({
       </>
       ) : (
         <div className="combatctl">
-          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is a glass pill above it (below);
+          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is the board's top gem (below);
               the .combatctl footprint stays so the enemy warband keeps its vertical spot. */}
           <div className="cbtns" />
         </div>
@@ -9986,14 +10002,9 @@ const ShopControls = memo(function ShopControls({
           phase itself), NOT `fighting` (which waits for the intro), so the art swap is IMMEDIATE on the
           click. Once the replay finishes it doubles as END COMBAT (a loss holds it until the loss-damage
           blast lands, same as the old button) — clicking relights it with a clean shine, no strike. */}
-      {/* Summary — a small glass pill pinned ABOVE the End Combat diamond (same stage anchor + --etb-x/y
-          offsets, so it rides the tuner's position); fades in floating up like the diamond's tooltip. */}
-      {inCombat && replayDone && (
-        <button className="combatsummary" onClick={onSummary}>
-          <Icon name="battlecry" />
-          Summary
-        </button>
-      )}
+      {/* SUMMARY — the diamond painted on the combat board's top rail (R-SUMMARY-GEM-01, owner 2026-12-02, replacing the
+          Summary pill). Mounted with the combat board; it glows yellow and takes the click once the fight is over. */}
+      {inCombat && combatBgShown && <SummaryGem ready={replayDone} onSummary={onSummary} />}
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}
@@ -10123,7 +10134,7 @@ export const selectHandDrag = (s: DragSnapshot) => ({
 const TavernRow = memo(function TavernRow({
   frozen, replay, sbEnemyShown, sbEnemySnap, sbEditMode, onSbEnemyPointerDown, displayShop, heldUids, shopOrder,
   shopViews, refViewsByUid, heroArmed, heroTargetsTavern, heroAimLegal,
-  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView,
+  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, dealOrder, rowRef,
 }: {
   frozen: boolean; replay: ReturnType<typeof useCombatReplay> | null; sbEnemyShown: boolean;
   sbEnemySnap: BoardSnapshot | null; sbEditMode: boolean; onSbEnemyPointerDown: (e: React.PointerEvent) => void;
@@ -10137,6 +10148,10 @@ const TavernRow = memo(function TavernRow({
   mateTripleUids: ReadonlySet<string>;
   onCardPointerDown: (e: ReactPointerEvent) => void; spell: RunState['spell'];
   spellView: CardView | null;
+  /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
+  dealOrder: ReadonlyMap<string, number> | undefined;
+  /** The tavern `.row`, read once per Refresh to copy the outgoing offers. */
+  rowRef: React.RefObject<HTMLDivElement>;
 }) {
   const { dragActive, viewerDrag, dragUid, dragSource, dragTarget, dragCardId, castingSpell, castTargetUid, aimTargetUid, shopGapIndex, collapsedLift } = useDragSlice(selectTavernDrag);
   const draggingShop = dragActive && dragSource === 'shop';
@@ -10170,7 +10185,7 @@ const TavernRow = memo(function TavernRow({
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
       <div className={`zone${frozen ? ' frozen' : ''}`} data-zone="tavern">
-        <div className="row">
+        <div className="row" ref={rowRef}>
           {replay ? (
             <MinionSkins snapshot={foeSkins}>
             {replay.visibleFrame.enemy.map((u) => (
@@ -10195,6 +10210,7 @@ const TavernRow = memo(function TavernRow({
                non-fighting branch, so a live combat can never be affected by this toggle. */
             (sbEnemySnap?.minions ?? []).map((m, i) => (
               <Card
+                onBoard
                 key={`sbfoe-${i}`}
                 uid={`sbfoe-${i}`}
                 card={{
@@ -10238,6 +10254,7 @@ const TavernRow = memo(function TavernRow({
                 contraband={o.contraband}
                 enchanted={o.enchanted}
                 suppressPop={returningFromCombat}
+                dealIndex={dealOrder?.get(o.uid)}
                 onPointerDown={heroArmed ? undefined : onCardPointerDown}
               />
               )}
@@ -10250,6 +10267,7 @@ const TavernRow = memo(function TavernRow({
               dimmed={draggingShop && dragUid === spell.uid}
               card={spellView!}
               dragging={viewerDrag}
+              dealIndex={dealOrder?.get(spell.uid)}
               onPointerDown={heroArmed ? undefined : onCardPointerDown}
             />
           )}
@@ -10334,6 +10352,8 @@ const WarbandRow = memo(function WarbandRow({
                       transition glides it). The dragged card stays here rendered invisible (`dimmed`) so its
                       slot holds the row width — no re-centre jerk on pickup. */}
                   <Card
+                    onBoard
+                    shopWarband
                     uid={m.uid}
                     align={boardAligns?.[i]}
                     slideDir={boardSlide(i)}
@@ -11011,7 +11031,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} />
             </div>
           </div>
         </div>
@@ -11279,7 +11299,7 @@ const ScoutOverlay = memo(function ScoutOverlay({ overlaysHeld, scouted, dispatc
                 const mul = m.golden ? 2 : 1;
                 return (
                   <div className="disc-slot" key={`${m.cardId}-${i}`} style={{ '--c': `var(--t-${c.tribe})` } as CSSProperties}>
-                    <Card card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
+                    <Card onBoard card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
                   </div>
                 );
               })}

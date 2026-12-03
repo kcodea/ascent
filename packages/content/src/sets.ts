@@ -13,7 +13,7 @@ import { SET2_DEMONS, SET2_DEMONS_LATE, SET2_DEMON_RUNE_MINIONS, SET2_DEMONS_101
 import { SET2_NEUTRAL } from './cards/set2/neutral';
 import { SET2_DRAGONS, SET2_DRAGON_RUNE_MINIONS } from './cards/set2/dragons';
 import { SET2_BEASTS, SET2_BEASTS_LATE } from './cards/set2/beasts';
-import { SET2_SPELLS } from './cards/set2/spells';
+import { SET2_SPELLS, SET2_SPELLS_RETURNED_1202 } from './cards/set2/spells';
 import { SET3_CARDS, SET3_DWARVES, SET3_UNDEAD, SET3_NEUTRAL, SET3_SPIRITS, SET3_SPELLS, SET3_DRAGONS } from './cards/set3';
 import { SET4_CARDS, SET4_SPELLS } from './cards/set4';
 import { SET5_NEW_CARDS } from './cards/set5';
@@ -152,6 +152,8 @@ const SET3_DWARVES_IN_SET2: readonly CardDef[] = SET3_DWARVES.filter((c) => c.id
  *
  * LEAVING: fifteen Set 2 minions are not in Cascades (`excludes`). They stay Set 2 cards.
  */
+/** Spells The Outskirts sells that Cascades does not: Pre-emptive Assault (returned to The Outskirts only, owner 2026-12-02). */
+const CASCADES_LEFT_SPELL_IDS: readonly string[] = ['preemptive'];
 const CASCADES_LEFT_IDS: readonly string[] = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
@@ -448,7 +450,7 @@ export const SETS: Record<SetId, SetDef> = {
     // dropped in, so an explicit `own` list is the manifest. Add `inherits: 'set1'` (+ `excludes`) instead
     // if you'd rather start from set 1 and trim; both compose, and `own` always appends last.
     // Kobolds (this set's minions) + Set 1's carried-over neutral spell toolkit + Set 2's own Ruby spells.
-    own: [...SET2_KOBOLDS, ...SET2_DWARVES, ...SET2_DRAGONS, ...SET1_DRAGONS_IN_SET2, ...SET2_BEASTS, ...SET1_BEASTS_IN_SET2, ...SET2_DEMONS, ...SET1_DEMONS_IN_SET2, ...SET2_NEUTRAL, ...SET1_NEUTRALS_IN_SET2, ...SET1_SPELLS_IN_SET2, ...SET2_SPELLS, ...SET1_TIER7_IN_SET2, ...SET2_DWARF_TOKENS, ...SET2_DWARF_RUNE_MINIONS_IN_SET2, ...SET2_DRAGON_RUNE_MINIONS, ...SET3_KOBOLDS_IN_SET2, ...SET1_DEMONS_LATE_IN_SET2, ...SET3_DWARVES_IN_SET2, ...SET2_DWARVES_LATE, ...SET2_DEMONS_LATE, ...SET2_DEMON_RUNE_MINIONS, ...SET2_DEMONS_1011, ...SET2_BEASTS_LATE, ...SET2_KOBOLDS_LATE, ...SET2_DWARVES_1125, ...SET3_PICKLES_IN_SET2, ...SET3_NEUTRALS_IN_SET2], // → packages/content/src/cards/set2/*.ts (WIP). The two cross-set adds (2026-10-07) and the 2026-10-10 adds (Striker, Drunk Daniel, Hydraskus, then the rune-only Ruinous Lord, then Gasket and Rad Rachel) are APPENDED so no existing set-2 position moves.
+    own: [...SET2_KOBOLDS, ...SET2_DWARVES, ...SET2_DRAGONS, ...SET1_DRAGONS_IN_SET2, ...SET2_BEASTS, ...SET1_BEASTS_IN_SET2, ...SET2_DEMONS, ...SET1_DEMONS_IN_SET2, ...SET2_NEUTRAL, ...SET1_NEUTRALS_IN_SET2, ...SET1_SPELLS_IN_SET2, ...SET2_SPELLS, ...SET1_TIER7_IN_SET2, ...SET2_DWARF_TOKENS, ...SET2_DWARF_RUNE_MINIONS_IN_SET2, ...SET2_DRAGON_RUNE_MINIONS, ...SET3_KOBOLDS_IN_SET2, ...SET1_DEMONS_LATE_IN_SET2, ...SET3_DWARVES_IN_SET2, ...SET2_DWARVES_LATE, ...SET2_DEMONS_LATE, ...SET2_DEMON_RUNE_MINIONS, ...SET2_DEMONS_1011, ...SET2_BEASTS_LATE, ...SET2_KOBOLDS_LATE, ...SET2_DWARVES_1125, ...SET3_PICKLES_IN_SET2, ...SET3_NEUTRALS_IN_SET2, ...SET2_SPELLS_RETURNED_1202], // → packages/content/src/cards/set2/*.ts (WIP). Pre-emptive Assault returned 2026-12-02, appended last. The two cross-set adds (2026-10-07) and the 2026-10-10 adds (Striker, Drunk Daniel, Hydraskus, then the rune-only Ruinous Lord, then Gasket and Rad Rachel) are APPENDED so no existing set-2 position moves.
   },
   set3: {
     id: 'set3',
@@ -522,7 +524,7 @@ export const SETS: Record<SetId, SetDef> = {
     // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
     // (`cards/set5/`). Append only: pool order seeds the Shop.
     inherits: 'set2',
-    excludes: CASCADES_LEFT_IDS,
+    excludes: [...CASCADES_LEFT_IDS, ...CASCADES_LEFT_SPELL_IDS],
     own: [...CASCADES_JOINED, ...SET5_NEW_CARDS],
   },
 };

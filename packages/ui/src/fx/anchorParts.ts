@@ -28,8 +28,8 @@ export const FX_ANCHOR_PARTS: readonly FxAnchorPart[] = [
 ];
 
 /** The parts that name a child element of the unit. Everything else derives from the unit's own rect.
- *  `tier` skips the tier-7 `.tierglow` halo (rendered first, so a bare `.tierbadge` would pick it) and lands
- *  on the plaque / stars / text badge — whichever the card renders. */
+ *  `tier` lands on the one `.tierbadge` a card renders: the shield, its text-pill fallback, or a board minion's
+ *  unpainted seat. */
 const PART_SELECTOR: Partial<Record<FxAnchorPart, string>> = {
   'badge.attack': '.badge.atk',
   'badge.health': '.badge.hp',
@@ -38,7 +38,7 @@ const PART_SELECTOR: Partial<Record<FxAnchorPart, string>> = {
   // on HAND cards only), which board minions never render — that mapping resolved every board medallion to
   // the card centre.
   medallion: '.cgem',
-  tier: '.tierbadge:not(.tierglow)',
+  tier: '.tierbadge',
 };
 
 export function isAnchorPart(v: unknown): v is FxAnchorPart {

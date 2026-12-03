@@ -65,6 +65,11 @@ export interface PoolRun {
   /** The run's PEAK (`pool_runs.strength_peak`, R-LOBBY-21); absent = not delivered or unscored. Stamped on every
    *  board as `runStrengthPeak` (matchmaking band only). */
   peak?: number;
+  /** The run's Mid Game and Final Board Strength (`pool_runs.strength_mid` / `strength_final`, R-LOBBY-23); absent =
+   *  not delivered or no round scores. Stamped on every board as `runStrengthMid` / `runStrengthFinal` (matchmaking
+   *  band only). */
+  mid?: number;
+  final?: number;
 }
 
 export interface PoolFetch {
@@ -162,6 +167,22 @@ export function isWholeRun(run: PoolRun): boolean {
   return true;
 }
 
+/** A delivered run's boards as they are registered: the live-shared-pool mark, the owner and the run's numbers stamped on
+ *  every board. One definition for the loader and the trial pool (`trialPool.ts`). */
+export function stampPoolRun(r: PoolRun): BoardSnapshot[] {
+  return r.snaps.map((s) => ({
+    ...s,
+    remote: true as const, // live-shared-pool mark, as before
+    ...(r.ownerId ? { ownerId: r.ownerId } : {}),
+    ...(typeof r.strength === 'number' ? { runStrength: r.strength } : {}),
+    ...(typeof r.early === 'number' ? { runStrengthEarly: r.early } : {}),
+    ...(typeof r.late === 'number' ? { runStrengthLate: r.late } : {}),
+    ...(typeof r.peak === 'number' ? { runStrengthPeak: r.peak } : {}),
+    ...(typeof r.mid === 'number' ? { runStrengthMid: r.mid } : {}),
+    ...(typeof r.final === 'number' ? { runStrengthFinal: r.final } : {}),
+  }));
+}
+
 /** Read a cache record, or null when it is not a usable v2 whole-run pool for this set, build and age. */
 export function usableCache(raw: unknown, setId: SetId, patchPrefix: string, now: number): CachedPool | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -229,16 +250,7 @@ export function createPoolLoader(deps: PoolLoaderDeps): PoolLoader {
       else runsDropped++;
     }
     if (!whole.length) return whole;
-    const stamped = whole.map((r) => r.snaps.map((s) => ({
-      ...s,
-      remote: true as const, // live-shared-pool mark, as before
-      ...(r.ownerId ? { ownerId: r.ownerId } : {}),
-      ...(typeof r.strength === 'number' ? { runStrength: r.strength } : {}),
-      ...(typeof r.early === 'number' ? { runStrengthEarly: r.early } : {}),
-      ...(typeof r.late === 'number' ? { runStrengthLate: r.late } : {}),
-      ...(typeof r.peak === 'number' ? { runStrengthPeak: r.peak } : {}),
-    })));
-    const res = deps.registerRuns(stamped);
+    const res = deps.registerRuns(whole.map(stampPoolRun));
     runs += res.runs;
     boards += res.boards;
     runsDropped += res.dropped;

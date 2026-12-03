@@ -187,8 +187,10 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  · `avengeFreeRefresh`          a hero Avenge (N) on ONE running count across BOTH phases (`tradesDeaths`, the Xerox
  *                                 Death shape): SHOP at `fireOnFriendDeath` (`ancientTradesShopDeath`); COMBAT through
  *                                 `QuestCombatMods.ancientRefreshAvenge` (`grantFreeRolls`, the free-roll carry-back). (Death)
- *  · `buyNextRefreshFree`         the reducer's minion-buy paths (`ancientTradesBuy`) set ONE pending "next Refresh costs 0"
- *                                 (`tradesNextRefreshFree`, never stacks); the `roll` branch spends it first. (Fortune)
+ *  · `buyNextRefreshFree`         the reducer's minion-buy paths (`ancientTradesBuy`) bank ONE free Refresh into
+ *                                 `RunState.freeRolls` per Shop (`tradesBuyBankedThisShop`, reset by every new Shop roll,
+ *                                 owner 2026-12-02). The pre-2026-12-02 pending flag (`tradesNextRefreshFree`) is only read
+ *                                 for saves that still carry it. (Fortune)
  *  · `minionsRallyGold`           a graft on every friendly minion (`applyRuneGrafts` in the Shop, `ancientRallyGold` for
  *                                 combat summons): "Rally: gain N Gold next turn" (`rallyGoldNextTurn`). (War)
  *  · `refreshesCastSpell`         `ancientAfterRefresh`: every Nth Refresh casts the spell through `castSpell`. (Genesis)
@@ -1678,10 +1680,11 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'avengeFreeRefresh', every: 3 }],
     },
     fortune: {
-      // "when you buy a minion, your next refresh costs 0" (owner 2026-10-02, replacing "gain a free Refresh": "this
-      // way it doesn't stack up multiple free refreshes")
-      offerText: 'When you buy a minion, your next Refresh costs 0.',
-      powerText: '{base} When you buy a minion, your next Refresh costs 0. Next Refresh free: **{tNextFree}**.',
+      // Owner 2026-12-02: "it should just add a tick of a free refresh ... it's a max of 1 free refresh per shop with a
+      // minion purchase". The first minion bought from each Shop banks one free Refresh (the same `freeRolls` count the
+      // Refresh button shows). Was (2026-10-02): "your next refresh costs 0", a separate flag the counter never showed.
+      offerText: 'The first minion you buy from each Shop gives you a free Refresh.',
+      powerText: '{base} The first minion you buy from each Shop gives you a free Refresh. Free Refreshes: **{freeRolls}**. This Shop: **{tShopBuy}**.',
       effects: [{ do: 'buyNextRefreshFree' }],
     },
     war: {
@@ -1824,7 +1827,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     time: {
       // "second hand triggers every 2 turns instead"
       offerText: 'Second Hand triggers every **2** turns instead.',
-      powerText: 'At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: turn **{shNext}**.',
+      powerText: 'At the end of every **2nd** turn, get a plain copy of the left-most card in your hand. Next: {shNext}.',
       effects: [{ do: 'secondHandEvery', turns: 2 }],
     },
     bonds: {
@@ -3318,9 +3321,12 @@ export interface AncientsState {
   /** ROBIN × BONDS: the marked types, in the order they were marked (one each; `'all'` = an All-types sale, which
    *  matches any typed minion). A buy of a matching minion spends the first match. Kept until used, across turns. */
   robinBonds?: (Tribe | 'all')[];
-  /** TRADESMAN × FORTUNE: a minion was bought, so the next Refresh costs 0 (owner 2026-10-02). One pending flag, never a
-   *  count: more buys while it is set add nothing. Carries across turns until a Refresh spends it. */
+  /** TRADESMAN × FORTUNE, LEGACY (2026-10-02 to 2026-12-02): the old pending "next Refresh costs 0". No longer set; a
+   *  save that still carries it spends it on its next Refresh. */
   tradesNextRefreshFree?: boolean;
+  /** TRADESMAN × FORTUNE (owner 2026-12-02): this Shop already banked its free Refresh from a minion buy. Every new Shop
+   *  roll (a Refresh or the turn-start roll) clears it, so it is at most one per Shop. */
+  tradesBuyBankedThisShop?: boolean;
   /** RE-PETE × FORTUNE: the cardIds bought since the last Discover (every card, spells included; the running count). */
   repeteBuys?: string[];
   /** RE-PETE × WAR: the live +X/+X Second Hand's minion copies gain (set at the pick, improved after each trigger). */
@@ -3832,7 +3838,8 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = text.replace('{tDeathLeft}', String(ancientTradesAvengeLeft(state, combat.friendlyDeaths ?? 0) ?? 0))
     .replace('{freeRolls}', String(Math.max(0, state.freeRolls ?? 0) + (combat.freeRefreshes ?? 0)))
     .replace('{lassoLeft}', String(tradesLassoLeft(state))).replace('{rallyGold}', String(tradesRallyGoldNow(state) + (effectOf(state, 'minionsRallyGold')?.gold ?? 0) * (combat.rallyFires ?? 0)))
-    .replace('{upgradeNow}', tradesUpgradeText(state)).replace('{tNextFree}', ancientTradesRefreshFree(state) ? 'Yes' : 'No');
+    .replace('{upgradeNow}', tradesUpgradeText(state)).replace('{tNextFree}', ancientTradesRefreshFree(state) ? 'Yes' : 'No')
+    .replace('{tShopBuy}', live(state)?.tradesBuyBankedThisShop ? 'used' : 'ready');
   // SOREN × WAR: the live +X/+X (it improves every Start of Turn). Printed twice, so every occurrence.
   text = text.split('{reclaimGain}').join(String(ancientReclaimGain(state)));
   // ROBIN: Death's live per-summon gain, Fortune / Genesis countdowns, Time's total, Bonds' marked types.
@@ -3845,7 +3852,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   const rd = effectOf(state, 'buysDiscoverLocked');
   text = text.replace('{rBuysLeft}', String(rd ? Math.max(1, rd.every) - ((a?.repeteBuys?.length ?? 0) % Math.max(1, rd.every)) : 0))
     .replace('{rBondsA}', String(live(state)?.repeteBondsGain?.attack ?? 0)).replace('{rBondsH}', String(live(state)?.repeteBondsGain?.health ?? 0))
-    .replace('{shNext}', String(ancientSecondHandNextTurn(state)));
+    .replace('{shNext}', ancientSecondHandNextText(state));
   // GORR: Death's countdown (live through a fight), Fortune / Genesis "this turn" state, War's Pummel progress (live
   // through a fight), Time's buys this turn, Bonds' live +X/+X (printed twice) and countdown.
   const gp = effectOf(state, 'pummelCopyWarband');
@@ -4990,17 +4997,24 @@ export function ancientTradesShopDeath(state: RunState): void {
 }
 
 /** TRADESMAN × FORTUNE: a minion was BOUGHT from the Shop (a normal buy, the Starform, a displaced body re-bought).
- *  "Your next Refresh costs 0" (owner 2026-10-02): sets ONE pending flag, right then. Already set = nothing more (it
- *  never stacks). Separate from the `freeRolls` bank. Spells, Discovers and generated cards never reach this. */
+ *  Owner 2026-12-02: the FIRST such buy from each Shop banks one free Refresh into `freeRolls` (the count the Refresh
+ *  button shows), right then; later buys from the same Shop add nothing. Spells, Discovers and generated cards never
+ *  reach this. R-ANCTRADES-02. */
 export function ancientTradesBuy(state: RunState): void {
   const a = live(state);
-  if (a && effectOf(state, 'buyNextRefreshFree')) {
-    if (!a.tradesNextRefreshFree) procAncient(state); // TRADESMAN × FORTUNE fires: the next Refresh is now free (already pending = no new fire, R-FX-ANCIENT-PROC-01)
-    a.tradesNextRefreshFree = true;
-  }
+  if (!a || !effectOf(state, 'buyNextRefreshFree') || a.tradesBuyBankedThisShop) return;
+  a.tradesBuyBankedThisShop = true;
+  state.freeRolls = (state.freeRolls ?? 0) + 1;
+  procAncient(state); // TRADESMAN × FORTUNE fires (R-FX-ANCIENT-PROC-01)
 }
 
-/** TRADESMAN × FORTUNE: is the next Refresh's 0 cost pending (the price `refreshCostOf` shows, the power text)? */
+/** TRADESMAN × FORTUNE: a new Shop was rolled (a Refresh of any kind, or the turn-start roll): its buy may bank again. */
+export function ancientTradesNewShop(state: RunState): void {
+  const a = live(state);
+  if (a?.tradesBuyBankedThisShop) a.tradesBuyBankedThisShop = false;
+}
+
+/** TRADESMAN × FORTUNE, LEGACY: a save from before 2026-12-02 may still carry the old pending 0-cost Refresh. */
 export function ancientTradesRefreshFree(state: RunState): boolean {
   return !!live(state)?.tradesNextRefreshFree && !!effectOf(state, 'buyNextRefreshFree');
 }
@@ -5283,10 +5297,31 @@ export function ancientSecondHandEvery(state: RunState): number {
   return e ? Math.max(1, e.turns) : 3;
 }
 
-/** RE-PETE × TIME: the next turn Second Hand triggers on (this turn when it is due now). */
-export function ancientSecondHandNextTurn(state: RunState): number {
+/** Does Second Hand fire at the End of THIS turn (`state.wave`)? The reducer's End-of-Turn tail reads exactly this. */
+export function ancientSecondHandDue(state: RunState): boolean {
+  return state.wave % ancientSecondHandEvery(state) === 0;
+}
+
+/**
+ * THE ONE Second Hand countdown (R-ANCREPETE-07). Every surface reads it: the portrait badge ("now" / "Nt"), the Time
+ * tooltip's "Next: ...", and the armed glow. In the Shop the turn's End of Turn is still ahead, so a due turn is "now".
+ * Once the turn has ended (the fight, its replay, the end screen; `wave` only advances when you leave the fight) this
+ * turn's trigger is spent, so the count runs from the next turn.
+ */
+export function ancientSecondHandCountdown(state: RunState): { every: number; nextTurn: number; turnsLeft: number; dueThisTurn: boolean; badge: string } {
   const every = ancientSecondHandEvery(state);
-  return Math.ceil(Math.max(1, state.wave) / every) * every;
+  const wave = Math.max(1, state.wave);
+  const from = state.phase === 'recruit' ? wave : wave + 1;
+  const nextTurn = Math.ceil(from / every) * every;
+  const turnsLeft = nextTurn - wave;
+  const dueThisTurn = turnsLeft === 0;
+  return { every, nextTurn, turnsLeft, dueThisTurn, badge: dueThisTurn ? 'now' : `${turnsLeft}t` };
+}
+
+/** RE-PETE × TIME: the tooltip's "Next: ..." off the same countdown as the badge ("this turn" exactly when it reads "now"). */
+function ancientSecondHandNextText(state: RunState): string {
+  const c = ancientSecondHandCountdown(state);
+  return c.dueThisTurn ? 'end of **this** turn' : `turn **${c.nextTurn}**`;
 }
 
 /** What Second Hand copies: the left-most HAND card (a spell included). Empty = nothing to copy. */

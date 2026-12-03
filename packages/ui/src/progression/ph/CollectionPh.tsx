@@ -38,10 +38,11 @@ import { CratesOfflinePh } from './CrateShopPh';
 import { ChestPicture } from '../ChestPicture';
 import { chestFloorOf, type ChestTier } from '../crateFx/chestTiers';
 import type { CrateQueueItem } from '../CrateOpener';
-import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter } from '../collectionModel';
+import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter, type SkinTarget } from '../collectionModel';
 import { CategoryIcon, EmoteSlotRow, FramePreview, LockGlyph, PLATE_SAMPLE_CARD, plateLookOf } from '../CollectionScreen';
 import { InlinePlateCard } from '../SkinCardPreview';
 import { startEmoteDrag } from './emoteDrag';
+import { SkinPicker } from './SkinPickerPh';
 import { usePhLayer } from '../../partyHome/shell/usePhLayer';
 import './collectionPh.css';
 
@@ -57,6 +58,9 @@ export interface CollectionPhView {
   categories: readonly CosmeticCategory[]; category: CosmeticCategory; pickCategory: (c: CosmeticCategory) => void;
   owned: ReadonlySet<string>; newIn: (c: CosmeticCategory) => number; live: boolean;
   show: ShowFilter; setShow: (f: ShowFilter) => void; rarity: RarityFilter; setRarity: (r: RarityFilter) => void;
+  /** THE MINION / HERO PICKER (owner 2026-11-30, 2026-12-01; SkinPickerPh.tsx): the minions or heroes this tab has skins for
+   *  (empty off the Minions and Heroes tabs), the ones ticked (none = every one), and the change. */
+  targets: readonly SkinTarget[]; targetIds: ReadonlySet<string>; pickTargets: (next: ReadonlySet<string>) => void;
   albumCount: Count; byRarity: Readonly<Record<CosmeticRarity, Count>>; shown: readonly CosmeticDef[];
   hover: boolean; clearHover: () => void;
   selectedId: string | null; worn: (c: CosmeticDef) => boolean; fresh: (c: CosmeticDef) => boolean; onPick: (id: string) => void;
@@ -178,6 +182,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
       ) : undefined}
       actions={(
         <>
+          {/* THE MINION / HERO PICKER (Minions and Heroes tabs): in the title row, so the album never moves when it appears. */}
+          {!compact && v.live && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
           {v.anyNew && <PhButton variant="ghost" size="s" onClick={v.markAllSeen}>Mark all as seen</PhButton>}
           <PhMeter className="phc-meter" label="Collected" value={v.total.owned} max={v.total.total} />
         </>
@@ -203,6 +209,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
           {v.live ? (
             <>
               <div className="phc-filters">
+                {/* COMPACT: the title row has no room, so the picker takes its own row above the rarity chips. */}
+                {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
                   <PhToggleChip className="phc-rchip" pressed={v.rarity === 'all'} onToggle={() => { sfx.pulse(); v.setRarity('all'); }}>Any rarity</PhToggleChip>
                   {ALL_COSMETIC_RARITIES.filter((r) => v.byRarity[r].total > 0).map((r) => (

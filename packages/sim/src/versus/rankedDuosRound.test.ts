@@ -111,7 +111,7 @@ describe('the round (R-RANKED-DUOS-ROUND-01)', () => {
     expect(Object.keys(out.vitals)).not.toContain('d');
   });
 
-  it('teams out together share the lower place; the last team standing is 1st', () => {
+  it('teams out together share the BEST place their tie covers (tie-up, R-LOBBY-TIE-UP-01)', () => {
     const out = resolveRankedDuosRound({
       // Last round a-c and b-d met, so this round each strong team meets a weak one.
       matchSeed: 3, round: 9, liveTeam: 'a', history: [{ round: 8, a: 'a', b: 'c' }, { round: 8, a: 'b', b: 'd' }], fallen: [],
@@ -123,7 +123,7 @@ describe('the round (R-RANKED-DUOS-ROUND-01)', () => {
       ],
     });
     expect(out.fights.map((f) => f.loser).sort()).toEqual(['b', 'd']);
-    expect(out.placed.filter((p) => p.team === 'b' || p.team === 'd').map((p) => p.placement)).toEqual([4, 4]);
+    expect(out.placed.filter((p) => p.team === 'b' || p.team === 'd').map((p) => p.placement)).toEqual([3, 3]); // two still in, so the tie is 3rd; nobody is 4th
     expect(out.placed).toHaveLength(2); // a and c play on
   });
 

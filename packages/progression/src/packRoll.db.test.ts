@@ -43,6 +43,8 @@ const PACKS = read('2026-12-01-packs.sql');
 const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 /** Roll version 4 (the minion-skin cap, R-PROG-PACK-22): runs right after it. */
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
+/** Roll version 5 (per-mille odds, per-pack card-5 rows, R-PROG-PACK-27): runs right after it. */
+const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -123,6 +125,7 @@ beforeAll(async () => {
   await db.exec(PACKS);
   await db.exec(PER_ITEM);
   await db.exec(SKIN_CAP);
+  await db.exec(PERMILLE);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -236,17 +239,58 @@ describe('the roll refuses malformed input', () => {
     expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros))).toBe('no error');
   });
 
-  it('Standard odds that do not sum to exactly 100 are a missing config, never a roll', async () => {
+  it('Standard odds that are not whole per mille summing to exactly 1000 are a missing config, never a roll', async () => {
     const u = await newUser();
     try {
-      for (const odds of [{ common: 35, rare: 31, epic: 22, legendary: 9, ancient: 2 }, { common: 1000000000, rare: 1000000000, epic: 1000000000, legendary: 0, ancient: 0 }]) {
-        await db.query("update public.pack_config set economy = jsonb_set(economy, '{standardOdds}', $1::jsonb) where id = 1", [JSON.stringify(odds)]);
+      for (const odds of [{ common: 550, rare: 350, epic: 75, legendary: 20, ancient: 4 }, { common: 55, rare: 35, epic: 7.5, legendary: 2, ancient: 0.5 },
+        { common: 1000000000, rare: 1000000000, epic: 1000000000, legendary: 0, ancient: 0 }]) {
+        await db.query("update public.pack_config set economy = jsonb_set(economy, '{standardOddsPermille}', $1::jsonb) where id = 1", [JSON.stringify(odds)]);
         expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros)), JSON.stringify(odds)).toContain('pack_config_missing');
       }
+      // the retired percent key alone is not read
+      await db.exec("update public.pack_config set economy = (economy - 'standardOddsPermille') || '{\"standardOdds\": {\"common\": 45, \"rare\": 32, \"epic\": 15, \"legendary\": 6, \"ancient\": 2}}' where id = 1;");
+      expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros))).toContain('pack_config_missing');
     } finally {
       await db.exec(`update public.pack_config set economy = '${JSON.stringify(DEFAULT_PACK_ECONOMY)}'::jsonb where id = 1;`);
     }
     expect(await call(u, 'rarity', 'rarity-common', 'common', arr(zeros))).toBe('no error');
+  });
+
+  it('R-PROG-PACK-27: a Rarity pack card 5 rolls its own row (read live) and matches rollPack; a bad row is a missing config', async () => {
+    const u = await newUser();
+    const r = rand(27);
+    const row = (v: number[]) => ({ common: v[0]!, rare: v[1]!, epic: v[2]!, legendary: v[3]!, ancient: v[4]! });
+    const rarity = LOOKS.filter((l) => l.kind === 'rarity');
+    try {
+      // the owner's rows, then a retune: a Rare row added, the Epic row removed (it falls back to the renormalized Standard odds)
+      const retuned = { ...DEFAULT_PACK_ECONOMY, lastCardOddsPermille: { rare: row([0, 800, 150, 40, 10]), legendary: DEFAULT_PACK_ECONOMY.lastCardOddsPermille.legendary! } };
+      for (const eco of [DEFAULT_PACK_ECONOMY, retuned]) {
+        await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(eco)]);
+        for (const look of rarity) for (let k = 0; k < 30; k++) {
+          const draws = Array.from({ length: 15 }, r);
+          expect(await sqlRoll(u, look, draws), look.id).toEqual(rollPack({ look, owned: [], draws, catalog: CATALOG, eco }));
+        }
+      }
+      // not vacuous: the Epic pack card 5 at u1 = 0.80 is Epic at its own row (800 < 850), where the renormalized Standard
+      // odds (75 / 20 / 5 of 100) would make it Legendary (80 >= 75); 0.86 is past 850, so Legendary either way
+      const epic = rarity.find((l) => l.id === 'rarity-epic')!;
+      const at = (u1: number) => [...zeros.slice(0, 12), u1, 0, 0];
+      await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(DEFAULT_PACK_ECONOMY)]);
+      expect((await sqlRoll(u, epic, at(0.80)))[4]!.rarity).toBe('epic');
+      expect((await sqlRoll(u, epic, at(0.86)))[4]!.rarity).toBe('legendary');
+      const noRows = { ...DEFAULT_PACK_ECONOMY, lastCardOddsPermille: {} };
+      await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(noRows)]);
+      expect((await sqlRoll(u, epic, at(0.80)))[4]!.rarity).toBe('legendary');
+      // bad rows: not 1000, a fraction, a value below the floor
+      for (const bad of [row([0, 0, 850, 120, 31]), row([0, 0, 849.5, 120.5, 30]), row([0, 10, 840, 120, 30])]) {
+        await db.query("update public.pack_config set economy = jsonb_set(economy, '{lastCardOddsPermille,epic}', $1::jsonb) where id = 1", [JSON.stringify(bad)]);
+        expect(await call(u, 'rarity', 'rarity-epic', 'epic', arr(zeros)), JSON.stringify(bad)).toContain('pack_config_missing');
+        // a pack without a row of its own is untouched
+        expect(await call(u, 'rarity', 'rarity-rare', 'rare', arr(zeros)), JSON.stringify(bad)).toBe('no error');
+      }
+    } finally {
+      await db.exec(`update public.pack_config set economy = '${JSON.stringify(DEFAULT_PACK_ECONOMY)}'::jsonb where id = 1;`);
+    }
   });
 
   it('the minion-skin cap is read live: a retune matches rollPack, absent is no cap, a bad value is a missing config', async () => {
@@ -269,9 +313,11 @@ describe('the roll refuses malformed input', () => {
       // the migration keeps a cap already set, and adds 45 where there is none
       await db.query("update public.pack_config set economy = $1::jsonb where id = 1", [JSON.stringify({ ...DEFAULT_PACK_ECONOMY, skinCapPercent: 30 })]);
       await db.exec(SKIN_CAP);
+      await db.exec(PERMILLE);
       expect((await one<{ n: number }>("select (economy->>'skinCapPercent')::int as n from public.pack_config where id = 1")).n).toBe(30);
       await db.exec("update public.pack_config set economy = economy - 'skinCapPercent' where id = 1;");
       await db.exec(SKIN_CAP);
+      await db.exec(PERMILLE);
       expect((await one<{ n: number }>("select (economy->>'skinCapPercent')::int as n from public.pack_config where id = 1")).n).toBe(45);
     } finally {
       await db.exec(`update public.pack_config set economy = '${JSON.stringify(DEFAULT_PACK_ECONOMY)}'::jsonb where id = 1;`);
@@ -282,6 +328,7 @@ describe('the roll refuses malformed input', () => {
     const u = await newUser();
     await db.exec(PACKS);
     await db.exec(SKIN_CAP);
+    await db.exec(PERMILLE);
     const draws = Array.from({ length: 15 }, rand(7));
     expect(await sqlRoll(u, LOOKS[0]!, draws)).toEqual(rollPack({ look: LOOKS[0]!, owned: [], draws, catalog: CATALOG }));
     expect((await one<{ n: number }>("select count(*)::int as n from pg_proc where proname = 'progression_pack_draw'")).n).toBe(1);
@@ -417,6 +464,7 @@ describe('the pack tables', () => {
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
     await db.exec(SKIN_CAP);
+    await db.exec(PERMILLE);
     await db.exec(API_GRANTS);
     expect((await one<{ n: number }>("select (economy->>'themedPackPrice')::int as n from public.pack_config where id = 1")).n).toBe(250);
     expect((await one<{ n: number }>('select count(*)::int as n from public.packs where user_id = $1', [u])).n).toBe(1);

@@ -78,7 +78,7 @@ describe('every image in the game is in the preload plan or explicitly exempt', 
     const live = walk(join(WEB, 'public')).filter((f) => IMG.test(f)).map((f) => `/${rel(join(WEB, 'public'), f)}`)
       .filter((f) => !EXEMPT_PUBLIC.some(([re]) => re.test(f.slice(1))) || f.endsWith('loadscreen.webp'));
     expect(live.filter((f) => !rules.some((re) => re.test(f)))).toEqual([]);
-    expect(rules.some((re) => re.test('/m1/frames/oval-beast.webp')), 'the phone copies').toBe(true);
+    expect(rules.some((re) => re.test('/m1/frames/minion/silver-beast.webp')), 'the phone copies').toBe(true);
   });
 
   it('masks: every public image a stylesheet masks with is held in CORS mode (R-PERF-ART-MASKS-HELD-01)', () => {

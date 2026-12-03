@@ -1,0 +1,51 @@
+{
+  "metalHighlights": { "knee": 0.6, "amount": 0.3 },
+  "canvas": { "w": 1240, "h": 1500, "cx": 620, "cy": 790 },
+  "gemColour": {
+    "beast": "green",
+    "dragon": "white",
+    "mech": "indigo",
+    "undead": "teal",
+    "demon": "purple",
+    "neutral": "smoky-quartz",
+    "kobold": "red",
+    "dwarf": "gold",
+    "celestial": "periwinkle",
+    "spirit": "orange"
+  },
+  "pairs": [
+    ["beast", "dragon"],
+    ["beast", "mech"],
+    ["beast", "undead"],
+    ["celestial", "undead"],
+    ["demon", "mech"],
+    ["dragon", "demon"],
+    ["dragon", "spirit"],
+    ["dragon", "undead"],
+    ["dwarf", "demon"],
+    ["dwarf", "dragon"],
+    ["dwarf", "kobold"],
+    ["dwarf", "spirit"],
+    ["dwarf", "undead"],
+    ["kobold", "demon"],
+    ["kobold", "undead"],
+    ["undead", "beast"],
+    ["undead", "spirit"]
+  ],
+  "sets": {
+    "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } },
+    "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } }
+  },
+  "shadow": {
+    "strength": 1.45,
+    "depth": 1.6,
+    "blur": 1.2,
+    "ringWidth": 1014,
+    "px":     [1, 2, 4, 6, 8, 10, 13, 16, 20, 25, 30, 35, 40, 50, 60, 70],
+    "top":    [68, 71, 56, 60, 47, 50, 38, 31, 24, 18, 13, 8, 5, 1, 0, 0],
+    "side":   [135, 145, 122, 129, 107, 114, 88, 80, 66, 51, 45, 32, 18, 8, 1, 0],
+    "bottom": [179, 176, 167, 159, 150, 141, 124, 112, 94, 72, 55, 39, 25, 9, 2, 0]
+  },
+  "tier": { "width": 0.26, "tauntNudge": 0.03, "outWidth": 320 },
+  "sh": { "oval": 0.73, "spell": 0.7885, "taunt": 0.72 }
+}

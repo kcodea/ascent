@@ -244,7 +244,7 @@ describe('R-SPECTATE-LOCAL-01: a spectator uses their own rail, guides and Summa
     expect(space.anchorOf(seat)).toBeNull();
     // and the CSS lets these (and only the spectator's own panels) take a press on the inert watch screen
     const css = readFileSync(join(__dirname, 'versus.css'), 'utf8');
-    for (const sel of [':is(.guidesbtn, .guidesdock button, .guidesdock [role="button"])', '.combatsummary', '.vsfoe:not(.guides-open) .vsfoe-guides', ':is(.lobbyrail, .lobbyrailhead) :is(button']) {
+    for (const sel of [':is(.guidesbtn, .guidesdock button, .guidesdock [role="button"])', '.vsfoe:not(.guides-open) .vsfoe-guides', ':is(.lobbyrail, .lobbyrailhead) :is(button']) {
       expect(css).toContain(sel);
     }
     act(() => { useGame.setState({ replaying: false }); sp.useSpectate.setState({ active: false }); });

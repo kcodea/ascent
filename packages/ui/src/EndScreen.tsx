@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { CARD_INDEX } from '@game/content';
 import type { BoardMinion } from '@game/core';
 import { grantedTriggersOfBoard } from './grantedTriggers';
-import { buildTags, CONFIG, getHero, isCalibrationRound, isPlayerAction, lineResult, metLine, replayRun, runMvp, runRecord, TAG_INFO, topMechanic, playerLobbySeat, lobbyIsUnrated, type RunState } from '@game/sim';
+import { buildTags, CONFIG, getHero, isCalibrationRound, isPlayerAction, lineResult, metLine, replayRun, runMvp, runRecord, TAG_INFO, topMechanic, playerLobbySeat, lobbyIsUnrated, lobbyIsUnranked, type RunState } from '@game/sim';
 import { Card, type CardView } from './Card';
 import { liveBoardView } from './instView';
 import { heroPortrait, useRunSkins } from './skins/skins';
@@ -90,7 +90,7 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
       <div className="endboard">
         {run.board.length === 0
           ? <span className="endempty">— empty —</span>
-          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)}
+          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)}
       </div>
     </>
   );
@@ -116,7 +116,7 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
         result={practice ? null : sim.active ? sim.rank : rankSource!.result}
         current={practice ? null : sim.active ? sim.rank!.before : rankSource!.current}
         error={practice || sim.active ? undefined : rankSource!.error}
-        unratedReason={unratedReasonOf(run.mode, noOpponents)}
+        unratedReason={unratedReasonOf(run.mode, noOpponents, lobbyIsUnranked(lobby))}
         runId={sim.active ? sim.rank?.runId ?? `sim-${run.seed}` : rankSource?.runId ?? rankSource?.result?.runId ?? String(run.seed)}
         onRetry={practice || sim.active ? undefined : rankSource!.retry}
         match={match}
@@ -172,7 +172,7 @@ function TutorialGraduationScreen({ run, onDone }: { run: RunState; onDone: () =
         <div className="endboard">
           {run.board.length === 0
             ? <span className="endempty">— empty —</span>
-            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)}
+            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)}
         </div>
         <ProgressionPostgame localKey={String(run.seed)} active />
         <button className="endplay pressable" onClick={onDone}>Enter Ascent</button>
@@ -349,11 +349,11 @@ function CourseEndScreen({ won, run }: { won: boolean; run: RunState }) {
           {viewBoard !== undefined ? (
             viewBoard.length === 0
               ? <span className="endempty">— empty —</span>
-              : viewBoard.map((m, j) => <Card key={j} card={snapshotView(m)} suppressPop />)
+              : viewBoard.map((m, j) => <Card key={j} card={snapshotView(m)} suppressPop onBoard />)
           ) : run.board.length === 0 ? (
             <span className="endempty">— empty —</span>
           ) : (
-            run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)
+            run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)
           )}
         </div>
 

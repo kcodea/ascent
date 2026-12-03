@@ -51,16 +51,17 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-10-30: Scroll Drake joins the Set 3 Dragons (pool order + the extra row spell).
     // Regenerated 2026-11-01: owner hero balance (eleven hero Armor changes, Tradesman upgrade surcharge 2 -> 1).
     // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
+    // Regenerated 2026-12-01: +10 Armor on every hero and the per-mode loss cap lift (R-HERO-ARMOR-10-01, R-LOSS-CAP-LIFT-01).
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:4.87",
-        "fibbsy:30:4.20",
-        "gorr:30:4.60",
-        "harlan:30:4.53",
-        "midas:30:5.00",
-        "nadja:30:4.30",
-        "pete:30:4.40",
-        "warden:30:4.10",
+        "drakko:30:4.97",
+        "fibbsy:30:3.77",
+        "gorr:30:4.63",
+        "harlan:30:4.63",
+        "midas:30:4.97",
+        "nadja:30:4.03",
+        "pete:30:4.43",
+        "warden:30:4.57",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

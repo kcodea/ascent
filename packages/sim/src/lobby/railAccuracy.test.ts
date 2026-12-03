@@ -230,7 +230,7 @@ function playAndCheck(seed: number, heroId: string, rounds: number): { checked: 
     expect(view.rows.filter((r) => r.next).length, `${where}: one next opponent`).toBe(opp ? 1 : 0);
 
     // ── THE ROUND ───────────────────────────────────────────────────────────────────────────────────────────────
-    const cap = roundLossCap(L.rules, L.round);
+    const cap = roundLossCap(L.rules, L.round, L.seats.filter((s) => s.alive).length); // the top-4 lift (R-LOSS-CAP-LIFT-01)
     expect(view.lossCap, `${where}: max damage`).toBe(cap);
     const others = otherFights(L, cap);
     const pending = new Map(L.seats.map((s) => [s.id, s.alive]));
@@ -269,7 +269,7 @@ function playAndCheck(seed: number, heroId: string, rounds: number): { checked: 
     for (const [, b] of fallen) { b.alive = false; b.eliminatedRound = round; }
     const standing = [...book.values()].filter((b) => b.alive).length;
     if (standing === 0) throw new Error(`${where}: a wipeout round; pick another seed`);
-    for (const [, b] of fallen) b.placement = standing + fallen.length;
+    for (const [, b] of fallen) b.placement = standing + 1; // tie-up: out together = the best place the tie covers (R-LOBBY-TIE-UP-01)
     if (standing <= 1) for (const b of book.values()) if (b.alive) b.placement = 1;
     knockouts += fallen.length;
     // The table agrees with the ledger the moment it settles.

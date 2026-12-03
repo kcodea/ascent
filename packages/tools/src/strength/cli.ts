@@ -18,6 +18,9 @@
  *                packages/tools/.cache (never committed, never read by the game).
  *  measure --v2  the live window under the v2 rules: carry-forward ranking, the drift alarm, the peak-cap table.
  *  validate      v2 board percentiles against real lobby fights (who actually won).
+ *  roundscores   fight every recorded board of rounds 1 to 15 against the 100 random boards of its round and write
+ *                the SQL an OWNER applies (the round score migration with the backfill inside); then what each medal
+ *                can seat under the Mid Game and Final Board caps (R-LOBBY-23). `--all` scores every game.
  *  rescore       after a release: fetch, score every LIVE board with the checked-out rules and write an UPDATE for
  *                only the rows whose stored score moved (default supabase/backfill/rescore.sql; `--out <file>`,
  *                `--label <text>`). No file when nothing changed. Ship Ascent runs it (R-STRENGTH-RESCORE-01).
@@ -35,7 +38,8 @@ import {
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
-import { backfillV2, buildReferenceV2, measureV2, rescore, validate } from './cliV2';
+import { backfillV2, buildReferenceV2, measureV2, rescore, validate, buildRoundSets } from './cliV2';
+import { roundScores } from './roundScoresCli';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
 
@@ -307,10 +311,12 @@ if (cmd === 'fetch') {
   // The v1 reference is frozen history; only a v2 CANDIDATE can be built (strength v2, 2026-11-16).
   if (!v2) { console.error('`ref` needs --v2: it builds a candidate reference in the tool cache'); process.exit(1); }
   await buildReferenceV2();
-} else if (cmd === 'backfill') await backfillV2();
+} else if (cmd === 'roundsets') await buildRoundSets();
+else if (cmd === 'roundscores') await roundScores(process.argv.includes('--all'));
+else if (cmd === 'backfill') await backfillV2();
 else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
 else if (cmd === 'rescore') {
   const opt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
   await rescore(opt('--out'), opt('--label') ?? '');
-} else { console.error('usage: npm run strength -- <fetch|ref --v2|backfill|measure [--v2]|validate|rescore [--out <file>] [--label <text>]>'); process.exit(1); }
+} else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|roundscores [--all]|backfill|measure [--v2]|validate|rescore [--out <file>] [--label <text>]>'); process.exit(1); }

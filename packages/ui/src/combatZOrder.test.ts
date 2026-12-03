@@ -34,7 +34,7 @@ const lineIndexOf = (needle: string): number => {
 describe('combat z-order ladder: the hero cluster sits under the units, its popovers over them', () => {
   const bar = zOf('.statusbar');
   const barInCombat = zOf(':where(body:has(.app.combat.staged)) .statusbar');
-  const barLifted = zOf(':where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .questbadge:hover, .buffsopen))');
+  const barLifted = zOf(':where(body:has(.app.combat.staged)) .statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))');
   const barDuel = zOf('body.duel-attacker-player .statusbar');
   const app = zRaw('.app');
   const appInCombat = zRaw('.app.combat.staged');
@@ -51,9 +51,25 @@ describe('combat z-order ladder: the hero cluster sits under the units, its popo
   const foePortrait = zOf('.combatopp');
   const lungeInline = Number(lungeTs.match(/gsap\.set\(attacker,\s*\{\s*zIndex:\s*(\d+)/)?.[1]);
 
-  it('the shop order is untouched: the bar over the whole app', () => {
-    expect(app).toBe(1);
-    expect(bar).toBe(40);
+  // owner 2026-12-02: "make sure the medallions are over the hero power and ancient counter and all that". The SHOP now
+  // uses the combat arrangement too: `.app` never caps its children, the bar sits at z0 and lifts on a hovered popover,
+  // and the warband (z1) and shop row (z40) clear it. The app's context therefore never switches at End Turn.
+  it('the shop uses the same order: no app cap, the bar at z0 under the boards, lifted on a popover', () => {
+    expect(app).toBe('auto');
+    expect(bar).toBe(0);
+    expect(zOf('.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))')).toBe(barLifted);
+    expect(lineIndexOf('.statusbar:where(:has(.heropanel:hover, .heropanel.tt-on, .questbadge:hover, .questbadge.tt-on, .buffsopen))')).toBeGreaterThan(lineIndexOf('.statusbar { position: fixed;'));
+    const warband = zOf('.app:not(.combat) .row.warband');
+    const shop = zOf(".app:not(.combat) .zone[data-zone='tavern'] .row");
+    expect(warband).toBeGreaterThan(bar);
+    expect(shop).toBeGreaterThan(bar);
+    expect(shop).toBeLessThan(barLifted);
+    expect(warband).toBeLessThan(barLifted);
+  });
+
+  it('the shop-only layers stay out of combat, where the units run their own ladder', () => {
+    expect(css).not.toMatch(/^\.zone\[data-zone='tavern'\] \.row \{[^}]*z-index/m);
+    expect(css).not.toMatch(/^\.row\.warband \{[^}]*z-index/m);
   });
 
   it('in combat the app dissolves and the bar sits at z0, over the board art by tree order', () => {

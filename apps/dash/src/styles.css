@@ -676,3 +676,40 @@ body.pd-open { overflow: hidden; }
   .lv-what { grid-column: 1; grid-row: auto; }
   .lv-side { justify-content: flex-start; }
 }
+
+/* ══ ANCIENT PICKS BY HERO (owner 2026-12-01: "i need to see the ancient selections per hero as well") ════════════════
+   Under the Ancients table: a hero per row, an Ancient per column, read one way at a time (the big toggle). A pick rate
+   warms the cell gold; a gap against the hero's own average tints it green or red by size. Static colour, no motion. */
+.dk-anchero { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+.dk-anctop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.dk-anctitle { margin: 0; font: 800 18px/1.2 var(--ph-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-title); }
+.dk-ancmetric { display: flex; flex-wrap: wrap; gap: 8px; }
+.dk-ancmetric .dk-btn { height: 46px; padding: 0 18px; font-size: 15px; font-weight: 800; }
+.dk-ancmetric .dk-btn[aria-pressed='true'] { color: #2a1a04; background: var(--ph-metal-gold); box-shadow: 0 0 0 2px var(--ui-edge-hi), 0 0 14px rgba(255, 196, 70, 0.35); }
+.dk-ancnote { margin: 0; }
+.dk-anctable th { vertical-align: bottom; }
+.dk-anchead { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; }
+.dk-anchead .dk-icon { width: 36px; height: 36px; border-radius: 8px; }
+.dk-anctable td.dk-acell { text-align: center; min-width: 92px; background: color-mix(in srgb, #f6cf5a calc(var(--h, 0) * 34%), transparent); border-radius: 8px; }
+.dk-anctable td.dk-acell b { display: block; font-size: 17px; font-weight: 800; color: var(--ph-ink); }
+.dk-anctable td.dk-acell .dk-sub { display: block; font-size: 11px; }
+.dk-anctable td.dk-acell.gap { background: transparent; }
+.dk-anctable td.dk-acell.gap.pos { background: color-mix(in srgb, var(--ph-teal) calc(var(--h, 0) * 32%), transparent); }
+.dk-anctable td.dk-acell.gap.neg { background: color-mix(in srgb, #ff7a7a calc(var(--h, 0) * 32%), transparent); }
+.dk-anctable td.dk-acell.gap.pos b { color: var(--ph-teal); } .dk-anctable td.dk-acell.gap.neg b { color: #ff9a9a; }
+.dk-anctable td.dk-acell.low { opacity: 0.42; }
+.dk-anctable td.dk-acell.none { background: transparent; opacity: 0.5; }
+.dk-anctable tr.dk-anctotal td { font-weight: 800; color: var(--ui-title); text-align: center; }
+.dk-anctable tr.dk-anctotal td:first-child { text-align: left; }
+.dk-anctable td.dk-num .dk-sub { display: block; }
+.dk-anctable th button { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+/* Heroes tab: a row opens its hero's Ancient picks. */
+tr.dk-heroopen { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+tr.dk-heroopen:focus-visible { outline: 2px solid var(--ui-title); outline-offset: -2px; }
+tr.dk-heroopen[aria-expanded='true'] td { background: rgba(255, 206, 128, 0.07); }
+tr.dk-heroanc td { padding: 6px 12px 16px; background: rgba(0, 0, 0, 0.18); }
+.dk-heroanc-in { display: flex; flex-direction: column; gap: 6px; }
+.dk-heroancrow { display: grid; grid-template-columns: minmax(150px, 1.2fr) repeat(3, minmax(120px, 1fr)); align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.dk-heroancrow .dk-anchead { flex-direction: row; gap: 10px; }
+.dk-heroancrow.low { opacity: 0.5; }
+@media (max-width: 700px) { .dk-heroancrow { grid-template-columns: 1fr 1fr; } }

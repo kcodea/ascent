@@ -6,6 +6,7 @@ import { goodLuckIntro, shouldPlayGoodLuckIntro } from '../goodLuck/goodLuckIntr
 import { beginLobbyRevealFor } from '../lobbyReveal/beginLobbyReveal';
 import { lobbyPoolGate } from '../opponentPool/lobbyPoolGate';
 import { poolNeededFor } from '../opponentPool/poolGate';
+import { ensureTrialPool } from '../remoteBoards';
 import { PoolWaitPanel } from '../opponentPool/PoolWaitPanel';
 import { launchVersusHero, useVersusAwaitingPick } from '../versus/versusStore';
 import { PHONE_GPU } from '../phoneDiag';
@@ -147,6 +148,12 @@ export function HeroLaunchCurtain() {
           await uncover(el);
           if (!dead) finish();
           return;
+        }
+        // AN UNRANKED TRIAL (R-UNRANKED-05): its own pool lane too. Usually already here (fetched when the hero picker
+        // opened); one short attempt otherwise, and the table falls back to the Ranked pool on hand (R-UNRANKED-02).
+        if (pre.pendingMode === 'lobby' && pre.pendingTrial) {
+          await ensureTrialPool(pre.pendingTrial);
+          if (dead) return;
         }
       }
       // VERSUS (owner 2026-10-14: the game start of a lobby game, 1:1): the run is the match's, built once both

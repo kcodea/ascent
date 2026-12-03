@@ -132,10 +132,11 @@ describe('watching my teammate: no plate up top', () => {
     const vs = readFileSync(join(__dirname, 'versus.css'), 'utf8');
     const main = readFileSync(join(__dirname, '../styles.css'), 'utf8');
     const vignette = z(vs, /\.duosview-vignette \{[^}]*?z-index: (\d+)/);
-    expect(vignette).toBeLessThan(z(main, /\.statusbar \{ position: fixed;[^}]*?z-index: (\d+)/)); // portrait, name, Health, power
+    // The Shop runs the board over the bar now (R-HUD-BOARD-OVER-BAR-01), so the teammate view restores the old order itself.
+    expect(vignette).toBeLessThan(z(vs, /^:where\(body:has\(\.duosview-vignette:not\(\.hsvignette\)\):not\(:has\(\.app\.staged\)\)\) \.statusbar \{ z-index: (\d+)/m)); // portrait, name, Health, power
     expect(vignette).toBeLessThan(z(vs, /\.duosdock \{[^}]*?z-index: (\d+)/)); // the teammate portrait + its Health box
     expect(vignette).toBeLessThan(z(main, /\.app:has\(\.row\.hand \.card:hover\) \.zone\[data-zone='hand'\] \{ z-index: (\d+)/)); // the hand pop
-    expect(vignette).toBeGreaterThan(z(main, /^\.app \{ position: relative; z-index: (\d+)/m)); // still over the board
+    expect(vignette).toBeGreaterThan(z(vs, /^:where\(body:has\(\.duosview-vignette:not\(\.hsvignette\)\)\) \.app:not\(\.staged\) \{ z-index: (\d+)/m)); // still over the board
     // Static paint: only the one-shot fade-in, never a looping animation.
     expect(vs.match(/\.duosview-vignette \{[^}]*\}/)![0]).not.toMatch(/infinite/);
   });

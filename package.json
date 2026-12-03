@@ -163,6 +163,7 @@
     "versus:soak": "tsx packages/tools/src/versus-soak.ts",
     "strength": "tsx packages/tools/src/strength/cli.ts",
     "plates:build": "node scripts/build-card-plate.mjs",
+    "frames:build": "node scripts/build-minion-frames.mjs",
     "patch:onepager": "tsx scripts/patch-onepager.mts"
   },
   "devDependencies": {

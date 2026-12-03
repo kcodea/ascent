@@ -308,7 +308,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
           way a shop gem does; `autoRoll={false}` keeps damage instant — damage is an unheld change, so the
           number updates immediately and the pop still fires off it, while a buff (an `effect`-origin hold
           the replay itself drives via `driveRoll`) is the only thing that rolls. See `useCombatReplay`. */}
-      <Card card={view} uid={u.uid} own={!foe} autoRoll={false} pulseFrame={framePulse} />
+      <Card card={view} uid={u.uid} own={!foe} autoRoll={false} pulseFrame={framePulse} onBoard />
     </div>
   );
 }

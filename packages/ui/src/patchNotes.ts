@@ -152,6 +152,45 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
   {
+    date: '2026-12-02',
+    label: 'Card Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Cards have new frames, and a numbered shield shows the tier.',
+        details: [
+          'The large gem at the top of the minion frame is gone.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
+          'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
+          'Spells have a new silver frame.',
+          'Taunt minions have a new shield frame set with their tribe gems. The Immune shield and Rebirth\'s flames fit the new shield; Ward is the same bubble as on every other minion.',
+          'The tier shield sits in front of Ward and the Shop\'s ice.',
+          'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
+          'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
+          'A darker shadow runs round the inside of every frame.',
+          'The Execute aura sits a little lower on the card and is a little stronger.',
+          'Tribe gems are smaller, and every card is a little bigger.',
+          'After a fight, the gem at the top of the combat board glows yellow: click it for the fight Summary. The Summary button is gone.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-01',
+    label: 'New Minion Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions have a new frame: a polished silver ring set with gems in their tribe\'s colour, and a gold ring when Gilded.',
+        details: [
+          'A minion with two tribes shows both: the large top gem is its first tribe and the two side gems are its second.',
+          'A soft shadow now runs round the inside of the ring, so the art sits behind the frame.',
+          'Taunt minions keep their shield frame, and tier stars are where they were.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     changes: [
       {

@@ -200,6 +200,7 @@ import { RiftButton } from './RiftButton';
 import { RefreshButton } from './RefreshButton';
 import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
+import { SummaryGem } from './SummaryGem';
 import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
 import { handCap } from '@game/sim';
 import { Icon } from './Icon';
@@ -9798,7 +9799,7 @@ export function Recruit() {
               style={{ left: toStage(g.x0), top: toStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
               aria-hidden="true"
             >
-              <Card card={view} />
+              <Card card={view} onBoard />
             </div>
           );
         })}
@@ -9989,7 +9990,7 @@ const ShopControls = memo(function ShopControls({
       </>
       ) : (
         <div className="combatctl">
-          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is a glass pill above it (below);
+          {/* Empty spacer — Skip and End Combat live on the diamond and Summary is the board's top gem (below);
               the .combatctl footprint stays so the enemy warband keeps its vertical spot. */}
           <div className="cbtns" />
         </div>
@@ -10001,14 +10002,9 @@ const ShopControls = memo(function ShopControls({
           phase itself), NOT `fighting` (which waits for the intro), so the art swap is IMMEDIATE on the
           click. Once the replay finishes it doubles as END COMBAT (a loss holds it until the loss-damage
           blast lands, same as the old button) — clicking relights it with a clean shine, no strike. */}
-      {/* Summary — a small glass pill pinned ABOVE the End Combat diamond (same stage anchor + --etb-x/y
-          offsets, so it rides the tuner's position); fades in floating up like the diamond's tooltip. */}
-      {inCombat && replayDone && (
-        <button className="combatsummary" onClick={onSummary}>
-          <Icon name="battlecry" />
-          Summary
-        </button>
-      )}
+      {/* SUMMARY — the diamond painted on the combat board's top rail (R-SUMMARY-GEM-01, owner 2026-12-02, replacing the
+          Summary pill). Mounted with the combat board; it glows yellow and takes the click once the fight is over. */}
+      {inCombat && combatBgShown && <SummaryGem ready={replayDone} onSummary={onSummary} />}
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}
@@ -10214,6 +10210,7 @@ const TavernRow = memo(function TavernRow({
                non-fighting branch, so a live combat can never be affected by this toggle. */
             (sbEnemySnap?.minions ?? []).map((m, i) => (
               <Card
+                onBoard
                 key={`sbfoe-${i}`}
                 uid={`sbfoe-${i}`}
                 card={{
@@ -10355,6 +10352,7 @@ const WarbandRow = memo(function WarbandRow({
                       transition glides it). The dragged card stays here rendered invisible (`dimmed`) so its
                       slot holds the row width — no re-centre jerk on pickup. */}
                   <Card
+                    onBoard
                     uid={m.uid}
                     align={boardAligns?.[i]}
                     slideDir={boardSlide(i)}
@@ -11032,7 +11030,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} />
             </div>
           </div>
         </div>
@@ -11300,7 +11298,7 @@ const ScoutOverlay = memo(function ScoutOverlay({ overlaysHeld, scouted, dispatc
                 const mul = m.golden ? 2 : 1;
                 return (
                   <div className="disc-slot" key={`${m.cardId}-${i}`} style={{ '--c': `var(--t-${c.tribe})` } as CSSProperties}>
-                    <Card card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
+                    <Card onBoard card={{ name: c.name, cardId: c.id, ...tribeFace(c, (m as { addedTribes?: Tribe[] }).addedTribes), universalTribe: !!c.universalTribe, golden: !!m.golden, attack: m.attack, health: m.health, baseAttack: c.attack * mul, baseHealth: c.health * mul, keywords: c.keywords, text: c.text, goldenText: c.goldenText, tier: c.tier, buffs: m.buffs }} />
                   </div>
                 );
               })}

@@ -10717,9 +10717,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms, FIXED 2026-10-27. The spell .cglow and .cframe-tint had kept the box of an older spell frame (1.387 wide, '
       + '1122/1346) after the arch frame (1.239, 705/862) replaced it, so the glow rim was stretched ~12% wider than the '
-      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR.',
+      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR. Since '
+      + '2026-12-02 (feat/card-frames-tier-shields) the box is the new silver arch, from its measured --sfW / --sfL / --sfT / --sfAspect, '
+      + 'read by the frame, the glow, the tint and the inner shadow alike; the Set 4 Whisper arch sets the old numbers.',
     example: 'Hovering a Vault spell in the Shop draws a thin white rim just outside its arch frame, the same snug fit a hovered minion gets.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-SKINS-20',
@@ -11797,23 +11799,28 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-FREEZE-TAUNT-01',
-    title: 'Frozen Taunt minions get the same ice as every other minion, seated on their shield frame',
+    title: 'Frozen Taunt minions get exactly the same ice as every other minion',
     statement:
-      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, sized '
-      + 'and placed on its shield frame the way a regular minion gets it on its oval frame. A frame shape never leaves '
-      + 'a frozen card with a smaller or misplaced ice ring.',
+      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, at the '
+      + 'same size and place on the card as on an oval minion. A frame shape never leaves a frozen card with a smaller, '
+      + 'larger or misplaced ice ring.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
     currentBehaviour:
       'Conforms, FIXED 2026-10-28. The shop ice (PR #2340) only had frame-fitted seats for .stdframe minions and '
       + '.spellframe spells; Taunt minions are neither, so their ice fell back to the bare card box. They now sit on the '
-      + 'shield box (1.527 wide, 1086/1448) with the shared Minion ice dials.',
+      + 'shield box with the shared Minion ice dials. Since 2026-12-01 that box is the BUILT heater shield '
+      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it, which made it much larger than a '
+      + 'minion\x27s because that box is the whole image canvas. Since 2026-12-02 the Taunt ice is the oval minion\x27s ice box '
+      + 'and fit dials, so it is identical in size and place (the drawn shield is the oval\x27s width once the gems shrank).',
     example: 'Freezing a Shop that offers a Taunt minion wraps its shield frame in the same jagged ice ring, at the same relative size, as the oval minion beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-10-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-VERSUS-CF-OFFLINE-LOCK-01',
@@ -16302,21 +16309,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The art of a minion in the oval frame is drawn large enough that the straight edges of the picture sit under the frame, '
       + 'on every surface a minion card appears (Shop, board, hand, combat, Discover, Collection, end screen). The art is '
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
-      + 'tribe badges, the tier plaque and the description box stay where they are.',
+      + 'tribe badges, the tier badge and the description box stay where they are.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15', quote: 'the card art in the game is slightly too small. i can see the flat bottom edge of every card in its minion frame. can we expand the art size itself by 5% across the board for minions?' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (after an annotated picture of the straight edge on Shop, board and hand minions)', quote: "Yes, that's it" },
       { kind: 'fix-pr', ref: 'feat/minion-art-5pct: packages/ui/src/styles.css (.card.compact.stdframe --artBoost: 1.05, multiplied into the oval art scale)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/cardArtCover.ts (the picture-over-opening model), styles.css (--artY 55%, --artZoom 1.21), scripts/fix-card-art-cover.mjs (50 hand-framed minions pulled back over the opening)' },
     ],
     currentBehaviour:
       'Conforms on the cards rendered, since 2026-11-15. Oval minion art is drawn at --artZoom x --artBoost (1.05); a multiplier, so a '
       + 'card with its own Card Art tuner zoom grows by the same 5%. Spells and Taunt shields have their own art rules and are '
       + 'unchanged. PARTIAL pin: the test pins the CSS tokens (the 1.05 multiplier, contain, spell and Taunt untouched), not a rendered '
-      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR.',
+      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR. Since 2026-12-02 (feat/card-frames-tier-shields) '
+      + 'the tier plaque no longer hides the top of the opening, so the square picture must cover the WHOLE opening, top and bottom: the family '
+      + 'framing moved to --artY 55% / --artZoom 1.21, and cardArtCover.test.ts models the picture against the measured opening for the family '
+      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check).',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts'], lastVerifiedAt: '2026-11-15' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-ATTACK-46',
@@ -18972,6 +18983,100 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   {
+    id: 'R-TIER-BADGE-BOARD-01',
+    title: 'A minion shown as part of a board never shows its tier badge',
+    statement:
+      'The tier badge belongs to a card shown on its own: a Shop offer, a card in hand, a Discover or Choose One option, the '
+      + 'Compendium, an inspect or hover preview. A minion shown as part of a board never shows it: the player\x27s own board in '
+      + 'the Shop, both boards in combat, a board minion while it is being dragged, and every other view of a board (scouting an '
+      + 'opponent, a saved team, a ladder entry, a replay, the boards on an end screen). Hiding the badge moves nothing else: '
+      + 'anything that is placed by the badge (the end-of-combat damage formation, the quest emblem) stands where the badge would be.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'these tier badges do not need to show when the unit is played on the board, for both shop and combat phase' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked whether scouting, saved teams, ladder entries, the Versus player card and replays should show the badge)', quote: 'Hide it there too (Recommended)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx (the onBoard prop renders span.tierbadge.tierseat in place of the badge image); packages/ui/src/styles.css (.card.compact .tierbadge.tierseat, visibility: hidden, the shield\x27s box); the board callers in Recruit.tsx, Unit.tsx, StoredTeam.tsx, LadderBits.tsx, EndScreen.tsx, gauntlet/GauntletEndScreen.tsx, replay/ReplayDragGhost.tsx, versus/SpectatorCursor.tsx, guides/ and stageBuilder/' },
+    ],
+    example:
+      'A Tier 5 minion in the Shop row shows a shield with a 5 on top of its frame. Bought and played, it shows no shield on the '
+      + 'board, in the Shop or in the fight. At the end of the fight its damage still flies from the top of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. A board card renders an empty, '
+      + 'unpainted element with the badge\x27s size on the badge\x27s seat, so the damage formation, the quest emblem and the '
+      + 'tier FX anchor keep their place with no second way of finding it. Built without a ruling: (1) the guide and stage '
+      + 'builder boards hide the badge as boards do; (2) a replay or spectator drag ghost hides it only when the drag starts on '
+      + 'the board (a sell or a reorder), not for a buy or a play. PARTIAL pin: the test pins the element a board card renders '
+      + 'and that each board view passes the flag (a source check for the views that are not rendered under test), not a pixel check.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FRAME-GEMS-GAINED-01',
+    title: 'A minion\x27s side gems show every tribe it has, including one gained in play',
+    statement:
+      'The gems on the sides of a minion\x27s frame (the oval and the Taunt shield) show the tribes the minion has right now, '
+      + 'not only the ones printed on it. A minion that gains a tribe in play shows it in its gems, as a pair on each side when '
+      + 'it then has two. A neutral minion that gains a tribe shows that tribe. "All tribes" is not shown as gems.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Yes a tribe gained should be reflected in the gems on the side' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/minionFrame/minionFrame.ts (builtPairs + lookOf); scripts/build-minion-frames.mjs (LOOK_PAIRS: every two-tribe pairing is built, for the oval and the shield)' },
+    ],
+    example: 'A Beast that gains Mech from a spell shows a green gem over an indigo one on each side of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The card view already folds a gained '
+      + 'tribe into tribe / tribe2 (foldTribes); the frame now has an image for every pairing. A pairing no card prints shows its '
+      + 'gems in one fixed order, which may put the gained tribe on top. A minion with three or more tribes shows its first two.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-LAYER-01',
+    title: 'The tier medallion sits in front of the Ward, the Immune shield and the shop ice; the tribe gems sit behind them',
+    statement:
+      'On a card that shows its tier medallion, the medallion is always in front of the effects that cover the frame: the Ward '
+      + 'shell (and the Resilient Ward), the Immune shield and the frozen-shop ice. The tribe gems are part of the frame, so they '
+      + 'are always behind those effects. The Immune shield and the ice are sized to the frame they cover, gems included; the Ward '
+      + 'shell is the same bubble on every minion frame, so a Taunt card wears the same Ward as an oval minion, unchanged in size, shape and seat.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Tribe Gems should be behind ward, but the new tier medallion should be in front. Same as when frozen. Only tier medallion should be in front of the freeze image' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Use the new taunt grime under ward and immune. And resilient ward.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i dont care that the bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt .immshield on the measured taunt.body* box; .card.compact.taunt.dscard .wardglass = the oval bubble)' },
+    ],
+    example: 'A frozen Tier 4 Taunt offer with Ward: the ice wraps the shield and its gems, the blue bubble is the same one a Ward minion wears, and the 4 sits on top of both.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The medallion was already above the '
+      + 'Ward (z 7 over z 4) and the Immune shield (z 5); the frozen-shop rule now lifts it above the ice (z 10 over z 9). The '
+      + 'attack / health medallions and a spell\x27s cost coin stay in front of the ice as before (owner 2026-10-27). PARTIAL '
+      + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts', 'packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-AURA-01',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    statement:
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
+      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
+      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
+    ],
+    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
+      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
+      + 'opacity; how it looks is the owner\x27s eye.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-EQUIP-RAIL-HOVER-01',
     title: 'The Equipment picker stays open while the pointer travels to it',
     statement:
@@ -18986,5 +19091,68 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FREEZE-BTN-UNDER-SHOP-01',
+    title: 'The Shop cards show over the Freeze button',
+    statement:
+      'Where a Shop card and the Freeze button overlap, the card is drawn in front of the button. The Shop\x27s sell '
+      + 'highlight still shows over both while a minion is dragged to sell.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'have cards show over the freeze button not under' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app:not(.combat) .zone[data-zone=tavern] .row z-index 40 (shop only: in combat that row holds the foe units, which run the unit ladder), .frzwrap.frzwrap z-index 39 (was 41)' },
+    ],
+    example: 'A Tier 4 offer sits right under the Freeze gem: its tier shield is drawn over the gem, not tucked behind it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it the button was at z 41 '
+      + 'and the shop row had no layer of its own, so the button covered the top of the cards. PARTIAL pin: the test checks '
+      + 'the declared z-indexes and the sibling order in Recruit.tsx, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freezeLayer.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HUD-BOARD-OVER-BAR-01',
+    title: 'In the Shop the cards are drawn over the hero cluster, and its popovers over the cards',
+    statement:
+      'In the Shop, as in combat, a minion on the warband or in the Shop is drawn in front of the hero cluster (portrait, '
+      + 'hero power, equipment, rune and quest nodes, counters) wherever they overlap, medallions included. While one of '
+      + 'the cluster\x27s popovers is open (a hovered power or node, the buffs list), the whole cluster is lifted over the '
+      + 'cards so the popover reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'make sure the medallions are over the hero power and ancient counter and all that.' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app z-index auto (was 1), .statusbar z 0 (was 40) with the :has(...hover, .buffsopen) lift to 41, .app:not(.combat) .row.warband z 1' },
+    ],
+    example: 'A minion at the left end of the warband overlapping the hero power: its attack medallion is drawn over the power diamond; hovering the diamond brings its tooltip up over the minion.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it, the whole board was '
+      + 'capped at z 1 under the bar (z 40) in the Shop; combat already used this order (the unit ladder at .app.combat.staged), '
+      + 'so the Shop now matches it and .app\x27s stacking context no longer changes at the End Turn press. PARTIAL pin: '
+      + 'combatZOrder.test.ts checks the declared z-indexes and their order, not a rendered stack. Not measured in DevTools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-SUMMARY-GEM-01',
+    title: 'The gem painted on the combat board is the Summary button, lit only once the fight is over',
+    statement:
+      'In combat the fight\x27s Summary opens from the gem painted on the combat board\x27s top rail; there is no separate '
+      + 'Summary pill. While the fight plays the gem is plain board art: no glow, no label, and a press does nothing. Once '
+      + 'the replay is over it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
+      + 'End Combat label\x27s look appears with it, and a press opens the Summary. The glow is an opacity fade over a static '
+      + 'tint and halo, never a looping paint animation, and the button stays on the painted gem at any window size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want it to glow yellow just like the skip glow and become the buttom for the Summary. then we remove the summary button and make it a tooltip just like the end combat and go back to shop. and it only glows yellow after the combat ends' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/SummaryGem.tsx, styles.css .sumgem, hitShapes.css .sumgem::after, frames/summary_gem.webp' },
+    ],
+    example: 'A fight ends: the top gem turns gold and "Summary" appears under it; clicking the gem opens the recap. Mid-fight the same gem is just blue board art.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Replaced the .combatsummary pill. '
+      + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
+      + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
 ];

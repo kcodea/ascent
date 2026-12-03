@@ -595,7 +595,9 @@ interface GameStore {
   /** REPLAY VIEWER — the drag ghost currently in flight: a recorded DragPath the ghost layer animates over
    *  `durMs` (already speed-adjusted by the player) before the frame it produced lands. `key` retriggers the
    *  animation across consecutive ghosts. Null whenever no ghost is flying; meaningless outside `replaying`. */
-  replayDragGhost: (DragPath & { key: number; view?: CardView; fromHand?: boolean }) | null;
+  /** `fromBoard`: the flight starts on the board (a sell or a reorder), so the ghost is a board minion and shows no
+   *  tier badge (R-TIER-BADGE-BOARD-01). */
+  replayDragGhost: (DragPath & { key: number; view?: CardView; fromHand?: boolean; fromBoard?: boolean }) | null;
   /** The last FINISHED run's v2 state replay, stashed at run end so "Rewatch last game" has something to play. */
   lastReplay: ReplayV2 | null;
   /** MATCH DETAILS (owner ask 2026-09-28): the whole table at the moment the last finished lobby run ended, recorded

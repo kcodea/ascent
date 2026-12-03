@@ -145,11 +145,11 @@ export interface ExecuteConfig {
  */
 const DEFAULTS: ExecuteConfig = {
   size: 1.41,
-  y: 46,
+  y: 51,
   sx: 1,
   sy: -1.02,
   pulse: 0.8,
-  pulseMin: 0.81,
+  pulseMin: 0.93,
   smokeCount: 0,
   smokeRadius: 0,
   smokeSize: 5,
@@ -185,7 +185,7 @@ const DEFAULTS: ExecuteConfig = {
   shardBlur: 3,
   shardOut: 78,
   shardSweep: 4,
-  shardAlpha: 0.52,
+  shardAlpha: 0.6,
   shardSpin: 2,
   smokeHot: '#ff2b3f',
   smokeMid: '#ff2e2e',

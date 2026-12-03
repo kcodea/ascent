@@ -78,9 +78,9 @@ describe('readUnitPartPoints', () => {
     expect(u.queries).toEqual(['.badge.atk', '.cgem']);
   });
   it('tier skips the tier-7 glow halo so it lands on the plaque', () => {
-    const u = unit(card, { '.tierbadge:not(.tierglow)': { left: 130, top: 190, width: 20, height: 20 } });
+    const u = unit(card, { '.tierbadge': { left: 130, top: 190, width: 20, height: 20 } });
     expect(readUnitPartPoints(u, ['tier']).tier).toEqual({ x: 140, y: 200 });
-    expect(u.queries).toEqual(['.tierbadge:not(.tierglow)']);
+    expect(u.queries).toEqual(['.tierbadge']);
   });
   it('a missing element falls back to the centre rather than dropping the part', () => {
     const u = unit(card, {});

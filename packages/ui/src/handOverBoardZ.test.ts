@@ -34,7 +34,7 @@ describe('hand cards paint over board minions', () => {
     const handLift = zOf("body:not(.dragging) .app:has(.row.hand .card:hover) .zone[data-zone='hand']");
     expect(handLift).toBeGreaterThan(handRest);
     // Board-card state z-indexes that escape into `.app` (a card is `position: relative` with no z of its own).
-    for (const sel of ['.card.targeted', '.card.compact img.tierbadge.tierplate', '.card.compact img.tierbadge.tierstars']) {
+    for (const sel of ['.card.targeted', '.card.compact img.tierbadge.tiershield']) {
       expect(zOf(sel), sel).toBeLessThan(handRest);
     }
   });

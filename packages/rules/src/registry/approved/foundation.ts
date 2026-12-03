@@ -19262,6 +19262,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailShopRowHover.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-PROG-PACK-26',
+    title: 'The pack shop never offers an Announcer pack; Announcers still drop from Rarity packs',
+    statement:
+      'No Announcer pack is ever offered in the pack shop: not on the Category Packs shelf and not as a featured deal. '
+      + 'Announcers stay in the pool every Rarity pack rolls from, and an Announcer pack already in a player\x27s hand still '
+      + 'opens and gives an Announcer. A shop window already open when this shipped keeps its offers until it refreshes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'please remove the announcer pack from being an option. i saw it in the featured shop rotation andit should not be there' },
+      { kind: 'code', ref: 'fix/no-announcer-pack: packages/progression/src/packShop.ts (NO_PACK_CATEGORIES, shelfOffers); supabase/migrations/2026-12-14-no-announcer-pack.sql (progression_pack_shelf)' },
+    ],
+    example: 'A new shop window opens. Its Category Packs shelf shows the Emote, Minion, Attack Animation, Card Plate, Hero, Portrait Frame and Title packs, and none of its four featured deals is an Announcer pack. A Legendary pack can still give Lemon.',
+    currentBehaviour:
+      'Fixed 2026-12-02 (fix/no-announcer-pack), live once the migration runs in Supabase. Before it the Announcers category, '
+      + 'enabled and pack-sourced, got its own Category pack after the ordered ones, so it could also be drawn as a deal. '
+      + 'packWindow.test.ts pins the TS shelf and deals; packs.db.test.ts pins the SQL shelf (the draw-for-draw window parity '
+      + 'test plus an explicit shelf check) and that a held Announcer pack still opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packWindow.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-TIER-BADGE-BOARD-02',
     title: 'A player setting shows the tier medallion on your Shop warband; off by default',
     statement:

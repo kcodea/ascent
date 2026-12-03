@@ -79,6 +79,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'During a fight, the count runs to the next trigger.',
         ],
       },
+      { category: 'Systems', text: 'The pack shop no longer sells an Announcer Pack. Announcers can still drop from Rarity Packs.' },
       { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
       {
         category: 'Systems',

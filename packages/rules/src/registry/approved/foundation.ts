@@ -19396,7 +19396,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'shield. Every style has silver art and gilded art for Tiers 1 to 7, and a Gilded card wears the gilded art. The '
       + 'pick applies everywhere the medallion shows (the Shop, the hand, and the Shop warband when Board tier medallions is '
       + 'on), at once, with no reload. It changes only the art: where a medallion shows, the board seat and the Tier 5+ aura '
-      + 'stay as they are. A card's Gold cost coin (a spell's, or a minion's when its cost is changed) always sits over the medallion.',
+      + 'stay as they are. A card\x27s Gold cost coin (a spell\x27s, or a minion\x27s when its cost is changed) always sits over the medallion.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

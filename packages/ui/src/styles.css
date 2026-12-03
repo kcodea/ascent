@@ -3459,7 +3459,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    ORB: the Tier 1 orb body is 56% of its canvas (the Tier 5-7 wings fill the rest), so 0.43 makes the bare orb about the
    numbered shield's width. PLATE: wide and short, laid across the frame's top band. PIP: the numbered shield's size. */
 .card.compact img.tierbadge.tiershield[data-tstyle="orb"] { width: calc(var(--ccw) * var(--tier-orb-w, 0.43)); aspect-ratio: 400 / 395; }
-.card.compact img.tierbadge.tiershield[data-tstyle="plate"] { width: calc(var(--ccw) * var(--tier-plate-w, 0.8)); aspect-ratio: 600 / 182; }
+.card.compact img.tierbadge.tiershield[data-tstyle="plate"] { width: calc(var(--ccw) * var(--tier-plate-w, 0.76)); aspect-ratio: 600 / 182; }
 /* lowered onto the frame's top band (owner 2026-12-03: "can you lower the plates a bit too"). `translate` composes with the
    seat's `transform`, so every frame family's nudge still applies; the plate's aura below moves with it. */
 .card.compact .tierbadge[data-tstyle="plate"] { translate: 0 calc(var(--ccw) * var(--tier-plate-y, 0.07)); }
@@ -3568,7 +3568,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the plate as it is around the shield. Tier 7's prismatic ring does not spin here (a spinning ellipse would swing);
    it breathes on opacity instead. Same rule as the shield: static gradients, only opacity / transform move. */
 .card.compact .tierbadge.tieraura[data-tstyle="plate"] {
-  width: calc(var(--ccw) * var(--tier-plate-w, 0.8)); aspect-ratio: 600 / 182;
+  width: calc(var(--ccw) * var(--tier-plate-w, 0.76)); aspect-ratio: 600 / 182;
   --ta-reach-v: -0.07; --ta-reach-h: -22%;
 }
 .card.compact .tierbadge.tieraura[data-tstyle="plate"][data-tier="6"] { --ta-reach-v: -0.085; --ta-reach-h: -26%; }

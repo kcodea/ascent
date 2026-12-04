@@ -62,6 +62,15 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },
       {
         category: 'Balance',
+        text: 'Griff is now Engraved. When a friendly Beast dies in combat, it summons itself from your hand, once per combat.',
+        details: [
+          'On the board, Griff keeps the stats it gains in combat.',
+          'The Griff it summons from your hand is Engraved too. The stats that copy gains go back to the Griff in your hand after the fight.',
+          "With Griff's Nest, its text now reads Twice per combat.",
+        ],
+      },
+      {
+        category: 'Balance',
         text: "New hero: Rossler, with 16 Armor. On turn 4 his power, The Light, offers two of three faces. He keeps the one he picks for the game.",
         details: [
           'Handsome: Avenge (3): fully heal your damaged minions. Twice per combat.',

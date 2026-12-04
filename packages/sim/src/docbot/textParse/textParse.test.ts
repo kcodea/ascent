@@ -279,7 +279,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // 281 -> 282 (owner 2026-12-03, R-EVOLVE-TEXT-01): dw_vaultguard's Reward no longer restates Vault Lord's Gold-spent
 // sentence (it now reads "Reward: Evolve into Vault Lord."), so its pinned text-promises-absent-effect mismatch left
 // and it joins the other Quest minions as unresolved ("Quest: ... Reward: ..." still has no grammar).
-const UNRESOLVED_CAP = 282;
+// 282 -> 283 (owner 2026-12-04, R-GRIFF-ENGRAVED-01): Griff's new text ("**Engraved.** When a friendly Beast dies in
+// combat, summon this from hand. (Once per combat)") has no grammar yet; pinned by packages/sim/src/griffEngraved.test.ts.
+const UNRESOLVED_CAP = 283;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

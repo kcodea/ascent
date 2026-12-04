@@ -33,6 +33,7 @@ import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
 import { inRunTribes } from '../tribeGate';
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
@@ -2144,6 +2145,7 @@ export function simulate(
         const ev = events[i]!;
         if (ev.type === 'summon' && ev.minion.uid === copy.uid) { ev.fromHandUid = uid; break; }
       }
+      copy.fromHandUid = uid; // an ENGRAVED copy carries its kept gains home to this hand card at settle (R-GRIFF-ENGRAVED-01)
       return boards[side].includes(copy) ? copy : undefined; // landed, then died to what its own landing set off
     },
     buffHand: (uid, attack, health, side, sourceUid) => {
@@ -4850,8 +4852,8 @@ export function simulate(
       const tribe = typeof want === 'string' ? want : '';
       if (tribe && !isTribeOf(dead, tribe, cards)) continue;
       const key = handKey(side, h.uid);
-      const nest = !!modsFor(side).runeGriffsNest;
-      const cap = (typeof eff.params?.perCombat === 'number' ? eff.params.perCombat : 1) + (nest ? 1 : 0);
+      // ONE cap function, read by the printed "(Once / Twice per combat)" too (R-GRIFF-TEXT-01).
+      const cap = handSummonOnDeathCap(eff.params, !!modsFor(side).runeGriffsNest);
       const used = handDeathSummons.get(key) ?? 0;
       if (used >= cap) continue;
       // A hand card is spent as a summon source the first time it is copied. Its second Nest summon re-opens it for
@@ -8762,6 +8764,18 @@ export function simulate(
         }
         return out;
       });
+    // ENGRAVED COPY FROM HAND (owner 2026-12-04, R-GRIFF-ENGRAVED-01: Griff is Engraved). A body summoned as a COPY of a
+    // hand card (`summonCopyFromHand`) has no run board card to go home to, so the gains its Engraved kept this fight
+    // (`permaRows`, one row per original source) carry back to THAT hand card instead, through the hand carry-back
+    // (R-HAND-02), each under its own label (R-ENGRAVE-05). Two copies of one card (Griff's Nest) both carry. Only the
+    // Engraved-kept rows ride: an explicit permanent gift to a copy stays combat-only, as it always was for a token.
+    const engravedHandCopy = board
+      .filter((m) => m.fromHandUid !== undefined && m.sourceUid === undefined)
+      .flatMap((m) => [...(view(m).permaRows ?? [])]
+        .filter((r) => r.attack !== 0 || r.health !== 0)
+        .sort((a, b) => Number(a.attack < 0 || a.health < 0) - Number(b.attack < 0 || b.health < 0)) // gains before losses, as on the board
+        .map((r) => ({ uid: m.fromHandUid!, attack: r.attack, health: r.health, label: r.label })));
+    const handBuffsOut = [...handBuffs[side], ...engravedHandCopy];
     // ENGRAVED KEYWORDS (R-ENGRAVE-03): one last sample (a grant with no event after it), then the primary bodies' gains.
     engraveKwScan?.();
     const permaKeywords = [...engraveKwGained[side]].map(([sourceUid, keywords]) => ({ sourceUid, keywords: [...keywords] }));
@@ -8798,7 +8812,7 @@ export function simulate(
       permaBuffs: permaBuffs.length > 0 ? permaBuffs : undefined,
       permaKeywords: permaKeywords.length > 0 ? permaKeywords : undefined,
       handGrants: handGrants[side].length > 0 ? handGrants[side] : undefined,
-      handBuffs: handBuffs[side].length > 0 ? handBuffs[side] : undefined,
+      handBuffs: handBuffsOut.length > 0 ? handBuffsOut : undefined,
       rubyGrants: rubyGrants[side].n > 0 ? rubyGrants[side].n : undefined,
       rubyGrantIds: rubyGrantIds[side].length > 0 ? [...rubyGrantIds[side]] : undefined,
       nextTurnSpellCopies: nextTurnSpellCopies[side].n > 0 ? nextTurnSpellCopies[side].n : undefined,

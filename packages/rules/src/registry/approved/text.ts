@@ -1093,4 +1093,18 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The foe\'s power in combat shows its art only, as before.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/powerCountersDual.test.ts', 'packages/ui/src/heroPowerNameAbove.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: "R-GRIFF-TEXT-01",
+    title: "Griff prints how many times it can summon itself this combat, from the engine's own cap",
+    statement: "Griff's text ends \"(Once per combat)\". When the player owns something that lets it summon itself twice per combat (today only Griff's Nest), the text reads \"(Twice per combat)\" instead, on the Shop, board, hand, Discover, end screen and in combat. The count comes from the same function combat caps on (handSummonOnDeathCap), so the printed count and the real cap cannot drift. A higher cap would print \"(N times per combat)\".",
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: "give Griff the Engraved keyword. 'Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)' if the player has a griff rune or something that allows a card to be summoned twice per combat, let the text then say (Twice per combat)" },
+      { kind: 'code', ref: 'packages/core/src/handSummonCap.ts handSummonOnDeathCap; packages/core/src/combat/simulate.ts handSummonOnDeath; packages/ui/src/cardText.ts handSummonCapText via runeRewrittenText (griffsNest flag, built in instView.ts, Recruit.tsx runeTextFlagsOf and Unit.tsx)' },
+    ],
+    currentBehaviour: "Conforms since 2026-12-04 (content/griff-engraved). A served foe's Griff in combat reads its printed count, like every other rune-flag text on the foe side (an enemy snapshot carries no run flags to the card text).",
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];

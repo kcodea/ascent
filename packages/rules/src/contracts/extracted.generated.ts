@@ -1367,6 +1367,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tribes": [
       "beast"
     ],
+    "keywords": [
+      "EG"
+    ],
     "tags": [
       "tier:4"
     ],

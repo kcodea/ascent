@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      { category: 'Systems', text: "When something destroys one of your minions in the Shop, you now see it happen. The minion flinches, flashes and breaks away, the same way it does in a fight, with its death sound, instead of just disappearing. Anything it summons or buffs waits a moment so you see the death first." },
       { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },
       {
         category: 'Balance',

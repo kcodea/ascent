@@ -809,10 +809,11 @@ export const Card = memo(function Card({
   // Drop the `popin` class once the mount-pop has played. It must not linger: `.card.popin` carries the
   // `cardpop` animation, and when a board REORDER physically moves a card's DOM node the browser RE-TRIGGERS
   // that animation — so an untouched neighbour "popped" as if it were just played (most obvious on a Battlecry
-  // card like Alleycat). 500ms covers the pop (0.15s) plus the summon-delay variant (0.2s delay) with margin.
+  // card like Alleycat). 500ms covers the pop (0.15s) plus the summon-delay variant (0.2s delay) with margin; a held pop
+  // (`popDelay`, whose delay a destroy beat can stretch to its window, `--pop-delay`) keeps it 1.2s.
   useEffect(() => {
     if (!popin) return;
-    const t = window.setTimeout(() => setPopin(false), 500);
+    const t = window.setTimeout(() => setPopin(false), popDelay ? 1200 : 500);
     return () => window.clearTimeout(t);
   }, [popin]);
   // STEP PROC FX (owner ask 2026-07-21) — this unit's step counter just FILLED, so its effect fired: burst the

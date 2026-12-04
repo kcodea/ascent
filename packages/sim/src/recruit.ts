@@ -10625,6 +10625,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const attack = self.attack;
     const health = self.health;
     board.splice(idx, 1); // devour the chosen minion
+    // The UI's destroy animation (R-SHOP-DESTROY-FX-01). Only the cue: Devour stays what it always was in the sim.
+    stampShopFx(ctx.state, { kind: 'death', uid: self.uid, cardId: self.cardId });
     if (board.length === 0) return; // nothing left to feed
     const rng = makeRng(ctx.state.rngCursor);
     const recipient = board[rng.int(board.length)]!;
@@ -12741,6 +12743,13 @@ const FRIEND_DEATH_WATCHERS: ReadonlySet<string> = DEATH_WATCHER_FACTORIES; // t
  */
 export function fireOnFriendDeath(state: RunState, dead: BoardCard, opts?: { returnsWhole?: boolean }): void {
   syncUnity(state); // Rune of Unity: a Shop death can break the full house
+  // THE DESTROY CUE (owner 2026-12-04, R-SHOP-DESTROY-FX-01): every Shop death notifies here exactly once, so this is
+  // the one place that guarantees the UI's destroy animation a `death` cue. `destroyMinionInShop` / `settlePendingDeath`
+  // stamp their own first (with the Rise flag); the bare-splice deaths (a Shop spray, a damage-all Echo, a devour)
+  // never did, and their bodies just vanished. Presentation only: nothing in the sim reads the cue back.
+  if (!(state.shopDeathFx ?? []).some((f) => f.kind === 'death' && f.uid === dead.uid)) {
+    stampShopFx(state, { kind: 'death', uid: dead.uid, cardId: dead.cardId, ...(opts?.returnsWhole ? { rise: true } : {}) });
+  }
   const ctx = makeContext(state);
   // RUNE OF THE PALLBEARER (Set 3 design pass): a friendly Undead died → the left-most minion in hand +2/+2 per copy.
   if (state.questFlags?.runePallbearer && isTribe(dead, 'undead')) runePallbearerShop(state);

@@ -2273,10 +2273,14 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 /* The outgoing copies of the old offers (snapshotOutgoing): fade out fast, never take the pointer. */
 .shopdeal-ghost { position: absolute; margin: 0; pointer-events: none; animation: sdfade var(--sd-fade-ms, 40ms) linear forwards; }
 @keyframes sdfade { to { opacity: 0; } }
+/* A Shop DESTROY's ghost (fx/shopDestroyFx.ts, R-SHOP-DESTROY-FX-01): a copy of the dead card at its old slot, played
+   by one Web Animation (combat's struck dip, then dyingpop). Above the survivors sliding in under it. */
+.shopdestroy-ghost { position: absolute; margin: 0; pointer-events: none; z-index: 6; transform-origin: 50% 50%; }
 @keyframes handpop { from { opacity: 0; transform: translateY(var(--hand-tuck, 32%)) scale(0.9); } to { opacity: 1; transform: translateY(var(--hand-tuck, 32%)) scale(1); } }
 /* A battlecry-summoned token waits ~0.2s before popping in, so the trigger pulse reads first, THEN the
    token appears (e.g. Alleycat → Stray). `backwards` holds the invisible `from` frame during the delay. */
-.card.popin.popdelay { animation-delay: 0.2s; animation-fill-mode: backwards; }
+/* `--pop-delay`: a destroy beat's arrivals wait out its window (fx/shopDestroyFx.ts, R-SHOP-DESTROY-FX-01); else 0.2s. */
+.card.popin.popdelay { animation-delay: var(--pop-delay, 0.2s); animation-fill-mode: backwards; }
 /* Hover = a bright white/gold glow that HUGS the card's silhouette. Uses `filter: drop-shadow` (which follows
    the visible arched-art + text-drawer shape) instead of `box-shadow` — a box-shadow traces the .card's
    rectangular border-box, so on a full card it shows as a boxy halo around/under the drawer (the reported

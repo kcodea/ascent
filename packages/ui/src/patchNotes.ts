@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'A minion Swap brings in from the Shop now keeps the Shop buffs it showed there, like Demon Horse.',
+      },
+      {
+        category: 'Systems',
         text: 'In a game, Enter now only opens chat. It no longer presses the last button you clicked.',
       },
       {

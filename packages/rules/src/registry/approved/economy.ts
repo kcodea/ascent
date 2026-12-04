@@ -555,6 +555,28 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapEquips.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
   {
+    id: 'R-SWAP-SHOP-BUFFS-01',
+    title: 'A minion Swap brings in from the Shop keeps the run-wide Shop buffs it showed there',
+    statement:
+      'A fresh Shop minion that a Swap (Darah\x27s Swap, the Displacement spell) brings onto your board arrives with the same '
+      + 'stats the Shop showed on it: its own offer buffs, plus every run-wide Shop stat channel a buy would bake in (the '
+      + 'permanent "minions in the Shop" bonus such as Demon Horse\x27s Rally or Staff of Guel, one line per source; the '
+      + 'this-turn Shop enchant; the tribe auras; the per-card run buff) and a Golden Touch gild on the base. These are stats '
+      + 'only: it is still not a buy (R-SWAP-BUY-01), so no on-buy trigger fires. The minion a Swap sends INTO the Shop does '
+      + 'not gain the run-wide bonus: it waits as a held body and comes back whole, with only the buffs its offer gained there.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report, Mike confirmed)', quote: 'bug for swap + shop buffs' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts bakeShopStatChannels (shared by buildBoughtBody and swapWithTavern)' },
+    ],
+    contentIds: ['displacement', 'dm_hungerling'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix Swap built the incoming body from its base stats and the offer\x27s own buffs '
+      + 'only, so a minion swapped in under Demon Horse\x27s Rally landed smaller than the Shop showed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapKeepsShopBuffs.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-SWAP-BUY-01',
     title: 'Buying back a minion you swapped into the Shop is a normal buy; a swapped-in minion is not bought',
     statement:

@@ -17,6 +17,11 @@
 .lvr-tag.t-triple { background: linear-gradient(180deg, #b79bff, #6e4fd8); }
 .lvr-tag.t-watched { background: linear-gradient(180deg, #ff8a5c, #d04a26); }
 .lvr-tag.t-fight { background: linear-gradient(180deg, #ffc34d, #d98a12); color: #2a1600; text-shadow: none; }
+.lvr-tag.t-rune { background: linear-gradient(180deg, #5fd0ff, #1f7fc0); }
+.lvr-tag.t-ancient { background: linear-gradient(180deg, #ffb36b, #c2581a); }
+.lvr-tag.t-tier { background: linear-gradient(180deg, #7fe0c0, #2a9c78); color: #06231a; text-shadow: none; }
+.lvr-tag.t-streak { background: linear-gradient(180deg, #ff9a5c, #d23f12); }
+.lvr-tag.t-friend { background: linear-gradient(180deg, #9be07f, #4c9a38); color: #0b2108; text-shadow: none; }
 .lvr-tag.t-watching { background: linear-gradient(180deg, #9be07f, #4c9a38); color: #0b2108; text-shadow: none; }
 
 .lvr-live { display: inline-flex; align-items: center; gap: calc(7 * var(--phu)); padding: calc(3 * var(--phu)) calc(12 * var(--phu)); border-radius: calc(6 * var(--phu));

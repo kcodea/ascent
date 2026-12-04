@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import { dockedLayout, type Box, type DockAnchors, type DockCfg, type DockLayout } from './lobbyRailDockedLayout';
+import { onStageChange, stageTheaterReserve } from './stage';
 
 /**
  * THE DOCKED RAIL'S MEASUREMENT (owner review 2026-10-31, DEV only). The panels are anchored to the board's own Refresh
@@ -35,7 +36,8 @@ export function measureDockAnchors(layer: HTMLElement): DockAnchors | null {
     refresh: conv(rf.getBoundingClientRect()),
     gem: conv(g),
     gold: conv(gold.getBoundingClientRect()),
-    view: conv({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
+    // The visible window: less the spectate theater's rail when it holds the right edge (R-SPECTATE-THEATER-01).
+    view: conv({ left: 0, top: 0, right: window.innerWidth - stageTheaterReserve(), bottom: window.innerHeight }),
   };
 }
 
@@ -60,7 +62,10 @@ export function useDockedRail(on: boolean, layerRef: RefObject<HTMLElement | nul
     const t1 = window.setTimeout(later, 400);
     const t2 = window.setTimeout(later, 1500);
     window.addEventListener('resize', later);
+    // A stage re-fit with no window resize (the spectate theater's rail opening or closing) moves the HUD too.
+    const offStage = onStageChange(later);
     return () => {
+      offStage();
       cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);

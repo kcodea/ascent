@@ -6,8 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveGameRow } from './liveRemote';
-import { autoFollowTarget, gameAtKey, jumpFinal2Target, railRows, stepGame, theaterBox } from './liveTheaterLogic';
-import { clearStageTheater, onStageChange, setStageTheater, stageScale, stageTheaterScale, THEATER_EASE_MS, THEATER_SETTLE_MS, toStage } from '../stage';
+import { autoFollowTarget, gameAtKey, jumpFinal2Target, railRows, stepGame, theaterRailPx } from './liveTheaterLogic';
+import { applyStage, clearStageTheater, installStage, setStageTheater, stageFit, stageTheaterReserve } from '../stage';
 import { fakeLiveObject } from './liveFakeObject';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
@@ -51,16 +51,11 @@ describe('the rail tabs, Prev / Next and the number keys', () => {
 });
 
 describe('the theater geometry and the auto switches', () => {
-  it('the game shrinks just enough for the rail and the strip', () => {
-    // Layout px: every window lays out at 1920 x 1080 or more (stage.ts), so a 1280 x 720 window gets this too.
-    const b = theaterBox(1920, 1080);
-    expect(b.k).toBeCloseTo(0.8281, 3);
-    expect(b.rail).toBe(330);
-    expect(b.strip).toBe(186);
-    // The game keeps 16:9 (one uniform scale) and the rail grows with the layout's height.
-    const big = theaterBox(2560, 1440);
-    expect(big.rail).toBeGreaterThanOrEqual(430);
-    expect(big.k).toBeGreaterThan(0.8);
+  it('the rail is slim: sized with the height, at most 18% of the width, 240 to 460 px', () => {
+    expect(theaterRailPx(1280, 720)).toBe(240);
+    expect(theaterRailPx(1600, 900)).toBe(283);
+    expect(theaterRailPx(2560, 1440)).toBe(453);
+    expect(theaterRailPx(3840, 2160)).toBe(460);
   });
   it('Auto-follow goes to the featured game only when it differs; Jump to Final 2s only from a game not in one', () => {
     expect(autoFollowTarget(true, { gameId: 'x', since: 0 }, 'y')).toBe('x');
@@ -74,50 +69,27 @@ describe('the theater geometry and the auto switches', () => {
   });
 });
 
-describe('the stage keeps its coordinate rule in the theater', () => {
+describe('the theater reserves the rail and the game keeps the full height (R-SPECTATE-THEATER-02)', () => {
   afterEach(() => clearStageTheater());
-  it('toStage divides by the theater scale too (origin stays top-left); off restores it', () => {
-    const s0 = stageScale();
-    setStageTheater(0.8);
-    expect(stageTheaterScale()).toBe(0.8);
-    expect(stageScale()).toBeCloseTo(s0 * 0.8, 6);
-    expect(toStage(400)).toBeCloseTo(400 / (s0 * 0.8), 6);
+  it('the game lays out beside the rail, as in a window that much narrower; off restores the whole window', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1600 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    installStage();
+    applyStage();
+    const full = stageFit();
+    setStageTheater(300);
+    expect(stageTheaterReserve()).toBe(300);
+    const narrow = stageFit();
+    // The same height on screen (no bar under the game): the layout height times the scale is the window's.
+    expect(narrow.lh * narrow.s).toBeCloseTo(900, 3);
+    // The width the game lays out in is the window less the rail.
+    expect(narrow.lw * narrow.s).toBeCloseTo(1300, 3);
     expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(true);
-    expect(document.documentElement.style.getPropertyValue('--lvt-k')).toBe('0.8');
-    setStageTheater(1); // the rail hidden: full size, the attribute kept for the eased return
-    expect(stageScale()).toBe(s0);
+    expect(document.documentElement.style.getPropertyValue('--lvt-rail-l')).toBe(`${300 / narrow.s}px`);
     clearStageTheater();
+    expect(stageTheaterReserve()).toBe(0);
+    expect(stageFit().lw * stageFit().s).toBeCloseTo(full.lw * full.s, 3);
     expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(false);
-  });
-  it('the stage is heard again once the eased scale settles, so a layer measured on a change reads the stage at rest (R-SPECTATE-THEATER-02)', () => {
-    vi.useFakeTimers();
-    try {
-      const heard: number[] = [];
-      const off = onStageChange((f) => heard.push(f.s));
-      const s0 = stageScale();
-      setStageTheater(0.8);
-      // Once at once (mid-ease: a rect read now is still at the old size) ...
-      expect(heard).toHaveLength(1);
-      vi.advanceTimersByTime(THEATER_EASE_MS - 1);
-      expect(heard).toHaveLength(1);
-      // ... and once more after the ease, with the same fit.
-      vi.advanceTimersByTime(THEATER_SETTLE_MS - THEATER_EASE_MS + 1);
-      expect(heard).toHaveLength(2);
-      expect(heard[1]).toBeCloseTo(s0 * 0.8, 6);
-      // Closing the theater settles too; a quick open-close-open is heard once more at the end, not per change.
-      clearStageTheater();
-      setStageTheater(0.8);
-      vi.advanceTimersByTime(THEATER_SETTLE_MS + 1);
-      expect(heard).toHaveLength(5);
-      // The ease's own end is heard too (exact even when a slow first frame delays the transition's start).
-      const end = new Event('transitionend');
-      Object.defineProperty(end, 'propertyName', { value: 'scale' });
-      document.getElementById('stage')!.dispatchEvent(end);
-      expect(heard).toHaveLength(6);
-      off();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 

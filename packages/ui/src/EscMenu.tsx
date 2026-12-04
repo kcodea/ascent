@@ -16,8 +16,8 @@
  *  same way in 2026-07-14. The HUD's quick-mute sits behind the enemy frame, so the dependable audio controls
  *  live here, one Escape away in any game. */
 
-import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useSpectatingRows } from './live/spectatingSettings';
+import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { shownSpectatingRows, useSpectatingGroups } from './live/spectatingSettings';
 import { setDmDnd, setDmInGame, useDmPopPrefs } from './friends/dm/dmInGame';
 import { isDesktop, quitGame, toggleFullscreen } from './desktop';
 import { getVolume, isMuted, setVolume, sfx, toggleMute } from './sfx';
@@ -128,7 +128,7 @@ export function SettingsPanel() {
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
   const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
-  const spectating = useSpectatingRows();
+  const spectating = useSpectatingGroups();
   const dmPrefs = useDmPopPrefs();
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
@@ -260,8 +260,12 @@ export function SettingsPanel() {
         <div className="esccol">
         {/* FRIENDS (owner 2026-10-29, R-FRIENDS-ACTIVITY-01): what friends see on my row. Saved on this device. */}
         {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): the same rows as the shell's Social tab. */}
-        <div className="escsec">Spectating</div>
-        {spectating.filter((r) => spectating[0]!.on || !r.id.startsWith('ev-')).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
+        {spectating.map((g) => (
+          <Fragment key={g.id}>
+            <div className="escsec">{g.title}</div>
+            {shownSpectatingRows(g).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
+          </Fragment>
+        ))}
         <div className="escsec">Friends</div>
         <ToggleRow
           label="Show friends what I'm doing"

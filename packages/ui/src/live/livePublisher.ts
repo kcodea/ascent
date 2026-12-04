@@ -37,7 +37,7 @@ import { sessionGame, sessionLiveTarget } from '../session/sessionRemote';
 import { currentRankOf } from '../rank/rankSource';
 import { receivePingEvent, setPingSession } from '../pings/pingRuntime';
 import { receiveLobbyChatEvent, setLobbyChatCompany, setLobbyChatSession, useLobbyChat } from '../lobbyChat/lobbyChatStore';
-import { lobbyStatusNow, type FriendGameStatus } from '../friends/gameStatus';
+import { liveRoomExtras, lobbyStatusNow, type FriendGameStatus } from '../friends/gameStatus';
 
 export const LIVE_HEARTBEAT_MS = 15_000;
 /** A Worker that did not answer is tried again after this long, doubling each time up to `LIVE_RETRY_MAX_MS`. */
@@ -128,8 +128,25 @@ function myStatus(l: Live): FriendGameStatus | null {
   if (l.hero) return null;
   const g = useGame.getState();
   const mode = liveModeOf(g.run);
-  return mode ? lobbyStatusNow(mode, g.run, g.endTurnAnimating) : null;
+  const s = mode ? lobbyStatusNow(mode, g.run, g.endTurnAnimating) : null;
+  // THE LIVE EXTRAS (R-SPECTATE-DIRECTOR-01, R-SPECTATE-POPUPS-02): APM, Gold, board power, runes, Ancient, streak. Read
+  // here, on the listing's own beat; never per frame, never a beat of their own.
+  return s ? { ...s, ...liveRoomExtras(g.run, apmNow(l.gameId, g.replayActions.length, Date.now())) } : null;
 }
+
+/** APM samples (the accepted-action count, on each beat), for the last few minutes of this game. */
+let apmSamples: { game: string; t: number; n: number }[] = [];
+const APM_WINDOW_MS = 180_000;
+/** Shop actions per minute over the window (null until 20 s of samples). Pure but for the samples it keeps. */
+export function apmNow(game: string, count: number, now: number): number | null {
+  apmSamples = apmSamples.filter((x) => x.game === game && now - x.t <= APM_WINDOW_MS);
+  apmSamples.push({ game, t: now, n: count });
+  const first = apmSamples[0]!;
+  const span = now - first.t;
+  return span >= 20_000 ? ((count - first.n) * 60_000) / span : null;
+}
+/** Tests: forget the samples. */
+export function resetApmForTests(): void { apmSamples = []; }
 
 /** The status, with whether I read my spectators' messages (R-LOBBY-CHAT-OPTIN-01): the watchers' chat says so. */
 const withChat = (s: FriendGameStatus | null): FriendGameStatus | null => (s ? { ...s, chat: useLobbyChat.getState().spectatorMsgs } : s);

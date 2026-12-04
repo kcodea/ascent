@@ -32,7 +32,8 @@ export function SpectatorEndNotice(): JSX.Element | null {
   const rows = useLiveRoom((s) => s.rows);
   const featured = useLiveRoom((s) => s.featured);
   const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
-  const next = useMemo(() => (notice && rows ? watchNextOf(rows, featured, notice.target ?? null) : null), [notice, rows, featured]);
+  const director = useSpectatorPrefs((s) => s.director);
+  const next = useMemo(() => (notice && rows ? watchNextOf(rows, featured, notice.target ?? null, autoFollow ? director : null) : null), [notice, rows, featured, autoFollow, director]);
   const [left, setLeft] = useState<number | null>(null);
   const [stopped, setStopped] = useState(false);
   const nextId = next?.game_id ?? null;

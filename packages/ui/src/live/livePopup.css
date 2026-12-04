@@ -9,6 +9,8 @@
 .lvt-pop.beside { top: calc(12 * var(--lvt-u)); right: calc(12 * var(--lvt-u)); }
 @keyframes lvt-popin { from { opacity: 0; transform: translateY(calc(-10 * var(--lvt-u))); } }
 .lvt-pop::after { content: ''; position: absolute; left: calc(16 * var(--lvt-u)); right: calc(16 * var(--lvt-u)); bottom: 0; height: calc(3 * var(--lvt-u)); border-radius: 3px 3px 0 0; background: var(--lvt-evc, #c8953f); }
+.lvt-pop.t-rune { --lvt-evc: #5fd0ff; } .lvt-pop.t-ancient { --lvt-evc: #ff9c4a; } .lvt-pop.t-tier { --lvt-evc: #7fe0c0; } .lvt-pop.t-streak { --lvt-evc: #ff7a3c; } .lvt-pop.t-friend { --lvt-evc: #9be07f; }
+.lvt-popart { flex: none; width: calc(46 * var(--lvt-u)); height: calc(46 * var(--lvt-u)); object-fit: contain; }
 .lvt-pop.t-final2 { --lvt-evc: #f6cf5a; } .lvt-pop.t-knockout { --lvt-evc: #ff5a6e; } .lvt-pop.t-triple { --lvt-evc: #b79bff; } .lvt-pop.t-fight { --lvt-evc: #ffc34d; }
 .lvt-poptext { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(3 * var(--lvt-u)); }
 .lvt-poptext .lvr-tag { font-size: calc(9.5 * var(--lvt-u)); padding: calc(1.5 * var(--lvt-u)) calc(7 * var(--lvt-u)); border-radius: 999px; }

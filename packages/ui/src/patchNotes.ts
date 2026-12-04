@@ -64,7 +64,24 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
           'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
-          'With the rail open, the shadow behind the hero sits in the right spot, and the game fades into the frame.',
+          'The game you watch keeps its full height beside a slim rail. The bar under the game is gone.',
+          'The shadow behind the hero sits in the right spot.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Auto-director: pick what Auto-follow watches.',
+        details: [
+          'Settings > Social > Auto-director: games in a fight or in the shop, Final 2s, highest rank, most watched, most action, most Gold spent, strongest board, or close games.',
+          'An Auto switch on the rail turns it on and off.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'More spectator pop-ups, all off to start.',
+        details: [
+          'New: rune picks, Ancient picks, Tier 6 and 7, win streaks, and a friend starting a game.',
+          'Every pop-up now starts off. Turn on the ones you want in Settings > Social.',
         ],
       },
     ],

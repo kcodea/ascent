@@ -1,31 +1,28 @@
 /**
- * THE THEATER: the spectate screen's Live Games rail and spectator bar (owner 2026-12-03, approved mockup "Concept 1 ·
- * Theater Rail"; R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). While a live lobby game is watched (desktop and tablet; a
- * phone keeps the plain watch screen), the game is drawn a little smaller and the room around it fills with:
+ * THE THEATER: the spectate screen's Live Games rail (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail";
+ * R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). MINIMAL since 2026-12-04 (owner: "make it as minimal as possible
+ * while being easy to use. The bottom bar area looks confusing with the side panel"; R-SPECTATE-THEATER-02): while a live
+ * game is watched (desktop and tablet; a phone keeps the plain watch screen) the screen holds the board, ONE slim rail
+ * at the right that Tab hides, and my own small plate at the top left. Nothing else is permanent.
  *
- *   THE RAIL (right)   who I watch (portrait, WATCHING, name, rank, watchers), PREV (Q) / NEXT (E), LEAVE; then
- *                      LIVE GAMES · N live with the HOTTEST / FRIENDS / RANKED / DUOS tabs and a tile per game (portrait,
- *                      name, crest, round · phase, Health + Armor, tier, watchers, the moment's tag, its number key).
- *                      Hover a tile for its peek card; click it (or the peek's WATCH, or its number) to switch. Tab (or
- *                      the handle) hides and shows the rail; hidden, the game is full size again.
- *   THE STRIP (under the game)  Around the arena, Jump to Final 2s, Auto-follow, the keys.
+ *   THE RAIL   who I watch (portrait, name, crest, watchers) and Leave; LIVE · N with the Auto (auto-director) switch;
+ *              the HOTTEST / FRIENDS / RANKED / DUOS tabs; a compact tile per game (portrait, name, crest, round and
+ *              phase, Health, Armor, tier, watchers, and the tag of its freshest moment, which is where other games'
+ *              moments live now). Hover a tile for its peek card; click it to switch. The keys (Q / E prev / next,
+ *              1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
+ *   THE GAME   lays out beside the rail at full height, as in a window that much narrower (stage.ts `setStageTheater`).
  *
- * COPY (R-SPECTATE-COPY-01): compact values with icons and an event tag; no narration, no place.
- *
- * WHY THE RAIL IS ON THE RIGHT (the mockup drew it on the left): the stage's coordinate rule (stage.ts) is that its
- * origin is the window's top-left, which every bubble, ping, inspect popup and FX conversion relies on. The theater keeps
- * that rule by shrinking the stage about its top-left corner, so the room it frees is at the right and the bottom.
- *
+ * AUTO-FOLLOW follows the auto-director (R-SPECTATE-DIRECTOR-01, `pickDirected`): the viewer's focuses from Settings,
+ * the hottest game when none is chosen, held 30 s so it never flickers.
  * TRAFFIC: tiles read the shared live listing only (R-LIVE-ROOM-POLL-01); only the watched game streams.
- * IN THE STAGE, NOT OVER IT: the rail is portalled into the stage (stageHost) like every other layer, so it is laid out
- * in layout px and scaled with the stage's fit on a small window; it takes the inverse of the theater's own scale, so
- * the shrink never shrinks the rail. Its sizes are computed in layout px (`theaterBox` of the layout viewport).
- * PERF: static paint; tiles are memoised with stable props; the stage's shrink is one `scale` change eased on the
- * compositor; nothing is read per frame (the layout viewport once per stage change, a tile's rect once per hover).
+ * IN THE STAGE: the rail is portalled into the stage (stageHost) like every other layer, laid out in layout px past the
+ * stage's right edge, so it scales with the stage's fit.
+ * PERF: static paint; tiles are memoised with stable props; nothing is read per frame (the window once per stage change,
+ * a tile's rect once per hover).
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { getHero, rankLabel } from '@game/sim';
+import { getHero } from '@game/sim';
 import { heroThumb } from '../art';
 import { Icon } from '../Icon';
 import { LbHeroFrame } from '../LadderBits';
@@ -33,7 +30,7 @@ import { RankCrest } from '../rank/RankBar';
 import { sfx } from '../sfx';
 import { heroPortrait, opponentSkins } from '../skins/skins';
 import { frameIdOf } from '../portraitFrame/PortraitFrame';
-import { clearStageTheater, onStageChange, setStageTheater, stageBaseScale, stageHost, stageViewport } from '../stage';
+import { clearStageTheater, onStageChange, setStageTheater, stageBaseScale, stageHost } from '../stage';
 import { isPhone } from '../deviceClass';
 import { keyLabel, matchesAction, useKeybinds } from '../keybinds/keybinds';
 import { useGame } from '../store';
@@ -42,13 +39,13 @@ import { useWatchers } from '../versus/watchers';
 import { useFriends } from '../friends/friendsStore';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import type { LiveGameRow } from './liveRemote';
-import { freshEvents, tagOf, type LiveEvent } from './liveRoom';
+import { pickDirected, tagOf, type Featured } from './liveRoom';
 import { useLiveRoom, useLiveRoomLease } from './liveRoomStore';
-import { armorOf, EVENT_ICON, EVENT_LABEL, healthOf, momentLabel, shortStep, tierOf } from './liveRoomText';
+import { armorOf, EVENT_ICON, EVENT_LABEL, healthOf, shortStep, tierOf } from './liveRoomText';
 import { liveNameOf } from './liveTargets';
 import { leaveLiveGame, useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
-import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterBox, type RailTab } from './liveTheaterLogic';
+import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterRailPx, type RailTab } from './liveTheaterLogic';
 import { setSpectatorPrefs, useSpectatorPrefs } from './spectatorPrefs';
 import './liveRoom.css';
 import './liveTheater.css';
@@ -59,6 +56,7 @@ const TAB_KEY = 'ascent.liveRail.tab';
 const readTab = (): RailTab => {
   try { const v = localStorage.getItem(TAB_KEY); return RAIL_TABS.some((t) => t.id === v) ? (v as RailTab) : 'hottest'; } catch { return 'hottest'; }
 };
+const windowPx = (): { w: number; h: number } => (typeof window === 'undefined' ? { w: 1920, h: 1080 } : { w: window.innerWidth, h: window.innerHeight });
 
 /** The watch screen of a live LOBBY game is up (not a Versus room's stands, which have their own switcher). */
 export function useTheaterOn(): boolean {
@@ -73,27 +71,33 @@ export function LiveTheater(): JSX.Element | null {
   const on = useTheaterOn();
   useLiveRoomLease(on);
   const railOpen = useSpectatorPrefs((s) => s.railOpen);
-  // The layout viewport (layout px): read once per stage change (a resize), never per frame.
-  const [view, setView] = useState(stageViewport);
-  useEffect(() => (on ? onStageChange(() => setView(stageViewport())) : undefined), [on]);
-  const box = useMemo(() => theaterBox(view.w, view.h), [view]);
-  // The stage's shrink: one write per change (open, close, resize), eased by CSS.
+  // The window (screen px): read once per stage change (a resize), never per frame.
+  const [win, setWin] = useState(windowPx);
+  const [scale, setScale] = useState(stageBaseScale);
+  useEffect(() => (on ? onStageChange(() => {
+    setWin((w) => { const n = windowPx(); return n.w === w.w && n.h === w.h ? w : n; });
+    setScale(stageBaseScale());
+  }) : undefined), [on]);
+  const rail = useMemo(() => theaterRailPx(win.w, win.h), [win]);
+  // The rail's room: one re-fit per change (open, close, resize).
   useLayoutEffect(() => {
     if (!on) { clearStageTheater(); return; }
-    setStageTheater(railOpen ? box.k : 1);
-  }, [on, railOpen, box.k]);
+    setStageTheater(railOpen ? rail : 0);
+    setScale(stageBaseScale()); // the re-fit just published, before the listener below was attached
+  }, [on, railOpen, rail]);
   useEffect(() => () => clearStageTheater(), []);
+  useAutoFollow(on);
   if (!on || typeof document === 'undefined') return <LiveSwitchVeil />;
-  const style = { '--lvt-rail': `${box.rail}px`, '--lvt-strip': `${box.strip}px` } as CSSProperties;
+  // The rail's width in layout px (it is drawn in the stage, at the fit's scale).
+  const style = { '--lvt-rail': `${rail / scale}px` } as CSSProperties;
   return (
     <>
       {createPortal(
         <div className={`lvt${railOpen ? ' open' : ' shut'}`} style={style}>
           <TheaterRail />
-          <TheaterStrip />
           <button type="button" className="lvt-handle" aria-label="Show the Live Games rail (Tab)" aria-expanded={railOpen}
             onClick={() => { sfx.tick(); setSpectatorPrefs({ railOpen: true }); }} tabIndex={railOpen ? -1 : 0}>
-            <Icon name="eye" /><span>Live</span><kbd>Tab</kbd>
+            <Icon name="eye" /><span>Live</span>
           </button>
         </div>,
         stageHost(),
@@ -103,12 +107,29 @@ export function LiveTheater(): JSX.Element | null {
   );
 }
 
+/** AUTO-FOLLOW (R-SPECTATE-DIRECTOR-01): on each listing, the director's game (held 30 s); switch when it is another. */
+function useAutoFollow(on: boolean): void {
+  const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
+  const director = useSpectatorPrefs((s) => s.director);
+  const rows = useLiveRoom((s) => s.rows);
+  const held = useRef<Featured | null>(null);
+  useEffect(() => {
+    if (!on || !autoFollow || !rows) { held.current = null; return; }
+    const watchedId = useLiveWatch.getState().game?.game_id ?? null;
+    held.current = pickDirected(rows, director, held.current, Date.now(), (r) => r.spectators >= CAP && r.game_id !== watchedId);
+    const target = autoFollowTarget(true, held.current, watchedId);
+    const row = target ? rows.find((r) => r.game_id === target) : undefined;
+    if (row && !useLiveSwitch.getState().to) void switchLiveGame(row);
+  }, [on, autoFollow, director, rows]);
+}
+
 /** The rail: who I watch, then every live game. */
 function TheaterRail(): JSX.Element {
   const room = useLiveRoom();
   const watched = useLiveWatch((s) => s.game);
   const friends = useFriends((s) => s.list?.friends);
   const showOpp = useShowOpponentCosmetics();
+  const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
   const [tab, setTab] = useState<RailTab>(readTab);
   const [peek, setPeek] = useState<{ row: LiveGameRow; top: number } | null>(null);
   const railRef = useRef<HTMLElement>(null);
@@ -133,11 +154,11 @@ function TheaterRail(): JSX.Element {
     if (!r || !el) { setPeek(null); return; }
     const rail = railRef.current?.getBoundingClientRect();
     const t = el.getBoundingClientRect(); // once per hover, never per frame
-    // Screen px to the rail's own layout px (it is drawn at the stage's fit, without the theater's shrink).
+    // Screen px to the rail's own layout px.
     setPeek({ row: r, top: Math.max(8, (t.top - (rail?.top ?? 0)) / stageBaseScale()) });
   }, []);
 
-  // THE KEYS (fixed, shown on the rail): Tab hides / shows, Q / E step through the tab, 1 to 9 jump to a tile.
+  // THE KEYS (shown on the rail while the pointer is on it): Tab hides / shows, Q / E step through the tab, 1 to 9 jump.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -165,24 +186,15 @@ function TheaterRail(): JSX.Element {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [order, go]);
 
-  // AUTO-FOLLOW (R-SPECTATE-PREFS-01): follow the featured game when it changes (the featured hold is the anti-flicker).
-  const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
-  const featuredId = room.featured?.gameId ?? null;
-  useEffect(() => {
-    const target = autoFollowTarget(autoFollow, room.featured, watched?.game_id ?? null);
-    const row = target ? rows.find((r) => r.game_id === target) : undefined;
-    if (row && row.spectators < CAP) void switchLiveGame(row);
-    // Only a change of the featured game (or turning it on) acts: never a re-render.
-  }, [autoFollow, featuredId]);
-
-  const prev = stepGame(order, watched?.game_id ?? null, -1);
-  const next = stepGame(order, watched?.game_id ?? null, 1);
   return (
     <aside ref={railRef} className="lvt-rail" aria-label="Live games">
-      {me && <WatchingHead r={me} showOpp={showOpp} prev={prev} next={next} onGo={go} />}
+      {me && <WatchingHead r={me} showOpp={showOpp} />}
       <div className="lvt-railhead">
-        <h2>Live games</h2>
-        <span className="lvt-live"><i aria-hidden="true" />{total} live</span>
+        <span className="lvt-live"><i aria-hidden="true" />Live · {total}</span>
+        <button type="button" role="switch" aria-checked={autoFollow} aria-label="Auto-follow (Settings > Social > Auto-director)"
+          className={`lvt-auto${autoFollow ? ' on' : ''}`} onClick={() => { sfx.tick(); setSpectatorPrefs({ autoFollow: !autoFollow }); }}>
+          <i aria-hidden="true"><b /></i>Auto
+        </button>
       </div>
       <div className="lvt-tabs" role="tablist" aria-label="Live games">
         {RAIL_TABS.map((t) => (
@@ -198,54 +210,35 @@ function TheaterRail(): JSX.Element {
             showOpp={showOpp} onGo={go} onHover={hover} />
         ))}
       </div>
-      <div className="lvt-railfoot">
-        <span aria-label={`${rows.reduce((n, r) => n + r.spectators, 0)} watching`}><Icon name="eye" />{rows.reduce((n, r) => n + r.spectators, 0)}</span>
-        <span className="lvt-footkeys"><NavKeys />prev / next<kbd>1</kbd>-<kbd>9</kbd>jump<kbd>Tab</kbd>hide</span>
-      </div>
+      <div className="lvt-keyhint" aria-hidden="true"><NavKeys /> prev / next <kbd>1</kbd>-<kbd>9</kbd> jump <kbd>Tab</kbd> hide</div>
       {peek && <PeekCard r={peek.row} top={peek.top} watching={peek.row.game_id === watched?.game_id} onGo={go} />}
     </aside>
   );
 }
 
 /** The Prev / Next keys as bound (Settings > Keybindings; Q and E by default). */
-function useNavKeys(): { prev: string; next: string } {
+function NavKeys(): JSX.Element {
   const prev = useKeybinds((k) => keyLabel(k.binds.spectatePrev[0]));
   const next = useKeybinds((k) => keyLabel(k.binds.spectateNext[0]));
-  return { prev, next };
-}
-function NavKeys(): JSX.Element {
-  const k = useNavKeys();
-  return <><kbd>{k.prev}</kbd><kbd>{k.next}</kbd></>;
+  return <><kbd>{prev}</kbd><kbd>{next}</kbd></>;
 }
 
-/** Who I am watching: the top of the rail. */
-const WatchingHead = memo(function WatchingHead({ r, showOpp, prev, next, onGo }: {
-  r: LiveGameRow; showOpp: boolean; prev: LiveGameRow | null; next: LiveGameRow | null; onGo: (r: LiveGameRow) => void;
-}) {
+/** Who I am watching: one small plate and Leave. */
+const WatchingHead = memo(function WatchingHead({ r, showOpp }: { r: LiveGameRow; showOpp: boolean }) {
   const skins = opponentSkins(showOpp, r.cosmetics);
   const stands = useWatchers((s) => s.list.length);
-  const keys = useNavKeys();
   const watchers = Math.max(r.spectators, stands + 1);
   return (
     <div className="lvt-watching">
-      <div className="lvt-who">
-        <span className="lvt-port"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-        <span className="lvt-whotext">
-          <small>Watching</small>
-          <b>{liveNameOf(r)}</b>
-          <span className="lvt-rank"><RankCrest divisionIndex={r.division_index} size="row" />{rankLabel({ divisionIndex: r.division_index, points: r.rank_points })}</span>
+      <span className="lvt-port"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+      <span className="lvt-whotext">
+        <b>{liveNameOf(r)}</b>
+        <span className="lvt-whomini">
+          <RankCrest divisionIndex={r.division_index} size="row" />
+          <span aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
         </span>
-        <span className="lvt-eyes" aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
-      </div>
-      <div className="lvt-nav">
-        <button type="button" className="lvt-navbtn" disabled={!prev} onClick={() => prev && onGo(prev)} aria-label={prev ? `Previous game: ${liveNameOf(prev)} (${keys.prev})` : 'Previous game'}>
-          <Icon name="chevron" /><kbd>{keys.prev}</kbd>Prev
-        </button>
-        <button type="button" className="lvt-navbtn nx" disabled={!next} onClick={() => next && onGo(next)} aria-label={next ? `Next game: ${liveNameOf(next)} (${keys.next})` : 'Next game'}>
-          Next<kbd>{keys.next}</kbd><Icon name="chevron" />
-        </button>
-        <button type="button" className="lvt-navbtn leave" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Leave</button>
-      </div>
+      </span>
+      <button type="button" className="lvt-leave" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Leave</button>
     </div>
   );
 });
@@ -265,20 +258,20 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
     <button type="button" role="listitem" className={`lvt-tile${watching ? ' on' : ''}${kind ? ` t-${kind}` : ''}`} aria-current={watching || undefined}
       aria-label={`${watching ? 'Watching' : 'Watch'} ${name}${n ? ` (${n})` : ''}`}
       onClick={() => { if (!watching) onGo(r); }} onMouseEnter={(e) => onHover(r, e.currentTarget)} onFocus={(e) => onHover(r, e.currentTarget)}>
-      <span className="lvt-port"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-      {kind && <span className={`lvr-tag t-${kind} lvt-tag`}><Icon name={EVENT_ICON[kind]} />{EVENT_LABEL[kind]}</span>}
+      <span className="lvt-port sm"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
       <span className="lvt-tilemain">
         <span className="lvt-tilename"><b>{name}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
-        <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{r.phase === 'combat' ? <Icon name="sword" /> : <i className="lvr-dot" aria-hidden="true" />}{shortStep(r)}</span>
         <span className="lvt-vitals">
+          <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
           {h != null && <span className="lvr-hp"><Icon name="heartPill" />{h}</span>}
           {a != null && a > 0 && <span className="lvt-arm"><Icon name="armor" />{a}</span>}
           {t != null && <span className="lvt-dim">T{t}</span>}
         </span>
       </span>
       <span className="lvt-tileside">
-        {n && <kbd>{n}</kbd>}
+        {kind && <span className={`lvr-tag t-${kind} lvt-tag`}><Icon name={EVENT_ICON[kind]} />{EVENT_LABEL[kind]}</span>}
         <span className="lvr-watchers"><Icon name="eye" />{r.spectators}</span>
+        {n && <kbd className="lvt-tilekey">{n}</kbd>}
       </span>
     </button>
   );
@@ -316,68 +309,6 @@ function PeekCard({ r, top, watching, onGo }: { r: LiveGameRow; top: number; wat
         {watching ? 'Watching' : full ? 'Full' : 'Watch'}
       </button>
     </div>
-  );
-}
-
-/** How many moments the strip shows. */
-export const ARENA_MOMENTS = 3;
-
-/** Under the game: AROUND THE ARENA (the newest moments in other games, each with Watch), the follow switches, the keys. */
-function TheaterStrip(): JSX.Element {
-  const jump = useSpectatorPrefs((s) => s.jumpFinal2);
-  const follow = useSpectatorPrefs((s) => s.autoFollow);
-  const events = useLiveRoom((s) => s.events);
-  const rows = useLiveRoom((s) => s.rows);
-  const at = useLiveRoom((s) => s.at);
-  const watchedId = useLiveWatch((s) => s.game?.game_id ?? null);
-  const moments = useMemo(() => {
-    const byId = new Map((rows ?? []).map((r) => [r.game_id, r]));
-    const seen = new Set<string>();
-    return freshEvents(events, at).filter((e) => {
-      if (e.gameId === watchedId || !byId.has(e.gameId) || byId.get(e.gameId)!.phase === 'end' || seen.has(e.gameId)) return false;
-      seen.add(e.gameId);
-      return true;
-    }).slice(0, ARENA_MOMENTS).map((e) => ({ e, r: byId.get(e.gameId)! }));
-  }, [events, rows, at, watchedId]);
-  return (
-    <div className="lvt-strip" role="group" aria-label="Spectator controls">
-      <div className="lvt-arena" aria-label="Around the arena">
-        {moments.length > 0 && <span className="lvt-arenahead"><i className="lvr-dot" aria-hidden="true" />Around the arena</span>}
-        {moments.map(({ e, r }) => (
-          <Moment key={`${e.kind}${e.gameId}${e.at}`} e={e} r={r} />
-        ))}
-      </div>
-      <span className="lvt-toggles">
-        <Toggle on={jump} label="Jump to Final 2s" onFlip={() => setSpectatorPrefs({ jumpFinal2: !jump })} />
-        <Toggle on={follow} label="Auto-follow" onFlip={() => setSpectatorPrefs({ autoFollow: !follow })} />
-      </span>
-      <span className="lvt-keys"><kbd>1</kbd>-<kbd>9</kbd> jump · <NavKeys /> prev / next</span>
-    </div>
-  );
-}
-
-/** One moment in another game: the player, the tag, what happened, Watch. */
-const Moment = memo(function Moment({ e, r }: { e: LiveEvent; r: LiveGameRow }) {
-  const showOpp = useShowOpponentCosmetics();
-  const skins = opponentSkins(showOpp, r.cosmetics);
-  return (
-    <button type="button" className={`lvt-moment t-${e.kind}`} onClick={() => { sfx.pulse(); void switchLiveGame(r); }} aria-label={`${momentLabel(e.kind, liveNameOf(r))}. Watch`}>
-      <span className="lvt-port sm"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-      <span className="lvt-momenttext">
-        <span className={`lvr-tag t-${e.kind}`}><Icon name={EVENT_ICON[e.kind]} />{EVENT_LABEL[e.kind]}</span>
-        <b>{liveNameOf(r)}</b>
-        <small>{shortStep(r)}</small>
-      </span>
-      <span className="lvt-momentgo">Watch</span>
-    </button>
-  );
-});
-
-function Toggle({ on, label, onFlip }: { on: boolean; label: string; onFlip: () => void }): JSX.Element {
-  return (
-    <button type="button" role="switch" aria-checked={on} className={`lvt-toggle${on ? ' on' : ''}`} onClick={() => { sfx.tick(); onFlip(); }}>
-      <i aria-hidden="true"><b /></i>{label}
-    </button>
   );
 }
 

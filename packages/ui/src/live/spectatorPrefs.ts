@@ -4,44 +4,55 @@
  * other players' games pop up with notifications when something happens"; R-SPECTATE-PREFS-01). Saved on this device like
  * the other Social settings (localStorage, read in try/catch: a blocked storage keeps the defaults for this session).
  *
- *   popups        Show other games' event pop-ups while watching (on).
- *   events        Which moments pop up: Final Two, Knockout, Triple, Big fight (all on but Big fight, which is frequent).
+ *   events        Which moments pop up (R-SPECTATE-POPUPS-02, owner 2026-12-04: "Add some more notification options for
+ *                 spectator notifications and these should probably all start off"): Final 2, Knockout, Triple, Big fight,
+ *                 Rune picked, Ancient picked, Tier 6+, Win streak, a friend's game starting. ALL OFF by default.
  *   jumpFinal2    Jump to Final 2s: switch to a game the moment it reaches its final two (off).
- *   autoFollow    Auto-follow the hottest game: follow the featured game when it changes, held 30 s like the banner (off).
+ *   autoFollow    Auto-follow: watch the auto-director's game (off). The director's focuses are `director`
+ *                 (R-SPECTATE-DIRECTOR-01); every focus off = the hottest game, as before.
  *   railOpen      The watch screen's Live Games rail is open (on). A convenience, toggled with Tab.
+ *
+ * The key moved to `.v2` on 2026-12-04 so the new all-off defaults reach every device (the first version, a day old,
+ * had most pop-ups on). The old key is not read.
  */
 import { create } from 'zustand';
-import type { LiveEventKind } from './liveRoom';
+import { DIRECTOR_DEFAULT, LIVE_EVENT_KINDS, type DirectorFocus, type LiveEventKind } from './liveRoom';
 
 export interface SpectatorPrefs {
-  popups: boolean;
   events: Record<LiveEventKind, boolean>;
   jumpFinal2: boolean;
   autoFollow: boolean;
+  director: DirectorFocus;
   railOpen: boolean;
 }
 
-const KEY = 'ascent.spectatorPrefs';
+const KEY = 'ascent.spectatorPrefs.v2';
+const ALL_OFF = Object.fromEntries(LIVE_EVENT_KINDS.map((k) => [k, false])) as Record<LiveEventKind, boolean>;
 export const SPECTATOR_PREFS_DEFAULT: SpectatorPrefs = {
-  popups: true,
-  events: { final2: true, knockout: true, triple: true, fight: false },
+  events: ALL_OFF,
   jumpFinal2: false,
   autoFollow: false,
+  director: DIRECTOR_DEFAULT,
   railOpen: true,
 };
 
 /** A stored value, cleaned (unknown or wrong-typed fields fall back to the defaults). Pure. */
 export function parseSpectatorPrefs(raw: unknown): SpectatorPrefs {
   const d = SPECTATOR_PREFS_DEFAULT;
-  if (!raw || typeof raw !== 'object') return { ...d, events: { ...d.events } };
-  const r = raw as Record<string, unknown>;
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const b = (v: unknown, dflt: boolean): boolean => (typeof v === 'boolean' ? v : dflt);
   const ev = (r.events && typeof r.events === 'object' ? r.events : {}) as Record<string, unknown>;
+  const dr = (r.director && typeof r.director === 'object' ? r.director : {}) as Record<string, unknown>;
+  const dd = d.director;
   return {
-    popups: b(r.popups, d.popups),
-    events: { final2: b(ev.final2, d.events.final2), knockout: b(ev.knockout, d.events.knockout), triple: b(ev.triple, d.events.triple), fight: b(ev.fight, d.events.fight) },
+    events: Object.fromEntries(LIVE_EVENT_KINDS.map((k) => [k, b(ev[k], d.events[k])])) as Record<LiveEventKind, boolean>,
     jumpFinal2: b(r.jumpFinal2, d.jumpFinal2),
     autoFollow: b(r.autoFollow, d.autoFollow),
+    director: {
+      phase: dr.phase === 'fight' || dr.phase === 'shop' ? dr.phase : 'any',
+      final2: b(dr.final2, dd.final2), rank: b(dr.rank, dd.rank), watched: b(dr.watched, dd.watched), action: b(dr.action, dd.action),
+      gold: b(dr.gold, dd.gold), power: b(dr.power, dd.power), close: b(dr.close, dd.close),
+    },
     railOpen: b(r.railOpen, d.railOpen),
   };
 }
@@ -52,12 +63,12 @@ const read = (): SpectatorPrefs => {
 
 export const useSpectatorPrefs = create<SpectatorPrefs>(() => (typeof localStorage === 'undefined' ? parseSpectatorPrefs(null) : read()));
 
-export function setSpectatorPrefs(patch: Partial<Omit<SpectatorPrefs, 'events'>> & { events?: Partial<SpectatorPrefs['events']> }): void {
+export function setSpectatorPrefs(patch: Partial<Omit<SpectatorPrefs, 'events' | 'director'>> & { events?: Partial<SpectatorPrefs['events']>; director?: Partial<DirectorFocus> }): void {
   const cur = useSpectatorPrefs.getState();
-  const next: SpectatorPrefs = { ...cur, ...patch, events: { ...cur.events, ...(patch.events ?? {}) } };
+  const next: SpectatorPrefs = { ...cur, ...patch, events: { ...cur.events, ...(patch.events ?? {}) }, director: { ...cur.director, ...(patch.director ?? {}) } };
   useSpectatorPrefs.setState(next, true);
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable: this session only */ }
 }
 
 /** Does this moment pop up for this spectator? Pure. */
-export const popupWanted = (p: Pick<SpectatorPrefs, 'popups' | 'events'>, kind: LiveEventKind): boolean => p.popups && p.events[kind];
+export const popupWanted = (p: Pick<SpectatorPrefs, 'events'>, kind: LiveEventKind): boolean => p.events[kind] === true;

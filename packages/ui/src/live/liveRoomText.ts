@@ -9,16 +9,18 @@
  */
 import { ORD } from '../friends/gameStatus';
 import type { LiveGameRow } from './liveRemote';
-import { isFinalTwo, statusOfRow, type HotKind, type LiveEventKind } from './liveRoom';
+import { isFinalTwo, statusOfRow, type HotKind, type LiveEvent, type LiveEventKind } from './liveRoom';
 import { liveGameStatusOf } from './liveTargets';
 
 /** The tag's label for a moment. */
 export const EVENT_LABEL: Record<LiveEventKind | 'watched' | 'watching', string> = {
-  final2: 'Final 2', knockout: 'Knockout', triple: 'Triple', fight: 'Fight', watched: 'Most watched', watching: 'Watching',
+  final2: 'Final 2', knockout: 'Knockout', triple: 'Triple', fight: 'Fight', rune: 'Rune', ancient: 'Ancient', tier: 'Tier up',
+  streak: 'Streak', friend: 'Friend', watched: 'Most watched', watching: 'Watching',
 };
 /** The tag's icon (`Icon` names). */
 export const EVENT_ICON: Record<LiveEventKind | 'watched' | 'watching', string> = {
-  final2: 'crown', knockout: 'skull', triple: 'star', fight: 'sword', watched: 'eye', watching: 'eye',
+  final2: 'crown', knockout: 'skull', triple: 'star', fight: 'sword', rune: 'engrave', ancient: 'rise', tier: 'up',
+  streak: 'flame', friend: 'friends', watched: 'eye', watching: 'eye',
 };
 
 /** The phase as a tag word: "Shop" / "Fight". */
@@ -55,3 +57,15 @@ export const foeHeroOf = (r: LiveGameRow): string | null => (r.phase === 'combat
 
 /** A moment for a screen reader: "Final 2, Quillfeather" (the eye reads the tag and the name). */
 export const momentLabel = (kind: LiveEventKind | HotKind, name: string): string => `${EVENT_LABEL[kind]}, ${name}`;
+
+/** A moment's one detail (the pop-up's second line): the rune or Ancient picked, the tier, the streak; else the step. */
+export function momentDetail(
+  e: Pick<LiveEvent, 'kind' | 'rune' | 'ancient' | 'tier' | 'streak'>, r: Pick<LiveGameRow, 'round' | 'phase'>,
+  names: { rune: (id: string) => string | null; ancient: (id: string) => string | null },
+): string {
+  if (e.kind === 'rune' && e.rune) return names.rune(e.rune) ?? shortStep(r);
+  if (e.kind === 'ancient' && e.ancient) return names.ancient(e.ancient) ?? shortStep(r);
+  if (e.kind === 'tier' && e.tier) return `Tier ${e.tier}`;
+  if (e.kind === 'streak' && e.streak) return `${e.streak} wins in a row`;
+  return shortStep(r);
+}

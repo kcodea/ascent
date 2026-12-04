@@ -58,18 +58,18 @@ describe('the theater HUD', () => {
     const rails = document.body.querySelectorAll('.lvt-rail');
     expect(rails).toHaveLength(1);
     expect(ui.container.contains(rails[0]!)).toBe(false); // a portal on <body>, outside the scaled stage
-    expect(rails[0]!.querySelector('.lvt-navbtn.leave')).not.toBeNull();
+    expect(rails[0]!.querySelector('.lvt-leave')).not.toBeNull();
     expect(rails[0]!.querySelector('.lvt-whotext b')?.textContent).toBe('B');
     expect([...rails[0]!.querySelectorAll('.lvt-tile .lvt-tilename b')].map((b) => b.textContent)).toEqual(['A', 'B', 'C']);
     expect(ui.container.querySelectorAll('.vsself')).toHaveLength(1);
     expect(ui.container.querySelector('.vsspec-leave')).toBeNull();
-    expect(stage.stageTheaterScale()).toBeLessThan(1);
+    expect(stage.stageTheaterReserve()).toBeGreaterThan(0);
   });
   it('Tab hides the rail: full size again and the top-left Leave is back', () => {
     ui = mount(<><LiveWatchBar /><LiveTheater /></>);
     key('Tab');
     expect(prefs.useSpectatorPrefs.getState().railOpen).toBe(false);
-    expect(stage.stageTheaterScale()).toBe(1);
+    expect(stage.stageTheaterReserve()).toBe(0);
     expect(document.body.querySelector('.lvt')?.classList.contains('shut')).toBe(true);
     expect(ui.container.querySelector('.vsspec-leave')).not.toBeNull();
     key('Tab');

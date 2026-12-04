@@ -1,6 +1,6 @@
 /**
  * THE THEATER's logic (R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). Pure: the rail's tabs and their order, Prev / Next,
- * the number keys, the theater's geometry and the auto-switch decisions. No store, no clock of its own.
+ * the number keys, the rail's width and the auto-switch decisions. No store, no clock of its own.
  */
 import type { LiveGameRow } from './liveRemote';
 import { byHeat, isFinalTwo, isRoomRow, type Featured } from './liveRoom';
@@ -52,33 +52,18 @@ export function gameAtKey(order: readonly LiveGameRow[], key: string): LiveGameR
   return order[Number(key) - 1] ?? null;
 }
 
-export interface TheaterBox {
-  /** The game's scale (1 = full size). */
-  k: number;
-  /** The rail's width, screen px. */
-  rail: number;
-  /** The strip under the game, screen px (0 when the game fills the height). */
-  strip: number;
-}
-
 /**
- * The theater's geometry for the LAYOUT viewport (layout px: never under 1920 x 1080, stage.ts), with the rail open. The game stays anchored top-left (the stage's
- * coordinate rule) and shrinks just enough to leave the rail at the right and a strip under it for the spectator
- * controls: k = min((W - rail) / W, (H - strip) / H).
+ * THE RAIL'S WIDTH, screen px, for a window of `w` x `h` screen px (R-SPECTATE-THEATER-02): the game lays out in the rest
+ * at full height. Slim: sized with the window's height (its type is), at most 18% of the width, 240 to 460 px.
  */
-export function theaterBox(w: number, h: number): TheaterBox {
-  // The rail's type is sized off the layout height (liveTheater.css `--lvt-u`), so its width follows the same unit.
-  const u = Math.min(1.4, Math.max(0.72, h / 1080));
-  const rail = Math.round(Math.max(290, Math.min(w * 0.26, 330 * u)));
-  const minStrip = Math.round(Math.max(56, 88 * u));
-  const k = Math.max(0.5, Math.min((w - rail) / w, (h - minStrip) / h));
-  return { k: Math.round(k * 10000) / 10000, rail: Math.round(w - w * k), strip: Math.round(h - h * k) };
+export function theaterRailPx(w: number, h: number): number {
+  return Math.round(Math.max(240, Math.min(460, w * 0.18, 340 * (h / 1080))));
 }
 
-/** Auto-follow: the featured game to switch to now, or null (already on it, nothing featured, or off). */
-export function autoFollowTarget(on: boolean, featured: Featured | null, watchedId: string | null): string | null {
-  if (!on || !featured || featured.gameId === watchedId) return null;
-  return featured.gameId;
+/** Auto-follow: the directed game to switch to now, or null (already on it, nothing picked, or off). */
+export function autoFollowTarget(on: boolean, picked: Featured | null, watchedId: string | null): string | null {
+  if (!on || !picked || picked.gameId === watchedId) return null;
+  return picked.gameId;
 }
 
 /** Jump to Final 2s: switch when ANOTHER game just reached its final two, unless the watched game is in one itself. */

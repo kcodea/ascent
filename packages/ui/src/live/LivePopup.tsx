@@ -6,7 +6,10 @@
  */
 import { memo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { heroThumb } from '../art';
+import { ancientArt, heroThumb, runeArt } from '../art';
+import { ANCIENTS, type AncientId } from '@game/sim';
+import { RUNE_INDEX } from '@game/content';
+import { useFriends } from '../friends/friendsStore';
 import { Icon } from '../Icon';
 import { LbHeroFrame } from '../LadderBits';
 import { sfx } from '../sfx';
@@ -18,7 +21,7 @@ import { useGame } from '../store';
 import { stageHost } from '../stage';
 import { decideMoment, dismiss, offer, tick, useLivePopups, EMPTY_QUEUE, type Popup } from './livePopups';
 import { onLiveRoomEvent, useLiveRoom, useLiveRoomLease } from './liveRoomStore';
-import { EVENT_ICON, EVENT_LABEL, shortStep } from './liveRoomText';
+import { EVENT_ICON, EVENT_LABEL, momentDetail } from './liveRoomText';
 import { liveNameOf } from './liveTargets';
 import { useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
@@ -43,7 +46,8 @@ export function LivePopupHost(): JSX.Element | null {
     const off = onLiveRoomEvent((e) => {
       if (useLiveSwitch.getState().to) return;
       const rows = useLiveRoom.getState().rows ?? [];
-      const what = decideMoment(e, useSpectatorPrefs.getState(), useLiveWatch.getState().game, rows);
+      const friendGames = new Set((useFriends.getState().list?.friends ?? []).map((f) => f.watchId).filter((x): x is string => !!x));
+      const what = decideMoment(e, useSpectatorPrefs.getState(), useLiveWatch.getState().game, rows, friendGames);
       const row = rows.find((r) => r.game_id === e.gameId);
       if (!row || what === 'none') return;
       if (what === 'jump') { void switchLiveGame(row); return; }
@@ -69,17 +73,25 @@ const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {
   const theater = useTheaterOn();
   const skins = opponentSkins(showOpp, p.row.cosmetics);
   const name = liveNameOf(p.row);
+  // A rune or Ancient pick shows its own art in place of the portrait (a cheap lookup; absent art keeps the portrait).
+  const art = p.e.kind === 'rune' && p.e.rune ? runeArt(p.e.rune) : p.e.kind === 'ancient' && p.e.ancient ? ancientArt(p.e.ancient) : undefined;
   const close = (): void => useLivePopups.setState(dismiss(useLivePopups.getState()), true);
   return (
     <div className={`lvt-pop t-${p.e.kind}${theater && railOpen ? ' beside' : ''}`} role="status" aria-live="polite">
-      <span className="lvt-port sm"><LbHeroFrame heroId={p.row.hero_id} art={heroThumb(heroPortrait(p.row.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+      {art ? <img className="lvt-popart" src={art} alt="" draggable={false} />
+        : <span className="lvt-port sm"><LbHeroFrame heroId={p.row.hero_id} art={heroThumb(heroPortrait(p.row.hero_id, skins))} frameId={frameIdOf(skins)} /></span>}
       <span className="lvt-poptext">
         <span className={`lvr-tag t-${p.e.kind}`}><Icon name={EVENT_ICON[p.e.kind]} />{EVENT_LABEL[p.e.kind]}</span>
         <b>{name}</b>
-        <small>{shortStep(p.row)}</small>
+        <small>{momentDetail(p.e, p.row, NAMES)}</small>
       </span>
       <button type="button" className="lvt-popgo" onClick={() => { sfx.pulse(); close(); void switchLiveGame(p.row); }}>Watch</button>
       <button type="button" className="lvt-popx" aria-label="Dismiss" onClick={() => { sfx.tick(); close(); }}>×</button>
     </div>
   );
 });
+
+const NAMES = {
+  rune: (id: string): string | null => RUNE_INDEX[id]?.name ?? null,
+  ancient: (id: string): string | null => ANCIENTS[id as AncientId]?.name ?? null,
+};

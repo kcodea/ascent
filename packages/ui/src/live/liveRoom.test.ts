@@ -90,6 +90,8 @@ describe('moments from listing deltas', () => {
       { kind: 'final2', gameId: 'f', at: 100, left: 2 },
       { kind: 'triple', gameId: 't', at: 100 },
       { kind: 'fight', gameId: 'c', at: 100, foe: 'Ann' },
+      // A game appearing after the first listing: a FRIEND moment (it pops up only for a friend's game).
+      { kind: 'friend', gameId: 'new', at: 100 },
     ]);
   });
   it('an older client without the triple field raises no triple', () => {

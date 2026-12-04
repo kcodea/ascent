@@ -32,3 +32,22 @@ Final 2, as a number ("1st").
 Verified: focused vitest (live, gamesPages, versusGroupRoom, spectatorHud, backdrop, rules), typecheck, lint, and
 before/after Playwright screenshots at 1280 / 1600 / 2560 on a fake live directory (`?fakeLiveRoom=1`; the new DEV
 `__liveEndDemo` opens the Watch next notice).
+
+## Round 2 (same day, owner: "make it as minimal as possible while being easy to use")
+
+- **The theater no longer shrinks the game.** `setStageTheater(px)` now RESERVES the rail's width at the window's right
+  and the stage re-fits as it would in a narrower window (`applyScaledStage` subtracts the reserve; the scaled branch is
+  forced so `--lvw` is the narrower width). Full height, no bar under the game, no eased `scale` at all, so the shade
+  measurement can no longer be read mid-ease (the round-1 settle timer went with it). The window-sized Pixi canvases
+  widen by `--lvt-rail-l` so they still draw the whole window 1:1. Two window readers had to learn the reserve:
+  `gameBox()` (its jsdom fallback compared the fit to `innerWidth` at s = 1) and `useDockedRail` (its `view` was the
+  whole window, and it only re-measured on a window `resize`): at 2560 the docked lobby rail sat under the rail.
+- **Minimal overlay.** The bottom strip (Around the arena, the two toggles, the keys) is gone. The rail is: who I watch
+  and Leave, LIVE · N and an Auto switch, the tabs, compact tiles (moments live on the tiles' tags). The Prev / Next
+  buttons and the permanent key row are gone; the key hints and tile numbers show on rail hover.
+- **Auto-director** (`directorScores` / `byDirector` / `pickDirected` in `liveRoom.ts`): phase, Final 2s, rank, watched,
+  APM, Gold spent, board power, close games; relative-to-best scoring, ties by the heat order, 30 s hold.
+- **New listing status fields** (optional; `liveRoomExtras` plus `apmNow` in the publisher, on the existing 15 s beat):
+  `apm` (rounded to 5), `gold` (goldSpent), `power` (board Attack + Health), `runes` and `rune`, `ancient`, `streak`.
+- **New moments**: rune, ancient, tier (6 or 7), streak (3, 5, 7), friend (a game appearing; pops only for a friend).
+  Every pop-up switch now defaults OFF; the prefs moved to `ascent.spectatorPrefs.v2` so the new defaults reach everyone.

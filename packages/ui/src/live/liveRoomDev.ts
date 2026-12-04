@@ -6,6 +6,7 @@
  * `__bench.liveRoom()` (`VITE_PERF_BENCH=1`, perfBench.ts): never in a player's bundle.
  */
 import { HEROES } from '@game/sim';
+import { RUNES } from '@game/content';
 import type { LiveGameRow } from './liveRemote';
 import { refreshLiveRoom, setLiveRoomSource } from './liveRoomStore';
 
@@ -29,6 +30,12 @@ export function fakeLiveRows(tick: number): LiveGameRow[] {
         place: { rank, left }, vs: null,
         ...(fighting ? { step: 'fight', foe: FOES[(i + tick) % FOES.length], foeHero: heroes[(i * 5 + 7) % heroes.length] } : {}),
         ...(i === 3 && tick > 1 ? { triples: tick } : {}),
+        // The auto-director's fields and the new moments (R-SPECTATE-DIRECTOR-01, R-SPECTATE-POPUPS-02): a rune every
+        // few reads, an Ancient, streaks, and APM / Gold / board power that differ by game.
+        apm: 5 * ((i * 7 + tick * 3) % 9), gold: 9 * round + i * 3, power: round * 20 + ((i * 37) % 90),
+        runes: 1 + Math.floor((tick + i) / 3), rune: RUNES[(Math.floor((tick + i) / 3) + i) % RUNES.length]!.id,
+        ...(i === 5 && tick > 2 ? { ancient: 'war' } : {}),
+        ...((tick + i) % 6 ? { streak: (tick + i) % 6 } : {}),
       },
     } satisfies LiveGameRow;
   });

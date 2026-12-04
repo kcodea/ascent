@@ -54,7 +54,7 @@ import { setBoardTierBadgesOn, useBoardTierBadgesOn } from '../../boardTierBadge
 import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from '../../tierBadgeStyle';
 import { publicArt } from '../../phoneArt';
 import { KeybindsTab } from './PhSettingsKeybinds';
-import { useSpectatingRows } from '../../live/spectatingSettings';
+import { shownSpectatingRows, useSpectatingGroups } from '../../live/spectatingSettings';
 import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
 import './phSettings.css';
@@ -292,8 +292,7 @@ function SocialTab() {
   const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
-  const spectating = useSpectatingRows();
-  const popupsOn = spectating[0]!.on;
+  const spectating = useSpectatingGroups();
   const dmPrefs = useDmPopPrefs();
   return (
     <>
@@ -308,9 +307,11 @@ function SocialTab() {
           on={spectatorMsgs} onToggle={() => { setSpectatorMessagesOn(!spectatorMsgs); sfx.pulse(); }} />
       </Section>
       {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): other games' pop-ups while watching, and the director. */}
-      <Section title="Spectating">
-        {spectating.filter((r) => popupsOn || !r.id.startsWith('ev-')).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
-      </Section>
+      {spectating.map((g) => (
+        <Section key={g.id} title={g.title}>
+          {shownSpectatingRows(g).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
+        </Section>
+      ))}
       <Section title="Friends">
         <ToggleRow label="Show friends what I'm doing" note="Off shows friends only Online, or In a game with its mode."
           on={showActivity} onToggle={() => { setShowActivity(!showActivity); sfx.pulse(); }} />

@@ -3,7 +3,7 @@
  * happens ... so that they can swap between them"; R-SPECTATE-POPUPS-01). While a live game is watched, a moment in
  * ANOTHER game (Final Two, Knockout, Triple, Big fight) may pop up as one small card with Watch. The rules, pure:
  *
- *   - the Settings decide (`popupWanted`): "Show other games' event pop-ups" and the per-moment switches;
+ *   - the Settings decide (`popupWanted`): one switch per moment, all off by default (R-SPECTATE-POPUPS-02);
  *   - never the game I am watching, never a finished game;
  *   - ONE at a time; a moment arriving while one shows waits as the only pending one (the newest replaces an older
  *     pending one, never a queue that drips stale news);
@@ -25,10 +25,15 @@ export interface PopupQueue { current: Popup | null; pending: Popup | null; last
 export const EMPTY_QUEUE: PopupQueue = { current: null, pending: null, lastShownAt: -Infinity };
 
 /** What a new moment does: 'jump' (switch to it), 'pop' (queue it), or 'none'. Pure. */
-export function decideMoment(e: LiveEvent, prefs: Pick<SpectatorPrefs, 'popups' | 'events' | 'jumpFinal2'>, watched: LiveGameRow | null, rows: readonly LiveGameRow[]): 'jump' | 'pop' | 'none' {
+export function decideMoment(
+  e: LiveEvent, prefs: Pick<SpectatorPrefs, 'events' | 'jumpFinal2'>, watched: LiveGameRow | null, rows: readonly LiveGameRow[],
+  friendGames: ReadonlySet<string> = new Set(),
+): 'jump' | 'pop' | 'none' {
   if (e.gameId === watched?.game_id) return 'none';
   const row = rows.find((r) => r.game_id === e.gameId);
   if (!row || row.phase === 'end') return 'none';
+  // A game starting pops up only when a friend plays it (their watch id, or a room's reference without its prefix).
+  if (e.kind === 'friend' && !friendGames.has(e.gameId) && !friendGames.has(e.gameId.replace(/^(versus|duos):/, ''))) return 'none';
   if (e.kind === 'final2' && jumpFinal2Target(prefs.jumpFinal2, e.gameId, watched, rows)) return 'jump';
   return popupWanted(prefs, e.kind) ? 'pop' : 'none';
 }

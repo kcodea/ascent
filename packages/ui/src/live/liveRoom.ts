@@ -33,7 +33,13 @@ export const EVENT_TTL_MS = 90_000;
 /** A game with no known place counts as this many players left. */
 const UNKNOWN_LEFT = 9;
 
-export type LiveEventKind = 'final2' | 'knockout' | 'triple' | 'fight';
+/** The moments. `rune`, `ancient`, `tier`, `streak` and `friend` (owner 2026-12-04, R-SPECTATE-POPUPS-02) read the
+ *  listing's optional status fields; an older sender has none and raises none of them. `friend` is any game appearing
+ *  (it pops up only when a friend plays it). A Gild IS the triple tally, so there is no separate gild moment. */
+export type LiveEventKind = 'final2' | 'knockout' | 'triple' | 'fight' | 'rune' | 'ancient' | 'tier' | 'streak' | 'friend';
+export const LIVE_EVENT_KINDS: readonly LiveEventKind[] = ['final2', 'knockout', 'triple', 'fight', 'rune', 'ancient', 'tier', 'streak', 'friend'];
+/** A win streak is a moment at these lengths. */
+export const STREAK_MOMENTS: readonly number[] = [3, 5, 7];
 export interface LiveEvent {
   kind: LiveEventKind;
   gameId: string;
@@ -42,6 +48,14 @@ export interface LiveEvent {
   left?: number | null;
   /** The foe of a fight. */
   foe?: string | null;
+  /** The rune picked (its id). */
+  rune?: string | null;
+  /** The Ancient picked (its id). */
+  ancient?: string | null;
+  /** The tier reached (6 or 7). */
+  tier?: number;
+  /** The win streak reached. */
+  streak?: number;
 }
 
 /** The status the game's player sent, cleaned (null for a Versus room or an older client). */
@@ -104,7 +118,18 @@ export function detectEvents(prev: ReadonlyMap<string, LiveGameRow>, next: reado
   const out: LiveEvent[] = [];
   for (const r of next) {
     const p = prev.get(r.game_id);
+    // A game appearing (never on the first listing: no burst when the page opens).
+    if (!p && prev.size > 0 && r.phase !== 'end') { out.push({ kind: 'friend', gameId: r.game_id, at: now }); continue; }
     if (!p || r.phase === 'end') continue;
+    const sp = statusOfRow(p);
+    const sn = statusOfRow(r);
+    if ((sn?.runes ?? 0) > (sp?.runes ?? 0)) out.push({ kind: 'rune', gameId: r.game_id, at: now, rune: sn?.rune ?? null });
+    if (sn?.ancient && sn.ancient !== sp?.ancient) out.push({ kind: 'ancient', gameId: r.game_id, at: now, ancient: sn.ancient });
+    const tierWas = sp?.tier ?? 0;
+    const tierNow = sn?.tier ?? 0;
+    if (tierNow > tierWas && tierNow >= 6 && tierWas > 0) out.push({ kind: 'tier', gameId: r.game_id, at: now, tier: tierNow });
+    const st = sn?.streak ?? 0;
+    if (st > (sp?.streak ?? 0) && STREAK_MOMENTS.includes(st)) out.push({ kind: 'streak', gameId: r.game_id, at: now, streak: st });
     const was = leftOf(p);
     const is = leftOf(r);
     if (was != null && is != null && is < was) {
@@ -160,7 +185,7 @@ export function hotCards(rows: readonly LiveGameRow[], events: readonly LiveEven
 /** The event tag a game wears right now (the rail's tile): its freshest moment, else Final 2 / Fight from its state. */
 export function tagOf(r: LiveGameRow, events: readonly LiveEvent[], now: number): LiveEventKind | null {
   if (r.phase === 'end') return null;
-  const e = freshEvents(events, now).find((x) => x.gameId === r.game_id);
+  const e = freshEvents(events, now).find((x) => x.gameId === r.game_id && x.kind !== 'friend');
   if (e) return e.kind;
   if (isFinalTwo(r)) return 'final2';
   if (r.phase === 'combat') return 'fight';
@@ -174,9 +199,92 @@ const WATCH_CAP = 20;
  * WATCH NEXT (R-SPECTATE-WATCHNEXT-01): the game to offer when the watched one ends: the featured game, else the hottest
  * live one; never the game that just ended (`endedId`, its id or its room reference) and never a full one. Null: none.
  */
-export function watchNextOf(rows: readonly LiveGameRow[], featured: Featured | null, endedId: string | null): LiveGameRow | null {
+export function watchNextOf(rows: readonly LiveGameRow[], featured: Featured | null, endedId: string | null, focus?: DirectorFocus | null): LiveGameRow | null {
   const ok = (r: LiveGameRow): boolean => r.phase !== 'end' && r.spectators < WATCH_CAP && r.game_id !== endedId && !(endedId && r.game_id.endsWith(`:${endedId}`));
+  // With Auto-follow's focuses chosen (R-SPECTATE-DIRECTOR-01), the director's top game is next.
+  if (focus && directorActive(focus)) return byDirector(rows.filter(ok), focus)[0] ?? null;
   const f = featured ? rows.find((r) => r.game_id === featured.gameId) : undefined;
   if (f && ok(f)) return f;
   return byHeat(rows.filter(ok))[0] ?? null;
+}
+
+// ── THE AUTO-DIRECTOR (owner 2026-12-04: "having auto director settings could be cool, like choosing what you want to
+//    focus on, games that are in shop or combat, or games with high APM or gold or something or high stats";
+//    R-SPECTATE-DIRECTOR-01) ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** What Auto-follow focuses on. Every focus off = the heat order (the featured game), as before. */
+export interface DirectorFocus {
+  /** Prefer games in a fight, or in the shop ('any': no preference). */
+  phase: 'any' | 'fight' | 'shop';
+  final2: boolean;
+  rank: boolean;
+  watched: boolean;
+  action: boolean;
+  gold: boolean;
+  power: boolean;
+  close: boolean;
+}
+export const DIRECTOR_DEFAULT: DirectorFocus = { phase: 'any', final2: false, rank: false, watched: false, action: false, gold: false, power: false, close: false };
+/** The least time a directed game is held (the same anti-flicker rule as the featured game). */
+export const DIRECTOR_HOLD_MS = FEATURE_HOLD_MS;
+/** A focus is on (the phase counts when it prefers one). */
+export const directorActive = (f: DirectorFocus): boolean => f.phase !== 'any' || f.final2 || f.rank || f.watched || f.action || f.gold || f.power || f.close;
+
+/**
+ * The director's score for each live game: every chosen focus adds 0 to 1, a game's value over the best value among
+ * the live games (so no focus drowns another), and the phase and Final 2 focuses add 1 when they match. A game that does
+ * not send a field (an older client) scores 0 on that focus. Close games: the lower the Health the higher (30 = 0).
+ * Pure.
+ */
+export function directorScores(rows: readonly LiveGameRow[], f: DirectorFocus): Map<string, number> {
+  const live = rows.filter((r) => r.phase !== 'end');
+  const st = new Map(live.map((r) => [r.game_id, statusOfRow(r)]));
+  const val = (r: LiveGameRow, k: 'apm' | 'gold' | 'power'): number => st.get(r.game_id)?.[k] ?? 0;
+  const max = (get: (r: LiveGameRow) => number): number => Math.max(0, ...live.map(get));
+  const rel = (v: number, m: number): number => (m > 0 ? v / m : 0);
+  const mRank = max((r) => r.division_index + 1);
+  const mWatch = max((r) => r.spectators);
+  const mApm = max((r) => val(r, 'apm'));
+  const mGold = max((r) => val(r, 'gold'));
+  const mPow = max((r) => val(r, 'power'));
+  const out = new Map<string, number>();
+  for (const r of live) {
+    let s = 0;
+    if (f.phase === 'fight' && r.phase === 'combat') s += 1;
+    if (f.phase === 'shop' && r.phase === 'shop') s += 1;
+    if (f.final2 && isFinalTwo(r)) s += 1;
+    if (f.rank) s += rel(r.division_index + 1, mRank);
+    if (f.watched) s += rel(r.spectators, mWatch);
+    if (f.action) s += rel(val(r, 'apm'), mApm);
+    if (f.gold) s += rel(val(r, 'gold'), mGold);
+    if (f.power) s += rel(val(r, 'power'), mPow);
+    if (f.close) { const h = st.get(r.game_id)?.health; if (h != null) s += Math.max(0, Math.min(1, 1 - h / 30)); }
+    out.set(r.game_id, Math.round(s * 1e6) / 1e6);
+  }
+  return out;
+}
+
+/** The live games in the director's order: score, then the heat order (which ends on the game id). Pure. */
+export function byDirector(rows: readonly LiveGameRow[], f: DirectorFocus): LiveGameRow[] {
+  const live = rows.filter((r) => r.phase !== 'end');
+  if (!directorActive(f)) return byHeat(live);
+  const sc = directorScores(live, f);
+  return [...live].sort((a, b) => (sc.get(b.game_id)! - sc.get(a.game_id)!) || compareHeat(a, b));
+}
+
+/**
+ * The game Auto-follow watches now, given the one it holds: the director's top game, held at least `DIRECTOR_HOLD_MS`.
+ * It moves sooner only when the held game is gone or ended, or (with the Final 2 focus) a Final 2 appears and the held
+ * game is not one. Null when nothing live is listed. Pure.
+ */
+export function pickDirected(rows: readonly LiveGameRow[], f: DirectorFocus, held: Featured | null, now: number, full: (r: LiveGameRow) => boolean = () => false): Featured | null {
+  const order = byDirector(rows, f).filter((r) => !full(r));
+  const top = order[0];
+  if (!top) return null;
+  const cur = held ? order.find((r) => r.game_id === held.gameId) : undefined;
+  if (!held || !cur) return { gameId: top.game_id, since: now };
+  if (top.game_id === cur.game_id) return held;
+  if (f.final2 && isFinalTwo(top) && !isFinalTwo(cur)) return { gameId: top.game_id, since: now };
+  if (now - held.since >= DIRECTOR_HOLD_MS) return { gameId: top.game_id, since: now };
+  return held;
 }

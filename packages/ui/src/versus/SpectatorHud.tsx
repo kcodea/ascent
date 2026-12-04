@@ -33,7 +33,7 @@ import './versus.css';
 export const SELF_WATCHER_FALLBACK = 'me';
 
 /** Me, as a spectator, top left: my plate (emotes), the rest of the stands, Leave. */
-export const SpectatorSelf = memo(function SpectatorSelf({ onLeave }: { onLeave: () => void }): JSX.Element {
+export const SpectatorSelf = memo(function SpectatorSelf({ onLeave, hideLeave }: { onLeave: () => void; hideLeave?: boolean }): JSX.Element {
   const playerName = useGame((s) => s.playerName);
   const avatar = useGame((s) => s.playerAvatar);
   // Re-read when my name or picture changes.
@@ -61,7 +61,7 @@ export const SpectatorSelf = memo(function SpectatorSelf({ onLeave }: { onLeave:
         </button>
         <StandsPlates list={fellows} max={FELLOWS_SHOWN} />
       </div>
-      <button type="button" className="vsplate vsspec-leave" onClick={() => { sfx.pulse(); onLeave(); }}>Leave</button>
+      {!hideLeave && <button type="button" className="vsplate vsspec-leave" onClick={() => { sfx.pulse(); onLeave(); }}>Leave</button>}
     </div>
   );
 });

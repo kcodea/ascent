@@ -2,7 +2,8 @@
  * DEV ONLY: a fake live directory for reviewing the Live Games hub and the watch screen's rail with no backend and no
  * second account (`?fakeLiveRoom=1`). Thirteen games that move on every read: rounds tick, phases flip, players drop out,
  * one reaches its final two, triples land, watchers come and go. Deterministic from the read count (no Math.random), so a
- * screenshot run is repeatable. Loaded through a dynamic import behind `import.meta.env.DEV`: never in a production bundle.
+ * screenshot run is repeatable. Loaded through a dynamic import behind `import.meta.env.DEV`, or a bench build's
+ * `__bench.liveRoom()` (`VITE_PERF_BENCH=1`, perfBench.ts): never in a player's bundle.
  */
 import { HEROES } from '@game/sim';
 import type { LiveGameRow } from './liveRemote';
@@ -38,4 +39,12 @@ export function installFakeLiveRoom(): void {
   setLiveRoomSource({ list: async () => fakeLiveRows(tick++), count: async () => NAMES.length });
   // The capture scripts step the fake directory on demand (one read per call).
   (window as unknown as { __liveRoomStep?: () => Promise<void> }).__liveRoomStep = refreshLiveRoom;
+  // The theater on any game on screen (a Practice game stands in for the watched one): the rail, the strip, the keys.
+  (window as unknown as { __liveTheaterDemo?: (on: boolean, i?: number) => Promise<void> }).__liveTheaterDemo = async (on, i = 1) => {
+    const [{ useLiveWatch }, { useSpectate }, { useLiveRoom }] = await Promise.all([import('./liveWatch'), import('../versus/spectate'), import('./liveRoomStore')]);
+    if (!on) { useLiveWatch.setState({ game: null }); useSpectate.setState({ active: false }); return; }
+    const rows = useLiveRoom.getState().rows ?? fakeLiveRows(0);
+    useLiveWatch.setState({ game: rows[i] ?? rows[0]! });
+    useSpectate.setState({ active: true });
+  };
 }

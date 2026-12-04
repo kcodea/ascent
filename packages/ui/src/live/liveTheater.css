@@ -1,0 +1,159 @@
+/* ── THE THEATER (R-SPECTATE-THEATER-01): the stage shrinks about its top-left corner; the rail sits at the right and the
+   strip under the game. ONE `scale` (compositor) on #stage, its inverse on the screen-space Pixi canvases so an effect
+   drawn at a measured screen point still lands on it. Static paint everywhere else; no looping animation; the rail's
+   slide and the veil's fade are one-shot transform / opacity transitions. No cursor rules (the gauntlet paints buttons). */
+
+/* overflow visible: the rail layer lives in the stage but reaches past its shrunk box (it counter-scales the shrink);
+   the stage's usual clip would cut it off. The rail and the strip are opaque, so nothing of the game shows past its box. */
+:root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: visible !important;
+  scale: var(--lvt-k, 1); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
+:root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt { transition: none; } }
+
+/* The rail's layer is in the stage (layout px) and takes the inverse of the theater's shrink, so it is drawn at the
+   stage's fit only: the game shrinks, the rail does not. */
+.lvt { --lvt-u: clamp(1px, calc(var(--lvh, 100vh) / 1080), 1.4px); transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1));
+  transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); --lvt-gold: #c8953f; --lvt-hair: rgba(200, 149, 63, 0.58); --lvt-muted: #aebddb; --lvt-title: #ffd98a;
+  --lvt-plate: radial-gradient(120% 70% at 50% 0%, rgba(255, 206, 128, 0.11), rgba(255, 206, 128, 0) 62%), linear-gradient(180deg, #1c2f58, #091226);
+  --lvt-gild-s: inset 0 0 0 1px rgba(200, 149, 63, 0.7), inset 0 1.5px 0 -0.5px rgba(255, 233, 176, 0.3);
+  position: fixed; inset: 0; z-index: 640; pointer-events: none; font-family: var(--font-title, 'Outfit'), sans-serif; color: #fff6ea; }
+.lvt kbd { display: inline-grid; place-items: center; min-width: calc(20 * var(--lvt-u)); height: calc(20 * var(--lvt-u)); padding: 0 calc(5 * var(--lvt-u)); border-radius: calc(5 * var(--lvt-u));
+  background: rgba(6, 12, 28, 0.7); box-shadow: inset 0 0 0 1px var(--lvt-hair); font: 800 calc(11 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; color: #fff; }
+
+/* THE RAIL */
+.lvt-rail { position: absolute; top: 0; right: 0; bottom: 0; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; contain: layout style;
+  background: linear-gradient(180deg, #0f1d3d, #08112a); box-shadow: inset calc(1.5 * var(--lvt-u)) 0 0 var(--lvt-hair), calc(-12 * var(--lvt-u)) 0 calc(30 * var(--lvt-u)) rgba(0, 0, 0, 0.45);
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
+.lvt.shut .lvt-rail { transform: translateX(105%); pointer-events: none; }
+
+.lvt-watching { flex: none; padding: calc(14 * var(--lvt-u)) calc(16 * var(--lvt-u)) calc(12 * var(--lvt-u)); background: linear-gradient(180deg, rgba(246, 207, 90, 0.1), transparent);
+  box-shadow: inset 0 -1px 0 var(--lvt-hair); display: flex; flex-direction: column; gap: calc(10 * var(--lvt-u)); }
+.lvt-who { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(12 * var(--lvt-u)); }
+.lvt-port .lb-heroframe .hero { width: calc(54 * var(--lvt-u)); height: calc(54 * var(--lvt-u)); padding: calc(3 * var(--lvt-u)); }
+.lvt-port.big .lb-heroframe .hero { width: calc(120 * var(--lvt-u)); height: calc(120 * var(--lvt-u)); }
+.lvt-whotext { display: flex; flex-direction: column; min-width: 0; }
+.lvt-whotext small { font-weight: 900; font-size: calc(11 * var(--lvt-u)); letter-spacing: 0.24em; text-transform: uppercase; color: var(--lvt-title); }
+.lvt-whotext b { font-weight: 900; font-size: calc(24 * var(--lvt-u)); line-height: 1.1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.lvt-rank { display: flex; align-items: center; gap: calc(6 * var(--lvt-u)); font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvt-rank .rankcrest { --ring: calc(20 * var(--lvt-u)); flex: none; }
+.lvt-eyes { display: inline-flex; align-items: center; gap: calc(5 * var(--lvt-u)); font-weight: 800; font-size: calc(14 * var(--lvt-u)); color: #fff; }
+.lvt-eyes svg { width: 1.1em; height: 1.1em; color: var(--lvt-muted); }
+.lvt-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: calc(6 * var(--lvt-u)); }
+.lvt-navbtn { display: inline-flex; align-items: center; justify-content: center; gap: calc(6 * var(--lvt-u)); height: calc(36 * var(--lvt-u)); margin: 0; border: 0; border-radius: 999px; padding: 0 calc(10 * var(--lvt-u)); min-width: 0; white-space: nowrap;
+  background: var(--lvt-plate); box-shadow: var(--lvt-gild-s); font: 900 calc(13 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.lvt-navbtn svg { width: 1em; height: 1em; rotate: 90deg; }
+.lvt-navbtn.nx svg { rotate: -90deg; }
+.lvt-navbtn:hover:not(:disabled) { transform: translateY(calc(-1 * var(--lvt-u))); }
+.lvt-navbtn:disabled { opacity: 0.4; }
+.lvt-navbtn.leave { color: #ffd0d8; }
+
+.lvt-railhead { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(14 * var(--lvt-u)) calc(16 * var(--lvt-u)) calc(6 * var(--lvt-u)); }
+.lvt-railhead h2 { margin: 0; font-weight: 900; font-size: calc(20 * var(--lvt-u)); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
+.lvt-live { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); font-weight: 800; font-size: calc(13 * var(--lvt-u)); color: #9be07f; }
+.lvt-live i { width: calc(8 * var(--lvt-u)); height: calc(8 * var(--lvt-u)); border-radius: 50%; background: #9be07f; box-shadow: 0 0 calc(6 * var(--lvt-u)) #9be07f; }
+.lvt-tabs { flex: none; display: flex; gap: calc(4 * var(--lvt-u)); padding: 0 calc(12 * var(--lvt-u)) calc(8 * var(--lvt-u)); box-shadow: inset 0 -1px 0 rgba(200, 149, 63, 0.25); }
+.lvt-tab { flex: 1; margin: 0; border: 0; background: none; padding: calc(8 * var(--lvt-u)) 0; font: 800 calc(12 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--lvt-muted); box-shadow: inset 0 calc(-2 * var(--lvt-u)) 0 transparent; transition: color 0.12s ease; }
+.lvt-tab:hover { color: #fff; }
+.lvt-tab.on { color: #fff; box-shadow: inset 0 calc(-2.5 * var(--lvt-u)) 0 var(--lvt-gold); }
+
+.lvt-tiles { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(8 * var(--lvt-u));
+  padding: calc(10 * var(--lvt-u)) calc(12 * var(--lvt-u)); contain: content; }
+.lvt-empty { padding: calc(24 * var(--lvt-u)) calc(8 * var(--lvt-u)); text-align: center; font-weight: 700; font-size: calc(14 * var(--lvt-u)); color: var(--lvt-muted); }
+.lvt-tile { position: relative; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(10 * var(--lvt-u)); margin: 0; border: 0; text-align: left;
+  padding: calc(10 * var(--lvt-u)) calc(10 * var(--lvt-u)) calc(10 * var(--lvt-u)) calc(8 * var(--lvt-u)); border-radius: calc(14 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s);
+  font: inherit; color: inherit; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.lvt-tile:hover { transform: translateX(calc(-3 * var(--lvt-u))); }
+.lvt-tile::before { content: ''; position: absolute; left: 0; top: calc(10 * var(--lvt-u)); bottom: calc(10 * var(--lvt-u)); width: calc(3 * var(--lvt-u)); border-radius: 0 3px 3px 0; background: var(--lvt-evc, transparent); }
+.lvt-tile.t-final2 { --lvt-evc: #f6cf5a; } .lvt-tile.t-knockout { --lvt-evc: #ff5a6e; } .lvt-tile.t-triple { --lvt-evc: #b79bff; } .lvt-tile.t-fight { --lvt-evc: #ffc34d; }
+.lvt-tile.on { box-shadow: inset 0 0 0 calc(2 * var(--lvt-u)) #9be07f, 0 0 calc(14 * var(--lvt-u)) rgba(155, 224, 127, 0.25); --lvt-evc: #9be07f; }
+.lvt-tag { position: absolute; top: calc(-1 * var(--lvt-u)); right: calc(-1 * var(--lvt-u)); font-size: calc(10 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)) calc(8 * var(--lvt-u)); border-radius: 0 calc(14 * var(--lvt-u)) 0 calc(8 * var(--lvt-u)); }
+.lvt-tilemain { display: flex; flex-direction: column; gap: calc(3 * var(--lvt-u)); min-width: 0; }
+.lvt-tilename { display: flex; align-items: center; gap: calc(6 * var(--lvt-u)); min-width: 0; padding-right: calc(52 * var(--lvt-u)); }
+.lvt-tilename b { font-weight: 900; font-size: calc(17 * var(--lvt-u)); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvt-tilename .rankcrest { --ring: calc(18 * var(--lvt-u)); flex: none; }
+.lvt-step { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); }
+.lvt-step svg { width: 1.05em; height: 1.05em; color: #ffc34d; }
+.lvt-vitals { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); font-size: calc(14 * var(--lvt-u)); white-space: nowrap; }
+.lvt-vitals .lvr-hp { font-size: calc(15 * var(--lvt-u)); }
+.lvt-arm { display: inline-flex; align-items: center; gap: calc(3 * var(--lvt-u)); padding: 0 calc(6 * var(--lvt-u)); border-radius: calc(5 * var(--lvt-u)); background: rgba(201, 214, 234, 0.16); font-weight: 900; font-size: calc(13 * var(--lvt-u)); color: #fff; }
+.lvt-arm svg { width: 0.95em; height: 0.95em; color: #c9d6ea; }
+.lvt-dim { font-weight: 800; color: #dbe4f5; }
+.lvt-tileside { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: calc(6 * var(--lvt-u)); }
+.lvt-tileside .lvr-watchers { font-size: calc(12 * var(--lvt-u)); }
+.lvt-railfoot { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(10 * var(--lvt-u)) calc(16 * var(--lvt-u)); box-shadow: inset 0 1px 0 rgba(200, 149, 63, 0.25);
+  font-weight: 700; font-size: calc(12 * var(--lvt-u)); color: var(--lvt-muted); }
+.lvt-railfoot { flex-wrap: wrap; row-gap: calc(6 * var(--lvt-u)); }
+.lvt-railfoot span { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); }
+.lvt-railfoot .lvt-footkeys { gap: calc(4 * var(--lvt-u)); }
+.lvt-railfoot svg { width: 1.1em; height: 1.1em; }
+
+/* THE PEEK: beside the rail, over the game's right edge, level with the tile. */
+.lvt-peek { position: absolute; right: calc(100% + 10 * var(--lvt-u)); width: calc(300 * var(--lvt-u)); box-sizing: border-box; padding: calc(14 * var(--lvt-u)); border-radius: calc(16 * var(--lvt-u));
+  background: var(--lvt-plate); box-shadow: inset 0 0 0 1.5px rgba(200, 149, 63, 0.85), 0 calc(10 * var(--lvt-u)) calc(30 * var(--lvt-u)) rgba(0, 0, 0, 0.5); pointer-events: auto;
+  animation: lvt-peekin 0.16s ease-out both; }
+@keyframes lvt-peekin { from { opacity: 0; transform: translateX(calc(8 * var(--lvt-u))); } }
+.lvt-peekhead { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); margin-bottom: calc(8 * var(--lvt-u)); }
+.lvt-peekhead b { font-weight: 900; font-size: calc(20 * var(--lvt-u)); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvt-peek dl { margin: 0 0 calc(12 * var(--lvt-u)); display: flex; flex-direction: column; gap: calc(6 * var(--lvt-u)); }
+.lvt-peek dl > div { display: flex; justify-content: space-between; gap: calc(10 * var(--lvt-u)); font-size: calc(14 * var(--lvt-u)); }
+.lvt-peek dt { font-weight: 700; color: var(--lvt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvt-peek dd { margin: 0; display: inline-flex; align-items: center; gap: calc(4 * var(--lvt-u)); font-weight: 900; color: #fff; white-space: nowrap; }
+.lvt-peek dd svg { width: 1em; height: 1em; color: var(--lvt-muted); }
+.lvt-peekgo { width: 100%; height: calc(42 * var(--lvt-u)); margin: 0; border: 0; border-radius: 999px; background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%);
+  box-shadow: inset 0 calc(3 * var(--lvt-u)) calc(2 * var(--lvt-u)) rgba(255, 252, 235, 0.65), inset 0 calc(-3 * var(--lvt-u)) calc(3 * var(--lvt-u)) rgba(150, 90, 10, 0.5);
+  font: 900 calc(14 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #0d1a36; }
+.lvt-peekgo:disabled { opacity: 0.5; }
+
+/* THE STRIP under the game. */
+.lvt-strip { position: absolute; left: 0; bottom: 0; right: var(--lvt-rail); height: var(--lvt-strip); box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: calc(24 * var(--lvt-u));
+  padding: 0 calc(24 * var(--lvt-u)); background: linear-gradient(180deg, #0c1834, #08112a); box-shadow: inset 0 1.5px 0 var(--lvt-hair); pointer-events: auto;
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
+.lvt.shut .lvt-strip { transform: translateY(105%); pointer-events: none; }
+.lvt-arena { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(10 * var(--lvt-u)); overflow: hidden; }
+.lvt-arenahead { flex: none; display: inline-flex; align-items: center; gap: calc(7 * var(--lvt-u)); font-weight: 900; font-size: calc(12 * var(--lvt-u)); letter-spacing: 0.2em; text-transform: uppercase; color: var(--lvt-title); }
+.lvt-arenahead .lvr-dot { width: calc(8 * var(--lvt-u)); height: calc(8 * var(--lvt-u)); }
+.lvt-arenaquiet { font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvt-moment { position: relative; flex: 0 1 calc(290 * var(--lvt-u)); min-width: calc(220 * var(--lvt-u)); display: inline-flex; align-items: center; gap: calc(10 * var(--lvt-u)); margin: 0; border: 0;
+  padding: calc(8 * var(--lvt-u)) calc(14 * var(--lvt-u)) calc(8 * var(--lvt-u)) calc(8 * var(--lvt-u)); border-radius: calc(14 * var(--lvt-u)); text-align: left; background: var(--lvt-plate); box-shadow: var(--lvt-gild-s); font: inherit; color: #fff; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.lvt-moment:hover { transform: translateY(calc(-2 * var(--lvt-u))); }
+.lvt-moment::after { content: ''; position: absolute; left: calc(14 * var(--lvt-u)); right: calc(14 * var(--lvt-u)); bottom: 0; height: calc(3 * var(--lvt-u)); border-radius: 3px 3px 0 0; background: var(--lvt-evc, transparent); }
+.lvt-moment.t-final2 { --lvt-evc: #f6cf5a; } .lvt-moment.t-knockout { --lvt-evc: #ff5a6e; } .lvt-moment.t-triple { --lvt-evc: #b79bff; } .lvt-moment.t-fight { --lvt-evc: #ffc34d; }
+.lvt-port.sm .lb-heroframe .hero { width: calc(42 * var(--lvt-u)); height: calc(42 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)); }
+.lvt-momenttext { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--lvt-u)); }
+.lvt-moment .lvr-tag { font-size: calc(9.5 * var(--lvt-u)); padding: calc(1.5 * var(--lvt-u)) calc(7 * var(--lvt-u)); border-radius: 999px; }
+.lvt-moment b { max-width: 100%; font-weight: 900; font-size: calc(15 * var(--lvt-u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvt-moment small { max-width: 100%; font-weight: 700; font-size: calc(12 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvt-momentgo { flex: none; font-weight: 900; font-size: calc(11 * var(--lvt-u)); letter-spacing: 0.14em; text-transform: uppercase; color: #f6cf5a; }
+.lvt-toggles { flex: none; display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); }
+.lvt-toggle { flex: none; display: inline-flex; align-items: center; gap: calc(10 * var(--lvt-u)); margin: 0; border: 0; background: none; padding: 0; font: 800 calc(15 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; color: #fff6ea; }
+.lvt-toggle i { position: relative; width: calc(44 * var(--lvt-u)); height: calc(24 * var(--lvt-u)); border-radius: 999px; background: #1a2746; box-shadow: inset 0 0 0 1.5px rgba(174, 189, 219, 0.45); }
+.lvt-toggle i b { position: absolute; left: calc(3 * var(--lvt-u)); top: calc(3 * var(--lvt-u)); width: calc(18 * var(--lvt-u)); height: calc(18 * var(--lvt-u)); border-radius: 50%; background: #aebddb;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.lvt-toggle.on i { background: #284a2a; box-shadow: inset 0 0 0 1.5px #9be07f; }
+.lvt-toggle.on i b { background: #9be07f; transform: translateX(calc(20 * var(--lvt-u))); }
+.lvt-keys { display: inline-flex; align-items: center; gap: calc(4 * var(--lvt-u)); font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; }
+/* A wide layout (stage.ts breakpoints, never the window): the keys and a third moment fit. */
+:root:not([data-lv~="w2200"]) .lvt-keys { display: none; }
+:root:not([data-lv~="w2200"]) .lvt-moment:nth-of-type(3) { display: none; }
+/* A tall layout: the strip is tall, the switches stack, the moments take the room. */
+:root[data-lv~="h1200"] .lvt-toggles { flex-direction: column; align-items: flex-start; gap: calc(12 * var(--lvt-u)); }
+
+/* THE HANDLE: the rail hidden, a small tab at the right edge brings it back. */
+.lvt-handle { position: absolute; right: calc(12 * var(--lvt-u)); top: calc(12 * var(--lvt-u)); display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); margin: 0; border: 0; padding: calc(8 * var(--lvt-u)) calc(10 * var(--lvt-u)) calc(8 * var(--lvt-u)) calc(14 * var(--lvt-u));
+  border-radius: 999px; background: var(--lvt-plate); box-shadow: var(--lvt-gild-s), 0 calc(6 * var(--lvt-u)) calc(18 * var(--lvt-u)) rgba(0, 0, 0, 0.45);
+  font: 900 calc(12 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; pointer-events: auto;
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1), opacity 0.2s ease; }
+.lvt-handle svg { width: calc(18 * var(--lvt-u)); height: calc(18 * var(--lvt-u)); color: #9be07f; }
+.lvt.open .lvt-handle { transform: translateX(calc(100% + 24 * var(--lvt-u))); opacity: 0; pointer-events: none; }
+
+/* THE SWAP VEIL between two games. */
+.lvt-veil { position: fixed; inset: 0; z-index: 690; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(20, 36, 72, 0.96), rgba(6, 12, 28, 0.98)); color: #fff; font-family: var(--font-title, 'Outfit'), sans-serif;
+  animation: lvt-veilin 0.18s ease-out both; --lvt-u: clamp(1px, calc(var(--lvh, 100vh) / 1080), 1.4px); }
+@keyframes lvt-veilin { from { opacity: 0; } }
+.lvt-veil small { margin-top: 10px; font-weight: 900; font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffd98a; }
+.lvt-veil b { font-weight: 900; font-size: 34px; }
+.lvt-veil span:last-child { font-weight: 700; font-size: 16px; color: #aebddb; }
+@media (prefers-reduced-motion: reduce) { .lvt-rail, .lvt-strip, .lvt-handle, .lvt-tile, .lvt-toggle i b { transition: none; } .lvt-peek, .lvt-veil { animation: none; } }

@@ -60,8 +60,8 @@ export const SET5_DWARVES: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'buffed', count: 15 }, reward: { kind: 'evolve', into: 'dw_warthane' } },
-    text: '**Quest:** buff this minion **15** times. **Reward:** evolve into **War Thane**: **Flurry. Ward.**',
-    goldenText: '**Quest:** buff this minion **15** times. **Reward:** evolve into **War Thane**: **Flurry. Ward.**',
+    text: '**Quest:** buff this minion **15** times. **Reward:** **Evolve** into **War Thane**.',
+    goldenText: '**Quest:** buff this minion **15** times. **Reward:** **Evolve** into **War Thane**.',
   },
   {
     // VAULT GUARD: Taunt. Spend 40 Gold, then it evolves into Vault Lord. The Quest is the same for a Gilded copy; the
@@ -75,8 +75,8 @@ export const SET5_DWARVES: CardDef[] = [
     keywords: ['T'],
     effects: [],
     quest: { goal: { kind: 'goldSpent', count: 40 }, reward: { kind: 'evolve', into: 'dw_vaultlord' } },
-    text: '**Taunt.** **Quest:** spend **40 Gold**. **Reward:** evolve into **Vault Lord**: **Taunt. Ward.** Every **10 Gold** spent, gain **+5/+5**.',
-    goldenText: '**Taunt.** **Quest:** spend **40 Gold**. **Reward:** evolve into **Vault Lord**: **Taunt. Ward.** Every **10 Gold** spent, gain **+10/+10**.',
+    text: '**Taunt.** **Quest:** spend **40 Gold**. **Reward:** **Evolve** into **Vault Lord**.',
+    goldenText: '**Taunt.** **Quest:** spend **40 Gold**. **Reward:** **Evolve** into **Vault Lord**.',
   },
 ];
 

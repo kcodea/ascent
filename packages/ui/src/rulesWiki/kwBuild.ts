@@ -488,6 +488,14 @@ export const ENTRIES: readonly WikiEntry[] = [
     covers: [{ keyword: 'bounce', fp: '26e4712f' }],
   },
   {
+    id: 'evolve',
+    topic: 'keywords',
+    q: 'What does Evolve do?',
+    a: 'When a Quest whose Reward is **Evolve** completes, the minion **permanently changes** into the evolved card shown beside it. It keeps its body: current stats, buffs, Gilded and keywords stay, and the new card adds its own. It can happen in the Shop, at End of Turn or mid-fight.',
+    aliases: ['evolves', 'evolved', 'evolution', 'quest evolve'],
+    covers: [{ keyword: 'evolve', fp: '93f188d3' }],
+  },
+  {
     id: 'collapse',
     topic: 'keywords',
     q: 'What does Collapse do?',

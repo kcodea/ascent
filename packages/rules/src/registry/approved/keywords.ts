@@ -549,7 +549,7 @@ export const KEYWORDS_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-04",
     title: "Evolve keeps the body: stats, buffs, Gilded and keywords stay, and it happens mid-fight",
-    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward that changes what the minion does is always an evolve and is worded \"evolve\" (\"evolve into X\", or \"evolve:\" when the form keeps the same name), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
+    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward that changes what the minion does is always an evolve and is worded \"**Reward:** **Evolve** into **X**.\" (R-EVOLVE-TEXT-01), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
     domain: "keywords",
     status: "approved",
     evidence: [
@@ -593,6 +593,22 @@ export const KEYWORDS_RULES: GameRule[] = [
     example: "Rookie Miner is at 2 of 10. Tunneller Rik Rallies twice in the fight: the tally reads 3 on the first Ruby and 4 on the second, and it is 4 after the fight.",
     contentIds: ["k_rookieminer"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRubyQuestCombat.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  {
+    id: "R-EVOLVE-TEXT-01",
+    title: "An evolve Reward prints only \"Evolve into X\"; Evolve is a keyword pill and the evolved card is the hover reference",
+    statement: "Every Quest minion whose Reward is an evolve prints exactly \"**Quest:** <goal>. **Reward:** **Evolve** into **<Name>**.\" (any keyword it already has, such as Taunt, stays in front). The Reward never restates what the evolved form does, on the plain or the Gilded card: the evolved card shows as the hover reference beside the Quest minion and carries that text. The live Quest counter and countdown still print as before. Evolve is a keyword: its pill and its Compendium glossary row read \"The minion permanently changes into the referenced evolution.\"",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "all evolve minions should just say Reward: Evolve into X. and then the reference is the evolution. Evolve should be a keyword that says 'The minion permanently changes into the referenced evolution.'" },
+      { kind: "card-text", ref: "b2_silverback", quote: "**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**." },
+      { kind: "code", ref: "packages/content/src/cards/set5/*.ts (the seven evolve Quest texts); packages/ui/src/keywordGlossary.ts (the evolve entry); packages/ui/src/rulesWiki/kwBuild.ts (the evolve answer)" },
+    ],
+    currentBehaviour: "Conforms as of 2026-12-03. Every evolve Quest minion is Cascades (Set 5, not live): Silverback, Sparky, Town Crier, Smolder, Young Thane, Vault Guard and Pocket Watch.",
+    example: "Smolder reads \"Quest: cast 12 spells in combat. Reward: Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
+    contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "n2_stopwatch"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/detectCardKeywords.test.ts"], lastVerifiedAt: "2026-12-03" },
   },
   {
     id: "R-RICOCHET-01",

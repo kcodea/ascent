@@ -15147,21 +15147,22 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-UNRANKED-02',
-    title: 'An Unranked table seats its own trial\'s runs first, then Ranked runs, never another trial\'s',
+    title: 'An Unranked table seats Ranked runs and every Unranked run alike',
     statement:
       'An Unranked table is filled by the same rules as a Ranked one (the player\'s medal band and its widening, at most two seats per '
-      + 'player, the strength tier limits, unique heroes, generated seats last). Runs recorded in the SAME trial are tried first, from '
-      + 'that trial\'s own pool; Ranked runs fill what is left. A run recorded in another trial (or in Unranked with no trial) is never '
-      + 'seated. The seeded shuffle order is kept inside each group, so the table is still a pure function of the seed.',
+      + 'player, the strength tier limits, unique heroes, generated seats last). It is a free for all (R-UNRANKED-06): Ranked runs, runs '
+      + 'of the same trial, runs of any other trial and Unranked runs with no trial are all seatable, and none is preferred. They are '
+      + 'tried in the seeded shuffle order, so the table is still a pure function of the seed.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked matchmaking)', quote: 'PRIORITIZE snapshots recorded from Unranked games, fall back to Ranked snapshots' },
       { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
-      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> seatableByQueue over the shuffle); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, trialPoolId; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId; packages/ui/src/opponentPool/trialPool.ts and packages/ui/src/remoteBoards.ts ensureTrialPool (store.startUnranked, HeroLaunchCurtain)' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-03 (Unranked free for all)', quote: 'for unranked, i think we want it to basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it\'ll just pull snapshots from both unranked and ranked snapshots.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> seatableByQueue over the shuffle); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, ALL_POOLS; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId; packages/ui/src/opponentPool/trialPool.ts unrankedPoolRequest and packages/ui/src/remoteBoards.ts ensureTrialPool (store.startUnranked, HeroLaunchCurtain)' },
     ],
-    currentBehaviour: 'Built but OFF while UNRANKED_OPEN is false (R-UNRANKED-01): no Unranked table is seated today. AMENDED 2026-12-02 (feat/unranked-own-pool): before, every Unranked run was tried first (another trial\'s too), out of the Ranked sample the client held. Now a trial table fetches its trial\'s own pool (R-UNRANKED-05) when its hero picker opens (one attempt of at most 8 s, awaited under the launch curtain), seats those runs first, falls back to the Ranked pool on hand, and never seats another trial\'s run. Until 2026-12-13-unranked-own-pool.sql is applied the trial pool answers empty and trial runs still arrive inside the Ranked sample, where only their own trial\'s table takes them. Trial runs carry no percentile strength, so under a medal band they are judged by their Mid Game and Final Board Strength (R-LOBBY-23); one without those is out of a banded table.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts'], lastVerifiedAt: '2026-12-02' },
+    currentBehaviour: 'Built but OFF while UNRANKED_OPEN is false (R-UNRANKED-01): no Unranked table is seated today. AMENDED 2026-12-03 (feat/unranked-free-for-all, owner: "free for all"): a trial table now seats every run alike, Ranked, its own trial\'s, another trial\'s or a trial-less Unranked run, with no priority group, and its hero picker fetches every pool lane of the trial\'s set (R-UNRANKED-06) instead of the trial\'s own lane. Until 2026-12-16-unranked-free-for-all.sql is applied (hub first) that fetch answers empty and the table seats the Ranked pool on hand. AMENDED 2026-12-02 (feat/unranked-own-pool): before, every Unranked run was tried first (another trial\'s too), out of the Ranked sample the client held. Now a trial table fetches its trial\'s own pool (R-UNRANKED-05) when its hero picker opens (one attempt of at most 8 s, awaited under the launch curtain), seats those runs first, falls back to the Ranked pool on hand, and never seats another trial\'s run. Until 2026-12-13-unranked-own-pool.sql is applied the trial pool answers empty and trial runs still arrive inside the Ranked sample, where only their own trial\'s table takes them. Trial runs carry no percentile strength, so under a medal band they are judged by their Mid Game and Final Board Strength (R-LOBBY-23); one without those is out of a banded table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-UNRANKED-03',
@@ -15197,13 +15198,14 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-UNRANKED-05',
-    title: 'Ranked never seats an Unranked run; every trial has its own pool',
+    title: 'Ranked never seats an Unranked run; every trial records into its own pool',
     statement:
       'A Ranked lobby, a Practice game and the solo seats of Ranked Duos only ever seat runs recorded in Ranked (and runs from before '
-      + 'queues). A run recorded in Unranked is never one of their opponents. On the server every Location Trial is its own pool, with '
-      + 'its own rolling window of its newest runs: a draw that names no pool draws the Ranked pool, so trial runs never take a place in '
-      + 'the Ranked window and a busy trial never pushes Ranked runs out. Run strength and the board strength population are ranked '
-      + 'among Ranked runs only, so a trial\'s rules never move a Ranked number.',
+      + 'queues). A run recorded in Unranked is never one of their opponents. On the server every Location Trial records into its own '
+      + 'pool, with its own rolling window of its newest runs: a draw that names no pool draws the Ranked pool, so trial runs never take '
+      + 'a place in the Ranked window and a busy trial never pushes Ranked runs out. Run strength and the board strength population are '
+      + 'ranked among Ranked runs only, so a trial\'s rules never move a Ranked number. (An Unranked game draws from every pool at once, '
+      + 'R-UNRANKED-06; that never reaches a Ranked draw.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -15211,9 +15213,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
       { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_runs.pool_id lane via pool_lane_of in pool_runs_upsert_from, back-fill; pool_live_refresh per (set, lane); pool_runs_sample / pool_runs__pick: r.pool_id = coalesce(p_pool, main), a trial lane shuffled whole; pool_strength_entries and pool_live_unscored: Ranked lane only); workers/versus/src/core/poolPick.ts (the hub port); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, RANKED_POOL_ID, trialPoolId; packages/sim/src/lobby/runLobby.ts seatRunLobby; packages/sim/src/versus/rankedDuosSeat.ts (solo rows)' },
     ],
-    currentBehaviour: 'Built 2026-12-02 (feat/unranked-own-pool), and holds whether or not Unranked is open (UNRANKED_OPEN). The client side conforms on release: every table filters by the queue its runs were recorded in, deterministically. The server side conforms once the hub is deployed and then 2026-12-13-unranked-own-pool.sql is applied (after 2026-12-11-round-score-bands.sql); until then trial runs are still drawn into the Ranked sample, take places in the Ranked window and are kept off Ranked tables only by the client. A game client that is already running keeps the runs it loaded. NOT covered: the per-wave opponent of the retired non-lobby modes (pickOpponent), which no Ranked table uses.',
-    example: 'A Summit Trial game is uploaded. Ranked lobbies never draw it; the next Summit Trial table seats it first, ahead of Ranked runs.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+    currentBehaviour: 'AMENDED 2026-12-03 (feat/unranked-free-for-all): trials still record into their own pool, but an Unranked game no longer draws only its own trial\'s pool (R-UNRANKED-06). Built 2026-12-02 (feat/unranked-own-pool), and holds whether or not Unranked is open (UNRANKED_OPEN). The client side conforms on release: every table filters by the queue its runs were recorded in, deterministically. The server side conforms once the hub is deployed and then 2026-12-13-unranked-own-pool.sql is applied (after 2026-12-11-round-score-bands.sql); until then trial runs are still drawn into the Ranked sample, take places in the Ranked window and are kept off Ranked tables only by the client. A game client that is already running keeps the runs it loaded. NOT covered: the per-wave opponent of the retired non-lobby modes (pickOpponent), which no Ranked table uses.',
+    example: 'A Summit Trial game is uploaded. Ranked lobbies never draw it; any Unranked table can seat it, alongside Ranked runs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-UNRANKED-06',
+    title: 'Unranked is a free for all: an Unranked game draws opponents from every pool',
+    statement:
+      'An Unranked game, whatever its trial, rules, rift or Location, draws its opponents from every pool at once: the Ranked pool and '
+      + 'the pool of every Unranked trial, in the trial\'s card set. No pool is preferred. Runs still record into their own pool '
+      + '(R-UNRANKED-05), so a Ranked game never sees an Unranked run. A draw that names no pool, from any client or Worker old or new, '
+      + 'is still the Ranked pool only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-03 (Unranked free for all)', quote: 'for unranked, i think we want it to basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it\'ll just pull snapshots from both unranked and ranked snapshots.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Ranked pool)', quote: 'ranked should never seat unranked/trial boards ONLY ranked' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-16-unranked-free-for-all.sql (pool_runs_sample / pool_runs__pick: p_pool = * matches every lane and takes the rejection branch like Ranked; a single trial lane is still shuffled whole); workers/versus/src/core/poolPick.ts ALL_LANES (the hub port); packages/sim/src/lobby/unranked.ts ALL_POOLS, seatQueuePriority; packages/ui/src/opponentPool/trialPool.ts unrankedPoolRequest; packages/ui/src/remoteBoards.ts ensureTrialPool' },
+    ],
+    currentBehaviour: 'Built 2026-12-03 (feat/unranked-free-for-all) and OFF while UNRANKED_OPEN is false (R-UNRANKED-01). The client conforms on release. The server conforms once the hub is deployed and then 2026-12-16-unranked-free-for-all.sql is applied (after 2026-12-13-unranked-own-pool.sql); until then the all-pools request answers empty and an Unranked table seats the Ranked pool on hand. The request sends no medal band: an Unranked run has no percentile strength, and seat selection applies the band to what arrives.',
+    example: 'A Summit Trial game asks for every pool of The Outskirts: it can seat a Ranked run, a Summit Trial run and a run from another trial at the same table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-PH-TAB-DEFAULT-01',

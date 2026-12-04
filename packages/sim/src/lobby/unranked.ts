@@ -6,14 +6,15 @@
  *  - A trial is plain data (`UNRANKED_TRIALS`). Turning one on or off is one `enabled` flip, like a rift or a set: the
  *    Unranked tab shows `currentTrial()` (the first enabled entry), START launches it. A run PINS its trial at creation
  *    (`RunState.queue`, `RunState.trialId`, its `setId` and `rift`), so a flip never changes a game in flight or a replay.
- *  - Matchmaking (R-UNRANKED-02, R-UNRANKED-05; owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY
- *    ranked. yeah trials/unranked should prob get their own pool"): the same seat filling as Ranked (the player's medal
- *    band, the seat caps, the tier limits, generated seats last). A trial table seats runs of ITS OWN trial first, then
- *    Ranked runs; never a run of another trial. A Ranked (or Practice) table never seats an Unranked run at all.
- *    `seatQueuePriority` is that order; the seated walk keeps the seeded shuffle inside each group, so it stays a pure
- *    function of the lobby seed. On the server each trial is its own pool LANE (`trialPoolId`, `pool_runs.pool_id`,
- *    supabase/migrations/2026-12-13-unranked-own-pool.sql) with its own rolling window, and a draw that names no lane
- *    is the Ranked lane (`RANKED_POOL_ID`).
+ *  - Matchmaking (R-UNRANKED-02, R-UNRANKED-05, R-UNRANKED-06): the same seat filling as Ranked (the player's medal
+ *    band, the seat caps, the tier limits, generated seats last). An Unranked table is a FREE FOR ALL (owner 2026-12-03:
+ *    "for unranked, i think we want it to basically be a free for all. no matter what the game mode/rules/rifts/location
+ *    of unranked is, it'll just pull snapshots from both unranked and ranked snapshots."): it seats Ranked runs and runs
+ *    of ANY Unranked trial alike, in the seeded shuffle's order. A Ranked (or Practice) table never seats an Unranked run
+ *    at all (owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked"). On the server each trial
+ *    still RECORDS into its own pool LANE (`trialPoolId`, `pool_runs.pool_id`, supabase/migrations/2026-12-13-unranked-own-pool.sql)
+ *    with its own rolling window; a draw that names no lane is the Ranked lane (`RANKED_POOL_ID`), and an Unranked game
+ *    draws every lane (`ALL_POOLS`, 2026-12-16-unranked-free-for-all.sql).
  *  - The queue rides every record of the game (`queue`: 'ranked' | 'unranked'), so the weekly Aether Cup can tell
  *    the two apart (R-UNRANKED-04).
  */
@@ -91,35 +92,30 @@ export function lobbyQueueOf(run: { mode?: string; queue?: LobbyQueue }): LobbyQ
  *  `pool_runs.pool_id` = 'main' (2026-12-13-unranked-own-pool.sql); a draw that names no lane draws this one. */
 export const RANKED_POOL_ID = 'main';
 
-/** The server pool lane of a trial's runs (`pool_lane_of` in 2026-12-13-unranked-own-pool.sql). */
+/** The server pool lane of a trial's runs (`pool_lane_of` in 2026-12-13-unranked-own-pool.sql). Runs still RECORD here. */
 export const trialPoolId = (trialId: string): string => `unranked:${trialId}`;
 
+/** EVERY server pool lane at once: the Ranked lane and every Unranked lane (`p_pool = '*'`,
+ *  2026-12-16-unranked-free-for-all.sql, R-UNRANKED-06). What an Unranked game draws its opponents from, whatever its
+ *  trial, rules, rift or Location. Never sent by Ranked (an absent `p_pool` stays the Ranked lane only). */
+export const ALL_POOLS = '*';
+
 /**
- * Which recorded runs a table may seat, and in which order (R-UNRANKED-02, R-UNRANKED-05). Lower is tried first; null
- * = never seated at this table.
+ * Which recorded runs a table may seat (R-UNRANKED-05, R-UNRANKED-06). 0 = seatable; null = never seated at this table.
  *  - A Ranked table (no trial; also Practice and every other lobby): a Ranked run (or one from before queues) is 0, an
  *    Unranked run is NEVER seated (owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked").
- *  - A trial table: a run of the SAME trial is 0, a Ranked run is 1 (the fallback when the trial's own pool is thin),
- *    a run of another trial (or an Unranked run that names no trial) is never seated: each trial is its own pool
- *    ("trials/unranked should prob get their own pool"), and another trial's bent rules made a board this table's
- *    rules never could.
+ *  - An Unranked table (a trial): EVERY run is 0, Ranked or Unranked, of this trial or any other (owner 2026-12-03: "for
+ *    unranked, i think we want it to basically be a free for all ... it'll just pull snapshots from both unranked and
+ *    ranked snapshots."). No lane is preferred: the seeded shuffle alone orders them.
  */
 export function seatQueuePriority(run: { queue?: LobbyQueue; trialId?: string }, trialId?: string | null): number | null {
-  const unranked = run.queue === 'unranked';
-  if (!trialId) return unranked ? null : 0;
-  if (!unranked) return 1;
-  return run.trialId === trialId ? 0 : null;
+  if (trialId) return 0;
+  return run.queue === 'unranked' ? null : 0;
 }
 
-/** Order a seeded run list for a table (`seatQueuePriority`): the runs it may not seat are dropped, the rest are
- *  grouped by priority with the shuffle order kept inside each group. A list with no Unranked run comes back as it
- *  was (same order), so a Ranked table over a Ranked-only pool is the selection of before, seat for seat. */
+/** The seeded run list a table may seat (`seatQueuePriority`), in the shuffle's order: a Ranked table drops every
+ *  Unranked run; an Unranked table keeps every run. A list with no Unranked run comes back as it was (same order), so a
+ *  Ranked table over a Ranked-only pool is the selection of before, seat for seat. */
 export function seatableByQueue<T extends { queue?: LobbyQueue; trialId?: string }>(list: readonly T[], trialId?: string | null): T[] {
-  const kept = list.filter((x) => seatQueuePriority(x, trialId) !== null);
-  return trialId ? preferBy(kept, (x) => seatQueuePriority(x, trialId)!) : kept;
-}
-
-/** Stable partition by priority: the order inside each group is kept, so a seeded shuffle stays a seeded shuffle. */
-export function preferBy<T>(list: readonly T[], priority: (x: T) => number): T[] {
-  return list.map((x, i) => ({ x, i, p: priority(x) })).sort((a, b) => a.p - b.p || a.i - b.i).map((e) => e.x);
+  return list.filter((x) => seatQueuePriority(x, trialId) !== null);
 }

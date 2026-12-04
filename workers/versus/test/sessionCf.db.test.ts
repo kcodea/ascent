@@ -22,7 +22,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { md5Hex, pickRuns, type MirrorRun, type PickArgs } from '../src/core/poolPick';
+import { ALL_LANES, md5Hex, pickRuns, type MirrorRun, type PickArgs } from '../src/core/poolPick';
 import { PoolMirrorCore, type PoolSource } from '../src/core/poolMirrorCore';
 
 const root = join(__dirname, '../../..');
@@ -45,6 +45,8 @@ const BOARD_SCORES = mig('2026-11-26-pool-board-scores.sql');
 const ROUND_BANDS = mig('2026-12-11-round-score-bands.sql');
 // ...then the lanes (R-UNRANKED-05): an absent `p_pool` draws the Ranked lane only, a trial lane is always shuffled whole.
 const LANES = mig('2026-12-13-unranked-own-pool.sql');
+// ...then the free for all (R-UNRANKED-06): `p_pool = '*'` draws every lane; a single trial lane is still shuffled whole.
+const FFA = mig('2026-12-16-unranked-free-for-all.sql');
 const SESSION = mig('2026-11-20-game-session-cf.sql');
 const SAVED = mig('2026-09-30-saved-runs.sql');
 const KEY = 'test-hub-writer-secret';
@@ -130,6 +132,8 @@ beforeAll(async () => {
   await db.exec(BOARD_SCORES);
   await db.exec(ROUND_BANDS);
   await db.exec(LANES);
+  await db.exec(FFA);
+  await db.exec(FFA); // idempotent
   // 7 to 15 rounds each: a run that ends before round 7 is not eligible (the 7-round floor).
   for (let i = 0; i < 40; i++) await upload(`P${i}`, HEROES[i % HEROES.length]!, 1000 + i, 7 + (i % 9), i % 6 === 0 ? { empty: [1] } : {});
   expect((await db.query<{ n: number }>('select public.pool_refresh_dirty() as n')).rows[0]!.n).toBe(40);
@@ -420,5 +424,39 @@ describe('ONE LANE PER DRAW: the hub draws exactly what the database draws (R-UN
     // The whole trial lane (no band): every one of its runs, never a Ranked one.
     const tA = (await sqlKeys([300, 'set2', '0.1.0+', null, 'all', null, null, 'unranked:tA', null, null, null, null, null])).map((r) => Number(r.run_id));
     expect(tA.length).toBe(6);
+  });
+
+  it('EVERY LANE (R-UNRANKED-06): \'*\' draws Ranked and every trial\'s runs, the same runs in the same order as SQL, both branches', async () => {
+    expect(ALL_LANES).toBe('*');
+    const lanes = new Map((await db.query<{ id: string; pool_id: string }>("select id::text, pool_id from public.pool_runs where eligible and live and set_id = 'set2' and patch_prefix = '0.1.0+'")).rows
+      .map((r) => [Number(r.id), r.pool_id]));
+    const runs = await source().index();
+    const seen = new Set<string>();
+    for (const seed of ['f1', 'f2', 'f3', 'f4']) {
+      for (const limit of [300, 150, 6, 2]) {
+        for (const tail of [[null, null, null, null, null, null] as const, [0, 100, 0.6, 75, 90, 55] as const]) {
+          const a: Args = [limit, 'set2', '0.1.0+', null, seed, tail[0], tail[1], '*', tail[2], tail[3], tail[4], tail[5], tail[5]];
+          const sql = (await sqlKeys(a)).map((r) => Number(r.run_id));
+          expect(pickRuns(runs, asPick(a), () => { throw new Error('seeded'); }), `${seed} * ${limit}`).toEqual(sql);
+          for (const id of sql) seen.add(lanes.get(id)!);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['main', 'unranked:tA', 'unranked:tB']);
+    // No band, a limit above the pool: every live run of the set, of every lane (the whole-shuffle branch).
+    const all = (await sqlKeys([300, 'set2', '0.1.0+', null, 'all', null, null, '*', null, null, null, null, null])).map((r) => Number(r.run_id));
+    expect(lanes.size).toBeLessThanOrEqual(300);
+    expect(all.sort((x, y) => x - y)).toEqual([...lanes.keys()].sort((x, y) => x - y));
+    expect(all.filter((id) => lanes.get(id) !== 'main').length).toBe(9);
+    // A small draw (span > 4 * limit): the rejection branch, full and never starved.
+    const small = pickRuns(runs, { p_limit: 4, p_set: 'set2', p_patch_prefix: '0.1.0+', p_seed: 'tiny', p_pool: '*' }, () => { throw new Error('seeded'); });
+    expect(small).toHaveLength(4);
+    // An absent pool (every Ranked caller, old and new): still never an Unranked run, in the mirror as in SQL.
+    for (const seed of ['g1', 'g2', 'g3']) {
+      const a: Args = [6, 'set2', '0.1.0+', null, seed, null, null, null, null, null, null, null, null];
+      const sql = (await sqlKeys(a)).map((r) => Number(r.run_id));
+      expect(pickRuns(runs, asPick(a), () => { throw new Error('seeded'); })).toEqual(sql);
+      for (const id of sql) expect(lanes.get(id), seed).toBe('main');
+    }
   });
 });

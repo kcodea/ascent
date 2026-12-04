@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, STRENGTH_REF_VERSION } from './boardStrength';
 import { STRENGTH_BANDS } from './strengthBands';
 import { RANK_MEDALS } from '../rank';
-import { RANKED_POOL_ID, trialPoolId } from './unranked';
+import { ALL_POOLS, RANKED_POOL_ID, trialPoolId } from './unranked';
 
 /**
  * RANKED SEATS ONLY RANKED RUNS; EVERY TRIAL HAS ITS OWN POOL, IN THE DATABASE (owner 2026-12-02: "ranked should never
@@ -18,6 +18,11 @@ import { RANKED_POOL_ID, trialPoolId } from './unranked';
  *    exactly its own runs;
  *  - the window is per (set, lane): a busy trial never pushes a Ranked run out, and the other way round;
  *  - Ranked strength is ranked among Ranked runs only: trial runs do not move a single Ranked number.
+ *
+ * UNRANKED IS A FREE FOR ALL (owner 2026-12-03: "for unranked, i think we want it to basically be a free for all. no
+ * matter what the game mode/rules/rifts/location of unranked is, it'll just pull snapshots from both unranked and ranked
+ * snapshots."; R-UNRANKED-06, supabase/migrations/2026-12-16-unranked-free-for-all.sql): `p_pool = '*'` draws every
+ * lane, through either sampler branch, while an absent pool stays the Ranked lane only.
  */
 const root = join(__dirname, '../../../..');
 const read = (f: string): string => readFileSync(join(root, 'supabase/migrations', f), 'utf8');
@@ -30,6 +35,7 @@ const CHAIN = [
 const LATER = ['2026-11-22-pool-rolling-window.sql', '2026-11-23-strength-v2.sql', '2026-11-24-strength-peak-cap.sql',
   '2026-11-25-strength-peak-from-round-4.sql', '2026-11-26-pool-board-scores.sql', '2026-12-11-round-score-bands.sql'];
 const LANES_FILE = '2026-12-13-unranked-own-pool.sql';
+const FFA_FILE = '2026-12-16-unranked-free-for-all.sql';
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -118,6 +124,8 @@ beforeAll(async () => {
   for (const s of range(102, 109)) await upload(s, { queue: 'unranked', trialId: TRIAL, boost: 0.5 });
   for (const s of range(201, 203)) await upload(s, { queue: 'unranked', trialId: 'other-trial', boost: 0.5 });
   await upload(301, { queue: 'unranked' });
+  await db.exec(read(FFA_FILE));
+  await db.exec(read(FFA_FILE)); // idempotent
 }, 300_000);
 afterAll(async () => { await db?.close(); });
 
@@ -167,8 +175,8 @@ describe('the draw is one lane', () => {
     expect(await pick('q')).toEqual(a);
   });
 
-  it('the two picking blocks stay identical (the sample and the delta draw)', () => {
-    const file = read(LANES_FILE);
+  it.each([LANES_FILE, FFA_FILE])('the two picking blocks stay identical (the sample and the delta draw): %s', (f) => {
+    const file = read(f);
     const body = (fn: string): string => {
       const start = file.indexOf(`create or replace function public.${fn}(`);
       const begin = file.indexOf('\nbegin\n', start);
@@ -177,6 +185,46 @@ describe('the draw is one lane', () => {
     };
     expect(body('pool_runs__pick')).toBe(body('pool_runs_sample'));
     expect(body('pool_runs__pick')).toContain("r.pool_id = coalesce(p_pool, 'main')");
+  });
+});
+
+const EVERY_LANE = [...RANKED, ...THIS_TRIAL, ...range(201, 203), 301].sort((a, b) => a - b);
+
+describe('an Unranked draw is every lane (R-UNRANKED-06)', () => {
+  it('p_pool = \'*\' returns Ranked runs, this trial\'s, another trial\'s and a trial-less Unranked run (the whole-shuffle branch)', async () => {
+    expect(ALL_POOLS).toBe('*');
+    expect(await drawn('pool_runs_sample_keys', `, p_pool => '${ALL_POOLS}'`)).toEqual(EVERY_LANE);
+    expect(await drawn('pool_runs_sample', `, p_pool => '${ALL_POOLS}'`)).toEqual(EVERY_LANE);
+  });
+
+  it('a small all-lanes draw takes the rejection branch and does not starve: full, seeded, from every lane over seeds', async () => {
+    // 33 live runs over the id span, limit 4: span > 4 * limit, so the rejection sampler runs (as for Ranked).
+    const pick = async (seed: string): Promise<number[]> => (await rows<{ run_key: string }>(
+      `select run_key from public.pool_runs_sample_keys(p_limit => 4, p_set => 'set2', p_seed => '${seed}', p_pool => '${ALL_POOLS}')`))
+      .map((r) => Number(r.run_key.split('|')[2]));
+    const seen = new Set<number>();
+    for (const seed of Array.from({ length: 40 }, (_, i) => `ffa${i}`)) {
+      const got = await pick(seed);
+      expect(got, seed).toHaveLength(4);
+      for (const s of got) { expect(EVERY_LANE, seed).toContain(s); seen.add(s); }
+      expect(await pick(seed), `${seed} again`).toEqual(got);
+    }
+    expect([...seen].some((s) => RANKED.includes(s)), 'a Ranked run').toBe(true);
+    expect([...seen].some((s) => THIS_TRIAL.includes(s)), 'this trial').toBe(true);
+    expect([...seen].some((s) => s >= 201), 'another trial or no trial').toBe(true);
+  });
+
+  it('a Ranked draw never returns an Unranked run: no pool and \'main\' are the Ranked lane only, at any limit or seed', async () => {
+    expect(await drawn('pool_runs_sample_keys')).toEqual(RANKED);
+    expect(await drawn('pool_runs_sample')).toEqual(RANKED);
+    expect(await drawn('pool_runs_sample_keys', ", p_pool => 'main'")).toEqual(RANKED);
+    for (const seed of ['r1', 'r2', 'r3', 'r4', 'r5']) {
+      for (const s of await rows<{ run_key: string }>(`select run_key from public.pool_runs_sample_keys(p_limit => 4, p_set => 'set2', p_seed => '${seed}')`)) {
+        expect(RANKED, seed).toContain(Number(s.run_key.split('|')[2]));
+      }
+    }
+    // A named trial lane is still exactly that lane.
+    expect(await drawn('pool_runs_sample_keys', `, p_pool => '${trialPoolId(TRIAL)}'`)).toEqual(THIS_TRIAL);
   });
 });
 

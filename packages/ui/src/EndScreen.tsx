@@ -90,7 +90,7 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
       <div className="endboard">
         {run.board.length === 0
           ? <span className="endempty">— empty —</span>
-          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)}
+          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)}
       </div>
     </>
   );
@@ -172,7 +172,7 @@ function TutorialGraduationScreen({ run, onDone }: { run: RunState; onDone: () =
         <div className="endboard">
           {run.board.length === 0
             ? <span className="endempty">— empty —</span>
-            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)}
+            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)}
         </div>
         <ProgressionPostgame localKey={String(run.seed)} active />
         <button className="endplay pressable" onClick={onDone}>Enter Ascent</button>
@@ -353,7 +353,7 @@ function CourseEndScreen({ won, run }: { won: boolean; run: RunState }) {
           ) : run.board.length === 0 ? (
             <span className="endempty">— empty —</span>
           ) : (
-            run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop onBoard />)
+            run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)
           )}
         </div>
 

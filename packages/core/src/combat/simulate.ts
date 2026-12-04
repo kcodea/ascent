@@ -1510,6 +1510,11 @@ export function simulate(
       if (q.reward.kind === 'evolve') queueAscension(m, q.reward.into);
     }
   }
+  // QUEST (minion keyword), "get N Rubies" (R-MINIONQUEST-RUBIES-01, owner 2026-12-03: "That is our standard is real
+  // time updating"): a Ruby won mid-fight counts on its own signal, the `onGetRuby` every combat Ruby path raises right
+  // after its `toHand` (Rikk's Rally, Gemline's Avenge, a re-fired "get N Rubies" Shout, a random Ruby, a Gem Sage's
+  // duplicate). The tally moves on that Ruby's beat; the settle's real mint holds the count so it is never made twice.
+  bus.on('onGetRuby', (payload) => { tickMinionQuests((payload as { side: Side }).side, 'rubies', 1); });
 
   // Deathrattle triggers (Echo objective + Grim tally) — increment + record for the live-tick timeline.
   const bumpDeathrattles = (n: number, side: Side): void => {

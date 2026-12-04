@@ -22,6 +22,7 @@ import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
 import { applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
+import { currentCollector } from './activeCollector';
 
 /** The Quest this board / hand card's def carries, if any. */
 export function minionQuestOf(card: Pick<BoardCard, 'cardId'>): MinionQuestDef | undefined {
@@ -80,6 +81,34 @@ export function syncMinionQuests(state: RunState): void {
 }
 
 /**
+ * THE TALLY TICKS ON ITS BEAT (owner 2026-12-03: "I'm pretty sure some of our cascades evolve minions also aren't
+ * tracking data in real time and we definitely need them to. That is our standard is real time updating.",
+ * R-MINIONQUEST-TALLY-02). Every count also logs a `counterChanged` consequence named `minionQuest:<uid>` into the
+ * resolution's presentation batch, attributed to whatever trigger counted it. The End of Turn presentation renders the
+ * board as it was BEFORE End of Turn and layers each delivered consequence on at its beat, so without this a Quest
+ * tally sat on its old number through every End of Turn beat and jumped at the commit. A no-op when no collector is
+ * active (bots, sims, a plain `reduce`). The prefix is the one name the screen reads (`questTallyDeltasOf`).
+ */
+export const MINION_QUEST_COUNTER = 'minionQuest:';
+function logMinionQuestTick(card: BoardCard, n: number): void {
+  const collector = currentCollector();
+  if (!collector.enabled) return;
+  collector.emit({ type: 'counterChanged', counter: `${MINION_QUEST_COUNTER}${card.uid}`, amount: n, valueAfter: card.minionQuestProgress ?? 0 });
+}
+
+/**
+ * Goal kinds whose count the FIGHT already made (R-MINIONQUEST-RUBIES-01). A Ruby won in combat counts on its
+ * `onGetRuby` signal mid-fight (simulate.ts), and the counter comes home through `carryBackMinionQuests`; the
+ * settle's real mint of that same Ruby must not count it a second time. Held only around those settle mints.
+ */
+const heldKinds = new Set<MinionQuestGoal['kind']>();
+export function withMinionQuestKindHeld<T>(kind: MinionQuestGoal['kind'], fn: () => T): T {
+  const was = heldKinds.has(kind);
+  heldKinds.add(kind);
+  try { return fn(); } finally { if (!was) heldKinds.delete(kind); }
+}
+
+/**
  * Count `n` of `kind` for every armed Quest minion on the board. `isType` answers "is the counted minion (the one
  * played / sold) this type?" for a goal that names one; `exceptUid` is the body the event is about (a minion never
  * counts its own play). Counting only: nothing is paid here (see `settleMinionQuests`). O(board).
@@ -91,7 +120,7 @@ export function tickMinionQuests(
   isType?: (tribe: Tribe) => boolean,
   exceptUid?: string,
 ): void {
-  if (n <= 0) return;
+  if (n <= 0 || heldKinds.has(kind)) return;
   for (const card of state.board) {
     if (card.uid === exceptUid || !minionQuestArmed(card)) continue;
     const q = minionQuestOf(card)!;
@@ -99,6 +128,7 @@ export function tickMinionQuests(
     const want = minionQuestTribe(q.goal, card.minionQuestTribe);
     if (want === false || (want !== undefined && isType && !isType(want))) continue;
     card.minionQuestProgress = (card.minionQuestProgress ?? 0) + n;
+    logMinionQuestTick(card, n);
   }
 }
 
@@ -106,6 +136,7 @@ export function tickMinionQuests(
 export function tickMinionQuestBuffed(card: BoardCard): void {
   if (!minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'buffed') return;
   card.minionQuestProgress = (card.minionQuestProgress ?? 0) + 1;
+  logMinionQuestTick(card, 1);
 }
 
 /**

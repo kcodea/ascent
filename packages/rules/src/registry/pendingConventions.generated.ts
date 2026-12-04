@@ -1953,12 +1953,12 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-power-turn-number",
-    "title": "'turn-number' powers · 2 heroes",
-    "statement": "These 2 powers all opens/fires on one specific turn. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'turn-number' powers · 3 heroes",
+    "statement": "These 3 powers all opens/fires on one specific turn. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "heroes",
-    "currentBehaviour": "heroPowerFamilies.ts classifies these 2 powers as 'turn-number'; the heroPowerLane + stager suites verify each against that reading.",
-    "cardText": "Exemplar — Guardian, Runeguard: \"On turn 8, visit the Epic Runeforge.\" · Members: Guardian — Runeguard [epicRuneforge] · Runesmith — Forgemaster [runeforge]",
-    "example": "Guardian's Runeguard opens/fires on one specific turn."
+    "currentBehaviour": "heroPowerFamilies.ts classifies these 3 powers as 'turn-number'; the heroPowerLane + stager suites verify each against that reading.",
+    "cardText": "Exemplar — Rossler, The Light: \"Start of turn 4: Choose One of two: Handsome, Intelligent or Charming. You keep it for the rest of the game.\" · Members: Rossler — The Light [rosslerCharm] · Guardian — Runeguard [epicRuneforge] · Runesmith — Forgemaster [runeforge]",
+    "example": "Rossler's The Light opens/fires on one specific turn."
   },
   {
     "status": "needs-ruling",

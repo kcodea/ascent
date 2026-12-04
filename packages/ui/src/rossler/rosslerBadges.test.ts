@@ -77,7 +77,7 @@ describe("Rossler's Handsome badges, live", () => {
     expect(badgesAt(b.events, b.board, 0)).toEqual({ pill: '2 left', avenge: 3, spent: false });
   });
 
-  it('before the pick there is no pill (the turn-4 countdown is the power's turn pips); another face shows no Avenge badge', () => {
+  it('before the pick there is no pill (the turn-4 countdown is the power turn pips); another face shows no Avenge badge', () => {
     expect(rosslerBadges({ face: undefined, picked: false, wave: 2 })).toEqual({ pill: null, avenge: null, spent: false });
     const run = { ...createRun(7, 'rossler'), wave: 2 } as RunState;
     expect(heroPowerTurnCountdown(run, 'rosslerCharm')).toEqual({ period: 4, turnsLeft: 2 });

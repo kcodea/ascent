@@ -2631,6 +2631,27 @@ export interface QuestCombatMods {
    *  the grant keeps stepping up mid-combat as the count rises past each multiple of 8 — the same total the
    *  shop panel prints. Per side: a served rival running Gorun brings its own offset through its snapshot. */
   bladeMastery?: { attacks: number };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-02): the HANDSOME face of "The Light": "Avenge (3):
+   *  Fully heal all damaged Allies in combat. (2 times per combat)". A per-combat Avenge on the side's own friendly
+   *  deaths (R-AVENGE-PER-COMBAT-01): every `every`th death restores each living, damaged friendly minion to its max
+   *  Health (a `heal` event per body), at most `perCombat` fires a fight. Each fire pulses a `questTrigger` of `flag`
+   *  (the replay's live "fires left"). Rune of Fury repeats a fire, and a repeat spends the budget too. */
+  rosslerHandsome?: { every: number; perCombat: number; flag: string; label: string };
+  /** ROSSLER, the CHARMING face (R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count` distinct
+   *  random living friendly bodies WITHOUT Ward gain it, for that combat (fewer open bodies: fewer Wards). */
+  rosslerCharming?: { count: number; label: string };
+  /** ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its
+   *  Attack for this combat. (twice per combat)". Each enemy death (a Rise death included) gives the Attack it died
+   *  with to one random living friendly minion, a combat buff, at most `perCombat` times a fight. */
+  ancientRosslerFoeDeath?: { perCombat: number; label: string };
+  /** ROSSLER × ANCIENT OF WAR: "Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)".
+   *  The left-most living minion gains `charges` swings of Bounty Bot's immunity (`attackImmuneLeft`). */
+  ancientRosslerImmune?: { charges: number; label: string };
+  /** ROSSLER × ANCIENT OF BONDS: "Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly
+   *  minions." The lowest-Health living minion (ties: left-most) is destroyed (a real combat death), and `recipients`
+   *  random other living friendly minions each gain the Attack and Health it had, a combat buff. Needs a minion left to
+   *  receive: a lone minion is never destroyed. */
+  ancientRosslerBonds?: { recipients: number; label: string };
   /** Cindara's Hoard: Avenge (4) summons a Whelp that attacks immediately, then improves EVERY living Whelp on
    *  that side by +2/+2 — retroactively, so two Whelps are never different sizes (owner ruling 2026-08-23).
    *  The value here is the banked improvement above the token's 1/1 base at the START of the fight; growth
@@ -3794,6 +3815,11 @@ export type CombatEvent = (
   | { type: 'shield'; target: string }
   | { type: 'wardDowngrade'; target: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
   | { type: 'shieldUp'; target: string }
+  /** A HEAL (Rossler's Handsome, owner 2026-12-03): ONE event per fire, so the fire is one beat. Each entry of `heals`
+   *  is a body on `side` restored to `health` (its max Health in combat), having regained `amount`. `label` names the
+   *  power. The replay sets each body's Health to `health` (absolute, like a `dmg`'s `remainingHp`) and leaves its max
+   *  untouched. Never emitted with an empty `heals`. */
+  | { type: 'heal'; side: Side; label: string; heals: { target: string; health: number; amount: number }[] }
   | { type: 'poison'; target: string }
   | { type: 'reborn'; target: string; hp: number; attack: number; keywords: Keyword[]; after?: string; rebirth?: true; tint?: RiseTint } // returns at base stats; `after` = the uid the Rise re-slots to the RIGHT of (a Rise whose Deathrattle summoned tokens into its old slot). `rebirth` = a REBIRTH return (full body, not the printed one) — the UI reuses the Rise beat/FX for it (placeholder until the owner authors one)
   | { type: 'death'; target: string; side: Side; rise?: true } // `side` lets the UI count enemy kills (Cassen) without uid-matching; `rise` marks a Rise's FIRST death — shown (the body vacates its slot) but NOT counted as a kill, since it returns

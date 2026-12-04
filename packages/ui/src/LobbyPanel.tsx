@@ -1293,7 +1293,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
       <>
         {/* THE HERO, ITS POWER AND ITS ANCIENT in the hero showcase's language (R-RAIL-SCOUT-SHOWCASE-01), then the
             owner's list (shop tier, Gilded, top tribe, runes, last fights) unchanged beneath it. */}
-        <RailScoutShowcase name={seat.label} heroId={seat.heroId} portrait={faceOf({ foeId: seat.id, foeHeroId: seat.heroId })} hp={hp} ancient={intel?.ancient}>
+        <RailScoutShowcase name={seat.label} heroId={seat.heroId} portrait={faceOf({ foeId: seat.id, foeHeroId: seat.heroId })} hp={hp} ancient={intel?.ancient} rosslerFace={intel?.rosslerFace}>
         <div className="lrv-sc-chips">
           <span className="lrv-sc-chip"><i>Shop tier</i><b><Icon name="up" />{intel ? intel.tier : '—'}</b></span>
           <span className="lrv-sc-chip"><i>Gilded made</i><b><Icon name="star" />{intel ? intel.triples : '—'}</b></span>

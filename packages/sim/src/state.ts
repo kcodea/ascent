@@ -890,6 +890,9 @@ export interface HeroGrantRuneFootprint {
   fields: Record<string, HeroGrantDelta>;
 }
 
+/** ROSSLER's three faces (owner 2026-12-03): the turn-4 Choose One of his hero power. */
+export type RosslerFace = 'handsome' | 'intelligent' | 'charming';
+
 export interface RunState {
   seed: number;
   /** MEDAL RANK (2026-09-20): the run's stable RANKED identity — a client-minted UUID stamped on a rated
@@ -1248,6 +1251,9 @@ export interface RunState {
    *  `lastSpellCastId`, which is run-lifetime (Steward of Spells): Recaller's printed rule says "this turn",
    *  and reading the run-lifetime field made it copy LAST turn's spell on a turn where none was cast. */
   lastSpellThisTurnId?: string;
+  /** The last SHOP spell (R-SHOPSPELL-01: never a Ruby, a Gift or a Clue) cast THIS TURN, reset each wave. Rossler's
+   *  Intelligent face copies it at End of Turn (owner 2026-12-03). */
+  lastShopSpellThisTurnId?: string;
   /** Player-side Deathrattles triggered across the whole run — Grim's buff scales with this. */
   deathrattlesTriggered: number;
   /** Triples (goldens) formed across the whole run — captured in board snapshots as opponent intel. */
@@ -1536,7 +1542,11 @@ export interface RunState {
   /** A hero-power Discover is OPEN: hero ids whose powers are offered, and which pick this is. Modal — the
    *  reducer blocks every action but `pickPower` while set (same contract as `questOffer`). `void1` chains
    *  into a `void2` offer on pick; `mimic` re-opens every turn. */
-  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' };
+  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' | 'rossler' };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): the face of "The Light" picked at the Start of
+   *  turn 4, kept for the rest of the run. Absent until the pick. His turn-4 Choose One rides `powerOffer` (slot
+   *  `rossler`), whose `heroIds` are then FACE ids (`rossler-handsome` …, see `rossler.ts`), not hero ids. */
+  rosslerFace?: RosslerFace;
   /** Hero ids whose ADOPTION reward has already been paid this run (`seedAdoptedPower`). Mimic re-picks every
    *  turn, and without this ledger re-adopting Brackus farmed a Tier-7 Discover per turn — the start-of-game
    *  reward is a once-per-run gift, not a faucet. */
@@ -1550,7 +1560,7 @@ export interface RunState {
   powerLatches?: Record<string, PowerLatch>;
   /** A power Discover WAITING behind another start-of-turn modal (quest offer / forge) — opened by
    *  `openNextStartOfTurnModal` when the queue drains, mirroring `pendingBasicForge`. */
-  pendingPowerOffer?: { slot: 'mimic' | 'void1' };  // 'shifter' is cast-driven, never queued at turn start
+  pendingPowerOffer?: { slot: 'mimic' | 'void1' | 'rossler' };  // 'shifter' is cast-driven, never queued at turn start
   /** The SECOND wielded power's per-turn charge (Void slot 1) — `heroReady`'s sibling, re-armed beside it on
    *  every wave advance. Slot 0 keeps the original fields so every existing power is untouched. */
   /**

@@ -144,6 +144,8 @@ export interface SeatIntel {
   /** The seat's picked ANCIENT on that board (`BoardSnapshot.ancient`), so the scout card names it under the hero power
    *  (R-ANCIENTS-RELEASE-03). Display only; omitted when none is picked. */
   ancient?: BoardSnapshot['ancient'];
+  /** ROSSLER's picked face on that board (`BoardSnapshot.rosslerFace`): the scout card wears that face's power art. */
+  rosslerFace?: BoardSnapshot['rosslerFace'];
 }
 
 export interface RunLobby {
@@ -922,6 +924,7 @@ export function boardIntel(board: PreparedBoard, round: number): SeatIntel {
     ...(Object.keys(runeLive).length ? { runeLive } : {}),
     ...(runes.length && board.snapshot?.firstSpellThisTurnId ? { firstSpellId: board.snapshot.firstSpellThisTurnId } : {}),
     ...(board.snapshot?.ancient ? { ancient: { ...board.snapshot.ancient } } : {}),
+    ...(board.snapshot?.rosslerFace ? { rosslerFace: board.snapshot.rosslerFace } : {}), // Rossler's face art on the scout card
   };
 }
 

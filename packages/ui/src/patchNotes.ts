@@ -71,6 +71,16 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Balance',
+        text: "New hero: Rossler, with 16 Armor. On turn 4 his power, The Light, offers two of three faces. He keeps the one he picks for the game.",
+        details: [
+          'Handsome: Avenge (3): fully heal your damaged minions. Twice per combat.',
+          'Intelligent: End of Turn: get a copy of the last Shop spell you cast this turn.',
+          'Charming: Start of Combat: give 2 friendly minions Ward.',
+          'The power shows his face art once you pick.',
+        ],
+      },
+      {
+        category: 'Balance',
         text: 'Bellringer Voss, Frontdrake, Money Maker and Stonehorn Archivist now arm first, then fire. They fire only while armed.',
         details: [
           'They are not armed on the turn you play them. They arm at the End of Turn before they fire.',

@@ -57,6 +57,7 @@ export const POWER_FAMILY: Record<HeroPowerKind, ActivationFamily> = {
   displace: 'active',
   passaria: 'active-conditional', // needs a teammate: silent on a run with no Duos state
   magicHat: 'count-threshold', // Magician: the 3rd Shop buy sends the teammate a copy of a random one of the three
+  rosslerCharm: 'turn-number', // Rossler: the turn-4 Choose One of two faces (pickPower), then the face's own trigger
   gratitude: 'active-conditional', // Cindy: needs a teammate; silent on a run with no Duos state
   grantReborn: 'active',
   recurringGoldcrafter: 'retired',

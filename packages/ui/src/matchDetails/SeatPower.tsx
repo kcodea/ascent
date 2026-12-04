@@ -1,8 +1,8 @@
+import { RosslerRuleText } from '../rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { memo, type CSSProperties } from 'react';
 import { PowerTipFoot, powerKindLabel } from '../PowerTipFoot';
 import { ANCIENTS, getHero, type MatchAncient } from '@game/sim';
 import { heroPowerArt } from '../art';
-import { mdBold } from '../Card';
 import { AncientFace } from '../ancients/AncientFace';
 import { AncientSplitStatic } from '../ancients/AncientMeter';
 import { FoeAncientLine, heldPowerHeroId } from '../ancients/FoeAncientLine';
@@ -47,7 +47,7 @@ export const SeatPower = memo(function SeatPower({ heroId, ancient, who }: { her
           <b>{power.name}</b>
           {anc && def && <span className="herotip-anc" style={{ color: ancientTextColor(anc.id) }}>{def.name}</span>}
         </span>
-        <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+        <RosslerRuleText className="herotip-rule" text={power.text} />
         <FoeAncientLine ancient={anc} />
         <PowerTipFoot kind={powerKindLabel(power)} />
       </span>

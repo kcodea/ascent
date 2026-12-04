@@ -1319,6 +1319,10 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // Cindy (Duos only, R-DUOS-CINDY-01): the press is the power's own beat (its activation burst + her line); the payout is
   // the Duos pass stream from the teammate's bought minion. Heuristic classification, flagged for owner review.
   'hero:cindy:gratitude': { policy: 'ownBeat', family: 'heroPower', flagged: true },
+  // Rossler (owner 2026-12-03, R-HERO-ROSSLER-01): the turn-4 Choose One is a modal (a beat of its own by definition); the
+  // Intelligent face's End-of-Turn copy rides this key too (like Aevor's Tempest), its own beat per
+  // End-of-Turn repeat. Handsome and Charming present inside the combat replay. Heuristic classification, flagged.
+  'hero:rossler:rosslerCharm': { policy: 'ownBeat', family: 'heroPayout', flagged: true },
   'hero:hunch:roundedSpellbook': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   // Heroes batch 2026-08-16 (heuristic classification, flagged for owner review).
   'hero:emeraldwarden:vanguard': { policy: 'passive', family: 'passive', flagged: true },

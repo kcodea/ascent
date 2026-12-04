@@ -1,4 +1,4 @@
-import { mdBold } from '../Card';
+import { RosslerRuleText } from '../rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 
 /** A hero's power line on its card and on the ceremony's clone (the name, the cost callout, the text, the unlock turn). */
 export function HeroPowerLine({ power, stacked }: {
@@ -13,7 +13,7 @@ export function HeroPowerLine({ power, stacked }: {
           <b>{power.name}</b>
           <span className="hccost">{power.passive ? 'Passive' : power.cost ? `Cost: ${power.cost}` : 'Free'}</span>
         </span>
-        <span className="hcpw-body" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+        <RosslerRuleText className="hcpw-body" text={power.text} />
         {power.unlockWave && power.unlockWave > 1 && <span className="hclock">Unlocks turn {power.unlockWave}</span>}
       </>
     );
@@ -24,7 +24,7 @@ export function HeroPowerLine({ power, stacked }: {
           never cast, so a cost line would mislead: it says Passive instead. */}
       <b>{power.name}</b>{' '}
       <span className="hccost">{power.passive ? '(Passive)' : `(Cost: ${power.cost ? power.cost : 'Free'})`}</span>
-      {' '}· <span dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+      {' '}· <RosslerRuleText text={power.text} />
       {power.unlockWave && power.unlockWave > 1 && <span className="hclock">Unlocks turn {power.unlockWave}</span>}
     </>
   );

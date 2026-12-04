@@ -16,6 +16,7 @@
 import type { RunState } from './state';
 import type { HeroPowerKind } from './heroes';
 import { ancientSecondHandCountdown, commissionDelayOf } from './ancients';
+import { ROSSLER_PICK_WAVE } from './rossler';
 
 export interface TurnCountdown {
   /** The length of the whole wait, in turns (>= 1). */
@@ -75,6 +76,8 @@ export function heroPowerTurnCountdown(
     case 'secondHand': { const c = ancientSecondHandCountdown(run); return cd(c.every, c.turnsLeft); }
     // Runesmith: the Basic Runeforge opens at the start of turn 5 (once).
     case 'runeforge': return wave < RUNESMITH_FORGE_WAVE && !o.spent ? cd(RUNESMITH_FORGE_WAVE, RUNESMITH_FORGE_WAVE - wave) : null;
+    // Rossler: his Choose One opens at the start of turn 4 (once); after the pick there is no countdown.
+    case 'rosslerCharm': return !run.rosslerFace && wave < ROSSLER_PICK_WAVE ? cd(ROSSLER_PICK_WAVE, ROSSLER_PICK_WAVE - wave) : null;
     // Runeguard: the Epic Runeforge booked for `epicForgeWave` (turn 8).
     case 'epicRuneforge': return run.epicForgeWave != null && wave < run.epicForgeWave ? cd(run.epicForgeWave, run.epicForgeWave - wave) : null;
     // Gambler / Aster: the recharge lock. Its period is the lock that was set (the roll, or Preparation's 2).

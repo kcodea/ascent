@@ -1,3 +1,5 @@
+import { playRosslerHealFx } from './rosslerHeal/rosslerHealFx'; // Rossler's Handsome restoration
+import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { playCastFanOutBuffFx, playGenericCastSound, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
@@ -69,7 +71,7 @@ import { SOURCE_CASCADE_MS, sourceCascadeRanks, steppedRevealPlan, type RevealSt
 import { authoredBuffDefFor, bindingDefIds, bindingFor, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
 import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
-import { ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
+import { ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
 import { startExecutesGiven } from './fx/executeGivenLaunch';
@@ -562,6 +564,13 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     if (e.source) {
       const src = find(e.source);
       if (src && damageMeterOf(CARD_INDEX[src.cardId])) src.damageDealt = (src.damageDealt ?? 0) + e.amount;
+    }
+  } else if (e.type === 'heal') {
+    // ROSSLER's Handsome: the body is restored to its max Health (absolute, like a `dmg`'s `remainingHp`). Any overkill
+    // debt is spent (the body is whole again); its max-Health track is untouched.
+    for (const h of e.heals) {
+      const u = find(h.target);
+      if (u) { u.health = h.health; overkill.delete(u.uid); }
     }
   } else if (e.type === 'sc' && e.setHealth !== undefined) {
     // A cast that SETS a body's Health (Weaken -> 1): absolute, like a `dmg`'s `remainingHp`. Without this fold
@@ -1127,12 +1136,12 @@ const ENEMY_DEATHS_FOLD: PrefixFoldSpec<{ n: number }, number> = {
 interface QuestEventAcc {
   mine: Set<string>;
   friendlyDamage: number; clearanceStacks: number; friendlyDeaths: number; freeRefreshes: number; rallyFires: number;
-  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number;
+  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; avengeDeaths: number;
 }
 const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQuestDelta>, readonly MinionSnapshot[] | undefined> = {
   init: (board) => ({
     mine: new Set((board ?? []).map((m) => m.uid)),
-    friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0,
+    friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0, handsomeFires: 0, avengeDeaths: 0,
   }),
   step: (d, e) => {
     if (e.type === 'summon') { if (e.side === 'player') d.mine.add(e.minion.uid); }
@@ -1145,14 +1154,26 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_DRAKKO_SHOUT_FLAG) d.shoutFires += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_EW_AVENGE_FLAG) d.ewAvengeFired += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_GORUN_GIFT_FLAG) d.attackGifts += 1;
-    else if (e.type === 'death' && e.side === 'player' && !e.rise) d.friendlyDeaths += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_HANDSOME_FLAG) d.handsomeFires += 1;
+    else if (e.type === 'death' && e.side === 'player') {
+      // Every friendly death, a Rise / Rebirth death included, is an Avenge tick in the simulator (`emitAvenge` on all
+      // three death paths): Rossler's Handsome disc counts these. `friendlyDeaths` keeps its true-deaths meaning.
+      d.avengeDeaths += 1;
+      if (!e.rise) d.friendlyDeaths += 1;
+    }
   },
   read: (d) => ({
     ...emptyQuestDelta(),
     friendlyDamage: d.friendlyDamage, clearanceStacks: d.clearanceStacks, friendlyDeaths: d.friendlyDeaths, freeRefreshes: d.freeRefreshes,
-    rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts,
+    rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, avengeDeaths: d.avengeDeaths,
   }),
 };
+
+/** The log half of the live tally at event `upto` of a fight, read fresh (tests, and anything that wants the value at
+ *  one beat without the hook): the SAME fold the replay continues beat by beat. */
+export function questEventDeltaAt(events: readonly CombatEvent[], upto: number, board?: readonly MinionSnapshot[]): ReturnType<typeof emptyQuestDelta> {
+  return makePrefixFold(QUEST_EVENT_FOLD)(events, upto, board);
+}
 
 /** A zeroed live quest tally: same shape as `playerQuestTally` (total + by-tribe per kind) plus the log-half readouts. */
 function emptyQuestDelta() {
@@ -1171,6 +1192,8 @@ function emptyQuestDelta() {
     shoutFires: 0,
     ewAvengeFired: 0,
     attackGifts: 0,
+    handsomeFires: 0,
+    avengeDeaths: 0,
   };
 }
 
@@ -3679,6 +3702,24 @@ export function useCombatReplay(
       // (owner-tuned `flash` morph). The new card's pop-in rides the CSS `ascendpop` anim (see the anims map).
       // QUEST (minion keyword): a Quest completes on this beat. The exclamation point pops in over the minion (either
       // side), holds, and bursts into sparks and dust (`questFx.ts`), timed by the fight's live speed.
+      // ROSSLER's Handsome (owner 2026-12-03): the restoration, from his power button (the side's own corner) to every body
+      // the fire healed, left to right; each Health number waits for its own landing (`rosslerHeal/rosslerHealFx.ts`).
+      onHeal: (heals, side) => {
+        const powerEl = document.querySelector<HTMLElement>(side === 'enemy' ? '.heropowerbtn.opp-power' : '.statusbar .heropanel:not(.heropanel2):not(.equipslot) .heropowerbtn')
+          ?? document.querySelector<HTMLElement>(side === 'enemy' ? '.opp-power' : '.statusbar .heropowerbtn');
+        const targets = heals.map((h) => {
+          const el = findEl(h.target);
+          if (!el) return null;
+          const b = layoutRectOf(el);
+          return b.w < 1 || b.h < 1 ? null : { uid: h.target, cx: b.cx, cy: b.cy, w: b.w, h: b.h, amount: h.amount, el: evolveCardElement(el) };
+        }).filter((t): t is NonNullable<typeof t> => !!t).sort((a, b) => a.cx - b.cx);
+        if (!targets.length) return;
+        const pr = powerEl?.getBoundingClientRect();
+        const from = pr && pr.width > 0 ? { x: pr.left + pr.width / 2, y: pr.top + pr.height / 2 } : { x: targets[0]!.cx, y: targets[0]!.cy + targets[0]!.h * 1.6 };
+        playRosslerHealFx({ from, targets, speed: () => combatSpeedRef.current });
+        sfx.heroPower('rossler');
+        consequenceLedgerRef.current.note(performance.now(), rosslerHealLengthMs(targets.length) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
       onQuestComplete: (uid) => {
         const el = findEl(uid);
         if (!el) return;

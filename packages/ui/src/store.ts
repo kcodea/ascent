@@ -111,6 +111,10 @@ export interface CombatQuestDelta {
   ewAvengeFired?: number;
   /** Gorun × Ancient of Death: Attack gifts made so far this fight (`questTrigger` flags), live. */
   attackGifts?: number;
+  /** Rossler's Handsome: heals fired so far this fight (`questTrigger` flags), live. */
+  handsomeFires?: number;
+  /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
+  avengeDeaths?: number;
 }
 import { sfx } from './sfx';
 import { ancientMeterOverride } from './ancients/ancientsConfig';

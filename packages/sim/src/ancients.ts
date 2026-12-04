@@ -653,10 +653,11 @@ import { allInPayoutOf, isTribe } from './recruit'; // the 2026-11-10 batch A
 import { KESHI_CROWN_THRESHOLD } from './config';
 import { bannerRecipientsOf, fireShopUnitedFront, shopSpellsBoughtThisTurn, unitedFrontMult } from './recruit'; // the 2026-11-10 batch B
 import { runSpells } from './spellPool';
+import { cardBuff, foldOfferBuffs, offerBuyStats, restoreHeldOffer } from './recruit'; // Rossler × Genesis' exact Shop copy
 import { GIFT_IDS } from '@game/content'; // ancient pass 2: Gambler × Time's Gift Discover
 import { applyShopRefreshed } from './recruit'; // ancient pass 2: Gorr × Time's End-of-Turn refresh
 import { endOfTurnRepeats } from './recruit'; // the End-of-Turn readouts fold Chronos' repeats (R-ANCFIX-08)
-import { rollCiaEnchants, rollShop } from './shop'; // ancient pass 2: Gorr × Time's End-of-Turn refresh
+import { rollCiaEnchants, rollShop, takeFromPool } from './shop'; // ancient pass 2: Gorr × Time's End-of-Turn refresh; Rossler × Genesis' copy
 import { poolOf, randomTierCeiling } from './cardPool';
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { ancientGrantOriginOf } from './ancientBuffFx'; // R-FX-ANCIENT-ORIGIN-01: the combat half of the per-pairing origin
@@ -1268,7 +1269,20 @@ export type AncientEffect =
   /** Mimic: End of Turn, a friendly minion of each type gains +1/+1 per `every` Shop spells cast this game. */
   | { do: 'eotUnitedFrontPerShopSpells'; every: number }
   /** Nadja: each Goldspring fire also gets `count` random Shop spells, from any Tier. */
-  | { do: 'goldspringGrantsSpell'; count: number };
+  | { do: 'goldspringGrantsSpell'; count: number }
+  // ── Rossler (The Light; owner 2026-12-03) ──
+  /** COMBAT: when an ENEMY minion dies, a random friendly minion gains its Attack for this combat, `perCombat` times. */
+  | { do: 'foeDeathGivesAttack'; perCombat: number }
+  /** SHOP: the first minion you buy each turn also gives a random Shop spell of that minion's tier. */
+  | { do: 'firstBuyTierSpell' }
+  /** COMBAT: Start of Combat, the left-most minion gains `charges` swings of Immune while attacking. */
+  | { do: 'socLeftmostImmune'; charges: number }
+  /** SHOP: End of Turn, an exact copy (stats, keywords, Gilded) of the highest-Health minion in the Shop to hand. */
+  | { do: 'eotCopyTopHealthShop' }
+  /** Your End of Turn effects trigger `extra` more times (added to Chronos, through `endOfTurnRepeats`). */
+  | { do: 'eotRepeatsExtra'; extra: number }
+  /** COMBAT: Start of Combat, destroy your lowest-Health minion and give its stats to `recipients` friendly minions. */
+  | { do: 'socDestroyLowestGiveStats'; recipients: number };
 
 export interface AncientPairing {
   /** The Ancient's text for this hero, as shown on the offer and the preview (the owner's words). */
@@ -3183,6 +3197,46 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'gratitudeLinksCopies' }],
     },
   },
+  // ROSSLER (owner pairings 2026-12-03, quoted above each entry; R-ANCROSSLER-01..06). The Light
+  // (passive) = a turn-4 Choose One of two of three faces. `{base}` is the live power text (the countdown or the face).
+  rossler: {
+    death: {
+      // "When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)"
+      offerText: 'When an enemy minion dies, a random friendly minion gains its Attack for this combat. Twice per combat.',
+      powerText: '{base} When an enemy minion dies, a random friendly minion gains its Attack for this combat. Twice per combat (**{rsFoeLeft}** left this combat).',
+      effects: [{ do: 'foeDeathGivesAttack', perCombat: 2 }],
+    },
+    fortune: {
+      // "The first minion you buy each turn also gives a spell from its tier."
+      offerText: 'The first minion you buy each turn also gives you a Shop spell of its Tier.',
+      powerText: '{base} The first minion you buy each turn also gives you a Shop spell of its Tier.{rsFirstNow}',
+      effects: [{ do: 'firstBuyTierSpell' }],
+    },
+    war: {
+      // "Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)"
+      offerText: '**Start of Combat:** your left-most minion gains **Immune while attacking**. Twice per combat.',
+      powerText: '{base} **Start of Combat:** your left-most minion gains **Immune while attacking** for its first **2** attacks.',
+      effects: [{ do: 'socLeftmostImmune', charges: 2 }],
+    },
+    genesis: {
+      // "End of Turn: Get an exact copy of the highest health minion in the shop. This keeps any stats/effects etc."
+      offerText: '**End of Turn:** get an exact copy of the highest Health minion in the Shop.',
+      powerText: '{base} **End of Turn:** get an exact copy of the highest Health minion in the Shop.{rsGenesisNow}',
+      effects: [{ do: 'eotCopyTopHealthShop' }],
+    },
+    time: {
+      // "Your End of Turn effects trigger an additional time." Added to Chronos (judgement call, flagged in the PR).
+      offerText: 'Your End of Turn effects trigger an additional time.',
+      powerText: '{base} Your End of Turn effects trigger an additional time (**{rsEotX}** times this turn).',
+      effects: [{ do: 'eotRepeatsExtra', extra: 1 }],
+    },
+    bonds: {
+      // "Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly minions."
+      offerText: '**Start of Combat:** destroy your lowest Health minion and give its stats to **2** friendly minions.',
+      powerText: '{base} **Start of Combat:** destroy your lowest Health minion and give its stats to **2** friendly minions.',
+      effects: [{ do: 'socDestroyLowestGiveStats', recipients: 2 }],
+    },
+  },
 };
 
 export function ancientPairingFor(heroId: string, id: AncientId): AncientPairing | undefined {
@@ -3779,7 +3833,7 @@ function capLeftText(state: RunState, text: string, combat: AncientPowerLive): s
 /** Every Ancient End-of-Turn entry is a recurring End-of-Turn effect, so Chronos (and Chrono Staff, Parliament) repeat
  *  it. A readout that already folds the repeats into its number (Xerox × Fortune, Ayse / Flint × Time) says nothing more;
  *  every other End-of-Turn pairing says how many times it triggers this turn when that is more than once (R-ANCFIX-08). */
-const EOT_FOLDED = ['{pairGold}', '{ayTimeA}', '{flTimeA}'];
+const EOT_FOLDED = ['{pairGold}', '{ayTimeA}', '{flTimeA}', '{rsEotX}'];
 function eotRepeatsText(state: RunState, template: string, text: string): string {
   if (!template.includes('**End of Turn') || EOT_FOLDED.some((t) => template.includes(t))) return text;
   const n = eotRepeatsOf(state);
@@ -3893,6 +3947,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = pass2PowerText(state, text, combat); // ANCIENT PASS 2
   text = duosPowerText(state, text); // PRIESTESS / MAGICIAN
   text = cindyPowerText(state, text, combat); // CINDY
+  text = rosslerAncientPowerText(state, text, combat); // ROSSLER
   text = eotRepeatsText(state, p.powerText, text);
   return text.replace('{base}', base).replace('{avengeNow}', String(hunch.avengeNow)).replace('{deathA}', String(hunch.deathA)).replace('{deathH}', String(hunch.deathH))
     .replace('{bookGold}', String(a?.bookMaxGold ?? 0)).replace('{genesisLeft}', String(hunch.genesisLeft)).replace('{timeTier}', String(albusTimeTier(state)))
@@ -4304,6 +4359,7 @@ export function ancientCombatMods(state: RunState): Partial<QuestCombatMods> {
   Object.assign(out, pass2CombatMods(state)); // ANCIENT PASS 2: Frank × War, Midas × War
   Object.assign(out, duosCombatMods(state)); // PRIESTESS × WAR, MAGICIAN × WAR
   Object.assign(out, cindyCombatMods(state)); // CINDY × DEATH / WAR
+  Object.assign(out, rosslerCombatMods(state)); // ROSSLER × DEATH / WAR / BONDS
   return out;
 }
 
@@ -5467,6 +5523,7 @@ export function ancientOnBuy(state: RunState, cardId: string, starform: boolean,
     } else a.repeteBuys = win;
   }
   batchAOnBuy(state, a, cardId, starform, body); // FLINT / JUGGLER (before Gorr's tick: it reads the buys BEFORE this one)
+  rosslerOnBuy(state, cardId, starform); // ROSSLER × FORTUNE (before Gorr's tick: it reads "first this turn" BEFORE this buy)
   gorrOnBuy(state, a, cardId, starform, body);
 }
 
@@ -7361,6 +7418,8 @@ export function ancientSocShopReplays(state: RunState): AncientSocShopReplay[] {
     else (lead.grantedEffects ??= []).push({ on: 'onAttack', do: 'rallyBuff', params: { attack: atk, health: 0, self: true, fixed: true, [NADJA_SOC_RALLY]: true } });
     if (!lead.keywords.includes('RL')) lead.keywords = [...lead.keywords, 'RL'];
   });
+  // ROSSLER × BONDS: destroy the lowest-Health board minion (a real Shop death) and give its stats to 2 others, for good.
+  if (effectOf(state, 'socDestroyLowestGiveStats')) add((st) => { rosslerShopBonds(st); });
   return out;
 }
 
@@ -8773,4 +8832,132 @@ function cindyPowerText(state: RunState, text: string, combat: AncientPowerLive)
     .replace('{cfBanked}', banked <= 0 ? '' : state.cindyGratitude === 'armed' ? ' A refresh is waiting for your copy.'
       : banked > 1 ? ` **${banked}** refreshes are banked for after your next use.` : ' A refresh is banked for after your next use.')
     .replace('{cwLeft}', cwLeft).replace('{ctTime}', ctTime).replace('{cbLinked}', cbLinked);
+}
+
+// ══ ROSSLER (owner pairings 2026-12-03, R-ANCROSSLER-01..06) ══════════════════════════════════════════════════════
+// The Light = a turn-4 Choose One of two of three faces (`rossler.ts`). Where each fires:
+//  · `foeDeathGivesAttack`        COMBAT: `QuestCombatMods.ancientRosslerFoeDeath` in `deathWatchers` (an ENEMY death, a
+//                                 Rise death included); twice per combat, each give pulses `ANCIENT_CAP_SPENT_FLAG`. (Death)
+//  · `firstBuyTierSpell`          SHOP: `ancientOnBuy` (`rosslerOnBuy`): the first minion bought each turn (Gorr's shared
+//                                 "first this turn" count) also gives a random Shop spell of its tier. (Fortune)
+//  · `socLeftmostImmune`          COMBAT: `QuestCombatMods.ancientRosslerImmune`, Start of Combat: Bounty Bot's
+//                                 `attackImmuneLeft` charges on the left-most body. No Shop meaning (Prowess skips it). (War)
+//  · `eotCopyTopHealthShop`       SHOP: `applyEndOfTurnBody` (recruit.ts), one beat per End-of-Turn repeat. (Genesis)
+//  · `eotRepeatsExtra`            `endOfTurnRepeats` (recruit.ts): added to Chronos, the one End-of-Turn boundary. (Time)
+//  · `socDestroyLowestGiveStats`  COMBAT: `QuestCombatMods.ancientRosslerBonds`, Start of Combat; SHOP: Combat Prowess'
+//                                 End-of-Turn replay (`rosslerShopBonds`), permanent. (Bonds)
+
+/** ROSSLER × TIME: the extra End-of-Turn repeats this pairing adds (0 unless picked). Read by `endOfTurnRepeats`. */
+export function ancientRosslerEotExtra(state: RunState): number {
+  const e = live(state) ? effectOf(state, 'eotRepeatsExtra') : undefined;
+  return e ? Math.max(0, e.extra) : 0;
+}
+
+/** ROSSLER × GENESIS: is the End-of-Turn copy live? */
+export function ancientRosslerGenesisLive(state: RunState): boolean {
+  return !!live(state) && !!effectOf(state, 'eotCopyTopHealthShop');
+}
+
+/** The Shop minion with the most Health (as the offer would buy in; ties: the left-most). Never a spell, a Ruby or the
+ *  Starform token. */
+export function rosslerTopHealthOffer(state: RunState): ShopCard | undefined {
+  let best: ShopCard | undefined;
+  let bestH = -Infinity;
+  for (const o of state.shop) {
+    const d = CARD_INDEX[o.held?.cardId ?? o.cardId];
+    if (!d || d.spell || d.ruby || o.starform) continue;
+    const h = offerBuyStats(state, o).health;
+    if (h > bestH) { best = o; bestH = h; }
+  }
+  return best;
+}
+
+/** ROSSLER × GENESIS, one fire: an EXACT copy of the highest-Health Shop minion to hand ("This keeps any stats/effects
+ *  etc."): the body a buy would produce (its Shop buffs under their own names, keywords, Gilded), with the stats the Shop
+ *  card shows. A held (swapped-away) offer copies its preserved body. Hand full or no minion in the Shop: nothing. */
+export function ancientRunRosslerGenesis(state: RunState): void {
+  if (state.hand.length >= handCap(state)) return;
+  const offer = rosslerTopHealthOffer(state);
+  if (!offer) return;
+  let copy: BoardCard;
+  if (offer.held) copy = restoreHeldOffer(state, offer);
+  else {
+    const def = CARD_INDEX[offer.cardId];
+    if (!def) return;
+    const cb = cardBuff(state, def.id);
+    copy = {
+      uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe,
+      attack: def.attack + cb.attack, health: def.health + cb.health,
+      keywords: [...def.keywords, ...(offer.keywords ?? []).filter((k) => !def.keywords.includes(k))],
+      golden: false,
+    };
+    foldOfferBuffs(copy, offer);
+    if (offer.golden) gildMinion(copy, state);
+    // Whatever else the Shop card shows (the run-wide buy channels) lands as one line, so the copy is the card you saw.
+    const want = offerBuyStats(state, offer);
+    if (want.attack !== copy.attack || want.health !== copy.health) addBuff(copy, 'Shop Stats', want.attack - copy.attack, want.health - copy.health);
+  }
+  procAncient(state); // ROSSLER × GENESIS fires (R-FX-ANCIENT-PROC-01)
+  state.hand.push(copy);
+  takeFromPool(state, copy.cardId);
+}
+
+/** ROSSLER × FORTUNE: the first minion bought each turn also gives a random Shop spell of ITS tier (the run's Shop spells;
+ *  a tier with none falls back to the nearest lower tier that has some). The Starform has no tier of its own to give, so
+ *  it pays nothing (it still counts as the turn's first buy). Hand full: none. */
+function rosslerOnBuy(state: RunState, cardId: string, starform: boolean): void {
+  if (!effectOf(state, 'firstBuyTierSpell')) return;
+  const def = CARD_INDEX[cardId];
+  if (!def || def.spell || def.ruby || starform || !gorrFirstOpen(state)) return;
+  if (state.hand.length >= handCap(state)) return;
+  const spells = runSpells(state);
+  let pool: CardDef[] = [];
+  for (let t = def.tier; t >= 1 && pool.length === 0; t--) pool = spells.filter((c) => c.tier === t);
+  if (pool.length === 0) return;
+  procAncient(state); // ROSSLER × FORTUNE fires (R-FX-ANCIENT-PROC-01)
+  conjureToHand(state, pool, 1);
+}
+
+/** ROSSLER × BONDS under Combat Prowess: the lowest-Health board minion (ties: left-most) is destroyed (a real Shop death)
+ *  and 2 random other board minions each gain the Attack and Health it had, permanently. A lone minion: nothing. */
+export function rosslerShopBonds(state: RunState): void {
+  const e = effectOf(state, 'socDestroyLowestGiveStats');
+  if (!e || state.board.length < 2) return;
+  const victim = state.board.reduce((lo, m) => (m.health < lo.health ? m : lo));
+  const a = Math.max(0, victim.attack), h = Math.max(0, victim.health);
+  const others = state.board.filter((m) => m !== victim);
+  const rng = makeRng(state.rngCursor);
+  const heirs: BoardCard[] = [];
+  while (heirs.length < Math.max(0, e.recipients) && others.length > 0) heirs.push(others.splice(rng.int(others.length), 1)[0]!);
+  state.rngCursor = rng.state();
+  procAncient(state);
+  destroyMinionInShop(makeContext(state), victim);
+  if (a > 0 || h > 0) captureBuffFx(state, undefined, 'spell', () => { for (const m of heirs) if (state.board.includes(m)) addBuff(m, ANCIENTS.bonds.name, a, h); });
+}
+
+/** Rossler's combat halves (Death / War / Bonds), read per side so a served seat brings its own. */
+function rosslerCombatMods(state: RunState): Partial<QuestCombatMods> {
+  const out: Partial<QuestCombatMods> = {};
+  if (!live(state)?.picked) return out;
+  const fd = effectOf(state, 'foeDeathGivesAttack');
+  if (fd) out.ancientRosslerFoeDeath = { perCombat: fd.perCombat, label: ANCIENTS.death.name };
+  const im = effectOf(state, 'socLeftmostImmune');
+  if (im) out.ancientRosslerImmune = { charges: im.charges, label: ANCIENTS.war.name };
+  const bo = effectOf(state, 'socDestroyLowestGiveStats');
+  if (bo) out.ancientRosslerBonds = { recipients: bo.recipients, label: ANCIENTS.bonds.name };
+  return out;
+}
+
+/** Rossler's live power-text values. `{rsFoeLeft}` = Death's gifts left this combat (live through a fight, off
+ *  `ANCIENT_CAP_SPENT_FLAG`); `{rsFirstNow}` = Fortune's "this turn" state; `{rsGenesisNow}` = the minion Genesis would
+ *  copy right now; `{rsEotX}` = how many times End of Turn fires this turn (Chronos and the rest, Time included). */
+function rosslerAncientPowerText(state: RunState, text: string, combat: AncientPowerLive): string {
+  if (!text.includes('{rs')) return text;
+  const fd = effectOf(state, 'foeDeathGivesAttack');
+  const top = rosslerTopHealthOffer(state);
+  const topName = top ? CARD_INDEX[top.held?.cardId ?? top.cardId]?.name : undefined;
+  return text.replace('{rsFoeLeft}', String(Math.max(0, (fd?.perCombat ?? 0) - Math.max(0, combat.capSpent ?? 0))))
+    .replace('{rsFirstNow}', gorrFirstOpen(state) ? ' Ready this turn.' : ' Used this turn.')
+    .replace('{rsGenesisNow}', topName ? ` Now: **${topName}**.` : ' No minion in the Shop.')
+    .replace('{rsEotX}', String(eotRepeatsOf(state)));
 }

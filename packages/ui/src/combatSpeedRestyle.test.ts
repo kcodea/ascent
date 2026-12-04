@@ -83,7 +83,7 @@ describe('source contracts', () => {
   it('every --combat-speed consumer stamps the speed it starts at', () => {
     expect(src('useCombatReplay.ts')).toMatch(/onFloats: \(spawnedRaw\) => \{[\s\S]{0,300}speedVars\(combatSpeedRef\.current\)/);
     expect(src('useCombatReplay.ts')).toMatch(/onDeathFloats: \(deathsRaw\) => \{[\s\S]{0,200}speedVars\(combatSpeedRef\.current\)/);
-    expect(src('Recruit.tsx')).toContain('style={{ ...f.sv, left: toStage(f.x), top: toStage(f.y), width: toStage(f.w), height: toStage(f.h) }');
+    expect(src('Recruit.tsx')).toContain('style={{ ...f.sv, left: toStage(f.x), top: yToStage(f.y), width: toStage(f.w), height: toStage(f.h) }');
     expect(src('Recruit.tsx')).toContain('className="deathfloat" style={{ ...f.sv,');
     expect(src('Unit.tsx')).toContain("'--combat-speed': String(liveCombatSpeed())");
     expect(src('Unit.tsx')).toContain('const speedTimed = isSpeedTimedAnim(animCls);');

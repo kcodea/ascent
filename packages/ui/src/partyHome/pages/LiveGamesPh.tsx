@@ -242,7 +242,7 @@ const GridRow = memo(function GridRow({ r, showOpp, joining, onWatch }: { r: Liv
   const art = heroPortrait(r.hero_id, skins);
   return (
     <div role="listitem" className={`lvr-row${r.phase === 'end' ? ' ended' : ''}`}>
-      {art && <img className="lvr-row-art" src={art} alt="" draggable={false} decoding="async" loading="lazy" />}
+      {art && <img className="lvr-row-art" src={art} alt="" draggable={false} decoding="sync" />}
       <RankCrest divisionIndex={r.division_index} size="row" />
       <span className="lvr-row-name">{name}</span>
       <span className={`lvr-row-step${r.phase === 'combat' ? ' fight' : ''}`}>

@@ -78,7 +78,7 @@ const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {
   const close = (): void => useLivePopups.setState(dismiss(useLivePopups.getState()), true);
   return (
     <div className={`lvt-pop t-${p.e.kind}${theater && railOpen ? ' beside' : ''}`} role="status" aria-live="polite">
-      {art ? <img className="lvt-popart" src={art} alt="" draggable={false} />
+      {art ? <img className="lvt-popart" src={art} alt="" draggable={false} decoding="sync" />
         : <span className="lvt-port sm"><LbHeroFrame heroId={p.row.hero_id} art={heroThumb(heroPortrait(p.row.hero_id, skins))} frameId={frameIdOf(skins)} /></span>}
       <span className="lvt-poptext">
         <span className={`lvr-tag t-${p.e.kind}`}><Icon name={EVENT_ICON[p.e.kind]} />{EVENT_LABEL[p.e.kind]}</span>

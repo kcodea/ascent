@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { LiveGameRow } from './liveRemote';
-import { watchNextOf, type LiveEvent } from './liveRoom';
+import { LIVE_EVENT_KINDS, watchNextOf, type LiveEvent } from './liveRoom';
 import { decideMoment, dismiss, EMPTY_QUEUE, offer, POPUP_GAP_MS, POPUP_SHOW_MS, tick, type Popup } from './livePopups';
 import { parseSpectatorPrefs, popupWanted, SPECTATOR_PREFS_DEFAULT } from './spectatorPrefs';
 
@@ -20,27 +20,39 @@ const P = SPECTATOR_PREFS_DEFAULT;
 
 describe('the settings gate the pop-ups', () => {
   const rows = [row('me'), row('x'), row('f2', { status: st(2) }), row('done', { phase: 'end' })];
-  it('the master switch and each moment switch decide; Big fight is off by default', () => {
-    expect(decideMoment(ev('knockout', 'x'), P, rows[0]!, rows)).toBe('pop');
-    expect(decideMoment(ev('fight', 'x'), P, rows[0]!, rows)).toBe('none');
-    expect(decideMoment(ev('knockout', 'x'), { ...P, popups: false }, rows[0]!, rows)).toBe('none');
-    expect(decideMoment(ev('triple', 'x'), { ...P, events: { ...P.events, triple: false } }, rows[0]!, rows)).toBe('none');
+  it('every pop-up starts OFF; each moment switch decides (R-SPECTATE-POPUPS-02)', () => {
+    for (const k of LIVE_EVENT_KINDS) expect(P.events[k]).toBe(false);
+    expect(P.jumpFinal2).toBe(false);
+    expect(P.autoFollow).toBe(false);
+    for (const k of LIVE_EVENT_KINDS) expect(decideMoment(ev(k, 'x'), P, rows[0]!, rows)).toBe('none');
+    const on = { ...P, events: { ...P.events, knockout: true, rune: true, ancient: true } };
+    expect(decideMoment(ev('knockout', 'x'), on, rows[0]!, rows)).toBe('pop');
+    expect(decideMoment(ev('rune', 'x'), on, rows[0]!, rows)).toBe('pop');
+    expect(decideMoment(ev('ancient', 'x'), on, rows[0]!, rows)).toBe('pop');
+    expect(decideMoment(ev('triple', 'x'), on, rows[0]!, rows)).toBe('none');
     expect(popupWanted({ ...P, events: { ...P.events, fight: true } }, 'fight')).toBe(true);
   });
+  it('a game starting pops up only when a friend plays it', () => {
+    const on = { ...P, events: { ...P.events, friend: true } };
+    expect(decideMoment(ev('friend', 'x'), on, rows[0]!, rows)).toBe('none');
+    expect(decideMoment(ev('friend', 'x'), on, rows[0]!, rows, new Set(['x']))).toBe('pop');
+    expect(decideMoment(ev('friend', 'x'), P, rows[0]!, rows, new Set(['x']))).toBe('none');
+  });
   it('never the game I watch, never a finished or unknown game', () => {
-    expect(decideMoment(ev('knockout', 'me'), P, rows[0]!, rows)).toBe('none');
-    expect(decideMoment(ev('knockout', 'done'), P, rows[0]!, rows)).toBe('none');
-    expect(decideMoment(ev('knockout', 'gone'), P, rows[0]!, rows)).toBe('none');
+    const on = { ...P, events: { ...P.events, knockout: true } };
+    expect(decideMoment(ev('knockout', 'me'), on, rows[0]!, rows)).toBe('none');
+    expect(decideMoment(ev('knockout', 'done'), on, rows[0]!, rows)).toBe('none');
+    expect(decideMoment(ev('knockout', 'gone'), on, rows[0]!, rows)).toBe('none');
   });
   it('Jump to Final 2s switches to a Final Two instead of popping it', () => {
     expect(decideMoment(ev('final2', 'f2'), { ...P, jumpFinal2: true }, rows[0]!, rows)).toBe('jump');
-    expect(decideMoment(ev('final2', 'f2'), P, rows[0]!, rows)).toBe('pop');
-    expect(decideMoment(ev('final2', 'f2'), { ...P, jumpFinal2: true, popups: false }, rows[0]!, rows)).toBe('jump');
+    expect(decideMoment(ev('final2', 'f2'), { ...P, events: { ...P.events, final2: true } }, rows[0]!, rows)).toBe('pop');
+    expect(decideMoment(ev('final2', 'f2'), P, rows[0]!, rows)).toBe('none');
   });
   it('stored settings are cleaned: unknown or wrong values fall back to the defaults', () => {
     expect(parseSpectatorPrefs(null)).toEqual(P);
-    expect(parseSpectatorPrefs({ popups: 'yes', events: { fight: true, final2: 3 }, autoFollow: true, railOpen: false })).toEqual({
-      ...P, events: { ...P.events, fight: true }, autoFollow: true, railOpen: false,
+    expect(parseSpectatorPrefs({ popups: 'yes', events: { fight: true, final2: 3, rune: true }, autoFollow: true, railOpen: false, director: { phase: 'odd', gold: true, rank: 'x' } })).toEqual({
+      ...P, events: { ...P.events, fight: true, rune: true }, autoFollow: true, railOpen: false, director: { ...P.director, gold: true },
     });
   });
 });

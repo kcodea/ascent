@@ -32,7 +32,8 @@ export function SpectatorEndNotice(): JSX.Element | null {
   const rows = useLiveRoom((s) => s.rows);
   const featured = useLiveRoom((s) => s.featured);
   const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
-  const next = useMemo(() => (notice && rows ? watchNextOf(rows, featured, notice.target ?? null) : null), [notice, rows, featured]);
+  const director = useSpectatorPrefs((s) => s.director);
+  const next = useMemo(() => (notice && rows ? watchNextOf(rows, featured, notice.target ?? null, autoFollow ? director : null) : null), [notice, rows, featured, autoFollow, director]);
   const [left, setLeft] = useState<number | null>(null);
   const [stopped, setStopped] = useState(false);
   const nextId = next?.game_id ?? null;
@@ -56,18 +57,18 @@ export function SpectatorEndNotice(): JSX.Element | null {
     <div className="vsveil lvend lvend-menu" role="dialog" aria-label="The game has ended">
       <div className="vspanel">
         <div className="endplace"><span className="endplace-num">{notice.placement ? placementText(notice.placement) : 'Finished'}</span></div>
-        <div className="lvend-sub">{notice.name} finished the game.</div>
+        <div className="lvend-sub">{notice.name}</div>
         {notice.xpKey && <div className="lvend-xp"><ProgressionPostgame localKey={notice.xpKey} active /></div>}
         {next && (
           <div className="lvend-next">
-            <span className="lvend-nextk">{left != null ? `Watching next in ${left}` : 'Watch next'}</span>
+            <span className="lvend-nextk">{left != null ? `Next in ${left}` : 'Next'}</span>
             <span className="lvend-nextn">{liveNameOf(next)}</span>
             <span className="lvend-nexts">{shortStep(next)}</span>
           </div>
         )}
         <div className="vspanel-actions">
-          {next && <button type="button" className="vsplate lvend-go" onClick={go}>Watch {liveNameOf(next)}</button>}
-          {left != null && <button type="button" className="vsplate" onClick={() => { sfx.tick(); setStopped(true); }}>Stay here</button>}
+          {next && <button type="button" className="vsplate lvend-go" onClick={go} aria-label={`Watch ${liveNameOf(next)}`}>Watch</button>}
+          {left != null && <button type="button" className="vsplate" onClick={() => { sfx.tick(); setStopped(true); }}>Stay</button>}
           <button type="button" className="vsplate" onClick={() => { sfx.pulse(); setStopped(true); dismissSpectatorEnd(); }}>Continue</button>
         </div>
       </div>

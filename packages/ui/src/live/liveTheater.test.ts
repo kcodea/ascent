@@ -6,8 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveGameRow } from './liveRemote';
-import { autoFollowTarget, gameAtKey, jumpFinal2Target, railRows, stepGame, theaterBox } from './liveTheaterLogic';
-import { clearStageTheater, setStageTheater, stageScale, stageTheaterScale, toStage } from '../stage';
+import { autoFollowTarget, gameAtKey, jumpFinal2Target, railRows, stepGame, theaterFrame, theaterRailPx } from './liveTheaterLogic';
+import { applyStage, clearStageTheater, gameBox, installStage, pointToStage, rectToStage, setStageTheater, stageFit, stageTheaterScale, toStage, xToScreen, xToStage, yToScreen, yToStage } from '../stage';
 import { fakeLiveObject } from './liveFakeObject';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
@@ -51,16 +51,22 @@ describe('the rail tabs, Prev / Next and the number keys', () => {
 });
 
 describe('the theater geometry and the auto switches', () => {
-  it('the game shrinks just enough for the rail and the strip', () => {
-    // Layout px: every window lays out at 1920 x 1080 or more (stage.ts), so a 1280 x 720 window gets this too.
-    const b = theaterBox(1920, 1080);
-    expect(b.k).toBeCloseTo(0.8281, 3);
-    expect(b.rail).toBe(330);
-    expect(b.strip).toBe(186);
-    // The game keeps 16:9 (one uniform scale) and the rail grows with the layout's height.
-    const big = theaterBox(2560, 1440);
-    expect(big.rail).toBeGreaterThanOrEqual(430);
-    expect(big.k).toBeGreaterThan(0.8);
+  it('the rail is slim: sized with the height, at most 18% of the width, 240 to 460 px', () => {
+    expect(theaterRailPx(1280, 720)).toBe(240);
+    expect(theaterRailPx(1600, 900)).toBe(283);
+    expect(theaterRailPx(2560, 1440)).toBe(453);
+    expect(theaterRailPx(3840, 2160)).toBe(460);
+  });
+  it('the 1:1 frame: the game k smaller, the rail and the bottom band are what k frees (R-SPECTATE-THEATER-03)', () => {
+    const wide = theaterFrame(1920, 1080);
+    expect(wide.k).toBe(0.8229);
+    expect(wide.rail).toBeCloseTo(1920 * (1 - wide.k), 2);
+    expect(wide.band).toBeCloseTo(1080 * (1 - wide.k), 2);
+    expect(wide.band).toBeGreaterThan(185); // about 191 at 16:9
+    const ultra = theaterFrame(2560, 1080);
+    expect(ultra.band).toBeCloseTo(1080 * (1 - ultra.k), 2);
+    expect(ultra.band).toBeGreaterThan(135); // about 143 at 21:9
+    expect(ultra.band).toBeLessThan(wide.band);
   });
   it('Auto-follow goes to the featured game only when it differs; Jump to Final 2s only from a game not in one', () => {
     expect(autoFollowTarget(true, { gameId: 'x', since: 0 }, 'y')).toBe('x');
@@ -74,20 +80,69 @@ describe('the theater geometry and the auto switches', () => {
   });
 });
 
-describe('the stage keeps its coordinate rule in the theater', () => {
+describe('the theater draws the game 1:1, smaller, anchored at the top-right (R-SPECTATE-THEATER-03)', () => {
   afterEach(() => clearStageTheater());
-  it('toStage divides by the theater scale too (origin stays top-left); off restores it', () => {
-    const s0 = stageScale();
-    setStageTheater(0.8);
-    expect(stageTheaterScale()).toBe(0.8);
-    expect(stageScale()).toBeCloseTo(s0 * 0.8, 6);
-    expect(toStage(400)).toBeCloseTo(400 / (s0 * 0.8), 6);
-    expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(true);
-    expect(document.documentElement.style.getPropertyValue('--lvt-k')).toBe('0.8');
-    setStageTheater(1); // the rail hidden: full size, the attribute kept for the eased return
-    expect(stageScale()).toBe(s0);
+  it('one uniform scale, no re-layout; the stage origin moves right by the rail; pointers and rects still land', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1080 });
+    installStage();
+    applyStage();
+    const full = stageFit();
+    const box0 = gameBox();
+    const { k, band, rail } = theaterFrame(1920, 1080);
+    setStageTheater(k);
+    expect(stageTheaterScale()).toBe(k);
+    const f = stageFit();
+    // The SAME layout (no jumble): the layout viewport is unchanged, only the scale.
+    expect(f.lw).toBe(full.lw);
+    expect(f.lh).toBe(full.lh);
+    expect(f.s).toBeCloseTo(full.s * k, 6);
+    // Anchored at the top-right (owner: "i wonder if the game browser being on the left side is cleaner"): the origin
+    // moves right by the rail's width, the game's right edge stays on the window's, and its foot sits the band above the
+    // window's foot, where the bar starts.
+    expect(f.ox).toBeCloseTo(rail, 1);
+    expect(f.ox! + f.lw * f.s).toBeCloseTo(1920, 3);
+    expect(f.oy ?? 0).toBe(0);
+    expect(f.lh * f.s).toBeCloseTo(1080 - band, 1);
+    expect(document.documentElement.style.getPropertyValue('--lvt-k')).toBe(String(k));
+    expect(parseFloat(document.documentElement.style.getPropertyValue('--lvt-ox'))).toBeCloseTo(f.ox!, 3);
+    // The coordinate rule: the game's top-left corner (the rail's right edge) is the stage's (0, 0).
+    const ox = f.ox!;
+    expect(pointToStage(ox, 0).x).toBeCloseTo(0, 6);
+    expect(pointToStage(ox, 0).y).toBeCloseTo(0, 6);
+    expect(xToStage(1920)).toBeCloseTo(full.lw, 3);
+    expect(yToStage(f.lh * f.s)).toBeCloseTo(full.lh, 3);
+    expect(xToScreen(xToStage(700))).toBeCloseTo(700, 6);
+    expect(yToScreen(yToStage(500))).toBeCloseTo(500, 6);
+    // Lengths convert by the scale alone; positions less the origin.
+    expect(toStage(100)).toBeCloseTo(100 / k, 6);
+    const r = rectToStage({ left: ox + 960 * k, top: 100 * k, width: 50 * k, height: 20 * k });
+    expect(r.left).toBeCloseTo(960, 3);
+    expect(r.top).toBeCloseTo(100, 3);
+    expect(r.width).toBeCloseTo(50, 3);
+    expect(r.height).toBeCloseTo(20, 3);
+    // The game box (screen px) is the full-size one, k smaller, at the top-right.
+    const box = gameBox();
+    expect(box.w).toBeCloseTo(box0.w * k, 3);
+    expect(box.left).toBeCloseTo(box0.left * k + ox, 3);
+    expect(box.top).toBeCloseTo(box0.top * k, 3);
+    expect(box.top + box.h).toBeCloseTo((box0.top + box0.h) * k, 3);
     clearStageTheater();
+    expect(stageTheaterScale()).toBe(1);
+    expect(stageFit().s).toBe(full.s);
+    expect(stageFit().ox ?? 0).toBe(0);
+    expect(stageFit().oy ?? 0).toBe(0);
     expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--lvt-ox')).toBe('');
+  });
+  it('shut (k = 1) keeps the theater attribute but no offset', () => {
+    installStage();
+    setStageTheater(1);
+    expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(true);
+    expect(stageFit().ox ?? 0).toBe(0);
+    expect(stageFit().oy ?? 0).toBe(0);
+    expect(document.documentElement.style.getPropertyValue('--lvt-k')).toBe('1');
+    expect(document.documentElement.style.getPropertyValue('--lvt-ox')).toBe('0px');
   });
 });
 

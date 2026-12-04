@@ -64,7 +64,7 @@ import { pixiFx } from './pixiFx';
 import { getAimFxConfig } from './aimFxConfig'; // also reflects the --hpb-* vars at load (side-effect)
 import './amplifiedSlot.css'; // the Amplified Equipment look (.eq-amp-set): compositor-only loops
 import './heroPanelConfig'; // side-effect: reflects the --hpn-* hero-panel transform vars at load
-import { onStageChange, rectToStage, stageHost, stageViewport, toStage } from './stage';
+import { onStageChange, rectToStage, stageHost, stageViewport, yToStage, xToStage } from './stage';
 import { openEmoteMenu } from './emotes/emoteRuntime';
 import { useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
@@ -628,7 +628,17 @@ export function StatusBar() {
     const measure = (): void => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const r = rectToStage(el.getBoundingClientRect());
+        // Against the stage as it is drawn RIGHT NOW (its box and its current scale), not the published fit: the
+        // spectate theater eases its scale, so mid-glide the fit is already the target while the portrait is still
+        // drawn at the old size (R-SPECTATE-THEATER-02). Same answer at rest. Theater only (never on a phone, so never
+        // the rotated sideways stage); elsewhere the fit.
+        const st = document.documentElement.hasAttribute('data-lv-theater') ? document.getElementById('stage') : null;
+        const sr = st?.getBoundingClientRect();
+        const cur = st && sr && st.offsetWidth > 0 ? sr.width / st.offsetWidth : 0;
+        const pr = el.getBoundingClientRect();
+        const r = cur > 0 && sr
+          ? { left: (pr.left - sr.left) / cur, top: (pr.top - sr.top) / cur, width: pr.width / cur, height: pr.height / cur }
+          : rectToStage(pr);
         if (!(r.width > 0)) return;
         root.setProperty('--psh-cx', `${r.left + r.width / 2}px`);
         root.setProperty('--psh-cy', `${r.top + r.height / 2}px`);
@@ -1051,7 +1061,7 @@ export function StatusBar() {
             onContextMenu={(e) => {
               e.preventDefault();
               const r = e.currentTarget.getBoundingClientRect();
-              openEmoteMenu({ x: toStage(r.left + r.width / 2), y: toStage(r.top) });
+              openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.top) });
             }}
             role={buffRows.length ? 'button' : undefined}
             aria-expanded={buffRows.length ? buffsOpen : undefined}

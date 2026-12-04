@@ -56,6 +56,43 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-04',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
+        details: [
+          'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
+          'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
+          'The game you watch looks exactly as it does in play, just a little smaller, in the top-right corner.',
+          "The Live Games rail sits on the left, away from the lobby rail. Each game shows its hero's art.",
+          'A bar along the bottom shows who you watch and their game so far.',
+          'Every fight is a tile: green for a win with the damage dealt, red for a loss with the damage taken. The round being played glows.',
+          'Under the fights: wins, losses, ties and any streak.',
+          'Live stats: APM, Gold spent, Refreshes, minions bought and sold, damage dealt and taken, Triples and their latest Tier.',
+          'The rail and the bar glide in and out together. Tab opens and closes them.',
+          'The shadow behind the hero sits in the right spot.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Auto-director: pick what Auto-follow watches.',
+        details: [
+          'Settings > Social > Auto-director: games in a fight or in the shop, Final 2s, highest rank, most watched, most action, most Gold spent, strongest board, or close games.',
+          'An Auto switch on the rail turns it on and off.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'More spectator pop-ups, all off to start.',
+        details: [
+          'New: rune picks, Ancient picks, Tier 6 and 7, win streaks, and a friend starting a game.',
+          'Every pop-up now starts off. Turn on the ones you want in Settings > Social.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-03',
     changes: [
       { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },

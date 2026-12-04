@@ -338,7 +338,7 @@ import { crumbTick } from './crashLog';
 import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
-import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale } from './stage';
+import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
 import { aimReleaseResolves, longPressActive, tapSlopPx } from './touchInput';
 import { heroAimRefusesGolden } from './aimTargetRules';
 import { touchBuyLine, touchUi } from './touchUi';
@@ -1773,10 +1773,10 @@ export function Recruit() {
     // Measured screen points -> stage px for the GSAP x/y (stage.ts).
     tl.fromTo(
       el,
-      { x: toStage(devourBolt.fromX), y: toStage(devourBolt.fromY), xPercent: -50, yPercent: -50, scale: 0.5, opacity: 0 },
+      { x: xToStage(devourBolt.fromX), y: yToStage(devourBolt.fromY), xPercent: -50, yPercent: -50, scale: 0.5, opacity: 0 },
       { opacity: 1, scale: 1, duration: 0.12, ease: 'power2.out' },
     )
-      .to(el, { x: toStage(toX), y: toStage(toY), duration: 0.32, ease: 'power2.in' })
+      .to(el, { x: xToStage(toX), y: yToStage(toY), duration: 0.32, ease: 'power2.in' })
       .to(el, { scale: 1.5, opacity: 0, duration: 0.12, ease: 'power1.in' });
     return () => {
       tl.kill();
@@ -3438,8 +3438,8 @@ export function Recruit() {
         if (!at) continue;
         const n = document.createElement('div');
         n.className = `equipflash${isRe ? ' reequip' : ''}`;
-        n.style.left = `${toStage(at.x)}px`; // measured screen point -> stage px (stage.ts)
-        n.style.top = `${toStage(at.y)}px`;
+        n.style.left = `${xToStage(at.x)}px`; // measured screen point -> stage px (stage.ts)
+        n.style.top = `${yToStage(at.y)}px`;
         n.style.animationDelay = `${base}ms`;
         stageHost().appendChild(n);
         retire.push(() => n.remove());
@@ -6690,8 +6690,8 @@ export function Recruit() {
       if (!at) return;
       const n = document.createElement('div');
       n.className = `sotflash${cls}`;
-      n.style.left = `${toStage(at.x)}px`; // measured screen point -> stage px (stage.ts)
-      n.style.top = `${toStage(at.y)}px`;
+      n.style.left = `${xToStage(at.x)}px`; // measured screen point -> stage px (stage.ts)
+      n.style.top = `${yToStage(at.y)}px`;
       stageHost().appendChild(n);
       const t = window.setTimeout(() => n.remove(), 900);
       sotTimersRef.current.push(t);
@@ -9717,7 +9717,7 @@ export function Recruit() {
           <span
             key={`proj-${p.id}`}
             className={p.kind === 'blast' ? 'proj blast' : 'proj'}
-            style={{ left: toStage(p.x), top: toStage(p.y), '--dx': `${toStage(p.dx)}px`, '--dy': `${toStage(p.dy)}px` } as CSSProperties}
+            style={{ left: xToStage(p.x), top: yToStage(p.y), '--dx': `${toStage(p.dx)}px`, '--dy': `${toStage(p.dy)}px` } as CSSProperties}
           />
         ))}
 
@@ -9778,7 +9778,7 @@ export function Recruit() {
                 <div
                   key={`float-${f.id}`}
                   className={`floatanchor${sym ? ' symanchor' : ''}`}
-                  style={{ ...f.sv, left: toStage(f.x), top: toStage(f.y), width: toStage(f.w), height: toStage(f.h) } as CSSProperties}
+                  style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y), width: toStage(f.w), height: toStage(f.h) } as CSSProperties}
                   aria-hidden="true"
                 >
                   <span className={`float ${f.kind}${sym ? ' sym' : ''}${f.climb ? ' climb' : ''}`} style={splashStyle}>
@@ -9795,7 +9795,7 @@ export function Recruit() {
             {/* Killing-blow numbers for units that died this beat — never inside the unit (which collapses +
                 is removed), so the number reads + lingers at the spot the minion fell. */}
             {replay.deathFloats.map((f) => (
-              <div key={`death-${f.id}`} className="deathfloat" style={{ ...f.sv, left: toStage(f.x), top: toStage(f.y) } as CSSProperties} aria-hidden="true">
+              <div key={`death-${f.id}`} className="deathfloat" style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y) } as CSSProperties} aria-hidden="true">
                 <span className={`float ${f.kind}`}>
                   {f.kind === 'dmg'
                     ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
@@ -9812,7 +9812,7 @@ export function Recruit() {
           the FX canvas is the sell-coin sprinkle — which is meant to read as coins spilling AROUND the pill,
           not as something burying a damage number. Moving it would be churn for a defect nobody has. */}
       {sellFloats.map((f) => (
-        <div key={`sell-${f.id}`} className="deathfloat" style={{ left: toStage(f.x), top: toStage(f.y) } as CSSProperties}>
+        <div key={`sell-${f.id}`} className="deathfloat" style={{ left: xToStage(f.x), top: yToStage(f.y) } as CSSProperties}>
           {/* Above-base sells (Hoarder, Trail Forager, Rune of Bartering) float GREEN so the bonus reads. */}
           <span className={`float ${f.amount > 1 ? 'sellup' : 'gold'}`}>+{f.amount}</span>
         </div>
@@ -9845,7 +9845,7 @@ export function Recruit() {
 
       {/* Spell spark: a one-shot radiating burst where a cast spell resolved. */}
       {spark && (
-        <div className="spellspark" key={spark.key} style={{ left: toStage(spark.x), top: toStage(spark.y) }} aria-hidden="true">
+        <div className="spellspark" key={spark.key} style={{ left: xToStage(spark.x), top: yToStage(spark.y) }} aria-hidden="true">
           <span className="ss-flash" />
           {[18, 70, 128, 162, 215, 268, 305, 340].map((a) => (
             <span className="ss-ray" key={a} style={{ '--a': `${a}deg` } as CSSProperties} />
@@ -9877,7 +9877,7 @@ export function Recruit() {
               key={`${fodderAnim.key}-${i}`}
               className={`fodderghost${showStats ? '' : ' nostats'}`}
               data-gidx={i}
-              style={{ left: toStage(g.x0), top: toStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
+              style={{ left: xToStage(g.x0), top: yToStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
               aria-hidden="true"
             >
               <Card card={view} onBoard />

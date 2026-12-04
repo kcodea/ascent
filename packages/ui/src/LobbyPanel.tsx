@@ -25,7 +25,7 @@ import { ArmorMedal, HealthMedal, MenuMedal } from './menuIcons';
 import { FadeImg } from './FadeImg';
 import { useGame } from './store';
 import { useScreenSwapped, useSwapRef } from './screenSwap';
-import { stageHost, stageViewport, toStage } from './stage';
+import { stageHost, stageViewport, toStage, yToStage, xToStage } from './stage';
 import { useSpectate } from './versus/spectate';
 import { mySeat, useVersus } from './versus/versusStore';
 import { parseRailStatusKey, railStatusKey, versusRailStatuses } from './versus/versusRailStatus';
@@ -455,7 +455,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     if (stagedRef.current || !el.isConnected) return;
     zoneRef.current = null;
     const b = el.getBoundingClientRect();
-    setHovered({ id, top: toStage(b.top + b.height / 2), right: toStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
+    setHovered({ id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
   };
   const openScout = (e: React.MouseEvent<HTMLDivElement>, id: string): void => {
     if (staged) return;
@@ -472,7 +472,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     window.clearTimeout(openTimer.current);
     if (staged) return;
     const b = e.currentTarget.getBoundingClientRect();
-    setPinned((p) => (p?.id === id ? null : { id, top: toStage(b.top + b.height / 2), right: toStage(b.left) })); // toggle; stage px
+    setPinned((p) => (p?.id === id ? null : { id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) })); // toggle; stage px
   };
   // Escape closes it, like every other dismissible overlay in the app.
   useEffect(() => {

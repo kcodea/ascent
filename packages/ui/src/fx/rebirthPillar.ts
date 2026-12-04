@@ -12,12 +12,12 @@
  */
 import { getRebirthConfig } from '../rebirthConfig';
 import { liveCombatSpeed } from '../floatConfig';
-import { stageHost, toStage } from '../stage';
+import { stageHost, toStage, xToStage, yToStage } from '../stage';
 
 type Rect = { cx: number; cy: number; w: number; h: number };
 
 /** A screen-measured rect in layout px, for the fixed-position nodes below (screen -> stage, stage.ts). */
-const rectToStagePx = (r: Rect): Rect => ({ cx: toStage(r.cx), cy: toStage(r.cy), w: toStage(r.w), h: toStage(r.h) });
+const rectToStagePx = (r: Rect): Rect => ({ cx: xToStage(r.cx), cy: yToStage(r.cy), w: toStage(r.w), h: toStage(r.h) });
 
 /** The element the pillar should live in for `uid`: its combat `.unit`, else its shop `.card`, else null. */
 export function pillarHostFor(uid: string | null): HTMLElement | null {

@@ -6,6 +6,7 @@
  * `__bench.liveRoom()` (`VITE_PERF_BENCH=1`, perfBench.ts): never in a player's bundle.
  */
 import { HEROES } from '@game/sim';
+import { RUNES } from '@game/content';
 import type { LiveGameRow } from './liveRemote';
 import { refreshLiveRoom, setLiveRoomSource } from './liveRoomStore';
 
@@ -29,6 +30,12 @@ export function fakeLiveRows(tick: number): LiveGameRow[] {
         place: { rank, left }, vs: null,
         ...(fighting ? { step: 'fight', foe: FOES[(i + tick) % FOES.length], foeHero: heroes[(i * 5 + 7) % heroes.length] } : {}),
         ...(i === 3 && tick > 1 ? { triples: tick } : {}),
+        // The auto-director's fields and the new moments (R-SPECTATE-DIRECTOR-01, R-SPECTATE-POPUPS-02): a rune every
+        // few reads, an Ancient, streaks, and APM / Gold / board power that differ by game.
+        apm: 5 * ((i * 7 + tick * 3) % 9), gold: 9 * round + i * 3, power: round * 20 + ((i * 37) % 90),
+        runes: 1 + Math.floor((tick + i) / 3), rune: RUNES[(Math.floor((tick + i) / 3) + i) % RUNES.length]!.id,
+        ...(i === 5 && tick > 2 ? { ancient: 'war' } : {}),
+        ...((tick + i) % 6 ? { streak: (tick + i) % 6 } : {}),
       },
     } satisfies LiveGameRow;
   });
@@ -47,10 +54,11 @@ export function installFakeLiveRoom(): void {
     useLiveWatch.setState({ game: rows[i] ?? rows[0]! });
     useSpectate.setState({ active: true });
   };
-  // The spectator's end notice with Watch next (the game that ended is the fake row `i`).
+  // The spectator's end notice (with Watch next) for the game at `i`, as if it had just ended.
   (window as unknown as { __liveEndDemo?: (i?: number) => Promise<void> }).__liveEndDemo = async (i = 1) => {
     const [{ useSpectatorEnd }, { useLiveRoom }] = await Promise.all([import('./spectatorEnd'), import('./liveRoomStore')]);
-    const row = (useLiveRoom.getState().rows ?? fakeLiveRows(0))[i]!;
-    useSpectatorEnd.setState({ notice: { name: row.display_name, placement: 2, xpKey: null, target: row.game_id } });
+    const rows = useLiveRoom.getState().rows ?? fakeLiveRows(0);
+    const r = rows[i] ?? rows[0]!;
+    useSpectatorEnd.setState({ notice: { name: r.display_name, placement: 3, xpKey: null, target: r.game_id } });
   };
 }

@@ -1,6 +1,6 @@
 /**
  * THE THEATER's logic (R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). Pure: the rail's tabs and their order, Prev / Next,
- * the number keys, the theater's geometry and the auto-switch decisions. No store, no clock of its own.
+ * the number keys, the rail's width and the auto-switch decisions. No store, no clock of its own.
  */
 import type { LiveGameRow } from './liveRemote';
 import { byHeat, isFinalTwo, isRoomRow, type Featured } from './liveRoom';
@@ -52,33 +52,34 @@ export function gameAtKey(order: readonly LiveGameRow[], key: string): LiveGameR
   return order[Number(key) - 1] ?? null;
 }
 
-export interface TheaterBox {
-  /** The game's scale (1 = full size). */
-  k: number;
-  /** The rail's width, screen px. */
-  rail: number;
-  /** The strip under the game, screen px (0 when the game fills the height). */
-  strip: number;
+/**
+ * THE RAIL'S WIDTH, screen px, for a window of `w` x `h` screen px. Slim: sized with the window's height (its type is), at
+ * most 18% of the width, 240 to 460 px.
+ */
+export function theaterRailPx(w: number, h: number): number {
+  return Math.round(Math.max(240, Math.min(460, w * 0.18, 340 * (h / 1080))));
 }
 
 /**
- * The theater's geometry for the LAYOUT viewport (layout px: never under 1920 x 1080, stage.ts), with the rail open. The game stays anchored top-left (the stage's
- * coordinate rule) and shrinks just enough to leave the rail at the right and a strip under it for the spectator
- * controls: k = min((W - rail) / W, (H - strip) / H).
+ * THE THEATER'S FRAME (R-SPECTATE-THEATER-03, the 1:1 view): the game keeps its exact layout, drawn `k` times smaller
+ * and anchored at the window's top-right, so it fills the window less the rail's width at the left; the band that frees at the bottom
+ * (`band` screen px, h * (1 - k)) is the info bar. All screen px. At 1920 x 1080: rail 340, k 0.823, band 191.
  */
-export function theaterBox(w: number, h: number): TheaterBox {
-  // The rail's type is sized off the layout height (liveTheater.css `--lvt-u`), so its width follows the same unit.
-  const u = Math.min(1.4, Math.max(0.72, h / 1080));
-  const rail = Math.round(Math.max(290, Math.min(w * 0.26, 330 * u)));
-  const minStrip = Math.round(Math.max(56, 88 * u));
-  const k = Math.max(0.5, Math.min((w - rail) / w, (h - minStrip) / h));
-  return { k: Math.round(k * 10000) / 10000, rail: Math.round(w - w * k), strip: Math.round(h - h * k) };
+/** `u`: the frame's unit, screen px per 1080p px (the window's height over 1080, 0.6 to 1.4). */
+export interface TheaterFrame { rail: number; k: number; band: number; u: number }
+export function theaterFrame(w: number, h: number): TheaterFrame {
+  const px = theaterRailPx(w, h);
+  // k as the stage takes it (stage.ts `setStageTheater` keeps 4 places); the rail and the band derive from that same k,
+  // so the game, the bar and the rail meet exactly (to a hundredth of a px).
+  const k = w > px ? Math.round(((w - px) / w) * 10000) / 10000 : 1;
+  const r2 = (v: number): number => Math.round(v * 100) / 100;
+  return { rail: r2(w * (1 - k)), k, band: r2(h * (1 - k)), u: Math.round(Math.min(1.4, Math.max(0.6, h / 1080)) * 1000) / 1000 };
 }
 
-/** Auto-follow: the featured game to switch to now, or null (already on it, nothing featured, or off). */
-export function autoFollowTarget(on: boolean, featured: Featured | null, watchedId: string | null): string | null {
-  if (!on || !featured || featured.gameId === watchedId) return null;
-  return featured.gameId;
+/** Auto-follow: the directed game to switch to now, or null (already on it, nothing picked, or off). */
+export function autoFollowTarget(on: boolean, picked: Featured | null, watchedId: string | null): string | null {
+  if (!on || !picked || picked.gameId === watchedId) return null;
+  return picked.gameId;
 }
 
 /** Jump to Final 2s: switch when ANOTHER game just reached its final two, unless the watched game is in one itself. */
@@ -87,4 +88,15 @@ export function jumpFinal2Target(on: boolean, eventGameId: string, watched: Live
   if (watched && isFinalTwo(watched)) return null;
   const r = rows.find((x) => x.game_id === eventGameId);
   return r && r.phase !== 'end' ? r.game_id : null;
+}
+
+/**
+ * How many fight pips the bar's strip shows (R-SPECTATE-GAMESOFAR-01): the newest ones that fit between the identity
+ * and the stat tiles, so the strip starts at its left edge and never clips the round being played. Pure; read once per
+ * window size. The fixed parts are the bar's own sizes in `u` (liveTheater.css): padding and gaps, the identity, the
+ * tiles, the end column, the strip's padding; a pip is 46u wide plus a 5u gap.
+ */
+export function barPipsFit(w: number, f: TheaterFrame): number {
+  const fixed = f.u * (48 + 72 + 286 + 570 + 90 + 40);
+  return Math.max(4, Math.min(30, Math.floor((w - f.rail - fixed) / (f.u * 51))));
 }

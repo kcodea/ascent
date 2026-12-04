@@ -19767,4 +19767,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Client conforms in code as of 2026-12-03; needs 2026-12-03-lobby-chat-reports.sql applied (until then Report reads "Not sent. Retry"). The dashboard does not list these reports yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-DM-INGAME-01',
+    title: 'In a game a direct message comes as the game\x27s speech bubble; Do not disturb, the in-game switch and a muted friend stop the pop',
+    statement:
+      'A direct message for a conversation that is not open pops up ONE at a time, the newest: on the menus as the toast '
+      + '(R-DM-03); IN A GAME as the game\x27s own speech bubble (white, inked, its tail toward the sender\x27s small portrait) at '
+      + 'the top of the screen, clear of the board, the shop, the hand and the hero, with the sender\x27s name and "+N new" '
+      + 'when more came from them. A press opens the conversation; it never takes keyboard focus; it leaves by itself after '
+      + '5 s. Settings > Social > Friends: "Show direct messages in game" (on; off, nothing pops in a game) and "Do not '
+      + 'disturb" (off; on, nothing pops anywhere). A friend\x27s conversation has Mute (this device): their messages still '
+      + 'arrive and count but never pop. Unread counts always count. Block still stops messages entirely (the hub refuses).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'use our in game text bubbles for direct messages when players receive them' },
+      { kind: 'code', ref: 'feat/live-room-dm: packages/ui/src/friends/dm/dmInGame.ts, packages/ui/src/friends/dm/DmToast.tsx, packages/ui/src/friends/dm/ChatWindow.tsx (MuteFriend)' },
+    ],
+    example: 'Mid-fight, Amy sends two messages: a white speech bubble at the top reads "Amy#1234 +1 new" over her second message; pressing it opens the chat.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-dm), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/dm/dmInGame.test.ts', 'packages/ui/src/friends/dm/dm.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

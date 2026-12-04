@@ -3,7 +3,9 @@
    drawn at a measured screen point still lands on it. Static paint everywhere else; no looping animation; the rail's
    slide and the veil's fade are one-shot transform / opacity transitions. No cursor rules (the gauntlet paints buttons). */
 
-:root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden;
+/* overflow visible: the rail layer lives in the stage but reaches past its shrunk box (it counter-scales the shrink);
+   the stage's usual clip would cut it off. The rail and the strip are opaque, so nothing of the game shows past its box. */
+:root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: visible !important;
   scale: var(--lvt-k, 1); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
 :root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) { :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt { transition: none; } }

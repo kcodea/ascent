@@ -19788,4 +19788,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-dm), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/dm/dmInGame.test.ts', 'packages/ui/src/friends/dm/dm.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-FRIENDS-INVITE-WATCH-01',
+    title: 'An obvious Invite to watch on each friend (list and chat) while I play, and Invite to spectate while I watch',
+    statement:
+      'While I play a watchable game, each friend who is on and not already in it shows a gold "Invite to watch" button, on '
+      + 'the Friends list row and in our chat\x27s header; it invites them to MY game. While I WATCH a live game (or a Versus / '
+      + 'Ranked Duos match from the stands), the same button reads "Invite to spectate" and invites them to the game I am '
+      + 'watching, so we watch together. Never for a friends-only party I am watching, never on the menus, a replay, the '
+      + 'tutorial or a sandbox. It is the existing friend invite (kind `spectate`): friends only, not blocked, online, one '
+      + 'pending invite per friend (a new one replaces it), rate limited; it reads Invited / Watching / Declined after. The '
+      + 'friend accepts from the invite notice and goes straight into watching through the one watch path.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'allow players to invite their friends to watch their games with an obvious button on the friends list and dm' },
+      { kind: 'code', ref: 'feat/live-room-invite: packages/ui/src/friends/inviteWatch.ts, packages/ui/src/friends/inviteWatchTarget.ts, packages/ui/src/friends/dock/FriendsDock.tsx (FriendActions)' },
+    ],
+    example: 'Ann watches Bob\x27s ranked game; on her Friends list, Cat (online) shows "Invite to spectate". Cat accepts and is watching Bob with Ann.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-invite), not yet shipped. The invite arrives as the existing invite notice, not yet as a card inside the DM thread (that needs a new hub message kind; proposed).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/inviteWatch.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

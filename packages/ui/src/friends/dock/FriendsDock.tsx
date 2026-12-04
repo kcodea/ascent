@@ -34,6 +34,8 @@
  * (no call of their own); the list is read only while the panel is open, on the shared 60 s loop (R-FRIENDS-05).
  */
 import { memo, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { friendInTarget, watchInviteLabel } from '../inviteWatch';
+import { useWatchInviteTarget } from '../inviteWatchTarget';
 import { GameScroll } from '../../GameScroll';
 import { Icon } from '../../Icon';
 import { MenuMedal } from '../../menuIcons';
@@ -360,7 +362,12 @@ export function FriendActions({ f, compact, onWatch }: {
   const playing = (inRun || roomStatus === 'in_game') && iAmPlaying();
   const watchable = f.status === 'in_game' && !!f.watchId && (f.watchKind === 'live' || f.watchKind === 'versus');
   const invitable = !!inviteRoom && f.status === 'online' && f.mode !== 'versus_room';
-  if (!watchable && !invitable) return null;
+  // INVITE TO WATCH (R-FRIENDS-INVITE-WATCH-01): my game, or the game I am watching, for a friend who is on and not in it.
+  const watchTarget = useWatchInviteTarget();
+  const watchSent = useFriends((s) => (watchTarget ? s.list?.sent.find((x) => x.to === f.userId && x.kind === 'spectate' && x.target === watchTarget.target) ?? null : null));
+  const watchBusy = useFriends((s) => !!s.busy[`invite:${f.userId}`]);
+  const inviteWatch = !!watchTarget && f.status !== 'offline' && !friendInTarget(f, watchTarget);
+  if (!watchable && !invitable && !inviteWatch) return null;
   const inviteLabel = sent?.status === 'pending' ? 'Invited' : sent?.status === 'declined' ? 'Declined' : sent?.status === 'accepted' ? 'Joined' : 'Invite';
   return (
     <div className={`fdock-actions${compact ? ' compact' : ''}`}>
@@ -369,6 +376,13 @@ export function FriendActions({ f, compact, onWatch }: {
           data-tip={playing ? FINISH_FIRST : undefined} aria-label={playing ? `Watch ${handleOf(f)}. ${FINISH_FIRST}` : `Watch ${handleOf(f)}`}
           onClick={(e) => { e.stopPropagation(); sfx.pulse(); closeDock(); void runFriendMenu('spectate', f); onWatch?.(); }}>
           <Icon name="eye" />Watch
+        </button>
+      )}
+      {inviteWatch && watchTarget && (
+        <button type="button" className="lb-btn pressable fr-small fr-invitewatch" disabled={watchBusy || watchSent?.status === 'pending' || watchSent?.status === 'accepted'}
+          aria-label={`Invite ${handleOf(f)} to ${watchTarget.mine ? 'watch your game' : 'watch this game with you'}`}
+          onClick={(e) => { e.stopPropagation(); sfx.pulse(); void inviteFriend(f.userId, 'spectate', watchTarget.target); }}>
+          <Icon name="eye" />{watchInviteLabel(watchTarget, watchSent)}
         </button>
       )}
       {invitable && (

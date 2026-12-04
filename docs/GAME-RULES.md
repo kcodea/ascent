@@ -2119,6 +2119,10 @@ Ranked Duos party).
   and every screen change until you close it. Pinned, it sits under the Friends button, the list and the new-message
   toast so they stay reachable. Unpinned is the overlay above. The place, the size and the pin are remembered on this
   device. A phone keeps the full-screen chat: no move, no resize, no pin.
+- **Invite to watch** (owner 2026-12-03, R-FRIENDS-INVITE-WATCH-01). While you play a watchable game, every friend who
+  is on (and not already in it) shows a gold **Invite to watch** on their Friends row and in your chat with them; while
+  you watch a game it reads **Invite to spectate** and invites them to the game you are watching. Not for a friends-only
+  party. It is the Invite to spectate invite below, so the same rules hold (one pending per friend, rate limited).
 - **The friend menu** (owner 2026-10-29, R-FRIENDS-MENU-01 / -02). Right-click (or a long press) on a friend in the
   dock: **Spectate** (their game, when watchable; disabled while you play your own),
   **Invite to lobby** / **Invite to Duos** (an Online friend: your open Versus room / Duo party, or a NEW one made for

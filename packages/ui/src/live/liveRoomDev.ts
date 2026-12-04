@@ -47,4 +47,10 @@ export function installFakeLiveRoom(): void {
     useLiveWatch.setState({ game: rows[i] ?? rows[0]! });
     useSpectate.setState({ active: true });
   };
+  // The spectator's end notice with Watch next (the game that ended is the fake row `i`).
+  (window as unknown as { __liveEndDemo?: (i?: number) => Promise<void> }).__liveEndDemo = async (i = 1) => {
+    const [{ useSpectatorEnd }, { useLiveRoom }] = await Promise.all([import('./spectatorEnd'), import('./liveRoomStore')]);
+    const row = (useLiveRoom.getState().rows ?? fakeLiveRows(0))[i]!;
+    useSpectatorEnd.setState({ notice: { name: row.display_name, placement: 2, xpKey: null, target: row.game_id } });
+  };
 }

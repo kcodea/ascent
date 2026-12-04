@@ -133,3 +133,8 @@ html[data-phone-layout]:not([data-phone-menus]) .fdock-panel.vspanel { width: 30
   .fdock-stack, .fdock-stack.closing { animation-duration: 0.01s; }
 }
 
+
+/* INVITE TO WATCH (R-FRIENDS-INVITE-WATCH-01): the obvious one, in the podium gold. Static paint. */
+.fdock-actions .lb-btn.fr-invitewatch { background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%); color: #0d1a36; border-color: rgba(122, 87, 31, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); font-weight: 900; }
+.fdock-actions .lb-btn.fr-invitewatch:disabled { filter: none; opacity: 0.6; }

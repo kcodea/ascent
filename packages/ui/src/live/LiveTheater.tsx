@@ -2,18 +2,18 @@
  * THE THEATER: the spectate screen's frame (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail";
  * R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). THE 1:1 VIEW since 2026-12-04 (owner: "i kinda want the view shrinking
  * for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks. whether that means a bar up top
- * that shows info or somethin else"; R-SPECTATE-THEATER-03): while a live game is watched (desktop and tablet; a phone
+ * that shows info or somethin else", then "put the bar back at the bottom though"; R-SPECTATE-THEATER-03): while a live game is watched (desktop and tablet; a phone
  * keeps the plain watch screen) the game keeps EXACTLY its own layout, drawn smaller and anchored at the window's
- * bottom-left (stage.ts `setStageTheater`), and an L-shaped frame fills the rest:
+ * top-left (stage.ts `setStageTheater`), and an L-shaped frame fills the rest:
  *
- *   THE BAR    across the top (the band the smaller game frees): who I watch. Portrait, name, crest; round and phase,
+ *   THE BAR    across the bottom (the band the smaller game frees): who I watch. Portrait, name, crest; round and phase,
  *              Health, Armor, tier, the place only in a Final 2; watchers and Leave. Plain data.
  *   THE RAIL   at the right, full height: LIVE · N with the Auto (auto-director) switch; the HOTTEST / FRIENDS / RANKED /
  *              DUOS tabs; a compact tile per game. Hover a tile for its peek card; click it to switch. The keys (Q / E
  *              prev / next, 1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
  *
  * OPEN / CLOSE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): ONE glide. The
- * game's scale + translate, the rail's slide in from the right and the bar's slide down from the top are transitions of
+ * game's scale, the rail's slide in from the right and the bar's slide up from the bottom are transitions of
  * the same duration and easing (liveTheater.css), each linear in the same eased progress, so the three stay flush at
  * every frame; a re-toggle mid-glide reverses from where it is. Transform / opacity only; nothing is read per frame.
  *
@@ -222,7 +222,7 @@ function NavKeys(): JSX.Element {
   return <><kbd>{prev}</kbd><kbd>{next}</kbd></>;
 }
 
-/** THE BAR: who I am watching, across the top band. The watched game's freshest listing (its own row, else the socket's). */
+/** THE BAR: who I am watching, across the bottom band. The watched game's freshest listing (its own row, else the socket's). */
 function TheaterBar(): JSX.Element {
   const watched = useLiveWatch((s) => s.game);
   const rows = useLiveRoom((s) => s.rows);

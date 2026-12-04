@@ -77,3 +77,16 @@ The round 2 reserve re-laid the game out in one frame (the jank) and changed its
 - **The top bar** holds who I watch (moved off the rail): portrait, name, crest, round and phase, Health, Armor, tier,
   the place in a Final 2, watchers, Leave. Its navy is the top slice of the rail's gradient (`background-size: 100%
   100vh`), so bar and rail read as one L-shaped frame; a static skirt fades the game's top edge into it.
+
+## Round 3 review: the bar goes to the bottom
+
+Owner, approving round 3: "put the bar back at the bottom though, then we're good to merge it all down".
+
+- The game is now anchored at the window's TOP-LEFT: plain `scale: k` about `#stage`'s top-left, no `translate`. So
+  `StageFit.oy` is 0 again and `--lvt-oy` is no longer written. `theaterOriginY` returns 0 (`theaterBandY` gives the
+  band). The `yToStage` / `yToScreen` plumbing and the converted call sites stay; with `oy` at 0 they reduce to the plain
+  scale, which retires the risk of an unconverted y site.
+- The bar fills the band under the game (`bottom: 0`, its navy the bottom slice of the rail's gradient), and shuts with
+  `translateY(100%)`, so it slides up from the bottom in the same glide. Its skirt fades the game's BOTTOM edge into it.
+  The `.pixi-screen` inverse scale is about the top-left now (`transform-origin: 0 0`).
+- Rules THEATER-01/02/03, LIVERAIL-01 and COPY-01 say "bottom bar" and carry the quote; the patch note moved with it.

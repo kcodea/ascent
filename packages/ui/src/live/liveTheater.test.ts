@@ -57,7 +57,7 @@ describe('the theater geometry and the auto switches', () => {
     expect(theaterRailPx(2560, 1440)).toBe(453);
     expect(theaterRailPx(3840, 2160)).toBe(460);
   });
-  it('the 1:1 frame: the game k smaller, the rail and the top band are what k frees (R-SPECTATE-THEATER-03)', () => {
+  it('the 1:1 frame: the game k smaller, the rail and the bottom band are what k frees (R-SPECTATE-THEATER-03)', () => {
     const wide = theaterFrame(1920, 1080);
     expect(wide.k).toBe(0.8229);
     expect(wide.rail).toBeCloseTo(1920 * (1 - wide.k), 2);
@@ -80,9 +80,9 @@ describe('the theater geometry and the auto switches', () => {
   });
 });
 
-describe('the theater draws the game 1:1, smaller, anchored at the bottom-left (R-SPECTATE-THEATER-03)', () => {
+describe('the theater draws the game 1:1, smaller, anchored at the top-left (R-SPECTATE-THEATER-03)', () => {
   afterEach(() => clearStageTheater());
-  it('one uniform scale, no re-layout; the stage origin moves down by the band; pointers and rects still land', () => {
+  it('one uniform scale, no re-layout; the stage origin stays put; pointers and rects still land', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1080 });
     installStage();
@@ -97,28 +97,29 @@ describe('the theater draws the game 1:1, smaller, anchored at the bottom-left (
     expect(f.lw).toBe(full.lw);
     expect(f.lh).toBe(full.lh);
     expect(f.s).toBeCloseTo(full.s * k, 6);
-    // Anchored at the bottom-left: the origin is the band down, and the game's foot is the window's foot.
-    expect(f.oy).toBeCloseTo(band, 2);
-    expect((f.oy ?? 0) + f.lh * f.s).toBeCloseTo(1080, 2);
+    // Anchored at the top-left (owner: "put the bar back at the bottom"): no origin offset, and the game's foot sits the
+    // band above the window's foot, where the bar starts.
+    expect(f.oy ?? 0).toBe(0);
+    expect(f.lh * f.s).toBeCloseTo(1080 - band, 1);
     expect(document.documentElement.style.getPropertyValue('--lvt-k')).toBe(String(k));
-    expect(document.documentElement.style.getPropertyValue('--lvt-oy')).toBe(`${f.oy}px`);
-    // The coordinate rule: a pointer on the game's top-left corner is the stage's (0, 0); its foot is the layout's foot.
-    const oy = f.oy ?? 0;
-    expect(pointToStage(0, oy).y).toBeCloseTo(0, 6);
-    expect(yToStage(1080)).toBeCloseTo(full.lh, 3);
+    expect(document.documentElement.style.getPropertyValue('--lvt-oy')).toBe('');
+    // The coordinate rule: the game's top-left corner is the stage's (0, 0); its foot (the bar's top) is the layout's foot.
+    const oy = 0;
+    expect(pointToStage(0, 0)).toEqual({ x: 0, y: 0 });
+    expect(yToStage(f.lh * f.s)).toBeCloseTo(full.lh, 3);
     expect(yToScreen(yToStage(500))).toBeCloseTo(500, 6);
-    // Lengths convert by the scale alone; a rect's top by the origin too.
+    // Lengths and positions convert by the scale alone.
     expect(toStage(100)).toBeCloseTo(100 / k, 6);
     const r = rectToStage({ left: 960, top: oy + 100 * k, width: 50 * k, height: 20 * k });
     expect(r.left).toBeCloseTo(960 / k, 3);
     expect(r.top).toBeCloseTo(100, 3);
     expect(r.width).toBeCloseTo(50, 3);
     expect(r.height).toBeCloseTo(20, 3);
-    // The game box (screen px) is the full-size one, k smaller, at the bottom-left.
+    // The game box (screen px) is the full-size one, k smaller, at the top-left.
     const box = gameBox();
     expect(box.w).toBeCloseTo(box0.w * k, 3);
     expect(box.top).toBeCloseTo(box0.top * k + oy, 3);
-    expect(box.top + box.h).toBeCloseTo(1080 - (1080 - box0.top - box0.h) * k, 3);
+    expect(box.top + box.h).toBeCloseTo((box0.top + box0.h) * k, 3);
     clearStageTheater();
     expect(stageTheaterScale()).toBe(1);
     expect(stageFit().s).toBe(full.s);

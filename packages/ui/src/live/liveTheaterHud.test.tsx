@@ -60,7 +60,7 @@ describe('the theater HUD', () => {
     expect(rails).toHaveLength(1);
     expect(ui.container.contains(rails[0]!)).toBe(false); // a portal on <body>, outside the scaled stage
     expect([...rails[0]!.querySelectorAll('.lvt-tile .lvt-tilename b')].map((b) => b.textContent)).toEqual(['A', 'B', 'C']);
-    // THE BAR across the top (R-SPECTATE-THEATER-03): who I watch, the game's values, watchers and Leave.
+    // THE BAR across the bottom (R-SPECTATE-THEATER-03): who I watch, the game's values, watchers and Leave.
     const bar = document.body.querySelector('.lvt-bar')!;
     expect(ui.container.contains(bar)).toBe(false);
     expect(bar.querySelector('.lvt-barname b')?.textContent).toBe('B');
@@ -69,9 +69,9 @@ describe('the theater HUD', () => {
     expect(rails[0]!.querySelector('.lvt-leave')).toBeNull(); // Leave once, on the bar
     expect(ui.container.querySelectorAll('.vsself')).toHaveLength(1);
     expect(ui.container.querySelector('.vsspec-leave')).toBeNull();
-    // The game is drawn smaller, 1:1 (never re-laid out), anchored at the bottom-left.
+    // The game is drawn smaller, 1:1 (never re-laid out), anchored at the top-left (no origin offset).
     expect(stage.stageTheaterScale()).toBeLessThan(1);
-    expect(stage.stageFit().oy ?? 0).toBeGreaterThan(0);
+    expect(stage.stageFit().oy ?? 0).toBe(0);
   });
   it('Tab hides the rail: full size again and the top-left Leave is back', () => {
     ui = mount(<><LiveWatchBar /><LiveTheater /></>);

@@ -18,9 +18,10 @@
  * stage is scaled. Measure in SCREEN space (`getBoundingClientRect`, `clientX/Y`, `window.innerWidth`), and
  * convert with `toStage` / `rectToStage` / `stageViewport` ONLY at the moment a measured value is written into a
  * DOM element's CSS (left / top / width / height / translate). The Pixi canvases stay in screen space (their
- * renderer is sized to the window, their CSS box to the stage), so rects go into Pixi unconverted. In the spectate
- * theater only, the stage's top edge also moves down (`StageFit.oy`, R-SPECTATE-THEATER-03): a Y POSITION converts with
- * `yToStage` / `yToScreen` (or `pointToStage` / `rectToStage`), a length or an x with `toStage` / `toScreen`.
+ * renderer is sized to the window, their CSS box to the stage), so rects go into Pixi unconverted. A
+ * Y POSITION converts with `yToStage` / `yToScreen` (or `pointToStage` / `rectToStage`), a length or an x with
+ * `toStage` / `toScreen`. They honour `StageFit.oy`, the stage's top-edge offset, which is 0 today (the spectate theater
+ * anchors the game top-left, R-SPECTATE-THEATER-03) and kept as plumbing so a future anchor needs no call-site sweep.
  */
 
 import { PHONE_DIAG, PHONE_GPU, setPixiPageScale } from './phoneDiag';
@@ -597,20 +598,18 @@ function applyScaledStage(): StageFit {
 
 /**
  * THE THEATER (owner 2026-12-03, R-SPECTATE-THEATER-01; the 1:1 view since 2026-12-04, R-SPECTATE-THEATER-03: "i kinda
- * want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks"): while
- * a spectator watches a live game with the Live Games rail open, the game keeps EXACTLY its normal layout and is drawn
- * `k` times smaller, ANCHORED AT THE WINDOW'S BOTTOM-LEFT, so the rail fills the right at full height and a slim info bar
- * fills the band freed at the top. One uniform scale on top of the fit, through the CSS `scale` and `translate`
- * properties on `#stage` (compositor-only, and independent of the `transform` the fit and the hero-attack cameras write):
- * `scale: k` about the stage's top-left plus `translate: 0 oy` with `oy = H (1 - k)` IS a scale about the window's
- * bottom-left, at every frame of the ease too (both are linear in the same eased progress).
+ * want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks", then
+ * "put the bar back at the bottom though"): while a spectator watches a live game with the Live Games rail open, the game
+ * keeps EXACTLY its normal layout and is drawn `k` times smaller, ANCHORED AT THE WINDOW'S TOP-LEFT, so the rail fills the
+ * right at full height and a slim info bar fills the band freed at the bottom. One uniform scale on top of the fit,
+ * through the CSS `scale` property on `#stage` about its top-left (compositor-only, and independent of the `transform`
+ * the fit and the hero-attack cameras write).
  *
- * THE COORDINATE RULE still holds with one addition: the stage's top edge is `oy` CSS px down (`StageFit.oy`). Lengths and
- * x positions convert as ever (`toStage` divides by `s * k`); a Y POSITION converts through `yToStage` / `yToScreen`
- * (and `pointToStage` / `rectToStage`, which already do). `oy` is 0 everywhere but the theater. The screen-space Pixi
- * canvases (`canvas.pixi-screen`, sized to the window) take the inverse scale about the same bottom-left corner
- * (live/liveTheater.css), so an effect drawn at a measured screen point still lands on it. 1 = off (the default; never
- * set on a phone).
+ * THE COORDINATE RULE holds unchanged: the stage's origin stays at the window's top-left, so `StageFit.oy` is 0 and every
+ * conversion is the scale alone (`toStage` divides by `s * k`). The `oy` plumbing (`yToStage` / `yToScreen`) is kept so
+ * an anchor that moves the origin needs no call-site sweep. The screen-space Pixi canvases (`canvas.pixi-screen`, sized
+ * to the window) take the inverse scale about the same top-left corner (live/liveTheater.css), so an effect drawn at a
+ * measured screen point still lands on it. 1 = off (the default; never set on a phone).
  */
 let theaterK = 1;
 let baseFit: StageFit = fit;
@@ -640,9 +639,11 @@ function settleAfterEase(): void {
 }
 /** Pure: the window's height in CSS px for a fit (the layout height times the stage's scale). */
 const cssHeightOf = (f: StageFit): number => f.lh * f.s;
-/** Pure: the stage's origin offset (CSS px) for a theater scale `k`: the band the bottom-left anchor frees at the top. */
-export function theaterOriginY(f: StageFit, k: number): number { return k === 1 ? 0 : cssHeightOf(f) * (1 - k); }
-/** Pure: the fit as the game is drawn in the theater (`k` smaller, anchored at the window's bottom-left). */
+/** Pure: the band (CSS px) the theater frees under the game for a scale `k`: the info bar's height. */
+export function theaterBandY(f: StageFit, k: number): number { return k === 1 ? 0 : cssHeightOf(f) * (1 - k); }
+/** Pure: the stage's origin offset (CSS px) for a theater scale `k`. The game is anchored top-left, so 0. */
+export function theaterOriginY(_f: StageFit, _k: number): number { return 0; }
+/** Pure: the fit as the game is drawn in the theater (`k` smaller, anchored at the window's top-left). */
 export function withTheater(f: StageFit, k: number): StageFit {
   return k === 1 ? f : { ...f, s: f.s * k, ...(f.vs !== undefined ? { vs: f.vs * k } : {}), oy: theaterOriginY(f, k) };
 }
@@ -650,7 +651,6 @@ function writeTheaterVars(): void {
   if (typeof document === 'undefined' || !document.documentElement.hasAttribute('data-lv-theater')) return;
   const de = document.documentElement.style;
   de.setProperty('--lvt-k', String(theaterK));
-  de.setProperty('--lvt-oy', `${theaterOriginY(baseFit, theaterK)}px`);
 }
 function publishFit(next: StageFit): StageFit {
   baseFit = next;
@@ -663,7 +663,7 @@ function publishFit(next: StageFit): StageFit {
 export function stageBaseScale(): number { return baseFit.vs ?? baseFit.s; }
 /** The theater's scale (1 = off). */
 export function stageTheaterScale(): number { return theaterK; }
-/** Set the theater's scale (1 = full size). Writes `data-lv-theater`, `--lvt-k` and `--lvt-oy` on `<html>`: one write per
+/** Set the theater's scale (1 = full size). Writes `data-lv-theater` and `--lvt-k` on `<html>`: one write per
  *  change. */
 export function setStageTheater(k: number): void {
   const next = Number.isFinite(k) && k > 0.2 && k < 1 ? Math.round(k * 10000) / 10000 : 1;
@@ -677,7 +677,7 @@ export function setStageTheater(k: number): void {
 export function clearStageTheater(): void {
   if (typeof document !== 'undefined') {
     const de = document.documentElement;
-    de.removeAttribute('data-lv-theater'); de.style.removeProperty('--lvt-k'); de.style.removeProperty('--lvt-oy');
+    de.removeAttribute('data-lv-theater'); de.style.removeProperty('--lvt-k');
   }
   if (theaterK === 1) return;
   theaterK = 1;

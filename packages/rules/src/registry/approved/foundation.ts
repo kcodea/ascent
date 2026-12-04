@@ -19613,15 +19613,15 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-SPECTATE-THEATER-01',
-    title: 'Watching a live game, the game is drawn 1:1 and smaller at the bottom-left, framed by the Live Games rail and a top bar; Tab hides them',
+    title: 'Watching a live game, the game is drawn 1:1 and smaller at the top-left, framed by the Live Games rail and a bottom bar; Tab hides them',
     statement:
       'On the watch screen of a live lobby game (desktop and tablet; a phone keeps the plain watch screen), the Live '
       + 'Games rail holds a slim strip at the right of the window, full height (sized with the window\x27s height, at most 18% '
       + 'of its width, 240 to 460 px), and the game keeps EXACTLY its own layout, drawn smaller by one uniform scale k (the '
-      + 'window\x27s width less the rail, over the width) and anchored at the window\x27s bottom-left. The band that frees across '
-      + 'the top is the info bar (R-SPECTATE-THEATER-03). Tab, or the handle, hides the rail and the bar and the game is full '
-      + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule holds with one addition: its '
-      + 'origin moves down by the band, so a measured y position converts through the origin (stage.ts yToStage), and '
+      + 'window\x27s width less the rail, over the width) and anchored at the window\x27s top-left. The band that frees across '
+      + 'the bottom is the info bar (R-SPECTATE-THEATER-03). Tab, or the handle, hides the rail and the bar and the game is full '
+      + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule holds unchanged: its origin stays '
+      + 'at the window\x27s top-left (StageFit.oy is 0), so a measured point converts by the scale alone, and '
       + 'bubbles, pings, inspect popups and effects land where they did; the window-sized effect canvases take the inverse '
       + 'scale about the same corner.',
     domain: 'foundation',
@@ -19630,8 +19630,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 1, Theater Rail)', quote: 'with the collapsible menu on the left side for spectating a game so that players can expand it and collapse it' },
       { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (setStageTheater, yToStage), packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheater.css, packages/ui/src/live/liveTheaterLogic.ts (theaterFrame)' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'i kinda want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though' },
     ],
-    example: 'At 1920 x 1080 the rail is the right 340 px, the game is drawn at 0.823 in the bottom-left 1580 x 889, and the bar is the top 191 px. Tab: the game is 1920 x 1080 again, laid out exactly as before.',
+    example: 'At 1920 x 1080 the rail is the right 340 px, the game is drawn at 0.823 in the top-left 1580 x 889, and the bar is the bottom 191 px. Tab: the game is 1920 x 1080 again, laid out exactly as before.',
     currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
@@ -19639,7 +19640,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-LIVERAIL-01',
     title: 'The spectate rail, minimal: who I watch and Leave, LIVE with the Auto switch, the tabs and a compact tile per game',
     statement:
-      'The rail shows, top to bottom (who I watch and Leave are on the top bar, R-SPECTATE-THEATER-03): LIVE · N with '
+      'The rail shows, top to bottom (who I watch and Leave are on the bottom bar, R-SPECTATE-THEATER-03): LIVE · N with '
       + 'the Auto switch (Auto-follow, R-SPECTATE-DIRECTOR-01); the tabs HOTTEST (the heat order of R-LIVE-ROOM-FEATURED-01), '
       + 'FRIENDS, RANKED and DUOS; then a compact tile per game (portrait, name, crest, round and phase, Health, Armor, tier, '
       + 'watchers, and a tag: WATCHING for the one on screen, else its freshest moment, so other games\x27 moments live on the '
@@ -19647,7 +19648,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(Q and E by default, through the tab\x27s order, wrapping) and the keys 1 to 9 switch the watched game; the game on '
       + 'screen is never re-joined. The key hints and the tile numbers show only while the pointer is on the rail. Tiles read '
       + 'the shared listing only (R-LIVE-ROOM-POLL-01). My own plate and the stands stay at the game\x27s top left; with the '
-      + 'frame open their Leave is on the top bar instead, so there is one Leave. Nothing else is permanent on the watch screen.',
+      + 'frame open their Leave is on the bottom bar instead, so there is one Leave. Nothing else is permanent on the watch screen.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -19655,7 +19656,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheaterLogic.ts (railRows, stepGame, gameAtKey)' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Further clean up the ui and make it as minimal as possible while being easy to use' },
     ],
-    example: 'Watching Thornwick, the screen holds the board, the top bar (Thornwick, Leave), the rail (LIVE · 13, Auto, the tabs, 13 tiles) and my plate. E goes to the next tile down; 1 jumps to the top tile.',
+    example: 'Watching Thornwick, the screen holds the board, the bottom bar (Thornwick, Leave), the rail (LIVE · 13, Auto, the tabs, 13 tiles) and my plate. E goes to the next tile down; 1 jumps to the top tile.',
     currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows removed the strip, the Prev / Next buttons and the permanent key row).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
@@ -19749,7 +19750,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is drawn in the stage and placed from the portrait\x27s measured rect on each stage change. The theater\x27s scale is '
       + 'eased, so the stage is announced AGAIN when the ease ends (its transitionend, and a timer for reduced motion) and the '
       + 'measurement reads the stage at rest; a read mid-ease is what put the shade 1/k too far down and right on 2026-12-03. '
-      + 'The rail and the top bar carry a soft static skirt over the game\x27s right and top edges, so the game fades into the '
+      + 'The rail and the bottom bar carry a soft static skirt over the game\x27s right and bottom edges, so the game fades into the '
       + 'frame with no hard line.',
     domain: 'foundation',
     status: 'approved',
@@ -19763,23 +19764,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-SPECTATE-THEATER-03',
-    title: 'The watch screen\x27s top bar says who I watch, and the frame opens and closes in one smooth glide',
+    title: 'The watch screen\x27s bottom bar says who I watch, and the frame opens and closes in one smooth glide',
     statement:
-      'With the frame open (R-SPECTATE-THEATER-01) the band the smaller game frees across the top is a slim bar in the rail\x27s '
+      'With the frame open (R-SPECTATE-THEATER-01) the band the smaller game frees across the bottom is a slim bar in the rail\x27s '
       + 'navy, so bar and rail read as one L-shaped frame around the game. It shows who I watch as plain data, centred in its '
       + 'height: the hero portrait, the name and rank crest, round and phase, Health, Armor (when above 0), the tier, the place '
-      + 'only in a Final 2, the watchers, and Leave. The game\x27s top edge fades into the bar under a soft static skirt. OPENING '
+      + 'only in a Final 2, the watchers, and Leave. The game\x27s bottom edge fades into the bar under a soft static skirt. OPENING '
       + 'AND CLOSING is ONE glide (about 460 ms, a gentle ease-out): the game\x27s scale, the rail sliding in from the right and '
-      + 'the bar sliding down from the top move together, flush at every frame, transform and opacity only; toggling again '
+      + 'the bar sliding up from the bottom move together, flush at every frame, transform and opacity only; toggling again '
       + 'mid-glide reverses from where it is. With reduced motion it is instant.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'the animation for bring up the spectator panel and closing it is jarring and janky, make it very smooth and animated so it feels good to open/close it' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'whether that means a bar up top that shows info or somethin else, idk if i like the shrinking' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though, then we\x27re good to merge it all down' },
       { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/LiveTheater.tsx (TheaterBar), packages/ui/src/live/liveTheater.css (--lvt-glide), packages/ui/src/stage.ts (setStageTheater)' },
     ],
-    example: 'Watching Thornwick at 1920 x 1080, Tab: over 460 ms the game eases to 0.823 at the bottom-left while the rail slides in and the bar slides down to read Thornwick, crest, R9 · Shop, 21 Health, 4 Armor, T4, 14 watchers, Leave. Tab again halfway: it glides back from there.',
+    example: 'Watching Thornwick at 1920 x 1080, Tab: over 460 ms the game eases to 0.823 at the top-left while the rail slides in and the bar slides up to read Thornwick, crest, R9 · Shop, 21 Health, 4 Armor, T4, 14 watchers, Leave. Tab again halfway: it glides back from there.',
     currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
@@ -19791,7 +19793,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'as data: the name, the hero portrait, the rank crest, the round and the phase (Shop or Fight), Health and Armor, the '
       + 'tier, an event tag (Final 2, Knockout, Triple, Fight), the watchers and Watch. No narrated lines ("Fighting for 1st", '
       + '"one fight from 1st place", "Made a triple"), no "2nd of 5" place lines, and no sub-lines that restate the screen. '
-      + 'The place shows only for a game in its Final 2, as a number (the featured banner, the watch screen\x27s top bar). Settings use short labels, with a '
+      + 'The place shows only for a game in its Final 2, as a number (the featured banner, the watch screen\x27s bottom bar). Settings use short labels, with a '
       + 'note only where the label cannot say it.',
     domain: 'foundation',
     status: 'approved',

@@ -62,7 +62,7 @@ export function theaterRailPx(w: number, h: number): number {
 
 /**
  * THE THEATER'S FRAME (R-SPECTATE-THEATER-03, the 1:1 view): the game keeps its exact layout, drawn `k` times smaller
- * and anchored at the window's bottom-left, so it fills the window less the rail's width; the band that frees at the top
+ * and anchored at the window's top-left, so it fills the window less the rail's width; the band that frees at the bottom
  * (`band` screen px, h * (1 - k)) is the info bar. All screen px. At 1920 x 1080: rail 340, k 0.823, band 191.
  */
 /** `u`: the frame's unit, screen px per 1080p px (the window's height over 1080, 0.6 to 1.4). */

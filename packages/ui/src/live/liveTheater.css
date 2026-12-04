@@ -1,20 +1,21 @@
 /* ── THE THEATER (R-SPECTATE-THEATER-01; the 1:1 view since 2026-12-04, R-SPECTATE-THEATER-03): the game keeps its exact
-   layout and is drawn `--lvt-k` times smaller, anchored at the window's BOTTOM-LEFT (`scale` about #stage's top-left plus
-   `translate: 0 --lvt-oy`, oy = H (1 - k), stage.ts). An L-shaped frame fills the rest: THE BAR across the top band, THE
-   RAIL at the right, full height. Both live on <body> in screen px (.lvt), outside the stage that shrinks.
+   layout and is drawn `--lvt-k` times smaller, anchored at the window's TOP-LEFT (`scale` about #stage's top-left,
+   stage.ts). An L-shaped frame fills the rest: THE BAR across the bottom band (owner 2026-12-04: "put the bar back at the
+   bottom though"), THE RAIL at the right, full height. Both live on <body> in screen px (.lvt), outside the stage that
+   shrinks.
 
-   ONE GLIDE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): the stage's scale and
-   translate, the rail's translateX and the bar's translateY are transitions of ONE duration and easing (--lvt-glide), each
-   linear in the same eased progress e, so at every frame the game's right edge (W - rail e) is the rail's left edge and
-   its top edge (band e) is the bar's foot: no gap, no overlap. A re-toggle mid-glide reverses each from where it is, by
-   the same factor. Compositor only (transform / opacity); the skirts fade with the same glide. Static paint otherwise;
-   no looping animation. No cursor rules (the gauntlet paints buttons). */
+   ONE GLIDE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): the stage's scale,
+   the rail's translateX and the bar's translateY are transitions of ONE duration and easing (--lvt-glide), each linear in
+   the same eased progress e, so at every frame the game's right edge (W - rail e) is the rail's left edge and its bottom
+   edge (H - band e) is the bar's top: no gap, no overlap. A re-toggle mid-glide reverses each from where it is, by the
+   same factor. Compositor only (transform / opacity); the skirts fade with the same glide. Static paint otherwise; no
+   looping animation. No cursor rules (the gauntlet paints buttons). */
 :root { --lvt-glide: 460ms cubic-bezier(0.22, 1, 0.36, 1); }
 :root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden !important;
-  translate: 0 var(--lvt-oy, 0px); scale: var(--lvt-k, 1); transition: translate var(--lvt-glide), scale var(--lvt-glide); }
-/* The screen-space Pixi canvases (stage-sized box, window-sized renderer) take the inverse scale about the same bottom-left
+  scale: var(--lvt-k, 1); transition: scale var(--lvt-glide); }
+/* The screen-space Pixi canvases (stage-sized box, window-sized renderer) take the inverse scale about the same top-left
    corner, so an effect drawn at a measured screen point still lands on it (exact at rest; within about 1% mid-glide). */
-:root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 100%; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
+:root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt-rail, .lvt-bar, .lvt-rail::before, .lvt-bar::after, .lvt-handle, .lvt-tile, .lvt-auto i b, .lvt-keyhint { transition: none; }
   .lvt-peek, .lvt-veil { animation: none; }
@@ -36,17 +37,17 @@
 .lvt-rail { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; contain: layout style;
   background: var(--lvt-navy); transition: transform var(--lvt-glide); }
 .lvt.shut .lvt-rail { transform: translateX(100%); pointer-events: none; }
-/* THE BAR: the band across the top. Its navy is the top slice of the rail's own gradient (sized to the window), so bar and
-   rail read as one frame. Shut, it sits exactly its own height above the window. */
-.lvt-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 1; height: var(--lvt-band); box-sizing: border-box; pointer-events: auto;
-  background: var(--lvt-navy); background-size: 100% var(--lvt-wh, 1080px); transition: transform var(--lvt-glide); }
-.lvt.shut .lvt-bar { transform: translateY(-100%); pointer-events: none; }
-/* THE FRAME'S FEATHER: a soft static skirt off the rail over the game's right edge and off the bar over its top edge, so
+/* THE BAR: the band across the bottom. Its navy is the bottom slice of the rail's own gradient (sized to the window and
+   pinned to its foot), so bar and rail read as one frame. Shut, it sits exactly its own height below the window. */
+.lvt-bar { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1; height: var(--lvt-band); box-sizing: border-box; pointer-events: auto;
+  background: var(--lvt-navy); background-size: 100% var(--lvt-wh, 1080px); background-position: 0 100%; transition: transform var(--lvt-glide); }
+.lvt.shut .lvt-bar { transform: translateY(100%); pointer-events: none; }
+/* THE FRAME'S FEATHER: a soft static skirt off the rail over the game's right edge and off the bar over its bottom edge, so
    the game fades into the frame with no hard seam. No pointer events; each travels with its piece and fades out with the
    same glide when the frame is shut (opacity, compositor). */
 .lvt-rail::before, .lvt-bar::after { content: ''; position: absolute; pointer-events: none; transition: opacity var(--lvt-glide); }
 .lvt-rail::before { top: 0; bottom: 0; right: 100%; width: calc(20 * var(--lvt-u)); background: linear-gradient(to left, rgba(15, 29, 61, 0.85), rgba(15, 29, 61, 0.4) 45%, rgba(15, 29, 61, 0)); }
-.lvt-bar::after { left: 0; right: 0; top: 100%; height: calc(20 * var(--lvt-u)); background: linear-gradient(to bottom, rgba(14, 27, 58, 0.85), rgba(14, 27, 58, 0.4) 45%, rgba(14, 27, 58, 0)); }
+.lvt-bar::after { left: 0; right: 0; bottom: 100%; height: calc(20 * var(--lvt-u)); background: linear-gradient(to top, rgba(14, 27, 58, 0.85), rgba(14, 27, 58, 0.4) 45%, rgba(14, 27, 58, 0)); }
 .lvt.shut .lvt-rail::before, .lvt.shut .lvt-bar::after { opacity: 0; }
 
 /* Who I watch, across the bar: centred in its height, over the game's width (the rail covers the rest). */

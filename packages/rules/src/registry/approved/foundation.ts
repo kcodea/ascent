@@ -20120,6 +20120,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i think he found a loop where hes making more aether than spending' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i want to double across the board' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'reduce the return on common and rare card duplicates. commons should return 10 and rare 20' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04 (on the Featured Deal exception)', quote: 'deals are good for now' },
       { kind: 'code', ref: 'feat/pack-prices-double: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY); supabase/migrations/2026-12-21-pack-prices-double.sql (the live pack_config row)' },
     ],
     example: 'A player who owns everything buys a Common pack for 200. Its five duplicates pay back about 100 on average, and the free Epic pack every 15th purchase adds about 10 more per purchase, so they get back about 110: they lose about 90 Aether per pack instead of gaining.',
@@ -20129,8 +20130,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'spent and a Rare about 101, the reward pack included. From feat/pack-prices-double every price is doubled and Common / '
       + 'Rare duplicates pay 10 / 20: the most any pack returns is about 55 per 100 (Common). Live once '
       + '2026-12-21-pack-prices-double.sql runs in Supabase. PARTIAL: a Featured Deal (20-60% off, stock-limited) can still '
-      + 'price a Common pack below its duplicate return (a 60%-off Common costs 80 and returns about 110); the owner has not '
-      + 'ruled on the deal discount.',
+      + 'price a Common pack below its duplicate return (a 60%-off Common costs 80 and returns about 110). The owner ruled the '
+      + 'deals stay as they are for now (2026-12-04, "deals are good for now"), so this exception is accepted, not a defect.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
 ];

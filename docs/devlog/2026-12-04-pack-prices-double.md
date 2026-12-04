@@ -35,7 +35,7 @@ upper bound, every Category and Themed pack.
 ## Still open
 
 Featured Deals (20-60% off, 2-5 stock per player per window) can still price a Common pack under its duplicate return:
-a 60%-off Common costs 80 and returns about 110. It is stock-capped. The owner did not ask to change the deal discount.
+a 60%-off Common costs 80 and returns about 110. It is stock-capped. Owner, asked about it: "deals are good for now".
 
 ## The shop turns over every 3 hours
 

@@ -2155,4 +2155,26 @@ export const TRIGGERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). The before-death-check ordering was confirmed by the owner on 2026-11-30 (it differs from R-WOUND-01, where Apua is not saved by its own gain).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-VOSS-ARMED-01',
+    title: 'End of Turn cadence minions fire only while armed: placed empty, armed the turn before, fire, then disarm',
+    statement:
+      'An End of Turn cadence minion (Bellringer Voss, Frontdrake, Money Maker, Stonehorn Archivist) is not armed on the turn '
+      + 'it is played. It arms at the End of Turn before its firing turn (for an every-2 minion, its first End of Turn; for '
+      + 'Frontdrake, every 3, its second). While armed, its End of Turn fires (Chronos repeats included), then it disarms. An '
+      + 'End of Turn fired in combat (an Echo re-fire, Roomworks) or replayed in the Shop fires only while it is armed and never '
+      + 'arms or disarms it, so the fight after the turn it arms can fire and the fight after the turn it fires cannot. Gilded '
+      + 'follows the same rule. The state is read off the minion\'s End of Turn count, which recorded boards and replays carry, '
+      + 'through one rule (core\'s `eotArmed`, the Shop\'s `eotArmedFire`). Its card shows a diamond, grey or gold and '
+      + 'pulsing, in the Shop and in combat, and its text says Armed now or Not armed now.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'A) Nothing. He only copies while armed.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Frontdrake, Money Maker and Stonehorn Archivist follow Voss\'s ARMED rule.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts eotArmed + eotCadenceDue; packages/sim/src/recruit.ts eotArmedFire; packages/ui/src/cardText.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). Before, a combat re-fire paid in the fight right after the turn the minion fired in the Shop, and never in the fight after the turn it armed.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/vossArmed.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/cardText.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

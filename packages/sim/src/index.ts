@@ -9,6 +9,7 @@ export * from './shop';
 export * from './starform';
 export * from './whisper'; // Set 4 Whispers (owner 2026-10-13): the lifecycle + the live value the text reads
 export * from './ancients';
+export { endOfTurnCadenceCountdown, endOfTurnCadenceDue, heroPowerTurnCountdown, runeTurnCountdown, questRepeatCountdown, RUNESMITH_FORGE_WAVE, PREPARATION_LOCK_TURNS, LESSER_QUEST_WAVE, PATHFINDER_WAVE, RECURRING_GOLDCRAFTER_EVERY, type TurnCountdown } from './turnCountdown'; // every turn-countdown badge (R-TEXT-TURN-PIPS-01)
 export * from './ancientBuffFx';
 export * from './ancientProcs';
 export * from './ancientsRelease'; // the Ancients RELEASE SWITCH (owner 2026-11-16): read only at run creation

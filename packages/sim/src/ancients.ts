@@ -3771,14 +3771,9 @@ export interface AncientPowerLive {
  */
 function capLeftText(state: RunState, text: string, combat: AncientPowerLive): string {
   if (!text.includes('{capLeft}') && !text.includes('{pummelLeft}')) return text;
-  const cap = effectOf(state, 'summonsSummonExtra')?.limit ?? effectOf(state, 'firstSummonsAttack')?.count ?? (effectOf(state, 'undyingRegainsRise') ? 1 : 0);
-  const capLeft = Math.max(0, cap - Math.max(0, combat.capSpent ?? 0));
-  const pc = effectOf(state, 'pummelGrantsCards') ?? effectOf(state, 'pummelCopyWarband') ?? effectOf(state, 'pummelSwapCharge') ?? effectOf(state, 'pummelPowerUse');
-  const pMax = !pc ? 0 : 'perCombat' in pc ? Math.max(1, pc.perCombat ?? 1) : 1;
-  const every = Math.max(1, pc?.every ?? 1);
-  const dealt0 = live(state)?.pummelDealt ?? 0;
-  const crossed = Math.floor((dealt0 + Math.max(0, combat.friendlyDamage ?? 0)) / every) - Math.floor(dealt0 / every);
-  return text.replace('{capLeft}', String(capLeft)).replace('{pummelLeft}', String(Math.max(0, pMax - crossed)));
+  // The same numbers the medallion's counters read (`ancientCapCounts`, R-HUD-POWER-COUNTERS-01).
+  const { capLeft, pummelLeft } = ancientCapCounts(state, combat);
+  return text.replace('{capLeft}', String(capLeft)).replace('{pummelLeft}', String(pummelLeft));
 }
 
 /** Every Ancient End-of-Turn entry is a recurring End-of-Turn effect, so Chronos (and Chrono Staff, Parliament) repeat
@@ -3974,6 +3969,85 @@ export function ancientAvengeCountdown(state: RunState, deaths = 0): number | nu
   return ancientClearanceAvengeLeft(state, deaths) ?? ancientSpellbookAvengeLeft(state, deaths) ?? ancientXeroxAvengeLeft(state, deaths)
     ?? ancientTradesAvengeLeft(state, deaths) ?? ancientGorrAvengeLeft(state, deaths) ?? ancientNadjaAvengeLeft(state, deaths) ?? ancientBrackusAvengeLeft(state, deaths)
     ?? ancientHeroAvengeLeft(state, deaths);
+}
+
+/**
+ * THE HERO PUMMEL readout (owner 2026-12-03, R-TEXT-HERO-PUMMEL-01: "pummel needs an x/y text added for it on hero
+ * powers"): the damage your minions have dealt toward the next payout (`now`) of the Pummel (N) (`every`). The same
+ * lifetime tally every hero-Pummel pairing pays from (`pummelDealt`), plus `friendlyDamage` = damage dealt so far in the
+ * fight on screen, so it climbs hit by hit. `now` is the progress toward the NEXT payout (the badge rule, `total mod N`).
+ * Null = no hero Pummel is live.
+ */
+export function ancientPummelTally(state: RunState, friendlyDamage = 0): { now: number; every: number } | null {
+  const a = live(state);
+  if (!a) return null;
+  const e = effectOf(state, 'pummelGrantsCards') ?? effectOf(state, 'pummelCopyWarband') ?? effectOf(state, 'pummelSwapCharge')
+    ?? effectOf(state, 'pummelEnemyCopy') ?? effectOf(state, 'pummelPowerUse') ?? effectOf(state, 'pummelClearanceStack');
+  if (!e) return null;
+  const every = Math.max(1, e.every);
+  return { now: ((a.pummelDealt ?? 0) + Math.max(0, friendlyDamage)) % every, every };
+}
+
+/** One live counter the picked ANCIENT adds to the hero power (R-HUD-POWER-COUNTERS-01). */
+export type AncientCounter =
+  | { id: 'avenge'; kind: 'tally'; have: number; need: number }
+  | { id: 'pummel'; kind: 'xy'; now: number; of: number }
+  | { id: 'pummelLeft' | 'capLeft'; kind: 'uses'; left: number; max: number; per: 'combat' | 'turn' };
+
+/**
+ * The PER-FIGHT budgets an Ancient prints as `{capLeft}` / `{pummelLeft}` (R-ANCFIX-09), as numbers: ONE reading for the
+ * power text and the medallion's counters, so the two can never disagree. `cap` 0 / `pummelMax` 0 = no such budget.
+ */
+export function ancientCapCounts(state: RunState, combat: AncientPowerLive = {}): { capLeft: number; cap: number; pummelLeft: number; pummelMax: number } {
+  const cap = effectOf(state, 'summonsSummonExtra')?.limit ?? effectOf(state, 'firstSummonsAttack')?.count ?? (effectOf(state, 'undyingRegainsRise') ? 1 : 0);
+  const capLeft = Math.max(0, cap - Math.max(0, combat.capSpent ?? 0));
+  const pc = effectOf(state, 'pummelGrantsCards') ?? effectOf(state, 'pummelCopyWarband') ?? effectOf(state, 'pummelSwapCharge') ?? effectOf(state, 'pummelPowerUse') ?? effectOf(state, 'pummelEnemyCopy');
+  const pummelMax = !pc ? 0 : 'perCombat' in pc ? Math.max(1, pc.perCombat ?? 1) : 1;
+  const every = Math.max(1, pc?.every ?? 1);
+  const dealt0 = live(state)?.pummelDealt ?? 0;
+  const crossed = Math.floor((dealt0 + Math.max(0, combat.friendlyDamage ?? 0)) / every) - Math.floor(dealt0 / every);
+  return { capLeft, cap, pummelLeft: Math.max(0, pummelMax - crossed), pummelMax };
+}
+
+/**
+ * EVERY LIVE COUNTER THE PICKED ANCIENT ADDS to the hero power, in order (R-HUD-POWER-COUNTERS-01, owner 2026-12-03:
+ * "rossler's hero power will get separate counter/tally based on the hero power and ancient right?"). The medallion's
+ * header stack draws these AFTER the power's own counters, in the Ancient's colour, so the two sources never share a
+ * slot or a value. Each reads its own engine state: the hero Avenge (`ancientAvengeTally`), the hero Pummel's progress
+ * (`ancientPummelTally`) and its per-fight payouts left, and a summon / Rise budget (`ancientCapCounts`). `combat` is the
+ * fight on screen's live folds (`friendlyDeaths`, `friendlyDamage`, `capSpent`), empty in the Shop.
+ */
+export function ancientCounters(state: RunState, combat: AncientPowerLive = {}): AncientCounter[] {
+  if (!live(state)) return [];
+  const out: AncientCounter[] = [];
+  const av = ancientAvengeTally(state, combat.friendlyDeaths ?? 0);
+  if (av) out.push({ id: 'avenge', kind: 'tally', have: av.have, need: av.need });
+  const pm = ancientPummelTally(state, combat.friendlyDamage ?? 0);
+  if (pm) out.push({ id: 'pummel', kind: 'xy', now: pm.now, of: pm.every });
+  const caps = ancientCapCounts(state, combat);
+  // A per-combat Pummel cap of ONE reads off the x/y already (it pays once); only a bigger budget earns its own counter.
+  if (caps.pummelMax > 1) out.push({ id: 'pummelLeft', kind: 'uses', left: caps.pummelLeft, max: caps.pummelMax, per: 'combat' });
+  if (caps.cap > 0) out.push({ id: 'capLeft', kind: 'uses', left: caps.capLeft, max: caps.cap, per: 'combat' });
+  return out;
+}
+
+/**
+ * THE HERO AVENGE as a TALLY (owner 2026-12-03, R-TEXT-AVENGE-TALLY-01): deaths counted toward the next fire (`have`) of
+ * the Avenge (N) (`need`), read off `ancientAvengeCountdown` itself so the two can never disagree. Every hero Avenge
+ * counts down N, N-1, ... 1 and jumps back to N as it fires, so N is the value the countdown jumps to after its 1.
+ * Null = no hero Avenge is live.
+ */
+export function ancientAvengeTally(state: RunState, deaths = 0): { have: number; need: number } | null {
+  const left = ancientAvengeCountdown(state, deaths);
+  if (left == null) return null;
+  let prev = left;
+  for (let k = 1; k <= 64; k++) {
+    const next = ancientAvengeCountdown(state, deaths + k);
+    if (next == null) break;
+    if (next > prev) return { have: Math.max(0, next - left), need: next };
+    prev = next;
+  }
+  return { have: 0, need: left };
 }
 
 // ── Hooks ────────────────────────────────────────────────────────────────────────────────────────────────────

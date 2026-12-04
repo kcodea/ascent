@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { runeAccentTribe } from './RuneCard';
 import type { QuestObjective, Tribe } from '@game/core';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
-import { heroGrantOf, type RunState } from '@game/sim';
+import { heroGrantOf, questRepeatCountdown, runeTurnCountdown, type RunState } from '@game/sim';
 import { Icon } from './Icon';
 import { questArt, runeArt } from './art';
 import { questObjectiveLines, questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
 import { questTally, runeCombatTally, runeLiveTally, runeTally } from './runeTally';
+import { TurnPips } from './TurnPips';
 import { useRuneTriggerFx, type RuneSlotPulse } from './runeTriggerFx';
 import { useRuneArrivalFx } from './useRuneArrivalFx';
 import { heroSlotRuneId, rackRunes } from './heroSlotRune';
@@ -229,8 +230,13 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
               // the live quest delta — the same feed the unit Avenge counters ride (audit 2026-08-06).
               // During a replay the COMBAT meter wins (Reinvestment's live "+N/+N this fight" over its banked total);
               // outside one, the shop meters answer.
-              const tally = (combatQuestDelta ? runeCombatTally(rune.id, combatQuestDelta.friendlyDeath, combatQuestDelta.summonCombat, run.questFlags?.runeReinvestment ?? 1, triggered[rune.id] ?? 0, run) : null)
-                ?? runeLiveTally(rune.id, runeLive) ?? runeTally(run, rune.id);
+              const combatTally = combatQuestDelta ? runeCombatTally(rune.id, combatQuestDelta.friendlyDeath, combatQuestDelta.summonCombat, run.questFlags?.runeReinvestment ?? 1, triggered[rune.id] ?? 0, run) : null;
+              const liveTally = combatTally ?? runeLiveTally(rune.id, runeLive);
+              // A TURN cadence (the Deep, the Gifts, the Summit, the cadenced grants) draws as pips off the engine's
+              // `runeTurnCountdown` (R-TEXT-TURN-PIPS-01). A live meter from the two feeds above still wins.
+              const turnCd = liveTally == null ? runeTurnCountdown(run, rune.id) : null;
+              if (turnCd) return <TurnPips key={`tp${turnCd.period}:${turnCd.turnsLeft}`} countdown={turnCd} verb="pays out" name={rune.name} className="qb-tally qb-pips" />;
+              const tally = liveTally ?? runeTally(run, rune.id);
               return tally && (
               <span key={tally} className="qb-tally">{tally}</span>
             ); })()}
@@ -302,7 +308,9 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
         let chip = '';
         let ongoing = false;
         if (r.kind === 'shoutDouble') { chip = `${r.count - charges}/${r.count} used`; ongoing = charges > 0; }
-        else if (r.kind === 'grant' && r.repeatInTurns) { ongoing = repeatTurns > 0; if (ongoing) chip = `↻ ${repeatTurns}t`; }
+        // The repeat countdown draws as pips (R-TEXT-TURN-PIPS-01); the tooltip keeps the words.
+        const repeatCd = r.kind === 'grant' && r.repeatInTurns ? questRepeatCountdown(run, aq.questId, r.repeatInTurns) : null;
+        if (r.kind === 'grant' && r.repeatInTurns) { ongoing = repeatTurns > 0; if (ongoing) chip = `repeats in ${repeatTurns} turn${repeatTurns === 1 ? '' : 's'}`; }
         // A REPEATABLE count-threshold quest (Hoard Spark: buy 4 Dragons) shows its progress toward the NEXT
         // trigger as an X/N counter ABOVE the badge — the same look as the combat avenge tally. `aq.progress`
         // holds the leftover after each fire (see resolveQuestThreshold). Compound objectives have no single count.
@@ -324,7 +332,9 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
                 <span className="questbadge-emblem" aria-hidden><Icon name={TRIBE_ICON[def.tribe]} /></span>
               )}
             </div>
-            {chip && <span className="questbadge-chip">{chip}</span>}
+            {repeatCd
+              ? <TurnPips key={`tp${repeatCd.period}:${repeatCd.turnsLeft}`} countdown={repeatCd} verb="repeats" name={def.name} className="questbadge-chip qb-pips" />
+              : chip && <span className="questbadge-chip">{chip}</span>}
             {stepTotal > 0 && (
               <span className="stepcounter questbadge-step" aria-label={`Quest progress ${stepCur} of ${stepTotal}`}>{stepCur}/{stepTotal}</span>
             )}

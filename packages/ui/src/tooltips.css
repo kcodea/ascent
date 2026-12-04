@@ -170,6 +170,37 @@
 /* Small uppercase kind labels that sit beside a title. */
 .herotip-tag, .cv2-rune-tip-kind { color: var(--atip-muted); font-family: var(--font-ui); font-size: var(--atip-z-pill); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 
+/* THE HERO POWER TIP FOOTER (owner ask 2026-12-03, R-TEXT-POWER-TIP-FOOT-01). The usage tag is baked into the bottom of
+   the panel: a darker navy strip edge to edge under a gold hairline, the power's KIND on the left in small gold caps, its
+   live STATE on the right (the turn pips and a few words, "Used", "3 Gold"). It replaces the floating status pill and
+   the "PASSIVE" tag beside the title. The negative margins undo the panel's own padding (section 2) so the strip meets
+   the edges; the bottom corners follow the panel's radius. Static paint only: the pips' ready glow (opacity) is the one
+   thing that breathes. */
+.hptip-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3em 0.9em;
+  margin: 0.3em calc(var(--atip-z-pad) * -1.35) calc(var(--atip-z-pad) * -1.1);
+  padding: 0.5em calc(var(--atip-z-pad) * 1.35) 0.55em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-chip-bg) 55%, transparent), color-mix(in srgb, var(--ui-chip-bg) 80%, transparent));
+  border-top: 1px solid color-mix(in srgb, var(--ui-edge-main, #c9a45a) 70%, transparent);
+  border-radius: 0 0 calc(var(--atip-radius) - 1px) calc(var(--atip-radius) - 1px);
+  line-height: 1.2;
+}
+.hptip-kind {
+  font-family: var(--font-ui); font-size: calc(var(--atip-z-pill) * 0.78); font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  color: color-mix(in srgb, var(--atip-title) 82%, var(--atip-muted));
+}
+.hptip-state {
+  display: inline-flex; align-items: center; gap: 0.5em; white-space: nowrap; margin-left: auto;
+  font-family: var(--atip-pill-font); font-size: calc(var(--atip-z-pill) * 0.9); font-weight: 800;
+  font-variant-numeric: tabular-nums; color: var(--atip-text); text-shadow: var(--atip-pill-shadow);
+}
+.hptip-pips { position: relative; isolation: isolate; font-size: calc(var(--atip-z-pill) * 1.05); }
+.hptip-foot.ready .hptip-when { color: var(--atip-hl); }
+/* The Ancient's live state, after the power's, in the Ancient's own colour (inline). */
+.hptip-right { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.25em 0.7em; }
+.hptip-right > .hptip-state { margin-left: 0; }
+
 /* ── 3. SIMPLE TIPS: one line, the same panel ── */
 .atip-simple, .sbtip, .tvb-tip, .etb-tip, .rfb-tip,
 .gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {

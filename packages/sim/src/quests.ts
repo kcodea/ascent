@@ -1,4 +1,5 @@
 import { makeRng, type QuestDef, type Tribe } from '@game/core';
+import { LESSER_QUEST_WAVE, PATHFINDER_WAVE } from './turnCountdown';
 import { CARD_INDEX, QUEST_DEFS, gatedIn } from '@game/content';
 import { setIdOf } from './cardPool';
 import { CONFIG, QUESTS_ARCHIVED } from './config';
@@ -51,8 +52,8 @@ export function questOfferPlan(s: RunState): QuestOfferPlan | null {
   if (hp === 'heroQuest' && s.wave === 1) return { heroQuest: s.heroId };
   // RETIRED quest-native powers. Kept live so a saved/replayed run created before the rework still resolves its
   // offers exactly as it did then — the hero defs no longer produce these kinds.
-  if (hp === 'lesserQuest' && s.wave === 4) return { bucket: 5, lesserOnly: true };
-  if (hp === 'pathfinder' && s.wave === 10) return { bucket: 11 };
+  if (hp === 'lesserQuest' && s.wave === LESSER_QUEST_WAVE) return { bucket: 5, lesserOnly: true };
+  if (hp === 'pathfinder' && s.wave === PATHFINDER_WAVE) return { bucket: 11 };
   // The universal quest turns — gated by the master switch.
   if (!CONFIG.questsEnabled) return null;
   if (s.wave === 5) return { bucket: 5 };

@@ -53,7 +53,7 @@ describe('Quest tally: the feed (stepProgress)', () => {
     expect(stepProgress('qt_play', { minionQuestProgress: 6, minionQuestDone: true })).toEqual({ current: 6, total: 6, quest: true, done: true });
   });
   it('a non-tracking copy of a card with another meter still shows that meter', () => {
-    expect(stepProgress('qt_both', { avengeSeen: 2 })).toEqual({ current: 2, total: 3 });
+    expect(stepProgress('qt_both', { avengeSeen: 2 })).toEqual({ current: 2, total: 3, avenge: true }); // an Avenge meter, drawn as a tally (R-TEXT-AVENGE-TALLY-01)
     expect(stepProgress('qt_both', { avengeSeen: 2, minionQuestProgress: 1 })).toEqual({ current: 1, total: 6, quest: true });
   });
   it('a view whose tally moved is a different view (the memo re-renders the card)', () => {

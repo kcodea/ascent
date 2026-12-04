@@ -41,20 +41,23 @@
   background: radial-gradient(circle, rgba(255, 250, 235, 0) 60%, rgba(255, 246, 220, 0.9) 72%, rgba(255, 236, 190, 0) 84%);
 }
 
-/* The "7/16" readout: a small cream pill parked OUTSIDE the ring's lower right, clear of the arc. */
+/* The "7/16" readout: a navy pill parked OUTSIDE the ring's lower right, clear of the arc. */
 .anc-chip {
   position: absolute; pointer-events: auto;
+  /* Its ORIGINAL seat (owner 2026-12-03: "move back to its original position to the side"): outside the ring's lower right. */
   left: calc(var(--anc-ring-r, 80) * 0.707 * var(--u) + 4 * var(--u)); top: calc(var(--anc-ring-r, 80) * 0.707 * var(--u) + 4 * var(--u));
-  padding: calc(3 * var(--u)) calc(8 * var(--u)); border-radius: 999px;
-  border: 1px solid var(--line, #e7dcc7);
-  background: var(--card, #fffdf8);
-  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(60, 40, 10, 0.22);
-  font-family: var(--font-ui); line-height: 1; white-space: nowrap; color: var(--ink2, #6c5d48);
+  /* THE CLUSTER'S LOOK (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "clean this area up massively"): the same navy plate
+     and gold rim as the power's name pill and counters, so the medallion's pieces read as one system. */
+  padding: calc(4 * var(--u)) calc(9 * var(--u)); border-radius: calc(7 * var(--u));
+  border: calc(1.5 * var(--u)) solid color-mix(in srgb, var(--ui-edge-main, #c9a45a) 88%, #fff);
+  background: linear-gradient(180deg, #1f2b4d 0%, #121a33 55%, #0b1124 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 calc(2 * var(--u)) calc(6 * var(--u)) -2px rgba(0, 0, 0, 0.6);
+  font-family: var(--font-ui); line-height: 1; white-space: nowrap; color: #cdbf9f;
   font-size: calc(12 * var(--u));
 }
-.anc-chip b { font-weight: 800; font-size: calc(14 * var(--u)); color: var(--ink, #2a2017); display: inline-block; animation: ancchipbump 220ms ease-out; }
+.anc-chip b { font-weight: 800; font-size: calc(14 * var(--u)); color: #f3dfa6; display: inline-block; animation: ancchipbump 220ms ease-out; }
 .anc-chip span { font-weight: 600; }
-.anc-chip .anc-chip-lbl { margin-right: calc(5 * var(--u)); font-weight: 800; font-size: calc(10.5 * var(--u)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2, #6c5d48); }
+.anc-chip .anc-chip-lbl { margin-right: calc(5 * var(--u)); font-weight: 800; font-size: calc(10.5 * var(--u)); letter-spacing: 0.1em; text-transform: uppercase; color: #cdbf9f; }
 @keyframes ancchipbump { 0% { transform: scale(1.25); } 100% { transform: scale(1); } } /* one-shot, keyed per value */
 .anc-chip:focus-visible { outline: 2px solid var(--gold, #c8922e); outline-offset: 2px; }
 
@@ -227,21 +230,8 @@ body:has(.anc-pv) .heropanel .herotip, .heropanel:has(.anc-meter .tt-on) .heroti
 /* The hero-power NAME pill stays ABOVE the meter ring (owner 2026-09-25: "it is behind the progress bar"). */
 .statusbar .heropanel .hplabel { position: relative; z-index: 7; }
 
-/* THE ANCIENT PILL: under the power's name pill, out of the flow (no layout shift), tinted with the Ancient's colour. */
-.statusbar .heropanel .anc-pill {
-  position: absolute; left: 50%; top: calc(100% + 5 * var(--u)); transform: translateX(-50%); z-index: 7;
-  display: inline-flex; align-items: center; gap: calc(6 * var(--u)); white-space: nowrap; pointer-events: none;
-  padding: calc(3 * var(--u)) calc(11 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u)); border-radius: 999px;
-  /* THE RAIL LOOK (owner 2026-11-01): the rail's navy plate and text; the Ancient's own colour stays as the edge and
-     the dot, so each Ancient still reads as itself. Static. */
-  font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: calc(11.5 * var(--u)); letter-spacing: 0.02em; line-height: 1.1;
-  color: var(--pill-text);
-  background: var(--pill-plate);
-  border: 1.5px solid var(--anc-t);
-  box-shadow: var(--pill-outline), 0 calc(3 * var(--u)) calc(8 * var(--u)) -3px rgba(0, 0, 0, 0.45);
-  text-shadow: var(--pill-text-shadow);
-}
-.anc-pill-dot { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border-radius: 50%; background: var(--anc-t); flex: none; } /* exactly ancientTextColor */
+/* (THE ANCIENT PILL under the power's name pill is removed, owner 2026-12-03: "remove the ancient of x pill below the hero
+   powers". The picked Ancient's name sits on the right of the power tip's title row instead, in its own colour.) */
 
 /* ── THE GATE (`AncientGate`): the hero power bursts and an iris opens from it into the offer. Below the offer
    (z 160), above the board and HUD. The backdrop is STATIC paint revealed by a one-shot clip-path (like the wipe's);

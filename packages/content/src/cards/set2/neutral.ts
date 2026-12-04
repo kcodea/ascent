@@ -43,8 +43,9 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'endOfTurnCopyNeighbour', params: { every: 2 } }],
-    text: '**Every 2 turns:** get a plain copy of the minion to the **left**.',
-    goldenText: '**Every 2 turns:** get a plain copy of **adjacent** minions.',
+    // THE ARMED MODEL (owner ruling 2026-12-03, R-VOSS-ARMED-01): he arms at one End of Turn and copies at the next.
+    text: '**End of Turn:** if **armed**, get a plain copy of the minion to the **left**, then disarm. If not, arm. (Every **2** turns.)',
+    goldenText: '**End of Turn:** if **armed**, get a plain copy of **adjacent** minions, then disarm. If not, arm. (Every **2** turns.)',
   },
   {
     // CONDUCTOR — a positional Shout whose improvement is RUN-WIDE (owner 2026-10-24: "every played conductor

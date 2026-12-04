@@ -134,13 +134,15 @@ describe('R-ROOMWORKS-02 — "every N turns" in combat', () => {
   // The Shop's real End of Turn already counted this turn before the fight, so the combat fire must pay on exactly the
   // turns the Shop paid (owner 2026-11-07, Bellringer Voss). It used to pay on the OFF turns: the Shop replay rule
   // `(tick + 1) % every` assumes the turn has not been counted yet.
-  it('Bellringer Voss copies its neighbour in combat only on the turn it copied in the Shop', () => {
+  // SUPERSEDED 2026-12-03 by the owner's ARMED model (R-VOSS-ARMED-01, vossArmed.test.ts): a combat End of Turn copies
+  // only while he is ARMED, which is the fight AFTER the turn he armed, never the fight after the turn he copied.
+  it('Bellringer Voss copies in combat only while armed: never in the fight after the turn he copied in the Shop', () => {
     for (const startTick of [0, 1, 2, 3]) {
       const r = fight([card('k', 'dw_gangplank'), card('v', 'n2_bellringer', { eotTick: startTick }), claw(), card('r', 'd2_roomworks')]);
       expect(eotFires(r.events).map((e) => e.target), 'Roomworks picks Voss').toEqual([r.uidOf('n2_bellringer')]);
       const shopPaid = r.fought.hand.some((c) => c.cardId === 'dw_gangplank');
       const combatPaid = r.events.some((e) => e.type === 'toHand' && e.cardId === 'dw_gangplank' && e.source === r.uidOf('n2_bellringer'));
-      expect(combatPaid, `start tick ${startTick}`).toBe(shopPaid);
+      expect(combatPaid, `start tick ${startTick}`).toBe(!shopPaid);
     }
   });
 });

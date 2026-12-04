@@ -113,8 +113,9 @@ export const DRAGONS: CardDef[] = [
     health: 1,
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'endOfTurnGrantTribe', params: { tribe: 'dragon', every: 3, count: 1 } }],
-    text: '**Every 3 turns,** get a random Dragon.',
-    goldenText: '**Every 3 turns,** get **2** random Dragons.',
+    // THE ARMED RULE (owner ruling 2026-12-03, R-VOSS-ARMED-01): it arms on the End of Turn before its firing turn.
+    text: '**End of Turn:** if **armed**, get a random Dragon, then disarm. (Every **3** turns: it arms the turn before.)',
+    goldenText: '**End of Turn:** if **armed**, get **2** random Dragons, then disarm. (Every **3** turns: it arms the turn before.)',
   },
   {
     // Battlecry tempo: conjure a random Dragon from the run's buyable pool, tavern-tier bound (the

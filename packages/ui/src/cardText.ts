@@ -1,6 +1,6 @@
-import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf } from '@game/content';
-import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID } from '@game/sim';
+import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -531,6 +531,13 @@ export function cadenceProgressText(cardId: string, eotTick: number, golden = fa
   const eff = def?.effects.find((e) => e.on === 'endOfTurn' && (e.params as { every?: number } | undefined)?.every !== undefined);
   if (!def || !eff) return null;
   const every = Math.max(1, Number((eff.params as { every?: number })?.every ?? 3));
+  // BELLRINGER VOSS (R-VOSS-ARMED-01): the live state is ARMED or not, read off core's `eotArmed` (the rule his End of
+  // Turn resolves on, in every phase).
+  // ...and, since the owner's follow-up ruling, every End of Turn cadence minion (Frontdrake, Money Maker, Stonehorn).
+  if (eff.do === 'endOfTurnCopyNeighbour' || eff.do === 'endOfTurnGrantTribe' || eff.do === 'endOfTurnGrantSpellChoice' || eff.do === 'endOfTurnCopyLeftmostHandCard') {
+    const base = golden ? (def.goldenText ?? def.text) : def.text;
+    return `${base} {{${eotArmed(eotTick, every) ? 'Armed now.' : 'Not armed now.'}}}`;
+  }
   const toNext = every - (eotTick % every);
   const note = toNext === 1 ? 'End of this turn.' : `Next in ${toNext} turns.`;
   // Golden-aware: a gilded Bellringer copies ADJACENT minions, not just the left one — reading `def.text`
@@ -1487,6 +1494,13 @@ export interface StepProgress {
   /** QUEST: the Quest on this copy is PAID. Nothing is drawn at rest (a done tally is gone); `Card` plays the done
    *  flare once, on the change from a live tally to this, and that is the only thing it is for. */
   done?: true;
+  /** A TURN cadence (Bellringer Voss, Frontdrake, Money Maker, Stonehorn Archivist): `Card` draws this as pips
+   *  (`TurnPips`) instead of the x/N text (R-TEXT-TURN-PIPS-01). From the engine's `endOfTurnCadenceCountdown`.
+   *  `current` / `total` stay the old cyclic meter, so the step-proc burst still lands on the End of Turn it fires. */
+  turns?: TurnCountdown;
+  /** An AVENGE meter: `Card` draws `current` of `total` as a tally (`AvengeTally`) instead of x/N text
+   *  (R-TEXT-AVENGE-TALLY-01). Cyclic like the text was: N of N on the death that fires, then 1. */
+  avenge?: true;
 }
 
 /**
@@ -1500,7 +1514,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1574,10 +1588,19 @@ export function stepProgress(
   // return null there (no combat counter), mirroring `goldSpent` below. The recruit path always passes it.
   const cadence = def.effects.find((e) => e.on === 'endOfTurn' && (e.params as { every?: number } | undefined)?.every !== undefined);
   if (cadence) {
-    if (p.eotTick === undefined) return null; // combat: cadence is irrelevant, no counter
-    // The plain integer N/every, counting the turns UP like every other meter (owner 2026-10-22: "we dont want to show
-    // 'refreshes' etc in our counter text"). This was a worded "2 Turns" countdown; now it is 1/2, 2/2 (fired), 1/2.
-    return cyc(p.eotTick, Math.max(1, n((cadence.params as { every?: number })?.every, 3)));
+    // COMBAT (R-VOSS-ARMED-01): every cadence minion's gem shows there too, filled while ARMED (its combat End of Turn
+    // fires only then).
+    if (p.eotTick === undefined && p.combatEotTick !== undefined) {
+      const e = Math.max(1, n((cadence.params as { every?: number })?.every, 2));
+      return { ...cyc(p.combatEotTick, e), turns: { period: e, turnsLeft: eotArmed(p.combatEotTick, e) ? 0 : 1 } };
+    }
+    // THE CADENCE GEM (owner 2026-12-03, R-TEXT-TURN-PIPS-01): grey on a turn it does not fire, gold and pulsing on the
+    // turn whose End of Turn fires it. The countdown is the engine's (`endOfTurnCadenceCountdown`, the factories' rule).
+    // `current` / `total` keep the cyclic meter so the step-proc burst still lands as it fires. Shop only: combat passes
+    // no `eotTick`, and the gem does not show there (owner 2026-12-03: "this pill does not need to stay in combat").
+    if (p.eotTick === undefined) return null;
+    const every = Math.max(1, n((cadence.params as { every?: number })?.every, 3));
+    return { ...cyc(p.eotTick, every), turns: endOfTurnCadenceCountdown(p.eotTick, every) };
   }
   // CELESTIAL Orbit (N) / "after N Orbits" (audit 2026-08-06 — Star Cartographer, Worldseed Gardener,
   // Orrery, Astral Shopkeeper shipped with a bare cadence and no counter). `orbitTick` is the per-instance
@@ -1593,7 +1616,8 @@ export function stepProgress(
   // Shows on the board too (`avengeSeen` is undefined outside a fight → 0/N), so a shop unit advertises its Avenge
   // threshold; it ticks up in combat as your units die.
   const avenge = def.effects.find((e) => e.on === 'avenge');
-  if (avenge) return cyc(p.avengeSeen ?? 0, Math.max(1, n((avenge.params as { count?: number })?.count, 2)));
+  // Drawn as a TALLY (`AvengeTally`, R-TEXT-AVENGE-TALLY-01): one mark per death needed, filling as they land.
+  if (avenge) return { ...cyc(p.avengeSeen ?? 0, Math.max(1, n((avenge.params as { count?: number })?.count, 2))), avenge: true };
   // Bloodbinder: the armed Bleed fires every N GLOBAL combat attack swings (either side). Shows 0/N on the board, ticks in combat.
   const bleed = def.effects.find((e) => e.do === 'scArmBleed');
   if (bleed) return cyc(p.bleedAttacks ?? 0, Math.max(1, n((bleed.params as { every?: number })?.every, 4)));

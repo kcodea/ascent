@@ -34,7 +34,8 @@ const show = (run: RunState): void => {
 };
 const panel = (): HTMLElement => ui.container.querySelector<HTMLElement>('.heropanel')!;
 const artSrc = (): string | null => panel().querySelector('.hpb-art')?.getAttribute('src') ?? null;
-const label = (): string | null => panel().querySelector('.hplabel')?.textContent ?? null;
+// The main power has no name pill (owner 2026-12-03); its hover tip's title band carries the name.
+const label = (): string | null => panel().querySelector('.herotip-head > b')?.textContent ?? null;
 
 beforeEach(() => { ui = mount(<div />); });
 afterEach(() => { ui.unmount(); });

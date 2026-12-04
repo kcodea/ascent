@@ -87,7 +87,7 @@ describe('the button: counter badge and the ready call', () => {
   };
   const panel = (): HTMLElement => ui.container.querySelector<HTMLElement>('.heropanel:not(.heropanel2):not(.equipslot)')!;
   const btn = (): HTMLButtonElement => panel().querySelector<HTMLButtonElement>('.heropowerbtn')!;
-  const pill = (): string | null => panel().querySelector('.hpb-tally.hpb-pill')?.textContent ?? null;
+  const pill = (): string | null => panel().querySelector('.hpb-tally.hpb-pill, .hpb-face-xy')?.textContent ?? null; // an x/y prints on the art (2026-12-03)
   beforeEach(() => { ui = mount(<div />); });
   afterEach(() => { ui.unmount(); });
 

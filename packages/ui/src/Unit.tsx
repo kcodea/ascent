@@ -289,11 +289,15 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
       // (a Risen / summoned copy) carries no counter and shows none; a paid one shows none.
       minionQuestProgress: u.minionQuestStopped ? undefined : u.minionQuestProgress, minionQuestDone: u.minionQuestDone,
       // orbitTick deliberately absent: Orbits are a shop mechanic, no combat counter (audit 2026-08-06).
+      // A cadence minion's ARMED gem shows in combat (R-VOSS-ARMED-01); both sides (a served snapshot carries its eotTick).
+      combatEotTick: u.eotTick ?? 0,
     }) ?? undefined,
     // Combat: the counter fades in on each tick and fades out after ~3s (see `.stepcounter.ephemeral`).
     // Shop/recruit paths (instView) leave this undefined so the counter stays persistently visible. Once the
     // replay is done, a DAMAGE METER's counter holds instead (see `holdStep`) — its final reading is the point.
-    stepEphemeral: !(holdStep && def && damageMeterOf(def)),
+    // The AVENGE TALLY holds for the whole fight, so each mark can be seen landing (R-TEXT-AVENGE-TALLY-01). A minion's
+    // turn countdown does not show in combat at all (owner 2026-12-03: "this pill does not need to stay in combat").
+    stepEphemeral: !(holdStep && def && damageMeterOf(def)) && !(def && def.effects.some((e) => e.on === 'avenge' || (e.on === 'endOfTurn' && (e.params as { every?: number } | undefined)?.every !== undefined))),
   };
   // The SAME view object while nothing in it changed (compared by value): `Card` is memo'd on its props, so a unit
   // that re-renders only for its own wrapper (an `anim` class: a lunge, a hit) no longer re-renders its whole Card.

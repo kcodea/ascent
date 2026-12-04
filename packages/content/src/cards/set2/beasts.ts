@@ -307,8 +307,9 @@ export const SET2_BEASTS: CardDef[] = [
     keywords: [],
     token: true, // forge-only: Source = Rune
     effects: [{ on: 'endOfTurn', do: 'endOfTurnCopyLeftmostHandCard', params: { every: 2 } }],
-    text: '**Every 2 turns:** get a plain copy of the **left-most** card in your hand.',
-    goldenText: '**Every 2 turns:** get a plain copy of the **2 left-most** cards in your hand.',
+    // THE ARMED RULE (owner ruling 2026-12-03, R-VOSS-ARMED-01).
+    text: '**End of Turn:** if **armed**, get a plain copy of the **left-most** card in your hand, then disarm. If not, arm. (Every **2** turns.)',
+    goldenText: '**End of Turn:** if **armed**, get a plain copy of the **2 left-most** cards in your hand, then disarm. If not, arm. (Every **2** turns.)',
   },
 
   // ── Owner batch 2026-09-24: the Execute Beasts + two Beast payoffs ─────────────────────────────────────────

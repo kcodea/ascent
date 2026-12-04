@@ -17,11 +17,11 @@ describe('stepProgress — Gemgorge Fiend’s cast meter (owner ask 2026-08-08)'
 
 describe('stepProgress — Avenge / gold-spent / Bleed counters', () => {
   it('Avenge units show 0/N on the board and tick with the death tally in combat, cyclic', () => {
-    expect(stepProgress('soulsman', {})).toEqual({ current: 0, total: 4 });            // Avenge (4) — shop: 0/4
-    expect(stepProgress('soulsman', { avengeSeen: 3 })).toEqual({ current: 3, total: 4 });
-    expect(stepProgress('soulsman', { avengeSeen: 4 })).toEqual({ current: 4, total: 4 }); // procs here…
-    expect(stepProgress('soulsman', { avengeSeen: 5 })).toEqual({ current: 1, total: 4 }); // …then wraps
-    expect(stepProgress('solaris', { avengeSeen: 5 })).toEqual({ current: 5, total: 5 });  // Avenge (5)
+    expect(stepProgress('soulsman', {})).toEqual({ current: 0, total: 4, avenge: true });            // Avenge (4) — shop: 0/4
+    expect(stepProgress('soulsman', { avengeSeen: 3 })).toEqual({ current: 3, total: 4, avenge: true });
+    expect(stepProgress('soulsman', { avengeSeen: 4 })).toEqual({ current: 4, total: 4, avenge: true }); // procs here…
+    expect(stepProgress('soulsman', { avengeSeen: 5 })).toEqual({ current: 1, total: 4, avenge: true }); // …then wraps
+    expect(stepProgress('solaris', { avengeSeen: 5 })).toEqual({ current: 5, total: 5, avenge: true });  // Avenge (5)
   });
   it('Korok / Banksly count cards bought (the buyTick meter), cyclic', () => {
     expect(stepProgress('acid', {})).toBeNull();                        // Korok — no meter passed
@@ -198,14 +198,13 @@ describe('cardText helpers', () => {
     expect(abhorrentHorrorText('sandbag', { attack: 4, health: 4 }, false)).toBeNull();
   });
 
-  it('cadenceProgressText shows Frontdrake’s live countdown, reading “End of this turn.” on the proc turn', () => {
-    // every:3 — eotTick 0 → 3 turns; 1 → 2; 2 → THIS turn's End of Turn lands it (one shy of a multiple);
-    // 3 → just granted, 3 again.
-    expect(cadenceProgressText('frontdrake', 0)).toContain('{{Next in 3 turns.}}');
-    expect(cadenceProgressText('frontdrake', 1)).toContain('{{Next in 2 turns.}}');
-    expect(cadenceProgressText('frontdrake', 2)).toContain('{{End of this turn.}}'); // procs at this turn's EOT
-    expect(cadenceProgressText('frontdrake', 5)).toContain('{{End of this turn.}}'); // also one shy (5 % 3 === 2)
-    expect(cadenceProgressText('frontdrake', 3)).toContain('{{Next in 3 turns.}}');
+  it('cadenceProgressText prints Frontdrake\u2019s ARMED state (R-VOSS-ARMED-01): armed on the End of Turn before it fires', () => {
+    // every:3: eotTick 0, 1 not armed; 2 armed (this turn's End of Turn fires it); 3 just fired, not armed; 5 armed again.
+    expect(cadenceProgressText('frontdrake', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('frontdrake', 1)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('frontdrake', 2)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('frontdrake', 5)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('frontdrake', 3)).toContain('{{Not armed now.}}');
     expect(cadenceProgressText('sandbag', 1)).toBeNull(); // not a cadence card
   });
 
@@ -213,7 +212,8 @@ describe('cardText helpers', () => {
     // Owner report 2026-07-31: the gilded card printed the PLAIN "minion to the left" line — the helper always
     // read `def.text`, erasing the golden difference on every recruit surface.
     expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('adjacent');
-    expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('{{Next in 2 turns.}}');
+    expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('{{Not armed now.}}'); // R-VOSS-ARMED-01
+    expect(cadenceProgressText('n2_bellringer', 1)).toContain('{{Armed now.}}');
     expect(cadenceProgressText('n2_bellringer', 0)).toContain('left'); // the plain card keeps its own line
     expect(cadenceProgressText('n2_bellringer', 0)).not.toContain('adjacent');
   });
@@ -230,9 +230,11 @@ describe('cardText helpers', () => {
     }
   });
 
-  it('cadenceProgressText also covers Money Maker’s every-2-turns cadence', () => {
-    expect(cadenceProgressText('moneymaker', 0)).toContain('{{Next in 2 turns.}}');
-    expect(cadenceProgressText('moneymaker', 1)).toContain('{{End of this turn.}}'); // one shy (1 % 2 === 1)
+  it('cadenceProgressText also covers Money Maker and Stonehorn Archivist (every 2): armed one turn in two', () => {
+    expect(cadenceProgressText('moneymaker', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('moneymaker', 1)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('b2_stonehorn', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('b2_stonehorn', 1)).toContain('{{Armed now.}}');
   });
 
   it('ritualistText shows the live per-tick Imp/Fodder grant = accrued eotBonus + next step (golden-aware)', () => {

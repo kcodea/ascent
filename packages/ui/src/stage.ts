@@ -605,6 +605,8 @@ function publishFit(next: StageFit): StageFit {
   listeners.forEach((l) => l(fit));
   return fit;
 }
+/** Screen px per layout px WITHOUT the theater: what a layer the theater counter-scales (its rail) is drawn at. */
+export function stageBaseScale(): number { return baseFit.vs ?? baseFit.s; }
 /** The theater's scale (1 = off). */
 export function stageTheaterScale(): number { return theaterK; }
 /** Set the theater's scale (1 = full size). Writes `data-lv-theater` and `--lvt-k` on `<html>`: one write per change. */

@@ -6,9 +6,12 @@
 :root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden;
   scale: var(--lvt-k, 1); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
 :root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) { :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt { transition: none; } }
 
-.lvt { --lvt-u: clamp(0.72px, calc(100vh / 1080), 1.4px); --lvt-gold: #c8953f; --lvt-hair: rgba(200, 149, 63, 0.58); --lvt-muted: #aebddb; --lvt-title: #ffd98a;
+/* The rail's layer is in the stage (layout px) and takes the inverse of the theater's shrink, so it is drawn at the
+   stage's fit only: the game shrinks, the rail does not. */
+.lvt { --lvt-u: clamp(1px, calc(var(--lvh, 100vh) / 1080), 1.4px); transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1));
+  transition: scale 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); --lvt-gold: #c8953f; --lvt-hair: rgba(200, 149, 63, 0.58); --lvt-muted: #aebddb; --lvt-title: #ffd98a;
   --lvt-plate: radial-gradient(120% 70% at 50% 0%, rgba(255, 206, 128, 0.11), rgba(255, 206, 128, 0) 62%), linear-gradient(180deg, #1c2f58, #091226);
   --lvt-gild-s: inset 0 0 0 1px rgba(200, 149, 63, 0.7), inset 0 1.5px 0 -0.5px rgba(255, 233, 176, 0.3);
   position: fixed; inset: 0; z-index: 640; pointer-events: none; font-family: var(--font-title, 'Outfit'), sans-serif; color: #fff6ea; }
@@ -129,11 +132,11 @@
 .lvt-toggle.on i { background: #284a2a; box-shadow: inset 0 0 0 1.5px #9be07f; }
 .lvt-toggle.on i b { background: #9be07f; transform: translateX(calc(20 * var(--lvt-u))); }
 .lvt-keys { display: inline-flex; align-items: center; gap: calc(4 * var(--lvt-u)); font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; }
-@media (max-width: 1999px) { .lvt-keys { display: none; } }
-@media (max-width: 1799px) { .lvt-moment:nth-of-type(3) { display: none; } }
-@media (max-width: 1360px) { .lvt-arenahead { display: none; } .lvt-toggle { font-size: calc(13 * var(--lvt-u)); } .lvt-moment:nth-of-type(2) { display: none; } }
-/* A tall strip (a big window): the switches stack, the moments take the room. */
-@media (min-height: 1200px) { .lvt-toggles { flex-direction: column; align-items: flex-start; gap: calc(12 * var(--lvt-u)); } }
+/* A wide layout (stage.ts breakpoints, never the window): the keys and a third moment fit. */
+:root:not([data-lv~="w2200"]) .lvt-keys { display: none; }
+:root:not([data-lv~="w2200"]) .lvt-moment:nth-of-type(3) { display: none; }
+/* A tall layout: the strip is tall, the switches stack, the moments take the room. */
+:root[data-lv~="h1200"] .lvt-toggles { flex-direction: column; align-items: flex-start; gap: calc(12 * var(--lvt-u)); }
 
 /* THE HANDLE: the rail hidden, a small tab at the right edge brings it back. */
 .lvt-handle { position: absolute; right: calc(12 * var(--lvt-u)); top: calc(12 * var(--lvt-u)); display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); margin: 0; border: 0; padding: calc(8 * var(--lvt-u)) calc(10 * var(--lvt-u)) calc(8 * var(--lvt-u)) calc(14 * var(--lvt-u));
@@ -146,7 +149,7 @@
 /* THE SWAP VEIL between two games. */
 .lvt-veil { position: fixed; inset: 0; z-index: 690; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background: radial-gradient(60% 60% at 50% 45%, rgba(20, 36, 72, 0.96), rgba(6, 12, 28, 0.98)); color: #fff; font-family: var(--font-title, 'Outfit'), sans-serif;
-  animation: lvt-veilin 0.18s ease-out both; --lvt-u: clamp(0.72px, calc(100vh / 1080), 1.4px); }
+  animation: lvt-veilin 0.18s ease-out both; --lvt-u: clamp(1px, calc(var(--lvh, 100vh) / 1080), 1.4px); }
 @keyframes lvt-veilin { from { opacity: 0; } }
 .lvt-veil small { margin-top: 10px; font-weight: 900; font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffd98a; }
 .lvt-veil b { font-weight: 900; font-size: 34px; }

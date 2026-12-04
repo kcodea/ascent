@@ -15,9 +15,11 @@
  * that rule by shrinking the stage about its top-left corner, so the room it frees is at the right and the bottom.
  *
  * TRAFFIC: tiles read the shared live listing only (R-LIVE-ROOM-POLL-01); only the watched game streams.
- * PERF: the rail is outside the stage (a portal on <body>), static paint; tiles are memoised with stable props; the
- * stage's shrink is one `scale` change eased on the compositor; nothing is read per frame (the window size once per
- * resize, a tile's rect once per hover).
+ * IN THE STAGE, NOT OVER IT: the rail is portalled into the stage (stageHost) like every other layer, so it is laid out
+ * in layout px and scaled with the stage's fit on a small window; it takes the inverse of the theater's own scale, so
+ * the shrink never shrinks the rail. Its sizes are computed in layout px (`theaterBox` of the layout viewport).
+ * PERF: static paint; tiles are memoised with stable props; the stage's shrink is one `scale` change eased on the
+ * compositor; nothing is read per frame (the layout viewport once per stage change, a tile's rect once per hover).
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,7 +31,7 @@ import { RankCrest } from '../rank/RankBar';
 import { sfx } from '../sfx';
 import { heroPortrait, opponentSkins } from '../skins/skins';
 import { frameIdOf } from '../portraitFrame/PortraitFrame';
-import { clearStageTheater, setStageTheater } from '../stage';
+import { clearStageTheater, onStageChange, setStageTheater, stageBaseScale, stageHost, stageViewport } from '../stage';
 import { isPhone } from '../deviceClass';
 import { keyLabel, matchesAction, useKeybinds } from '../keybinds/keybinds';
 import { useGame } from '../store';
@@ -65,28 +67,19 @@ export function useTheaterOn(): boolean {
   return ((game && active) || switching) && !versusScreen && !isPhone();
 }
 
-const winSize = (): { w: number; h: number } => (typeof window === 'undefined' ? { w: 1920, h: 1080 } : { w: window.innerWidth, h: window.innerHeight });
-
 export function LiveTheater(): JSX.Element | null {
   const on = useTheaterOn();
   useLiveRoomLease(on);
   const railOpen = useSpectatorPrefs((s) => s.railOpen);
-  const [win, setWin] = useState(winSize);
-  useEffect(() => {
-    if (!on) return undefined;
-    const onResize = (): void => setWin(winSize());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [on]);
-  const box = useMemo(() => theaterBox(win.w, win.h), [win]);
+  // The layout viewport (layout px): read once per stage change (a resize), never per frame.
+  const [view, setView] = useState(stageViewport);
+  useEffect(() => (on ? onStageChange(() => setView(stageViewport())) : undefined), [on]);
+  const box = useMemo(() => theaterBox(view.w, view.h), [view]);
   // The stage's shrink: one write per change (open, close, resize), eased by CSS.
   useLayoutEffect(() => {
-    const de = document.documentElement.style;
-    if (!on) { clearStageTheater(); de.removeProperty('--lvt-railw'); return; }
+    if (!on) { clearStageTheater(); return; }
     setStageTheater(railOpen ? box.k : 1);
-    // The rail's width for what sits beside it outside this portal (the event pop-up).
-    de.setProperty('--lvt-railw', railOpen ? `${box.rail}px` : '0px');
-  }, [on, railOpen, box.k, box.rail]);
+  }, [on, railOpen, box.k]);
   useEffect(() => () => clearStageTheater(), []);
   if (!on || typeof document === 'undefined') return <LiveSwitchVeil />;
   const style = { '--lvt-rail': `${box.rail}px`, '--lvt-strip': `${box.strip}px` } as CSSProperties;
@@ -101,7 +94,7 @@ export function LiveTheater(): JSX.Element | null {
             <Icon name="eye" /><span>Live</span><kbd>Tab</kbd>
           </button>
         </div>,
-        document.body,
+        stageHost(),
       )}
       <LiveSwitchVeil />
     </>
@@ -138,7 +131,8 @@ function TheaterRail(): JSX.Element {
     if (!r || !el) { setPeek(null); return; }
     const rail = railRef.current?.getBoundingClientRect();
     const t = el.getBoundingClientRect(); // once per hover, never per frame
-    setPeek({ row: r, top: Math.max(8, t.top - (rail?.top ?? 0)) });
+    // Screen px to the rail's own layout px (it is drawn at the stage's fit, without the theater's shrink).
+    setPeek({ row: r, top: Math.max(8, (t.top - (rail?.top ?? 0)) / stageBaseScale()) });
   }, []);
 
   // THE KEYS (fixed, shown on the rail): Tab hides / shows, Q / E step through the tab, 1 to 9 jump to a tile.
@@ -398,6 +392,6 @@ export function LiveSwitchVeil(): JSX.Element | null {
       <b>{liveNameOf(to)}</b>
       <span>{shortStep(to)}{placeLine(to) ? ` · ${placeLine(to)}` : ''}</span>
     </div>,
-    document.body,
+    stageHost(),
   );
 }

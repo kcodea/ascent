@@ -52,15 +52,15 @@ describe('the rail tabs, Prev / Next and the number keys', () => {
 
 describe('the theater geometry and the auto switches', () => {
   it('the game shrinks just enough for the rail and the strip', () => {
-    const b = theaterBox(1600, 900);
-    expect(b.k).toBeCloseTo(0.8188, 3);
-    expect(b.rail).toBe(290);
-    expect(b.strip).toBe(163);
-    // The game keeps 16:9 (one uniform scale) and the rail grows with the window's height.
+    // Layout px: every window lays out at 1920 x 1080 or more (stage.ts), so a 1280 x 720 window gets this too.
+    const b = theaterBox(1920, 1080);
+    expect(b.k).toBeCloseTo(0.8281, 3);
+    expect(b.rail).toBe(330);
+    expect(b.strip).toBe(186);
+    // The game keeps 16:9 (one uniform scale) and the rail grows with the layout's height.
     const big = theaterBox(2560, 1440);
     expect(big.rail).toBeGreaterThanOrEqual(430);
     expect(big.k).toBeGreaterThan(0.8);
-    expect(theaterBox(1280, 720).rail).toBe(290);
   });
   it('Auto-follow goes to the featured game only when it differs; Jump to Final 2s only from a game not in one', () => {
     expect(autoFollowTarget(true, { gameId: 'x', since: 0 }, 'y')).toBe('x');

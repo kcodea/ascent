@@ -62,12 +62,12 @@ export interface TheaterBox {
 }
 
 /**
- * The theater's geometry for a window (screen px), with the rail open. The game stays anchored top-left (the stage's
+ * The theater's geometry for the LAYOUT viewport (layout px: never under 1920 x 1080, stage.ts), with the rail open. The game stays anchored top-left (the stage's
  * coordinate rule) and shrinks just enough to leave the rail at the right and a strip under it for the spectator
  * controls: k = min((W - rail) / W, (H - strip) / H).
  */
 export function theaterBox(w: number, h: number): TheaterBox {
-  // The rail's type is sized off the window height (liveTheater.css `--lvt-u`), so its width follows the same unit.
+  // The rail's type is sized off the layout height (liveTheater.css `--lvt-u`), so its width follows the same unit.
   const u = Math.min(1.4, Math.max(0.72, h / 1080));
   const rail = Math.round(Math.max(290, Math.min(w * 0.26, 330 * u)));
   const minStrip = Math.round(Math.max(56, 88 * u));

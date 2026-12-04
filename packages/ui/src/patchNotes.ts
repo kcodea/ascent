@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },
       {
         category: 'Systems',
         text: 'Messages from friends now pop up in game as a speech bubble at the top of the screen. Press it to reply.',

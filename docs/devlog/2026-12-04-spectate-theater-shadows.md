@@ -90,3 +90,7 @@ Owner, approving round 3: "put the bar back at the bottom though, then we're goo
   `translateY(100%)`, so it slides up from the bottom in the same glide. Its skirt fades the game's BOTTOM edge into it.
   The `.pixi-screen` inverse scale is about the top-left now (`transform-origin: 0 0`).
 - Rules THEATER-01/02/03, LIVERAIL-01 and COPY-01 say "bottom bar" and carry the quote; the patch note moved with it.
+- Found in the review stills: with the top-left anchor the portrait's shade jumped mid-glide (StatusBar measured the
+  portrait as the glide began and divided by the TARGET scale; the bottom anchor had mostly hidden that). In the
+  theater StatusBar now measures the portrait against `#stage` as it is drawn at that moment, which is exact at any
+  point of the ease; the settle re-publish stays as the backstop. R-SPECTATE-THEATER-02 says so.

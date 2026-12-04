@@ -19750,13 +19750,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is drawn in the stage and placed from the portrait\x27s measured rect on each stage change. The theater\x27s scale is '
       + 'eased, so the stage is announced AGAIN when the ease ends (its transitionend, and a timer for reduced motion) and the '
       + 'measurement reads the stage at rest; a read mid-ease is what put the shade 1/k too far down and right on 2026-12-03. '
+      + 'In the theater the portrait is also measured against the stage as it is drawn at that moment (its box and current '
+      + 'scale), so a read taken as the glide starts is right too and the shade never jumps mid-glide. '
       + 'The rail and the bottom bar carry a soft static skirt over the game\x27s right and bottom edges, so the game fades into the '
       + 'frame with no hard line.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Looks like the shadows behind the hero are messed up, make sure that\x27s baked behind the heroes etc' },
-      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (settleAfterEase), packages/ui/src/live/liveTheater.css (the skirts)' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (settleAfterEase), packages/ui/src/StatusBar.tsx (the portrait measure), packages/ui/src/live/liveTheater.css (the skirts)' },
     ],
     example: 'At 1600 x 900 with the frame open, the portrait\x27s shade sits under the portrait (centre and radius equal to the portrait\x27s own), rail open or shut.',
     currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',

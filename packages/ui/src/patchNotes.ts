@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'In a game, Enter now only opens chat. It no longer presses the last button you clicked.',
+      },
+      {
+        category: 'Systems',
         text: 'Rune tooltips match hero power tooltips. Counters now sit in a strip at the bottom.',
       },
       {

@@ -32,7 +32,7 @@ import { GameScroll } from '../GameScroll';
 import { useFriendsPrefs } from '../friends/friendsPrefs';
 import { ChatRow, chatTime, isTouchUi, useQuoteJump, type ChatQuote } from '../chat/ChatMessage';
 import { ChatComposer, chatEmotePickerOpen } from '../chat/ChatComposer';
-import { useGame } from '../store';
+import { anyPageOpen, useGame } from '../store';
 import {
   canReplyToLobby, LOBBY_CHAT_GUEST_TEXT, LOBBY_CHAT_MAX_CHARS, LOBBY_CHAT_TEAM_GONE_TEXT, lobbyChatTab, lobbyChatUnreadTotal, noteLobbyChatDraft, noteLobbyChatSeen, retryLobbyChat, sendLobbyChat,
   setLobbyChatFocus, setLobbyChatHushed, setLobbyChatMuted, setLobbyChatTab, useLobbyChat, lobbyChatHiddenForPlayer, type LobbyChatChannel, type ShownChatMsg,
@@ -57,18 +57,33 @@ const LOBBY_CHAT_EMOTES = false;
 
 /**
  * THE CHAT KEY (owner 2026-11-09): in a game with a lobby chat, playing or watching, Enter or Y opens the CHAT VIEW
- * (`ChatView` below) with the cursor in its bar. Never while typing in another field, never with a modifier held, and
- * Enter is left to a control I reached with the keyboard (a focus ring showing), so keyboard play still presses buttons.
+ * (`ChatView` below) with the cursor in its bar. Never while typing in another field, never with a modifier held.
+ *
+ * ENTER ONLY OPENS CHAT (owner 2026-12-04: "enter sometimes hits the refresh or something if that was the last button
+ * pressed - can you fix it so that it ONLY opens chat"; R-LOBBY-CHAT-ENTER-01). A button keeps focus after a click, and
+ * Chrome shows its focus ring once any key is pressed, so Enter used to press the last button (Refresh) instead. On the
+ * game screen Enter never presses a button: it opens the chat, or does nothing where there is no chat
+ * (`isStrayEnter`). Settings, the in-game menu, the Compendium and any dialog keep their own Enter.
  */
 export function isChatKey(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
   if (!matchesAction('lobbyChat', e)) return false; // Enter and Y by default (rebindable in Settings)
-  const enter = e.key === 'Enter';
   const t = e.target instanceof Element ? e.target : null;
   if (t?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return false;
-  if (enter && t?.closest('button, a, [role="button"], [tabindex]') && t.matches(':focus-visible')) return false;
+  if (t?.closest('[role="dialog"], [aria-modal="true"]')) return false;
   return true;
 }
+
+/** Enter aimed at a focused button on the game screen (no modifier, not in a field or a dialog): it must not press it. */
+export function isStrayEnter(e: KeyboardEvent): boolean {
+  if (e.key !== 'Enter' || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t || t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [aria-modal="true"]')) return false;
+  return !!t.closest('button, a, [role="button"], [tabindex]');
+}
+
+/** A page or menu covers the game: Enter belongs to it. */
+const coveredByOverlay = (): boolean => { const g = useGame.getState(); return anyPageOpen(g) || g.gameMenuOpen || g.showBook; };
 
 /**
  * WHO SAID WHAT (owner 2026-11-09: "make it easier to see who is typing what"): in the chat view each speaker gets
@@ -163,9 +178,17 @@ export function LobbyChatPanel(): JSX.Element | null {
   const focus = useLobbyChat((s) => s.focus);
   const hushed = useLobbyChat((s) => s.hushed);
   const live = show && inGame;
+  // No chat on this game screen: Enter still never presses the last button clicked (R-LOBBY-CHAT-ENTER-01).
+  useEffect(() => {
+    if (!inGame || live) return undefined;
+    const onKey = (e: KeyboardEvent): void => { if (!coveredByOverlay() && isStrayEnter(e)) e.preventDefault(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inGame, live]);
   useEffect(() => {
     if (!live) { setLobbyChatFocus(false); return undefined; }
     const onKey = (e: KeyboardEvent): void => {
+      if (coveredByOverlay()) return;
       // The view is up but the cursor is not in a field (a guest's bar cannot take it): Enter leaves it.
       if (useLobbyChat.getState().focus) {
         if (e.key === 'Enter' && !e.repeat && !(e.target instanceof Element && e.target.closest('input, textarea'))) {
@@ -174,7 +197,7 @@ export function LobbyChatPanel(): JSX.Element | null {
         }
         return;
       }
-      if (!isChatKey(e)) return;
+      if (!isChatKey(e)) { if (isStrayEnter(e)) e.preventDefault(); return; }
       e.preventDefault();
       setLobbyChatFocus(true);
     };

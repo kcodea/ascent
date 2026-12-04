@@ -15442,6 +15442,23 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   // ── The lobby chat view, its button, muting, long bubbles and the spectator rail (owner, 2026-11-09) ───────────
   {
+    id: 'R-LOBBY-CHAT-ENTER-01',
+    title: 'On the game screen Enter only opens the chat, never the last button clicked',
+    statement:
+      'Playing or watching a game, Enter never presses a button, even the last one clicked (Refresh, Freeze, End turn). With a '
+      + 'lobby chat it opens the chat view; without one it does nothing. Text fields, dialogs, Settings, the in-game menu and '
+      + 'the Compendium keep their own Enter.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-04', quote: 'enter sometimes hits the refresh or something if that was the last button pressed - can you fix it so that it ONLY opens chat' },
+      { kind: 'code', ref: 'packages/ui/src/lobbyChat/LobbyChatPanel.tsx (isChatKey, isStrayEnter)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-04 (fix/enter-only-opens-chat). Before, Enter was left to a focused button whenever its focus ring showed, and Chrome shows it after any key press, so Enter pressed the last button clicked.',
+    example: 'Ann clicks Refresh, presses D to buy, then presses Enter. The chat opens; the shop does not refresh.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/chatEnterKey.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-LOBBY-CHAT-VIEW-01',
     title: 'Lobby chat opens as a focused view over the dimmed game; Enter opens it, sends and leaves',
     statement:

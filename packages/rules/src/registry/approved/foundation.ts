@@ -12125,6 +12125,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/clientConnect.test.ts', 'workers/versus/test/staleClaim.test.ts', 'packages/ui/src/versus/rankedDuosPartyCf.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
   {
+    id: 'R-HUD-POWER-TIP-OVER-EQUIP-01',
+    title: 'A hovered hero power shows its tooltip over the Equipment slot',
+    statement:
+      'Hovering (or tapping open) the hero power, a second power or the Equipment slot raises that panel above the others, '
+      + 'so its tooltip is never covered by the Equipment slot or another power.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-04', quote: 'the hero power text should sit over the equipment if moused over' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.statusbar .heropanel:hover)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-04 (fix/power-tip-over-equipment). Before, the Equipment slot (z42) painted over the hero power tip (z41).',
+    example: 'Ann hovers her hero power with a Bloodpot equipped. The tooltip shows in full over the Bloodpot.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/powerTipOverEquip.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-HUD-HEROPOWER-01',
     title: 'The hero power button always sits on its board socket, visible and clickable, in every mode',
     statement:

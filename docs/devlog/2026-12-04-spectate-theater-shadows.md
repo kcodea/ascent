@@ -94,3 +94,24 @@ Owner, approving round 3: "put the bar back at the bottom though, then we're goo
   portrait as the glide began and divided by the TARGET scale; the bottom anchor had mostly hidden that). In the
   theater StatusBar now measures the portrait against `#stage` as it is drawn at that moment, which is exact at any
   point of the ease; the settle re-publish stays as the backstop. R-SPECTATE-THEATER-02 says so.
+
+## Round 4: the bottom bar becomes the game so far (R-SPECTATE-GAMESOFAR-01)
+
+Owner: "what exactly does the bottom area show? how can we make that a bit more interesting? can we add stats for the
+game so far like apm w/l fights, gold spent etc? it looks barren and pointless rn".
+
+- **What the spectator already has.** The watch screen's run is the player's whole `RunState` less its secrets
+  (`versus/spectatorView.ts`), so the lobby's fight log (`lobby.encounters`: per round, outcome and the damage both
+  ways, seat 0 is the player), `goldSpent`, `triplesMade`, Health / Armor / Tier and `history` are all there, live. APM
+  is on the listing row (`status.apm`, 15 s beat).
+- **One new tally, display only.** Refreshes, minions bought and sold, and the round each Tier was reached were never
+  kept run-wide (only per turn, or Pete's own `refreshCount`). `RunState.tally` (sim `displayTally.ts`) is written in
+  ONE place, `reduce`, from the action's diff (an accepted `roll` / `sell` / Shop-minion `buy`, a tier rise), so every
+  path counts the same and a refused action counts nothing. Nothing in the sim reads it. (Note: `runTally.ts` already
+  exists for tribe-union plays; the new file is `displayTally.ts`.)
+- **The bar** (`LiveTheater.tsx` `GameSoFarPanel`, pure derivation in `live/gameSoFar.ts`): identity left; the fight
+  strip centre (the newest pips that fit, `barPipsFit`, the round being played pulsing by opacity); the record and
+  streak under it; 8 stat tiles right; watchers and Leave at the end. Values pop once on change (`lvt-bump`; the
+  first name tried, `lvt-pop`, is the pop-up card's class and hid the value). Derived with `useMemo` over the run fields
+  it reads (the spectator keeps unchanged references), never per frame.
+- Skipped: nothing the brief listed; "Health lost" is shown as damage taken (the lobby's charged damage, Armor first).

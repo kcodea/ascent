@@ -47,10 +47,11 @@ import type { LiveGameRow } from './liveRemote';
 import { pickDirected, tagOf, type Featured } from './liveRoom';
 import { useLiveRoom, useLiveRoomLease } from './liveRoomStore';
 import { armorOf, EVENT_ICON, EVENT_LABEL, final2Place, healthOf, shortStep, tierOf } from './liveRoomText';
-import { liveNameOf } from './liveTargets';
+import { liveGameStatusOf, liveNameOf } from './liveTargets';
+import { gameSoFar, type FightPip } from './gameSoFar';
 import { leaveLiveGame, useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
-import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterFrame, type RailTab } from './liveTheaterLogic';
+import { autoFollowTarget, barPipsFit, gameAtKey, RAIL_TABS, railRows, stepGame, theaterFrame, type RailTab } from './liveTheaterLogic';
 import { setSpectatorPrefs, useSpectatorPrefs } from './spectatorPrefs';
 import './liveRoom.css';
 import './liveTheater.css';
@@ -96,7 +97,7 @@ export function LiveTheater(): JSX.Element | null {
     <>
       {createPortal(
         <div className={`lvt${railOpen ? ' open' : ' shut'}`} style={style}>
-          <TheaterBar />
+          <TheaterBar pips={barPipsFit(win.w, frame)} />
           <TheaterRail />
           <button type="button" className="lvt-handle" aria-label="Show the Live Games rail (Tab)" aria-expanded={railOpen}
             onClick={() => { sfx.tick(); setSpectatorPrefs({ railOpen: true }); }} tabIndex={railOpen ? -1 : 0}>
@@ -223,41 +224,122 @@ function NavKeys(): JSX.Element {
 }
 
 /** THE BAR: who I am watching, across the bottom band. The watched game's freshest listing (its own row, else the socket's). */
-function TheaterBar(): JSX.Element {
+function TheaterBar({ pips }: { pips: number }): JSX.Element {
   const watched = useLiveWatch((s) => s.game);
   const rows = useLiveRoom((s) => s.rows);
   const showOpp = useShowOpponentCosmetics();
   const me = (watched && rows?.find((r) => r.game_id === watched.game_id)) ?? watched;
-  return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead r={me} showOpp={showOpp} />}</header>;
+  return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead r={me} showOpp={showOpp} pips={pips} />}</header>;
 }
 
 /** Who I am watching: portrait, name and crest; the game's values; watchers and Leave. Plain data, no labels. */
-const WatchingHead = memo(function WatchingHead({ r, showOpp }: { r: LiveGameRow; showOpp: boolean }) {
+const WatchingHead = memo(function WatchingHead({ r, showOpp, pips }: { r: LiveGameRow; showOpp: boolean; pips: number }) {
   const skins = opponentSkins(showOpp, r.cosmetics);
   const stands = useWatchers((s) => s.list.length);
   const watchers = Math.max(r.spectators, stands + 1);
-  const h = healthOf(r);
-  const a = armorOf(r);
-  const t = tierOf(r);
   const place = final2Place(r);
   return (
     <div className="lvt-barin">
-      <span className="lvt-port lg"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-      <span className="lvt-barwho">
-        <span className="lvt-barname"><b>{liveNameOf(r)}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
-        <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
+      <span className="lvt-barid">
+        <span className="lvt-port lg"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+        <span className="lvt-barwho">
+          <span className="lvt-barname"><b>{liveNameOf(r)}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
+          <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
+          <RunVitals place={place} />
+        </span>
       </span>
-      <span className="lvt-barvals">
-        {h != null && <span className="lvt-val v-hp" aria-label={`${h} Health`}><Icon name="heartPill" />{h}</span>}
-        {a != null && a > 0 && <span className="lvt-val v-arm" aria-label={`${a} Armor`}><Icon name="armor" />{a}</span>}
-        {t != null && <span className="lvt-val v-tier" aria-label={`Tier ${t}`}>T{t}</span>}
-        {place && <span className="lvr-tag t-final2 lvt-place"><Icon name={EVENT_ICON.final2} />{place}</span>}
-      </span>
+      <GameSoFarPanel apm={liveGameStatusOf(r).apm ?? null} pips={pips} />
       <span className="lvt-barend">
         <span className="lvt-eyes" aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
         <button type="button" className="lvt-leave" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Leave</button>
       </span>
     </div>
+  );
+});
+
+/** Health, Armor and Tier, from the watched run itself (live with every frame), and the place in a Final 2. */
+const RunVitals = memo(function RunVitals({ place }: { place: string | null }) {
+  const h = useGame((s) => s.run.resolve);
+  const a = useGame((s) => s.run.armor);
+  const t = useGame((s) => s.run.tier);
+  return (
+    <span className="lvt-barvals">
+      <span className="lvt-val v-hp" aria-label={`${h} Health`}><Icon name="heartPill" /><Pop v={String(h)} /></span>
+      {a > 0 && <span className="lvt-val v-arm" aria-label={`${a} Armor`}><Icon name="armor" /><Pop v={String(a)} /></span>}
+      <span className="lvt-val v-tier" aria-label={`Tier ${t}`}>T<Pop v={String(t)} /></span>
+      {place && <span className="lvr-tag t-final2 lvt-place"><Icon name={EVENT_ICON.final2} />{place}</span>}
+    </span>
+  );
+});
+
+/** A value that pops once when it changes (transform / opacity, one-shot). Not on first show. */
+const Pop = memo(function Pop({ v }: { v: string }) {
+  const shown = useRef(false);
+  useEffect(() => { shown.current = true; }, []);
+  return <b key={v} className={shown.current ? 'lvt-bump' : undefined}>{v}</b>;
+});
+
+/**
+ * THE GAME SO FAR (R-SPECTATE-GAMESOFAR-01): the fight history strip (one pip per round fought, the round being played
+ * pulsing), the record and streak, and the stat tiles. Every number is the watched run's own (`gameSoFar`), derived once
+ * per change of the fields it reads (the spectator keeps an unchanged field's reference), never per frame.
+ */
+const GameSoFarPanel = memo(function GameSoFarPanel({ apm, pips }: { apm: number | null; pips: number }) {
+  const lobby = useGame((s) => s.run.lobby);
+  const history = useGame((s) => s.run.history);
+  const goldSpent = useGame((s) => s.run.goldSpent);
+  const triplesMade = useGame((s) => s.run.triplesMade);
+  const tally = useGame((s) => s.run.tally);
+  const wave = useGame((s) => s.run.wave);
+  const phase = useGame((s) => s.run.phase);
+  const g = useMemo(() => gameSoFar({ lobby, history, goldSpent, triplesMade, tally }), [lobby, history, goldSpent, triplesMade, tally]);
+  const last = g.fights[g.fights.length - 1];
+  const now = (phase === 'recruit' || phase === 'combat') && (!last || last.round < wave) ? wave : null;
+  // The newest that fit (the round being played counts as one), oldest at the left.
+  const shown = g.fights.slice(Math.max(0, g.fights.length - (pips - (now != null ? 1 : 0))));
+  return (
+    <>
+      <span className="lvt-fights">
+        <span className="lvt-pips" role="list" aria-label="Fights">
+          {shown.map((f) => <FightPipView key={f.round} f={f} />)}
+          {now != null && <span role="listitem" className={`lvt-pip now${phase === 'combat' ? ' fighting' : ''}`} aria-label={`Round ${now}, ${phase === 'combat' ? 'fighting' : 'in the Shop'}`}><i>R{now}</i><b>{phase === 'combat' ? <Icon name="sword" /> : <Icon name="house" />}</b></span>}
+        </span>
+        <span className="lvt-record">
+          <span className="lvt-wlt" aria-label={`${g.w} wins, ${g.l} losses, ${g.t} ties`}>
+            <span className="w"><Pop v={String(g.w)} />W</span><span className="l"><Pop v={String(g.l)} />L</span><span className="t"><Pop v={String(g.t)} />T</span>
+          </span>
+          {g.streak && <span className={`lvt-streak ${g.streak.kind}`}>{g.streak.kind === 'win' ? 'Won' : 'Lost'} <Pop v={String(g.streak.n)} /> in a row</span>}
+        </span>
+      </span>
+      <span className="lvt-stats" role="list" aria-label="Game so far">
+        {apm != null && <Stat icon="timerClock" v={String(apm)} label="APM" />}
+        <Stat icon="spend" v={String(g.gold)} label="Gold spent" />
+        {g.rolls != null && <Stat icon="refresh" v={String(g.rolls)} label="Refreshes" />}
+        {g.bought != null && <Stat icon="house" v={`${g.bought}/${g.sold ?? 0}`} label="Bought/sold" aria={`${g.bought} bought, ${g.sold ?? 0} sold`} />}
+        {g.dealt != null && <Stat icon="sword" v={String(g.dealt)} label="Damage dealt" />}
+        {g.taken != null && <Stat icon="heart" v={String(g.taken)} label="Damage taken" />}
+        <Stat icon="star" v={String(g.triples)} label="Triples" />
+        {g.tierUp && <Stat icon="up" v={`T${g.tierUp.tier}`} label={`on round ${g.tierUp.round}`} aria={`Tier ${g.tierUp.tier} on round ${g.tierUp.round}`} />}
+      </span>
+    </>
+  );
+});
+
+const OUTCOME_WORD = { win: 'won', lose: 'lost', draw: 'tied' } as const;
+/** One fought round: its colour is the result, its number the damage dealt (a win) or taken (a loss). */
+const FightPipView = memo(function FightPipView({ f }: { f: FightPip }) {
+  const n = f.outcome === 'win' ? f.dealt : f.outcome === 'lose' ? f.taken : 0;
+  const text = n == null ? (f.outcome === 'win' ? 'W' : f.outcome === 'lose' ? 'L' : 'T') : f.outcome === 'win' ? `+${n}` : f.outcome === 'lose' ? `-${n}` : '0';
+  const dmg = f.dealt != null ? `, dealt ${f.dealt}, took ${f.taken ?? 0}` : '';
+  return <span role="listitem" className={`lvt-pip ${f.outcome}`} aria-label={`Round ${f.round}: ${OUTCOME_WORD[f.outcome]}${dmg}`}><i>R{f.round}</i><b>{text}</b></span>;
+});
+
+const Stat = memo(function Stat({ icon, v, label, aria }: { icon: string; v: string; label: string; aria?: string }) {
+  return (
+    <span role="listitem" className="lvt-stat" aria-label={aria ?? `${label}: ${v}`}>
+      <Icon name={icon} />
+      <span className="lvt-statv"><Pop v={v} /><small>{label}</small></span>
+    </span>
   );
 });
 

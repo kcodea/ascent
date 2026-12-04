@@ -89,3 +89,14 @@ export function jumpFinal2Target(on: boolean, eventGameId: string, watched: Live
   const r = rows.find((x) => x.game_id === eventGameId);
   return r && r.phase !== 'end' ? r.game_id : null;
 }
+
+/**
+ * How many fight pips the bar's strip shows (R-SPECTATE-GAMESOFAR-01): the newest ones that fit between the identity
+ * and the stat tiles, so the strip starts at its left edge and never clips the round being played. Pure; read once per
+ * window size. The fixed parts are the bar's own sizes in `u` (liveTheater.css): padding and gaps, the identity, the
+ * tiles, the end column, the strip's padding; a pip is 46u wide plus a 5u gap.
+ */
+export function barPipsFit(w: number, f: TheaterFrame): number {
+  const fixed = f.u * (48 + 72 + 260 + 570 + 90 + 40);
+  return Math.max(4, Math.min(30, Math.floor((w - f.rail - fixed) / (f.u * 51))));
+}

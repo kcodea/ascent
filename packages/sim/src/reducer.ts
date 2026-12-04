@@ -78,6 +78,7 @@ import { MATCHMAKING } from './matchmaking';
 import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
+import { tallyAfter } from './displayTally';
 import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
@@ -1429,6 +1430,8 @@ export function reduce(state: RunState, action: Action): RunState {
     state = { ...played, aimPick: undefined };
   }
   const next = reduceCore(state, action, strandedAim ? { aimSettled: true } : undefined);
+  // THE RUN'S TALLY (R-SPECTATE-GAMESOFAR-01): Refreshes, buys, sales and tier rises, by diff, for display only.
+  if (next !== state) { const t = tallyAfter(state, next, action as { type: string; uid?: string }); if (t !== next.tally) next.tally = t; }
   // A HELD PLAY IS NOT A PLAY (R-TARGET-CANCEL-01): a `play` that only opened its Choose One prompt or its aim changed
   // nothing but the prompt, so no per-play hook below may hear it (they run once, when it commits). A cancelled play
   // therefore ticks no quest and no watcher. The commit is the mirror image: the `chooseOne` / `battlecryTarget` that

@@ -19788,6 +19788,29 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-SPECTATE-GAMESOFAR-01',
+    title: 'The watch screen\x27s bottom bar is the game so far: every fight, the record, and live stats',
+    statement:
+      'The bar under the watched game (R-SPECTATE-THEATER-03) shows the game so far, all of it real and live. Left: who I watch '
+      + '(portrait, name, crest, round and phase) with Health, Armor and Tier. Centre: one pip per round fought, oldest at '
+      + 'the left, green a win with the damage dealt, red a loss with the damage taken, grey a tie, and the round being '
+      + 'played after them with a gentle pulse; under it the wins, losses and ties and the streak (2 or more in a row). '
+      + 'Right: tiles for APM, Gold spent, Refreshes, minions bought and sold, damage dealt, damage taken, Triples and the '
+      + 'latest Tier with its round. The numbers come from the watched run itself (the lobby\x27s fight log, goldSpent, '
+      + 'triplesMade, and the run\x27s display tally of Refreshes, buys, sales and tier rounds, which reduce writes from each '
+      + 'action\x27s diff and the sim never reads) and the listing\x27s APM; a value the run does not carry is left out, never '
+      + 'estimated. A value that changes pops once; nothing is computed per frame.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'what exactly does the bottom area show? how can we make that a bit more interesting? can we add stats for the game so far like apm w/l fights, gold spent etc? it looks barren and pointless rn' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/gameSoFar.ts, packages/ui/src/live/LiveTheater.tsx (GameSoFarPanel), packages/sim/src/displayTally.ts, packages/sim/src/reducer.ts (reduce)' },
+    ],
+    example: 'Watching at round 10: pips R2 -2, R3 -3, R4 -3, R5 +3, R6 -4, R7 -10, R8 +6, R9 -7 and R10 pulsing; 2W 7L 0T; tiles 20 APM, 50 Gold spent, 9 Refreshes, 13/1 bought/sold, 9 dealt, 31 taken, 0 Triples, T2 on round 4. The player refreshes: Refreshes pops to 10.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 4), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/gameSoFar.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx', 'packages/sim/src/displayTally.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-SPECTATE-COPY-01',
     title: 'Spectator screens say a game in compact values and a tag, never in generated sentences',
     statement:

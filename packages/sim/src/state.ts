@@ -5,6 +5,7 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import { makeRng } from '@game/core';
+import type { DisplayTally } from './displayTally';
 import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
@@ -2574,6 +2575,9 @@ export interface RunState {
   weldFxBaseSeq?: number;
   /** Consecutive combat losses (a win resets; a draw preserves) — the matchmaking loss-streak softener input. */
   lossStreak?: number;
+  /** The run's own lifetime tally for display (Refreshes, minions bought and sold, the round each Tier was reached),
+   *  written by `reduce` from the action's diff (displayTally.ts, R-SPECTATE-GAMESOFAR-01). Never read by the sim. */
+  tally?: DisplayTally;
   /** The once-per-streak softener already influenced a pick this streak — disarmed until a win re-arms it. */
   streakSoftened?: boolean;
   /** Food for Gold (Demon greater): armed reward — every `per` Gold spent adds a Fodder to the next shop and

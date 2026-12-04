@@ -73,6 +73,29 @@ describe('the theater HUD', () => {
     expect(stage.stageTheaterScale()).toBeLessThan(1);
     expect(stage.stageFit().oy ?? 0).toBe(0);
   });
+  it('the bar is the game so far: a pip per fought round, the record, the stat tiles; it updates live (R-SPECTATE-GAMESOFAR-01)', () => {
+    ui = mount(<LiveTheater />);
+    const bar = (): Element => document.body.querySelector('.lvt-bar')!;
+    const run = useGame.getState().run;
+    const me = run.lobby!.seats[0]!.id;
+    const foe = run.lobby!.seats[1]!.id;
+    const enc = (round: number, outcome: 'win' | 'lose', d: number) => ({ round, a: me, b: foe, outcome, damageToA: outcome === 'lose' ? d : 0, damageToB: outcome === 'win' ? d : 0, fought: true });
+    act(() => { useGame.setState({ run: { ...run, wave: 4, phase: 'recruit', goldSpent: 23, lobby: { ...run.lobby!, encounters: [enc(1, 'win', 3), enc(2, 'win', 4), enc(3, 'lose', 6)] }, tally: { rolls: 5, bought: 7, sold: 2, tierWave: { 2: 2, 3: 3 } } } }); });
+    const pips = [...bar().querySelectorAll('.lvt-pip')];
+    expect(pips.map((p) => p.className.replace('lvt-pip ', ''))).toEqual(['win', 'win', 'lose', 'now']);
+    expect(pips.map((p) => p.querySelector('b')?.textContent)).toEqual(['+3', '+4', '-6', '']);
+    expect(bar().querySelector('.lvt-wlt')?.getAttribute('aria-label')).toBe('2 wins, 1 losses, 0 ties');
+    const stat = (label: string): string | undefined => [...bar().querySelectorAll('.lvt-stat')].find((e) => e.querySelector('small')?.textContent === label)?.querySelector('b')?.textContent ?? undefined;
+    expect(stat('Gold spent')).toBe('23');
+    expect(stat('Refreshes')).toBe('5');
+    expect(stat('Bought/sold')).toBe('7/2');
+    expect(stat('Damage dealt')).toBe('7');
+    expect(stat('Damage taken')).toBe('6');
+    expect(stat('on round 3')).toBe('T3');
+    // Live: the next Refresh moves the tile at once.
+    act(() => { const r = useGame.getState().run; useGame.setState({ run: { ...r, tally: { ...r.tally, rolls: 6 } } }); });
+    expect(stat('Refreshes')).toBe('6');
+  });
   it('Tab hides the rail: full size again and the top-left Leave is back', () => {
     ui = mount(<><LiveWatchBar /><LiveTheater /></>);
     key('Tab');

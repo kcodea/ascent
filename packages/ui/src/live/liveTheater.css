@@ -18,7 +18,7 @@
 :root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt-rail, .lvt-bar, .lvt-rail::before, .lvt-bar::after, .lvt-handle, .lvt-tile, .lvt-auto i b, .lvt-keyhint { transition: none; }
-  .lvt-peek, .lvt-veil { animation: none; }
+  .lvt-peek, .lvt-veil, .lvt-pip, .lvt-pip.now::before, .lvt-bump { animation: none; }
 }
 
 /* The frame's layer: the whole window, screen px. `--lvt-rail` / `--lvt-band` are the OPEN frame's, `--lvt-u` the window's
@@ -50,34 +50,80 @@
 .lvt-bar::after { left: 0; right: 0; bottom: 100%; height: calc(20 * var(--lvt-u)); background: linear-gradient(to top, rgba(14, 27, 58, 0.85), rgba(14, 27, 58, 0.4) 45%, rgba(14, 27, 58, 0)); }
 .lvt.shut .lvt-rail::before, .lvt.shut .lvt-bar::after { opacity: 0; }
 
-/* Who I watch, across the bar: centred in its height, over the game's width (the rail covers the rest). */
-.lvt-barin { position: absolute; top: 0; bottom: 0; left: 0; right: var(--lvt-rail); display: flex; align-items: center; gap: calc(22 * var(--lvt-u)); padding: 0 calc(28 * var(--lvt-u)); min-width: 0; }
+/* THE BAR (R-SPECTATE-THEATER-03, R-SPECTATE-GAMESOFAR-01): who I watch at the left, the game so far across the middle
+   (the fight strip, the record) and the stat tiles at the right, watchers and Leave at the end. Centred in the band's
+   height, over the game's width (the rail covers the rest). Static paint; the only motion is one-shot pops and the
+   current round's opacity pulse. */
+.lvt-barin { position: absolute; top: 0; bottom: 0; left: 0; right: var(--lvt-rail); display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); padding: 0 calc(24 * var(--lvt-u)); min-width: 0; }
+.lvt-barid { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); flex: none; width: calc(260 * var(--lvt-u)); min-width: 0; }
 .lvt-port .lb-heroframe .hero { width: calc(44 * var(--lvt-u)); height: calc(44 * var(--lvt-u)); padding: calc(2.5 * var(--lvt-u)); }
 .lvt-port.sm .lb-heroframe .hero { width: calc(38 * var(--lvt-u)); height: calc(38 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)); }
 .lvt-port.lg { flex: none; }
-.lvt-port.lg .lb-heroframe .hero { width: calc(84 * var(--lvt-u)); height: calc(84 * var(--lvt-u)); padding: calc(3.5 * var(--lvt-u)); }
+.lvt-port.lg .lb-heroframe .hero { width: calc(76 * var(--lvt-u)); height: calc(76 * var(--lvt-u)); padding: calc(3 * var(--lvt-u)); }
 .lvt-port.big .lb-heroframe .hero { width: calc(120 * var(--lvt-u)); height: calc(120 * var(--lvt-u)); }
-.lvt-barwho { display: flex; flex-direction: column; gap: calc(6 * var(--lvt-u)); min-width: 0; flex: 0 1 auto; }
-.lvt-barname { display: flex; align-items: center; gap: calc(10 * var(--lvt-u)); min-width: 0; }
-.lvt-barname b { font-weight: 900; font-size: calc(30 * var(--lvt-u)); line-height: 1.05; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
-.lvt-barname .rankcrest { --ring: calc(28 * var(--lvt-u)); flex: none; }
-.lvt-barwho .lvt-step { font-size: calc(16 * var(--lvt-u)); letter-spacing: 0.04em; }
-/* The game's values: one row of plain chips, set off from the name by a gold hairline. */
-.lvt-barvals { display: flex; align-items: center; gap: calc(10 * var(--lvt-u)); padding-left: calc(22 * var(--lvt-u)); box-shadow: inset 1px 0 0 rgba(200, 149, 63, 0.35); flex: none; }
-.lvt-val { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); height: calc(36 * var(--lvt-u)); padding: 0 calc(12 * var(--lvt-u)); border-radius: calc(10 * var(--lvt-u));
-  background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(200, 149, 63, 0.35); font-weight: 900; font-size: calc(20 * var(--lvt-u)); color: #fff; white-space: nowrap; }
-.lvt-val svg { width: calc(20 * var(--lvt-u)); height: calc(20 * var(--lvt-u)); }
+.lvt-barwho { display: flex; flex-direction: column; gap: calc(5 * var(--lvt-u)); min-width: 0; flex: 0 1 auto; }
+.lvt-barname { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); min-width: 0; }
+.lvt-barname b { font-weight: 900; font-size: calc(24 * var(--lvt-u)); line-height: 1.05; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.lvt-barname .rankcrest { --ring: calc(24 * var(--lvt-u)); flex: none; }
+.lvt-barwho .lvt-step { font-size: calc(14 * var(--lvt-u)); letter-spacing: 0.04em; }
+/* Health, Armor, Tier: one row of small chips under the name. */
+.lvt-barvals { display: flex; align-items: center; gap: calc(6 * var(--lvt-u)); flex: none; }
+.lvt-val { display: inline-flex; align-items: center; gap: calc(4 * var(--lvt-u)); height: calc(26 * var(--lvt-u)); padding: 0 calc(8 * var(--lvt-u)); border-radius: calc(8 * var(--lvt-u));
+  background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(200, 149, 63, 0.35); font-weight: 900; font-size: calc(15 * var(--lvt-u)); color: #fff; white-space: nowrap; }
+.lvt-val svg { width: calc(15 * var(--lvt-u)); height: calc(15 * var(--lvt-u)); }
+.lvt-val b { font-weight: inherit; }
 .lvt-val.v-hp svg { color: #ff4d6a; }
 .lvt-val.v-arm svg { color: #c9d6ea; }
 .lvt-val.v-tier { color: var(--lvt-title); letter-spacing: 0.04em; }
-.lvt-place { height: calc(36 * var(--lvt-u)); padding: 0 calc(12 * var(--lvt-u)); border-radius: calc(10 * var(--lvt-u)); font-size: calc(15 * var(--lvt-u));
+.lvt-place { height: calc(26 * var(--lvt-u)); padding: 0 calc(8 * var(--lvt-u)); border-radius: calc(8 * var(--lvt-u)); font-size: calc(12 * var(--lvt-u));
   background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%); color: #0d1a36; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
-.lvt-place svg { width: calc(16 * var(--lvt-u)); height: calc(16 * var(--lvt-u)); }
-.lvt-barend { margin-left: auto; display: flex; align-items: center; gap: calc(18 * var(--lvt-u)); flex: none; }
-.lvt-eyes { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); font-weight: 800; font-size: calc(18 * var(--lvt-u)); color: #fff; }
+.lvt-place svg { width: calc(13 * var(--lvt-u)); height: calc(13 * var(--lvt-u)); }
+
+/* THE FIGHT STRIP: one pip per round fought, oldest at the left; the newest stay in view (the strip keeps its right end
+   and clips at the left). Green a win (the damage dealt), red a loss (the damage taken), grey a tie. */
+.lvt-fights { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: calc(8 * var(--lvt-u)); padding: 0 calc(20 * var(--lvt-u));
+  box-shadow: inset 1px 0 0 rgba(200, 149, 63, 0.3), inset -1px 0 0 rgba(200, 149, 63, 0.3); }
+.lvt-pips { display: flex; justify-content: flex-start; gap: calc(5 * var(--lvt-u)); overflow: hidden; min-width: 0; }
+.lvt-pip { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: calc(46 * var(--lvt-u)); height: calc(56 * var(--lvt-u));
+  border-radius: calc(9 * var(--lvt-u)); background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(174, 189, 219, 0.25); animation: lvt-pipin 0.3s ease-out both; }
+@keyframes lvt-pipin { from { opacity: 0; transform: translateY(calc(6 * var(--lvt-u))); } }
+.lvt-pip i { font-style: normal; font-weight: 800; font-size: calc(10.5 * var(--lvt-u)); letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.72); line-height: 1; }
+.lvt-pip b { font-weight: 900; font-size: calc(19 * var(--lvt-u)); line-height: 1.15; color: #fff; }
+.lvt-pip b svg { width: calc(17 * var(--lvt-u)); height: calc(17 * var(--lvt-u)); vertical-align: middle; }
+.lvt-pip.win { background: linear-gradient(180deg, #2f8a4a, #1b5a2f); box-shadow: inset 0 0 0 1px rgba(155, 224, 127, 0.55); }
+.lvt-pip.lose { background: linear-gradient(180deg, #a3303f, #6a1b28); box-shadow: inset 0 0 0 1px rgba(255, 140, 150, 0.5); }
+.lvt-pip.draw { background: linear-gradient(180deg, #4b5670, #2c3448); }
+/* The round being played: a gold outline whose glow breathes by OPACITY (a static shadow on ::before, kwglow's way). */
+.lvt-pip.now { box-shadow: inset 0 0 0 1.5px rgba(255, 217, 138, 0.85); color: var(--lvt-title); }
+.lvt-pip.now b { color: var(--lvt-title); }
+.lvt-pip.now::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 calc(12 * var(--lvt-u)) rgba(255, 206, 100, 0.75); opacity: 0.25; animation: lvt-nowpulse 1.6s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes lvt-nowpulse { to { opacity: 1; } }
+.lvt-record { display: flex; align-items: center; justify-content: flex-start; gap: calc(14 * var(--lvt-u)); font-weight: 900; white-space: nowrap; }
+.lvt-wlt { display: inline-flex; gap: calc(10 * var(--lvt-u)); font-size: calc(15 * var(--lvt-u)); letter-spacing: 0.06em; color: var(--lvt-muted); }
+.lvt-wlt b { font-size: calc(20 * var(--lvt-u)); margin-right: calc(2 * var(--lvt-u)); color: #fff; }
+.lvt-wlt .w b { color: #9be07f; }
+.lvt-wlt .l b { color: #ff8c96; }
+.lvt-streak { font-size: calc(13 * var(--lvt-u)); letter-spacing: 0.08em; text-transform: uppercase; padding: calc(4 * var(--lvt-u)) calc(10 * var(--lvt-u)); border-radius: 999px; background: rgba(6, 12, 28, 0.55); }
+.lvt-streak.win { color: #9be07f; box-shadow: inset 0 0 0 1px rgba(155, 224, 127, 0.45); }
+.lvt-streak.lose { color: #ff8c96; box-shadow: inset 0 0 0 1px rgba(255, 140, 150, 0.45); }
+
+/* THE STAT TILES: icon, value, a short label; two rows. */
+.lvt-stats { flex: none; display: grid; grid-template-columns: repeat(4, calc(138 * var(--lvt-u))); grid-auto-rows: calc(48 * var(--lvt-u)); gap: calc(6 * var(--lvt-u)); }
+.lvt-stat { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); padding: 0 calc(10 * var(--lvt-u)); border-radius: calc(9 * var(--lvt-u)); min-width: 0;
+  background: rgba(6, 12, 28, 0.5); box-shadow: inset 0 0 0 1px rgba(200, 149, 63, 0.28); }
+.lvt-stat > svg { flex: none; width: calc(18 * var(--lvt-u)); height: calc(18 * var(--lvt-u)); color: var(--lvt-gold); }
+.lvt-statv { display: flex; flex-direction: column; min-width: 0; line-height: 1; }
+.lvt-statv b { font-weight: 900; font-size: calc(20 * var(--lvt-u)); color: #fff; white-space: nowrap; }
+.lvt-statv small { margin-top: calc(3 * var(--lvt-u)); font-weight: 800; font-size: calc(10 * var(--lvt-u)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--lvt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A value that just changed: one small pop (transform / opacity, one-shot). */
+.lvt-bump { display: inline-block; animation: lvt-statpop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes lvt-statpop { from { transform: scale(1.35); opacity: 0.55; } }
+
+.lvt-barend { display: flex; flex-direction: column; align-items: center; gap: calc(10 * var(--lvt-u)); flex: none; }
+.lvt-eyes { display: inline-flex; align-items: center; gap: calc(6 * var(--lvt-u)); font-weight: 800; font-size: calc(16 * var(--lvt-u)); color: #fff; }
 .lvt-eyes svg { width: 1.1em; height: 1.1em; color: var(--lvt-muted); }
-.lvt-leave { flex: none; height: calc(40 * var(--lvt-u)); margin: 0; border: 0; border-radius: 999px; padding: 0 calc(20 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s);
-  font: 900 calc(14 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd0d8;
+.lvt-leave { flex: none; height: calc(36 * var(--lvt-u)); margin: 0; border: 0; border-radius: 999px; padding: 0 calc(18 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s);
+  font: 900 calc(13 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd0d8;
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .lvt-leave:hover { transform: translateY(calc(-1 * var(--lvt-u))); }
 

@@ -75,9 +75,10 @@ const rand = (seed: number) => (): number => { seed = (seed * 1664525 + 10139042
 /** The style packs used by the test catalog: every one but the last has members, so the last one's pool is empty. */
 const MEMBER_STYLES = STYLE_PACK_IDS.slice(0, -1);
 const EMPTY_STYLE = STYLE_PACK_IDS[STYLE_PACK_IDS.length - 1]!;
-/** The code catalog with style-pack membership spread over the crate items (one or two styles each, some none). */
+/** The code catalog with SYNTHETIC style-pack membership spread over the crate items (one or two styles each, some
+ * none). The real PACK_STYLE_MEMBERS is replaced, not merged, so EMPTY_STYLE really has no members. */
 const CATALOG: CosmeticDef[] = COSMETICS.map((c, i) => {
-  if (c.acquisition.type !== 'crate' || i % 3 === 2) return c;
+  if (c.acquisition.type !== 'crate' || i % 3 === 2) return { ...c, packStyles: [] };
   const a = MEMBER_STYLES[i % MEMBER_STYLES.length]!;
   const b = MEMBER_STYLES[(i + 4) % MEMBER_STYLES.length]!;
   return { ...c, packStyles: i % 3 === 0 ? [a] : [a, b] };

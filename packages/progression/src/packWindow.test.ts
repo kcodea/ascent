@@ -54,10 +54,11 @@ describe('shelfOffers', () => {
     expect(shelf.find((o) => o.look.id === 'rarity-epic')!.odds).toEqual(rarityPackOdds('epic'));
     expect(shelf.filter((o) => o.look.kind !== 'rarity').some((o) => o.odds)).toBe(false);
   });
-  it('skips packs with an empty pool, and offers no style pack from the real catalog today', () => {
+  it('skips packs with an empty pool, and offers every style pack from the real catalog (R-PROG-PACK-31)', () => {
     expect(shelfOffers(W, []).length).toBe(0);
     expect(shelfOffers(W, catalog.filter((c) => c.category !== 'title')).some((o) => o.look.id === 'category-title')).toBe(false);
-    expect(shelfOffers(W).some((o) => o.look.kind === 'themed')).toBe(false);
+    expect(shelfOffers(W, catalog.map((c) => ({ ...c, packStyles: undefined }))).some((o) => o.look.kind === 'themed')).toBe(false);
+    expect(shelfOffers(W).filter((o) => o.look.kind === 'themed').map((o) => o.look.id)).toEqual([...STYLE_PACK_IDS]);
   });
   it('names every style pack', () => {
     for (const id of STYLE_PACK_IDS) expect(STYLE_PACK_NAMES[id], id).toBeTruthy();

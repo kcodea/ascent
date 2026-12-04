@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE THEATER (R-SPECTATE-THEATER-01, R-SPECTATE-RAIL-01, R-SPECTATE-SWITCH-01): the rail's tab order, Prev / Next and
+ * THE THEATER (R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01, R-SPECTATE-SWITCH-01): the rail's tab order, Prev / Next and
  * the number keys, the geometry, the auto-switch decisions, the stage's theater scale keeping the coordinate rule, and
  * the watch-to-the-end reward after a switch (the old game's end no longer counts; the new game's does).
  */

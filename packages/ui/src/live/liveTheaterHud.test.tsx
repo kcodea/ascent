@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE THEATER'S HUD PLACEMENT (R-SPECTATE-THEATER-01, R-SPECTATE-RAIL-01): watching a live game, the rail (who I watch,
+ * THE THEATER'S HUD PLACEMENT (R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01): watching a live game, the rail (who I watch,
  * Prev / Next, Leave, the tabs and a tile per game) is drawn ONCE, outside the stage, and Leave lives on it; my own
  * plate and the stands stay at the game's top left without a second Leave. Hidden (Tab), the game is full size and the
  * top-left Leave is back. The keys: Tab hides, Q / E step through the tab, 1 to 9 jump.

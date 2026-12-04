@@ -1,6 +1,6 @@
 /**
  * THE THEATER: the spectate screen's Live Games rail and spectator bar (owner 2026-12-03, approved mockup "Concept 1 ·
- * Theater Rail"; R-SPECTATE-THEATER-01, R-SPECTATE-RAIL-01). While a live lobby game is watched (desktop and tablet; a
+ * Theater Rail"; R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). While a live lobby game is watched (desktop and tablet; a
  * phone keeps the plain watch screen), the game is drawn a little smaller and the room around it fills with:
  *
  *   THE RAIL (right)   who I watch (portrait, WATCHING, name, rank, mode, watchers), PREV (Q) / NEXT (E), LEAVE; then

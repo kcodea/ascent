@@ -1935,7 +1935,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   watched** game, a **fight** (the phase turned to combat). Moments last 90 s; a game seen for the first time raises none.
   Every live surface reads ONE shared listing poll (every 10 s while shown); only the watched game ever streams
   (R-LIVE-ROOM-POLL-01).
-- **The theater** (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail"; R-SPECTATE-THEATER-01, -RAIL-01, -SWITCH-01).
+- **The theater** (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail"; R-SPECTATE-THEATER-01, -LIVERAIL-01, -SWITCH-01).
   Watching a live lobby game on a desktop or tablet, the game shrinks a little about its top-left corner and the
   **Live Games rail** fills the right: who you watch (portrait, name, rank, mode, watchers) with **Prev / Next** (Q / E by
   default, rebindable) and **Leave**, then **HOTTEST / FRIENDS / RANKED / DUOS** tabs with a tile per game (round and

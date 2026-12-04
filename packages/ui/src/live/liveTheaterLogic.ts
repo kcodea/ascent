@@ -1,5 +1,5 @@
 /**
- * THE THEATER's logic (R-SPECTATE-THEATER-01, R-SPECTATE-RAIL-01). Pure: the rail's tabs and their order, Prev / Next,
+ * THE THEATER's logic (R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). Pure: the rail's tabs and their order, Prev / Next,
  * the number keys, the theater's geometry and the auto-switch decisions. No store, no clock of its own.
  */
 import type { LiveGameRow } from './liveRemote';

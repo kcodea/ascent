@@ -19607,7 +19607,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
-    id: 'R-SPECTATE-RAIL-01',
+    id: 'R-SPECTATE-LIVERAIL-01',
     title: 'The spectate rail: who I watch with Prev / Next and Leave, then every live game by tab, each tile from the listing only',
     statement:
       'The rail shows, top to bottom: WATCHING with the watched player\x27s portrait, name, rank and mode, the watchers, Prev and '

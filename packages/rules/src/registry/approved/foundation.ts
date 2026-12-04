@@ -19652,4 +19652,63 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-SPECTATE-PREFS-01',
+    title: 'Settings > Social > Spectating: other games\x27 pop-ups (and which moments), Jump to Final 2s, Auto-follow the hottest game',
+    statement:
+      'A Spectating group in Settings (Social tab on the menus, and the in-game Settings panel, the same rows) holds: Show '
+      + 'other games\x27 event pop-ups (on); while it is on, one switch per moment: Final Two, Knockout, Triple (on) and Big '
+      + 'fight (off, they come often); Jump to Final 2s (off): switch to a game the moment it reaches its final two, unless '
+      + 'the game on screen is in its own final two; Auto-follow the hottest game (off): follow the featured game whenever it '
+      + 'changes (its 30 s hold keeps it from flickering), and when the watched game ends go on to the next one. Saved on this '
+      + 'device. Jump to Final 2s works even with pop-ups off.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'I want the ability for players to turn on or off various settings in the spectator settings' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/spectatorPrefs.ts, packages/ui/src/live/spectatingSettings.ts, packages/ui/src/partyHome/pages/PhSettings.tsx, packages/ui/src/EscMenu.tsx' },
+    ],
+    example: 'Ann turns off Knockout pop-ups and turns on Jump to Final 2s: knockouts elsewhere no longer pop up, and the moment Bob\x27s game reaches its final two she is watching it.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-POPUPS-01',
+    title: 'Other games\x27 moments pop up one at a time, at most one every 8 s, for 6 s, never over the board',
+    statement:
+      'While a live game is watched, a moment in ANOTHER live game that the Spectating settings allow pops up as one small '
+      + 'card ("Final 2 in Quillfeather\x27s game", the player\x27s portrait, Watch, and a close) over the game\x27s top-right '
+      + 'corner, clear of the board, the hand, the shop and the hero (left of the rail when it is open). Never the watched '
+      + 'game and never a finished one. One shows at a time; a moment arriving meanwhile waits as the ONLY waiting one (a '
+      + 'newer one replaces it). A card shows for 6 s; a new card comes no sooner than 8 s after the last one appeared, even '
+      + 'when the last was closed early. Watch switches to that game (R-SPECTATE-SWITCH-01). Moments come from the shared '
+      + 'listing (R-LIVE-ROOM-EVENTS-01), never a second stream. Phones get the pop-ups too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'or to have other players\x27 games pop up with notifications when something happens' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/livePopups.ts, packages/ui/src/live/LivePopup.tsx' },
+    ],
+    example: 'Two knockouts land 3 s apart elsewhere: the first pops up; the second waits, and appears 8 s after the first one did.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-WATCHNEXT-01',
+    title: 'When a watched game ends, the end notice offers the next game; with Auto-follow it goes there after 8 s',
+    statement:
+      'The spectator\x27s end notice (R-SPECTATE-END-01) offers Watch <name> for the next game: the featured game, else the '
+      + 'hottest live game, never the game that ended and never a full one. With Auto-follow the hottest game on, it counts '
+      + 'down from 8 and switches by itself; Stay here or Continue stops it. The reward for the game that ended is settled as '
+      + 'before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'a "Watch next" / auto-continue when a game ends' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/SpectatorEndNotice.tsx, packages/ui/src/live/liveRoom.ts (watchNextOf)' },
+    ],
+    example: 'Bob\x27s game ends with Ann watching and Auto-follow on: the notice reads "Watching next in 8", Kestrel; at 0 Ann is watching Kestrel.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

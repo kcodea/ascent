@@ -17,6 +17,7 @@
  *  live here, one Escape away in any game. */
 
 import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useSpectatingRows } from './live/spectatingSettings';
 import { isDesktop, quitGame, toggleFullscreen } from './desktop';
 import { getVolume, isMuted, setVolume, sfx, toggleMute } from './sfx';
 import { getMusicVolume, isMusicMuted, setMusicVolume, toggleMusicMute } from './music';
@@ -125,6 +126,7 @@ export function SettingsPanel() {
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
+  const spectating = useSpectatingRows();
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
   const achPopupsOn = useAchievementPopupsOn();
@@ -247,6 +249,9 @@ export function SettingsPanel() {
         </div>
         <div className="esccol">
         {/* FRIENDS (owner 2026-10-29, R-FRIENDS-ACTIVITY-01): what friends see on my row. Saved on this device. */}
+        {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): the same rows as the shell's Social tab. */}
+        <div className="escsec">Spectating</div>
+        {spectating.filter((r) => spectating[0]!.on || !r.id.startsWith('ev-')).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
         <div className="escsec">Friends</div>
         <ToggleRow
           label="Show friends what I'm doing"

@@ -60,6 +60,15 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'New Spectating settings in Social. Choose which moments from other games pop up while you watch.',
+        details: [
+          'Pop-ups for a final two, a knockout, a triple or a big fight, each with a Watch button. Turn any of them off.',
+          'Jump to Final 2s takes you to a game the moment it reaches its final two.',
+          'When the game you watch ends, Watch next offers the hottest game. With Auto-follow on it takes you there.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Watching a game now has a Live Games rail beside it. Switch games without leaving.',
         details: [
           'The rail lists every live game with its round, Health, place and what just happened. Hover one for a preview.',

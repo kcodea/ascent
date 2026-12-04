@@ -1945,6 +1945,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   **Tab** hides the rail (remembered on this device) and the game is full size. A phone keeps the plain watch screen.
   Every switch uses the one watch path behind a short veil, and the reward for watching to the end counts per game: a
   game you leave pays nothing, and the new game's watch time starts at the switch.
+- **Spectating settings and pop-ups** (owner 2026-12-03; R-SPECTATE-PREFS-01, -POPUPS-01, -WATCHNEXT-01). Settings >
+  Social > **Spectating**: Show other games' event pop-ups (on) with a switch per moment (Final Two, Knockout, Triple on;
+  Big fight off), **Jump to Final 2s** (off) and **Auto-follow the hottest game** (off). While watching, an allowed moment
+  in another game pops up as one small card with Watch over the game's top-right corner: one at a time, 6 s each, at
+  most one every 8 s, only the newest waiting. When the watched game ends, the end notice offers **Watch next** (the
+  featured game, else the hottest; never the ended or a full game); with Auto-follow on it goes there after 8 s.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

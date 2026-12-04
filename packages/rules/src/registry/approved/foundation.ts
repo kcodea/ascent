@@ -19620,7 +19620,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'of its width, 240 to 460 px), and the game keeps EXACTLY its own layout, drawn smaller by one uniform scale k (the '
       + 'window\x27s width less the rail, over the width) and anchored at the window\x27s top-RIGHT, so the lobby rail at the '
       + 'game\x27s right never meets the Live Games rail, and nothing at the game\x27s left sits under it. The band that frees across '
-      + 'the bottom is the info bar (R-SPECTATE-THEATER-03). Tab, or the handle (with the frame hidden, a Live tab on the window's left edge, half way down, clear of the game's own top-left plate), hides the rail and the bar and the game is full '
+      + 'the bottom is the info bar (R-SPECTATE-THEATER-03). Tab, or the handle (with the frame hidden, a Live tab on the window\x27s left edge, half way down, clear of the game\x27s own top-left plate), hides the rail and the bar and the game is full '
       + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule: its origin moves right by the '
       + 'rail\x27s width (StageFit.ox; oy stays 0), so a measured X POSITION converts through xToStage / xToScreen and a length '
       + 'by the scale alone, and bubbles, pings, emotes, the spectator\x27s cursor, inspect popups and effects land where they '

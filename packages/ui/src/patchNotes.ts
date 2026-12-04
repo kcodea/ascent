@@ -90,6 +90,7 @@ export const PATCH_NOTES: PatchNote[] = [
           'Every pop-up now starts off. Turn on the ones you want in Settings > Social.',
         ],
       },
+      { category: 'Systems', text: "The Themed Packs tab in the Pack Shop is open: Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, Encore, Crayon, Sports, Stained Glass and Sci-Fi packs are all on sale. Each pack's last card is always from its style." },
     ],
   },
   {

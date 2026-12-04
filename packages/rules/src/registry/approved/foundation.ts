@@ -20066,4 +20066,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-04 (fix/duos-game-page-team-boards). Before, a press on a player showed that one player\'s board alone, and the classic card kept its stats under the boards.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx', 'packages/ui/src/duosHistory/duosHistory.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-PROG-PACK-31',
+    title: 'Every themed (style) pack has members, so the shop offers all eleven',
+    statement:
+      'Each of the eleven style packs on the Themed Packs shelf (Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, '
+      + 'Encore, Crayon, Sports, Stained Glass, Sci-Fi) has at least one active, crate-sourced member in the catalog, so '
+      + 'every shop window offers it. Membership is data keyed by item id (PACK_STYLE_MEMBERS), never inferred from a '
+      + 'display name at run time; a new skin of a style joins its pack by being added to that table.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'a major group of themed card packs are not available in the shop in the latest version of ascent and the announcer pack is avilable. that should not be the case' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'Yes, tag them' },
+      { kind: 'code', ref: 'feat/themed-pack-members (2026-12-04): packages/progression/src/cosmetics.ts (PACK_STYLE_MEMBERS; withCollections folds packStyles in), supabase/functions/_shared/progressionCosmetics.ts (the Edge Function copy)' },
+    ],
+    example: 'A new shop window opens. The Themed Packs tab shows all eleven style packs at the themed price. A Voxel Pack\x27s guaranteed fifth card is one of the 43 Voxel skins.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-04 (feat/themed-pack-members); live once the progression-inventory Edge Function is '
+      + 'deployed with the new shared copy and its next cold start syncs the catalog. Before it no item named a style, so '
+      + 'every live shop window from the 2026-11-29 launch to 2026-12-04 had an empty Themed shelf. Sports is thin: the '
+      + 'volleyball skin and the basketball and baseball attacks.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
+

@@ -166,3 +166,17 @@ export function tagOf(r: LiveGameRow, events: readonly LiveEvent[], now: number)
   if (r.phase === 'combat') return 'fight';
   return null;
 }
+
+/** The most watchers a game takes (the server's cap). */
+const WATCH_CAP = 20;
+
+/**
+ * WATCH NEXT (R-SPECTATE-WATCHNEXT-01): the game to offer when the watched one ends: the featured game, else the hottest
+ * live one; never the game that just ended (`endedId`, its id or its room reference) and never a full one. Null: none.
+ */
+export function watchNextOf(rows: readonly LiveGameRow[], featured: Featured | null, endedId: string | null): LiveGameRow | null {
+  const ok = (r: LiveGameRow): boolean => r.phase !== 'end' && r.spectators < WATCH_CAP && r.game_id !== endedId && !(endedId && r.game_id.endsWith(`:${endedId}`));
+  const f = featured ? rows.find((r) => r.game_id === featured.gameId) : undefined;
+  if (f && ok(f)) return f;
+  return byHeat(rows.filter(ok))[0] ?? null;
+}

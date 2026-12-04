@@ -44,6 +44,8 @@ export interface SpectatorEndNoticeState {
   placement: number | null;
   /** The settlement this notice shows the XP of (`ProgressionPostgame`'s key), or null when nothing was queued. */
   xpKey: string | null;
+  /** The game that ended (its live id or room), so "Watch next" never offers it again. */
+  target?: string;
 }
 export const useSpectatorEnd = create<{ notice: SpectatorEndNoticeState | null }>(() => ({ notice: null }));
 export const dismissSpectatorEnd = (): void => useSpectatorEnd.setState({ notice: null });
@@ -154,7 +156,7 @@ export function endWatchedGame(end: WatchedGameEnd): Promise<void> {
     end.leave();
     resumeAudio();
     pixiFx.setVisible(true, 0);
-    useSpectatorEnd.setState({ notice: { name: end.name, placement: end.placement, xpKey } });
+    useSpectatorEnd.setState({ notice: { name: end.name, placement: end.placement, xpKey, target: end.target } });
   }, 'end').then(() => settle);
 }
 

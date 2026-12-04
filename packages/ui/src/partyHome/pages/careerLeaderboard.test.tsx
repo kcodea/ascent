@@ -15,6 +15,10 @@ import { mount } from '../../renderedText.mount';
 import { PhCareer, type PhCareerProps } from './career/PhCareer';
 import { GameSplitPh } from './gameView';
 import { PhLeaderboard, teamLabel, type PhLeaderboardProps } from './leaderboard/PhLeaderboard';
+import { AVATAR_ART, avatarSrc, heroThumb } from '../../art';
+import { putSocial } from '../../socialCache';
+import { heroPortrait } from '../../skins/skins';
+import { DUOS_RANKINGS_KEY } from '../../versus/DuosBoards';
 import type { DuosLeaderboardRow } from '../../versus/versusRemote';
 import type { RankedRow } from '../../Rankings';
 import type { HeroCareer } from '../../careerData';
@@ -214,6 +218,31 @@ describe('Leaderboard on the app shell', () => {
     expect(teamLabel(team(null, 'Ann', null)).name).toBe('Ann and a partner');
     expect(teamLabel(team(null, 'Ann', 'Bo'))).toEqual({ name: 'Ann & Bo', sub: '' }); // named once, not twice
     expect(teamLabel(team('hilton hotels', 'Ann', 'Bo')).sub).toBe('Ann and Bo');
+  });
+  it('the Duos board shows each player’s chosen portrait like Solo, then the hero, then the crest (R-DUOS-LEADERBOARD-REAL-01)', () => {
+    const pic = AVATAR_ART.find((a) => a.kind === 'minion')!.id;
+    const mine = AVATAR_ART.find((a) => a.kind === 'power')!.id;
+    const card = (id: string, avatar: string | null, hero: string | null = 'robin') => ({ userId: id, name: id, discriminator: '1', hero, ...(avatar ? { avatar } : {}) });
+    const team = (i: number, a: ReturnType<typeof card>, b: ReturnType<typeof card>): DuosLeaderboardRow =>
+      ({ teamId: `t${i}`, name: null, division: 3, points: 50 - i, demotionReady: false, games: 2, players: [a, b] });
+    putSocial<DuosLeaderboardRow[]>(DUOS_RANKINGS_KEY, [
+      team(1, card('p1', pic), card('p2', pic)), team(2, card('p3', pic), card('p4', pic)), team(3, card('p5', pic), card('p6', pic)),
+      team(4, card('a', pic), card('me', null)),            // a portrait; yours from your own profile
+      team(5, card('b', null), card('c', null, null)),      // an older function (no avatar): the hero; neither: the crest
+    ]);
+    const srcs = (m: ReturnType<typeof mount>) => [...m.container.querySelectorAll('.phl-row')].map((r) =>
+      [...r.querySelectorAll('.phl-pair .phl-thumb')].map((t) => (t.classList.contains('crest') ? 'crest' : t.querySelector('img')?.getAttribute('src'))));
+    const hero = heroThumb(heroPortrait('robin', null))!;
+    let m = mount(<PhLeaderboard {...boardProps({ board: 'duos', showOpp: true, myId: 'me', myAvatar: mine })} />);
+    expect(srcs(m)).toEqual([[heroThumb(avatarSrc(pic)), heroThumb(avatarSrc(mine))], [hero, 'crest']]);
+    // The podium halves use the portraits too.
+    expect([...m.container.querySelectorAll('.phl-podhalf')].map((i) => i.getAttribute('src'))).toContain(heroThumb(avatarSrc(pic)));
+    expect(hero).not.toBe(heroThumb(avatarSrc(pic)));
+    m.unmount();
+    // "Show opponent cosmetics" off: their faces are heroes, as on Solo; yours is still your portrait.
+    m = mount(<PhLeaderboard {...boardProps({ board: 'duos', showOpp: false, myId: 'me', myAvatar: mine })} />);
+    expect(srcs(m)[0]).toEqual([hero, heroThumb(avatarSrc(mine))]);
+    m.unmount();
   });
   it('says "Top players" when the board holds fewer than its size', () => {
     const m = mount(<PhLeaderboard {...boardProps()} />);

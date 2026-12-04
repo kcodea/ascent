@@ -649,7 +649,9 @@ export function duosRankResultOfRow(r: Record<string, unknown>): RankResult {
 }
 
 /** One Duos leaderboard row (`duos_leaderboard`). */
-export interface DuosPlayerCard { userId: string; name: string | null; discriminator: string | null; hero: string | null }
+/** `avatar`: the chosen profile picture (`profiles.avatar`), sent from 2026-12-20-duos-leaderboard-real-players.sql on;
+ *  absent from older function versions and from `duos_teams_of`. */
+export interface DuosPlayerCard { userId: string; name: string | null; discriminator: string | null; hero: string | null; avatar?: string | null }
 export interface DuosLeaderboardRow { teamId: string; name: string | null; division: number; points: number; demotionReady: boolean; games: number; players: [DuosPlayerCard | null, DuosPlayerCard | null] }
 /** One of a player's Duos teams (`duos_teams_of`). */
 export interface DuosTeamOfRow { teamId: string; name: string | null; partner: DuosPlayerCard | null; division: number; points: number; games: number }

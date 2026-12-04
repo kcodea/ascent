@@ -184,13 +184,24 @@ export function teamLabel(r: DuosLeaderboardRow): { name: string; sub: string } 
   return { name: 'Unnamed team', sub: '' };
 }
 
-function DuosBoard({ myId }: { myId: string | null }) {
+/** A Duos player's face, Solo's `rowArt` rule (owner 2026-12-04: "show the player portraits not the heroes ... just like
+ *  ranked does"): the chosen profile picture (yours always, theirs through "Show opponent cosmetics"), else the favourite
+ *  hero; undefined with neither (the row shows the rank crest). An older `duos_leaderboard` sends no `avatar`: the hero. */
+export function duosFace(c: DuosPlayerCard | null, p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>): string | undefined {
+  if (!c) return undefined;
+  const mine = !!p.myId && c.userId === p.myId;
+  const pic = mine ? avatarSrc(p.myAvatar ?? c.avatar ?? null) : p.showOpp ? avatarSrc(c.avatar ?? null) : undefined;
+  return heroThumb(pic ?? heroPortrait(c.hero, null));
+}
+
+function DuosBoard(p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>) {
+  const { myId } = p;
   const rows = useSocial<DuosLeaderboardRow[]>(DUOS_RANKINGS_KEY, loadDuosRankings) ?? null;
   if (rows === null) return <PhEmpty title="Loading the teams" sub="Fetching the top Ranked Duos teams." />;
   if (rows.length === 0) return <PhEmpty title="No ranked teams yet" sub="Team up with a friend in Ranked Duos." />;
   const podium = rows.length >= 3 ? rows.slice(0, 3) : [];
   const rest = rows.slice(podium.length);
-  const faces = (r: DuosLeaderboardRow) => r.players.map((c) => heroThumb(heroPortrait(c?.hero, null)));
+  const faces = (r: DuosLeaderboardRow) => r.players.map((c) => duosFace(c, p));
   return (
     <>
       {podium.length > 0 && (
@@ -228,10 +239,10 @@ function DuosBoard({ myId }: { myId: string | null }) {
           {rest.map((r, j) => {
             const [a, b] = r.players;
             const mine = !!myId && (a?.userId === myId || b?.userId === myId);
-            const artA = heroThumb(heroPortrait(a?.hero, null));
-            const artB = heroThumb(heroPortrait(b?.hero, null));
+            const artA = duosFace(a, p);
+            const artB = duosFace(b, p);
             const label = teamLabel(r);
-            // No hero recorded for a player: the team's rank crest stands in, never an empty box.
+            // No portrait and no hero for a player: the team's rank crest stands in, never an empty box.
             const face = (art: string | undefined) => art
               ? <span className="phl-thumb"><img src={art} alt="" draggable={false} decoding="sync" loading="lazy" /></span>
               : <span className="phl-thumb crest"><RankCrest divisionIndex={r.division} size="row" /></span>;
@@ -267,7 +278,7 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
   let body: ReactNode;
   if (cup) body = <CupStandings myId={p.myId} showOpp={p.showOpp} />;
   else if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
-  else if (duos) body = <DuosBoard myId={p.myId} />;
+  else if (duos) body = <DuosBoard myId={p.myId} myAvatar={p.myAvatar} showOpp={p.showOpp} />;
   else if (p.rows === null) body = <PhEmpty title="Loading the ladder" sub="Fetching the top players." />;
   // An empty answer is a failed or timed-out read (the ladder always holds ranked players; `fetchTopPlayers` answers []
   // on any failure): the framed "not available" panel with Retry, never a false "no players yet".

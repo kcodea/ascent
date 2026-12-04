@@ -47,7 +47,7 @@ describe('2026-10-10 roster: stats, tiers, archive, pool order', () => {
     expect(t('n2_conductor')[0]).toBe(3);
     expect(t('n2_fatecarver')).toEqual([6, 8, 9]);
     expect(CARD_INDEX['n2_fatecarver']!.chooseOne, 'the Choose One is gone').toBeUndefined();
-    expect(t('d2_roomworks')).toEqual([4, 4, 3]); // T3 → T4 (owner balance 2026-11-06)
+    expect(t('d2_roomworks')).toEqual([6, 6, 8]); // T3 → T4 (owner balance 2026-11-06) → T6, 6/8 (owner 2026-12-03)
     expect(t('d2_shrieker')).toEqual([5, 5, 4]);
   });
   it('Skald + Fel Conjurer are archived (resolvable, in no set); Living Growth is an archived rune', () => {

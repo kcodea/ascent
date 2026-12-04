@@ -59,6 +59,16 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-03',
     changes: [
       { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
+      {
+        category: 'Balance',
+        text: 'Rune of the Returning Pack: now 5 Beasts (was 6), and it pays every 5 Beasts in a fight. It shows its count.',
+        details: [
+          'New text: Whenever you summon 5 Beasts in combat, get a random Beast.',
+          'It can pay several times in one fight: at 5, 10, 15 Beasts and so on.',
+          'Its badge and text show the count toward the next Beast. It ticks on each Beast summon and starts at 0 each fight.',
+        ],
+      },
+      { category: 'Systems', text: 'Rune of Grave Refreshment now shows its count of Echoes toward the next free refresh. It ticks live in a fight.' },
       { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
       { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },
       { category: 'Systems', text: 'New setting: Tier medallions. Choose how cards show their tier: Numbered shield (the default), Metal Numbers, Orb, Plate or Pip shield.' },

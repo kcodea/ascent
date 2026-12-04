@@ -2132,7 +2132,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Counterpoint: a friendly death sends your left-most minion in for a free swing.
   | 'runeCounterpoint'
   // ── 2026-08-20 rune batch ──
-  // returningPack = every 6 Beasts you summon in combat hands you a random Beast next shop;
+  // returningPack = every 5 Beasts you summon in combat hands you a random Beast next shop (owner 2026-12-03, was 6);
   // graveRefreshment = every 2 friendly Echoes triggered banks a free Shop refresh;
   // shiftingFacets = Avenge (3) improves your Rubies on ONE axis, alternating every turn;
   // deepeningVein = Avenge (3) improves your Rubies +1/+1 AND plays a Ruby on every friendly Kobold;
@@ -3803,6 +3803,13 @@ export type CombatEvent = (
   // `uid`: the body that sent it (Toot Toot's Rally, Antsy's Echo), where the sender's screen starts the pass's stream
   // (R-DUOS-PASS-FLIGHT-01). Absent for a rune meter's gift (no body).
   | { type: 'teamSend'; side: Side; member: number; idx: number; uid?: string }
+  // A combat-local rune METER moved (owner ask 2026-12-03, R-RUNE-RETURNING-PACK-01): `side`'s rune with combat
+  // flag `flag` now stands at `count` of `per` toward its next payout (0 on the beat it paid; it never holds full). Emitted
+  // at the rune's single counting chokepoint (Rune of the Returning Pack: every friendly Beast summon; Rune of Grave
+  // Refreshment: every friendly Echo trigger). Presentation only,
+  // silent and zero hold: the rune's x/N pill and its tooltip read it in real time (R-REALTIME-01), so the UI never
+  // re-derives the count. The payout itself rides its own `questTrigger` + `toHand`.
+  | { type: 'runeMeter'; side: Side; flag: string; count: number; per: number }
   | { type: 'runeSequence'; side: Side; seq: string[] } // Rune of Sequencing (2026-11-14): `side`'s spell sequence after a combat cast moved it (the ids so far, empty once it paid). Presentation only, silent and zero hold: the rune's live text and its x/3 meter read it in real time (R-REALTIME-01); the copy itself rides a `toHand`.
   // ...and `side`'s RESERVE board (team member `member`, its own run) steps in: `minions` is the board as it enters
   // (instantiated, run-wide auras folded, before its Start of Combat, which follows as ordinary events). The replay

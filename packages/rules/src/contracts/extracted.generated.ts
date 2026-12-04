@@ -41984,7 +41984,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "amount": 6
+            "amount": 5
           }
         }
       }

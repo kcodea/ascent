@@ -33,7 +33,7 @@ const heroName = (id: string): string => (id ? getHero(id).name : 'Unknown hero'
 const keyOf = (t: DuosHistoryTeam, m: DuosHistoryMember): string => `${t.team}:${m.seat}`;
 
 /** One member's board with its label and runes (the card's board slot). */
-function MemberBoard({ m, label }: { m: DuosHistoryMember; label: string }) {
+export function MemberBoard({ m, label }: { m: DuosHistoryMember; label: string }) {
   const runes = (m.board?.runes ?? []).filter((id) => RUNE_INDEX[id]);
   return (
     <div className="dh-board">
@@ -41,7 +41,7 @@ function MemberBoard({ m, label }: { m: DuosHistoryMember; label: string }) {
       {m.board && m.board.minions.length > 0
         ? <StoredTeam minions={m.board.minions} skins={null} label={`${label}'s board`} />
         : <div className="cv2-row-none">{m.board ? 'This board was empty.' : 'No board was recorded for this player.'}</div>}
-      {runes.length > 0 && <div className="cv2-runes dh-runes" aria-label={`${label}'s runes`}>{runes.map((id, i) => <RuneEmblem runeId={id} key={`${id}#${i}`} />)}</div>}
+      {runes.length > 0 && <div className="cv2-runes dh-runes" aria-label={`${label}'s runes`}>{runes.map((id, i) => <RuneEmblem runeId={id} live={m.board?.runeLive} key={`${id}#${i}`} />)}</div>}
     </div>
   );
 }

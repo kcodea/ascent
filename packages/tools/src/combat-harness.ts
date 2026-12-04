@@ -76,6 +76,8 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ⇢ ${ev.side}'s board ${ev.member + 1} sends its teammate a gift`;
     case 'shopSpellTally':
       return `   ⋯ ${ev.side} has cast ${ev.count} Shop spell${ev.count === 1 ? '' : 's'} this turn`;
+    case 'runeMeter':
+      return `   ⋯ ${ev.side}'s ${ev.flag} meter: ${ev.count}/${ev.per}`;
     case 'runeSequence':
       return `   ⋯ ${ev.side}'s Sequencing: ${ev.seq.length > 0 ? ev.seq.join(', ') : 'paid, starts over'}`;
     case 'tagIn':

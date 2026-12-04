@@ -82,6 +82,7 @@ export function momentKind(primary: CombatEvent): MomentKind {
     case 'minionQuestComplete': return isQuestBeat(primary) ? 'minionQuestComplete' : 'spellProgress';
     case 'bonusGold': return 'spellProgress'; // Gold banked for next turn (R-COMBAT-GOLD-EVENT-01): ticks the Gold forecast, silent, zero hold
     case 'shopSpellTally': return 'spellProgress'; // Cinderchef's live Shop-spell count (2026-11-15): silent, zero hold
+    case 'runeMeter': return 'spellProgress'; // a combat-local rune meter (Returning Pack, 2026-12-03): silent, zero hold
     case 'runeSequence': return 'spellProgress'; // Rune of Sequencing's live meter (2026-11-14): silent, zero hold
     case 'reveal': return 'reveal';
     case 'tribeAura': return 'tribeAura'; // a run-wide combat aura → the board aura-wash

@@ -58,6 +58,7 @@ const WINDUP_ABSORB = new Set<CombatEvent['type']>([
   'bonusGold', // R-COMBAT-GOLD-EVENT-01: Gold banked for next turn is a consequence of the swing (a Bounty Bot kill)
   'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders beside what they counted
   'runeSequence', // Rune of Sequencing's meter tick: a silent marker beside the cast that moved it
+  'runeMeter', // a combat-local rune meter tick (Returning Pack): a silent marker beside the summon that moved it
   'shopSpellTally', // Cinderchef's live Shop-spell count: a silent marker beside the cast that moved it
 ]);
 

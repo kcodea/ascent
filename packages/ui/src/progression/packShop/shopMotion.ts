@@ -209,6 +209,31 @@ export function settleDip(u: number): number {
   return s * s;
 }
 
+// ---------------------------------------------------------------- the shelf drops back in
+
+/**
+ * THE SHELF COMES BACK WITH A BOUNCE (owner 2026-12-04: "just after the cards fly into the session deck, the shop packs should
+ * drop down with a bounce"): when the showcase leaves, each shelf pack falls from above the room into its place, left to
+ * right, and bounces. Frames are 60 Hz; the height is the scene's.
+ */
+export const SHELF_DROP_FRAMES = 42;
+export const SHELF_DROP_STAGGER = 4;
+export const SHELF_DROP_HEIGHT = 0.75;
+
+/** How far above its place a dropping pack still is at progress `u` (1 = the full drop, 0 = home): a fall and two bounces. */
+export function shelfDropLeft(u: number): number {
+  if (!(u > 0)) return 1;
+  if (u >= 1) return 0;
+  // the classic bounce-out (a fall, then bounces of 0.25, 0.06, 0.016), its bounces halved
+  const n = 7.5625, d = 2.75;
+  let e: number;
+  if (u < 1 / d) e = n * u * u;
+  else if (u < 2 / d) { const t = u - 1.5 / d; e = n * t * t + 0.75; }
+  else if (u < 2.5 / d) { const t = u - 2.25 / d; e = n * t * t + 0.9375; }
+  else { const t = u - 2.625 / d; e = n * t * t + 0.984375; }
+  return u < 1 / d ? 1 - e : (1 - e) * 0.5;
+}
+
 // ---------------------------------------------------------------- the hand's views, keyed by pack
 
 /**

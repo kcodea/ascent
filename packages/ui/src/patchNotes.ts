@@ -60,6 +60,18 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'After opening a pack, the shop comes back behind your cards, so you can pick up your next pack from the counter straight away.',
+        details: [
+          'Once the last card is revealed, the dark backdrop fades and your counter rises with the packs you own.',
+          'Duplicate Aether now flies straight into your wallet.',
+          'After a moment your new cards fly into a deck in the corner of the shop with a burst of light, and the shelf drops back into place.',
+          'Click the deck to see every reward from this visit, each pack on its own coloured band, and equip anything right from there.',
+          'The Close button is gone from pack openings (Esc still skips to the end).',
+          'Pick up any pack on the counter to send the cards off straight away.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: "While spectating, the player's hand no longer shows over Settings or the menu.",
       },
       {

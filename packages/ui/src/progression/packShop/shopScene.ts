@@ -72,6 +72,7 @@ import {
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
   softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto,
   newReturnFlight, refusedFrom, stepReturn, type HandFan, type ReturnFlight,
+  SHELF_DROP_FRAMES, SHELF_DROP_HEIGHT, SHELF_DROP_STAGGER, shelfDropLeft,
 } from './shopMotion';
 import { startIndex, ownedCount } from './shopModel';
 import type { ShopSounds } from './shopSounds';
@@ -126,6 +127,11 @@ export interface ShopScene {
   setInputEnabled(on: boolean): void;
   /** The handoff to the opener. */
   setVisible(on: boolean, fadeMs: number): void;
+  /**
+   * The opener's showcase stands over the shop (R-PROG-PACK-28): the room and the counter are up, the shelf stays away, and
+   * only a pack on the counter can be picked up (no shelf, no scrolling). Off: the shelf comes back.
+   */
+  setShowcase(on: boolean): void;
   /**
    * The played pack charges up on the pedestal (on: once it has parked it rises slowly and sways over
    * `SHOP_PLAY_CHARGE_MS`, then hovers at the top; off: it stops). Leaving the pedestal clears it too.
@@ -470,6 +476,8 @@ class ShopSceneImpl implements ShopScene {
   private readonly slotLean = new Float64Array(POOL);
   private readonly slotShow = new Float64Array(POOL).fill(1);
   private time = 0;
+  /** When the shelf began to drop back in after the showcase (`this.time`), or -1. */
+  private dropAt = -1;
 
   // the hand: a pool of HAND_FAN_MAX views, each bound to ONE PACK (`bindFan`) and shown at that pack's fan place (place
   // j shows hand pack j; the last is the pile's top), so a pack keeps its own motion when its place changes
@@ -559,6 +567,10 @@ class ShopSceneImpl implements ShopScene {
   /** `setVisible(true)` landed while a played pack was still travelling: it must not park when it arrives. */
   private shownAgain = false;
   private rackAlpha = 1;
+  /** The counter's packs (the hand, its shadows, rests and counts): away for a played pack, but UP for the showcase. */
+  private counterAlpha = 1;
+  /** The opener's showcase is over the shop (`setShowcase`). */
+  private showcase = false;
   /** The room (backdrop + the counter's pool of light): it outlasts the cards, fading only at the pulse. */
   private roomAlpha = 1;
   private readonly shake = newShake();
@@ -1140,7 +1152,7 @@ class ShopSceneImpl implements ShopScene {
   }
 
   scrollBy(steps: number): void {
-    if (this.destroyed) return;
+    if (this.destroyed || this.showcase) return;
     const n = Math.round(steps);
     if (!n) return;
     this.target = clampRack(this.target + n, this.offers.length);
@@ -1219,6 +1231,20 @@ class ShopSceneImpl implements ShopScene {
     if (!app) { f.alpha = f.to; return; }
     app.canvas.style.pointerEvents = on ? 'auto' : 'none';
     if (!on) { this.pointerOn = false; this.endScrollDrag(); this.cancelHold(); }
+    this.wake();
+  }
+
+  setShowcase(on: boolean): void {
+    if (this.destroyed || this.showcase === on) return;
+    this.showcase = on;
+    if (on) { this.endScrollDrag(); this.target = this.scroll; this.dropAt = -1; } // (the rack stays where it is under the cards)
+    else if (this.app) {
+      // the shelf comes back by DROPPING in from above, with a bounce (shelfDropLeft), not by fading: it is fully lit at once
+      this.dropAt = this.time;
+      this.rackAlpha = 1;
+      if (this.rack) { this.rack.alpha = 1; this.rack.visible = true; }
+      if (this.placardLayer) this.placardLayer.alpha = this.enter;
+    }
     this.wake();
   }
 
@@ -1365,7 +1391,7 @@ class ShopSceneImpl implements ShopScene {
 
   /** The pool slot whose eye holds canvas point (x, y), or -1. Only the hovered pack has one. */
   private eyeAt(x: number, y: number): number {
-    if (this.rackAlpha < 1) return -1;
+    if (this.rackAlpha < 1 || this.dropAt >= 0) return -1;
     const r = (EYE.size * EYE.hit * this.L.packH) / STOCK_LABEL.packH;
     const s = this.hoverSlot;
     if (s < 0 || this.slotId[s] === null) return -1;
@@ -1401,7 +1427,7 @@ class ShopSceneImpl implements ShopScene {
 
   /** The pool slot whose pack (as drawn) holds canvas point (x, y), or -1. Leaves that pack's lifted pose in `lifted`. */
   private packAt(x: number, y: number): number {
-    if (this.rackAlpha < 1) return -1; // the shelf is fading for (or back from) a played pack: nothing on it can be taken
+    if (this.rackAlpha < 1 || this.dropAt >= 0) return -1; // the shelf is fading for (or back from) a played pack: nothing on it can be taken
     // STICKY: the hovered pack keeps the pointer while it is over where the pack rests OR where it is drawn lifted
     const hs = this.hoverSlot;
     if (hs >= 0 && this.slotHit(hs, x, y, true)) return hs;
@@ -1444,6 +1470,7 @@ class ShopSceneImpl implements ShopScene {
     const ph = this.drag.phase;
     const takenId = ph === 'heldShelf' || ph === 'buying' || ph === 'toShelf' || ph === 'toHand' ? this.drag.id : null;
     let moving = count > 0; // the shelf's idle wave of light never rests
+    if (this.dropAt >= 0 && this.time - this.dropAt > SHELF_DROP_FRAMES + POOL * SHELF_DROP_STAGGER) this.dropAt = -1;
     for (let s = 0; s < POOL; s++) {
       const pack = this.packs[s]!;
       const i = base + ((((s - base) % POOL) + POOL) % POOL); // the index this slot shows: i = s (mod POOL)
@@ -1483,6 +1510,14 @@ class ShopSceneImpl implements ShopScene {
       }
       const p = shelfPoseInto(this.pose, L, i, this.scroll, this.pair);
       p.x += this.rackX;
+      // the shelf dropping back in after the showcase: each pack falls into its place, left to right, and bounces. Applied to
+      // the pose itself, first, so all that hangs off it falls with it: a deal's stock stack, its tag, its labels.
+      if (this.dropAt >= 0) {
+        const order = i - Math.floor(this.scroll) + (POOL >> 1);
+        const u = (this.time - this.dropAt - Math.max(0, order) * SHELF_DROP_STAGGER) / SHELF_DROP_FRAMES;
+        p.y -= SHELF_DROP_HEIGHT * L.h * shelfDropLeft(u);
+        moving = true;
+      }
       const shelfAlpha = p.alpha;
       p.alpha *= show;
       if (!taken && show < 1) {
@@ -1642,20 +1677,26 @@ class ShopSceneImpl implements ShopScene {
     // as a played pack goes to the pedestal; the room around it (the backdrop, the counter's pool of light) stays while the
     // pack charges, and fades only once the pulse goes out. Both come back with the scene.
     const playedNow = ph === 'toPedestal' || this.parkedId !== null;
-    const rackTo = playedNow ? 0 : 1;
+    const rackTo = playedNow || this.showcase ? 0 : 1;
     const roomTo = roomFadeTo(playedNow, this.chargeOn, this.pulseU);
     if (this.rackAlpha !== rackTo) {
       this.rackAlpha += (rackTo - this.rackAlpha) * easeK(RACK_FADE_EASE, dt);
       if (Math.abs(rackTo - this.rackAlpha) < LIFT_SETTLE) this.rackAlpha = rackTo;
       if (this.rack) { this.rack.alpha = this.rackAlpha; this.rack.visible = this.rackAlpha > 0; }
-      // the shop's and the counter's packs leave together: only the played pack stays
-      const ra = this.rackAlpha;
-      if (this.placardLayer) this.placardLayer.alpha = ra;
-      if (this.handLayer) this.handLayer.alpha = ra;
-      if (this.shadowLayer) this.shadowLayer.alpha = ra;
-      if (this.restLayer) this.restLayer.alpha = ra;
-      if (this.countLayer) this.countLayer.alpha = ra;
-      if (this.lineBase) this.lineBase.visible = ra > 0.02;
+      if (this.placardLayer) this.placardLayer.alpha = this.rackAlpha * this.enter;
+      moving = true;
+    }
+    // the counter's packs leave with the shelf for a played pack, but stay up under the showcase (R-PROG-PACK-28)
+    const counterTo = playedNow ? 0 : 1;
+    if (this.counterAlpha !== counterTo) {
+      this.counterAlpha += (counterTo - this.counterAlpha) * easeK(RACK_FADE_EASE, dt);
+      if (Math.abs(counterTo - this.counterAlpha) < LIFT_SETTLE) this.counterAlpha = counterTo;
+      const ca = this.counterAlpha;
+      if (this.handLayer) this.handLayer.alpha = ca;
+      if (this.shadowLayer) this.shadowLayer.alpha = ca;
+      if (this.restLayer) this.restLayer.alpha = ca;
+      if (this.countLayer) this.countLayer.alpha = ca;
+      if (this.lineBase) this.lineBase.visible = ca > 0.02;
       moving = true;
     }
     if (this.roomAlpha !== roomTo) {
@@ -2454,6 +2495,11 @@ class ShopSceneImpl implements ShopScene {
     this.cacheRect();
     if (!this.toCanvas(e)) return;
     const { x, y } = this.pointer;
+    // under the showcase only the counter can be picked from (R-PROG-PACK-28)
+    if (this.showcase) {
+      if (e.button === 0 && y >= this.L.lineY) { const j = this.handAt(x, y); if (j >= 0) this.startHold(e, 'hand', j); }
+      return;
+    }
     // owner 2026-11-27: "make holding right click to drag and slide card pack shop options": the right button slides
     // the rack from anywhere, packs included (it never picks one up)
     // ... and let go where it was pressed, on a pack, it looks inside it (R-PROG-PACK-24)
@@ -2517,6 +2563,7 @@ class ShopSceneImpl implements ShopScene {
   private readonly onWheel = (e: WheelEvent): void => {
     if (!this.app || !this.inputOn || this.slide.phase !== SLIDE_NONE) return;
     e.preventDefault(); // the wheel scrolls the rack, never the page
+    if (this.showcase) return; // (no rack under the showcase)
     if (this.isHeld()) return; // the rack stays put under a held pack (its place keeps its ghost)
     const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     const delta = e.deltaMode === 1 ? raw * 16 : e.deltaMode === 2 ? raw * 400 : raw;

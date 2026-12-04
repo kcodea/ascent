@@ -38,6 +38,31 @@ import './packOpening.css';
 
 export type PackOpenOutcome = { status: 'ok'; result: PackOpenResult } | { status: 'error'; reason: string };
 export interface PackQueueItem { packId: string; look: PackLook }
+/**
+ * THE SHOWCASE OVER THE SHOP (owner 2026-12-03: "have the dark background fade back to the shop once the final card is
+ * revealed and the final showcase starts, with the counter rising into view, holding the players purchased packs";
+ * R-PROG-PACK-28). Given by the Pack Shop: at the summary the scrim and the stage's light fade out, the shop comes back
+ * behind the cards (`start`), only the end screen's own buttons take the pointer, and the duplicates' Aether flows into
+ * the shop's wallet (`aetherTo`, `aether`) instead of the medallion. `leave` asks the end screen to go (a pack picked up
+ * off the counter). Never under reduced motion.
+ */
+export interface PackShowcase {
+  /** The summary has started: the shop comes back behind it. Once per pack. */
+  start(): void;
+  /** Where the duplicates' Aether flows (screen px): the wallet's gem. Null: it lands at once. */
+  aetherTo(): { x: number; y: number } | null;
+  /** How much of the refund has arrived (Aether), and whether all of it has. */
+  aether(arrived: number, done: boolean): void;
+  /** The shop asks the end screen to leave: the cards go to the deck at once. */
+  leave: boolean;
+  /** Where the cards slide to (screen px): the session deck's centre (R-PROG-PACK-29). Null: the bottom right. */
+  deckAt(): { x: number; y: number } | null;
+  /** The cards have started to slide into the deck. Once per pack. */
+  stowing?(): void;
+  /** A card has landed on the deck (`last`: the last of the pack's to fly), for the deck's burst of light. */
+  landed?(last: boolean): void;
+}
+
 export interface PackOpenerProps {
   queue: readonly PackQueueItem[];
   open: (packId: string) => Promise<PackOpenOutcome>;
@@ -63,6 +88,8 @@ export interface PackOpenerProps {
    * under each new card the shop says can be worn (`packEquip.ts`). Omitted = no buttons (the Pack Lab).
    */
   equip?: PackEquip;
+  /** The end screen stands over the shop (see `PackShowcase`). Omitted = its own dark backdrop (the Pack Lab). */
+  showcase?: PackShowcase;
   /** Tests inject a fake. */
   sceneFactory?: typeof createPackScene;
 }
@@ -72,6 +99,32 @@ const FAIL_NOTE = 'Could not open the pack. Try again.';
 const CARD_COUNT = 5;
 /** Reveal all: how long the last face stays up before the summary. */
 const REVEAL_ALL_HOLD_MS = 600;
+/**
+ * THE STOW (R-PROG-PACK-29, owner 2026-12-03: "can we have the cards slide over into a deck on the side?", "Auto after a
+ * hold"): over the shop, once the row has been dealt and its Aether has landed, it holds for `STOW_HOLD_MS`, then the
+ * cards slide into the shop's session deck one after another, the rightmost first. Nothing pauses the hold (owner
+ * 2026-12-04: "the final reveal should hold for a moment and then automatically move to the stack"): the pointer that
+ * turned the last card rests over the row, so a hover pause held it forever.
+ */
+export const STOW_HOLD_MS = 1300; // (owner 2026-12-04: shorter, then "have the cards hold a bit longer")
+export const STOW_STAGGER_MS = 70;
+/**
+ * A row with duplicates does not wait for its Aether (owner 2026-12-04: "while the duplicate cards are fading and the
+ * aether is being added to the top nav, can we have the session rewards head to the corner a bit earlier? they hold too
+ * long"): this long after the first duplicate starts to glow, the new cards fly to the deck while the duplicates carry on
+ * coming apart where they stand. The end screen closes once both are done.
+ */
+export const STOW_DUP_HOLD_MS = 700; // (owner 2026-12-04: "have the cards hold a bit longer before moving to the session deck")
+export const STOW_MS = 520;
+/** How small a face is as it lands on the deck (packOpening.css reads it as `--pkf-stow-s`). */
+export const STOW_SCALE = 0.22;
+/**
+ * How long the final reveal holds on its own backdrop before that fades to the shop (owner 2026-12-04: "hold before the
+ * fade a bit longer"). packOpening.css's `.pkop-showcase .pkop-scrim` delay must match.
+ */
+export const SHOWCASE_FADE_DELAY_MS = 700;
+/** After the deal, a row with no duplicates is settled (no Aether to wait for). */
+const STOW_SETTLE_MS = 500;
 /** Reveal all: how often to retry a flip the scene refused (one still in flight). */
 const REVEAL_ALL_RETRY_MS = 40;
 
@@ -92,7 +145,7 @@ export function revealPhase(index: number, flipped: number, turning: ReadonlySet
  * tie). The first is raised in the row; the first two are lit by the stage.
  */
 /** The Aether ending's clock (ms, slow-mo scaled): the wait after the deal, the gap between duplicates, the glow before a card comes apart. */
-export const AETHER_START_MS = 1150;
+export const AETHER_START_MS = 600; // (owner 2026-12-04: "have the reveal hold shorter before they all start either dissolving to aether or travvling")
 export const AETHER_STAGGER_MS = 340;
 export const AETHER_GLOW_MS = 120;
 /** The shake as the last Aether lands (stage px). */
@@ -106,7 +159,7 @@ export function summaryBest(cards: readonly PackCard[]): number[] {
     .map((x) => x.i);
 }
 
-export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', equip, sceneFactory = createPackScene }: PackOpenerProps) {
+export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', equip, showcase, sceneFactory = createPackScene }: PackOpenerProps) {
   /** The scene said Pixi is unavailable (not allowed, or init failed): the reduced-motion path from then on. */
   const [pixiFailed, setPixiFailed] = useState(false);
   const reduced = (reducedMotion ?? prefersReducedMotion()) || pixiFailed;
@@ -148,6 +201,17 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   const [equipBusy, setEquipBusy] = useState<ReadonlySet<number>>(new Set());
   const [equipFailed, setEquipFailed] = useState<ReadonlySet<number>>(new Set());
   const [tallyOn, setTallyOn] = useState(false);
+  /** The stow: the row has settled (dealt, its Aether in), and each face's slide. */
+  const [settled, setSettled] = useState(false);
+  const [stow, setStow] = useState<readonly ({ x: number; y: number; delay: number } | null)[] | null>(null);
+  /** Every card is going (none left behind coming apart): the effects behind them fade with them. */
+  const [stowFull, setStowFull] = useState(false);
+  const stowRef = useRef(false);
+  const stowTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** The duplicates have started coming apart (over the shop), and the flown cards are all on the deck. */
+  const [aetherGo, setAetherGo] = useState(false);
+  const [flown, setFlown] = useState(false);
+  const settledRef = useRef(false);
   const tallyRef = useRef<AetherTallyHandle | null>(null);
 
   const phaseRef = useRef<PackPhase>('sealed');
@@ -174,6 +238,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   itemRef.current = item;
 
   const go = useCallback((p: PackPhase): void => { phaseRef.current = p; setPhaseState(p); }, []);
+  const showcaseRef = useRef(showcase); showcaseRef.current = showcase;
   const sounds = useCallback((): PackSounds => (soundsRef.current ??= createPackSounds()), []);
   const holdRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopTimer = useCallback((): void => {
@@ -205,6 +270,8 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       clearBigHold();
       clearTurns();
       if (exitTimerRef.current) { clearTimeout(exitTimerRef.current); exitTimerRef.current = null; }
+      for (const t of stowTimersRef.current) clearTimeout(t);
+      stowTimersRef.current = [];
     };
   }, [clearBigHold, clearTurns, stopTimer]);
 
@@ -397,6 +464,23 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
     }, REVEAL_ALL_RETRY_MS);
   }, [goSummary, stopTimer]);
 
+  // THE LAST CARD LEADS INTO THE SHOWCASE (owner 2026-12-03: "it should reveal and then after a brief hold, all four other
+  // cards from under it should slide back out from under it to the left. as that is happening, it should fade to the
+  // shop"; R-PROG-PACK-28): once the last face has turned in (and any big pull's hold is over), it holds for a moment and
+  // the summary deals the row out from under it, with no Continue to press. Reduced motion keeps its Continue.
+  const lastIn = !reduced && phase === 'reveal' && result !== null && flipped >= result.cards.length && turning.size === 0 && !flipping;
+  useEffect(() => {
+    if (!lastIn) return;
+    const slow = speed > 0 ? 1 / speed : 1;
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    const wait = setInterval(() => {
+      if (bigHoldRef.current || hold) return;
+      clearInterval(wait);
+      hold = setTimeout(() => { if (phaseRef.current === 'reveal') goSummary(); }, REVEAL_ALL_HOLD_MS * slow);
+    }, REVEAL_ALL_RETRY_MS);
+    return () => { clearInterval(wait); if (hold) clearTimeout(hold); };
+  }, [lastIn, goSummary, speed]);
+
   const quickOpen = useCallback((): void => {
     if (phaseRef.current !== 'sealed') return;
     if (reduced) { if (item) { go('zooming'); request(item.packId); } return; }
@@ -450,6 +534,73 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
     // "Open next" is about to unmount: keep keyboard focus in the dialog.
     dialogRef.current?.focus();
   }, [clearBigHold, clearTurns, go, stopTimer]);
+
+  // THE SHOWCASE: the summary stands over the shop (once per pack), and leaves when the shop asks (a counter pick-up)
+  const over = !!showcase && !reduced && phase === 'summary';
+  useEffect(() => {
+    if (!over) return;
+    showcaseRef.current?.start();
+    // the stage's light goes out with the backdrop, after the same hold
+    const slow = speedRef.current > 0 ? 1 / speedRef.current : 1;
+    const t = window.setTimeout(() => sceneRef.current?.setLit(false), SHOWCASE_FADE_DELAY_MS * slow);
+    return () => window.clearTimeout(t);
+  }, [over, qi]);
+  const fromsRef = useRef(froms); fromsRef.current = froms;
+  /** The cards slide into the shop's deck, then the end screen closes (R-PROG-PACK-29). Once. */
+  // `early`: the Aether is still on its way, so the duplicates stay where they are (coming apart) and only the new cards fly
+  const stowNow = useCallback((early = false): void => {
+    if (stowRef.current || closingRef.current) return;
+    const res = resultRef.current, sc = showcaseRef.current;
+    if (!res || !sc) { close(); return; }
+    stowRef.current = true;
+    sc.stowing?.();
+    const keep = early && !settledRef.current;
+    // the auras behind the best pulls go as the cards leave (the canvas itself stays: the Aether is still on it)
+    if (keep) sceneRef.current?.showSummary([]);
+    const slow = speedRef.current > 0 ? 1 / speedRef.current : 1;
+    const vp = stageViewport();
+    const at = sc.deckAt();
+    const deck = at ? rectToStage({ left: at.x, top: at.y, width: 0, height: 0 }) : { left: vp.w * 0.93, top: vp.h * 0.85 };
+    const n = res.cards.length;
+    // measured once, from the row's own pose (never the DOM): from where each face stands to the deck. The CSS shrink sits
+    // OUTSIDE the face's own pose transform (`translate` -> `scale` -> `transform`), so it shrinks the pose's offset from the
+    // slot too: the move answers for that, or an outer card lands wide of the deck (owner 2026-12-04: "some zoom way passed
+    // it at a much larger size. all should shrink and land right at the session deck").
+    const fly = res.cards.map((c) => !(keep && c.duplicate));
+    // the stagger counts only the cards that fly, the rightmost first
+    const order = fly.map((f, i) => (f ? fly.slice(i + 1).filter(Boolean).length : -1));
+    const stows = res.cards.map((c, i) => {
+      if (!fly[i]) return null;
+      const pose = facePose('summary', { index: i, count: n }, fromsRef.current[i], vp, c.guaranteed);
+      return { x: deck.left - (vp.w * SLOT_X + STOW_SCALE * pose.x), y: deck.top - (vp.h * SLOT_Y + STOW_SCALE * pose.y), delay: order[i]! * STOW_STAGGER_MS * slow };
+    });
+    setStowFull(!keep);
+    setStow(stows);
+    const flying = stows.flatMap((st, i) => (st ? [{ i, at: st.delay + STOW_MS * slow }] : []));
+    const end = Math.max(0, ...flying.map((f) => f.at));
+    // each card's landing lights the deck; the last one's is the big one
+    const lastAt = Math.max(...flying.map((f) => f.at));
+    for (const f of flying) stowTimersRef.current.push(setTimeout(() => sc.landed?.(f.at === lastAt), f.at));
+    stowTimersRef.current.push(setTimeout(() => setFlown(true), end));
+  }, [close]);
+  // the flown cards are on the deck and the Aether (if any) is in: the end screen closes
+  const leaveWanted = !!showcase?.leave;
+  useEffect(() => { if (stow && flown && (settled || stowFull || leaveWanted) && !closingRef.current) close(); }, [stow, flown, settled, stowFull, leaveWanted, close]);
+  // the hold: once the row has settled, or (sooner) once its duplicates have started coming apart
+  // (counted from whichever came first: a row's Aether landing mid-hold never restarts it)
+  const holdFrom = aetherGo ? 'aether' : settled ? 'settled' : null;
+  useEffect(() => {
+    if (!over || stow || !holdFrom) return;
+    const early = holdFrom === 'aether';
+    const t = setTimeout(() => stowNow(early), (early ? STOW_DUP_HOLD_MS : STOW_HOLD_MS) * (speed > 0 ? 1 / speed : 1));
+    return () => clearTimeout(t);
+  }, [over, holdFrom, stow, stowNow, speed]);
+  settledRef.current = settled;
+  const leave = !!showcase?.leave;
+  // a pack picked up off the counter: over the shop the cards go to the deck now, else the end screen just closes
+  // (already flying early: the flights finish, then the end screen goes without waiting for the Aether, which the shop
+  // lands in the wallet itself; owner 2026-12-04: "if you pull a card to open from the counter too early it gets buggy")
+  useEffect(() => { if (leave) { if (over && !stowRef.current) stowNow(); else if (!over) close(); } }, [leave, over, close, stowNow]);
 
   // Focus the dialog on mount, and once more a frame later: something behind it (the shop that mounted us) may have
   // moved focus as it hid, and the keys (Esc) belong to the opener.
@@ -528,17 +679,23 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   // the medallion under the row; the medallion springs as it swallows the light and its counter rolls up to the refund
   // (owner 2026-11-25). The counter follows what has actually ARRIVED (the scene reports it), never a guessed delay.
   useEffect(() => {
-    if (phase !== 'summary') { setDissolved([]); setTallyOn(false); return; }
+    if (phase !== 'summary') { setDissolved([]); setTallyOn(false); setSettled(false); setStow(null); setStowFull(false); setAetherGo(false); setFlown(false); stowRef.current = false; return; }
     if (reduced || !result) return;
+    const intoWallet = !!showcaseRef.current;
     const dups = result.cards.map((c, i) => ({ i, aether: c.duplicate?.aether ?? 0, dup: !!c.duplicate })).filter((d) => d.dup);
-    if (dups.length === 0) return;
     const slow = speed > 0 ? 1 / speed : 1;
+    if (dups.length === 0) {
+      // nothing to flow: the row has settled once it has been dealt
+      const t = setTimeout(() => setSettled(true), (result.cards.length * SUMMARY_DEAL_MS + STOW_SETTLE_MS) * slow);
+      return () => clearTimeout(t);
+    }
     const total = dups.reduce((n, d) => n + d.aether, 0);
     const fracs = dups.map(() => 0);
     const timers: ReturnType<typeof setTimeout>[] = [];
     let alive = true, finished = 0;
     const t0 = (result.cards.length * SUMMARY_DEAL_MS + AETHER_START_MS) * slow;
-    timers.push(setTimeout(() => setTallyOn(true), Math.max(0, t0 - 350 * slow)));
+    if (!intoWallet) timers.push(setTimeout(() => setTallyOn(true), Math.max(0, t0 - 350 * slow)));
+    else timers.push(setTimeout(() => setAetherGo(true), t0));
     dups.forEach((d, k) => {
       const at = t0 + k * AETHER_STAGGER_MS * slow;
       timers.push(setTimeout(() => {
@@ -553,9 +710,17 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
           if (!alive) return;
           fracs[k] = frac;
           const tally = tallyRef.current;
-          tally?.setTarget(dups.reduce((n, x, j) => n + x.aether * fracs[j]!, 0));
-          const all = dups.reduce((n, x, j) => n + x.aether * fracs[j]!, 0) / Math.max(1, total);
-          if (done && ++finished === dups.length) {
+          const arrived = dups.reduce((n, x, j) => n + x.aether * fracs[j]!, 0);
+          tally?.setTarget(arrived);
+          const all = arrived / Math.max(1, total);
+          const last = done && ++finished === dups.length;
+          if (intoWallet) {
+            // over the shop: the wallet takes it (its own count and pulse), no medallion and no shake
+            showcaseRef.current?.aether(last ? total : arrived, last);
+            if (last) { soundsFn.current().aetherLand(); soundsFn.current().aether(); setSettled(true); } else soundsFn.current().tally(all);
+            return;
+          }
+          if (last) {
             // the last of it is in: the medallion's impact, a burst of light from the scene and a short shake
             tally?.setTarget(total); tally?.gulp(true);
             soundsFn.current().aetherLand(); soundsFn.current().aether();
@@ -565,13 +730,13 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
         };
         const root = dialogRef.current;
         const face = root?.querySelectorAll<HTMLElement>('[data-testid="pack-face"]')[d.i];
-        const orb = root?.querySelector<HTMLElement>('.pkop-aether-orb');
+        const orb = intoWallet ? null : root?.querySelector<HTMLElement>('.pkop-aether-orb');
+        const o = orb?.getBoundingClientRect();
+        const to = intoWallet ? showcaseRef.current?.aetherTo() ?? null : o ? { x: o.left + o.width / 2, y: o.top + o.height / 2 } : null;
         const scene = sceneRef.current;
-        if (!face || !orb || !scene) { progress(1, true); return; }
-        const r = face.getBoundingClientRect(), o = orb.getBoundingClientRect();
-        scene.aetherFlow(
-          { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width * 0.935, h: r.height * FACE_PLATE_H },
-          { x: o.left + o.width / 2, y: o.top + o.height / 2 }, progress);
+        if (!face || !to || !scene) { progress(1, true); return; }
+        const r = face.getBoundingClientRect();
+        scene.aetherFlow({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width * 0.935, h: r.height * FACE_PLATE_H }, to, progress);
       }, at + AETHER_GLOW_MS * slow));
     });
     return () => { alive = false; for (const t of timers) clearTimeout(t); };
@@ -589,7 +754,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
 
   const exitMs = closeOutRef.current.ms;
   const theatre = (
-    <div className={`pkop${entering ? ' pkop-entering' : ''}${entryFadeMs > 0 && !reduced ? ' pkop-fade' : ''}${closing ? ' pkop-closing' : ''}`} role="dialog" aria-modal="true" aria-label="Opening a pack" ref={dialogRef} tabIndex={-1}
+    <div className={`pkop${entering ? ' pkop-entering' : ''}${entryFadeMs > 0 && !reduced ? ' pkop-fade' : ''}${closing ? ' pkop-closing' : ''}${over ? ' pkop-showcase' : ''}${stow && stowFull ? ' pkop-stowing' : ''}`} role="dialog" aria-modal={over ? 'false' : 'true'} aria-label="Opening a pack" ref={dialogRef} tabIndex={-1}
          {...(closing ? { inert: '' } : null)}
          style={speed === 1 && !(entryFadeMs > 0) && !closing ? undefined : ({ ...(speed === 1 ? null : { '--pk-slow': 1 / speed }), ...(entryFadeMs > 0 ? { '--pk-entry-ms': `${entryFadeMs * (speed > 0 ? 1 / speed : 1)}ms` } : null), ...(closing ? { '--pk-exit-ms': `${exitMs}ms` } : null) } as CSSProperties)}>
       <div className="pkop-scrim" aria-hidden />
@@ -612,7 +777,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
             {cards.map((c, i) => {
               if (phase !== 'summary' && i >= flipped) return null;
               const facePhase = phase === 'summary' ? 'summary' : revealPhase(i, flipped, turning, flipping);
-              return <PackFace key={i} card={c} phase={facePhase} from={froms[i]} slot={{ index: i, count: cards.length }} slow={1 / speed} still={reduced} best={i === bestIndex} onTurnStart={onTurnStart} dissolve={dissolved.includes(i)} />;
+              return <PackFace key={i} card={c} phase={facePhase} from={froms[i]} slot={{ index: i, count: cards.length }} slow={1 / speed} still={reduced} best={i === bestIndex} onTurnStart={onTurnStart} dissolve={dissolved.includes(i)} stow={stow?.[i] ?? undefined} />;
             })}
           </div>
         )}
@@ -632,7 +797,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
 
       {phase === 'waiting' && <div className="pkop-note" role="status">Still opening</div>}
       {note && phase === 'sealed' && <div className="pkop-note" role="status">{note}</div>}
-      <div className={`pkop-live${phase === 'summary' ? ' pkop-live-quiet' : ''}`} role="status">{announce}</div>
+      <div className="pkop-live" role="status">{announce}</div>
       {phase === 'summary' && result && (
         <div className="pkop-sumhead" aria-hidden>
           <div className="pkop-sumtitle">{item.look.name}</div>
@@ -652,7 +817,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
           {aetherTotal > 0 && <div className="pkop-summary-total">{`Duplicates: +${aetherTotal} Aether`}</div>}
         </div>
       )}
-      {phase === 'summary' && result && equip && (
+      {phase === 'summary' && result && equip && !over && (
         // EQUIP (owner 2026-11-29): a button under each new card that can be worn, never on a duplicate or an emote.
         // Placed from the summary row's own pose (facePose), so it sits under its card at any theatre size; it fades in
         // once the row has been dealt.
@@ -691,32 +856,29 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
           })}
         </div>
       )}
-      {phase === 'summary' && result && aetherTotal > 0 && (
+      {phase === 'summary' && result && aetherTotal > 0 && !over && (
         <AetherTally ref={tallyRef} total={aetherTotal} still={reduced} shown={reduced || tallyOn} slow={speed > 0 ? 1 / speed : 1} />
       )}
 
       {/* the end screen's buttons are the screen's one action: large, and raised toward the cards (owner 2026-11-25);
           they stay under the Aether tally when the pack paid any */}
-      <div className={`pkop-btns${phase === 'summary' ? ` pkop-btns-end${aetherTotal > 0 ? '' : ' pkop-btns-high'}` : ''}`}>
+      <div className={`pkop-btns${over ? ' pkop-btns-showcase' : phase === 'summary' ? ` pkop-btns-end${aetherTotal > 0 ? '' : ' pkop-btns-high'}` : phase === 'reveal' ? ' pkop-btns-reveal' : ''}`}>
         {phase === 'sealed' && (
           <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={quickOpen}>{reduced ? 'Open' : 'Quick open'}</button>
         )}
         {phase === 'reveal' && !allFlipped && (
           <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={revealAll}>Reveal all</button>
         )}
-        {phase === 'reveal' && allFlipped && (
+        {phase === 'reveal' && allFlipped && reduced && (
           <button type="button" className="crate-btn pressable" onClick={() => goSummary()}>Continue</button>
         )}
         {phase === 'summary' && hasMore && (
           <button type="button" className="crate-btn pressable" onClick={openNext}>Open next</button>
         )}
-        {phase === 'summary' && (
+        {phase === 'summary' && !over && (
           <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={close}>{doneLabel}</button>
         )}
       </div>
-      {phase !== 'summary' && (
-        <button type="button" className="crate-btn crate-btn-quiet pressable pkop-corner" onClick={requestClose}>Close</button>
-      )}
     </div>
   );
   return createPortal(theatre, stageHost());

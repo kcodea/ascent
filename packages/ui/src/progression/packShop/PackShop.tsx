@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { COSMETIC_RARITIES, RARITY_LABELS, aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackShelf } from '@game/progression';
+import { COSMETIC_RARITIES, RARITY_LABELS, aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackOpenResult, type PackShelf } from '@game/progression';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
@@ -11,6 +11,7 @@ import { packArtFor } from '../packOpening/packArt';
 import { packPalette } from '../packOpening/packTextures';
 import { AetherIcon } from '../AetherIcon';
 import { PackContents } from './PackContents';
+import { SessionDeck } from './SessionDeck';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
 import { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, createShopScene, type ScreenRect, type ShopScene } from './shopScene';
 
@@ -143,6 +144,8 @@ interface Selection { kind: 'shelf' | 'hand'; id: string; rect: StageRect | null
 const FAILED_NOTE = 'Could not buy the pack. Try again.';
 /** The scene's fade at the handoff to the opener and back (also the opener's entry fade). */
 export const SHOP_HANDOFF_MS = 200;
+/** The shop coming back behind the opener's showcase: its room and its counter rise as the backdrop fades (R-PROG-PACK-28). */
+export const SHOWCASE_FADE_MS = 450;
 /** How long a played pack travels to the opener's pose before the scene hides and the opener mounts (the scene's travel is ~350-450 ms). */
 export const SHOP_PLAY_TRAVEL_MS = 420;
 /** The gap between the pack and its tag, and the tag's width (stage px) for choosing its side. */
@@ -287,6 +290,36 @@ export function PackShop(props: PackShopProps) {
    * pulse"): the bars stay in view but take no presses until the pulse lets the transition go (`travel`).
    */
   const [charging, setCharging] = useState(false);
+  /**
+   * THE SHOWCASE OVER THE SHOP (owner 2026-12-03: "have the dark background fade back to the shop once the final card is
+   * revealed and the final showcase starts, with the counter rising into view, holding the players purchased packs";
+   * R-PROG-PACK-28): the opener's end screen stands over the shop, whose room, bars and counter are back (the shelf stays
+   * away). A pack picked up off the counter asks the end screen to leave (`leaveOpener`); from there it is the shop.
+   */
+  const [showcase, setShowcase] = useState(false);
+  const showcaseRef = useRef(false);
+  const [leaveOpener, setLeaveOpener] = useState(false);
+  const leaveOpenerRef = useRef(false);
+  /** The wallet's count when the showcase began (its duplicates' Aether rolls up from there), and whether it has landed. */
+  const showcaseAetherRef = useRef({ base: 0, landed: false });
+  /**
+   * THE SESSION DECK (R-PROG-PACK-29): every pack opened since the shop opened, newest first. A result joins it as its
+   * end screen leaves (its cards have just slid into the deck).
+   */
+  const [session, setSession] = useState<readonly PackOpenResult[]>([]);
+  const pendingResultRef = useRef<PackOpenResult | null>(null);
+  const [sessionOpen, setSessionOpenState] = useState(false);
+  const sessionOpenRef = useRef(false);
+  const setSessionOpen = useCallback((on: boolean): void => { sessionOpenRef.current = on; setSessionOpenState(on); }, []);
+  const deckRef = useRef<HTMLButtonElement | null>(null);
+  /**
+   * Whether the scene's shelf is away for the showcase. It outlives `showcase` (owner 2026-12-04: "1. the final showcase is
+   * shown, 2. the cards all fly into the bottom right corner where the session deck is shown 3. at this moment there should
+   * be no shop decks visible. but just after the cards fly into the session deck, the shop packs should drop down with a
+   * bounce"): a counter pick-up ends the showcase, but the shelf stays away until the end screen leaves (its cards have
+   * landed in the deck), then drops in (the scene's `setShowcase(false)`).
+   */
+  const shelfAwayRef = useRef(false);
   /**
    * The first mount's entrance: the words start away and are released TWO frames later (a mount from a click flushes its
    * effects before the first paint, so one frame could release them before their away style was ever drawn).
@@ -682,7 +715,10 @@ export function PackShop(props: PackShopProps) {
     // (read fresh, not from the last render: a purchase just confirmed has swapped its pack in this same turn)
     const all = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
     const first = all.find((p) => p.packId === packId);
-    if (!first || openingRef.current || playTimerRef.current !== null) return false;
+    // the end screen is on its way out (a counter pick-up): a pack dropped on the pedestal meanwhile charges there and
+    // plays once it has gone (owner 2026-12-04: "if you pull a card to open from the counter too early it gets buggy")
+    const afterOpener = !!openingRef.current;
+    if (!first || (afterOpener && !leaveOpenerRef.current) || playTimerRef.current !== null) return false;
     // every pedestal play charges up first (R-PROG-PACK-21), timed from the drop: a purchase confirmed meanwhile waits
     // only for what is left of it, a slow one holds the charge at full strength until it lands
     const scene = viaScene ? sceneRef.current : null;
@@ -691,7 +727,7 @@ export function PackShop(props: PackShopProps) {
       scene.charge(true);
       setCharging(true);
     }
-    if (isProvisional(packId)) { playAfterRef.current = { packId, viaScene }; return true; }
+    if (isProvisional(packId) || afterOpener) { playAfterRef.current = { packId, viaScene }; return true; }
     playAfterRef.current = null;
     setSel(null);
     setHover(null);
@@ -732,14 +768,81 @@ export function PackShop(props: PackShopProps) {
   }, []);
 
   /** The opener has started to leave (its exit fade): the shop comes back under it. */
+  /** The opener's end screen has started: the shop comes back behind it, the counter rising with the player's packs. */
+  const showcaseStart = useCallback((): void => {
+    const scene = sceneRef.current;
+    if (!scene || showcaseRef.current) return;
+    showcaseRef.current = true;
+    setShowcase(true);
+    shelfAwayRef.current = true;
+    showcaseAetherRef.current = { base: tallyTargetRef.current, landed: false };
+    // the hand as it now stands FIRST (the pack just opened has left it), then the room and the counter rise
+    scene.setHand(counterSplit(shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current)).counter);
+    scene.setShowcase(true);
+    scene.setVisible(true, SHOWCASE_FADE_MS);
+    scene.setInputEnabled(true);
+    dialogRef.current?.removeAttribute('inert');
+    dialogRef.current?.removeAttribute('aria-hidden');
+  }, []);
+  /** The showcase ends (a counter pick-up, or the end screen closing). The shelf waits for the end screen to leave. */
+  const showcaseEnd = useCallback((): void => {
+    if (!showcaseRef.current) return;
+    showcaseRef.current = false;
+    setShowcase(false);
+  }, []);
+  /** The duplicates' Aether flows from the cards into the wallet, which counts it up as it arrives. */
+  const showcaseAether = useCallback((arrived: number, done: boolean): void => {
+    const a = showcaseAetherRef.current;
+    if (a.landed) return;
+    setTally(a.base + arrived);
+    gulp(done);
+    if (!done) return;
+    a.landed = true;
+    const g = gemRect();
+    if (g && arrived > 0) {
+      const gs = rectToStage(g);
+      setRefundFloat({ n: Math.round(arrived), key: Date.now(), x: gs.left, y: gs.top + gs.height / 2 });
+    }
+  }, [gemRect, gulp, setTally]);
+  const showcaseAetherTo = useCallback((): { x: number; y: number } | null => {
+    const g = gemRect();
+    return g ? { x: g.left + g.width / 2, y: g.top + g.height / 2 } : null;
+  }, [gemRect]);
+
+  /** Where the end screen's cards slide to: the deck's centre (screen px). */
+  const deckAt = useCallback((): { x: number; y: number } | null => {
+    const r = deckRef.current?.querySelector('.pks-deck-stack')?.getBoundingClientRect();
+    return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }, []);
+
+  /** A card of the end screen landed on the deck: the pack joins the session with the first, and the deck bursts. */
+  const [deckPulse, setDeckPulse] = useState<{ n: number; big: boolean } | null>(null);
+  const showcaseLanded = useCallback((last: boolean): void => {
+    const res = pendingResultRef.current;
+    if (res) { pendingResultRef.current = null; setSession((s) => [res, ...s]); }
+    setDeckPulse((p) => ({ n: (p?.n ?? 0) + 1, big: last }));
+  }, []);
+
   const openerLeaving = useCallback((): void => {
     setLeaving(true);
+    // the pack's cards are in the deck now
+    const res = pendingResultRef.current;
+    if (res) { pendingResultRef.current = null; setSession((s) => [res, ...s]); }
+    showcaseEnd();
     const scene = sceneRef.current;
     // The hand as it now stands FIRST, then the scene comes back.
     scene?.setHand(counterSplit(shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current)).counter);
-    scene?.setVisible(true, SHOP_HANDOFF_MS);
+    // the cards are in the deck: the shelf drops back in, with a bounce
+    if (shelfAwayRef.current) { shelfAwayRef.current = false; scene?.setShowcase(false); }
+    // (a pack already waiting on the pedestal to play next stays parked: the scene is up from the showcase anyway)
+    if (!playAfterRef.current) scene?.setVisible(true, SHOP_HANDOFF_MS);
     // Aether that arrived while the opener was up (its duplicates' refund) streams into the wallet now
     const st = streamRef.current;
+    // (the showcase already flew the refund into the wallet: the counter just lands on the parent's balance)
+    if (showcaseAetherRef.current.landed) {
+      showcaseAetherRef.current.landed = false;
+      if (st.deferred !== null && !st.active) { setTally(st.deferred); st.deferred = null; }
+    }
     if (st.deferred !== null && !st.active) {
       const to = st.deferred, from = tallyTargetRef.current;
       st.deferred = null;
@@ -771,9 +874,15 @@ export function PackShop(props: PackShopProps) {
   /** The opener has faded out: it unmounts, and only now can a pack be picked up or played again. */
   const openerGone = useCallback((): void => {
     setOpening(null);
+    openingRef.current = null;
     setLeaving(false);
+    setLeaveOpener(false);
+    leaveOpenerRef.current = false;
     // (a purchase still in flight no longer holds the scene: it has already landed)
     sceneRef.current?.setInputEnabled(true);
+    // a pack dropped on the pedestal while the end screen left plays now (a provisional one still waits for its answer)
+    const next = playAfterRef.current;
+    if (next && !isProvisional(next.packId)) { playAfterRef.current = null; if (!playRef.current(next.packId, next.viaScene)) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS); }
   }, []);
 
   // ------------------------------------------------------------------ the scene
@@ -808,6 +917,10 @@ export function PackShop(props: PackShopProps) {
       onPickUp: (from, id) => {
         if (!live || playTimerRef.current !== null) return;
         pickRef.current = { id, at: performance.now() };
+        // a pack picked up off the counter under the showcase: the end screen leaves and the shelf comes back
+        // (the showcase itself ends as the end screen leaves: ending it here made the shop read as away for a moment, its
+        // bars and deck fading out and back while the cards flew)
+        if (showcaseRef.current) { leaveOpenerRef.current = true; setLeaveOpener(true); }
         // a pack waiting on the pedestal for its purchase is put down by any new pick-up (the scene unparks it): it no
         // longer opens by itself
         playAfterRef.current = null;
@@ -915,7 +1028,7 @@ export function PackShop(props: PackShopProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // The opener has its own keys (its Esc closes it, not the shop); a handled key is not ours.
-      if (e.key !== 'Escape' || openingRef.current || modalAboveRef.current || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || openingRef.current || modalAboveRef.current || sessionOpenRef.current || e.defaultPrevented) return;
       // Esc is the shop's alone (window, capture: heard before the game's own Esc listener, which opens Settings).
       e.preventDefault();
       e.stopPropagation();
@@ -1085,7 +1198,7 @@ export function PackShop(props: PackShopProps) {
 
   // Under the opener the shop is inert: nothing in it can be focused, pressed or read until the opener starts to leave.
   // (from the moment a played pack starts its travel: the bars fade with the room, owner 2026-11-27)
-  const away = (!!opening || travel) && !leaving;
+  const away = (!!opening || travel) && !leaving && !showcase;
   // Under the nav: found and measured once; the nav shows the shop's count; a press on a nav destination closes the shop.
   useEffect(() => {
     const host = document.querySelector<HTMLElement>('.ph-navhost');
@@ -1139,7 +1252,7 @@ export function PackShop(props: PackShopProps) {
     setBrowseHint(false);
   };
   const shop = (
-    <div {...(away || inside ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${charging && !away ? ' pks-busy' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
+    <div {...(away || inside || sessionOpen ? { inert: '', 'aria-hidden': true } : {})} className={`pks${entering && !reduced ? ' pks-enter' : ''}${away ? ' pks-away' : ''}${(charging || showcase) && !away ? ' pks-busy' : ''}${showcase ? ' pks-showcase' : ''}${reduced ? ' pks-still' : ''}${navH ? ' pks-undernav' : ''}`} style={navH ? { '--pks-nav': `${navH}px` } as CSSProperties : undefined} role="dialog" aria-modal="true" aria-label="Pack shop" ref={dialogRef} tabIndex={-1}
          onKeyDown={onArrows} onPointerDownCapture={onBrowsePress} onWheelCapture={onBrowseWheel}>
       <div className="pkop-scrim" aria-hidden />
       {!reduced && <div className="pks-fx" ref={hostRef} aria-hidden />}
@@ -1245,6 +1358,8 @@ export function PackShop(props: PackShopProps) {
           </ul>
         </div>
       )}
+      <SessionDeck ref={deckRef} session={session} open={sessionOpen} onOpen={() => setSessionOpen(true)} onClose={() => setSessionOpen(false)}
+                   equip={equip} reduced={reduced} pulse={deckPulse} />
       <div className="pks-live" role="status">{announce}</div>
       {/* Under the main menu's nav there is no Close: the nav's own tabs (and Escape) leave the shop (owner 2026-11-28: 'we can remove the close button in the top right as well, and shieft the epic pack unlock section over') */}
       {!navH && <button type="button" className="crate-btn crate-btn-quiet pressable pks-close" disabled={pending} onClick={() => onClose?.()}>Close</button>}
@@ -1263,7 +1378,8 @@ export function PackShop(props: PackShopProps) {
       )}
       {inside && <PackContents look={inside} owned={props.owned ?? NOTHING_OWNED} reducedMotion={reduced} navH={navH} onClose={closeInside} />}
       {opening && (
-        <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => onOpened(r.packId)} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
+        <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => { pendingResultRef.current = r; onOpened(r.packId); }} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
+                    showcase={reduced ? undefined : { start: showcaseStart, aetherTo: showcaseAetherTo, aether: showcaseAether, leave: leaveOpener, deckAt, landed: showcaseLanded }}
                     exitFadeMs={SHOP_HANDOFF_MS} onClose={openerLeaving} onClosed={openerGone} />
       )}
     </>

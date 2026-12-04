@@ -14,10 +14,13 @@ import { equipCosmetic, equipTitle } from '../progressionStore';
 export type PackEquipState = 'equip' | 'equipped' | 'assign' | null;
 
 export interface PackEquip {
-  /** The button for this pulled card, from the current loadout. */
-  state: (card: PackCard) => PackEquipState;
+  /**
+   * The button for this pulled card, from the current loadout. `anyCopy`: a duplicate counts too (the session grid,
+   * owner 2026-12-04: "we need the option to equip under each card"; the player owns it either way).
+   */
+  state: (card: PackCard, anyCopy?: boolean) => PackEquipState;
   /** Wear it. Resolves whether the server took it. */
-  equip: (card: PackCard) => Promise<boolean>;
+  equip: (card: PackCard, anyCopy?: boolean) => Promise<boolean>;
   /** Leave the shop for the Collection's emotes on the New tab (the `assign` button). */
   assignEmote?: () => void;
 }
@@ -66,17 +69,41 @@ export async function wearDef(def: CosmeticDef): Promise<boolean> {
   }
 }
 
+/** A pulled card read as owned whether or not it was a duplicate. */
+const asNew = (card: PackCard): PackCard => (card.duplicate ? { ...card, duplicate: null } : card);
+
+/**
+ * The Pack Lab's stand-in (no account): every known, wearable pull offers Equip, and wearing one marks it (and only it) worn
+ * in its slot, locally, so the session grid's buttons can be tried there.
+ */
+export function labPackEquip(): PackEquip {
+  const worn = new Map<string, string>();
+  const slot = (d: CosmeticDef): string => `${d.category}:${d.target?.id ?? ''}`;
+  return {
+    state: (card, anyCopy) => {
+      const def = equippableDef(anyCopy ? asNew(card) : card);
+      return def ? (worn.get(slot(def)) === def.id ? 'equipped' : 'equip') : null;
+    },
+    equip: (card, anyCopy) => {
+      const def = equippableDef(anyCopy ? asNew(card) : card);
+      if (def) worn.set(slot(def), def.id);
+      return Promise.resolve(!!def);
+    },
+  };
+}
+
 /** The end screen's equip control for the given profile (the shop re-makes it whenever the profile changes). */
 export function packEquipFor(profile: Pick<ProgressionProfile, 'equippedTitleId' | 'loadout'> | null | undefined, assignEmote?: () => void): PackEquip {
   return {
-    state: (card) => {
-      if (assignEmote && isNewEmote(card)) return 'assign';
-      const def = equippableDef(card);
+    state: (card, anyCopy) => {
+      const c = anyCopy ? asNew(card) : card;
+      if (assignEmote && isNewEmote(c)) return 'assign';
+      const def = equippableDef(c);
       return def ? (isWorn(def, profile) ? 'equipped' : 'equip') : null;
     },
     assignEmote,
-    equip: (card) => {
-      const def = equippableDef(card);
+    equip: (card, anyCopy) => {
+      const def = equippableDef(anyCopy ? asNew(card) : card);
       return def ? wearDef(def) : Promise.resolve(false);
     },
   };

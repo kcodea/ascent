@@ -20134,5 +20134,136 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'deals stay as they are for now (2026-12-04, "deals are good for now"), so this exception is accepted, not a defect.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-PROG-PACK-28',
+    title: 'A pack\x27s end screen in the Pack Shop stands over the shop, with the counter up to pick the next pack from',
+    statement:
+      'When the last card of a pack opened in the Pack Shop is revealed and the end screen (the showcase of its cards) starts, '
+      + 'the dark backdrop fades out and the shop comes back behind the cards: its room, its bars and its counter, which rises '
+      + 'holding the player\x27s packs. The shelf stays away while the cards are shown, and only a pack on the counter can be '
+      + 'picked up. The duplicates\x27 Aether flows from the cards into the wallet, which counts it up as it arrives. Picking a '
+      + 'pack up off the counter sends the end screen away (its cards to the session deck); from there it is the shop (drop '
+      + 'it on the pedestal to open it). The shelf comes back only once the cards are in the deck, its packs dropping into '
+      + 'their places with a bounce. Left alone, the end screen goes on its own after a hold (R-PROG-PACK-29). Under reduced motion the end screen keeps '
+      + 'its own backdrop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'i want players to be able to continue pulling up other packs to open instead of having to press the "return to shop button"' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'can we have the dark background fade back to the shop once the final card is revealed and the final showcase starts, with the counter rising into few, holding the players purchased packs?' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (PackShowcase, pkop-showcase); packScene.ts (setLit); packShop/PackShop.tsx (showcaseStart, showcaseAether, leaveOpener); shopScene.ts (setShowcase)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-03 (feat/pack-showcase-shop). Over the shop the end screen has no Return to shop: its cards go '
+      + 'to the session deck after a hold (R-PROG-PACK-29). A pack dropped on the pedestal within the end screen\x27s 200 ms exit fade goes back to the counter. The '
+      + 'tests pin the opener\x27s and the shop\x27s halves through fakes; the scenes drawing it (the shelf away, the counter up, '
+      + 'the stage light out) are not under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-PROG-PACK-29',
+    title: 'After a pack\x27s showcase over the shop, its cards go into a session deck that shows every reward from the visit',
+    statement:
+      'When a pack opened in the Pack Shop has dealt its cards over the shop, the cards hold for a moment (nothing pauses '
+      + 'it: not a pointer resting on them), then fly one after another into a deck in the bottom right corner of the shop, '
+      + 'shrinking as they go and landing right on it, every effect behind them (a big pull\x27s aura) fading out as they '
+      + 'start. A row with duplicates does not wait for their Aether: soon after the first duplicate starts coming apart, '
+      + 'the new cards fly while the duplicates carry on coming apart where they stand (a duplicate never travels; its ghost '
+      + 'fades out in place) and the Aether carries on into the wallet; the end screen leaves once both are done. Every '
+      + 'card that lands on the deck throws a burst of light from it and bumps it, the last of the pack a bigger burst, and '
+      + 'the pack is in the deck from the first landing. No shelf packs show until they have landed; then the shelf packs (a deal\x27s stock stack with them) '
+      + 'drop down into their places with a bounce, left to right. No words are shown over the shop as they go. Picking a '
+      + 'pack up during the hold sends the cards to the deck at once. The deck holds every card opened since the shop was '
+      + 'opened, shows how many (its count fully in view), and invites a click to view them all. A click opens a grid with '
+      + 'one row a pack, newest first, each row on its own rounded band tinted in that pack\x27s colour (strongest behind the '
+      + 'pack) with plain background between bands: that pack\x27s wrapper art on the left, then its cards, five columns, with an Equip / '
+      + 'Assign button under every card the player can wear, a duplicate included. Rows scrolled off the top fade rather '
+      + 'than cut off on a line, a signal shows when there is more to scroll, and reaching the bottom moves nothing. A centred Return to shop '
+      + 'button (or Esc, or a click off the grid) closes it and only it. Under reduced motion and in the Pack Lab the end '
+      + 'screen keeps its own Return button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'can we have the cards slide over into a deck on the side? with a thumbnail that says "click to view all rewards from this session" and then clicking on it opens a simple grid view of 5 columns. if they open enough packs, we should signal that they can scroll to view more. in the center we can have a return to shop button' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'Auto after a hold' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'lets actually remove the "keep on rippin" text entirely' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the final reveal should hold for a moment and then automatically move to the stack at the bottom right' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: '1. the final showcase is shown, 2. the cards all fly into the bottom right corner where the session deck is shown 3. at this moment there should be no shop decks visible. but just after the cards fly into the session deck, the shop packs should drop down with a bounce' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'fade/blur the hard line when the items scroll out of view on the top. when the scroll gets to the bottom, theres a tiny hitch and it seems lke the ui shifts ever so slightly up, i can see the return to shop button move. there should be more space between rows, on the left of each row, lets show the art for the pack they opened that contained those contents. we need the oprion oto equip under each card' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the animation of the cards travelling to the session deck isnt working for all. some zoom way passed it at a much larger size. all should shrink and land right at the session deck' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'what is a way to better differentiate each row in the session deck expanded view?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'build the bands' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'have the cards hold a bit longer before moving to the session deck' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'while the duplicate cards are fading and the aether is being added to the top nav, can we have the session rewards head to the corner a bit earlier? they hold too long. can we also have some pulsing burst of energy when the cards land in the session deck?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i think its just the ghost of the duplicates. those can just fade out in place instead of moving' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'there are various effects that linger when the cards travel to the bottom corner, have these fade out the  moment the cards start to travel to the corner' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (stowNow, STOW_HOLD_MS); packFaces.tsx (stow); packEquip.ts (anyCopy, labPackEquip); packShop/SessionDeck.tsx; packShop/PackShop.tsx (session, shelfAwayRef); shopScene.ts + shopMotion.ts (dropAt, shelfDropLeft)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). The duplicates start coming apart 0.6 s after the deal and the new cards fly 0.7 s after that (counted from then, even if the Aether lands first); a row with no duplicates holds 1.3 s from the deal settling. '
+      + 'A hover pause was removed 2026-12-04 (the pointer that turned the last card rests on the row). '
+      + 'The session lasts while the Pack Shop is open. The tests pin the hold, the stow on a pick-up, the shelf coming back '
+      + 'only as the end screen leaves, the bounce curve, the deck, the grid rows and Equip buttons through fakes; the slide '
+      + 'and the drop as drawn are not under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-34',
+    title: 'The pack opening ceremony has no Close button',
+    statement:
+      'While a pack is being opened (before its end screen) no Close button is shown anywhere on the ceremony. Escape still '
+      + 'skips it: to the end screen once the pack is torn open, out of it before. The end screen keeps its own way out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'remove the "close" button from the pack opening ceremony' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (the .pkop-corner Close removed; requestClose kept for Escape)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a Close button sat in the top right corner until the '
+      + 'end screen. Escape (requestClose) is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-32',
+    title: 'Picking a pack up while the last pack\x27s cards are still going never disturbs the shop or the next opening',
+    statement:
+      'While a pack\x27s end screen stands over the Pack Shop, picking a pack up off the counter at any moment (cards still '
+      + 'holding, duplicates still coming apart, cards already flying to the deck) leaves the shop as it is: its bars, '
+      + 'wallet and session deck stay in view and nothing fades out and back. Cards already flying land on the deck before '
+      + 'the end screen goes (it does not wait for Aether still on its way, which still reaches the wallet). A pack dropped '
+      + 'on the pedestal before the end screen has gone stays there charging and opens as soon as it has gone; it is never '
+      + 'sent back.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'when the cards are in the process of either breaking down into aether or moving towards the session deck, if you pull a card to open from the counter too early it gets buggy. it will glitch' },
+      { kind: 'fix-pr', ref: 'feat/pack-showcase-shop (PR #3015): packages/ui/src/progression/packShop/PackShop.tsx (onPickUp keeps the showcase; play queues behind a leaving opener; openerGone plays it); packOpening/PackOpener.tsx (leave during the stow waits for the flights)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a pick-up ended the showcase at once, so the shop read '
+      + 'as away (bars, deck and nav faded out and back) while the opener still stood, a drop on the pedestal before it had '
+      + 'gone was refused and sent back, and a pick-up during an early stow closed the end screen mid-flight.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-33',
+    title: 'The session grid\x27s Return to shop button keeps its full size however many rewards the grid holds',
+    statement:
+      'The Return to shop button under the session grid is always its full height, with its words centred in it, however '
+      + 'long the list of rewards above it: a list long enough to scroll never squeezes it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the button is off. raise it a little and fix the padding' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'wrong.' },
+      { kind: 'fix-pr', ref: 'feat/pack-showcase-shop (PR #3015): packages/ui/src/progression/packShop/packShop.css (.pks-session-back flex: none)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a scrolling list shrank the button (45px to 34px: a '
+      + '.pressable hides its overflow, so its flex min-height was 0) and its words sat on its foot. The test reads the '
+      + 'stylesheet (no layout in the tests); measured in the browser at the fix.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
 

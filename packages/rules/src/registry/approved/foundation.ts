@@ -19851,4 +19851,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-03 (fix/post-combat-and-endgame-lag). The Lobby Strength readout is hidden everywhere (SHOW_LOBBY_STRENGTH is false since 2026-09-30), so no screen loses a number. If it is ever shown again, Recent Games must read it from run_history (or a server stamp on run_telemetry), not from the client.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runEndUploadOrder.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-DUOS-LEADERBOARD-REAL-01',
+    domain: 'foundation',
+    title: 'The Ranked Duos leaderboard lists real players only, each shown by their chosen portrait',
+    statement:
+      'The Leaderboard\'s Ranked Duos board lists a team only when both players have a profile and neither is a test '
+      + 'account (the dev dashboard\'s one list: registered Versus test bots, Claudebot agent accounts and anonymous guests '
+      + 'who never picked a handle). Hidden teams take no place: the order (division, then points) and the paging are '
+      + 'otherwise unchanged. Each player is shown by the same art as on the Solo board: their chosen portrait (yours always, '
+      + 'other players\' through Show opponent cosmetics), else their favourite hero, else the team\'s rank crest. The '
+      + 'podium splits the two portraits the way it split the heroes, and each row shows the two portrait medallions.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-04, Leaderboard, Ranked, Duos', quote: 'remove the claudebots and non-real players from this. they should also show the player portraits not the heroes that were played, just like ranked does' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-20-duos-leaderboard-real-players.sql (duos_leaderboard); packages/ui/src/partyHome/pages/leaderboard/PhLeaderboard.tsx (duosFace)' },
+    ],
+    example: 'A Claudebot2 & Claudebot1 team and three teams whose accounts have no profile ("Unnamed team") leave the board; IonLime & iamsam stay and move up. IonLime\'s row shows the portrait IonLime picked, not their favourite hero.',
+    currentBehaviour: 'UI conforms from 2026-12-04 (fix/duos-leaderboard-real-players). The filter and the portrait field are live once 2026-12-20-duos-leaderboard-real-players.sql is applied; before that the board shows every team with favourite heroes, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/duosLeaderboardRealPlayers.db.test.ts', 'packages/ui/src/partyHome/pages/careerLeaderboard.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
 ];

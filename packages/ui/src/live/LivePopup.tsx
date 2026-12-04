@@ -1,7 +1,7 @@
 /**
  * THE EVENT POP-UP on the watch screen (R-SPECTATE-POPUPS-01; rules in `livePopups.ts`): a small card, "Final 2 in
  * Quillfeather's game · Watch", over the game's top-right corner, clear of the board, the hand, the shop and the hero.
- * One at a time; it leaves by itself. Outside the stage (a portal on <body>), so it never moves with the game's scale.
+ * One at a time; it leaves by itself. In the stage (stageHost), so it sits in the game's own corner at any scale.
  * Motion: one-shot transform + opacity. Listens to the shared listing's moments (no stream of its own).
  */
 import { memo, useEffect } from 'react';
@@ -15,6 +15,7 @@ import { frameIdOf } from '../portraitFrame/PortraitFrame';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import { useSpectate } from '../versus/spectate';
 import { useGame } from '../store';
+import { stageHost } from '../stage';
 import { decideMoment, dismiss, offer, tick, useLivePopups, EMPTY_QUEUE, type Popup } from './livePopups';
 import { onLiveRoomEvent, useLiveRoom, useLiveRoomLease } from './liveRoomStore';
 import { EVENT_ICON, EVENT_LABEL, popupLine } from './liveRoomText';
@@ -59,7 +60,7 @@ export function LivePopupHost(): JSX.Element | null {
   }, [on]);
   const current = useLivePopups((s) => s.current);
   if (!on || !current || typeof document === 'undefined') return null;
-  return createPortal(<PopupCard key={`${current.e.gameId}${current.e.at}`} p={current} />, document.body);
+  return createPortal(<PopupCard key={`${current.e.gameId}${current.e.at}`} p={current} />, stageHost());
 }
 
 const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {

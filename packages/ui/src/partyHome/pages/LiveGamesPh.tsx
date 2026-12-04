@@ -167,8 +167,8 @@ const Featured = memo(function Featured({ r, showOpp, joining, onWatch, onAuto }
   const place = placeLine(r);
   return (
     <section className={`lvr-feat${foeArt ? ' duo' : ''}`} aria-label={`Featured game: ${name}`}>
-      {art && <img className="lvr-feat-art l" src={art} alt="" draggable={false} decoding="async" />}
-      {foeArt && <img className="lvr-feat-art r" src={foeArt} alt="" draggable={false} decoding="async" />}
+      {art && <img className="lvr-feat-art l" src={art} alt="" draggable={false} decoding="sync" />}
+      {foeArt && <img className="lvr-feat-art r" src={foeArt} alt="" draggable={false} decoding="sync" />}
       <div className="lvr-feat-shade" aria-hidden="true" />
       <div className="lvr-feat-who l">
         <RankCrest divisionIndex={r.division_index} size="row" />
@@ -211,7 +211,7 @@ const HotTile = memo(function HotTile({ h, showOpp, joining, onWatch }: { h: Hot
   const art = heroPortrait(r.hero_id, opponentSkins(showOpp, r.cosmetics));
   return (
     <article className={`lvr-hc t-${h.kind}`}>
-      {art && <img className="lvr-hc-art" src={art} alt="" draggable={false} decoding="async" loading="lazy" />}
+      {art && <img className="lvr-hc-art" src={art} alt="" draggable={false} decoding="sync" loading="lazy" />}
       <div className="lvr-hc-in">
         <span className={`lvr-tag t-${h.kind}`}><Icon name={EVENT_ICON[h.kind]} />{EVENT_LABEL[h.kind]}</span>
         <span className="lvr-hc-name">{titleOf(r)}</span>

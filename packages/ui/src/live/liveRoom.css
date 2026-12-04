@@ -110,27 +110,6 @@
 .lvr-seeall svg { width: 1em; height: 1em; rotate: -90deg; }
 .lvr-seeall:hover { transform: translateY(calc(-2 * var(--phu))); }
 
-/* NARROWER: two columns of games and two of moments; a phone: one column, the banner shorter. */
-@media (max-width: 1400px) {
-  .lvr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  .lvr-grid { grid-template-columns: minmax(0, 1fr); }
-  .lvr-feat { height: auto; min-height: calc(380 * var(--phu)); }
-  .lvr-feat-c { position: relative; left: auto; translate: none; width: auto; padding: calc(24 * var(--phu)) calc(16 * var(--phu)) calc(84 * var(--phu)); }
-  .lvr-feat-title { font-size: calc(34 * var(--phu)); }
-  .lvr-feat-who { max-width: 45%; bottom: calc(14 * var(--phu)); }
-  .lvr-feat-acts .phk-btn.v-primary { min-width: 0; }
-  .lvr-feat-art { width: 100% !important; opacity: 0.55; }
-  .lvr-hc-line { max-width: 75%; }
-}
-/* A short window (a landscape phone, a small laptop): the banner gives the page room. */
-@media (max-height: 620px) {
-  .lvr-feat { height: calc(300 * var(--phu)); }
-  .lvr-feat-title { font-size: calc(38 * var(--phu)); }
-  .lvr-feat-c { gap: calc(8 * var(--phu)); }
-  .lvr-feat-stats .lvr-hp, .lvr-feat-stats .lvr-arm { font-size: calc(22 * var(--phu)); }
-  .lvr-feat-acts .phk-btn.s-l { height: calc(44 * var(--phu)); }
-  .lvr-feat-who b { font-size: calc(18 * var(--phu)); }
-}
+/* No window-size breakpoints: the layout never lays out under 1920 x 1080 (stage.ts), so three columns always fit; a
+   phone shows the same page at its own unit (--phu). */
 @media (prefers-reduced-motion: reduce) { .lvr-hc, .lvr-row, .lvr-go { transition: none; } }

@@ -18798,7 +18798,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When a week closes every player in its standings is paid Aether by their band: top 1%, top 10%, top 25%, top 50%, everyone. '
       + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1, so the top band always holds someone and '
-      + 'tied players share a band. The prizes live in ONE server config row (placeholders: 1000, 500, 250, 150, 50). The payout '
+      + 'tied players share a band. The prizes live in ONE server config row: 15000, 7500, 4000, 2500 and 500 Aether (owner 2026-12-03). The payout '
       + 'runs on the server with no client involved: an hourly job pays every closed, unpaid week, and every standings read does '
       + 'the same as a fallback. A week can never pay twice (the locked week row and its paid stamp, one payout row per player, and '
       + 'the Aether ledger\'s unique key per player and week).',
@@ -18807,12 +18807,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'everyone who plays wins; packages by percentile band of the standings: top 1%, 10%, 25%, 50%, 100%' },
       { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Payout automatic at week end through the existing Aether ledger' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'lets do 15000 / 7500 / 4000 / 2500 / 500' },
+      { kind: 'fix-pr', ref: 'balance/aether-cup-prizes-2: packages/progression/src/aetherCup.ts (DEFAULT_AETHER_CUP bands), supabase/migrations/2026-12-18-aether-cup-prizes-raise.sql' },
       { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_settle, aether_cup_settle_due, aether_cup_band_of); supabase/migrations/2026-12-12-aether-cup-cron.sql; packages/progression/src/aetherCup.ts (bandOfRank, bandCutoff)' },
     ],
     currentBehaviour:
-      'Built 2026-12-02 (feat/aether-cup); live once both 2026-12-12 files are applied. The prize amounts are placeholders. The '
+      'Built 2026-12-02 (feat/aether-cup); live once both 2026-12-12 files are applied. Prizes 2000 / 1750 / 1250 / 750 / 500 '
+      + 'from #3004, raised 2026-12-03 to 15000 / 7500 / 4000 / 2500 / 500 (live once 2026-12-18-aether-cup-prizes-raise.sql is applied). The '
       + 'payout lands in the wallet and the Leaderboard\'s Cup section says what you won; there is no pop-up yet.',
-    example: '400 players: ranks 1 to 4 are top 1% (1000), 5 to 40 top 10% (500), 41 to 100 top 25% (250), 101 to 200 top 50% (150), the rest 50.',
+    example: '400 players: ranks 1 to 4 are top 1% (15000), 5 to 40 top 10% (7500), 41 to 100 top 25% (4000), 101 to 200 top 50% (2500), the rest 500.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {

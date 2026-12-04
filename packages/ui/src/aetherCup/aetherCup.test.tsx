@@ -55,7 +55,7 @@ describe('the Ranked tab panel (R-CUP-06)', () => {
     expect(text).toMatch(/\d+d \d+h left/);
     expect(text).toContain(`#${s.me!.rank}`);
     expect(text).toContain('Top 10%');
-    expect(text).toContain('1,750');
+    expect(text).toContain('7,500');
     // Trimmed (owner round 2): no dates, no points label, no "Of N".
     expect(text).not.toContain(weekRangeText(s.week.startsAt, s.week.endsAt));
     expect(text).not.toMatch(/Your points|Of \d+|Prize band/);

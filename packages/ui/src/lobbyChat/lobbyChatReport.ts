@@ -32,6 +32,7 @@ type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ error: unkno
 const remoteRpc: Rpc = async (fn, args) => {
   const c = supabaseClient();
   if (!c) return { error: 'no_backend' };
+  // rows: a scalar RPC (one jsonb answer: reported or not).
   return c.rpc(fn, args);
 };
 let rpc: Rpc = remoteRpc;

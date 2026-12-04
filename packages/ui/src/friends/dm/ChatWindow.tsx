@@ -30,6 +30,7 @@
  * never the game. Motion: one-shot transform + opacity on open; nothing loops. Cursors: the gauntlet (CLAUDE.md).
  */
 import { memo, useEffect, useMemo, type ReactNode } from 'react';
+import { setDmFriendMuted, useDmPopPrefs } from './dmInGame';
 import { GameScroll } from '../../GameScroll';
 import { sfx } from '../../sfx';
 import { ChatFrame, ChatPinButton, phoneChat } from '../../chat/ChatFrame';
@@ -153,6 +154,19 @@ const ChatTab = memo(function ChatTab({ f, on, unread, onClose }: { f: Friend; o
   );
 });
 
+/** MUTE THIS FRIEND'S POP-UPS (R-DM-INGAME-01): their messages still arrive and count, but never pop up (toast or
+ *  in-game bubble). This device only; the friend is never told. Block (the friends menu) stops messages entirely. */
+function MuteFriend({ f }: { f: Friend }): JSX.Element {
+  const muted = useDmPopPrefs((s) => s.muted.includes(f.userId.toLowerCase()));
+  return (
+    <button type="button" className={`lb-btn pressable fr-small dmchat-mute${muted ? ' on' : ''}`} aria-pressed={muted}
+      aria-label={muted ? `Unmute pop-ups from ${handleOf(f)}` : `Mute pop-ups from ${handleOf(f)}`}
+      onClick={(e) => { e.stopPropagation(); sfx.pulse(); setDmFriendMuted(f.userId, !muted); }}>
+      {muted ? 'Muted' : 'Mute'}
+    </button>
+  );
+}
+
 /** One conversation: the friend's header and actions, then the messages and the composer. */
 function ChatPane({ f, conversation, pinned }: { f: Friend; conversation?: (friend: Friend) => ReactNode; pinned: boolean }): JSX.Element {
   return (
@@ -170,6 +184,7 @@ function ChatPane({ f, conversation, pinned }: { f: Friend; conversation?: (frie
             capture and bubble phases, so closing here unmounted the button before its own click could run. */}
         <div className="dmchat-actions">
           <FriendActions f={f} compact onWatch={pinned ? undefined : closeDm} />
+          <MuteFriend f={f} />
         </div>
       </header>
       {conversation ? <GameScroll className="fdock-convo" outerClassName="fdock-convo-wrap" role="log" aria-label="Conversation">{conversation(f)}</GameScroll> : <DmConversation friend={f} />}

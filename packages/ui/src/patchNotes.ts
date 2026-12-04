@@ -60,6 +60,14 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Messages from friends now pop up in game as a speech bubble at the top of the screen. Press it to reply.',
+        details: [
+          'New settings in Social: Show direct messages in game, and Do not disturb.',
+          "Mute in a friend's chat stops their pop-ups. Their messages still arrive.",
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Spectators can chat while they watch. Players choose whether to read it.',
         details: [
           "New setting: Let spectators message me during games. It is off, so your game stays quiet unless you turn it on.",

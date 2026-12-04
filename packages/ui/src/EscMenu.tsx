@@ -18,6 +18,7 @@
 
 import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useSpectatingRows } from './live/spectatingSettings';
+import { setDmDnd, setDmInGame, useDmPopPrefs } from './friends/dm/dmInGame';
 import { isDesktop, quitGame, toggleFullscreen } from './desktop';
 import { getVolume, isMuted, setVolume, sfx, toggleMute } from './sfx';
 import { getMusicVolume, isMusicMuted, setMusicVolume, toggleMusicMute } from './music';
@@ -128,6 +129,7 @@ export function SettingsPanel() {
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
   const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
   const spectating = useSpectatingRows();
+  const dmPrefs = useDmPopPrefs();
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
   const achPopupsOn = useAchievementPopupsOn();
@@ -267,6 +269,11 @@ export function SettingsPanel() {
           on={showActivity}
           onToggle={() => { setShowActivity(!showActivity); sfx.pulse(); }}
         />
+        {/* DIRECT MESSAGES IN A GAME (R-DM-INGAME-01): the bubble, and Do not disturb. Saved on this device. */}
+        <ToggleRow label="Show direct messages in game" note="In a game, a message pops up as a speech bubble at the top. Off, it only counts on the Friends button." on={dmPrefs.inGame}
+          onToggle={() => { setDmInGame(!dmPrefs.inGame); sfx.pulse(); }} />
+        <ToggleRow label="Do not disturb" note="No message pop-ups anywhere. Messages still arrive and count as unread." on={dmPrefs.dnd}
+          onToggle={() => { setDmDnd(!dmPrefs.dnd); sfx.pulse(); }} />
         {/* DIRECT MESSAGES (R-DM-04): masks swear words and slurs in messages I read. Saved on this device. */}
         <ToggleRow
           label="Filter bad words in messages"

@@ -2106,6 +2106,10 @@ Ranked Duos party).
   dims the page; in a game it barely dims, and the game keeps running underneath. A new-message toast opens it on that
   friend. Pressing Watch closes it and goes to their game. Escape with the friend menu
   open closes only the menu. The list is read only while the dock is open (60 s, nothing while hidden).
+- **Messages in a game** (owner 2026-12-03, R-DM-INGAME-01). In a game a new message pops up as the game's own speech
+  bubble at the top of the screen (the sender's portrait, name, "+N new"), clear of the board; a press opens the chat.
+  Settings > Social: **Show direct messages in game** (on) and **Do not disturb** (off). **Mute** in a friend's chat stops
+  their pop-ups on this device; their messages still arrive and count.
 - **Moving, resizing and pinning the chat** (owner 2026-10-29, R-DM-CHAT-02). Drag the tab strip or the conversation's
   header to move the window (a press that barely moves is still a click); drag any edge or corner to resize it (420 x
   320 at least, 1600 x 1200 at most, never bigger than the screen; an outline shows the new size and the window takes

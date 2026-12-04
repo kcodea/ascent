@@ -55,6 +55,7 @@ import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadg
 import { publicArt } from '../../phoneArt';
 import { KeybindsTab } from './PhSettingsKeybinds';
 import { useSpectatingRows } from '../../live/spectatingSettings';
+import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
 import './phSettings.css';
 
@@ -293,6 +294,7 @@ function SocialTab() {
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const spectating = useSpectatingRows();
   const popupsOn = spectating[0]!.on;
+  const dmPrefs = useDmPopPrefs();
   return (
     <>
       <Section title="In a game">
@@ -312,6 +314,10 @@ function SocialTab() {
       <Section title="Friends">
         <ToggleRow label="Show friends what I'm doing" note="Off shows friends only Online, or In a game with its mode."
           on={showActivity} onToggle={() => { setShowActivity(!showActivity); sfx.pulse(); }} />
+        <ToggleRow label="Show direct messages in game" note="In a game, a message pops up as a speech bubble at the top. Off, it only counts on the Friends button." on={dmPrefs.inGame}
+          onToggle={() => { setDmInGame(!dmPrefs.inGame); sfx.pulse(); }} />
+        <ToggleRow label="Do not disturb" note="No message pop-ups anywhere. Messages still arrive and count as unread." on={dmPrefs.dnd}
+          onToggle={() => { setDmDnd(!dmPrefs.dnd); sfx.pulse(); }} />
         <ToggleRow label="Filter bad words in messages" note="Hides swear words and slurs in messages from friends and in lobby chat."
           on={filterMessages} onToggle={() => { setFilterMessages(!filterMessages); sfx.pulse(); }} />
       </Section>

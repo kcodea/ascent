@@ -10,9 +10,10 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { HEROES } from '@game/sim';
+import { HEROES, buildDuosHistory } from '@game/sim';
+import { asDuosGameRow, duosSummaryOf } from '../../duosHistory/duosHistoryData';
 import { mount, type Mounted } from '../../renderedText.mount';
-import { RecentGamesPh, duosScope, placeWords, type KeyedRow, type RecentGamesPhProps } from './RecentGamesPh';
+import { RecentGamesPh, Strip, placeWords, type KeyedRow, type RecentGamesPhProps } from './RecentGamesPh';
 import { LiveGamesPh, liveCountText, liveRowNames, type LiveGamesPhProps } from './LiveGamesPh';
 import { FIRST_ROWS, HOLD_MS } from './gameView';
 import type { RecentGameRow } from '../../remoteBoards';
@@ -95,7 +96,7 @@ describe('Recent Games on the shell', () => {
     expect(q('.phk-emptytitle')?.textContent).toBe('Recent games are unavailable');
     ui.render(<RecentGamesPh {...props({ tab: 'duos', state: 'signedout' })} />);
     expect(q('.phk-emptytitle')?.textContent).toBe('Sign in to see your Duos games');
-    expect(q('.rgp-scope')).toBeNull();
+    expect(q('.rgp-strip')).toBeNull();
   });
   it('a failed read says so and offers Retry, never a false no games yet; Duos can truly be empty', () => {
     const p = props({ state: 'empty', rows: [] });
@@ -105,8 +106,106 @@ describe('Recent Games on the shell', () => {
     expect(p.onRetry).toHaveBeenCalled();
     ui.render(<RecentGamesPh {...props({ tab: 'duos', state: 'ready', duosRows: [] })} />);
     expect(q('.phk-emptytitle')?.textContent).toBe('No Duos games yet');
-    expect(q('.rgp-scope')).toBeNull(); // no games: the header claims none
-    expect([duosScope(0), duosScope(1), duosScope(12)]).toEqual([null, 'Your last Duos game', 'Your last 12 Duos games']);
+    expect(q('.rgp-strip')).toBeNull(); // no games: no summary bar
+  });
+  it('Duos: everyone\'s Ranked Duos games from their live team\'s side, the Everyone / Mine switch, the hero filter (R-DUOS-RECENT-FEED-01)', () => {
+    const b = { round: 9, tier: 3, minions: [] };
+    const record = buildDuosHistory({
+      mode: 'ranked_duos', endRound: 9, teams: [
+        { team: 'b', kind: 'duo', name: 'Goats', placement: 1, members: [{ seat: 'b0', name: 'Ann', heroId: H[2]!, board: b }, { seat: 'b1', name: 'Bob', heroId: H[2]!, board: b }] },
+        { team: 'a', kind: 'live', placement: 2, outRound: 9, members: [{ seat: 'p1', userId: 'lime', name: 'IonLime', heroId: H[0]!, board: b }, { seat: 'p2', userId: 'sam', name: 'iamsam', heroId: H[1]!, board: b }] },
+      ],
+    });
+    const row = asDuosGameRow({ match_id: 'm1', mode: 'ranked_duos', completed_at: '2026-12-03T20:30:00Z', end_round: 9, rank: null, record })!;
+    const onDuosMine = vi.fn();
+    const p = props({ tab: 'duos', duosRows: [row], duosTotal: 1, myId: 'me', duosPublic: true, duosToggle: true, duosMine: false, onDuosMine,
+      heroCounts: [{ id: H[0]!, n: 1 }, { id: H[1]!, n: 1 }], duosSummary: duosSummaryOf([row], 'me') });
+    ui = mount(<RecentGamesPh {...p} />);
+    // THE RANKED TAB'S LOOK: the same summary strip (Duos scale: 1st to 4th, Top 2), list rows and detail.
+    expect(q('.rgp-strip .phk-statlbl')?.textContent).toBe('Games, all teams');
+    expect(qa('.rgp-strip .phk-statlbl').map((n) => n.textContent)).toEqual(['Games, all teams', 'Avg place', 'Top 2', 'Wins']);
+    expect(qa('.rgp-strip .phk-statval').map((n) => n.textContent)).toEqual(['1', '2.0', '0%', '0']);
+    expect(q('.rgp-mostname')?.textContent).toBe(HEROES[0]!.name);
+    expect(qa('.rgp-sp-ax b').map((n) => n.textContent)).toEqual(['1st', '2nd', '4th']);
+    expect(qa('.rgp-gem').map((n) => n.className)).toEqual(['rgp-gem lost']);
+    expect(q('.rgp-item .phk-rowtitle')?.textContent).toBe('IonLime and iamsam');
+    expect(q('.rgp-detail .rgp-name')?.textContent).toBe('IonLime and iamsam');
+    expect(q('.rgp-detail .rgp-record')).toBeNull(); // the place is a pill, the line holds the players
+    expect(qa('.rgp-detail .rgp-facts .phk-statval')[0]?.textContent).toBe('2nd of 2');
+    expect(qa('.rgp-detail .rgp-facts .phk-statlbl').map((n) => n.textContent)).toEqual(['Place', 'Played', 'Mode', 'Length', 'Rounds', 'Rating']);
+    expect(qa('.rgp-detail .rgp-duosboards .dh-board-who').map((n) => n.textContent)).toEqual(['IonLime', 'iamsam']);
+    expect(q('.rgp-detail .rgp-lobby .dh-teams')).not.toBeNull();
+    // BOTH HEROES where the art shows (owner 2026-12-03): the row and the banner each hold the two heroes' art, first player left.
+    const pairSrc = (sel: string): string[] => qa(`${sel} .rgp-pairart > img`).map((i) => i.getAttribute('src') ?? '');
+    for (const sel of ['.rgp-item', '.rgp-banner']) {
+      const src = pairSrc(sel);
+      expect(src).toHaveLength(2);
+      expect(src[0]).not.toBe(src[1]);
+      expect(qa(`${sel} .rgp-pairart > img`).every((i) => i.getAttribute('decoding') === 'sync')).toBe(true);
+    }
+    expect(pairSrc('.rgp-item')).toEqual(pairSrc('.rgp-banner'));
+    // A CLEAN SPLIT (owner 2026-12-03: "Give it a clean line"): the left and right pictures, cut by the stylesheet's clip
+    // paths with a gold seam, and no fade between them.
+    expect(qa('.rgp-banner .rgp-pairart > img').map((i) => i.className)).toEqual(['rgp-pairart-a', 'rgp-pairart-b']);
+    const pcss = here('./gamesPages.css');
+    expect(pcss).toMatch(/\.rgp-pairart-a \{[^}]*clip-path: polygon/);
+    expect(pcss).toMatch(/\.rgp-pairart::after \{[^}]*var\(--ph-gold-hi\)/);
+    expect(pcss).toMatch(/\.rgp-pairart > img \{[^}]*mask-image: none/);
+    // THE TEAM LINE: the team's name big, each player as a medallion with their name and hero; a "Team" heading on the boards.
+    expect(qa('.rgp-banner .rgp-mate .rgp-matename').map((n) => n.textContent)).toEqual(['IonLime', 'iamsam']);
+    expect(qa('.rgp-banner .rgp-mate .rgp-matehero').map((n) => n.textContent)).toEqual([HEROES[0]!.name, HEROES[1]!.name]);
+    expect(qa('.rgp-banner img.rgp-medal')).toHaveLength(2);
+    // ONE header row over the boards ("Team" and the hint), no stacked "Showing" line; each board labelled with a medallion.
+    expect(qa('.rgp-duosboards .lp-showing').map((n) => n.querySelector('.lp-showing-v')?.textContent)).toEqual(['Team']);
+    expect(q('.rgp-duosboards .lp-showing-l')).toBeNull();
+    expect(qa('.rgp-duosboards .dh-board-l img.rgp-medal')).toHaveLength(2);
+    // The Ranked tab's single hero keeps its one picture.
+    expect(qa('.rgp-mostart')).toHaveLength(1);
+    // THE DUOS ROW KEEPS THE RANKED ROW'S STRUCTURE (the 2026-12-03 regression: the pair took the row's flow, pushing the
+    // place and names into its right half with no art): the same children in the same order, the art first and out of the
+    // flow, then the place, then the names; both pictures carry a real src.
+    const shape = (row: Element): string[] => [...row.children].map((c) => [...c.classList].filter((k) => k !== 'rgp-pairart' && !k.startsWith('b-')).sort().join('.'));
+    const duosRow = q('.rgp-item')!;
+    const duosShape = shape(duosRow);
+    expect(qa('.rgp-item > .rgp-pairart > img').map((i) => i.getAttribute('src'))).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/\S/)]);
+    expect(duosRow.firstElementChild!.classList.contains('rgp-pairart')).toBe(true);
+    ui.unmount();
+    ui = mount(<RecentGamesPh {...props()} />);
+    expect(duosShape).toEqual(shape(q('.rgp-item')!));
+    // ...and the stylesheet takes the pair out of the row's flow, over the row's "non-picture children sit in the flow" rule.
+    const css = here('./gamesPages.css');
+    const flowRule = css.indexOf('.rgp-item > :not(img) { position: relative');
+    const pairRule = css.indexOf('.rgp-item > .rgp-pairart, .rgp-banner > .rgp-pairart { position: absolute;');
+    expect(flowRule).toBeGreaterThan(-1);
+    expect(pairRule).toBeGreaterThan(flowRule);
+    ui.unmount();
+    ui = mount(<RecentGamesPh {...p} />);
+    const scopeBtns = qa('.rgp-duos-scope .phk-segbtn');
+    expect(scopeBtns.map((n) => [n.textContent, n.getAttribute('aria-pressed')])).toEqual([['Everyone', 'true'], ['Mine', 'false']]);
+    act(() => { scopeBtns[1]!.click(); });
+    expect(onDuosMine).toHaveBeenCalledWith(true);
+    expect(qa('.phk-pageactions .rgp-filters .phk-segbtn').map((n) => n.textContent)).toContain('All heroes');
+    // A hero filter with no match says so; a public feed with no games at all says that.
+    ui.render(<RecentGamesPh {...p} duosRows={[]} heroFilter={H[2]!} />);
+    expect(q('.phk-emptytitle')?.textContent).toBe('No games with this hero');
+    ui.render(<RecentGamesPh {...p} duosRows={[]} duosTotal={0} />);
+    expect(q('.phk-emptytitle')?.textContent).toBe('No Ranked Duos games yet');
+    // The public read failed: your own games, and no switch.
+    ui.render(<RecentGamesPh {...p} duosPublic={false} duosToggle={false} />);
+    expect(q('.rgp-duos-scope')).toBeNull();
+    expect(q('.rgp-strip .phk-statlbl')?.textContent).toBe('Games, yours');
+  });
+  it('the Duos strip shows the last 30 placements on the 1st to 4th scale, newest on the right', () => {
+    const marks = Array.from({ length: 35 }, (_, i) => ({ place: (i % 4) + 1, band: (['won', 'top4', 'lost', 'lost'] as const)[i % 4] }));
+    ui = mount(<Strip s={{ games: 35, avgPlace: 2.5, top: 0.5, topLabel: 'Top 2', wins: 9, hero: null, tribe: null, marks, scale: 4, cut: 2 }} gamesLabel="Games, all teams" label="x" />);
+    expect(q('.rgp-spark .rgp-k')?.textContent).toBe('Last 30 placements, newest on the right');
+    const gems = qa('.rgp-gem');
+    expect(gems).toHaveLength(30);
+    // The newest (the last mark, 35th: place 3) sits at the right, a 4th at the foot of the plot, a 1st at its head.
+    expect(gems[29]!.className).toBe('rgp-gem lost');
+    expect(gems[29]!.style.left).toBe('98%');
+    expect(qa('.rgp-gem.won').every((g) => g.style.top === '10%')).toBe(true);
+    expect(qa('.rgp-sp-ax b').map((b) => [b.textContent, b.style.top])).toEqual([['1st', '10%'], ['2nd', `${10 + 80 / 3}%`], ['4th', '90%']]);
   });
   it('the banner does not repeat the big ordinal: only a win says it in words', () => {
     ui = mount(<RecentGamesPh {...props({ picked: 'k1' })} />);

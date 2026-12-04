@@ -53,10 +53,10 @@ describe('Cinderchef — SHOP Rally', () => {
     expect(stats(at(s, 'g'))).toEqual([2 + 6, 6 + 6]);
   });
 
-  it('a Ruby (even one Spellstone books as a Shop spell) and a Clue never count', () => {
+  it('a Ruby (even one Spellstone books as a Shop spell) and a Gift never count', () => {
     const s = run({ board: [body('c', CHEF)] });
     countRubyAsShopSpell(s, CARD_INDEX['ruby']!, 1);
-    noteSpellCast(s, CARD_INDEX['clue']!); // a Gift: a spell cast, not a Shop spell
+    noteSpellCast(s, CARD_INDEX['gift_unbridled']!); // a Gift: a spell cast, not a Shop spell (a Clue IS one since R-HANDSPELL-SHOPBUFF-01)
     expect(s.spellsThisTurn, 'both reached the any-spell tally').toBe(2);
     expect(s.shopSpellsThisTurn ?? 0).toBe(0);
     fireShopRally(s, at(s, 'c'));

@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type QuestCombatMods } from '@game/core';
 import { CARD_INDEX, EPIC_RUNES, RUNES, RUNE_INDEX, SETS, poolFor } from '@game/content';
 import { CONFIG, createRun, reduce, type Action, type BoardCard, type RunState } from './index';
-import { applyGoldSpent, doubleTapLeft, giftCastCount, goldSpentEvery, rubyCastCount, runeExtraCasts, spellCasts } from './recruit';
+import { applyGoldSpent, doubleTapLeft, goldSpentEvery, rubyCastCount, runeExtraCasts, spellCasts } from './recruit';
 import { runeLiveStateOfRun } from './runeLiveState';
 import { snapshotBoard } from './snapshot';
 import { sideFromSnapshot } from './boardSide';
@@ -251,12 +251,14 @@ describe('DOUBLE TAP: "The first 3 targeted spells you cast each turn cast twice
   it('a Ruby and an aimed Tower Shield are targeted spells too (Yazzus\' set): they double and spend', () => {
     const s0 = run({ hand: [body('r1', 'ruby', { attack: 1, health: 1 }), body('t1', 'tower_shield')] });
     expect(rubyCastCount(s0)).toBe(2);
-    expect(giftCastCount(s0, CARD_INDEX['tower_shield']!, true)).toBe(2);
+    // A Tower Shield is a Shop spell since 2026-12-03 (R-HANDSPELL-SHOPBUFF-01): the Shop-spell count carries Double Tap.
+    expect(spellCasts(s0, CARD_INDEX['tower_shield']!)).toBe(2);
     const a0 = at(s0, 'a').attack;
     const s1 = aim(s0, 'r1');
     expect(at(s1, 'a').attack, 'the Ruby landed twice').toBe(a0 + 2);
     expect(doubleTapLeft(s1)).toBe(2);
     const s2 = aim(s1, 't1');
+    expect(at(s2, 'a').attack - at(s1, 'a').attack, 'the Tower Shield landed twice').toBe(4);
     expect(doubleTapLeft(s2)).toBe(1);
   });
   it('multiplies Yazzus (the repo\'s x2 shape): 2 casts become 4', () => {

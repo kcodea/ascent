@@ -583,7 +583,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-SHOPSPELL-01',
     title: '"When you cast a Shop spell" (Goldilox) hears a Shop-pool spell from any source, in any phase, on the board and in the hand',
     statement:
-      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included. A Ruby, a Clue or other Gift, and '
+      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included, or a card-minted Shop spell (Tower Shield, Clue: R-HANDSPELL-SHOPBUFF-01, 2026-12-03). A Ruby, a Gift, and '
       + 'a reward or token spell are not Shop spells and never count. Goldilox ("When you cast a Shop Spell, gain +3/+2. '
       + 'Gains 2x while in hand.") grows on EVERY such cast, whoever casts it (the player from hand, a rune, an Equipment, '
       + 'a minion, an End-of-Turn cast, a repeat) and in every phase (Shop, End of Turn, combat). On the board it gains '
@@ -1827,7 +1827,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'Cinderchef: "Rally: gain +1/+1. Repeat for each Shop spell cast this turn." Gilded: +2/+2, repeated the same way. Each '
       + 'repeat is its own grant (R-REPEAT-01), so a Rally lands 1 + N times for N Shop spells. "Shop spell" is '
-      + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included; a Ruby, a Clue or other Gift, and a token spell never '
+      + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included, plus Tower Shield and Clue; a Ruby, a Gift, and a token spell never '
       + 'count, a Spellstone Ruby included). With no Shop spell cast this turn a Rally gains once. Each side counts its '
       + 'own: the Shop tally (`shopSpellsThisTurn`, reset each turn) seeds combat, and every Shop spell that '
       + 'resolves mid-fight raises it at once (real time by default), so the next Rally is bigger. A Shop Rally (a re-fire '

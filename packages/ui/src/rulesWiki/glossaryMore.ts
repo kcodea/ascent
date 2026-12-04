@@ -168,10 +168,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'shop-spell-meaning',
     topic: 'glossary',
     q: 'What counts as a "Shop spell"?',
-    a: "A spell that comes from the **Shop's spell pool**, and that includes **Dwarven Ales**. Rubies, Clues, Gifts and reward spells are **not** Shop spells, even though they're spells. Casting a Shop spell counts no matter who casts it (you, a minion or a rune).",
+    a: "A spell that comes from the **Shop's spell pool**, and that includes **Dwarven Ales**. **Tower Shield** and **Clue** count too. Rubies, Gifts and reward spells are **not** Shop spells, even though they're spells. Casting a Shop spell counts no matter who casts it (you, a minion or a rune).",
     aliases: ['shop spell', 'shop spells', 'is a ruby a shop spell', 'is an ale a shop spell', 'gift spell'],
     seeAlso: ['spell-vs-minion', 'what-cast-means'],
-    covers: [{ keyword: 'shopspell', fp: '29456d92' }, { rule: 'R-SHOPSPELL-01', fp: 'fcac2a2e' }],
+    covers: [{ keyword: 'shopspell', fp: '29456d92' }, { rule: 'R-SHOPSPELL-01', fp: '04266896' }],
   },
 
   // ── Dying, destroying, selling ────────────────────────────────────────────────────────────────────────

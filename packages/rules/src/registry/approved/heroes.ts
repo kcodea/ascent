@@ -3926,7 +3926,7 @@ export const HEROES_RULES: GameRule[] = [
     id: "R-ANCKIND-06",
     title: "Kindness × Ancient of Bonds: a Gift cast on a minion is also cast on a neighbour",
     statement:
-      "With the Ancient of Bonds, a Gift (any card with the gift flag: the Great Presence Gifts, Tower Shield, a Clue) cast from hand on a board minion is also cast on ONE minion next to it: its only neighbour, or a seeded random one of two. The neighbour is chosen before the cast and takes each cast right after the target. It is the same cast: the spell count rises by one. A minion with no neighbour takes the Gift alone. Parting Gifts therefore sells the neighbour too.",
+      "With the Ancient of Bonds, a Gift (any card with the gift flag: the Great Presence Gifts; Tower Shield and Clue are Shop spells since R-HANDSPELL-SHOPBUFF-01, 2026-12-03) cast from hand on a board minion is also cast on ONE minion next to it: its only neighbour, or a seeded random one of two. The neighbour is chosen before the cast and takes each cast right after the target. It is the same cast: the spell count rises by one. A minion with no neighbour takes the Gift alone. Parting Gifts therefore sells the neighbour too.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -4744,7 +4744,7 @@ export const HEROES_RULES: GameRule[] = [
     id: "R-ANCFIX-04",
     title: "Hunch × Ancient of Bonds: Rubies, Clues and aimed Gifts are targeted spells too",
     statement:
-      "The first 3 targeted spells each turn cast twice: a Ruby (`rubyCastCount`) and an aimed card-minted Gift or Whisper (`giftCastCount`: Clue, Tower Shield) are targeted spells, as for Yazzus, so they cast twice and each spends one of the 3 (`ancientNoteTargetedCast` at those cast sites).",
+      "The first 3 targeted spells each turn cast twice: a Ruby (`rubyCastCount`) an aimed Whisper (`giftCastCount`) and an aimed Clue or Tower Shield (Shop spells, `spellCasts`) are targeted spells, as for Yazzus, so they cast twice and each spends one of the 3 (`ancientNoteTargetedCast` at those cast sites).",
     domain: 'heroes',
     status: 'approved',
     evidence: [

@@ -2764,8 +2764,8 @@ exceptions to the text rule are listed in `tribeGate.test.ts`.
 Kobold Basics Gemmed Decisions, Echoing Kobolds, the Red Storm, Rubywire, Choices and Combatative Rubies; the Undead
 Basic Body Counting; Kobold Epics Storming Veins, Sold Choices, Aggressive Golems and Ruptured Rubies. Rules worth
 knowing: Echoing Kobolds and Aggressive Golems are aura-style GRAFTS (every Kobold / Gemheart Golem now and later, combat
-summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales count, Rubies /
-Clues / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
+summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales, Tower Shields and Clues count; Rubies /
+Gifts / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
 Choices repeats the branch recorded at play (`chosenOption`, or both via `chosenBoth`) and does nothing for a body that
 never chose; Combatative Rubies (every 3rd friendly attack) and Body Counting (every 6th friendly death since 2026-09-27, Shop deaths
 included, sales not) are RUNNING meters carried across fights; Storming Veins adds 2 casts from hand only (R-MULT-06);
@@ -3736,8 +3736,9 @@ the Scout is the base tick rather than `1 +` Beasts; combat-phase repeats still 
 
 ### "When you cast a Shop spell" (Goldilox) hears every Shop spell, from anywhere (owner rule 2026-09-24, R-SHOPSPELL-01)
 
-A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included. Rubies, Clues and other Gifts,
-and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
+A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included, plus the card-minted **Tower
+Shield** and **Clue** (R-HANDSPELL-SHOPBUFF-01, owner 2026-12-03: they are never sold or Discovered, but take every Shop
+spell buff and count as Shop spell casts). Rubies, Gifts, and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
 while in hand."*) grows on every Shop spell cast by any source (your hand, a rune, an Equipment, a minion, an End of
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a

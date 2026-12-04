@@ -12532,6 +12532,33 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/cfWriter.db.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts', 'packages/ui/src/versus/chaos/versusCfParity.db.test.ts', 'packages/ui/src/duosHistory/duosHistory.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
   {
+    id: 'R-DUOS-RECENT-FEED-01',
+    title: 'Recent Games > Duos shows everyone\x27s Ranked Duos games, as the Ranked tab shows everyone\x27s ranked games; Mine shows only yours',
+    statement:
+      'The Duos tab of Recent Games opens on the latest finished RANKED DUOS games of every player (up to 200, newest first), read '
+      + 'through one public read (`duos_recent_feed`) that answers any signed-in session, an anonymous guest included, and refuses a '
+      + 'client with no session, the same rule as the Ranked feed. Versus Duos games are never in it (Versus is shown nowhere public), '
+      + 'and neither are test tables (a dev-forced match, or one with a registered test bot). Each game features the team that played '
+      + 'it live (the team whose rating moved), with its placement, name or players, heroes, the rank it was played at and the points it '
+      + 'moved; its card names their players where your own game says You. A game you were in still reads as yours. MINE switches to '
+      + 'your own Duos games, Versus Duos included, as the tab was before. The hero filter matches the featured team\x27s heroes. The tab '
+      + 'has the Ranked tab\x27s look: the same summary bar over the games shown (games, average team place, Top 2 = a finish in '
+      + 'the good half of the table, wins, the most played hero with its top tribe, and the last placements on a 1st to 4th '
+      + 'chart), the same list rows, and the same detail layout with both boards and the teams in it. When '
+      + 'the public read is not on the backend yet, or fails, the tab quietly shows your own games with no switch, never an error. The '
+      + 'stored history table itself stays readable only by the players in each game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'versus games arent currently shown anywhere which is fine for now, but ranked duos should definitely be captured and shown as ranked solos are' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (same PR)', quote: 'give duos recent games this same appearance with the top bar thing as well' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-19-duos-recent-feed.sql (duos_recent_feed), packages/ui/src/duosHistory/duosHistoryData.ts (fetchRecentDuosGames, duosGameView spectator, duosRowText, duosHeroIds), packages/ui/src/RecentGames.tsx (loadDuosEveryone, DuosScope, duosListItem, DuosList), packages/ui/src/duosHistory/DuosGameCard.tsx, packages/ui/src/partyHome/pages/RecentGamesPh.tsx (DuosBody)' },
+    ],
+    currentBehaviour: 'Built 2026-12-03 (feat/duos-recent-feed). 2026-12-19-duos-recent-feed.sql applied 2026-12-03; a backend without it shows the viewer\x27s own Duos games, as before. Before: the Duos tab listed only the viewer\x27s own games, so nobody else could see a Ranked Duos game.',
+    example: 'IonLime and iamsam finish 2nd of 4 in Ranked Duos. Any player opening Recent Games > Duos sees "2nd, IonLime and iamsam" with both heroes and the points they gained; the open game shows IonLime\x27s and iamsam\x27s boards and the lobby by team. Pressing Mine lists only the viewer\x27s own Duos games, including a Versus Duos game with friends.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/duosHistory/duosRecentFeed.db.test.ts', 'packages/ui/src/duosHistory/duosHistory.test.tsx', 'packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
     id: 'R-AUDIO-MEMORY-01',
     title: 'Decoded audio stays bounded: announcer lines are let go after they play, and a phone paces its decodes',
     statement:

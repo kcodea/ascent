@@ -7,9 +7,10 @@
  * This module is the read and the pure view helpers (who is "you", who is your teammate, the band of a team placement);
  * `DuosGameCard.tsx` renders it with the shared game card.
  */
-import { parseDuosHistory, type DuosHistoryMember, type DuosHistoryRecord, type DuosHistoryTeam } from '@game/sim';
+import { getHero, parseDuosHistory, type DuosHistoryMember, type DuosHistoryRecord, type DuosHistoryTeam } from '@game/sim';
 import { sessionReady, supabaseClient } from '../remoteBoards';
 import type { GameBand } from '../GameCard';
+import { countTribes, topCount, type GamesSummary, type PlaceMark } from '../gamesSummary';
 
 /** How many games the tab lists (the Career's and Recent Games' own row count). */
 export const DUOS_ROWS = 50;
@@ -84,6 +85,35 @@ export async function fetchMyDuosGames(userId: string | null | undefined, limit 
   }
 }
 
+/**
+ * THE PUBLIC RANKED DUOS FEED (owner 2026-12-03: "ranked duos should definitely be captured and shown as ranked solos are";
+ * R-DUOS-RECENT-FEED-01). Everyone's latest finished Ranked Duos games, newest first, through the SECURITY DEFINER read
+ * `duos_recent_feed` (supabase/migrations/2026-12-19-duos-recent-feed.sql): the table itself stays readable only by the
+ * players in each game. Versus Duos is never in it. `[]` with no backend; null when the read failed, timed out, or the
+ * function is not on this backend yet (the tab then falls back to the player's own games, today's behaviour).
+ */
+export const DUOS_FEED_ROWS = 200;
+export async function fetchRecentDuosGames(limit = DUOS_FEED_ROWS): Promise<DuosGameRow[] | null> {
+  const c = supabaseClient();
+  if (!c) return [];
+  try {
+    await sessionReady();
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+    const res = await Promise.race([Promise.resolve(c.rpc('duos_recent_feed', { p_limit: limit, p_offset: 0 })), timeout]);
+    if (!res || res.error || !Array.isArray(res.data)) return null;
+    return (res.data as unknown as Record<string, unknown>[]).map(asDuosGameRow).filter((x): x is DuosGameRow => x !== null && x.mode === 'ranked_duos');
+  } catch {
+    return null;
+  }
+}
+
+/** What the Duos tab lists: everyone's Ranked Duos games, or (Mine, or the public feed unavailable) your own Duos games. */
+export interface DuosFeed {
+  rows: DuosGameRow[];
+  /** True when these are the public feed; false = the viewer's own games (Mine, or the fallback). */
+  everyone: boolean;
+}
+
 // ── the view (pure) ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface DuosGameView {
@@ -93,10 +123,14 @@ export interface DuosGameView {
   /** My team's placement (null = not placed: an abandoned game). */
   place: number | null;
   teamCount: number;
+  /** True when the viewer was not in this game (the public feed): `myTeam` is then the FEATURED team, not yours, and the
+   *  card names its players instead of saying "You". */
+  spectator: boolean;
 }
 
-/** Find "you" (by user id) and your teammate. A record without you (never served by the read) falls back to the first
- *  live team, so the card still renders. */
+/** Find "you" (by user id) and your teammate. A game you were not in (the public Ranked Duos feed) features the people who
+ *  played it: the best placed LIVE team (a Ranked Duos game has one, the team whose rating moved; the recorded teams are
+ *  replays), or the winning team when no team is live. */
 export function duosGameView(rec: DuosHistoryRecord, myId: string | null | undefined): DuosGameView {
   let myTeam: DuosHistoryTeam | null = null;
   let me: DuosHistoryMember | null = null;
@@ -104,9 +138,70 @@ export function duosGameView(rec: DuosHistoryRecord, myId: string | null | undef
     const m = myId ? t.members.find((x) => x.userId === myId) : undefined;
     if (m) { myTeam = t; me = m; break; }
   }
-  if (!myTeam) { myTeam = rec.teams.find((t) => t.kind === 'live') ?? null; me = myTeam?.members[0] ?? null; }
+  const spectator = !myTeam;
+  if (!myTeam) {
+    const placeOf = (t: DuosHistoryTeam): number => t.placement ?? 0; // still standing ranks with the winner
+    const live = rec.teams.filter((t) => t.kind === 'live').sort((a, b) => placeOf(a) - placeOf(b));
+    myTeam = live[0] ?? [...rec.teams].sort((a, b) => placeOf(a) - placeOf(b))[0] ?? null;
+    me = myTeam?.members[0] ?? null;
+  }
   const mate = myTeam?.members.find((x) => x !== me) ?? null;
-  return { myTeam, me, mate, place: myTeam?.placement ?? null, teamCount: rec.teams.length };
+  return { myTeam, me, mate, place: myTeam?.placement ?? null, teamCount: rec.teams.length, spectator };
+}
+
+/** The heroes the featured team played (yours and your teammate's, or the featured team's in the public feed): what the
+ *  Duos tab's hero filter matches. Distinct, so a game counts once per hero. */
+export function duosHeroIds(row: DuosGameRow, myId: string | null | undefined): string[] {
+  const v = duosGameView(row.record, myId);
+  return [...new Set((v.myTeam?.members ?? []).map((m) => m.heroId).filter((id) => id !== ''))];
+}
+
+/**
+ * THE DUOS SUMMARY BAR (owner 2026-12-03: "give duos recent games this same appearance with the top bar thing as well"):
+ * the Ranked tab's bar over the shown Duos games, each read from its featured team's side (yours, or the team that played
+ * it). Average TEAM placement; "Top 2", the good half of the table (2nd of 4 counts, a 2nd of 2 in Versus Duos is the
+ * loss), the Duos equivalent of the lobby's Top 4; wins are 1st places; the most played hero over both teammates' heroes,
+ * with the top tribe over both their boards; and every placed game's mark on a 1st to 4th chart. Pure.
+ */
+export function duosSummaryOf(rows: readonly DuosGameRow[], myId: string | null | undefined): GamesSummary {
+  const heroN = new Map<string, number>();
+  const tribeN = new Map<string, number>();
+  const marks: PlaceMark[] = [];
+  let good = 0;
+  for (const r of [...rows].reverse()) {
+    const v = duosGameView(r.record, myId);
+    for (const id of new Set((v.myTeam?.members ?? []).map((m) => m.heroId).filter((id) => id !== ''))) heroN.set(id, (heroN.get(id) ?? 0) + 1);
+    for (const m of v.myTeam?.members ?? []) countTribes(m.board?.minions, tribeN);
+    if (v.place !== null && v.place > 0) {
+      const band = duosBand(v.place, v.teamCount);
+      if (band === 'won' || band === 'top4') good++;
+      marks.push({ place: v.place, band });
+    }
+  }
+  return {
+    games: rows.length,
+    avgPlace: marks.length ? marks.reduce((a, m) => a + m.place, 0) / marks.length : null,
+    top: marks.length ? good / marks.length : null,
+    topLabel: 'Top 2',
+    wins: marks.filter((m) => m.place === 1).length,
+    hero: topCount(heroN),
+    tribe: topCount(tribeN),
+    marks,
+    scale: 4,
+    cut: 2,
+  };
+}
+
+/** The list row's title and subtitle. Yours: your team's name (or the mode), "Hero with Mate". Someone else's: the team's
+ *  name, or the two players' names, and who played which hero. */
+export function duosRowText(row: DuosGameRow, v: DuosGameView): { title: string; sub: string } {
+  const hero = (m: DuosHistoryMember | null): string => (m?.heroId ? getHero(m.heroId).name : 'Unknown hero');
+  // The team's identity first (owner 2026-12-03: "Duos needs to look like a well made mode"): yours reads "You and Lemon".
+  const names = [v.spectator ? v.me?.name : 'You', v.mate?.name].filter((x): x is string => !!x).join(' and ');
+  const heroes = v.mate ? `${hero(v.me)} and ${hero(v.mate)}` : hero(v.me);
+  // A named team leads with its name and lists its players under it; an unnamed one leads with the players.
+  if (v.myTeam?.name) return { title: v.myTeam.name, sub: names || heroes };
+  return { title: names || duosModeLabel(row.mode), sub: heroes };
 }
 
 /** "1st of 4 teams". */

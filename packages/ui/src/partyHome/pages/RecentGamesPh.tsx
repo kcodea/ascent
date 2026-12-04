@@ -34,9 +34,10 @@ import { SHOW_LOBBY_STRENGTH } from '../../lobbyStrengthDisplay';
 import { fetchRecentMatch, peekRecentMatch } from '../../remoteBoards';
 import { partialText, playedAtText, recordText, runLengthText } from '../../leaderboardData';
 import { heroPortrait } from '../../skins/skins';
-import { DuosGameCard } from '../../duosHistory/DuosGameCard';
-import { duosBand, duosGameView, duosModeLabel, teamPlaceText, type DuosGameRow } from '../../duosHistory/duosHistoryData';
-import { practiceOpponentsText, summaryOf, type FeedRow, type RecentGamesTab } from '../../RecentGames';
+import { useDuosParts } from '../../duosHistory/DuosGameCard';
+import type { DuosGameRow } from '../../duosHistory/duosHistoryData';
+import { duosListItem, lobbySummary, practiceOpponentsText, type FeedRow, type RecentGamesTab } from '../../RecentGames';
+import { axisPlaces, type GamesSummary, type PlaceMark } from '../../gamesSummary';
 import { PhButton, PhChip, PhEmpty, PhPage, PhSection, PhSegmented, PhStat, PhTabs } from '../kit';
 import { boardArtReady, lobbyMinions, warmBoardArt } from './gameWarm';
 import { GameDetail, GameDetailHold, GameList, useHeldKey, useNearPrefetch, type GameFact, type ListItem } from './gameView';
@@ -51,6 +52,13 @@ export type RecentState = 'offline' | 'loading' | 'empty' | 'signedout' | 'ready
 export interface RecentGamesPhProps {
   tab: RecentGamesTab; onTab: (t: RecentGamesTab) => void; state: RecentState;
   rows: readonly KeyedRow[]; duosRows: readonly DuosGameRow[]; myId: string | null;
+  /** The Duos games loaded before the hero filter (so a filter with no match says so, instead of "no games yet"). */
+  duosTotal?: number;
+  /** Duos: MINE is on (your own games); `duosPublic` = the list is everyone's Ranked Duos games; `duosToggle` = show the
+   *  Everyone / Mine switch (hidden when the public read failed and the list fell back to your games). */
+  duosMine?: boolean; duosPublic?: boolean; duosToggle?: boolean; onDuosMine?: (mine: boolean) => void;
+  /** The Duos tab's summary bar over the shown games (`duosSummaryOf`); null with none. */
+  duosSummary?: GamesSummary | null;
   heroCounts: readonly HeroCount[]; heroFilter: string | null; onHero: (id: string | null) => void;
   picked: string | null; onPick: (key: string) => void;
   watching: string | null; noReplay: string | null; opening: string | null;
@@ -69,12 +77,6 @@ const TABS = [
  *  one row on every screen (round 5 critic). Read once per render from the window width, never per frame. */
 export const heroFilterMax = (): number => (isPhone() ? 4 : typeof window !== 'undefined' && window.innerWidth < 1600 ? 5 : 7);
 
-/** The Duos tab's note: what is actually listed. Nothing with no games: it never claims games that are not there. */
-export function duosScope(games: number): string | null {
-  if (games === 0) return null;
-  return games === 1 ? 'Your last Duos game' : `Your last ${games} Duos games`;
-}
-
 export function RecentGamesPh(given: RecentGamesPhProps) {
   // A TAB SWITCH NEVER BLANKS THE PAGE (round 11 critic): while the next feed is read, the last one stays up (tabs already
   // on the new tab, the strip, chips and list a little dimmed), and the data swaps in place when it lands.
@@ -90,14 +92,27 @@ export function RecentGamesPh(given: RecentGamesPhProps) {
   const stale = given.state === 'loading' && given.tab !== 'duos' && last.current !== null;
   const p: RecentGamesPhProps = stale ? { ...given, ...last.current!, state: 'ready' } : given;
   const duos = given.tab === 'duos';
-  const scope = duos ? duosScope(p.duosRows.length) : null;
+  const heroes = (p.state === 'ready' || (p.heroFilter !== null && p.state !== 'offline')) && (!duos || p.heroCounts.length > 0);
   return (
     <PhPage
       className={`rgp${stale ? ' stale' : ''}`} wide eyebrow="Match history" title="Recent Games"
       tabs={<PhTabs tabs={TABS} value={given.tab} onChange={p.onTab} label="Recent games view" />}
       actions={duos
-        ? scope && <span className="rgp-scope">{scope}</span>
-        : (p.state === 'ready' || (p.heroFilter !== null && p.state !== 'offline')) && <HeroFilter {...p} />}
+        ? (
+          // THE EVERYONE / MINE SWITCH sits on the header line beside the hero filter, the same kit row (one line).
+          <div className="rgp-duosactions">
+            {p.duosToggle && p.onDuosMine && p.state !== 'offline' && (
+              <div className="rgp-filters rgp-duos-scope">
+                <PhSegmented<'all' | 'mine'>
+                  value={p.duosMine ? 'mine' : 'all'} onPick={(v) => p.onDuosMine!(v === 'mine')}
+                  options={[{ value: 'all', label: 'Everyone' }, { value: 'mine', label: 'Mine' }]}
+                />
+              </div>
+            )}
+            {heroes && <HeroFilter {...p} />}
+          </div>
+        )
+        : heroes && <HeroFilter {...p} />}
     >
       {duos ? <DuosBody {...p} /> : <FeedBody {...p} />}
     </PhPage>
@@ -107,7 +122,7 @@ export function RecentGamesPh(given: RecentGamesPhProps) {
 function StateBody({ state, tab, signedOut, onRetry }: { state: RecentState; tab: RecentGamesTab; signedOut?: boolean; onRetry: () => void }) {
   if (state === 'offline') return <PhSection><PhEmpty title="Recent games are unavailable" sub="This build has no backend configured." /></PhSection>;
   if (state === 'loading') {
-    return <PhSection><PhEmpty title={tab === 'duos' ? 'Gathering your Duos games' : tab === 'practice' ? 'Gathering the latest practice games' : 'Gathering the latest games'} sub="One moment." /></PhSection>;
+    return <PhSection><PhEmpty title={tab === 'duos' ? 'Gathering the Duos games' : tab === 'practice' ? 'Gathering the latest practice games' : 'Gathering the latest games'} sub="One moment." /></PhSection>;
   }
   if (signedOut) return <PhSection><PhEmpty title="Sign in to see your Duos games" sub="Duos games are kept on your account." /></PhSection>;
   if (tab === 'duos') return <PhSection><PhEmpty title="No Duos games yet" sub="Finish a Ranked Duos or Versus Duos game to see it here." /></PhSection>;
@@ -167,6 +182,7 @@ function FeedReady(p: RecentGamesPhProps) {
   // The open game arrives whole: the list moves at once, the detail swaps when its lobby is in hand (gameView.tsx).
   const shownKey = useHeldKey(sel.key, (key) => { const k = rowOf(key); return !k || (lobbyInHand(k.r) && boardArtReady(k.r.board?.minions) && boardArtReady(lobbyMinions(matchOf(k.r)))); }, openGame);
   const keys = useMemo(() => p.rows.map((k) => k.key), [p.rows]);
+  const feedSummary = useMemo(() => lobbySummary(p.rows.map((k) => k.r)), [p.rows]);
   useNearPrefetch(keys, sel.key, readLobby);
   const items = useMemo((): ListItem[] => p.rows.map(({ r, key, skins }) => {
     const heroName = r.heroId ? getHero(r.heroId).name : 'Unknown hero';
@@ -181,7 +197,8 @@ function FeedReady(p: RecentGamesPhProps) {
   const shown = shownKey === null ? null : rowOf(shownKey) ?? sel;
   return (
     <>
-      <Strip rows={p.rows} practice={practice} />
+      <Strip s={feedSummary} gamesLabel={practice ? 'Practice, all players' : 'Games, all players'}
+        label={practice ? 'The latest practice games at a glance' : 'The latest games at a glance'} />
       <div className="rgp-split">
         <GameList label={practice ? 'Latest practice games' : 'Latest games'} selected={sel.key} onPick={p.onPick} items={items} onNear={readLobby} />
         <div className="rgp-detailcol">
@@ -196,16 +213,16 @@ function FeedReady(p: RecentGamesPhProps) {
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** THE STRIP: the shown games at a glance (over the hero filter, like the classic page's summary). */
-const Strip = memo(function Strip({ rows, practice }: { rows: readonly KeyedRow[]; practice: boolean }) {
-  const s = useMemo(() => summaryOf(rows.map((k) => k.r)), [rows]);
+/** THE STRIP: the shown games at a glance (over the hero filter, like the classic page's summary). Every tab draws it from
+ *  the same summary shape (`gamesSummary.ts`): the lobby's (1st to 8th, Top 4) or the Duos table's (1st to 4th, Top 2). */
+export const Strip = memo(function Strip({ s, gamesLabel, label }: { s: GamesSummary; gamesLabel: string; label: string }) {
   const heroArt = s.hero ? heroThumb(heroPortrait(s.hero.id, null)) : undefined;
   return (
-    <section className="rgp-strip" aria-label={practice ? 'The latest practice games at a glance' : 'The latest games at a glance'}>
+    <section className="rgp-strip" aria-label={label}>
       <div className="rgp-stats">
-        <PhStat label={practice ? 'Practice, all players' : 'Games, all players'} value={s.games} />
+        <PhStat label={gamesLabel} value={s.games} />
         <PhStat label="Avg place" value={s.avgPlace === null ? '-' : s.avgPlace.toFixed(1)} />
-        <PhStat label="Top 4" value={s.top4 === null ? '-' : `${Math.round(s.top4 * 100)}%`} />
+        <PhStat label={s.topLabel} value={s.top === null ? '-' : `${Math.round(s.top * 100)}%`} />
         <PhStat label="Wins" value={s.wins} tone="gold" />
       </div>
       <div className="rgp-most">
@@ -216,7 +233,7 @@ const Strip = memo(function Strip({ rows, practice }: { rows: readonly KeyedRow[
           {s.hero ? `${s.hero.n} ${s.hero.n === 1 ? 'game' : 'games'}` : ''}{s.tribe ? `, top tribe ${cap(s.tribe.id)}` : ''}
         </span>
       </div>
-      <Spark places={s.places} />
+      <Spark marks={s.marks} scale={s.scale} cut={s.cut} />
     </section>
   );
 });
@@ -227,19 +244,19 @@ export const LEDGER_GAMES = 30;
 /** The placement ledger: the latest games as glossy GEMS, newest on the right, 1st at the top and 8th at the foot, the top 4
  *  a soft lit band. No line joining them. A gold gem for a win, silver for the rest of the top 4, bronze after. Laid out
  *  in HTML so they stay round at any width. Static: built once per list. */
-const Spark = memo(function Spark({ places }: { places: readonly number[] }) {
-  const shown = places.slice(-LEDGER_GAMES);
+const Spark = memo(function Spark({ marks, scale, cut }: { marks: readonly PlaceMark[]; scale: number; cut: number }) {
+  const shown = marks.slice(-LEDGER_GAMES);
   const n = shown.length;
   // Percent of the plot box, with a little room at each end so the end gems are whole.
   const x = (i: number): number => (n <= 1 ? 50 : 2 + (i * 96) / (n - 1));
-  const y = (pl: number): number => 10 + ((pl - 1) * 80) / 7;
+  const y = (pl: number): number => 10 + ((pl - 1) * 80) / (scale - 1);
   return (
     <div className="rgp-spark">
       <span className="rgp-k">Last {n} placements, newest on the right</span>
-      <div className="rgp-sp-plot" role="img" aria-label={`Placements of the last ${n} games, oldest first: ${shown.map((pl) => placeText(pl)).join(', ')}`}>
-        <span className="rgp-sp-top4" style={{ top: 0, height: `${y(4.5)}%` }} />
-        {shown.map((pl, i) => <i key={i} className={`rgp-gem ${bandOf(pl)}`} style={{ left: `${x(i)}%`, top: `${y(pl)}%` }} />)}
-        <span className="rgp-sp-ax" aria-hidden="true"><b style={{ top: `${y(1)}%` }}>1st</b><b style={{ top: `${y(4)}%` }}>4th</b><b style={{ top: `${y(8)}%` }}>8th</b></span>
+      <div className="rgp-sp-plot" role="img" aria-label={`Placements of the last ${n} games, oldest first: ${shown.map((m) => placeText(m.place)).join(', ')}`}>
+        <span className="rgp-sp-top4" style={{ top: 0, height: `${y(cut + 0.5)}%` }} />
+        {shown.map((m, i) => <i key={i} className={`rgp-gem ${m.band}`} style={{ left: `${x(i)}%`, top: `${y(m.place)}%` }} />)}
+        <span className="rgp-sp-ax" aria-hidden="true">{axisPlaces({ scale, cut }).map((pl) => <b key={pl} style={{ top: `${y(pl)}%` }}>{placeText(pl)}</b>)}</span>
       </div>
     </div>
   );
@@ -299,25 +316,50 @@ const FeedDetail = memo(function FeedDetail({ row, practice, busy, unplayable, o
 /* ── DUOS ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 function DuosBody(p: RecentGamesPhProps) {
+  // The same row as the classic page's list (`duosListItem`): yours, or the featured team of someone else's game.
   const items = useMemo((): ListItem[] => p.duosRows.map((r) => {
-    const v = duosGameView(r.record, p.myId);
-    const heroName = v.me?.heroId ? getHero(v.me.heroId).name : 'Unknown hero';
-    const title = v.myTeam?.name ?? duosModeLabel(r.mode);
-    const sub = v.mate ? `${heroName} with ${v.mate.name}` : heroName;
-    const rank = r.mode === 'ranked_duos' && r.rank ? r.rank.divisionBefore : null;
-    return {
-      key: r.matchId, place: v.place, band: duosBand(v.place, v.teamCount), title, sub, when: playedAtText(r.completedAt) || undefined, rank,
-      delta: r.rank?.delta ?? null, art: heroThumb(heroPortrait(v.me?.heroId, null)),
-      label: `${teamPlaceText(v.place, v.teamCount)}, ${duosModeLabel(r.mode)}, ${sub}${rank != null ? `, played at ${rankLabel(rank)}` : ''}`,
-    };
+    const { heroId, mateHeroId, item } = duosListItem(r, p.myId);
+    // Both teammates' heroes, split (recorded Duos boards carry no cosmetics: each hero's own art).
+    return { ...item, art: heroThumb(heroPortrait(heroId, null)), art2: mateHeroId ? heroThumb(heroPortrait(mateHeroId, null)) : undefined };
   }), [p.duosRows, p.myId]);
   if (p.state !== 'ready') return <StateBody state={p.state} tab="duos" signedOut={p.state === 'signedout'} onRetry={p.onRetry} />;
-  if (p.duosRows.length === 0) return <StateBody state="empty" tab="duos" onRetry={p.onRetry} />;
+  if (p.duosRows.length === 0) {
+    if ((p.duosTotal ?? 0) > 0) {
+      return <PhSection><PhEmpty title="No games with this hero" sub="Pick another hero, or show them all." action={<PhButton size="s" onClick={() => p.onHero(null)}>All heroes</PhButton>} /></PhSection>;
+    }
+    if (p.duosPublic) return <PhSection><PhEmpty title="No Ranked Duos games yet" sub="Finished Ranked Duos games show here for everyone." /></PhSection>;
+    return <StateBody state="empty" tab="duos" onRetry={p.onRetry} />;
+  }
   const sel = p.duosRows.find((r) => r.matchId === p.picked) ?? p.duosRows[0]!;
   return (
-    <div className="rgp-split">
-      <GameList items={items} selected={sel.matchId} onPick={p.onPick} label="Your Duos games" />
-      <div className="rgp-detailcol rgp-duos"><DuosGameCard key={sel.matchId} row={sel} myId={p.myId} /></div>
-    </div>
+    <>
+      {p.duosSummary && (
+        <Strip s={p.duosSummary} gamesLabel={p.duosPublic ? 'Games, all teams' : 'Games, yours'}
+          label={p.duosPublic ? 'The latest Ranked Duos games at a glance' : 'Your latest Duos games at a glance'} />
+      )}
+      <div className="rgp-split">
+        <GameList items={items} selected={sel.matchId} onPick={p.onPick} label={p.duosPublic ? 'Latest Ranked Duos games' : 'Your Duos games'} />
+        <div className="rgp-detailcol rgp-duos"><DuosDetail key={sel.matchId} row={sel} myId={p.myId} /></div>
+      </div>
+    </>
   );
 }
+
+/** The open Duos game as the Ranked tab's detail (`GameDetail`: banner, fact tiles, board section, lobby), with the Duos
+ *  content in its slots: both teammates' boards (or a picked player's) and the lobby grouped by team (`useDuosParts`). */
+const DuosDetail = memo(function DuosDetail({ row, myId }: { row: DuosGameRow; myId: string | null }) {
+  const d = useDuosParts(row, myId, { medals: true });
+  // The team's place and rank lead the fact pills; the banner line holds the players (`useDuosParts`, shared with the classic card).
+  const facts: GameFact[] = [...d.placeFacts, ...d.facts].map((f) => ({ label: f.label, value: f.value }));
+  return (
+    <GameDetail
+      whoLine={d.teamPlayers}
+      place={d.place} band={d.band} who={d.title} heroName={d.heroes} heroId={d.v.me?.heroId || undefined}
+      art={heroThumb(heroPortrait(d.v.me?.heroId, null))}
+      art2={d.v.mate?.heroId ? heroThumb(heroPortrait(d.v.mate.heroId, null)) : undefined}
+      record="" recordTone="" rank={null}
+      facts={facts} match={null} own={!d.spectator} skins={null} runes={[]} replay={null} career={null}
+      duos={{ showing: d.teamLine, board: d.board, boardKey: d.picked ?? 'own', lobby: d.lobby }}
+    />
+  );
+});

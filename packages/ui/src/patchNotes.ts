@@ -73,6 +73,15 @@ export const PATCH_NOTES: PatchNote[] = [
       { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },
       {
         category: 'Systems',
+        text: "Recent Games now shows everyone's Ranked Duos games. Use Mine to see only yours.",
+        details: [
+          'The Duos tab now looks like the Ranked tab, with the same summary bar at the top.',
+          'Top 2 counts a finish in the top half of the table. The chart shows recent placements, 1st to 4th.',
+          'You can filter Duos games by hero.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Messages from friends now pop up in game as a speech bubble at the top of the screen. Press it to reply.',
         details: [
           'New settings in Social: Show direct messages in game, and Do not disturb.',

@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Scales and Flagship now buff only the Dragons and Dwarves on your board, not the ones in your hand.',
+      },
+      {
+        category: 'Systems',
         text: 'Swap now keeps Shop buffs. A minion it brings in keeps the buffs it showed in the Shop, like Demon Horse.',
         details: ['A minion Swap sends to the Shop now gets Shop buffs cast while it waits there, like Staff of Guel.'],
       },

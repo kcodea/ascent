@@ -14,6 +14,7 @@ import { HEROES, buildDuosHistory, duosBoardOfSide, duosBoardOfSnapshot, fitDuos
 import { mount, type Mounted } from '../renderedText.mount';
 import { countTribes } from '../gamesSummary';
 import { rankLabel } from '../rank/types';
+import { playedAtText } from '../leaderboardData';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 const fetchMyDuosGames = vi.fn<(id: string | null | undefined) => Promise<unknown>>();
@@ -218,18 +219,26 @@ describe('Recent Games — the DUOS tab', () => {
     expect(text('.gs-detail .dh-team-head .lp-chip-place')).toEqual(['1st', '2nd', '3rd', '4th']);
     expect(text('.gs-detail .dh-team-head .lp-tile-out')).toEqual(['Winner', 'Out on Round 9', 'Out on Round 7', 'Out on Round 5']);
     expect(text('.gs-detail .dh-team-name')).toEqual(['Goats', 'CITRUS (your team)', 'Cy and Di', 'Ed and Flo']);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 4', rankLabel(4), 'Ranked Duos', '21 min', '9', '+11']);
-    // Pick Ann (team Goats): her board alone, then Back to yours.
+    // THE STATS ROW ABOVE THE BOARDS, in the Ranked page's order where they overlap (R-DUOS-GAME-TEAM-BOARDS-01).
+    expect(text('.gs-detail .lb-fact-l')).toEqual(['Place', 'Rank', 'Played', 'Length', 'Rounds', 'Mode', 'Points']);
+    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 4', rankLabel(4), playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos', '+11']);
+    const stats = card().querySelector('.dh-stats')!;
+    expect(stats.compareDocumentPosition(card().querySelector('.dh-boards')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card().querySelector('.gc-meta .lb-facts')).toBeNull();
+    // Pick Ann (team Goats): BOTH of Goats' boards, their card lit, then Back to yours.
     const ann = [...card().querySelectorAll('.dh-tile')].find((b) => b.textContent?.includes('Ann'))!;
     click(ann);
-    expect(text('.gs-detail .dh-board-who')).toEqual(['Ann']);
-    expect(card().querySelector('.lp-showing-v')?.textContent).toBe("Ann's board");
-    expect(card().querySelector('.lp-showing .lp-hint')?.textContent).toBe('Goats, winner');
+    expect(text('.gs-detail .dh-board-who')).toEqual(['Ann', 'Bob']);
+    expect(card().querySelector('.lp-showing-l')?.textContent).toBe('Showing');
+    expect(card().querySelector('.lp-showing-v')?.textContent).toBe('Goats, winner');
+    expect(text('.gs-detail .dh-team.on .dh-team-name')).toEqual(['Goats']);
+    expect(text('.gs-detail .lb-fact-v')).toEqual(['1st of 4', playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos']);
     click(card().querySelector('.lp-back'));
     expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Lemon']);
+    expect(text('.gs-detail .dh-team.on .dh-team-name')).toEqual(['CITRUS (your team)']);
     // The Versus Duos game: 2 teams, no rank, no points.
     click(ui.container.querySelectorAll('.gs-item')[1]!);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 2', 'Versus Duos', '12 min', '6']);
+    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 2', playedAtText(ROWS[1]!.completedAt), '12 min', '6', 'Versus Duos']);
     expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Ivy']);
   });
 

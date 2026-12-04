@@ -294,8 +294,10 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
   const boardRef = useRef<HTMLElement | null>(null);
   // Only on a real change of seat (StrictMode runs effects twice), and it scrolls only the detail column, never the page.
   const shownSeat = useRef<string | null>(null);
+  // A Duos game picks a TEAM (R-DUOS-GAME-TEAM-BOARDS-01): its boards come back into view the same way.
+  const duosKey = p.duos && p.duos.boardKey !== 'own' ? p.duos.boardKey : null;
   useEffect(() => {
-    const id = seat?.id ?? null;
+    const id = p.duos ? duosKey : seat?.id ?? null;
     if (id === shownSeat.current) return;
     shownSeat.current = id;
     const el = boardRef.current;
@@ -303,7 +305,7 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
     if (!el || !col || typeof col.scrollTo !== 'function') return;
     const top = el.getBoundingClientRect().top - col.getBoundingClientRect().top;
     if (top < 0) col.scrollTo({ top: col.scrollTop + top, behavior: 'smooth' });
-  }, [seat?.id]);
+  }, [seat?.id, duosKey]);
   const rp = p.replay;
   const replayText = rp && (rp.busy ? 'Loading' : rp.unplayable || !rp.watchable ? 'No replay' : 'Replay');
 
@@ -342,7 +344,7 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
       </div>
 
       {p.duos ? (
-        <section className="rgp-boardsec rgp-duosboards" aria-label="The team's final boards">
+        <section className="rgp-boardsec rgp-duosboards" aria-label="The team's final boards" ref={boardRef}>
           {p.duos.showing}
           <div className="rgp-board"><div className={`rgp-boardin${p.duos.boardKey !== 'own' ? ' swap' : ''}`} key={p.duos.boardKey}>{p.duos.board}</div></div>
         </section>

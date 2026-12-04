@@ -132,7 +132,8 @@ describe('Recent Games on the shell', () => {
     expect(q('.rgp-detail .rgp-name')?.textContent).toBe('IonLime and iamsam');
     expect(q('.rgp-detail .rgp-record')).toBeNull(); // the place is a pill, the line holds the players
     expect(qa('.rgp-detail .rgp-facts .phk-statval')[0]?.textContent).toBe('2nd of 2');
-    expect(qa('.rgp-detail .rgp-facts .phk-statlbl').map((n) => n.textContent)).toEqual(['Place', 'Played', 'Mode', 'Length', 'Rounds', 'Rating']);
+    // The Ranked page's order where the two overlap: Played, Length, Rounds (R-DUOS-GAME-TEAM-BOARDS-01).
+    expect(qa('.rgp-detail .rgp-facts .phk-statlbl').map((n) => n.textContent)).toEqual(['Place', 'Played', 'Length', 'Rounds', 'Mode', 'Rating']);
     expect(qa('.rgp-detail .rgp-duosboards .dh-board-who').map((n) => n.textContent)).toEqual(['IonLime', 'iamsam']);
     expect(q('.rgp-detail .rgp-lobby .dh-teams')).not.toBeNull();
     // BOTH HEROES where the art shows (owner 2026-12-03): the row and the banner each hold the two heroes' art, first player left.
@@ -194,6 +195,59 @@ describe('Recent Games on the shell', () => {
     ui.render(<RecentGamesPh {...p} duosPublic={false} duosToggle={false} />);
     expect(q('.rgp-duos-scope')).toBeNull();
     expect(q('.rgp-strip .phk-statlbl')?.textContent).toBe('Games, yours');
+  });
+  it('R-DUOS-GAME-TEAM-BOARDS-01: a press on a player shows THAT TEAM\'s two boards under the stats row; your own team is the default', () => {
+    const b = { round: 9, tier: 3, minions: [] };
+    const HH = HEROES.slice(0, 6).map((h) => h.id);
+    const record = buildDuosHistory({
+      mode: 'ranked_duos', endRound: 9, teams: [
+        { team: 'b', kind: 'live', name: 'Citrus', placement: 1, members: [{ seat: 'p3', userId: 'lime', name: 'IonLime', heroId: HH[2]!, board: b }, { seat: 'p4', userId: 'oz', name: 'Orangez', heroId: HH[3]!, board: b }] },
+        { team: 'a', kind: 'live', placement: 2, outRound: 9, members: [{ seat: 'p1', userId: 'me', name: 'Drakko', heroId: HH[0]!, board: b }, { seat: 'p2', userId: 'lem', name: 'LEMON', heroId: HH[1]!, board: b }] },
+        { team: 'c', kind: 'pair', placement: 3, outRound: 7, members: [{ seat: 'c0', name: 'Cy', heroId: HH[4]!, board: b }, { seat: 'c1', name: 'Di', heroId: HH[5]!, board: null }] },
+      ],
+    });
+    const row = asDuosGameRow({ match_id: 'm1', mode: 'ranked_duos', started_at: '2026-12-03T20:00:00Z', completed_at: '2026-12-03T20:30:00Z', end_round: 9,
+      rank: { divisionBefore: 4, pointsBefore: 50, divisionAfter: 4, pointsAfter: 61, delta: 11, promoted: false, demoted: false }, record })!;
+    ui = mount(<RecentGamesPh {...props({ tab: 'duos', duosRows: [row], duosTotal: 1, myId: 'me', duosSummary: duosSummaryOf([row], 'me') })} />);
+    const who = (): string[] => qa('.rgp-duosboards .dh-board-who').map((n) => n.textContent ?? '');
+    const labels = (): string[] => qa('.rgp-detail .rgp-facts .phk-statlbl').map((n) => n.textContent ?? '');
+    const values = (): string[] => qa('.rgp-detail .rgp-facts .phk-statval').map((n) => n.textContent ?? '');
+    const lit = (): string[] => qa('.dh-team.on .dh-team-name').map((n) => n.textContent ?? '');
+    // Default: your team, both boards, your team's card lit, the stats row ABOVE the boards.
+    expect(who()).toEqual(['You', 'LEMON']);
+    expect(lit()).toEqual(['Your team']);
+    const facts = q('.rgp-detail .rgp-facts')!;
+    expect(facts.compareDocumentPosition(q('.rgp-duosboards .dh-boards')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(labels()).toEqual(['Place', 'Rank', 'Played', 'Length', 'Rounds', 'Mode', 'Points']);
+    expect(values()[0]).toBe('2nd of 3');
+    // A press on IonLime: Citrus's two boards, stacked the same way, their card lit; "Showing" names the team.
+    const tile = (name: string): HTMLElement => qa('.dh-tile').find((n) => n.textContent?.includes(name)) as HTMLElement;
+    act(() => { tile('IonLime').click(); });
+    expect(who()).toEqual(['IonLime', 'Orangez']);
+    expect(qa('.rgp-duosboards .dh-boards.dh-seats .dh-board')).toHaveLength(2);
+    expect(lit()).toEqual(['Citrus']);
+    expect(q('.rgp-duosboards .lp-showing-l')?.textContent).toBe('Showing');
+    expect(q('.rgp-duosboards .lp-showing-v')?.textContent).toBe('Citrus, winner');
+    expect(qa('.dh-tile[aria-pressed="true"]').map((n) => n.querySelector('.lp-chip-name')?.textContent)).toEqual(['IonLime', 'Orangez']);
+    // The stats follow the team: its place; no rank or points (the record keeps only the featured team's); the game's own stay.
+    expect(labels()).toEqual(['Place', 'Played', 'Length', 'Rounds', 'Mode']);
+    expect(values()[0]).toBe('1st of 3');
+    // Orangez (the same team) changes nothing; the team's card itself picks a team; a board that was not recorded says so.
+    act(() => { tile('Orangez').click(); });
+    expect(who()).toEqual(['IonLime', 'Orangez']);
+    act(() => { (qa('.dh-team').find((n) => n.textContent?.includes('Cy and Di')) as HTMLElement).click(); });
+    expect(who()).toEqual(['Cy', 'Di']);
+    expect(lit()).toEqual(['Cy and Di']);
+    expect(q('.rgp-duosboards .lp-showing-v')?.textContent).toBe('Cy and Di, out on round 7');
+    // Your own player returns to the default; so does Back.
+    act(() => { tile('LEMON').click(); });
+    expect(who()).toEqual(['You', 'LEMON']);
+    expect(q('.rgp-duosboards .lp-showing-l')).toBeNull();
+    expect(labels()).toContain('Points');
+    act(() => { tile('IonLime').click(); });
+    act(() => { (q('.rgp-duosboards .lp-back') as HTMLElement).click(); });
+    expect(who()).toEqual(['You', 'LEMON']);
+    expect(lit()).toEqual(['Your team']);
   });
   it('the Duos strip shows the last 30 placements on the 1st to 4th scale, newest on the right', () => {
     const marks = Array.from({ length: 35 }, (_, i) => ({ place: (i % 4) + 1, band: (['won', 'top4', 'lost', 'lost'] as const)[i % 4] }));

@@ -16,7 +16,7 @@
   background: rgba(6, 12, 28, 0.7); box-shadow: inset 0 0 0 1px var(--lvt-hair); font: 800 calc(11 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; color: #fff; }
 
 /* THE RAIL */
-.lvt-rail { position: absolute; top: 0; right: 0; bottom: 0; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto;
+.lvt-rail { position: absolute; top: 0; right: 0; bottom: 0; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; contain: layout style;
   background: linear-gradient(180deg, #0f1d3d, #08112a); box-shadow: inset calc(1.5 * var(--lvt-u)) 0 0 var(--lvt-hair), calc(-12 * var(--lvt-u)) 0 calc(30 * var(--lvt-u)) rgba(0, 0, 0, 0.45);
   transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1); }
 .lvt.shut .lvt-rail { transform: translateX(105%); pointer-events: none; }

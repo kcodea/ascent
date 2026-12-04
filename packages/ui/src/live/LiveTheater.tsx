@@ -288,7 +288,14 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
       </span>
     </button>
   );
-});
+}, (a, b) => a.n === b.n && a.watching === b.watching && a.tag === b.tag && a.showOpp === b.showOpp && a.onGo === b.onGo && a.onHover === b.onHover
+  && tileSig(a.r) === tileSig(b.r));
+
+/** What a tile draws from its row: every listing hands in NEW row objects, so the tile compares this instead and a game
+ *  whose listing did not change is not re-rendered (or repainted). */
+function tileSig(r: LiveGameRow): string {
+  return `${r.game_id}|${r.display_name}|${r.hero_id}|${r.division_index}|${r.round}|${r.phase}|${r.spectators}|${r.players ?? ''}|${JSON.stringify(r.status ?? null)}|${JSON.stringify(r.cosmetics ?? null)}`;
+}
 
 /** The hover peek: the game in a few lines and a big Watch. Beside the rail, level with the tile. */
 function PeekCard({ r, top, watching, onGo }: { r: LiveGameRow; top: number; watching: boolean; onGo: (r: LiveGameRow) => void }): JSX.Element {

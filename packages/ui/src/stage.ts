@@ -18,7 +18,9 @@
  * stage is scaled. Measure in SCREEN space (`getBoundingClientRect`, `clientX/Y`, `window.innerWidth`), and
  * convert with `toStage` / `rectToStage` / `stageViewport` ONLY at the moment a measured value is written into a
  * DOM element's CSS (left / top / width / height / translate). The Pixi canvases stay in screen space (their
- * renderer is sized to the window, their CSS box to the stage), so rects go into Pixi unconverted.
+ * renderer is sized to the window, their CSS box to the stage), so rects go into Pixi unconverted. In the spectate
+ * theater only, the stage's top edge also moves down (`StageFit.oy`, R-SPECTATE-THEATER-03): a Y POSITION converts with
+ * `yToStage` / `yToScreen` (or `pointToStage` / `rectToStage`), a length or an x with `toStage` / `toScreen`.
  */
 
 import { PHONE_DIAG, PHONE_GPU, setPixiPageScale } from './phoneDiag';
@@ -119,6 +121,10 @@ export interface StageFit {
    *  browser scales the page, so coordinates are already layout px (`s === 1`) while the game is drawn `vs` times its
    *  layout size. Absent = `s`. Read it through `screenScale()`. */
   vs?: number;
+  /** THE STAGE'S ORIGIN, CSS px down from the window's top: non-zero only in the spectate theater (R-SPECTATE-THEATER-03),
+   *  which draws the game smaller ANCHORED AT THE WINDOW'S BOTTOM-LEFT, so its top edge sits this far down. Absent = 0.
+   *  A Y POSITION converts through `yToStage` / `yToScreen` (and `pointToStage` / `rectToStage`); a length never does. */
+  oy?: number;
 }
 
 /** Safe-area insets (`env(safe-area-inset-*)`), per side. */
@@ -239,18 +245,23 @@ export function stageFit(): StageFit { return fit; }
 /** The LAYOUT viewport size, i.e. `window.innerWidth/innerHeight` expressed in stage px. */
 export function stageViewport(): { w: number; h: number } { return { w: fit.lw, h: fit.lh }; }
 
-/** A screen-space length or coordinate (from a rect or a pointer) in stage px. The stage's origin is the window's
- *  top-left, so positions and lengths convert the same way. Identity when the stage is unscaled. */
+/** A screen-space LENGTH, or an X coordinate (from a rect or a pointer), in stage px. The stage's left edge is always the
+ *  window's left edge, so x positions and lengths convert the same way. Identity when the stage is unscaled. A Y POSITION
+ *  goes through `yToStage` (the spectate theater moves the stage's top edge down, `StageFit.oy`). */
 export function toStage(v: number): number { return fit.s === 1 ? v : v / fit.s; }
-/** A stage-space length or coordinate back to screen px. */
+/** A stage-space length or X coordinate back to screen px (a Y position: `yToScreen`). */
 export function toScreen(v: number): number { return fit.s === 1 ? v : v * fit.s; }
+/** A screen-space Y POSITION (a rect's top / bottom, a pointer's clientY) in stage px: less the stage's origin. */
+export function yToStage(y: number): number { return toStage(y - (fit.oy ?? 0)); }
+/** A stage-space Y POSITION back to screen px. */
+export function yToScreen(y: number): number { return toScreen(y) + (fit.oy ?? 0); }
 /** A screen point in stage px. */
-export function pointToStage(x: number, y: number): { x: number; y: number } { return { x: toStage(x), y: toStage(y) }; }
+export function pointToStage(x: number, y: number): { x: number; y: number } { return { x: toStage(x), y: yToStage(y) }; }
 
 export interface StageRect { left: number; top: number; right: number; bottom: number; width: number; height: number; x: number; y: number }
 /** A `getBoundingClientRect()` result in stage px. */
 export function rectToStage(r: { left: number; top: number; width: number; height: number }): StageRect {
-  const left = toStage(r.left), top = toStage(r.top), width = toStage(r.width), height = toStage(r.height);
+  const left = toStage(r.left), top = yToStage(r.top), width = toStage(r.width), height = toStage(r.height);
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top };
 }
 
@@ -523,10 +534,7 @@ function applyScaledStage(): StageFit {
   // SIDEWAYS (R-PHONE-SIDEWAYS-01) on the transform path (a phone diagnostics switch): the same turn, before the scale.
   // Never on the `zoom` switch (no transform to turn with) and never on desktop (`sidewaysApplies` needs a phone).
   const side = stageMode() === 'transform' && sidewaysApplies(isPhone(), upright.w, upright.h);
-  const { w: w0, h } = side ? { w: upright.h, h: upright.w } : upright;
-  // THE THEATER (R-SPECTATE-THEATER-02): the game lays out beside the rail, as in a window that much narrower.
-  const reserve = side ? 0 : Math.min(theaterReserve, Math.max(0, w0 - 320));
-  const w = w0 - reserve;
+  const { w, h } = side ? { w: upright.h, h: upright.w } : upright;
   // THE PHONE LAYOUT (R-PHONE-LAYOUT-01): a phone in landscape lays out in the 2:1 box. Decided per fit (a rotation to
   // portrait drops it), written as `data-phone-layout` for phoneLayout.css. Desktop never has the attribute.
   const phoneLayout = phoneLayoutApplies(isPhone(), w, h, !!PHONE_DIAG.phonelayout);
@@ -564,7 +572,7 @@ function applyScaledStage(): StageFit {
   document.documentElement.toggleAttribute('data-tablet', isTabletSize(w, h));
   const root = stageHost();
   setSideways(side && next.s !== 1, upright.w);
-  if (next.s === 1 && reserve === 0) {
+  if (next.s === 1) {
     // Identity: the pre-stage behaviour exactly. Viewport units resolve against the real window.
     de.removeProperty('--lvw'); de.removeProperty('--lvh'); de.removeProperty('--vw'); de.removeProperty('--vh');
     de.removeProperty('--stage-s');
@@ -584,51 +592,97 @@ function applyScaledStage(): StageFit {
       else { root.style.removeProperty('zoom'); root.style.transform = side ? sidewaysTransform(upright.w, next.s) : `scale(${next.s})`; }
     }
   }
-  // The rail's width in layout px (it is drawn in the stage, at the fit's scale), for liveTheater.css.
-  if (reserve > 0) de.setProperty('--lvt-rail-l', `${reserve / next.s}px`); else de.removeProperty('--lvt-rail-l');
   return publishFit(next);
 }
 
 /**
- * THE THEATER (owner 2026-12-03, R-SPECTATE-THEATER-01; reworked 2026-12-04, R-SPECTATE-THEATER-02): while a spectator
- * watches a live game with the Live Games rail open, the rail RESERVES a strip of the window's right edge and the game
- * lays out in the rest, exactly as it would in a narrower window (`theaterReserve` screen px). The game keeps the full
- * height (no bar under it), the stage's origin is still the window's top-left and `toStage` still divides by the one
- * fit scale, so every measured rect, pointer, bubble, ping and popup lands where it did. It replaced a CSS `scale` on
- * `#stage` that eased the whole game smaller: a layer measured on that stage change (the portrait's shade under the
- * board) read its rect mid-ease and landed 1/k too far down and right, under nothing, where the bar cut it off hard.
- * A re-layout has no ease to read mid-way. 0 = off (the default; never set on a phone).
+ * THE THEATER (owner 2026-12-03, R-SPECTATE-THEATER-01; the 1:1 view since 2026-12-04, R-SPECTATE-THEATER-03: "i kinda
+ * want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks"): while
+ * a spectator watches a live game with the Live Games rail open, the game keeps EXACTLY its normal layout and is drawn
+ * `k` times smaller, ANCHORED AT THE WINDOW'S BOTTOM-LEFT, so the rail fills the right at full height and a slim info bar
+ * fills the band freed at the top. One uniform scale on top of the fit, through the CSS `scale` and `translate`
+ * properties on `#stage` (compositor-only, and independent of the `transform` the fit and the hero-attack cameras write):
+ * `scale: k` about the stage's top-left plus `translate: 0 oy` with `oy = H (1 - k)` IS a scale about the window's
+ * bottom-left, at every frame of the ease too (both are linear in the same eased progress).
+ *
+ * THE COORDINATE RULE still holds with one addition: the stage's top edge is `oy` CSS px down (`StageFit.oy`). Lengths and
+ * x positions convert as ever (`toStage` divides by `s * k`); a Y POSITION converts through `yToStage` / `yToScreen`
+ * (and `pointToStage` / `rectToStage`, which already do). `oy` is 0 everywhere but the theater. The screen-space Pixi
+ * canvases (`canvas.pixi-screen`, sized to the window) take the inverse scale about the same bottom-left corner
+ * (live/liveTheater.css), so an effect drawn at a measured screen point still lands on it. 1 = off (the default; never
+ * set on a phone).
  */
-let theaterReserve = 0;
+let theaterK = 1;
 let baseFit: StageFit = fit;
+/**
+ * THE EASE SETTLES, THEN THE STAGE IS HEARD AGAIN (owner 2026-12-04: "the shadows behind the hero are messed up").
+ * The theater's `scale` eases over THEATER_EASE_MS (liveTheater.css), but the new fit is published at once, so a layer
+ * that MEASURES itself on a stage change (the portrait's shade under the board, StatusBar's --psh-cx/cy/r0) reads its
+ * rect at the OLD size and divides it by the NEW scale, and lands off. So listeners hear the same fit once more when the
+ * ease is over: on #stage's `transitionend` for `scale`, and on a fallback timer (no transition under reduced motion).
+ * Once per change, never per frame.
+ */
+export const THEATER_EASE_MS = 460;
+export const THEATER_SETTLE_MS = THEATER_EASE_MS + 60;
+let settleTimer: ReturnType<typeof setTimeout> | null = null;
+let settleHooked = false;
+const hearSettled = (): void => listeners.forEach((l) => l(fit));
+function settleAfterEase(): void {
+  // The ease's own end (`transitionend` of #stage's `scale`): exact even when a heavy first frame delays its start.
+  if (!settleHooked && typeof document !== 'undefined') {
+    settleHooked = true;
+    const host = stageHost();
+    host?.addEventListener('transitionend', (e) => { if (e.target === host && e.propertyName === 'scale') hearSettled(); });
+  }
+  // And a timer, for when no transition runs (reduced motion, a hidden tab).
+  if (settleTimer !== null) clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => { settleTimer = null; hearSettled(); }, THEATER_SETTLE_MS);
+}
+/** Pure: the window's height in CSS px for a fit (the layout height times the stage's scale). */
+const cssHeightOf = (f: StageFit): number => f.lh * f.s;
+/** Pure: the stage's origin offset (CSS px) for a theater scale `k`: the band the bottom-left anchor frees at the top. */
+export function theaterOriginY(f: StageFit, k: number): number { return k === 1 ? 0 : cssHeightOf(f) * (1 - k); }
+/** Pure: the fit as the game is drawn in the theater (`k` smaller, anchored at the window's bottom-left). */
+export function withTheater(f: StageFit, k: number): StageFit {
+  return k === 1 ? f : { ...f, s: f.s * k, ...(f.vs !== undefined ? { vs: f.vs * k } : {}), oy: theaterOriginY(f, k) };
+}
+function writeTheaterVars(): void {
+  if (typeof document === 'undefined' || !document.documentElement.hasAttribute('data-lv-theater')) return;
+  const de = document.documentElement.style;
+  de.setProperty('--lvt-k', String(theaterK));
+  de.setProperty('--lvt-oy', `${theaterOriginY(baseFit, theaterK)}px`);
+}
 function publishFit(next: StageFit): StageFit {
   baseFit = next;
-  fit = next;
+  fit = withTheater(next, theaterK);
+  writeTheaterVars(); // a resize moves the band with the window
   listeners.forEach((l) => l(fit));
   return fit;
 }
-/** Screen px per layout px (the rail is drawn in the stage at this scale too). */
+/** Screen px per layout px WITHOUT the theater. */
 export function stageBaseScale(): number { return baseFit.vs ?? baseFit.s; }
-/** The screen px the theater's rail holds at the window's right (0 = off). */
-export function stageTheaterReserve(): number { return theaterReserve; }
-/** Reserve `px` screen px at the window's right for the theater's rail (0 = the game takes the whole window again).
- *  Writes `data-lv-theater` on `<html>` while the theater is up; re-fits the stage once per change. */
-export function setStageTheater(px: number): void {
-  const next = Number.isFinite(px) && px > 0 ? Math.round(px) : 0;
+/** The theater's scale (1 = off). */
+export function stageTheaterScale(): number { return theaterK; }
+/** Set the theater's scale (1 = full size). Writes `data-lv-theater`, `--lvt-k` and `--lvt-oy` on `<html>`: one write per
+ *  change. */
+export function setStageTheater(k: number): void {
+  const next = Number.isFinite(k) && k > 0.2 && k < 1 ? Math.round(k * 10000) / 10000 : 1;
   if (typeof document !== 'undefined') document.documentElement.setAttribute('data-lv-theater', '');
-  if (next === theaterReserve) return;
-  theaterReserve = next;
-  refitForTheater();
+  if (next === theaterK) { writeTheaterVars(); return; }
+  theaterK = next;
+  publishFit(baseFit);
+  settleAfterEase();
 }
-/** The watch screen closed: the stage goes back to the whole window. */
+/** The watch screen closed: the stage goes back to its plain box. */
 export function clearStageTheater(): void {
-  if (typeof document !== 'undefined') { document.documentElement.removeAttribute('data-lv-theater'); document.documentElement.style.removeProperty('--lvt-rail-l'); }
-  if (theaterReserve === 0) return;
-  theaterReserve = 0;
-  refitForTheater();
-}
-function refitForTheater(): void {
-  if (installed && typeof window !== 'undefined') applyStage();
+  if (typeof document !== 'undefined') {
+    const de = document.documentElement;
+    de.removeAttribute('data-lv-theater'); de.style.removeProperty('--lvt-k'); de.style.removeProperty('--lvt-oy');
+  }
+  if (theaterK === 1) return;
+  theaterK = 1;
+  publishFit(baseFit);
+  settleAfterEase();
 }
 
 let menuZoom = false;
@@ -692,12 +746,11 @@ export function gameBoxOf(f: StageFit): GameBox {
   // The phone zoom pins the box at the design size (it overflows the layout viewport and is cropped, styles.css).
   const w = f.zoom ? DESIGN_W : Math.min(aw, ah * a, GAME_BOX_MAX_W);
   const h = f.zoom ? DESIGN_H : Math.min(ah, aw / a, GAME_BOX_MAX_H);
-  return { left: (f.barX ?? (f.lw - w) / 2) * f.s, top: (f.barY ?? (f.lh - h) / 2) * f.s, w: w * f.s, h: h * f.s };
+  return { left: (f.barX ?? (f.lw - w) / 2) * f.s, top: (f.barY ?? (f.lh - h) / 2) * f.s + (f.oy ?? 0), w: w * f.s, h: h * f.s };
 }
 /** The game box for the current window. The fit is refreshed on resize, but jsdom / pre-install reads the window. */
 export function gameBox(): GameBox {
-  // (Not while the theater reserves the rail: then the fit is deliberately narrower than the window, R-SPECTATE-THEATER-01.)
-  if (typeof window !== 'undefined' && fit.s === 1 && theaterReserve === 0 && (fit.lw !== window.innerWidth || fit.lh !== window.innerHeight)) {
+  if (typeof window !== 'undefined' && fit.s === 1 && (fit.lw !== window.innerWidth || fit.lh !== window.innerHeight)) {
     return gameBoxOf({ s: 1, lw: window.innerWidth || DESIGN_W, lh: window.innerHeight || DESIGN_H, safe: NO_INSETS });
   }
   return gameBoxOf(fit);

@@ -1,22 +1,27 @@
 /**
- * THE THEATER: the spectate screen's Live Games rail (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail";
- * R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). MINIMAL since 2026-12-04 (owner: "make it as minimal as possible
- * while being easy to use. The bottom bar area looks confusing with the side panel"; R-SPECTATE-THEATER-02): while a live
- * game is watched (desktop and tablet; a phone keeps the plain watch screen) the screen holds the board, ONE slim rail
- * at the right that Tab hides, and my own small plate at the top left. Nothing else is permanent.
+ * THE THEATER: the spectate screen's frame (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail";
+ * R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). THE 1:1 VIEW since 2026-12-04 (owner: "i kinda want the view shrinking
+ * for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks. whether that means a bar up top
+ * that shows info or somethin else"; R-SPECTATE-THEATER-03): while a live game is watched (desktop and tablet; a phone
+ * keeps the plain watch screen) the game keeps EXACTLY its own layout, drawn smaller and anchored at the window's
+ * bottom-left (stage.ts `setStageTheater`), and an L-shaped frame fills the rest:
  *
- *   THE RAIL   who I watch (portrait, name, crest, watchers) and Leave; LIVE · N with the Auto (auto-director) switch;
- *              the HOTTEST / FRIENDS / RANKED / DUOS tabs; a compact tile per game (portrait, name, crest, round and
- *              phase, Health, Armor, tier, watchers, and the tag of its freshest moment, which is where other games'
- *              moments live now). Hover a tile for its peek card; click it to switch. The keys (Q / E prev / next,
- *              1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
- *   THE GAME   lays out beside the rail at full height, as in a window that much narrower (stage.ts `setStageTheater`).
+ *   THE BAR    across the top (the band the smaller game frees): who I watch. Portrait, name, crest; round and phase,
+ *              Health, Armor, tier, the place only in a Final 2; watchers and Leave. Plain data.
+ *   THE RAIL   at the right, full height: LIVE · N with the Auto (auto-director) switch; the HOTTEST / FRIENDS / RANKED /
+ *              DUOS tabs; a compact tile per game. Hover a tile for its peek card; click it to switch. The keys (Q / E
+ *              prev / next, 1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
  *
+ * OPEN / CLOSE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): ONE glide. The
+ * game's scale + translate, the rail's slide in from the right and the bar's slide down from the top are transitions of
+ * the same duration and easing (liveTheater.css), each linear in the same eased progress, so the three stay flush at
+ * every frame; a re-toggle mid-glide reverses from where it is. Transform / opacity only; nothing is read per frame.
+ *
+ * OUTSIDE THE STAGE: the frame is portalled to <body> in SCREEN px (the stage is the thing that shrinks), so its slide is
+ * exact and its sizes never pass through the game's scale.
  * AUTO-FOLLOW follows the auto-director (R-SPECTATE-DIRECTOR-01, `pickDirected`): the viewer's focuses from Settings,
  * the hottest game when none is chosen, held 30 s so it never flickers.
  * TRAFFIC: tiles read the shared live listing only (R-LIVE-ROOM-POLL-01); only the watched game streams.
- * IN THE STAGE: the rail is portalled into the stage (stageHost) like every other layer, laid out in layout px past the
- * stage's right edge, so it scales with the stage's fit.
  * PERF: static paint; tiles are memoised with stable props; nothing is read per frame (the window once per stage change,
  * a tile's rect once per hover).
  */
@@ -30,7 +35,7 @@ import { RankCrest } from '../rank/RankBar';
 import { sfx } from '../sfx';
 import { heroPortrait, opponentSkins } from '../skins/skins';
 import { frameIdOf } from '../portraitFrame/PortraitFrame';
-import { clearStageTheater, onStageChange, setStageTheater, stageBaseScale, stageHost } from '../stage';
+import { clearStageTheater, onStageChange, setStageTheater } from '../stage';
 import { isPhone } from '../deviceClass';
 import { keyLabel, matchesAction, useKeybinds } from '../keybinds/keybinds';
 import { useGame } from '../store';
@@ -41,11 +46,11 @@ import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import type { LiveGameRow } from './liveRemote';
 import { pickDirected, tagOf, type Featured } from './liveRoom';
 import { useLiveRoom, useLiveRoomLease } from './liveRoomStore';
-import { armorOf, EVENT_ICON, EVENT_LABEL, healthOf, shortStep, tierOf } from './liveRoomText';
+import { armorOf, EVENT_ICON, EVENT_LABEL, final2Place, healthOf, shortStep, tierOf } from './liveRoomText';
 import { liveNameOf } from './liveTargets';
 import { leaveLiveGame, useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
-import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterRailPx, type RailTab } from './liveTheaterLogic';
+import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterFrame, type RailTab } from './liveTheaterLogic';
 import { setSpectatorPrefs, useSpectatorPrefs } from './spectatorPrefs';
 import './liveRoom.css';
 import './liveTheater.css';
@@ -73,34 +78,32 @@ export function LiveTheater(): JSX.Element | null {
   const railOpen = useSpectatorPrefs((s) => s.railOpen);
   // The window (screen px): read once per stage change (a resize), never per frame.
   const [win, setWin] = useState(windowPx);
-  const [scale, setScale] = useState(stageBaseScale);
   useEffect(() => (on ? onStageChange(() => {
     setWin((w) => { const n = windowPx(); return n.w === w.w && n.h === w.h ? w : n; });
-    setScale(stageBaseScale());
   }) : undefined), [on]);
-  const rail = useMemo(() => theaterRailPx(win.w, win.h), [win]);
-  // The rail's room: one re-fit per change (open, close, resize).
+  const frame = useMemo(() => theaterFrame(win.w, win.h), [win]);
+  // The game's scale: one write per change (open, close, resize), eased by CSS.
   useLayoutEffect(() => {
     if (!on) { clearStageTheater(); return; }
-    setStageTheater(railOpen ? rail : 0);
-    setScale(stageBaseScale()); // the re-fit just published, before the listener below was attached
-  }, [on, railOpen, rail]);
+    setStageTheater(railOpen ? frame.k : 1);
+  }, [on, railOpen, frame.k]);
   useEffect(() => () => clearStageTheater(), []);
   useAutoFollow(on);
   if (!on || typeof document === 'undefined') return <LiveSwitchVeil />;
-  // The rail's width in layout px (it is drawn in the stage, at the fit's scale).
-  const style = { '--lvt-rail': `${rail / scale}px` } as CSSProperties;
+  // The frame's sizes, screen px: the rail's width and the bar's height are the open frame's, whether open or shut.
+  const style = { '--lvt-rail': `${frame.rail}px`, '--lvt-band': `${frame.band}px`, '--lvt-u': `${frame.u}px`, '--lvt-wh': `${win.h}px` } as CSSProperties;
   return (
     <>
       {createPortal(
         <div className={`lvt${railOpen ? ' open' : ' shut'}`} style={style}>
+          <TheaterBar />
           <TheaterRail />
           <button type="button" className="lvt-handle" aria-label="Show the Live Games rail (Tab)" aria-expanded={railOpen}
             onClick={() => { sfx.tick(); setSpectatorPrefs({ railOpen: true }); }} tabIndex={railOpen ? -1 : 0}>
             <Icon name="eye" /><span>Live</span>
           </button>
         </div>,
-        stageHost(),
+        document.body,
       )}
       <LiveSwitchVeil />
     </>
@@ -137,8 +140,6 @@ function TheaterRail(): JSX.Element {
   const rows = room.rows ?? [];
   const order = useMemo(() => railRows(rows, tab, friendGames), [rows, tab, friendGames]);
   const total = Math.max(room.total, rows.length);
-  // The watched game's freshest listing (its own row, else the socket's).
-  const me = rows.find((r) => r.game_id === watched?.game_id) ?? watched;
   const pickTab = (t: RailTab): void => {
     sfx.tick();
     setTab(t);
@@ -153,9 +154,8 @@ function TheaterRail(): JSX.Element {
   const hover = useCallback((r: LiveGameRow | null, el: HTMLElement | null): void => {
     if (!r || !el) { setPeek(null); return; }
     const rail = railRef.current?.getBoundingClientRect();
-    const t = el.getBoundingClientRect(); // once per hover, never per frame
-    // Screen px to the rail's own layout px.
-    setPeek({ row: r, top: Math.max(8, (t.top - (rail?.top ?? 0)) / stageBaseScale()) });
+    const t = el.getBoundingClientRect(); // once per hover, never per frame (the rail is in screen px, outside the stage)
+    setPeek({ row: r, top: Math.max(8, t.top - (rail?.top ?? 0)) });
   }, []);
 
   // THE KEYS (shown on the rail while the pointer is on it): Tab hides / shows, Q / E step through the tab, 1 to 9 jump.
@@ -188,7 +188,6 @@ function TheaterRail(): JSX.Element {
 
   return (
     <aside ref={railRef} className="lvt-rail" aria-label="Live games">
-      {me && <WatchingHead r={me} showOpp={showOpp} />}
       <div className="lvt-railhead">
         <span className="lvt-live"><i aria-hidden="true" />Live · {total}</span>
         <button type="button" role="switch" aria-checked={autoFollow} aria-label="Auto-follow (Settings > Social > Auto-director)"
@@ -223,22 +222,41 @@ function NavKeys(): JSX.Element {
   return <><kbd>{prev}</kbd><kbd>{next}</kbd></>;
 }
 
-/** Who I am watching: one small plate and Leave. */
+/** THE BAR: who I am watching, across the top band. The watched game's freshest listing (its own row, else the socket's). */
+function TheaterBar(): JSX.Element {
+  const watched = useLiveWatch((s) => s.game);
+  const rows = useLiveRoom((s) => s.rows);
+  const showOpp = useShowOpponentCosmetics();
+  const me = (watched && rows?.find((r) => r.game_id === watched.game_id)) ?? watched;
+  return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead r={me} showOpp={showOpp} />}</header>;
+}
+
+/** Who I am watching: portrait, name and crest; the game's values; watchers and Leave. Plain data, no labels. */
 const WatchingHead = memo(function WatchingHead({ r, showOpp }: { r: LiveGameRow; showOpp: boolean }) {
   const skins = opponentSkins(showOpp, r.cosmetics);
   const stands = useWatchers((s) => s.list.length);
   const watchers = Math.max(r.spectators, stands + 1);
+  const h = healthOf(r);
+  const a = armorOf(r);
+  const t = tierOf(r);
+  const place = final2Place(r);
   return (
-    <div className="lvt-watching">
-      <span className="lvt-port"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-      <span className="lvt-whotext">
-        <b>{liveNameOf(r)}</b>
-        <span className="lvt-whomini">
-          <RankCrest divisionIndex={r.division_index} size="row" />
-          <span aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
-        </span>
+    <div className="lvt-barin">
+      <span className="lvt-port lg"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+      <span className="lvt-barwho">
+        <span className="lvt-barname"><b>{liveNameOf(r)}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
+        <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
       </span>
-      <button type="button" className="lvt-leave" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Leave</button>
+      <span className="lvt-barvals">
+        {h != null && <span className="lvt-val v-hp" aria-label={`${h} Health`}><Icon name="heartPill" />{h}</span>}
+        {a != null && a > 0 && <span className="lvt-val v-arm" aria-label={`${a} Armor`}><Icon name="armor" />{a}</span>}
+        {t != null && <span className="lvt-val v-tier" aria-label={`Tier ${t}`}>T{t}</span>}
+        {place && <span className="lvr-tag t-final2 lvt-place"><Icon name={EVENT_ICON.final2} />{place}</span>}
+      </span>
+      <span className="lvt-barend">
+        <span className="lvt-eyes" aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
+        <button type="button" className="lvt-leave" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Leave</button>
+      </span>
     </div>
   );
 });
@@ -318,13 +336,14 @@ export function LiveSwitchVeil(): JSX.Element | null {
   const showOpp = useShowOpponentCosmetics();
   if (!to || typeof document === 'undefined') return null;
   const skins = opponentSkins(showOpp, to.cosmetics);
+  const u = { '--lvt-u': `${theaterFrame(windowPx().w, windowPx().h).u}px` } as CSSProperties;
   return createPortal(
-    <div className="lvt-veil" role="status" aria-live="polite">
+    <div className="lvt-veil" style={u} role="status" aria-live="polite">
       <span className="lvt-port big"><LbHeroFrame heroId={to.hero_id} art={heroThumb(heroPortrait(to.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
       <small>Now watching</small>
       <b>{liveNameOf(to)}</b>
       <span>{shortStep(to)}</span>
     </div>,
-    stageHost(),
+    document.body,
   );
 }

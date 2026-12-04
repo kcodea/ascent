@@ -9,7 +9,7 @@ vi.mock('./fx/playDef', () => ({
   canPlayDefs: () => true,
   playDef: (id: string) => { log.ops.push(`play:${id}`); return {}; },
 }));
-vi.mock('./stage', () => ({ stageHost: () => document.body, toStage: (v: number) => v }));
+vi.mock('./stage', () => ({ stageHost: () => document.body, toStage: (v: number) => v, yToStage: (v: number) => v }));
 
 const { floatLobbyDamageOnSeats } = await import('./lobbyDamageFx');
 const { playLobbyKnockoutOnSeats } = await import('./lobbyKnockoutFx');

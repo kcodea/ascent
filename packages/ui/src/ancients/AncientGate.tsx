@@ -12,7 +12,7 @@ import { duckForAwakening, playCue, playOmenRise, warmAncientCues } from './anci
 import { pickTimeline, warmPickBurst } from './ancientPickSlam';
 import { ancientEruptionBlast, ancientLandDust } from './ancientsSmoke';
 import { heroMotePalette, resolveAncientHeroTheme } from './ancientHeroThemes';
-import { stageHost, toStage } from '../stage';
+import { stageHost, toStage, yToStage } from '../stage';
 import { awakeningWaits } from './awakeningLeadsForge';
 
 /**
@@ -48,7 +48,7 @@ type Phase = 'idle' | 'omen' | 'eruption' | 'title' | 'reveal' | 'settled' | 'cl
 interface Geo { x: number; y: number; r: number; hp: number; pal: readonly number[] }
 /** `Geo` is SCREEN px (it feeds `wipeFx`, a Pixi layer); the DOM layer (--gx/--gy, halo, ring, embers) takes this
  *  STAGE-px copy (stage.ts). Identity when the stage is unscaled. */
-const stageGeo = (g: Geo): { x: number; y: number; hp: number } => ({ x: toStage(g.x), y: toStage(g.y), hp: toStage(g.hp) });
+const stageGeo = (g: Geo): { x: number; y: number; hp: number } => ({ x: toStage(g.x), y: yToStage(g.y), hp: toStage(g.hp) });
 
 /** The default motes (violet/gold/teal); a themed hero's awakening uses its own (`heroMotePalette`). */
 const PALETTE = [0xb58cff, 0xffd98a, 0x7fe3d0, 0xffffff, 0xe6ccff] as const;

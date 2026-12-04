@@ -53,11 +53,27 @@ export function gameAtKey(order: readonly LiveGameRow[], key: string): LiveGameR
 }
 
 /**
- * THE RAIL'S WIDTH, screen px, for a window of `w` x `h` screen px (R-SPECTATE-THEATER-02): the game lays out in the rest
- * at full height. Slim: sized with the window's height (its type is), at most 18% of the width, 240 to 460 px.
+ * THE RAIL'S WIDTH, screen px, for a window of `w` x `h` screen px. Slim: sized with the window's height (its type is), at
+ * most 18% of the width, 240 to 460 px.
  */
 export function theaterRailPx(w: number, h: number): number {
   return Math.round(Math.max(240, Math.min(460, w * 0.18, 340 * (h / 1080))));
+}
+
+/**
+ * THE THEATER'S FRAME (R-SPECTATE-THEATER-03, the 1:1 view): the game keeps its exact layout, drawn `k` times smaller
+ * and anchored at the window's bottom-left, so it fills the window less the rail's width; the band that frees at the top
+ * (`band` screen px, h * (1 - k)) is the info bar. All screen px. At 1920 x 1080: rail 340, k 0.823, band 191.
+ */
+/** `u`: the frame's unit, screen px per 1080p px (the window's height over 1080, 0.6 to 1.4). */
+export interface TheaterFrame { rail: number; k: number; band: number; u: number }
+export function theaterFrame(w: number, h: number): TheaterFrame {
+  const px = theaterRailPx(w, h);
+  // k as the stage takes it (stage.ts `setStageTheater` keeps 4 places); the rail and the band derive from that same k,
+  // so the game, the bar and the rail meet exactly (to a hundredth of a px).
+  const k = w > px ? Math.round(((w - px) / w) * 10000) / 10000 : 1;
+  const r2 = (v: number): number => Math.round(v * 100) / 100;
+  return { rail: r2(w * (1 - k)), k, band: r2(h * (1 - k)), u: Math.round(Math.min(1.4, Math.max(0.6, h / 1080)) * 1000) / 1000 };
 }
 
 /** Auto-follow: the directed game to switch to now, or null (already on it, nothing picked, or off). */

@@ -64,7 +64,9 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
           'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
-          'The game you watch keeps its full height beside a slim rail. The bar under the game is gone.',
+          'The game you watch looks exactly as it does in play, just a little smaller, in the bottom-left corner.',
+          'A slim bar on top shows who you watch: hero, rank, round, Health, Armor, tier, watchers and Leave.',
+          'The rail and the bar glide in and out together. Tab opens and closes them.',
           'The shadow behind the hero sits in the right spot.',
         ],
       },

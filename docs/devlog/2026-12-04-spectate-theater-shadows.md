@@ -51,3 +51,29 @@ before/after Playwright screenshots at 1280 / 1600 / 2560 on a fake live directo
   `apm` (rounded to 5), `gold` (goldSpent), `power` (board Attack + Health), `runes` and `rune`, `ancient`, `streak`.
 - **New moments**: rune, ancient, tier (6 or 7), streak (3, 5, 7), friend (a game appearing; pops only for a friend).
   Every pop-up switch now defaults OFF; the prefs moved to `ascent.spectatorPrefs.v2` so the new defaults reach everyone.
+
+## Round 3 (same day): the 1:1 view, a top bar, one glide (R-SPECTATE-THEATER-03)
+
+Owner: "the animation for bring up the spectator panel and closing it is jarring and janky" and "i kinda want the view
+shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks ... a bar up top".
+The round 2 reserve re-laid the game out in one frame (the jank) and changed its composition (the jumble).
+
+- **The 1:1 view.** The reserve is gone. `setStageTheater(k)` again draws the whole stage `k = (W - rail) / W` smaller
+  (round 1's CSS `scale` on `#stage`, the settle re-publish after the ease), but ANCHORED AT THE BOTTOM-LEFT: `scale: k`
+  about the top-left plus `translate: 0 oy`, `oy = H (1 - k)`. Both are linear in the same eased progress, so the game's
+  foot never moves mid-glide. The game's layout never changes.
+- **The coordinate rule grew an origin.** With the game anchored at the bottom, the stage's top edge is `oy` px down
+  (`StageFit.oy`, 0 everywhere else). `pointToStage` / `rectToStage` / `gameBox` apply it; bare y positions now go through
+  the new `yToStage` / `yToScreen` (lengths and x still use `toStage` / `toScreen`). Converted every y-position site that
+  can show while spectating a lobby game (Recruit's floats, sparks and devour bolt, lobby damage floats, spell / ruby power
+  numbers, pings, the emote menu and bubbles, cast previews, dice, the docked rail's view, Ancient FX, rune lock-in,
+  draggable panels, the spectator HUD). Not converted: the player's own drag ghost and Versus / party / hero-select / tool
+  screens, which never run in the theater (oy is 0 there). The Pixi `.pixi-screen` canvases take `scale: 1/k` about
+  their bottom-left, the same corner, so measured screen points still land (exact at rest, within ~1% mid-glide).
+- **The frame moved out of the stage.** The rail and the new top bar are portalled to `<body>` in screen px, so their
+  slides are exact and flush with the game at every frame: rail `translateX(100%)` shut (exactly its width, no extra),
+  bar `translateY(-100%)`. One `--lvt-glide` (460 ms, `cubic-bezier(0.22, 1, 0.36, 1)`) drives the stage, the canvases,
+  the rail, the bar and the skirts. Reduced motion: instant.
+- **The top bar** holds who I watch (moved off the rail): portrait, name, crest, round and phase, Health, Armor, tier,
+  the place in a Final 2, watchers, Leave. Its navy is the top slice of the rail's gradient (`background-size: 100%
+  100vh`), so bar and rail read as one L-shaped frame; a static skirt fades the game's top edge into it.

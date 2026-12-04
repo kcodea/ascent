@@ -19809,4 +19809,46 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-invite), not yet shipped. The invite arrives as the existing invite notice, not yet as a card inside the DM thread (that needs a new hub message kind; proposed).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/inviteWatch.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-PERF-RUN-END-RECORD-01',
+    domain: 'foundation',
+    title: "A finished game's record waits only for the scores it reads, never for the carried rounds",
+    statement:
+      'When a game ends, its record (the Career row, the rank request, the XP request, Match details and the Recent Games '
+      + "row) goes out as soon as the scores it reads are in: your boards' own rounds and every seat's Mid Game and Final "
+      + 'Board round scores, capped as before. It never waits for the carried rounds (your final board against each later '
+      + 'reference round): only the boards upload reads those, and it waits for them on its own path. In the sim worker a '
+      + "carried round runs only when no other board is waiting, so the record's scores are never queued behind it. A "
+      + 'seat knocked out during the game has its final board queued in idle time the round it falls, since that board '
+      + 'never changes again, so the game end has only the seats still standing to score. The Continue lock (Calculating '
+      + 'Score) is unchanged, and every number is the one the one-shot scorer gives.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-03, relayed by the coordinator', quote: 'There has been a bit of delay after a game ends and it showing up in lists/rewarding xp etc.' },
+      { kind: 'code', ref: 'packages/ui/src/simWorker/handler.ts (isCarriedV2, next); packages/ui/src/boardStrength/strengthScorer.ts (settledBoards, firstOf); packages/ui/src/boardStrength/index.ts (queueKnockedOutFinalBoards); packages/sim/src/lobby/matchDetails.ts (knockedOutSeatBoards, finalBoardSeatBoards skip); packages/ui/src/store.ts (recordReady)' },
+    ],
+    example: "A game ends on round 11. Before, the worker fought the 4 carried rounds (640 fights) and then all 7 seats' final boards before the Career row, the rank and the XP request could start: about 1.9 s on a desktop CPU (Node, real reference boards), up to the 5 s cap on a slow one. Now the seats knocked out earlier were scored as they fell and the standing seats go first: with 4 seats left the record starts after about 0.56 s, with 1 left after about 0.15 s, and the carried rounds finish behind it for the boards upload.",
+    currentBehaviour: 'Conforms from 2026-12-03 (fix/post-combat-and-endgame-lag). Before, the record waited for the whole run-end scoring (strength v2 settled, carried rounds included, then the round scores), and the worker answered jobs first come first served with the carried rounds queued first.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/simWorker/handler.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RECENT-GAMES-NO-WAIT-01',
+    domain: 'foundation',
+    title: 'A finished game\x27s Recent Games row goes up at once, never waiting on the Lobby Strength lookup',
+    statement:
+      'When a lobby game ends, its run_telemetry row (the row Recent Games reads) is uploaded in the same run-end step as '
+      + 'the Career row, without the client\x27s Lobby Strength stamp. The client\x27s Lobby Strength lookup still runs, in the '
+      + 'background, and stamps only this session\x27s local copy of the game (lastReplay); nothing waits on it and nothing is '
+      + 'uploaded again when it lands. The Lobby Strength of record is the one settle_rank computes on the server and '
+      + 'stamps on the run_history row.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-03, relayed by the coordinator', quote: 'There has been a bit of delay after a game ends and it showing up in lists/rewarding xp etc.' },
+      { kind: 'owner-chat', ref: 'Owner decision on #3003, relayed by the coordinator, 2026-12-03', quote: 'DO the 1-hour Recent Games fix: upload the run_telemetry row at once' },
+      { kind: 'code', ref: 'packages/ui/src/store.ts (run-end block: strengthPromise only stamps lastReplay; uploadRunTelemetry no longer chained on it)' },
+    ],
+    example: 'A rated game ends and the run_fight_records view is slow. Before, the Recent Games row waited up to 4 s (the fetch timeout) for the stamp. Now it goes up with the Career row, and the game shows in Recent Games as soon as the row lands.',
+    currentBehaviour: 'Conforms from 2026-12-03 (fix/post-combat-and-endgame-lag). The Lobby Strength readout is hidden everywhere (SHOW_LOBBY_STRENGTH is false since 2026-09-30), so no screen loses a number. If it is ever shown again, Recent Games must read it from run_history (or a server stamp on run_telemetry), not from the client.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runEndUploadOrder.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

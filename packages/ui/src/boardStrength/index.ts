@@ -4,7 +4,7 @@
  */
 import { STRENGTH_REF_LAST_ROUND, STRENGTH_REF_VERSION, loadStrengthReference, runLongEnough, type RunState, normalizePracticeRank, practiceStrengthBand, strengthBandForDivision, type LobbySeatOptions, type PlayerProfile, type PracticeConfig, type PracticeRank, type RunMode, type StrengthBand } from '@game/sim';
 import {
-  MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, finalBoardRoundOf, finalBoardSeatBoards, isMidGameRound, loadRoundSets, midGameSeatBoards, midGameWinsOf, roundWinsOf, winsOfRaw,
+  MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, finalBoardRoundOf, finalBoardSeatBoards, isMidGameRound, knockedOutSeatBoards, loadRoundSets, midGameSeatBoards, midGameWinsOf, roundWinsOf, winsOfRaw,
   type BoardSnapshot, type MatchRoundStrength, type RunLobby,
 } from '@game/sim';
 import { perfMonitor } from '../perfMonitor';
@@ -254,7 +254,20 @@ export function queueFinalBoards(runSeed: number, lobby: RunLobby | null | undef
     const own = (ownBoards ?? []).find((b) => b.wave === round);
     if (own) queueFinalBoard(runSeed, MID_GAME_SELF, own, round);
   }
-  if (lobby) for (const { seatId, board, round } of finalBoardSeatBoards(lobby)) queueFinalBoard(runSeed, seatId, board, round);
+  if (lobby) for (const { seatId, board, round } of finalBoardSeatBoards(lobby, new Set(books.get(runSeed)?.final.keys() ?? []))) queueFinalBoard(runSeed, seatId, board, round);
+}
+
+/**
+ * Queue the final board of every seat knocked out so far (R-PERF-RUN-END-RECORD-01). A knocked-out seat's final board
+ * never changes again (`knockedOutSeatBoards`), so it is scored in the background from the round it falls, and the
+ * game end has only the seats still standing left to score: the run-end record waits for that. A seat already queued
+ * is skipped. Call it OFF the interaction path (idle time): reading a seat's board can cost a driver rebuild.
+ */
+export function queueKnockedOutFinalBoards(runSeed: number, lobby: RunLobby | null | undefined): void {
+  if (!roundsOn || !lobby) return;
+  const queued = new Set(books.get(runSeed)?.final.keys() ?? []);
+  if (!lobby.seats.some((seat, i) => i > 0 && seat.eliminatedRound !== undefined && !queued.has(seat.id))) return;
+  for (const { seatId, board, round } of knockedOutSeatBoards(lobby, queued)) queueFinalBoard(runSeed, seatId, board, round);
 }
 
 /** Every seat's final board score so far, for `MatchDetailsInput.finalWins`. A board still being fought is absent. */

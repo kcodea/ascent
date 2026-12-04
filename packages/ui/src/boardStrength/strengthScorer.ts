@@ -105,6 +105,9 @@ export interface StrengthScorer {
   rush(seed: number): void;
   /** Resolve with the run's scores once nothing is pending, or after `maxWaitMs`, whichever comes first. */
   settled(seed: number, maxWaitMs: number): Promise<ReadonlyMap<number, StrengthScore>>;
+  /** As `settled`, but waits only for the run's BOARDS (its own rounds), never its carried rounds: the run-end
+   *  record reads only those (R-PERF-RUN-END-RECORD-01). The carried rounds feed the boards upload alone. */
+  settledBoards(seed: number, maxWaitMs: number): Promise<ReadonlyMap<number, StrengthScore>>;
   /** Drop a finished run's work and results. */
   forget(seed: number): void;
   /** Fights run since creation (tests, the perf note). */
@@ -121,7 +124,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
   const done = new Map<number, Set<string>>(); // jobs finished (scored or unscorable), per run
   const fightsDone = new Map<number, number>(); // fights of FINISHED jobs, per run
   const rushed = new Set<number>();
-  const waiters = new Set<{ seed: number; resolve: () => void }>();
+  const waiters = new Set<{ seed: number; boardsOnly?: boolean; resolve: () => void }>();
   let ref: StrengthReference | null = null;
   let refFailed = false;
   let refLoading: Promise<void> | null = null;
@@ -140,9 +143,12 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     done.set(seed, d);
   };
   const pending = (seed: number): number => queue.filter((j) => j.seed === seed).length;
+  const pendingBoards = (seed: number): number => queue.filter((j) => j.seed === seed && j.atRound === undefined).length;
   const wake = (): void => {
-    for (const w of [...waiters]) if (pending(w.seed) === 0) { waiters.delete(w); w.resolve(); }
+    for (const w of [...waiters]) if ((w.boardsOnly ? pendingBoards(w.seed) : pending(w.seed)) === 0) { waiters.delete(w); w.resolve(); }
   };
+  /** The job to step next among `jobs`: a board before any carried round (the record waits only for boards). */
+  const firstOf = (jobs: Job[]): Job | undefined => jobs.find((j) => j.atRound === undefined) ?? jobs[0];
   const probeOf = (job: Job): StrengthProbe => (job.probe ??= createStrengthProbe(job.board, ref!, job.atRound));
   const rushing = (): boolean => !!deps.requestRush && queue.some((j) => rushed.has(j.seed));
 
@@ -238,7 +244,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     const run = (): void => {
       let budget = true;
       while (queue.length > 0 && budget) {
-        const job = queue[0]!;
+        const job = firstOf(queue)!;
         let finished = stepJob(job);
         while (!finished && deadline && !deadline.didTimeout && deadline.timeRemaining() > STRENGTH_YIELD_MS) finished = stepJob(job);
         // One step per timed-out (or deadline-less) slice; otherwise continue into the next board while idle lasts.
@@ -257,7 +263,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     const run = (): void => {
       const start = now();
       for (;;) {
-        const job = queue.find((j) => rushed.has(j.seed));
+        const job = firstOf(queue.filter((j) => rushed.has(j.seed)));
         if (!job) break;
         stepJob(job);
         if (now() - start >= STRENGTH_RUSH_BUDGET_MS) break;
@@ -290,6 +296,15 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     }
     queue.push({ seed, wave: board.wave, atRound: round, board, probe: null });
   };
+
+  function waitFor(seed: number, maxWaitMs: number, boardsOnly: boolean): Promise<ReadonlyMap<number, StrengthScore>> {
+    if ((boardsOnly ? pendingBoards(seed) : pending(seed)) === 0) return Promise.resolve(results.get(seed) ?? NO_SCORES);
+    return new Promise((resolve) => {
+      const w = { seed, boardsOnly, resolve: () => { cancel(); resolve(results.get(seed) ?? NO_SCORES); } };
+      const cancel = deps.setTimer(() => { if (waiters.delete(w)) resolve(results.get(seed) ?? NO_SCORES); }, maxWaitMs);
+      waiters.add(w);
+    });
+  }
 
   return {
     enqueue(seed, board) {
@@ -333,14 +348,8 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
       if (scheduled && !scheduledRush && rushing()) { cancelScheduled?.(); scheduled = false; }
       schedule();
     },
-    settled(seed, maxWaitMs) {
-      if (pending(seed) === 0) return Promise.resolve(results.get(seed) ?? NO_SCORES);
-      return new Promise((resolve) => {
-        const w = { seed, resolve: () => { cancel(); resolve(results.get(seed) ?? NO_SCORES); } };
-        const cancel = deps.setTimer(() => { if (waiters.delete(w)) resolve(results.get(seed) ?? NO_SCORES); }, maxWaitMs);
-        waiters.add(w);
-      });
-    },
+    settled: (seed, maxWaitMs) => waitFor(seed, maxWaitMs, false),
+    settledBoards: (seed, maxWaitMs) => waitFor(seed, maxWaitMs, true),
     forget(seed) {
       for (let i = queue.length - 1; i >= 0; i--) {
         const j = queue[i]!;

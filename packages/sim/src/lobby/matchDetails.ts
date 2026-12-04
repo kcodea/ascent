@@ -328,13 +328,31 @@ export function midGameSeatBoards(lobby: RunLobby): { seatId: string; boards: Bo
  * that round is past 15 (`finalBoardRoundOf`). `round` is the round to score it in: a board repeated past its
  * recording's end has an earlier `wave` and is scored as the table met it, in `round`. Every kind of seat is
  * listed when it fielded a board from a snapshot. Call it OFF the interaction path, like `buildMatchDetails`: a
- * generated seat's driver may need a rebuild.
+ * generated seat's driver may need a rebuild. Seats in `skip` are left out (their board is already queued).
  */
-export function finalBoardSeatBoards(lobby: RunLobby): { seatId: string; board: BoardSnapshot; round: number }[] {
+export function finalBoardSeatBoards(lobby: RunLobby, skip: ReadonlySet<string> = new Set()): { seatId: string; board: BoardSnapshot; round: number }[] {
   const endRound = matchEndRound(lobby);
   const out: { seatId: string; board: BoardSnapshot; round: number }[] = [];
   for (const seat of lobby.seats.slice(1, SEAT_CAP)) {
+    if (skip.has(seat.id)) continue; // already queued (a seat knocked out earlier: `knockedOutSeatBoards`)
     const round = finalBoardRoundOf(seatBoardRound(seat, endRound));
+    const snap = fieldedBoard(lobby, seat, round)?.snapshot;
+    if (snap && Array.isArray(snap.minions) && typeof snap.wave === 'number' && snap.wave <= round) out.push({ seatId: seat.id, board: snap, round });
+  }
+  return out;
+}
+
+/**
+ * `finalBoardSeatBoards`, for the seats ALREADY KNOCKED OUT only, minus the ones in `skip` (R-PERF-RUN-END-RECORD-01).
+ * A knocked-out seat's final board never changes again: it shows its knockout round's board, since your end round can
+ * never come before it (`seatBoardRound`). So its Final Board Strength can be queued the round it falls, and the game
+ * end is left with only the seats still standing to score, which is what the run-end record waits for.
+ */
+export function knockedOutSeatBoards(lobby: RunLobby, skip: ReadonlySet<string> = new Set()): { seatId: string; board: BoardSnapshot; round: number }[] {
+  const out: { seatId: string; board: BoardSnapshot; round: number }[] = [];
+  for (const seat of lobby.seats.slice(1, SEAT_CAP)) {
+    if (seat.eliminatedRound === undefined || skip.has(seat.id)) continue;
+    const round = finalBoardRoundOf(seat.eliminatedRound);
     const snap = fieldedBoard(lobby, seat, round)?.snapshot;
     if (snap && Array.isArray(snap.minions) && typeof snap.wave === 'number' && snap.wave <= round) out.push({ seatId: seat.id, board: snap, round });
   }

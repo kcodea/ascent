@@ -89,6 +89,20 @@ describe('R-SPECTATE-CURSOR-LAYER-01: the watched hand paints over the whole HUD
     expect(spectatorCursorOn({ ...base, watching: false, replayStream: true })).toBe(true);
   });
 
+  it('R-SPECTATE-CURSOR-OVERLAY-01: hidden while a page or menu covers the game', async () => {
+    const base = { replayStream: false, watching: true, teammate: false, versusScreen: false, versusSpectator: false, liveGame: true, preRun: false };
+    expect(spectatorCursorOn({ ...base, overlay: false })).toBe(true);
+    expect(spectatorCursorOn({ ...base, overlay: true })).toBe(false);
+    expect(spectatorCursorOn({ ...base, replayStream: true, overlay: true })).toBe(false);
+    const { overlayOpen } = await import('./SpectatorCursorLayer');
+    const closed = {
+      showCareer: false, showRankings: false, showLeaderboard: false, showRecentGames: false, showLiveGames: false, showCollection: false,
+      settingsOpen: false, showPatchNotes: false, gameMenuOpen: false, showBook: false, accountPanelOpen: false, bugReportOpen: false, showBalance: false,
+    };
+    expect(overlayOpen(closed as never)).toBe(false);
+    for (const k of Object.keys(closed)) expect(overlayOpen({ ...closed, [k]: true } as never), k).toBe(true);
+  });
+
   it('ONE mount, at the app root (outside `.app` and Recruit), not inside the spectator chrome', () => {
     const game = src('../Game.tsx');
     expect(game).toContain('<SpectatorCursorLayer />');

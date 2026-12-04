@@ -14651,6 +14651,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorDuos.test.tsx'], lastVerifiedAt: '2026-11-03' },
   },
   {
+    id: 'R-SPECTATE-CURSOR-OVERLAY-01',
+    title: "A watched player's cursor is hidden while a page or menu covers the game",
+    statement:
+      'While spectating (Live Games, the Versus and Duos stands, a replay with a recorded stream), the watched player\x27s '
+      + 'hand and any card it carries are not drawn while Settings, any other menu page, the in-game menu, the Compendium '
+      + 'or the account, bug report or balance panel is open. When it closes the hand shows again at its current spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-04 (spectating, Settings open)', quote: "spectating lets the player's curosr/drag be over your settings" },
+      { kind: 'code', ref: 'packages/ui/src/versus/SpectatorCursorLayer.tsx (overlayOpen, spectatorCursorOn)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-04 (fix/spectate-cursor-under-overlays). Before, the hand layer (z540) painted over Settings and the other overlays.',
+    example: 'You open Settings while watching a game. The watched player drags a card; you do not see their gauntlet or the card over the Settings page.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorDuos.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-SPECTATE-DUOS-PASS-01',
     title: 'The stands see every Duos pass the watched player sees, sends and arrivals',
     statement:

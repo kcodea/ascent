@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: "While spectating, the player's hand no longer shows over Settings or the menu.",
+      },
+      {
+        category: 'Systems',
         text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
         details: [
           'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',

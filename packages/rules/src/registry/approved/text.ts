@@ -1047,6 +1047,23 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/PowerTipFoot.test.tsx', 'packages/ui/src/matchDetails/seatPower.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
+    id: 'R-TEXT-RUNE-TIP-FOOT-01',
+    title: 'A rune tip wears the hero power tip\x27s frame: a title band, and a footer only for a live counter',
+    statement:
+      'Every rune hover (your rune rack, the foe\x27s runes in combat, the opponent frame, the lobby rail scout card) has the '
+      + 'hero power tip\x27s title band across its top with the rune\x27s name. There is no "Rune · active" pill. A rune with a '
+      + 'live counter shows the hero power tip\x27s footer strip: "Rune" or "Epic rune" on the left, the counter on the right '
+      + '(like "2/5"). A rune with no counter has no footer.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'give rune mouseovers the same makeover that hero power tooltip got. rune active doesnt need to be shown, that\x27s redundant information. but counters or w/e could be shown in the bottom panel' },
+      { kind: 'code', ref: 'packages/ui/src/runeTipBody.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/OpponentFrame.tsx; packages/ui/src/PowerTipFoot.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-04 (feat/rune-tip-footer). Before, every rune tip ended in a "Rune · active" pill, with the counter appended to it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeTipFoot.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-TEXT-AVENGE-TALLY-01',
     title: 'Every Avenge counter is a tally that counts up, one mark per death, and animates each mark in',
     statement:

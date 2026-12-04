@@ -91,7 +91,7 @@ describe('rail scout card: rune tips', () => {
     const src = { live: intel.runeLive ?? null, firstSpellId: intel.firstSpellId };
     expect(runeTipLines('rune_wild_hunt', src)!.text).toContain('+12 Attack');
     // A snapshot carries no Shop meter: the pill says the rune is active and invents no count.
-    expect(runeTipLines('rune_overtime', src)!.state).toBe('Rune · active');
+    expect(runeTipLines('rune_overtime', src)!.counter).toBeNull(); // no meter, no footer (R-TEXT-RUNE-TIP-FOOT-01)
   });
 
   it("Rune of Recollection names the seat's first spell when the board recorded it, and says nothing when it did not", () => {

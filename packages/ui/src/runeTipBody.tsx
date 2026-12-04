@@ -1,6 +1,7 @@
 import { RUNE_INDEX } from '@game/content';
 import { runeLiveStateOfRun, type RunState, type RuneLiveState } from '@game/sim';
 import { mdBold } from './Card';
+import { PowerTipFoot } from './PowerTipFoot';
 import { questRewardLiveText } from './questText';
 import { runeLiveTally, runeTally } from './runeTally';
 import { liveRuneText } from './runeText';
@@ -38,8 +39,10 @@ export interface RuneTipLines {
   text: string;
   /** "Now: a copy of X", or null when the reward has nothing live to say (or the surface cannot know it). */
   liveLine: string | null;
-  /** The state pill: "Rune · active", plus the live meter when there is one. */
-  state: string;
+  /** The footer's left label: "Rune" or "Epic rune". */
+  kind: string;
+  /** The live meter ("0/5"), or null when the rune has none: then the tip has no footer at all. */
+  counter: string | null;
 }
 
 /** The tip's lines for one rune from one source. Pure; the scout card's test reads it directly. */
@@ -57,20 +60,29 @@ export function runeTipLines(runeId: string, src: RuneTipSource): RuneTipLines |
     name: rune.name,
     text: liveRuneText(rune.id, rune.text, live),
     liveLine,
-    state: `Rune · active${tally ? ` · ${tally}` : ''}`,
+    kind: rune.epic ? 'Epic rune' : 'Rune',
+    counter: tally ?? null,
   };
 }
 
-/** The tip's inner markup (the host supplies the `.questbadge-tip` wrapper and its placement). */
+/**
+ * The tip's inner markup (the host supplies the `.questbadge-tip` wrapper and its placement).
+ *
+ * THE FOOTER (owner ask 2026-12-04, R-TEXT-RUNE-TIP-FOOT-01: "give rune mouseovers the same makeover that hero power
+ * tooltip got. rune active doesnt need to be shown, that's redundant information. but counters or w/e could be shown in
+ * the bottom panel"): the hero power tip's title band across the top, and no "Rune · active" pill. A rune with a live meter gets the hero power tip's footer strip
+ * (`PowerTipFoot`): the kind on the left, the meter on the right. A rune with no meter has no footer.
+ */
 export function RuneTipBody({ runeId, src }: { runeId: string; src: RuneTipSource }): JSX.Element | null {
   const l = runeTipLines(runeId, src);
   if (!l) return null;
   return (
     <>
-      <b>{l.name}</b>
+      {/* The hero power tip's title band (`.herotip-head`): the name on a darker strip edge to edge. */}
+      <div className="herotip-head"><b>{l.name}</b></div>
       <span className="questbadge-tip-reward" dangerouslySetInnerHTML={{ __html: mdBold(l.text) }} />
       {l.liveLine ? <span className="questbadge-tip-live">{l.liveLine}</span> : null}
-      <span className="questbadge-tip-state">{l.state}</span>
+      {l.counter ? <PowerTipFoot kind={l.kind} state={l.counter} name={l.name} /> : null}
     </>
   );
 }

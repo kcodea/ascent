@@ -41,8 +41,9 @@ describe('the results page shows the hero power with its Ancient (R-RESULTS-ANCI
     ui = mount(<SeatPower heroId="darah" ancient={{ id: 'death', heroId: 'darah' }} who="Orangez" />);
     expect(q('.rgp-power .heropowerbtn .anc-split')).not.toBeNull();
     expect(q('.rgp-power-name')?.textContent).toBe(getHero('darah').power.name);
-    expect(q('.rgp-power-anc')?.textContent).toBe(ANCIENTS.death.name);
-    expect(q('.rgp-power-pop .herotip-anc')?.textContent).toBe(`(${ANCIENTS.death.name.replace(/^Ancient of /, '')})`);
+    // The Ancient's name is in the tip's title row, in full and without parentheses; no pill beside the power (2026-12-03).
+    expect(q('.rgp-power-anc')).toBeNull();
+    expect(q('.rgp-power-pop .herotip-anc')?.textContent).toBe(ANCIENTS.death.name);
     expect(q('.rgp-power-pop .herotip-rule')?.textContent).toBe(plain(getHero('darah').power.text));
     expect(q('.rgp-power-pop .foe-ancient-rule')?.textContent).toBe(plain(ancientOfferText('darah', 'death')));
     expect(q('.rgp-power')?.getAttribute('title')).toBeNull();
@@ -52,7 +53,7 @@ describe('the results page shows the hero power with its Ancient (R-RESULTS-ANCI
     ui = mount(<SeatPower heroId="darah" ancient={undefined} who="Orangez" />);
     expect(q('.rgp-power-name')?.textContent).toBe(getHero('darah').power.name);
     expect(q('.anc-split')).toBeNull();
-    expect(q('.rgp-power-anc')).toBeNull();
+    expect(q('.herotip-anc')).toBeNull();
     expect(q('.foe-ancient')).toBeNull();
   });
 
@@ -66,25 +67,25 @@ describe('the results page shows the hero power with its Ancient (R-RESULTS-ANCI
 
   it('the game detail shows your own seat, then the picked seat, and the lobby tiles carry the Ancient badge', () => {
     ui = mount(<GameDetail {...props()} />);
-    expect(q('.rgp-runes .rgp-power-anc')?.textContent).toBe(ANCIENTS.death.name);
+    expect(q('.rgp-runes .rgp-power-pop .herotip-anc')?.textContent).toBe(ANCIENTS.death.name);
     // R-LOBBY-TILE-ANCIENT-01: the face in the hero power frame at the head's right end, never on the portrait.
     expect(ui.container.querySelectorAll('.lp-tile .lp-tile-head > .heropowerbtn.lp-tile-anc .hpb-artwrap .anc-face').length).toBe(2);
     expect(ui.container.querySelectorAll('.lp-chip-portrait .lp-tile-anc').length).toBe(0);
     expect(q('.lp-tile[data-seat="s2"] .lp-tile-anc')).toBeNull();
     act(() => { (q('.lp-tile[data-seat="s1"]') as HTMLButtonElement).click(); });
     expect(q('.rgp-runes .rgp-power-name')?.textContent).toBe(getHero('indy').power.name);
-    expect(q('.rgp-runes .rgp-power-anc')?.textContent).toBe(ANCIENTS.fortune.name);
+    expect(q('.rgp-runes .rgp-power-pop .herotip-anc')?.textContent).toBe(ANCIENTS.fortune.name);
     act(() => { (q('.lp-tile[data-seat="s2"]') as HTMLButtonElement).click(); });
     expect(q('.rgp-runes .rgp-power-name')?.textContent).toBe(getHero('indy').power.name);
-    expect(q('.rgp-runes .rgp-power-anc')).toBeNull();
+    expect(q('.rgp-runes .rgp-power-pop .herotip-anc')).toBeNull();
   });
 
   it('an old record with no lobby reads the Ancient off its stored board; none at all = the plain power', () => {
     ui = mount(<GameDetail {...props({ match: null, heroId: 'darah', ancient: { id: 'death', heroId: 'darah' } })} />);
-    expect(q('.rgp-runes .rgp-power-anc')?.textContent).toBe(ANCIENTS.death.name);
+    expect(q('.rgp-runes .rgp-power-pop .herotip-anc')?.textContent).toBe(ANCIENTS.death.name);
     ui.render(<GameDetail {...props({ match: null, heroId: 'darah', ancient: null })} />);
     expect(q('.rgp-runes .rgp-power-name')?.textContent).toBe(getHero('darah').power.name);
-    expect(q('.rgp-runes .rgp-power-anc')).toBeNull();
+    expect(q('.rgp-runes .rgp-power-pop .herotip-anc')).toBeNull();
   });
 
   // R-ANCIENT-COLOUR-01 (owner 2026-11-19): the tip's "(Bonds)" tag, the "Ancient of Bonds" heading and the results pill's
@@ -102,7 +103,6 @@ describe('the results page shows the hero power with its Ancient (R-RESULTS-ANCI
       expect(ancientTextColor(id)).toBe(mixWithWhite(ancientColor(id), 0.55));
       expect((q('.rgp-power-pop .herotip-anc') as HTMLElement).style.color).toBe(want);
       expect((q('.rgp-power-pop .foe-ancient-name') as HTMLElement).style.color).toBe(want);
-      expect((q('.rgp-power-anc') as HTMLElement).style.getPropertyValue('--anc-t')).toBe(ancientTextColor(id));
     }
     const src = join(dirname(fileURLToPath(import.meta.url)), '..');
     const rule = (file: string, sel: string): string => {
@@ -113,6 +113,5 @@ describe('the results page shows the hero power with its Ancient (R-RESULTS-ANCI
     };
     expect(rule('styles.css', '.herotip-anc')).not.toMatch(/filter|color-mix/);
     expect(rule('ancients/ancients.css', '.foe-ancient-name')).not.toMatch(/filter|color-mix/);
-    expect(rule('partyHome/pages/gamesPages.css', '.rgp-power-anc')).toMatch(/color: var\(--anc-t\);/);
   });
 });

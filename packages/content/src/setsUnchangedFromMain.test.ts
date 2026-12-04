@@ -44,6 +44,12 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   // Owner bug 2026-12-03 ("tower shields are not getting shop spell buffs", R-HANDSPELL-SHOPBUFF-01):
   tower_shield: 'Tower Shield: a card-minted Shop spell, not a Gift (takes spell power)',
   clue: 'Clue: a card-minted Shop spell, not a Gift',
+  // Owner ruling 2026-12-03 (R-VOSS-ARMED-01): the armed text.
+  n2_bellringer: 'Bellringer Voss: arms, then copies while armed',
+  // Owner ruling 2026-12-03, the same armed rule for every End of Turn cadence minion:
+  frontdrake: 'Frontdrake: arms, then grants while armed',
+  moneymaker: 'Money Maker: arms, then grants while armed',
+  b2_stonehorn: 'Stonehorn Archivist: arms, then copies while armed',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { useDuosCombat } from './versus/duosCombat';
 import { liveRuneText } from './runeText';
 import { useEnemyRuneLive } from './useRuneLive';
@@ -284,12 +285,13 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
             {/* The player's own power tip head: the name, the Ancient tag in its colour, the passive tag. */}
             <div className="herotip-head">
               <b>{power.name}</b>
-              {foeAncient && <span className="herotip-anc" style={{ color: ancientTextColor(foeAncient.id) }}>({ANCIENTS[foeAncient.id].name.replace(/^Ancient of /, '')})</span>}
-              {power.passive && <span className="herotip-tag">passive</span>}
+              {foeAncient && <span className="herotip-anc" style={{ color: ancientTextColor(foeAncient.id) }}>{ANCIENTS[foeAncient.id].name}</span>}
             </div>
             <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
             {/* The foe's picked ANCIENT under the base power (R-ANCIENTS-RELEASE-03): name + pairing text. */}
             <FoeAncientLine ancient={next.board.snapshot?.ancient} />
+            {/* The footer every power tip wears (R-TEXT-POWER-TIP-FOOT-01). The foe's live state is not simulated: kind only. */}
+            <PowerTipFoot kind={powerKindLabel(power)} />
           </div>
         ) : null;
       })()}

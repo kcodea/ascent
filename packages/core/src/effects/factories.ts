@@ -875,10 +875,22 @@ const COMBAT_SHOUT_EOT_CHAIN = { shoutEot: 0, eotShouts: 0 };
  *  from the run card AFTER this turn's real End of Turn already counted the turn (the Shop's End of Turn runs before
  *  the fight), so the due test is the natural one, `tick % every === 0`, not the Shop replay's `(tick + 1)`, which
  *  would pay on the off turn (Bellringer Voss, owner 2026-11-07). A body that never counted a turn is never due. */
-const eotCadenceDue = (self: Minion, params: Record<string, unknown>): boolean => {
-  const tick = self.eotTick ?? 0;
-  return tick > 0 && tick % Math.max(1, num(params.every, 2)) === 0;
-};
+// SUPERSEDED 2026-12-03 by the owner's ARMED rule (R-VOSS-ARMED-01): every End of Turn cadence minion in a fight fires
+// only while ARMED (`eotArmed`, below), never in the fight right after the turn it fired. One rule for all of them.
+const eotCadenceDue = (self: Minion, params: Record<string, unknown>): boolean => eotArmed(self.eotTick, num(params.every, 2));
+
+/**
+ * BELLRINGER VOSS's ARMED state (owner ruling 2026-12-03, R-VOSS-ARMED-01): "He only copies while armed." The one
+ * authoritative reading, derived from the per-instance End of Turn count `eotTick` (carried on the run card, combat
+ * bodies, snapshots and replays, so every phase reads the same value). A fresh Voss (0 turns counted) is NOT armed; the
+ * End of Turn that counts a turn and leaves him one short of his cadence ARMS him; the next natural End of Turn copies
+ * (Chronos repeats included) and DISARMS him; and so on. An off-cycle End of Turn (a combat re-fire, a Shop replay)
+ * copies only while armed and never changes the state. Exported so the Shop factory and the UI read the same rule.
+ */
+export function eotArmed(eotTick: number | undefined, every: number): boolean {
+  const e = Math.max(1, Math.round(every));
+  return ((eotTick ?? 0) % e) === e - 1;
+}
 
 /** The lone-or-both ends of `bodies` (Kringle). */
 const endsOf = (bodies: Minion[]): Minion[] => (bodies.length <= 1 ? bodies : [bodies[0]!, bodies[bodies.length - 1]!]);
@@ -941,6 +953,7 @@ const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Min
     for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(id, self.side, self.uid);
   },
   endOfTurnCopyNeighbour: (ctx, self, params) => {
+    // A combat End of Turn (an Echo re-fire, Roomworks) copies only while ARMED, and leaves him armed (R-VOSS-ARMED-01).
     if (!eotCadenceDue(self, params)) return;
     const board = ctx.living(self.side);
     const i = board.indexOf(self);

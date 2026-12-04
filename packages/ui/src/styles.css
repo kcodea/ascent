@@ -3348,10 +3348,26 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   display: flex; flex-direction: column; align-items: stretch; gap: 6px;
   opacity: 0; pointer-events: none; z-index: 60; transition: opacity 0.14s;
 }
-.herotip-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; padding-bottom: 0.5em; border-bottom: 1px solid var(--atip-divider); }
-/* The Ancient tag: EXACTLY the Ancient's text colour (`ancientTextColor`, inline), the same value as the Ancient's heading
-   under it and the results pill's label (owner 2026-11-19: one colour per Ancient everywhere; R-ANCIENT-COLOUR-01). No filter. */
-.herotip-anc { font-family: var(--font-title); font-weight: 800; font-size: var(--atip-z-title); line-height: 1.15; }
+/* THE TITLE BAND (owner 2026-12-03: "make the hero power titles look cooler ... i want the titles to match" the footer).
+   The mirror of the footer strip (`.hptip-foot`, tooltips.css): a darker navy band edge to edge, a gold hairline under it,
+   the bottom corners square and the top ones following the panel. The negative margins undo the panel's padding. The
+   power's name on the left; the picked Ancient's full name on the right in its own colour (no parentheses). Static paint. */
+.herotip-head {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.15em 0.9em;
+  margin: calc(var(--atip-z-pad) * -1) calc(var(--atip-z-pad) * -1.35) 0.25em;
+  padding: calc(var(--atip-z-pad) * 0.62) calc(var(--atip-z-pad) * 1.35) calc(var(--atip-z-pad) * 0.55);
+  background: linear-gradient(180deg, rgba(3, 7, 18, 0.72), rgba(3, 7, 18, 0.5));
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-main, #c9a45a) 70%, transparent);
+  border-radius: calc(var(--atip-radius) - 2px) calc(var(--atip-radius) - 2px) 0 0;
+}
+.herotip-head > b { letter-spacing: 0.01em; }
+/* The Ancient's name: EXACTLY the Ancient's text colour (`ancientTextColor`, inline), the same value as the Ancient's
+   heading and every other Ancient label (owner 2026-11-19: one colour per Ancient everywhere; R-ANCIENT-COLOUR-01). No
+   filter. Set like the footer's kind label (small caps, tracked) so the band and the strip read as one frame. */
+.herotip-anc {
+  margin-left: auto; white-space: nowrap; font-family: var(--font-ui); font-weight: 800;
+  font-size: calc(var(--atip-z-pill) * 0.78); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.15;
+}
 /* Glossary pills inside a hero-panel tooltip (the Equipment slot): the same `.kwbox` chrome as the card hover,
    stacked full-width under the rule text, left-aligned like a definition list. */
 .herotip .kwdefs { display: flex; max-width: none; margin-top: 10px; text-align: left; align-self: stretch; }
@@ -4965,20 +4981,60 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
    ready call at every count, so the counter carries "the next press pays out": the same pill, filled with the ready
    call's gold. Static paint only, nothing loops; the pill's one-shot `stepbump` is inherited. See powerArmedUi.ts. */
 .statusbar .heropanel.ready .hpwrap .hpb-tally.hpb-pill.payout { color: #2a1a05; background: #ffc23d; border-color: #fffbe6; text-shadow: none; }
-/* THE MAIN POWER'S NAME SITS ABOVE THE ART (owner ask 2026-11-04: "certain portraits block the name of the hero
-   power"): the hero portrait's art and FX reach up under the power, so the name moved from under the button to
-   over it. OUT OF FLOW, so the art never shifts. With no counter it sits on the art's top rim where the counter
-   would; with the counter pill (or Frank's taller Clearance pip) it stacks just above that. Main power only —
-   the second power and the Equipment slot keep their own seats. */
-.statusbar .heropanel:not(.heropanel2):not(.equipslot) > .hplabel {
-  /* Tuned in the 💠 tuner's Name section (--hpb-name-*); these fallbacks mirror its DEFAULTS. */
-  position: absolute; left: 50%; bottom: calc(100% + var(--hpb-name-rest, 5.5) * var(--u)); margin: 0;
-  transform: translateX(-50%) translateX(calc(var(--hpb-name-x, 0) * var(--u))) scale(var(--hpb-name-s, 1)); transform-origin: 50% 100%;
+/* ── THE HERO POWER CLUSTER (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "clean this area up massively") ─────────────
+   One column above the medallion, `.hphead`, OUT OF FLOW and anchored at its bottom edge, so the art never shifts and
+   nothing ever sits on the art: one row of COUNTERS (`.hpsub`, wrapping to a second row when they do
+   not fit). No name pill: the hover tip's title band names the power. The power's own counters first, in navy and gold; the picked Ancient's after them, rimmed
+   in that Ancient's colour with a dot of it on the corner (`.hpc-anc`). The hover tip opens from the top of the column,
+   so it always clears it, however many rows there are. Everything shares one look: the same navy plate, the same
+   1.5-unit gold rim, one radius, one type scale. Static paint; only a ready glow breathes (opacity). The 💠 tuner's
+   Name dials (--hpb-name-*) still move and scale the whole column. Main power only: the second power and the Equipment
+   slot keep their own seats. */
+.statusbar .heropanel:not(.heropanel2):not(.equipslot) > .hphead {
+  /* NEVER LEFT OF THE MEDALLION (owner 2026-12-03: the wide name "covers the 3rd rune"): the column's LEFT edge is the
+     medallion's, and it is at least the medallion's width, so a short row centres over the art and a wide one grows to
+     the RIGHT, over the board frame side, never into the rune nodes on the left. Measured: the third rune node ends 7 px
+     left of the medallion at 1600 (5 at 1280, 10 at 2560), so the row keeps a positive gap at every width. */
+  position: absolute; left: 0; min-width: 100%; bottom: calc(100% + (var(--hpb-name-rest, 5.5) + 4) * var(--u)); z-index: 7;
+  display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u));
+  transform: translateX(calc(var(--hpb-name-x, 0) * var(--u))) scale(var(--hpb-name-s, 1)); transform-origin: calc(64 * var(--u)) 100%;
+  pointer-events: none;
 }
-.statusbar .heropanel:not(.heropanel2):not(.equipslot):has(> .hpwrap > .hpb-pill) > .hplabel { bottom: calc(100% + var(--hpb-name-above, 18) * var(--u)); }
-.statusbar .heropanel:not(.heropanel2):not(.equipslot):has(> .hpwrap > .clearance-uses) > .hplabel { bottom: calc(100% + (var(--hpb-name-above, 18) + 16) * var(--u)); }
-/* The hover tip clears the raised name instead of covering it. */
-.statusbar .heropanel:not(.heropanel2):not(.equipslot) > .herotip { bottom: calc(100% + 50 * var(--u)); }
+/* The hover tip clears the whole column. */
+.statusbar .heropanel:not(.heropanel2):not(.equipslot) > .hphead > .herotip { bottom: calc(100% + 10 * var(--u)); }
+/* THE COUNTERS ROW: centred, tidy gaps, never wider than about two medallions (then a second row). */
+.statusbar .hphead > .hpsub {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: calc(4 * var(--u)) calc(5 * var(--u)); max-width: calc(210 * var(--u));
+  font-size: calc(21 * var(--u));
+}
+/* Every counter plate: one height, the name pill's navy and gold rim. */
+.statusbar .hpsub .hpc {
+  box-sizing: border-box; height: calc(27 * var(--u)); min-height: 0; padding: 0 0.48em; border-radius: calc(7 * var(--u));
+  border: calc(1.5 * var(--u)) solid color-mix(in srgb, var(--ui-edge-main, #c9a45a) 88%, #fff);
+  background: linear-gradient(180deg, #1f2b4d 0%, #121a33 55%, #0b1124 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 calc(2 * var(--u)) calc(6 * var(--u)) -2px rgba(0, 0, 0, 0.6);
+}
+.statusbar .hpsub .avtally.hpc { font-size: calc(23 * var(--u)); gap: 0.3em; }
+/* Text counters (x/y, "2 left", Gold): the name pill's gold type, tabular numbers. Out-ranks the old rim pill's look. */
+.statusbar .heropanel .hpsub .hpc.hpc-text {
+  display: inline-flex; align-items: center; position: relative; left: auto; top: auto; transform: none; animation: none;
+  font-family: var(--pill-font), sans-serif; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  font-variant-numeric: tabular-nums; color: #f3dfa6; text-shadow: var(--pill-text-shadow);
+  font-size: calc(16 * var(--u));
+}
+.statusbar .heropanel.ready .hpsub .hpc.hpc-text.payout { color: #2a1a05; background: #ffc23d; border-color: #fffbe6; text-shadow: none; }
+.statusbar .hpsub .turnpips.ready { border-color: #ffd36a; }
+/* AN ANCIENT'S COUNTER: its rim and its type in the Ancient's colour, and a dot of it on the corner. */
+.statusbar .hpsub .hpc-anc { position: relative; display: inline-flex; }
+.statusbar .hpsub .hpc-anc > .hpc { border-color: var(--anc-t, #c9a45a); border-width: calc(2 * var(--u)); }
+.statusbar .heropanel .hpsub .hpc-anc > .hpc.hpc-text { color: var(--anc-t, #f3dfa6); }
+.statusbar .hpsub .hpc-anc > .avtally .avt-mark.on { background: var(--anc-t, #ffe9b8); }
+.statusbar .hpsub .hpc-anc::after {
+  content: ''; position: absolute; top: calc(-3 * var(--u)); left: calc(-3 * var(--u)); z-index: 1;
+  width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%;
+  background: var(--anc-t, #c9a45a); box-shadow: 0 0 0 calc(1.5 * var(--u)) #0b1124;
+}
 /* Dark "pill/glass" restyle of the hero box + health box — matches the quest-badge / name-pill aesthetic
    (the dark gradient + gold-mix border the `.hplabel` already uses) instead of the old cream/white boxes. */
 .statusbar .hero {
@@ -5161,6 +5217,34 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
   45% { transform: translate(-50%, -50%) scale(1.22); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
+/* THE FACE (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "the 0/6 counter should sit as text over his hero power").
+   An x/y PROGRESS count (Drakko's Drumline, Gorr's Four Peat, Quillen's Archive, Pete, Juggler, Cia, Odelle, Aevor, ...)
+   prints ON the medallion art, centred, in the stat numerals' look (the UI face, 800, white, a dark edge), over a soft
+   STATIC scrim so it reads on any art. A live magnitude (Odelle's grant) keeps the big line and the x/y sits under it;
+   the picked Ancient's x/y is a smaller line in its colour. Never a hit target (the button under it takes the hover and
+   the click), never over the ready glow's ring. Each number is keyed: a tick replays a one-shot pop (transform only). */
+.hpwrap .hpb-face {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--u));
+  background: radial-gradient(circle at 50% 52%, rgba(5, 9, 20, 0.62) 0%, rgba(5, 9, 20, 0.42) 30%, rgba(5, 9, 20, 0) 58%);
+}
+.hpb-face > span {
+  display: inline-block; font-family: var(--font-ui); font-weight: 800; line-height: 1; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow: 0 0 calc(2 * var(--u)) #000, 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.9), 0 0 1px #000;
+  animation: hpbfacepop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.hpb-face > .hpb-face-main { font-size: calc(30 * var(--u)); color: #ffe6a2; }
+.hpb-face > .hpb-face-xy { font-size: calc(34 * var(--u)); letter-spacing: 0.01em; }
+.hpb-face > .hpb-face-xy.sub { font-size: calc(19 * var(--u)); }
+.hpb-face > .hpb-face-xy.payout { color: #ffd45e; }
+.hpb-face > .hpb-face-xy[data-len='mid'] { font-size: calc(27 * var(--u)); }
+.hpb-face > .hpb-face-xy[data-len='long'] { font-size: calc(20 * var(--u)); }
+.hpb-face > .hpb-face-xy.gold { color: #ffd45e; }
+.hpb-face > .hpb-face-xy .hpb-face-g { font-size: 0.62em; margin-left: 0.04em; color: #ffd45e; }
+.hpb-face > .hpb-face-anc { font-size: calc(16 * var(--u)); color: var(--anc-t, #f3dfa6); }
+@keyframes hpbfacepop { 0% { transform: scale(1.22); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hpb-face > span { animation: none; } }
 /* FRANK × ANCIENT OF WAR (owner 2026-09-30): the Clearance uses count (2+) as a filled RED pip, top centre of the power,
    sitting on the rim above the art. Sized off the gold cost coin (44u coin / 22u number) so it scales with the stage the
    same way (owner on 5173: "the 2 needs to be larger"). Static paint only; it re-keys on every change, so the inherited
@@ -9973,6 +10057,105 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   82% { opacity: 1; }  /* hold to ~2.46s */
   100% { opacity: 0; } /* faded out by 3s */
 }
+
+/* ── TURN PIPS (owner ask 2026-12-03, R-TEXT-TURN-PIPS-01) ─────────────────────────────────────────────────────────
+   Every turn countdown (the hero power medallion, a granted rune, the rune rack, a quest's repeat, an End of Turn
+   cadence minion like Bellringer Voss) is ONE component, `TurnPips`: one small diamond per turn of the wait, lit gold as
+   turns pass. All lit + a soft gold glow = it fires at the end of this turn. Sized in `em`, so each seat sets the scale
+   with its own font-size and the pips stay crisp at 1x. The glow is a STATIC shadow on a layer whose OPACITY breathes
+   (`kwglow`); nothing paints in a loop. A wait over 6 turns draws its last 6, with the turns left as a small number. */
+/* No `position` here: every seat that wears it directly (the medallion pill, the rune and quest chips) is absolutely
+   placed already, which also anchors the glow. Only the minion seat nests it, and makes it relative below. */
+.turnpips { display: inline-flex; align-items: center; gap: 0.3em; line-height: 1; }
+.turnpips .tpip-row { display: inline-flex; align-items: center; gap: 0.3em; height: 1.05em; }
+.turnpips .tpip {
+  display: block; flex: none; box-sizing: border-box;
+  width: 0.52em; height: 0.52em; border-radius: 0.08em; transform: rotate(45deg);
+  background: rgba(12, 16, 30, 0.88);
+  border: max(1px, 0.09em) solid rgba(255, 226, 160, 0.62);
+  box-shadow: 0 0 0 max(1px, 0.05em) rgba(0, 0, 0, 0.55);
+}
+.turnpips .tpip.on {
+  background: linear-gradient(135deg, #fff6d0 0%, #ffd45e 42%, #d98d1e 100%);
+  border-color: #fff3c8;
+}
+.turnpips .tpip-more {
+  font-weight: 800; font-size: 0.82em; font-variant-numeric: tabular-nums; color: #ffe6a2;
+  margin-right: 0.05em;
+}
+/* READY: the glow sits behind the pips; static shadow, only its opacity breathes. */
+.turnpips.ready::before {
+  content: ''; position: absolute; inset: -0.2em -0.35em; z-index: -1; border-radius: 0.6em; pointer-events: none;
+  box-shadow: 0 0 0.25em 0.2em rgba(255, 236, 160, 1), 0 0 1.2em 0.55em rgba(255, 176, 40, 0.9);
+  opacity: 0; will-change: opacity; animation: kwglow 2.2s ease-in-out infinite;
+}
+.turnpips.ready .tpip.on { border-color: #fffbe8; }
+/* Seat: the hero power medallion. The same dark pill as the text counter, tighter so the diamonds sit centred. */
+.statusbar .hpwrap .hpb-tally.hpb-pill.hpb-pips { padding: calc(3 * var(--u)) calc(9 * var(--u)); font-size: calc(17 * var(--u)); isolation: isolate; }
+.statusbar .heropanel.ready .hpwrap .hpb-tally.hpb-pill.hpb-pips.payout { background: var(--hpill-bg); }
+/* Ready: the pill's rim turns gold too (static paint; only the glow layer behind it breathes). */
+.statusbar .hpwrap .hpb-tally.hpb-pill.hpb-pips.ready { border-color: #ffc94a; }
+/* ── THE MINION SEAT + BACK PLATE (owner 2026-12-03) ───────────────────────────────────────────────────────────────
+   A minion's cadence gem (`CadenceGem`) and Avenge tally (`AvengeTally`) sit on ONE small dark plate (`.cplate`), tucked
+   directly under the mechanic medallion. Everything is in card units (--ccw), so it sits snug at every card size
+   (measured against the medallion's bottom edge; see the PR). Static placement; nothing reads layout. A plated card (the
+   large hover card) keeps its own seat below the plate (`.card.plated .stepcounter`), clear of the text. */
+.card:not(.plated) .stepcounter.cseat { top: calc(100% + var(--ccw, 100px) * 0.25); bottom: auto; }
+.stepcounter.cseat { font-size: calc(var(--ccw, 100px) * 0.17); text-shadow: none; }
+.cplate {
+  position: relative; isolation: isolate; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.16em;
+  min-height: 1.15em; padding: 0.16em 0.36em; border-radius: 0.42em;
+  background: linear-gradient(180deg, #1d2745 0%, #0d1326 100%);
+  border: max(1px, 0.07em) solid rgba(214, 178, 98, 0.8);
+  box-shadow: 0 0 0 max(1px, 0.04em) rgba(0, 0, 0, 0.65), 0 0.1em 0.25em rgba(0, 0, 0, 0.55), inset 0 0.06em 0 rgba(255, 255, 255, 0.12);
+}
+/* The cadence gem: grey on a turn it does not fire; gold, with a slow pulse, on the turn it fires. */
+.cadgem { padding: 0.2em 0.42em; }
+.cadgem .cadgem-gem {
+  display: block; width: 0.56em; height: 0.56em; border-radius: 0.1em; transform: rotate(45deg); box-sizing: border-box;
+  background: linear-gradient(135deg, #9aa1b2 0%, #5d6478 55%, #3d4354 100%);
+  border: max(1px, 0.07em) solid rgba(255, 255, 255, 0.28);
+}
+.cadgem.ready { border-color: #ffc94a; }
+.cadgem.ready .cadgem-gem {
+  background: linear-gradient(135deg, #fff6d0 0%, #ffd45e 42%, #d98d1e 100%);
+  border-color: #fffbe8;
+}
+/* The pulse: a STATIC gold glow behind the plate; only its opacity breathes (kwglow). Tight, so it never reaches the stats. */
+.cadgem.ready::before {
+  content: ''; position: absolute; inset: -0.12em; z-index: -1; border-radius: 0.55em; pointer-events: none;
+  box-shadow: 0 0 0.35em 0.12em rgba(255, 200, 80, 0.95), 0 0 0.8em 0.2em rgba(255, 170, 40, 0.55);
+  opacity: 0; will-change: opacity; animation: kwglow 2.2s ease-in-out infinite;
+}
+/* THE AVENGE TALLY (R-TEXT-AVENGE-TALLY-01): clean strokes, dim slots until a death lands, a crossed five. */
+.avtally { gap: 0.32em; }
+.avtally .avt-group { position: relative; display: inline-flex; align-items: center; gap: 0.16em; height: 0.8em; }
+.avtally .avt-mark {
+  display: block; width: 0.16em; height: 0.82em; border-radius: 0.08em;
+  background: rgba(255, 236, 200, 0.3); box-shadow: inset 0 0 0 max(1px, 0.02em) rgba(255, 236, 200, 0.12);
+}
+.avtally .avt-mark.on { background: #ffe9b8; box-shadow: 0 0 0.12em rgba(255, 196, 90, 0.8); animation: avtstroke 210ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.avtally .avt-mark.on.still { animation: none; }
+/* The fifth mark crosses the four (absolute, so a group of five is four strokes wide). */
+.avtally .avt-mark.cross {
+  position: absolute; left: -0.12em; right: -0.12em; top: 50%; width: auto; height: 0.12em; margin-top: -0.06em;
+  transform: rotate(-28deg); transform-origin: 50% 50%;
+}
+.avtally .avt-mark.cross.on { animation-name: avtcross; }
+@keyframes avtstroke { 0% { transform: scaleY(0.2); opacity: 0; } 60% { transform: scaleY(1.12); opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
+@keyframes avtcross { 0% { transform: rotate(-28deg) scaleX(0.2); opacity: 0; } 100% { transform: rotate(-28deg) scaleX(1); opacity: 1; } }
+/* FIRED: the full tally flashes once (a one-shot glow on a static layer, opacity only), then the reset shows. */
+.avtally.full { border-color: #ffc94a; }
+.avtally.full::before {
+  content: ''; position: absolute; inset: -0.12em; z-index: -1; border-radius: 0.55em; pointer-events: none;
+  box-shadow: 0 0 0.35em 0.12em rgba(255, 200, 80, 0.95);
+  opacity: 0; animation: avtfire 420ms ease-out both;
+}
+@keyframes avtfire { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+/* Seat: the rune rack's meter and a quest badge's repeat chip. Larger than their text so a diamond reads. */
+.qb-tally.qb-pips { font-size: calc(14 * var(--u)); padding: calc(2 * var(--u)) calc(5 * var(--u)); isolation: isolate; }
+.questbadge-chip.qb-pips { font-size: calc(12 * var(--u)); isolation: isolate; }
 
 /* ── PERF HUD ────────────────────────────────────────────────────────────────────────────────────────
    Frame-health readout (PerfHud.tsx). Ships in prod, dormant until opted in. Styled as one of the game's

@@ -1,4 +1,4 @@
-import { DEATH_WATCHER_FACTORIES, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -232,6 +232,23 @@ import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
+
+/**
+ * THE ARMED RULE for every End of Turn cadence minion (owner rulings 2026-12-03, R-VOSS-ARMED-01: Bellringer Voss, then
+ * Frontdrake, Money Maker and Stonehorn Archivist), ONE path for all four, the Shop half of core's `eotArmed`. Call it once
+ * per fire with the factory's payload; it returns whether this fire pays. The natural End of Turn reads the state BEFORE
+ * it counts the turn: armed = pay (every Chronos repeat too: proc 0 counts the turn once and the repeats test the same
+ * pre-count state), and counting the turn disarms; not armed = counting the turn moves toward arming (a cadence of N arms
+ * on the End of Turn before its firing turn), no pay. A Shop replay (Dusk, Djinn's Cadence) pays only while armed and
+ * never counts a turn. The state rides the per-instance `eotTick`, which combat bodies, snapshots and replays carry.
+ */
+function eotArmedFire(self: { eotTick?: number }, every: number, payload: { replay?: unknown; proc?: unknown }): boolean {
+  const replay = payload.replay === true;
+  const proc = num(payload.proc, 0);
+  const before = !replay && proc > 0 ? Math.max(0, (self.eotTick ?? 1) - 1) : (self.eotTick ?? 0);
+  if (!replay && proc === 0) self.eotTick = (self.eotTick ?? 0) + 1;
+  return eotArmed(before, every);
+}
 
 /** Celestial by TRIBE (set 3 onward) or by the legacy `celestial` flag (the 2026-08-03 test units). */
 const isCelestialCard = (c: BoardCard): boolean => {
@@ -8210,10 +8227,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  turn it would naturally land. Getting this wrong is how a cadence card ends up firing every turn. */
   endOfTurnCopyNeighbour: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE (R-VOSS-ARMED-01)
     if (!due) return;
     const i = ctx.state.board.indexOf(self);
     if (i < 0) return;
@@ -8236,10 +8250,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // would proc": the natural EOT this turn lands the cadence exactly when (tick + 1) % every === 0,
     // so a replay grants on that condition. The natural EOT counts the turn once (on proc 0) and grants
     // when the just-incremented count hits the cadence; Chronos repeats (proc > 0) ride along the same tick.
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1; // count the turn once
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const tribe = str(params.tribe) as Tribe;
     const count = num(params.count, 1) * gold(self);
@@ -8350,10 +8361,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  The cards are conjured freely — they don't touch the shop pool (spells never do). */
   endOfTurnGrantSpellChoice: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const ids = Array.isArray(params.cards) ? (params.cards as string[]) : [];
     const pool = ids.map((id) => CARD_INDEX[id]).filter((c): c is CardDef => !!c);
@@ -11255,10 +11263,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  carry — and the scan falls through to the first ordinary card. Golden copies the two left-most. */
   endOfTurnCopyLeftmostHandCard: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const defs = ctx.state.hand
       .map((c) => CARD_INDEX[c.cardId])

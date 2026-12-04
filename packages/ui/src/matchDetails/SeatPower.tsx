@@ -1,4 +1,5 @@
 import { memo, type CSSProperties } from 'react';
+import { PowerTipFoot, powerKindLabel } from '../PowerTipFoot';
 import { ANCIENTS, getHero, type MatchAncient } from '@game/sim';
 import { heroPowerArt } from '../art';
 import { mdBold } from '../Card';
@@ -39,20 +40,16 @@ export const SeatPower = memo(function SeatPower({ heroId, ancient, who }: { her
       </span>
       <span className="rgp-power-txt" aria-hidden="true">
         <span className="rgp-power-name">{power.name}</span>
-        {anc && def && (
-          <span className="rgp-power-anc" style={ancientVars(anc.id) as CSSProperties}>
-            <span className="anc-pill-dot" />{def.name}
-          </span>
-        )}
+        {/* The Ancient's name lives in the tip's title row now (owner 2026-12-03: "remove the ancient of x pill"). */}
       </span>
       <span className="herotip rgp-power-pop" role="tooltip">
         <span className="herotip-head">
           <b>{power.name}</b>
-          {anc && def && <span className="herotip-anc" style={{ color: ancientTextColor(anc.id) }}>({def.name.replace(/^Ancient of /, '')})</span>}
-          {power.passive && <span className="herotip-tag">passive</span>}
+          {anc && def && <span className="herotip-anc" style={{ color: ancientTextColor(anc.id) }}>{def.name}</span>}
         </span>
         <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
         <FoeAncientLine ancient={anc} />
+        <PowerTipFoot kind={powerKindLabel(power)} />
       </span>
     </span>
   );

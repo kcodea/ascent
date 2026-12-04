@@ -71,8 +71,9 @@ body.dragging .tvbwrap .tvb-cost, body.dragging .tvbwrap .tvb-tierpill, body.dra
    The panel, its wrapper and the square button box are click-through; the round art window (`.hpb-artwrap`, the circle
    the art is clipped to, or the Equipment socket's rounded square) takes the pointer. In the Equipment looks the slot's
    plate reaches past the art window (the socket's rim); the glow layer is sized to exactly that plate in every look
-   (equipSlot.css), so it is the slot's hit shape there. The power's NAME pill keeps its own hover (it was already
-   interactive), and the cost coin stays a readout. (The button's ::before / ::after are the READY ring and arc.) */
+   (equipSlot.css), so it is the slot's hit shape there. The first power has no name pill (its hover tip names it), and
+   the cost coin stays a readout. (The button's ::before / ::after are the READY ring and
+   arc.) */
 .statusbar .heropanel, .statusbar .heropanel .hpwrap, .statusbar .heropanel .heropowerbtn { pointer-events: none; }
 .statusbar .heropanel .heropowerbtn .hpb-artwrap { pointer-events: auto; }
 /* `pointer-events` inherits, so the panel's other live pieces say so themselves: the first power's name pill and

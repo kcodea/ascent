@@ -70,6 +70,49 @@ export const PATCH_NOTES: PatchNote[] = [
         ],
       },
       {
+        category: 'Balance',
+        text: 'Bellringer Voss, Frontdrake, Money Maker and Stonehorn Archivist now arm first, then fire. They fire only while armed.',
+        details: [
+          'They are not armed on the turn you play them. They arm at the End of Turn before they fire.',
+          'While armed, their End of Turn fires. Then they disarm.',
+          'Frontdrake still fires every 3 turns. It arms on the turn before.',
+          'If their End of Turn fires in combat while they are armed, it works and they stay armed. If not, nothing happens.',
+          'A diamond under them shows it. Gold and pulsing means armed, in the Shop and in combat.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Avenge counters are now tally marks that fill up as minions die, then clear after they trigger.',
+        details: [
+          'Hero powers show their counters just above the power: turn pips, Avenge tallies, Pummel progress and uses left.',
+          "Counters from your Ancient sit after the power's own, in the Ancient's colour.",
+          "The power's cost sits on the power. Its name is in the tooltip.",
+          'An Ancient picked for your hero shows its name in the tooltip title.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Turn countdowns are now pips that fill. You can see the whole wait and how much is left at a glance.',
+        details: [
+          'One pip per turn of the wait. One more lights each turn.',
+          'On the turn it fires, every pip is lit and glows.',
+          'Hero powers use them, like Second Hand, the Runeforges, the Dice lock and commissions.',
+          'Runes and quests that count turns use them too.',
+          'Minions that count turns, like Bellringer Voss, show them in the Shop and in combat.',
+          'A wait longer than 6 turns shows its last 6 pips and the turns left.',
+          'A minion whose countdown fires this turn glows softly under its card.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hero power tooltips are cleaner. The bottom strip says what kind of power it is and what it is doing now.',
+        details: [
+          'Passive, Once per turn or Once per game sits on the left.',
+          'The live state sits on the right: the turn pips, Used, or the price.',
+          'The separate status pill and the extra Passive tag are gone.',
+        ],
+      },
+      {
         category: 'Systems',
         text: 'Spectators can chat while they watch. Players choose whether to read it.',
         details: [

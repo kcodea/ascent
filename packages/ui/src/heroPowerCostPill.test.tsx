@@ -46,8 +46,11 @@ describe('the cost coin on adopted hero powers', () => {
     const [p0, p1] = panels();
     expect(p0 && p1, 'both slots render').toBeTruthy();
     expect(coinOf(p0!), 'slot 0: the coin is back, at the full 3').toBe('3');
+    // On the medallion itself (owner 2026-12-03); the main power has no name pill at all.
+    expect(p0!.querySelector('.hpwrap > .hpcost'), 'slot 0: the coin sits on the medallion').toBeTruthy();
+    expect(p0!.querySelector('.hptitle, .hphead .hplabel'), 'slot 0: no name pill').toBeNull();
     expect(p1!.classList.contains('passive'), 'slot 1 is a passive').toBe(true);
-    expect(p1!.textContent, 'the existing passive badge is the answer for a passive').toContain('passive');
+    expect(p1!.textContent?.toLowerCase(), 'the tip footer names it Passive (R-TEXT-POWER-TIP-FOOT-01)').toContain('passive');
     expect(coinOf(p1!), 'a passive has no price to print').toBeNull();
   });
 

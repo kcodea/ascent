@@ -35,8 +35,9 @@ export const MECHS: CardDef[] = [
     health: 1,
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'endOfTurnGrantSpellChoice', params: { every: 2, cards: ['emberpouch'] } }],
-    text: '**Every 2 turns:** get a **Gold Pouch**.',
-    goldenText: '**Every 2 turns:** get **2 Gold Pouches**.',
+    // THE ARMED RULE (owner ruling 2026-12-03, R-VOSS-ARMED-01).
+    text: '**End of Turn:** if **armed**, get a **Gold Pouch**, then disarm. If not, arm. (Every **2** turns.)',
+    goldenText: '**End of Turn:** if **armed**, get **2 Gold Pouches**, then disarm. If not, arm. (Every **2** turns.)',
   },
   {
     id: 'cling',

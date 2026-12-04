@@ -1,4 +1,5 @@
 import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
@@ -761,8 +762,8 @@ function fillBargainBin(s: RunState): void {
  * or null when the pool is empty (→ the procedural threat). Pure + deterministic — the opponent frame previews
  * it during recruit, and `faceOmen` resolves exactly this.
  */
-/** Rune of the Summit pays on these turns (owner 2026-11-23, Set 3 rune review). The engine and the UI badge read it. */
-export const SUMMIT_TURNS: readonly number[] = [9, 11];
+// Rune of the Summit's pay turns live with the other turn countdowns (R-TEXT-TURN-PIPS-01); re-exported for old importers.
+export { SUMMIT_TURNS } from './turnCountdown';
 /** No-repeat window: the player never faces the same opponent within this many rounds (owner rule 2026-07-15). */
 const NO_REPEAT_ROUNDS = 4;
 
@@ -4530,7 +4531,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (s.wave < (s.preparationLockUntil ?? 0)) return state;
         if (!card) return state;
         addBuff(card, 'Preparation', 1, 1);
-        s.preparationLockUntil = s.wave + 2;
+        s.preparationLockUntil = s.wave + PREPARATION_LOCK_TURNS;
       } else if (power.kind === 'gildcrafter') {
         // Gildmaster (active): complete a triple - grant a THIRD copy of a minion you already hold exactly 2
         // non-golden copies of (board + hand); `checkTriples` below merges the three into the golden. No valid
@@ -6731,7 +6732,7 @@ function advanceCombat(s: RunState): void {
   // forge, so a Runesmith is ahead of the curve rather than redundant with it (owner 2026-07-31).
   // Follows the HELD power (R-HERO-POWER-REPLACED-02): whoever holds Forgemaster on turn 5 (either slot) visits,
   // on that power's own latch; Runesmith who shifted it away does not.
-  const forge = s.mode !== 'tutorial' && hasPower(s, 'runeforge') && s.wave === 5 && !powerLatchSpent(s, runeforgeHolderId(s));
+  const forge = s.mode !== 'tutorial' && hasPower(s, 'runeforge') && s.wave === RUNESMITH_FORGE_WAVE && !powerLatchSpent(s, runeforgeHolderId(s));
   if (forge) {
     s.runeforgeEpic = undefined; // basic forge — set before runeforgePool so it reads the normal set
     s.runeforgeRerolled = undefined;

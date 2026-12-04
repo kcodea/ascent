@@ -994,4 +994,103 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-02 (fix/leaderboard-title-shadow). Before, styled titles in leaderboard rows 4 and down read dark and muddy.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titleNoInheritedShadow.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  // ── Turn countdowns draw as pips (owner, session of 2026-12-03) ──
+  {
+    id: 'R-TEXT-TURN-PIPS-01',
+    title: 'A turn countdown is pips that fill (a hero power) or one gem that lights (a minion), from the engine\'s countdown',
+    statement:
+      'Every badge that counts turns until something fires or opens draws as pips, never as "2t" or "now" text. A hero '
+      + 'power (and a granted rune, the rune rack\'s turn cadences, a quest\'s repeat) shows one pip per WAITING turn: every '
+      + 'pip empty on the first turn of the wait, one more lit each turn, and on the turn it fires every pip lit and the row '
+      + 'pulsing gold. So a 3-turn power reads empty, then 1 of 2 ("Next turn"), then both lit ("This turn"); a 2-turn power '
+      + 'reads one empty pip, then lit. More than 6 pips draws the last 6, with the turns left as a small number while the '
+      + 'row is empty. On the medallion the pips sit directly under the name pill. An End of Turn cadence MINION (Bellringer '
+      + 'Voss, Frontdrake, Money Maker, Stonehorn Archivist) shows ONE gem on a small plate under its medallion, in the Shop '
+      + 'only: grey on a turn it does not fire (so grey on the turn it is placed), gold and pulsing for the whole Shop turn '
+      + 'whose End of Turn fires it. The pips, their words and the gem come from one model fed by the engine helpers in '
+      + 'packages/sim/src/turnCountdown.ts, which read the state and constants the engine fires on. Tooltips and card text '
+      + 'keep their worded countdown.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'i want to clean up our \'xt\' pills like this, re-pete, etc. I want it to be much more clear when things are going to open, same with minions that count down, like Voss.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'maybe it should also follow this logic, and be empty, then 1 full, then 2 full and pulsing' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'when it is placed, the pip should show like this. at the start of the next turn it should fill and pulse showing that this turn it\'ll copy.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'this pill does not need to stay in combat.' },
+      { kind: 'code', ref: 'packages/ui/src/TurnPips.tsx (turnPipModel, TurnPips, CadenceGem); packages/sim/src/turnCountdown.ts; packages/ui/src/StatusBar.tsx heroPowerCountdownOf; packages/ui/src/cardText.ts stepProgress; packages/ui/src/Card.tsx; packages/ui/src/styles.css .turnpips .cadgem' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-03 (feat/countdown-pips). The minion gem sits 2 to 4 px under the medallion at every card size '
+      + '(measured on 99, 124 and 199 px cards). A large hover card keeps its own seat under the plate.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/TurnPips.test.tsx', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/repeteSecondHandBadge.test.ts', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-TEXT-POWER-TIP-FOOT-01',
+    title: 'A hero power tip is framed by a title band and a footer strip',
+    statement:
+      'Every hero power hover (your power, a second power, the foe\'s power in combat, the match details seat) has a title '
+      + 'band across its top and a footer strip across its bottom, in one navy and gold look. The band holds the power\'s '
+      + 'name on the left and, when an Ancient is picked, the Ancient\'s full name on the right in that Ancient\'s own colour, '
+      + 'with no parentheses. The footer names the kind of power on the left (Passive, Once per turn, Once per game, Twice '
+      + 'per game) and the live state on the right: the turn pips with their words ("Next turn", "This turn", "Unlocks in 2 '
+      + 'turns"), else "Used", "Spent", a price like "3 Gold", or a live tally. Nothing repeats: no "passive" tag beside the '
+      + 'title, no floating status pill, and no Ancient pill under the medallion. A surface that only knows the static power '
+      + 'shows the kind alone.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'improve the \'passive.\' \'once per turn\' pill. can we bake it into the bottom of the panel?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'remove the ancient of x pill below the hero powers, it\'s unnecessary. just have the ancient\'s name not in parentheses in the hero power title line on the right in its flavor color.' },
+      { kind: 'code', ref: 'packages/ui/src/PowerTipFoot.tsx; packages/ui/src/StatusBar.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/matchDetails/SeatPower.tsx; packages/ui/src/tooltips.css .hptip-foot; packages/ui/src/styles.css .herotip-head' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/PowerTipFoot.test.tsx', 'packages/ui/src/matchDetails/seatPower.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-TEXT-AVENGE-TALLY-01',
+    title: 'Every Avenge counter is a tally that counts up, one mark per death, and animates each mark in',
+    statement:
+      'An Avenge counter, a minion\'s or a hero power\'s, is a tally: one mark per friendly death the Avenge needs. Marks fill '
+      + 'as deaths land (counting up), each new mark strokes in as it lands, beat by beat in a fight, the same for '
+      + 'spectators and replays. On the last mark it fires and resets. A mark that was already lit when the tally appears '
+      + '(a Skip, a remount) lands still. A hero Avenge whose count jumps straight from the next-to-last mark to empty '
+      + 'flashes full for a moment first, so the fire reads. Marks group in fives (four strokes and a fifth across them), '
+      + 'so Avenge (8) is a crossed five and three. A hero power\'s tally sits directly under its name pill, never over the '
+      + 'art. A minion\'s tally holds for the whole fight. The counts come from the engine: the replay\'s death fold for a '
+      + 'minion, and `ancientAvengeTally` (read off `ancientAvengeCountdown`) for a hero.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'also for avenge - can we move to a tally look and have the tally animate when it counts up?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'fix up the hero power pill so it is a bit larger and cleaner/looks more in line with this aesthetic, and put the tally below the hero power name' },
+      { kind: 'code', ref: 'packages/ui/src/AvengeTally.tsx; packages/ui/src/cardText.ts stepProgress (avenge); packages/ui/src/Card.tsx; packages/ui/src/StatusBar.tsx .hpsub; packages/sim/src/ancients.ts ancientAvengeTally' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The rune rack\'s Avenge meters still print x/N text.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-HUD-POWER-COUNTERS-01',
+    title: 'The hero power cluster: the cost on the medallion, no name pill, the power\'s counters, then the Ancient\'s',
+    statement:
+      'The main hero power\'s Gold cost is the gold coin on the medallion\'s top-left rim. Above the medallion sits one row '
+      + 'of counters, always shown, growing right from the medallion\'s left edge so it never reaches the rune nodes. There '
+      + 'is no name pill, not even on hover, focus or a touch hold: the hover tip\'s title band names the power. A live value '
+      + '(x/y progress, banked Gold, a stored value) prints as text on the art. The power\'s own counters come first (turn pips, its Avenge tally or uses left), in the navy '
+      + 'and gold. The picked Ancient\'s counters come after them, each rimmed in that Ancient\'s colour with a dot of it on '
+      + 'the corner: its Avenge tally, its Pummel progress as "x/y" (damage dealt toward the next payout, climbing hit by '
+      + 'hit), and its per-fight budgets ("2 left"). Each counter reads its own engine state, so two sources never share a '
+      + 'slot or a value. Too many for one row wraps to a second row. The hover tip opens above the column.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'pummel needs an x/y text added for it on hero powers. make it look clean.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'just making sure that rossler\'s hero power will get separate counter/tally based on the hero power and ancient right?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'this looks messy/sloppy, clean this area up massively.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Make it so the cost chip is back on the hero power itself and have the name only show on mouseover since it isn\'t important to always show' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Mouse over doesn\'t even need to show name cause it shows tooltip anyways so don\'t do that' },
+      { kind: 'code', ref: 'packages/ui/src/StatusBar.tsx .hphead; packages/ui/src/PowerCounters.tsx; packages/sim/src/ancients.ts ancientCounters, ancientCapCounts, ancientPummelTally, ancientAvengeTally; packages/ui/src/styles.css .hphead' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The foe\'s power in combat shows its art only, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/powerCountersDual.test.ts', 'packages/ui/src/heroPowerNameAbove.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

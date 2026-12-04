@@ -526,7 +526,7 @@ export function instView(
       ? ((): ReturnType<typeof stepProgress> => {
           const sp = stepProgress(inst.cardId, {
             spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, summonBonus: inst.summonBonus, // spiritTally: Festival Keeper / Aspect (owner 2026-09-11)
-            ascendProgress: inst.ascendProgress, eotTick: eotTickShown, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
+            ascendProgress: inst.ascendProgress, eotTick: eotTickShown ?? 0, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
             // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
@@ -547,7 +547,8 @@ export function instView(
           // there (a fresh body, or a lifetime tally sitting exactly on a multiple of X after a payout — 40 reads
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
           // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest;
+          // TURN PIPS show from the first turn: the whole wait is the point (R-TEXT-TURN-PIPS-01).
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns;
           return sp && (sp.current > 0 || showsZero) ? sp : null;
         })() ?? undefined
       : undefined,

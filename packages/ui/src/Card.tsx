@@ -1,4 +1,6 @@
 import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
+import { CadenceGem } from './TurnPips';
+import { AvengeTally } from './AvengeTally';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
 import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
@@ -1208,7 +1210,23 @@ export const Card = memo(function Card({
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each
           tick replays the compositor-only bump. Board minions only (populated by the caller). */}
-      {liveStep && (
+      {/* TURN PIPS (R-TEXT-TURN-PIPS-01): an End of Turn cadence draws its countdown as pips in the same seat. */}
+      {liveStep?.turns && (
+        <span
+          key={`tp${liveStep.turns.period}:${liveStep.turns.turnsLeft}`}
+          ref={stepCounterRef}
+          className="stepcounter cseat"
+        >
+          <CadenceGem countdown={liveStep.turns} name={card.name} />
+        </span>
+      )}
+      {/* AVENGE TALLY (R-TEXT-AVENGE-TALLY-01): a stable key, so the tally itself animates each new mark as it lands. */}
+      {liveStep?.avenge && !liveStep.turns && (
+        <span key="avt" ref={stepCounterRef} className="stepcounter cseat">
+          <AvengeTally have={liveStep.current} need={liveStep.total} name={card.name} />
+        </span>
+      )}
+      {liveStep && !liveStep.turns && !liveStep.avenge && (
         <span
           key={liveStep.label ?? liveStep.current}
           ref={stepCounterRef}

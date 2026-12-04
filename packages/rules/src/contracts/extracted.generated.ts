@@ -6256,10 +6256,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "tier:6"
     ],
     "gildedDelta": {
-      "kind": "reshape",
+      "kind": "multiply",
+      "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"
@@ -7257,10 +7258,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "tier:2"
     ],
     "gildedDelta": {
-      "kind": "reshape",
+      "kind": "multiply",
+      "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"
@@ -14069,7 +14071,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"
@@ -24776,10 +24778,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "tier:1"
     ],
     "gildedDelta": {
-      "kind": "reshape",
+      "kind": "multiply",
+      "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
     },
     "textContract": {
       "source": "index"

@@ -276,7 +276,10 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // Archivist; pinned by packages/sim/src/vossArmed.test.ts. 280 of 1328 is 21.1%.
 // 280 -> 281 (owner 2026-12-03, Rossler): his power The Light ("Start of turn 4: Choose One ...") has no grammar yet;
 // pinned by packages/sim/src/heroRossler.test.ts.
-const UNRESOLVED_CAP = 281;
+// 281 -> 282 (owner 2026-12-03, R-EVOLVE-TEXT-01): dw_vaultguard's Reward no longer restates Vault Lord's Gold-spent
+// sentence (it now reads "Reward: Evolve into Vault Lord."), so its pinned text-promises-absent-effect mismatch left
+// and it joins the other Quest minions as unresolved ("Quest: ... Reward: ..." still has no grammar).
+const UNRESOLVED_CAP = 282;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

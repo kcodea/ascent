@@ -62,8 +62,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'shout', count: 3 }, reward: { kind: 'evolve', into: 'd2_herald' } },
-    text: '**Quest:** trigger **3 Shouts**. **Reward:** evolve into **Herald**: **End of Turn:** get a **Brood Whelp**.',
-    goldenText: '**Quest:** trigger **3 Shouts**. **Reward:** evolve into **Herald**: **End of Turn:** get **2 Brood Whelps**.',
+    text: '**Quest:** trigger **3 Shouts**. **Reward:** **Evolve** into **Herald**.',
+    goldenText: '**Quest:** trigger **3 Shouts**. **Reward:** **Evolve** into **Herald**.',
   },
   {
     // TOWN CRIER'S EVOLVED FORM. The named-minion grant Warpath's Shout uses, on the End of Turn trigger.
@@ -104,8 +104,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'spellCombat', count: 12 }, reward: { kind: 'evolve', into: 'd2_flashover_lit' } },
-    text: '**Quest:** cast **12 spells** in combat. **Reward:** evolve into **Flashover**: When a friendly Dragon gains Health, it gains that much Attack.',
-    goldenText: '**Quest:** cast **12 spells** in combat. **Reward:** evolve into **Flashover**: When a friendly Dragon gains Health, it gains **double** that much Attack.',
+    text: '**Quest:** cast **12 spells** in combat. **Reward:** **Evolve** into **Flashover**.',
+    goldenText: '**Quest:** cast **12 spells** in combat. **Reward:** **Evolve** into **Flashover**.',
   },
   {
     // FLASHOVER'S BECOMES-FORM (same name). `tribeHealthGainAlsoAttack` is a passive marker read at the one place each

@@ -158,8 +158,8 @@ describe('Pit Lord carries Ricochet, not Cleave', () => {
     expect(d.text).toMatch(/^\*\*Ricochet\.\*\*/);
     expect(d.goldenText).toMatch(/^\*\*Ricochet\.\*\*/);
     expect(`${d.text} ${d.goldenText}`).not.toMatch(/Cleave/);
-    // Sparky's Quest reward previews the evolved card word for word.
-    expect(CARD_INDEX.dm_sparky!.text).toContain(`evolve into **Pit Lord**: ${d.text}`);
-    expect(CARD_INDEX.dm_sparky!.goldenText).toContain(`evolve into **Pit Lord**: ${d.goldenText}`);
+    // Sparky's Quest reward names the evolved card only; the hover reference shows its text (R-EVOLVE-TEXT-01).
+    expect(CARD_INDEX.dm_sparky!.text).toContain('**Reward:** **Evolve** into **Pit Lord**.');
+    expect(CARD_INDEX.dm_sparky!.goldenText).toContain('**Reward:** **Evolve** into **Pit Lord**.');
   });
 });

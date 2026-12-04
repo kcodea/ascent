@@ -8,7 +8,7 @@ import type { LiveGameRow } from './liveRemote';
 import { byHeat, compareHeat, detectEvents, EVENT_TTL_MS, FEATURE_HOLD_MS, freshEvents, hotCards, pickFeatured, tagOf } from './liveRoom';
 import { applyListing, onLiveRoomEvent, resetLiveRoomForTests, useLiveRoom } from './liveRoomStore';
 import { lobbyStatusNow, parseGameStatus } from '../friends/gameStatus';
-import { hotLine, popupLine } from './liveRoomText';
+import { featuredTag, final2Place, momentLabel, shortStep } from './liveRoomText';
 
 const st = (o: { round?: number; phase?: 'shop' | 'combat'; left?: number; rank?: number; health?: number; triples?: number; foe?: string } = {}) => ({
   v: 1, mode: 'ranked', hero: null, round: o.round ?? 5, phase: o.phase ?? 'shop', health: o.health ?? 20, armor: 0, tier: 3,
@@ -116,10 +116,17 @@ describe('moments from listing deltas', () => {
     expect(useLiveRoom.getState().featured?.gameId).toBe('a');
     expect(useLiveRoom.getState().events).toHaveLength(1);
   });
-  it('words: short plain sentences', () => {
-    expect(popupLine('final2', 'Quill')).toBe("Final 2 in Quill's game");
-    expect(hotLine('knockout', row('k', { status: st({ left: 5, health: 11 }) }), null)).toBe('A player was knocked out. 5 left, 11 Health.');
-    for (const s of [popupLine('triple', 'A'), hotLine('watched', row('w', { status: st({ left: 3, rank: 2 }) }), null)]) expect(s).not.toMatch(/—|--/);
+  it('words: compact values and a tag, never narration; the place only in a Final 2, as a number (R-SPECTATE-COPY-01)', () => {
+    expect(shortStep(row('s', { round: 4 }))).toBe('R4 · Shop');
+    expect(shortStep(row('f', { round: 6, phase: 'combat' }))).toBe('R6 · Fight');
+    expect(shortStep(row('e', { phase: 'end' }))).toBe('Ended');
+    expect(momentLabel('final2', 'Quill')).toBe('Final 2, Quill');
+    expect(featuredTag(row('f2', { status: st({ left: 2 }) }))).toBe('final2');
+    expect(featuredTag(row('c', { phase: 'combat', status: st({ left: 5 }) }))).toBe('fight');
+    expect(featuredTag(row('q', { status: st({ left: 5 }) }))).toBeNull();
+    expect(final2Place(row('f2', { status: st({ left: 2, rank: 1 }) }))).toBe('1st');
+    expect(final2Place(row('k', { status: st({ left: 5, rank: 2 }) }))).toBeNull();
+    for (const s of [shortStep(row('a')), momentLabel('triple', 'A')]) expect(s).not.toMatch(/—|--|of \d|Fighting|Shopping/);
   });
 });
 

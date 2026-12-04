@@ -3,12 +3,14 @@
  * Theater Rail"; R-SPECTATE-THEATER-01, R-SPECTATE-LIVERAIL-01). While a live lobby game is watched (desktop and tablet; a
  * phone keeps the plain watch screen), the game is drawn a little smaller and the room around it fills with:
  *
- *   THE RAIL (right)   who I watch (portrait, WATCHING, name, rank, mode, watchers), PREV (Q) / NEXT (E), LEAVE; then
+ *   THE RAIL (right)   who I watch (portrait, WATCHING, name, rank, watchers), PREV (Q) / NEXT (E), LEAVE; then
  *                      LIVE GAMES · N live with the HOTTEST / FRIENDS / RANKED / DUOS tabs and a tile per game (portrait,
- *                      name, crest, round · phase, Health + Armor, tier, place, watchers, the moment's tag, its number
- *                      key). Hover a tile for its peek card; click it (or the peek's WATCH THIS GAME, or its number) to
- *                      switch. Tab (or the handle) hides and shows the rail; hidden, the game is full size again.
- *   THE STRIP (under the game)  Jump to Final 2s, Auto-follow the hottest game, the keys.
+ *                      name, crest, round · phase, Health + Armor, tier, watchers, the moment's tag, its number key).
+ *                      Hover a tile for its peek card; click it (or the peek's WATCH, or its number) to switch. Tab (or
+ *                      the handle) hides and shows the rail; hidden, the game is full size again.
+ *   THE STRIP (under the game)  Around the arena, Jump to Final 2s, Auto-follow, the keys.
+ *
+ * COPY (R-SPECTATE-COPY-01): compact values with icons and an event tag; no narration, no place.
  *
  * WHY THE RAIL IS ON THE RIGHT (the mockup drew it on the left): the stage's coordinate rule (stage.ts) is that its
  * origin is the window's top-left, which every bubble, ping, inspect popup and FX conversion relies on. The theater keeps
@@ -42,8 +44,8 @@ import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import type { LiveGameRow } from './liveRemote';
 import { freshEvents, tagOf, type LiveEvent } from './liveRoom';
 import { useLiveRoom, useLiveRoomLease } from './liveRoomStore';
-import { armorOf, EVENT_ICON, EVENT_LABEL, foeOf, healthOf, placeLine, popupLine, shortStep, tierOf } from './liveRoomText';
-import { liveModeLabel, liveNameOf } from './liveTargets';
+import { armorOf, EVENT_ICON, EVENT_LABEL, healthOf, momentLabel, shortStep, tierOf } from './liveRoomText';
+import { liveNameOf } from './liveTargets';
 import { leaveLiveGame, useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
 import { autoFollowTarget, gameAtKey, RAIL_TABS, railRows, stepGame, theaterBox, type RailTab } from './liveTheaterLogic';
@@ -189,7 +191,7 @@ function TheaterRail(): JSX.Element {
       </div>
       <div className="lvt-tiles" role="list" onMouseLeave={() => setPeek(null)}>
         {order.length === 0 && (
-          <div className="lvt-empty">{room.rows === null ? 'Finding live games' : tab === 'friends' ? 'None of your friends are playing right now.' : 'No games here right now.'}</div>
+          <div className="lvt-empty">{room.rows === null ? 'Finding live games' : tab === 'friends' ? 'No friends live' : 'No live games'}</div>
         )}
         {order.map((r, i) => (
           <RailTile key={r.game_id} r={r} n={i < 9 ? i + 1 : null} watching={r.game_id === watched?.game_id} tag={tagOf(r, room.events, room.at)}
@@ -197,7 +199,7 @@ function TheaterRail(): JSX.Element {
         ))}
       </div>
       <div className="lvt-railfoot">
-        <span><Icon name="eye" />{rows.reduce((n, r) => n + r.spectators, 0)} people watching</span>
+        <span aria-label={`${rows.reduce((n, r) => n + r.spectators, 0)} watching`}><Icon name="eye" />{rows.reduce((n, r) => n + r.spectators, 0)}</span>
         <span className="lvt-footkeys"><NavKeys />prev / next<kbd>1</kbd>-<kbd>9</kbd>jump<kbd>Tab</kbd>hide</span>
       </div>
       {peek && <PeekCard r={peek.row} top={peek.top} watching={peek.row.game_id === watched?.game_id} onGo={go} />}
@@ -231,7 +233,7 @@ const WatchingHead = memo(function WatchingHead({ r, showOpp, prev, next, onGo }
         <span className="lvt-whotext">
           <small>Watching</small>
           <b>{liveNameOf(r)}</b>
-          <span className="lvt-rank"><RankCrest divisionIndex={r.division_index} size="row" />{rankLabel({ divisionIndex: r.division_index, points: r.rank_points })} · {liveModeLabel(r) ?? 'Ranked'}</span>
+          <span className="lvt-rank"><RankCrest divisionIndex={r.division_index} size="row" />{rankLabel({ divisionIndex: r.division_index, points: r.rank_points })}</span>
         </span>
         <span className="lvt-eyes" aria-label={`${watchers} watching`}><Icon name="eye" />{watchers}</span>
       </div>
@@ -257,7 +259,6 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
   const h = healthOf(r);
   const a = armorOf(r);
   const t = tierOf(r);
-  const place = placeLine(r);
   const kind = watching ? 'watching' : tag;
   const name = liveNameOf(r);
   return (
@@ -273,7 +274,6 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
           {h != null && <span className="lvr-hp"><Icon name="heartPill" />{h}</span>}
           {a != null && a > 0 && <span className="lvt-arm"><Icon name="armor" />{a}</span>}
           {t != null && <span className="lvt-dim">T{t}</span>}
-          {place && <span className="lvt-dim">{place}</span>}
         </span>
       </span>
       <span className="lvt-tileside">
@@ -291,26 +291,29 @@ function tileSig(r: LiveGameRow): string {
   return `${r.game_id}|${r.display_name}|${r.hero_id}|${r.division_index}|${r.round}|${r.phase}|${r.spectators}|${r.players ?? ''}|${JSON.stringify(r.status ?? null)}|${JSON.stringify(r.cosmetics ?? null)}`;
 }
 
-/** The hover peek: the game in a few lines and a big Watch. Beside the rail, level with the tile. */
+/** The hover peek: the game's values at a glance and a big Watch. Beside the rail, level with the tile. */
 function PeekCard({ r, top, watching, onGo }: { r: LiveGameRow; top: number; watching: boolean; onGo: (r: LiveGameRow) => void }): JSX.Element {
-  const foe = foeOf(r);
   const h = healthOf(r);
-  const place = placeLine(r);
+  const a = armorOf(r);
+  const t = tierOf(r);
   const full = r.spectators >= CAP;
   return (
     <div className="lvt-peek" style={{ top }} role="dialog" aria-label={`${liveNameOf(r)}: game preview`}>
       <div className="lvt-peekhead">
         {r.phase === 'combat' ? <span className="lvr-tag t-fight"><Icon name="sword" />Fight</span> : null}
         <b>{liveNameOf(r)}</b>
+        <RankCrest divisionIndex={r.division_index} size="row" />
       </div>
-      <dl>
-        <div><dt>{r.phase === 'hero' ? 'Hero Select' : `Round ${r.round} · ${r.phase === 'combat' ? (foe ? `Fighting ${foe}` : 'Fighting') : 'Shopping'}`}</dt><dd>{place ?? ''}</dd></div>
-        <div><dt>Health</dt><dd>{h ?? '?'}{armorOf(r) ? ` + ${armorOf(r)} Armor` : ''}</dd></div>
-        <div><dt>{rankLabel({ divisionIndex: r.division_index, points: r.rank_points })} · {r.rating}</dt><dd><Icon name="eye" />{r.spectators}</dd></div>
-        <div><dt>Hero</dt><dd>{getHero(r.hero_id)?.name ?? ''}</dd></div>
-      </dl>
+      <div className="lvt-peekhero">{getHero(r.hero_id)?.name ?? ''}</div>
+      <div className="lvt-vitals lvt-peekvals">
+        <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
+        {h != null && <span className="lvr-hp"><Icon name="heartPill" />{h}</span>}
+        {a != null && a > 0 && <span className="lvt-arm"><Icon name="armor" />{a}</span>}
+        {t != null && <span className="lvt-dim">T{t}</span>}
+        <span className="lvr-watchers" aria-label={`${r.spectators} watching`}><Icon name="eye" />{r.spectators}</span>
+      </div>
       <button type="button" className="lvt-peekgo" disabled={watching || full || r.phase === 'end'} onClick={() => onGo(r)}>
-        {watching ? 'Watching now' : full ? 'Full' : 'Watch this game'}
+        {watching ? 'Watching' : full ? 'Full' : 'Watch'}
       </button>
     </div>
   );
@@ -339,17 +342,16 @@ function TheaterStrip(): JSX.Element {
   return (
     <div className="lvt-strip" role="group" aria-label="Spectator controls">
       <div className="lvt-arena" aria-label="Around the arena">
-        <span className="lvt-arenahead"><i className="lvr-dot" aria-hidden="true" />Around the arena</span>
-        {moments.length === 0 && <span className="lvt-arenaquiet">Quiet for now. Knockouts, triples and final twos show here.</span>}
+        {moments.length > 0 && <span className="lvt-arenahead"><i className="lvr-dot" aria-hidden="true" />Around the arena</span>}
         {moments.map(({ e, r }) => (
           <Moment key={`${e.kind}${e.gameId}${e.at}`} e={e} r={r} />
         ))}
       </div>
       <span className="lvt-toggles">
         <Toggle on={jump} label="Jump to Final 2s" onFlip={() => setSpectatorPrefs({ jumpFinal2: !jump })} />
-        <Toggle on={follow} label="Auto-follow the hottest game" onFlip={() => setSpectatorPrefs({ autoFollow: !follow })} />
+        <Toggle on={follow} label="Auto-follow" onFlip={() => setSpectatorPrefs({ autoFollow: !follow })} />
       </span>
-      <span className="lvt-keys"><kbd>1</kbd>-<kbd>9</kbd> jump to a game · <NavKeys /> prev / next</span>
+      <span className="lvt-keys"><kbd>1</kbd>-<kbd>9</kbd> jump · <NavKeys /> prev / next</span>
     </div>
   );
 }
@@ -359,12 +361,12 @@ const Moment = memo(function Moment({ e, r }: { e: LiveEvent; r: LiveGameRow }) 
   const showOpp = useShowOpponentCosmetics();
   const skins = opponentSkins(showOpp, r.cosmetics);
   return (
-    <button type="button" className={`lvt-moment t-${e.kind}`} onClick={() => { sfx.pulse(); void switchLiveGame(r); }} aria-label={`${popupLine(e.kind, liveNameOf(r))}. Watch`}>
+    <button type="button" className={`lvt-moment t-${e.kind}`} onClick={() => { sfx.pulse(); void switchLiveGame(r); }} aria-label={`${momentLabel(e.kind, liveNameOf(r))}. Watch`}>
       <span className="lvt-port sm"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
       <span className="lvt-momenttext">
         <span className={`lvr-tag t-${e.kind}`}><Icon name={EVENT_ICON[e.kind]} />{EVENT_LABEL[e.kind]}</span>
         <b>{liveNameOf(r)}</b>
-        <small>{shortStep(r)}{placeLine(r) ? ` · ${placeLine(r)}` : ''}</small>
+        <small>{shortStep(r)}</small>
       </span>
       <span className="lvt-momentgo">Watch</span>
     </button>
@@ -390,7 +392,7 @@ export function LiveSwitchVeil(): JSX.Element | null {
       <span className="lvt-port big"><LbHeroFrame heroId={to.hero_id} art={heroThumb(heroPortrait(to.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
       <small>Now watching</small>
       <b>{liveNameOf(to)}</b>
-      <span>{shortStep(to)}{placeLine(to) ? ` · ${placeLine(to)}` : ''}</span>
+      <span>{shortStep(to)}</span>
     </div>,
     stageHost(),
   );

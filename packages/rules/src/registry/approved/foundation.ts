@@ -19594,10 +19594,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Live Games is a broadcast hub: the featured banner, Hot right now, and every live game in a compact grid',
     statement:
       'The Live Games page shows, top to bottom: the featured game on a big banner (the player\x27s hero art, the foe\x27s in a '
-      + 'fight; LIVE and the reason it is featured; the names; the round line; Health, Armor, tier and place; Watch live; '
-      + 'Auto-Director, which watches it and turns on Auto-follow the hottest game; the watchers); Hot right now (up to four '
-      + 'moment cards, each with Watch and its watchers); then Every live game · N, a compact grid (portrait, rank crest, name, '
-      + 'round, phase and place, Health, Watch), the first eight and See all N for the rest, with pages past the first 30. A '
+      + 'fight; LIVE and its event tag, Final 2 or Fight; the names; round and phase; Health, Armor and tier, and in a Final 2 '
+      + 'only the place as a number; Watch live; Auto-Director, which watches it and turns on Auto-follow the hottest game; '
+      + 'the watchers); Hot right now (up to four moment cards: the tag, the name, round and phase, Health and tier, Watch and '
+      + 'the watchers); then All games · N, a compact grid (portrait, rank crest, name, round and phase, Health, watchers, '
+      + 'Watch), the first eight and See all N for the rest, with pages past the first 30. No narrated lines (R-SPECTATE-COPY-01). A '
       + 'full game (20 watchers) reads Full and an ended one Ended. With nothing live the page offers Watch replays and Play. '
       + 'Watch goes through the one shared watch path.',
     domain: 'foundation',
@@ -19606,8 +19607,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 5, Auto-Director)', quote: 'I want to build like these two views' },
       { kind: 'code', ref: 'feat/live-room: packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/liveRoom.css, packages/ui/src/live/LiveGames.tsx' },
     ],
-    example: 'Thirteen games are live. Quillfeather is in her final two: her banner reads LIVE, FEATURED · FINAL TWO, "Quillfeather vs NovaPike", "Round 13 · one fight from 1st place".',
-    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    example: 'Thirteen games are live. Quillfeather is in her final two: her banner reads LIVE, FINAL 2, "Quillfeather vs NovaPike", then R13 · Fight, her Health, Tier 6 and 1st.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows trimmed the narrated lines and the place).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
@@ -19637,17 +19638,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-LIVERAIL-01',
     title: 'The spectate rail: who I watch with Prev / Next and Leave, then every live game by tab, each tile from the listing only',
     statement:
-      'The rail shows, top to bottom: WATCHING with the watched player\x27s portrait, name, rank and mode, the watchers, Prev and '
+      'The rail shows, top to bottom: WATCHING with the watched player\x27s portrait, name and rank, the watchers, Prev and '
       + 'Next (the spectator\x27s rebindable keys, Q and E by default) and Leave; then LIVE GAMES with how many are live and the '
       + 'tabs HOTTEST (every live game in the heat order of R-LIVE-ROOM-FEATURED-01), FRIENDS (games my friends are playing), '
       + 'RANKED (ranked lobby games) and DUOS; then a tile per game (portrait, name, rank crest, round and phase, Health and '
-      + 'Armor, tier, place, watchers, the number key, and a tag: WATCHING for the one on screen, else its freshest moment, '
-      + 'Final 2 or Fight). Hovering a tile shows a peek card with WATCH THIS GAME. A tile, the peek\x27s button, Prev / Next '
+      + 'Armor, tier, watchers, the number key, and a tag: WATCHING for the one on screen, else its freshest moment, '
+      + 'Final 2 or Fight; no place). Hovering a tile shows a peek card (name, crest, hero, the same values) with WATCH. A tile, the peek\x27s button, Prev / Next '
       + '(through the tab\x27s order, wrapping) and the keys 1 to 9 switch the watched game; the game on screen is never '
       + 're-joined. Tiles read the shared listing only (R-LIVE-ROOM-POLL-01). My own plate and the stands stay at the game\x27s '
       + 'top left; with the rail open their Leave is on the rail instead, so there is one Leave. The strip under the game '
-      + 'shows Around the arena (the newest moments in other games, one per game, each with Watch), Jump to Final 2s and '
-      + 'Auto-follow the hottest game.',
+      + 'shows Around the arena (the newest moments in other games, one per game, each with Watch; nothing when there are '
+      + 'none), Jump to Final 2s and Auto-follow.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -19683,9 +19684,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-PREFS-01',
     title: 'Settings > Social > Spectating: other games\x27 pop-ups (and which moments), Jump to Final 2s, Auto-follow the hottest game',
     statement:
-      'A Spectating group in Settings (Social tab on the menus, and the in-game Settings panel, the same rows) holds: Show '
-      + 'other games\x27 event pop-ups (on); while it is on, one switch per moment: Final Two, Knockout, Triple (on) and Big '
-      + 'fight (off, they come often); Jump to Final 2s (off): switch to a game the moment it reaches its final two, unless '
+      'A Spectating group in Settings (Social tab on the menus, and the in-game Settings panel, the same rows) holds: Pop-ups '
+      + 'from other games (on); while it is on, one switch per moment: Final 2, Knockouts, Triples (on) and Fights (off, they '
+      + 'come often); Jump to Final 2s (off): switch to a game the moment it reaches its final two, unless '
       + 'the game on screen is in its own final two; Auto-follow the hottest game (off): follow the featured game whenever it '
       + 'changes (its 30 s hold keeps it from flickering), and when the watched game ends go on to the next one. Saved on this '
       + 'device. Jump to Final 2s works even with pop-ups off.',
@@ -19704,7 +19705,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Other games\x27 moments pop up one at a time, at most one every 8 s, for 6 s, never over the board',
     statement:
       'While a live game is watched, a moment in ANOTHER live game that the Spectating settings allow pops up as one small '
-      + 'card ("Final 2 in Quillfeather\x27s game", the player\x27s portrait, Watch, and a close) over the game\x27s top-right '
+      + 'card (the tag, e.g. FINAL 2, the player\x27s portrait and name, round and phase, Watch, and a close) over the game\x27s top-right '
       + 'corner, clear of the board, the hand, the shop and the hero (left of the rail when it is open). Never the watched '
       + 'game and never a finished one. One shows at a time; a moment arriving meanwhile waits as the ONLY waiting one (a '
       + 'newer one replaces it). A card shows for 6 s; a new card comes no sooner than 8 s after the last one appeared, even '
@@ -19724,9 +19725,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-WATCHNEXT-01',
     title: 'When a watched game ends, the end notice offers the next game; with Auto-follow it goes there after 8 s',
     statement:
-      'The spectator\x27s end notice (R-SPECTATE-END-01) offers Watch <name> for the next game: the featured game, else the '
+      'The spectator\x27s end notice (R-SPECTATE-END-01) offers the next game (Next, its name, round and phase, Watch): the featured game, else the '
       + 'hottest live game, never the game that ended and never a full one. With Auto-follow the hottest game on, it counts '
-      + 'down from 8 and switches by itself; Stay here or Continue stops it. The reward for the game that ended is settled as '
+      + 'down from 8 and switches by itself; Stay or Continue stops it. The reward for the game that ended is settled as '
       + 'before.',
     domain: 'foundation',
     status: 'approved',
@@ -19734,9 +19735,48 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'a "Watch next" / auto-continue when a game ends' },
       { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/SpectatorEndNotice.tsx, packages/ui/src/live/liveRoom.ts (watchNextOf)' },
     ],
-    example: 'Bob\x27s game ends with Ann watching and Auto-follow on: the notice reads "Watching next in 8", Kestrel; at 0 Ann is watching Kestrel.',
+    example: 'Bob\x27s game ends with Ann watching and Auto-follow on: the notice reads "Next in 8", Kestrel; at 0 Ann is watching Kestrel.',
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-THEATER-02',
+    title: 'In the theater the hero\x27s shadows stay under the hero, and the shrunk game fades softly into the frame',
+    statement:
+      'Every shadow of the hero cluster (the portrait\x27s shade under the board and the hero power, the board-corner shades) '
+      + 'is drawn in the stage, so it shrinks and moves with the game. A layer that measures where it goes on a stage change '
+      + 'is told the stage again once the theater\x27s eased scale has ended (its transitionend, with a 380 ms timer as a fallback), so it is placed on the '
+      + 'stage at rest, never at the size the ease started from. The rail and the strip each carry a soft static skirt over '
+      + 'the game\x27s edge, so where the shrunk game ends it fades into the frame with no hard line.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Looks like the shadows behind the hero are messed up, make sure that\x27s baked behind the heroes etc' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (settleAfterEase), packages/ui/src/live/liveTheater.css (the skirts)' },
+    ],
+    example: 'At 1600 x 900 with the rail open, the portrait\x27s shade sits under the portrait (centre 171, 844 in stage px) instead of 1/k lower and to the right (206, 1019), where the strip cut it off.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-COPY-01',
+    title: 'Spectator screens say a game in compact values and a tag, never in generated sentences',
+    statement:
+      'The Live Games page, the rail and its peek, the strip, the pop-ups, Watch next and the Spectating settings show a game '
+      + 'as data: the name, the hero portrait, the rank crest, the round and the phase (Shop or Fight), Health and Armor, the '
+      + 'tier, an event tag (Final 2, Knockout, Triple, Fight), the watchers and Watch. No narrated lines ("Fighting for 1st", '
+      + '"one fight from 1st place", "Made a triple"), no "2nd of 5" place lines, and no sub-lines that restate the screen. '
+      + 'The place shows only on the featured banner of a game in its Final 2, as a number. Settings use short labels, with a '
+      + 'note only where the label cannot say it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'There\x27s a ton of ai noise and fluff text in the spectate menus that we should definitely remove' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/liveRoomText.ts, packages/ui/src/live/LiveTheater.tsx, packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/spectatingSettings.ts' },
+    ],
+    example: 'A Hot right now card reads KNOCKOUT, Kestrel, R12 · Fight, 9 Health, T6, Watch, 3 watchers. It used to add "A player was knocked out. 4 left, 9 Health."',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts', 'packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-LOBBY-CHAT-OPTIN-01',

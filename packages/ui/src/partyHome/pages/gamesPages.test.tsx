@@ -364,8 +364,11 @@ describe('Live Games on the shell (the broadcast hub, R-LIVE-ROOM-LIST-01)', () 
     const p = lprops({ featured: f, rows: [f, live(0)] });
     ui = mount(<LiveGamesPh {...p} />);
     expect(q('.lvr-feat-title')?.textContent).toBe('Live4');
-    expect(q('.lvr-feat-sub')?.textContent).toBe('Round 13 · one fight from 1st place');
-    expect(q('.lvr-feat .lvr-tag')?.textContent).toBe('Featured · Final two');
+    // Data, not narration (R-SPECTATE-COPY-01): the tag, round and phase, Health, tier, and the place as a number (a Final 2 only).
+    expect(q('.lvr-feat-sub')).toBeNull();
+    expect(q('.lvr-feat .lvr-tag')?.textContent).toBe('Final 2');
+    expect(qa('.lvr-feat-stats > *').map((n) => n.textContent)).toEqual(['R13 · Shop', '9', 'Tier 6', '1st']);
+    expect(q('.lvr-feat')?.textContent).not.toMatch(/one fight|of 2|Featured|watching now/);
     const [watchBtn, auto] = qa('.lvr-feat-acts .phk-btn');
     watchBtn!.click();
     expect(p.onWatch).toHaveBeenCalledWith(f);

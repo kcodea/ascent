@@ -28,6 +28,7 @@
 .lvr-hp svg { width: 1em; height: 1em; color: #ff4d6a; }
 .lvr-arm svg { width: 1em; height: 1em; color: #c9d6ea; }
 .lvr-hp.sm { font-size: var(--ph-t2); }
+.lvr-watchers.sm { font-size: calc(12 * var(--phu)); }
 .lvr-watchers { font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); color: var(--ph-muted); }
 .lvr-watchers svg { width: 1.15em; height: 1.15em; }
 
@@ -47,11 +48,12 @@
 .lvr-feat-title { margin: 0; font-family: 'Cinzel', var(--ph-font), serif; font-weight: 900; font-size: calc(54 * var(--phu)); line-height: 1.05; letter-spacing: 0.04em; color: #fff;
   text-shadow: 0 calc(3 * var(--phu)) 0 rgba(0, 0, 0, 0.6), 0 0 calc(30 * var(--phu)) rgba(0, 0, 0, 0.5); overflow-wrap: anywhere; }
 .lvr-feat-title .vs { margin: 0 calc(14 * var(--phu)); font-size: 0.66em; color: var(--ui-title, #ffd98a); }
-.lvr-feat-sub { font-family: var(--ph-font); font-weight: 800; font-size: calc(19 * var(--phu)); color: var(--ph-text); text-shadow: var(--ph-shadow); }
 .lvr-feat-stats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(10 * var(--phu)) calc(20 * var(--phu)); margin-top: calc(2 * var(--phu)); }
 .lvr-feat-stats .lvr-hp, .lvr-feat-stats .lvr-arm { font-size: calc(30 * var(--phu)); }
 .lvr-feat-stats .lvr-stat { font-family: var(--ph-font); font-weight: 800; font-size: calc(17 * var(--phu)); color: var(--ph-text); padding: calc(4 * var(--phu)) calc(12 * var(--phu));
   border-radius: 999px; background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 calc(1 * var(--phu)) var(--ph-hair); }
+.lvr-feat-stats .lvr-place { color: #ffd98a; }
+.lvr-feat-stats .lvr-place svg { width: 1em; height: 1em; }
 .lvr-feat-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--phu)); margin-top: calc(8 * var(--phu)); }
 .lvr-feat-acts .phk-btn > span { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; }
 .lvr-feat-acts .phk-btn svg { width: 1.1em; height: 1.1em; }
@@ -86,12 +88,15 @@
 .lvr-hc.t-knockout { --lvr-evc: #ff5a6e; } .lvr-hc.t-triple { --lvr-evc: #b79bff; } .lvr-hc.t-watched { --lvr-evc: #ff8a5c; } .lvr-hc.t-fight { --lvr-evc: #ffc34d; } .lvr-hc.t-final2 { --lvr-evc: #f6cf5a; }
 .lvr-hc-in { position: absolute; inset: 0; padding: calc(14 * var(--phu)) calc(16 * var(--phu)); display: flex; flex-direction: column; gap: calc(6 * var(--phu)); }
 .lvr-hc-name { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(22 * var(--phu)); color: #fff; text-shadow: var(--ph-shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
-.lvr-hc-line { font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); line-height: 1.3; color: var(--ph-text); text-shadow: var(--ph-shadow); max-width: 62%; }
+.lvr-hc-stats { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--phu)) calc(12 * var(--phu)); max-width: 62%; font-size: var(--ph-t2); }
+.lvr-hc-step { display: inline-flex; align-items: center; gap: calc(6 * var(--phu)); font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); color: var(--ph-text); text-shadow: var(--ph-shadow); white-space: nowrap; }
+.lvr-hc-step svg { width: 1.1em; height: 1.1em; color: #ffc34d; }
+.lvr-hc-stats .lvr-stat { font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); color: var(--ph-text); }
 .lvr-hc-foot { margin-top: auto; display: flex; align-items: center; gap: calc(10 * var(--phu)); }
 
 /* ── EVERY LIVE GAME ── */
 .lvr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(10 * var(--phu)) calc(16 * var(--phu)); }
-.lvr-row { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; align-items: center; gap: calc(10 * var(--phu)); height: calc(64 * var(--phu));
+.lvr-row { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto; align-items: center; gap: calc(10 * var(--phu)); height: calc(64 * var(--phu));
   padding: 0 calc(12 * var(--phu)) 0 calc(8 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); transition: transform 0.18s var(--ph-spring); }
 .lvr-row:hover { background: var(--ph-plate-hover); }
 .lvr-row.ended { opacity: 0.6; }

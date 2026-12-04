@@ -42,7 +42,6 @@ export function LiveJoining(): JSX.Element | null {
     <div className="vsveil" role="dialog" aria-label="Joining">
       <div className="vspanel">
         <div className="vspanel-title">Joining {game.display_name}</div>
-        <div className="vspanel-body">The game appears in a moment.</div>
         <div className="vspanel-actions"><button type="button" className="vsplate" onClick={() => { sfx.pulse(); leaveLiveGame(true); }}>Cancel</button></div>
       </div>
     </div>

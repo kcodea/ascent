@@ -596,6 +596,31 @@ function applyScaledStage(): StageFit {
  */
 let theaterK = 1;
 let baseFit: StageFit = fit;
+/**
+ * THE EASE SETTLES, THEN THE STAGE IS HEARD AGAIN (owner 2026-12-04: "the shadows behind the hero are messed up";
+ * R-SPECTATE-THEATER-02). The theater's `scale` eases over THEATER_EASE_MS (liveTheater.css), but the new fit is published
+ * at once, so a layer that MEASURES itself on a stage change (the portrait's shade under the board, StatusBar's
+ * --psh-cx/cy/r0) read its rect at the OLD size and divided it by the NEW scale: its shadow landed 1/k too far down and
+ * right, under nothing, and ran into the shrunk stage's bottom edge, where the strip cut it off hard. So listeners hear
+ * the same fit once more when the ease is over: on #stage's `transitionend` for `scale`, and on a fallback timer (no
+ * transition under reduced motion). Once per change, never per frame.
+ */
+export const THEATER_EASE_MS = 320;
+export const THEATER_SETTLE_MS = THEATER_EASE_MS + 60;
+let settleTimer: ReturnType<typeof setTimeout> | null = null;
+let settleHooked = false;
+const hearSettled = (): void => listeners.forEach((l) => l(fit));
+function settleAfterEase(): void {
+  // The ease's own end (`transitionend` of #stage's `scale`): exact even when a heavy first frame delays its start.
+  if (!settleHooked && typeof document !== 'undefined') {
+    settleHooked = true;
+    const host = stageHost();
+    host?.addEventListener('transitionend', (e) => { if (e.target === host && e.propertyName === 'scale') hearSettled(); });
+  }
+  // And a timer, for when no transition runs (reduced motion, a hidden tab).
+  if (settleTimer !== null) clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => { settleTimer = null; hearSettled(); }, THEATER_SETTLE_MS);
+}
 function withTheater(f: StageFit, k: number): StageFit {
   return k === 1 ? f : { ...f, s: f.s * k, ...(f.vs !== undefined ? { vs: f.vs * k } : {}) };
 }
@@ -620,6 +645,7 @@ export function setStageTheater(k: number): void {
   if (next === theaterK) return;
   theaterK = next;
   publishFit(baseFit);
+  settleAfterEase();
 }
 /** The watch screen closed: the stage goes back to its plain box. */
 export function clearStageTheater(): void {
@@ -627,6 +653,7 @@ export function clearStageTheater(): void {
   if (theaterK === 1) return;
   theaterK = 1;
   publishFit(baseFit);
+  settleAfterEase();
 }
 
 let menuZoom = false;

@@ -1,6 +1,6 @@
 /**
- * THE EVENT POP-UP on the watch screen (R-SPECTATE-POPUPS-01; rules in `livePopups.ts`): a small card, "Final 2 in
- * Quillfeather's game · Watch", over the game's top-right corner, clear of the board, the hand, the shop and the hero.
+ * THE EVENT POP-UP on the watch screen (R-SPECTATE-POPUPS-01; rules in `livePopups.ts`): a small card (the tag, e.g.
+ * FINAL 2, the player's name, round and phase, Watch) over the game's top-right corner, clear of the board, the hand, the shop and the hero.
  * One at a time; it leaves by itself. In the stage (stageHost), so it sits in the game's own corner at any scale.
  * Motion: one-shot transform + opacity. Listens to the shared listing's moments (no stream of its own).
  */
@@ -18,7 +18,7 @@ import { useGame } from '../store';
 import { stageHost } from '../stage';
 import { decideMoment, dismiss, offer, tick, useLivePopups, EMPTY_QUEUE, type Popup } from './livePopups';
 import { onLiveRoomEvent, useLiveRoom, useLiveRoomLease } from './liveRoomStore';
-import { EVENT_ICON, EVENT_LABEL, popupLine } from './liveRoomText';
+import { EVENT_ICON, EVENT_LABEL, shortStep } from './liveRoomText';
 import { liveNameOf } from './liveTargets';
 import { useLiveWatch } from './liveWatch';
 import { switchLiveGame, useLiveSwitch } from './liveSwitch';
@@ -75,7 +75,8 @@ const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {
       <span className="lvt-port sm"><LbHeroFrame heroId={p.row.hero_id} art={heroThumb(heroPortrait(p.row.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
       <span className="lvt-poptext">
         <span className={`lvr-tag t-${p.e.kind}`}><Icon name={EVENT_ICON[p.e.kind]} />{EVENT_LABEL[p.e.kind]}</span>
-        <b>{popupLine(p.e.kind, name)}</b>
+        <b>{name}</b>
+        <small>{shortStep(p.row)}</small>
       </span>
       <button type="button" className="lvt-popgo" onClick={() => { sfx.pulse(); close(); void switchLiveGame(p.row); }}>Watch</button>
       <button type="button" className="lvt-popx" aria-label="Dismiss" onClick={() => { sfx.tick(); close(); }}>×</button>

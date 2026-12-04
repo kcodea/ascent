@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveGameRow } from './liveRemote';
 import { autoFollowTarget, gameAtKey, jumpFinal2Target, railRows, stepGame, theaterBox } from './liveTheaterLogic';
-import { clearStageTheater, setStageTheater, stageScale, stageTheaterScale, toStage } from '../stage';
+import { clearStageTheater, onStageChange, setStageTheater, stageScale, stageTheaterScale, THEATER_EASE_MS, THEATER_SETTLE_MS, toStage } from '../stage';
 import { fakeLiveObject } from './liveFakeObject';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
@@ -88,6 +88,36 @@ describe('the stage keeps its coordinate rule in the theater', () => {
     expect(stageScale()).toBe(s0);
     clearStageTheater();
     expect(document.documentElement.hasAttribute('data-lv-theater')).toBe(false);
+  });
+  it('the stage is heard again once the eased scale settles, so a layer measured on a change reads the stage at rest (R-SPECTATE-THEATER-02)', () => {
+    vi.useFakeTimers();
+    try {
+      const heard: number[] = [];
+      const off = onStageChange((f) => heard.push(f.s));
+      const s0 = stageScale();
+      setStageTheater(0.8);
+      // Once at once (mid-ease: a rect read now is still at the old size) ...
+      expect(heard).toHaveLength(1);
+      vi.advanceTimersByTime(THEATER_EASE_MS - 1);
+      expect(heard).toHaveLength(1);
+      // ... and once more after the ease, with the same fit.
+      vi.advanceTimersByTime(THEATER_SETTLE_MS - THEATER_EASE_MS + 1);
+      expect(heard).toHaveLength(2);
+      expect(heard[1]).toBeCloseTo(s0 * 0.8, 6);
+      // Closing the theater settles too; a quick open-close-open is heard once more at the end, not per change.
+      clearStageTheater();
+      setStageTheater(0.8);
+      vi.advanceTimersByTime(THEATER_SETTLE_MS + 1);
+      expect(heard).toHaveLength(5);
+      // The ease's own end is heard too (exact even when a slow first frame delays the transition's start).
+      const end = new Event('transitionend');
+      Object.defineProperty(end, 'propertyName', { value: 'scale' });
+      document.getElementById('stage')!.dispatchEvent(end);
+      expect(heard).toHaveLength(6);
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

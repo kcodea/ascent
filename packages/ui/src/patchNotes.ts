@@ -56,6 +56,20 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-04',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
+        details: [
+          'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
+          'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
+          'With the rail open, the shadow behind the hero sits in the right spot, and the game fades into the frame.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-03',
     changes: [
       { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },

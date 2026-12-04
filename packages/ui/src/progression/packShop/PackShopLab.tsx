@@ -4,6 +4,7 @@ import { PACK_RELIEF_IDS, reliefDefaultDepth, reliefDefaultMat, reliefDepth, rel
 import { PACK_LAB_SAMPLES, cancelLabTimers, makeLabOpen, type LabTimers } from '../packOpening/packLabSamples';
 import { packDuplicateAether } from '@game/progression';
 import { PackShop, type PackShopProps } from './PackShop';
+import { labPackEquip } from '../packOpening/packEquip';
 import { useLabReward } from './useLabReward';
 import { castShadowTune, setCastShadowTune, type CastShadowTune } from './castShadowTune';
 import {
@@ -41,6 +42,8 @@ const MODES: readonly { id: LabBuyMode; label: string }[] = [
 const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.floor(v) || 0));
 
 export function PackShopLab(): JSX.Element {
+  /** No account here: a local stand-in so the session grid's Equip buttons can be tried (labPackEquip). */
+  const [labEquip] = useState(labPackEquip);
   // The key MUST match DevMenu's, so the panel's own close button works.
   const { panelRef, headerPointerDown, panelStyle } = useDraggablePanel('packshop');
   const [startAether, setStartAether] = useState(2000);
@@ -218,6 +221,7 @@ export function PackShopLab(): JSX.Element {
           claimReward={lab.claim}
           buy={buy}
           open={open}
+          equip={labEquip}
           reducedMotion={reduced}
           onClose={close}
         />

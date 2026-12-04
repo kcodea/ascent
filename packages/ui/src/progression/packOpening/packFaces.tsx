@@ -62,6 +62,11 @@ export interface PackFaceProps {
   onTurnStart?: (startMs: number, durMs: number) => void;
   /** The summary row's duplicate is dissolving into Aether: it glows white-blue, then fades to a faint ghost. */
   dissolve?: boolean;
+  /**
+   * The summary face slides into the shop's session deck (R-PROG-PACK-29): `x`, `y` is the move (stage px, from where it
+   * stands to the deck), `delay` when it leaves (ms, already slow-mo scaled).
+   */
+  stow?: { x: number; y: number; delay: number };
 }
 
 /**
@@ -306,7 +311,7 @@ function useHoloFollow(enabled: boolean) {
   return { layer, handlers };
 }
 
-export function PackFace({ card, phase, from, slot, slow = 1, still = false, best, onTurnStart, dissolve = false }: PackFaceProps) {
+export function PackFace({ card, phase, from, slot, slow = 1, still = false, best, onTurnStart, dissolve = false, stow }: PackFaceProps) {
   const p = rewardPreview(card.rewardId);
   const placed = from !== undefined || slot !== undefined;
   const handoff = phase === 'handoff' && from !== undefined;
@@ -368,6 +373,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
       transition: atEdge ? 'none' : handoff ? `transform ${turnMs}ms ${MOVE_EASE}` : undefined,
       // the summary row is DEALT: each card leaves the pile a beat after the one before it
       ...(phase === 'summary' && !still ? { '--pkf-deal': `${(slot?.index ?? 0) * SUMMARY_DEAL_MS * (Number.isFinite(slow) && slow > 0 ? slow : 1)}ms` } : null),
+      ...(stow && phase === 'summary' ? { '--pkf-stow-x': `${stow.x}px`, '--pkf-stow-y': `${stow.y}px`, '--pkf-stow-delay': `${stow.delay}ms` } : null),
     }
     : undefined;
   const inner: CSSProperties | undefined = placed
@@ -389,7 +395,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
   // Epic and up TREMBLE in the summary row, more each tier, "like they are shaking with imbued power" (owner 2026-11-27);
   // never under reduced motion, never a duplicate dissolving into Aether (packOpening.css `pkf-imbue`).
   const shake = phase === 'summary' && !still && !dissolve && SHAKE_RARITIES.has(card.rarity);
-  const cls = `pkf r-${card.rarity} pkf-${phase}${placed ? ' pkf-placed' : ''}${glow ? ' pkf-glow' : ''}${follow.handlers ? ' pkf-hover' : ''}${best && phase === 'summary' ? ' pkf-best' : ''}${dissolve && phase === 'summary' ? ' pkf-dissolve' : ''}${shake ? ' pkf-shake' : ''}`;
+  const cls = `pkf r-${card.rarity} pkf-${phase}${placed ? ' pkf-placed' : ''}${glow ? ' pkf-glow' : ''}${follow.handlers ? ' pkf-hover' : ''}${best && phase === 'summary' ? ' pkf-best' : ''}${dissolve && phase === 'summary' ? ' pkf-dissolve' : ''}${shake ? ' pkf-shake' : ''}${stow && phase === 'summary' ? ' pkf-stow' : ''}`;
   return (
     <div
       ref={ref}

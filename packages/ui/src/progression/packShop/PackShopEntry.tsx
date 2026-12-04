@@ -14,7 +14,7 @@ import { useLabReward } from './useLabReward';
 import { useGame } from '../../store';
 import { CrateSignInGate } from '../CrateSignInGate';
 import { buyPack, claimPackReward, openPack, packsVisible, refreshPackShop, useProgression } from '../progressionStore';
-import { packEquipFor } from '../packOpening/packEquip';
+import { labPackEquip, packEquipFor } from '../packOpening/packEquip';
 
 /**
  * THE WAY INTO THE PACK SHOP FROM THE MENU (owner 2026-11-26: "when clicking shop. i want to use the return to shop
@@ -103,6 +103,8 @@ const START_HAND = 4;
 const LAB_OWNED: ReadonlySet<string> = new Set(COSMETICS.filter((_, i) => i % 3 === 0).map((c) => c.id));
 
 function LabPackShop({ onClose }: { onClose: () => void }) {
+  /** The lab has no account: a local stand-in so the session grid's Equip buttons can be tried (labPackEquip). */
+  const [labEquip] = useState(labPackEquip);
   const [state, setStateRaw] = useState<LabState>(() => ({ aether: START_AETHER, hand: labHand(START_HAND) }));
   const stateRef = useRef(state);
   const setState = useCallback((next: LabState): void => { stateRef.current = next; setStateRaw(next); }, []);
@@ -161,7 +163,7 @@ function LabPackShop({ onClose }: { onClose: () => void }) {
   }, [setState]);
   return (
     <PackShop shelves={SHOP_LAB_SHELVES} offers={offers} refreshesAt={refreshesAt} onRefresh={onRefresh} hand={state.hand} aether={state.aether}
-      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} owned={LAB_OWNED} onClose={onClose} />
+      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} equip={labEquip} owned={LAB_OWNED} onClose={onClose} />
   );
 }
 

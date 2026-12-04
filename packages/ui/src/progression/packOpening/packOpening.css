@@ -18,6 +18,14 @@
    reduced-motion path stand on. */
 .pkop-scrim { position: absolute; inset: 0; opacity: 0.985;
   background: radial-gradient(ellipse 80% 72% at 50% 42%, #0d1632 0%, #070b19 55%, #030509 100%); }
+/* THE SHOWCASE OVER THE SHOP (R-PROG-PACK-28, owner 2026-12-03): the backdrop fades and the shop shows through; only the
+   end screen's own buttons (and the cards' hover) take the pointer, so the counter under it can be picked from. After a
+   hold the cards go to the shop's session deck (R-PROG-PACK-29), which replaces "Return to shop" here. */
+.pkop-showcase { pointer-events: none; }
+.pkop-showcase .pkop-scrim { opacity: 0; transition: opacity calc(1.6s * var(--pk-slow, 1)) ease-in-out calc(0.7s * var(--pk-slow, 1)); } /* slow, after a hold = SHOWCASE_FADE_DELAY_MS (owner 2026-12-04) */
+.pkop-showcase button, .pkop-showcase .pkf-hover { pointer-events: auto; }
+.pkop-btns.pkop-btns-showcase { left: auto; right: 3.5%; top: auto; bottom: 4%; } /* bottom right: off the counter and clear of the Lab panel */
+@media (prefers-reduced-motion: reduce) { .pkop-showcase .pkop-scrim { transition: none; } }
 /* THE BIG-PULL SHAKE (bigPull.ts): the scene and the faces shake as one, once, when a Legendary / Ancient lands. A
    one-shot transform keyframe (BIG_PULL_SHAKE_MS = 260ms, slow-mo scaled), decaying; `--pk-quake` is the amplitude (px,
    set inline). Two identical names (-a / -b) so consecutive big pulls restart it. Never under reduced motion. */
@@ -58,24 +66,37 @@
 .pkop-sumtitle::after { background: linear-gradient(90deg, var(--gold), transparent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .pkop-sumline { display: flex; gap: 26px; font-size: 20px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.86; }
 .pkop-sumline > span + span::before { content: '\2022'; margin-right: 26px; opacity: 0.55; }
-/* The reveal's caption has had its say by the summary: kept for screen readers, not shown. */
-.pkop-live-quiet { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* THE SUMMARY ROW: a card lifts under the pointer; the best pull stands raised and a little larger. The standalone
    `scale` / `translate` properties, so they compose with the row's inline transform. */
 .pkf-summary { transition: transform calc(0.42s * var(--pk-slow, 1)) cubic-bezier(0.2, 0.9, 0.25, 1.08) var(--pkf-deal, 0ms), scale 0.2s ease-out, translate 0.2s ease-out; }
 .pkf-summary.pkf-best { scale: 1.05; translate: 0 -14px; z-index: 3; }
 .pkf-summary.pkf-hover:hover { scale: 1.06; translate: 0 -10px; z-index: 4; }
 .pkf-summary.pkf-best.pkf-hover:hover { scale: 1.09; translate: 0 -18px; }
+/* The moment the cards start for the deck, every effect behind them (the best pulls' auras, their sparks: the scene's canvas)
+   fades out with them, never lingering over the shop (owner 2026-12-04). One-shot opacity. */
+.pkop-stowing .pkop-fx { opacity: 0; transition: opacity calc(0.25s * var(--pk-slow, 1)) ease-out; }
+/* THE STOW (R-PROG-PACK-29): over the shop, after the hold, each card slides into the session deck (one-shot, transform /
+   opacity only), shrinking as it goes and fading as it lands. Beats the hover lift. */
+.pkf-summary.pkf-stow, .pkf-summary.pkf-stow.pkf-hover:hover, .pkf-summary.pkf-best.pkf-stow, .pkf-summary.pkf-best.pkf-stow.pkf-hover:hover {
+  translate: var(--pkf-stow-x) var(--pkf-stow-y); scale: 0.22; /* = STOW_SCALE (PackOpener.tsx) */ opacity: 0; pointer-events: none;
+  transition: translate calc(0.52s * var(--pk-slow, 1)) cubic-bezier(0.55, 0, 0.25, 1) var(--pkf-stow-delay, 0ms),
+    scale calc(0.52s * var(--pk-slow, 1)) cubic-bezier(0.55, 0, 0.25, 1) var(--pkf-stow-delay, 0ms),
+    opacity calc(0.16s * var(--pk-slow, 1)) ease-in calc(var(--pkf-stow-delay, 0ms) + 0.36s * var(--pk-slow, 1)); }
 @media (prefers-reduced-motion: reduce) { .pkop-sumhead { animation: none; } .pkf-summary { transition: none; } }
 /* The featured slot's box is set inline from packFaces.tsx (`slotBox`), shared with the faces. */
 .pkop-slot { position: absolute; pointer-events: none; }
 .pkop-note { position: absolute; left: 0; right: 0; bottom: 130px; text-align: center; font-family: var(--font-ui); font-size: 20px; color: var(--gold-lt); pointer-events: none; }
-.pkop-live { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; font-family: var(--font-ui); font-size: 16px; color: var(--pk-text); opacity: 0.8; pointer-events: none; }
+/* Each card's caption ("Angry Mushy, Common, new") is for screen readers only, never shown (owner 2026-12-04: "remove this"). */
+.pkop-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; pointer-events: none; }
 .pkop-btns { position: absolute; left: 0; right: 0; bottom: 36px; display: flex; justify-content: center; gap: 16px; }
 /* the end screen: its buttons are much larger and sit higher; with an Aether tally (top 77%, 104px) they stay below it */
 .pkop-btns-end { bottom: 4%; gap: 22px; }
 .pkop-btns-end.pkop-btns-high { bottom: 16%; }
 .pkop-btns-end .crate-btn { font-size: 24px; padding: 18px 56px; border-radius: 14px; }
+/* Reveal all: larger, and higher off the foot of the screen (owner 2026-12-04: "increase the size and raise the position of
+   the reveal all button in the pack opening ceremony") */
+.pkop-btns-reveal { bottom: 76px; }
+.pkop-btns-reveal .crate-btn { font-size: 20px; line-height: 1; padding: 15px 46px; border-radius: 13px; }
 /* EQUIP UNDER EACH NEW CARD (owner 2026-11-29: "under each card a button to say Equip (not for dupes)"). Placed by
    PackOpener from the summary row's pose (left / top in stage px, centred here); a one-shot fade once the row is dealt. */
 .pkop-equips { position: absolute; inset: 0; pointer-events: none; }
@@ -84,7 +105,6 @@
 .pkop-equip:disabled { cursor: var(--cursor-default), default; }
 @keyframes pkop-equip-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pkop-equip { animation: none; opacity: 1; } }
-.pkop-corner { position: absolute; top: 24px; right: 28px; }
 .pkop-row { position: absolute; left: 0; right: 0; top: 26%; display: flex; justify-content: center; gap: 18px; }
 .pkop-back, .pkop-pack { position: relative; width: 150px; height: 225px; box-sizing: border-box; border-radius: 12px; overflow: hidden;
   border: 2px solid var(--pk-rim); background: var(--pk-panel); color: var(--gold-lt); display: flex; align-items: center; justify-content: center;
@@ -146,6 +166,12 @@
   animation: pkf-aglow calc(1.5s * var(--pk-slow, 1)) ease-out both; }
 @keyframes pkf-aglow { 0% { opacity: 0; } 12% { opacity: 1; } 30% { opacity: 0.94; } 76%, 100% { opacity: 0; } }
 .pkf-dissolve { pointer-events: none; animation: pkf-dissolve calc(1.5s * var(--pk-slow, 1)) cubic-bezier(0.5, 0, 0.6, 1) both; }
+/* a duplicate's ghost (its Aether already gone to the wallet) does not travel: it fades out where it stands as the others
+   start for the deck (owner 2026-12-04: "its just the ghost of the duplicates. those can just fade out in place instead of
+   moving"). Its held dissolve ends; the fade carries on from the ghost's faint opacity. Mirrors each stow rule, one class up. */
+.pkf-summary.pkf-dissolve.pkf-stow, .pkf-summary.pkf-dissolve.pkf-stow.pkf-hover:hover, .pkf-summary.pkf-best.pkf-dissolve.pkf-stow,
+.pkf-summary.pkf-best.pkf-dissolve.pkf-stow.pkf-hover:hover {
+  animation: none; translate: none; scale: none; opacity: 0; transition: opacity calc(0.25s * var(--pk-slow, 1)) ease-out; }
 /* it swells as it goes white-hot, then lets go */
 @keyframes pkf-dissolve { 0% { opacity: 1; scale: 1; } 14% { opacity: 1; scale: 1.06; } 28% { opacity: 1; scale: 1.02; } 80%, 100% { opacity: 0.13; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .pkf-aglow, .pkf-dissolve { animation: none; } .pkop-aether { transition: none; } }

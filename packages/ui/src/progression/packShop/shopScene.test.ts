@@ -50,7 +50,7 @@ const recorder = (): { fired: string[]; events: ShopSceneEvents } => {
 const flush = async (): Promise<void> => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 const pokeAll = (scene: ReturnType<typeof createShopScene>): void => {
   scene.setShelf(OFFERS); scene.setHand(HAND); scene.setAffordable(new Set(['a'])); scene.scrollBy(1);
-  scene.takeBack(['p1'], 'a'); scene.buySettled(true); scene.setInputEnabled(false); scene.setVisible(false, 200);
+  scene.takeBack(['p1'], 'a'); scene.setShowcase(true); scene.buySettled(true); scene.setInputEnabled(false); scene.setVisible(false, 200);
   expect(scene.rectOf('a')).toBeNull();
 };
 

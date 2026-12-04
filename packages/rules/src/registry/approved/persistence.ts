@@ -1444,4 +1444,19 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'themselves are not rewritten; the balance export (playerReport) still exports the raw stamp, documented as old-ladder before 2026-11-28.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameRank.test.tsx', 'packages/ui/src/telemetryRankAtStart.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
+  {
+    id: "R-GRIFF-ENGRAVED-01",
+    title: "Griff is Engraved: on the board it keeps its combat gains, and a copy summoned from hand carries its gains home to the Griff in hand",
+    statement: "Griff carries the Engraved keyword natively. Played to the board it keeps the stats it gains in combat, like every Engraved minion. While it sits in your hand, the copy it summons is Engraved too, and the stats that copy gains in the fight go home to the Griff card in your hand after combat (the hand carry-back, R-HAND-02), each under its own source (R-ENGRAVE-05). With Griff's Nest both copies carry home. Only the gains Engraved kept travel; Gilding changes nothing but the stats. Both combat sides work the same way.",
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: "give Griff the Engraved keyword. 'Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)' if the player has a griff rune or something that allows a card to be summoned twice per combat, let the text then say (Twice per combat)" },
+      { kind: 'card-text', ref: 'b2_griff', quote: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
+      { kind: 'code', ref: 'packages/content/src/cards/set5/beasts.ts b2_griff keywords EG; packages/core/src/combat/simulate.ts summonCopyFromHand stamps fromHandUid, carryBacksFor engravedHandCopy; packages/sim/src/reducer.ts playerHandBuffs label' },
+    ],
+    currentBehaviour: "Conforms since 2026-12-04 (content/griff-engraved). Builder reading the owner has not confirmed: a hand copy's kept gains return to the hand card (Griff mostly fights as a copy, so the keyword would otherwise do nothing there). Cascades (Set 5) is not live.",
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];

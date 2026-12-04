@@ -3634,6 +3634,9 @@ export interface Minion {
    *  buff under that minion's name, a labelled grant under its label), so the run card's ledger shows "+20/+20 Growth",
    *  never a generic "Engraved". Also summed into `permaGain`; the carry-back emits one row per label. */
   permaRows?: { label: string; attack: number; health: number }[];
+  /** A COPY summoned from a hand card (`summonCopyFromHand`: a Spirit, Griff): that hand card's uid. An Engraved copy carries
+   *  its kept gains (`permaRows`) home to the hand card at settle, through the hand carry-back (R-GRIFF-ENGRAVED-01). */
+  fromHandUid?: string;
   /** Set 2 — stats from RUBIES played onto this minion during COMBAT (`playRubyOn`). Tracked separately from
    *  the recruit-phase `Ruby` entry in `buffs` because `buffs` is SHARED BY REFERENCE with the run's board card
    *  (see `combat/minion.ts`) — appending to it from inside the simulation would mutate run state and break the
@@ -4482,7 +4485,7 @@ export interface CombatResult {
   playerShoutMeters?: { sourceId: string; tick: number }[];
   /** R-HAND-02: buffs a combat effect gave cards IN THE HAND — applied to the run hand at settle, permanently.
    *  `source` is the combat uid of the granting body (for the inspect label). */
-  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string }[];
+  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string; /** The ledger label, when the gain is not one body's grant: an Engraved hand copy's kept gain carries its original source label (R-GRIFF-ENGRAVED-01, R-ENGRAVE-05). */ label?: string }[];
   /** Set 2 — Rubies to mint into the hand after combat (Rikk / Gemline "Get N Rubies" in combat). Minted with
    *  the run's live `rubyBonus` at settle, so they match a shop-minted Ruby. */
   playerRubyGrants?: number;

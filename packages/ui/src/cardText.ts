@@ -1,4 +1,4 @@
-import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf } from '@game/content';
 import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -458,7 +458,8 @@ export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livin
   /** High King (owner 2026-11-29): Dwarf King, Brill prints its live 8 Gold threshold (`runeRewrittenText`). */ highKing?: boolean;
   /** Uninvited Guests (Set 2 Epic, 2026-11-23): Party Crasher prints "your Kobolds and Beasts" (`runeRewrittenText`). */ uninvitedGuests?: boolean;
   /** Spellmaiden (Set 2, 2026-11-23): the run's banked Shop spell power, so the card prints what its sale gives NOW.
-   *  Rides this channel because every surface (shop, board, hand, combat) already threads it. */ bankedSpellPower?: { attack: number; health: number } }
+   *  Rides this channel because every surface (shop, board, hand, combat) already threads it. */ bankedSpellPower?: { attack: number; health: number };
+  /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
@@ -481,6 +482,7 @@ export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefine
  */
 export function runeRewrittenText(cardId: string, text: string, flags: RuneTextFlags | undefined, golden = false): string {
   if (!flags) return text;
+  if (flags.griffsNest) text = handSummonCapText(cardId, text, true); // Griff: a no-op for every other card
   if (cardId === MOUNTAINBOND_ID && flags.deepBond) {
     const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 8);
     const every = goldSpentEvery(cardId, printed, true);
@@ -499,6 +501,25 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     return `${text} {{(Gain +${sp.attack * k}/+${sp.health * k} now.)}}`;
   }
   return text;
+}
+
+/** "Once" / "Twice" / "3 times": a per-combat cap in words. */
+export function perCombatWord(n: number): string {
+  return n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`;
+}
+
+/**
+ * GRIFF'S CAP, PRINTED (owner 2026-12-04, R-GRIFF-TEXT-01): a hand card that summons itself on a friendly death prints
+ * how many times it can do so THIS combat. The number is `handSummonOnDeathCap` from `@game/core`, the very function
+ * combat caps on, so "(Once per combat)" becomes "(Twice per combat)" under Griff's Nest and can never drift from what
+ * the engine does. A changed count is green, like every live value. Any other card is returned untouched.
+ */
+export function handSummonCapText(cardId: string, text: string, griffsNest: boolean): string {
+  const eff = CARD_INDEX[cardId]?.effects.find((e) => e.do === 'handSummonOnTribeDeath');
+  if (!eff) return text;
+  const cap = handSummonOnDeathCap(eff.params, griffsNest);
+  if (cap === handSummonOnDeathCap(eff.params, false)) return text;
+  return text.replace(/\((?:Once|Twice|\d+ times) per combat\)/, `({{${perCombatWord(cap)} per combat}})`);
 }
 
 /**

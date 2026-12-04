@@ -348,7 +348,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 14 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "14 effect factories across 14 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Griff: \"When a friendly Beast dies, summon this from your hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 2 more",
+    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 2 more",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_griff",
@@ -1240,13 +1240,14 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-eg",
-    "title": "Engraved [EG] · 4 carriers",
+    "title": "Engraved [EG] · 5 carriers",
     "statement": "Engraved means: stat gains during combat carry back to the run board permanently — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Engraved for all 4 carriers.",
-    "cardText": "Exemplar — Tara: \"Engraved. Grant stats 15 times in combat to ascend.\" · Carriers: Tara · Taragosa · Taragosa's Heir · Thundeer",
-    "example": "Tara carries Engraved — in play, stat gains during combat carry back to the run board permanently.",
+    "currentBehaviour": "One shared engine path implements Engraved for all 5 carriers.",
+    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Carriers: Griff · Tara · Taragosa · Taragosa's Heir · Thundeer",
+    "example": "Griff carries Engraved — in play, stat gains during combat carry back to the run board permanently.",
     "contentIds": [
+      "b2_griff",
       "tara",
       "taragosa",
       "taragosaheir",

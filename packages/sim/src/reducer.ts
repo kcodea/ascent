@@ -5966,7 +5966,8 @@ function settleCombat(s: RunState, result: CombatResult): void {
       if (!card) continue;
       // A hand card that grew ITSELF (Goldilox: source = its own uid) names itself (R-PROV-01).
       const srcId = b.source ? (b.source === b.uid ? card.cardId : result.initial.player.find((m) => m.uid === b.source)?.cardId) : undefined;
-      withoutDeepSlumber(() => addBuff(card, (srcId && CARD_INDEX[srcId]?.name) || 'Combat', b.attack, b.health)); // the fight already doubled it (`buffHand`)
+      // An Engraved hand copy's kept gain names its own original source (R-GRIFF-ENGRAVED-01).
+      withoutDeepSlumber(() => addBuff(card, b.label ?? ((srcId && CARD_INDEX[srcId]?.name) || 'Combat'), b.attack, b.health)); // the fight already doubled it (`buffHand`)
     }
   }
   // Rune of the Trophy: the first friendly minion to Slaughter this combat arrives as a plain base-stat

@@ -31,7 +31,7 @@ import { MenuMedal } from './menuIcons';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { setSpectatorEmotesOn, useSpectatorEmotePrefs } from './versus/spectatorEmotes';
 import { setFilterMessages, setShowActivity, useFriendsPrefs } from './friends/friendsPrefs';
-import { setLobbyChatEnabled, useLobbyChat } from './lobbyChat/lobbyChatStore';
+import { setLobbyChatEnabled, setSpectatorMessagesOn, useLobbyChat } from './lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from './lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from './reactiveCursor/reactiveCursor';
 import { setBoardTierBadgesOn, useBoardTierBadgesOn } from './boardTierBadges';
@@ -126,6 +126,7 @@ export function SettingsPanel() {
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
+  const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
   const spectating = useSpectatingRows();
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
@@ -245,6 +246,13 @@ export function SettingsPanel() {
           note="The chat for everyone in a game: players and spectators. Off hides it."
           on={lobbyChatOn}
           onToggle={() => { setLobbyChatEnabled(!lobbyChatOn); sfx.pulse(); }}
+        />
+        {/* R-LOBBY-CHAT-OPTIN-01 (owner 2026-12-03): OFF by default. */}
+        <ToggleRow
+          label="Let spectators message me during games"
+          note="Off, you never see messages from people watching your game. Other players in a Versus game still chat with you."
+          on={spectatorMsgs}
+          onToggle={() => { setSpectatorMessagesOn(!spectatorMsgs); sfx.pulse(); }}
         />
         </div>
         <div className="esccol">

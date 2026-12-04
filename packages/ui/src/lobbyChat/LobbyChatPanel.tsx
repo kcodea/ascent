@@ -35,8 +35,11 @@ import { ChatComposer, chatEmotePickerOpen } from '../chat/ChatComposer';
 import { useGame } from '../store';
 import {
   canReplyToLobby, LOBBY_CHAT_GUEST_TEXT, LOBBY_CHAT_MAX_CHARS, LOBBY_CHAT_TEAM_GONE_TEXT, lobbyChatTab, lobbyChatUnreadTotal, noteLobbyChatDraft, noteLobbyChatSeen, retryLobbyChat, sendLobbyChat,
-  setLobbyChatFocus, setLobbyChatHushed, setLobbyChatMuted, setLobbyChatTab, useLobbyChat, type LobbyChatChannel, type ShownChatMsg,
+  setLobbyChatFocus, setLobbyChatHushed, setLobbyChatMuted, setLobbyChatTab, useLobbyChat, lobbyChatHiddenForPlayer, type LobbyChatChannel, type ShownChatMsg,
 } from './lobbyChatStore';
+import { canReportLobby, reportLobbyChat } from './lobbyChatReport';
+import { useLiveWatch } from '../live/liveWatch';
+import { parseGameStatus } from '../friends/gameStatus';
 import '../friends/dm/dm.css';
 import './lobbyChat.css';
 import './chatView.css';
@@ -109,12 +112,49 @@ const Message = memo(function Message({ m, mine, me, filter, onReply, onQuote, w
           Mute
         </button>
       )}
+      {!mine && canReportLobby(m, me) && <ReportLink m={m} />}
     </ChatRow>
   );
 });
 
+/**
+ * REPORT (R-LOBBY-CHAT-REPORT-01): asks once ("Report?"), then sends the message and the few before it to the moderation
+ * queue and mutes the sender here at once. Signed-in readers only (the server refuses a guest; the link hides for one).
+ */
+function ReportLink({ m }: { m: ShownChatMsg }): JSX.Element {
+  const [step, setStep] = useState<'idle' | 'ask' | 'sending' | 'done' | 'failed'>('idle');
+  const go = (): void => {
+    if (step === 'idle' || step === 'failed') { sfx.tick(); setStep('ask'); return; }
+    if (step !== 'ask') return;
+    sfx.pulse();
+    setStep('sending');
+    const s = useLobbyChat.getState();
+    void reportLobbyChat(s.gameKey ?? '', m, m.channel === 'team' ? s.teamMsgs : s.msgs).then((ok) => {
+      setStep(ok ? 'done' : 'failed');
+      if (ok) setLobbyChatMuted(m.from, true);
+    });
+  };
+  const word = step === 'ask' ? 'Report? Yes' : step === 'sending' ? 'Reporting' : step === 'done' ? 'Reported' : step === 'failed' ? 'Not sent. Retry' : 'Report';
+  return (
+    <button type="button" className="dm-link dm-report pressable" disabled={step === 'sending' || step === 'done'}
+      aria-label={step === 'ask' ? `Report ${m.name}'s message: press again to send` : `Report ${m.name}'s message`} onClick={go}>
+      {word}
+    </button>
+  );
+}
+
+/** WHO READS THIS CHAT (R-LOBBY-CHAT-OPTIN-01): watching a live game, whether its player reads the spectators' messages
+ *  (their listing says, `status.chat`). Null when not watching a live game or the player's client does not say. */
+function PlayerReadsLine(): JSX.Element | null {
+  const game = useLiveWatch((s) => s.game);
+  if (!game) return null;
+  const chat = parseGameStatus(game.status)?.chat;
+  if (chat === undefined) return null;
+  return <div className="lchat-reads">{chat ? `${game.display_name} reads this chat.` : `Only spectators see this chat. ${game.display_name} has spectator messages off.`}</div>;
+}
+
 export function LobbyChatPanel(): JSX.Element | null {
-  const show = useLobbyChat((s) => s.enabled && s.available && s.company);
+  const show = useLobbyChat((s) => s.enabled && s.available && s.company && !lobbyChatHiddenForPlayer(s));
   // CLOSED OFF THE GAME SCREEN (owner 2026-11-01: "lobby chat should close after games end"; R-LOBBY-CHAT-CLOSE-01):
   // the chat belongs to a game on screen (the shop, the fight, Hero Select, the watch screen). The title,
   // the menus and a Versus room between matches never show it, even while the room's socket stays open.
@@ -247,6 +287,7 @@ function ChatView(): JSX.Element {
               {hushed ? 'Chat muted' : 'Mute chat'}
             </button>
           </div>
+        <PlayerReadsLine />
         <GameScroll className="cview-list" outerClassName="cview-list-wrap" role="log" aria-label="Chat messages" aria-live="polite" viewRef={listRef}
           onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24; }}>
           {shown.length ? (

@@ -39,7 +39,7 @@ import { BACKDROPS, BACKDROP_IDS, getBackdrop, setBackdrop, type BackdropId, bac
 import { perfThresholds } from '../../perfMonitor';
 import { setSpectatorEmotesOn, useSpectatorEmotePrefs } from '../../versus/spectatorEmotes';
 import { setFilterMessages, setShowActivity, useFriendsPrefs } from '../../friends/friendsPrefs';
-import { setLobbyChatEnabled, useLobbyChat } from '../../lobbyChat/lobbyChatStore';
+import { setLobbyChatEnabled, setSpectatorMessagesOn, useLobbyChat } from '../../lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from '../../lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from '../../reactiveCursor/reactiveCursor';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from '../../progression/achievementToastPrefs';
@@ -288,6 +288,7 @@ function CosmeticsTab() {
 function SocialTab() {
   const spectatorEmotesOn = useSpectatorEmotePrefs((s) => s.on);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
+  const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const spectating = useSpectatingRows();
@@ -300,6 +301,9 @@ function SocialTab() {
           on={spectatorEmotesOn} onToggle={() => { setSpectatorEmotesOn(!spectatorEmotesOn); sfx.pulse(); }} />
         <ToggleRow label="Lobby chat" note="The chat for everyone in a game: players and spectators. Off hides it."
           on={lobbyChatOn} onToggle={() => { setLobbyChatEnabled(!lobbyChatOn); sfx.pulse(); }} />
+        {/* R-LOBBY-CHAT-OPTIN-01 (owner 2026-12-03): OFF by default. */}
+        <ToggleRow label="Let spectators message me during games" note="Off, you never see messages from people watching your game. Other players in a Versus game still chat with you."
+          on={spectatorMsgs} onToggle={() => { setSpectatorMessagesOn(!spectatorMsgs); sfx.pulse(); }} />
       </Section>
       {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): other games' pop-ups while watching, and the director. */}
       <Section title="Spectating">

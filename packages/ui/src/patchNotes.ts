@@ -60,6 +60,15 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Spectators can chat while they watch. Players choose whether to read it.',
+        details: [
+          "New setting: Let spectators message me during games. It is off, so your game stays quiet unless you turn it on.",
+          'Spectators see whether the player is reading their chat.',
+          'Links are not allowed in chat. Report a message to send it to the moderators. It also mutes that person for you.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'New Spectating settings in Social. Choose which moments from other games pop up while you watch.',
         details: [
           'Pop-ups for a final two, a knockout, a triple or a big fight, each with a Watch button. Turn any of them off.',

@@ -6797,12 +6797,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set2"
     ],
-    "tier": 4,
+    "tier": 6,
     "tribes": [
       "dragon"
     ],
     "tags": [
-      "tier:4"
+      "tier:6"
     ],
     "triggers": [
       {

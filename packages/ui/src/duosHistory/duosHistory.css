@@ -81,3 +81,14 @@ html[data-touch-ui][data-touch-small][data-page-scale] .rg-page .rg-duos .gs-por
 .rgp-duosactions { display: flex; align-items: center; justify-content: flex-end; gap: calc(12 * var(--phu)); min-width: 0; }
 .rgp-duosactions .rgp-duos-scope { flex: none; }
 .rgp-duos .rgp-lobby .dh-lobby > .lp-tiles-l { display: none; }
+
+/* THE SHOWN TEAM (owner 2026-12-04, R-DUOS-GAME-TEAM-BOARDS-01): a press on any player or anywhere on a team's card shows
+   that team's two boards, and the whole card is lit gold, the lobby picker's picked look (`.lp-tile.on`) at team size.
+   The card wears the game's open gauntlet, never a bare pointer. Static paint. */
+.dh-team.dh-pickable { cursor: var(--cursor-open), pointer; }
+.dh-team.dh-pickable.on { border-color: rgba(255, 217, 138, 0.95); box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.35); }
+.rgp-duos .dh-team.dh-pickable.on { box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--ph-gold); }
+
+/* The classic card's stats row ABOVE the boards (the Ranked page's place for it): the fact pills, then the team row. */
+.dh-card .gc-lobby .dh-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.dh-card .gc-meta:empty { display: none; }

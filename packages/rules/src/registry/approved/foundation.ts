@@ -19898,4 +19898,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'UI conforms from 2026-12-04 (fix/duos-leaderboard-real-players). The filter and the portrait field are live once 2026-12-20-duos-leaderboard-real-players.sql is applied; before that the board shows every team with favourite heroes, as before.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/duosLeaderboardRealPlayers.db.test.ts', 'packages/ui/src/partyHome/pages/careerLeaderboard.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-DUOS-GAME-TEAM-BOARDS-01',
+    domain: 'foundation',
+    title: 'A Duos game\'s page shows a whole team\'s boards when a player is picked, under a stats row placed like Ranked\'s',
+    statement:
+      'On a Duos game\'s page in Recent Games, a press on ANY player in the lobby, or anywhere on a team\'s card, shows that '
+      + 'team\'s two boards, stacked exactly as the default view stacks your board and your teammate\'s: each labelled with the '
+      + 'player\'s name and hero, each with its runes. The shown team\'s card is lit whole, and the line over the boards reads '
+      + '"Showing" with the team\'s name (or its two players) and how it went, with Back. Your own team (the featured team on '
+      + 'someone else\'s game) is the default, and a press on it returns there. The stats row (Place, Rank, Played, Length, '
+      + 'Rounds, Mode, Points) sits ABOVE the boards, as on the Ranked page, in Ranked\'s order where the two overlap (Played, '
+      + 'Length, Rounds). With another team shown, the row shows that team\'s place; Rank and Points are dropped because the record '
+      + 'keeps only the featured team\'s rating change; the game\'s own facts stay. The Duos record stores no Final Health, Board '
+      + 'Strength or run-wide buffs, so the page shows none of them.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-04, Recent Games, a Ranked Duos game', quote: "clicking on a player should just show the teams' boards instead of an individual, and put those played/mode/rounds etc stats above the boards so the view matches normal ranked" },
+      { kind: 'code', ref: 'packages/ui/src/duosHistory/DuosGameCard.tsx (useDuosParts pickedTeam, DuosLobby, DuosGameCard stats), packages/ui/src/partyHome/pages/gameView.tsx (GameDetail duos scroll)' },
+    ],
+    example: 'Drakko and LEMON came 2nd. Their page opens on both their boards. Pressing IonLime shows IonLime\'s and Orangez\'s boards, their team card lit, "Showing Citrus Kings, winner", and Place reads 1st of 4 with no Points. Pressing LEMON goes back to Drakko and LEMON.',
+    currentBehaviour: 'Conforms from 2026-12-04 (fix/duos-game-page-team-boards). Before, a press on a player showed that one player\'s board alone, and the classic card kept its stats under the boards.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx', 'packages/ui/src/duosHistory/duosHistory.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
 ];

@@ -102,12 +102,13 @@
 /* ── EVERY LIVE GAME ── */
 .lvr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(10 * var(--phu)) calc(16 * var(--phu)); }
 .lvr-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; gap: calc(10 * var(--phu)); height: calc(64 * var(--phu));
-  padding: 0 calc(12 * var(--phu)) 0 calc(14 * var(--phu)); overflow: hidden; isolation: isolate; border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); transition: transform 0.18s var(--ph-spring); }
+  padding: 0 calc(12 * var(--phu)) 0 calc(104 * var(--phu)); overflow: hidden; isolation: isolate; border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); transition: transform 0.18s var(--ph-spring); }
 .lvr-row:hover { background: var(--ph-plate-hover); }
 .lvr-row.ended { opacity: 0.6; }
-/* The hero's art fading in from the right, as the other list rows do (kit .phk-rowart); the row's text sits over it. */
-.lvr-row-art { position: absolute; right: 0; top: 0; width: 45%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -1; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 65%); mask-image: linear-gradient(90deg, transparent 0%, #000 65%); }
+/* The hero's art: a strip at the row's left edge fading out to the right, with the row's text starting after it, so no
+   text ever sits on the art (owner 2026-12-04: "some of the text in the lower rows is hard to read with the art there"). */
+.lvr-row-art { position: absolute; left: 0; top: 0; width: calc(132 * var(--phu)); height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 100%); mask-image: linear-gradient(90deg, #000 30%, transparent 100%); }
 .lvr-row .rankcrest { --ring: calc(26 * var(--phu)); flex: none; }
 .lvr-row-name { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: #fff; text-shadow: var(--ph-shadow); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lvr-row-step { display: inline-flex; align-items: center; gap: calc(6 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); white-space: nowrap; }

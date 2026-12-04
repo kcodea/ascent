@@ -24,7 +24,8 @@ import { surfaceKeyForRune, surfaceKeyForQuest, CARD_INDEX, EPIC_RUNES, GIFT_IDS
 import { seatCombatSide, sideFromSnapshot } from './boardSide';
 import { poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { ACE_DISCOUNT_MAX_TIER, ACE_TIER_DISCOUNT, CONFIG, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, maxTierFor, hasTier7Access } from './config';
-import { lobbyOpponentBoard, settleRunLobbyRound, playerEliminated, practicePlayerPlacement, playerLossDamage } from './lobby/runLobby';
+import { lobbyOpponentBoard, settleRunLobbyRound, playerEliminated, practicePlayerPlacement } from './lobby/runLobby';
+import { settleVitals } from './settleVitals';
 import { botDamageMultFor } from './lobby/practiceBots';
 import type { LobbyRules } from './lobby/types';
 import { accumulateContribution, tallyCombat } from './contribution';
@@ -6341,12 +6342,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // LOBBY / TUTORIAL: the seat already took this hit (with the lobby's own cap and stall pressure) and the run
   // was synced to it above, so applying it again here charges the player twice — visible as the HUD reading 2
   // lower than the table for the same fight. A tutorial or Gauntlet carries a lobby too, so each is excluded for the same reason.
-  if (result.result === 'lose' && s.mode !== 'practice' && s.mode !== 'lobby' && s.mode !== 'tutorial' && s.mode !== 'gauntlet' && s.mode !== 'versus') { // VERSUS: the resolver's pools, below
-    // Armor absorbs the hit first (extra effective HP), the overflow chips Resolve. Practice: unlimited health.
-    const absorbed = Math.min(s.armor, result.playerDamage);
-    s.armor -= absorbed;
-    s.resolve = Math.max(0, s.resolve - (result.playerDamage - absorbed));
-  }
+  //
   // LOBBY-FAMILY (lobby / tutorial / practice on `normal` health): the SEAT owns health, and the table settles
   // later — at `resolveCombat` — so the eliminations, every seat's new health and your next opponent appear
   // together when you choose to leave the fight. That grouping is deliberate, but it also left YOUR OWN number
@@ -6363,25 +6359,23 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // seat's (Duos: its team's) result with them. The run lands on them HERE, as the replay settles (the lobby's own
   // timing for your number), so the Health box, the rail and the server never disagree. A result from before
   // 2026-10-26 (the hearts era) carries none, and nothing moves.
-  if (s.mode === 'versus' && result.versusVitals) {
-    s.resolve = Math.max(0, result.versusVitals.health);
-    s.armor = Math.max(0, result.versusVitals.armor);
-  }
-  if (s.lobby && s.mode !== 'versus' && !(s.mode === 'practice' && s.practiceConfig?.health !== 'normal')) { // VERSUS: lands the resolver's pools above
+  //
+  // ONE IMPLEMENTATION (R-SPECTATE-HEALTH-LOSS-01): every branch above lives in `settleVitals`, which the watch screen
+  // reads at its own strike impact too. `seatSeed` is set exactly when the lobby hit applies (lobby family, not
+  // Versus, not invulnerable Practice).
+  const vitals = settleVitals(s, result);
+  const seed = vitals.seatSeed;
+  if (s.lobby && seed) {
     // The RUN's pools are authoritative going INTO the hit: the seat was seeded from them once at creation and
     // otherwise only ever loses, so anything that RAISED them during the shop — Mend's "set Armor to 5", a
     // Resolve grant — lived on the run alone, and `settleLobbyRound`'s seat→run write-back snapped it straight
     // back to the stale seat value one round later (owner report 2026-09-10: "Mend's Armor falls off after a
     // turn"). Re-seed seat 0 from the run HERE, before either side is charged, so the seat's `hit()` and the
     // run's hit below start from the same number and the later write-back is a no-op.
-    s.lobby = { ...s.lobby, seats: s.lobby.seats.map((x, i) => (i === 0 ? { ...x, resolve: s.resolve, armor: s.armor } : x)) };
-    const seatDmg = playerLossDamage(s.lobby, result);
-    if (seatDmg > 0) {
-      const fromArmor = Math.min(s.armor, seatDmg);
-      s.armor -= fromArmor;
-      s.resolve = Math.max(0, s.resolve - (seatDmg - fromArmor));
-    }
+    s.lobby = { ...s.lobby, seats: s.lobby.seats.map((x, i) => (i === 0 ? { ...x, resolve: seed.resolve, armor: seed.armor } : x)) };
   }
+  s.resolve = vitals.resolve;
+  s.armor = vitals.armor;
   // Maw of the Pit's one-combat Divine Shield is spent — strip the temp DS so it doesn't carry to the
   // next fight (consuming again re-arms it). Same for Lord of the Risen's one-combat Rise (temp R).
   for (const c of s.board) {

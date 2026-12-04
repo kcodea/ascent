@@ -21,6 +21,7 @@ export * from './quests';
 export * from './buildTags';
 export * from './contribution';
 export * from './reducer';
+export { settleVitals, type SettledVitals } from './settleVitals'; // the settle's Health/Armor math, shared with the watch screen (R-SPECTATE-HEALTH-LOSS-01)
 export { CAP_LIFT, capLifted, modeLossCap, SOLO_CAP_LIFT, DUOS_CAP_LIFT, VERSUS_CAP_LIFT, type CapLiftRule } from './lossCap'; // per-mode cap lifts (R-LOSS-CAP-LIFT-01)
 export { DUOS_PASS_GOLD, DUOS_TEAM_WIRE_ID, duosPassBlocked, duosPassCost, duosFreePassesOf, duosFreeKind, duosWaitingCount, landWaitingPasses, duosWireCard, duosWireOf, isDuosTeamWire, type DuosRunState, type DuosOutboxEntry, type DuosPassSource } from './duosPass'; // VERSUS DUOS passing (R-DUOS-PASS-01) + the Duos-only cards' team channel (R-DUOS-CARDS-01)
 export { duosRuneTally, duosCatchAllowance, duosCatchUsed, type DuosRuneState, type DuosRuneMeter } from './duosRunes'; // the Duos-only runes (R-DUOS-RUNES-01)

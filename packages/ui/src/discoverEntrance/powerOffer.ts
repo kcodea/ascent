@@ -1,4 +1,4 @@
-import { ANCIENTS, activeAncientPairing, activePowers, getHero, heroPowerCostOf, heroPowerLockTurns, heroPowerText, reduce, type AncientId, type HeroPower, type RunState } from '@game/sim';
+import { ANCIENTS, ROSSLER_FACE_NAME, activeAncientPairing, activePowers, getHero, heroPowerCostOf, heroPowerLockTurns, heroPowerText, reduce, rosslerFaceOf, rosslerFaceText, type AncientId, type HeroPower, type RunState } from '@game/sim';
 import { heroPowerArt } from '../art';
 import type { CardView } from '../Card';
 
@@ -23,6 +23,8 @@ export interface PowerPickPreview {
   cost: number;
   /** "Passive" / "Active · once per turn" / "Active · once per game" / "Active · already used" / … */
   usage: string;
+  /** The run the pick would produce (Rossler's face text reads its live values off it). */
+  run?: RunState;
   /** The picked Ancient whose pairing rewrites this power once it lands (slot 0 only, the slot a pairing reads).
    *  Absent = no Ancient yet, or none written for this power: the card stays the base power. */
   ancient?: AncientId;
@@ -75,6 +77,7 @@ export function previewPowerPick(run: RunState, index: number): PowerPickPreview
     text: heroPowerText(next, slot),
     cost: heroPowerCostOf(power, next, uses),
     usage: powerUsage(power, next, slot),
+    run: next,
     ...(ancient ? { ancient } : {}),
   };
 }
@@ -88,6 +91,18 @@ export function previewPowerPick(run: RunState, index: number): PowerPickPreview
  *  with the usage tag ("**Passive.**", "**Active · once per game.**") — read off the run the pick produces, so
  *  the text is the live one the hero panel will print. Without one (tests, previews) it is the printed power. */
 export function powerCardView(heroId: string, preview?: PowerPickPreview): CardView {
+  // ROSSLER's turn-4 Choose One: the option is one of his FACES, not a hero. It wears that face's own art and name, and
+  // its text is the face's rule as it will read once picked (`heroPowerText` on the picked run, so it is live).
+  const face = rosslerFaceOf(heroId);
+  if (face) {
+    const h = getHero('rossler');
+    return {
+      name: ROSSLER_FACE_NAME[face], cardId: `heropower:${heroId}`, artUrl: heroPowerArt(heroId) ?? heroPowerArt('rossler'),
+      tribe: 'neutral', attack: 0, health: 0, keywords: [],
+      text: preview ? `**Passive.** ${rosslerFaceText(face, preview.run, {})}` : rosslerFaceText(face),
+      spell: true, heroPowerOf: h.name, tier: POWER_CARD_TIER,
+    };
+  }
   const h = getHero(heroId);
   const power = preview?.power ?? h.power;
   // "Aegis (Death)": the same tag the hero panel prints beside a power the Ancient has rewritten.
@@ -116,6 +131,7 @@ export function powerOfferSource(slot: PowerOffer['slot']): string {
     case 'shifter': return 'Power Shifter';
     case 'void1': return `${getHero('voidhero').power.name} · first pick`;
     case 'void2': return `${getHero('voidhero').power.name} · second pick`;
+    case 'rossler': return `${getHero('rossler').power.name} · Choose One`;
   }
 }
 

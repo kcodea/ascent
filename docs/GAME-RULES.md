@@ -2584,6 +2584,27 @@ playable hero, that placeholder was reachable in real games until this ruling.
   `VERSUS_CF_PROTOCOL` to 5 (R-VERSUS-WORKER-RULES-01): a v4 client (no meter) can never share a room with a v5 one.
   `packages/ui/src/versus/ancientsReleaseProtocol.test.ts` enforces it. While off, the protocol stays 4 (4 since R-DUOS-PASS-WAITS-01).
 
+## Heroes: Rossler, a turn-4 Choose One (owner 2026-12-03, R-HERO-ROSSLER-01..04, R-ANCROSSLER-01..06)
+
+**Rossler** (16 Armor, the owner's total) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
+nothing and counts down. At the Start of turn 4 a **Choose One** offers two of three faces, drawn with the run's seeded RNG,
+and the pick is kept for the rest of the game (it rides the hero-power Discover, so it is modal like Mimic's pick):
+
+- **Handsome**: Avenge (3), fully heal every damaged friendly minion, at most twice per combat (a Rune of Fury repeat spends
+  a charge too). Combat only. Each fire is one beat with its own restoration effect on every healed ally.
+- **Intelligent**: End of Turn, a copy of the last Shop spell cast this turn (never a Ruby, Gift or Clue). Repeated by every
+  End-of-Turn multiplier.
+- **Charming**: Start of Combat, two friendly minions without Ward gain Ward (fewer if fewer are open). Combat Prowess
+  replays it in the Shop.
+
+His power is out of Mimic, Void and Power Shifter. The power wears his default art until the pick, then the picked face's
+art everywhere (foes, scouting, spectating and replays read it off the board snapshot). His Ancients: Death (an enemy death
+gives its Attack to a random friendly minion, twice per combat), Fortune (the first minion bought each turn also gives a
+Shop spell of its Tier), War (Start of Combat, the left-most minion is Immune while attacking for its first two attacks),
+Genesis (End of Turn, an exact copy of the highest Health Shop minion), Time (End of Turn effects trigger once more, ADDED
+to Chronos: 2 + 1 = 3) and Bonds (Start of Combat, destroy the lowest Health minion and give its stats to two others; a
+lone minion is spared).
+
 ## Heroes: archived (owner ruling 2026-09-24, R-HERO-01)
 
 > *"Archive these heroes. (remove them from all modes but keep them in the game. they should only show in scene

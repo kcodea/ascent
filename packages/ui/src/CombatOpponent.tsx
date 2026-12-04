@@ -1,3 +1,4 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { useDuosCombat } from './versus/duosCombat';
@@ -7,7 +8,7 @@ import { badgePulsesFromProgress } from './choreo/triggerCounts';
 import { runeAccentTribe } from './RuneCard';
 import { createPortal } from 'react-dom';
 import { useGame } from './store';
-import { ANCIENTS, playerOpponent, getHero, seatBoardThisRound } from '@game/sim';
+import { ANCIENTS, playerOpponent, getHero, rosslerPowerArtKey, seatBoardThisRound } from '@game/sim';
 import { localMate } from './versus/localMate';
 import { RUNE_INDEX } from '@game/content';
 import { runeArt, heroPowerArt } from './art';
@@ -151,6 +152,8 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
   const foeAncient = foeAncientRaw && ANCIENTS[foeAncientRaw.id] ? foeAncientRaw : undefined;
   // The power the foe HOLDS (an adopted Power Shifter power), the one its Ancient line describes, not its hero's own.
   const foePowerId = heldPowerHeroId(seat.heroId, foeAncient);
+  // ROSSLER: the foe's picked face wears its own art (`BoardSnapshot.rosslerFace`), his default power art before the pick.
+  const foePowerArt = heroPowerArt(rosslerPowerArtKey(foePowerId, next.board.snapshot?.rosslerFace)) ?? heroPowerArt(foePowerId);
   // The tier of the board this foe is fielding (`PreparedBoard.tier`, the same number that feeds face damage).
   const oppTier = next.board.tier;
   const hasBuffs = buffRows.length > 0;
@@ -264,10 +267,10 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
         drift, but display-only: no cost coin, no name pill, no interactions (pointer-events: none in CSS —
         which also keeps the player-button hover glow rules from firing on it). A SIBLING of .combatopp, not
         a child: the wrapper's transform would hijack this element's fixed positioning. */}
-    {!gauntlet && heroPowerArt(foePowerId) && (
+    {!gauntlet && foePowerArt && (
       <>
       <div className="heropowerbtn opp-power passive">
-        <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={heroPowerArt(foePowerId)} alt="" draggable={false} /></span>
+        <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={foePowerArt} alt="" draggable={false} /></span>
         {/* The foe's picked ANCIENT cracks its power open exactly as the player's own button does once picked
             (R-COMBAT-FOE-ANCIENT-ICON-01): the same settled split face (`AncientSplitStatic`, what the live button
             settles on), so the two can never drift. No reveal beat, no sound: it is already picked. */}
@@ -287,7 +290,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
               <b>{power.name}</b>
               {foeAncient && <span className="herotip-anc" style={{ color: ancientTextColor(foeAncient.id) }}>{ANCIENTS[foeAncient.id].name}</span>}
             </div>
-            <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+            <RosslerRuleText className="herotip-rule" text={power.text} />
             {/* The foe's picked ANCIENT under the base power (R-ANCIENTS-RELEASE-03): name + pairing text. */}
             <FoeAncientLine ancient={next.board.snapshot?.ancient} />
             {/* The footer every power tip wears (R-TEXT-POWER-TIP-FOOT-01). The foe's live state is not simulated: kind only. */}

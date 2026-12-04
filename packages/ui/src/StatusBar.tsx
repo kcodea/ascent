@@ -12,7 +12,9 @@ import { activePowerPayout, passivePowerReady } from './powerArmedUi';
 import { Card, mdBold } from './Card';
 import { instView } from './instView';
 import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
-import { countedGoldSpent } from '@game/sim';
+import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_HANDSOME } from '@game/sim';
+import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
+import { RosslerPowerPreview } from './rossler/RosslerFaces'; // Rossler's paged face card on his power (owner 2026-12-03)
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
 import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCoinNeed, heroPowerTurnCountdown, runeTurnCountdown, type TurnCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
@@ -263,9 +265,13 @@ export function StatusBar() {
   const combatAttackGifts = useGame((s) => s.combatQuestDelta?.attackGifts);
   // RAYSE / LORD OF THE RISEN capped pairings, LIVE (R-ANCFIX-09): the per-combat budget spent so far this fight.
   const combatCapSpent = useGame((s) => s.combatQuestDelta?.capSpent);
+  // ROSSLER's Handsome, LIVE: heals fired so far this fight (its "left this combat"). Undefined outside a fight.
+  const combatHandsome = useGame((s) => s.combatQuestDelta?.handsomeFires);
+  const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
+  const rosslerLive = useMemo(() => ({ friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome }), [combatAvengeDeaths, combatHandsome]);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
-  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent }), [combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent]);
+  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, avengeDeaths: combatAvengeDeaths }), [combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
   // ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01): an event-fired Ancient bursts the hero-power button with the rune-trigger
   // flourish once per fire, in the Shop (`ancients.procs`) and in combat (the replayed proc count).
   const combatAncientProcs = useGame((s) => s.combatTriggeredQuests[ANCIENT_PROC_KEY] ?? 0);
@@ -592,7 +598,8 @@ export function StatusBar() {
     ? (heroPowerArt(`cia-${run.ciaSuit}`) ?? heroPowerArt(artHeroId))
     : power.kind === 'commission' && run.commission
       ? (heroPowerArt(`cassen-${run.commission.kind}`) ?? heroPowerArt(artHeroId))
-      : heroPowerArt(artHeroId));
+      // ROSSLER (owner 2026-12-03): his default power art until the turn-4 pick, then the picked face's art for good.
+      : (heroPowerArt(rosslerPowerArtKey(artHeroId, rosslerActiveFace(run))) ?? heroPowerArt(artHeroId)));
   // Gambler's Dice locks for as many turns as it rolled — how many turns remain.
   // Turns still owed on a recharge-locked power (Gambler's dice, Aster's Preparation). Shared with the
   // tutorial's readiness predicate via `heroPowerLockTurns` so the button, the coach and the reducer agree —
@@ -813,7 +820,16 @@ export function StatusBar() {
   const powerCountdown: TurnCountdown | null = (grantQuest && grantQuestDef) ? null
     : grantRuneDef ? runeTurnCountdown(run, grantRuneDef.id)
     : heroPowerCountdownOf(power, run, { spent: !!run.heroPowerSpent, diceLock });
-  const powerTally: string | null = (grantQuest && grantQuestDef)
+  // ROSSLER's Handsome (owner 2026-12-03: "the rossler heal needs an avenge counter when it is selected"): the shared
+  // Avenge tally in the header stack fills with each friendly death and resets on each heal, and the "N left" pill beside
+  // it carries the fires left this combat (2). Before the pick his turn-4 countdown is the power's turn pips
+  // (`heroPowerTurnCountdown`). Read off the fight on screen, so a spectator's view (the watched run) shows the same.
+  const rsBadges = power.kind === 'rosslerCharm'
+    ? rosslerBadges({ face: rosslerActiveFace(run), picked: !!run.rosslerFace, wave: run.wave }, { friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome })
+    : null;
+  const rsAvengeLeft = rsBadges?.avenge ?? null;
+  const rsTally = rsBadges ? rsBadges.pill : undefined;
+  const powerTally: string | null = rsTally !== undefined ? rsTally : (grantQuest && grantQuestDef)
     // A granted QUEST owns the slot while it runs: its objective tracker is the useful number.
     ? questProgressText(grantQuest.progress, grantQuestDef.objective, grantQuest.completed)
     // A granted RUNE (Runesmith / Guardian's forge pick) sits HERE, not in the rack (R-RUNESLOT-01), so the slot
@@ -837,6 +853,9 @@ export function StatusBar() {
   const ancientFaceXY = ancientCounterList.filter((c): c is Extract<AncientCounter, { kind: 'xy' }> => c.kind === 'xy');
   const ancientHeaderCounters = ancientCounterList.filter((c) => c.kind !== 'xy');
   const powerCenter = heroPowerCenterOf(power, run, combatEnemyDeaths); // (a hero Avenge is a tally in the header stack now)
+  // ROSSLER's Handsome Avenge (3) on the shared tally (R-TEXT-AVENGE-TALLY-01): deaths since the last fire, filling up,
+  // then the reset after the heal. Null once both fires are spent (the pill dims instead).
+  const rosslerTally = rsAvengeLeft != null ? { have: ROSSLER_HANDSOME.every - rsAvengeLeft, need: ROSSLER_HANDSOME.every } : null;
   // The big line under the hero name: what tapping the power does *right now*.
   const powerLine = isPassive
     ? power.kind === 'spellAmplify'
@@ -1283,16 +1302,17 @@ export function StatusBar() {
               cause it shows tooltip anyways"): the hover tip's title band carries the name (a granted quest's or rune's
               when one owns the slot). The hover tip opens from the top of this stack. */}
           <div className="hphead">
-            {(powerCountdown || headerTally || ancientHeaderCounters.length > 0) && (
+            {(powerCountdown || rosslerTally || headerTally || ancientHeaderCounters.length > 0) && (
               <div className="hpsub">
                 {powerCountdown && <TurnPips key="tp" countdown={powerCountdown} name={grantRuneDef?.name ?? power.name} className="cplate hpc hpsub-pips" />}
-                {headerTally && <span key="pt" className={`cplate hpc hpc-text hpb-tally hpb-pill${payout ? ' payout' : ''}`}>{headerTally}</span>}
+                {rosslerTally && <span key="rt" data-testid="rossler-avenge"><AvengeTally have={rosslerTally.have} need={rosslerTally.need} name={power.name} className="hpc" /></span>}
+                {headerTally && <span key="pt" className={`cplate hpc hpc-text hpb-tally hpb-pill${payout ? ' payout' : ''}${rsBadges?.spent ? ' spent' : ''}`} data-testid={rsBadges ? 'rossler-fires' : undefined}>{headerTally}</span>}
                 {ancientHeaderCounters.map((c) => (
                   <AncientCounterView key={c.id} c={c} ancient={pickedAncient} name={power.name} />
                 ))}
               </div>
             )}
-            <div className="herotip" role="tooltip">
+            {power.kind !== 'rosslerCharm' && <div className="herotip" role="tooltip">
               <div className="herotip-head">
                 <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? power.name}</b>
                 {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
@@ -1338,7 +1358,7 @@ export function StatusBar() {
                 name={grantRuneDef?.name ?? power.name}
                 ancient={pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
               />
-            </div>
+            </div>}
           </div>
           {/* ANCIENTS (proof of concept): the chosen Ancient's pill, under the power's name. */}
           {/* HENCHMAN recruit chip — placeholder presentation (see the `henchman` derivation above). */}
@@ -1353,6 +1373,9 @@ export function StatusBar() {
               {henchmanDef.name} · {henchman.cost === 0 ? 'FREE' : `${henchman.cost}g`}
             </button>
           )}
+          {/* ROSSLER (owner 2026-12-03): his power's hover is the Ancients-style paged card (the three faces before the
+              pick, the picked one after) in place of the plain tip. */}
+          {power.kind === 'rosslerCharm' && <RosslerPowerPreview run={run} summary={powerRule} live={rosslerLive} targetRef={powerBtnRef} />}
         </div>
         {/* VOID'S SECOND POWER (owner spec 2026-08-22): the slot-1 wielded power, seated to the right of the
             hero under the main power button. Position/scale are the owner's to place — the 👥 Second Power

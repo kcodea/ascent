@@ -551,6 +551,7 @@ function observeSecretCombat(t: AchTally, lc: CombatResult, player: ReadonlySet<
         if (hp.has(e.target)) hp.set(e.target, hp.get(e.target)! + e.health);
         break;
       case 'sc': if (e.setHealth !== undefined && player.has(e.source)) hp.set(e.source, e.setHealth); break;
+      case 'heal': for (const h of e.heals) if (player.has(h.target)) hp.set(h.target, h.health); break; // Rossler's Handsome
       case 'tribeAura': if (e.side === 'player' && (e.health ?? 0) !== 0) hpKnown = false; break;
       case 'hpGrant': if (player.has(e.target)) hpKnown = false; break;
       case 'summon':

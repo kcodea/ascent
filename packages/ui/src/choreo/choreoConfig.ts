@@ -43,6 +43,8 @@ export interface ChoreoConfig {
   maxGold: number;
   /** HP-grant beat (silent by default). */
   hpGrant: number;
+  /** Rossler's Handsome heal beat: long enough for the restoration (`rossler-handsome-heal`) to read on every healed ally. */
+  heal: number;
   // Result beats (the impact — how long it reads before the next swing).
   /** Damage lands (recoil + HP drop) — the post-hit read. */
   dmg: number;
@@ -104,6 +106,7 @@ const DEFAULTS: ChoreoConfig = {
   // materialise. The card ITSELF is unaffected — the coalesce FX has its own duration.
   attack: 240, sc: 720, summon: 440, buff: 140, reborn: 640, improve: 520, rally: 720, toHand: 410,
   maxGold: 560, hpGrant: 0,
+  heal: 620, // ×speed 1.5 ≈ 930ms: the gather, the halo and the glint land before the next swing
   // result beats (ms)
   dmg: 460, shield: 460, wardDowngrade: 460, shieldUp: 460, poison: 500, venomLost: 500, death: 400,
   pummelTrigger: 460, // = dmg (see the field doc) — a leading crossing reads like the hit it rode in on
@@ -174,6 +177,7 @@ const KIND_TO_KEY: Record<MomentKind, keyof ChoreoConfig> = {
   minionQuestComplete: 'improve', // QUEST (minion keyword): the clock holds it by `QUEST_FX` (clock.ts), this is the kind-facing view
   bankedCast: 'bankedCast', // its own key: the clock keys by primary event TYPE, and the card needs a real read
   boardFallen: 'boardFallen', tagIn: 'tagIn', flyIn: 'flyIn', // VERSUS DUOS: their own keys (the clock keys by primary event TYPE)
+  heal: 'heal', // ROSSLER's Handsome: its own key, the clock keys by primary event TYPE
   pummelTrigger: 'pummelTrigger', // its own key (= dmg): the clock keys by primary event TYPE, so a leading crossing needs a real entry to hold like damage rather than falling to the 300 default
 };
 export function holdMsForKind(kind: MomentKind): number {

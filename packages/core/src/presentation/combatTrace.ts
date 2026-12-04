@@ -85,6 +85,7 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   shield: { source: 'never', target: 'always', amount: 'never', note: 'shield break carries no breaker uid — the attacker is inferable only via step grouping' },
   wardDowngrade: { source: 'never', target: 'always', amount: 'never', note: 'a Resilient Ward absorbed its first hit and dropped to a plain Ward — no breaker uid, like `shield`' },
   shieldUp: { source: 'sometimes', target: 'always', amount: 'never', note: 'granter only via key/srcCard stamps when present' },
+  heal: { source: 'never', target: 'never', amount: 'always', note: "Rossler's Handsome: one event per fire, healing several bodies to their max Health; amount = the bodies healed, the side and the power's label in detail (the per-body list is not projected)" },
   poison: { source: 'never', target: 'always', amount: 'never', note: 'poisoner not in the event — the dmg event beside it carries the source uid' },
   reborn: { source: 'never', target: 'always', amount: 'never', note: 'a Rise return; hp/attack in detail; re-slot anchor (after) in detail when stamped' },
   death: { source: 'never', target: 'always', amount: 'never', note: 'killer not in the event — the killing dmg event carries it; side + rise flag in detail' },
@@ -151,6 +152,8 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
     case 'reveal':
     case 'venomLost':
       return { target: { uid: e.target } };
+    case 'heal':
+      return defined({ amount: e.heals.length, detail: det({ side: e.side, label: e.label }) });
     case 'reborn':
       return defined({ target: { uid: e.target }, detail: det({ hp: e.hp, attack: e.attack, after: e.after }) });
     case 'death':

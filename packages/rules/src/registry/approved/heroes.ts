@@ -5073,4 +5073,159 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-02 (fix/carnival-coin-live-text). Before, the hand row never carried carnivalCoinLive, so a held Coin printed its base 1 Gold and +1/+1 while the cast paid more.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: "R-HERO-ROSSLER-01",
+    title: "Rossler (16 Armor): The Light is a Start of turn 4 Choose One of two of three faces, kept for the game",
+    statement:
+      "Rossler has 30 Health and 16 Armor; his power is The Light (the owner renamed it from \"Handsome, Intelligent and Charming\"; ids unchanged) (the owner's total: the 2026-12-01 +10 is already in every hero's number). His passive "
+      + "power does nothing on turns 1 to 3 and prints the countdown to turn 4. At the Start of turn 4 (and on any later turn start "
+      + "with no face picked while he still wields the power) a Choose One opens through the hero-power Discover (`powerOffer`, slot "
+      + "`rossler`): two DISTINCT faces of Handsome, Intelligent and Charming, drawn off the run cursor (seeded; never Math.random). "
+      + "The pick sets `rosslerFace` for the rest of the game: no second offer, and a second pick is refused. His power is out of "
+      + "Mimic, Void and Power Shifter (`MIMIC_EXCLUDED`, `VOID_EXCLUDED`). The power's art is his default (RosslerHP) until the pick, "
+      + "then the picked face's art on every surface (`rosslerPowerArtKey`; a foe, the scout card, spectators and replays read the "
+      + "snapshot's `rosslerFace`). The Choose One shows each option with its own face art.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Rossler - 13 armor. Hero power - Handsome, Intelligent and Charming: Start of turn 4: Choose One" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (armor change)", quote: "16 total starting Armor" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (rename)", quote: "his hero power is now named \"The Light\"" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "he gets offered 2/3 of the hero power options at random." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (art)", quote: "use RosslerHP for the general art, then the pick replaces the art based on the selection" },
+      { kind: 'code', ref: "packages/sim/src/rossler.ts; packages/sim/src/heroes.ts (rossler); packages/sim/src/reducer.ts mintPowerOffer / pickPower (slot rossler) / the turn setup; packages/ui/src/discoverEntrance/powerOffer.ts powerCardView; packages/ui/src/StatusBar.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/RailScoutShowcase.tsx" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls for the owner: a run that reaches turn 4 or later with no face (a restored save) is offered the Choose One at its next turn start; a Power Shifter that replaces his power cancels a pending offer.",
+    example: "Turn 3 reads (1 turn to go). On turn 4 the Choose One offers Intelligent and Charming; he takes Charming, and the power shows the Charming art for the rest of the game.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-HERO-ROSSLER-02",
+    title: "Rossler's Handsome: Avenge (3), fully heal your damaged minions, twice per combat",
+    statement:
+      "With Handsome picked, every 3rd friendly death in a fight (a per-combat Avenge, R-AVENGE-PER-COMBAT-01) restores every living "
+      + "friendly minion below its max Health to that max. It fires at most twice per combat; Rune of Fury repeats a fire like every "
+      + "hero Avenge, and a repeat (or a fire that found nobody hurt) spends a charge too. Each fire is ONE `heal` event and its own "
+      + "beat: the replay sets each body's Health, and the bespoke restoration (`rosslerHeal/rosslerHealFx.ts`) plays on every healed ally, each Health number held to its own landing. "
+      + "Combat only: nothing is damaged in the Shop. The power prints the live Avenge countdown and the fires left this combat, and wears them as badges (the shared Avenge disc: deaths since the last fire, 3, 2, 1, 0 on the paying death, back to 3; and a pill: 2 left, 1 left, 0 left dimmed), read per beat from the replay's fold of the event log, so the player, a spectator, a replay and a Skip all show the same numbers. Owner: \"make sure the 2 left counts work correctly in real time\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Handsome: Avenge (3): Fully heal all damaged Allies in combat. (2 times per combat)" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts the rosslerHandsome avenge listener; packages/ui/src/choreo/score.ts healFx; packages/ui/src/useCombatReplay.ts onHeal; packages/ui/src/rosslerHeal/rosslerHealFx.ts + rosslerHealConfig.ts; packages/ui/src/rossler/rosslerBadges.ts (the live Avenge disc and fires-left pill)" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call: a fire with nobody damaged still spends one of the two charges.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/ui/src/rossler/rosslerBadges.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-HERO-ROSSLER-03",
+    title: "Rossler's Intelligent: End of Turn, a copy of the last Shop spell you cast this turn",
+    statement:
+      "With Intelligent picked, End of Turn gives a plain copy of the last SHOP spell cast this turn (`lastShopSpellThisTurnId`: the "
+      + "R-SHOPSPELL-01 test, so never a Ruby, a Gift or a Clue; reset every turn). No Shop spell cast this turn, a full hand, or an "
+      + "uncopyable spell: nothing. An End of Turn effect, so Chronos, Chrono Staff, Parliament and Rossler × Time repeat it, one "
+      + "hero beat per fire. The power prints the spell it would copy right now.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Intelligent: End of Turn: Get a copy of the last Shop Spell you cast this turn." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts applyEndOfTurnBody (Intelligent) / castSpell (lastShopSpellThisTurnId)" },
+    ],
+    currentBehaviour: "Built 2026-12-03.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-HERO-ROSSLER-04",
+    title: "Rossler's Charming: Start of Combat, give 2 friendly minions Ward",
+    statement:
+      "With Charming picked, at Start of Combat two distinct random living friendly minions WITHOUT Ward gain Ward for that combat "
+      + "(fewer open minions, fewer Wards; everyone Warded, nothing). Seeded off the fight's grant stream. Combat Prowess replays it "
+      + "at End of Turn as a permanent Shop grant (two random board minions without Ward).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Charming: Start of Combat: Give 2 friendly minions Ward." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts rosslerCharming; packages/sim/src/recruit.ts rosslerShopCharming / socRuneReplaysOf" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call: Ward goes to minions that do not already have it.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-01",
+    title: "Rossler × Ancient of Death: an enemy death gives its Attack to a random friendly minion, twice per combat",
+    statement: "When an ENEMY minion dies in combat (a Rise death included), a random living friendly minion gains the Attack it died with, a combat buff on its own beat, at most twice per combat. The power counts the gifts left this combat live.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Death: When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerCombatMods; packages/core/src/combat/simulate.ts deathWatchers (ancientRosslerFoeDeath)" },
+    ],
+    currentBehaviour: "Built 2026-12-03.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-02",
+    title: "Rossler × Ancient of Fortune: the first minion you buy each turn also gives a Shop spell of its Tier",
+    statement: "The first minion bought each turn (the shared first-buy count, counted since the pick) also gives a random Shop spell of that minion's Tier from the run's Shop spells; a Tier with none falls back to the nearest lower Tier that has some. A full hand gets none; a Starform buy counts as the first buy but gives nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Fortune: The first minion you buy each turn also gives a spell from its tier." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerOnBuy (ancientOnBuy)" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls: \"a spell\" read as a Shop spell (never a Ruby or Gift); the lower-Tier fallback.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-03",
+    title: "Rossler × Ancient of War: Start of Combat, your left-most minion is Immune while attacking, twice per combat",
+    statement: "At Start of Combat the left-most living minion gains two swings of Immune while attacking (Bounty Bot's `attackImmuneLeft`): its first two attacks that combat take no retaliation. Combat only, so Combat Prowess has nothing to replay.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "War: Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientRosslerImmune" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call: \"Twice per combat\" read as the first two attacks (the Immune Iggy wording).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-04",
+    title: "Rossler × Ancient of Genesis: End of Turn, an exact copy of the highest Health minion in the Shop",
+    statement: "End of Turn gives an EXACT copy of the Shop minion with the most Health (as the Shop card shows it; ties: the left-most; never a spell or the Starform): its Shop buffs under their own names, its keywords and its Gilded state, at the stats the Shop card shows. A held (swapped-away) offer copies its preserved body. A full hand or an empty Shop: nothing. Repeated by every End-of-Turn multiplier, each fire its own beat.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Genesis: End of Turn: Get an exact copy of the highest health minion in the shop. This keeps any stats/effects etc." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientRunRosslerGenesis; packages/sim/src/recruit.ts applyEndOfTurnBody" },
+    ],
+    currentBehaviour: "Built 2026-12-03.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-05",
+    title: "Rossler × Ancient of Time: your End of Turn effects trigger an additional time, added to Chronos",
+    statement: "Adds 1 to `endOfTurnRepeats`, the single End-of-Turn repeat boundary (R-CHRONOS-ALL-EOT-01), so every End of Turn effect fires once more. It ADDS to Chronos (Chronos 2 + Time 1 = 3; Gilded Chronos 3 + 1 = 4) rather than following Chronos' best-one-counts rule.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Time: Your End of Turn effects trigger an additional time." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts endOfTurnRepeats; packages/sim/src/ancients.ts ancientRosslerEotExtra" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call for the owner: added to Chronos (the brief preferred adding).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-06",
+    title: "Rossler × Ancient of Bonds: Start of Combat, destroy your lowest Health minion and give its stats to 2 friendly minions",
+    statement: "At Start of Combat the lowest-Health living minion (ties: the left-most) is destroyed through the real kill path (its Echo, Avenge counts and death watchers hear it), and two random OTHER living friendly minions each gain the Attack and Health it had, a combat buff. A lone minion has nobody to receive, so nothing is destroyed. Combat Prowess replays it in the Shop: a real Shop destroy, and the stats are permanent.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Bonds: Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly minions." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientRosslerBonds; packages/sim/src/ancients.ts rosslerShopBonds" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls: each of the two gets the FULL stats (not split); a lone minion is spared.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
 ];

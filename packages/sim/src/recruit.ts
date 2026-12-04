@@ -1,3 +1,5 @@
+import { ROSSLER_CHARMING_WARDS, rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
+import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
@@ -1609,6 +1611,10 @@ export interface HeroPowerLive {
   ewAvengeFired?: number;
   /** Gorun × Ancient of Death: Attack gifts made SO FAR in the fight. */
   attackGifts?: number;
+  /** Rossler's Handsome: heals fired SO FAR in the fight (its "left this combat"); undefined outside a fight. */
+  handsomeFires?: number;
+  /** Every friendly death SO FAR in the fight, Rise / Rebirth deaths included (the simulator's Avenge ticks). */
+  avengeDeaths?: number;
 }
 
 export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = {}): string {
@@ -1620,6 +1626,10 @@ export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = 
 
 function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive): string {
   const power = activePowers(state)[which] ?? primaryPower(state);
+  if (power.kind === 'rosslerCharm') {
+    // ROSSLER (R-HERO-ROSSLER-01): the countdown to turn 4, the open Choose One, then the picked face, live.
+    return rosslerPowerText(state, { friendlyDeaths: live.avengeDeaths ?? live.friendlyDeaths, handsomeFires: live.handsomeFires });
+  }
   if (power.kind === 'magicHat') {
     // Magician (R-DUOS-MAGICIAN-01; three buys and a random copy, owner 2026-11-12): the live count toward the hat, a
     // plain READY state when the next buy sends the copy, and the copies left this turn (the per-turn cap's "(N left
@@ -13685,7 +13695,9 @@ function chronosRepeats(state: RunState): number {
  *  (a per-turn flag — stacks with Chronos, not with itself). The real End of Turn and its UI preview/telegraph
  *  all read this so they agree. (Djinn's manual "proc one now" stays on plain chronosRepeats.) */
 export function endOfTurnRepeats(state: RunState): number {
-  return chronosRepeats(state) + (state.extraEotThisTurn ? 1 : 0) + (state.endOfTurnExtra ?? 0); // + Parliament of Flame
+  // + Parliament of Flame; + ROSSLER × ANCIENT OF TIME ("Your End of Turn effects trigger an additional time", owner
+  // 2026-12-03): one more, ADDED to Chronos (Chronos 2 + Time 1 = 3), never folded into Chronos' best-one-counts rule.
+  return chronosRepeats(state) + (state.extraEotThisTurn ? 1 : 0) + (state.endOfTurnExtra ?? 0) + ancientRosslerEotExtra(state);
 }
 
 /** Notify Battlecry-triggered watchers (Karwind) that a Battlecry just resolved. Call once per
@@ -15579,6 +15591,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // fire, so a cast that wakes a Shop Rally already sees itself.
   if (isShopPoolSpell(spellDef, poolOf(state).all)) {
     state.shopSpellsThisTurn = (state.shopSpellsThisTurn ?? 0) + 1;
+    state.lastShopSpellThisTurnId = spellDef.id; // Rossler's Intelligent copies the last Shop spell cast THIS turn
     ancientNoteShopSpell(state); // ANCIENT OF WAR × Mimic: Shop spells cast this game (a no-op off Ancients runs)
     wizenedGemsOnCast(state, 1); // WIZENED GEMS: every Shop spell counts, whoever cast it
   }
@@ -16193,6 +16206,8 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   // EMISSARY × ANCIENT OF TIME: United Front is an End-of-Turn effect then (its own recurring entry), never a Start of
   // Combat one, so it is not in this list.
   if (hasPower(state, 'unitedFront') && !ancientUnitedFrontAtEot(state)) out.push({ id: state.heroId, kind: 'hero', label: 'United Front', fire: (st) => { fireShopUnitedFront(st); } });
+  // ROSSLER's Charming: two random board minions without Ward gain it, for good (the Shop half of its Start of Combat).
+  if (rosslerActiveFace(state) === 'charming') out.push({ id: state.heroId, kind: 'hero', label: 'Charming', fire: (st) => { rosslerShopCharming(st); } });
   // THE ANCIENTS (owner 2026-11-27, "All of them", R-PROWESS-ANCIENT-SOC-01): the picked pairing's Start of Combat, each its
   // own hero-sourced beat named for the hero power (`ancientSocShopReplays`: permanent Shop grants, copies to hand on a full board).
   for (const r of ancientSocShopReplays(state)) out.push({ id: state.heroId, kind: 'hero', label: r.label, fire: r.fire });
@@ -16602,6 +16617,35 @@ function applyEndOfTurnBody(state: RunState): void {
         ctx,
         { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
         fire,
+      );
+      fires++;
+    }
+  }
+  // ── ROSSLER — INTELLIGENT (owner 2026-12-03, R-HERO-ROSSLER-03): "End of Turn: Get a copy of the last Shop Spell you cast
+  // this turn." A plain copy of `lastShopSpellThisTurnId` to hand (none cast this turn: nothing). An End of Turn effect, so
+  // it fires once per repeat (Chronos, Chrono Staff, Parliament, Rossler × Time), each repeat its own hero beat.
+  if (rosslerActiveFace(state) === 'intelligent') {
+    for (let r = 0; r < repeats; r++) {
+      const id = state.lastShopSpellThisTurnId;
+      const def = id ? CARD_INDEX[id] : undefined;
+      if (!def || NO_COPY_SPELLS.has(def.id) || state.hand.length >= handCap(state)) break;
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats },
+        () => { conjureToHand(state, [def], 1); },
+      );
+      fires++;
+    }
+  }
+  // ── ROSSLER × ANCIENT OF GENESIS (owner 2026-12-03): "End of Turn: Get an exact copy of the highest health minion in the
+  // shop." Repeated like every End of Turn effect; each repeat re-reads the Shop and is its own beat.
+  if (ancientRosslerGenesisLive(state)) {
+    for (let r = 0; r < repeats; r++) {
+      if (state.hand.length >= handCap(state) || !state.shop.some((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; })) break;
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats },
+        () => { ancientRunRosslerGenesis(state); },
       );
       fires++;
     }
@@ -19143,4 +19187,18 @@ export function receiveTeamEffect(state: RunState, from: string, seq: number, ef
   }
   d.received.push(key);
   return s;
+}
+
+/** ROSSLER's Charming, the Shop half (Combat Prowess replays it at End of Turn, R-PROWESS-ANCIENT-SOC-01's sibling for hero
+ *  powers): `ROSSLER_CHARMING_WARDS` distinct random board minions without Ward gain it, permanently (a Shop grant). Fewer
+ *  open minions, fewer Wards. Seeded off the run cursor. */
+export function rosslerShopCharming(state: RunState): void {
+  const open = state.board.filter((m) => !m.keywords.includes('DS'));
+  if (open.length === 0) return;
+  const rng = makeRng(state.rngCursor);
+  for (let n = 0; n < ROSSLER_CHARMING_WARDS && open.length > 0; n++) {
+    const m = open.splice(rng.int(open.length), 1)[0]!;
+    m.keywords = [...m.keywords, 'DS'];
+  }
+  state.rngCursor = rng.state();
 }

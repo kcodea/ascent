@@ -1,6 +1,6 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import type { MouseEventHandler, Ref } from 'react';
 import { HEROES, type AncientId } from '@game/sim';
-import { mdBold } from './Card';
 import { heroPowerArt, heroThumb } from './art';
 import { Icon } from './Icon';
 import { HeroAncients } from './HeroAncients';
@@ -63,7 +63,7 @@ export function HeroInspectCard({ hero: h, art, ancient, onAncient, extraFacts, 
               <span className="phi-facts">{facts.map((t) => <span key={t} className="phi-fact">{t}</span>)}</span>
             </div>
           </div>
-          <p className="phi-pwtext" dangerouslySetInnerHTML={{ __html: mdBold(h.power.text) }} />
+          <RosslerRuleText as="p" className="phi-pwtext" text={h.power.text} />
         </div>
         <div className="phi-anc">
           <HeroAncients heroId={h.id} picked={ancient} onPick={onAncient} big />

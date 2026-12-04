@@ -1,6 +1,7 @@
 export * from './config';
 export * from './nameFilter'; // the name filter: block a slur, flag the rest for review (R-NAME-FILTER-01)
 export * from './heroes';
+export * from './rossler'; // Rossler's turn-4 Choose One, faces and art key (owner 2026-12-03)
 export { heroGrantOf } from './heroGrant';
 export * from './heroTips';
 export * from './heroReroll'; // the one hero re-roll per hero select (owner 2026-10-15, R-HERO-REROLL-01)

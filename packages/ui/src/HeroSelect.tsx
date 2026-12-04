@@ -1,3 +1,4 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { getHero, activeRift, heroTip, heroRerollCandidates, SHOW_HERO_TIPS, type HeroReroll } from '@game/sim';
 import type { Tribe } from '@game/core';
@@ -40,7 +41,6 @@ import ringArt from './hero-select/heroportrait.png';
 import { ringRelativeToDefault } from './portraitFrame/portraitFrameConfig';
 import './locationReveal/locationReveal.css';
 import { ArmorMedal, HealthMedal } from './menuIcons';
-import { mdBold } from './Card';
 
 /** THE PARTY HOME SKIN (hero-select/HeroSelectPhSkin.tsx): the shell's backdrop and the new look's stylesheet, loaded
  *  lazily and fetched at once, so the screen never opens before its look has landed. */
@@ -591,7 +591,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                       <div className="hcpw-focus" aria-hidden="true">
                         <div className="hcname hudpill-name hcpw-title">{power.name}</div>
                         <div className="hcpw-titlecost">{power.passive ? 'Passive' : power.cost ? `Cost: ${power.cost}` : 'Free'}</div>
-                        <span className="hcpw-fbody" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+                        <RosslerRuleText className="hcpw-fbody" text={power.text} />
                         {power.unlockWave && power.unlockWave > 1 && <span className="hcpw-flock">Unlocks turn {power.unlockWave}</span>}
                       </div>
                     )}

@@ -5199,6 +5199,8 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
    Colour only (no per-frame paint). The owner's authored cue is a Pixi loop on the slot button, not CSS
    (`useAmplifiedSlotFx`, 2026-09-22); `[data-fx="equipment-amplified"]` on the tally stays as the tooling mark. */
 .hpwrap .hpb-tally.amplified { color: #7fc4ff; }
+/* ROSSLER's Handsome: both fires spent this combat, the pill dims (static paint). */
+.hpwrap .hpb-tally.spent { opacity: 0.5; }
 /* ANCIENT AVENGE COUNTDOWN in the CENTRE of the power (owner 2026-09-30: Frank × War's Avenge (3), Hunch × Death's
    Avenge (4)), on a small dark disc with a crimson rim so it reads over any art. Static paint; each change re-keys it
    and plays the one-shot centred bump (transform only). One rule for both heroes (the shared `ancientAvengeCountdown`). */

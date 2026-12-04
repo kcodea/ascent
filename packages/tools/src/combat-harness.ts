@@ -56,6 +56,8 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ◇ ${n(ev.target)}'s Resilient Ward absorbs it (a plain Ward remains)`;
     case 'shieldUp':
       return `   ◇ ${n(ev.target)} gains a Divine Shield`;
+    case 'heal':
+      return `   ♥ ${ev.label}: ${ev.heals.map((h) => `${n(h.target)} healed ${h.amount} to ${h.health}`).join(', ')}`;
     case 'poison':
       return `   ☠ ${n(ev.target)} is destroyed by Venomous`;
     case 'reborn':

@@ -58,6 +58,16 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      {
+        category: 'Balance',
+        text: "New hero: Rossler, with 16 Armor. On turn 4 his power, The Light, offers two of three faces. He keeps the one he picks for the game.",
+        details: [
+          'Handsome: Avenge (3): fully heal your damaged minions. Twice per combat.',
+          'Intelligent: End of Turn: get a copy of the last Shop spell you cast this turn.',
+          'Charming: Start of Combat: give 2 friendly minions Ward.',
+          'The power shows his face art once you pick.',
+        ],
+      },
       { category: 'Systems', text: 'Fixed: Tower Shield and Clue now get every Shop spell buff. Spell power, "next Shop spell" bonuses and extra casts all apply. Casting one also counts as casting a Shop spell, and its text shows the boosted value.' },
       { category: 'Systems', text: "Buying back a minion you swapped into the Shop now counts as a normal buy. It triggers every buy effect, like Transcription's free copy, and gets your discounts from runes, Ancients and other rules. It does not get discounts that were already on other Shop cards. A minion you get with a Swap still does not count as bought." },
       { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },

@@ -61,7 +61,7 @@ describe('the hero: Duos only, 10 Armor, a free once-per-game power', () => {
   });
 
   it('joins a team-mode deal, appended last (no solo order moves)', () => {
-    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id), 'priestess', 'magician', 'cindy']);
+    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id).filter((id) => id !== 'rossler'), 'priestess', 'magician', 'cindy', 'rossler']); // Rossler (2026-12-03) is declared after the Duos heroes, so he appends after them
     expect(versusHeroRerollCandidates(6, 'set2', [], { duos: true })).toContain('cindy');
   });
 

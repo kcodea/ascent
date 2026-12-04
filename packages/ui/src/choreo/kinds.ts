@@ -25,7 +25,9 @@ export type MomentKind =
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): a board falls, then the teammate's board flies in.
   | 'boardFallen' | 'tagIn'
   // DUOS (R-DUOS-FLYIN-01): after a won fight, the unfought teammate board flies into the empty slots.
-  | 'flyIn';
+  | 'flyIn'
+  // ROSSLER's Handsome: one fire restores every damaged friendly minion (one `heal` event per fire, its own beat).
+  | 'heal';
 
 export function momentKind(primary: CombatEvent): MomentKind {
   switch (primary.type) {
@@ -113,6 +115,9 @@ export function momentKind(primary: CombatEvent): MomentKind {
     case 'tagIn': return 'tagIn';
     // DUOS: the winner's unfought teammate board flies into the empty slots (the same `.unit.tagin` entrance).
     case 'flyIn': return 'flyIn';
+    // ROSSLER's Handsome (owner 2026-12-03): the fire is its own beat, paced on its own `heal` key, and plays the
+    // bespoke restoration (`healFx`) on every body it healed.
+    case 'heal': return 'heal';
     // Defensive: any future event type falls back to a quiet damage-style moment instead of crashing the replay
     // (momentKind must NEVER return undefined — `getScore()[undefined]` is not iterable).
     default: return 'damage';

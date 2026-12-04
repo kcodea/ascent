@@ -1323,6 +1323,8 @@ export function simulate(
   const flashDone: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
   /** ANCIENT PASS 2 × Gorun × Death: Attack gifts made this fight (capped by `ancientDeathGivesAttack.left`). */
   const deathGivesUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  /** ROSSLER × ANCIENT OF DEATH: enemy-death Attack gifts made this fight (capped by `ancientRosslerFoeDeath.perCombat`). */
+  const rosslerFoeGives: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   /** ANCIENTS × Flash: the body each kill copies (its stats / keywords / Gilded as it died, for Bonds' exact copy),
    *  the last one per side, and the kill count (Death pays on the 2nd). */
   type FlashBody = { cardId: string; attack: number; health: number; keywords: Keyword[]; golden: boolean };
@@ -4640,6 +4642,21 @@ export function simulate(
       const foe = OTHER[minion.side];
       if (modsFor(foe).ancientFirstFoeDeathCopy && !firstFoeDeath[foe]) firstFoeDeath[foe] = { cardId: minion.cardId, uid: minion.uid };
     }
+    // ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its Attack
+    // for this combat. (twice per combat)". The OTHER side's pairing hears this death (a Rise death is a real death).
+    const killer = OTHER[minion.side];
+    const rfd = modsFor(killer).ancientRosslerFoeDeath;
+    if (rfd && minion.attack > 0 && rosslerFoeGives[killer] < Math.max(0, rfd.perCombat)) {
+      const band = boards[killer].filter((m) => !m.dead && m.health > 0);
+      if (band.length > 0) {
+        rosslerFoeGives[killer] += 1;
+        const heir = band[grantRngFor(killer).int(band.length)]!;
+        nextStep(); // its own beat, not the death's
+        ancientProc(killer); // ROSSLER × DEATH fires (R-FX-ANCIENT-PROC-01)
+        fireTrigger(ANCIENT_CAP_SPENT_FLAG, killer); // the power's "(N left this combat)" ticks live
+        ctx.buff(heir, minion.attack, 0, rfd.label);
+      }
+    }
     const dga = modsFor(minion.side).ancientDeathGivesAttack;
     // ANCIENT PASS 2 (owner 2026-11-16): "twice per turn" — `left` is what the Shop turn left of the budget.
     if (dga && minion.attack > 0 && (dga.left === undefined || deathGivesUsed[minion.side] < dga.left)) {
@@ -6617,6 +6634,39 @@ export function simulate(
           }
         }
       }
+      // ROSSLER × ANCIENT OF WAR (owner 2026-12-03): "Start of Combat: Your left-most minion gains Immune while attacking.
+      // (Twice per combat)". Bounty Bot's immunity: `charges` swings that take no retaliation, on the left-most living body.
+      const rim = smods.ancientRosslerImmune;
+      if (rim) {
+        const lead = boards[scSide].find((m) => !m.dead && m.health > 0);
+        if (lead) {
+          nextStep();
+          ancientProc(scSide); // ROSSLER × WAR fires (R-FX-ANCIENT-PROC-01)
+          emit({ type: 'sc', source: lead.uid, text: `${rim.label}: Immune while attacking`, side: scSide, heroPower: true });
+          lead.attackImmuneLeft = (lead.attackImmuneLeft ?? 0) + Math.max(0, rim.charges);
+        }
+      }
+      // ROSSLER × ANCIENT OF BONDS (owner 2026-12-03): "Start of Combat: Destroy your lowest health minion and grant its
+      // stats to 2 friendly minions." The lowest-Health living body (ties: the left-most) is destroyed through the real kill
+      // path (its Echo, Avenge counters and death watchers all hear it); `recipients` random OTHER living bodies each gain
+      // the Attack and Health it had, a combat buff. A lone minion has nobody to receive, so nothing is destroyed.
+      const rb = smods.ancientRosslerBonds;
+      if (rb) {
+        const alive = boards[scSide].filter((m) => !m.dead && m.health > 0);
+        if (alive.length >= 2) {
+          const victim = alive.reduce((lo, m) => (m.health < lo.health ? m : lo));
+          const gainA = Math.max(0, victim.attack), gainH = Math.max(0, victim.health);
+          const others = alive.filter((m) => m !== victim);
+          const draw = grantRngFor(scSide);
+          const heirs: Minion[] = [];
+          while (heirs.length < Math.max(0, rb.recipients) && others.length > 0) heirs.push(others.splice(draw.int(others.length), 1)[0]!);
+          nextStep();
+          ancientProc(scSide); // ROSSLER × BONDS fires (R-FX-ANCIENT-PROC-01)
+          emit({ type: 'sc', source: victim.uid, text: `${rb.label}: ${victim.name} gives its stats`, side: scSide, heroPower: true });
+          killOrReborn(victim);
+          for (const h of heirs) if (!h.dead && h.health > 0 && (gainA > 0 || gainH > 0)) ctx.buff(h, gainA, gainH, rb.label);
+        }
+      }
       // ANCIENT OF TIME × Gorun (owner 2026-11-10): "Start of Combat: each of your minions gains Blade Mastery once." The
       // current grant, on every living friendly minion; no attack is counted, so the grant itself does not step up.
       const sb = smods.ancientSocBlade;
@@ -7115,6 +7165,24 @@ export function simulate(
       const n = rmods.unitedFront;
       const shape = rmods.ancientFrontShape;
       for (let r = 0; r < Math.max(1, shape?.reps ?? 1); r++) fireUnitedFront(rside, n, shape?.all);
+    }
+    // ROSSLER — CHARMING (owner 2026-12-03, R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count`
+    // distinct random living bodies WITHOUT Ward gain it, for that combat; fewer open bodies, fewer Wards (all Warded:
+    // nothing, and no beat). A hero power, so the base pass only (Twilight repeats rune passes, not powers).
+    if (base && rmods.rosslerCharming) {
+      const ch = rmods.rosslerCharming;
+      const open = boards[rside].filter((m) => !m.dead && m.health > 0 && !m.divineShield);
+      if (open.length > 0 && ch.count > 0) {
+        const draw = grantRngFor(rside);
+        nextStep(); fireTrigger('rosslerCharming', rside);
+        emit({ type: 'sc', source: open[0]!.uid, text: `${ch.label}: Ward`, side: rside, heroPower: true });
+        for (let n = 0; n < ch.count && open.length > 0; n++) {
+          const m = open.splice(draw.int(open.length), 1)[0]!;
+          m.divineShield = true;
+          if (!m.keywords.includes('DS')) m.keywords.push('DS');
+          emit({ type: 'shieldUp', target: m.uid });
+        }
+      }
     }
     // ANCIENT OF WAR × Mimic (owner 2026-11-10): United Front once more, as a passive, after the wielded power's own.
     // BASE behaviour through the one entry point: one fire, one minion per type. It never reads `ancientFrontShape`
@@ -8066,6 +8134,33 @@ export function simulate(
       nextStep();
       fireTrigger(ap.flag, side);
       if (victim) emit({ type: 'sc', source: victim.uid, text: ap.label, side, heroPower: true });
+    }
+  });
+  // ROSSLER — HANDSOME (owner 2026-12-03, R-HERO-ROSSLER-02): "Avenge (3): Fully heal all damaged Allies in combat. (2
+  // times per combat)". A per-combat hero Avenge (R-AVENGE-PER-COMBAT-01): every `every`th friendly death this fight
+  // restores each living friendly minion below its max Health to that max, one `heal` event per body (the bespoke FX
+  // binds to it). Rune of Fury repeats a fire, like every hero Avenge, and every fire (a repeat included, and one that
+  // found nobody hurt) spends one of the `perCombat` charges. Each fire pulses `flag` so the replay counts it live.
+  const handsomeFired: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  bus.on('avenge', (payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    const hs = modsFor(side).rosslerHandsome;
+    if (!hs || !avengeDue(hs.every, count)) return;
+    const fires = 1 + (modsFor(side).runeFury ? flagCopiesOf(side, 'runeFury') : 0);
+    for (let k = 0; k < fires; k++) {
+      if (handsomeFired[side] >= Math.max(0, hs.perCombat)) return;
+      handsomeFired[side] += 1;
+      nextStep(); // its own beat, after the death that paid it
+      fireTrigger(hs.flag, side);
+      const heals: { target: string; health: number; amount: number }[] = [];
+      for (const m of boards[side]) {
+        if (m.dead || m.health <= 0) continue;
+        const max = m.maxHealth ?? m.health;
+        if (m.health >= max) continue;
+        heals.push({ target: m.uid, health: max, amount: max - m.health });
+        m.health = max;
+      }
+      if (heals.length > 0) emit({ type: 'heal', side, label: hs.label, heals });
     }
   });
   // UNITED FRONT's grant (Emissary), the one entry point: one living friendly minion of each type gains +n/+n, the Five

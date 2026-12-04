@@ -61,7 +61,7 @@ describe('the hero: Duos only, 14 Armor, a 2 Gold targeted power', () => {
   it('joins the deal, and the re-roll list, of a team mode only', () => {
     expect(['duos', 'ranked_duos'].every(versusModeIsDuos)).toBe(true);
     expect(['duel', 'group', undefined].some(versusModeIsDuos)).toBe(false);
-    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id), 'priestess', 'magician', 'cindy']);
+    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id).filter((id) => id !== 'rossler'), 'priestess', 'magician', 'cindy', 'rossler']); // Rossler (2026-12-03) is declared after the Duos heroes, so he appends after them
     expect(versusHeroShuffle(5, 6, 'set2', { duos: true })).toContain('priestess');
     expect(versusHeroRerollCandidates(6, 'set2', [], { duos: true })).toContain('priestess');
     const seats = (n: number): { heroSeed: number; runSeed: number }[] => Array.from({ length: 4 }, (_, i) => ({ heroSeed: n + i, runSeed: 100 + i }));

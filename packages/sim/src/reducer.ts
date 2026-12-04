@@ -1,3 +1,4 @@
+import { ROSSLER_CHARMING_WARDS, ROSSLER_HANDSOME, ROSSLER_HANDSOME_FLAG, rosslerActiveFace, rosslerFaceOf, rosslerOfferDue, rosslerOfferIds } from './rossler'; // Rossler's turn-4 Choose One + faces
 import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
@@ -4592,6 +4593,16 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // mandatory — the offer blocks every other action, exactly like the quest shop it is modelled on.
       const offer = s.powerOffer;
       if (!offer) return state;
+      // ROSSLER's turn-4 Choose One: the option is a FACE of his own power, which stays in its slot (nothing is adopted,
+      // released or re-latched). The pick is permanent (R-HERO-ROSSLER-01).
+      if (offer.slot === 'rossler') {
+        const face = rosslerFaceOf(offer.heroIds[action.index]);
+        if (!face || s.rosslerFace) return state;
+        s.powerOffer = undefined;
+        s.rosslerFace = face;
+        openNextStartOfTurnModal(s);
+        return s;
+      }
       const heroId = offer.heroIds[action.index];
       if (heroId == null || !getHero(heroId)) return state;
       s.powerOffer = undefined;
@@ -6608,6 +6619,7 @@ function advanceCombat(s: RunState): void {
   s.consumesThisTurn = 0; // Endless Appetite's "first Consume each turn" gate resets each wave
   s.firstSpellThisTurnId = undefined; // Rune of Recurrence's first-spell record resets each wave
   s.lastSpellThisTurnId = undefined; // Recaller's last-spell-this-turn record resets each wave
+  s.lastShopSpellThisTurnId = undefined; // Rossler's Intelligent: the last Shop spell cast THIS turn
   s.rememberedThisTurn = false; // Runesnout Archivist may record one entry again next turn
   s.spellhideUsedThisTurn = false;  // Rune of Spellhide records one spell per turn
   s.lastWordUsedThisTurn = false;    // Rune of the Last Word triggers one sold Dragon's Shout per turn
@@ -6824,6 +6836,8 @@ function advanceCombat(s: RunState): void {
     } else
     if (nativeKind === 'mimic') s.pendingPowerOffer = { slot: 'mimic' };
     if (nativeKind === 'voidTwin' && s.wave === 4 && !s.voidPowerIds?.length) s.pendingPowerOffer = { slot: 'void1' };
+    // ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): the turn-4 Choose One of two of his three faces, once, kept for the run.
+    if (rosslerOfferDue(s)) s.pendingPowerOffer = { slot: 'rossler' };
   }
   openNextStartOfTurnModal(s);
   // Rune of the Long Shift (owner 2026-08-11): Discover 2 Shop spells at the start of each turn. Queued AFTER
@@ -7577,8 +7591,15 @@ function closeRuneforge(s: RunState): void {
  * (impossible with the shipped roster, but a content change could starve it) opens nothing — the turn just
  * proceeds, the same no-soft-lock rule the quest offer follows.
  */
-function mintPowerOffer(s: RunState, slot: 'mimic' | 'void1' | 'void2', options = 2): void {
+function mintPowerOffer(s: RunState, slot: 'mimic' | 'void1' | 'void2' | 'rossler', options = 2): void {
   const rng = makeRng(s.rngCursor);
+  // ROSSLER: two of his three faces (face ids, not hero ids), drawn off the run cursor like every other pick.
+  if (slot === 'rossler') {
+    const ids = rosslerOfferIds(rng);
+    s.rngCursor = rng.state();
+    if (ids.length > 0) s.powerOffer = { heroIds: ids, slot };
+    return;
+  }
   const pool = powerDiscoverPool(slot === 'mimic' ? 'mimic' : 'void', s.voidPowerIds ?? [], s.tribes);
   const heroIds: string[] = [];
   while (heroIds.length < options && pool.length > 0) heroIds.push(pool.splice(rng.int(pool.length), 1)[0]!);
@@ -9030,6 +9051,11 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     // the same builder a SNAPSHOT uses, a rival seat that ran either hero brings its own values into the fight
     // on its own side — which is why both are read via `modsFor(side)` in simulate rather than player-side.
     bladeMastery: hasPower(s, 'bladeMastery') ? { attacks: s.bladeAttacks ?? 0 } : undefined,
+    // ROSSLER (owner 2026-12-03): the picked face's combat half (Handsome's Avenge heal, Charming's Start-of-Combat Wards).
+    // Through `rosslerActiveFace` (the wielded power), and the same builder a snapshot uses, so a served Rossler seat
+    // brings its own face into the fight.
+    rosslerHandsome: rosslerActiveFace(s) === 'handsome' ? { ...ROSSLER_HANDSOME, flag: ROSSLER_HANDSOME_FLAG, label: 'Handsome' } : undefined,
+    rosslerCharming: rosslerActiveFace(s) === 'charming' ? { count: ROSSLER_CHARMING_WARDS, label: 'Charming' } : undefined,
     hoard: hasPower(s, 'hoard') ? { ...(s.hoardWhelpBuff ?? { attack: 0, health: 0 }) } : undefined,
     slaughterFirstEachCombat: s.slaughterFirstEachCombat || undefined,
     feedingLine: f?.feedingLine,

@@ -232,7 +232,7 @@ function TheaterBar({ pips }: { pips: number }): JSX.Element {
   return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead r={me} showOpp={showOpp} pips={pips} />}</header>;
 }
 
-/** Who I am watching: portrait, name and crest; the game's values; watchers and Leave. Plain data, no labels. */
+/** Who I am watching: the hero's art, name and crest; the game's values; watchers and Leave. Plain data, no labels. */
 const WatchingHead = memo(function WatchingHead({ r, showOpp, pips }: { r: LiveGameRow; showOpp: boolean; pips: number }) {
   const skins = opponentSkins(showOpp, r.cosmetics);
   const stands = useWatchers((s) => s.list.length);
@@ -240,8 +240,9 @@ const WatchingHead = memo(function WatchingHead({ r, showOpp, pips }: { r: LiveG
   const place = final2Place(r);
   return (
     <div className="lvt-barin">
+      {/* The hero's art: a strip at the bar's left edge the bar's full height, fading into the bar; the text starts after it. */}
+      <img className="lvt-barart" src={heroPortrait(r.hero_id, skins)} alt="" draggable={false} decoding="sync" />
       <span className="lvt-barid">
-        <span className="lvt-port lg"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
         <span className="lvt-barwho">
           <span className="lvt-barname"><b>{liveNameOf(r)}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
           <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
@@ -358,7 +359,7 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
     <button type="button" role="listitem" className={`lvt-tile${watching ? ' on' : ''}${kind ? ` t-${kind}` : ''}`} aria-current={watching || undefined}
       aria-label={`${watching ? 'Watching' : 'Watch'} ${name}${n ? ` (${n})` : ''}`}
       onClick={() => { if (!watching) onGo(r); }} onMouseEnter={(e) => onHover(r, e.currentTarget)} onFocus={(e) => onHover(r, e.currentTarget)}>
-      <span className="lvt-port sm"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+      <img className="lvt-tileart" src={heroPortrait(r.hero_id, skins)} alt="" draggable={false} decoding="sync" />
       <span className="lvt-tilemain">
         <span className="lvt-tilename"><b>{name}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
         <span className="lvt-vitals">

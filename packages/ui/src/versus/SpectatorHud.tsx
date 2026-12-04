@@ -19,7 +19,7 @@ import { currentUserId } from '../identity';
 import { Icon } from '../Icon';
 import { openEmoteMenu } from '../emotes/emoteRuntime';
 import { sfx } from '../sfx';
-import { toStage, yToStage } from '../stage';
+import { yToStage, xToStage } from '../stage';
 import { useGame } from '../store';
 import { MemberRing } from './MemberRing';
 import { FELLOWS_SHOWN, SpectatorSlice, StandsPlates } from './WatchersBadge';
@@ -50,7 +50,7 @@ export const SpectatorSelf = memo(function SpectatorSelf({ onLeave, hideLeave }:
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
     // Below the plate when it fits (it sits at the top of the screen), flipped above only if not, never off the stage.
-    openEmoteMenu({ x: toStage(r.left + r.width / 2), y: yToStage(r.bottom) }, { spectator: true, below: true, anchor: { top: yToStage(r.top), bottom: yToStage(r.bottom) } });
+    openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.bottom) }, { spectator: true, below: true, anchor: { top: yToStage(r.top), bottom: yToStage(r.bottom) } });
   };
   return (
     <div className="vsspec vsself" role="group" aria-label="You are spectating">

@@ -21,7 +21,7 @@ import { conjuredView, tokenRefView } from './Recruit';
 import { CARD_INDEX } from '@game/content';
 import { getCastPreviews, placeCastPreview, subscribeCastPreviews, type CastPreviewEntry, type OccupiedSpan } from './castPreview';
 import { castPreviewLook, castPreviewTimings, getCastPreviewConfig, subscribeCastPreviewConfig } from './castPreviewConfig';
-import { rectToStage, stageViewport, toStage, yToStage } from './stage';
+import { rectToStage, stageViewport, yToStage, xToStage } from './stage';
 
 /** Placements of the previews currently up — read by a newcomer's placement so it can dodge them. Module-level
  *  because the entries live in a module store too; cleared as each preview unmounts. */
@@ -77,7 +77,7 @@ const CastPreviewCard = memo(function CastPreviewCard({ entry, view }: { entry: 
   };
   const style: CSSProperties = pos
     ? { ...base, left: pos.left, top: pos.top }
-    : { ...base, left: toStage(aLeft + aW / 2), top: yToStage(aTop), visibility: 'hidden' }; // unmeasured: off-paint for one layout pass
+    : { ...base, left: xToStage(aLeft + aW / 2), top: yToStage(aTop), visibility: 'hidden' }; // unmeasured: off-paint for one layout pass
   return (
     <div ref={ref} className={`castprev${entry.leaving ? ' leaving' : ''}`} style={style} data-spell-id={entry.spellId} data-source-key={entry.sourceKey} data-context={entry.context}>
       <div className="castprev-inner" style={{ opacity: look.alpha }}>

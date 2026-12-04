@@ -64,7 +64,7 @@ import { pixiFx } from './pixiFx';
 import { getAimFxConfig } from './aimFxConfig'; // also reflects the --hpb-* vars at load (side-effect)
 import './amplifiedSlot.css'; // the Amplified Equipment look (.eq-amp-set): compositor-only loops
 import './heroPanelConfig'; // side-effect: reflects the --hpn-* hero-panel transform vars at load
-import { onStageChange, rectToStage, stageHost, stageViewport, toStage, yToStage } from './stage';
+import { onStageChange, rectToStage, stageHost, stageViewport, yToStage, xToStage } from './stage';
 import { openEmoteMenu } from './emotes/emoteRuntime';
 import { useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
@@ -1061,7 +1061,7 @@ export function StatusBar() {
             onContextMenu={(e) => {
               e.preventDefault();
               const r = e.currentTarget.getBoundingClientRect();
-              openEmoteMenu({ x: toStage(r.left + r.width / 2), y: yToStage(r.top) });
+              openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.top) });
             }}
             role={buffRows.length ? 'button' : undefined}
             aria-expanded={buffRows.length ? buffsOpen : undefined}

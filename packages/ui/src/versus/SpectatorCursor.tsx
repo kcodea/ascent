@@ -32,7 +32,7 @@ import { ghostCardView } from '../replay/replayPlayer';
 import { liveBoardView } from '../instView';
 import type { CardView } from '../Card';
 import type { RunState } from '@game/sim';
-import { toStage } from '../stage';
+import { toStage, xToStage, yToStage } from '../stage';
 import { useGame } from '../store';
 import { getAimFxConfig } from '../aimFxConfig';
 import { dragTrailStep, newDragTrail } from '../dragTrail';
@@ -129,7 +129,7 @@ export function SpectatorCursor(): JSX.Element | null {
       }
       const p = drawn;
       // Screen px in, stage px out (the movers live inside the scaled stage).
-      const tf = p ? `translate3d(${Math.round(toStage(p.x))}px, ${Math.round(toStage(p.y))}px, 0)` : null;
+      const tf = p ? `translate3d(${Math.round(xToStage(p.x))}px, ${Math.round(yToStage(p.y))}px, 0)` : null;
       if (tf && moverRef.current) moverRef.current.style.transform = tf;
       // The card rides the hand while held; parked where it was let go; springing back runs its own animation.
       const card = shownCard();

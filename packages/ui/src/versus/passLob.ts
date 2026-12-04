@@ -28,7 +28,7 @@ import { getDef } from '../fx/fxDefs';
 import { gildArrivalMs } from '../gildTrailSources';
 import { playPlateCoalesce } from '../plateCoalesce';
 import { playPlateDissolve } from '../plateDissolve';
-import { stageHost, toStage } from '../stage';
+import { stageHost, toStage, xToStage, yToStage } from '../stage';
 import { getDuosPassConfig, streamPalette } from './duosPassConfig';
 import { speakHatLine } from './hatLines';
 import { speakGratitude } from './gratitudeVoice';
@@ -176,7 +176,7 @@ export function playDrop(opts: {
   const c = getDuosPassConfig();
   const zoom = opts.zoom ?? 1;
   const w = opts.from.w || 120, h = opts.from.h || 170;
-  const fx = toStage(opts.from.cx), fy = toStage(opts.from.cy);
+  const fx = xToStage(opts.from.cx), fy = yToStage(opts.from.cy);
   if (opts.face) fadeCopy(opts.face, { left: fx - w / 2, top: fy - h / 2, width: w, height: h }, zoom, c.sendFadeMs, c.sendFadeScale);
   // The dissolve's dust is built on the NEXT frame, not the release frame (which already carries the pass's own commit:
   // the card leaving the hand, the drag ending): its imprint fades in from nothing, so the frame's wait never shows.
@@ -207,8 +207,8 @@ export function playDrop(opts: {
     // The coin leaves YOUR Gold (the HUD's Gold pill and its own glyph) on its own, later, higher curve.
     const pill = document.querySelector('.goldpill');
     const pr = pill?.getBoundingClientRect();
-    const gx = pr && pr.width > 0 ? toStage(pr.left + pr.width / 2) : fx;
-    const gy = pr && pr.width > 0 ? toStage(pr.top + pr.height / 2) : fy;
+    const gx = pr && pr.width > 0 ? xToStage(pr.left + pr.width / 2) : fx;
+    const gy = pr && pr.width > 0 ? yToStage(pr.top + pr.height / 2) : fy;
     const coin = document.createElement('span');
     coin.className = 'duoslob-coin';
     const glyph = pill?.querySelector('svg');
@@ -216,7 +216,7 @@ export function playDrop(opts: {
     coin.style.left = `${gx - 14}px`;
     coin.style.top = `${gy - 14}px`;
     stageHost().appendChild(coin);
-    const a = coin.animate(coinFrames(coinPoses(toStage(target.x) - gx, toStage(target.y) - gy, c.coinArc, c.coinEnd)), { duration: c.coinMs, delay: c.coinDelay, easing: 'linear', fill: 'both' });
+    const a = coin.animate(coinFrames(coinPoses(xToStage(target.x) - gx, yToStage(target.y) - gy, c.coinArc, c.coinEnd)), { duration: c.coinMs, delay: c.coinDelay, easing: 'linear', fill: 'both' });
     const gone = (): void => coin.remove();
     a.onfinish = gone;
     a.oncancel = gone;

@@ -64,7 +64,8 @@ export const PATCH_NOTES: PatchNote[] = [
         details: [
           'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
           'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
-          'The game you watch looks exactly as it does in play, just a little smaller, in the top-left corner.',
+          'The game you watch looks exactly as it does in play, just a little smaller, in the top-right corner.',
+          "The Live Games rail sits on the left, away from the lobby rail. Each game shows its hero's art.",
           'A bar along the bottom shows who you watch and their game so far.',
           'Every fight is a tile: green for a win with the damage dealt, red for a loss with the damage taken. The round being played glows.',
           'Under the fights: wins, losses, ties and any streak.',

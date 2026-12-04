@@ -8,7 +8,7 @@ import { playContactImpact } from './channels/impact';
 import { getLungeConfig, strikeBandFor, strikeEaseFor } from '../lungeConfig';
 import { contactGeometry } from './contactGeometry';
 import { recordLunge } from '../lungeProbe';
-import { toScreen, toStage } from '../stage';
+import { toScreen, toStage, xToStage, yToStage } from '../stage';
 import { hitPowerFor } from '../hitClatter/hitClatterConfig';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
 
@@ -168,8 +168,8 @@ export function runAttackExchangeCues(
   const layoutC = (el: Element): { x: number; y: number } => {
     const r = el.getBoundingClientRect();
     return { // layout px: it solves a GSAP strike offset (screen -> stage, stage.ts)
-      x: toStage(r.left + r.width / 2) - (Number(gsap.getProperty(el, 'x')) || 0),
-      y: toStage(r.top + r.height / 2) - (Number(gsap.getProperty(el, 'y')) || 0),
+      x: xToStage(r.left + r.width / 2) - (Number(gsap.getProperty(el, 'x')) || 0),
+      y: yToStage(r.top + r.height / 2) - (Number(gsap.getProperty(el, 'y')) || 0),
     };
   };
   const resolveStrike = defender

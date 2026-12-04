@@ -66,11 +66,17 @@ describe('the theater HUD', () => {
     expect(bar.querySelector('.lvt-barname b')?.textContent).toBe('B');
     expect(bar.querySelector('.lvt-step')?.textContent).toBe('R7 · Shop');
     expect(bar.querySelector('.lvt-leave')).not.toBeNull();
+    // The hero's art as a faded strip (owner 2026-12-04), the full portrait, not a round medallion: the bar and each tile.
+    expect(bar.querySelector('img.lvt-barart')?.getAttribute('src')).toBeTruthy();
+    expect(bar.querySelector('.lvt-port')).toBeNull();
+    expect(rails[0]!.querySelectorAll('.lvt-tile img.lvt-tileart')).toHaveLength(3);
+    expect(rails[0]!.querySelector('.lvt-tile .lvt-port')).toBeNull();
     expect(rails[0]!.querySelector('.lvt-leave')).toBeNull(); // Leave once, on the bar
     expect(ui.container.querySelectorAll('.vsself')).toHaveLength(1);
     expect(ui.container.querySelector('.vsspec-leave')).toBeNull();
-    // The game is drawn smaller, 1:1 (never re-laid out), anchored at the top-left (no origin offset).
+    // The game is drawn smaller, 1:1 (never re-laid out), anchored at the top-right: the origin moves right by the rail.
     expect(stage.stageTheaterScale()).toBeLessThan(1);
+    expect(stage.stageFit().ox ?? 0).toBeGreaterThan(0);
     expect(stage.stageFit().oy ?? 0).toBe(0);
   });
   it('the bar is the game so far: a pip per fought round, the record, the stat tiles; it updates live (R-SPECTATE-GAMESOFAR-01)', () => {

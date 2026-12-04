@@ -4,7 +4,7 @@ import { wipeFx } from '../wipeFx';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { ancientTrailPalette } from './ancientsSmoke';
 import { ancientPanelLayers } from '../art';
-import { rectToStage, stageViewport, toScreen, yToScreen } from '../stage';
+import { rectToStage, stageViewport, toScreen, yToScreen, xToScreen } from '../stage';
 import { AncientFace } from './AncientFace';
 import { ancientColor, getAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
 import { playCue } from './ancientsSound';
@@ -132,7 +132,7 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
             if (b <= 0 || b >= geo.n) continue;
             wipeFx.grind((age) => {
               const y = slideLeadY(geo, fFromTop, age / landMs);
-              return { x: toScreen(seamX(geo, b, y)), y: yToScreen(y) };
+              return { x: xToScreen(seamX(geo, b, y)), y: yToScreen(y) };
             }, landMs, 110 * sparks, -fDir, SPARK_HOT);
           }
         });
@@ -143,7 +143,7 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
         if (sparks <= 0) return;
         const y = fFromTop ? geo.vh : 0;
         const cx = (i + 0.5) * geo.stripW + (fFromTop ? -geo.slant : geo.slant);
-        wipeFx.spray(toScreen(cx), yToScreen(y), toScreen(geo.stripW * 0.5), fFromTop ? -Math.PI / 2 : Math.PI / 2, Math.PI * 0.42, Math.round(34 * sparks), [col, ...SPARK_HOT]);
+        wipeFx.spray(xToScreen(cx), yToScreen(y), toScreen(geo.stripW * 0.5), fFromTop ? -Math.PI / 2 : Math.PI / 2, Math.PI * 0.42, Math.round(34 * sparks), [col, ...SPARK_HOT]);
       });
 
       // 3. Three rattle and glow. Then ALL SIX backgrounds fade and fall away (owner 2026-11-19: "have all 6 backgrounds
@@ -174,7 +174,7 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
           at(tl.pickAt + cfg.panelRattleMs * 0.5, () => { // a few sparks shaken loose from its lit edges
             for (const b of [i, i + 1]) {
               if (b <= 0 || b >= geo.n) continue;
-              for (let s = 0; s < 3; s++) { const y = rnd(0.1, 0.9) * geo.vh; wipeFx.spray(toScreen(seamX(geo, b, y)), yToScreen(y), 2, -Math.PI / 2, Math.PI, Math.round(4 * sparks), [col, 0xffffff]); }
+              for (let s = 0; s < 3; s++) { const y = rnd(0.1, 0.9) * geo.vh; wipeFx.spray(xToScreen(seamX(geo, b, y)), yToScreen(y), 2, -Math.PI / 2, Math.PI, Math.round(4 * sparks), [col, 0xffffff]); }
             }
           });
         }
@@ -229,8 +229,8 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
         for (const sel of ['.anc-pn-cut', '.anc-pn-rim']) q(sel)?.animate(collapse, { duration: pinch, easing: 'cubic-bezier(0.6, 0, 0.9, 0.4)', fill: 'forwards' });
         if (r && r.width > 0 && p.dataset.layered && canPlayDefs()) {
           const launch = pinch * 0.7, flight = Math.max(120, burst - launch);
-          const from = { x: toScreen(geo.left[i]! + geo.boxW / 2 + (spreadDx.current[i] ?? 0)), y: yToScreen(panelFigureMaskY(geo, panelFigureFit(id), figSize(c, id))) };
-          const to = { x: toScreen(r.left + r.width / 2), y: yToScreen(r.top + r.height / 2) };
+          const from = { x: xToScreen(geo.left[i]! + geo.boxW / 2 + (spreadDx.current[i] ?? 0)), y: yToScreen(panelFigureMaskY(geo, panelFigureFit(id), figSize(c, id))) };
+          const to = { x: xToScreen(r.left + r.width / 2), y: yToScreen(r.top + r.height / 2) };
           timers.current.push(window.setTimeout(() => {
             playDef('gild-trail', { source: from, target: to, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } }, {
               index: 0, time: Math.max(0.05, flight / TRAIL_MS), intensity: Math.max(0, c.trailIntensity), recolor: ancientTrailPalette(ancientColor(id)), recolorGlow: true, muteSound: true,

@@ -4,7 +4,7 @@ import type { RuneDef } from '@game/core';
 import { RuneCard } from './RuneCard';
 import { getRuneLockInConfig, lockInTotalMs, type RuneLockInConfig } from './runeLockInConfig';
 import { sfx } from './sfx';
-import { stageHost, toStage, yToStage } from './stage';
+import { stageHost, toStage, yToStage, xToStage } from './stage';
 
 /**
  * RUNE LOCK-IN CEREMONY (owner ask 2026-08-29).
@@ -112,7 +112,7 @@ export function RuneLockIn({ cards, onDone, timing }: RuneLockInProps): JSX.Elem
       />
       {cards.map((c, i) => {
         const style = {
-          left: `${toStage(c.rect.x)}px`,
+          left: `${xToStage(c.rect.x)}px`,
           top: `${yToStage(c.rect.y)}px`,
           // NO width/height. The wrapper SHRINK-WRAPS its card, so its box is the card's box by construction
           // and the travel delta (computed from the captured rect) lands the card's own centre on the

@@ -1,4 +1,4 @@
-import { stageHost, toScreen, toStage, yToStage } from './stage';
+import { stageHost, toScreen, yToStage, xToStage } from './stage';
 import { playDef } from './fx/playDef';
 import { sfx } from './sfx';
 /**
@@ -270,7 +270,7 @@ export function floatRubyPowerNumber(x: number, y: number, atk: number, hp: numb
   if (atk <= 0 && hp <= 0) return;
   // One "+N" per stat that rose, each beside its own symbol (the dagger for Attack, the heart for Health, played
   // by `playRubyBuffFx`), so the symbol says WHICH stat and the number says how much.
-  for (const g of rubyStatGroups(atk, hp)) floatOneRubyNumber(toStage(x) + g.dx + c.iconGap / 2, yToStage(y), `${g.gain}`);
+  for (const g of rubyStatGroups(atk, hp)) floatOneRubyNumber(xToStage(x) + g.dx + c.iconGap / 2, yToStage(y), `${g.gain}`);
 }
 
 function floatOneRubyNumber(stageX: number, stageY: number, label: string): void {

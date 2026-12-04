@@ -2,7 +2,7 @@ import type { AncientId } from '@game/sim';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { getDef } from '../fx/fxDefs';
 import { gildArrivalMs } from '../gildTrailSources';
-import { stageHost, toStage, yToStage } from '../stage';
+import { stageHost, toStage, yToStage, xToStage } from '../stage';
 import { ancientColor, getAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
 import { notePickRelease, prefersReducedMotion } from './ancientsFx';
 import { ancientPickBurst, ancientTrailPalette, warmRevealFx } from './ancientsSmoke';
@@ -170,7 +170,7 @@ function impactContact(hp: HpBox | null, c: AncientsFullConfig, reduced: boolean
   const el = document.createElement('div');
   el.className = 'anc-impact-flash';
   el.setAttribute('aria-hidden', 'true');
-  Object.assign(el.style, { left: `${toStage(hp.x)}px`, top: `${yToStage(hp.y)}px`, width: `${d}px`, height: `${d}px` });
+  Object.assign(el.style, { left: `${xToStage(hp.x)}px`, top: `${yToStage(hp.y)}px`, width: `${d}px`, height: `${d}px` });
   stageHost().appendChild(el);
   const a = anim(el, [
     // Born at full size: a halo round the power the moment the trail hits it.
@@ -217,7 +217,7 @@ function boardShake(hp: HpBox, c: AncientsFullConfig): void {
       ? { translate: '0px 0px', scale: '1' }
       : { translate: `${(c.shakePx * k * nx(t)).toFixed(2)}px ${(c.shakePx * k * ny(t)).toFixed(2)}px`, scale: (1 + c.punchZoom * k).toFixed(4) });
   }
-  const origin = `${toStage(hp.x)}px ${yToStage(hp.y)}px`;
+  const origin = `${xToStage(hp.x)}px ${yToStage(hp.y)}px`;
   document.querySelectorAll<HTMLElement>('.boardbg').forEach((el) => {
     el.style.transformOrigin = origin;
     const a = anim(el, frames, { duration: c.shakeMs, easing: 'linear' });

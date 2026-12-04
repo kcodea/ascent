@@ -44,7 +44,7 @@ export function measureDockAnchors(layer: HTMLElement): DockAnchors | null {
     gem: conv(g),
     gold: conv(gold.getBoundingClientRect()),
     // The window the game is drawn in: in the spectate theater, the stage's own box as it is drawn RIGHT NOW (smaller, at
-    // the top-left, R-SPECTATE-THEATER-03; mid-glide too), in the same units as the anchors, so the docked layout is
+    // the top-right, R-SPECTATE-THEATER-03; mid-glide too), in the same units as the anchors, so the docked layout is
     // the one it has at full size and never falls back to the tile column for a frame while the theater eases.
     view: conv(theaterView() ?? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
   };

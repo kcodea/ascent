@@ -69,7 +69,6 @@ export function LivePopupHost(): JSX.Element | null {
 
 const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {
   const showOpp = useShowOpponentCosmetics();
-  const railOpen = useSpectatorPrefs((s) => s.railOpen);
   const theater = useTheaterOn();
   const skins = opponentSkins(showOpp, p.row.cosmetics);
   const name = liveNameOf(p.row);
@@ -77,7 +76,7 @@ const PopupCard = memo(function PopupCard({ p }: { p: Popup }) {
   const art = p.e.kind === 'rune' && p.e.rune ? runeArt(p.e.rune) : p.e.kind === 'ancient' && p.e.ancient ? ancientArt(p.e.ancient) : undefined;
   const close = (): void => useLivePopups.setState(dismiss(useLivePopups.getState()), true);
   return (
-    <div className={`lvt-pop t-${p.e.kind}${theater && railOpen ? ' beside' : ''}`} role="status" aria-live="polite">
+    <div className={`lvt-pop t-${p.e.kind}${theater ? ' beside' : ''}`} role="status" aria-live="polite">
       {art ? <img className="lvt-popart" src={art} alt="" draggable={false} decoding="sync" />
         : <span className="lvt-port sm"><LbHeroFrame heroId={p.row.hero_id} art={heroThumb(heroPortrait(p.row.hero_id, skins))} frameId={frameIdOf(skins)} /></span>}
       <span className="lvt-poptext">

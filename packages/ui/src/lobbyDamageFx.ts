@@ -1,4 +1,4 @@
-import { stageHost, toStage, yToStage } from './stage';
+import { stageHost, yToStage, xToStage } from './stage';
 /**
  * The round's damage, floated over each seat that took it (owner asks 2026-07-29 and 2026-10-03).
  *
@@ -40,7 +40,7 @@ export function floatLobbyDamage(x: number, y: number, amount: number): void {
   const el = document.createElement('div');
   el.className = 'lobbydmg-float';
   el.textContent = `−${amount}`;
-  el.style.left = `${toStage(x)}px`; // a screen point -> stage px (stage.ts)
+  el.style.left = `${xToStage(x)}px`; // a screen point -> stage px (stage.ts)
   el.style.top = `${yToStage(y)}px`;
   stageHost().appendChild(el);
   const total = HOLD_MS + FADE_MS;

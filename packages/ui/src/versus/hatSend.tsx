@@ -18,7 +18,7 @@ import { createRoot } from 'react-dom/client';
 import type { BoardCard, RunState } from '@game/sim';
 import { Card, type CardView } from '../Card';
 import { instView, liveBoardView } from '../instView';
-import { stageHost, toScreen, toStage } from '../stage';
+import { stageHost, toScreen, xToStage, yToStage } from '../stage';
 import { catchPulse, mateDoor, playDrop, setHatSender } from './passLob';
 
 /** The rise out of the hat, and the beat the face holds so the player can read which card it is (ms). */
@@ -62,8 +62,8 @@ export function playHatSend(card: BoardCard, run: RunState | null | undefined): 
 
   const outer = document.createElement('div');
   outer.className = 'duoslob hatsend';
-  outer.style.left = `${toStage(cx) - w / 2}px`;
-  outer.style.top = `${toStage(cy) - h / 2}px`;
+  outer.style.left = `${xToStage(cx) - w / 2}px`;
+  outer.style.top = `${yToStage(cy) - h / 2}px`;
   outer.style.width = `${w}px`;
   outer.style.height = `${h}px`;
   outer.style.transformOrigin = '50% 100%';

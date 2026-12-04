@@ -1,21 +1,23 @@
 /* ── THE THEATER (R-SPECTATE-THEATER-01; the 1:1 view since 2026-12-04, R-SPECTATE-THEATER-03): the game keeps its exact
-   layout and is drawn `--lvt-k` times smaller, anchored at the window's TOP-LEFT (`scale` about #stage's top-left,
-   stage.ts). An L-shaped frame fills the rest: THE BAR across the bottom band (owner 2026-12-04: "put the bar back at the
-   bottom though"), THE RAIL at the right, full height. Both live on <body> in screen px (.lvt), outside the stage that
-   shrinks.
+   layout and is drawn `--lvt-k` times smaller, anchored at the window's TOP-RIGHT (`scale` about #stage's top-left plus
+   a `translate` of `--lvt-ox` = W(1 - k), stage.ts). An L-shaped frame fills the rest: THE RAIL at the LEFT, full height
+   (owner 2026-12-04: "i wonder if the game browser being on the left side is cleaner since it kinda competes with the
+   lobby rail"), and THE BAR across the bottom band (owner 2026-12-04: "put the bar back at the bottom though"). Both live
+   on <body> in screen px (.lvt), outside the stage that shrinks.
 
-   ONE GLIDE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): the stage's scale,
-   the rail's translateX and the bar's translateY are transitions of ONE duration and easing (--lvt-glide), each linear in
-   the same eased progress e, so at every frame the game's right edge (W - rail e) is the rail's left edge and its bottom
-   edge (H - band e) is the bar's top: no gap, no overlap. A re-toggle mid-glide reverses each from where it is, by the
+   ONE GLIDE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): the stage's scale
+   and translate, the rail's translateX and the bar's translateY are transitions of ONE duration and easing (--lvt-glide),
+   each linear in the same eased progress e, so at every frame the game's left edge (rail e) is the rail's right edge and
+   its bottom edge (H - band e) is the bar's top: no gap, no overlap. A re-toggle mid-glide reverses each from where it is, by the
    same factor. Compositor only (transform / opacity); the skirts fade with the same glide. Static paint otherwise; no
    looping animation. No cursor rules (the gauntlet paints buttons). */
 :root { --lvt-glide: 460ms cubic-bezier(0.22, 1, 0.36, 1); }
 :root[data-lv-theater] #stage { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden !important;
-  scale: var(--lvt-k, 1); transition: scale var(--lvt-glide); }
-/* The screen-space Pixi canvases (stage-sized box, window-sized renderer) take the inverse scale about the same top-left
-   corner, so an effect drawn at a measured screen point still lands on it (exact at rest; within about 1% mid-glide). */
-:root[data-lv-theater] canvas.pixi-screen { transform-origin: 0 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
+  translate: var(--lvt-ox, 0px) 0; scale: var(--lvt-k, 1); transition: scale var(--lvt-glide), translate var(--lvt-glide); }
+/* The screen-space Pixi canvases (stage-sized box, window-sized renderer) take the inverse scale about their top-RIGHT
+   corner, the corner the game is pinned to, which cancels the stage's scale and translate, so an effect drawn at a
+   measured screen point still lands on it (exact at rest; within about 1% mid-glide). */
+:root[data-lv-theater] canvas.pixi-screen { transform-origin: 100% 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt-rail, .lvt-bar, .lvt-rail::before, .lvt-bar::after, .lvt-handle, .lvt-tile, .lvt-auto i b, .lvt-keyhint { transition: none; }
   .lvt-peek, .lvt-veil, .lvt-pip, .lvt-pip.now::before, .lvt-bump { animation: none; }
@@ -32,34 +34,43 @@
 .lvt kbd { display: inline-grid; place-items: center; min-width: calc(18 * var(--lvt-u)); height: calc(18 * var(--lvt-u)); padding: 0 calc(4 * var(--lvt-u)); border-radius: calc(5 * var(--lvt-u));
   background: rgba(6, 12, 28, 0.7); box-shadow: inset 0 0 0 1px var(--lvt-hair); font: 800 calc(10.5 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; color: #fff; }
 
-/* THE RAIL: the right edge, full height. Shut, it sits exactly its own width off the window (no extra), so it meets the
+/* THE RAIL: the left edge, full height. Shut, it sits exactly its own width off the window (no extra), so it meets the
    game's edge at every frame of the glide. */
-.lvt-rail { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; contain: layout style;
+.lvt-rail { position: absolute; top: 0; left: 0; bottom: 0; z-index: 2; width: var(--lvt-rail); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; contain: layout style;
   background: var(--lvt-navy); transition: transform var(--lvt-glide); }
-.lvt.shut .lvt-rail { transform: translateX(100%); pointer-events: none; }
-/* THE BAR: the band across the bottom. Its navy is the bottom slice of the rail's own gradient (sized to the window and
-   pinned to its foot), so bar and rail read as one frame. Shut, it sits exactly its own height below the window. */
+.lvt.shut .lvt-rail { transform: translateX(-100%); pointer-events: none; }
+/* THE BAR: the band across the bottom, the full window's width under the rail (the rail sits above it), so no gap can
+   open mid-glide; its content starts at the rail's right edge. Its navy is the bottom slice of the rail's own gradient
+   (sized to the window and pinned to its foot), so bar and rail read as one frame. Shut, it sits exactly its own height
+   below the window. */
 .lvt-bar { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1; height: var(--lvt-band); box-sizing: border-box; pointer-events: auto;
   background: var(--lvt-navy); background-size: 100% var(--lvt-wh, 1080px); background-position: 0 100%; transition: transform var(--lvt-glide); }
 .lvt.shut .lvt-bar { transform: translateY(100%); pointer-events: none; }
-/* THE FRAME'S FEATHER: a soft static skirt off the rail over the game's right edge and off the bar over its bottom edge, so
+/* THE FRAME'S FEATHER: a soft static skirt off the rail over the game's left edge and off the bar over its bottom edge, so
    the game fades into the frame with no hard seam. No pointer events; each travels with its piece and fades out with the
    same glide when the frame is shut (opacity, compositor). */
 .lvt-rail::before, .lvt-bar::after { content: ''; position: absolute; pointer-events: none; transition: opacity var(--lvt-glide); }
-.lvt-rail::before { top: 0; bottom: 0; right: 100%; width: calc(20 * var(--lvt-u)); background: linear-gradient(to left, rgba(15, 29, 61, 0.85), rgba(15, 29, 61, 0.4) 45%, rgba(15, 29, 61, 0)); }
+.lvt-rail::before { top: 0; bottom: 0; left: 100%; width: calc(20 * var(--lvt-u)); background: linear-gradient(to right, rgba(15, 29, 61, 0.85), rgba(15, 29, 61, 0.4) 45%, rgba(15, 29, 61, 0)); }
 .lvt-bar::after { left: 0; right: 0; bottom: 100%; height: calc(20 * var(--lvt-u)); background: linear-gradient(to top, rgba(14, 27, 58, 0.85), rgba(14, 27, 58, 0.4) 45%, rgba(14, 27, 58, 0)); }
 .lvt.shut .lvt-rail::before, .lvt.shut .lvt-bar::after { opacity: 0; }
 
 /* THE BAR (R-SPECTATE-THEATER-03, R-SPECTATE-GAMESOFAR-01): who I watch at the left, the game so far across the middle
    (the fight strip, the record) and the stat tiles at the right, watchers and Leave at the end. Centred in the band's
-   height, over the game's width (the rail covers the rest). Static paint; the only motion is one-shot pops and the
+   height, over the game's width (from the rail's right edge to the window's). Static paint; the only motion is one-shot pops and the
    current round's opacity pulse. */
-.lvt-barin { position: absolute; top: 0; bottom: 0; left: 0; right: var(--lvt-rail); display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); padding: 0 calc(24 * var(--lvt-u)); min-width: 0; }
-.lvt-barid { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); flex: none; width: calc(260 * var(--lvt-u)); min-width: 0; }
+.lvt-barin { position: absolute; top: 0; bottom: 0; left: var(--lvt-rail); right: 0; display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); padding: 0 calc(24 * var(--lvt-u)); min-width: 0; }
+.lvt-barid { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); flex: none; width: calc(286 * var(--lvt-u)); padding-left: calc(116 * var(--lvt-u)); box-sizing: border-box; min-width: 0; }
+/* THE HERO'S ART (owner 2026-12-04, in place of the round portrait medallion): a strip at the left edge fading out to the
+   right (the All games rows' look, liveRoom.css .lvr-row-art), with the text starting after it, so no text sits on the
+   art. In the bar it fills the band's height and fades into the bar; in a tile, the tile's height. Static paint. */
+.lvt-barart, .lvt-tileart { position: absolute; left: 0; top: 0; height: 100%; object-fit: cover; object-position: 50% 22%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 100%); mask-image: linear-gradient(90deg, #000 30%, transparent 100%); }
+.lvt-barart { width: calc(190 * var(--lvt-u)); }
+/* In a tile it sits inside the tile's gilt edge (2 px in, the watched ring's width), so the frame stays whole. */
+.lvt-tileart { z-index: -1; left: calc(2 * var(--lvt-u)); top: calc(2 * var(--lvt-u)); height: calc(100% - 4 * var(--lvt-u)); width: calc(88 * var(--lvt-u));
+  border-radius: calc(10 * var(--lvt-u)) 0 0 calc(10 * var(--lvt-u)); }
 .lvt-port .lb-heroframe .hero { width: calc(44 * var(--lvt-u)); height: calc(44 * var(--lvt-u)); padding: calc(2.5 * var(--lvt-u)); }
 .lvt-port.sm .lb-heroframe .hero { width: calc(38 * var(--lvt-u)); height: calc(38 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)); }
-.lvt-port.lg { flex: none; }
-.lvt-port.lg .lb-heroframe .hero { width: calc(76 * var(--lvt-u)); height: calc(76 * var(--lvt-u)); padding: calc(3 * var(--lvt-u)); }
 .lvt-port.big .lb-heroframe .hero { width: calc(120 * var(--lvt-u)); height: calc(120 * var(--lvt-u)); }
 .lvt-barwho { display: flex; flex-direction: column; gap: calc(5 * var(--lvt-u)); min-width: 0; flex: 0 1 auto; }
 .lvt-barname { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); min-width: 0; }
@@ -150,10 +161,10 @@
 .lvt-tiles { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(6 * var(--lvt-u));
   padding: calc(8 * var(--lvt-u)) calc(8 * var(--lvt-u)); contain: content; }
 .lvt-empty { padding: calc(24 * var(--lvt-u)) calc(8 * var(--lvt-u)); text-align: center; font-weight: 700; font-size: calc(14 * var(--lvt-u)); color: var(--lvt-muted); }
-.lvt-tile { position: relative; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(8 * var(--lvt-u)); margin: 0; border: 0; text-align: left;
-  padding: calc(7 * var(--lvt-u)) calc(8 * var(--lvt-u)) calc(7 * var(--lvt-u)) calc(7 * var(--lvt-u)); border-radius: calc(12 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s);
+.lvt-tile { position: relative; isolation: isolate; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(8 * var(--lvt-u)); margin: 0; border: 0; text-align: left;
+  min-height: calc(56 * var(--lvt-u)); padding: calc(7 * var(--lvt-u)) calc(8 * var(--lvt-u)) calc(7 * var(--lvt-u)) calc(68 * var(--lvt-u)); border-radius: calc(12 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s);
   font: inherit; color: inherit; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.lvt-tile:hover { transform: translateX(calc(-3 * var(--lvt-u))); }
+.lvt-tile:hover { transform: translateX(calc(3 * var(--lvt-u))); }
 .lvt-tile::before { content: ''; position: absolute; left: 0; top: calc(9 * var(--lvt-u)); bottom: calc(9 * var(--lvt-u)); width: calc(3 * var(--lvt-u)); border-radius: 0 3px 3px 0; background: var(--lvt-evc, transparent); }
 .lvt-tile.t-final2 { --lvt-evc: #f6cf5a; } .lvt-tile.t-knockout { --lvt-evc: #ff5a6e; } .lvt-tile.t-triple { --lvt-evc: #b79bff; } .lvt-tile.t-fight { --lvt-evc: #ffc34d; }
 .lvt-tile.t-rune { --lvt-evc: #5fd0ff; } .lvt-tile.t-ancient { --lvt-evc: #ff9c4a; } .lvt-tile.t-tier { --lvt-evc: #7fe0c0; } .lvt-tile.t-streak { --lvt-evc: #ff7a3c; }
@@ -178,11 +189,11 @@
   font-weight: 700; font-size: calc(11 * var(--lvt-u)); color: var(--lvt-muted); opacity: 0; transition: opacity 0.15s ease; }
 .lvt-rail:hover .lvt-keyhint, .lvt-rail:hover .lvt-tilekey { opacity: 1; }
 
-/* THE PEEK: beside the rail, over the game's right edge, level with the tile. */
-.lvt-peek { position: absolute; right: calc(100% + 10 * var(--lvt-u)); width: calc(280 * var(--lvt-u)); box-sizing: border-box; padding: calc(12 * var(--lvt-u)); border-radius: calc(14 * var(--lvt-u));
+/* THE PEEK: beside the rail, over the game's left edge, level with the tile. */
+.lvt-peek { position: absolute; left: calc(100% + 10 * var(--lvt-u)); width: calc(280 * var(--lvt-u)); box-sizing: border-box; padding: calc(12 * var(--lvt-u)); border-radius: calc(14 * var(--lvt-u));
   background: var(--lvt-plate); box-shadow: inset 0 0 0 1.5px rgba(200, 149, 63, 0.85), 0 calc(10 * var(--lvt-u)) calc(30 * var(--lvt-u)) rgba(0, 0, 0, 0.5); pointer-events: auto;
   animation: lvt-peekin 0.16s ease-out both; }
-@keyframes lvt-peekin { from { opacity: 0; transform: translateX(calc(8 * var(--lvt-u))); } }
+@keyframes lvt-peekin { from { opacity: 0; transform: translateX(calc(-8 * var(--lvt-u))); } }
 .lvt-peekhead { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); margin-bottom: calc(6 * var(--lvt-u)); }
 .lvt-peekhead b { font-weight: 900; font-size: calc(19 * var(--lvt-u)); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lvt-peekhead .rankcrest { --ring: calc(20 * var(--lvt-u)); flex: none; }
@@ -194,13 +205,14 @@
   font: 900 calc(13 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #0d1a36; }
 .lvt-peekgo:disabled { opacity: 0.5; }
 
-/* THE HANDLE: the frame hidden, a small tab at the window's top-right corner brings it back. */
-.lvt-handle { position: absolute; z-index: 3; right: calc(12 * var(--lvt-u)); top: calc(12 * var(--lvt-u)); display: flex; align-items: center; gap: calc(7 * var(--lvt-u)); margin: 0; border: 0;
-  padding: calc(7 * var(--lvt-u)) calc(12 * var(--lvt-u)); border-radius: 999px; background: var(--lvt-plate); box-shadow: var(--lvt-gild-s), 0 calc(6 * var(--lvt-u)) calc(18 * var(--lvt-u)) rgba(0, 0, 0, 0.45);
+/* THE HANDLE: the frame hidden, a small tab on the window's left edge, half way down, brings it back (a drawer pull:
+   the game's own top-left plate and Leave stay clear of it). */
+.lvt-handle { position: absolute; z-index: 3; left: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: calc(7 * var(--lvt-u)); margin: 0; border: 0;
+  padding: calc(9 * var(--lvt-u)) calc(14 * var(--lvt-u)) calc(9 * var(--lvt-u)) calc(12 * var(--lvt-u)); border-radius: 0 999px 999px 0; background: var(--lvt-plate); box-shadow: var(--lvt-gild-s), 0 calc(6 * var(--lvt-u)) calc(18 * var(--lvt-u)) rgba(0, 0, 0, 0.45);
   font: 900 calc(12 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; pointer-events: auto;
   transition: transform var(--lvt-glide), opacity 0.2s ease; }
 .lvt-handle svg { width: calc(16 * var(--lvt-u)); height: calc(16 * var(--lvt-u)); color: #9be07f; }
-.lvt.open .lvt-handle { transform: translateX(calc(100% + 24 * var(--lvt-u))); opacity: 0; pointer-events: none; }
+.lvt.open .lvt-handle { transform: translate(calc(-100% - 24 * var(--lvt-u)), -50%); opacity: 0; pointer-events: none; }
 
 /* THE SWAP VEIL between two games: the whole window (on <body>, outside the stage). */
 .lvt-veil { position: fixed; inset: 0; z-index: 690; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

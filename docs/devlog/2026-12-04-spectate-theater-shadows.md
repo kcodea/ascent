@@ -115,3 +115,28 @@ game so far like apm w/l fights, gold spent etc? it looks barren and pointless r
   first name tried, `lvt-pop`, is the pop-up card's class and hid the value). Derived with `useMemo` over the run fields
   it reads (the spectator keeps unchanged references), never per frame.
 - Skipped: nothing the brief listed; "Health lost" is shown as damage taken (the lobby's charged damage, Armor first).
+
+## Round 5: the rail goes to the left, faded hero art (R-SPECTATE-THEATER-01/03, R-SPECTATE-LIVERAIL-01)
+
+Owner: "spectator stuff looks great", then "i wonder if the game browser being on the left side is cleaner since it
+kinda competes with the lobby rail".
+
+- **The anchor is the top-RIGHT.** `#stage` takes `scale: k` about its top-left plus `translate: --lvt-ox 0`, with
+  `ox = W(1 - k)` (`stage.ts` `theaterOriginX`). Both are linear in the same eased progress, so the game's right edge
+  stays on the window's at every frame and its left edge is the rail's right edge. `StageFit.ox` mirrors `oy`:
+  `xToStage` / `xToScreen` are the X POSITION converters, `toStage` / `toScreen` are lengths only now, and
+  `pointToStage` / `rectToStage` / `gameBoxOf` apply `ox`. Every x position that was converted with `toStage` beside a
+  `yToStage` moved to `xToStage` (FX floats, pings, emotes, the scout card, draggable panels, Ancients, Dice, the
+  Wipe preview, Rune lock-in), plus the theater-visible sites that never had a `yToStage` (the spectator's cursor, the
+  rebirth pillar, the strike solver, the Duos pass and hat throw). Deltas and lengths keep `toStage`.
+- The `.pixi-screen` inverse scale is about the top-RIGHT corner (`transform-origin: 100% 0`): canvas point c lands at
+  `ox + k(W + (c - W)/k) = c`, so it cancels both the scale and the translate.
+- The rail is `left: 0` and shuts with `translateX(-100%)`; its skirt fades the game's LEFT edge; the peek card opens to
+  its right; the Live handle is a drawer pull on the left edge, half way down (at the top-left it covered the game's own
+  plate, seen in the first shut still). The bar stays the window's full width under the rail (z 1 under z 2),
+  so no gap can open mid-glide; its content starts at `--lvt-rail`. The pop-up sits in the game's top-right corner
+  with the frame open or shut (nothing is above it now).
+- **Faded art.** The bar and every rail tile show the full `heroPortrait` (with the opponent-skins rule) as a strip at
+  the left edge fading right (`mask-image: linear-gradient(90deg, #000 30%, transparent)`, the All games rows' look),
+  with the text starting after it. In the bar it is the band's full height; in a tile it sits 2 px inside the gilt
+  edge so the WATCHING ring stays whole. The round medallions are gone from both (the swap veil keeps its big one).

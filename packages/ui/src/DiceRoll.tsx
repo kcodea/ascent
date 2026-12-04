@@ -6,7 +6,7 @@ import { diceRollParamsFor, type DiceVariant } from './diceRollConfig';
 import {
   buildDiceTimeline, diceCosmetics, FACE_PIPS, FACE_TRANSFORM, shadowFor, type DieFace,
 } from './diceRollTimeline';
-import { stageHost, toStage, yToStage } from './stage';
+import { stageHost, toStage, yToStage, xToStage } from './stage';
 
 /**
  * The DICE ROLL overlay — ONE top-down 3D CSS die shared by both callers (owner handoff 2026-09-17):
@@ -183,7 +183,7 @@ export function DiceRoll(props: DiceRollProps): JSX.Element {
   }, [result, variant, seed, anchor.x, anchor.y, throwTo?.x, throwTo?.y]);
 
   const tint = diceTint(variant, result);
-  const style = { left: toStage(anchor.x), top: yToStage(anchor.y), '--dice-tint': tint } as CSSProperties; // anchor is screen px (Pixi bursts use it raw)
+  const style = { left: xToStage(anchor.x), top: yToStage(anchor.y), '--dice-tint': tint } as CSSProperties; // anchor is screen px (Pixi bursts use it raw)
   return createPortal(
     <div ref={groundRef} className={`diceroll diceroll-${variant}`} style={style} aria-hidden="true" data-face={result}>
       <div ref={shadowRef} className="diceroll-shadow" />

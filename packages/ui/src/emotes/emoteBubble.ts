@@ -24,7 +24,7 @@
  * `MAX_LIVE` bubbles show at once, and at most `MAX_WATCH_LIVE` of them from spectators.
  */
 import { emoteOf } from '@game/progression';
-import { phoneLayoutOn, screenScale, stageHost, stageViewport, toStage, yToStage } from '../stage';
+import { phoneLayoutOn, screenScale, stageHost, stageViewport, toStage, yToStage, xToStage } from '../stage';
 import { useGame } from '../store';
 import { EMOTE_ASPECT, emoteSrc } from './emoteArt';
 import { PLAYER_SEAT } from './emoteRuntime';
@@ -188,7 +188,7 @@ export function setEmoteFoe(seatId: string | null): void { currentFoe = seatId; 
 const DOCK_OBSTACLES = '.lobbyrail.lrv-docked .lobbyseat[data-seat], .lobbyrailhead.lrv-docked, .rfbwrap, .etb-base, .goldpill';
 
 /** A portrait rect (screen px) in stage px. */
-const stageRect = (r: DOMRect): PortraitRect => ({ left: toStage(r.left), top: yToStage(r.top), width: toStage(r.width), height: toStage(r.height) });
+const stageRect = (r: DOMRect): PortraitRect => ({ left: xToStage(r.left), top: yToStage(r.top), width: toStage(r.width), height: toStage(r.height) });
 /** The fit for this screen (a phone draws every bubble a little larger). */
 const fit = (r: DOMRect, surface: BubbleSurface, side: 'right' | 'left'): BubblePlacement =>
   fitToPortrait(stageRect(r), surface, side, phoneLayoutOn() ? PHONE_BUBBLE_SCALE : 1);
@@ -212,7 +212,7 @@ export function placementFor(seat: string): BubblePlacement | null {
     // the end comes from the row's left edge and the slice's width, neither of which the slide moves.
     const slice = plate?.querySelector('.vsslice')?.getBoundingClientRect();
     const placed = fit(r, 'watch', 'right');
-    return slice && slice.width ? { ...placed, x: toStage(r.left + slice.width) + 8 } : placed;
+    return slice && slice.width ? { ...placed, x: xToStage(r.left + slice.width) + 8 } : placed;
   }
   if (seat === PLAYER_SEAT) {
     const r = document.querySelector('.statusbar .hero .f')?.getBoundingClientRect();

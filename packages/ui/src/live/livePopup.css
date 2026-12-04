@@ -1,5 +1,5 @@
-/* THE EVENT POP-UP (R-SPECTATE-POPUPS-01): over the game's top-right corner (left of the rail when it is open, under the
-   rail's handle when it is hidden), clear of the board, hand, shop and hero. One at a time; a one-shot slide + fade.
+/* THE EVENT POP-UP (R-SPECTATE-POPUPS-01): over the game's top-right corner, clear of the board, hand, shop and hero. In
+   the theater (`.beside`) it sits right in the corner: the rail and its handle are at the left, so nothing is above it. One at a time; a one-shot slide + fade.
    In the stage (layout px): its corner is the game's own. No cursor rules (the gauntlet paints buttons). */
 .lvt-pop { --lvt-u: clamp(1px, calc(var(--lvh, 100vh) / 1080), 1.4px); position: fixed; z-index: 650; top: calc(64 * var(--lvt-u)); right: calc(12 * var(--lvt-u)); display: flex; align-items: center;
   gap: calc(10 * var(--lvt-u)); max-width: calc(440 * var(--lvt-u)); padding: calc(8 * var(--lvt-u)); border-radius: calc(16 * var(--lvt-u));

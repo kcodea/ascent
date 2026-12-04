@@ -58,6 +58,7 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      { category: 'Systems', text: "Buying back a minion you swapped into the Shop now counts as a normal buy. It triggers every buy effect, like Transcription's free copy, and gets your discounts from runes, Ancients and other rules. It does not get discounts that were already on other Shop cards. A minion you get with a Swap still does not count as bought." },
       { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },
       {
         category: 'Systems',

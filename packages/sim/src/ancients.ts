@@ -325,9 +325,10 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  nothing a hook did survives it.
  *  · `swapEchoFirst`              `ancientBeforeSwap`: a friendly minion with an Echo fires it (the Shop Echo ritual,
  *                                 `fireShopEchoOf`: Echo multipliers and the Echo tally apply) before it leaves. (Death)
- *  · `swapFree`                   `ancientAfterSwap` stamps the held offer `ShopCard.swapFree`; `heldOfferPrice` (the
- *                                 reducer's held re-buy and the UI coin) reads it as the effect's `price` (2 Gold since
- *                                 owner 2026-11-19, was 0), never above the flat buy-back. (Fortune)
+ *  · `swapFree`                   `ancientAfterSwap` stamps the held offer `ShopCard.swapFree`; `offerBuyPrice` (the
+ *                                 reducer's held re-buy and the UI coin) reads it as the buy-back BASE, the effect's
+ *                                 `price` (2 Gold since owner 2026-11-19, was 0), never above the flat buy-back; the
+ *                                 rule-based discounts then apply on top (R-SWAP-BUY-01). (Fortune)
  *  · `pummelSwapCharge`           COMBAT: `QuestCombatMods.ancientPummelCharge`, a HERO-level Pummel on Albus' lifetime
  *                                 tally (`pummelDealt`), once per combat: the payout is a `questTrigger` with
  *                                 `ANCIENT_SWAP_CHARGE_FLAG` (live), banked at settle into `AncientsState.darahCharges`.

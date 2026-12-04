@@ -13962,6 +13962,85 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
 }
 
 /**
+ * THE BOUGHT BODY: a fresh Shop minion offer as it arrives when it is BOUGHT. Base stats + the persistent per-card run
+ * buff, the offer's keywords and per-turn marks, every buff the offer accrued in the Shop (under its own source), the
+ * run-wide tribe buy aura, the Staff of Guel / Shop Enchant channels and a Golden Touch gild. ONE builder for every
+ * fresh Shop minion the `buy` action buys (lifted out of the reducer's buy case, unchanged). Not for a `held` offer: a
+ * displaced body comes back through `restoreHeldOffer`. Not for a Swap: a swapped-in minion is a placement, not a buy
+ * (owner 2026-12-03, R-SWAP-BUY-01).
+ */
+export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, clearanceBuy: boolean): BoardCard {
+  const cb = cardBuff(s, card.id); // persistent run buff (Ritualist's Fodder enchantment)
+  // Run-wide tribe ATTACK aura baked at buy: Undead (Lantern/Toxin Tender) + Beast (Squirl Scout), via the
+  // shared helper so every tribe is handled. Applied ONCE, through addBuff below (which also records the
+  // inspect breakdown). NB: this used to bake it into `attack` here AND addBuff it again → a double-count
+  // bug (a bought Undead got 2× undeadBuyAtk); it's now applied exactly once, and Beasts get it too.
+  const buyAura = undeadBuyBonus(s, card);
+  const bought: BoardCard = {
+    uid: `b${s.uidSeq++}`,
+    cardId: card.id,
+    tribe: card.tribe,
+    attack: card.attack + cb.attack, // base + persistent run buff; the tribe aura is added just below
+    health: card.health + cb.health,
+    keywords: [...card.keywords, ...(offer.keywords ?? []).filter((k) => !card.keywords.includes(k))],
+    golden: offer.golden ?? false, // Golden Touch: a gilded tavern offer buys in as a Golden
+    // The offer's per-turn "spells cast on this" count rides onto the body (report 2026-10-23): a Mirrorwing whose
+    // first Shop spell this turn already re-cast in the Shop has spent it, the same as if it had been on board.
+    ...(offer.spellsOnThisTurn ? { spellsOnThisTurn: offer.spellsOnThisTurn } : {}),
+    ...(offer.namedSpreadUsedThisTurn ? { namedSpreadUsedThisTurn: true } : {}),
+    boughtWave: s.wave, // Hoarder's sell value climbs from the wave it was bought
+    ...(offer.sellZero ? { sellOverride: 0 } : {}), // Rune of the Bargain Bin: bought from the bin → sells for 0
+    ...(offer.minionQuestTribe ? { minionQuestTribe: offer.minionQuestTribe } : {}), // QUEST (`ownType`, Triple Seeker): the type the Shop card showed
+    ...(clearanceBuy ? { clearanceBuy: true } : {}), // ANCIENTS × Frank: a "Clearance minion" (Fortune / Bonds)
+  };
+  // Tavern buffs on the offer (Apples / Fortify / Fried Circuits / next-shop) bake in under their REAL
+  // source names, not a blanket "Fortify"; whatever `atk`/`hp` carry beyond the ledger (a legacy offer with
+  // no breakdown) lands under a generic label, so the buy always pays what the row advertised
+  // (`foldOfferBuffs`, the one fold every Shop exit shares).
+  foldOfferBuffs(bought, offer);
+  const buyAuraHp = buyHealthAura(s, card); // Scrap Herald: Magnetic minions also carry a Health aura
+  if (buyAura > 0 || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura, buyAuraHp);
+  // Staff of Guel — the run-wide "every minion you buy" buff bakes in too (tavern purchases only).
+  // Fodder is excluded: it already carries the Staff buff via its run-wide enchant (cardBuff above),
+  // so applying it again here would double it on the rare directly-bought Fodder.
+  if ((s.tavernBuyBonus.atk || s.tavernBuyBonus.hp) && !card.keywords.includes('FD')) {
+    // ONE LINE PER SOURCE (owner ask 2026-09-10): the ledger names every contributor — "Rune of
+    // Reinvestment", "Contract Butcher", "Staff of Guel"… — instead of a blanket "Staff of Guel" for the whole
+    // channel. Any unattributed remainder (a legacy save, or a writer that bypassed the ledger — Doc Bot LAW 4
+    // fails on the latter) lands as "Shop Stats" so the buff breakdown still sums to what the offer promised.
+    let restA = s.tavernBuyBonus.atk, restH = s.tavernBuyBonus.hp;
+    for (const [source, v] of Object.entries(s.tavernBuyBonusSources ?? {})) {
+      if (v.atk === 0 && v.hp === 0) continue;
+      addBuff(bought, source, v.atk, v.hp);
+      restA -= v.atk; restH -= v.hp;
+    }
+    if (restA !== 0 || restH !== 0) addBuff(bought, 'Shop Stats', restA, restH);
+  }
+  // …and the THIS-TURN shop enchant (`tavernBuyBonusTurn` — Rune of the Merchant's Chorus, Night Market
+  // Horror) on exactly the same rails, with the same Fodder exclusion for the same reason.
+  //
+  // "This turn" scopes WHICH OFFERS get enchanted, not how long a bought minion keeps it: once you pay for
+  // a +40/+40 body it is yours, buffs and all. Without this the shop advertised the enchanted stats (the
+  // row view sums BOTH layers) and the purchase quietly paid only the permanent half (owner report
+  // 2026-08-26). `offerBuyStats` — the CONSUME path's "what is this offer worth" — has always summed both,
+  // so buying and eating the same offer disagreed, which is its own proof this line was the missing one.
+  const turnShop = s.tavernBuyBonusTurn;
+  if (turnShop && (turnShop.atk || turnShop.hp) && !card.keywords.includes('FD')) {
+    addBuff(bought, 'Shop Enchant', turnShop.atk, turnShop.hp);
+  }
+  // Veinstorm — the run-wide shop grant that is made of RUBIES (owner 2026-08-06). Same shape as the Staff
+  // bonus above and the same Fodder exclusion, but recorded under the `Ruby` source, which is the entry
+  // `rubyTallyOf` reads in BOTH phases: the bought minion now genuinely carries "N Rubies", so a Gemheart
+  // Carver's Echo sizes its Golem off it. No `fireOnRubyPlayed` here — see `spellBuffShopByRuby` for why
+  // a shop-wide grant deliberately doesn't notify the on-Ruby watchers.
+  // Golden Touch: a gilded offer buys in Golden — double the BASE stats only (accrued buffs stay single,
+  // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
+  // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
+  if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
+  return bought;
+}
+
+/**
  * Swap a friendly board minion with a RANDOM tavern offer (shared by the Displacement spell + Darah's
  * Displace power). The displaced minion goes to the tavern KEEPING all its state (buffs / stats / progression),
  * stashed on the offer's `held` and restored intact when re-bought or swapped back. The incoming tavern minion

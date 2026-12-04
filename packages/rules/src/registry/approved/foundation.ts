@@ -19711,4 +19711,60 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-LOBBY-CHAT-OPTIN-01',
+    title: 'A player sees spectators\x27 chat only after opting in ("Let spectators message me during games", off by default)',
+    statement:
+      'Settings > Social > In a game has "Let spectators message me during games", OFF by default, saved on this device. '
+      + 'Off: in a live lobby game (whose chat holds only the player and their stands) the lobby chat is hidden from the '
+      + 'player entirely; in a Versus room a SEATED player still chats with the other players but never sees a spectator\x27s '
+      + 'message, bubble or typing dots (a player who leaves their seat sees the stands again). On: everyone, as before. A '
+      + 'spectator always sees everyone. A live lobby game\x27s listing says whether its player reads (`status.chat`), and '
+      + 'the watchers\x27 chat says so in one line ("Ann reads this chat." or "Only spectators see this chat. Ann has '
+      + 'spectator messages off."). The gate is on the player\x27s own client; the chat itself is unchanged on the Worker.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'talk with the community, talk with players if they opt in' },
+      { kind: 'code', ref: 'feat/live-room-social: packages/ui/src/lobbyChat/lobbyChatStore.ts (ChatGate, hiddenRole, setSpectatorMessagesOn), packages/ui/src/live/livePublisher.ts, packages/ui/src/versus/versusStore.ts, packages/ui/src/lobbyChat/LobbyChatPanel.tsx' },
+    ],
+    example: 'Bob plays a ranked game with three people watching and the switch off: he sees no chat at all; his watchers chat with each other and read "Only spectators see this chat."',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-social), not yet shipped. Changes R-LOBBY-CHAT-01 for players: before, a player saw the stands\x27 messages by default.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LOBBY-CHAT-LINKS-01',
+    title: 'No links in lobby chat: a message with a web link or a bare domain is refused',
+    statement:
+      'A lobby chat message containing a web link (http:// or https://, www.) or a bare domain with a common ending (.com, '
+      + '.gg, .io and the like) is refused: the client says "Links are not allowed in chat." before sending, and the game\x27s '
+      + 'object refuses it too (`link`), so an older or modified client cannot post one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'moderation from day one ... no links' },
+      { kind: 'code', ref: 'feat/live-room-social: workers/versus/src/lobbyChat.ts (LOBBY_CHAT_LINK, post), packages/ui/src/lobbyChat/lobbyChatStore.ts (sendLobbyChat)' },
+    ],
+    example: '"free gold at scam.gg" is refused; "gg wp" and "e.g. a triple" go through.',
+    currentBehaviour: 'Client refusal conforms in code as of 2026-12-03; the Worker refusal needs the versus Worker redeployed.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/lobbyChat.test.ts', 'packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LOBBY-CHAT-REPORT-01',
+    title: 'Report a lobby chat message: it and the six before it go to the moderation queue, and the sender is muted here',
+    statement:
+      'Someone else\x27s stored lobby chat message from an account carries Report beside Mute. Report asks once ("Report? '
+      + 'Yes"), then sends the message and up to six messages before it, as the reader saw them, to the moderation queue '
+      + '(`lobby_chat_report`, stored as the reporter\x27s copy, `verified = false`) and mutes the sender on this screen. '
+      + 'Signed-in accounts only, one report per message, at most 30 a day. The reported player is never told.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'block/mute/report on a user' },
+      { kind: 'code', ref: 'feat/live-room-social: packages/ui/src/lobbyChat/lobbyChatReport.ts, packages/ui/src/lobbyChat/LobbyChatPanel.tsx (ReportLink), supabase/migrations/2026-12-03-lobby-chat-reports.sql' },
+    ],
+    example: 'Ann reports Bo\x27s slur: the slur and the six messages before it reach the queue; Bo is muted on Ann\x27s screen at once.',
+    currentBehaviour: 'Client conforms in code as of 2026-12-03; needs 2026-12-03-lobby-chat-reports.sql applied (until then Report reads "Not sent. Retry"). The dashboard does not list these reports yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

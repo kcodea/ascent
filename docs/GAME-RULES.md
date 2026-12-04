@@ -1951,6 +1951,11 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   in another game pops up as one small card with Watch over the game's top-right corner: one at a time, 6 s each, at
   most one every 8 s, only the newest waiting. When the watched game ends, the end notice offers **Watch next** (the
   featured game, else the hottest; never the ended or a full game); with Auto-follow on it goes there after 8 s.
+- **Talking with players and spectators** (owner 2026-12-03; R-LOBBY-CHAT-OPTIN-01, -LINKS-01, -REPORT-01). A player sees
+  spectators' messages only with **Let spectators message me during games** on (Settings > Social, OFF by default): off,
+  a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
+  stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
+  message and the six before it to moderation and mutes the sender on your screen.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

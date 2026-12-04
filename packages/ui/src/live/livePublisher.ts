@@ -36,7 +36,7 @@ import { lobbyLivePublishUrl } from '../versus/versusRemote';
 import { sessionGame, sessionLiveTarget } from '../session/sessionRemote';
 import { currentRankOf } from '../rank/rankSource';
 import { receivePingEvent, setPingSession } from '../pings/pingRuntime';
-import { receiveLobbyChatEvent, setLobbyChatCompany, setLobbyChatSession } from '../lobbyChat/lobbyChatStore';
+import { receiveLobbyChatEvent, setLobbyChatCompany, setLobbyChatSession, useLobbyChat } from '../lobbyChat/lobbyChatStore';
 import { lobbyStatusNow, type FriendGameStatus } from '../friends/gameStatus';
 
 export const LIVE_HEARTBEAT_MS = 15_000;
@@ -131,6 +131,9 @@ function myStatus(l: Live): FriendGameStatus | null {
   return mode ? lobbyStatusNow(mode, g.run, g.endTurnAnimating) : null;
 }
 
+/** The status, with whether I read my spectators' messages (R-LOBBY-CHAT-OPTIN-01): the watchers' chat says so. */
+const withChat = (s: FriendGameStatus | null): FriendGameStatus | null => (s ? { ...s, chat: useLobbyChat.getState().spectatorMsgs } : s);
+
 /** My listing as the Cloudflare object takes it. */
 function cfListing(l: Live): CfListing {
   const g = useGame.getState();
@@ -141,7 +144,7 @@ function cfListing(l: Live): CfListing {
     name: g.playerName || 'Player', hero: frame ? frame.picked ?? frame.offer[0]! : run.heroId,
     cosmetics: frame ? currentRunCosmetics() ?? null : run.cosmetics ?? currentRunCosmetics() ?? null,
     round: frame ? 1 : run.wave, phase: frame ? 'hero' : phaseOf(run), mode: frame ? 'ranked' : liveModeOf(run) ?? 'ranked',
-    division: rank?.divisionIndex ?? 0, points: rank?.points ?? 0, status: myStatus(l),
+    division: rank?.divisionIndex ?? 0, points: rank?.points ?? 0, status: withChat(myStatus(l)),
   };
 }
 
@@ -290,7 +293,8 @@ function startCf(l: Live, target: { url: string; path?: string }): void {
     l.host = 'cf';
     l.channel = { send: (e, p) => cf.send(e, p), close: () => cf.close() };
     // LOBBY CHAT (R-LOBBY-CHAT-01): the player and the stands share the game's chat, on this socket.
-    setLobbyChatSession('lobbylive', { send: (e, p) => cf.send(e, p), gameKey: `lobby:${l.gameId}`, me: currentUserId() });
+    // Only the player and their stands are here: the player sees it only with spectator messages on (R-LOBBY-CHAT-OPTIN-01).
+    setLobbyChatSession('lobbylive', { send: (e, p) => cf.send(e, p), gameKey: `lobby:${l.gameId}`, me: currentUserId(), gate: { kind: 'hide-chat' } });
     setLobbyChatCompany((early?.length ?? 0) > 0);
     if (early) cfStands(l, early);
     beat();

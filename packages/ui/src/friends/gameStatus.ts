@@ -50,6 +50,9 @@ export interface FriendGameStatus {
   triples?: number;
   /** In a fight: the hero of the board I fight (the featured banner's second portrait). */
   foeHero?: string | null;
+  /** A live lobby game's listing only: the player reads spectators' messages (R-LOBBY-CHAT-OPTIN-01). Absent = an older
+   *  client, or not a listing. */
+  chat?: boolean;
 }
 
 /** What the player is doing in the game. 'out' = knocked out of a Versus match, still watching it. */
@@ -91,6 +94,7 @@ export function parseGameStatus(raw: unknown): FriendGameStatus | null {
   const tri = int(r.triples);
   if (tri != null && tri > 0 && tri < 1000) out.triples = tri;
   if (typeof r.foeHero === 'string' && r.foeHero) out.foeHero = str(r.foeHero, 60);
+  if (typeof r.chat === 'boolean') out.chat = r.chat;
   return out;
 }
 

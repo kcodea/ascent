@@ -540,7 +540,8 @@ function subscribe(matchId: string | null): void {
     gameKey: `versus:${roomId}:${matchId ?? ''}`,
   });
   // LOBBY CHAT (R-LOBBY-CHAT-01): one chat per room, through every match in it (a channel swap re-syncs, keeping it).
-  setLobbyChatSession('versus', { send: (e, p) => ch.send(e, p), gameKey: `versus:${roomId}`, me: currentUserId() });
+  // A seated player sees spectators' messages only with spectator messages on (R-LOBBY-CHAT-OPTIN-01).
+  setLobbyChatSession('versus', { send: (e, p) => ch.send(e, p), gameKey: `versus:${roomId}`, me: currentUserId(), gate: { kind: 'hide-spectators', seated: () => !!mySeat() } });
   // A channel swap mid-match keeps the emote transport on the live channel.
   const seat = mySeat();
   if (seat && useGame.getState().run.mode === 'versus') installVersusEmotes(emoteSeatOf(get().match) ?? seat, session.channel.send);

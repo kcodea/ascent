@@ -46,6 +46,8 @@ const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
 const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 /** Prices doubled, Common / Rare duplicates 10 / 20 (R-PROG-PACK-30): runs right after it. */
 const PRICES = read('2026-12-21-pack-prices-double.sql');
+/** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
+const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -144,6 +146,7 @@ beforeAll(async () => {
   await db.exec(SKIN_CAP);
   await db.exec(PERMILLE);
   await db.exec(PRICES);
+  await db.exec(SHOP_3H);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload();
   await db.query('select public.sync_cosmetic_catalog($1::jsonb, $2)', [JSON.stringify(c), catalogHash(c)]);

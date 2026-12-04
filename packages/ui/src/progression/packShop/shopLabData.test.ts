@@ -157,25 +157,28 @@ describe('the featured counts (owner 2026-11-28, when the Featured deals lost th
 });
 
 describe('the shop window', () => {
-  it('is the Eastern date and its 6-hour block', () => {
-    expect(labShopDay(new Date('2026-01-16T04:59:00Z'))).toBe('2026-01-15T18'); // 23:59 EST
+  // owner 2026-12-04: "lets reduce the featured shop rotation window to 3 hours" (was 6)
+  it('is the Eastern date and its 3-hour block', () => {
+    expect(labShopDay(new Date('2026-01-16T04:59:00Z'))).toBe('2026-01-15T21'); // 23:59 EST
     expect(labShopDay(new Date('2026-01-16T05:00:00Z'))).toBe('2026-01-16T00'); // 00:00 EST
-    expect(labShopDay(new Date('2026-01-16T10:59:00Z'))).toBe('2026-01-16T00'); // 05:59 EST
+    expect(labShopDay(new Date('2026-01-16T07:59:00Z'))).toBe('2026-01-16T00'); // 02:59 EST
+    expect(labShopDay(new Date('2026-01-16T08:00:00Z'))).toBe('2026-01-16T03'); // 03:00 EST
+    expect(labShopDay(new Date('2026-01-16T10:59:00Z'))).toBe('2026-01-16T03'); // 05:59 EST
     expect(labShopDay(new Date('2026-01-16T11:00:00Z'))).toBe('2026-01-16T06'); // 06:00 EST
     expect(labShopDay(new Date('2026-01-16T17:00:00Z'))).toBe('2026-01-16T12'); // 12:00 EST
-    expect(labShopDay(new Date('2026-07-16T03:59:00Z'))).toBe('2026-07-15T18'); // 23:59 EDT
+    expect(labShopDay(new Date('2026-07-16T03:59:00Z'))).toBe('2026-07-15T21'); // 23:59 EDT
     expect(labShopDay(new Date('2026-07-16T04:00:00Z'))).toBe('2026-07-16T00'); // 00:00 EDT
   });
-  it('refreshes at the coming 12am / 6am / 12pm / 6pm Eastern, winter and summer, across a clock change', () => {
+  it('refreshes at the coming 3-hour mark Eastern (12am, 3am, 6am ...), winter and summer, across a clock change', () => {
     const at = (iso: string) => new Date(labNextRefresh(new Date(iso))).toISOString();
-    expect(at('2026-01-15T12:00:00Z')).toBe('2026-01-15T17:00:00.000Z'); // 07:00 EST -> 12pm
-    expect(at('2026-01-15T17:00:00Z')).toBe('2026-01-15T23:00:00.000Z'); // 12:00 EST exactly -> 6pm
-    expect(at('2026-01-15T23:30:00Z')).toBe('2026-01-16T05:00:00.000Z'); // 18:30 EST -> midnight
-    expect(at('2026-07-15T12:00:00Z')).toBe('2026-07-15T16:00:00.000Z'); // 08:00 EDT -> 12pm
-    // the spring change (Mar 8 2026, 2am): the 12am-6am window is 5 hours; 6am is already EDT
-    expect(at('2026-03-08T05:30:00Z')).toBe('2026-03-08T10:00:00.000Z');
-    // the autumn change (Nov 1 2026, 2am): the 12am-6am window is 7 hours; 6am is EST
-    expect(at('2026-11-01T04:30:00Z')).toBe('2026-11-01T11:00:00.000Z');
+    expect(at('2026-01-15T12:00:00Z')).toBe('2026-01-15T14:00:00.000Z'); // 07:00 EST -> 9am
+    expect(at('2026-01-15T17:00:00Z')).toBe('2026-01-15T20:00:00.000Z'); // 12:00 EST exactly -> 3pm
+    expect(at('2026-01-16T02:30:00Z')).toBe('2026-01-16T05:00:00.000Z'); // 21:30 EST -> midnight
+    expect(at('2026-07-15T12:00:00Z')).toBe('2026-07-15T13:00:00.000Z'); // 08:00 EDT -> 9am
+    // the spring change (Mar 8 2026, 2am): the 12am-3am window is 2 hours; 3am is already EDT
+    expect(at('2026-03-08T05:30:00Z')).toBe('2026-03-08T07:00:00.000Z');
+    // the autumn change (Nov 1 2026, 2am): the 12am-3am window is 4 hours; 3am is EST
+    expect(at('2026-11-01T04:30:00Z')).toBe('2026-11-01T08:00:00.000Z');
   });
   it('gives a new free pack and new deals every window (owner: "Every 6 hours")', () => {
     const [free0, ...deals0] = featuredOffers('2026-11-05T00');

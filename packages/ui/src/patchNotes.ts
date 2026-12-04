@@ -110,6 +110,14 @@ export const PATCH_NOTES: PatchNote[] = [
           'Packs you already bought keep what you paid for them.',
         ],
       },
+      {
+        category: 'Systems',
+        text: 'The Shop now refreshes every 3 hours instead of every 6, with a new free Rare pack and new deals each time.',
+        details: [
+          'New shop windows start at 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm and 9pm Eastern.',
+          'Each window has its own free Rare pack, so you can claim up to 8 a day.',
+        ],
+      },
       { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },
       { category: 'Systems', text: "When something destroys one of your minions in the Shop, you now see it happen. The minion flinches, flashes and breaks away, the same way it does in a fight, with its death sound, instead of just disappearing. Anything it summons or buffs waits a moment so you see the death first." },
       { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },

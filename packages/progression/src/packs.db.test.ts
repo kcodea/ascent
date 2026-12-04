@@ -49,6 +49,8 @@ const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
 const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 /** Prices doubled, Common / Rare duplicates 10 / 20 (R-PROG-PACK-30): runs right after it. */
 const PRICES = read('2026-12-21-pack-prices-double.sql');
+/** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
+const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -189,6 +191,7 @@ beforeAll(async () => {
   await db.exec(NO_ANNOUNCER);
   await db.exec(PERMILLE);
   await db.exec(PRICES);
+  await db.exec(SHOP_3H);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -212,9 +215,12 @@ describe('the shop window', () => {
       expect(r.w, d.toISOString()).toBe(shopWindowId(d));
       expect(r.n, d.toISOString()).toBe(nextShopRefresh(d));
     });
-    // not vacuous: both clock changes are inside the range, so a 5-hour and a 7-hour window occur
+    // not vacuous: both clock changes are inside the range. With 3-hour windows (owner 2026-12-04) the 12am-3am window is
+    // 2 hours on the spring-forward day (from 12:00 EST it is 2 real hours to 3am EDT) and 4 on the fall-back day.
     const lengths = new Set(rows.map((r, i) => Math.round((r.n - at[i]!) / 3_600_000)));
-    expect(lengths.has(5) && lengths.has(7)).toBe(true);
+    expect(lengths.has(4)).toBe(true);
+    const springMidnight = at.indexOf(Date.UTC(2026, 2, 8, 5)); // 12:00am EST, Mar 8
+    expect(rows[springMidnight]!.n - at[springMidnight]!).toBe(2 * 3_600_000);
   });
 
   it('the offers equal windowOffers draw for draw (300 draw sets, edge draws included)', async () => {
@@ -847,6 +853,7 @@ describe('grants', () => {
     await db.exec(NO_ANNOUNCER);
     await db.exec(PERMILLE);
     await db.exec(PRICES);
+    await db.exec(SHOP_3H);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);
@@ -903,6 +910,26 @@ describe('R-PROG-PACK-30: the doubled prices and cut Common / Rare refunds reach
       expect(price('category-card_plate')).toBe(700);
       expect(price('category-hero_attack')).toBe(1600);
       expect(price('category-emote')).toBe(400);
+    } finally {
+      await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
+    }
+  });
+});
+
+describe('the shop turns over every 3 hours (owner 2026-12-04)', () => {
+  it('2026-12-22-pack-shop-3h.sql sets refreshHours 3 on an old row, idempotent, nothing else moves, and the SQL window follows', async () => {
+    const before = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+    try {
+      await db.query("update public.pack_config set economy = economy || '{\"refreshHours\": 6}'::jsonb where id = 1");
+      expect((await one<{ w: string }>("select public.pack_window_id('2026-01-16T09:00:00Z') as w")).w).toBe('2026-01-16T00'); // 04:00 EST, 6-hour blocks
+      const migration = read('2026-12-22-pack-shop-3h.sql');
+      await db.exec(migration);
+      await db.exec(migration); // idempotent
+      const after = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+      expect(after).toEqual(before); // only refreshHours moved, back to the default
+      expect(after.refreshHours).toBe(3);
+      expect((await one<{ w: string }>("select public.pack_window_id('2026-01-16T09:00:00Z') as w")).w).toBe('2026-01-16T03'); // 04:00 EST, 3-hour blocks
+      expect((await one<{ n: number }>("select public.pack_next_refresh_at('2026-01-16T09:00:00Z')::float8 as n")).n).toBe(Date.parse('2026-01-16T11:00:00Z')); // 6am EST
     } finally {
       await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
     }

@@ -37,12 +37,12 @@ describe('shelfOffers', () => {
   });
   it('prices, ids, shelves, names and odds', () => {
     expect(shelf.map((o) => o.offerId)).toEqual(shelf.map((o) => `${W}:${o.look.id}`));
-    expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([100, 175, 300, 500, 850]);
-    // 200 each, except a Category pack with its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
-    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 200)).toBe(true);
+    expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([200, 350, 600, 1000, 1700]); // doubled, owner 2026-12-04
+    // 400 each, except a Category pack with its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800; all doubled 2026-12-04)
+    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 400)).toBe(true);
     const real = shelfOffers(W);
     const priceOf = (id: string) => real.find((o) => o.look.id === id)!.price;
-    expect([priceOf('category-card_plate'), priceOf('category-hero_attack'), priceOf('category-emote'), priceOf('category-hero_skin')]).toEqual([350, 800, 200, 200]);
+    expect([priceOf('category-card_plate'), priceOf('category-hero_attack'), priceOf('category-emote'), priceOf('category-hero_skin')]).toEqual([700, 1600, 400, 400]);
     // Category packs on the Category Packs shelf, style packs on the Themed Packs shelf (owner 2026-11-28)
     expect(shelf.filter((o) => o.look.kind === 'category').every((o) => o.shelf === 'category')).toBe(true);
     expect(shelf.filter((o) => o.look.kind === 'themed').every((o) => o.shelf === 'themed')).toBe(true);

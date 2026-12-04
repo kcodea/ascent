@@ -59,7 +59,7 @@ const SHELF_OFFERS: readonly PackOffer[] = PACK_LAB_LOOKS.flatMap((look, i): Pac
 
 /**
  * THE SHOP WINDOW now lives in `@game/progression` (`shopWindowId` / `nextShopRefresh`, one copy for the server and the
- * lab; every 6 hours at 12am / 6am / 12pm / 6pm Eastern, owner 2026-11-27). The lab keeps its old names for them.
+ * lab; every 3 hours from midnight Eastern, owner 2026-12-04, was 6). The lab keeps its old names for them.
  */
 export const SHOP_REFRESH_HOURS = DEFAULT_PACK_ECONOMY.refreshHours;
 export const SHOP_ZONE = DEFAULT_PACK_ECONOMY.refreshZone;

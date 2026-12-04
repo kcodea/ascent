@@ -76,7 +76,7 @@ export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   freePackRarity: 'rare',
   counterTypes: 5,
   stackMax: 8,
-  refreshHours: 6,
+  refreshHours: 3, // owner 2026-12-04: "lets reduce the featured shop rotation window to 3 hours" (was 6)
   refreshZone: 'America/New_York',
   featuredDeals: 4,
   dealOff: Object.freeze({ min: 20, max: 60, step: 5 }),

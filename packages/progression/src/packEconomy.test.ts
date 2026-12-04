@@ -21,7 +21,7 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     });
     expect([e.rewardEvery, e.rewardRarity, e.levelPackEvery, e.levelPackRarity, e.freePackRarity]).toEqual([15, 'epic', 5, 'legendary', 'rare']);
     expect(e.welcomePacks).toEqual({ common: 5, rare: 2, epic: 1, legendary: 1, ancient: 0 });
-    expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 6, 'America/New_York']);
+    expect([e.counterTypes, e.stackMax, e.refreshHours, e.refreshZone]).toEqual([5, 8, 3, 'America/New_York']); // 3 hours: owner 2026-12-04
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
     expect(e.skinCapPercent).toBe(45); // owner 2026-11-30
@@ -99,7 +99,9 @@ describe('the shop window', () => {
   it('names the window in Eastern wall-clock time across the spring-forward day', () => {
     expect(shopWindowId(new Date('2026-03-08T06:59:00Z'))).toBe('2026-03-08T00');
     expect(shopWindowId(new Date('2026-03-08T10:00:00Z'))).toBe('2026-03-08T06');
-    expect(nextShopRefresh(new Date('2026-03-08T06:59:00Z'))).toBe(Date.parse('2026-03-08T10:00:00Z'));
+    // 3-hour windows (owner 2026-12-04): 2am never happens that day, so 12am-3am is 2 hours long and 3am is already EDT
+    expect(nextShopRefresh(new Date('2026-03-08T06:59:00Z'))).toBe(Date.parse('2026-03-08T07:00:00Z'));
+    expect(shopWindowId(new Date('2026-03-08T07:00:00Z'))).toBe('2026-03-08T03');
   });
 });
 

@@ -1,4 +1,4 @@
-# Pack prices doubled, Common / Rare duplicates cut: opening packs can no longer farm Aether (2026-12-04)
+# Pack prices doubled, Common / Rare duplicates cut, shop every 3 hours (2026-12-04)
 
 Owner: "i think he found a loop where hes making more aether than spending", then "i want to double across the board"
 and "reduce the return on common and rare card duplicates. commons should return 10 and rare 20".
@@ -36,3 +36,18 @@ upper bound, every Category and Themed pack.
 
 Featured Deals (20-60% off, 2-5 stock per player per window) can still price a Common pack under its duplicate return:
 a 60%-off Common costs 80 and returns about 110. It is stock-capped. The owner did not ask to change the deal discount.
+
+## The shop turns over every 3 hours
+
+Owner, after the prices: "lets reduce the featured shop rotation window to 3 hours". `refreshHours` 6 -> 3 in
+`DEFAULT_PACK_ECONOMY` and, via `supabase/migrations/2026-12-22-pack-shop-3h.sql`, on the live row. The TS clock
+(`shopWindowId` / `nextShopRefresh`) and the SQL clock (`pack_window_id` / `pack_next_refresh_at`) both read it, and
+`packs.db.test.ts` still checks them equal hour by hour across both DST weeks (a clock change now makes the 12am window 2
+or 4 hours long). Window ids stay "YYYY-MM-DDTHH", so the switch is seamless: the open window just ends at the next
+3-hour mark.
+
+Side effect the owner should know: the free Rare pack and the Featured deals are per window, so a player can now claim up
+to 8 free Rare packs a day (was 4) and sees twice as many deals, which also doubles the stock-capped deal leak above.
+
+The rules wiki's pack answer was stale (old odds 35 / 31 / 22 / 9 / 3, old prices and refunds); it now states the
+current odds, prices, refunds and the 3-hour refresh.

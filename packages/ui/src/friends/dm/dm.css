@@ -241,7 +241,7 @@ html[data-touch-ui] .dm-reply { opacity: 0.8; }
 /* THE IN-GAME DM BUBBLE (R-DM-INGAME-01): the game's own speech bubble (white, inked, dark words; chatBubble.css's
    look), from a small portrait, top of the screen left of centre, clear of the board, shop, hand and hero. Static paint;
    one-shot pop (transform + opacity). Under the Esc menu and every page. No cursor rule (role=button: the gauntlet). */
-.dm-gbub { position: fixed; z-index: 481; left: calc(var(--gw, 100vw) * 0.17 + (100vw - var(--gw, 100vw)) / 2); top: 14px; display: flex; align-items: flex-start; gap: 10px;
+.dm-gbub { position: fixed; z-index: 481; left: calc(var(--gw, var(--lvw, 100vw)) * 0.17 + (var(--lvw, 100vw) - var(--gw, var(--lvw, 100vw))) / 2); top: 14px; display: flex; align-items: flex-start; gap: 10px;
   max-width: 420px; animation: dm-gbub-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes dm-gbub-in { from { opacity: 0; transform: translateY(-8px) scale(0.92); } }
 .dm-gbub-port { flex: none; width: 54px; height: 54px; }

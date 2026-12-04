@@ -20106,5 +20106,32 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'volleyball skin and the basketball and baseball attacks.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-PROG-PACK-30',
+    title: 'A pack of nothing but duplicates never returns more Aether than it costs',
+    statement:
+      'Opening a pack must never be a way to make Aether. Even for a player who already owns every item, so that every card '
+      + 'in the pack is a duplicate, the Aether its duplicates pay back on average, plus that purchase\x27s share of the free '
+      + 'reward pack, is less than the pack\x27s full price. This holds for every Rarity, Category and Themed pack, and must '
+      + 'still hold after any retune of the prices, the duplicate refunds, the odds or the reward pack.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i think he found a loop where hes making more aether than spending' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i want to double across the board' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'reduce the return on common and rare card duplicates. commons should return 10 and rare 20' },
+      { kind: 'code', ref: 'feat/pack-prices-double: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY); supabase/migrations/2026-12-21-pack-prices-double.sql (the live pack_config row)' },
+    ],
+    example: 'A player who owns everything buys a Common pack for 200. Its five duplicates pay back about 100 on average, and the free Epic pack every 15th purchase adds about 10 more per purchase, so they get back about 110: they lose about 90 Aether per pack instead of gaining.',
+    currentBehaviour:
+      'Found live 2026-12-04: one account\x27s 303 Common packs cost 30,300 and returned 40,240 Aether. At 100 / 175 / 300 / '
+      + '500 / 850 with duplicates paying 20 / 35 / 60 / 100 / 170, a Common pack of duplicates returned about 167 per 100 '
+      + 'spent and a Rare about 101, the reward pack included. From feat/pack-prices-double every price is doubled and Common / '
+      + 'Rare duplicates pay 10 / 20: the most any pack returns is about 55 per 100 (Common). Live once '
+      + '2026-12-21-pack-prices-double.sql runs in Supabase. PARTIAL: a Featured Deal (20-60% off, stock-limited) can still '
+      + 'price a Common pack below its duplicate return (a 60%-off Common costs 80 and returns about 110); the owner has not '
+      + 'ruled on the deal discount.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
 

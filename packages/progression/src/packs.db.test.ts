@@ -47,6 +47,8 @@ const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
 const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
 /** Roll version 5 (per-mille odds, per-pack card-5 rows, R-PROG-PACK-27): runs right after it. */
 const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
+/** Prices doubled, Common / Rare duplicates 10 / 20 (R-PROG-PACK-30): runs right after it. */
+const PRICES = read('2026-12-21-pack-prices-double.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -186,6 +188,7 @@ beforeAll(async () => {
   await db.exec(SKIN_CAP);
   await db.exec(NO_ANNOUNCER);
   await db.exec(PERMILLE);
+  await db.exec(PRICES);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -339,7 +342,7 @@ describe('buy_pack', () => {
     const offers = await setWindow();
     const w = await currentWindow();
     const common = offers.find((o) => o.offerId === `${w}:rarity-common`)!;
-    expect(common.price).toBe(100);
+    expect(common.price).toBe(200); // owner 2026-12-04: doubled (R-PROG-PACK-30)
     const deal = offers.find((o) => o.offerId === `${w}:deal:0`)!;
     expect(deal.look.id).toBe('rarity-common');
 
@@ -353,7 +356,7 @@ describe('buy_pack', () => {
 
     // a guest, before anything else (even a stale offer)
     const guest = await newUser({ guest: true, aether: 5000 });
-    await refused(guest, common.offerId, 100, 'guest');
+    await refused(guest, common.offerId, 200, 'guest');
     await refused(guest, 'nope', 1, 'guest');
 
     // expired before price_changed; price_changed before sold_out; sold_out before no_room; no_room before insufficient
@@ -366,12 +369,12 @@ describe('buy_pack', () => {
     await refused(u, deal.offerId, deal.price + 1, 'price_changed');
     await hand(u, [...times(6, rar('common')), ...FOUR]); // the Common stack is full (8) and so is the counter
     await refused(u, deal.offerId, deal.price, 'sold_out');
-    await refused(u, common.offerId, 100, 'no_room');
+    await refused(u, common.offerId, 200, 'no_room');
     const broke = await newUser({ aether: 0 });
     await hand(broke, [...FOUR, rar('epic')]);
-    await refused(broke, common.offerId, 100, 'no_room');
-    const poor = await newUser({ aether: 99 });
-    expect(await refused(poor, common.offerId, 100, 'insufficient')).toMatchObject({ aether: 99 });
+    await refused(broke, common.offerId, 200, 'no_room');
+    const poor = await newUser({ aether: 199 });
+    expect(await refused(poor, common.offerId, 200, 'insufficient')).toMatchObject({ aether: 199 });
     expect((await buy(poor, `${w}:free`, 0)).status).toBe('ok'); // nothing else stands in the way of a free pack
   });
 
@@ -383,31 +386,31 @@ describe('buy_pack', () => {
     await db.query('select public.pack_shop_window($1)', [prev]);
     const u = await newUser({ aether: 1000 });
     const before = await snapshot(u);
-    const a = await buy(u, `${prev}:rarity-common`, 100);
+    const a = await buy(u, `${prev}:rarity-common`, 200);
     expect(a).toMatchObject({ status: 'error', reason: 'expired', aether: 1000 });
     expect(await snapshot(u)).toEqual(before);
     expect(a.offers!.length).toBeGreaterThan(10);
     expect(a.offers!.every((o) => o.offerId.startsWith(`${now}:`))).toBe(true);
     expect(a.offers).toEqual((await shop(u)).offers);
     // and buying the current one works
-    expect((await buy(u, `${now}:rarity-common`, 100)).status).toBe('ok');
+    expect((await buy(u, `${now}:rarity-common`, 200)).status).toBe('ok');
   });
 
   it('a purchase charges once, makes the pack, and a repeated request id answers the first result', async () => {
     await setWindow();
     const w = await currentWindow();
-    const u = await newUser({ aether: 500 });
+    const u = await newUser({ aether: 1000 });
     const rid = randomUUID();
-    const a = await buy(u, `${w}:rarity-epic`, 300, rid);
-    expect(a).toMatchObject({ status: 'ok', aether: 200, meter: { progress: 1, ready: 0 } });
+    const a = await buy(u, `${w}:rarity-epic`, 600, rid);
+    expect(a).toMatchObject({ status: 'ok', aether: 400, meter: { progress: 1, ready: 0 } });
     expect(a.packs).toEqual([{ packId: a.packs![0]!.packId, look: { kind: 'rarity', id: 'rarity-epic', name: 'Epic Pack', guaranteedFloor: 'epic' } }]);
-    const b = await buy(u, `${w}:rarity-epic`, 300, rid);
+    const b = await buy(u, `${w}:rarity-epic`, 600, rid);
     expect(b).toEqual(a);
-    expect(await buy(u, `${w}:rarity-common`, 100, rid)).toEqual(a); // the request, not the offer, is the key
+    expect(await buy(u, `${w}:rarity-common`, 200, rid)).toEqual(a); // the request, not the offer, is the key
     const row = await one('select source, price_paid, offer_id, request_id, state from public.packs where user_id = $1', [u]);
-    expect(row).toEqual({ source: `shop:${rid}:1`, price_paid: 300, offer_id: `${w}:rarity-epic`, request_id: rid, state: 'sealed' });
-    expect((await db.query("select delta, reason, source_id from public.aether_ledger where user_id = $1", [u])).rows).toEqual([{ delta: -300, reason: 'pack_purchase', source_id: rid }]);
-    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(200);
+    expect(row).toEqual({ source: `shop:${rid}:1`, price_paid: 600, offer_id: `${w}:rarity-epic`, request_id: rid, state: 'sealed' });
+    expect((await db.query("select delta, reason, source_id from public.aether_ledger where user_id = $1", [u])).rows).toEqual([{ delta: -600, reason: 'pack_purchase', source_id: rid }]);
+    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(400);
   });
 
   it('the free pack: one per player per window, uncharged, never counted', async () => {
@@ -429,19 +432,19 @@ describe('buy_pack', () => {
     const offers = await setWindow([0, 0, 0.99, ...zeros(9)]); // deal 0: Common, 20% off, stock 5
     const w = await currentWindow();
     const deal = offers.find((o) => o.offerId === `${w}:deal:0`)!;
-    expect(deal).toMatchObject({ price: 80, fullPrice: 100, stock: 5 });
+    expect(deal).toMatchObject({ price: 160, fullPrice: 200, stock: 5 });
     const u = await newUser({ aether: 5000 });
     const v = await newUser({ aether: 5000 });
-    for (let i = 0; i < 5; i++) expect((await buy(u, deal.offerId, 80)).status).toBe('ok');
-    expect(await buy(u, deal.offerId, 80)).toMatchObject({ status: 'error', reason: 'sold_out' });
+    for (let i = 0; i < 5; i++) expect((await buy(u, deal.offerId, 160)).status).toBe('ok');
+    expect(await buy(u, deal.offerId, 160)).toMatchObject({ status: 'error', reason: 'sold_out' });
     expect((await shop(u)).offers.find((o) => o.offerId === deal.offerId)).toMatchObject({ stock: 0, soldOut: true });
     expect((await shop(v)).offers.find((o) => o.offerId === deal.offerId)!.stock).toBe(5);
     expect((await shop(v)).offers.find((o) => o.offerId === deal.offerId)!.soldOut).toBeUndefined();
-    expect((await buy(v, deal.offerId, 80)).status).toBe('ok');
+    expect((await buy(v, deal.offerId, 160)).status).toBe('ok');
     expect((await shop(v)).offers.find((o) => o.offerId === deal.offerId)!.stock).toBe(4);
     // the deal counts toward the reward meter and is charged its deal price
     expect((await one<{ n: number }>('select purchased as n from public.pack_meters where user_id = $1', [u])).n).toBe(5);
-    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(5000 - 5 * 80);
+    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(5000 - 5 * 160);
   });
 
   it('15 paid packs make one reward ready; free packs and price-0 offers do not count, deals do', async () => {
@@ -479,16 +482,16 @@ describe('buy_pack', () => {
     const u = await newUser({ aether: 1000 });
     await hand(u, [...times(7, rar('common')), ...FOUR]); // one place left: the eighth Common
     // The writers serialize on the per-user lock, so two concurrent calls run one after the other; run them in sequence.
-    const a = await buy(u, `${w}:rarity-common`, 100);
-    const b = await buy(u, `${w}:rarity-common`, 100);
+    const a = await buy(u, `${w}:rarity-common`, 200);
+    const b = await buy(u, `${w}:rarity-common`, 200);
     expect([a.status, b.reason]).toEqual(['ok', 'no_room']);
     expect((await one<{ n: number }>("select count(*)::int as n from public.aether_ledger where user_id = $1", [u])).n).toBe(1);
-    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(900);
+    expect((await one<{ b: number }>('select balance as b from public.aether_wallets where user_id = $1', [u])).b).toBe(800);
     // ...and each writer really holds that lock until its transaction ends
     const key = (await one<{ k: string }>("select hashtextextended('progression:' || $1, 0)::text as k", [u])).k;
     const p = (await hand(u, [rar('epic')]))[0]!;
     for (const call of [
-      ['select public.buy_pack($1, $2, 100, $3)', [u, `${w}:rarity-common`, randomUUID()]],
+      ['select public.buy_pack($1, $2, 200, $3)', [u, `${w}:rarity-common`, randomUUID()]],
       ['select public.open_pack($1, $2)', [u, p]],
       ['select public.claim_pack_reward($1, $2)', [u, randomUUID()]],
     ] as const) {
@@ -514,7 +517,7 @@ describe('buy_pack', () => {
     const before = await snapshot(u);
     await db.exec('update public.progression_config set packs_enabled = false where id = 1;');
     try {
-      expect(await raises('select public.buy_pack($1, $2, 100, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('packs_disabled');
+      expect(await raises('select public.buy_pack($1, $2, 200, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('packs_disabled');
       expect(await raises('select public.open_pack($1, $2)', [u, p])).toContain('packs_disabled');
       expect(await raises('select public.claim_pack_reward($1, $2)', [u, randomUUID()])).toContain('packs_disabled');
       expect(await raises('select public.pack_shop_json($1)', [u])).toContain('packs_disabled');
@@ -532,14 +535,14 @@ describe('buy_pack', () => {
     await db.exec("update public.cosmetic_categories set admin_off = true where category = 'emote';");
     try {
       const before = await snapshot(u);
-      const a = await buy(u, `${w}:category-emote`, 200);
+      const a = await buy(u, `${w}:category-emote`, 400);
       expect(a).toMatchObject({ status: 'error', reason: 'expired', aether: 1000 });
       expect(a.offers!.length).toBeGreaterThan(0);
       expect(await snapshot(u)).toEqual(before);
     } finally {
       await db.exec("update public.cosmetic_categories set admin_off = false where category = 'emote';");
     }
-    expect((await buy(u, `${w}:category-emote`, 200)).status).toBe('ok');
+    expect((await buy(u, `${w}:category-emote`, 400)).status).toBe('ok');
   });
 
   it('R-PROG-PACK-01: a Rarity pack with nothing at or above its rarity is not listed (as windowOffers) and is expired, uncharged', async () => {
@@ -561,10 +564,10 @@ describe('buy_pack', () => {
       }
       // the window made before it still lists the Ancient pack: buying it is expired and charges nothing
       const before = await snapshot(u);
-      expect(await buy(u, `${w}:rarity-ancient`, 850)).toMatchObject({ status: 'error', reason: 'expired', aether: 1000 });
+      expect(await buy(u, `${w}:rarity-ancient`, 1700)).toMatchObject({ status: 'error', reason: 'expired', aether: 1000 });
       expect(await snapshot(u)).toEqual(before);
       // a lower Rarity pack still sells (Legendary items remain)
-      expect((await buy(u, `${w}:rarity-common`, 100)).status).toBe('ok');
+      expect((await buy(u, `${w}:rarity-common`, 200)).status).toBe('ok');
     } finally {
       await db.exec("update public.cosmetic_catalog set admin_off = false where rarity = 'ancient';");
     }
@@ -578,7 +581,7 @@ describe('buy_pack', () => {
     try {
       const u = await newUser({ aether: 1000 });
       const before = await snapshot(u);
-      expect(await raises('select public.buy_pack($1, $2, 100, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('unsupported_offer');
+      expect(await raises('select public.buy_pack($1, $2, 200, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('unsupported_offer');
       expect(await snapshot(u)).toEqual(before);
     } finally {
       await setWindow();
@@ -590,12 +593,12 @@ describe('buy_pack', () => {
     const w = await currentWindow();
     const u = await newUser({ aether: 500 });
     const rid = randomUUID();
-    const a = await buy(u, `${w}:rarity-common`, 100, rid);
+    const a = await buy(u, `${w}:rarity-common`, 200, rid);
     expect(a.status).toBe('ok');
     await db.exec('update public.progression_config set packs_enabled = false where id = 1;');
     try {
-      expect(await buy(u, `${w}:rarity-common`, 100, rid)).toEqual(a);
-      expect(await raises('select public.buy_pack($1, $2, 100, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('packs_disabled');
+      expect(await buy(u, `${w}:rarity-common`, 200, rid)).toEqual(a);
+      expect(await raises('select public.buy_pack($1, $2, 200, $3)', [u, `${w}:rarity-common`, randomUUID()])).toContain('packs_disabled');
     } finally {
       await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     }
@@ -836,17 +839,18 @@ describe('grants', () => {
     await setWindow();
     const w = await currentWindow();
     const u = await newUser({ aether: 500 });
-    expect((await buy(u, `${w}:rarity-common`, 100)).status).toBe('ok');
+    expect((await buy(u, `${w}:rarity-common`, 200)).status).toBe('ok');
     const before = await snapshot(u);
     await db.exec(PACKS);
     await db.exec(PER_ITEM);
     await db.exec(SKIN_CAP);
     await db.exec(NO_ANNOUNCER);
     await db.exec(PERMILLE);
+    await db.exec(PRICES);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);
-    expect((await buy(u, `${w}:rarity-common`, 100)).status).toBe('ok');
+    expect((await buy(u, `${w}:rarity-common`, 200)).status).toBe('ok');
   });
 });
 
@@ -860,15 +864,45 @@ describe('R-PROG-PACK-13: the category pack prices reach a row seeded before the
       await db.exec(migration);
       await db.exec(migration); // idempotent
       const after = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
-      expect(after.categoryPackPrice).toEqual(DEFAULT_PACK_ECONOMY.categoryPackPrice);
-      expect(after).toEqual(before); // nothing else moved
+      // what THIS file writes (the doubling, R-PROG-PACK-30, runs after it); every other key is as it was
+      const own = { card_plate: 350, hero_attack: 800 };
+      expect(after.categoryPackPrice).toEqual(own);
+      expect({ ...after, categoryPackPrice: null }).toEqual({ ...before, categoryPackPrice: null });
       const w = '2030-02-01T12';
       const offers = (await one<{ o: PackOffer[] }>('select public.pack_shop_window($1) as o', [w])).o.filter((o) => o.shelf !== 'featured');
-      expect(offers).toEqual(json(windowOffers(w, zeros(12), CATALOG).filter((o) => o.shelf !== 'featured')));
+      expect(offers).toEqual(json(windowOffers(w, zeros(12), CATALOG, { ...DEFAULT_PACK_ECONOMY, categoryPackPrice: own }).filter((o) => o.shelf !== 'featured')));
       const price = (id: string): number | undefined => offers.find((o) => o.look.id === id)?.price;
       expect(price('category-card_plate')).toBe(350);
       expect(price('category-hero_attack')).toBe(800);
       expect(price('category-emote')).toBe(DEFAULT_PACK_ECONOMY.themedPackPrice);
+    } finally {
+      await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
+    }
+  });
+});
+
+describe('R-PROG-PACK-30: the doubled prices and cut Common / Rare refunds reach the live row', () => {
+  it('2026-12-21-pack-prices-double.sql merges the prices and refunds into an old row, idempotent, and nothing else moves', async () => {
+    const before = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+    try {
+      // the live row as it was on 2026-12-04: the old prices and refunds, everything else as now
+      const old = { rarityPackPrice: { common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 }, themedPackPrice: 200,
+        categoryPackPrice: { card_plate: 350, hero_attack: 800 }, duplicateAether: { common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 } };
+      await db.query('update public.pack_config set economy = economy || $1::jsonb where id = 1', [JSON.stringify(old)]);
+      const migration = read('2026-12-21-pack-prices-double.sql');
+      await db.exec(migration);
+      await db.exec(migration); // idempotent
+      const after = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
+      expect(after).toEqual(before); // exactly the defaults again: the four keys moved, nothing else did
+      expect(after).toEqual(json(DEFAULT_PACK_ECONOMY));
+      const w = '2030-02-02T12';
+      const offers = (await one<{ o: PackOffer[] }>('select public.pack_shop_window($1) as o', [w])).o.filter((o) => o.shelf !== 'featured');
+      expect(offers).toEqual(json(windowOffers(w, zeros(12), CATALOG).filter((o) => o.shelf !== 'featured')));
+      const price = (id: string): number | undefined => offers.find((o) => o.look.id === id)?.price;
+      expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([200, 350, 600, 1000, 1700]);
+      expect(price('category-card_plate')).toBe(700);
+      expect(price('category-hero_attack')).toBe(1600);
+      expect(price('category-emote')).toBe(400);
     } finally {
       await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
     }

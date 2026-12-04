@@ -8,10 +8,10 @@ describe('DEFAULT_PACK_ECONOMY', () => {
   it('carries the owner values', () => {
     const e = DEFAULT_PACK_ECONOMY;
     expect(e.version).toBe(1);
-    expect(e.rarityPackPrice).toEqual({ common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 });
-    expect(e.themedPackPrice).toBe(200);
-    expect(e.categoryPackPrice).toEqual({ card_plate: 350, hero_attack: 800 }); // owner 2026-11-28
-    expect(e.duplicateAether).toEqual({ common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 });
+    expect(e.rarityPackPrice).toEqual({ common: 200, rare: 350, epic: 600, legendary: 1000, ancient: 1700 }); // owner 2026-12-04: doubled
+    expect(e.themedPackPrice).toBe(400);
+    expect(e.categoryPackPrice).toEqual({ card_plate: 700, hero_attack: 1600 }); // owner 2026-11-28, doubled 2026-12-04
+    expect(e.duplicateAether).toEqual({ common: 10, rare: 20, epic: 60, legendary: 100, ancient: 170 }); // owner 2026-12-04: Common 10, Rare 20
     // owner 2026-12-02, per mille: 55 / 35 / 7.5 / 2 / 0.5 (was 45 / 32 / 15 / 6 / 2 percent, and 35 / 31 / 22 / 9 / 3 before that)
     expect(e.standardOddsPermille).toEqual({ common: 550, rare: 350, epic: 75, legendary: 20, ancient: 5 });
     // owner 2026-12-02: the Epic pack's card 5 85 / 12 / 3, the Legendary pack's 93 / 7 (R-PROG-PACK-27); no other row
@@ -100,5 +100,41 @@ describe('the shop window', () => {
     expect(shopWindowId(new Date('2026-03-08T06:59:00Z'))).toBe('2026-03-08T00');
     expect(shopWindowId(new Date('2026-03-08T10:00:00Z'))).toBe('2026-03-08T06');
     expect(nextShopRefresh(new Date('2026-03-08T06:59:00Z'))).toBe(Date.parse('2026-03-08T10:00:00Z'));
+  });
+});
+
+/**
+ * R-PROG-PACK-30 (owner 2026-12-04: "i want to double across the board", "commons should return 10 and rare 20"): a pack
+ * whose every card is a duplicate never returns more Aether than its full price. Exact expectation, not a sample: cards
+ * 1-4 roll the Standard odds, card 5 a Rarity pack's `lastCardOdds`, each paying `duplicateAether` of its own rarity, plus
+ * this purchase's share of the reward pack (the reward rarity's pack, every `rewardEvery` buys). A Category / Themed pack's
+ * card 5 draws its own pool, whose rarity can fall back upward, so it is bounded by the largest refund. Found live: with
+ * the old 100 / 175 prices and 20 / 35 refunds a Common pack returned ~167 per 100 spent and a Rare ~101.
+ */
+describe('R-PROG-PACK-30: a pack of duplicates never returns more Aether than it costs', () => {
+  const e = DEFAULT_PACK_ECONOMY;
+  const RARITIES = ['common', 'rare', 'epic', 'legendary', 'ancient'] as const;
+  const perCard = (odds: Record<string, number>): number => {
+    const total = RARITIES.reduce((a, r) => a + (odds[r] ?? 0), 0);
+    return RARITIES.reduce((a, r) => a + ((odds[r] ?? 0) / total) * e.duplicateAether[r], 0);
+  };
+  const filler = 4 * perCard(e.standardOddsPermille);
+  const rarityPack = (floor: (typeof RARITIES)[number]): number => filler + perCard(lastCardOdds(floor, e));
+  const rewardShare = rarityPack(e.rewardRarity) / e.rewardEvery;
+
+  it('every Rarity pack returns less than its full price, the reward share included', () => {
+    for (const r of RARITIES) {
+      const back = rarityPack(r) + rewardShare;
+      expect(back, `${r}: ${back.toFixed(1)} back for ${e.rarityPackPrice[r]}`).toBeLessThan(e.rarityPackPrice[r]);
+    }
+  });
+
+  it('every Category and Themed pack returns less than its price even if card 5 is the largest refund', () => {
+    const worst = filler + Math.max(...RARITIES.map((r) => e.duplicateAether[r])) + rewardShare;
+    for (const price of [e.themedPackPrice, ...Object.values(e.categoryPackPrice)]) expect(worst, `${worst.toFixed(1)} vs ${price}`).toBeLessThan(price!);
+  });
+
+  it('the Common pack, the cheapest, returns at most about 55 per 100 spent (owner values 2026-12-04)', () => {
+    expect((rarityPack('common') + rewardShare) / e.rarityPackPrice.common).toBeLessThan(0.6);
   });
 });

@@ -1,14 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COSMETIC_CATEGORIES, parsePackOpenResult } from '@game/progression';
+import { COSMETIC_CATEGORIES, DEFAULT_PACK_ECONOMY, parsePackOpenResult } from '@game/progression';
 import { DUPLICATE_AETHER, PACK_LAB_SAMPLES, PACK_LAB_LOOKS, cancelLabTimers, makeLabOpen, sampleCategoryOf, withLook } from './packLabSamples';
-import { RARITY_PACK_PRICE } from '../packShop/shopLabData';
 
 const byId = (id: string) => PACK_LAB_SAMPLES.find((s) => s.id === id)!;
 
-// owner 2026-11-27: "lets refund 20% of the pack's rarity value. so common would be 20, and so forth" ... "its own rarity"
+// owner 2026-11-27: a duplicate pays by "its own rarity"; the amounts are the economy's (Common 10, Rare 20 since 2026-12-04)
 describe('duplicate refunds', () => {
-  it('pay 20% of the rarity pack price for the card\'s OWN rarity, in every sample', () => {
-    for (const [r, price] of Object.entries(RARITY_PACK_PRICE)) expect(DUPLICATE_AETHER[r as keyof typeof DUPLICATE_AETHER], r).toBe(price * 0.2);
+  it("pay the economy's refund for the card's OWN rarity, in every sample", () => {
+    expect(DUPLICATE_AETHER).toEqual(DEFAULT_PACK_ECONOMY.duplicateAether);
     let dups = 0;
     for (const s of PACK_LAB_SAMPLES) for (const c of s.result.cards) if (c.duplicate) { dups++; expect(c.duplicate.aether, `${s.id} ${c.rewardId}`).toBe(DUPLICATE_AETHER[c.rarity]); }
     expect(dups).toBeGreaterThan(3);

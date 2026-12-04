@@ -57,8 +57,8 @@ shown is the price charged, a repeated request is charged once).
 | Rarity packs | Cards 1-4 roll like any card at the Standard odds (Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2; owner 2026-11-29, was 35/31/22/9/3). Only card 5 is guaranteed, at the pack's rarity or higher ("they are just guaranteeing that the final pull is of that tier or higher"). |
 | Category and style packs | Cards 1-4 at the Standard odds from the whole catalog. Card 5 comes from the pack's category or style and is never a duplicate. When that pool is fully owned the pack greys out but stays buyable. |
 | Within a rarity | Every item of the rolled rarity is equally likely (roll version 3, owner 2026-11-29: "ok lets do it", R-PROG-PACK-17), with minion skins capped at 45% of a rarity (`skinCapPercent`, roll version 4, owner 2026-11-30: "Yes, build it", R-PROG-PACK-22). It replaced the owner's first rule, "When that rarity is determined or drawn, then from there, any category has equal odds of showing up.", which made a category with one item at a rarity hand that item out far more often. |
-| Prices | Common 100, Rare 175, Epic 300, Legendary 500, Ancient 850. Category packs: Card Plate 350, Attack Animation 800, every other category 200 (`categoryPackPrice`, owner 2026-11-28). Every style pack is a flat 200. |
-| Duplicates | A duplicate pays 20% of its OWN rarity's Rarity-pack price: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170. |
+| Prices | Common 200, Rare 350, Epic 600, Legendary 1000, Ancient 1700. Category packs: Card Plate 700, Attack Animation 1600, every other category 400 (`categoryPackPrice`). Every style pack is a flat 400. *(Owner 2026-12-04, "i want to double across the board", R-PROG-PACK-30; launched at 100 / 175 / 300 / 500 / 850, categories 200 with Card Plate 350 and Attack Animation 800, owner 2026-11-28.)* |
+| Duplicates | A duplicate pays by its OWN rarity: Common 10, Rare 20, Epic 60, Legendary 100, Ancient 170. *(Owner 2026-12-04, "commons should return 10 and rare 20", R-PROG-PACK-30: a pack of nothing but duplicates must return less than it costs. Launched at 20% of the rarity's pack price, 20 / 35 / 60 / 100 / 170.)* |
 | Shop refresh | Every 6 hours: 12am, 6am, 12pm and 6pm Eastern (daylight saving included). |
 | Free pack | A free Rare pack in the Featured window. The shop spec records "Every 6 hours" when asked whether it stays daily (section 13, item 1). |
 | Featured deals | "in featured should also have 4 other discounted, randomly discounted between 20 and 60% off card packs of any other type, whether it is rarity or category" (2026-11-27), each with "2 to 5" in stock, turning over every window. Asked whether they launch with the shop and whether stock is per player: "Yes, per player" (2026-11-27). |
@@ -136,7 +136,7 @@ case.
 - The five cards are granted in order. A card is a duplicate if the player owned it before the pack or an earlier card
   of the same pack gave it. *(My call.)*
 - The guaranteed card is always card 5, the last flip (the opening contract, `parsePackOpenResult`).
-- A duplicate pays `duplicateAether[its own rarity]` (20 / 35 / 60 / 100 / 170). All the pack's duplicates are one
+- A duplicate pays `duplicateAether[its own rarity]` (10 / 20 / 60 / 100 / 170 since 2026-12-04; was 20 / 35 / 60 / 100 / 170). All the pack's duplicates are one
   ledger entry, `reason 'pack_duplicate'`, `source = pack id`, so a replayed open pays once.
 
 ### 6.4 The mirror and the version
@@ -157,10 +157,10 @@ partly-trusted document), and versioned like `aether_config`. A retune is an UPD
 ```ts
 interface PackEconomy {
   version: number;
-  rarityPackPrice: Record<CrateRarity, number>;     // 100 / 175 / 300 / 500 / 850
-  themedPackPrice: number;                          // 200
-  categoryPackPrice: Partial<Record<CosmeticCategory, number>>;   // card_plate 350, hero_attack 800
-  duplicateAether: Record<CrateRarity, number>;     // 20 / 35 / 60 / 100 / 170
+  rarityPackPrice: Record<CrateRarity, number>;     // 200 / 350 / 600 / 1000 / 1700 (doubled 2026-12-04)
+  themedPackPrice: number;                          // 400
+  categoryPackPrice: Partial<Record<CosmeticCategory, number>>;   // card_plate 700, hero_attack 1600
+  duplicateAether: Record<CrateRarity, number>;     // 10 / 20 / 60 / 100 / 170 (2026-12-04)
   standardOdds: Record<CrateRarity, number>;        // 45 / 32 / 15 / 6 / 2, sums to 100 (owner 2026-11-29; was 35 / 31 / 22 / 9 / 3)
   rewardEvery: number;                              // 15
   rewardRarity: CrateRarity;                        // 'epic'

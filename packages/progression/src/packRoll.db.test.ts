@@ -45,6 +45,8 @@ const PER_ITEM = read('2026-12-06-pack-roll-per-item.sql');
 const SKIN_CAP = read('2026-12-07-pack-skin-cap.sql');
 /** Roll version 5 (per-mille odds, per-pack card-5 rows, R-PROG-PACK-27): runs right after it. */
 const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
+/** Prices doubled, Common / Rare duplicates 10 / 20 (R-PROG-PACK-30): runs right after it. */
+const PRICES = read('2026-12-21-pack-prices-double.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -127,6 +129,7 @@ beforeAll(async () => {
   await db.exec(PER_ITEM);
   await db.exec(SKIN_CAP);
   await db.exec(PERMILLE);
+  await db.exec(PRICES);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');

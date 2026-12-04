@@ -1,5 +1,5 @@
 import {
-  COSMETIC_RARITIES, cosmeticOf,
+  COSMETIC_RARITIES, DEFAULT_PACK_ECONOMY, cosmeticOf,
   type CosmeticCategory, type CrateRarity, type PackCard, type PackLook, type PackOpenResult,
 } from '@game/progression';
 import { LAUNCH_PACK_LOOK_ID, SCRIBBLE_PACK_LOOK_ID, SECRET_PACK_LOOK_ID, STYLE_PACKS } from './packArt';
@@ -60,12 +60,11 @@ export function withLook(result: PackOpenResult, look: PackLook): PackOpenResult
 export interface PackLabSample { id: string; label: string; result: PackOpenResult; delayMs?: number; fail?: boolean }
 
 /**
- * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "lets refund 20% of the pack's rarity value. so common would
- * be 20, and so forth", and asked whether that is the card's rarity or its pack's: "its own rarity"): 20% of that rarity's
- * pack price (100 / 175 / 300 / 500 / 850, packShop/shopLabData.ts `RARITY_PACK_PRICE`), whatever pack the card came from.
- * The server will pay the real refund (the economy project); the lab's samples pay this.
+ * WHAT A DUPLICATE PAYS, by its OWN rarity (owner 2026-11-27: "its own rarity"), whatever pack the card came from: the
+ * economy's `duplicateAether`, so the lab's samples always pay what the server pays. Was 20% of that rarity's pack price;
+ * since 2026-12-04 (owner: "commons should return 10 and rare 20", prices doubled) it is no longer tied to the price.
  */
-export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = { common: 20, rare: 35, epic: 60, legendary: 100, ancient: 170 };
+export const DUPLICATE_AETHER: Readonly<Record<CrateRarity, number>> = DEFAULT_PACK_ECONOMY.duplicateAether;
 
 const card = (rewardId: string, rarity: CrateRarity, dup = false, guaranteed = false): PackCard => (
   { rewardId, rarity, guaranteed, duplicate: dup ? { aether: DUPLICATE_AETHER[rarity] } : null }

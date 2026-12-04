@@ -53,13 +53,18 @@ export interface PackEconomy {
 const byRarity = (v: readonly [number, number, number, number, number]): Record<CrateRarity, number> =>
   Object.freeze({ common: v[0], rare: v[1], epic: v[2], legendary: v[3], ancient: v[4] });
 
-/** The owner's values (2026-11-27), version 1. */
+/**
+ * The owner's values (2026-11-27), version 1. PRICES DOUBLED, COMMON AND RARE DUPLICATES CUT (owner 2026-12-04: "i want to
+ * double across the board" and "commons should return 10 and rare 20"; R-PROG-PACK-30): a pack of nothing but duplicates
+ * returned more Aether than it cost (Common 167 back per 100 spent, Rare 101, the reward pack included), so a full
+ * collection farmed Aether. Was 100 / 175 / 300 / 500 / 850, themed 200, card plate 350, attack 800, duplicates 20 / 35.
+ */
 export const DEFAULT_PACK_ECONOMY: Readonly<PackEconomy> = Object.freeze({
   version: 1,
-  rarityPackPrice: byRarity([100, 175, 300, 500, 850]),
-  themedPackPrice: 200,
-  categoryPackPrice: Object.freeze({ card_plate: 350, hero_attack: 800 }),
-  duplicateAether: byRarity([20, 35, 60, 100, 170]),
+  rarityPackPrice: byRarity([200, 350, 600, 1000, 1700]),
+  themedPackPrice: 400,
+  categoryPackPrice: Object.freeze({ card_plate: 700, hero_attack: 1600 }),
+  duplicateAether: byRarity([10, 20, 60, 100, 170]),
   standardOddsPermille: byRarity([550, 350, 75, 20, 5]),
   lastCardOddsPermille: Object.freeze({ epic: byRarity([0, 0, 850, 120, 30]), legendary: byRarity([0, 0, 0, 930, 70]) }),
   skinCapPercent: 45,

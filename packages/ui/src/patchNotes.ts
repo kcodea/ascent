@@ -100,6 +100,16 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs now cost twice as much, and Common and Rare duplicates give back less Aether.',
+        details: [
+          'Rarity packs: Common 200, Rare 350, Epic 600, Legendary 1000, Ancient 1700.',
+          'Category and themed packs: 400. Card Plate packs 700, Attack Animation packs 1600.',
+          'A duplicate Common now gives 10 Aether and a duplicate Rare 20. Epic, Legendary and Ancient duplicates are unchanged.',
+          'Packs you already bought keep what you paid for them.',
+        ],
+      },
       { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },
       { category: 'Systems', text: "When something destroys one of your minions in the Shop, you now see it happen. The minion flinches, flashes and breaks away, the same way it does in a fight, with its death sound, instead of just disappearing. Anything it summons or buffs waits a moment so you see the death first." },
       { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },

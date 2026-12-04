@@ -89,15 +89,15 @@ describe('makeLabBuy', () => {
   });
 });
 
-// owner 2026-11-27: the rarity prices and the flat themed price
+// owner 2026-11-27: the rarity prices and the flat themed price; all doubled 2026-12-04 ("i want to double across the board")
 describe('pack prices', () => {
-  it('Rarity packs 100 / 175 / 300 / 500 / 850; every Category and style pack 200, but Card Plate 350 and Attack Animation 800', () => {
+  it('Rarity packs 200 / 350 / 600 / 1000 / 1700; every Category and style pack 400, but Card Plate 700 and Attack Animation 1600', () => {
     const price = (id: string) => SHOP_LAB_OFFERS.find((o) => o.look.id === id && o.shelf !== 'featured')!.price;
-    expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([100, 175, 300, 500, 850]);
+    expect(['common', 'rare', 'epic', 'legendary', 'ancient'].map((r) => price(`rarity-${r}`))).toEqual([200, 350, 600, 1000, 1700]);
     const themed = SHOP_LAB_OFFERS.filter((o) => o.shelf === 'category' || o.shelf === 'themed');
     expect(themed.length).toBeGreaterThan(10);
-    const own: Record<string, number> = { 'category-card_plate': 350, 'category-hero_attack': 800 }; // owner 2026-11-28
-    for (const o of themed) expect(o.price, o.look.id).toBe(own[o.look.id] ?? 200);
+    const own: Record<string, number> = { 'category-card_plate': 700, 'category-hero_attack': 1600 }; // owner 2026-11-28, doubled 2026-12-04
+    for (const o of themed) expect(o.price, o.look.id).toBe(own[o.look.id] ?? 400);
   });
 });
 

@@ -402,6 +402,30 @@ export const COMBAT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
   {
+    id: 'R-SHOP-DESTROY-FX-01',
+    title: 'A friendly minion destroyed in the Shop plays a clear death, the same one combat plays',
+    statement:
+      'Whenever one of your board minions is destroyed in the Shop (Graverobber, a Shop spray such as Fel Spikes, Devour, '
+      + 'a devour on arrival, an Ancient or rune that destroys), the card stays in its slot for one short beat and dies '
+      + 'on screen: it dips as if struck, then flashes, swells and shrinks away grey, with combat\'s death smoke under it '
+      + '(an Echo body pops under its purple skull instead of the smoke). About half a second in all; the neighbours then '
+      + 'slide in to close the gap. A body that will Rise fades in place, since it comes straight back. Selling, tripling, '
+      + 'returning to hand and transforming never play it. Reduced motion: a plain fade. Presentation only: the board '
+      + 'commits exactly as before.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask, 2026-12-04', quote: 'make a destroy animation for things that destroy a friendly minion in shop phase. it needs to be clean, simple, but be obvious that it destroyed the unit. right now they kinda just go away.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/shopDestroyFx.ts (planShopDestroys, playShopDestroyGhost); packages/ui/src/Recruit.tsx (RowFlip cue effect + box cache); packages/sim/src/recruit.ts (fireOnFriendDeath stamps the death cue, spellDevour)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-04 (feat/shop-destroy-fx). Before, the death cue fired after the body had left the DOM, so '
+      + 'its smoke found no anchor and never played, and the card was simply gone in the next frame. A spray death, a '
+      + 'devour on arrival and Devour stamped no cue at all. An End of Turn destroy is unchanged (its body stays on '
+      + 'screen until the turn commits).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopDestroyCue.test.ts', 'packages/ui/src/fx/shopDestroyFx.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-COMBAT-ROW-CAP-01',
     title: 'A combat row never shows more than seven minions',
     statement:

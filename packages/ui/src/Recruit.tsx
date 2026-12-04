@@ -100,6 +100,7 @@ import { DiscoverPeekToggle } from './discoverEntrance/DiscoverPeekToggle';
 import { chooseOneSourceName } from './discoverEntrance/offerSource';
 import { powerOccasion, powerOfferCards, powerOfferSource } from './discoverEntrance/powerOffer';
 import { discoverOccasion } from './discoverEntrance/useOfferEntrance';
+import { prefersReducedMotion } from './discoverEntrance/entrance';
 import { RuneLockIn, type RuneLockInCard } from './RuneLockIn';
 import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
@@ -270,7 +271,7 @@ import { amplifiedIdsOf, equipmentFxFor, setEotAmplified } from './choreographer
 import { questTallyDeltasOf, withQuestTally } from './choreographer/questTally'; // R-MINIONQUEST-TALLY-02
 import { getShopDeathFxConfig } from './shopDeathFxConfig';
 import { getEquipFxConfig } from './equipFxConfig';
-import { anchorsForUnits } from './fx/combatAnchors';
+import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
@@ -285,6 +286,7 @@ import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
+import { planShopDestroys, playShopDestroyGhost, clearShopDestroyGhosts, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { RAPID_FX } from './fx/rapidConfig';
 import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
 /** Set 4 self-damage in the Shop: how long a hit's dip holds when no +Health follows it on screen, and how long the
@@ -10555,6 +10557,10 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
 }) {
   const { dragActive, gapIndex, shopGapIndex, collapsedLift } = useDragSlice(selectFlipDrag);
   const { commitRectsRef, handPlaySnapRef, handFlipRef, handFlipSelRef, placePendingRef, shiftHoldRef, shopRectsRef, lastCentreRef, departedCentreRef, prevShopFxSeq, preFiredEchoRef } = refs;
+  // THE SHOP DESTROY (R-SHOP-DESTROY-FX-01): every board card's last node + offset box, refreshed in the same pass as
+  // `lastCentreRef` (no extra layout read), so the cue effect can stand a ghost where a destroyed body was.
+  const lastBoxRef = useRef<Map<string, ShopDestroyBox & { rect: { left: number; top: number; width: number; height: number } }>>(new Map());
+  useEffect(() => clearShopDestroyGhosts, []);
   // A RESIZE re-lays both rows out under cards that did not move, so the last commit sweep no longer describes the
   // screen: drop it, and the next row change snaps instead of flinging every survivor in from the old layout (the
   // same stale-baseline fault as the Growth report, `commitFlip.ts`). One listener, no layout read.
@@ -10585,6 +10591,19 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
     if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs);
+    // THE DESTROY GHOST (owner 2026-12-04, R-SHOP-DESTROY-FX-01): the body is already gone from this commit, so a copy
+    // of its last node stands in its old slot and plays combat's death (struck dip, then the pop or the fade). Stood up
+    // HERE, before paint, so no frame shows the slot empty. Its smoke rides the remembered rect (below).
+    const destroyedRect = new Map<string, { left: number; top: number; width: number; height: number }>();
+    if (cfg.deathEnabled) {
+      const reduced = prefersReducedMotion();
+      const rapid = shopInputRapid();
+      for (const plan of planShopDestroys(cues)) {
+        const box = lastBoxRef.current.get(plan.uid);
+        if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
+        if (playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid }) > 0 && plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
+      }
+    }
     for (const fx of cues) {
       const cached = lastCentreRef.current.get(fx.uid);
       const live = dying.has(fx.uid) ? null : findEl(fx.uid);
@@ -10602,7 +10621,11 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
         // A body that will Rise dies IN FULL first (dissolve here, its Echo skull on its own cue) — the return is
         // the `rise` cue above, not a bloom in place (owner 2026-09-09: "just as if it had happened in combat").
         if (!canPlayDefs()) return;
-        const anchors = anchorsForUnits(null, fx.uid);
+        // The body has left the DOM, so the smoke anchors on the rect it was last measured at (a uid lookup finds
+        // nothing, which is why this smoke never played before 2026-12-04). Only a plain death smokes: an Echo body
+        // has its skull, a Rising one its re-form, and reduced motion is the plain fade.
+        const rect = destroyedRect.get(fx.uid);
+        const anchors = rect ? combatAnchorsFromRects({ source: null, target: rect, viewport: { w: window.innerWidth, h: window.innerHeight } }) : null;
         if (anchors) playDef('death-dissolve', anchors, { uids: { source: null, target: fx.uid } });
       };
       if (fx.kind === 'echo' && preFiredEchoRef.current.delete(fx.uid)) continue; // the lead already played it
@@ -10821,12 +10844,17 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
   useLayoutEffect(() => {
     if (dragStore.get().drag?.active) return;
     const next = new Map<string, { x: number; y: number; w: number }>();
+    const boxes: typeof lastBoxRef.current = new Map();
     for (const el of document.querySelectorAll<HTMLElement>(FLIP_SEL_WARBAND)) {
       const uid = el.dataset.uid;
       if (!uid) continue;
       const r = el.getBoundingClientRect();
       next.set(uid, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });
+      // Offsets are read on the layout the rect read above already flushed: free. `offsetParent` is where a ghost goes.
+      const host = el.offsetParent;
+      if (host) boxes.set(uid, { el, host, left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, rect: { left: r.left, top: r.top, width: r.width, height: r.height } });
     }
+    lastBoxRef.current = boxes;
     // WHO LEFT THIS COMMIT (2026-09-16): a board card that was measured last render and is gone now — a
     // destroyed / sold / borrowed body. Its Echo's buff-others are replayed by the post-paint `recruitFxSeq`
     // effect in Recruit, which runs AFTER this layout effect in the same commit and needs the slot the card fell

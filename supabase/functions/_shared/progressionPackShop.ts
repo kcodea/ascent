@@ -120,10 +120,11 @@ export function aetherShort(offer: PackOffer, aether: number): number {
 // ── The shop window ─────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * THE SHOP REFRESHES every `refreshHours` (6) hours (owner 2026-11-27: "lets change the shop refresh timer from 24 hours
- * to every 6 hours"), anchored to midnight in `refreshZone` (Eastern): at 12am, 6am, 12pm and 6pm wall-clock time,
- * daylight saving included (read from the zone, never a fixed offset; a window that spans a clock change is 5 or 7 hours
- * long). The server computes the same boundary in SQL.
+ * THE SHOP REFRESHES every `refreshHours` (3) hours (owner 2026-11-27: "lets change the shop refresh timer from 24 hours
+ * to every 6 hours"; owner 2026-12-04: "lets reduce the featured shop rotation window to 3 hours"), anchored to midnight in
+ * `refreshZone` (Eastern): at 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm and 9pm wall-clock time, daylight saving included (read
+ * from the zone, never a fixed offset; a window that spans a clock change is 2 or 4 hours long). The server computes the
+ * same boundary in SQL.
  */
 const zoneFormats = new Map<string, Intl.DateTimeFormat>();
 function zoneFormat(zone: string): Intl.DateTimeFormat {
@@ -147,13 +148,13 @@ function zoneOffset(ms: number, zone: string): number {
   const z = zoneParts(ms, zone);
   return Date.UTC(z.y, z.mo - 1, z.d, z.h, z.mi, z.s) - Math.floor(ms / 1000) * 1000;
 }
-/** The current shop window ("YYYY-MM-DDTHH", Eastern, HH = 00 / 06 / 12 / 18): the free pack and the deals turn over with it. */
+/** The current shop window ("YYYY-MM-DDTHH", Eastern, HH = a multiple of `refreshHours`: 00 / 03 / 06 ... 21): the free pack and the deals turn over with it. */
 export function shopWindowId(now: Date = new Date(), eco: PackEconomy = DEFAULT_PACK_ECONOMY): string {
   const z = zoneParts(now.getTime(), eco.refreshZone);
   const h = Math.floor(z.h / eco.refreshHours) * eco.refreshHours;
   return `${z.y}-${String(z.mo).padStart(2, '0')}-${String(z.d).padStart(2, '0')}T${String(h).padStart(2, '0')}`;
 }
-/** The instant (ms) the shop next refreshes: the coming 12am / 6am / 12pm / 6pm Eastern. */
+/** The instant (ms) the shop next refreshes: the coming `refreshHours` boundary in Eastern time (12am, 3am, 6am ...). */
 export function nextShopRefresh(now: Date = new Date(), eco: PackEconomy = DEFAULT_PACK_ECONOMY): number {
   const z = zoneParts(now.getTime(), eco.refreshZone);
   const next = (Math.floor(z.h / eco.refreshHours) + 1) * eco.refreshHours; // 24 rolls into tomorrow's midnight

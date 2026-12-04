@@ -22,16 +22,17 @@ export const SHOP_LAB_SHELVES: readonly PackShelf[] = [
 /**
  * PACK PRICES, in Aether (owner 2026-11-27: "for rarity lets do 100 for common, 175 for rare, 300 for epic, 500 for
  * legendary and 850 for ancient. for themed packs, because they follow the common pack odds, but narrow it down to a
- * category that the player is more interested in, lets have those at a flat 200"). Every non-rarity pack (the Category
- * packs and the style packs) is the flat themed price. The server will own the real prices (the economy project).
+ * category that the player is more interested in, lets have those at a flat 200"); all doubled 2026-12-04 ("i want to
+ * double across the board"). Every non-rarity pack (the Category packs and the style packs) is the flat themed price. Read
+ * from the economy, so the lab always shows what the server charges.
  */
-export const RARITY_PACK_PRICE: Readonly<Record<string, number>> = { common: 100, rare: 175, epic: 300, legendary: 500, ancient: 850 };
-export const THEMED_PACK_PRICE = 200;
+export const RARITY_PACK_PRICE: Readonly<Record<string, number>> = DEFAULT_PACK_ECONOMY.rarityPackPrice;
+export const THEMED_PACK_PRICE = DEFAULT_PACK_ECONOMY.themedPackPrice;
 
 const offer = (look: PackLook, shelf: string, extra: Partial<PackOffer> = {}, suffix = ''): PackOffer => ({
   offerId: `lab-${look.id}${suffix}`,
   look,
-  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? 100
+  price: look.kind === 'rarity' ? RARITY_PACK_PRICE[look.guaranteedFloor] ?? DEFAULT_PACK_ECONOMY.rarityPackPrice.common
     // a Category pack may carry its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
     : look.kind === 'category' ? DEFAULT_PACK_ECONOMY.categoryPackPrice[look.id.slice('category-'.length) as CosmeticCategory] ?? THEMED_PACK_PRICE
     : THEMED_PACK_PRICE,
@@ -58,7 +59,7 @@ const SHELF_OFFERS: readonly PackOffer[] = PACK_LAB_LOOKS.flatMap((look, i): Pac
 
 /**
  * THE SHOP WINDOW now lives in `@game/progression` (`shopWindowId` / `nextShopRefresh`, one copy for the server and the
- * lab; every 6 hours at 12am / 6am / 12pm / 6pm Eastern, owner 2026-11-27). The lab keeps its old names for them.
+ * lab; every 3 hours from midnight Eastern, owner 2026-12-04, was 6). The lab keeps its old names for them.
  */
 export const SHOP_REFRESH_HOURS = DEFAULT_PACK_ECONOMY.refreshHours;
 export const SHOP_ZONE = DEFAULT_PACK_ECONOMY.refreshZone;

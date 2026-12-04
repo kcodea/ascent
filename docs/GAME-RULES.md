@@ -1924,6 +1924,17 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **What is listed.** Every RANKED lobby game in progress (a rated table: not Practice, the tutorial, Gauntlet, a
   sandbox, God Mode, a replay or an all-generated table). Always on for now; a "hide my game" setting is a future seam
   (one gate on the player's side). No delay: watchers see the game as it happens.
+- **The broadcast hub** (owner 2026-12-03, approved mockup "Concept 5 · Auto-Director"; R-LIVE-ROOM-LIST-01). Live Games
+  leads with ONE **featured game** on a big banner, then **Hot right now**, then **Every live game · N** as a compact grid
+  (the first eight, See all N for the rest). The featured game is the hottest by one fixed order (R-LIVE-ROOM-FEATURED-01):
+  a **Final Two** first, then **fewest players left**, then **highest round**, then **highest rank** (medal and division,
+  rank points, rating), then **most watchers**, ties by game id. It stays featured at least **30 s** unless it ends or a
+  Final Two appears. **Auto-Director** on the banner watches it and turns on "Auto-follow the hottest game". Hot right now
+  shows up to four **moments** read from two listings of the same game (R-LIVE-ROOM-EVENTS-01): a **knockout** (fewer
+  players left), a **final two**, a **triple** (the optional `triples` tally in the listing's status rose), the **most
+  watched** game, a **fight** (the phase turned to combat). Moments last 90 s; a game seen for the first time raises none.
+  Every live surface reads ONE shared listing poll (every 10 s while shown); only the watched game ever streams
+  (R-LIVE-ROOM-POLL-01).
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

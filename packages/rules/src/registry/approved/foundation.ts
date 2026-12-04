@@ -19502,4 +19502,85 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-03 (feat/game-detail-end-health).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/matchDetails/endHealth.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-LIVE-ROOM-FEATURED-01',
+    title: 'Live Games features one game by a fixed heat order, held at least 30 s unless a Final Two appears',
+    statement:
+      'The Live Games page leads with ONE featured game, the hottest live game by this order: a Final Two (a lobby game with two '
+      + 'players left) first; then fewer players left (a game with no known place counts as 9 left); then the higher round; then '
+      + 'the higher rank (medal and division, then rank points, then rating); then more watchers; ties broken by the game id. A '
+      + 'finished game is never featured. Once featured, a game stays featured for at least 30 s even when another becomes '
+      + 'hotter; it is replaced sooner only when it ends or leaves the listing, or when a Final Two appears and it is not one. '
+      + 'The same order drives the watch screen\x27s HOTTEST tab, Prev / Next there, and Auto-follow.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'I like the live view with the focused, furthest game or most exciting game or something like that, or highest ranked game. Maybe we can have some logic there.' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoom.ts (compareHeat, pickFeatured, FEATURE_HOLD_MS)' },
+    ],
+    example: 'Ann (round 12, 3 left) is featured. Bob reaches round 14 with 3 left: Ann stays featured until her 30 s are up, then Bob takes over. Cat reaches her final two on round 9: Cat is featured at once.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-EVENTS-01',
+    title: 'Live moments (knockout, final two, triple, fight) come only from the listing, compared between two reads',
+    statement:
+      'A moment is raised when two listings of the same live game differ: fewer players left is a KNOCKOUT (a FINAL TWO when it '
+      + 'leaves two); a higher triple tally is a TRIPLE; the phase turning to combat is a FIGHT. A game seen for the first time '
+      + 'raises nothing. Moments stay fresh for 90 s. Hot right now shows up to four cards, one game each and never the featured '
+      + 'game: the newest knockout, the newest triple, another Final Two, the most watched game (at least one watcher), then a '
+      + 'fight. The triple tally is an OPTIONAL `triples` field of the game status the player already sends with the listing '
+      + '(the run\x27s `triplesMade`, sent only once it is above 0); an older client simply sends none and raises no triple. '
+      + 'The status also carries, in a fight, the foe\x27s hero (`foeHero`), for the featured banner. Neither field ever sends a '
+      + 'presence beat of its own. The Worker passes the status through as is.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'to have other players\x27 games pop up with notifications when something happens or an event happens' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoom.ts (detectEvents, hotCards), packages/ui/src/friends/gameStatus.ts (triples, foeHero)' },
+    ],
+    example: 'Kestrel\x27s listing said 6 left; the next says 5 left: a Knockout card for Kestrel reads "A player was knocked out. 5 left, 11 Health."',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-POLL-01',
+    title: 'Every live surface reads one shared listing poll; only the watched game streams',
+    statement:
+      'The Live Games page, and the watch screen\x27s rail and event pop-ups, read ONE shared poll of the live directory (one small '
+      + 'GET every 10 s while any of them is on screen and the tab is visible; a failing read waits 20, 40, 60 s). Rail tiles '
+      + 'and pop-ups never open a spectate stream: only the game being watched streams, so watching never loads another '
+      + 'player\x27s client.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'only the watched game streams, as today, because extra streams load the players\x27 clients' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoomStore.ts (useLiveRoomLease, refreshLiveRoom)' },
+    ],
+    example: 'Watching Ann with the rail open, thirteen games update on the rail every 10 s from the listing; only Ann\x27s game sends frames.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-LIST-01',
+    title: 'Live Games is a broadcast hub: the featured banner, Hot right now, and every live game in a compact grid',
+    statement:
+      'The Live Games page shows, top to bottom: the featured game on a big banner (the player\x27s hero art, the foe\x27s in a '
+      + 'fight; LIVE and the reason it is featured; the names; the round line; Health, Armor, tier and place; Watch live; '
+      + 'Auto-Director, which watches it and turns on Auto-follow the hottest game; the watchers); Hot right now (up to four '
+      + 'moment cards, each with Watch and its watchers); then Every live game · N, a compact grid (portrait, rank crest, name, '
+      + 'round, phase and place, Health, Watch), the first eight and See all N for the rest, with pages past the first 30. A '
+      + 'full game (20 watchers) reads Full and an ended one Ended. With nothing live the page offers Watch replays and Play. '
+      + 'Watch goes through the one shared watch path.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 5, Auto-Director)', quote: 'I want to build like these two views' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/liveRoom.css, packages/ui/src/live/LiveGames.tsx' },
+    ],
+    example: 'Thirteen games are live. Quillfeather is in her final two: her banner reads LIVE, FEATURED · FINAL TWO, "Quillfeather vs NovaPike", "Round 13 · one fight from 1st place".',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

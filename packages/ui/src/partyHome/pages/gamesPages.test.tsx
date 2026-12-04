@@ -189,24 +189,48 @@ const live = (i: number, over: Partial<LiveGameRow> = {}): LiveGameRow => ({
   round: 5, phase: 'shop', placement: null, spectators: 2, started_at: '', mode: null, live_host: 'cf:rev', ...over,
 });
 const lprops = (over: Partial<LiveGamesPhProps> = {}): LiveGamesPhProps => ({
-  offline: false, rows: [live(0), live(1, { spectators: 20 }), live(2, { phase: 'end', placement: 1 })], failed: false, error: null,
-  page: 0, joining: null, showOpp: false, onWatch: vi.fn(), onPage: vi.fn(), onRecent: vi.fn(), onPlay: vi.fn(), ...over,
+  offline: false, rows: [live(0), live(1, { spectators: 20 }), live(2, { phase: 'end', placement: 1 })], total: 3, failed: false, error: null,
+  featured: null, hot: [], extra: null, joining: null, showOpp: false,
+  onWatch: vi.fn(), onAutoDirector: vi.fn(), onPage: vi.fn(), onRecent: vi.fn(), onPlay: vi.fn(), ...over,
 });
 
-describe('Live Games on the shell', () => {
-  it('lists every game with its rank, mode and a Watch button (Full at the cap, Ended when over)', () => {
+describe('Live Games on the shell (the broadcast hub, R-LIVE-ROOM-LIST-01)', () => {
+  it('lists every game in the grid with a Watch button (Full at the cap, Ended when over)', () => {
     const p = lprops();
     ui = mount(<LiveGamesPh {...p} />);
     expect(q('.phk-pagetitle h1')?.textContent).toBe('Live Games');
-    expect(qa('.lvp-row').length).toBe(3);
-    expect(qa('.lvp-name').map((n) => n.textContent)).toEqual(['Live0', 'Live1', 'Live2']);
-    expect(qa('.lvp-act .phk-btn').map((b) => b.textContent)).toEqual(['Watch', 'Full', 'Ended']);
-    qa('.lvp-act .phk-btn')[0]!.click();
+    expect(qa('.lvr-row').length).toBe(3);
+    expect(qa('.lvr-row-name').map((n) => n.textContent)).toEqual(['Live0', 'Live1', 'Live2']);
+    expect(qa('.lvr-go').map((b) => b.textContent)).toEqual(['Watch', 'Full', 'Ended']);
+    qa('.lvr-go')[0]!.click();
     expect(p.onWatch).toHaveBeenCalledWith(p.rows![0]);
-    expect(q('.lvp-count')?.textContent).toBe('3 live now');
+    expect(q('.lvr-count')?.textContent).toBe('3 live now');
   });
-  it('is never a dead end: no games points at Recent Games, and a full page pages', () => {
-    const p = lprops({ rows: [] });
+  it('the featured banner watches, and Auto-Director hands the game to the director', () => {
+    const f = live(4, { round: 13, status: { v: 1, mode: 'ranked', hero: null, round: 13, phase: 'shop', health: 9, armor: 0, tier: 6, place: { rank: 1, left: 2 }, vs: null } });
+    const p = lprops({ featured: f, rows: [f, live(0)] });
+    ui = mount(<LiveGamesPh {...p} />);
+    expect(q('.lvr-feat-title')?.textContent).toBe('Live4');
+    expect(q('.lvr-feat-sub')?.textContent).toBe('Round 13 · one fight from 1st place');
+    expect(q('.lvr-feat .lvr-tag')?.textContent).toBe('Featured · Final two');
+    const [watchBtn, auto] = qa('.lvr-feat-acts .phk-btn');
+    watchBtn!.click();
+    expect(p.onWatch).toHaveBeenCalledWith(f);
+    auto!.click();
+    expect(p.onAutoDirector).toHaveBeenCalledWith(f);
+  });
+  it('shows the first eight games, then See all opens the rest', () => {
+    const many = Array.from({ length: 12 }, (_, i) => live(i));
+    const p = lprops({ rows: many, total: 12 });
+    ui = mount(<LiveGamesPh {...p} />);
+    expect(qa('.lvr-row:not(.lvr-seeall)').length).toBe(8);
+    const all = q('.lvr-seeall') as HTMLButtonElement;
+    expect(all.textContent).toBe('See all 12');
+    act(() => all.click());
+    expect(qa('.lvr-row:not(.lvr-seeall)').length).toBe(12);
+  });
+  it('is never a dead end: no games points at Recent Games', () => {
+    const p = lprops({ rows: [], total: 0 });
     ui = mount(<LiveGamesPh {...p} />);
     const [replays, play] = qa('.phk-empty .phk-btn');
     expect(replays!.textContent).toBe('Watch replays');
@@ -214,13 +238,6 @@ describe('Live Games on the shell', () => {
     expect(p.onRecent).toHaveBeenCalled();
     play!.click();
     expect(p.onPlay).toHaveBeenCalled();
-    const full = Array.from({ length: LIVE_PAGE }, (_, i) => live(i));
-    const p2 = lprops({ rows: full });
-    ui.render(<LiveGamesPh {...p2} />);
-    const [prev, next] = qa('.lvp-pager .phk-btn');
-    expect((prev as HTMLButtonElement).disabled).toBe(true);
-    next!.click();
-    expect(p2.onPage).toHaveBeenCalledWith(1);
     expect(liveCountText(LIVE_PAGE, 0)).toBe(`${LIVE_PAGE}+ live now`);
   });
   it('a player with no name leads with their hero, never the bare placeholder', () => {

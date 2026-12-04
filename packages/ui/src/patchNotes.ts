@@ -58,6 +58,16 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     date: '2026-12-03',
     changes: [
+      {
+        category: 'Systems',
+        text: 'Live Games is new. The hottest game leads on a big banner, with the moments happening right now below it.',
+        details: [
+          'The featured game is the one closest to the end: a final two first, then the fewest players left, the highest round and the highest rank.',
+          'Hot right now shows knockouts, triples, the most watched game and big fights as they happen.',
+          'Auto-Director watches the featured game and keeps following the hottest one.',
+          'Every live game is listed below in a compact grid with a Watch button.',
+        ],
+      },
       { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
       {
         category: 'Balance',

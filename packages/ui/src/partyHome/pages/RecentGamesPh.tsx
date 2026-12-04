@@ -40,6 +40,7 @@ import { practiceOpponentsText, summaryOf, type FeedRow, type RecentGamesTab } f
 import { PhButton, PhChip, PhEmpty, PhPage, PhSection, PhSegmented, PhStat, PhTabs } from '../kit';
 import { boardArtReady, lobbyMinions, warmBoardArt } from './gameWarm';
 import { GameDetail, GameDetailHold, GameList, useHeldKey, useNearPrefetch, type GameFact, type ListItem } from './gameView';
+import { endHealthFacts } from '../../matchDetails/endHealth';
 import './gamesPages.css';
 
 export { placeWords } from './gameView';
@@ -272,6 +273,7 @@ const FeedDetail = memo(function FeedDetail({ row, practice, busy, unplayable, o
     ...(r.wave !== null ? [{ label: 'Rounds', value: r.wave }] : []),
     ...(cfg ? [{ label: 'Opponents', value: practiceOpponentsText(cfg) }, { label: 'Health', value: cfg.health === 'normal' ? 'Normal' : 'Unlimited' }] : []),
     ...(SHOW_LOBBY_STRENGTH && r.lobbyStrength ? [{ label: 'Lobby', value: strengthText(r.lobbyStrength) }] : []),
+    ...endHealthFacts('match' in r ? r.match : fetched),
     ...headerStrengthFacts('match' in r ? r.match : fetched),
   ];
   return (

@@ -19,12 +19,9 @@
  */
 import { memo, useState } from 'react';
 import { getHero, rankLabel } from '@game/sim';
-import { heroThumb } from '../../art';
 import { Icon } from '../../Icon';
 import { RankCrest } from '../../rank/RankBar';
 import { heroPortrait, opponentSkins } from '../../skins/skins';
-import { LbHeroFrame } from '../../LadderBits';
-import { frameIdOf } from '../../portraitFrame/PortraitFrame';
 import { LIVE_PAGE, type LiveGameRow } from '../../live/liveRemote';
 import { liveNameOf, liveWatchTargetOf } from '../../live/liveTargets';
 import type { HotCard } from '../../live/liveRoom';
@@ -242,9 +239,10 @@ const GridRow = memo(function GridRow({ r, showOpp, joining, onWatch }: { r: Liv
   const h = healthOf(r);
   const name = titleOf(r);
   const ok = canWatch(r, joining);
+  const art = heroPortrait(r.hero_id, skins);
   return (
     <div role="listitem" className={`lvr-row${r.phase === 'end' ? ' ended' : ''}`}>
-      <span className="lvr-row-port"><LbHeroFrame heroId={r.hero_id} art={heroThumb(heroPortrait(r.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
+      {art && <img className="lvr-row-art" src={art} alt="" draggable={false} decoding="async" loading="lazy" />}
       <RankCrest divisionIndex={r.division_index} size="row" />
       <span className="lvr-row-name">{name}</span>
       <span className={`lvr-row-step${r.phase === 'combat' ? ' fight' : ''}`}>

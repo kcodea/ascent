@@ -35,6 +35,8 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/duos-land',
   'fx/heavy-rock-impact',
   'fx/metal-woosh',
+  'fx/quest-arrive',
+  'fx/quest-shimmer',
   'fx/soumages-magic-spell-333896',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',

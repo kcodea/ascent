@@ -3972,4 +3972,40 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it had no counter anywhere (tallyCoverage exempted it as combat-local).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  // ── Crucible summons exact copies (owner 2026-12-03, Lemon's report) ──
+  {
+    id: 'R-RUNE-CRUCIBLE-EXACT-01',
+    title: 'Crucible: after your last minion dies, summon exact copies of the minions it destroyed',
+    statement: 'Crucible destroys your 3 left-most minions at Start of Combat. When your last minion dies, it summons EXACT copies of them, as they were the moment they were destroyed: current Attack and Health, keywords, buffs and enchantments, Gilded, and every per-instance field (Rubies on the minion, tallies, quest counters, copied or granted Echoes, welded parts). The copies land in the order they were destroyed and are real combat summons (summon grants and watchers apply). A full board drops the ones that do not fit. It fires once per combat; a Twilight pass banks its own three, which return with the first.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by the owner, 2026-12-03 (Lemon)', quote: 'gem carver with this didnt summon the thing with its rubies as stats when it came back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (owner ruling)', quote: 'Make this rune say summon exact copies instead of resummon them. It should summon exact copies of the minions destroyed.' },
+      { kind: 'card-text', ref: 'rune_crucible', quote: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts exactCopyBody (the capture shared with The Reclaimer) + landResummon; the Crucible bank and its wipe check in killOrReborn' },
+    ],
+    contentIds: ['rune_crucible', 'k_gemheart'],
+    example: 'A Gem Carver with +6/+4 from Rubies is destroyed at Start of Combat (its Echo makes a 7/5 Golem). When your last minion dies, an 11/7 Gem Carver copy lands, and when it dies its Golem is 7/5 again.',
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, the bank kept only Attack, Health, keywords and Gilded, so the copy lost its buff ledger (a Gem Carver\'s Golem came back 1/1), its copied Echoes and its tallies, and it returned at full Health.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/crucibleExactCopies.test.ts', 'packages/core/src/combat/twilightRuneSoc.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Broodpit is Avenge (5) (owner 2026-12-03, Rooks' report) ──
+  {
+    id: 'R-RUNE-BROODPIT-AVENGE5-01',
+    title: 'Broodpit: Avenge (5), and it stacks with Duplication',
+    statement: 'Broodpit reads "Avenge (5): summon 2 Imps with Taunt." Every 5th friendly death this combat summons 2 Taunt Imps, once per copy held, and Rune of Fury repeats it as for any Avenge. It stacks like every combat-flag rune: Rune of Duplication can copy it, the forge can offer a second copy, and both copies work. At Avenge (5), two copies (or one copy plus Fury) summon 4 Imps per 5 deaths, so the Imps no longer refill their own meter and the side can still lose. The threshold is engine code (BROODPIT_AVENGE), not snapshot data, so a recorded seat holding Broodpit fights at Avenge (5) from this change on.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the ruling, replacing a first draft that made Broodpit unique)', quote: 'okay let\'s make it work with duplication and instead make it avenge (5) cause that\'ll remove the exodia portion of it right? that\'ll also retroactively fix the snapshot' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (ruling on the remaining 6+ Imps per 5 deaths loops)', quote: 'i dont think any hero can get those combinations of runes anymore, so it\'s fine' },
+      { kind: 'card-text', ref: 'rune_broodpit', quote: '**Avenge (5):** summon **2 Imps with Taunt**.' },
+      { kind: 'code', ref: 'packages/core/src/types.ts BROODPIT_AVENGE; packages/core/src/combat/simulate.ts runeAvenge(BROODPIT_AVENGE, \'runeBroodpit\'); packages/ui/src/runeTally.ts (the badge counter)' },
+    ],
+    contentIds: ['rune_broodpit', 'rune_duplication', 'rune_fury'],
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. OWNER-ACCEPTED (ruling 2026-12-03): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. The owner left these unfixed because no hero can reach those rune combinations now. The test pins the current draw as documentation; do not change it without a new ruling.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

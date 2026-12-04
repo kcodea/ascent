@@ -3952,7 +3952,7 @@ describe('Epic combat runes (Rising Graves / Broodpit / Spearline / Appraisal)',
     expect(r.events.filter((ev) => ev.type === 'keyword' && ev.keyword === 'R').length).toBe(2);
   });
 
-  it('Broodpit: 6 friendly deaths summon 2 Taunt Imps', () => {
+  it('Broodpit: 5 friendly deaths summon 2 Taunt Imps', () => {
     const p: BoardMinion[] = Array.from({ length: 6 }, () => ({ cardId: 'sandbag', attack: 1, health: 1 }));
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 3, health: 40 }];
     const r = simMods(p, e, 1, { runeBroodpit: true });

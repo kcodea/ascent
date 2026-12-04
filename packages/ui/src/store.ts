@@ -127,7 +127,7 @@ import { goldClockOf, goldClockReading, pinMedalAtStart } from './goldClock';
 import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced, withAnnounced } from './announcerSlice';
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
-import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
+import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
 import { ROUND_SETS_VERSION, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
@@ -158,7 +158,7 @@ import { loadGuides } from './guides/guidesStore';
 import { turnClock } from './turnClock';
 import { BUG_REPORT_TX_TOAST, bugReportAvailability, buildBugReportEnvelope, buildClientContext, captureIncidentCapsule, captureMenuCapsule, exportBugReportJson } from './bug-report/bugReportCapture';
 import { recordActionEntry } from './bug-report/actionRing';
-import { createDeferredWriter } from './idleWork';
+import { browserIdle, createDeferredWriter } from './idleWork';
 import { ACTIVE_HEARTBEAT_MS, createActivePlayClock, documentIsActive } from './activePlayClock';
 import { validateBugReportDraft } from './bug-report/bugReportValidation';
 import { attemptBugReportUpload, enqueueBugReport, flushBugReportQueue, initBugReportUploads } from './bug-report/bugReportUpload';
@@ -1967,6 +1967,16 @@ function commitResolvedAction(
       const seed = next.seed;
       setTimeout(() => { try { queueMidGameOpponents(seed, lobby); } catch { /* a seat that cannot be read has no Mid Game Strength */ } }, 0);
     }
+    // FINAL BOARD STRENGTH, EARLY (R-PERF-RUN-END-RECORD-01): a seat knocked out this round has its final board for
+    // good, so it is queued now, in idle time (reading a seat's board can cost a driver rebuild, and the fight's end is
+    // on screen), and scored in the background. The game end then only has the seats still standing left to score,
+    // which is all the run-end record waits for. Lobby and Practice games (the two that score), never a sandbox.
+    if (next.lobby && next.lobby !== s.run.lobby && !next.sandbox && (next.mode === 'lobby' || next.mode === 'practice')
+      && next.lobby.seats.some((seat, i) => i > 0 && seat.eliminatedRound !== undefined && s.run.lobby?.seats[i]?.eliminatedRound === undefined)) {
+      const lobby = next.lobby;
+      const seed = next.seed;
+      browserIdle.schedule(() => { try { perfMonitor.measure('strength:final-early', () => queueKnockedOutFinalBoards(seed, lobby)); } catch { /* a seat that cannot be read has no number */ } }, 2000);
+    }
     // A run just ended → capture its boards into the library (loaded into the opponent pool next
     // startup, so you face boards you actually built). Deferred so it never hitches the end screen.
     // PRACTICE runs are read-only against the snapshot DB: they fight real captured boards but never
@@ -2052,13 +2062,19 @@ function commitResolvedAction(
           void roundScoresSettled(strengthSeed).then(resolve);
         }, 0);
       });
-      const scoring = (lobbyBoards && !next.sandbox
-        ? strengthScorer.settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS)
-        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>)
-      ).then((scores) => midReady.then(() => scores));
+      const noScores = Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>);
+      const scoring = (lobbyBoards && !next.sandbox ? strengthScorer.settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS) : noScores)
+        .then((scores) => midReady.then(() => scores));
       // Unlock the moment the scores are in (or the cap passes), not a timer tick later.
       void scoring.then(() => { stopScoringProgress(); set({ runScoring: null }); });
-      setTimeout(() => { void scoring.then((strengthScores) => {
+      // THE RECORD WAITS ONLY FOR WHAT IT READS (R-PERF-RUN-END-RECORD-01, owner report 2026-12-03: "a bit of delay
+      // after a game ends and it showing up in lists/rewarding xp"). The Career row, the rank, the XP and Match details
+      // read your boards' own scores and the seats' round scores, never the carried rounds (those ride the boards
+      // upload alone, which waits for them below). It used to wait for the whole run-end scoring, carried rounds first,
+      // so every game's record sat behind up to 8 x 160 fights it never reads. The Continue lock above is unchanged.
+      const recordReady = (lobbyBoards && !next.sandbox ? strengthScorer.settledBoards(strengthSeed, STRENGTH_RUN_END_WAIT_MS) : noScores)
+        .then((scores) => midReady.then(() => scores));
+      setTimeout(() => { void recordReady.then((strengthScores) => {
         // SLOW DEVICE (owner 2026-11-16: "Yes, finish scoring"): the cap passed with scoring still to do. Continue is
         // unlocked and everything below goes out now with the scores that are in, EXCEPT the boards: those wait for the
         // scoring to finish behind the unlocked screen and then go up once, complete (`sendBoards`), so the game is
@@ -2162,8 +2178,8 @@ function commitResolvedAction(
         // (never the reducer's lobby, never `run.lobby`: see `playOutRunLobby`) — goes up as ONE batched upsert,
         // both sides named by run key. The reporter's own key is `author|heroId|seed`, the same shape the pool
         // groups this run under once its boards land. Then the seven opponent keys: they ride with the rank
-        // request (the SERVER recomputes the strength and applies the top-4 bonus) and feed ONE fetch of the
-        // view here for the strength the Career and Recent Games rows print — never the post-game screen, never
+        // request (the SERVER recomputes the strength and applies the top-4 bonus) and feed ONE background fetch of the
+        // view here, which stamps only the local lastReplay (R-RECENT-GAMES-NO-WAIT-01) — never the post-game screen, never
         // the rail. Real lobbies only, never a sandbox or the tutorial (neither uploads anything).
         let seatKeys: string[] = [];
         let ownRows: FightRow[] = [];
@@ -2178,8 +2194,8 @@ function commitResolvedAction(
           } catch (e) {
             if (import.meta.env.DEV) console.warn('[run-end] the fight ledger could not be assembled', e);
           }
-          // Time-boxed inside `fetchLobbyStrength` (FETCH_TIMEOUT_MS): a dead view costs at most that wait on
-          // the history + telemetry uploads below, never the rank submission and never the end screen.
+          // Time-boxed inside `fetchLobbyStrength` (FETCH_TIMEOUT_MS). Nothing waits on it: it only stamps the local
+          // `lastReplay` below (R-RECENT-GAMES-NO-WAIT-01).
           // Fed this lobby's own rows so the stamp is the field GOING IN (the server excludes them by seed too).
           strengthPromise = seatKeys.length > 0 ? fetchLobbyStrength(seatKeys, ownRows).catch(() => null) : Promise.resolve(null);
         }
@@ -2247,14 +2263,16 @@ function commitResolvedAction(
         // on-disk draft has done its job. Dropping it here is what keeps IndexedDB from accumulating one
         // several-hundred-KB draft per finished run.
         discardReplayDraft();
-        // The client's strength stamp rides on the v2 replay result inside the TELEMETRY row (→ the Recent Games
-        // row, which reads run_telemetry and can never be back-stamped: that table is insert-only for clients,
-        // and the server never touches it). So the telemetry upload — and only it — waits for the strength fetch,
-        // at most the fetch timeout, and uploads without a stamp when the view could not be read. The history
-        // row went up above without waiting; the server stamps its strength at settle time.
+        // THE RECENT GAMES ROW GOES UP AT ONCE (R-RECENT-GAMES-NO-WAIT-01, owner 2026-12-03). It used to wait up to the
+        // fetch timeout (4 s) for the client's Lobby Strength stamp, because run_telemetry is insert-only for clients and
+        // the stamp could never be added later. That number is shown nowhere (SHOW_LOBBY_STRENGTH is off since
+        // 2026-09-30), and `settle_rank` computes and stamps it on the run_history row on the server. So the row no longer
+        // carries it and no longer waits: a finished game shows in Recent Games as soon as its row lands. The lookup still
+        // runs in the background and stamps only this session's local copy (`lastReplay`).
         void strengthPromise.then((strength) => {
-          const v2Stamped: ReplayV2 = strength ? { ...v2, result: { ...v2.result, lobbyStrength: strength } } : v2;
-          if (strength) set((cur) => (cur.lastReplay === v2 ? { lastReplay: v2Stamped } : {}));
+          if (strength) set((cur) => (cur.lastReplay === v2 ? { lastReplay: { ...v2, result: { ...v2.result, lobbyStrength: strength } } } : {}));
+        });
+        {
           // Player Balance Report: reconstruct this run's offers/picks from its replay (deterministic, deferred so
           // it never hitches the end screen) + upload one telemetry row. `lastHeroOffer` = the picked hero's trio.
           // Balance-report telemetry: LOBBY runs only (owner rework 2026-07-31) — the report is a read on the
@@ -2303,13 +2321,13 @@ function commitResolvedAction(
               // re-derivation still reads — both stay). Viewers gate on `replay.v2?.version === 2`.
               // `v2` itself is assembled above (it also feeds "Rewatch last game" for non-lobby runs).
               void uploadRunTelemetry(telemetry, {
-                author, patch: `${__APP_VERSION__}+${__BUILD_SHA__}`, derived, replay: { ...replay, v2: v2Stamped },
+                author, patch: `${__APP_VERSION__}+${__BUILD_SHA__}`, derived, replay: { ...replay, v2 },
                 // The row's idempotency key (R-NET-OUTBOX-01): the same seed|finish-time the Career row is keyed by.
                 uploadKey: `${next.seed}|${nowIso}`,
               });
             } catch { /* best-effort — telemetry must never disrupt the end screen */ }
           }
-        });
+        }
         // Hall of Champions: WINNING LOBBY BOARDS only (owner rework 2026-07-31) — placement #1 finishes.
         // Gated on `lobbyWon`, NOT `won`: a lobby never sets phase 'victory' (see above), so the original
         // `won &&` here meant the Hall could never populate at all (owner report 2026-07-31).

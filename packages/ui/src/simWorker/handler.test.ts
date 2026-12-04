@@ -212,6 +212,30 @@ describe('the sim worker: board strength', () => {
     expect(p.replies.find((r) => r.t === 'strength')).toEqual({ t: 'strength', id: 1, score: scoreBoard(boardOf(ref, 9, 3), ref), total: 160 });
   }, 60_000);
 
+  it('a carried round waits for every other board: the run-end record never sits behind it (R-PERF-RUN-END-RECORD-01)', async () => {
+    const ref = await refP;
+    const board = boardOf(ref, 7, 2);
+    const p = port({ chunkMs: 4 });
+    // Both references in first (one small job each), so the order below is the queue's alone.
+    p.send({ t: 'strength', id: 90, board: boardOf(ref, 1, 1) });
+    p.send({ t: 'strength', id: 91, board: boardOf(ref, 1, 1), ref: 'rounds' });
+    await p.drain();
+    p.replies.length = 0;
+    // Run end, as the page queues it: the carried rounds first, then the seats' final boards and your last board.
+    p.send({ t: 'strength', id: 1, board, atRound: 12 });
+    p.send({ t: 'strength', id: 2, board, atRound: 13 });
+    p.send({ t: 'strength', id: 3, board, ref: 'rounds' });
+    p.send({ t: 'strength', id: 4, board: boardOf(ref, 9, 1) });
+    p.send({ t: 'strength', id: 5, board, atRound: 9, ref: 'rounds' }); // a seat's final board read in a later round: not carried
+    await p.drain();
+    const order = p.replies.filter((r) => r.t === 'strength').map((r) => (r.t === 'strength' ? r.id : 0));
+    expect(order.slice(0, 3).sort()).toEqual([3, 4, 5]);
+    expect(order.slice(3)).toEqual([1, 2]);
+    // Only the order moved: every score is the one-shot scorer's.
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 1)).toEqual({ t: 'strength', id: 1, score: scoreBoard(board, ref, 12), total: 160 });
+    expect(p.replies.find((r) => r.t === 'strength' && r.id === 4)).toEqual({ t: 'strength', id: 4, score: scoreBoard(boardOf(ref, 9, 1), ref), total: 160 });
+  }, 60_000);
+
   it('a reference that cannot load fails every board job, and the odds still work', async () => {
     const ref = await refP;
     const s = samples[0]!;

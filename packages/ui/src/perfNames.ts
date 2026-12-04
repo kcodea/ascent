@@ -63,6 +63,7 @@ const CODE_NAMES: Record<string, string> = {
   'run:start': 'starting a new game (the lobby and its seats)',
   'ranked:table': 'picking the ranked table before hero select',
   'lobby:warm-seat': "building one opponent seat's driver ahead of its round",
+  'strength:final-early': "scoring the knocked-out seats' final boards early (Lobby Strength, in idle time)",
   'store:set': 'the store update (Zustand set + subscribers)',
   'commit:actionRing': 'the bug-report action ring (record)',
   'commit:telemetry': 'the balance telemetry record',

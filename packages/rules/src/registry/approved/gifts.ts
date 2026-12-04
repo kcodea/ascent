@@ -415,4 +415,31 @@ export const GIFTS_RULES: GameRule[] = [
     currentBehaviour: "Conforms as of 2026-10-27 (audit found no dropped Whisper field; the end-to-end test pins it).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/whisperSnapshotFidelity.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
+  {
+    id: 'R-HANDSPELL-SHOPBUFF-01',
+    title: 'Tower Shield and Clue are Shop spells in every rule: they take every Shop spell buff and count as a Shop spell cast',
+    statement:
+      'The card-minted hand spells (Tower Shield from Defender, Clue from the Magnifying Glass) are Shop spells, not Gifts '
+      + '(`mintedShopSpell`). They are still never sold in the Shop or offered by a spell Discover (no set manifest holds them), '
+      + 'but they cast down the one Shop-spell path: their stat grant folds the run\'s spell power and the pending '
+      + 'next-Shop-spell bonus (Sugarnova, Starpath Vendor, which they spend), every cast multiplier and repeat applies '
+      + '(Yazzus, Comet / Nimbus, Double Tap, the rune repeats), the copy effects remember them, and each cast counts as a '
+      + 'Shop spell for every "when you cast a Shop spell" effect (Goldilox, Cinderchef, Rubywire, Wizened Gems), once per cast. '
+      + 'A Clue\'s spell power lands on the grant only; its improve stays +1/+1. Their printed values show the boosted number '
+      + 'live. Gifts (the rune and hero Gifts) are unchanged and are still not Shop spells.',
+    domain: 'gifts',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'keep it as a shop spell but give it the shop spell name and icon' },
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-03', quote: 'looks like tower shields are not getting shop spell buffs' },
+      { kind: 'code', ref: 'packages/core/src/types.ts CardDef.mintedShopSpell; packages/core/src/effects/factories.ts isShopPoolSpell; packages/sim/src/recruit.ts clueBuffTarget / spellDisplayText (Clue) / mintHandSpells / isStatSpellFactory' },
+    ],
+    contentIds: ['tower_shield', 'clue'],
+    currentBehaviour:
+      'Conforms since 2026-12-03 (fix/tower-shield-shop-spell-buffs). Before, both carried `gift: true`: Tower Shield was '
+      + '`flat` (no spell power), neither read Sugarnova\'s bonus, only Yazzus repeated them, and no "when you cast a Shop '
+      + 'spell" effect heard them. This reverses the "not ... clues" clause of the 2026-09-24 Goldilox quote (R-SHOPSPELL-01) '
+      + 'for Clue, and drops both from Kindness x Bonds\' Gift-adjacent cast (R-ANCKIND-06).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/handSpellShopBuffs.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

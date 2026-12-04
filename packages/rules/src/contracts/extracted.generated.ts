@@ -50502,7 +50502,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
-        "spellBuffTarget.flat",
         "spellBuffTarget.keyword"
       ]
     },

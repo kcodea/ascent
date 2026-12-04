@@ -284,7 +284,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Bubble Crown counts EVERY spell cast (Rubies, Gifts, Shop spells), not only Shop spells',
     statement:
       'Bubble Crown ("When you cast N spells, your spells gain +6/+6. (Once)") advances on EVERY spell '
-      + 'cast: a Shop spell, a Gift (a Clue included) and a Ruby each count once per cast, whether or not '
+      + 'cast: a Shop spell (a Clue or Tower Shield included), a Gift and a Ruby each count once per cast, whether or not '
       + 'Spellstone is held. It rides the `anySpell` threshold meter, which the every-spell chokepoint '
       + '(`noteSpellForCountRunes`) advances once per cast on both the Shop-spell path and the Ruby reducer branch; '
       + 'it is distinct from the `spellCast` meter, which only Shop-spell casts (and a Spellstone Ruby) advance and '
@@ -453,7 +453,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Lorekeeping pays on EVERY targeted cast on a friendly minion',
     statement:
       'Lorekeeping ("When you cast a spell on a minion, give it an additional +3/+3") pays +3/+3 (per copy held) '
-      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell, a Gift (a Clue, a Tower Shield) or a '
+      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell (a Clue or Tower Shield included), a Gift or a '
       + 'Ruby, including a Ruby that lands through Redirection, Distillation, Motherlode or the Lapidary. One site pays it '
       + '(`applyLorekeeping`), called from the Shop-spell cast, the Gift play and the Ruby landing (`fireOnRubyPlayed`). It pays '
       + 'per resolved cast, so a doubled cast pays twice. An untargeted spell, a spell cast on a Shop offer, and a Candle '
@@ -849,7 +849,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rubywire: a Shop spell cast by anyone, in any phase, casts a Ruby on 2 friendly Kobolds',
     statement:
       "Whenever a Shop spell is cast (the R-SHOPSPELL-01 definition: a spell from the set's Shop-spell pool, Dwarven "
-      + 'Ales included; never a Ruby, a Clue or other Gift, or a token spell), a Ruby is cast on 2 random friendly '
+      + 'Ales included, plus the card-minted Tower Shield and Clue; never a Ruby, a Gift, or a token spell), a Ruby is cast on 2 random friendly '
       + 'Kobolds. Any caster counts (the player from hand, a minion, a rune, a repeat) in the Shop, at End of Turn and '
       + 'in combat. One pair per copy held. A combat Ruby is temporary unless something makes it permanent.',
     domain: 'runes',
@@ -2371,7 +2371,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Shared Scripture: the first Shop spell your side casts in combat, from ANY caster, fires the left-most Shout and Rally',
     statement:
       'Combat only, once per fight per side (the latch resets every combat). The first Shop spell (R-SHOPSPELL-01: a '
-      + "spell from the set's Shop-spell pool; never a Ruby, a Clue or other Gift, or a token spell) cast by your side "
+      + "spell from the set's Shop-spell pool or a card-minted Tower Shield / Clue; never a Ruby, a Gift, or a token spell) cast by your side "
       + 'in combat, by ANY caster (a minion Rally or Echo, an ally-attack trigger, a rune, a repeat), fires the left-most '
       + 'minion that HAS a Shout and the left-most minion that HAS a Rally (two different bodies when they differ). The '
       + 'Shout is a real Shout (R-SHOUT-TRIGGER-01, Battlecry multipliers folded); the Rally is a forced Rally '

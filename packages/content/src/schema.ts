@@ -776,6 +776,7 @@ export const CardDefSchema = z.object({
   spell: z.boolean().optional(),
   gift: z.boolean().optional(),
   giftMulticast: z.boolean().optional(),
+  mintedShopSpell: z.boolean().optional(), // Tower Shield, Clue: a card-minted Shop spell (see CardDef.mintedShopSpell)
   whisper: z.boolean().optional(), // Set 4: a Whisper (see CardDef.whisper)
   ruby: z.boolean().optional(),
   rubyGrantKeyword: KeywordSchema.optional(),

@@ -50,8 +50,8 @@ const SCALING_SPELLS = ALL_CARDS.filter(
  * whose exemption is lifted must come off the list in the same PR.
  */
 const FLAT_EXEMPT: Record<string, string> = {
-  // Owner ruling 2026-09-09 ("as of now"): a card-minted Gift spell takes no spell power and no other buff.
-  tower_shield: 'owner ruling 2026-09-09: minted Gift spells take no buffs',
+  // Empty since 2026-12-03: Tower Shield (exempt under the 2026-09-09 Gift ruling) became a Shop spell that takes every
+  // Shop spell buff (R-HANDSPELL-SHOPBUFF-01).
 };
 
 /** Every cast effect on a card, its Choose One branches included. */

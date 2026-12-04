@@ -56,11 +56,11 @@ describe('shop spell live text (owner 2026-09-13)', () => {
       run.tier, undefined, a, h, 0, 0, 0, 0, 0, 1, 0, undefined, undefined, { nextSpellBonus: run.nextSpellBonus, anySpellsThisTurn: 0 },
     );
     expect(hand.text).toBe(crash.text);
-    // A Gift in hand (Tower Shield) never reads it: its flat base, no green.
-    const gift = instView(
+    // A Tower Shield in hand reads it too: a card-minted Shop spell (R-HANDSPELL-SHOPBUFF-01), +2/+1 → +6/+5 in place.
+    const shield = instView(
       { uid: 'g', cardId: 'tower_shield', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false },
       run.tier, undefined, a, h, 0, 0, 0, 0, 0, 1, 0, undefined, undefined, { nextSpellBonus: run.nextSpellBonus, anySpellsThisTurn: 0 },
     );
-    expect(gift.text).not.toContain('{{');
+    expect(shield.text).toContain('{{+6/+5}}');
   });
 });

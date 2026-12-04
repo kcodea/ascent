@@ -148,9 +148,9 @@ describe('WIZENED GEMS in the Shop', () => {
     const s1 = run({ board: [body('a', 'sandbag'), body('y', 'yazzus')], hand: [body('f', 'spiritfire')] });
     expect(act(s1, { type: 'play', uid: 'f', targetUid: 'a' }).runeWizenedGemsTick).toBe(2);
   });
-  it('a Ruby, a Clue-type Gift and a reward token are not Shop spells; with the Spellstone a Ruby is', () => {
+  it('a Ruby, a Gift and a reward token are not Shop spells; with the Spellstone a Ruby is', () => {
     const s = run({ board: [body('a', 'sandbag')], hand: [ruby('r1')] });
-    noteSpellCast(s, CARD_INDEX['tower_shield']!);
+    noteSpellCast(s, CARD_INDEX['gift_unbridled']!); // a Tower Shield IS a Shop spell since R-HANDSPELL-SHOPBUFF-01
     noteSpellCast(s, CARD_INDEX['discoverspell']!);
     expect(s.runeWizenedGemsTick ?? 0).toBe(0);
     expect(playRuby(s, 'r1', 'a').runeWizenedGemsTick ?? 0).toBe(0);

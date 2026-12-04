@@ -146,12 +146,15 @@ export function castInCombat(ctx: CombatContext, self: Minion, body: () => void,
 
 /**
  * Is `def` a SHOP SPELL for the purposes of "when you cast a Shop spell" (Goldilox, owner 2026-09-24): a spell
- * drawn from the set's Shop-spell pool — Dwarven Ales included — and never a Ruby, a Clue / other Gift, or a
- * reward/token spell ("not rubies, clues or generic spells"). `pool` is the side's set pool (`poolOf(state).all`
+ * drawn from the set's Shop-spell pool — Dwarven Ales included — and never a Ruby, a Gift, or a
+ * reward/token spell ("not rubies, clues or generic spells"). Since 2026-12-03 a card-minted Shop spell (`mintedShopSpell`:
+ * Tower Shield, Clue) counts too, with no pool membership (R-HANDSPELL-SHOPBUFF-01). `pool` is the side's set pool (`poolOf(state).all`
  * in the shop, `ctx.poolCards(side)` in combat); membership is what separates a Shop spell from a generic one.
  */
 export function isShopPoolSpell(def: CardDef | undefined, pool: readonly CardDef[]): boolean {
   if (!def?.spell || def.token || def.gift || def.ruby) return false;
+  // A card-minted Shop spell (Tower Shield, Clue) is a Shop spell in rules but never in the pool (R-HANDSPELL-SHOPBUFF-01).
+  if (def.mintedShopSpell) return true;
   return pool.some((c) => c.id === def.id);
 }
 

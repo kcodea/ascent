@@ -1360,6 +1360,12 @@ export interface CardDef {
    *  cast an additional time"). Every other cast multiplier still leaves a Gift alone. Only meaningful with
    *  `gift: true` and a `target`. */
   giftMulticast?: boolean;
+  /** A CARD-MINTED SHOP SPELL (Tower Shield, Clue: owner 2026-12-02 "keep it as a shop spell", 2026-12-03 "tower
+   *  shields are not getting shop spell buffs"). A card mints it into hand (`battlecryGetHandSpell`), so it is
+   *  absent from every set manifest and can never appear in the shop or a spell Discover. In every RULE it is a Shop
+   *  spell: it takes spell power, every cast multiplier and repeat, the copy effects, and it counts for "when you cast a
+   *  Shop spell" (`isShopPoolSpell` accepts it without pool membership). Never set together with `gift`. */
+  mintedShopSpell?: boolean;
   /** A WHISPER (Set 4, owner 2026-10-13): a Gift-class hand spell (`gift: true`) that a card GRANTS rather than
    *  hands over once. It counts as a spell cast (never a Shop spell), vanishes from hand at End of Turn if it was
    *  not cast (and then counts as nothing), and comes back at the next Start of Turn while its granting card is

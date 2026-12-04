@@ -2240,7 +2240,8 @@ export function rubyCastCount(state: RunState): number {
 }
 
 /** How many times a GIFT-class hand spell resolves. A Gift resolves exactly once (owner design 2026-08-26) — except a
- *  card-minted TARGETED hand spell (`giftMulticast`: Clue, Tower Shield), which the "next spell" charges reach:
+ *  TARGETED hand spell (`giftMulticast`: the Whispers; Clue and Tower Shield until they became Shop spells on 2026-12-03),
+ *  which the "next spell" charges reach:
  *  Yazzus ("your targeted spells", 2026-09-09) and Comet / Nimbus ("your next spell" — a Clue is a spell, owner
  *  2026-09-18). Side-effect free; shared by the reducer's gift cast site and the UI's ×N badge so they never drift. */
 export function giftCastCount(state: Pick<RunState, 'board' | 'nextSpellExtraCasts' | 'edictCharges' | 'edictExtra'>, def: Pick<CardDef, 'giftMulticast'>, aimed: boolean): number {
@@ -3022,14 +3023,15 @@ export function spellCostReduction(state: RunState, def?: CardDef): number {
  * one-per-type buff, which shipped flat and became bug a17a48ab).
  */
 export const isStatSpellFactory = (name: string): boolean =>
-  name.startsWith('spellBuff') || name === 'rubyStatGain' || name === 'spellAverageStats' || name === 'buffOnePerTribe';
+  name.startsWith('spellBuff') || name === 'rubyStatGain' || name === 'spellAverageStats' || name === 'buffOnePerTribe'
+  || name === 'clueBuffTarget'; // Clue: a card-minted Shop spell that folds spell power (R-HANDSPELL-SHOPBUFF-01)
 
 /**
  * Does this cast effect FOLD the run's spell power into what it grants? The rule the factories follow, stated
  * once: a stat-family factory (`isStatSpellFactory`) that is not documented flat (`SPELL_POWER_EXCUSED`:
  * Apples' shop buffs, Rubies' own channel, Equalize's derived magnitude) and whose params do not opt out with
- * `flat: true` (Tower Shield, a Gift — owner 2026-09-09; Crest of the Climb opted out too until the owner's
- * 2026-09-21 report, bug 23c340fb). Only `on: 'cast'` effects — a Battlecry branch (Wildwood Shaper, Dealer)
+ * `flat: true` (no live card: Tower Shield did until it became a Shop spell, R-HANDSPELL-SHOPBUFF-01; Crest of the
+ * Climb opted out too until the owner's 2026-09-21 report, bug 23c340fb). Only `on: 'cast'` effects — a Battlecry branch (Wildwood Shaper, Dealer)
  * never reads spell power.
  */
 export function effectFoldsSpellPower(e: EffectDef): boolean {
@@ -3530,7 +3532,7 @@ export function mintRubies(
  */
 export function mintHandSpells(state: RunState, cardId: string, count: number): void {
   const def = CARD_INDEX[cardId];
-  if (!def || !def.gift) return; // only the Gift class mints this way — anything else is a content error
+  if (!def || !def.mintedShopSpell) return; // only a card-minted Shop spell mints this way — anything else is a content error
   let minted = 0;
   for (let i = 0; i < count && state.hand.length < handCap(state); i++) {
     state.hand.push({
@@ -5830,12 +5832,13 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     mintHandSpells(ctx.state, str(params.cardId), num(params.count, 1) * gold(self));
   },
 
-  /** Set 3 — Clue (cast): the target gets the run's CURRENT Clue value (1 + `clueBonus`, no spell power), then
+  /** Set 3 — Clue (cast): the target gets the run's CURRENT Clue value (1 + `clueBonus`, plus spell power), then
    *  the value goes up by one for every Clue after it. Read-then-bump, so a Yazzus-repeated cast pays 1/1 then
    *  2/2 — each repeat is a real Clue. `self` is the TARGET (the spell-cast convention). */
   clueBuffTarget: (ctx, self, params) => {
+    // A Clue is a Shop spell (R-HANDSPELL-SHOPBUFF-01): the run's spell power folds into the grant, not into the improve.
     const v = 1 + (ctx.state.clueBonus ?? 0);
-    addBuff(self, str(params._source) || 'Clue', v, v);
+    addBuff(self, str(params._source) || 'Clue', v + spellAttackBonus(ctx.state), v + spellHealthBonus(ctx.state));
     ctx.state.clueBonus = (ctx.state.clueBonus ?? 0) + 1;
   },
 
@@ -8423,7 +8426,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  happening again, multiplier included). Gated on the named spell, NOT on "first spell": the per-instance,
    *  per-turn latch (`namedSpreadUsedThisTurn`, cleared at Start of Turn) is set before the re-casts so the
    *  re-cast landing back on this body (which re-enters `fireOnSpellCastOnThis`) finds it spent and stops — the
-   *  same termination Mirrorwing gets from its pre-bumped counter. A Tower Shield first does not spend it. Golden
+   *  same termination Mirrorwing gets from its pre-bumped counter. Any other spell first does not spend it. Golden
    *  doubles the count. */
   onSpellCastOnThisRecastNamed: (ctx, self, params, payload) => {
     const spellDef = (payload as { spellDef?: CardDef }).spellDef;
@@ -9822,8 +9825,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     let health = num(params.health);
     // Stat-granting spells pick up the run's spell power (Spellbinder hero + cards: Cinderwing on
     // Health, Skullblade on Attack). The UI shows the same effective value via spellDisplayText — one
-    // source of truth (spellAttackBonus / spellHealthBonus). `flat: true` opts OUT (Tower Shield, a Gift that
-    // takes no buff by owner ruling 2026-09-09; `chooseOneBranchText` reads the same flag, so the Choose One
+    // source of truth (spellAttackBonus / spellHealthBonus). `flat: true` opts OUT (no live card since Tower Shield
+    // became a Shop spell, R-HANDSPELL-SHOPBUFF-01; `chooseOneBranchText` reads the same flag, so the Choose One
     // window never greens a flat branch). Crest of the Climb's single-stat branches used to opt out as well —
     // they fold since 2026-09-21 (owner report, bug 23c340fb), so "+4 Health" under +0/+1 power lands +5.
     if (!params.flat && (attack > 0 || health > 0)) {
@@ -12210,8 +12213,9 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   // Set 4 — a WHISPER reads live (R-TEXT live rule): its CURRENT value per cast, x the held copy's multiplier, with the
   // countdown to its next step when it steps (Tome). Checked before the flat-Gift early return below.
   if (def.whisper) return whisperLiveText(def, extra);
-  // Set 3 — a FLAT hand spell (Tower Shield: every cast effect opts out of spell power via `flat`) prints exactly
-  // its base — folding the run's spell power into the text would promise a value the cast never grants.
+  // A FLAT Gift (every cast effect opts out of spell power via `flat`) prints exactly its base — folding the run's spell
+  // power into the text would promise a value the cast never grants. No Gift ships flat today: Tower Shield was the case
+  // until it became a Shop spell (R-HANDSPELL-SHOPBUFF-01, 2026-12-03).
   if (def.gift && def.effects.length > 0 && def.effects.every((e) => e.on !== 'cast' || e.params?.flat === true)) return def.text;
   // Rune of Gambling: a Gamble pays a minion AND a spell — the text must promise exactly that while the rune is armed.
   if (def.id === 'sp_gamble' && extra?.gambleBoth) return def.text.replace('minion or spell', '{{minion AND spell}}');
@@ -12222,10 +12226,12 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
     const text = spellDisplayText(cardId, bonusA + cc.attack, escalation, bonusH + cc.health, goldSpent, escalationH, goldPouchValue, { ...extra, carnivalCoin: undefined });
     return cc.gold !== 1 ? text.replace('**1 Gold**', `{{${cc.gold} Gold}}`) : text;
   }
-  // Set 3 — a CLUE reads live: base 1/1 + the run's `clueBonus` (the value its cast will grant right now).
+  // Set 3 — a CLUE reads live: base 1/1 + the run's `clueBonus` + spell power (the value its cast will grant right now;
+  // a Clue is a Shop spell, R-HANDSPELL-SHOPBUFF-01). The improve step stays +1/+1.
   if (def.id === 'clue') {
     const cb = extra?.clueBonus ?? 0;
-    return cb > 0 ? def.text.replace('**+1/+1**', `**{{+${1 + cb}/+${1 + cb}}}**`) : def.text;
+    const a = 1 + cb + bonusA, h = 1 + cb + bonusH;
+    return a !== 1 || h !== 1 ? def.text.replace('**+1/+1**', `**{{+${a}/+${h}}}**`) : def.text;
   }
   // Star Crash (set 3): base +5/+7 + spell power + Rune of Falling Embers' `starCrashBonus` — the exact total the
   // cast lands on both its targets, printed IN PLACE (owner standard 2026-09-12: never a "Now +X/+Y" appendix).
@@ -15285,7 +15291,7 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   const weaveBefore = spellweaveSnapshot(state, spellDef);
   // HUM: snapshot a Whisper target's temporary marks, so only THIS cast's share can be made permanent.
   const humBefore = spellDef.whisper && target && humKeepCap(target) > 0 ? whisperMarksOf(target) : undefined;
-  // Starpath Vendor's next-SHOP-spell bonus: a Gift (Tower Shield, Clue) neither reads it nor spends it, so it
+  // Starpath Vendor's next-SHOP-spell bonus: a Gift neither reads it nor spends it, so it
   // is lifted out for the duration of a Gift's cast and put back after.
   const heldNextBonus = spellDef.gift ? state.nextSpellBonus : undefined;
   if (heldNextBonus) state.nextSpellBonus = undefined;

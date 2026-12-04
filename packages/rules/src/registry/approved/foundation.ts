@@ -5037,7 +5037,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When spell power rises (at End of Turn, in the Shop or mid-combat), the hand-buff cue plays on every held spell '
       + 'whose printed value goes up, and on no other card. A spell that grants no stats, or flat stats that ignore '
-      + 'spell power (Lasso, Mend, Tower Shield, a Gift), does not react.',
+      + 'spell power (Lasso, Mend, a Gift), does not react.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

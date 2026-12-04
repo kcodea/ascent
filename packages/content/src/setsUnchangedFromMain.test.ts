@@ -41,6 +41,9 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d2_roomworks: 'Roomworks: Tier 6, 6/8 (owner 2026-12-03)',
   // The owner's planner balance plan of 2026-12-02:
   k_portsmith: 'Portsmith: 3/8, Avenge (3) give your Rubies +2/+1',
+  // Owner bug 2026-12-03 ("tower shields are not getting shop spell buffs", R-HANDSPELL-SHOPBUFF-01):
+  tower_shield: 'Tower Shield: a card-minted Shop spell, not a Gift (takes spell power)',
+  clue: 'Clue: a card-minted Shop spell, not a Gift',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

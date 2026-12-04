@@ -99,7 +99,7 @@ export async function fetchRecentDuosGames(limit = DUOS_FEED_ROWS): Promise<Duos
   try {
     await sessionReady();
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
-    const res = await Promise.race([Promise.resolve(c.rpc('duos_recent_feed', { p_limit: limit, p_offset: 0 })), timeout]);
+    const res = await Promise.race([Promise.resolve(c.rpc('duos_recent_feed', { p_limit: limit, p_offset: 0 })), timeout]); // rows: the RPC caps p_limit at 200 in SQL (DUOS_FEED_ROWS = 200), never more (R-NET-01)
     if (!res || res.error || !Array.isArray(res.data)) return null;
     return (res.data as unknown as Record<string, unknown>[]).map(asDuosGameRow).filter((x): x is DuosGameRow => x !== null && x.mode === 'ranked_duos');
   } catch {

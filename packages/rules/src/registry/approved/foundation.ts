@@ -19583,4 +19583,73 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-SPECTATE-THEATER-01',
+    title: 'Watching a live game, the game shrinks about its top-left corner to make room for the Live Games rail and the spectator strip; Tab hides them',
+    statement:
+      'On the watch screen of a live lobby game (desktop and tablet; a phone keeps the plain watch screen), the whole game '
+      + 'is drawn a little smaller, anchored at the window\x27s top-left corner, by one uniform scale so nothing in it moves '
+      + 'relative to anything else: k = min((W - rail) / W, (H - strip) / H). The Live Games rail fills the right and the '
+      + 'spectator strip runs under the game. The rail never covers the game. Tab, or the rail\x27s handle, hides the rail '
+      + 'and the strip and the game is full size again; the choice is remembered on this device. The scale is the CSS '
+      + '`scale` on the stage (eased, compositor only), and the stage\x27s coordinate rule still holds (its origin is still '
+      + 'the window\x27s top-left; every measured point converts by the one scale), so bubbles, pings, inspect popups and '
+      + 'effects land where they did; the window-sized effect canvases take the inverse scale. The rail is on the RIGHT '
+      + 'for that reason (the approved mockup drew it on the left).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 1, Theater Rail)', quote: 'with the collapsible menu on the left side for spectating a game so that players can expand it and collapse it' },
+      { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/stage.ts (setStageTheater), packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheater.css, packages/ui/src/live/liveTheaterLogic.ts (theaterBox)' },
+    ],
+    example: 'At 1600 x 900 the game is drawn at 0.82 of its size in the top-left 1310 x 737; the rail is the right 290 px and the strip the bottom 163 px. Tab: the game is 1600 x 900 again.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped. Left-side rail deferred: it would need every screen-to-stage conversion to learn an offset.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-RAIL-01',
+    title: 'The spectate rail: who I watch with Prev / Next and Leave, then every live game by tab, each tile from the listing only',
+    statement:
+      'The rail shows, top to bottom: WATCHING with the watched player\x27s portrait, name, rank and mode, the watchers, Prev and '
+      + 'Next (the spectator\x27s rebindable keys, Q and E by default) and Leave; then LIVE GAMES with how many are live and the '
+      + 'tabs HOTTEST (every live game in the heat order of R-LIVE-ROOM-FEATURED-01), FRIENDS (games my friends are playing), '
+      + 'RANKED (ranked lobby games) and DUOS; then a tile per game (portrait, name, rank crest, round and phase, Health and '
+      + 'Armor, tier, place, watchers, the number key, and a tag: WATCHING for the one on screen, else its freshest moment, '
+      + 'Final 2 or Fight). Hovering a tile shows a peek card with WATCH THIS GAME. A tile, the peek\x27s button, Prev / Next '
+      + '(through the tab\x27s order, wrapping) and the keys 1 to 9 switch the watched game; the game on screen is never '
+      + 're-joined. Tiles read the shared listing only (R-LIVE-ROOM-POLL-01). My own plate and the stands stay at the game\x27s '
+      + 'top left; with the rail open their Leave is on the rail instead, so there is one Leave. The strip under the game '
+      + 'shows Around the arena (the newest moments in other games, one per game, each with Watch), Jump to Final 2s and '
+      + 'Auto-follow the hottest game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'so that players can expand it and collapse it when they\x27re spectating to see other games' },
+      { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheaterLogic.ts (railRows, stepGame, gameAtKey)' },
+    ],
+    example: 'Watching Thornwick on HOTTEST, E goes to the next tile down, Q to the one above; 1 jumps to the top tile.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-SWITCH-01',
+    title: 'Switching the watched game goes through the one watch path, behind a short veil; the watch-to-the-end reward starts over',
+    statement:
+      'Every switch (a rail tile, Prev / Next, the number keys, a moment\x27s Watch, Auto-follow, Jump to Final 2s) goes '
+      + 'through the same watch path as Live Games and a friend\x27s Watch: the old game\x27s stands are left (its socket closes), '
+      + 'the new game is joined. A veil names the game being joined and lifts on its first frame, so the list never flashes '
+      + 'between the two. One switch at a time. The reward for watching to the end (XP and Aether, R-PROG-SPECTATE-XP-01 and '
+      + 'R-PROG-SPECTATE-AETHER-01) counts per game: the game left pays nothing for the time watched, and the new game\x27s '
+      + 'record starts from zero, so its own conditions (there at the end, half the game or 5 minutes) apply from the switch. '
+      + 'Auto-follow the hottest game follows the featured game when it changes (held 30 s, so it never flickers).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'so that they can swap between them' },
+      { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/liveSwitch.ts, packages/ui/src/live/liveWatch.ts (watchLiveGame leaves first), packages/ui/src/live/spectatorEnd.ts' },
+    ],
+    example: 'Ann watched Bob for 6 minutes, then switched to Cat. Bob finishing pays Ann nothing; Cat finishing 4 minutes later pays only if Ann watched at least half of Cat\x27s game or 5 minutes of it.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

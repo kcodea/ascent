@@ -60,6 +60,16 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Watching a game now has a Live Games rail beside it. Switch games without leaving.',
+        details: [
+          'The rail lists every live game with its round, Health, place and what just happened. Hover one for a preview.',
+          'Q and E go to the previous and next game. Keys 1 to 9 jump straight to one. Tab hides the rail.',
+          'Under the game you see knockouts, triples and final twos in other games as they happen, with a Watch button.',
+          'Turn on Jump to Final 2s or Auto-follow the hottest game to let the director pick for you.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Live Games is new. The hottest game leads on a big banner, with the moments happening right now below it.',
         details: [
           'The featured game is the one closest to the end: a final two first, then the fewest players left, the highest round and the highest rank.',

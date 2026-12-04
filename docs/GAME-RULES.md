@@ -1935,6 +1935,16 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   watched** game, a **fight** (the phase turned to combat). Moments last 90 s; a game seen for the first time raises none.
   Every live surface reads ONE shared listing poll (every 10 s while shown); only the watched game ever streams
   (R-LIVE-ROOM-POLL-01).
+- **The theater** (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail"; R-SPECTATE-THEATER-01, -RAIL-01, -SWITCH-01).
+  Watching a live lobby game on a desktop or tablet, the game shrinks a little about its top-left corner and the
+  **Live Games rail** fills the right: who you watch (portrait, name, rank, mode, watchers) with **Prev / Next** (Q / E by
+  default, rebindable) and **Leave**, then **HOTTEST / FRIENDS / RANKED / DUOS** tabs with a tile per game (round and
+  phase, Health and Armor, tier, place, watchers, a WATCHING / Final 2 / Knockout / Triple / Fight tag). Hover a tile for
+  its peek card; click it, its WATCH THIS GAME, or its number (1 to 9) to switch. Under the game, **Around the arena**
+  shows the newest moments elsewhere with Watch, plus **Jump to Final 2s** and **Auto-follow the hottest game**.
+  **Tab** hides the rail (remembered on this device) and the game is full size. A phone keeps the plain watch screen.
+  Every switch uses the one watch path behind a short veil, and the reward for watching to the end counts per game: a
+  game you leave pays nothing, and the new game's watch time starts at the switch.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

@@ -150,6 +150,7 @@ import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
+import { LiveTheater } from './live/LiveTheater';
 import { SpectatorEndNotice } from './live/SpectatorEndNotice';
 import { ChatBubbleLayer } from './lobbyChat/ChatBubbleLayer';
 import { InviteNotice } from './friends/InviteNotice';
@@ -822,6 +823,8 @@ export function Game() {
       {/* The watched player's held card (SpectatorCursor) is THEIR run's card: their skins (R-PROG-SKINS-17). */}
       <RunSkins><LiveWatchBar /></RunSkins>
       <LiveJoining />
+      {/* THE THEATER (R-SPECTATE-THEATER-01): the Live Games rail and spectator strip around a watched live game. */}
+      <LiveTheater />
       {/* A watched game's end (owner 2026-10-24, R-SPECTATE-END-01): the end gate opens on the menu with this over it. */}
       <SpectatorEndNotice />
       {/* A friend's invite (R-FRIENDS-04): a corner notice over the menus, never over a game. */}

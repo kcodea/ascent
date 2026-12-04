@@ -496,8 +496,7 @@ function applyPageStage(): StageFit {
     root.style.removeProperty('zoom');
     if (side) root.style.transform = sidewaysTransform(fit.lh); else root.style.removeProperty('transform');
   }
-  listeners.forEach((l) => l(fit));
-  return fit;
+  return publishFit(fit);
 }
 
 /** The layout vars every scaled path writes (safe area, breakpoints, the phone zoom's box, the gesture strip). */
@@ -537,7 +536,7 @@ function applyScaledStage(): StageFit {
   document.documentElement.toggleAttribute('data-phone-menus', phoneLayout && menuZoom);
   const insets = side ? sidewaysInsets(readSafeInsets()) : readSafeInsets();
   const next = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1, isPhone() && !phoneLayout);
-  fit = next;
+  baseFit = next;
   const de = document.documentElement.style;
   // The SAFE AREA in layout px (R-TOUCH-SAFEAREA-01): the 16:9 box (`--gw` / `--gh`) and the edge-anchored HUD
   // (`--edge-*`) read these, so the island and the home indicator never cover UI, in either landscape rotation.
@@ -582,8 +581,50 @@ function applyScaledStage(): StageFit {
       else { root.style.removeProperty('zoom'); root.style.transform = side ? sidewaysTransform(upright.w, next.s) : `scale(${next.s})`; }
     }
   }
-  listeners.forEach((l) => l(next));
-  return next;
+  return publishFit(next);
+}
+
+/**
+ * THE THEATER (owner 2026-12-03, R-SPECTATE-THEATER-01): while a spectator watches a live game with the Live Games rail
+ * open, the whole stage is drawn `k` times smaller, ANCHORED AT THE WINDOW'S TOP-LEFT, so the rail and the spectator bar
+ * sit beside it instead of over it. It is one more uniform scale on top of the fit, through the CSS `scale` property on
+ * `#stage` (compositor-only, and independent of the `transform` the fit and the hero-attack cameras write), so the
+ * coordinate rule above still holds: the stage's origin is still the window's top-left, `toStage` divides by `s * k`,
+ * and every measured rect, pointer, bubble, ping and popup keeps landing where it did. The screen-space Pixi canvases
+ * (`canvas.pixi-screen`, sized to the window) take the inverse `scale` (live/liveTheater.css), so an effect drawn at a
+ * measured screen point still lands on it. 1 = off (the default; never set on a phone).
+ */
+let theaterK = 1;
+let baseFit: StageFit = fit;
+function withTheater(f: StageFit, k: number): StageFit {
+  return k === 1 ? f : { ...f, s: f.s * k, ...(f.vs !== undefined ? { vs: f.vs * k } : {}) };
+}
+function publishFit(next: StageFit): StageFit {
+  baseFit = next;
+  fit = withTheater(next, theaterK);
+  listeners.forEach((l) => l(fit));
+  return fit;
+}
+/** The theater's scale (1 = off). */
+export function stageTheaterScale(): number { return theaterK; }
+/** Set the theater's scale (1 = full size). Writes `data-lv-theater` and `--lvt-k` on `<html>`: one write per change. */
+export function setStageTheater(k: number): void {
+  const next = Number.isFinite(k) && k > 0.2 && k < 1 ? Math.round(k * 10000) / 10000 : 1;
+  if (typeof document !== 'undefined') {
+    const de = document.documentElement;
+    de.setAttribute('data-lv-theater', '');
+    de.style.setProperty('--lvt-k', String(next));
+  }
+  if (next === theaterK) return;
+  theaterK = next;
+  publishFit(baseFit);
+}
+/** The watch screen closed: the stage goes back to its plain box. */
+export function clearStageTheater(): void {
+  if (typeof document !== 'undefined') { document.documentElement.removeAttribute('data-lv-theater'); document.documentElement.style.removeProperty('--lvt-k'); }
+  if (theaterK === 1) return;
+  theaterK = 1;
+  publishFit(baseFit);
 }
 
 let menuZoom = false;

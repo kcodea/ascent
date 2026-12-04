@@ -31,6 +31,7 @@ import type {
   TimelineSourceNode,
 } from './timelineTypes';
 import type { TriggerSourceRef } from '@game/core';
+import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 
 export interface CompileOptions {
   config?: BeatConfigSnapshot;
@@ -191,12 +192,33 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     }
   };
 
+  /** Per beat id: the DESTROY window it reserved (R-SHOP-DESTROY-FX-01), which its nested reactions wait out. */
+  const destroyHoldOf = new Map<string, number>();
+
   /** Pass 7 — place one beat's consequences at their delivery markers, staggered per target group. */
   const placeConsequences = (node: TimelineSourceNode, beat: CompiledBeat): void => {
     const value = beat.config; // the beat's own (possibly repeat-paced) timing
+    // THE DESTROY BEAT (owner 2026-12-04, `destroyBeat.ts`): a friendly board body destroyed by this beat dies FIRST,
+    // at the delivery marker (several stagger by `DESTROY_BEAT.staggerMs`), and everything else this beat delivers
+    // waits out the window: the summon into the freed slot, a Rise, a buff, a card to hand. Regardless of emission
+    // order, because the departure diff emits the destroy AFTER the Echo it fired. A silent beat takes no time.
+    const scale = beat.pace?.scale ?? 1;
+    const destroys = beat.mode === 'silent' ? [] : node.consequences.filter(isBoardDestroy);
+    const hold = destroyWindowMs(destroys.length) * scale;
+    if (hold > 0) {
+      destroyHoldOf.set(beat.id, hold);
+      beat.completionMs += hold;
+      beat.recoveryEndMs += hold;
+    }
+    let destroyIndex = 0;
     // Stagger counts PER MARKER: two effects delivering at different markers should not stagger each other.
     const seenPerMarker = new Map<string, number>();
     for (const c of node.consequences) {
+      if (hold > 0 && isBoardDestroy(c)) {
+        const k = destroyIndex++;
+        deliveries.push({ id: `deliver:${c.id}`, beatId: beat.id, atMs: beat.deliveryMs + k * DESTROY_BEAT.staggerMs * scale, staggerIndex: k, consequence: c });
+        continue;
+      }
       const markerOffset = c.deliveryKey === 'primary' ? value.deliveryOffsetMs : value.deliveryMarkers[c.deliveryKey];
       if (markerOffset === undefined && c.deliveryKey !== 'primary') {
         // A named marker with no authored offset falls back to primary delivery — correct and truthful, but
@@ -205,7 +227,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       }
       const staggerIndex = seenPerMarker.get(c.deliveryKey) ?? 0;
       seenPerMarker.set(c.deliveryKey, staggerIndex + 1);
-      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs);
+      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + hold;
       deliveries.push({
         id: `deliver:${c.id}`,
         beatId: beat.id,
@@ -229,11 +251,13 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // but take no slot. The parent stretches over the whole chain (below), which is what advances the root cursor.
     const sequential = parentNode.childOrder === 'sequential';
     const linked = sequential ? children.filter((c) => resolved.get(c.id)!.value.mode !== 'silent') : [];
-    let siblingCursor = parentBeat.deliveryMs;
+    // A reaction to a beat that destroyed something waits for the death to land (`destroyBeat.ts`).
+    const destroyHold = destroyHoldOf.get(parentBeat.id) ?? 0;
+    let siblingCursor = parentBeat.deliveryMs + destroyHold;
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat);
+      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
       // A silent reaction still delivers its consequences (the projection must update) but occupies no time.
       // A reaction inside a PACED repeat tick is paced with it, or it would stretch the tick back out.
       const beat = makeBeat(child, start, 'reaction', parentBeat.id, parentBeat.pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
@@ -326,6 +350,11 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     diagnostics,
     configRevision: config.revision ?? 'default',
   };
+}
+
+/** A friendly BOARD body leaving play (a Shop / End of Turn destroy), as opposed to a Shop offer eaten. */
+function isBoardDestroy(c: { kind: string; targetRefs: readonly { zone: string }[] }): boolean {
+  return c.kind === 'cardDestroyed' && c.targetRefs.some((t) => t.zone === 'board');
 }
 
 /**

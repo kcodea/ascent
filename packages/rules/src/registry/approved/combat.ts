@@ -411,19 +411,25 @@ export const COMBAT_RULES: GameRule[] = [
       + '(an Echo body pops under its purple skull instead of the smoke). About half a second in all; the neighbours then '
       + 'slide in to close the gap. A body that will Rise fades in place, since it comes straight back. Selling, tripling, '
       + 'returning to hand and transforming never play it. Reduced motion: a plain fade. Presentation only: the board '
-      + 'commits exactly as before.',
+      + 'commits exactly as before. THE DESTROY BEAT (owner follow-up, same day): the death gets its own short window '
+      + '(360 ms, plus 110 ms for each extra destroy in the same moment, which stagger one by one), and whatever that '
+      + 'moment produced after it waits for the window to end: a summon into the freed slot (its pop and landing dust), '
+      + 'a buff and its numbers, an Echo payout, a nested reaction in the End of Turn timeline. Each popping death rings '
+      + 'the death sound from combat once, as its ghost starts (a Rising body is silent). Rapid input reserves no window; '
+      + 'reduced motion reserves the fade.',
     domain: 'combat',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner ask, 2026-12-04', quote: 'make a destroy animation for things that destroy a friendly minion in shop phase. it needs to be clean, simple, but be obvious that it destroyed the unit. right now they kinda just go away.' },
-      { kind: 'code', ref: 'packages/ui/src/fx/shopDestroyFx.ts (planShopDestroys, playShopDestroyGhost); packages/ui/src/Recruit.tsx (RowFlip cue effect + box cache); packages/sim/src/recruit.ts (fireOnFriendDeath stamps the death cue, spellDevour)' },
+      { kind: 'owner-chat', ref: 'Owner review of PR #3028, 2026-12-04', quote: 'the destroy effect is good but it overlaps with summons etc, where it probably needs a quick beat and little sound effect for it' },
+      { kind: 'code', ref: 'packages/ui/src/fx/shopDestroyFx.ts (planShopDestroys, playShopDestroyGhost); packages/ui/src/Recruit.tsx (RowFlip cue effect + box cache); packages/sim/src/recruit.ts (fireOnFriendDeath stamps the death cue, spellDevour); packages/ui/src/choreographer/destroyBeat.ts + compileTimeline.ts (the destroy window)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-04 (feat/shop-destroy-fx). Before, the death cue fired after the body had left the DOM, so '
       + 'its smoke found no anchor and never played, and the card was simply gone in the next frame. A spray death, a '
       + 'devour on arrival and Devour stamped no cue at all. An End of Turn destroy is unchanged (its body stays on '
       + 'screen until the turn commits).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopDestroyCue.test.ts', 'packages/ui/src/fx/shopDestroyFx.test.ts'], lastVerifiedAt: '2026-12-04' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopDestroyCue.test.ts', 'packages/ui/src/fx/shopDestroyFx.test.ts', 'packages/ui/src/choreographer/destroyBeat.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-COMBAT-ROW-CAP-01',

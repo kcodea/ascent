@@ -286,7 +286,8 @@ import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
-import { planShopDestroys, playShopDestroyGhost, clearShopDestroyGhosts, type ShopDestroyBox } from './fx/shopDestroyFx';
+import { planShopDestroys, playShopDestroyGhost, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
+import { DESTROY_BEAT } from './choreographer/destroyBeat';
 import { RAPID_FX } from './fx/rapidConfig';
 import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
 /** Set 4 self-damage in the Shop: how long a hit's dip holds when no +Health follows it on screen, and how long the
@@ -2511,6 +2512,23 @@ export function Recruit() {
   /** The run the screen last COMMITTED (written after commit): the board an evolve's added keywords are read against. */
   const committedRunRef = useRef(run);
   useLayoutEffect(() => { committedRunRef.current = run; }, [run]);
+  /* THE DESTROY BEAT'S ARRIVALS (owner 2026-12-04, `choreographer/destroyBeat.ts`): a minion that arrives on the board in
+     the action that destroyed something (an Echo's summon into the freed slot, a Rise, a Shout's token) holds its pop
+     until the destroy window ends, so the death reads first. Derived during render on the Shop FX seq, so the card mounts
+     already held (its slot is taken at once, as combat's summon takes a held slot, and the ghost plays over it). Only for
+     the run it was derived on: the next action's arrivals pop as usual. The player's own placed card is never held. */
+  const [destroyPopSeen, setDestroyPopSeen] = useSwapState(run.shopFxSeq, swapped);
+  const [destroyPop, setDestroyPop] = useSwapState<{ run: RunState; uids: ReadonlySet<string>; ms: number } | null>(null, swapped);
+  if (!swapped && run.shopFxSeq !== destroyPopSeen) {
+    setDestroyPopSeen(run.shopFxSeq);
+    const n = run.phase === 'recruit' && getShopDeathFxConfig().deathEnabled ? planShopDestroys(run.shopDeathFx ?? []).length : 0;
+    const ms = shopDestroyBeatMs(n, { reduced: prefersReducedMotion(), rapid: shopInputRapid() });
+    const before = new Set(committedRunRef.current.board.map((c) => c.uid));
+    const placed = playerPlacedRef.current;
+    const uids = ms > 0 ? new Set(run.board.filter((c) => !before.has(c.uid) && !placed.has(c.uid)).map((c) => c.uid)) : null;
+    setDestroyPop(uids && uids.size > 0 ? { run, uids, ms } : null);
+  }
+  const destroyPopLive = !!destroyPop && destroyPop.run === run;
   const [questSeqSeen, setQuestSeqSeen] = useSwapState(questFxSeq, swapped);
   const [questLive, setQuestLive] = useSwapState<readonly QuestStamp[]>(NO_QUEST_STAMPS, swapped);
   if (!swapped && questFxSeq !== questSeqSeen) {
@@ -2602,6 +2620,11 @@ export function Recruit() {
   // Tokens summoned by a battlecry this play — their card mount-pop is held ~0.2s so the trigger pulse
   // reads first, THEN the token appears (e.g. Alleycat's pulse → Stray pops in just after).
   const [summonDelayUids, setSummonDelayUids] = useSwapState<Set<string>>(new Set(), swapped);
+  // …and the destroy beat's arrivals ride the same mount-pop hold, with the window's length (`destroyPop` above).
+  const boardPopDelayUids = useMemo<ReadonlySet<string>>(
+    () => (destroyPopLive ? new Set([...summonDelayUids, ...destroyPop!.uids]) : summonDelayUids),
+    [destroyPopLive, destroyPop, summonDelayUids],
+  );
   // Loss-damage sequence: on a defeat, surviving enemy tiers + the opponent's tier fly up into a damage
   // counter above the enemy board, then a Pixi bolt blasts it into the Resolve bar (which drops on impact).
   const [lossPhase, setLossPhase] = useSwapState<null | 'tally' | 'blast' | 'done'>(null, swapped);
@@ -6229,11 +6252,14 @@ export function Recruit() {
     playerPlacedRef.current = new Set();
     if (!prev || inCombat || run.phase !== 'recruit') return;
     const fresh = run.board.filter((c) => !prev.has(c.uid) && !placed.has(c.uid) && !(tripled && c.golden));
+    // A body that arrives in the action that DESTROYED something (an Echo's summon into the freed slot, a Rise) lands
+    // when the destroy beat ends (`choreographer/destroyBeat.ts`), with its card's pop (`destroyArrivals` below).
+    const lead = fresh.length > 0 ? shopDestroyBeatRemainingMs() : 0;
     for (const c of fresh) {
       // A body summoned FROM THE HAND lands with its own dust and sound, on its landing (R-HANDSUMMON-FX-01).
       if (isHandSummonInFlight(c.uid)) continue;
-      puffOnBoard(c.uid);
-      sfx.summon(c.cardId);
+      const land = (): void => { puffOnBoard(c.uid); sfx.summon(c.cardId); };
+      if (lead > 0) shopFxLater(land, lead); else land();
     }
   }, [run.board, inCombat]);
 
@@ -6265,10 +6291,13 @@ export function Recruit() {
   // per-z reward (Blueprint Cache's +2/+2 per Attachment) reads as N hits landing one after another,
   // not one simultaneous burst. Rects are measured at fire time (inside the timeout) so a late strike
   // still lands on the card's current position.
-  const replayBuffFxEvents = useCallback((events: RunState['recruitBuffFx'], staggerMs = 0): void => {
+  const replayBuffFxEvents = useCallback((events: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0): void => {
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
     const departedAtReplay = departedCentreRef.current;
+    // An action that destroyed something plays its wave when the destroy beat ends (`choreographer/destroyBeat.ts`);
+    // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
+    const body = (): void => {
     // One watcher sound per buffer per replay; its later plays are visuals only (R-FX-BUFF-WATCHER-01).
     const watcherRang = new Set<string>();
     const watcherRanks = buffSourceRanks(events ?? []);
@@ -6439,7 +6468,33 @@ export function Recruit() {
       if (land.at <= 0) fire();
       else shopFxLater(fire, land.at);
     }
+    };
+    if (leadMs > 0) shopFxLater(body, leadMs); else body();
   }, [findEl]);
+
+  // THE DESTROY BEAT'S NUMBERS (owner 2026-12-04, `choreographer/destroyBeat.ts`): in an action that destroyed something,
+  // the buff wave waits for the death (below), so its numbers wait too, or every gain would land on the survivors while
+  // the ghost is still dying. A LAYOUT effect, in the commit that raises them (the `holdStat` rule): `RowFlip`, a child,
+  // has already started the window by now. Ruby lands keep their own hold; a hit record (`damage`) is not a gain.
+  const prevDestroyHoldSeq = useSwapRef(run.recruitFxSeq, swapped);
+  useLayoutEffect(() => {
+    if (run.recruitFxSeq === prevDestroyHoldSeq.current) return;
+    prevDestroyHoldSeq.current = run.recruitFxSeq;
+    const lead = shopDestroyBeatRemainingMs();
+    if (lead <= 0 || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
+    const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
+    const gains = new Map<string, { attack: number; health: number }>();
+    for (const e of run.recruitBuffFx) {
+      if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e)) continue;
+      const g = gains.get(e.targetUid) ?? { attack: 0, health: 0 };
+      g.attack += Math.max(0, e.attack);
+      g.health += Math.max(0, e.health);
+      gains.set(e.targetUid, g);
+    }
+    const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
+    for (const [uid, g] of gains) if (shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt: lead });
+  }, [run.recruitFxSeq]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
   useEffect(() => {
@@ -6486,12 +6541,14 @@ export function Recruit() {
     // play on ITS link, after the trigger-er's tendril lands (drawn by the `shoutLinkFxSeq` watcher below), one
     // fire at a time. Everything else this action captured plays as before.
     const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx) : null;
+    // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
+    const destroyLead = shopDestroyBeatRemainingMs();
     const rest = chain ? events.filter((e) => !chain.claimed.has(e)) : events;
     if (chain) {
       const playing = new Set(events);
       for (const p of chain.links) {
         const mine = p.buffs.filter((b) => playing.has(b));
-        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine), p.buffAtMs));
+        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine), p.buffAtMs + destroyLead));
       }
     }
     if (rest.length === 0) return;
@@ -6499,7 +6556,7 @@ export function Recruit() {
     // Set 4 self-damage waves (a HIT record present) pace on the shared reaction-tick stride (#2074: 160 ms, the chain
     // capped at 1.6 s), so a Shop Hawg / Eatah reads at the same rhythm as every combat damage reaction.
     const selfDamage = rest.some((e) => e.damage);
-    replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0);
+    replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0, destroyLead);
   }, [run.recruitFxSeq]);
   // …and the chain's LINKS: the trigger-er's tribe tendril (Dawnclaw's beast ribbon, Mykel's dwarf ribbon) to each
   // Shout's owner, one per fire, `SHOP_CHAIN_SLOT_MS` apart, left neighbour first. Skipped under the arena or the
@@ -9632,8 +9689,9 @@ export function Recruit() {
         heroArmed={heroArmed} isPendingTarget={isPendingTarget}
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
         karwindPulseUids={karwindPulseUids} karwindCritPulseUids={karwindCritPulseUids} karwindFlashSeq={run.karwindFlashSeq}
-        summonDelayUids={summonDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
+        summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
+        destroyPopMs={destroyPopLive ? destroyPop!.ms : undefined}
       />
       </PerfProfiler>
 
@@ -10306,8 +10364,10 @@ const WarbandRow = memo(function WarbandRow({
   replay, displayBoard, boardOrder, boardAligns, boardViews, refViewsByUid, heroArmed,
   isPendingTarget, soulboundUids, battlecryUids, eotProcUids,
   summonDelayUids, electrifyUids, karwindFlameUids,
-  returningFromCombat, hasPendingTarget, onCardPointerDown,
+  returningFromCombat, hasPendingTarget, onCardPointerDown, destroyPopMs,
 }: {
+  /** The destroy beat's window this commit (ms), when it holds an arrival's pop (`destroyBeat.ts`); else undefined. */
+  destroyPopMs?: number;
   replay: ReturnType<typeof useCombatReplay> | null; displayBoard: BoardCard[];
   /** `run.board`'s uid order — the dragged minion's home slot for the reorder slide (memoized by the caller). */
   boardOrder: readonly string[];
@@ -10351,7 +10411,7 @@ const WarbandRow = memo(function WarbandRow({
     return i < gapIndex ? -0.5 : 0.5;
   };
   return (
-      <div className={`zone${dropok ? ' dropok' : ''}`} data-zone="warband">
+      <div className={`zone${dropok ? ' dropok' : ''}`} data-zone="warband" style={destroyPopMs ? ({ '--pop-delay': `${destroyPopMs}ms` } as CSSProperties) : undefined}>
         <div className="row warband">
           {replay ? (
             replay.visibleFrame.player.map((u) => (
@@ -10594,15 +10654,28 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
     // THE DESTROY GHOST (owner 2026-12-04, R-SHOP-DESTROY-FX-01): the body is already gone from this commit, so a copy
     // of its last node stands in its old slot and plays combat's death (struck dip, then the pop or the fade). Stood up
     // HERE, before paint, so no frame shows the slot empty. Its smoke rides the remembered rect (below).
+    // THE DESTROY BEAT (owner 2026-12-04, `choreographer/destroyBeat.ts`): several destroys stagger, each with combat's
+    // death sound as it starts, and the window they reserve is published for this action's other watchers (the
+    // arrivals' dust and pop, the buff wave and its numbers), which start when it ends.
     const destroyedRect = new Map<string, { left: number; top: number; width: number; height: number }>();
+    /** When each ghost starts, ms from this commit: its smoke starts with it. */
+    const ghostDelay = new Map<string, number>();
     if (cfg.deathEnabled) {
       const reduced = prefersReducedMotion();
       const rapid = shopInputRapid();
+      let k = 0;
       for (const plan of planShopDestroys(cues)) {
         const box = lastBoxRef.current.get(plan.uid);
         if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
-        if (playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid }) > 0 && plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
+        const delayMs = k * DESTROY_BEAT.staggerMs;
+        // A Rising body's sound is its return (the `rise` cue); every other death rings combat's death bed.
+        const played = playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid, delayMs, ...(plan.variant === 'pop' ? { onStart: () => sfx.death() } : {}) });
+        if (played <= 0) continue;
+        k++;
+        ghostDelay.set(plan.uid, delayMs);
+        if (plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
       }
+      startShopDestroyBeat(shopDestroyBeatMs(k, { reduced, rapid }));
     }
     for (const fx of cues) {
       const cached = lastCentreRef.current.get(fx.uid);
@@ -10631,7 +10704,7 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
       if (fx.kind === 'echo' && preFiredEchoRef.current.delete(fx.uid)) continue; // the lead already played it
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
-      const delay = fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs;
+      const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : 0);
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }
   }, [shopFxSeq, shopDeathFx, findEl]);

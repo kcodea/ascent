@@ -36,9 +36,36 @@ The Devour spell stamped none either.
 - End of Turn destroys are unchanged: their body stays on screen until the turn commits (the projection does not hide
   it), and the existing `cardDestroyed` beat handler plays on the live card.
 
+## Follow-up: its own beat and a sound
+
+Owner review of PR #3028: "the destroy effect is good but it overlaps with summons etc, where it probably needs a quick
+beat and little sound effect for it".
+
+- **One number** (`ui/choreographer/destroyBeat.ts`): `DESTROY_BEAT = { beatMs: 360, staggerMs: 110 }`. 360 ms is the
+  140 ms struck dip plus 220 ms of the 320 ms pop, so the card has visibly died before anything else moves.
+  `destroyWindowMs(n)` = `(n - 1) x 110 + 360`.
+- **Compiled timeline** (End of Turn, Beat Lab): `placeConsequences` delivers a beat's board `cardDestroyed`
+  consequences first (staggered), then shifts every other consequence, the beat's completion and recovery by the window
+  (times the pace scale; silent beats reserve nothing). `placeChildren` starts nested reactions (an Echo fired by the
+  destroy) after the window, so the next root waits too. A Shop-zone eat is not a board destroy and reserves nothing.
+- **Shop per-action presentation** (no compiled timeline there): the cue effect starts a module beat clock
+  (`startShopDestroyBeat`), and the action's other watchers read `shopDestroyBeatRemainingMs()`. Arrival dust and the
+  summon sound wait through `shopFxLater`. The summoned card's mount pop is held with a `--pop-delay` CSS var on the
+  board row (`.card.popin.popdelay`). The buff wave waits through `replayBuffFxEvents`' new `leadMs`, and the numbers it
+  carries are withheld for the same time (`holdStat`, `origin: 'cue'`). Rapid input reserves nothing; reduced motion
+  reserves the 220 ms fade. A skip or unmount clears the clock, so the final screen is the same either way.
+- **Sound**: combat's own death sound, `sfx.death()` (the `death` sample with its synth fallback, on the sfx channel,
+  so volume and mute apply). Once per popping ghost, as that ghost starts, so two destroys ring 110 ms apart. A Rising
+  body fades silently, since it comes straight back. No new audio.
+- Not held: a card added to hand (for example Graverobber's spell). The hand does not overlap the board slot, and
+  holding it would delay the player's next input. Easy to add to the arrival watcher if the owner wants it.
+
 ## Verification
 
 `packages/sim/src/shopDestroyCue.test.ts` (Graverobber, a Fel Spikes spray, Devour stamp one cue per destroyed uid; a
 sale, a triple and Second Draft stamp none) and `packages/ui/src/fx/shopDestroyFx.test.ts` (plan variants, keyframes,
 ghost placement / identity stripping / dedupe / cleanup). Captured live in an isolated headless shell on a dilated
-clock (1x and 0.25x GIFs).
+clock (1x and 0.25x GIFs). The beat: `packages/ui/src/choreographer/destroyBeat.test.ts` (a summon after a destroy lands
+`beatMs` later and the timeline grows by exactly that; two destroys stagger; a nested Echo and the next root shift; an
+eaten offer reserves nothing) and the Shop half in `shopDestroyFx.test.ts` (window sizes, the clock and its clear, a
+staggered ghost ringing its sound once, late).

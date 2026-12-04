@@ -29,6 +29,9 @@
  * (the Shop unmounting, a phase flip), so a skip reaches the same final screen. Reduced motion: one short fade.
  */
 
+import { DESTROY_BEAT, destroyWindowMs } from '../choreographer/destroyBeat';
+import { shopFxLater } from './shopFxQueue';
+
 /** Timings, in ms. `struckMs` + `popMs` is the whole beat; the smoke tail runs a little past it. */
 export const SHOP_DESTROY_FX = {
   /** Combat's hit dip, the anticipation. Same shape as `@keyframes struck` (a dip to 94% at 45%). */
@@ -87,6 +90,34 @@ export interface ShopDestroyOptions {
   rapid?: boolean;
 }
 
+/**
+ * THE DESTROY BEAT, Shop half (owner 2026-12-04: "it overlaps with summons etc, where it probably needs a quick beat and
+ * little sound effect"; `choreographer/destroyBeat.ts`). How long a Shop action's other presentation waits for its
+ * destroys: `count` ghosts, `DESTROY_BEAT.staggerMs` apart, each reserving `DESTROY_BEAT.beatMs` (reduced motion: its
+ * plain fade). Rapid input reserves nothing: under it only the newest action is presented in full (R-PERF-APM-01).
+ */
+export function shopDestroyBeatMs(count: number, opts: ShopDestroyOptions = {}): number {
+  if (count <= 0 || opts.rapid) return 0;
+  if (opts.reduced) return (count - 1) * DESTROY_BEAT.staggerMs + SHOP_DESTROY_FX.reducedMs;
+  return destroyWindowMs(count);
+}
+
+/**
+ * The window's end, as a clock the action's other watchers read in the same commit (`shopDestroyBeatRemainingMs`):
+ * the arrival dust, the buff wave and its withheld numbers start when it ends. Set by `RowFlip`'s cue layout effect,
+ * which runs before every watcher that reads it (a child's layout effects run before its parent's, and every passive
+ * effect after them). One number, not a queue: a later action's window replaces it.
+ */
+let beatEndsAt = 0;
+const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+export function startShopDestroyBeat(ms: number): void {
+  beatEndsAt = ms > 0 ? nowMs() + ms : 0;
+}
+/** How much of the current destroy window is left (0 when none is running). */
+export function shopDestroyBeatRemainingMs(): number {
+  return Math.max(0, beatEndsAt - nowMs());
+}
+
 /** PURE: the ghost's keyframes and total length for one variant. Exported for the test. */
 export function shopDestroyKeyframes(variant: ShopDestroyVariant, opts: ShopDestroyOptions = {}): { frames: Keyframe[]; ms: number } {
   const { struckMs, popMs, reducedMs } = SHOP_DESTROY_FX;
@@ -137,7 +168,15 @@ const STRIP = ['deal', 'popin', 'popdelay', 'dragsrc', 'sel', 'selected', 'hover
  * Spawn the ghost for one destroyed body and play it. Returns the beat's length in ms (0 when nothing played).
  * Call it in the commit where the body leaves (a layout effect), so the ghost is in the first frame without it.
  */
-export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: ShopDestroyVariant, opts: ShopDestroyOptions = {}): number {
+export interface ShopDestroyPlay extends ShopDestroyOptions {
+  /** Start this many ms late (the second of two destroys in one action), holding the card's first frame. */
+  delayMs?: number;
+  /** Called as the ghost starts: its sound. */
+  onStart?: () => void;
+}
+
+export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: ShopDestroyVariant, play: ShopDestroyPlay = {}): number {
+  const opts: ShopDestroyOptions = { reduced: play.reduced, rapid: play.rapid };
   if (typeof document === 'undefined') return 0;
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const prev = played.get(uid);
@@ -166,18 +205,23 @@ export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: 
   s.pointerEvents = 'none';
   box.host.appendChild(g);
   const { frames, ms } = shopDestroyKeyframes(variant, opts);
-  const entry: GhostEntry = { ghost: g, anim: null, timer: setTimeout(() => dropGhost(entry), ms + 80) };
+  const delay = Math.max(0, play.delayMs ?? 0);
+  const entry: GhostEntry = { ghost: g, anim: null, timer: setTimeout(() => dropGhost(entry), delay + ms + 80) };
   if (typeof g.animate === 'function') {
-    entry.anim = g.animate(frames, { duration: ms, fill: 'forwards' });
+    // A staggered ghost holds its first frame (the card as it stood) through its delay: `fill: both`.
+    entry.anim = g.animate(frames, { duration: ms, delay, fill: 'both' });
     entry.anim.onfinish = () => dropGhost(entry);
   }
   live.add(entry);
-  return ms;
+  // Its sound rings as it starts (once per ghost, staggered with it). A paced step, so rapid input can drop it.
+  if (play.onStart) { if (delay > 0) shopFxLater(play.onStart, delay); else play.onStart(); }
+  return delay + ms;
 }
 
 /** Drop every live ghost at once: the Shop unmounting or the phase flipping. Same final screen, no tail. */
 export function clearShopDestroyGhosts(): void {
   for (const e of [...live]) dropGhost(e);
+  beatEndsAt = 0;
 }
 
 /** Test hook: forget which uids already played. */

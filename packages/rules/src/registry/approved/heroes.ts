@@ -1558,7 +1558,7 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-ANCDARAH-07',
     title: 'Darah × Ancient of Fortune: the minion Swap sends to the Shop buys back for 2 Gold',
     statement:
-      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 2 Gold to buy back, intact (it was 0). 2 is a set price, never above the flat held buy-back price, and like every held buy-back no other discount applies on top. The price is one function (heldOfferPrice) shared by the buy and the Shop's cost coin, so the shown price is the charged price; with less than 2 Gold the buy is refused. The mark rides the held offer, so freeze and refresh behave as before.",
+      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 2 Gold to buy back, intact (it was 0). 2 is the buy-back BASE, never above the flat held buy-back price; since 2026-12-03 (R-SWAP-BUY-01) the rule-based discounts you hold apply on top of it, the offer-stamped ones never. The price is one function (offerBuyPrice) shared by the buy and the Shop's cost coin, so the shown price is the charged price; with less than 2 Gold the buy is refused. The mark rides the held offer, so freeze and refresh behave as before.",
     domain: 'heroes',
     status: 'approved',
     evidence: [

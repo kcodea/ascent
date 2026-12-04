@@ -554,4 +554,45 @@ export const ECONOMY_RULES: GameRule[] = [
       + 'left the Equipment slot empty until the next Start-of-Turn rebuild picked him up from the board.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapEquips.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
+  {
+    id: 'R-SWAP-BUY-01',
+    title: 'Buying back a minion you swapped into the Shop is a normal buy; a swapped-in minion is not bought',
+    statement:
+      "A minion a Swap brings onto your board (Darah's Swap, the Displacement spell) is NOT a minion you bought: no on-buy "
+      + 'trigger fires for it, and it costs only the Swap. The minion a Swap sends from your board into the Shop waits '
+      + 'there, and BUYING IT BACK is a full, normal buy: Transcription\'s free extra copy, the "first minion you buy each '
+      + 'turn" effects (the first-buy copy, Restocking, Banquet Hall, Shallow Graves), your board\'s "when you buy a '
+      + 'minion" watchers, every buy counter, buy quest and hero buy counter, and the triple check. It comes back whole '
+      + '(its own stats and buffs, plus what it gained in the Shop), so the buy-time stat channels are not baked onto it a '
+      + 'second time. ITS PRICE starts from the flat buy-back base (the normal minion price, or 2 with Darah and the '
+      + 'Ancient of Fortune) and then takes every RULE-BASED discount you hold that its card meets at that moment: a '
+      + 'rune, Ancient, hero power or quest reward that discounts Shop minions generally or by a condition (the first '
+      + 'minion each turn, every Nth minion, a type, a tier, a Shout minion, an armed Cadence or Trade-In). A one-shot '
+      + 'rule discount is spent by it exactly as by a normal buy. A rule that SETS a price applies only when it would '
+      + 'lower the base, never raise it. It never takes an OFFER-STAMPED discount, one written onto a particular Shop offer '
+      + 'when it appeared (a set price on that offer, an Enchanted mark, an End of Quarter cut), because the minion you '
+      + 'swapped out never had it. The Shop shows the price it will actually cost.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      {
+        kind: 'owner-chat',
+        ref: 'Claude Code session, 2026-12-03',
+        quote: "I don't want a swapped in minion to count as bought. I want a minion on my board I swap out and then buy to count though",
+      },
+      {
+        kind: 'owner-chat',
+        ref: 'Claude Code session, 2026-12-03 (buy-back price)',
+        quote: "Swapping a minion into shop shouldn't let it get discounted from a pre discounted shop trigger etc but if there's a rule you have from a rune or ancient or something that all shop minions or something like after x purchases or first purchase and it meets those rules then it should work",
+      },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts case buy (held branch) + the shared minion buy chain (minionBuyHead / payMinionPrice / restockAfterBuy / minionBuyMeters / buyTriggers / boughtMinionTail); offerBuyPrice (held: heldBuyBackBase through rulePrice)' },
+    ],
+    contentIds: ['displacement', 'rune_transcription'],
+    currentBehaviour:
+      'Conforms since 2026-12-03. Before the fix buying back a swapped-out minion ticked the hero counters and the buy '
+      + 'tallies but skipped applyOnBuy, the first-buy copy, Transcription, Restocking, Cadence, Loyal Customer and Fried '
+      + 'Circuits, on purpose since 2026-07-04 ("a restoration, not a fresh purchase, so Broker & co. don\'t re-bake"), '
+      + 'and its price was the flat buy-back with no discount at all.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
 ];

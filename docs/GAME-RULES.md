@@ -3682,6 +3682,22 @@ meter (a rune's "+3 Health", "N left", a hero power's "2t") are unchanged.
 fix that"*, R-KOBOLD-1022-07). Its N/3 under the card climbs on every friendly swing during the fight, lands on 3/3 on the
 swing whose Ruby repeat follows (the repeat plays on its own beat), and starts over at 0/3 on a Rise / Rebirth return.
 
+### Swaps and buying (owner 2026-12-03, R-SWAP-BUY-01)
+
+A minion a Swap brings onto your board (Darah's Swap, the Displacement spell) is not bought: no on-buy trigger fires
+for it (no Transcription copy, no first-buy effect, no buy counter or buy quest), and it costs only the Swap. The
+minion the Swap sends into the Shop can be bought back, and that buy is a full, normal buy: every on-buy trigger fires
+exactly as for any Shop minion (Transcription's copy, the first-buy effects, the board's "when you buy a minion"
+watchers, every buy counter and quest, the triple check). It comes back whole, with its own stats and buffs plus
+what it gained in the Shop, so the buy-time stat bonuses are not added again.
+
+Its price starts from the buy-back price (the normal minion price, or 2 with Darah and the Ancient of Fortune). Then
+every discount RULE you hold applies, if the minion meets it right then: a rune, Ancient, hero power or quest reward
+that makes Shop minions cheaper, in general or by a condition (your first minion each turn, every Nth minion, a type,
+a tier, Shout minions, an armed Cadence or Trade-In). A one-time discount is used up by it, as by any buy. A rule that
+sets a price only counts if it is lower. Discounts that were put on a particular Shop card when it appeared (a set
+price on that card, an Enchanted mark, an End of Quarter cut) never apply to it. The Shop shows its real price.
+
 ### A named-spell caster prints the spell, not its value (owner rule 2026-09-09, R-TEXT-01)
 
 A minion whose effect **casts a named spell** — Watcher, Wick Mortis, Anubis — reads "cast

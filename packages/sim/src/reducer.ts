@@ -42,7 +42,7 @@ import {
   equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, foldOfferBuffs, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, buyHealthAura, undeadBuyBonus, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -353,8 +353,12 @@ function keshiCrownPayout(s: RunState): void {
  * one place (owner report 2026-09-12: "festival treasurer being active should show the discounted price on
  * spirits" — the coin read `minionCostOf − Cadence` while the buy subtracted Trade-In, the Gift and the
  * Treasurer's Spirit discount too, so three discounts charged less than they showed). `derivations.test.ts`
- * holds this equal to what `buy` actually spends, under fuzzed discounts. Held (displaced) offers are restored
- * at the flat `minionCostOf` and never discounted — callers branch on `offer.held` themselves.
+ * holds this equal to what `buy` actually spends, under fuzzed discounts.
+ *
+ * A HELD offer (a minion you swapped into the Shop, R-SWAP-BUY-01, owner 2026-12-03) is priced HERE too, by the same
+ * rules: its flat buy-back base (`heldBuyBackBase`) goes through every RULE-BASED price source and discount below (a
+ * set price only if it would LOWER the base, never raise it), and none of the OFFER-STAMPED ones (`offer.cost`, an
+ * Enchanted mark, an End of Quarter cut), because the swapped-out minion never received those.
  *
  * Price precedence: Moe's set price (`offer.cost`) > Frantic Frank / Foreman Flint (`heroOfferPrice`, flat 2)
  * > Merchant's Mark override > Hank / the default. Discounts stack additively and floor at 0; a free first buy
@@ -372,7 +376,16 @@ export interface OfferBuyPrice {
   /** Loyal Customer made this buy free (the 4th, 8th, ... minion). */
   loyalFree: boolean;
 }
-export function offerBuyPrice(s: RunState, offer: { cardId: string; cost?: number; starform?: true; enchanted?: boolean; quarterCut?: number }): OfferBuyPrice {
+export function offerBuyPrice(s: RunState, offer: { cardId: string; cost?: number; starform?: true; enchanted?: boolean; quarterCut?: number; held?: unknown; swapFree?: boolean }): OfferBuyPrice {
+  // A held offer: the rule-based price of its card, from the flat buy-back base. Only `cardId` is passed on, so no
+  // offer-stamped price can reach it.
+  if (offer.held) return rulePrice(s, { cardId: offer.cardId }, heldBuyBackBase(s, offer));
+  return rulePrice(s, offer);
+}
+
+/** The pricing body. `ceiling` (a held buy-back's base) caps the price SOURCE: a set price below it wins, one above it
+ *  never raises it; every discount then comes off as for any minion. */
+function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform?: true; enchanted?: boolean; quarterCut?: number }, ceiling?: number): OfferBuyPrice {
   // THE STARFORM (owner rule A, 2026-09-13) carries its LIVE price on `cost` (6 at creation, −1 per refresh) and
   // takes every regular discount below exactly like any minion — there is deliberately no special case here.
   // "Freedom" rift OR Fi's First Pick quest: the FIRST minion bought each turn is free (overriding every
@@ -407,7 +420,8 @@ export function offerBuyPrice(s: RunState, offer: { cardId: string; cost?: numbe
   const shoutOff = !noDiscount ? ancientShoutDiscount(s, offer.cardId) + ancientTierDiscount(s, offer) + ancientLockedFirstDiscount(s, offer) : 0;
   // ANCIENT OF TIME × Frantic Frank: the first N minions bought each turn cost at most the Time price (every price
   // source above, the Starform's live price included, is capped; the discounts below still apply on top).
-  const priced = offer.cost ?? heroOfferPrice(s, offer) ?? s.minionCostOverride ?? minionCostOf(s);
+  const source = offer.cost ?? heroOfferPrice(s, offer) ?? s.minionCostOverride ?? minionCostOf(s);
+  const priced = ceiling === undefined ? source : Math.min(ceiling, source);
   // ANCIENT OF BONDS × Robin: a minion of a type marked by a sale is set to the Bonds price (never raised above its own).
   const bondsPrice = ancientRobinBondsPrice(s, offer.cardId);
   // ANCIENT OF FORTUNE × Ayse: an Enchanted offer is set to the Fortune price (never raised above its own).
@@ -437,13 +451,30 @@ export function minionCostOf(s: RunState): number {
   return hasPower(s, 'cheapMinions') ? 2 : CONFIG.minionCost;
 }
 
-/** The price a HELD (displaced) offer buys back at: the flat `minionCostOf`, never discounted. A minion Swap sent to the
- *  Shop under Darah × Ancient of Fortune buys back at the pairing's set price instead (2 Gold, owner 2026-11-19; was 0),
- *  never above the flat price; like every held buy-back, no other discount applies on top. One source for the reducer's
- *  held re-buy and the UI's cost coin. */
-export function heldOfferPrice(s: RunState, offer: Pick<ShopCard, 'swapFree' | 'held'>): number {
-  const set = ancientSwapBuyBackPrice(s, offer);
+/** The BASE a HELD (displaced) offer buys back from: the flat `minionCostOf`. A minion Swap sent to the Shop under
+ *  Darah × Ancient of Fortune buys back from the pairing's set price instead (2 Gold, owner 2026-11-19; was 0), never
+ *  above the flat price. `offerBuyPrice` then applies the rule-based discounts on top (R-SWAP-BUY-01). */
+function heldBuyBackBase(s: RunState, offer: { swapFree?: boolean; held?: unknown }): number {
+  const set = ancientSwapBuyBackPrice(s, offer as Pick<ShopCard, 'swapFree' | 'held'>);
   return set === undefined ? minionCostOf(s) : Math.min(set, minionCostOf(s));
+}
+
+/** The price a HELD offer costs right now: `offerBuyPrice` (the one pricing path), kept as a named entry point. */
+export function heldOfferPrice(s: RunState, offer: Pick<ShopCard, 'cardId' | 'swapFree' | 'held'>): number {
+  return offerBuyPrice(s, offer).cost;
+}
+
+/** Pay a minion buy's price and spend the one-shot discounts it used (the free card, the Treasurer's Spirit discount,
+ *  Welcome Party, Cadence, Trade-In). Shared by the fresh and the held buy, so a discount that applied is spent once. */
+function payMinionPrice(s: RunState, price: OfferBuyPrice): void {
+  spendGold(s, price.cost);
+  spendFreeCard(s, price.freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
+  if (price.spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
+  if (price.welcomeOff > 0) { s.welcomePartyUsedThisTurn = true; procRuneId(s, 'rune_welcome_party'); } // Welcome Party: spent by its Spirit
+  if (price.cadenceOff) procRuneId(s, 'rune_cadence');
+  if (price.cadenceOff) s.cadenceMinionOff = undefined; // spent
+  if (price.tradeInOff) procRuneId(s, 'rune_trade_in');
+  if (price.tradeInOff) s.tradeInTribe = undefined; // spent
 }
 
 /** The Gold a tavern-up costs right now: the running `upgradeCost` plus Hermit Hank's +2 surcharge (his
@@ -1407,6 +1438,172 @@ export function reduce(state: RunState, action: Action): RunState {
   return settleAction(state, committed ? { type: 'play', uid: heldPlay.uid } : action, next);
 }
 
+// ── THE MINION BUY CHAIN (owner 2026-12-03, R-SWAP-BUY-01) ─────────────────────────────────────────────────────────
+// Everything a Shop MINION offer owes the run when it is BOUGHT, shared by the two minion branches of the `buy` action:
+// a fresh offer, and a HELD offer (a minion you swapped into the Shop, bought back). They differ only in the PRICE (a
+// held offer has its own flat buy-back price, `heldOfferPrice`) and the BODY (a held body is restored whole by
+// `restoreHeldOffer`, a fresh one is built by `buildBoughtBody`). Every on-buy trigger lives here, so both fire it.
+// The post-action tallies (quest buy ticks, `cardsBoughtThisTurn`, the cards-bought meters, ...) are `settleBuyTallies`.
+// A SWAP is not a buy: the minion a swap brings in runs none of this (R-SWAP-BUY-01).
+
+/** Before the body is built: TIME counts the minion buy, Tradesman × Fortune banks its free Refresh, Ayse counts an
+ *  Enchanted buy. */
+function minionBuyHead(s: RunState, offer: ShopCard): void {
+  ancientNoteMinionBuy(s);
+  ancientTradesBuy(s); // ANCIENT OF FORTUNE × Tradesman: a minion bought gains a free Refresh, right then
+  ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
+}
+
+/** After payment: the buy counters that are not about price. `loyalFree` = Loyal Customer made it free. */
+function minionBuyMeters(s: RunState, loyalFree: boolean): void {
+  if (s.runeCadence) s.cadenceSpellOff = runeStacksOf(s, 'rune_cadence'); // buying a minion arms the spell discount (−1 per copy)
+  noteLoyalCustomerBuy(s, loyalFree); // Loyal Customer (Set 2 batch): count the buy; the free one pulses the badge
+  // Fried Circuits: each minion bought buffs every Mech OFFER remaining in the shop, escalating by step per
+  // purchase (buy 1 → +step, buy 2 → +2·step, …). The buff bakes into the offer's atk/hp when it's bought.
+  if (s.friedCircuitsStepAtk || s.friedCircuitsStepHp) {
+    s.friedCircuitsBuys = (s.friedCircuitsBuys ?? 0) + 1;
+    const aAtk = (s.friedCircuitsStepAtk ?? 0) * s.friedCircuitsBuys;
+    const aHp = (s.friedCircuitsStepHp ?? 0) * s.friedCircuitsBuys;
+    for (const o of s.shop) {
+      const d = CARD_INDEX[o.cardId];
+      if (defIsTribe(d, 'mech', s)) addOfferBuff(o, 'Fried Circuits', aAtk, aHp);
+    }
+  }
+}
+
+/** The bought body is in hand: the buy triggers and the free copies. */
+function buyTriggers(s: RunState, card: CardDef, bought: BoardCard): void {
+  applyOnBuy(s, bought); // buy-triggers (Broker) bake in now (handoff C.5)
+  // Dupes: the FIRST minion you buy each turn is copied into your hand (a fresh base copy, run buffs baked in).
+  if (s.dupeFirstBuyEachTurn && !s.dupeUsedThisTurn && s.hand.length < handCap(s)) {
+    s.dupeUsedThisTurn = true;
+    conjureToHand(s, CARD_INDEX[card.id] ? [CARD_INDEX[card.id]!] : [], 1);
+  }
+  // Rune of Transcription: the next N bought minions each come with a free extra copy — counts DOWN and
+  // retires at 0. Stacks with the first-buy dupe (they are separate purchases of the same idea).
+  if ((s.runeTranscription ?? 0) > 0 && s.hand.length < handCap(s)) {
+    procRune(s, 'runeTranscription');
+    s.runeTranscription = (s.runeTranscription ?? 0) - 1;
+    if (s.runeTranscription <= 0) s.runeTranscription = undefined;
+    conjureToHand(s, CARD_INDEX[card.id] ? [CARD_INDEX[card.id]!] : [], 1);
+  }
+}
+
+/** Every minion buy, fresh or held: the hero quests and counters, the Duos buy hooks, the triple check, Keshi. */
+function boughtMinionTail(s: RunState, card: CardDef, cardId: string, bought: BoardCard): void {
+  drakkoQuestBuy(s, card); // Drakko's quest counts every Battlecry buy
+  chronosQuestBuy(s, card); // Chronos's quest counts every End-of-Turn buy
+  tiffBuyDiscount(s, card); // Tiff: a Dragon buy banks a Dragon Tamer discount
+  gorrQuestBuy(s, card); // Gorr: the 3rd minion bought this turn conjures a random plain copy
+  jugglerBuy(s, cardId);
+  // Magician (Magic Hat, R-DUOS-MAGICIAN-01): the card goes into the hat as it was bought; the buy that fills the hat
+  // sends the teammate a copy of a random card in it. BEFORE checkTriples, so a buy that completes a triple still
+  // puts the plain card that was bought in the hat.
+  magicHatBuy(s, bought);
+  // Cindy's Golden Gratitude (R-DUOS-CINDY-01), on her TEAMMATE's run: this minion buy pays it (a Gilded copy). Every
+  // minion that leaves the Shop by a buy comes through this chain, whatever put it in the Shop.
+  gratitudeBuy(s, bought);
+  checkTriples(s); // a 3rd copy combines into a golden + grants a Discover
+  keshiCrownBuy(s, card); // Keshi: bank this minion's tier toward the Crown — AFTER checkTriples, so a
+  // buy that completes a triple (3→1) frees hand space before the full-hand guard checks it
+}
+
+/** Rune of Restocking: the FIRST minion you buy each turn refills its slot with a random same-Tier minion priced at 2
+ *  Gold (owner 2026-08-18). Injected at the bought offer's index `i` so the shop keeps its shape. A duplicate widens the
+ *  window: the first buy per copy restocks (owner 2026-08-27, unique-engine doubling). */
+function restockAfterBuy(s: RunState, offer: ShopCard, i: number): void {
+  if (!s.runeRestocking || gateUses(s.restockUsedThisTurn) >= runeStacksOf(s, 'rune_restocking')) return;
+  procRune(s, 'runeRestocking');
+  const boughtTier = CARD_INDEX[offer.cardId]?.tier;
+  const pool = boughtTier ? poolOf(s).buyable.filter((c) => c.tier === boughtTier && !c.spell && !c.ruby) : [];
+  if (pool.length > 0) {
+    const rng = makeRng(s.rngCursor);
+    const pick = pool[rng.int(pool.length)]!;
+    s.rngCursor = rng.state();
+    s.shop.splice(i, 0, { uid: `s${s.uidSeq++}`, cardId: pick.id, cost: 2 });
+    stampNewShopOffers(s, [s.shop[i]!], { onRefresh: false, cia: true }); // the one new-offer stamp
+    s.restockUsedThisTurn = gateUses(s.restockUsedThisTurn) + 1;
+  }
+}
+
+/**
+ * THE BUY TALLIES: everything a purchase owes the run once the action has resolved (quest buy ticks, the cards-bought
+ * meters, `cardsBoughtThisTurn`, the Ancient buy hooks, Buddy System, the Collector, Draconic Curiosity, Royal
+ * Treasury) for the `buy` action: a Shop row offer, or the spell slot as `slot`. `findBody` locates the bought minion
+ * as it stands after the action (Ancients read it).
+ */
+function settleBuyTallies(state: RunState, next: RunState, offer: ShopCard | undefined, slot: ShopCard | null | undefined, findBody: (def: CardDef) => BoardCard | undefined): void {
+  // "Buy N <tribe>" (Forager's Trail) / "Buy N Shout minions" (Warm Embers): narrow the buy tick to the
+  // bought minion's tribe (dual-types count) and/or `filter: 'shout'` (has a Battlecry). Resolved from the
+  // Shop offer that was bought.
+  const bdef = offer ? CARD_INDEX[offer.cardId] : undefined;
+  const isShout = !!bdef && hasBattlecry(bdef);
+  advanceQuests(next, (o) => o.event === 'buy' && (!o.tribe || defIsTribe(bdef, o.tribe, state)) && (o.filter !== 'shout' || isShout));
+  // Korok / Banksly: "when you buy N cards" (the buy-count sibling of the Gold meter); Derenor counts minions only
+  applyCardsBought(next, 1, !!bdef && !bdef.spell && !bdef.ruby);
+  next.cardsBoughtThisTurn = (next.cardsBoughtThisTurn ?? 0) + 1; // set 2: Frenzied Excavator's SoC scaler
+  // ANCIENTS (a no-op unless the run has them): every successful buy, each path once. The spell SLOT is not in
+  // the shop row, so its def is read from `state.spell`. `body` = the bought minion as it stands after the action
+  // (a uid new this action holding the bought card; undefined for a spell, the Starform, or a triple's input).
+  {
+    const adef = bdef ?? (slot ? CARD_INDEX[slot.cardId] : undefined);
+    if (adef) {
+      const body = adef.spell || offer?.starform ? undefined : findBody(adef);
+      ancientOnBuy(next, adef.id, !!offer?.starform, body, { memory: !!offer?.memory, controlled: state.board.some((c) => c.cardId === adef.id) });
+      ancientOnBananaBuy(next, offer); // ANCIENT OF FORTUNE × Pete: a Contrabanana minion bought banks a free Refresh
+      // AYSE (Lucky Seat): an Enchanted buy. `completed` = it was the cycle's 3rd (`ciaBuyEnchanted` paid the prize);
+      // Rune of Wishbone makes the power trigger twice.
+      const bought = offer ?? slot ?? undefined;
+      if (bought?.enchanted && hasPower(state, 'luckySeat')) {
+        ancientOnEnchantedBuy(next, adef.id, body, (state.ciaEnchantedBought ?? 0) + 1 >= ancientLuckySeatNeed(state), wishboneReps(next));
+      }
+    }
+  }
+  const boughtMinion = !!bdef && !bdef.spell && !bdef.ruby;
+  // BUDDY SYSTEM (Duos rune, R-DUOS-RUNES-04): every minion bought gives the teammate's left-most +3/+2 (no limit).
+  if (boughtMinion && next.duos) duosOnBoughtBuddy(next);
+  // RUNE OF THE COLLECTOR (balance 9/23: "When you buy 3 minions in one turn, get a random copy of one."):
+  // every THIRD minion bought this turn hands over a plain copy of one of the three that filled the meter,
+  // chosen off the run cursor. A per-turn list, so "in one turn" is the whole rule — and a 6-buy turn pays
+  // twice, which is what "when you buy 3" reads as. Copies land like every earned reward (overflow-safe).
+  if (next.runeCollector && boughtMinion) {
+    const bought = (next.collectorBoughtThisTurn ??= []);
+    bought.push(bdef.id);
+    if (bought.length % 3 === 0) {
+      procRuneId(next, 'rune_collector');
+      const trio = bought.slice(-3);
+      // Duplicate = doubled payoff per trip (threshold family, owner 2026-08-27): one copy per rune held.
+      for (let k = 0; k < runeStacksOf(next, 'rune_collector'); k++) {
+        const rng = makeRng(next.rngCursor);
+        const pickId = trio[rng.int(trio.length)]!;
+        next.rngCursor = rng.state();
+        const pick = CARD_INDEX[pickId];
+        if (pick) grantMinionToHandOrBoard(next, pick, false, runeGrantOverflow());
+      }
+    }
+  }
+  // RUNE OF DRACONIC CURIOSITY (balance 9/23: "when you buy a Dragon get a random spell") — moved here from
+  // the Discover pick. A random Shop spell from the run's pool at or below the shop tier (never an Ale), one
+  // per copy held (recurring family, owner 2026-08-27). All-types bodies count as Dragons.
+  if (next.runeDraconicCuriosity && boughtMinion && defIsTribe(bdef, 'dragon', next)) {
+    procRuneId(next, 'rune_draconic_curiosity');
+    conjureToHand(next, runSpells(next).filter((c) => c.tier <= next.tier && !ALE_IDS.includes(c.id)), runeStacksOf(next, 'rune_draconic_curiosity'), runeGrantOverflow());
+  }
+  // ROYAL TREASURY (Set 2 Epic Dwarf rune, owner 2026-11-12: "repeats every 5 Dwarves bought"): every Dwarf minion
+  // bought (All-types bodies count) ticks a run-long meter; each 5th raises max Gold by 1 per copy held, above the
+  // cap (`maxGoldBonus`, the Coffers / Gold Font channel). The badge prints the meter and the total given.
+  if (next.questFlags?.runeRoyalTreasury && boughtMinion && defIsTribe(bdef, 'dwarf', next)) {
+    next.royalTreasuryTick = (next.royalTreasuryTick ?? 0) + 1;
+    if (next.royalTreasuryTick >= ROYAL_TREASURY_PER) {
+      next.royalTreasuryTick -= ROYAL_TREASURY_PER;
+      const gain = runeStacksOf(next, 'rune_royal_treasury');
+      procRuneId(next, 'rune_royal_treasury');
+      next.maxGoldBonus = (next.maxGoldBonus ?? 0) + gain;
+      next.royalTreasuryGold = (next.royalTreasuryGold ?? 0) + gain;
+    }
+  }
+}
+
 /** Everything an action owes the run once the core has resolved it: the boundary diffs, the quest ticks, the FX stamps. */
 function settleAction(state: RunState, action: Action, next: RunState): RunState {
   // SHOP MADNESS (Set 2 Basic rune, owner 2026-11-13): "Your Shop always has 6 minions." ANY minion that left the row
@@ -1691,77 +1888,10 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
       advanceQuests(next, (o) => o.event === 'sell' && (!o.tribe || defIsTribe(sdef, o.tribe, state)));
     }
     if (action.type === 'buy') {
-      // "Buy N <tribe>" (Forager's Trail) / "Buy N Shout minions" (Warm Embers): narrow the buy tick to the
-      // bought minion's tribe (dual-types count) and/or `filter: 'shout'` (has a Battlecry). Resolved from the
-      // shop offer the action targeted.
       const offer = state.shop.find((c) => c.uid === action.uid);
-      const bdef = offer ? CARD_INDEX[offer.cardId] : undefined;
-      const isShout = !!bdef && hasBattlecry(bdef);
-      advanceQuests(next, (o) => o.event === 'buy' && (!o.tribe || defIsTribe(bdef, o.tribe, state)) && (o.filter !== 'shout' || isShout));
-      // Korok / Banksly: "when you buy N cards" (the buy-count sibling of the Gold meter); Derenor counts minions only
-      applyCardsBought(next, 1, !!bdef && !bdef.spell && !bdef.ruby);
-      next.cardsBoughtThisTurn = (next.cardsBoughtThisTurn ?? 0) + 1; // set 2: Frenzied Excavator's SoC scaler
-      // ANCIENTS (a no-op unless the run has them): every successful buy, each path once. The spell SLOT is not in
-      // the shop row, so its def is read from `state.spell`. `body` = the bought minion as it stands after the action
-      // (a uid new this action holding the bought card; undefined for a spell, the Starform, or a triple's input).
-      {
-        const adef = bdef ?? (state.spell?.uid === action.uid ? CARD_INDEX[state.spell.cardId] : undefined);
-        if (adef) {
-          const had = new Set([...state.hand, ...state.board].map((c) => c.uid));
-          const body = adef.spell || offer?.starform ? undefined : [...next.hand, ...next.board].find((c) => !had.has(c.uid) && c.cardId === adef.id);
-          ancientOnBuy(next, adef.id, !!offer?.starform, body, { memory: !!offer?.memory, controlled: state.board.some((c) => c.cardId === adef.id) });
-          ancientOnBananaBuy(next, offer); // ANCIENT OF FORTUNE × Pete: a Contrabanana minion bought banks a free Refresh
-          // AYSE (Lucky Seat): an Enchanted buy. `completed` = it was the cycle's 3rd (`ciaBuyEnchanted` paid the prize);
-          // Rune of Wishbone makes the power trigger twice.
-          const bought = offer ?? (state.spell?.uid === action.uid ? state.spell : undefined);
-          if (bought?.enchanted && hasPower(state, 'luckySeat')) {
-            ancientOnEnchantedBuy(next, adef.id, body, (state.ciaEnchantedBought ?? 0) + 1 >= ancientLuckySeatNeed(state), wishboneReps(next));
-          }
-        }
-      }
-      const boughtMinion = !!bdef && !bdef.spell && !bdef.ruby;
-      // BUDDY SYSTEM (Duos rune, R-DUOS-RUNES-04): every minion bought gives the teammate's left-most +3/+2 (no limit).
-      if (boughtMinion && next.duos) duosOnBoughtBuddy(next);
-      // RUNE OF THE COLLECTOR (balance 9/23: "When you buy 3 minions in one turn, get a random copy of one."):
-      // every THIRD minion bought this turn hands over a plain copy of one of the three that filled the meter,
-      // chosen off the run cursor. A per-turn list, so "in one turn" is the whole rule — and a 6-buy turn pays
-      // twice, which is what "when you buy 3" reads as. Copies land like every earned reward (overflow-safe).
-      if (next.runeCollector && boughtMinion) {
-        const bought = (next.collectorBoughtThisTurn ??= []);
-        bought.push(bdef.id);
-        if (bought.length % 3 === 0) {
-          procRuneId(next, 'rune_collector');
-          const trio = bought.slice(-3);
-          // Duplicate = doubled payoff per trip (threshold family, owner 2026-08-27): one copy per rune held.
-          for (let k = 0; k < runeStacksOf(next, 'rune_collector'); k++) {
-            const rng = makeRng(next.rngCursor);
-            const pickId = trio[rng.int(trio.length)]!;
-            next.rngCursor = rng.state();
-            const pick = CARD_INDEX[pickId];
-            if (pick) grantMinionToHandOrBoard(next, pick, false, runeGrantOverflow());
-          }
-        }
-      }
-      // RUNE OF DRACONIC CURIOSITY (balance 9/23: "when you buy a Dragon get a random spell") — moved here from
-      // the Discover pick. A random Shop spell from the run's pool at or below the shop tier (never an Ale), one
-      // per copy held (recurring family, owner 2026-08-27). All-types bodies count as Dragons.
-      if (next.runeDraconicCuriosity && boughtMinion && defIsTribe(bdef, 'dragon', next)) {
-        procRuneId(next, 'rune_draconic_curiosity');
-        conjureToHand(next, runSpells(next).filter((c) => c.tier <= next.tier && !ALE_IDS.includes(c.id)), runeStacksOf(next, 'rune_draconic_curiosity'), runeGrantOverflow());
-      }
-      // ROYAL TREASURY (Set 2 Epic Dwarf rune, owner 2026-11-12: "repeats every 5 Dwarves bought"): every Dwarf minion
-      // bought (All-types bodies count) ticks a run-long meter; each 5th raises max Gold by 1 per copy held, above the
-      // cap (`maxGoldBonus`, the Coffers / Gold Font channel). The badge prints the meter and the total given.
-      if (next.questFlags?.runeRoyalTreasury && boughtMinion && defIsTribe(bdef, 'dwarf', next)) {
-        next.royalTreasuryTick = (next.royalTreasuryTick ?? 0) + 1;
-        if (next.royalTreasuryTick >= ROYAL_TREASURY_PER) {
-          next.royalTreasuryTick -= ROYAL_TREASURY_PER;
-          const gain = runeStacksOf(next, 'rune_royal_treasury');
-          procRuneId(next, 'rune_royal_treasury');
-          next.maxGoldBonus = (next.maxGoldBonus ?? 0) + gain;
-          next.royalTreasuryGold = (next.royalTreasuryGold ?? 0) + gain;
-        }
-      }
+      const slot = state.spell?.uid === action.uid ? state.spell : undefined;
+      const had = new Set([...state.hand, ...state.board].map((c) => c.uid));
+      settleBuyTallies(state, next, offer, slot, (def) => [...next.hand, ...next.board].find((c) => !had.has(c.uid) && c.cardId === def.id));
     }
     // A Shout is a TRIGGER: each Battlecry FIRE (Drakko + shout-repeat rewards + charges) counts toward the Shout
     // objective. `lastShoutFires` was recorded during the play / target resolution (0 if no Shout fired).
@@ -2348,183 +2478,52 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         keshiCrownBuy(s, card);
         return s;
       }
-      // Displacement: a minion stashed in the tavern (held) is restored INTACT on buy — all buffs/progression
-      // (deliberately NO applyOnBuy: it's a restoration, not a fresh purchase, so Broker & co. don't re-bake).
+      // Displacement: a minion stashed in the tavern (held) is restored INTACT on buy — all buffs/progression.
+      // Buying it back is a FULL, normal buy (owner 2026-12-03, R-SWAP-BUY-01): every on-buy trigger fires, the
+      // first-buy effects and Transcription included. Only the price (its flat buy-back) and the body (restored whole,
+      // never rebuilt, so the buy-time stat channels are not baked twice) differ from a fresh offer.
       if (offer.held) {
-        const heldCost = heldOfferPrice(s, offer); // ANCIENT OF FORTUNE × Darah: a swapped-away minion buys back for 2
-        if (s.embers < heldCost || s.hand.length >= handCap(s)) return state;
-        const heldHandBefore = s.hand.length;
-        spendGold(s, heldCost);
+        // THE price: the buy-back base through the rule-based pricing (R-SWAP-BUY-01) — the same `offerBuyPrice` the
+        // Shop's cost coin reads, so the shown price is the charged price.
+        const heldPrice = offerBuyPrice(s, offer);
+        if (s.embers < heldPrice.cost || s.hand.length >= handCap(s)) return state;
         s.shop.splice(i, 1);
-        ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
-        ancientTradesBuy(s); // ANCIENT OF FORTUNE × Tradesman: a re-bought displaced minion is a minion bought
+        minionBuyHead(s, offer); // TIME counts the buy, Tradesman × Fortune's free Refresh, Ayse's Enchanted count
+        ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
+        const heldHandBefore = s.hand.length;
+        payMinionPrice(s, heldPrice); // the Gold, and every one-shot discount the price used
+        restockAfterBuy(s, offer, i); // Rune of Restocking: a first buy of the turn refills the slot
+        if (heldPrice.freeBuy) s.freeBuyUsedThisTurn = true;
+        minionBuyMeters(s, heldPrice.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
         // The held body comes back intact PLUS every buff the offer accrued in the Shop (Veinstorm Rubies,
         // Fortify, …) and a Golden Touch re-gild — `restoreHeldOffer`, the one fold shared with the swap-back
         // path (owner bug report 2026-09-21: Veinstorm on a displaced Chimerus "did not buff it").
         const restored: BoardCard = restoreHeldOffer(s, offer);
         pushBought(s, restored, heldHandBefore);
-        drakkoQuestBuy(s, card); // a paid buy still progresses Drakko's quest (it used to be skipped)
-        chronosQuestBuy(s, card); // …and Chronos's End-of-Turn quest
-        tiffBuyDiscount(s, card); // …and a restored Dragon banks Tiff's discount
-        gorrQuestBuy(s, card); // …and a restored minion counts toward Gorr's Four Peat
-        jugglerBuy(s, offer.cardId);
-        magicHatBuy(s, restored); // Magician: a re-bought displaced minion is a card bought (before the triple check folds it)
-        gratitudeBuy(s, restored); // Cindy's teammate: a re-bought displaced minion is a minion bought (R-DUOS-CINDY-01)
-        checkTriples(s); // a restored copy can still complete a triple
-        keshiCrownBuy(s, card); // …and a re-bought displaced minion is still a paid purchase — AFTER checkTriples,
-        // so a buy that completes a triple (3→1) frees hand space before the guard checks it (owner report: a
-        // triple-completing buy at bank 24 was held against a hand that was about to empty)
+        buyTriggers(s, card, restored); // applyOnBuy (Broker & co.), the first-buy dupe, Transcription
+        boughtMinionTail(s, card, offer.cardId, restored); // Drakko / Chronos / Tiff / Gorr / Juggler / Hat / Gratitude / triples / Keshi
         return s;
       }
       // THE price — `offerBuyPrice` is the single source for every price source and discount, shared with the
       // UI's cost coin so the shown price IS the charged price (Doc Bot holds the pair equal).
-      const { cost: buyCost, freeBuy, cadenceOff, tradeInOff, spiritOff, welcomeOff, loyalFree } = offerBuyPrice(s, offer);
-      if (s.embers < buyCost || s.hand.length >= handCap(s)) return state;
+      const price = offerBuyPrice(s, offer);
+      if (s.embers < price.cost || s.hand.length >= handCap(s)) return state;
       s.shop.splice(i, 1);
       // ANCIENTS × Frantic Frank (no-ops unless the run has them): DEATH's free buy is spent (the rest of the set goes
       // back to 2 Gold), TIME counts the buy, and a Clearance offer buys in as a Clearance minion.
       const clearanceBuy = ancientOnClearanceBuy(s, offer);
-      ancientNoteMinionBuy(s);
-      ancientTradesBuy(s); // ANCIENT OF FORTUNE × Tradesman: a minion bought gains a free Refresh, right then
-      ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
-      ciaBuyEnchanted(s, offer); // Croupier Ayse: an Enchanted buy advances her prize counter
+      minionBuyHead(s, offer); // TIME counts the buy, Tradesman × Fortune's free Refresh, Ayse's Enchanted count
+      ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark (a price)
       const buyHandBefore = s.hand.length;
-      spendGold(s, buyCost);
-      spendFreeCard(s, freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
-      if (spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
-      if (welcomeOff > 0) { s.welcomePartyUsedThisTurn = true; procRuneId(s, 'rune_welcome_party'); } // Welcome Party: spent by its Spirit
-      if (cadenceOff) procRuneId(s, 'rune_cadence');
-      if (cadenceOff) s.cadenceMinionOff = undefined; // spent
-      if (tradeInOff) procRuneId(s, 'rune_trade_in');
-      if (tradeInOff) s.tradeInTribe = undefined; // spent
-      // Rune of Restocking: the FIRST minion you buy each turn refills its slot with a random same-Tier minion
-      // priced at 2 Gold (owner 2026-08-18). Injected at the same index so the shop keeps its shape. A
-      // duplicate widens the window — the first buy per copy restocks (owner 2026-08-27, unique-engine doubling).
-      if (s.runeRestocking && gateUses(s.restockUsedThisTurn) < runeStacksOf(s, 'rune_restocking')) {
-        procRune(s, 'runeRestocking');
-        const boughtTier = CARD_INDEX[offer.cardId]?.tier;
-        const pool = boughtTier ? poolOf(s).buyable.filter((c) => c.tier === boughtTier && !c.spell && !c.ruby) : [];
-        if (pool.length > 0) {
-          const rng = makeRng(s.rngCursor);
-          const pick = pool[rng.int(pool.length)]!;
-          s.rngCursor = rng.state();
-          s.shop.splice(i, 0, { uid: `s${s.uidSeq++}`, cardId: pick.id, cost: 2 });
-          stampNewShopOffers(s, [s.shop[i]!], { onRefresh: false, cia: true }); // the one new-offer stamp
-          s.restockUsedThisTurn = gateUses(s.restockUsedThisTurn) + 1;
-        }
-      }
-      if (s.runeCadence) s.cadenceSpellOff = runeStacksOf(s, 'rune_cadence'); // …and buying a minion arms the spell discount (−1 per copy)
-      if (freeBuy) s.freeBuyUsedThisTurn = true;
-      noteLoyalCustomerBuy(s, loyalFree); // Loyal Customer (Set 2 batch): count the buy; the free one pulses the badge
-      // Fried Circuits: each minion bought buffs every Mech OFFER remaining in the shop, escalating by step per
-      // purchase (buy 1 → +step, buy 2 → +2·step, …). The buff bakes into the offer's atk/hp when it's bought.
-      if (s.friedCircuitsStepAtk || s.friedCircuitsStepHp) {
-        s.friedCircuitsBuys = (s.friedCircuitsBuys ?? 0) + 1;
-        const aAtk = (s.friedCircuitsStepAtk ?? 0) * s.friedCircuitsBuys;
-        const aHp = (s.friedCircuitsStepHp ?? 0) * s.friedCircuitsBuys;
-        for (const o of s.shop) {
-          const d = CARD_INDEX[o.cardId];
-          if (defIsTribe(d, 'mech', s)) addOfferBuff(o, 'Fried Circuits', aAtk, aHp);
-        }
-      }
-      const cb = cardBuff(s, card.id); // persistent run buff (Ritualist's Fodder enchantment)
-      // Run-wide tribe ATTACK aura baked at buy: Undead (Lantern/Toxin Tender) + Beast (Squirl Scout), via the
-      // shared helper so every tribe is handled. Applied ONCE, through addBuff below (which also records the
-      // inspect breakdown). NB: this used to bake it into `attack` here AND addBuff it again → a double-count
-      // bug (a bought Undead got 2× undeadBuyAtk); it's now applied exactly once, and Beasts get it too.
-      const buyAura = undeadBuyBonus(s, card);
-      const bought: BoardCard = {
-        uid: `b${s.uidSeq++}`,
-        cardId: card.id,
-        tribe: card.tribe,
-        attack: card.attack + cb.attack, // base + persistent run buff; the tribe aura is added just below
-        health: card.health + cb.health,
-        keywords: [...card.keywords, ...(offer.keywords ?? []).filter((k) => !card.keywords.includes(k))],
-        golden: offer.golden ?? false, // Golden Touch: a gilded tavern offer buys in as a Golden
-        // The offer's per-turn "spells cast on this" count rides onto the body (report 2026-10-23): a Mirrorwing whose
-        // first Shop spell this turn already re-cast in the Shop has spent it, the same as if it had been on board.
-        ...(offer.spellsOnThisTurn ? { spellsOnThisTurn: offer.spellsOnThisTurn } : {}),
-        ...(offer.namedSpreadUsedThisTurn ? { namedSpreadUsedThisTurn: true } : {}),
-        boughtWave: s.wave, // Hoarder's sell value climbs from the wave it was bought
-        ...(offer.sellZero ? { sellOverride: 0 } : {}), // Rune of the Bargain Bin: bought from the bin → sells for 0
-        ...(offer.minionQuestTribe ? { minionQuestTribe: offer.minionQuestTribe } : {}), // QUEST (`ownType`, Triple Seeker): the type the Shop card showed
-        ...(clearanceBuy ? { clearanceBuy: true } : {}), // ANCIENTS × Frank: a "Clearance minion" (Fortune / Bonds)
-      };
-      // Tavern buffs on the offer (Apples / Fortify / Fried Circuits / next-shop) bake in under their REAL
-      // source names, not a blanket "Fortify"; whatever `atk`/`hp` carry beyond the ledger (a legacy offer with
-      // no breakdown) lands under a generic label, so the buy always pays what the row advertised
-      // (`foldOfferBuffs`, the one fold every Shop exit shares).
-      foldOfferBuffs(bought, offer);
-      const buyAuraHp = buyHealthAura(s, card); // Scrap Herald: Magnetic minions also carry a Health aura
-      if (buyAura > 0 || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura, buyAuraHp);
-      // Staff of Guel — the run-wide "every minion you buy" buff bakes in too (tavern purchases only).
-      // Fodder is excluded: it already carries the Staff buff via its run-wide enchant (cardBuff above),
-      // so applying it again here would double it on the rare directly-bought Fodder.
-      if ((s.tavernBuyBonus.atk || s.tavernBuyBonus.hp) && !card.keywords.includes('FD')) {
-        // ONE LINE PER SOURCE (owner ask 2026-09-10): the ledger names every contributor — "Rune of
-        // Reinvestment", "Contract Butcher", "Staff of Guel"… — instead of a blanket "Staff of Guel" for the whole
-        // channel. Any unattributed remainder (a legacy save, or a writer that bypassed the ledger — Doc Bot LAW 4
-        // fails on the latter) lands as "Shop Stats" so the buff breakdown still sums to what the offer promised.
-        let restA = s.tavernBuyBonus.atk, restH = s.tavernBuyBonus.hp;
-        for (const [source, v] of Object.entries(s.tavernBuyBonusSources ?? {})) {
-          if (v.atk === 0 && v.hp === 0) continue;
-          addBuff(bought, source, v.atk, v.hp);
-          restA -= v.atk; restH -= v.hp;
-        }
-        if (restA !== 0 || restH !== 0) addBuff(bought, 'Shop Stats', restA, restH);
-      }
-      // …and the THIS-TURN shop enchant (`tavernBuyBonusTurn` — Rune of the Merchant's Chorus, Night Market
-      // Horror) on exactly the same rails, with the same Fodder exclusion for the same reason.
-      //
-      // "This turn" scopes WHICH OFFERS get enchanted, not how long a bought minion keeps it: once you pay for
-      // a +40/+40 body it is yours, buffs and all. Without this the shop advertised the enchanted stats (the
-      // row view sums BOTH layers) and the purchase quietly paid only the permanent half (owner report
-      // 2026-08-26). `offerBuyStats` — the CONSUME path's "what is this offer worth" — has always summed both,
-      // so buying and eating the same offer disagreed, which is its own proof this line was the missing one.
-      const turnShop = s.tavernBuyBonusTurn;
-      if (turnShop && (turnShop.atk || turnShop.hp) && !card.keywords.includes('FD')) {
-        addBuff(bought, 'Shop Enchant', turnShop.atk, turnShop.hp);
-      }
-      // Veinstorm — the run-wide shop grant that is made of RUBIES (owner 2026-08-06). Same shape as the Staff
-      // bonus above and the same Fodder exclusion, but recorded under the `Ruby` source, which is the entry
-      // `rubyTallyOf` reads in BOTH phases: the bought minion now genuinely carries "N Rubies", so a Gemheart
-      // Carver's Echo sizes its Golem off it. No `fireOnRubyPlayed` here — see `spellBuffShopByRuby` for why
-      // a shop-wide grant deliberately doesn't notify the on-Ruby watchers.
-      // Golden Touch: a gilded offer buys in Golden — double the BASE stats only (accrued buffs stay single,
-      // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
-      // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
-      if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
+      payMinionPrice(s, price); // the Gold, and every one-shot discount the price used
+      restockAfterBuy(s, offer, i); // Rune of Restocking: the first buy of the turn refills the slot
+      if (price.freeBuy) s.freeBuyUsedThisTurn = true;
+      minionBuyMeters(s, price.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
+      const bought = buildBoughtBody(s, offer, card, clearanceBuy);
       pushBought(s, bought, buyHandBefore); // buy → hand (Battlegrounds flow), LEFT of anything its Gold granted
       // (a card reaching hand now fires `onGainCard` from the hand diff in `reduce` — see there)
-      applyOnBuy(s, bought); // buy-triggers (Broker) bake in now (handoff C.5)
-      // Dupes: the FIRST minion you buy each turn is copied into your hand (a fresh base copy, run buffs baked in).
-      if (s.dupeFirstBuyEachTurn && !s.dupeUsedThisTurn && s.hand.length < handCap(s)) {
-        s.dupeUsedThisTurn = true;
-        conjureToHand(s, CARD_INDEX[card.id] ? [CARD_INDEX[card.id]!] : [], 1);
-      }
-      // Rune of Transcription: the next N bought minions each come with a free extra copy — counts DOWN and
-      // retires at 0. Stacks with the first-buy dupe (they are separate purchases of the same idea).
-      if ((s.runeTranscription ?? 0) > 0 && s.hand.length < handCap(s)) {
-        procRune(s, 'runeTranscription');
-        s.runeTranscription = (s.runeTranscription ?? 0) - 1;
-        if (s.runeTranscription <= 0) s.runeTranscription = undefined;
-        conjureToHand(s, CARD_INDEX[card.id] ? [CARD_INDEX[card.id]!] : [], 1);
-      }
-      drakkoQuestBuy(s, card); // Drakko's quest counts every paid Battlecry buy
-      chronosQuestBuy(s, card); // Chronos's quest counts every paid End-of-Turn buy
-      tiffBuyDiscount(s, card); // Tiff: a Dragon buy banks a Dragon Tamer discount
-      gorrQuestBuy(s, card); // Gorr: the 3rd minion bought this turn conjures a random plain copy
-      jugglerBuy(s, offer.cardId);
-      // Magician (Magic Hat, R-DUOS-MAGICIAN-01): the card goes into the hat as it was bought; the buy that fills the hat
-      // sends the teammate a copy of a random card in it. BEFORE checkTriples, so a buy that completes a triple still
-      // puts the plain card that was bought in the hat.
-      magicHatBuy(s, bought);
-      // Cindy's Golden Gratitude (R-DUOS-CINDY-01), on her TEAMMATE's run: this minion buy pays it (a Gilded copy). Every
-      // minion that leaves the Shop by a buy comes through here or the held branch above, whatever put it in the Shop.
-      gratitudeBuy(s, bought);
-      checkTriples(s); // a 3rd copy combines into a golden + grants a Discover
-      keshiCrownBuy(s, card); // Keshi: bank this minion's tier toward the Crown — AFTER checkTriples, so a
-      // buy that completes a triple (3→1) frees hand space before the full-hand guard checks it
+      buyTriggers(s, card, bought); // applyOnBuy (Broker & co.), the first-buy dupe, Transcription
+      boughtMinionTail(s, card, offer.cardId, bought); // Drakko / Chronos / Tiff / Gorr / Juggler / Hat / Gratitude / triples / Keshi
       return s;
     }
 

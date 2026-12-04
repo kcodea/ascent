@@ -1,0 +1,41 @@
+/**
+ * DEV ONLY: a fake live directory for reviewing the Live Games hub and the watch screen's rail with no backend and no
+ * second account (`?fakeLiveRoom=1`). Thirteen games that move on every read: rounds tick, phases flip, players drop out,
+ * one reaches its final two, triples land, watchers come and go. Deterministic from the read count (no Math.random), so a
+ * screenshot run is repeatable. Loaded through a dynamic import behind `import.meta.env.DEV`: never in a production bundle.
+ */
+import { HEROES } from '@game/sim';
+import type { LiveGameRow } from './liveRemote';
+import { refreshLiveRoom, setLiveRoomSource } from './liveRoomStore';
+
+const NAMES = ['Quillfeather', 'Thornwick', 'MossyKnight', 'Kestrel', 'Saltmarsh', 'Brindle', 'Hollowmere', 'Lumen', 'Driftwood', 'Valewyn', 'Rookery', 'Pebblewise', 'Ashgrove'];
+const FOES = ['NovaPike', 'Gorun', 'Re-Pete', 'Kindness', 'Rascal', 'Tradesman', 'Merrin', 'Brackus'];
+
+export function fakeLiveRows(tick: number): LiveGameRow[] {
+  const heroes = HEROES.map((h) => h.id);
+  return NAMES.map((name, i) => {
+    const round = Math.min(18, 3 + ((i * 2 + tick) % 11) + (i === 0 ? 9 : 0));
+    const fighting = (i + tick) % 3 === 0;
+    const left = i === 0 ? 2 : Math.max(3, 8 - Math.floor((round + (tick > 2 && i === 4 ? 2 : 0)) / 3));
+    const rank = 1 + ((i + tick) % left);
+    const health = Math.max(4, 30 - round - (i % 4) * 3);
+    return {
+      game_id: `fake-${i}`, display_name: name, hero_id: heroes[(i * 3) % heroes.length]!, cosmetics: null,
+      division_index: 18 - i, rank_points: 50 - i, rating: 2780 - i * 37, round, phase: fighting ? 'combat' : 'shop', placement: null,
+      spectators: [16, 14, 19, 3, 6, 1, 9, 7, 2, 4, 5, 0, 1][i]!, started_at: '', mode: i === 9 ? 'casual' : null, live_host: 'cf:fake',
+      status: {
+        v: 1, mode: i === 9 ? 'casual' : 'ranked', hero: null, round, phase: fighting ? 'combat' : 'shop', health, armor: Math.max(0, 21 - round - i), tier: Math.min(6, 2 + Math.floor(round / 3)),
+        place: { rank, left }, vs: null,
+        ...(fighting ? { step: 'fight', foe: FOES[(i + tick) % FOES.length], foeHero: heroes[(i * 5 + 7) % heroes.length] } : {}),
+        ...(i === 3 && tick > 1 ? { triples: tick } : {}),
+      },
+    } satisfies LiveGameRow;
+  });
+}
+
+export function installFakeLiveRoom(): void {
+  let tick = 0;
+  setLiveRoomSource({ list: async () => fakeLiveRows(tick++), count: async () => NAMES.length });
+  // The capture scripts step the fake directory on demand (one read per call).
+  (window as unknown as { __liveRoomStep?: () => Promise<void> }).__liveRoomStep = refreshLiveRoom;
+}

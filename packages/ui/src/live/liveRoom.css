@@ -1,0 +1,136 @@
+/* ── THE LIVE ROOM: Live Games as a broadcast hub (R-LIVE-ROOM-LIST-01; approved mockup "Concept 5 · Auto-Director").
+   The kit's language only (`--ph-*` tokens): navy plates with the bevelled gold edge, rounded plates, white title-font
+   names, muted labels, the podium gold. Sizes in --phu. STATIC PAINT: hover is a colour or a one-shot transform; nothing
+   loops (the LIVE dot is a static glow). No cursor rules (the gauntlet rule paints buttons). ── */
+
+.lvr .phk-pagebody { gap: calc(8 * var(--phu)); }
+.lvr-count { display: inline-flex; align-items: center; gap: calc(8 * var(--phu)); font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); color: var(--ph-teal); text-shadow: var(--ph-shadow); }
+.lvr-count i { width: calc(9 * var(--phu)); height: calc(9 * var(--phu)); border-radius: 50%; background: var(--ph-teal); box-shadow: 0 0 calc(8 * var(--phu)) var(--ph-teal); }
+
+/* THE TAGS: one small cut label per moment, each in its own colour (the mockup's knockout red, triple violet, final gold,
+   most-watched coral, fight amber). */
+.lvr-tag { display: inline-flex; align-items: center; gap: calc(6 * var(--phu)); width: max-content; padding: calc(3 * var(--phu)) calc(10 * var(--phu)) calc(3 * var(--phu)) calc(8 * var(--phu));
+  border-radius: calc(6 * var(--phu)); font-family: var(--ph-font); font-weight: 900; font-size: calc(12 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.lvr-tag svg { width: calc(13 * var(--phu)); height: calc(13 * var(--phu)); }
+.lvr-tag.t-final2 { background: var(--ph-metal-gold); color: var(--ph-navy); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+.lvr-tag.t-knockout { background: linear-gradient(180deg, #ff5a6e, #c41a36); }
+.lvr-tag.t-triple { background: linear-gradient(180deg, #b79bff, #6e4fd8); }
+.lvr-tag.t-watched { background: linear-gradient(180deg, #ff8a5c, #d04a26); }
+.lvr-tag.t-fight { background: linear-gradient(180deg, #ffc34d, #d98a12); color: #2a1600; text-shadow: none; }
+.lvr-tag.t-watching { background: linear-gradient(180deg, #9be07f, #4c9a38); color: #0b2108; text-shadow: none; }
+
+.lvr-live { display: inline-flex; align-items: center; gap: calc(7 * var(--phu)); padding: calc(3 * var(--phu)) calc(12 * var(--phu)); border-radius: calc(6 * var(--phu));
+  background: linear-gradient(180deg, #ff4a5e, #b8122c); font-family: var(--ph-font); font-weight: 900; font-size: calc(13 * var(--phu)); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+.lvr-live i { width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); border-radius: 50%; background: #fff; box-shadow: 0 0 calc(6 * var(--phu)) #fff; }
+
+.lvr-hp, .lvr-arm, .lvr-stat, .lvr-watchers { display: inline-flex; align-items: center; gap: calc(5 * var(--phu)); font-family: var(--ph-name-font); font-weight: 900; color: var(--ph-ink);
+  text-shadow: var(--ph-shadow); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvr-hp svg { width: 1em; height: 1em; color: #ff4d6a; }
+.lvr-arm svg { width: 1em; height: 1em; color: #c9d6ea; }
+.lvr-hp.sm { font-size: var(--ph-t2); }
+.lvr-watchers { font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); color: var(--ph-muted); }
+.lvr-watchers svg { width: 1.15em; height: 1.15em; }
+
+/* ── FEATURED ── */
+.lvr-feat { position: relative; flex: none; height: calc(420 * var(--phu)); overflow: hidden; border-radius: var(--ph-r-l); box-shadow: var(--ph-gild), 0 calc(12 * var(--phu)) calc(32 * var(--phu)) rgba(0, 0, 0, 0.4);
+  background: radial-gradient(60% 90% at 50% 40%, #213a6e, #0b1530 70%), #0b1530; isolation: isolate; }
+.lvr-feat-art { position: absolute; top: 0; height: 100%; width: 52%; object-fit: cover; object-position: 50% 18%; z-index: -1; pointer-events: none; }
+.lvr-feat-art.l { left: 0; -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 92%); mask-image: linear-gradient(90deg, #000 30%, transparent 92%); }
+.lvr-feat-art.r { right: 0; -webkit-mask-image: linear-gradient(270deg, #000 30%, transparent 92%); mask-image: linear-gradient(270deg, #000 30%, transparent 92%); }
+/* One hero only: their art takes more of the banner, the centre stays readable. */
+.lvr-feat:not(.duo) .lvr-feat-art.l { width: 64%; }
+.lvr-feat-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(42% 78% at 50% 50%, rgba(6, 12, 28, 0.86), rgba(6, 12, 28, 0.12) 100%), linear-gradient(0deg, rgba(6, 12, 28, 0.72), transparent 42%); }
+.lvr-feat-c { position: absolute; left: 50%; top: 0; bottom: 0; translate: -50% 0; width: min(calc(820 * var(--phu)), 70%); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(12 * var(--phu)); text-align: center; }
+.lvr-feat-kick { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--phu)); }
+.lvr-feat-title { margin: 0; font-family: 'Cinzel', var(--ph-font), serif; font-weight: 900; font-size: calc(54 * var(--phu)); line-height: 1.05; letter-spacing: 0.04em; color: #fff;
+  text-shadow: 0 calc(3 * var(--phu)) 0 rgba(0, 0, 0, 0.6), 0 0 calc(30 * var(--phu)) rgba(0, 0, 0, 0.5); overflow-wrap: anywhere; }
+.lvr-feat-title .vs { margin: 0 calc(14 * var(--phu)); font-size: 0.66em; color: var(--ui-title, #ffd98a); }
+.lvr-feat-sub { font-family: var(--ph-font); font-weight: 800; font-size: calc(19 * var(--phu)); color: var(--ph-text); text-shadow: var(--ph-shadow); }
+.lvr-feat-stats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(10 * var(--phu)) calc(20 * var(--phu)); margin-top: calc(2 * var(--phu)); }
+.lvr-feat-stats .lvr-hp, .lvr-feat-stats .lvr-arm { font-size: calc(30 * var(--phu)); }
+.lvr-feat-stats .lvr-stat { font-family: var(--ph-font); font-weight: 800; font-size: calc(17 * var(--phu)); color: var(--ph-text); padding: calc(4 * var(--phu)) calc(12 * var(--phu));
+  border-radius: 999px; background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 calc(1 * var(--phu)) var(--ph-hair); }
+.lvr-feat-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--phu)); margin-top: calc(8 * var(--phu)); }
+.lvr-feat-acts .phk-btn > span { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; }
+.lvr-feat-acts .phk-btn svg { width: 1.1em; height: 1.1em; }
+.lvr-feat-acts .phk-btn.v-primary { min-width: calc(300 * var(--phu)); }
+.lvr-feat .lvr-watchers { font-size: calc(15 * var(--phu)); color: var(--ph-text); }
+.lvr-feat-who { position: absolute; bottom: calc(22 * var(--phu)); display: flex; align-items: center; gap: calc(10 * var(--phu)); max-width: 26%; }
+.lvr-feat-who.l { left: calc(26 * var(--phu)); }
+.lvr-feat-who.r { right: calc(26 * var(--phu)); text-align: right; }
+.lvr-feat-who .rankcrest { --ring: calc(44 * var(--phu)); flex: none; }
+.lvr-feat-who > span { display: flex; flex-direction: column; min-width: 0; }
+.lvr-feat-who b { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(24 * var(--phu)); color: #fff; text-shadow: var(--ph-shadow); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvr-feat-who small { font-family: var(--ph-font); font-weight: 700; font-size: calc(14 * var(--phu)); color: var(--ph-text); text-shadow: var(--ph-shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvr-skel { background: linear-gradient(180deg, rgba(28, 47, 88, 0.6), rgba(9, 18, 38, 0.6)); }
+.lvr-loading { display: flex; flex-direction: column; gap: calc(16 * var(--phu)); }
+
+/* ── SECTIONS ── */
+.lvr-sec { flex: none; display: flex; flex-direction: column; gap: calc(12 * var(--phu)); margin-top: calc(14 * var(--phu)); }
+.lvr-sechead { margin: 0; display: flex; align-items: center; gap: calc(10 * var(--phu)); font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t1); letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--ui-title, #ffd98a); text-shadow: var(--ph-shadow); }
+.lvr-sechead::after { content: ''; flex: 1; height: calc(1 * var(--phu)); background: var(--ph-hair); }
+.lvr-sechead svg { width: 1.2em; height: 1.2em; }
+
+/* ── HOT RIGHT NOW ── */
+.lvr-hot { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(280 * var(--phu)), 1fr)); gap: calc(16 * var(--phu)); }
+.lvr-hc { position: relative; height: calc(180 * var(--phu)); overflow: hidden; border-radius: var(--ph-r); background: #0b1530; box-shadow: var(--ph-gild); isolation: isolate;
+  transition: transform 0.18s var(--ph-spring); }
+.lvr-hc:hover { transform: translateY(calc(-2 * var(--phu))); }
+.lvr-hc-art { position: absolute; right: 0; top: 0; height: 100%; width: 62%; object-fit: cover; object-position: 50% 20%; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%); mask-image: linear-gradient(90deg, transparent, #000 50%); }
+.lvr-hc::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(9, 18, 38, 0.96) 35%, rgba(9, 18, 38, 0)); pointer-events: none; }
+.lvr-hc::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(4 * var(--phu)); background: var(--lvr-evc, var(--ph-gold)); }
+.lvr-hc.t-knockout { --lvr-evc: #ff5a6e; } .lvr-hc.t-triple { --lvr-evc: #b79bff; } .lvr-hc.t-watched { --lvr-evc: #ff8a5c; } .lvr-hc.t-fight { --lvr-evc: #ffc34d; } .lvr-hc.t-final2 { --lvr-evc: #f6cf5a; }
+.lvr-hc-in { position: absolute; inset: 0; padding: calc(14 * var(--phu)) calc(16 * var(--phu)); display: flex; flex-direction: column; gap: calc(6 * var(--phu)); }
+.lvr-hc-name { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(22 * var(--phu)); color: #fff; text-shadow: var(--ph-shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.lvr-hc-line { font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); line-height: 1.3; color: var(--ph-text); text-shadow: var(--ph-shadow); max-width: 62%; }
+.lvr-hc-foot { margin-top: auto; display: flex; align-items: center; gap: calc(10 * var(--phu)); }
+
+/* ── EVERY LIVE GAME ── */
+.lvr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(10 * var(--phu)) calc(16 * var(--phu)); }
+.lvr-row { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; align-items: center; gap: calc(10 * var(--phu)); height: calc(64 * var(--phu));
+  padding: 0 calc(12 * var(--phu)) 0 calc(8 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); transition: transform 0.18s var(--ph-spring); }
+.lvr-row:hover { background: var(--ph-plate-hover); }
+.lvr-row.ended { opacity: 0.6; }
+.lvr-row-port .lb-heroframe { --sz: calc(46 * var(--phu)); width: calc(46 * var(--phu)); height: calc(46 * var(--phu)); }
+.lvr-row .rankcrest { --ring: calc(26 * var(--phu)); flex: none; }
+.lvr-row-name { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: #fff; text-shadow: var(--ph-shadow); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvr-row-step { display: inline-flex; align-items: center; gap: calc(6 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); white-space: nowrap; }
+.lvr-row-step svg { width: 1.1em; height: 1.1em; color: #ffc34d; }
+.lvr-dot { width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); border-radius: 50%; background: var(--ph-teal); }
+.lvr-go { margin: 0; padding: calc(6 * var(--phu)) calc(4 * var(--phu)); border: 0; background: none; font-family: var(--ph-font); font-weight: 900; font-size: calc(12 * var(--phu)); letter-spacing: 0.14em;
+  text-transform: uppercase; color: #f6cf5a; text-shadow: var(--ph-shadow); transition: transform 0.18s var(--ph-spring), color 0.12s ease; }
+.lvr-go:hover:not(:disabled) { color: #fff1b8; transform: scale(1.06); }
+.lvr-go:disabled { opacity: 0.45; }
+.lvr-seeall { grid-template-columns: none; display: flex; justify-content: center; gap: calc(10 * var(--phu)); border: 0; margin: 0; font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t1);
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-title, #ffd98a); }
+.lvr-seeall svg { width: 1em; height: 1em; rotate: -90deg; }
+.lvr-seeall:hover { transform: translateY(calc(-2 * var(--phu))); }
+
+/* NARROWER: two columns of games and two of moments; a phone: one column, the banner shorter. */
+@media (max-width: 1400px) {
+  .lvr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .lvr-grid { grid-template-columns: minmax(0, 1fr); }
+  .lvr-feat { height: auto; min-height: calc(380 * var(--phu)); }
+  .lvr-feat-c { position: relative; left: auto; translate: none; width: auto; padding: calc(24 * var(--phu)) calc(16 * var(--phu)) calc(84 * var(--phu)); }
+  .lvr-feat-title { font-size: calc(34 * var(--phu)); }
+  .lvr-feat-who { max-width: 45%; bottom: calc(14 * var(--phu)); }
+  .lvr-feat-acts .phk-btn.v-primary { min-width: 0; }
+  .lvr-feat-art { width: 100% !important; opacity: 0.55; }
+  .lvr-hc-line { max-width: 75%; }
+}
+/* A short window (a landscape phone, a small laptop): the banner gives the page room. */
+@media (max-height: 620px) {
+  .lvr-feat { height: calc(300 * var(--phu)); }
+  .lvr-feat-title { font-size: calc(38 * var(--phu)); }
+  .lvr-feat-c { gap: calc(8 * var(--phu)); }
+  .lvr-feat-stats .lvr-hp, .lvr-feat-stats .lvr-arm { font-size: calc(22 * var(--phu)); }
+  .lvr-feat-acts .phk-btn.s-l { height: calc(44 * var(--phu)); }
+  .lvr-feat-who b { font-size: calc(18 * var(--phu)); }
+}
+@media (prefers-reduced-motion: reduce) { .lvr-hc, .lvr-row, .lvr-go { transition: none; } }

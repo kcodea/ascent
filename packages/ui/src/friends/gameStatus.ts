@@ -43,6 +43,13 @@ export interface FriendGameStatus {
   mate?: string | null;
   /** Knocked out / finished: my final place. */
   final?: number | null;
+  // ── THE LIVE ROOM (owner 2026-12-03, R-LIVE-ROOM-EVENTS-01), optional and additive like the fields above: an older
+  //    client ignores them, an older sender has none, and the Worker passes the status through opaque. ──
+  /** A lobby game: how many triples (Gilds) I made this game. The Live Games page reads a rise between two listings
+   *  as a TRIPLE moment. Absent = none yet, or an older sender. */
+  triples?: number;
+  /** In a fight: the hero of the board I fight (the featured banner's second portrait). */
+  foeHero?: string | null;
 }
 
 /** What the player is doing in the game. 'out' = knocked out of a Versus match, still watching it. */
@@ -81,6 +88,9 @@ export function parseGameStatus(raw: unknown): FriendGameStatus | null {
   if (typeof r.mate === 'string' && r.mate) out.mate = str(r.mate, NAME_MAX);
   const fin = int(r.final);
   if (fin != null && fin >= 1 && fin <= 99) out.final = fin;
+  const tri = int(r.triples);
+  if (tri != null && tri > 0 && tri < 1000) out.triples = tri;
+  if (typeof r.foeHero === 'string' && r.foeHero) out.foeHero = str(r.foeHero, 60);
   return out;
 }
 
@@ -112,6 +122,8 @@ interface RunSlice {
   armor: number;
   tier: number;
   lobby?: { seats: readonly { id: string; resolve: number; armor: number; alive: boolean; placement?: number }[] } | null;
+  /** The run's triple tally (`RunState.triplesMade`); absent on a slice that does not carry it. */
+  triplesMade?: number;
 }
 
 /** The richer in-game detail the stores know beyond the run itself. */
@@ -201,20 +213,24 @@ export function versusGameStatus(
 }
 
 /** Who the player fights in a lobby round (null: a recorded board with no seat, or a bye). Cached per lobby + round. */
-let foeCache: { lobby: RunLobby; round: number; name: string | null } | null = null;
+let foeCache: { lobby: RunLobby; round: number; name: string | null; heroId: string | null } | null = null;
 export function lobbyFoeName(lobby: RunLobby): string | null {
-  if (foeCache && foeCache.lobby === lobby && foeCache.round === lobby.round) return foeCache.name;
-  let name: string | null = null;
+  return lobbyFoe(lobby).name;
+}
+/** Who the player fights this round: the seat's name and hero (both null for a bye or an unnamed board). Cached. */
+export function lobbyFoe(lobby: RunLobby): { name: string | null; heroId: string | null } {
+  if (foeCache && foeCache.lobby === lobby && foeCache.round === lobby.round) return foeCache;
+  let seat: RunLobby['seats'][number] | undefined;
   try {
     const forced = lobby.forcedOpponent;
-    if (forced && forced.round === lobby.round) name = lobby.seats.find((x) => x.id === forced.seatId)?.label ?? null;
+    if (forced && forced.round === lobby.round) seat = lobby.seats.find((x) => x.id === forced.seatId);
     else {
       const pair = pairRunLobby(lobby).pairs.find(([a, b]) => a.id === 's0' || b.id === 's0');
-      name = pair ? (pair[0].id === 's0' ? pair[1] : pair[0]).label || null : null;
+      seat = pair ? (pair[0].id === 's0' ? pair[1] : pair[0]) : undefined;
     }
-  } catch { name = null; }
-  foeCache = { lobby, round: lobby.round, name };
-  return name;
+  } catch { seat = undefined; }
+  foeCache = { lobby, round: lobby.round, name: seat?.label || null, heroId: seat?.heroId || null };
+  return foeCache;
 }
 
 /** Tests: forget the cached pairing. */
@@ -225,8 +241,14 @@ export function resetFoeCacheForTests(): void { foeCache = null; }
 export function lobbyStatusNow(mode: string, run: RunSlice & { lobby?: RunLobby | null }, endTurnAnimating: boolean): FriendGameStatus | null {
   if (!run.lobby) return null;
   const extras: GameExtras = { ending: run.phase === 'recruit' && endTurnAnimating };
-  if (run.phase === 'combat') extras.foe = lobbyFoeName(run.lobby);
-  return lobbyGameStatus(mode, run, false, extras);
+  const foe = run.phase === 'combat' ? lobbyFoe(run.lobby) : null;
+  if (foe) extras.foe = foe.name;
+  const out = lobbyGameStatus(mode, run, false, extras);
+  // THE LIVE ROOM (R-LIVE-ROOM-EVENTS-01): the triple tally and the foe's hero ride along. Never part of the coarse key,
+  // so neither sends a presence beat of its own.
+  if ((run.triplesMade ?? 0) > 0) out.triples = run.triplesMade;
+  if (foe?.heroId && out.step === 'fight') out.foeHero = foe.heroId;
+  return out;
 }
 
 // ── text (player-facing: short plain sentences, no em dash) ─────────────────────────────────────────────

@@ -21,7 +21,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { parseCosmeticSnapshot } from '@game/progression';
 import { isBlockedName, NAME_BLOCKED_TEXT, riftDefFor, VERSUS_MODIFIERS, VERSUS_SPECTATOR_CAP, type RankPosition, type VersusGroupSeat, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
 import { hideDragCursorVeil, showDragCursorVeil } from '../dragCursorVeil';
@@ -32,7 +31,7 @@ import { currentUserId } from '../identity';
 import { pageHidden } from '../net/backoff';
 import { mirrorFor, useProgression } from '../progression/progressionStore';
 import { sfx } from '../sfx';
-import { opponentSkins, useLiveLoadout } from '../skins/skins';
+import { useLiveLoadout } from '../skins/skins';
 import { stageHost, toStage } from '../stage';
 import { tempHandle, useGame } from '../store';
 import { TAP_SLOP } from '../touchInput';
@@ -43,17 +42,18 @@ import { freeVersusBotSlot, setVersusBotDisconnected, startVersusBot, stopVersus
 import { displaySeconds } from '../versus/versusClock';
 import { versusTestToolsEnabled } from '../versus/versusFlag';
 import { VersusMatchStats } from '../versus/VersusMatchStats';
-import { versusModifierName, versusOptionsSummary } from '../versus/versusOptionsUi';
+import { versusModifierName } from '../versus/versusOptionsUi';
 import type { VersusMember, VersusRole, VersusRoom, VersusRoomSummary } from '../versus/versusRemote';
 import { seatPools } from '../versus/VersusRoom';
 import { MAX_RECORD_IDS, playerCardArt, seatCardSource, useSeatData, type SeatServerData, type VersusRecord } from '../versus/versusSeatCard';
-import { clearVersusError, isDuosParty, joinRoom, refreshRooms, setVersusStatsOpen, useVersus, versusRemainingMs } from '../versus/versusStore';
-import { PhButton, PhChip, PhEmpty, PhField, PhRow, PhSegmented, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, OPEN_CARD_SELECTOR } from './kit';
+import { clearVersusError, isDuosParty, refreshRooms, setVersusStatsOpen, useVersus, versusRemainingMs } from '../versus/versusStore';
+import { PhButton, PhEmpty, PhField, PhSegmented, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, OPEN_CARD_SELECTOR } from './kit';
 import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import type { PhCardSize } from './kit';
-import { openSeatText, ROOM_STATUS, roomJoin, roomModeOf, roomModeShort, roomStartOf, roomTitleOf, seatCap, seatTeams, seatText, VERSUS_OFFLINE_TEXT, visibleRooms, type VersusRoomMode } from './pages/versusPh';
+import { openSeatText, roomModeOf, roomStartOf, seatTeams, VERSUS_OFFLINE_TEXT, type VersusRoomMode } from './pages/versusPh';
+import { lobbyCountText } from './pages/versusLobbies';
 import { usePartyRoom } from './partyHomeFlag';
-import { homeLeave, homeMe, homeRoomNow, homeSetOptions, homeStart, homeTakeSeat, sampleJoin, sampleRooms, sampleToggleView, useSampleRoom } from './sampleRoom';
+import { homeLeave, homeMe, homeRoomNow, homeSetOptions, homeStart, homeTakeSeat, sampleRooms, sampleToggleView, useSampleRoom } from './sampleRoom';
 import './pages/versusHome.css';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
@@ -71,8 +71,8 @@ function useCountdown(iso: string | null | undefined): number | null {
 
 // ── A MEMBER'S FACE: what their card and tile show (your own live portrait, title and skins; others' through the
 //    opponent-cosmetics switch, exactly as the classic seat card) ───────────────────────────────────────────────────────
-interface Face { name: string; art: string | undefined; titleId: string | null; record: VersusRecord | null; rank: RankPosition | null }
-function useFace(m: Pick<VersusMember, 'userId' | 'displayName' | 'profile'>, server: SeatServerData | undefined, thumb: boolean): Face {
+export interface Face { name: string; art: string | undefined; titleId: string | null; record: VersusRecord | null; rank: RankPosition | null }
+export function useFace(m: Pick<VersusMember, 'userId' | 'displayName' | 'profile'>, server: SeatServerData | undefined, thumb: boolean): Face {
   const own = m.userId === homeMe();
   const showOpp = useShowOpponentCosmetics();
   const myAvatar = useGame((s) => s.playerAvatar);
@@ -90,7 +90,7 @@ function useFace(m: Pick<VersusMember, 'userId' | 'displayName' | 'profile'>, se
 const teamOf = (s: VersusGroupSeat): number => (s === 'p1' || s === 'p2' ? 0 : 1);
 
 /** The Host badge (the kit's Leader badge shape, with the word Host). Hoisted: one object, so the card's memo holds. */
-const HOST_BADGE = <><Icon name="crown" /><span>Host</span></>;
+export const HOST_BADGE = <><Icon name="crown" /><span>Host</span></>;
 
 /** MIRRORING IS BY POSITION (spec "Layouts per mode"): the seat right of the VS mark in a 1v1 (p2) and the right-hand Duos
  *  column (p3, p4) face the VS mark. Group has no VS mark and never mirrors. Seats keep their real order, so the drag is
@@ -621,28 +621,24 @@ const ROOMS_VISIBLE_MS = 5000;
 const ROOMS_HIDDEN_MS = 30_000;
 
 /**
- * OPEN ROOMS, the side panel's third tab: the public rooms, this mode's first. Joining one just fills the same card row
- * (everyone arrives in the stands, R-VERSUS-ROOM-HAND-01). Same refresh as the classic browser (R-NET-BACKOFF-01), only
- * while the tab shows. A list that cannot be read is one friendly line with Retry.
+ * THE PUBLIC ROOM LIST, read while `active` (the Lobby Inspector, the Open rooms tab): the same refresh as the classic
+ * browser (R-NET-BACKOFF-01), only while something shows it. A list that cannot be read is `offline` (one friendly line
+ * with Retry). The sample room (DEV) reads the sample list and never polls.
  */
-export function OpenRoomsPanel({ mode }: { mode: VersusRoomMode }) {
+export function useVersusRoomList(active: boolean): { rooms: VersusRoomSummary[]; loading: boolean; offline: boolean; retrying: boolean; retry: () => void } {
   const sampleOn = usePartyRoom();
-  const sampleHeld = useSampleRoom((s) => s.room);
   const liveRooms = useVersus((s) => s.rooms);
-  const rooms = useMemo(() => (sampleOn ? sampleRooms() : liveRooms), [sampleOn, liveRooms]);
+  const rooms = useMemo(() => (sampleOn ? sampleRooms() : liveRooms).filter((r) => !isDuosParty(r)), [sampleOn, liveRooms]);
   const liveLoading = useVersus((s) => s.loading);
-  const loading = liveLoading && !sampleOn;
-  const liveHeld = useVersus((s) => s.room);
-  const held = sampleOn ? sampleHeld : liveHeld;
   const [offline, setOffline] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const read = (): Promise<void> => refreshRooms().then(() => {
     const failed = !!useVersus.getState().error && useVersus.getState().rooms.length === 0;
     setOffline(failed);
-    if (failed) clearVersusError(); // this panel says it, once
+    if (failed) clearVersusError(); // the list says it, once
   });
   useEffect(() => {
-    if (sampleOn) return undefined;
+    if (sampleOn || !active) return undefined;
     let last = 0;
     const ask = (): void => { last = Date.now(); void read(); };
     ask();
@@ -650,40 +646,24 @@ export function OpenRoomsPanel({ mode }: { mode: VersusRoomMode }) {
     const onVis = (): void => { if (!pageHidden() && Date.now() - last >= ROOMS_VISIBLE_MS) ask(); };
     document.addEventListener('visibilitychange', onVis);
     return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
-  }, [sampleOn]);
-  if (offline) {
-    return <PhEmpty title={VERSUS_OFFLINE_TEXT} sub="Your other modes still work."
-      action={<PhButton variant="primary" disabled={retrying} onClick={() => { sfx.pulse(); setRetrying(true); void read().finally(() => setRetrying(false)); }}>{retrying ? 'Trying' : 'Retry'}</PhButton>} />;
-  }
-  const all = visibleRooms(rooms.filter((r) => !isDuosParty(r)), 'all');
-  const shown = [...all.filter((r) => roomModeOf(r.options) === mode), ...all.filter((r) => roomModeOf(r.options) !== mode)];
-  if (shown.length === 0) {
-    return <PhEmpty title={loading ? 'Looking for rooms' : 'No rooms open'} sub={loading ? undefined : 'Press Start to open one. This list updates by itself.'} />;
-  }
-  return (
-    <div className="vso-list" role="list" aria-label="Open Versus rooms">
-      {held && <span className="pho-hint">Leave your room to join another.</span>}
-      {shown.map((r) => <OpenRoomRow key={r.id} r={r} mine={held?.id === r.id} blocked={!!held} />)}
-    </div>
-  );
+  }, [sampleOn, active]);
+  const retry = (): void => { setRetrying(true); void read().finally(() => setRetrying(false)); };
+  return { rooms, loading: liveLoading && !sampleOn, offline: offline && !sampleOn, retrying, retry };
 }
 
-function OpenRoomRow({ r, mine, blocked }: { r: VersusRoomSummary; mine: boolean; blocked: boolean }) {
-  const sampleOn = usePartyRoom();
-  const showOpp = useShowOpponentCosmetics();
-  const join = roomJoin(r);
-  const cap = seatCap(r);
-  const mode = roomModeOf(r.options);
-  const prof = r.hostProfile ?? {};
-  const art = heroThumb(playerCardArt({ avatar: typeof prof.avatar === 'string' && prof.avatar ? prof.avatar : null, favoriteHero: null, cosmetics: opponentSkins(showOpp, parseCosmeticSnapshot(prof.cosmetics) ?? null) }));
-  const extra = versusOptionsSummary(r.options).split(' · ').slice(1);
-  const sub = [roomModeShort(mode), `${r.players}/${cap}`, ROOM_STATUS[r.status] ?? r.status, ...extra, ...(r.friendsOnly ? ['Friends only'] : []), ...(r.spectators > 0 ? [`${r.spectators} watching`] : [])].join(' · ');
-  const title = roomTitleOf(r.name, mode);
+/**
+ * OPEN ROOMS, the side panel's tab (R-VERSUS-LOBBY-INSPECTOR-01): the count and the way into the Lobby Inspector, which
+ * replaced the row list here. Pressing the tab opens the inspector at once; this stays behind it for when it closes.
+ */
+export function OpenRoomsPanel({ onBrowse }: { onBrowse: () => void }) {
+  const { rooms, loading, offline, retrying, retry } = useVersusRoomList(true);
+  if (offline) {
+    return <PhEmpty title={VERSUS_OFFLINE_TEXT} sub="Your other modes still work."
+      action={<PhButton variant="primary" disabled={retrying} onClick={() => { sfx.pulse(); retry(); }}>{retrying ? 'Trying' : 'Retry'}</PhButton>} />;
+  }
   return (
-    <PhRow dense className="vso-row" art={art} title={title} sub={sub} selected={mine} label={seatText(r)}
-      right={mine ? <PhChip tone="teal">Yours</PhChip> : (
-        <PhButton variant={join.primary && !blocked ? 'primary' : 'plate'} size="s" disabled={blocked} aria-label={`${join.label} ${title}`}
-          onClick={() => { sfx.pulse(); if (sampleOn) sampleJoin(r); else void joinRoom(r.id, join.as); }}>{join.label}</PhButton>
-      )} />
+    <PhEmpty title={loading && rooms.length === 0 ? 'Looking for lobbies' : rooms.length === 0 ? 'No lobbies open' : lobbyCountText(rooms)}
+      sub="See who is in each lobby before you join."
+      action={<PhButton variant="primary" onClick={() => { sfx.pulse(); onBrowse(); }}>Browse lobbies</PhButton>} />
   );
 }

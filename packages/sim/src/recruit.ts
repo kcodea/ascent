@@ -15292,20 +15292,22 @@ export function fireShopSpellCastRunes(state: RunState): void {
     const kd = runeStacksOf(state, 'rune_kindling'); // fires once per copy held (recurring family, owner 2026-08-27)
     captureBuffFx(state, undefined, 'spell', () => { for (const t of ends) addBuff(t, 'Kindling', 3 * kd, 4 * kd); });
   }
-  // Rune of the Flagship: each spell cast gives your Dwarves +2/+2 (board + hand), the Scales shape tribe-swapped.
+  // Rune of the Flagship: each spell cast gives your Dwarves +2/+2, the Scales shape tribe-swapped. BOARD ONLY: "your
+  // Dwarves" are the ones you control, never the hand (R-RUNE-SPELL-TRIBE-BOARD-01).
   if (state.runeFlagship) {
     procRune(state, 'runeFlagship');
     const fs = runeStacksOf(state, 'rune_flagship'); // fires once per copy held (recurring family, owner 2026-08-27: "+4/+4 per Shop spell" with two)
     captureBuffFx(state, undefined, 'spell', () => {
-      for (const c of [...state.board, ...state.hand]) if (isTribe(c, 'dwarf')) addBuff(c, 'Flagship', 2 * fs, 2 * fs);
+      for (const c of state.board) if (isTribe(c, 'dwarf')) addBuff(c, 'Flagship', 2 * fs, 2 * fs);
     });
   }
-  // Rune of Scales: each spell cast gives your Dragons +4/+5 (board + hand) — descends onto each affected board Dragon.
+  // Rune of Scales: each spell cast gives your Dragons +4/+5, descending onto each board Dragon. BOARD ONLY, like the
+  // Flagship (R-RUNE-SPELL-TRIBE-BOARD-01).
   if (state.runeScales) {
     const sc = runeStacksOf(state, 'rune_scales'); // fires once per copy held (recurring family, owner 2026-08-27)
     captureBuffFx(state, undefined, 'spell', () => {
       procRuneId(state, 'rune_scales');
-      for (const c of [...state.board, ...state.hand]) if (isTribe(c, 'dragon')) addBuff(c, 'Scales', 4 * sc, 5 * sc); // owner 2026-08-11 (was +2/+2)
+      for (const c of state.board) if (isTribe(c, 'dragon')) addBuff(c, 'Scales', 4 * sc, 5 * sc); // owner 2026-08-11 (was +2/+2)
     });
   }
 }

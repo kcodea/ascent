@@ -4008,4 +4008,24 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. OWNER-ACCEPTED (ruling 2026-12-03): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. The owner left these unfixed because no hero can reach those rune combinations now. The test pins the current draw as documentation; do not change it without a new ruling.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-RUNE-SPELL-TRIBE-BOARD-01',
+    title: 'Scales and the Flagship buff the board only, never the hand',
+    statement:
+      'Scales ("Whenever you cast a Shop spell, give your Dragons +4/+5") and the Flagship (the same for your Dwarves, +2/+2) '
+      + 'buff the matching minions on your BOARD only. A Dragon or Dwarf in your hand gets nothing: "your Dragons" are the '
+      + 'ones you control, and minions you control are on the board (owner ruling 2026-11-14). Each copy held still pays once.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report)', quote: 'The rune "Scales" is applying to Dragons in hand like the Dwarf one does' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-14', quote: 'minions you control means board only' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts runeScales / runeFlagship (per-cast Shop-spell runes)' },
+    ],
+    contentIds: ['rune_scales', 'rune_flagship'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix both runes looped over board AND hand, so Dragons and Dwarves in hand grew '
+      + 'with every Shop spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeSpellTribeBoardOnly.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];

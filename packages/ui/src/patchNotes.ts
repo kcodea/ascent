@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'The hero power tooltip now shows over your Equipment.',
+      },
+      {
+        category: 'Systems',
         text: 'Scales and Flagship now buff only the Dragons and Dwarves on your board, not the ones in your hand.',
       },
       {

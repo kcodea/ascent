@@ -7,7 +7,7 @@ import { COSMETICS, catalogHash, catalogSyncPayload, type CosmeticDef } from './
 import { DEFAULT_PACK_ECONOMY, PACK_ROLL_VERSION, rarityPackOdds, type PackEconomy } from './packEconomy';
 import { STYLE_PACK_IDS, parsePackOpenResult, type PackCard, type PackLook } from './packs';
 import { packPool } from './packRoll';
-import { counterHasRoom, lookKey, nextShopRefresh, shopWindowId, windowOffers, type OwnedPack, type PackOffer } from './packShop';
+import { counterHasRoom, lookKey, nextShopRefresh, shelfOffers, shopWindowId, windowOffers, type OwnedPack, type PackOffer } from './packShop';
 
 /**
  * THE PACK SHOP, EXECUTED (spec docs/superpowers/specs/2026-11-27-pack-economy-design.md, sections 8 and 9). PGlite runs
@@ -53,6 +53,8 @@ const PRICES = read('2026-12-21-pack-prices-double.sql');
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
 /** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-35): runs right after it. */
 const HOLO = read('2026-12-23-holo-skins.sql');
+/** The shop read answers a tab for every shelf, Themed Packs and Category Packs apart (R-PROG-PACK-36): runs right after it. */
+const THEMED_TAB = read('2026-12-25-pack-shop-themed-tab.sql');
 /** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
  * holographic block at the end sets it to 1000 for itself. */
 const HOLO_OFF = "update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1;";
@@ -126,7 +128,7 @@ type Opened = { status: string; reason?: string; packId: string; pack: PackLook;
 async function open(u: string, packId: string): Promise<Opened> {
   return (await one<{ j: Opened }>('select public.open_pack($1, $2) as j', [u, packId])).j;
 }
-type Shop = { windowId: string; nextRefreshAt: number; shelves: unknown[]; offers: PackOffer[]; packs: OwnedPack[]; packMeter: { progress: number; ready: number; every?: number; rarity?: string }; aether: number };
+type Shop = { windowId: string; nextRefreshAt: number; shelves: Array<{ id: string; name: string }>; offers: PackOffer[]; packs: OwnedPack[]; packMeter: { progress: number; ready: number; every?: number; rarity?: string }; aether: number };
 async function shop(u: string): Promise<Shop> {
   return (await one<{ j: Shop }>('select public.pack_shop_json($1) as j', [u])).j;
 }
@@ -198,6 +200,7 @@ beforeAll(async () => {
   await db.exec(PRICES);
   await db.exec(SHOP_3H);
   await db.exec(HOLO);
+  await db.exec(THEMED_TAB);
   await db.exec(HOLO_OFF);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
@@ -742,6 +745,12 @@ describe('open_pack', () => {
   });
 });
 
+/** The Pack Shop's tabs, in order (owner 2026-11-27 named three; owner 2026-11-28 added Category Packs next to Themed Packs). */
+const SHOP_TABS = [
+  { id: 'featured', name: 'Daily Featured' }, { id: 'themed', name: 'Themed Packs' },
+  { id: 'category', name: 'Category Packs' }, { id: 'rarity', name: 'Rarity Packs' },
+];
+
 describe('pack_shop_json', () => {
   it('the window, the shelves, per-player offers, live odds on Rarity offers only, the hand, the meter and the balance', async () => {
     const offers = await setWindow();
@@ -754,7 +763,7 @@ describe('pack_shop_json', () => {
     expect(s.windowId).toBe(w);
     expect(s.windowId).toBe(shopWindowId(new Date()));
     expect(s.nextRefreshAt).toBe(Number((await one<{ n: string }>('select public.pack_next_refresh_at(now())::text as n')).n));
-    expect(s.shelves).toEqual([{ id: 'featured', name: 'Daily Featured' }, { id: 'category', name: 'Themed Packs' }, { id: 'rarity', name: 'Rarity Packs' }]);
+    expect(s.shelves).toEqual(SHOP_TABS);
     expect(s.offers.map((o) => o.offerId)).toEqual(offers.map((o) => o.offerId));
     for (const o of s.offers) {
       if (o.look.kind === 'rarity') expect(o.odds, o.offerId).toEqual(json(rarityPackOdds(o.look.guaranteedFloor)));
@@ -816,6 +825,50 @@ describe('pack_shop_json', () => {
   });
 });
 
+describe('R-PROG-PACK-36: every pack on sale has a tab to stand on', () => {
+  it('every shelf an offer is filed on is a tab the shop read answers, and the style packs stand under Themed Packs', async () => {
+    await setWindow();
+    const w = await currentWindow();
+    const s = await shop(await newUser());
+    const tabs = s.shelves.map((x) => x.id);
+    expect(new Set(tabs).size).toBe(tabs.length);
+    // the rule, for the window the server made and for every shelf the code's twin can file an offer on
+    for (const o of s.offers) expect(tabs, o.offerId).toContain(o.shelf);
+    for (const o of windowOffers(w, zeros(12), CATALOG)) expect(tabs, o.offerId).toContain(o.shelf);
+    const under = (tab: string): PackOffer[] => s.offers.filter((o) => o.shelf === s.shelves.find((x) => x.name === tab)!.id);
+    // every style pack the window can sell (the code's twin says which), in shelf order
+    const styles = shelfOffers(w, CATALOG).filter((o) => o.look.kind === 'themed').map((o) => o.look.id);
+    expect(styles).toEqual(expect.arrayContaining([...MEMBER_STYLES]));
+    expect(under('Themed Packs').map((o) => o.look.id)).toEqual(styles);
+    expect(under('Themed Packs').every((o) => o.look.kind === 'themed')).toBe(true);
+    expect(under('Category Packs').length).toBeGreaterThan(0);
+    expect(under('Category Packs').every((o) => o.look.kind === 'category')).toBe(true);
+    expect(under('Rarity Packs').every((o) => o.look.kind === 'rarity')).toBe(true);
+  });
+
+  it('2026-12-25-pack-shop-themed-tab.sql gives the style packs their tab on a database that had three, idempotent, nothing else moves', async () => {
+    await setWindow();
+    const u = await newUser({ aether: 500 });
+    try {
+      await db.exec(PACKS.slice(PACKS.indexOf('create or replace function public.pack_shop_json('), PACKS.indexOf('-- ── Grants (sections 6-9)')));
+      const old = await shop(u);
+      // the bug: the style packs are in the window and no tab has their shelf
+      expect(old.shelves.map((x) => x.id)).toEqual(['featured', 'category', 'rarity']);
+      expect(old.offers.some((o) => o.shelf === 'themed')).toBe(true);
+      await db.exec(THEMED_TAB);
+      await db.exec(THEMED_TAB); // idempotent
+      const now = await shop(u);
+      expect(now.shelves).toEqual(SHOP_TABS);
+      expect({ ...now, shelves: null }).toEqual({ ...old, shelves: null }); // only the tabs moved
+      const sig = 'public.pack_shop_json(uuid)'; // still the service role's alone
+      expect(await one(`select has_function_privilege('anon', '${sig}', 'execute') as anon, has_function_privilege('authenticated', '${sig}', 'execute') as auth, has_function_privilege('service_role', '${sig}', 'execute') as svc`))
+        .toEqual({ anon: false, auth: false, svc: true });
+    } finally {
+      await db.exec(THEMED_TAB);
+    }
+  });
+});
+
 describe('grants', () => {
   it('the service role calls only the window, the counter check, the shop read and the writers; every helper is internal', async () => {
     const svc = [
@@ -862,6 +915,7 @@ describe('grants', () => {
     await db.exec(PRICES);
     await db.exec(SHOP_3H);
     await db.exec(HOLO);
+    await db.exec(THEMED_TAB);
     await db.exec(HOLO_OFF);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');

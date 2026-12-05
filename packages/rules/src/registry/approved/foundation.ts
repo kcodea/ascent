@@ -20544,5 +20544,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). Before, the window had grey rounded bubbles with no names, folder-style tabs and a large header.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/dm/dm.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-PROG-PACK-36',
+    title: 'Every pack on sale in the Pack Shop has a tab to stand on',
+    statement:
+      'The Pack Shop shows a tab for every shelf a pack can be filed on, so no pack is ever on sale and on no screen. '
+      + 'The tabs are Daily Featured, Themed Packs, Category Packs and Rarity Packs, in that order. Themed Packs holds '
+      + 'the style packs (Scribble, Plushie, 8 Bit and the rest); Category Packs holds one pack per kind of item (Emote, '
+      + 'Minion, Hero and so on); the two are never the same tab. A new shelf ships with its tab in the same change.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-28 (the Category Packs tab)', quote: 'i want to create another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack, Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05', quote: 'why dont i see all of the themed packs in the store still?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05', quote: 'Yes we need to fix. So to clarify, plushie and pixel and other themes would be added to the themed pack section?' },
+      { kind: 'code', ref: 'fix/pack-shop-themed-tab (2026-12-05): supabase/migrations/2026-12-25-pack-shop-themed-tab.sql (pack_shop_json answers four tabs); the game draws the tabs it is sent (packages/ui/src/progression/packShop/PackShopEntry.tsx, shelfOffers in shopModel.ts)' },
+    ],
+    example: 'A shop window holds eleven style packs on the themed shelf and seven category packs on the category shelf. The Themed Packs tab shows the Plushie Pack and the ten other style packs. The Category Packs tab shows the Emote, Minion, Attack Animation, Card Plate, Hero, Portrait Frame and Title packs.',
+    currentBehaviour:
+      'Conforms in the repo from 2026-12-05 (fix/pack-shop-themed-tab); live once 2026-12-25-pack-shop-themed-tab.sql runs '
+      + 'in Supabase, with no new build (the game draws the tabs the server sends). Before it, from the 2026-11-29 launch, '
+      + 'the shop read answered three tabs and none had the id of the themed shelf: the tab that read Themed Packs showed '
+      + 'the Category packs, and a style pack could be seen only when it came up as a Featured deal. The scenario checks '
+      + 'the server read; the dev Pack Shop lab keeps its own copy of the tab list, which no test ties to the server.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
 ];
 

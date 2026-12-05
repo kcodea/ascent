@@ -1289,7 +1289,8 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 - **Standings (R-CUP-03).** One game qualifies you, even at 0 points. Ranked by points; **ties share the higher rank**
   (1, 2, 2, 4), nothing else breaks a tie.
 - **Prizes (R-CUP-04).** Everyone who played wins, by percentile band: **top 1%, top 10%, top 25%, top 50%, everyone**.
-  A band holds the ranks up to ceil(players x percent / 100), at least 1. Placeholder prizes: **1,000 / 500 / 250 / 150 /
+  A band holds the ranks up to ceil(players x percent / 100), at least 1, and at least one rank past the band above it,
+  so a small field fills every band in order and none is ever empty (R-CUP-BANDS-CASCADE-01). Placeholder prizes: **1,000 / 500 / 250 / 150 /
   50 Aether**, all in one server config row (`aether_cup_config`). Paid **automatically** when the week closes, through
   the Aether ledger (reason `aether_cup`): an hourly server job pays every closed, unpaid week, and every standings read
   does the same as a fallback. A week never pays twice.

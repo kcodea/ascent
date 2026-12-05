@@ -8,7 +8,7 @@
  * DEV SAMPLE (`localStorage['ascent.cupSample'] = '1'`, DEV builds only, like the party home's sample party): a fixed
  * sample week so the layout can be reviewed without a deployed server. A production build never reads the flag.
  */
-import { DEFAULT_AETHER_CUP, TITLES, bandCutoff, bandOfRank, competitionRanks, cupWeekAt, parseCupStandings, type CupStandings } from '@game/progression';
+import { DEFAULT_AETHER_CUP, TITLES, bandCutoffs, bandOfRank, competitionRanks, cupWeekAt, parseCupStandings, type CupStandings } from '@game/progression';
 import { HEROES } from '@game/sim';
 import { AVATAR_ART } from '../art';
 import { supabaseClient } from '../remoteBoards';
@@ -72,7 +72,7 @@ export function sampleCupStandings(now: number): CupStandings {
   rows[meIdx] = { ...rows[meIdx]!, userId: 'sample-me', author: 'Claudebot1' };
   return {
     week, settled: false, players,
-    bands: DEFAULT_AETHER_CUP.bands.map((b) => ({ ...b, cutoff: bandCutoff(b, players) })),
+    bands: DEFAULT_AETHER_CUP.bands.map((b, i) => ({ ...b, cutoff: bandCutoffs(players)[i]! })),
     rows, me,
     lastWeek: { weekId: cupWeekAt(week.startsAt - 86_400_000, { ...DEFAULT_AETHER_CUP, opensAt: undefined }).weekId, rank: 22, points: 19, players: 388, bandId: 'top10', aether: 500 },
   };

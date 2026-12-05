@@ -15,9 +15,11 @@ describe('the Aether Cup rules (R-CUP-01..05)', () => {
     expect(competitionRanks([1, 9, 9, 4])).toEqual([4, 1, 1, 3]);
   });
 
-  it('bands: the top band always holds someone, and everyone who played is in a band', () => {
+  it('bands: the top band always holds someone, no band is skipped, and everyone who played is in a band', () => {
     expect(bandOfRank(1, 1)?.id).toBe('top1');
-    expect(bandOfRank(2, 2)?.id).toBe('all');
+    expect(bandOfRank(2, 2)?.id, 'no empty band (R-CUP-BANDS-CASCADE-01): rank 2 is always Top 10%').toBe('top10');
+    expect(bandOfRank(2, 7)?.id).toBe('top10');
+    expect(bandOfRank(5, 7)?.id).toBe('all');
     expect(bandOfRank(2, 20)?.id).toBe('top10');
     expect(bandOfRank(3, 20)?.id).toBe('top25');
     expect(bandOfRank(10, 20)?.id).toBe('top50');

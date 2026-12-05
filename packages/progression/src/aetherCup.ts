@@ -10,7 +10,8 @@
  *  - QUALIFYING: one game. A player with 0 points is still in the standings and still wins the last band's prize.
  *  - TIES TIE UP: standard competition ranking (1, 2, 2, 4). No other tiebreak.
  *  - PRIZES: by percentile band of the standings (top 1%, 10%, 25%, 50%, 100%). A band's cutoff rank is
- *    ceil(players x percent / 100), at least 1, so the top band always holds someone. Paid in Aether through the ledger
+ *    ceil(players x percent / 100), at least 1, and at least one rank past the band above (no band is ever empty;
+ *    R-CUP-BANDS-CASCADE-01). Paid in Aether through the ledger
  *    when the week closes, once.
  *
  * THE SERVER IS THE TRUTH. This file mirrors `aether_cup_config` and the week / band arithmetic in
@@ -146,15 +147,32 @@ export function competitionRanks(points: readonly number[]): number[] {
   return points.map((p) => first.get(p)!);
 }
 
-/** The last rank inside a band for a field of `players`: ceil(players x percent / 100), at least 1. */
+/** The last rank inside a band for a field of `players`, on its own: ceil(players x percent / 100), at least 1. The
+ *  payout reads `bandCutoffs`, which also makes each band reach past the one above it. */
 export function bandCutoff(band: Pick<AetherCupBand, 'topPercent'>, players: number): number {
   return Math.max(1, Math.ceil((players * band.topPercent) / 100));
+}
+
+/** NO EMPTY PRIZE BAND (owner ruling 2026-12-05, R-CUP-BANDS-CASCADE-01): every band's cutoff, narrowest first, each at
+ *  least one rank past the band above it, so a small field never skips a band (7 players: Top 1% and Top 10% both cut at
+ *  rank 1, which left Top 10% empty). Big fields are unchanged. Mirrors `aether_cup_band_cutoffs` in
+ *  supabase/migrations/2026-12-24-aether-cup-bands-never-empty.sql. */
+export function bandCutoffs(players: number, cfg: Pick<AetherCupConfig, 'bands'> = DEFAULT_AETHER_CUP): number[] {
+  const out: number[] = [];
+  let prev = 0;
+  for (const b of cfg.bands) {
+    const c = Math.max(prev + 1, Math.ceil((Math.max(0, players) * b.topPercent) / 100));
+    out.push(c);
+    prev = c;
+  }
+  return out;
 }
 
 /** The band a rank lands in, narrowest first; null when no band reaches it (a config with no 100% band). */
 export function bandOfRank(rank: number, players: number, cfg: AetherCupConfig = DEFAULT_AETHER_CUP): AetherCupBand | null {
   if (!(rank >= 1) || !(players >= 1)) return null;
-  for (const b of cfg.bands) if (rank <= bandCutoff(b, players)) return b;
+  const cut = bandCutoffs(players, cfg);
+  for (let i = 0; i < cfg.bands.length; i++) if (rank <= cut[i]!) return cfg.bands[i]!;
   return null;
 }
 

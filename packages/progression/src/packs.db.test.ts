@@ -51,6 +51,11 @@ const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 const PRICES = read('2026-12-21-pack-prices-double.sql');
 /** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
+/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-HOLO-01): runs right after it. */
+const HOLO = read('2026-12-23-holo-skins.sql');
+/** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
+ * holographic block at the end sets it to 1000 for itself. */
+const HOLO_OFF = "update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1;";
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -192,6 +197,8 @@ beforeAll(async () => {
   await db.exec(PERMILLE);
   await db.exec(PRICES);
   await db.exec(SHOP_3H);
+  await db.exec(HOLO);
+  await db.exec(HOLO_OFF);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -854,6 +861,8 @@ describe('grants', () => {
     await db.exec(PERMILLE);
     await db.exec(PRICES);
     await db.exec(SHOP_3H);
+    await db.exec(HOLO);
+    await db.exec(HOLO_OFF);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
     expect(await snapshot(u)).toEqual(before);
@@ -901,7 +910,7 @@ describe('R-PROG-PACK-30: the doubled prices and cut Common / Rare refunds reach
       await db.exec(migration); // idempotent
       const after = (await one<{ e: Record<string, unknown> }>('select economy as e from public.pack_config where id = 1')).e;
       expect(after).toEqual(before); // exactly the defaults again: the four keys moved, nothing else did
-      expect(after).toEqual(json(DEFAULT_PACK_ECONOMY));
+      expect(after).toEqual(json({ ...DEFAULT_PACK_ECONOMY, holoPermille: 0 })); // this file runs with the holographic chance off (HOLO_OFF)
       const w = '2030-02-02T12';
       const offers = (await one<{ o: PackOffer[] }>('select public.pack_shop_window($1) as o', [w])).o.filter((o) => o.shelf !== 'featured');
       expect(offers).toEqual(json(windowOffers(w, zeros(12), CATALOG).filter((o) => o.shelf !== 'featured')));
@@ -932,6 +941,90 @@ describe('the shop turns over every 3 hours (owner 2026-12-04)', () => {
       expect((await one<{ n: number }>("select public.pack_next_refresh_at('2026-01-16T09:00:00Z')::float8 as n")).n).toBe(Date.parse('2026-01-16T11:00:00Z')); // 6am EST
     } finally {
       await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(before)]);
+    }
+  });
+});
+
+describe('R-PROG-PACK-HOLO-01: a duplicate minion skin can open as its holographic version', () => {
+  const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
+  const holosOf = async (u: string): Promise<Array<{ cosmetic_id: string; variant: string; enabled: boolean; source_id: string }>> =>
+    (await db.query<{ cosmetic_id: string; variant: string; enabled: boolean; source_id: string }>(
+      'select cosmetic_id, variant, enabled, source_id from public.player_cosmetic_holos where user_id = $1 order by cosmetic_id', [u])).rows;
+  beforeAll(async () => { await db.exec("update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '1000') where id = 1;"); });
+  afterAll(async () => { await db.exec(HOLO_OFF); });
+
+  it('the migration seeds 1%, and keeps a value already set', async () => {
+    await db.exec("update public.pack_config set economy = economy - 'holoPermille' where id = 1;");
+    await db.exec(HOLO);
+    expect((await one<{ n: number }>("select (economy->>'holoPermille')::int as n from public.pack_config where id = 1")).n).toBe(DEFAULT_PACK_ECONOMY.holoPermille);
+    await db.exec("update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '1000') where id = 1;");
+    await db.exec(HOLO);
+    await db.exec(API_GRANTS);
+    expect((await one<{ n: number }>("select (economy->>'holoPermille')::int as n from public.pack_config where id = 1")).n).toBe(1000);
+  });
+
+  it('at a certain chance: every duplicate minion skin comes holographic ONCE, pays no Aether, and is recorded switched on', async () => {
+    const u = await newUser({ owned: crate.map((c) => c.id), aether: 10 });
+    const packs = await hand(u, [cat('minion_skin'), cat('minion_skin'), cat('minion_skin')]);
+    const ownedBefore = (await one<{ n: number }>('select count(*)::int as n from public.player_cosmetics where user_id = $1', [u])).n;
+    const found = new Set<string>();
+    let aether = 10;
+    for (const p of packs) {
+      const a = await open(u, p);
+      expect(a.status).toBe('opened');
+      expect(parsePackOpenResult(a)).not.toBeNull();
+      for (const c of a.cards) {
+        const skin = skins.includes(c.rewardId);
+        if (skin && !found.has(c.rewardId)) {
+          expect(c.holo, c.rewardId).toBe(true);
+          expect(c.duplicate).toBeNull();
+          found.add(c.rewardId);
+        } else {
+          // not a minion skin, or its holographic version was already found: an ordinary duplicate
+          expect(c.holo).toBeUndefined();
+          expect(c.duplicate).toEqual({ aether: DEFAULT_PACK_ECONOMY.duplicateAether[c.rarity] });
+          aether += c.duplicate!.aether;
+        }
+      }
+      expect(a.aether).toBe(aether);
+      // a replay answers the same cards and records nothing twice
+      expect((await open(u, p)).cards).toEqual(a.cards);
+    }
+    expect(found.size).toBeGreaterThan(0);
+    const rows = await holosOf(u);
+    expect(rows.map((r) => r.cosmetic_id)).toEqual([...found].sort());
+    expect(rows.every((r) => r.variant === 'holo' && r.enabled && packs.includes(r.source_id))).toBe(true);
+    // ownership is untouched (it was a duplicate), and the profile lists the versions, all switched on
+    expect((await one<{ n: number }>('select count(*)::int as n from public.player_cosmetics where user_id = $1', [u])).n).toBe(ownedBefore);
+    const profile = (await one<{ j: { holos: string[]; holosOn: string[] } }>('select public.progression_profile_json($1) as j', [u])).j;
+    expect([...profile.holos].sort()).toEqual([...found].sort());
+    expect([...profile.holosOn].sort()).toEqual([...found].sort());
+    const row = await one<{ roll_version: number }>('select roll_version from public.packs where pack_id = $1', [packs[0]]);
+    expect(row.roll_version).toBe(PACK_ROLL_VERSION);
+  });
+
+  it('a NEW minion skin is never holographic, even at a certain chance', async () => {
+    const u = await newUser();
+    const [p] = await hand(u, [cat('minion_skin')]);
+    const a = await open(u, p!);
+    const seen = new Set<string>();
+    for (const c of a.cards) {
+      // the first copy in this pack is new; a second copy of the same skin is a duplicate and may be holographic
+      if (!seen.has(c.rewardId)) { expect(c.holo).toBeUndefined(); expect(c.duplicate).toBeNull(); }
+      seen.add(c.rewardId);
+    }
+  });
+
+  it('at chance 0 nothing is holographic and nothing is recorded', async () => {
+    await db.exec(HOLO_OFF);
+    try {
+      const u = await newUser({ owned: crate.map((c) => c.id) });
+      const [p] = await hand(u, [cat('minion_skin')]);
+      const a = await open(u, p!);
+      expect(a.cards.every((c) => c.duplicate && !c.holo)).toBe(true);
+      expect(await holosOf(u)).toEqual([]);
+    } finally {
+      await db.exec("update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '1000') where id = 1;");
     }
   });
 });

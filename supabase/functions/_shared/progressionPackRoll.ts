@@ -22,6 +22,8 @@ import { STYLE_PACK_IDS, type PackCard, type PackLook } from './progressionPacks
 export const PACK_CARD_COUNT = 5;
 /** Three draws per card: rarity, then skin-or-not and item where the minion-skin cap applies, or item alone (the third unused) where it does not. */
 export const PACK_DRAW_COUNT = PACK_CARD_COUNT * 3;
+/** One more draw per card, kept apart from the fifteen: whether a duplicate minion skin comes as its holographic version. */
+export const PACK_HOLO_DRAW_COUNT = PACK_CARD_COUNT;
 
 export type PoolKind = 'all' | { category: CosmeticCategory } | { style: string };
 
@@ -103,15 +105,26 @@ function ownPoolKind(look: PackLook): PoolKind {
  * restricted to its rarity and above; R-PROG-PACK-27); a category / style
  * pack draws its own pool at the Standard odds. No card is protected from duplicates (owner 2026-11-28: "remove all
  * duplicate protection"). A card is a duplicate if owned before the pack or granted by an earlier card.
+ *
+ * THE HOLOGRAPHIC VERSION (roll version 6, owner 2026-12-04, R-PROG-PACK-HOLO-01): with `holoDraws` (one per card), a
+ * card that is a DUPLICATE MINION SKIN whose holographic version is not in `holos` (nor given by an earlier card of
+ * this pack) comes as that version when its draw lands under `holoPermille`: `holo: true`, and no duplicate Aether.
+ * So each skin's holographic version is found at most once. Without `holoDraws` no card is ever holographic.
  */
 export function rollPack(input: {
   look: PackLook; owned: Iterable<string>; draws: readonly number[]; catalog?: readonly CosmeticDef[]; eco?: PackEconomy;
+  holos?: Iterable<string>; holoDraws?: readonly number[];
 }): PackCard[] {
   const { look, draws } = input;
   const eco = input.eco ?? DEFAULT_PACK_ECONOMY;
   const catalog = input.catalog ?? COSMETICS;
   if (draws.length !== PACK_DRAW_COUNT) throw new Error(`rollPack: needs ${PACK_DRAW_COUNT} draws, got ${draws.length}`);
   if (!draws.every((u) => Number.isFinite(u) && u >= 0 && u < 1)) throw new Error('rollPack: every draw must be a finite number in [0, 1)');
+  const holoDraws = input.holoDraws;
+  if (holoDraws && (holoDraws.length !== PACK_HOLO_DRAW_COUNT || !holoDraws.every((u) => Number.isFinite(u) && u >= 0 && u < 1))) {
+    throw new Error(`rollPack: holoDraws must be ${PACK_HOLO_DRAW_COUNT} finite numbers in [0, 1)`);
+  }
+  const haveHolo = new Set(input.holos ?? []);
 
   const all = packPool(catalog, 'all');
   const own = packPool(catalog, ownPoolKind(look));
@@ -125,7 +138,13 @@ export function rollPack(input: {
     else if (look.kind === 'rarity') c = drawCard(all, d, lastCardOdds(look.guaranteedFloor, eco), look.guaranteedFloor, eco.skinCapPercent);
     else c = drawCard(own, d, eco.standardOddsPermille, 'common', 100);
     const rarity = c.rarity as CrateRarity;
-    cards.push({ rewardId: c.id, rarity, guaranteed: last, duplicate: have.has(c.id) ? { aether: eco.duplicateAether[rarity] } : null });
+    const holo = !!holoDraws && have.has(c.id) && c.category === 'minion_skin' && !haveHolo.has(c.id) && holoDraws[i]! * 1000 < eco.holoPermille;
+    if (holo) {
+      haveHolo.add(c.id);
+      cards.push({ rewardId: c.id, rarity, guaranteed: last, duplicate: null, holo: true });
+    } else {
+      cards.push({ rewardId: c.id, rarity, guaranteed: last, duplicate: have.has(c.id) ? { aether: eco.duplicateAether[rarity] } : null });
+    }
     have.add(c.id);
   }
   return cards;

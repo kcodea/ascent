@@ -25,7 +25,8 @@ describe('DEFAULT_PACK_ECONOMY', () => {
     expect([e.featuredDeals, e.dealOff, e.dealStock]).toEqual([4, { min: 20, max: 60, step: 5 }, { min: 2, max: 5 }]);
     expect(PACK_LAUNCH_GRANT).toBe(3000);
     expect(e.skinCapPercent).toBe(45); // owner 2026-11-30
-    expect(PACK_ROLL_VERSION).toBe(5);
+    expect(PACK_ROLL_VERSION).toBe(6);
+    expect(DEFAULT_PACK_ECONOMY.holoPermille).toBe(10); // 1% (owner 2026-12-04, R-PROG-PACK-HOLO-01)
   });
 });
 

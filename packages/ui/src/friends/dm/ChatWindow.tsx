@@ -25,6 +25,11 @@
  * The frame (move, resize, grips, the remembered place) and the pin are the shared chat window parts (`../../chat/`),
  * which the lobby chat panel uses too (R-LOBBY-CHAT-02).
  *
+ * THE LOBBY CHAT'S LOOK (owner 2026-12-04, R-DM-CHAT-LOBBY-LOOK-01: "it should look more like lobby chat ... cohesive
+ * throughout i think with tabs still"): the window wears the lobby chat view's dark glass, its tab pill, its message rows
+ * (each speaker's name inline in their colour, the bubble edged in it), its history card and its chat bar
+ * (`dmLobbyLook.css`). The tabs, Watch / Mute and the live game line stay, restyled in the same idiom.
+ *
  * COST: a drag moves the frame by `transform` only, written straight to the element (no React render, no layout read);
  * a resize draws a ghost outline and commits the size once, on release. Messages arriving re-render this window only,
  * never the game. Motion: one-shot transform + opacity on open; nothing loops. Cursors: the gauntlet (CLAUDE.md).
@@ -44,6 +49,7 @@ import { liveFriend, markRead, noteDmSeen, useDm } from './dmStore';
 import { FriendActions } from '../dock/FriendsDock';
 import { defaultChatGeom, DM_CHAT_LIMITS, dmChatPrefs, setChatPinned, useChatWindow } from './chatWindowPrefs';
 import './dm.css';
+import './dmLobbyLook.css';
 
 const low = (s: string): string => s.toLowerCase();
 
@@ -187,7 +193,7 @@ function ChatPane({ f, conversation, pinned }: { f: Friend; conversation?: (frie
           <MuteFriend f={f} />
         </div>
       </header>
-      {conversation ? <GameScroll className="fdock-convo" outerClassName="fdock-convo-wrap" role="log" aria-label="Conversation">{conversation(f)}</GameScroll> : <DmConversation friend={f} />}
+      {conversation ? <GameScroll className="fdock-convo" outerClassName="fdock-convo-wrap" role="log" aria-label="Conversation">{conversation(f)}</GameScroll> : <DmConversation friend={f} names />}
     </div>
   );
 }

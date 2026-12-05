@@ -60,6 +60,19 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Menus on desktop have a new rail on the right for Mode, Friends, Chat, Alerts and Settings.',
+        details: [
+          'Each button opens its panel right beside it. Only one panel is open at a time.',
+          'Press the button again, press Escape, or click away to close it.',
+          'On the home, the side panel shows your mode options. Friends, Chat or Alerts swap it, and it never leaves the screen.',
+          'Friends shows your own card, your party, and each friend grouped by what they are doing, like the round of their game.',
+          'Chat lists your conversations, newest first. Alerts shows friend requests and invites.',
+          'The mode panel has a fresh look: your mode as a card, your rank as a card, and every option on its own plate.',
+          'The Settings and Friends buttons at the bottom left are gone on desktop. Phones are unchanged.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: "In combat, an opponent's Avenge counter now sits closer to its minion, so your minions no longer cover it.",
       },
       {

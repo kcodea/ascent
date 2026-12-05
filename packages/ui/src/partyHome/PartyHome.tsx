@@ -33,7 +33,6 @@ import { levelProgress } from '@game/progression';
 import { currentTrial, UNRANKED_OPEN, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
 import { mechMedallionSrc } from '../mechMedallion';
-import { isPhone } from '../deviceClass';
 import { Icon } from '../Icon';
 import { currentUserId } from '../identity';
 import { mirrorFor, useProgression } from '../progression/progressionStore';
@@ -59,7 +58,11 @@ import { OpenRoomsPanel, RoomRulesPanel, useVersusRoomHome } from './versusRoomH
 import { VersusLobbyInspector } from './VersusLobbyInspector';
 import { defaultRoomName, roomModeOf, roomTitleOf } from './pages/versusPh';
 import { PhFriends } from './shell/PhFriends';
-import { addSampleInvite, clearSampleInvites, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setPhInvite, usePhShell } from './shell/shellStore';
+import { addSampleInvite, clearSampleInvites, closeRail, railShown, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setHomeDock, setPhInvite, usePhShell } from './shell/shellStore';
+import { usePhCompact } from './shell/useCompact';
+import { RailBody } from './shell/PhRail';
+import { ModeCard, RankCard } from './shell/PhModeDrawer';
+import { RailGroup, RailHead } from './shell/PhSocial';
 import { OPEN_CARD_SELECTOR, PhButton, PhDialog, PhField, PhLeaderBadge, PhPlate, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, PhSegmented, PhTabs, phNum } from './kit';
 import type { PhCardSize } from './kit';
 import { GauntletPanel, PracticePanel, UnrankedPanel, stagePlayable, useGauntletStages } from './ModeOptions';
@@ -94,17 +97,8 @@ interface Member {
 }
 
 /** COMPACT (phones, short windows): the same test Title.tsx uses for `html[data-ph-compact]`. The friends list becomes the
- *  nav's drawer and the cards use the phone thumbnails. */
-function useCompact(): boolean {
-  const test = (): boolean => document.documentElement.hasAttribute('data-ph-compact') || isPhone();
-  const [c, setC] = useState(test);
-  useEffect(() => {
-    const on = (): void => setC(test());
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return c;
-}
+ *  nav's drawer and the cards use the phone thumbnails. (Shared with the shell: shell/useCompact.ts.) */
+const useCompact = usePhCompact;
 
 export interface PartyHomeProps {
   /** A ranked START: the title's nudge + ranked confirmation (R-RANK-06). `then` runs on "Yes" instead of the default. */
@@ -375,8 +369,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     : takesFriends ? null
     : `${mode.label} is solo. Pick Ranked Duos to play with a friend.`;
   useEffect(() => {
-    setPhInvite({ can: !!canInvite, reason: inviteReason, members: memberIds, modeLabel: mode.label, send: (f) => sendRef.current(f) });
-  }, [canInvite, inviteReason, memberIds.join(','), mode.label]);
+    // The Friends drawer's party strip (R-PH-RAIL-02): the other members' portraits, the mode's seats, and the home's own picker.
+    const party = members.filter((m) => !m.self).map((m) => ({ id: m.key, name: m.name, art: m.art ? heroThumb(m.art) : undefined }));
+    setPhInvite({ can: !!canInvite, reason: inviteReason, members: memberIds, modeLabel: mode.label, send: (f) => sendRef.current(f),
+      party, slots: mode.slots, pick: () => setPickerOpen(true) });
+  }, [canInvite, inviteReason, memberIds.join(','), mode.label, mode.slots, members.map((m) => m.key).join(',')]);
   useEffect(() => () => { setPhInvite(null); setFriendsOpen(false); }, []);
   // The drawer closes when the screen becomes the docked layout.
   useEffect(() => { if (!phone) setFriendsOpen(false); }, [phone]);
@@ -591,60 +588,78 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // THE SIDE PANEL: Friends | the mode's settings. Picking a mode with settings opens its tab once; Friends is a press away.
   // The family's name: Ranked and Versus keep their sub-mode choice here, at the top of the panel.
   const settingsTitle = family.label;
+  // THE MODE DRAWER (desktop, R-PH-RAIL-03, owner 2026-12-04: "update the side panel for the other options like modes etc to
+  // be more in our style"): the Friends drawer's language. Each section under a gold label and hairline; the mode's own card
+  // (its emblem, name, line and plain facts) under the sub-mode choice; the rank as a card; the options as plate rows. A phone
+  // keeps its drawer as it was.
+  const desk = !phone;
+  const group = (label: string): JSX.Element | null => (desk ? <RailGroup label={label} /> : null);
   const settings = modeHasSettings(modeId) ? (
-    <div className="ph-settings" key={modeId}>
+    <div className={`ph-settings${desk ? ' phr-mode' : ''}`} key={modeId}>
+      {desk && family.subs.length > 1 && group('Mode')}
       {family.subs.length > 1 && (
         <div className="ph-submode">
           <PhSegmented size="l" label="Mode" value={modeId} onPick={pick} onLockedHover={versusRoom ? undefined : setHoverNote} onLocked={(reason) => { sfx.deny(); setLockNote(reason); }}
             options={family.subs.map((x) => ({ value: x.id, label: phNum(x.label), reason: lockReason(partyModeOf(x.id)) ?? undefined }))} />
         </div>
       )}
-      {family.id === 'ranked' && (
+      {desk && <ModeCard mode={mode} emblem={modeEmblemSrc(family.id)} />}
+      {family.id === 'ranked' && (desk ? <>{group('Your rank')}<RankCard rank={rank} /></> : (
         <PhPlate heading="Your rank" className="ph-rankplate">
           {rank ? <RankBar position={rank} /> : <span className="pho-hint">Play Ranked to earn your first medal.</span>}
         </PhPlate>
-      )}
-      {mode.id === 'practice' && <PracticePanel />}
-      {mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}
-      {mode.id === 'gauntlet' && <GauntletPanel selected={stage} onSelect={setStagePick} />}
+      ))}
+      {mode.id === 'practice' && <>{group('Practice options')}<PracticePanel /></>}
+      {mode.id === 'unranked' && <>{group('Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}
+      {mode.id === 'gauntlet' && <>{group('Stages')}<GauntletPanel selected={stage} onSelect={setStagePick} /></>}
+      {mode.party === 'rivals' && group('Room rules')}
       {mode.party === 'rivals' && <RoomRulesPanel hasMate={members.length > 1} room={versusRoom} me={homeMe()} modifier={modifier} onModifier={setModifier} name={roomName} onName={setRoomName}
         placeholder={hostName()} />}
       {/* A phone's spectators live here (the head shows only their count), so the card row keeps its size. */}
       {phone && vh.stands && <div className="vsr-drawerstands">{vh.stands}</div>}
     </div>
   ) : null;
-  // NO FRIENDS TAB ON DESKTOP (owner 2026-11-06: "this section is actually redundant with the friends button in the bottom
-  // [left], we can remove it from all the top right sections"): the dock's Friends button opens the slide-in drawer instead. The
-  // panel shows the mode's own tabs; a mode with none (Learn) shows the friends list under no header. A phone keeps the tab: its
-  // panel is the friends drawer.
+  // NO FRIENDS TAB ON DESKTOP: the panel shows the mode's own tabs; Friends, Chat and Alerts come from the Command Rail
+  // (R-PH-RAIL-01), which swaps what this docked drawer shows. A phone keeps the Friends tab: its panel is the friends drawer.
   const tab = settings ? (!phone && sideTab === 'friends' ? 'settings' : sideTab) : 'friends';
-  const sideTabs = [...(phone ? [{ id: 'friends' as const, label: 'Friends' }] : []), ...(settings ? [{ id: 'settings' as const, label: <span className="ph-settab">{settingsTitle}</span> }] : []),
+  const sideTabs = [...(phone ? [{ id: 'friends' as const, label: 'Friends' }] : []), ...(settings ? [{ id: 'settings' as const, label: <span className="ph-settab">{phone ? settingsTitle : 'Options'}</span> }] : []),
     ...(mode.party === 'rivals' ? [{ id: 'rooms' as const, label: 'Open rooms' }] : [])];
+  // THE DOCKED DRAWER (desktop, R-PH-RAIL-01): the rail's pick, else the mode's options (Friends where the mode has none).
+  // Registered with the shell while the home is on screen, so the rail lights the right button and Escape returns here.
+  const hasMode = !!settings;
+  useEffect(() => { setHomeDock(!phone && !pageOpen ? { mode: hasMode } : null); }, [phone, pageOpen, hasMode]);
+  useEffect(() => () => setHomeDock(null), []);
+  const railPick = usePhShell(railShown);
+  const homeDefault = hasMode ? 'mode' as const : 'friends' as const;
+  const deskPanel = phone ? 'mode' as const : pageOpen ? homeDefault : railPick ?? homeDefault;
   // SIDE PANEL SLIDE (owner 2026-11-06: "can we create a slide effect for when this changes too? like the new menu slides over it
   // from the right"; "make the navy solid, no opacity"; "this section [the tabs] wont slide at all, the area underneath will").
-  // When the panel's page changes (its tab, or the mode family), the page under the tabs slides as one solid navy sheet; the tab
-  // header holds still above it. DIRECTION ("when on the friends section and clicking ranked it should slide over the friends
-  // section from the right. but then when clicking back to friends, it should unveil the friends section underneath by having the
-  // ranked section slide away from left to right"): the tabs stack left to right, Friends at the bottom. A tab further right
-  // slides in OVER the old page; a tab further left is UNVEILED as the old page slides off to the right. A mode change on the
-  // same tab slides in. The old page is a copy taken in the render that changes it (the live DOM is still the old page then);
-  // it is inert and removed when the slide ends. Transform only.
-  const sideKey = `${tab}:${family.id}`;
+  // When the panel's page changes (its tab, the mode family, or the rail's drawer), the page under the header slides as one solid
+  // navy sheet; the header holds still above it. DIRECTION ("when on the friends section and clicking ranked it should slide over
+  // the friends section from the right. but then when clicking back to friends, it should unveil the friends section underneath"):
+  // a page further right (a later tab, a later rail button) slides in OVER the old page; one further left is UNVEILED as the old
+  // page slides off to the right. A mode change on the same tab slides in. A rail swap runs quicker (260 ms) than a tab change.
+  // The old page is a copy taken in the render that changes it (the live DOM is still the old page then); it is inert and
+  // removed when the slide ends. Transform only.
+  const sideKey = `${deskPanel}:${tab}:${family.id}`;
   const sideBodyRef = useRef<HTMLDivElement>(null);
   const sidePrevKey = useRef(sideKey);
-  const sideGhost = useRef<{ el: HTMLElement; top: number; left: number; width: number; height: number; back: boolean } | null>(null);
+  const sideGhost = useRef<{ el: HTMLElement; top: number; left: number; width: number; height: number; back: boolean; quick: boolean } | null>(null);
   const SIDE_ORDER = ['friends', 'settings', 'rooms'] as const;
+  const RAIL_ORDER = ['mode', 'friends', 'chat', 'alerts'] as const;
   if (sidePrevKey.current !== sideKey) {
-    const prevTab = sidePrevKey.current.split(':')[0] as (typeof SIDE_ORDER)[number];
+    const [prevRail, prevTabRaw] = sidePrevKey.current.split(':') as [(typeof RAIL_ORDER)[number], string];
+    const prevTab = prevTabRaw as (typeof SIDE_ORDER)[number];
     sidePrevKey.current = sideKey;
     const el = sideBodyRef.current;
     if (el && !phone) {
+      const quick = prevRail !== deskPanel;
       const g = el.cloneNode(true) as HTMLElement;
       g.classList.add('ph-ghost');
       g.setAttribute('aria-hidden', 'true');
       g.inert = true;
-      sideGhost.current = { el: g, top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight,
-        back: SIDE_ORDER.indexOf(tab) < SIDE_ORDER.indexOf(prevTab) };
+      sideGhost.current = { el: g, top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, quick,
+        back: quick ? RAIL_ORDER.indexOf(deskPanel) < RAIL_ORDER.indexOf(prevRail) : SIDE_ORDER.indexOf(tab) < SIDE_ORDER.indexOf(prevTab) };
     }
   }
   useLayoutEffect(() => {
@@ -655,34 +670,51 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     if (!g || !body || !panel || typeof Element.prototype.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     Object.assign(g.el.style, { position: 'absolute', top: `${g.top}px`, left: `${g.left}px`, width: `${g.width}px`, height: `${g.height}px`, margin: '0', pointerEvents: 'none' });
     panel.classList.add('sliding');
-    const ease = 'cubic-bezier(0.25, 0.8, 0.3, 1)';
+    const ease = g.quick ? 'cubic-bezier(0.2, 0.8, 0.2, 1)' : 'cubic-bezier(0.25, 0.8, 0.3, 1)';
+    const duration = g.quick ? 260 : 420;
     let run: Animation;
     if (g.back) {
-      // Back toward Friends: the old page lies on top and slides off to the right, unveiling the new one.
+      // Back toward the mode: the old page lies on top and slides off to the right, unveiling the new one.
       g.el.style.zIndex = '2';
       panel.insertBefore(g.el, body.nextSibling);
-      run = g.el.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 420, easing: ease, fill: 'forwards' });
+      run = g.el.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration, easing: ease, fill: 'forwards' });
     } else {
       g.el.style.zIndex = '0';
       panel.insertBefore(g.el, body); // under the live page
-      run = body.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 420, easing: ease });
+      run = body.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration, easing: ease });
     }
     run.onfinish = run.oncancel = () => { g.el.remove(); panel.classList.remove('sliding'); };
   }, [sideKey]);
-  const side = (
-    <aside className={`ph-sidepanel${phone ? ' drawer' : ''}`} aria-label="Side panel">
+  const rooms = <div className="ph-settings"><OpenRoomsPanel onBrowse={() => setLobbiesOpen(true)} /></div>;
+  const deskTitle = deskPanel === 'mode' ? settingsTitle : deskPanel === 'chat' ? 'Chat' : deskPanel === 'alerts' ? 'Alerts' : 'Friends';
+  const side = phone ? (
+    <aside className="ph-sidepanel drawer" aria-label="Side panel">
       {(sideTabs.length > 0 || phone) && (
         <div className="ph-sidetabs">
           <PhTabs label="Panel" value={tab} onChange={(t) => { sfx.pulse(); setSideTab(t); if (t === 'rooms') setLobbiesOpen(true); }} tabs={sideTabs} />
-          {phone && <button type="button" className="ph-iconbtn ph-fclose" aria-label="Close" onClick={() => { sfx.pulse(); setFriendsOpen(false); }}><Icon name="chevron" /></button>}
+          <button type="button" className="ph-iconbtn ph-fclose" aria-label="Close" onClick={() => { sfx.pulse(); setFriendsOpen(false); }}><Icon name="chevron" /></button>
         </div>
       )}
       <div ref={sideBodyRef} className="ph-sidebody">
-        {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? <div className="ph-settings"><OpenRoomsPanel onBrowse={() => setLobbiesOpen(true)} /></div> : settings}
+        {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? rooms : settings}
+      </div>
+    </aside>
+  ) : (
+    <aside className="ph-sidepanel phr-docked" aria-label="Side panel">
+      {/* The header holds still while the page under it slides: the drawer's title, and Back to the mode where it can go back. */}
+      <div className="ph-sidetabs phr-dockhead">
+        <RailHead title={deskTitle} onClose={deskPanel !== homeDefault ? closeRail : undefined} closeLabel="Back to mode options" />
+      </div>
+      <div ref={sideBodyRef} className="ph-sidebody">
+        {deskPanel === 'mode' ? (
+          <>
+            {sideTabs.length > 1 && <div className="phr-tabs"><PhTabs label="Panel" value={tab} onChange={(t) => { sfx.pulse(); setSideTab(t); if (t === 'rooms') setLobbiesOpen(true); }} tabs={sideTabs} /></div>}
+            {tab === 'rooms' ? rooms : settings}
+          </>
+        ) : <RailBody id={deskPanel} head={false} />}
       </div>
     </aside>
   );
-
   return (
     <div ref={rootRef} className={`ph${phone ? ' phone' : ''}${pageOpen ? ' paged' : ''}${vh.dragging ? ' vsr-dragging' : ''}${lobbiesOpen ? ' vli-on' : ''}`} role="region" aria-label="Your party">
       {/* This bar is the hidden place-holder (the steady nav paints, and draws the Friends drawer); it never draws a drawer itself. */}
@@ -784,8 +816,12 @@ const UNRANKED_SOON = 'Unranked is coming soon.';
  *  gauntlet; the rest are the owner's mode medallions (apps/web/public/medallions/mode-*.webp). */
 // Unranked wears the Practice medallion for now (Practice moved into Learn 2026-12-02); it has no art of its own yet.
 const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', unranked: 'mode-practice', versus: 'mode-versus', gauntlet: 'avenge', learn: 'mode-learn' };
+/** A mode family's painted emblem (the mode tabs' medallion). */
+function modeEmblemSrc(id: ModeFamilyId): string | undefined {
+  return (id === 'gauntlet' ? mechMedallionSrc('avenge') : `${import.meta.env.BASE_URL}medallions/${MODE_MEDALLION[id]}.webp`) ?? undefined;
+}
 function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Element {
-  const art = id === 'gauntlet' ? mechMedallionSrc('avenge') : `${import.meta.env.BASE_URL}medallions/${MODE_MEDALLION[id]}.webp`;
+  const art = modeEmblemSrc(id);
   return (
     <span className="ph-modelbl">
       <span className="ph-emblem cut" aria-hidden="true">{art && <img src={art} alt="" draggable={false} decoding="sync" />}</span>

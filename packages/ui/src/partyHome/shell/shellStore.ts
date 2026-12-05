@@ -17,7 +17,18 @@ export interface PhInvite {
   /** The mode an invite is for (the button's label). */
   modeLabel: string;
   send: ((f: Friend) => void) | null;
+  /** The party's other members, for the Friends drawer's party strip (R-PH-RAIL-02). */
+  party?: readonly PhPartyMember[];
+  /** The seats the current mode has (1 = solo): the strip's empty "+" slots. */
+  slots?: number;
+  /** Open the home's own invite picker (an empty "+" slot's press). */
+  pick?: (() => void) | null;
 }
+
+export interface PhPartyMember { id: string; name: string; art?: string }
+
+/** THE COMMAND RAIL's drawers (R-PH-RAIL-01): the mode's options, friends, chats, alerts. */
+export type RailId = 'mode' | 'friends' | 'chat' | 'alerts';
 
 /** Where the Collection page should land: its crate shop, or its emotes on the New tab (the pack end screen's
  *  "Assign emote", owner 2026-11-29). */
@@ -45,11 +56,16 @@ export interface PhShellState {
   aetherShown: number | null;
   /** The pack shop's door (PackShopEntry.tsx, dev builds): 0 = shut; each press of the nav's Shop tab bumps it, which plays the trip in. */
   packShopDoor: number;
+  /** THE COMMAND RAIL (desktop, R-PH-RAIL-01): the drawer it shows. On a page it overlays (null = closed); on the home's
+   *  docked layout null means the home's default drawer (the mode's options, else Friends). */
+  rail: RailId | null;
+  /** The home's docked drawer is on screen (desktop, home not covered by a page), and whether the mode has options. */
+  homeDock: { mode: boolean } | null;
 }
 
 const NO_INVITE: PhInvite = { can: false, reason: null, members: [], modeLabel: '', send: null };
 
-export const usePhShell = create<PhShellState>(() => ({ friendsOpen: false, friendsPulse: 0, invite: NO_INVITE, collectionIntent: null, compendiumPage: null, crates: false, drawerIsMode: false, cratesSeq: 0, sampleInvites: [], aetherShown: null, packShopDoor: 0 }));
+export const usePhShell = create<PhShellState>(() => ({ friendsOpen: false, friendsPulse: 0, invite: NO_INVITE, collectionIntent: null, compendiumPage: null, crates: false, drawerIsMode: false, cratesSeq: 0, sampleInvites: [], aetherShown: null, packShopDoor: 0, rail: null, homeDock: null }));
 /** Show this Aether in the nav (null: the account's own again). */
 let doorSeq = 0;
 /** Open the pack shop through its door (a press while it is open does nothing). */
@@ -81,3 +97,30 @@ export const addSampleInvite = (id: string): void => usePhShell.setState((s) => 
 export const setDrawerIsMode = (v: boolean): void => usePhShell.setState({ drawerIsMode: v });
 export const removeSampleInvite = (id: string): void => usePhShell.setState((s) => ({ sampleInvites: s.sampleInvites.filter((x) => x !== id) }));
 export const clearSampleInvites = (): void => usePhShell.setState({ sampleInvites: [] });
+
+/** The drawer the rail shows right now (the home's default when docked and nothing else is picked). */
+export function railShown(s: Pick<PhShellState, 'rail' | 'homeDock'>): RailId | null {
+  if (!s.homeDock) return s.rail;
+  if (s.rail === 'mode' && !s.homeDock.mode) return 'friends';
+  return s.rail ?? (s.homeDock.mode ? 'mode' : 'friends');
+}
+/** A rail button's press: open its drawer, or close it when it is the one open. Docked on the home, closing returns to the
+ *  default drawer (the home's side panel never goes away, so the stage never reflows). One drawer at a time. */
+export function pressRail(id: RailId): void {
+  const s = usePhShell.getState();
+  if (s.homeDock) {
+    const def: RailId = s.homeDock.mode ? 'mode' : 'friends';
+    const next = id === railShown(s) || id === def ? null : id;
+    if (next !== s.rail) usePhShell.setState({ rail: next });
+    return;
+  }
+  usePhShell.setState({ rail: s.rail === id ? null : id });
+}
+export const openRail = (id: RailId): void => { if (usePhShell.getState().rail !== id) usePhShell.setState({ rail: id }); };
+export const closeRail = (): void => { if (usePhShell.getState().rail !== null) usePhShell.setState({ rail: null }); };
+export const setHomeDock = (v: { mode: boolean } | null): void => {
+  const cur = usePhShell.getState().homeDock;
+  if (cur?.mode === v?.mode && !!cur === !!v) return;
+  // Docking or undocking (the home covered by a page, or back) starts clean: the home's pick never opens a page's overlay.
+  usePhShell.setState(!!cur !== !!v ? { homeDock: v, rail: null } : { homeDock: v });
+};

@@ -5,10 +5,12 @@
  */
 import { lazy, Suspense, useEffect } from 'react';
 import { anyPageOpen, useGame } from '../../store';
-import { isPhone } from '../../deviceClass';
+import { usePhCompact } from './useCompact';
 import { phAttach, phPagePushed, phTakeReloadPage, phTakeReturn } from './phHistory';
 import { closeSceneBuilderPanel } from '../../sceneBuilderPanel';
 import { PhTopNav, type PhNavCurrent } from './PhTopNav';
+// THE COMMAND RAIL (desktop, R-PH-RAIL-01): mounted with the one nav, so it never unmounts (or pops in) between pages.
+import { PhRail } from './PhRail';
 import { leaveCrates, openCrates, usePhShell } from './shellStore';
 import { packsVisible, useProgression } from '../../progression/progressionStore';
 
@@ -43,6 +45,7 @@ function useCurrent(): PhNavCurrent {
 /** The pack shop behind the Shop tab's door (its own chunk): mounted once packs are on, and always in a DEV build (the lab). */
 const PackShopEntry = lazy(() => import('../../progression/packShop/PackShopEntry'));
 
+
 export default function PhSteadyNav() {
   const current = useCurrent();
   const home = current === 'home';
@@ -62,12 +65,13 @@ export default function PhSteadyNav() {
     if (back.saved) useGame.setState({ savedRun: back.saved as ReturnType<typeof useGame.getState>['savedRun'] });
     if (back.page !== 'home') showPage(back.page);
   }, []);
-  const compact = document.documentElement.hasAttribute('data-ph-compact') || isPhone();
+  const compact = usePhCompact();
   // On the home at desktop size Friends opens this nav's slide-in drawer (the side panel has no Friends tab, owner 2026-11-06);
   // on a phone the home's side panel is the drawer.
   return (
     <>
       <div className="ph-navhost"><PhTopNav current={current} ownDrawer={home && compact} /></div>
+      {!compact && <PhRail />}
       {(import.meta.env.DEV || packsOn) && <Suspense fallback={null}><PackShopEntry /></Suspense>}
     </>
   );

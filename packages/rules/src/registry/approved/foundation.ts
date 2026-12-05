@@ -20380,5 +20380,59 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Open Versus, press Open rooms, pick a Duos lobby with one free seat: three player cards and an open seat show, and the button reads Join Team 2.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/versusLobbies.test.ts', 'workers/versus/test/roomSummarySeats.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-PH-RAIL-01',
+    title: 'Desktop menus have a command rail on the right; its drawer opens beside it, one at a time',
+    statement:
+      'On desktop, the home and every menu page show a slim rail on the right edge, under the top bar. Top to bottom: Mode (only on the home, where the mode options are), '
+      + 'Friends (count of friends on), Chat (unread messages), Alerts (friend requests and invites waiting), and Settings at the foot (it opens the Settings page). '
+      + 'The lit button has a gold marker on its left edge. A button opens its drawer directly left of the rail. Only one drawer is open at a time: '
+      + 'pressing another button swaps the content in place. On a page the drawer overlays it over a light dim, and the lit button again, Escape, or a press outside closes it. '
+      + 'On the home the side panel is the drawer: it stays open on the mode options by default, Friends, Chat or Alerts swap it, and the lit button or Escape returns to the mode, '
+      + 'so the stage never reflows. The old Settings and Friends box at the bottom left is gone on desktop (Dev Tools stay there in dev builds). A phone keeps its own bar and drawers.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-04, Concept C "Command Rail" chosen from the social mockups', quote: 'the bottom left buttons feel weird when it opens on the right ... improve that + our side panel in menus to be more AAA' },
+      { kind: 'fix-pr', ref: 'feat/command-rail: packages/ui/src/partyHome/shell/PhRail.tsx, shellStore.ts, rail.css, PhTopNav.tsx, PhSteadyNav.tsx, PartyHome.tsx' },
+    ],
+    example: 'On the Leaderboard, Friends opens the Friends drawer over a light dim. Chat swaps it to your conversations in the same drawer. Escape closes it. On the home, the side panel shows Ranked options; Friends swaps it to Friends; pressing Friends again goes back to Ranked.',
+    currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). Before, Settings and Friends sat in a box at the bottom left, and the Friends drawer opened on the right.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PH-RAIL-02',
+    title: 'The rail drawers: Friends with a self card, party strip and presence groups; Chat; Alerts',
+    statement:
+      'The Friends drawer has two tabs: Friends (online count) and Requests (count; Accept, Decline, Block, or Cancel a sent one). It shows your own card (hero art, name, status, '
+      + 'Name#tag with a copy button, rank crest), your party with a + for each open seat that opens the invite picker, a search or add field, and groups: In your party, In a game, '
+      + 'Online, and Offline (folded). Each row shows the richest presence known, such as "Ranked, Round 7, 3rd place". Hovering a row shows Message, Spectate when the game can be watched, '
+      + 'and Invite when there is room; right-click keeps the friend menu. Chat lists open conversations, newest first, each opening its chat window. Alerts lists friend requests '
+      + 'and invites waiting, with an empty state. A guest sees a Sign in prompt in each drawer and no counts.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-04, Concept C "Command Rail" chosen from the social mockups', quote: 'the bottom left buttons feel weird when it opens on the right ... improve that + our side panel in menus to be more AAA' },
+      { kind: 'fix-pr', ref: 'feat/command-rail: packages/ui/src/partyHome/shell/PhSocial.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). There is no Recent tab (no recent-players data exists) and no Join on a friend in a Versus room (presence carries no room reference).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PH-RAIL-03',
+    title: 'The home\'s mode drawer wears the Friends drawer\'s style',
+    statement:
+      'On desktop, the home\'s mode drawer uses the same head as the Friends drawer, gold section labels with a hairline, sub-modes such as Solo and Duos as one segmented control, '
+      + 'the mode\'s own card (its emblem, name, line, and whether it is rated and how many play), your rank as a card (crest, division, progress bar with its numbers, and the Aether Cup '
+      + 'standing when there is one), and every option as a plate row. It shows only information the game already holds. Every control works as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-04, while Concept C was being built', quote: 'will this also update the side panel for the other options like modes etc to be more in our style?' },
+      { kind: 'fix-pr', ref: 'feat/command-rail: packages/ui/src/partyHome/shell/PhModeDrawer.tsx, PartyHome.tsx, rail.css' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). Before, the side panel stacked centred labels and plain plates under a family tab.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts', 'packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
 

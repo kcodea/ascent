@@ -42,7 +42,7 @@ describe('the view model', () => {
     expect(v.categories.find((c) => c.id === 'set2')!.groups.map((g) => g.label)).toEqual(['Kobolds', 'Dwarves', 'Dragons', 'Beasts', 'Demons', 'Cross-tribe', 'Runes']);
     // 42 heroes (six tiers each since 2026-10-03; 36 until the 2026-10-15 re-enables) after the account-wide "All heroes" group
     const heroes = v.categories.find((c) => c.id === 'heroes')!.groups;
-    expect(heroes).toHaveLength(44);
+    expect(heroes).toHaveLength(45); // + Cindara 2026-12-05
     expect(heroes[0]!.label).toBe('All heroes');
     expect(heroes.slice(1).every((g) => g.tiles.length === 6)).toBe(true);
     expect(v.categories.find((c) => c.id === 'combat')!.total).toBe(43);

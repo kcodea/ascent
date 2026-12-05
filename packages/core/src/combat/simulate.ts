@@ -340,6 +340,9 @@ export function simulate(
     player: { ...(playerState.questMods.hoard ?? { attack: 0, health: 0 }) },
     enemy: { ...(enemyState.questMods.hoard ?? { attack: 0, health: 0 }) },
   }));
+  /** Hoard fires this fight, per side (Cindara × Genesis keys on the first), and Cindara × Death's once-per-combat latch. */
+  const hoardFires: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  const hoardRiseUsed: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
   const hoardStart: Record<Side, { attack: number; health: number }> = sideReset(() => ({
     player: { attack: hoardLevel.player.attack, health: hoardLevel.player.health },
     enemy: { attack: hoardLevel.enemy.attack, health: hoardLevel.enemy.health },
@@ -3154,6 +3157,12 @@ export function simulate(
     }
     registerEffects(minion);
     emit({ type: 'summon', minion: snapshot(minion), side, index, source: nearUid });
+    // CINDARA × FORTUNE: "Whenever you summon a Whelp, gain 1 Gold next turn." Every Cindara Whelp that lands this fight.
+    const whelpGold = card.id === 'cindarawhelp' ? modsFor(side).ancientHoard?.whelpGold ?? 0 : 0;
+    if (whelpGold > 0) {
+      ancientProc(side);
+      ctx.grantBonusGold(whelpGold, side, minion.uid);
+    }
     // RUNE OF DREAMED GRAVES (set 3 batch 2, 2026-09-16): the FIRST minion summoned from the hand each combat
     // gains Rebirth. Granted on the placed body, as a foldable `keyword` grant on its own beat, once per fight.
     if (fromHand && !dreamedGravesUsed[side] && modsFor(side).runeDreamedGraves && !minion.keywords.includes('RB')) {
@@ -6595,6 +6604,11 @@ export function simulate(
           reserveOf[scSide] = { ...mateRes, board };
         }
       }
+      // CINDARA × TIME (owner 2026-12-05): "Start of Combat: Trigger Hoard." One full Hoard fire (Genesis counts it).
+      if (smods.ancientHoard?.soc && smods.hoard) {
+        ancientProc(scSide);
+        hoardFire(scSide);
+      }
       // ANCIENT OF GENESIS × Gorun (owner 2026-11-10): "Start of Combat: Your two left-most minions gain Ward and Flurry."
       // For that combat (the combat bodies only).
       const swf = smods.ancientSocWardFlurry;
@@ -8242,17 +8256,50 @@ export function simulate(
   //   fire 3 → level 4: Whelp C lands 5/5, A+B buffed to 5/5, level → 6 (all 5/5 ✓)
   // The base stats ride on a CLONED def rather than `copyStats`, because `placeSummon` skips `applyAuras` for
   // an exact copy — a copyStats Whelp would silently miss the side's Dragon auras.
-  runeAvenge(4, 'hoard', (m) => !!m.hoard, (side) => {
+  //
+  // CINDARA'S ANCIENTS (owner 2026-12-05) all go through `hoardFire`, the one body: Bonds widens the step, War widens who is
+  // buffed, Genesis hands a Whelp out on the fight's first fire and grows the Whelps in hand, Time fires it at Start of
+  // Combat. Death and Fortune hang off the Whelps themselves (below, and in `placeSummon`).
+  // A hoisted declaration, not a const: Time calls it from Start of Combat, which runs before this line is reached.
+  function hoardFire(side: Side): void {
     const base = cards['cindarawhelp'];
     if (!base) return;
     const lvl = hoardLevel[side];
+    const ah = modsFor(side).ancientHoard;
+    const step = Math.max(0, ah?.step ?? 2);
     nextStep();
+    if (ah?.step !== undefined || ah?.allDragons) ancientProc(side); // CINDARA × BONDS / WAR shapes this fire (R-FX-ANCIENT-PROC-01)
     summonMinion(side, { ...base, attack: base.attack + lvl.attack, health: base.health + lvl.health }, undefined, undefined, false, true);
     for (const m of boards[side]) {
-      if (m.dead || m.health <= 0 || m.cardId !== 'cindarawhelp') continue;
-      ctx.buff(m, 2, 2, 'Hoard');
+      if (m.dead || m.health <= 0) continue;
+      if (ah?.allDragons ? !isTribeOf(m, 'dragon', cards) : m.cardId !== 'cindarawhelp') continue;
+      ctx.buff(m, step, step, 'Hoard');
     }
-    lvl.attack += 2; lvl.health += 2;
+    // A Cindara Whelp in hand (Genesis put it there) keeps growing with Hoard: permanent, like every combat hand gain.
+    for (const h of ctx.handMinionsFor(side)) if (h.cardId === 'cindarawhelp') ctx.buffHand(h.uid, step, step, side);
+    lvl.attack += step; lvl.health += step;
+    hoardFires[side] += 1;
+    if (ah?.genesis && hoardFires[side] === 1) {
+      ancientProc(side); // CINDARA × GENESIS fires
+      const idx = handGrants[side].length;
+      ctx.grantToHand('cindarawhelp', side);
+      // Minted at the 1/1 base: lift it to the size Hoard is at now, so it matches the Whelps on the board.
+      if (handGrants[side].length > idx) ctx.buffHand(handGrantUid(idx), lvl.attack, lvl.health, side);
+    }
+  }
+  runeAvenge(4, 'hoard', (m) => !!m.hoard, (side) => { hoardFire(side); });
+  // CINDARA × DEATH: the side's first Cindara Whelp to die this fight comes back at the current Hoard size, full Health,
+  // where it died, and attacks at once. Once per combat per side; the returned Whelp is a fresh summon (Fortune pays it).
+  bus.on('avenge', (payload) => {
+    const { side, victim } = payload as { side: Side; count: number; victim?: Minion };
+    if (!victim || victim.cardId !== 'cindarawhelp' || hoardRiseUsed[side] || !modsFor(side).ancientHoard?.rise) return;
+    const base = cards['cindarawhelp'];
+    if (!base) return;
+    hoardRiseUsed[side] = true;
+    const lvl = hoardLevel[side];
+    nextStep();
+    ancientProc(side); // CINDARA × DEATH fires
+    summonMinion(side, { ...base, attack: base.attack + lvl.attack, health: base.health + lvl.health }, victim.uid, undefined, false, true);
   });
   // RUNE OF THE SOUL TOLL (Set 3 design pass, owner 2026-09-27): Avenge (4) raises the Undead Aura +1 Attack.
   runeAvenge(4, 'runeSoulToll', (m) => !!m.runeSoulToll, (side) => { nextStep(); raiseUndeadAura(side, 1, 'Soul Toll'); });

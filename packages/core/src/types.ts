@@ -2657,6 +2657,16 @@ export interface QuestCombatMods {
    *  The value here is the banked improvement above the token's 1/1 base at the START of the fight; growth
    *  during the fight is carried back via `playerHoardGain`. Per side, like the Avenge runes. */
   hoard?: { attack: number; health: number };
+  /** CINDARA's Ancients (owner 2026-12-05). Each field is one pairing; at most one is set (one Ancient per run).
+   *  · `step`        Bonds: Hoard's buff (and the level it raises) is +step/+step instead of +2/+2.
+   *  · `allDragons`  War: Hoard's buff goes to every living friendly Dragon, not only the Whelps.
+   *  · `genesis`     Genesis: the first Hoard fire each combat also puts a Cindara Whelp in hand at the new size; Cindara
+   *                  Whelps in hand grow with every later fire (`buffHand`, permanent).
+   *  · `soc`         Time: Start of Combat, Hoard fires once (it counts as a fire for everything above).
+   *  · `rise`        Death: the first Cindara Whelp to die each combat returns at the current Hoard size, full Health,
+   *                  in its slot, and attacks immediately.
+   *  · `whelpGold`   Fortune: every Cindara Whelp summoned in combat banks this much Gold next turn. */
+  ancientHoard?: { step?: number; allDragons?: boolean; genesis?: boolean; soc?: boolean; rise?: boolean; whelpGold?: number; label: string };
   /** Sable's Soulbind: two bound player uids. A stat gain on either is mirrored onto the other, in full and
    *  ONCE (no echo back — owner ruling 2026-08-16). The bond lasts a single turn, so this is present only for
    *  the fight it was forged for; the recruit phase mirrors the same rule through `addBuff`. */

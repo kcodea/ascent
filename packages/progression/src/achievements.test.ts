@@ -17,15 +17,15 @@ const count = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category ===
 const xpOf = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category === cat).reduce((s, a) => s + a.rewards.xp, 0);
 
 describe('the batch 1 registry', () => {
-  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP; the secret titles 2026-11-20: +48 hidden, +20,550 XP; the tribe batch: +40; the v2 pass: +3 Spell feats and new bars, 91 hidden, 45,950 XP in all; Regicide re-aimed at 41+ damage in one fight (350 -> 500 XP) 2026-11-20: 46,100; tribes and mechanics 2026-11-20: +100 visible, +33,000 XP; the MMR ladder 2026-11-28: the Reach family on 23 divisions, +6, XP per medal unchanged; Rossler 2026-12-03: +6, +950 XP)', () => {
-    expect(ACHIEVEMENTS).toHaveLength(686);
+  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP; the secret titles 2026-11-20: +48 hidden, +20,550 XP; the tribe batch: +40; the v2 pass: +3 Spell feats and new bars, 91 hidden, 45,950 XP in all; Regicide re-aimed at 41+ damage in one fight (350 -> 500 XP) 2026-11-20: 46,100; tribes and mechanics 2026-11-20: +100 visible, +33,000 XP; the MMR ladder 2026-11-28: the Reach family on 23 divisions, +6, XP per medal unchanged; Rossler 2026-12-03: +6, +950 XP; Cindara back 2026-12-05: +6, +950 XP)', () => {
+    expect(ACHIEVEMENTS).toHaveLength(692);
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, count(c)]))).toEqual({
-      career: 19, ranked: 34, heroes: 265, economy: 29, mechanics: 29, runes: 9, set2: 82, tribes: 50, combat: 43, milestones: 34, collection: 1, secret: 91,
+      career: 19, ranked: 34, heroes: 271, economy: 29, mechanics: 29, runes: 9, set2: 82, tribes: 50, combat: 43, milestones: 34, collection: 1, secret: 91,
     });
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, xpOf(c)]))).toEqual({
-      career: 3750, ranked: 4300, heroes: 44050, economy: 5975, mechanics: 9225, runes: 2325, set2: 22450, tribes: 16100, combat: 15325, milestones: 22100, collection: 0, secret: 46100,
+      career: 3750, ranked: 4300, heroes: 45000, economy: 5975, mechanics: 9225, runes: 2325, set2: 22450, tribes: 16100, combat: 15325, milestones: 22100, collection: 0, secret: 46100,
     });
-    expect(ACHIEVEMENTS.reduce((s, a) => s + a.rewards.xp, 0)).toBe(191_700);
+    expect(ACHIEVEMENTS.reduce((s, a) => s + a.rewards.xp, 0)).toBe(192_650);
     // owner 2026-10-03 ("yes apply these achievement changes"): the batch 1 long-term tiers on the new curve
     expect(Object.fromEntries(['career.games.100', 'career.top_four.50', 'career.firsts.25', 'career.comebacks.10', 'career.heroes_played.15', 'career.hero_wins.15', 'career.achievements.25', 's2.kobold.rubies_life_500', 'hero.warden.mastery']
       .map((id) => [id, ACHIEVEMENT_INDEX[id]!.rewards.xp]))).toEqual({
@@ -98,8 +98,8 @@ describe('the batch 1 registry', () => {
     expect(ACHIEVEMENTS.filter((a) => a.category !== 'set2').every((a) => a.setId === null)).toBe(true);
   });
 
-  it('hero templates: 43 heroes x 5; Debut and Top 4 count any game, the win tiers are Ranked only (owner default 5)', () => {
-    expect(ACHIEVEMENT_HEROES).toHaveLength(43); // + Rossler 2026-12-03
+  it('hero templates: 44 heroes x 5; Debut and Top 4 count any game, the win tiers are Ranked only (owner default 5)', () => {
+    expect(ACHIEVEMENT_HEROES).toHaveLength(44); // + Rossler 2026-12-03, + Cindara 2026-12-05
     for (const h of ACHIEVEMENT_HEROES) {
       const [debut, top, win, titled, mastery] = ['debut', 'top_four', 'victory', 'titled', 'mastery'].map((t) => ACHIEVEMENT_INDEX[`hero.${h.id}.${t}`]!);
       expect([debut!.mode, top!.mode, win!.mode, titled!.mode, mastery!.mode]).toEqual(['any', 'any', 'ranked', 'ranked', 'ranked']);
@@ -167,11 +167,11 @@ describe('the batch 1 registry', () => {
 describe('the 2026-10-03 150 (owner: "add 150 more achievements"; themes Tribes & cards, Heroes deeper, Combat feats, Long-term grind)', () => {
   const theme = (a: AchievementDef): string => (a.category === 'set2' ? 'tribes' : a.category === 'heroes' ? 'heroes' : a.category);
   // 157 since 2026-12-03 (+ Rossler's Devoted tier). 156 since 2026-10-15: each re-enabled hero (Pete, Foreman Flint, Emissary, Underdweller, Membrance, Gorun) adds its Devoted tier (+6, +1,200 XP)
-  it('150 new (157 with the 2026-10-15 heroes and Rossler), by theme: 38 / 49 / 36 / 34, 62,775 XP, XP only (Warlord gained the 100 wins title 2026-11-20), never hidden', () => {
-    expect(ACHIEVEMENTS_150).toHaveLength(157);
+  it('150 new (158 with the 2026-10-15 heroes, Rossler and Cindara), by theme: 38 / 50 / 36 / 34, 62,975 XP, XP only (Warlord gained the 100 wins title 2026-11-20), never hidden', () => {
+    expect(ACHIEVEMENTS_150).toHaveLength(158); // + Cindara's Devoted tier 2026-12-05
     const by = ACHIEVEMENTS_150.reduce<Record<string, number>>((m, a) => ({ ...m, [theme(a)]: (m[theme(a)] ?? 0) + 1 }), {});
-    expect(by).toEqual({ tribes: 38, heroes: 49, combat: 36, milestones: 34 });
-    expect(ACHIEVEMENTS_150.reduce((s, a) => s + a.rewards.xp, 0)).toBe(62_775);
+    expect(by).toEqual({ tribes: 38, heroes: 50, combat: 36, milestones: 34 });
+    expect(ACHIEVEMENTS_150.reduce((s, a) => s + a.rewards.xp, 0)).toBe(62_975);
     for (const a of ACHIEVEMENTS_150) {
       expect(a.rewards.titleId, a.id).toBe(a.id === 'career.firsts.100' ? 'title_ascenteerianologist' : null); // owner 2026-11-20: the 100 wins title
       expect(a.hidden, a.id).toBe(false);
@@ -181,7 +181,7 @@ describe('the 2026-10-03 150 (owner: "add 150 more achievements"; themes Tribes 
 
   it('XP scales steeply with difficulty (owner: "some of the larger longer term ones should easily be 500+ xp")', () => {
     const band = (lo: number, hi: number): number => ACHIEVEMENTS_150.filter((a) => a.rewards.xp >= lo && a.rewards.xp <= hi).length;
-    expect([band(25, 100), band(101, 300), band(301, 499), band(500, 749), band(750, 1500)]).toEqual([10, 84, 13, 24, 26]); // 84 with Rossler's Devoted tier (2026-12-03); 77 before the six Devoted tiers of 2026-10-15
+    expect([band(25, 100), band(101, 300), band(301, 499), band(500, 749), band(750, 1500)]).toEqual([10, 85, 13, 24, 26]); // 85 with Cindara (2026-12-05), 84 with Rossler's Devoted tier (2026-12-03); 77 before the six Devoted tiers of 2026-10-15
     expect(Math.max(...ACHIEVEMENTS_150.map((a) => a.rewards.xp))).toBe(1500);
     // the biggest milestones sit clearly above 500
     for (const id of ['career.games.1000', 'ranked.games.1000', 'career.firsts.250', 'career.top_four.500', 'combat.kills_life_5000']) {

@@ -16975,8 +16975,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tags": [
       "activation:combat-trigger",
       "power-kind:hoard",
-      "passive",
-      "wip"
+      "passive"
     ],
     "triggers": [
       {

@@ -493,6 +493,7 @@ export const ACHIEVEMENT_HEROES: ReadonlyArray<{ id: string; name: string }> = O
   { id: 'flash', name: 'Flash' }, { id: 'midas', name: 'Midas' }, { id: 'juggler', name: 'Juggler' }, { id: 'membrance', name: 'Membrance' }, { id: 'bram', name: 'Braum' },
   { id: 'cia', name: 'Ayse' }, { id: 'keshi', name: 'Keshi the Protector' }, { id: 'rayse', name: 'Rayse' }, { id: 'gorun', name: 'Gorun' }, { id: 'mimic', name: 'Mimic' },
   { id: 'rossler', name: 'Rossler' }, // owner 2026-12-03
+  { id: 'cindara', name: 'Cindara' }, // re-activated 2026-12-05
 ]);
 
 /** Ranked 1sts with a hero that earn its title, and its golden MASTER version (owner 2026-09-29). */

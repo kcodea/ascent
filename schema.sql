@@ -4373,7 +4373,9 @@ insert into public.cosmetic_catalog (cosmetic_id, category, rarity, acquisition_
   ('title_hero_mimic', 'title', 'epic', 'achievement', null, null, null, 'hero.mimic.titled', true),
   ('title_hero_mimic_master', 'title', 'legendary', 'achievement', null, null, null, 'hero.mimic.mastery', true),
   ('title_hero_rossler', 'title', 'epic', 'achievement', null, null, null, 'hero.rossler.titled', true),
-  ('title_hero_rossler_master', 'title', 'legendary', 'achievement', null, null, null, 'hero.rossler.mastery', true)
+  ('title_hero_rossler_master', 'title', 'legendary', 'achievement', null, null, null, 'hero.rossler.mastery', true),
+  ('title_hero_cindara', 'title', 'epic', 'achievement', null, null, null, 'hero.cindara.titled', true),
+  ('title_hero_cindara_master', 'title', 'legendary', 'achievement', null, null, null, 'hero.cindara.mastery', true)
 on conflict (cosmetic_id) do nothing;
 -- A (re-)run forces the next cold starts to sync both code catalogs (the new tier and the title rewards).
 update public.progression_config set catalog_hash = null, achievements_hash = null where id = 1;

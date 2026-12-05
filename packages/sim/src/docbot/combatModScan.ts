@@ -64,6 +64,7 @@ const OBJECT_ARMS: Record<string, unknown> = {
   beastSummonScale: { per: 1, stepAttack: 2, stepHealth: 2, progress: 0 },
   bladeMastery: { attacks: 0 },
   hoard: { attack: 2, health: 2 },
+  ancientHoard: { soc: true, label: 'Ancient of Time' }, // Cindara x Time: Hoard fires at Start of Combat
   soulbind: { a: 'pS1', b: 'pS2' }, // sourceUids of two fixture bodies — the #832 matching rule
   flashPick: 'first',
   tribeRallySlaughterExtra: 'beast',
@@ -169,6 +170,7 @@ const COMPANION_MODS: Record<string, QuestCombatMods> = {
   ancientBladeHealth: { bladeMastery: { attacks: 0 } },
   ancientSocBlade: { bladeMastery: { attacks: 0 } },
   ancientBladeBonds: { bladeMastery: { attacks: 0 } },
+  ancientHoard: { hoard: { attack: 0, health: 0 } }, // Cindara's Ancients reshape Hoard (Time fires it at Start of Combat)
 };
 
 export function combatModScan(keys: readonly string[]): ModScanResult {

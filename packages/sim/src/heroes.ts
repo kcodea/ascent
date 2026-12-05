@@ -935,8 +935,7 @@ export const HEROES: HeroDef[] = [
     },
   },
   {
-    id: 'cindara',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
+    id: 'cindara', // RE-ACTIVATED 2026-12-05 with her Ancients (owner); archived 2026-09-24 to then.
     name: 'Cindara',
     blurb: 'She counts the fallen in scales, and the pile only ever grows.',
     resolve: 30,

@@ -98,14 +98,20 @@ function observeLive(el: HTMLElement): () => void {
  * seal's glyph is CSS content with empty alt text, so the text content stays the name. Re-observed when the class string
  * changes, because React then rewrites `className` and the observer's fresh first report restores `tb-live`.
  */
+/** EXODIA's medallion (R-PROG-TITLE-GIFT-04): five seals around a core, each its own layer so it can ignite on its own beat. */
+const EXODIA_SEALS = [
+  ...[0, 1, 2, 3, 4].map((i) => <i key={i} className={`tb-ex-n tb-ex-n${i}`} />),
+  <i key="core" className="tb-ex-core" />,
+];
+
 const ThemedBadge = memo(function ThemedBadge({ cls, id, rarity, look, name }: { cls: string; id: string; rarity: string; look: string; name: string }): JSX.Element {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => (ref.current ? observeLive(ref.current) : undefined), [cls]);
   return (
     <span ref={ref} className={cls} data-title-id={id} data-rarity={rarity} data-look={look}>
-      {(look === 'lemon' || look === 'rook' || look === 'birthday') && <span className="tb-shine" aria-hidden="true" />}
+      {(look === 'lemon' || look === 'rook' || look === 'birthday' || look === 'exodia') && <span className="tb-shine" aria-hidden="true" />}
       <span className="tb-text">{name}</span>
-      <span className="tb-seal" aria-hidden="true" />
+      <span className="tb-seal" aria-hidden="true">{look === 'exodia' ? EXODIA_SEALS : null}</span>
     </span>
   );
 });

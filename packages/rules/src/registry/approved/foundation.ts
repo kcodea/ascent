@@ -17849,6 +17849,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-04',
+    title: 'EXODIA is a gift title with a five-seal look',
+    statement:
+      'EXODIA (title_exodia) comes from no chest, level or achievement, only from being handed to an account (R-PROG-GIFT-01), '
+      + 'and it is Secret. It paints the exodia look everywhere a title shows: an obsidian pill in a gold rim, the name in molten gold, '
+      + 'a carved tick band along the top and bottom edges, and a gold seal medallion on the right end that leaves the box. The five seals '
+      + 'ignite one by one; when the last lands the core flares, a ring bursts out and a wave of gold crosses the name. Motion is transform '
+      + 'and opacity only, paused off screen, and still (seals lit) under reduced motion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (EXODIA title)', quote: 'create an EXODIA title and gift it to rooks, make it really cool and unique' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (EXODIA_TITLE_ID, look exodia); packages/ui/src/styles.css (.tb-look-exodia); packages/ui/src/titles/TitleBadge.tsx (EXODIA_SEALS)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-12-05 (feat/exodia-title). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:

@@ -20,7 +20,7 @@
 :root[data-lv-theater] canvas.pixi-screen { transform-origin: 100% 0; scale: calc(1 / var(--lvt-k, 1)); transition: scale var(--lvt-glide); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-lv-theater] #stage, :root[data-lv-theater] canvas.pixi-screen, .lvt-rail, .lvt-bar, .lvt-rail::before, .lvt-bar::after, .lvt-handle, .lvt-tile, .lvt-auto i b, .lvt-keyhint { transition: none; }
-  .lvt-peek, .lvt-veil, .lvt-pip, .lvt-pip.now::before, .lvt-bump { animation: none; }
+  .lvt-pip, .lvt-pip.now::before, .lvt-bump, .lvt-barin { animation: none; }
 }
 
 /* The frame's layer: the whole window, screen px. `--lvt-rail` / `--lvt-band` are the OPEN frame's, `--lvt-u` the window's
@@ -58,7 +58,10 @@
    (the fight strip, the record) and the stat tiles at the right, watchers and Leave at the end. Centred in the band's
    height, over the game's width (from the rail's right edge to the window's). Static paint; the only motion is one-shot pops and the
    current round's opacity pulse. */
-.lvt-barin { position: absolute; top: 0; bottom: 0; left: var(--lvt-rail); right: 0; display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); padding: 0 calc(24 * var(--lvt-u)); min-width: 0; }
+.lvt-barin { position: absolute; top: 0; bottom: 0; left: var(--lvt-rail); right: 0; display: flex; align-items: center; gap: calc(24 * var(--lvt-u)); padding: 0 calc(24 * var(--lvt-u)); min-width: 0;
+  animation: lvt-barswap 0.28s ease-out both; }
+/* A switch remounts the bar's contents (keyed by game): they fade in once, so the new player never hard-pops in. */
+@keyframes lvt-barswap { from { opacity: 0; } }
 .lvt-barid { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); flex: none; width: calc(286 * var(--lvt-u)); padding-left: calc(116 * var(--lvt-u)); box-sizing: border-box; min-width: 0; }
 /* THE HERO'S ART (owner 2026-12-04, in place of the round portrait medallion): a strip at the left edge fading out to the
    right (the All games rows' look, liveRoom.css .lvr-row-art), with the text starting after it, so no text sits on the
@@ -71,7 +74,6 @@
   border-radius: calc(10 * var(--lvt-u)) 0 0 calc(10 * var(--lvt-u)); }
 .lvt-port .lb-heroframe .hero { width: calc(44 * var(--lvt-u)); height: calc(44 * var(--lvt-u)); padding: calc(2.5 * var(--lvt-u)); }
 .lvt-port.sm .lb-heroframe .hero { width: calc(38 * var(--lvt-u)); height: calc(38 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)); }
-.lvt-port.big .lb-heroframe .hero { width: calc(120 * var(--lvt-u)); height: calc(120 * var(--lvt-u)); }
 .lvt-barwho { display: flex; flex-direction: column; gap: calc(5 * var(--lvt-u)); min-width: 0; flex: 0 1 auto; }
 .lvt-barname { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); min-width: 0; }
 .lvt-barname b { font-weight: 900; font-size: calc(24 * var(--lvt-u)); line-height: 1.05; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
@@ -189,22 +191,6 @@
   font-weight: 700; font-size: calc(11 * var(--lvt-u)); color: var(--lvt-muted); opacity: 0; transition: opacity 0.15s ease; }
 .lvt-rail:hover .lvt-keyhint, .lvt-rail:hover .lvt-tilekey { opacity: 1; }
 
-/* THE PEEK: beside the rail, over the game's left edge, level with the tile. */
-.lvt-peek { position: absolute; left: calc(100% + 10 * var(--lvt-u)); width: calc(280 * var(--lvt-u)); box-sizing: border-box; padding: calc(12 * var(--lvt-u)); border-radius: calc(14 * var(--lvt-u));
-  background: var(--lvt-plate); box-shadow: inset 0 0 0 1.5px rgba(200, 149, 63, 0.85), 0 calc(10 * var(--lvt-u)) calc(30 * var(--lvt-u)) rgba(0, 0, 0, 0.5); pointer-events: auto;
-  animation: lvt-peekin 0.16s ease-out both; }
-@keyframes lvt-peekin { from { opacity: 0; transform: translateX(calc(-8 * var(--lvt-u))); } }
-.lvt-peekhead { display: flex; align-items: center; gap: calc(8 * var(--lvt-u)); margin-bottom: calc(6 * var(--lvt-u)); }
-.lvt-peekhead b { font-weight: 900; font-size: calc(19 * var(--lvt-u)); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lvt-peekhead .rankcrest { --ring: calc(20 * var(--lvt-u)); flex: none; }
-.lvt-peekhero { margin: calc(-2 * var(--lvt-u)) 0 calc(8 * var(--lvt-u)); font-weight: 700; font-size: calc(12.5 * var(--lvt-u)); color: var(--lvt-muted); }
-.lvt-peekvals { margin-bottom: calc(10 * var(--lvt-u)); flex-wrap: wrap; row-gap: calc(4 * var(--lvt-u)); }
-.lvt-peekvals .lvr-watchers { margin-left: auto; font-size: calc(12.5 * var(--lvt-u)); }
-.lvt-peekgo { width: 100%; height: calc(38 * var(--lvt-u)); margin: 0; border: 0; border-radius: 999px; background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%);
-  box-shadow: inset 0 calc(3 * var(--lvt-u)) calc(2 * var(--lvt-u)) rgba(255, 252, 235, 0.65), inset 0 calc(-3 * var(--lvt-u)) calc(3 * var(--lvt-u)) rgba(150, 90, 10, 0.5);
-  font: 900 calc(13 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #0d1a36; }
-.lvt-peekgo:disabled { opacity: 0.5; }
-
 /* THE HANDLE: the frame hidden, a small tab on the window's left edge, half way down, brings it back (a drawer pull:
    the game's own top-left plate and Leave stay clear of it). */
 .lvt-handle { position: absolute; z-index: 3; left: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: calc(7 * var(--lvt-u)); margin: 0; border: 0;
@@ -214,11 +200,47 @@
 .lvt-handle svg { width: calc(16 * var(--lvt-u)); height: calc(16 * var(--lvt-u)); color: #9be07f; }
 .lvt.open .lvt-handle { transform: translate(calc(-100% - 24 * var(--lvt-u)), -50%); opacity: 0; pointer-events: none; }
 
-/* THE SWAP VEIL between two games: the whole window (on <body>, outside the stage). */
-.lvt-veil { position: fixed; inset: 0; z-index: 690; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background: radial-gradient(60% 60% at 50% 45%, rgba(20, 36, 72, 0.96), rgba(6, 12, 28, 0.98)); color: #fff; font-family: var(--font-title, 'Outfit'), sans-serif;
-  animation: lvt-veilin 0.18s ease-out both; }
-@keyframes lvt-veilin { from { opacity: 0; } }
-.lvt-veil small { margin-top: 10px; font-weight: 900; font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffd98a; }
-.lvt-veil b { font-weight: 900; font-size: 34px; }
-.lvt-veil span:last-child { font-weight: 700; font-size: 16px; color: #aebddb; }
+/* THE CUT between two games (R-SPECTATE-SWITCH-01, owner 2026-12-04: "can you clean that up so it feels more natural of
+   a transition?"): a broadcast cut over the GAME AREA only. The layer starts at the rail's right edge (inline `left`, the
+   open frame's rail, else 0) and clips; the rail stays in view. The navy panel sweeps in from the rail's side (ease-out,
+   320 ms), holds while the new game loads, and sweeps off to the right (ease-in, 300 ms), revealing the new board. Its
+   copy and art follow a beat behind the panel. One-shot, transform / opacity only (the panel's edges are static paint
+   that ride its transform); no looping, nothing read per frame. Reduced motion: a quick crossfade. */
+.lvt-cut { --lvt-muted: #aebddb; --lvt-title: #ffd98a; position: fixed; top: 0; right: 0; bottom: 0; z-index: 690; overflow: hidden; pointer-events: auto; contain: strict;
+  font-family: var(--font-title, 'Outfit'), sans-serif; color: #fff6ea; }
+.lvt-cutpanel { position: absolute; inset: 0; isolation: isolate; will-change: transform;
+  background: radial-gradient(60% 80% at 58% 50%, rgba(255, 206, 128, 0.08), rgba(255, 206, 128, 0) 62%), linear-gradient(180deg, #0f1d3d, #08112a);
+  animation: lvt-cutin 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lvt-cut.out .lvt-cutpanel { animation: lvt-cutout 300ms cubic-bezier(0.55, 0, 0.78, 0.2) both; }
+@keyframes lvt-cutin { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes lvt-cutout { from { transform: none; } to { transform: translateX(100%); } }
+/* The leading edge, just outside the panel's right side (clipped at rest): a gold hairline with a soft glow. The trailing
+   edge, outside its left side: a short navy falloff over the board as it sweeps off. */
+.lvt-cutpanel::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: calc(2 * var(--lvt-u));
+  background: linear-gradient(180deg, rgba(255, 217, 138, 0), #ffd98a 22%, #ffd98a 78%, rgba(255, 217, 138, 0));
+  box-shadow: 0 0 calc(16 * var(--lvt-u)) calc(2 * var(--lvt-u)) rgba(255, 190, 90, 0.35); }
+.lvt-cutpanel::before { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: calc(70 * var(--lvt-u));
+  background: linear-gradient(to left, rgba(8, 17, 42, 0.7), rgba(8, 17, 42, 0)); }
+/* The incoming hero's art: large and faded at the rail's side, fading out to the right (the app's faded hero-art look,
+   liveRoom.css .lvr-row-art and the bar's identity strip). */
+.lvt-cutart { position: absolute; left: 0; top: 0; z-index: -1; width: 64%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0.42; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 100%); mask-image: linear-gradient(90deg, #000 30%, transparent 100%);
+  animation: lvt-cutart 460ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
+@keyframes lvt-cutart { from { opacity: 0; transform: translateX(calc(-48 * var(--lvt-u))); } }
+.lvt-cutcopy { position: absolute; top: 0; bottom: 0; left: 40%; right: calc(48 * var(--lvt-u)); display: flex; flex-direction: column; justify-content: center; gap: calc(10 * var(--lvt-u)); min-width: 0;
+  animation: lvt-cutcopy 380ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both; }
+@keyframes lvt-cutcopy { from { opacity: 0; transform: translateX(calc(-32 * var(--lvt-u))); } }
+.lvt-cutcopy small { font-weight: 900; font-size: calc(15 * var(--lvt-u)); letter-spacing: 0.26em; text-transform: uppercase; color: var(--lvt-title, #ffd98a); }
+.lvt-cutname { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); min-width: 0; }
+.lvt-cutname b { font-weight: 900; font-size: calc(68 * var(--lvt-u)); line-height: 1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 calc(3 * var(--lvt-u)) 0 rgba(0, 0, 0, 0.5); }
+.lvt-cutname .rankcrest { --ring: calc(52 * var(--lvt-u)); flex: none; }
+.lvt-cutsub { display: flex; align-items: center; gap: calc(14 * var(--lvt-u)); font-weight: 800; font-size: calc(22 * var(--lvt-u)); white-space: nowrap; }
+.lvt-cuthero { color: #dbe4f5; }
+.lvt-cutsub .lvt-step { font-size: inherit; padding-left: calc(14 * var(--lvt-u)); box-shadow: inset 1px 0 0 rgba(200, 149, 63, 0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .lvt-cutpanel { animation: lvt-cutfadein 150ms ease-out both; }
+  .lvt-cut.out .lvt-cutpanel { animation: lvt-cutfadeout 150ms ease-in both; }
+  .lvt-cutart, .lvt-cutcopy { animation: none; }
+}
+@keyframes lvt-cutfadein { from { opacity: 0; } }
+@keyframes lvt-cutfadeout { to { opacity: 0; } }

@@ -54,6 +54,39 @@ export function installFakeLiveRoom(): void {
     useLiveWatch.setState({ game: rows[i] ?? rows[0]! });
     useSpectate.setState({ active: true });
   };
+  // A switch to the game at `i` whose "first frame" lands after `loadMs` (the theater's cut between two games); a negative
+  // `loadMs` waits for `__liveSwitchLand()` instead (frame-by-frame captures).
+  type W = { __liveSwitchDemo?: (i?: number, loadMs?: number) => Promise<boolean>; __liveSwitchLand?: () => void };
+  (window as unknown as W).__liveSwitchDemo = async (i = 2, loadMs = 1200) => {
+    const [{ useLiveWatch }, { useLiveRoom }, sw] = await Promise.all([import('./liveWatch'), import('./liveRoomStore'), import('./liveSwitch')]);
+    const rows = useLiveRoom.getState().rows ?? fakeLiveRows(0);
+    if (loadMs < 0) sw.setLiveSwitchTimeoutForTests(600_000);
+    sw.setLiveSwitchWatchForTests(async (r) => {
+      const land = (): void => { useLiveWatch.setState({ game: r }); sw.setLiveSwitchTimeoutForTests(null); };
+      if (loadMs < 0) (window as unknown as W).__liveSwitchLand = land; else setTimeout(land, loadMs);
+      return true;
+    });
+    try { return await sw.switchLiveGame(rows[i] ?? rows[0]!); } finally { sw.setLiveSwitchWatchForTests(null); }
+  };
+  // Every switch (rail clicks, keys, Auto) "loads" in `loadMs` with no backend; null restores the real watch path.
+  (window as unknown as { __liveFakeWatch?: (loadMs: number | null) => Promise<void> }).__liveFakeWatch = async (loadMs) => {
+    const [{ useLiveWatch }, sw] = await Promise.all([import('./liveWatch'), import('./liveSwitch')]);
+    sw.setLiveSwitchWatchForTests(loadMs == null ? null : async (r) => {
+      setTimeout(() => useLiveWatch.setState({ game: r, ended: null }), loadMs);
+      return true;
+    });
+  };
+  // The watched game ends now with `placement`, through the real end path (R-SPECTATE-END-04): Auto on goes on to
+  // another game, Auto off shuts the end gate and opens it on Live Games. The demo's "session" is the theater demo.
+  (window as unknown as { __liveGameOverDemo?: (placement?: number) => Promise<void> }).__liveGameOverDemo = async (placement = 3) => {
+    const [{ useLiveWatch, liveGameOver }, { useSpectate }] = await Promise.all([import('./liveWatch'), import('../versus/spectate')]);
+    const g = useLiveWatch.getState().game;
+    if (!g) return;
+    liveGameOver(g.game_id, { ...g, phase: 'end', placement }, () => {
+      useLiveWatch.setState({ game: null, ended: null });
+      useSpectate.setState({ active: false });
+    });
+  };
   // The spectator's end notice (with Watch next) for the game at `i`, as if it had just ended.
   (window as unknown as { __liveEndDemo?: (i?: number) => Promise<void> }).__liveEndDemo = async (i = 1) => {
     const [{ useSpectatorEnd }, { useLiveRoom }] = await Promise.all([import('./spectatorEnd'), import('./liveRoomStore')]);

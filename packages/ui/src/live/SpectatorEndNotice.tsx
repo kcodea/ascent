@@ -7,6 +7,9 @@
  * WATCH NEXT (owner 2026-12-03, R-SPECTATE-WATCHNEXT-01): when another live game is on, the notice offers it (the
  * featured game, else the hottest one; never the game that just ended, never a full one). With "Auto-follow the hottest
  * game" on, it counts down and goes there by itself; Continue (or Stay) stops it.
+ *
+ * WHERE IT OPENS (owner 2026-12-04, R-SPECTATE-END-04): a live lobby game's end opens on the Live Games page; with
+ * Auto-follow on and a game to go to there is no notice at all (the switch's cut goes straight there, liveWatch.ts).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../sfx';

@@ -1323,21 +1323,20 @@ export function squirlScoutText(cardId: string, golden: boolean, squirlScoutBuff
  * place of the FIRST printed "+A/+B"; the SECOND (the step) is rewritten under Rune of Mastery (`reps` > 1).
  * Null when neither moved (the printed text is accurate).
  */
-export function conductorText(cardId: string, golden: boolean, improvement: number, reps = 1): string | null {
-  if (cardId !== 'n2_conductor' || (improvement <= 0 && reps <= 1)) return null;
+// `_reps` (Rune of Mastery) used to rewrite the printed step; since 2026-12-05 the text names no step (R-CONDUCTOR-PER-PLAYED-01).
+export function conductorText(cardId: string, golden: boolean, improvement: number, _reps = 1): string | null {
+  if (cardId !== 'n2_conductor' || improvement <= 0) return null;
   const def = CARD_INDEX[cardId];
   if (!def) return null;
-  const params = (def.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params ?? {}) as { attack?: number; health?: number; step?: number };
+  const params = (def.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params ?? {}) as { attack?: number; health?: number };
   const g = golden ? 2 : 1;
   const a = (Number(params.attack ?? 3) + improvement) * g;
   const h = (Number(params.health ?? 3) + improvement) * g;
-  const step = Number(params.step ?? 3) * g * reps; // Gilded doubles the step too (owner 2026-12-02)
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let i = 0;
   return src.replace(/\+\d+\/\+\d+/g, (m) => {
     const k = i++;
     if (k === 0) return improvement > 0 ? `{{+${a}/+${h}}}` : m;
-    if (k === 1) return reps > 1 ? `{{+${step}/+${step}}}` : m;
     return m;
   });
 }

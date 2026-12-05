@@ -56,6 +56,34 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-05',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Conductor now improves for every Conductor you play, not every time its Shout triggers.',
+        details: [
+          'Conductor: Shout: give adjacent minions +2/+2. Improves for every Conductor played this game.',
+          'Gilded Conductor gives double: +4/+4, then +4/+4 more for every Conductor played.',
+          'Copying or repeating its Shout still gives the current amount, but no longer improves it.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A card locked in your hand no longer counts toward a triple.',
+        details: [
+          'It joins a triple the moment its lock ends, like when you reach the Tier it waits for.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Aether Cup prize bands are never empty now. In a small Cup, 2nd place always wins the Top 10% prize.',
+        details: [
+          'Each band reaches at least one place past the band above it, so no prize is skipped.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-04',
     changes: [
       {

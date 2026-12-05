@@ -1578,7 +1578,9 @@ export const ARENA_EFFECTS = {
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
   },
 
-  /** Conductor — Shout: give the two ADJACENT minions +(base + N) and then improve EVERY Conductor by `step`
+  /** SUPERSEDED IN PART 2026-12-05 (R-CONDUCTOR-PER-PLAYED-01): the Shout only GRANTS +(base + N) (× 2 Gilded); N grows by
+   *  `step` for every Conductor PLAYED from hand (the Shop play path), no longer on each Shout trigger. The history:
+   *  Conductor — Shout: give the two ADJACENT minions +(base + N) and then improve EVERY Conductor by `step`
    *  (owner 2026-10-24: "every played conductor should buff every other conductor's buff" + "it improves by
    *  +3/+3 each trigger of the shout"). N is the RUN-WIDE `conductorBuff`, so the improvement reaches every
    *  Conductor wherever it is — Shop, hand, board, a Discover, one found later. EVERY trigger of the Shout steps
@@ -1595,8 +1597,9 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    const step = (typeof params.step === 'number' ? params.step : 3) * g * arena.improveReps();
-    if (step !== 0) arena.growConductor(step);
+    // No step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
+    // Conductor is PLAYED (`conductorOnPlayed` in the Shop's play path), never on a Shout trigger, so a re-fire
+    // (Moira, Ryme, Dawnclaw, a hero power, a combat re-fire) pays the current grant and leaves it as it is.
   },
 
   battlecryBuffMagnetics(arena: EffectArena, params: Record<string, unknown>): void {

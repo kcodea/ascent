@@ -18930,7 +18930,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Everyone who plays the Cup wins: prizes by percentile band, paid automatically once when the week closes',
     statement:
       'When a week closes every player in its standings is paid Aether by their band: top 1%, top 10%, top 25%, top 50%, everyone. '
-      + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1, so the top band always holds someone and '
+      + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1 and never fewer than one rank past the band '
+      + 'above (R-CUP-BANDS-CASCADE-01), so the top band always holds someone, no band is skipped, and '
       + 'tied players share a band. The prizes live in ONE server config row: 15000, 7500, 4000, 2500 and 500 Aether (owner 2026-12-03). The payout '
       + 'runs on the server with no client involved: an hourly job pays every closed, unpaid week, and every standings read does '
       + 'the same as a fallback. A week can never pay twice (the locked week row and its paid stamp, one payout row per player, and '
@@ -18950,6 +18951,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'payout lands in the wallet and the Leaderboard\'s Cup section says what you won; there is no pop-up yet.',
     example: '400 players: ranks 1 to 4 are top 1% (15000), 5 to 40 top 10% (7500), 41 to 100 top 25% (4000), 101 to 200 top 50% (2500), the rest 500.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-BANDS-CASCADE-01',
+    title: 'No Aether Cup prize band is ever empty: each reaches at least one rank past the band above it',
+    statement:
+      'A band cutoff is ceil(players x percent / 100), and also at least one more than the cutoff of the band above it (the '
+      + 'first band at least 1). So in a small field every band is filled in order from the top and none is skipped. A big '
+      + 'field is unchanged, because the percent cutoffs already climb. The client mirror (bandCutoffs) and the server '
+      + '(aether_cup_band_cutoffs, used by aether_cup_band_of and the standings read) compute the same cutoffs.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-05, on a 7-player week where rank 2 landed in Top 25%', quote: 'shouldnt aimster be in the top 10% bracket by default?' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-05, asked to make every band hold at least one more rank than the band above', quote: 'Yes' },
+      { kind: 'code', ref: 'packages/progression/src/aetherCup.ts bandCutoffs + bandOfRank; supabase/migrations/2026-12-24-aether-cup-bands-never-empty.sql' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-05 once 2026-12-24-aether-cup-bands-never-empty.sql is applied. Was: each band cut on its own, '
+      + 'so with 7 players Top 1% and Top 10% both cut at rank 1 and Top 10% held nobody.',
+    example: '7 players: rank 1 Top 1% (15000), rank 2 Top 10% (7500), rank 3 Top 25% (4000), rank 4 Top 50% (2500), ranks 5 to 7 Every player (500).',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-CUP-05',

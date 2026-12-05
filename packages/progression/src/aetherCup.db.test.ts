@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_AETHER_CUP, bandCutoff, bandOfRank, competitionRanks, cupPointsFor, cupWeekAt } from './aetherCup';
+import { DEFAULT_AETHER_CUP, bandCutoff, bandCutoffs, bandOfRank, competitionRanks, cupPointsFor, cupWeekAt } from './aetherCup';
 
 /**
  * THE AETHER CUP, EXECUTED (owner 2026-12-02; R-CUP-01..05). PGlite runs the progression migrations in production order,
@@ -19,6 +19,7 @@ const FILES = ['2026-09-27-account-progression.sql', '2026-09-28-progression-cra
 const STARTER_CHECK = ((t: string): string => t.slice(0, t.indexOf('-- ── 2. equip_cosmetic')))(read('2026-10-13-emotes.sql'));
 const AETHER = read('2026-10-18-aether.sql');
 const CUP = read('2026-12-12-aether-cup.sql');
+const CUP_BANDS = read('2026-12-24-aether-cup-bands-never-empty.sql'); // R-CUP-BANDS-CASCADE-01
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -90,6 +91,7 @@ beforeAll(async () => {
   await db.exec(AETHER);
   await db.exec(API_GRANTS);
   await db.exec(CUP);
+  await db.exec(CUP_BANDS);
   // The shipped row carries the launch (R-CUP-07). Keep it for the mirror check, then run every other case on the plain
   // weekly clock; the launch has its own cases below.
   shipped = (await one<{ config: Record<string, unknown> }>('select config from public.aether_cup_config where id = 1')).config;
@@ -163,6 +165,19 @@ describe('aether_cup_band_of (SQL = bandOfRank)', () => {
     for (const x of rows) expect(x.id).toBe(bandOfRank(x.r, x.n)?.id ?? null);
     expect(bandCutoff({ topPercent: 1 }, 50)).toBe(1);
     expect(bandCutoff({ topPercent: 1 }, 101)).toBe(2);
+  });
+
+  it('no band is ever empty: each cutoff reaches past the one above (R-CUP-BANDS-CASCADE-01)', async () => {
+    // 7 players (the 2026-12-05 report): Top 1% and Top 10% both cut at rank 1 on their own, so rank 2 fell to Top 25%.
+    expect(bandCutoffs(7)).toEqual([1, 2, 3, 4, 7]);
+    expect([1, 2, 3, 4, 5, 7].map((r) => bandOfRank(r, 7)?.id)).toEqual(['top1', 'top10', 'top25', 'top50', 'all', 'all'].map((id) => DEFAULT_AETHER_CUP.bands.find((b) => b.id === id || (id === 'all' && b.topPercent >= 100))!.id));
+    // A big field is unchanged: the percent cutoffs already climb.
+    expect(bandCutoffs(1000)).toEqual(DEFAULT_AETHER_CUP.bands.map((b) => bandCutoff(b, 1000)));
+    const cfg = JSON.stringify(DEFAULT_AETHER_CUP);
+    for (const n of [1, 2, 7, 10, 40, 230]) {
+      const sql = (await db.query<{ c: number[] }>('select public.aether_cup_band_cutoffs($1, $2::jsonb) as c', [n, cfg])).rows[0]!.c;
+      expect(sql, `${n} players`).toEqual(bandCutoffs(n));
+    }
   });
 });
 
@@ -285,7 +300,7 @@ describe('the payout', () => {
     expect(st.settled).toBe(true);
     expect(st.rows.map((r: { rank: number }) => r.rank)).toEqual(ranks.slice(0, 10));
     expect(st.me).toEqual({ rank: ranks[4], points: 6, games: 3, bandId: bandOfRank(ranks[4]!, 40)!.id });
-    expect(st.bands.map((b: { cutoff: number }) => b.cutoff)).toEqual(DEFAULT_AETHER_CUP.bands.map((b) => bandCutoff(b, 40)));
+    expect(st.bands.map((b: { cutoff: number }) => b.cutoff)).toEqual(bandCutoffs(40));
     expect(st.lastWeek).toMatchObject({ weekId: WEEK, rank: ranks[4], players: 40 });
 
     for (let i = 0; i < users.length; i++) {

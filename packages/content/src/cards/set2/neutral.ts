@@ -66,9 +66,11 @@ export const SET2_NEUTRAL: CardDef[] = [
     // Owner balance 2026-12-02 ("reduce conductor's buff to 2/2 from 3/3"): the adjacent grant +3/+3 -> +2/+2 (Gilded
     // +4/+4). Owner follow-up the same day ("Gilded conductor isn't improving the improve text ... should be 4/4 under
     // the new values"): the improve step is +2/+2 too, and Gilded doubles it (+4/+4).
+    // Owner balance 2026-12-05 (R-CONDUCTOR-PER-PLAYED-01): "Improves for every Conductor played this game" — the grant
+    // grows by `step` (+2/+2) for every Conductor PLAYED, not on each Shout trigger. Gilded doubles the whole grant.
     effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 2, health: 2, step: 2 } }],
-    text: '**Shout:** give adjacent minions **+2/+2**. Improve all Conductors by **+2/+2** this game.',
-    goldenText: '**Shout:** give adjacent minions **+4/+4**. Improve all Conductors by **+4/+4** this game.',
+    text: '**Shout:** give adjacent minions **+2/+2**. Improves for every Conductor played this game.',
+    goldenText: '**Shout:** give adjacent minions **+4/+4**. Improves for every Conductor played this game.',
   },
   {
     // Echo: its death hands Ward to two survivors — a body that trades early and leaves the line tougher than

@@ -18487,9 +18487,23 @@ export function playCard(state: RunState, played: BoardCard): void {
       captureBuffFx(ctx.state, played, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, played, effect.params ?? {}, { minion: played }); });
     });
   }
+  conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all
   // each Battlecry fire (incl. Drakko repeats) procs Battlecry-triggered watchers (Karwind)
   if (hasBattlecry) for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, played);
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
+}
+
+/**
+ * CONDUCTOR — "Improves for every Conductor played this game" (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01).
+ * Every Conductor PLAYED from hand (plain or Gilded: one Conductor, one step) raises the run-wide `conductorBuff` by the
+ * card's `step` (× Rune of Mastery), AFTER its own Shout has paid. Only this play path calls it, so a Shout re-fire
+ * (Moira, Ryme, Dawnclaw, a hero power, a combat re-fire) and Drakko's extra fires never grow it.
+ */
+export function conductorOnPlayed(state: RunState, played: BoardCard): void {
+  if (played.cardId !== 'n2_conductor') return;
+  const params = CARD_INDEX[played.cardId]?.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params as { step?: number } | undefined;
+  const step = Number(params?.step ?? 2) * improveReps(state);
+  if (step > 0) state.conductorBuff = (state.conductorBuff ?? 0) + step;
 }
 
 // ── SET 3 RUNE DESIGN PASS (owner 2026-09-27): the Shop halves of the tranche-1 Undead runes ─────────────────────

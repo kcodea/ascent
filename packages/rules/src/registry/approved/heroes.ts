@@ -33,19 +33,43 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Rayse re-activated)', quote: 'unarchive rayse' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-15 (six heroes re-enabled)', quote: 're-enable gorun, foreman flint, underdweller, pete, and membrance' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-15 (Emissary re-enabled)', quote: 're-enable emissary as well' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Cindara re-activated with her Ancients)', quote: 're-activate cindara' },
       { kind: 'code', ref: 'packages/sim/src/heroes.ts HeroDef.wip / isArchivedHero / playableHeroes / practiceHeroes / powerDiscoverPool; packages/ui/src/SceneBuilder.tsx HERO_OPTIONS' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-10-15. Archived: Fi, Coran (2026-08-28), Void (2026-09-16) and 10 of the 2026-09-24 batch: '
-      + 'Aevor, Cindara, Devourer, Fibbsy, Harlan, Odelle, Tiff, Jensen (jenkins), Sable, Yirin (rohan). Runesmith and '
-      + 'Guardian (runeguard) were re-activated on 2026-10-01, Rayse on 2026-10-02, and Pete, Foreman Flint (flint), '
-      + 'Emissary (vale), Underdweller, Membrance and Gorun on 2026-10-15. '
+      'Conforms as of 2026-12-05. Archived: Fi, Coran (2026-08-28), Void (2026-09-16) and 9 of the 2026-09-24 batch: '
+      + 'Aevor, Devourer, Fibbsy, Harlan, Odelle, Tiff, Jensen (jenkins), Sable, Yirin (rohan). Runesmith and '
+      + 'Guardian (runeguard) were re-activated on 2026-10-01, Rayse on 2026-10-02, Pete, Foreman Flint (flint), '
+      + 'Emissary (vale), Underdweller, Membrance and Gorun on 2026-10-15, and Cindara on 2026-12-05. '
       + 'Djinni, Chronos, Chaos and the tutorial-only Aster carry the same flag.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/heroArchive.test.ts', 'packages/ui/src/sceneBuilderPanel.test.tsx'],
-      lastVerifiedAt: '2026-10-15',
+      lastVerifiedAt: '2026-12-05',
     },
+  },
+  {
+    id: 'R-ANC-CINDARA-01',
+    title: "Cindara's Ancients reshape Hoard: Death, Fortune, War, Genesis, Time and Bonds",
+    statement:
+      "Hoard is Avenge (4): summon a Whelp at the current Hoard size that attacks immediately, then improve your Whelps +2/+2. "
+      + 'Death: the first Cindara Whelp to die each combat comes back at the current Hoard size with full Health, where it died, '
+      + 'and attacks at once (once per combat). Fortune: every Cindara Whelp summoned banks 1 Gold next turn, in combat and when '
+      + "one is played from hand in the Shop. War: Hoard's buff goes to every friendly Dragon for that combat, not only the "
+      + 'Whelps. Genesis: the first time Hoard fires each combat, a Cindara Whelp goes to hand at the size Hoard just reached; '
+      + 'Cindara Whelps in hand grow with every later fire, and one on the Shop board keeps the growth after the fight. Time: '
+      + 'Start of Combat, Hoard fires once (it counts as a fire for Genesis). Bonds: Hoard improves by +4/+4 instead of +2/+2, '
+      + 'so every Whelp still matches.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Cindara re-activated with her Ancients)', quote: "Bonds - Hoard's buff is increased to +4/+4." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Death size, Fortune scope)', quote: 'Hoard size, full Health / Both, Shop and combat' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (hoardFire, QuestCombatMods.ancientHoard), packages/sim/src/ancients.ts (ANCIENT_PAIRINGS.cindara, cindaraCombatMods, cindaraOnPlay), packages/sim/src/reducer.ts (settle: board Whelps keep the growth)' },
+    ],
+    currentBehaviour: 'Built 2026-12-05 (feat/cindara-reactivate).',
+    example: 'With Bonds and two Hoard fires: the first Whelp lands 1/1, the second 5/5, and the first is buffed to 5/5.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCindara.test.ts', 'packages/sim/src/ancientProcCases.g6.testkit.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-ANCWARDEN-01',

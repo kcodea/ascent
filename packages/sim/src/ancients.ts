@@ -643,7 +643,7 @@ import { STARFORM_ID } from './starform';
 import { activePowers, getHero, hasPower, wieldedPowerId, type HeroPower } from './heroes';
 import { queueTeamEffect } from './duosPass'; // Cindy: what a pairing gives the teammate rides the pass channel
 import type { CombatResult } from '@game/core';
-import { replayBattlecry, bladeMasteryGrantOf } from './recruit'; // Combat Prowess replays the Ancients' Start of Combat (R-PROWESS-ANCIENT-SOC-01)
+import { replayBattlecry, bladeMasteryGrantOf, hoardWhelpStatsOf } from './recruit'; // Combat Prowess replays the Ancients' Start of Combat (R-PROWESS-ANCIENT-SOC-01)
 import { castSpell, exactBoardCopy, stampXeroxBond, addBuff, addOfferBuff, aegisGrantOf, captureBuffFx, destroyMinionInShop, fireShopEchoOf, grantMinionToHandOrBoard, improveReps, instanceEffects, makeContext, queueDiscover, dominantBoardTribe, fireSummonBuffs, fireSummonOverflow, gainGold, hasDeathrattle } from './recruit';
 import { CONFIG, INDY_GILD_RECHARGE_GOLD, hasTier7Access, maxTierFor } from './config';
 import { conjureToHand, gildMinion, markGilded } from './recruit'; // Braum's Gilded payout (Investment's own conjure + gild)
@@ -1282,7 +1282,14 @@ export type AncientEffect =
   /** Your End of Turn effects trigger `extra` more times (added to Chronos, through `endOfTurnRepeats`). */
   | { do: 'eotRepeatsExtra'; extra: number }
   /** COMBAT: Start of Combat, destroy your lowest-Health minion and give its stats to `recipients` friendly minions. */
-  | { do: 'socDestroyLowestGiveStats'; recipients: number };
+  | { do: 'socDestroyLowestGiveStats'; recipients: number }
+  // CINDARA (owner 2026-12-05): Hoard's Ancients. All six resolve through the combat Hoard body (`QuestCombatMods.ancientHoard`).
+  | { do: 'hoardWhelpRises' }
+  | { do: 'whelpSummonGold'; gold: number }
+  | { do: 'hoardBuffsDragons' }
+  | { do: 'hoardFirstGetsWhelp' }
+  | { do: 'socTriggerHoard' }
+  | { do: 'hoardStep'; amount: number };
 
 export interface AncientPairing {
   /** The Ancient's text for this hero, as shown on the offer and the preview (the owner's words). */
@@ -3237,6 +3244,47 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'socDestroyLowestGiveStats', recipients: 2 }],
     },
   },
+  // CINDARA (re-activated with her Ancients, owner 2026-12-05). Hoard (passive) = "Avenge (4): summon a 1/1 Whelp that
+  // attacks immediately. Improve your Whelps +2/+2." `{cdWhelp}` = the size her next Whelp arrives at.
+  cindara: {
+    death: {
+      // "Your first Whelp that dies each combat rises and attacks immediately." Owner 2026-12-05: it returns at the
+      // current Hoard size with full Health.
+      offerText: 'Your first Whelp that dies each combat rises and attacks immediately.',
+      powerText: '{base} Your first Whelp that dies each combat rises at full size and attacks immediately.',
+      effects: [{ do: 'hoardWhelpRises' }],
+    },
+    fortune: {
+      // "Whenever you summon a Whelp, gain 1 Gold next turn." Owner 2026-12-05: Shop and combat (a Whelp played from hand counts).
+      offerText: 'Whenever you summon a Whelp, gain **1 Gold** next turn.',
+      powerText: '{base} Whenever you summon a Whelp, gain **1 Gold** next turn.',
+      effects: [{ do: 'whelpSummonGold', gold: 1 }],
+    },
+    war: {
+      // "Hoard's +2/+2 goes to all your Dragons, not just Whelps."
+      offerText: "Hoard's **+2/+2** goes to all your Dragons, not just Whelps.",
+      powerText: '**Avenge (4):** summon a **{cdWhelp}** Whelp that attacks immediately. Give your Dragons **+2/+2** for this combat, and improve your Whelps **+2/+2**.',
+      effects: [{ do: 'hoardBuffsDragons' }],
+    },
+    genesis: {
+      // "The first time Hoard triggers each combat, get a Cindara Whelp in your hand. It keeps growing with Hoard."
+      offerText: 'The first time Hoard triggers each combat, get a Cindara Whelp in your hand. It keeps growing with Hoard.',
+      powerText: '{base} The first time it triggers each combat, get a Cindara Whelp in your hand. It keeps growing with Hoard.',
+      effects: [{ do: 'hoardFirstGetsWhelp' }],
+    },
+    time: {
+      // "Start of Combat: Trigger Hoard."
+      offerText: '**Start of Combat:** trigger Hoard.',
+      powerText: '{base} **Start of Combat:** trigger Hoard.',
+      effects: [{ do: 'socTriggerHoard' }],
+    },
+    bonds: {
+      // "Hoard's buff is increased to +4/+4." The level it raises grows +4/+4 too, so every Whelp stays the same size.
+      offerText: "Hoard's buff is increased to **+4/+4**.",
+      powerText: '**Avenge (4):** summon a **{cdWhelp}** Whelp that attacks immediately. Improve your Whelps **+4/+4**.',
+      effects: [{ do: 'hoardStep', amount: 4 }],
+    },
+  },
 };
 
 export function ancientPairingFor(heroId: string, id: AncientId): AncientPairing | undefined {
@@ -3948,6 +3996,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = duosPowerText(state, text); // PRIESTESS / MAGICIAN
   text = cindyPowerText(state, text, combat); // CINDY
   text = rosslerAncientPowerText(state, text, combat); // ROSSLER
+  text = cindaraPowerText(state, text); // CINDARA
   text = eotRepeatsText(state, p.powerText, text);
   return text.replace('{base}', base).replace('{avengeNow}', String(hunch.avengeNow)).replace('{deathA}', String(hunch.deathA)).replace('{deathH}', String(hunch.deathH))
     .replace('{bookGold}', String(a?.bookMaxGold ?? 0)).replace('{genesisLeft}', String(hunch.genesisLeft)).replace('{timeTier}', String(albusTimeTier(state)))
@@ -4360,6 +4409,7 @@ export function ancientCombatMods(state: RunState): Partial<QuestCombatMods> {
   Object.assign(out, duosCombatMods(state)); // PRIESTESS × WAR, MAGICIAN × WAR
   Object.assign(out, cindyCombatMods(state)); // CINDY × DEATH / WAR
   Object.assign(out, rosslerCombatMods(state)); // ROSSLER × DEATH / WAR / BONDS
+  Object.assign(out, cindaraCombatMods(state)); // CINDARA × all six (the Hoard body)
   return out;
 }
 
@@ -4730,6 +4780,7 @@ export function ancientOnPlay(state: RunState, played: BoardCard): void {
   bramOnPlay(state, played); // BRAUM: War's Gilded-play count, Bonds' grant
   gildmasterOnPlay(state, played); // GILDMASTER × BONDS: a Gilded play buffs your Gilded minions, repeated per gild
   repeteOnPlay(state, played); // RE-PETE × WAR: a duplicate play buffs your other minions
+  cindaraOnPlay(state, played); // CINDARA × FORTUNE: a Whelp played from hand banks Gold next turn
   const e = effectOf(state, 'playParityBuff');
   if (!e) return;
   const tier = CARD_INDEX[played.cardId]?.tier;
@@ -8960,4 +9011,34 @@ function rosslerAncientPowerText(state: RunState, text: string, combat: AncientP
     .replace('{rsFirstNow}', gorrFirstOpen(state) ? ' Ready this turn.' : ' Used this turn.')
     .replace('{rsGenesisNow}', topName ? ` Now: **${topName}**.` : ' No minion in the Shop.')
     .replace('{rsEotX}', String(eotRepeatsOf(state)));
+}
+
+// ── Cindara (Hoard) ─────────────────────────────────────────────────────────────────────────────────────────────
+/** Cindara's combat half: every pairing is one field of `QuestCombatMods.ancientHoard`, read by the Hoard body. */
+function cindaraCombatMods(state: RunState): Partial<QuestCombatMods> {
+  if (!live(state)?.picked) return {};
+  const step = effectOf(state, 'hoardStep');
+  if (step) return { ancientHoard: { step: step.amount, label: ANCIENTS.bonds.name } };
+  if (effectOf(state, 'hoardBuffsDragons')) return { ancientHoard: { allDragons: true, label: ANCIENTS.war.name } };
+  if (effectOf(state, 'hoardFirstGetsWhelp')) return { ancientHoard: { genesis: true, label: ANCIENTS.genesis.name } };
+  if (effectOf(state, 'socTriggerHoard')) return { ancientHoard: { soc: true, label: ANCIENTS.time.name } };
+  if (effectOf(state, 'hoardWhelpRises')) return { ancientHoard: { rise: true, label: ANCIENTS.death.name } };
+  const gold = effectOf(state, 'whelpSummonGold');
+  if (gold) return { ancientHoard: { whelpGold: gold.gold, label: ANCIENTS.fortune.name } };
+  return {};
+}
+
+/** CINDARA × FORTUNE, Shop: a Cindara Whelp played from hand is a Whelp summoned, so it banks Gold next turn too. */
+function cindaraOnPlay(state: RunState, played: BoardCard): void {
+  const e = effectOf(state, 'whelpSummonGold');
+  if (!e || played.cardId !== 'cindarawhelp') return;
+  procAncient(state);
+  state.bonusEmbersNextTurn = (state.bonusEmbersNextTurn ?? 0) + e.gold;
+}
+
+/** `{cdWhelp}` = the size Cindara's next Whelp arrives at (the token base plus the banked Hoard level). */
+function cindaraPowerText(state: RunState, text: string): string {
+  if (!text.includes('{cdWhelp}')) return text;
+  const w = hoardWhelpStatsOf(state);
+  return text.split('{cdWhelp}').join(`${w.attack}/${w.health}`);
 }

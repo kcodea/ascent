@@ -491,7 +491,7 @@ export const ACHIEVEMENT_HEROES: ReadonlyArray<{ id: string; name: string }> = O
   { id: 'pete', name: 'Pete' }, { id: 'flint', name: 'Foreman Flint' }, { id: 'vale', name: 'Emissary' }, // re-enabled 2026-10-15
   { id: 'quillen', name: 'Quillen' }, { id: 'hunch', name: 'Hunch' }, { id: 'emeraldwarden', name: 'Emerald Warden' }, { id: 'underdweller', name: 'Underdweller' }, { id: 'albus', name: 'Albus' },
   { id: 'flash', name: 'Flash' }, { id: 'midas', name: 'Midas' }, { id: 'juggler', name: 'Juggler' }, { id: 'membrance', name: 'Membrance' }, { id: 'bram', name: 'Braum' },
-  { id: 'cia', name: 'Ayse' }, { id: 'keshi', name: 'Keshi the Protector' }, { id: 'rayse', name: 'Rayse' }, { id: 'gorun', name: 'Gorun' }, { id: 'mimic', name: 'Mimic' },
+  { id: 'cia', name: 'Ayse' }, { id: 'keshi', name: 'Keshi the Protector' }, { id: 'rayse', name: 'Rayse' }, { id: 'gorun', name: 'Gorun' }, { id: 'cindara', name: 'Cindara' } /* re-activated 2026-12-05 */, { id: 'mimic', name: 'Mimic' },
   { id: 'rossler', name: 'Rossler' }, // owner 2026-12-03
 ]);
 

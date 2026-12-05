@@ -16,7 +16,6 @@ import { createPracticeBotLobby } from './lobby/practiceBots';
  */
 const ARCHIVED_2026_09_24: Record<string, string> = {
   aevor: 'Aevor',
-  cindara: 'Cindara',
   devourer: 'Devourer',
   fibbsy: 'Fibbsy',
   harlan: 'Harlan',

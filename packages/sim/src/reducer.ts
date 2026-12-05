@@ -6308,6 +6308,11 @@ function settleCombat(s: RunState, result: CombatResult): void {
       attack: prev.attack + result.playerHoardGain.attack,
       health: prev.health + result.playerHoardGain.health,
     };
+    // CINDARA × GENESIS (owner 2026-12-05): "It keeps growing with Hoard." A Cindara Whelp on the Shop board (played from
+    // hand) grew for the fight as a combat buff; it keeps that growth for good. One in hand already grew through `buffHand`.
+    for (const c of s.board) {
+      if (c.cardId === 'cindarawhelp') addBuff(c, 'Hoard', result.playerHoardGain.attack, result.playerHoardGain.health);
+    }
   }
   // Set 3 rune batch 3 (owner 2026-09-25): the RUNNING meters. Combat already paid every trip it crossed (it was
   // seeded with this progress); settle advances the run's progress by the fight's friendly attacks / deaths, the

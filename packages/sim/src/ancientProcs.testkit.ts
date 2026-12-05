@@ -43,6 +43,8 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   spellCastBuffsEachType: ['shop', 'combat'], spellsGiveWardAttack: ['shop', 'combat'], spellsGrantShopSpell: ['shop', 'combat'],
   spellsRechargePower: ['shop', 'combat'], spellsRechargeSpellbook: ['shop', 'combat'],
   // ── combat only ──
+  hoardWhelpRises: ['combat'], hoardBuffsDragons: ['combat'], hoardFirstGetsWhelp: ['combat'], socTriggerHoard: ['combat'], hoardStep: ['combat'],
+  whelpSummonGold: ['shop', 'combat'],
   wardBreakGold: ['combat'], wardBreaksGetCopy: ['combat'], riseGold: ['combat'], undyingRegainsRise: ['combat'],
   undyingReturnsDoubleAndAttacks: ['combat'], summonsSummonExtra: ['combat'], summonBuffsOthers: ['combat'],
   firstSummonsAttack: ['combat'], attacksGold: ['combat'], flashSecondKill: ['combat'], minionsRallyGold: ['combat'],

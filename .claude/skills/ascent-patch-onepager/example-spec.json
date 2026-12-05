@@ -1,72 +1,276 @@
 {
-  "date": "November 25, 2026",
-  "subtitle": "Content and balance",
+  "date": "December 5, 2026",
+  "pill": "Rossler",
+  "intro": "A new hero, a home for every live game, and a round of balance changes.",
+  "banner": "apps/web/public/locations/outskirts/flat.webp",
   "sections": [
     {
-      "title": "New minions",
-      "tag": "The Outskirts",
-      "layout": "cards",
-      "columns": 3,
+      "type": "highlights",
+      "title": "Patch highlights",
       "items": [
-        { "card": "Aleus", "fine": "Permanent. Gilded: +4/+4." },
-        { "card": "Reflektion", "fine": "To another friendly minion. Gilded: twice." },
-        { "card": "Candle Conduit", "body": "Back in the Shop. When you get a **Ruby**, cast a **Ruby** on a random friendly **Kobold**.", "fine": "Never itself. Gilded: 2." }
+        {
+          "big": "New",
+          "title": "Rossler joins the table",
+          "body": "16 Armor. Pick one of his three faces on turn 4.",
+          "art": "packages/ui/src/art/heroes/rossler.webp"
+        },
+        {
+          "big": "Live",
+          "title": "Watch any game",
+          "body": "A home for every live game, with a rail, an auto director and spectator chat.",
+          "art": "packages/ui/src/art/modes/lobby.webp"
+        }
       ]
     },
     {
-      "title": "Joining The Outskirts",
-      "tag": "Still in The Underbelly too",
-      "layout": "tiles",
+      "type": "feature",
+      "title": "New hero",
+      "tag": "16 Armor",
+      "items": [
+        {
+          "hero": "Rossler",
+          "eyebrow": "The Light, turn 4",
+          "title": "Rossler",
+          "body": "On turn 4 his power offers two of three faces. He keeps the one he picks for the whole game.",
+          "rows": [
+            {
+              "label": "Handsome",
+              "value": "**Avenge (3):** fully heal your damaged minions. Twice per combat."
+            },
+            {
+              "label": "Intelligent",
+              "value": "**End of Turn:** get a copy of the last Shop spell you cast this turn."
+            },
+            {
+              "label": "Charming",
+              "value": "**Start of Combat:** give 2 friendly minions **Ward**."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "balance",
+      "title": "Balance",
+      "tag": "Was → now",
+      "columns": 3,
+      "groups": [
+        {
+          "label": "Buffs",
+          "tone": "up",
+          "items": [
+            {
+              "rune": "rune_returning_pack",
+              "body": "Pays every 5 Beasts in a fight, and shows its count.",
+              "was": "6",
+              "now": "5",
+              "unit": "Beasts"
+            }
+          ]
+        },
+        {
+          "label": "Nerfs",
+          "tone": "down",
+          "items": [
+            {
+              "rune": "rune_broodpit",
+              "body": "Needs one more friendly death to pay.",
+              "was": "4",
+              "now": "5",
+              "unit": "Avenge"
+            }
+          ]
+        },
+        {
+          "label": "Changed",
+          "tone": "up",
+          "items": [
+            {
+              "card": "d2_roomworks",
+              "body": "Moves up to Tier 6 with bigger stats.",
+              "was": "4/3",
+              "now": "6/8",
+              "unit": "Stats, now Tier 6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "rules",
+      "title": "Rule changes",
+      "items": [
+        {
+          "eyebrow": "Conductor",
+          "title": "Grows when you play it",
+          "body": "Conductor now improves for every Conductor **played** this game, not each time its Shout triggers. A Shout fired again pays the current value and does not grow it.",
+          "rows": [
+            {
+              "label": "Improves on",
+              "was": "Each trigger",
+              "now": "Each play"
+            },
+            {
+              "label": "Gilded",
+              "value": "+4/+4, doubles the improvement too"
+            }
+          ],
+          "card": "n2_conductor",
+          "pill": "Shout",
+          "meta": "Give adjacent minions **+2/+2**. Improves for every Conductor played this game."
+        },
+        {
+          "eyebrow": "Runes",
+          "title": "Runes light up before they pay",
+          "body": "Runes that pay every few turns now **light up the turn before** they pay. The tooltip says **Next turn** or **In 2 turns**.",
+          "rows": [
+            {
+              "label": "Muckbroker",
+              "was": "Lit on payday",
+              "now": "Lit the turn before"
+            },
+            {
+              "label": "Also",
+              "value": "Clockwork Promotion, Rare Goods, the Deep, the Gifts, the Summit"
+            }
+          ],
+          "rune": "rune_muckbroker",
+          "pill": "Cadence",
+          "meta": "The last pip glows on the turn it fires."
+        }
+      ]
+    },
+    {
+      "type": "cards",
+      "title": "Changed cards",
+      "columns": 3,
+      "items": [
+        {
+          "card": "b2_griff",
+          "pill": "Reworked",
+          "body": "Now **Engraved**: keeps the stats it gains in combat. Twice per combat under Griff's Nest."
+        },
+        {
+          "card": "n2_bellringer",
+          "pill": "Reworked",
+          "body": "**Arms** at one End of Turn, then copies at the next. A gold diamond shows when it is armed. Frontdrake, Money Maker and Stonehorn Archivist work the same way."
+        },
+        {
+          "rune": "rune_crucible",
+          "pill": "Adjusted",
+          "body": "Copies are exact now. They keep their buffs, Rubies, Echoes and counters."
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "title": "Live Games",
+      "tag": "Watch anyone, anytime",
+      "items": [
+        {
+          "eyebrow": "Spectating",
+          "title": "A home for every live game",
+          "body": "The hottest game leads on a big banner, with the moments happening right now below it.",
+          "art": "packages/ui/src/art/modes/lobby.webp",
+          "rows": [
+            {
+              "label": "Rail",
+              "value": "Watch with every live game beside you. **Q** and **E** switch games."
+            },
+            {
+              "label": "Director",
+              "value": "Auto follows the game you choose: Final 2s, top rank, most action and more."
+            },
+            {
+              "label": "Chat",
+              "value": "Spectators can chat. Players choose whether to read it."
+            },
+            {
+              "label": "Friends",
+              "value": "Invite a friend to watch. Messages pop up in game as speech bubbles."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "title": "Packs and skins",
+      "tag": "Collection",
+      "items": [
+        {
+          "eyebrow": "1 in 100",
+          "title": "Holographic minion skins",
+          "body": "A duplicate minion skin from a pack has a **1 in 100** chance to be its holographic version.",
+          "art": "apps/web/public/packs/minionskin-pack.webp",
+          "rows": [
+            {
+              "label": "Shop",
+              "value": "Refreshes every **3 hours**, each with a free Rare pack. Up to 8 a day."
+            },
+            {
+              "label": "Prices",
+              "value": "Packs cost twice as much. Common and Rare duplicates give **10** and **20** Aether."
+            },
+            {
+              "label": "Themed",
+              "value": "The Themed Packs tab is open, with 11 styles."
+            },
+            {
+              "label": "Aether Cup",
+              "value": "Prizes of **15,000**, **7,500**, **4,000** and **2,500** Aether. Everyone who plays gets **500**."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tiles",
+      "title": "Quality of life",
       "columns": 4,
       "items": [
-        { "card": "Pickles" },
-        { "card": "Alchemist Frank" },
-        { "card": "Defender" },
-        { "card": "Indy" }
-      ]
-    },
-    {
-      "title": "Balance",
-      "tag": "Was, now",
-      "layout": "balance",
-      "columns": 3,
-      "items": [
-        { "card": "Kennelmaster", "meta": "{beast:Beast}, Tier 2", "was": "1/3", "now": "1/5", "fine": "Avenge (4) to Avenge (3)." },
-        { "card": "Demon Horse", "meta": "{demon:Demon}, Tier 3", "was": "3/3", "now": "4/5" },
-        { "card": "Drunk Daniel", "meta": "{dwarf:Dwarf}, 6/6", "was": "Tier 6", "now": "Tier 5", "dir": "buff" },
-        { "card": "Raven", "meta": "{beast:Beast}, Tier 4", "was": "4/6", "now": "3/4" },
-        { "card": "Contract Butcher", "meta": "{demon:Demon}, Tier 3", "was": "4/3", "now": "3/2" },
-        { "card": "Gasket", "meta": "{demon:Demon}, Tier 4", "was": "7/3", "now": "6/3" }
-      ]
-    },
-    {
-      "title": "Special Rubies",
-      "tag": "Was: random Ruby",
-      "layout": "icons",
-      "columns": 5,
-      "half": true,
-      "body": "Cards that gave a random **Ruby** now give a **Special Ruby**: always one of these five, never the plain one.",
-      "items": [
-        { "art": "packages/ui/src/art/spells/warding-ruby.webp", "label": "Warding" },
-        { "art": "packages/ui/src/art/spells/golden-ruby.webp", "label": "Golden" },
-        { "art": "packages/ui/src/art/spells/splintered-ruby.webp", "label": "Splintered" },
-        { "art": "packages/ui/src/art/spells/ripple-ruby.webp", "label": "Ripple" },
-        { "art": "packages/ui/src/art/spells/dark-ruby.webp", "label": "Dark" }
-      ]
-    },
-    {
-      "title": "Also changed",
-      "layout": "cards",
-      "columns": 1,
-      "half": true,
-      "items": [
-        { "hero": "Cassen", "body": "Commissions no longer give **max Gold**." },
-        { "card": "Chimerus", "meta": "{dragon:Dragon}", "badge": null, "body": "Gives its Health to **2 different** friendly **Dragons**, never another Chimerus." }
+        {
+          "icon": "●●○",
+          "title": "Turn pips",
+          "body": "Countdowns are pips that fill. The last one glows on the turn it fires."
+        },
+        {
+          "icon": "||||",
+          "title": "Tally marks",
+          "body": "Avenge counters read as tally marks."
+        },
+        {
+          "icon": "▤",
+          "title": "Tooltip strip",
+          "body": "Hero power and rune tooltips show their live state at the bottom."
+        },
+        {
+          "icon": "☰",
+          "title": "Command rail",
+          "body": "Mode, Friends, Chat, Alerts and Settings on a rail at the right."
+        },
+        {
+          "icon": "⚔",
+          "title": "Versus lobbies",
+          "body": "Browse lobbies and see who is in each before you join."
+        },
+        {
+          "icon": "✦",
+          "title": "Shop deaths",
+          "body": "A minion destroyed in the Shop now dies on screen."
+        },
+        {
+          "icon": "◆",
+          "title": "Tier display",
+          "body": "New setting: choose how cards show their tier."
+        },
+        {
+          "icon": "◎",
+          "title": "Spectator portraits",
+          "body": "Other spectators show their portraits again."
+        }
       ]
     }
   ],
-  "footer": {
-    "left": "**Fixed:** Ranked Duos no longer breaks on the second game of a party.",
-    "right": "The Compendium now counts what you are viewing."
-  }
+  "footer": "**Fixed:** Swap keeps Shop buffs. Scales and Flagship buff your board only. Tower Shield and Clue take every Shop spell buff. Minions rearrange in hand again."
 }

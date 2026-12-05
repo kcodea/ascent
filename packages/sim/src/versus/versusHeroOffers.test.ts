@@ -50,9 +50,9 @@ describe('versusDisjointHeroOffers', () => {
   // byte; switch on = the v5 deal, which never contains an unpaired hero.
   it('pins versusHeroOffer: switch OFF reads the v4 deal (old matches), switch ON (v5) drops the unpaired heroes', () => {
     withAncientsLive(false, () => {
-      // Re-pinned 2026-12-03: Rossler joined the solo roster, so every seeded deal moved (the room deals; old v4 rooms keep their own bundle).
-      expect(versusHeroOffer(123456, 987654, 'set2')).toEqual(['emeraldwarden', 'warden', 'keshi']);
-      expect(versusHeroOffer(2147483000, 77, 'set2')).toEqual(['drakko', 'frank', 'quillen']);
+      // Re-pinned 2026-12-05: Cindara rejoined. Re-pinned 2026-12-03: Rossler joined the solo roster, so every seeded deal moved (the room deals; old v4 rooms keep their own bundle).
+      expect(versusHeroOffer(123456, 987654, 'set2')).toEqual(['gambler', 'warden', 'indy']);
+      expect(versusHeroOffer(2147483000, 77, 'set2')).toEqual(['emeraldwarden', 'flash', 'pete']);
     });
     const on = versusHeroOffer(2147483000, 77, 'set2');
     expect(on).not.toContain('runeguard');

@@ -67,6 +67,13 @@ export const PATCH_NOTES: PatchNote[] = [
           'Copying or repeating its Shout still gives the current amount, but no longer improves it.',
         ],
       },
+      {
+        category: 'Systems',
+        text: 'A card locked in your hand no longer counts toward a triple.',
+        details: [
+          'It joins a triple the moment its lock ends, like when you reach the Tier it waits for.',
+        ],
+      },
     ],
   },
   {

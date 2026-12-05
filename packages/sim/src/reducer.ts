@@ -1430,6 +1430,7 @@ export function reduce(state: RunState, action: Action): RunState {
     state = { ...played, aimPick: undefined };
   }
   const next = reduceCore(state, action, strandedAim ? { aimSettled: true } : undefined);
+  unlockedTripleSweep(state, next); // a hand card whose lock just ended can complete a triple now (R-TRIPLE-LOCKED-01)
   // THE RUN'S TALLY (R-SPECTATE-GAMESOFAR-01): Refreshes, buys, sales and tier rises, by diff, for display only.
   if (next !== state) { const t = tallyAfter(state, next, action as { type: string; uid?: string }); if (t !== next.tally) next.tally = t; }
   // A HELD PLAY IS NOT A PLAY (R-TARGET-CANCEL-01): a `play` that only opened its Choose One prompt or its aim changed
@@ -5009,6 +5010,17 @@ function grantGoldenDiscover(s: RunState, crown = false, duos?: { tier?: number;
   ancientOnTripleReward(s); // ANCIENT OF FORTUNE × Braum: a Triple Reward got also gains 3 Gold (a no-op unless picked)
 }
 
+/** THE LOCK ENDS, THE TRIPLE LANDS (R-TRIPLE-LOCKED-01). A locked hand card is left out of every triple; the action
+ *  that ends its lock (a tier up for Disco Dan's Setlist, the Gold that reaches Brackus's Summit, a new turn for the
+ *  Hourglass Reserve) is the moment it counts again, so it combines right then if it completes one. Runs once per
+ *  action, only in the Shop, only when a hand card that was locked before the action is unlocked after it. */
+function unlockedTripleSweep(before: RunState, next: RunState): void {
+  if (next === before || next.phase !== 'recruit') return;
+  const wasLocked = before.hand.filter((c) => handCardLocked(before, c)).map((c) => c.uid);
+  if (!wasLocked.length) return;
+  if (next.hand.some((c) => wasLocked.includes(c.uid) && !handCardLocked(next, c))) checkTriples(next);
+}
+
 /**
  * Battlegrounds triple: three non-golden copies of a card (across hand + board)
  * combine into one golden copy at 2× base stats, and the triple grants a
@@ -5017,7 +5029,10 @@ function grantGoldenDiscover(s: RunState, crown = false, duos?: { tier?: number;
 function checkTriples(s: RunState): void {
   for (let guard = 0; guard < 10; guard++) {
     const counts = new Map<string, number>();
-    for (const c of [...s.board, ...s.hand]) {
+    // A LOCKED hand card never triples (owner ruling 2026-12-05, R-TRIPLE-LOCKED-01): Disco Dan's Setlist tier lock,
+    // Brackus's Gold-spent lock and the Hourglass Reserve's turn lock keep the card out of the count until the lock
+    // ends; `unlockedTripleSweep` then combines it on the action that opened the lock.
+    for (const c of [...s.board, ...s.hand.filter((h) => !handCardLocked(s, h))]) {
       // Spells + Rubies are never minions — they don't triple (they're cast for their effect; owner: Rubies
       // are spells for this purpose). Both play from hand for an effect, never combine into a golden.
       // `noTriple` opts a MINION out too (Mage-Pup): its identity is per-instance, so copies aren't
@@ -5062,7 +5077,7 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
     else i++;
   }
   for (let i = s.hand.length - 1; i >= 0 && combined.length < count; i--) {
-    if (matches(s.hand[i]!)) combined.push(s.hand.splice(i, 1)[0]!); // newest (right-most) first
+    if (matches(s.hand[i]!) && !handCardLocked(s, s.hand[i]!)) combined.push(s.hand.splice(i, 1)[0]!); // newest (right-most) first; a locked card stays (R-TRIPLE-LOCKED-01)
   }
   return combined;
 }

@@ -10113,6 +10113,11 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    large hover card) keeps its own seat below the plate (`.card.plated .stepcounter`), clear of the text. */
 .card:not(.plated) .stepcounter.cseat { top: calc(100% + var(--ccw, 100px) * 0.25); bottom: auto; }
 .stepcounter.cseat { font-size: calc(var(--ccw, 100px) * 0.17); text-shadow: none; }
+/* THE OPPONENT'S SEAT IN COMBAT (owner 2026-12-04: "avenge counter on opponents is a little low and can be slightly
+   eclipsed by the player's shop row"; R-COMBAT-FOE-TALLY-SEAT-01). The foe row sits right above yours, so its tally
+   hung into the gap where your minion's tier shield starts. It floats closer to its own card instead. Owner: raise
+   it, do NOT draw it on top of your row. Static placement only. */
+.unit.foe .card:not(.plated) .stepcounter.cseat { top: calc(100% + var(--ccw, 100px) * 0.1); }
 .cplate {
   position: relative; isolation: isolate; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.16em;

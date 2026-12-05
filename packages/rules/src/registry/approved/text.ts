@@ -1064,6 +1064,23 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeTipFoot.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-COMBAT-FOE-TALLY-SEAT-01',
+    title: 'In combat the opponent\x27s Avenge tally floats close under its own card, clear of your row',
+    statement:
+      'In combat the opponent\x27s minions sit right above yours, so a counter seated at the normal distance below the card '
+      + 'hung into the gap where your minion\x27s tier shield starts and was partly covered. The opponent\x27s counter sits '
+      + 'closer under its own card instead. It is raised, not drawn on top of your row: your minions keep their normal layering.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'avenge counter on opponents is a little low and can be slightly eclipsed' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (follow-up)', quote: 'dont draw it on top, just raise it a bit so it\x27s floating closer to the oval' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css .unit.foe .card:not(.plated) .stepcounter.cseat' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-04. Before, the opponent\x27s tally used the same seat as yours (a quarter card width below the card).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/foeTallySeat.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-TEXT-AVENGE-TALLY-01',
     title: 'Every Avenge counter is a tally that counts up, one mark per death, and animates each mark in',
     statement:

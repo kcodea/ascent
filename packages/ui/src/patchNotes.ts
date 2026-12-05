@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: "In combat, an opponent's Avenge counter now sits closer to its minion, so your minions no longer cover it.",
+      },
+      {
+        category: 'Systems',
         text: 'The Versus lobby list is new. Pick a lobby to see who is in it before you join.',
         details: [
           'Open rooms in the Versus panel now opens a full lobby browser.',

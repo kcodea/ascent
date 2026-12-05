@@ -56,6 +56,18 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-05',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A card locked in your hand no longer counts toward a triple.',
+        details: [
+          'It joins a triple the moment its lock ends, like when you reach the Tier it waits for.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-04',
     changes: [
       {

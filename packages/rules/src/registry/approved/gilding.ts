@@ -314,4 +314,25 @@ export const GILDING_RULES: GameRule[] = [
     contentIds: ['kennel', 'd2_sovereign', 'b2_groveweaver', 'dm_broodwright', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist', 'packleader', 'mamabear', 'hunter', 'dm_chancellor', 'd2_sunscale', 'karthus', 'cryptdrake', 'thundeer', 'n2_muster', 'monk', 'sergeant'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/gildedImproveSum1025.test.ts', 'packages/ui/src/gildMergeText.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
+  {
+    id: 'R-TRIPLE-LOCKED-01',
+    title: 'A locked hand card never triples; it combines on the action that ends its lock',
+    statement:
+      'A card locked in hand (Disco Dan Setlist tier lock, the Brackus Summit Gold-spent lock, the Hourglass Reserve turn '
+      + 'lock: every lock `handCardLocked` reads) is left out of the triple count and is never pulled into a triple. '
+      + 'The action that ends the lock (the tier up, the Gold that reaches the target, the new turn) counts it again, and '
+      + 'if it completes a triple the combine happens on that action. The shop pip that marks an offer as completing a '
+      + 'triple ignores locked hand cards the same way.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-12-05 (asked: what should happen to locked cards in hand and triples)', quote: 'Locked cards never triple' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts checkTriples + pullCopies + unlockedTripleSweep; packages/ui/src/Recruit.tsx tripleReadyUids' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-05. Was: a locked copy counted toward a triple and was consumed by it, so the Golden reached '
+      + 'the hand before the lock had opened.',
+    example: 'Two Pennycats on the board and a Setlist Pennycat locked until Tier 3: nothing combines at Tier 2. The tier up to 3 combines all three.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleLocked.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
 ];

@@ -6781,6 +6781,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/emotes/emotes.test.tsx'], lastVerifiedAt: '2026-10-16' },
   },
   {
+    id: 'R-VERSUS-HEALTH-PROBE-01',
+    title: 'The Versus health check never outlives the page that started it',
+    statement:
+      'The party home reads the Versus server health when it opens. That request is aborted when the home closes, and its '
+      + 'timers are the global ones, so a late answer never reaches for a page (or a test environment) that is gone.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/ui/src/partyHome/versusCopy.ts useVersusDown' },
+      { kind: 'test', ref: 'CI runs 47473681162, 47473687528 (2026-12-05): ReferenceError window is not defined in versusCopy.ts after teardown, from partyCardMenu.test.tsx, every test passing' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-05 (fix/versus-probe-teardown-flake). Before it, the probe ran on after unmount and failed CI shards at random.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusProbeTeardown.test.tsx'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
     id: 'R-SPECTATE-WATCHERS-01',
     title: 'A player sees who is spectating them, top left',
     statement:

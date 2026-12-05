@@ -97,6 +97,24 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Switching games while spectating is smoother.',
+        details: [
+          'A panel with the new player sweeps across the game, then slides away to show their board.',
+          'The Live Games rail stays in view and marks the new game right away.',
+          'Hovering a game on the rail no longer opens a preview card. Click it to watch.',
+          'On the Live Games page, click anywhere on a game in All games to watch it. The Watch word is gone.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'When the game you watch ends, you go back to Live Games.',
+        details: [
+          'With Auto on, you go straight to another live game instead.',
+          'If no other game is on, you land on Live Games.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
         details: [
           'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',

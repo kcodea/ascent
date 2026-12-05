@@ -270,14 +270,37 @@ async function watchOnCf(gameId: string, liveHost: string): Promise<boolean> {
  * THE GAME ENDED for its player (owner 2026-10-24): the end gate shuts over the watch screen and opens on the Play menu
  * with their placement and the XP for watching it (R-SPECTATE-END-01). Behind the doors the session is left for the menu.
  */
+/**
+ * WHERE A WATCHED GAME'S END TAKES ME (owner 2026-12-04: "when a spectator's game ends they should be taken back to the
+ * live games area if they dont have auto director on, which would take them to another game if possible";
+ * R-SPECTATE-END-04). The next game comes from liveSwitch.ts (registered there, so this module never imports the switch):
+ * with Auto-follow on and another game watchable, the switch path takes me there behind the theater's cut (the XP for the
+ * game that ended still settles); otherwise the end gate opens on the Live Games page with the end notice.
+ */
+export interface LiveEndHandoff {
+  /** The game to go on to when `endedId` ends (Auto-follow on and one is watchable), else null. */
+  next: (endedId: string) => LiveGameRow | null;
+  /** Watch it (the one switch path). Resolves false when it could not be joined. */
+  go: (r: LiveGameRow) => Promise<boolean>;
+}
+let endHandoff: LiveEndHandoff | null = null;
+export function setLiveEndHandoff(h: LiveEndHandoff | null): void { endHandoff = h; }
+
+/** The Live Games page (the hub). */
+const toLiveGames = (): void => useGame.setState({ showTitle: true, titleView: 'menu', showLiveGames: true });
+
 function gameEnded(s: NonNullable<typeof session>, row: LiveGameRow): void {
   useLiveWatch.setState({ ended: row });
+  const leave = (): void => {
+    if (session === s) leaveLiveGame(false);
+    toLiveGames();
+  };
+  const h = endHandoff;
+  const next = h?.next(s.gameId) ?? null;
   void endWatchedGame({
-    kind: 'lobby', target: s.gameId, name: row.display_name, placement: row.placement ?? null,
-    leave: () => {
-      if (session === s) leaveLiveGame(false);
-      useGame.setState({ showTitle: true, titleView: 'modes', showLiveGames: false });
-    },
+    kind: 'lobby', target: s.gameId, name: row.display_name, placement: row.placement ?? null, leave,
+    // Auto-follow: straight on to the next game (no gate, no notice); a join that fails lands on Live Games.
+    ...(h && next ? { handoff: () => { void h.go(next).then((ok) => { if (!ok) leave(); }); } } : {}),
   });
 }
 

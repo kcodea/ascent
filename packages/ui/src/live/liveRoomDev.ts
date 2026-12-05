@@ -54,6 +54,20 @@ export function installFakeLiveRoom(): void {
     useLiveWatch.setState({ game: rows[i] ?? rows[0]! });
     useSpectate.setState({ active: true });
   };
+  // A switch to the game at `i` whose "first frame" lands after `loadMs` (the theater's cut between two games); a negative
+  // `loadMs` waits for `__liveSwitchLand()` instead (frame-by-frame captures).
+  type W = { __liveSwitchDemo?: (i?: number, loadMs?: number) => Promise<boolean>; __liveSwitchLand?: () => void };
+  (window as unknown as W).__liveSwitchDemo = async (i = 2, loadMs = 1200) => {
+    const [{ useLiveWatch }, { useLiveRoom }, sw] = await Promise.all([import('./liveWatch'), import('./liveRoomStore'), import('./liveSwitch')]);
+    const rows = useLiveRoom.getState().rows ?? fakeLiveRows(0);
+    if (loadMs < 0) sw.setLiveSwitchTimeoutForTests(600_000);
+    sw.setLiveSwitchWatchForTests(async (r) => {
+      const land = (): void => { useLiveWatch.setState({ game: r }); sw.setLiveSwitchTimeoutForTests(null); };
+      if (loadMs < 0) (window as unknown as W).__liveSwitchLand = land; else setTimeout(land, loadMs);
+      return true;
+    });
+    try { return await sw.switchLiveGame(rows[i] ?? rows[0]!); } finally { sw.setLiveSwitchWatchForTests(null); }
+  };
   // The spectator's end notice (with Watch next) for the game at `i`, as if it had just ended.
   (window as unknown as { __liveEndDemo?: (i?: number) => Promise<void> }).__liveEndDemo = async (i = 1) => {
     const [{ useSpectatorEnd }, { useLiveRoom }] = await Promise.all([import('./spectatorEnd'), import('./liveRoomStore')]);

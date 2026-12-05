@@ -129,6 +129,8 @@ export interface WatchedGameEnd {
   placement: number | null;
   /** Behind the shut doors: tear the watch screen down and put the menu back (the caller's own leave). */
   leave: () => void;
+  /** Go straight on instead (Auto-follow's next game, R-SPECTATE-END-04): no gate and no notice; the XP still settles. */
+  handoff?: () => void;
 }
 
 /**
@@ -147,6 +149,7 @@ export function endWatchedGame(end: WatchedGameEnd): Promise<void> {
     const n = useSpectatorEnd.getState().notice;
     if (n && n.name === end.name && n.xpKey !== xpKey) useSpectatorEnd.setState({ notice: { ...n, xpKey } });
   });
+  if (end.handoff) { end.handoff(); return settle; }
   // A fight may be playing on the watch screen: its effects fade as the doors close, never over them.
   if (useGame.getState().inspect) useGame.setState({ inspect: null });
   pixiFx.setVisible(false, 180);

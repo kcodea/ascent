@@ -114,10 +114,21 @@
 .lvr-row-step { display: inline-flex; align-items: center; gap: calc(6 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); white-space: nowrap; }
 .lvr-row-step svg { width: 1.1em; height: 1.1em; color: #ffc34d; }
 .lvr-dot { width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); border-radius: 50%; background: var(--ph-teal); }
-.lvr-go { margin: 0; padding: calc(6 * var(--phu)) calc(4 * var(--phu)); border: 0; background: none; font-family: var(--ph-font); font-weight: 900; font-size: calc(12 * var(--phu)); letter-spacing: 0.14em;
-  text-transform: uppercase; color: #f6cf5a; text-shadow: var(--ph-shadow); transition: transform 0.18s var(--ph-spring), color 0.12s ease; }
-.lvr-go:hover:not(:disabled) { color: #fff1b8; transform: scale(1.06); }
-.lvr-go:disabled { opacity: 0.45; }
+/* THE ROW IS THE WATCH BUTTON (owner 2026-12-04: "watch is maybe redundant since you should just be able to click the
+   match pill"). Hover / focus: the row lifts and a brighter gold ring fades in (a static ring on ::after, opacity only).
+   A row that cannot be watched is disabled (no lift) and names why at its end (Joining / Full / Ended). No own cursor:
+   the gauntlet's global button rule paints it. */
+.lvr-rowgo { width: 100%; margin: 0; border: 0; text-align: left; font: inherit; color: inherit; }
+.lvr-rowgo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.14s ease;
+  box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) rgba(255, 217, 138, 0.95), inset 0 0 calc(14 * var(--phu)) rgba(255, 206, 128, 0.18); }
+.lvr-rowgo:hover:not(:disabled), .lvr-rowgo:focus-visible { transform: translateY(calc(-2 * var(--phu))); }
+.lvr-rowgo:hover:not(:disabled)::after, .lvr-rowgo:focus-visible::after { opacity: 1; }
+.lvr-rowgo:focus-visible { outline: none; }
+.lvr-rowgo:disabled:not(.ended) { opacity: 0.7; }
+.lvr-rowgo:disabled:hover { background: var(--ph-plate); }
+.lvr-why { font-family: var(--ph-font); font-weight: 900; font-size: calc(12 * var(--phu)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ph-muted); }
+.lvr-rowgo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+.lvr-rowgo.why { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; }
 .lvr-seeall { grid-template-columns: none; display: flex; justify-content: center; gap: calc(10 * var(--phu)); border: 0; margin: 0; font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t1);
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-title, #ffd98a); }
 .lvr-seeall svg { width: 1em; height: 1em; rotate: -90deg; }
@@ -125,4 +136,4 @@
 
 /* No window-size breakpoints: the layout never lays out under 1920 x 1080 (stage.ts), so three columns always fit; a
    phone shows the same page at its own unit (--phu). */
-@media (prefers-reduced-motion: reduce) { .lvr-hc, .lvr-row, .lvr-go { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lvr-hc, .lvr-row, .lvr-rowgo::after { transition: none; } }

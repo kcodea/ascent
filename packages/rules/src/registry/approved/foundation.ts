@@ -9293,7 +9293,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-10-24 (feat/versus-spectator-xp). Before: a live game showed the placement over the frozen watch '
       + 'screen for 6 s and dropped back to the Live Games list; a Versus spectator was cut back to the room the moment the '
       + 'match row completed, before the last fight played. Versus Group spectating arrives with the phase 2 UI and calls the '
-      + 'same endWatchedGame.',
+      + 'same endWatchedGame. Since 2026-12-04 a live lobby game\x27s end opens on the Live Games page instead of the Play menu, '
+      + 'and with Auto-follow on it goes straight to another game (R-SPECTATE-END-04).',
     example: 'You watch a Versus 1v1; the final fight knocks Bob out. The fight plays out, the doors slam, and they open on the room with "1st, Ann finished the game." and +50 XP.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/spectatorEnd.test.ts', 'packages/ui/src/live/liveGames.test.ts'], lastVerifiedAt: '2026-10-24' },
   },
@@ -19647,19 +19648,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'fight; LIVE and its event tag, Final 2 or Fight; the names; round and phase; Health, Armor and tier, and in a Final 2 '
       + 'only the place as a number; Watch live; Auto-Director, which watches it and turns on Auto-follow the hottest game; '
       + 'the watchers); Hot right now (up to four moment cards: the tag, the name, round and phase, Health and tier, Watch and '
-      + 'the watchers); then All games · N, a compact grid (portrait, rank crest, name, round and phase, Health, watchers, '
-      + 'Watch), the first eight and See all N for the rest, with pages past the first 30. No narrated lines (R-SPECTATE-COPY-01). A '
-      + 'full game (20 watchers) reads Full and an ended one Ended. With nothing live the page offers Watch replays and Play. '
+      + 'the watchers); then All games · N, a compact grid (portrait, rank crest, name, round and phase, Health, watchers; '
+      + 'the whole row is the Watch button, with no Watch word, and lifts with a gold ring on hover or keyboard focus), the first eight and See all N for the rest, with pages past the first 30. No narrated lines (R-SPECTATE-COPY-01). A '
+      + 'full game (20 watchers) reads Full and an ended one Ended (in the grid, at the row's end, the row disabled). With nothing live the page offers Watch replays and Play. '
       + 'Watch goes through the one shared watch path.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 5, Auto-Director)', quote: 'I want to build like these two views' },
       { kind: 'code', ref: 'feat/live-room: packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/liveRoom.css, packages/ui/src/live/LiveGames.tsx' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (the grid rows lose their WATCH word)', quote: 'i think watch is maybe redundant since you should just be able to click the match pill to join as a spectator' },
     ],
     example: 'Thirteen games are live. Quillfeather is in her final two: her banner reads LIVE, FINAL 2, "Quillfeather vs NovaPike", then R13 · Fight, her Health, Tier 6 and 1st.',
-    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows trimmed the narrated lines and the place).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows trimmed the narrated lines and the place; fix/spectate-switch-transition made each grid row its own Watch button).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-SPECTATE-THEATER-01',
@@ -19697,7 +19699,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'FRIENDS, RANKED and DUOS; then a compact tile per game (the hero\x27s art as a strip at the tile\x27s left edge fading '
       + 'to the right, with the text starting after it, then name, crest, round and phase, Health, Armor, tier, '
       + 'watchers, and a tag: WATCHING for the one on screen, else its freshest moment, so other games\x27 moments live on the '
-      + 'tiles). Hovering a tile shows a peek card with WATCH. A tile, the peek\x27s button, the spectator\x27s Prev / Next keys '
+      + 'tiles). Hovering a tile only highlights it (no peek card: the tile already says it all). A tile, the spectator\x27s Prev / Next keys '
       + '(Q and E by default, through the tab\x27s order, wrapping) and the keys 1 to 9 switch the watched game; the game on '
       + 'screen is never re-joined. The key hints and the tile numbers show only while the pointer is on the rail. Tiles read '
       + 'the shared listing only (R-LIVE-ROOM-POLL-01). My own plate and the stands stay at the game\x27s top left; with the '
@@ -19710,19 +19712,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Further clean up the ui and make it as minimal as possible while being easy to use' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5: faded hero art in place of the round portrait medallions, the All games rows\x27 look)', quote: 'spectator stuff looks great' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (the tile hover peek card removed)', quote: 'this mouseover here doesnt need to be there, it\x27s redundant' },
     ],
     example: 'Watching Thornwick, the screen holds the board, the bottom bar (Thornwick, Leave), the rail (LIVE · 13, Auto, the tabs, 13 tiles) and my plate. E goes to the next tile down; 1 jumps to the top tile.',
-    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows removed the strip, the Prev / Next buttons and the permanent key row; round 5 put the rail at the left with faded hero art on its tiles).',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows removed the strip, the Prev / Next buttons and the permanent key row; round 5 put the rail at the left with faded hero art on its tiles; fix/spectate-switch-transition removed the hover peek card).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-SPECTATE-SWITCH-01',
-    title: 'Switching the watched game goes through the one watch path, behind a short veil; the watch-to-the-end reward starts over',
+    title: 'Switching the watched game goes through the one watch path, behind a broadcast cut over the game area; the watch-to-the-end reward starts over',
     statement:
       'Every switch (a rail tile, Prev / Next, the number keys, a pop-up\x27s Watch, Auto-follow, Jump to Final 2s) goes '
       + 'through the same watch path as Live Games and a friend\x27s Watch: the old game\x27s stands are left (its socket closes), '
-      + 'the new game is joined. A veil names the game being joined and lifts on its first frame, so the list never flashes '
-      + 'between the two. One switch at a time. The reward for watching to the end (XP and Aether, R-PROG-SPECTATE-XP-01 and '
+      + 'the new game is joined. Between the two, a CUT covers the game area only (right of the rail; the rail stays in view '
+      + 'and its WATCHING tag moves to the new game at once): a navy panel sweeps in from the rail\x27s side carrying the new '
+      + 'player\x27s large faded hero art, name, crest, hero and round and phase; it holds while the new game loads (at least '
+      + '300 ms once in, so a fast load still reads as a cut, not a flash; it gives up after 12 s) and sweeps off to the right '
+      + 'on the new game\x27s first frame, so the list never flashes between the two. The bottom bar\x27s contents fade to the '
+      + 'new player. Transform and opacity only, one-shot, about 320 ms in and 300 ms out; with reduced motion, a quick '
+      + 'crossfade. One switch at a time. The reward for watching to the end (XP and Aether, R-PROG-SPECTATE-XP-01 and '
       + 'R-PROG-SPECTATE-AETHER-01) counts per game: the game left pays nothing for the time watched, and the new game\x27s '
       + 'record starts from zero, so its own conditions (there at the end, half the game or 5 minutes) apply from the switch. '
       + 'Auto-follow follows the auto-director\x27s game (R-SPECTATE-DIRECTOR-01, held 30 s, so it never flickers).',
@@ -19730,11 +19738,13 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'so that they can swap between them' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (the full-screen veil with the small portrait replaced by the cut)', quote: 'the transition into the other player\x27s screen is kinda jarring, like the loading with the small portrait' },
+      { kind: 'code', ref: 'fix/spectate-switch-transition: packages/ui/src/live/LiveTheater.tsx (LiveSwitchCut), packages/ui/src/live/liveTheater.css (lvt-cut)' },
       { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/liveSwitch.ts, packages/ui/src/live/liveWatch.ts (watchLiveGame leaves first), packages/ui/src/live/spectatorEnd.ts' },
     ],
     example: 'Ann watched Bob for 6 minutes, then switched to Cat. Bob finishing pays Ann nothing; Cat finishing 4 minutes later pays only if Ann watched at least half of Cat\x27s game or 5 minutes of it.',
-    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts'], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-switch-transition: the cut over the game area replaced the full-screen veil with its small round portrait).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-SPECTATE-PREFS-01',
@@ -19794,8 +19804,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/SpectatorEndNotice.tsx, packages/ui/src/live/liveRoom.ts (watchNextOf)' },
     ],
     example: 'Bob\x27s game ends with Ann watching and Auto-follow on: the notice reads "Next in 8", Kestrel; at 0 Ann is watching Kestrel.',
-    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups). Since 2026-12-04 (R-SPECTATE-END-04) a live lobby game\x27s end with Auto-follow on and a game to go to switches straight there, so the notice (and its countdown) shows only when there was none at the end.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-END-04',
+    title: 'A watched live game\x27s end: Auto-follow on goes straight to another game; otherwise the doors open on Live Games',
+    statement:
+      'When a watched live lobby game ends: with Auto-follow (the rail\x27s Auto, R-SPECTATE-DIRECTOR-01) on and another game '
+      + 'watchable (the auto-director\x27s pick, never the game that ended, never a full one), the spectator switches straight to '
+      + 'it through the one switch path and its cut (R-SPECTATE-SWITCH-01): no end gate and no notice; the watch XP for the '
+      + 'game that ended still settles as before. If that game cannot be joined, they land on the Live Games page. With '
+      + 'Auto-follow off, or no game to go to, the end gate (R-SPECTATE-END-01) opens on the Live Games page (not the Play '
+      + 'menu) with the end notice (place, XP, Watch next). A Versus match\x27s end is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'when a spectator\x27s game ends they should be taken back to the live games area if they dont have auto director on, which would take them to another game if possible' },
+      { kind: 'code', ref: 'fix/spectate-switch-transition: packages/ui/src/live/liveWatch.ts (gameEnded, setLiveEndHandoff), packages/ui/src/live/liveSwitch.ts (the handoff), packages/ui/src/live/spectatorEnd.ts (endWatchedGame handoff)' },
+    ],
+    example: 'Ann watches Bob with Auto on; Bob places 3rd. The cut sweeps in with Kestrel\x27s art and Ann is watching Kestrel. Cat, Auto off, watching the same game, sees the doors close and open on Live Games with "3rd, Bob".',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-switch-transition). Before, every end opened on the Play menu with the notice, and Auto-follow waited out an 8 s countdown there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveGames.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-SPECTATE-THEATER-02',
@@ -19871,7 +19901,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-COPY-01',
     title: 'Spectator screens say a game in compact values and a tag, never in generated sentences',
     statement:
-      'The Live Games page, the rail and its peek, the pop-ups, Watch next and the Spectating settings show a game '
+      'The Live Games page, the rail, the switch cut, the pop-ups, Watch next and the Spectating settings show a game '
       + 'as data: the name, the hero portrait, the rank crest, the round and the phase (Shop or Fight), Health and Armor, the '
       + 'tier, an event tag (Final 2, Knockout, Triple, Fight), the watchers and Watch. No narrated lines ("Fighting for 1st", '
       + '"one fight from 1st place", "Made a triple"), no "2nd of 5" place lines, and no sub-lines that restate the screen. '

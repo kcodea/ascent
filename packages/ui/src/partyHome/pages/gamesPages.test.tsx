@@ -348,15 +348,24 @@ const lprops = (over: Partial<LiveGamesPhProps> = {}): LiveGamesPhProps => ({
 });
 
 describe('Live Games on the shell (the broadcast hub, R-LIVE-ROOM-LIST-01)', () => {
-  it('lists every game in the grid with a Watch button (Full at the cap, Ended when over)', () => {
+  it('lists every game in the grid; the whole row is the Watch button, no WATCH word (Full at the cap, Ended when over)', () => {
     const p = lprops();
     ui = mount(<LiveGamesPh {...p} />);
     expect(q('.phk-pagetitle h1')?.textContent).toBe('Live Games');
     expect(qa('.lvr-row').length).toBe(3);
     expect(qa('.lvr-row-name').map((n) => n.textContent)).toEqual(['Live0', 'Live1', 'Live2']);
-    expect(qa('.lvr-go').map((b) => b.textContent)).toEqual(['Watch', 'Full', 'Ended']);
-    qa('.lvr-go')[0]!.click();
+    const rows = qa('.lvr-row') as HTMLButtonElement[];
+    expect(rows.map((b) => b.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']); // a real button: Enter and Space work
+    expect(rows.map((b) => b.getAttribute('aria-label'))).toEqual(['Watch Live0', 'Live1, Full', 'Live2, Ended']);
+    expect(rows.map((b) => b.disabled)).toEqual([false, true, true]);
+    expect(qa('.lvr-go')).toHaveLength(0);
+    expect(rows.some((b) => /watch/i.test(b.textContent ?? ''))).toBe(false);
+    expect(qa('.lvr-why').map((s) => s.textContent)).toEqual(['Full', 'Ended']);
+    expect(rows.every((b) => !b.hasAttribute('title') && !b.querySelector('button, a, [title]'))).toBe(true); // nothing inside fights the click
+    rows[0]!.click();
     expect(p.onWatch).toHaveBeenCalledWith(p.rows![0]);
+    rows[1]!.click();
+    expect(p.onWatch).toHaveBeenCalledTimes(1);
     expect(q('.lvr-count')?.textContent).toBe('3 live now');
   });
   it('the featured banner watches, and Auto-Director hands the game to the director', () => {

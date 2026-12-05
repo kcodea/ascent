@@ -535,7 +535,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       for (let i = 0; i < (self.golden ? 2 : 1); i++) castSpell(state, def, t);
     },
     cardDef: (id) => CARD_INDEX[id],
-    gainShopBuff: (a, h, source) => { state.tavernBuyBonus.atk += a; state.tavernBuyBonus.hp += h; creditShopBuffSource(state, source ?? nameOf(self), a, h); starformFollowShopBuff(state, a, h, source ?? nameOf(self)); },
+    gainShopBuff: (a, h, source) => { state.tavernBuyBonus.atk += a; state.tavernBuyBonus.hp += h; creditShopBuffSource(state, source ?? nameOf(self), a, h); starformFollowShopBuff(state, a, h, source ?? nameOf(self)); heldFollowShopBuff(state, a, h, source ?? nameOf(self)); },
     grantUndeadAura: (a, h) => {
       // The Lantern channel. In the shop this run-wide aura is folded into every Undead's displayed stats
       // already, so raising it IS the whole grant — a board loop on top would double-apply it.
@@ -2515,6 +2515,22 @@ export function shopWideTotals(state: RunState): { a: number; h: number; ta: num
   return { a: state.tavernBuyBonus?.atk ?? 0, h: state.tavernBuyBonus?.hp ?? 0, ta: state.tavernBuyBonusTurn?.atk ?? 0, th: state.tavernBuyBonusTurn?.hp ?? 0 };
 }
 
+/**
+ * A minion Swap sent INTO the Shop (a `held` offer) gains the PERMANENT run-wide Shop buffs that land WHILE it sits
+ * there (Staff of Guel, Demon Horse's Rally, a combat carry-back), stamped onto its offer under the source's name, the
+ * way Veinstorm stamps it; `restoreHeldOffer` folds the stamp in on the re-buy or the swap-back. Nothing from BEFORE
+ * it arrived (owner 2026-12-04, R-SWAP-SHOP-BUFFS-01). Called by the three permanent-channel writers only: the
+ * this-turn enchant is scoped to this turn's Shop, and a held offer can be frozen past it. Fodder is excluded, as at
+ * buy (its run-wide enchant already carries the channel).
+ */
+export function heldFollowShopBuff(state: RunState, attack: number, health: number, source: string): void {
+  if (attack === 0 && health === 0) return;
+  for (const o of state.shop) {
+    if (!o.held || o.held.keywords.includes('FD')) continue;
+    addOfferBuff(o, source, attack, health);
+  }
+}
+
 /** Credit a shop-stat source in the provenance ledger (see `RunState.tavernBuyBonusSources`). Every writer of
  *  `tavernBuyBonus` calls this beside the write, so the ledger's sum stays equal to the channel. */
 export function creditShopBuffSource(state: RunState, source: string, attack: number, health: number): void {
@@ -2530,6 +2546,7 @@ export function applyRunShopBuff(state: RunState, attack: number, health: number
   creditShopBuffSource(state, source, attack, health);
   buffFodderRunWide(state, attack, health, source, false);
   starformFollowShopBuff(state, attack, health, source); // the Starform banks the permanent shop buff too (rule 6)
+  heldFollowShopBuff(state, attack, health, source); // …and so does a minion Swap sent into the Shop (R-SWAP-SHOP-BUFFS-01)
   // Name the card for the shop-wide FX stamp (presentation only — see `RunState.shopBuffAllSource`).
   if (sourceCardId) state.shopBuffAllSource = sourceCardId;
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import { createRun, type BoardCard, type RunState } from './state';
-import { offerBuyStats, swapWithTavern } from './recruit';
+import { applyRunShopBuff, offerBuyStats, swapWithTavern } from './recruit';
+import { reduce } from './reducer';
 
 /**
  * A MINION SWAPPED IN FROM THE SHOP KEEPS THE SHOP'S RUN-WIDE BUFFS (Discord report 2026-12-04, Mike confirmed).
@@ -61,5 +62,35 @@ describe('Swap keeps the run-wide Shop buffs (R-SWAP-SHOP-BUFFS-01)', () => {
     swapWithTavern(s, s.board[0]!);
     expect(s.board[0]!.cardId).toBe('sandbag');
     expect([s.board[0]!.attack, s.board[0]!.health], 'no Shop bonus baked onto a held body').toEqual([6, 5]);
+  });
+
+  it('a Shop buff cast AFTER the swap (Staff of Guel) also buffs the minion sitting in the Shop, and it keeps it on the way back', () => {
+    const s = run({ board: [body()], shop: [{ uid: 's1', cardId: 'gnash' }] });
+    swapWithTavern(s, s.board[0]!);
+    const held = s.shop.find((o) => o.held)!;
+    applyRunShopBuff(s, 3, 3, 'Staff of Guel');
+    expect(offerBuyStats(s, held), 'the Shop shows it').toEqual({ attack: 9, health: 8 });
+    expect(held.buffs?.find((b) => b.source === 'Staff of Guel')).toMatchObject({ attack: 3, health: 3 });
+    swapWithTavern(s, s.board[0]!); // swap it back
+    expect(s.board[0]!.cardId).toBe('sandbag');
+    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([9, 8]);
+  });
+
+  it('re-buying the swapped-out minion after Staff of Guel pays the buff once', () => {
+    let s = run({ board: [body()], shop: [{ uid: 's1', cardId: 'gnash' }] });
+    swapWithTavern(s, s.board[0]!);
+    const held = s.shop.find((o) => o.held)!;
+    applyRunShopBuff(s, 3, 3, 'Staff of Guel');
+    s = reduce(s, { type: 'buy', uid: held.uid });
+    const back = s.hand.find((c) => c.cardId === 'sandbag')!;
+    expect([back.attack, back.health]).toEqual([9, 8]);
+  });
+
+  it('only buffs from AFTER it arrived: a bonus already in place at the swap stays off it', () => {
+    const s = run({ board: [body()], shop: [{ uid: 's1', cardId: 'gnash' }], tavernBuyBonus: { atk: 2, hp: 3 } });
+    swapWithTavern(s, s.board[0]!);
+    const held = s.shop.find((o) => o.held)!;
+    applyRunShopBuff(s, 3, 3, 'Staff of Guel');
+    expect(offerBuyStats(s, held)).toEqual({ attack: 9, health: 8 });
   });
 });

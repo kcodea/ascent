@@ -562,13 +562,17 @@ export const ECONOMY_RULES: GameRule[] = [
       + 'stats the Shop showed on it: its own offer buffs, plus every run-wide Shop stat channel a buy would bake in (the '
       + 'permanent "minions in the Shop" bonus such as Demon Horse\x27s Rally or Staff of Guel, one line per source; the '
       + 'this-turn Shop enchant; the tribe auras; the per-card run buff) and a Golden Touch gild on the base. These are stats '
-      + 'only: it is still not a buy (R-SWAP-BUY-01), so no on-buy trigger fires. The minion a Swap sends INTO the Shop does '
-      + 'not gain the run-wide bonus: it waits as a held body and comes back whole, with only the buffs its offer gained there.',
+      + 'only: it is still not a buy (R-SWAP-BUY-01), so no on-buy trigger fires. The minion a Swap sends INTO the Shop waits '
+      + 'there as a held body. It does not get the run-wide bonus already in place when it arrived, but every PERMANENT Shop '
+      + 'buff that lands while it sits there (Staff of Guel, Demon Horse\x27s Rally, a combat carry-back) is stamped onto it '
+      + 'under its source name, like Veinstorm, and it keeps that when bought back or swapped back. The this-turn Shop '
+      + 'enchant does not stamp it.',
     domain: 'economy',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report, Mike confirmed)', quote: 'bug for swap + shop buffs' },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts bakeShopStatChannels (shared by buildBoughtBody and swapWithTavern)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (held minion + Staff of Guel)', quote: 'Only buffs after swap' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts bakeShopStatChannels (buy + swap-in) and heldFollowShopBuff (the permanent-channel writers)' },
     ],
     contentIds: ['displacement', 'dm_hungerling'],
     currentBehaviour:

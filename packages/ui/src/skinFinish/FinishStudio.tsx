@@ -91,7 +91,9 @@ export function FinishStudio(): JSX.Element {
   const [skinId, setSkinId] = useState<string>(() => Object.keys(getFinishBook().skins)[0] ?? skins[0]?.def.id ?? '');
   const [finishId, setFinishId] = useState<string>(() => { const b = getFinishBook(); return b.skins[Object.keys(b.skins)[0] ?? ''] ?? Object.keys(b.finishes)[0] ?? ''; });
   const [query, setQuery] = useState('');
-  const [onlyFinished, setOnlyFinished] = useState(false);
+  const [show, setShow] = useState<'all' | 'with' | 'without'>('all');
+  const [rarity, setRarity] = useState('');
+  const rarities = useMemo(() => [...new Set(skins.map((s) => s.def.rarity))], [skins]);
   const [renaming, setRenaming] = useState(false);
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'ok' | 'error'; text: string }>({ kind: 'idle', text: '' });
 
@@ -164,8 +166,20 @@ export function FinishStudio(): JSX.Element {
   }, [book.skins]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return skins.filter((s) => (!q || s.def.name.toLowerCase().includes(q) || s.def.rarity.includes(q)) && (!onlyFinished || book.skins[s.def.id]));
-  }, [skins, query, onlyFinished, book.skins]);
+    return skins.filter((s) => (!q || s.def.name.toLowerCase().includes(q))
+      && (!rarity || s.def.rarity === rarity)
+      && (show === 'all' || (show === 'with') === Boolean(book.skins[s.def.id])));
+  }, [skins, query, rarity, show, book.skins]);
+  /** MANY AT ONCE: put the picked finish on (or take any finish off) every skin the list is showing. */
+  const wearShown = (fid: string | null): void => {
+    const ids = shown.map((s) => s.def.id);
+    setBook((b) => {
+      const next = { ...b.skins };
+      for (const id of ids) { if (fid) next[id] = fid; else delete next[id]; }
+      return { ...b, skins: next };
+    });
+  };
+  const shownWith = shown.filter((s) => book.skins[s.def.id]).length;
 
   const control = (key: LookKey, label: string, hint?: string): JSX.Element | null => {
     if (!finish) return null;
@@ -205,7 +219,23 @@ export function FinishStudio(): JSX.Element {
         <aside className="fs-col fs-skins" aria-label="Minion skins">
           <h2 className="fs-h">Minion skins <span className="fs-count">{Object.keys(book.skins).length} of {skins.length} finished</span></h2>
           <input className="fs-search" type="search" placeholder="Search skins" aria-label="Search skins" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <label className="fs-check"><input type="checkbox" checked={onlyFinished} onChange={(e) => setOnlyFinished(e.target.checked)} /> Only skins with a finish</label>
+          <div className="fs-filters">
+            <select className="fs-select" aria-label="Show skins" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
+              <option value="all">All skins</option>
+              <option value="without">No finish yet</option>
+              <option value="with">Has a finish</option>
+            </select>
+            <select className="fs-select" aria-label="Rarity" value={rarity} onChange={(e) => setRarity(e.target.value)}>
+              <option value="">Any rarity</option>
+              {rarities.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div className="fs-row">
+            <button type="button" className="fs-btn fs-btn-gold" disabled={!finish || shown.length === 0} onClick={() => wearShown(finishId)}>
+              {finish ? `Put ${finish.name} on these ${shown.length}` : 'Pick a finish'}
+            </button>
+            <button type="button" className="fs-btn" disabled={shownWith === 0} onClick={() => wearShown(null)}>Clear these {shownWith}</button>
+          </div>
           <div className="fs-list">
             {shown.map((s) => {
               const fid = book.skins[s.def.id];

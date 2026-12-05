@@ -19650,7 +19650,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the watchers); Hot right now (up to four moment cards: the tag, the name, round and phase, Health and tier, Watch and '
       + 'the watchers); then All games · N, a compact grid (portrait, rank crest, name, round and phase, Health, watchers; '
       + 'the whole row is the Watch button, with no Watch word, and lifts with a gold ring on hover or keyboard focus), the first eight and See all N for the rest, with pages past the first 30. No narrated lines (R-SPECTATE-COPY-01). A '
-      + 'full game (20 watchers) reads Full and an ended one Ended (in the grid, at the row's end, the row disabled). With nothing live the page offers Watch replays and Play. '
+      + 'full game (20 watchers) reads Full and an ended one Ended (in the grid, at the end of the row, the row disabled). With nothing live the page offers Watch replays and Play. '
       + 'Watch goes through the one shared watch path.',
     domain: 'foundation',
     status: 'approved',

@@ -290,15 +290,21 @@ export function setLiveEndHandoff(h: LiveEndHandoff | null): void { endHandoff =
 const toLiveGames = (): void => useGame.setState({ showTitle: true, titleView: 'menu', showLiveGames: true });
 
 function gameEnded(s: NonNullable<typeof session>, row: LiveGameRow): void {
+  liveGameOver(s.gameId, row, () => { if (session === s) leaveLiveGame(false); });
+}
+
+/** The end of the watched game `gameId` (its final `row`); `leaveSession` tears the watch down. Exported for the dev
+ *  capture hook (liveRoomDev.ts), which has no real session. */
+export function liveGameOver(gameId: string, row: LiveGameRow, leaveSession: () => void): void {
   useLiveWatch.setState({ ended: row });
   const leave = (): void => {
-    if (session === s) leaveLiveGame(false);
+    leaveSession();
     toLiveGames();
   };
   const h = endHandoff;
-  const next = h?.next(s.gameId) ?? null;
+  const next = h?.next(gameId) ?? null;
   void endWatchedGame({
-    kind: 'lobby', target: s.gameId, name: row.display_name, placement: row.placement ?? null, leave,
+    kind: 'lobby', target: gameId, name: row.display_name, placement: row.placement ?? null, leave,
     // Auto-follow: straight on to the next game (no gate, no notice); a join that fails lands on Live Games.
     ...(h && next ? { handoff: () => { void h.go(next).then((ok) => { if (!ok) leave(); }); } } : {}),
   });

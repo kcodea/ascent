@@ -165,9 +165,6 @@
 .rgp-power .rgp-power-disc { --u: calc(40 * var(--phu) / 128); flex: none; pointer-events: none; }
 .rgp-power-txt { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--phu)); min-width: 0; }
 .rgp-power-name { font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t2); line-height: 1.1; color: var(--ph-ink); text-shadow: var(--ph-shadow); white-space: nowrap; }
-.rgp-power-anc { display: inline-flex; align-items: center; gap: calc(5 * var(--phu)); font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); line-height: 1.1; white-space: nowrap;
-  color: var(--anc-t); text-shadow: var(--ph-shadow); } /* exactly ancientTextColor, as the tip's tag and heading */
-.rgp-power-anc .anc-pill-dot { width: calc(7 * var(--phu)); height: calc(7 * var(--phu)); }
 .rgp-power .rgp-power-pop { bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); }
 .rgp-power:hover .rgp-power-pop, .rgp-power:focus-visible .rgp-power-pop { opacity: 1; transition-delay: 0.25s; }
 html[data-ph-shell] .rgp .rgp-power { gap: calc(9 * var(--phu)); padding: calc(3.6 * var(--phu)) calc(16 * var(--phu)) calc(3.6 * var(--phu)) calc(3.6 * var(--phu)); }
@@ -382,7 +379,6 @@ html[data-touch-small] .rgp-tip.gtip[data-tip]:not(.tt-on)::after { display: non
 html[data-touch-small] .rgp-spark { padding-left: calc(56 * var(--phu)); }
 .rgp .lp-tile-strength, .rgp-duos .lb-row-record { font-size: var(--ph-t1); }
 .rgp .runtrophy-tip { --atip-title-size: var(--ph-t1); --atip-body-size: var(--ph-t1); --atip-pill-size: var(--ph-t1); --atip-k: 1; }
-.rgp .rgp-scope { font-size: var(--ph-t2); color: var(--ph-muted); white-space: nowrap; text-shadow: var(--ph-shadow); }
 .rgp-duos .gc.gc-detail .gc-record, .rgp-duos .gc.gc-detail .gc-record > * { font-size: var(--ph-t2); }
 .rgp .lp-tile .lp-tile-strength .lp-ts-mid b { font-size: min(var(--ph-t3), 9.7cqi); }
 .rgp .lp-tile .lp-tile-strength .lp-ts-final b { font-size: min(var(--ph-t2), 7.2cqi); }
@@ -492,3 +488,43 @@ html[data-ph-shell]:not([data-touch-small]) .rgp .rgp-banner { min-height: calc(
 .rgp-sbrow b { font-family: var(--ph-font); font-weight: 900; color: var(--ph-ink); white-space: nowrap; }
 .rgp-sbsrc { padding-left: calc(14 * var(--phu)); color: var(--ph-muted); }
 .rgp-sbnone { font-size: var(--ph-t2); color: var(--ph-muted); }
+
+/* END OF GAME HEALTH (owner 2026-12-03): the heart and armor pills inline in the header fact, icons sized to the text. */
+.rgp-endhp { display: inline-flex; align-items: center; gap: 0.3em; }
+.rgp-endhp svg { width: 0.95em; height: 0.95em; flex: none; }
+.rgp-endhp svg + * , .rgp-endhp > svg:not(:first-child) { margin-left: 0.35em; }
+
+/* ── DUOS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Owner 2026-12-03: "duos should show both heroes where the hero art is shown", then "Give it a clean line, make it look
+   good ... Duos needs to look like a well made mode". */
+
+/* TWO HEROES IN ONE ART BOX (`HeroArt` in gameView.tsx): the single art's own box (same place, size, opacity and outer
+   fade), cut cleanly in two down a crisp diagonal (about 15 to 20 degrees off vertical) with a thin gold seam on a dark
+   inner edge, the game's gold trim. The first player's hero on the left, the teammate's on the right, each picture sized
+   to its own side so its face sits whole on that side (an upper-centre crop: the art has no focal points). No fade between
+   them. Static clip paths on static pictures: nothing animates, nothing is read per frame.
+   The cut runs from --top (at the top edge) to --bot (at the foot), as a share of the box's width; each side's picture is
+   --top wide, and its clip is the same cut in its own width (--a-bot = bot / top, --b-top = (top - bot) / top). */
+.rgp-pairart { display: block; overflow: hidden;
+  --top: 55.5%; --bot: 44.5%; --a-bot: 80.18%; --b-top: 19.82%; }
+.rgp-banner .rgp-pairart { --top: 54%; --bot: 46%; --a-bot: 85.19%; --b-top: 14.81%; }
+/* The pair is a SPAN, so the row's and banner's "every non-picture child sits in the flow" rules (`.rgp-item > :not(img)`,
+   `.rgp-banner > :not(img)`) would make it a flex item that takes half the row (the 2026-12-03 regression: the place and
+   names pushed right, no art). Out of the flow, under the text, exactly as the single picture. */
+.rgp-item > .rgp-pairart, .rgp-banner > .rgp-pairart { position: absolute; z-index: auto; }
+.rgp-pairart > img { position: absolute; top: 0; height: 100%; width: var(--top); object-fit: cover; object-position: 50% 18%; pointer-events: none;
+  -webkit-mask-image: none; mask-image: none; }
+.rgp-pairart-a { left: 0; clip-path: polygon(0 0, 100% 0, var(--a-bot) 100%, 0 100%); }
+.rgp-pairart-b { right: 0; clip-path: polygon(var(--b-top) 0, 100% 0, 100% 100%, 0 100%); }
+/* The seam: a dark inner edge (about 5 px across) under a bright gold line (about 1.5 px), both along the cut. */
+.rgp-pairart::before, .rgp-pairart::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.rgp-pairart::before { z-index: 1; background: rgba(4, 8, 20, 0.82);
+  clip-path: polygon(calc(var(--top) - 2.5px) 0, calc(var(--top) + 2.5px) 0, calc(var(--bot) + 2.5px) 100%, calc(var(--bot) - 2.5px) 100%); }
+.rgp-pairart::after { z-index: 2; background: linear-gradient(180deg, var(--ph-gold-hi), var(--ph-gold) 55%, var(--ph-gold-deep));
+  clip-path: polygon(calc(var(--top) - 0.75px) 0, calc(var(--top) + 0.75px) 0, calc(var(--bot) + 0.75px) 100%, calc(var(--bot) - 0.75px) 100%); }
+/* The box's own outer fade into the row / banner stays (as on Ranked), shortened so the left hero's face is whole. */
+.rgp-banner .rgp-bannerart.rgp-pairart {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
+.rgp-item .rgp-itemart.rgp-pairart {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 20%); mask-image: linear-gradient(90deg, transparent 0%, #000 20%); }
+.rgp-item .rgp-pairart > img { object-position: 50% 20%; }

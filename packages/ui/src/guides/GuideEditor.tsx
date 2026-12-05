@@ -168,7 +168,7 @@ function EditRow({ row, label, ids, max, views, missing, adding, setId, addRef, 
           return (
             <div className="gedit-unit" data-card={id} key={once ? id : `${id}-${i}`}>
               <div className={`lobbyguide-unit${gone ? ' missing' : ''}`} role={gone ? 'img' : undefined} aria-label={gone ? (v ? `${v.name}: missing or removed` : 'Missing or removed card') : undefined}>
-                {v ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop /></div> : <div className="lobbyguide-blank" />}
+                {v ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop onBoard /></div> : <div className="lobbyguide-blank" />}
                 {gone && <span className="lobbyguide-missing" aria-hidden="true">Missing or removed</span>}
               </div>
               <div className="gedit-unitbtns">

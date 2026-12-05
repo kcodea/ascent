@@ -27,8 +27,10 @@ const handCard = (cardId: string, uid: string): BoardCard =>
  *  transient — they say whether a URL has decoded yet, not how the card looks — so they are not skeleton. */
 const LOADING = new Set(['art-wait', 'art-pending', 'art-fadein']);
 /** Tag + class list of the root and every descendant, in document order — the card's visual skeleton. */
+/** The tier aura (R-TIER-AURA-01) is drawn by TIER (5 and up), not by the card's look, and the two cards compared here
+ *  sit at different tiers, so it is left out of the skeleton. */
 const skeleton = (root: Element): string[] =>
-  [root, ...root.querySelectorAll('*')].map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].filter((c) => !LOADING.has(c)).sort().join('.')}`);
+  [root, ...root.querySelectorAll('*')].filter((el) => !el.closest('.tieraura')).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].filter((c) => !LOADING.has(c)).sort().join('.')}`);
 
 describe('Triple Reward renders through the spell-in-hand path', () => {
   const m = mount(<div />);

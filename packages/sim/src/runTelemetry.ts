@@ -28,12 +28,15 @@ import type { RankAtStart } from './rankAtStart';
  * mode, so the flag, not the mode, is what identifies it). Stamped so a row's origin is SQL-filterable and a
  * sandbox row can never be mistaken for a ladder row even if a future gate slips.
  */
-export type TelemetrySource = 'ladder' | 'sandbox' | 'practice' | 'tutorial' | 'gauntlet' | 'ascent' | 'rift' | 'versus';
+export type TelemetrySource = 'ladder' | 'unranked' | 'sandbox' | 'practice' | 'tutorial' | 'gauntlet' | 'ascent' | 'rift' | 'versus';
 
 /** The source stamp for a run — pure over the two fields that decide it, so the store and the tests agree. */
-export function telemetrySourceOf(run: Pick<RunState, 'mode' | 'sandbox'>): TelemetrySource {
+export function telemetrySourceOf(run: Pick<RunState, 'mode' | 'sandbox'> & { queue?: RunState['queue'] }): TelemetrySource {
   if (run.sandbox) return 'sandbox';
   const mode = run.mode ?? 'ascent';
+  // UNRANKED (R-UNRANKED-04): an Unranked game is not a ladder row, so the Balance Report (ladder only) never reads a
+  // trial's bent rules (Tier 7, +10 Armor) as the real game.
+  if (mode === 'lobby' && run.queue === 'unranked') return 'unranked';
   return mode === 'lobby' ? 'ladder' : mode;
 }
 
@@ -50,6 +53,8 @@ export interface RunTelemetry {
   /** What produced the row — see `TelemetrySource`. Absent on rows written before 2026-09-22, which were all
    *  ladder rows by construction (only `mode === 'lobby'` runs have ever uploaded). */
   source?: TelemetrySource;
+  /** UNRANKED (R-UNRANKED-04, 2026-12-02): the lobby queue ('ranked' | 'unranked'). Absent on non-lobby rows and older rows. */
+  queue?: 'ranked' | 'unranked';
   heroId: string;
   /** The 3 heroes offered in the pre-run picker (UI-supplied; empty if unknown). */
   heroOffer: string[];

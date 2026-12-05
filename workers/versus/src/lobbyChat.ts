@@ -154,7 +154,11 @@ export interface LobbyChatSync {
   team?: boolean;
 }
 
-export type LobbyChatRefusal = 'guest' | 'rate' | 'malformed' | 'not_member';
+export type LobbyChatRefusal = 'guest' | 'rate' | 'malformed' | 'not_member' | 'link';
+
+/** NO LINKS IN LOBBY CHAT (owner 2026-12-03, moderation from day one; R-LOBBY-CHAT-LINKS-01): a web link or a bare domain.
+ *  The client refuses it before sending; the object refuses it too (`link`), so an older or modified client cannot. */
+export const LOBBY_CHAT_LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|gg|io|xyz|ru|ly|me|tv|co|app|dev|link|gift|shop|site|info|biz)\b)/i;
 
 export interface LobbyChatSender {
   userId: string;
@@ -264,6 +268,7 @@ export class LobbyChat {
     if (!sender.role) return { ok: false, reason: 'not_member', cid };
     const body = cleanDmBody(p?.body);
     if (!body) return { ok: false, reason: 'malformed', cid };
+    if (LOBBY_CHAT_LINK.test(body)) return { ok: false, reason: 'link', cid };
     if (!this.allow(sender.userId, now)) return { ok: false, reason: 'rate', cid };
     this.seq += 1;
     const msg: LobbyChatMsg = { id: `${now.toString(36)}-${this.seq.toString(36)}`, from: sender.userId, name: clampName(sender.name), role: sender.role, body, at: now };

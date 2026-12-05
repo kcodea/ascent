@@ -47,6 +47,10 @@ export interface PlayerRun {
   /** The skins the run's owner wore: the UNION of every board's scoped `cosmetics` (a card skinned on wave 9 is
    *  known to the seat from round 1). Absent for runs from before skins. */
   cosmetics?: RunCosmeticSnapshot;
+  /** UNRANKED (R-UNRANKED-02): the queue and trial the run was recorded in (`BoardSnapshot.queue` / `trialId`). Absent =
+   *  Ranked. Read only by seat selection's queue rule (`seatQueuePriority`, R-UNRANKED-05). */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
 }
 
 /** Union of the boards' recorded skins (first wins per key; a run records one loadout, so they agree). */
@@ -215,12 +219,14 @@ export function playerRunsFrom(
     const peak = snaps.find((x) => typeof x.runStrengthPeak === 'number')?.runStrengthPeak;
     const mid = snaps.find((x) => typeof x.runStrengthMid === 'number')?.runStrengthMid;
     const final = snaps.find((x) => typeof x.runStrengthFinal === 'number')?.runStrengthFinal;
+    const queued = ordered.find((x) => x.queue === 'unranked');
     runs.push({
       key, author: ordered[0]!.author ?? 'anon', heroId: ordered[0]!.heroId, snaps: ordered,
       ...(ownerId ? { ownerId } : {}), ...(cosmetics ? { cosmetics } : {}), ...(typeof strength === 'number' ? { strength } : {}),
       ...(typeof early === 'number' ? { early } : {}), ...(typeof late === 'number' ? { late } : {}),
       ...(typeof peak === 'number' ? { peak } : {}),
       ...(typeof mid === 'number' ? { mid } : {}), ...(typeof final === 'number' ? { final } : {}),
+      ...(queued ? { queue: 'unranked' as const, ...(queued.trialId ? { trialId: queued.trialId } : {}) } : {}),
     });
   }
   // Deterministic order — the pool's iteration order is an accident of registration, and seat selection must

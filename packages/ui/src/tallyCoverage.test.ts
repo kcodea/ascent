@@ -64,8 +64,6 @@ const NOT_A_METER: Record<string, string> = {
   rune_golden_splinter: 'a one-shot latch (reach 15 Gold) — the Gold counter IS the meter',
   rune_enchantment: 'fires on EVERY combat Shop-spell cast; the digits are the +6/+8 grant (balance 9/23)',
   // ── the 2026-08-20 batch ──
-  rune_returning_pack: 'combat-local — the Beast-summon count ticks during the replay, not across turns',
-  rune_grave_refreshment: 'combat-local — the Echo count ticks during the replay, not across turns',
   rune_heavy_payroll: 'fires on EVERY Dwarf gained; the digits are the +12/+12 grant, not a count-up',
   rune_deep_currents: 'fires on EVERY Spirit played; the digits are the 2-target +2/+2 grant, not a count-up',
   rune_spell_fed_scales: 'fires on EVERY Shop Spell cast; the digits are the +6/+7 grant, not a count-up (2026-10-21)',
@@ -90,7 +88,7 @@ const armedRun = (): RunState => ({
   questGoldTribeBuff: { tribe: 'dwarf', per: 5, attack: 3, health: 3, tick: 3 },
   questScalingAuras: [{ tribe: 'beast', per: 5, event: 'summon', stepAttack: 4, stepHealth: 4, progress: 2 }],
   runeSlayingKills: 4,
-  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true, runeLoyalCustomer: true, runeRoyalTreasury: true, runeSequencing: true, runeWizenedGems: true, runeSleightOfHand: true, runeLooseChange: true /* Cascades Kobold runes: n/3 and n/4 */ }, // + Sequencing's n/3 (Set 2 Epic, 2026-11-14) // + Loyal Customer's N/4 (Set 2 batch 2026-11-12) // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
+  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true, runeLoyalCustomer: true, runeRoyalTreasury: true, runeSequencing: true, runeWizenedGems: true, runeSleightOfHand: true, runeLooseChange: true /* Cascades Kobold runes: n/3 and n/4 */, runeReturningPack: 5 /* 0/5 outside combat (owner 2026-12-03) */, runeGraveRefreshment: 2 /* 0/2 outside combat */ }, // + Sequencing's n/3 (Set 2 Epic, 2026-11-14) // + Loyal Customer's N/4 (Set 2 batch 2026-11-12) // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
   clearVoicesIds: ['w4_tome'],
   runeSpellTemperingTick: 2,
   runeScale: { count: 3, attack: 3, health: 3, per: 5, tick: 2 },

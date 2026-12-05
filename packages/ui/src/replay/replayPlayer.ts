@@ -717,7 +717,8 @@ function advance(myToken: number): void {
     ghostLandPending = true;
     ghostFlightStartedAtReal = performance.now();
     const view = ghostCardView(prevView, drag.cardId, drag.uid);
-    useGame.setState({ replayDragGhost: { ...drag, durMs: drag.durMs / speed, key: ghostKey, view } });
+    const fromBoard = ghostHoldFor(prevView, (nf as ShopFrame).view, (nf as ShopFrame).cause, drag)?.source === 'board';
+    useGame.setState({ replayDragGhost: { ...drag, durMs: drag.durMs / speed, key: ghostKey, view, ...(fromBoard ? { fromBoard: true } : {}) } });
     // The source card LIFTS for the flight (owner report 2026-09-19) — the ghost is the only copy on screen.
     holdGhostCard(prevView, (nf as ShopFrame).view, (nf as ShopFrame).cause, drag, view);
     timer = setTimeout(() => {

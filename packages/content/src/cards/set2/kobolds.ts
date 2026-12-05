@@ -291,16 +291,18 @@ export const SET2_KOBOLDS: CardDef[] = [
   {
     // Owner rework 2026-11-06: the Avenge pair is gone. Every friendly Kobold attack, its own included, takes a
     // PERMANENT Ruby. Gilded casts two.
+    // Owner balance plan 2026-12-02: back to an Avenge. Avenge (3): give your Rubies +2/+1 (Gilded +4/+2), the run-wide
+    // Ruby strength (`avengeRubyStatGain`, carried back to rubyBonus); 6/7 -> 3/8.
     id: 'k_portsmith',
     name: 'Portsmith', // was 'Gem Portsmith' (owner 2026-10-09); id unchanged
     tribe: 'kobold',
     tier: 5,
-    attack: 6,
-    health: 7,
+    attack: 3,
+    health: 8,
     keywords: ['DS'],
-    effects: [{ on: 'onAttack', do: 'onFriendlyAttackPlayRubies', params: { tribe: 'kobold', count: 1 } }],
-    text: '**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.',
-    goldenText: '**Ward.** When a **Kobold** attacks, cast **2** permanent **Rubies** on it.',
+    effects: [{ on: 'avenge', do: 'avengeRubyStatGain', params: { count: 3, attack: 2, health: 1 } }],
+    text: '**Ward.** **Avenge (3):** give your Rubies +2/+1.',
+    goldenText: '**Ward.** **Avenge (3):** give your Rubies +4/+2.',
   },
   {
     // Owner rework 2026-09-18: "When this takes damage" (was Start of Combat) — every landed hit plays PERMANENT

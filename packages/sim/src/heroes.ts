@@ -80,7 +80,8 @@ export type HeroPowerKind =
   | 'rubyWealth' // Fibbsy: 1 Gold — get 2 Rubies; usable TWICE per turn
   | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
   | 'magicHat' // Magician (Duos only, passive): the 3rd card bought sends the teammate a copy of a random one of the three (twice per turn)
-  | 'gratitude'; // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
+  | 'gratitude' // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
+  | 'rosslerCharm'; // Rossler (passive): Start of turn 4, Choose One of 2 of 3 faces (Handsome / Intelligent / Charming), kept for the run
 
 export interface HeroPower {
   name: string;
@@ -1069,6 +1070,25 @@ export const HEROES: HeroDef[] = [
       text: 'The next minion your teammate buys gives you a **Gilded** copy of it. Once per game.',
     },
   },
+  {
+    // ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): "Rossler - 13 armor. Hero power - Handsome, Intelligent and Charming:
+    // Start of turn 4: Choose One" of two of the three faces, drawn with the run's seeded RNG; the pick is permanent. Turns
+    // 1 to 3 the power does nothing and counts down. The faces, the offer and the live text live in `rossler.ts`.
+    // 16 Armor is the owner's TOTAL starting Armor (owner 2026-12-03, revised from 13): the 2026-12-01 +10 is already
+    // folded into every hero's number here (no global add is applied at run creation), so 16 is written as-is.
+    // Out of Mimic, Void and Power Shifter (owner ruling 2026-12-03): see MIMIC_EXCLUDED / VOID_EXCLUDED.
+    id: 'rossler',
+    name: 'Rossler',
+    blurb: 'Handsome, clever, charming. He will tell you which one on turn 4.',
+    resolve: 30,
+    armor: 16,
+    power: {
+      name: 'The Light', // renamed by the owner 2026-12-03 (was "Handsome, Intelligent and Charming"); the faces keep their names
+      kind: 'rosslerCharm',
+      passive: true, // resolved by the turn-4 Choose One; `heroPowerText` prints the countdown, then the picked face
+      text: '**Start of turn 4:** **Choose One** of two: **Handsome**, **Intelligent** or **Charming**. You keep it for the rest of the game.',
+    },
+  },
 ];
 
 /**
@@ -1268,10 +1288,11 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  adopting it mid-run does nothing but burn the pick. Still available to Void, which the owner did not ask
  *  to change. + Kindness (owner 2026-09-29: "kindness should not be in mimic's pool"): Great Presence only fires
  *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness']);
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler']);
 
-/** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. */
-const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale']);
+/** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
+ *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */
+const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler']);
 
 /**
  * The hero ids whose powers a power-Discover may offer. `who` picks the owner's exclusion list; `exclude`

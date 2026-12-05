@@ -1,6 +1,6 @@
 /**
  * THE POOL MIRROR — the draw (R-POOL-MIRROR-01). A line-for-line port of `pool_runs__pick`
- * (supabase/migrations/2026-11-08-pool-runs-delta.sql, itself the picking block of `pool_runs_sample` verbatim), so the
+ * (now supabase/migrations/2026-12-16-unranked-free-for-all.sql: one lane, or every lane for `p_pool = '*'`; before that 2026-12-13-unranked-own-pool.sql; first 2026-11-08-pool-runs-delta.sql, itself the picking block of `pool_runs_sample` verbatim), so the
  * hub answers `pool_runs_sample_keys` from its mirror exactly as the database would. Pure; parity-tested against the SQL
  * in PGlite (`workers/versus/test/poolMirror.db.test.ts`): a SEEDED draw picks the same runs in the same order, across
  * bands, caps, early weights, limits and both picking branches. An unseeded draw (what the client sends) is uniform
@@ -137,6 +137,11 @@ export function md5Hex(text: string): string {
 /** `pool_hash01(p)`: the first 52 bits of md5(p) as a fraction of 2^52. */
 export const poolHash01 = (p: string): number => parseInt(md5Hex(p).slice(0, 13), 16) / 4503599627370496;
 
+/** The Ranked lane (`pool_runs.pool_id` of every run not recorded in Unranked; `RANKED_POOL_ID` in @game/sim). */
+export const RANKED_LANE = 'main';
+/** EVERY lane (2026-12-16-unranked-free-for-all.sql, R-UNRANKED-06): what an Unranked game asks for (`ALL_POOLS` in @game/sim). */
+export const ALL_LANES = '*';
+
 // ── The draw ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The runs `pool_runs__pick` would pick, in its order (ids). `random`: the unseeded draw's source (`random()`). */
@@ -145,6 +150,7 @@ export function pickRuns(runs: readonly MirrorRun[], args: PickArgs, random: () 
   const set = args.p_set ?? null;
   const patch = args.p_patch_prefix ?? null;
   const seed = args.p_seed ?? null;
+  const lane = args.p_pool ?? RANKED_LANE;
   const base = runs.filter((r) => (set == null || r.set_id === set) && (patch == null || r.patch_prefix === patch));
   if (!base.length || limit === 0) return [];
   let lo = base[0]!.run_id;
@@ -161,7 +167,9 @@ export function pickRuns(runs: readonly MirrorRun[], args: PickArgs, random: () 
   const finalCap = dec(args.p_final_cap);
   const matches = (r: MirrorRun): boolean => {
     if (args.p_exclude_user != null && r.user_id === args.p_exclude_user) return false;
-    if (args.p_pool != null && r.pool_id !== args.p_pool) return false;
+    // THE LANE (2026-12-13-unranked-own-pool.sql, R-UNRANKED-05): an absent pool is the Ranked lane, never every lane.
+    // '*' is every lane (2026-12-16-unranked-free-for-all.sql, R-UNRANKED-06: an Unranked game is a free for all).
+    if (lane !== ALL_LANES && r.pool_id !== lane) return false;
     // The round score caps (2026-12-11-round-score-bands.sql): with either cap given, a run that HAS a Final Board
     // Strength is judged by the two caps alone (a run with no Mid Game Strength on the final board alone). Any other
     // run falls through to the older arguments below.
@@ -181,8 +189,9 @@ export function pickRuns(runs: readonly MirrorRun[], args: PickArgs, random: () 
     if (ms == null) return true;
     return (min == null || cmp(ms, min) >= 0) && (max == null || cmp(ms, max) <= 0);
   };
-  if (span <= 4 * limit) {
-    // A small pool: every matching run, shuffled whole.
+  if (span <= 4 * limit || (lane !== RANKED_LANE && lane !== ALL_LANES)) {
+    // A small pool, or ONE trial lane (a few runs over the whole id span): every matching run, shuffled whole. Every lane
+    // ('*') is at least as dense over the span as the Ranked lane, so it takes the rejection branch like Ranked.
     return base.filter(matches)
       .map((r) => ({ id: r.run_id, k: seed == null ? random() : poolHash01(`${seed}:${r.run_id}`) }))
       .sort((a, b) => a.k - b.k)

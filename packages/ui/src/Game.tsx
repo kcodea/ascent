@@ -150,6 +150,8 @@ import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
+import { LiveTheater } from './live/LiveTheater';
+import { LivePopupHost } from './live/LivePopup';
 import { SpectatorEndNotice } from './live/SpectatorEndNotice';
 import { ChatBubbleLayer } from './lobbyChat/ChatBubbleLayer';
 import { InviteNotice } from './friends/InviteNotice';
@@ -200,7 +202,7 @@ function fxSceneOf(r: { discover?: unknown; phase?: string } | null | undefined)
  */
 const MENU_SFX_SEL = 'button, [role="button"], .disc-slot';
 const MENU_SFX_SKIP = '[data-nohoversfx], [data-quiet], .devmenu, .desk, .heropowerbtn, .frzwrap, .tvbwrap, .rfbwrap, '
-  + '.riftbtn, .etbwrap, .combatsummary, .combathud-skip, .combatspeed, .forge-reroll, '
+  + '.riftbtn, .etbwrap, .sumgem, .combathud-skip, .combatspeed, .forge-reroll, '
   // SELECTION IS SILENT on the menus (owner 2026-10-16: "remove the blip sound effect from clicking around in menus -
   // like clicking between games, or between opponents"): picking a game, a lobby seat, a tab, a hero filter, a trend
   // range, a Leaderboard row. Real actions (Play, a mode, Replay, confirms, crates) keep their sounds.
@@ -822,6 +824,10 @@ export function Game() {
       {/* The watched player's held card (SpectatorCursor) is THEIR run's card: their skins (R-PROG-SKINS-17). */}
       <RunSkins><LiveWatchBar /></RunSkins>
       <LiveJoining />
+      {/* THE THEATER (R-SPECTATE-THEATER-01): the Live Games rail and spectator strip around a watched live game. */}
+      <LiveTheater />
+      {/* Other games' moments while watching (R-SPECTATE-POPUPS-01): one small card at a time, as Settings allow. */}
+      <LivePopupHost />
       {/* A watched game's end (owner 2026-10-24, R-SPECTATE-END-01): the end gate opens on the menu with this over it. */}
       <SpectatorEndNotice />
       {/* A friend's invite (R-FRIENDS-04): a corner notice over the menus, never over a game. */}

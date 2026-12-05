@@ -86,6 +86,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-LOBBY-TIE-UP-01',
+    title: 'Knocked out together = the BEST place the tie covers (tie-up), in every mode',
+    statement:
+      'Seats (or teams) knocked out in the same round share a placement, and it is the BEST place their tie covers: the '
+      + 'place right below everyone still in. Two out at once with six still in are both 7th and nobody is 8th; three out '
+      + 'with five in are all 6th; two out from five are both 4th (top 4); two out from three are both 2nd. A lone knockout '
+      + 'is unchanged. The wipeout guard still runs first, so a round never leaves nobody standing and 1st is never shared '
+      + 'by a knockout. One rule everywhere: the solo lobby (Ranked, Unranked, Practice), Ranked Duos (by team) and the Versus '
+      + 'group room. Before 2026-12-02 a tie took the WORST place it covered (tie-down).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties)', quote: 'we need to fix ties - they currently tie-down and we want it to tie-up' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (ties, scope)', quote: 'yes they should. this rule changes everywhere.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/placement.ts tiedKnockoutPlacement; lobby.ts resolveRound; runLobby.ts closeRunLobbyRound; versus/rankedDuosRound.ts; workers/versus/src/core/groupMatch.ts (commit round)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/ties-share-upper). The Versus group room and Ranked Duos take it on the next Versus worker / versus-resolve deploy.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/lobby/placement.test.ts', 'packages/sim/src/versus/rankedDuosRound.test.ts', 'workers/versus/test/groupCore.test.ts'],
+      lastVerifiedAt: '2026-12-02',
+    },
+  },
+  {
     id: 'R-RANK-03',
     title: 'Ranked: the division numerals ascend with the climb',
     statement:
@@ -5013,7 +5037,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When spell power rises (at End of Turn, in the Shop or mid-combat), the hand-buff cue plays on every held spell '
       + 'whose printed value goes up, and on no other card. A spell that grants no stats, or flat stats that ignore '
-      + 'spell power (Lasso, Mend, Tower Shield, a Gift), does not react.',
+      + 'spell power (Lasso, Mend, a Gift), does not react.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -6139,7 +6163,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'surviving minions, read off the one authoritative fight, capped by the lobby\x27s round cap (5 on rounds 1-3, 10 on 4-7, 15 on '
       + '8-11, 20 on 12-14, none from 15). Armor absorbs it before Health. A draw costs nobody. A player at 0 Health is knocked out: '
       + 'in a 1v1 the match ends; in a group they go to the stands as before. In a group a Copy and a ghost never take damage, but '
-      + 'their win damages the facing player; players knocked out together share the lower placement, and if every player still in '
+      + 'their win damages the facing player; players knocked out together share the best place their tie covers (R-LOBBY-TIE-UP-01), and if every player still in '
       + 'would go out in one round, the one who entered it with the most Health + Armor (then by seat) survives. The game shows it '
       + 'all exactly as the lobby does: the Health box under your hero, the rail rows (Health and Armor), the opponent block\x27s '
       + 'Health box and the round\x27s Max dmg beside its Round plate, the damage formation and Fight Recap, the spectator plates, '
@@ -6875,6 +6899,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Fixed on 2026-10-16.',
     example: 'The player presses Inspect the board on an Epic Runeforge: the spectator sees the forge fold down to the Return to the Runeforge bar, and come back when the player returns.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateOverlay.test.tsx'], lastVerifiedAt: '2026-10-16' },
+  },
+  {
+    id: 'R-SPECTATE-ANCIENT-01',
+    title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
+    statement:
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
+      + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
+      + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
+      + 'The safety net of the choice (shown if the awakening never reaches its reveal) is armed per offer, so the fresh copy of the run a watch screen gets on every keyframe no longer restarts it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02 (spectate bug report)', quote: 'hopping into spectate during an ancient selection got caught here until the player picked an ancient' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientGate.tsx (the OPEN effect, `awakeningEntry` in ancientsFx.ts, the unmount cleanup); AncientOffer.tsx (the safety net)' },
+    ],
+    currentBehaviour: 'Fixed on 2026-12-02. Before, a gate that started in its first effect pass (the ring already settled this session, so any second awakening seen on the page) lost its timers to the StrictMode re-mount and kept the offer marked as handled: the watch screen sat in the omen, Shop row hidden and no choice, until the pick.',
+    example: 'A spectator opens a game while the player is on the Ancient choice: within a moment they see the same three Ancients the player is choosing from.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/spectateAncientPick.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCIENT-PEEK-01',
@@ -9095,7 +9138,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'seats and when each went out), so every client and the server agree before a round is fought. One server call resolves '
       + 'every fight of the round, one simulation per fight. The loser of a fight takes the lobby damage (R-VERSUS-HEALTH-01; 7 hearts '
       + 'until 2026-10-26), a draw costs nobody, a copy never takes damage (damage to a copy never hurts the copied player) but its win '
-      + 'damages the facing player. Players at 0 Health after a round are out together and share the lower placement (the lobby\x27s rule for simultaneous knockouts); '
+      + 'damages the facing player. Players at 0 Health after a round are out together and share the best place their tie covers (the lobby\x27s rule for simultaneous knockouts, R-LOBBY-TIE-UP-01; the lower place until 2026-12-02); '
       + 'the last one standing is 1st. Unrated: no rank, rating, MMR or medal.',
     domain: 'foundation',
     status: 'approved',
@@ -10208,7 +10251,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANKED-DUOS-ROUND-01',
     title: 'Ranked Duos rounds follow the lobby: team pairing, ghost byes, one tag-team fight per pairing, lobby damage to the team pool, round-exact recorded boards',
     statement:
-      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the lower place; the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
+      'Each round the teams still in are paired by the lobby\x27s own rule (never the same pair within 3 rounds unless nothing else is left; at an odd count the bye goes to one of the bottom three, fairest first, and fights the most recently fallen team\x27s boards from the round it fell). Each pairing is ONE tag-team fight: a team\x27s first board, then its teammate\x27s board steps in (an empty first board hands straight over). The losing team\x27s pool takes the lobby damage of the board that ended the fight (its tier + its survivors\x27 tiers), capped by the lobby round cap, Armor first; a draw costs nobody and a ghost never loses Health. A recorded member fields exactly its own round (a hole = an empty board in the previous round\x27s state, before it began = nothing, past its end = its final board). Teams out in the same round share the best place their tie covers (R-LOBBY-TIE-UP-01); the last team in is 1st; round 60 places the rest by Health + Armor. Players see only their own fight; the other pairing is a result on the rail.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -10674,9 +10717,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms, FIXED 2026-10-27. The spell .cglow and .cframe-tint had kept the box of an older spell frame (1.387 wide, '
       + '1122/1346) after the arch frame (1.239, 705/862) replaced it, so the glow rim was stretched ~12% wider than the '
-      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR.',
+      + 'frame. Both now share the .cframe-img box; the Hover Glow tuner also has separate Spell dials since the same PR. Since '
+      + '2026-12-02 (feat/card-frames-tier-shields) the box is the new silver arch, from its measured --sfW / --sfL / --sfT / --sfAspect, '
+      + 'read by the frame, the glow, the tint and the inner shadow alike; the Set 4 Whisper arch sets the old numbers.',
     example: 'Hovering a Vault spell in the Shop draws a thin white rim just outside its arch frame, the same snug fit a hovered minion gets.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellGlowFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-SKINS-20',
@@ -11754,23 +11799,28 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-FREEZE-TAUNT-01',
-    title: 'Frozen Taunt minions get the same ice as every other minion, seated on their shield frame',
+    title: 'Frozen Taunt minions get exactly the same ice as every other minion',
     statement:
-      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, sized '
-      + 'and placed on its shield frame the way a regular minion gets it on its oval frame. A frame shape never leaves '
-      + 'a frozen card with a smaller or misplaced ice ring.',
+      'When the Shop is frozen, a Taunt minion wears the same ice ring, look and grow-in as any other minion, at the '
+      + 'same size and place on the card as on an oval minion. A frame shape never leaves a frozen card with a smaller, '
+      + 'larger or misplaced ice ring.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
     currentBehaviour:
       'Conforms, FIXED 2026-10-28. The shop ice (PR #2340) only had frame-fitted seats for .stdframe minions and '
       + '.spellframe spells; Taunt minions are neither, so their ice fell back to the bare card box. They now sit on the '
-      + 'shield box (1.527 wide, 1086/1448) with the shared Minion ice dials.',
+      + 'shield box with the shared Minion ice dials. Since 2026-12-01 that box is the BUILT heater shield '
+      + '(1.682 wide, 1120/1536, minionFrame.measured.json taunt); the ice moved with it, which made it much larger than a '
+      + 'minion\x27s because that box is the whole image canvas. Since 2026-12-02 the Taunt ice is the oval minion\x27s ice box '
+      + 'and fit dials, so it is identical in size and place (the drawn shield is the oval\x27s width once the gems shrank).',
     example: 'Freezing a Shop that offers a Taunt minion wraps its shield frame in the same jagged ice ring, at the same relative size, as the oval minion beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-10-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tauntFreezeFit.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-VERSUS-CF-OFFLINE-LOCK-01',
@@ -12480,6 +12530,33 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-10-29 (feat/duos-match-history). Before: Duos games were not in any history view; Recent Games had only Ranked and Practice.',
     example: 'IonLime and Orangez (team CITRUS) finish 2nd of 4 in Ranked Duos at Gold II and gain 11 points. In Recent Games > Duos, IonLime sees "2nd, CITRUS, Cia with Orangez, +11"; opening it shows both boards, and the lobby lists Goats 1st, CITRUS 2nd (Out R9), then the other two teams. Picking Goats\x27 Ann shows her board.',
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/cfWriter.db.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts', 'packages/ui/src/versus/chaos/versusCfParity.db.test.ts', 'packages/ui/src/duosHistory/duosHistory.test.tsx'], lastVerifiedAt: '2026-10-29' },
+  },
+  {
+    id: 'R-DUOS-RECENT-FEED-01',
+    title: 'Recent Games > Duos shows everyone\x27s Ranked Duos games, as the Ranked tab shows everyone\x27s ranked games; Mine shows only yours',
+    statement:
+      'The Duos tab of Recent Games opens on the latest finished RANKED DUOS games of every player (up to 200, newest first), read '
+      + 'through one public read (`duos_recent_feed`) that answers any signed-in session, an anonymous guest included, and refuses a '
+      + 'client with no session, the same rule as the Ranked feed. Versus Duos games are never in it (Versus is shown nowhere public), '
+      + 'and neither are test tables (a dev-forced match, or one with a registered test bot). Each game features the team that played '
+      + 'it live (the team whose rating moved), with its placement, name or players, heroes, the rank it was played at and the points it '
+      + 'moved; its card names their players where your own game says You. A game you were in still reads as yours. MINE switches to '
+      + 'your own Duos games, Versus Duos included, as the tab was before. The hero filter matches the featured team\x27s heroes. The tab '
+      + 'has the Ranked tab\x27s look: the same summary bar over the games shown (games, average team place, Top 2 = a finish in '
+      + 'the good half of the table, wins, the most played hero with its top tribe, and the last placements on a 1st to 4th '
+      + 'chart), the same list rows, and the same detail layout with both boards and the teams in it. When '
+      + 'the public read is not on the backend yet, or fails, the tab quietly shows your own games with no switch, never an error. The '
+      + 'stored history table itself stays readable only by the players in each game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'versus games arent currently shown anywhere which is fine for now, but ranked duos should definitely be captured and shown as ranked solos are' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (same PR)', quote: 'give duos recent games this same appearance with the top bar thing as well' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-19-duos-recent-feed.sql (duos_recent_feed), packages/ui/src/duosHistory/duosHistoryData.ts (fetchRecentDuosGames, duosGameView spectator, duosRowText, duosHeroIds), packages/ui/src/RecentGames.tsx (loadDuosEveryone, DuosScope, duosListItem, DuosList), packages/ui/src/duosHistory/DuosGameCard.tsx, packages/ui/src/partyHome/pages/RecentGamesPh.tsx (DuosBody)' },
+    ],
+    currentBehaviour: 'Built 2026-12-03 (feat/duos-recent-feed). 2026-12-19-duos-recent-feed.sql applied 2026-12-03; a backend without it shows the viewer\x27s own Duos games, as before. Before: the Duos tab listed only the viewer\x27s own games, so nobody else could see a Ranked Duos game.',
+    example: 'IonLime and iamsam finish 2nd of 4 in Ranked Duos. Any player opening Recent Games > Duos sees "2nd, IonLime and iamsam" with both heroes and the points they gained; the open game shows IonLime\x27s and iamsam\x27s boards and the lobby by team. Pressing Mine lists only the viewer\x27s own Duos games, including a Versus Duos game with friends.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/duosHistory/duosRecentFeed.db.test.ts', 'packages/ui/src/duosHistory/duosHistory.test.tsx', 'packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-AUDIO-MEMORY-01',
@@ -14462,10 +14539,10 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RAIL-SCOUT-DELAY-01',
-    title: 'The game board comes first: a lobby rail seat opens its hover card only after a held 1 second hover (or a click); then the rail is warm until the pointer leaves it',
+    title: 'The game board comes first: a lobby rail seat opens its hover card only after a held hover (or a click); then the rail is warm until the pointer leaves it',
     statement:
       "Passing the pointer over the lobby rail never pops a seat's hover card: the card opens only after the pointer has stayed "
-      + 'on that one seat for 1 second, and leaving the seat before then opens nothing (sweeping down the rail opens nothing). '
+      + 'on that one seat for the hover intent (80 ms since 2026-12-03, R-RAIL-SCOUT-DELAY-02; it was 1 second), and leaving the seat before then opens nothing (sweeping down the rail opens nothing). '
       + "A click opens it at once (an opponent's card pins, as before; your own seat's card opens). Once a hover card is up "
       + "the rail is warm: moving onto another seat opens that seat's card at once. The pointer leaving the rail, the card and the "
       + 'strip between the card and its seat closes the card at once (no grace), and the rail is cold again. Every mode with the rail.',
@@ -14482,8 +14559,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is measured once per open card (the rail as the box around its seats, the card, the strip), never per move; the scenario pins the timing and the '
       + 'seat/card hand-offs, not the strip geometry (jsdom has no layout). The Duos teammate\'s seat '
       + 'keeps its click for watching their board; its card opens on the held hover or a right-click pin.',
-    example: "Dragging a minion past the rail's edge brushes Rayse's seat for half a second: no card. Resting on Rayse for a second opens their card; clicking Rayse opens it straight away.",
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-11-02' },
+    example: "Dragging a minion past the rail's edge brushes Rayse's seat for half a second: no card. Resting on Rayse a moment opens their card; clicking Rayse opens it straight away.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
     id: 'R-RAIL-HERO-SHORTNAME-01',
@@ -14572,6 +14649,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-11-03 (fix/spectator-duos-layer). Before, the Versus stands drew the hand from the spectator bar inside the shop screen, so in the shop it slid under the Equipment slot and the hero power.',
     example: 'The watched player rests their mouse on their Bloodpot. The spectator sees the gauntlet on top of the Bloodpot, not behind it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorDuos.test.tsx'], lastVerifiedAt: '2026-11-03' },
+  },
+  {
+    id: 'R-SPECTATE-CURSOR-OVERLAY-01',
+    title: "A watched player's cursor is hidden while a page or menu covers the game",
+    statement:
+      'While spectating (Live Games, the Versus and Duos stands, a replay with a recorded stream), the watched player\x27s '
+      + 'hand and any card it carries are not drawn while Settings, any other menu page, the in-game menu, the Compendium '
+      + 'or the account, bug report or balance panel is open. When it closes the hand shows again at its current spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-04 (spectating, Settings open)', quote: "spectating lets the player's curosr/drag be over your settings" },
+      { kind: 'code', ref: 'packages/ui/src/versus/SpectatorCursorLayer.tsx (overlayOpen, spectatorCursorOn)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-04 (fix/spectate-cursor-under-overlays). Before, the hand layer (z540) painted over Settings and the other overlays.',
+    example: 'You open Settings while watching a game. The watched player drags a card; you do not see their gauntlet or the card over the Settings page.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorDuos.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
     id: 'R-SPECTATE-DUOS-PASS-01',
@@ -15059,13 +15153,141 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ph/CollectionPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
   },
   {
+    id: 'R-PH-MODE-BAR-01',
+    title: 'The Play mode bar is Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives in Learn',
+    statement:
+      'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
+      + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
+      + 'limited-time modes and Location Trials and never moves your rating; its Start launches the current Location Trial (R-UNRANKED-01). '
+      + 'Ranked shows no description line under the tabs (the Aether Cup panel takes that space, R-CUP-06).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (mode structure)', quote: 'move the current practice mode & settings into the learn category so players can do their testing there' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (asked where Versus goes)', quote: 'it keeps its own tab - we move practice into learn' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/partyModes.ts (MODE_FAMILIES, PARTY_MODES), packages/ui/src/partyHome/PartyHome.tsx (unranked case, plate)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/modes-unranked-learn). Before, the bar was Ranked, Versus, Practice, Gauntlet, Learn and Ranked read "The ranked eight-seat lobby.". The older title mode cards (party home switched off) still show Practice as a card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-01',
+    title: 'An Unranked game is a Location Trial lobby that never moves rank or MMR',
+    statement:
+      'The Unranked tab offers the current Location Trial: an eight-seat lobby at one location (a card set), with an optional rift. '
+      + 'Start opens a three-hero pick at that location, and the game plays like any lobby game under the trial\'s rules. It is never '
+      + 'rated: no rank request is sent, leaving it costs nothing, it pins no starting rank and earns no ranked points, and the end screen '
+      + 'reads "Unrated" with the reason "Unranked". The trial (its set, rift and id) is pinned on the run when it starts, so turning a '
+      + 'trial off never changes a game in progress or a replay. The first trial is The Outskirts with the Summit rift (Tier 7).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked rulings)', quote: 'It never affects MMR / rank' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (first trial)', quote: 'The Outskirts (set id set2) with the Tier 7 rift active' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/unranked.ts (UNRANKED_TRIALS, currentTrial, trialById, lobbyQueueOf); packages/sim/src/lobby/runLobby.ts createLobbyRun (runOpts.trialId: set, rift, queue, lobby.unrated = unranked), lobbyIsUnrated, lobbyIsUnranked; packages/sim/src/state.ts createRun (opts.rift), RunState.queue / trialId; packages/ui/src/store.ts startUnranked, pickHero; packages/ui/src/locationReveal/startPractice.ts startUnrankedThroughGate; packages/ui/src/partyHome/ModeOptions.tsx UnrankedPanel' },
+    ],
+    currentBehaviour: 'OFF FOR NOW (owner 2026-12-02: "let\'s actually leave unranked out for now - just grey it out", then "it\'s ok to build up unranked correctly, but don\'t turn it on yet"; feat/unranked-own-pool): UNRANKED_OPEN (packages/sim/src/lobby/unranked.ts) is false, so the Unranked tab is a locked, greyed-out tab whose reason reads "Unranked is coming soon.", START is off, and startUnranked / startUnrankedThroughGate refuse. Everything below is built and tested; flipping UNRANKED_OPEN is the one switch. Built 2026-12-02 (feat/unranked-queue). Before, the Unranked tab was a placeholder with Start off. Unranked games earn no Account XP yet: the XP path rides the accepted rank result, which an Unranked game never has.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts', 'packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-02',
+    title: 'An Unranked table seats Ranked runs and every Unranked run alike',
+    statement:
+      'An Unranked table is filled by the same rules as a Ranked one (the player\'s medal band and its widening, at most two seats per '
+      + 'player, the strength tier limits, unique heroes, generated seats last). It is a free for all (R-UNRANKED-06): Ranked runs, runs '
+      + 'of the same trial, runs of any other trial and Unranked runs with no trial are all seatable, and none is preferred. They are '
+      + 'tried in the seeded shuffle order, so the table is still a pure function of the seed.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Unranked matchmaking)', quote: 'PRIORITIZE snapshots recorded from Unranked games, fall back to Ranked snapshots' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-03 (Unranked free for all)', quote: 'for unranked, i think we want it to basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it\'ll just pull snapshots from both unranked and ranked snapshots.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/runLobby.ts seatRunLobby (LobbySeatOptions.preferUnranked -> seatableByQueue over the shuffle); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, ALL_POOLS; packages/sim/src/lobby/snapshotSeats.ts PlayerRun.queue / trialId from BoardSnapshot.queue / trialId; packages/ui/src/opponentPool/trialPool.ts unrankedPoolRequest and packages/ui/src/remoteBoards.ts ensureTrialPool (store.startUnranked, HeroLaunchCurtain)' },
+    ],
+    currentBehaviour: 'Built but OFF while UNRANKED_OPEN is false (R-UNRANKED-01): no Unranked table is seated today. AMENDED 2026-12-03 (feat/unranked-free-for-all, owner: "free for all"): a trial table now seats every run alike, Ranked, its own trial\'s, another trial\'s or a trial-less Unranked run, with no priority group, and its hero picker fetches every pool lane of the trial\'s set (R-UNRANKED-06) instead of the trial\'s own lane. Until 2026-12-16-unranked-free-for-all.sql is applied (hub first) that fetch answers empty and the table seats the Ranked pool on hand. AMENDED 2026-12-02 (feat/unranked-own-pool): before, every Unranked run was tried first (another trial\'s too), out of the Ranked sample the client held. Now a trial table fetches its trial\'s own pool (R-UNRANKED-05) when its hero picker opens (one attempt of at most 8 s, awaited under the launch curtain), seats those runs first, falls back to the Ranked pool on hand, and never seats another trial\'s run. Until 2026-12-13-unranked-own-pool.sql is applied the trial pool answers empty and trial runs still arrive inside the Ranked sample, where only their own trial\'s table takes them. Trial runs carry no percentile strength, so under a medal band they are judged by their Mid Game and Final Board Strength (R-LOBBY-23); one without those is out of a banded table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-UNRANKED-03',
+    title: 'Every seat at a trial table gets the trial rift\'s starting Armor',
+    statement:
+      'When a trial\'s rift adds starting Armor (Summit: +10), every seat that plays a hero starts with it on top of its hero\'s own '
+      + 'Armor, the player\'s and every opponent\'s, so both sides of every fight start alike.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner rule (combat sides symmetric)', quote: 'player/enemy sides 1:1; asymmetry is a bug' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/lobby.ts seatStartingArmor (rules.seatBonusArmor); packages/sim/src/lobby/types.ts LobbyRules.seatBonusArmor; packages/sim/src/lobby/unranked.ts trialSeatBonusArmor' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/unranked-queue). Generated (hybrid) seats still record their boards without the rift, so they never reach Tier 7 themselves.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-04',
+    title: 'Every record of a lobby game names its queue',
+    statement:
+      'A lobby game records the queue it was played in, ranked or unranked, under the name queue: on each uploaded board (the '
+      + 'snapshot itself for Unranked, plus a boards.queue column), on the Career row (run_history.queue and inside the entry, with '
+      + 'the trial id), and on the telemetry row (run_telemetry.queue and inside derived). An Unranked game\'s telemetry source '
+      + 'is unranked, never ladder, so the Balance Report does not read a trial\'s bent rules as the real game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Aether Cup)', quote: "record the game's queue ('ranked' | 'unranked') wherever results/snapshots are persisted" },
+      { kind: 'code', ref: 'packages/sim/src/snapshot.ts snapshotBoard (queue, trialId); packages/sim/src/runTelemetry.ts telemetrySourceOf, RunTelemetry.queue; packages/ui/src/store.ts run end (lobbyQueueOf); packages/ui/src/remoteBoards.ts uploadBoards / uploadRunHistory / uploadRunTelemetry; supabase/migrations/2026-12-12-unranked-queue.sql' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/unranked-queue). The columns conform once supabase/migrations/2026-12-12-unranked-queue.sql is applied; until then the outbox drops the unknown column and the queue still rides the jsonb (board snapshot, Career entry, telemetry derived). Ranked Duos results are written by the Versus Worker and are always Ranked.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-UNRANKED-05',
+    title: 'Ranked never seats an Unranked run; every trial records into its own pool',
+    statement:
+      'A Ranked lobby, a Practice game and the solo seats of Ranked Duos only ever seat runs recorded in Ranked (and runs from before '
+      + 'queues). A run recorded in Unranked is never one of their opponents. On the server every Location Trial records into its own '
+      + 'pool, with its own rolling window of its newest runs: a draw that names no pool draws the Ranked pool, so trial runs never take '
+      + 'a place in the Ranked window and a busy trial never pushes Ranked runs out. Run strength and the board strength population are '
+      + 'ranked among Ranked runs only, so a trial\'s rules never move a Ranked number. (An Unranked game draws from every pool at once, '
+      + 'R-UNRANKED-06; that never reaches a Ranked draw.)',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Ranked pool)', quote: 'ranked should never seat unranked/trial boards ONLY ranked' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (own pool)', quote: 'yeah trials/unranked should prob get their own pool' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_runs.pool_id lane via pool_lane_of in pool_runs_upsert_from, back-fill; pool_live_refresh per (set, lane); pool_runs_sample / pool_runs__pick: r.pool_id = coalesce(p_pool, main), a trial lane shuffled whole; pool_strength_entries and pool_live_unscored: Ranked lane only); workers/versus/src/core/poolPick.ts (the hub port); packages/sim/src/lobby/unranked.ts seatQueuePriority, seatableByQueue, RANKED_POOL_ID, trialPoolId; packages/sim/src/lobby/runLobby.ts seatRunLobby; packages/sim/src/versus/rankedDuosSeat.ts (solo rows)' },
+    ],
+    currentBehaviour: 'AMENDED 2026-12-03 (feat/unranked-free-for-all): trials still record into their own pool, but an Unranked game no longer draws only its own trial\'s pool (R-UNRANKED-06). Built 2026-12-02 (feat/unranked-own-pool), and holds whether or not Unranked is open (UNRANKED_OPEN). The client side conforms on release: every table filters by the queue its runs were recorded in, deterministically. The server side conforms once the hub is deployed and then 2026-12-13-unranked-own-pool.sql is applied (after 2026-12-11-round-score-bands.sql); until then trial runs are still drawn into the Ranked sample, take places in the Ranked window and are kept off Ranked tables only by the client. A game client that is already running keeps the runs it loaded. NOT covered: the per-wave opponent of the retired non-lobby modes (pickOpponent), which no Ranked table uses.',
+    example: 'A Summit Trial game is uploaded. Ranked lobbies never draw it; any Unranked table can seat it, alongside Ranked runs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-UNRANKED-06',
+    title: 'Unranked is a free for all: an Unranked game draws opponents from every pool',
+    statement:
+      'An Unranked game, whatever its trial, rules, rift or Location, draws its opponents from every pool at once: the Ranked pool and '
+      + 'the pool of every Unranked trial, in the trial\'s card set. No pool is preferred. Runs still record into their own pool '
+      + '(R-UNRANKED-05), so a Ranked game never sees an Unranked run. A draw that names no pool, from any client or Worker old or new, '
+      + 'is still the Ranked pool only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-03 (Unranked free for all)', quote: 'for unranked, i think we want it to basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it\'ll just pull snapshots from both unranked and ranked snapshots.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-02 (Ranked pool)', quote: 'ranked should never seat unranked/trial boards ONLY ranked' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-16-unranked-free-for-all.sql (pool_runs_sample / pool_runs__pick: p_pool = * matches every lane and takes the rejection branch like Ranked; a single trial lane is still shuffled whole); workers/versus/src/core/poolPick.ts ALL_LANES (the hub port); packages/sim/src/lobby/unranked.ts ALL_POOLS, seatQueuePriority; packages/ui/src/opponentPool/trialPool.ts unrankedPoolRequest; packages/ui/src/remoteBoards.ts ensureTrialPool' },
+    ],
+    currentBehaviour: 'Built 2026-12-03 (feat/unranked-free-for-all) and OFF while UNRANKED_OPEN is false (R-UNRANKED-01). The client conforms on release. The server conforms once the hub is deployed and then 2026-12-16-unranked-free-for-all.sql is applied (after 2026-12-13-unranked-own-pool.sql); until then the all-pools request answers empty and an Unranked table seats the Ranked pool on hand. The request sends no medal band: an Unranked run has no percentile strength, and seat selection applies the band to what arrives.',
+    example: 'A Summit Trial game asks for every pool of The Outskirts: it can seat a Ranked run, a Summit Trial run and a run from another trial at the same table.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'packages/ui/src/opponentPool/trialPool.test.ts', 'workers/versus/test/sessionCf.db.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
     id: 'R-PH-TAB-DEFAULT-01',
     title: 'Arriving at a page opens its leftmost tab',
     statement:
       'Whenever you go to a page from the menus, its row of tabs starts on the leftmost one, never the tab you last left it on: '
       + 'Play opens on Ranked, the Compendium on Cards, Career on Match History, the Leaderboard on Solo, Recent Games on Ranked, '
       + 'Settings and Patch Notes on their first tab. A tab you pick lasts for that visit. A button that sends you to a specific tab '
-      + '(See all in Career, Rules from the Compendium, a guide to edit) still opens that tab.',
+      + '(See all in Career, Rules from the Compendium, a guide to edit, the Ranked tab\'s Aether Cup panel) still opens that tab.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -15219,6 +15441,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/eotHandRubyEmission.test.ts', 'packages/sim/src/eotHandFxSweep.test.ts'], lastVerifiedAt: '2026-11-09' },
   },
   // ── The lobby chat view, its button, muting, long bubbles and the spectator rail (owner, 2026-11-09) ───────────
+  {
+    id: 'R-LOBBY-CHAT-ENTER-01',
+    title: 'On the game screen Enter only opens the chat, never the last button clicked',
+    statement:
+      'Playing or watching a game, Enter never presses a button, even the last one clicked (Refresh, Freeze, End turn). With a '
+      + 'lobby chat it opens the chat view; without one it does nothing. Text fields, dialogs, Settings, the in-game menu and '
+      + 'the Compendium keep their own Enter.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-04', quote: 'enter sometimes hits the refresh or something if that was the last button pressed - can you fix it so that it ONLY opens chat' },
+      { kind: 'code', ref: 'packages/ui/src/lobbyChat/LobbyChatPanel.tsx (isChatKey, isStrayEnter)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-04 (fix/enter-only-opens-chat). Before, Enter was left to a focused button whenever its focus ring showed, and Chrome shows it after any key press, so Enter pressed the last button clicked.',
+    example: 'Ann clicks Refresh, presses D to buy, then presses Enter. The chat opens; the shop does not refresh.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/chatEnterKey.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
   {
     id: 'R-LOBBY-CHAT-VIEW-01',
     title: 'Lobby chat opens as a focused view over the dimmed game; Enter opens it, sends and leaves',
@@ -16136,27 +16375,38 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-POOL-ROLLING-01',
-    title: 'A new lobby is seated only from the newest 250 recorded runs of its card set',
+    title: 'A new lobby is seated only from the newest 500 recorded runs of its card set and pool',
     statement:
-      'A new lobby is seated only from the newest 250 eligible recorded runs of its card set, in the order the runs were started. An older '
+      'A new lobby is seated only from the newest 500 eligible recorded runs of its card set and pool (the Ranked pool, or one Location '
+      + 'Trial\'s own pool: each has its own window, R-UNRANKED-05), in the order the runs were started. An older '
       + 'run is kept but never seated in a new game; a game already seated keeps its table. Run strength and the rank '
-      + 'bands are ranked among those runs only. A set with fewer than 250 eligible runs serves all of them.',
+      + 'bands are ranked among the Ranked window\'s runs only. A set with fewer than 500 eligible runs serves all of them. (The window was 250 '
+      + 'from 2026-11-15 to 2026-12-01.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'its tough facing strong boards that are now weakened due to balancing changes' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (rolling pool)', quote: 'lets do newest 250 runs' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'i also want to increase the pool to 500 snapshots now from 250' },
       { kind: 'code', ref: 'supabase/migrations/2026-11-22-pool-rolling-window.sql (pool_runs.live, pool_live_limit, pool_live_refresh; pool_runs_sample, pool_runs__pick, pool_strength_refresh, pool_refresh_dirty, pool_mirror_index read live runs); workers/versus/src/core/poolMirrorCore.ts (deleteInChunks)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-09-pool-live-500.sql (pool_live_limit 250 -> 500, then the window, the strength ranking and the histograms are refreshed)' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-13-unranked-own-pool.sql (pool_live_refresh partitions by (set_id, pool_id))' },
     ],
     currentBehaviour:
-      'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
+      'AMENDED 2026-12-02 (feat/unranked-own-pool): the window is per (set, pool), so each Location Trial keeps its own newest 500 and none of them count against the Ranked 500; conforms once 2026-12-13-unranked-own-pool.sql is applied. '
+      + 'AMENDED 2026-12-01 (feat/pool-500-runs): the window is 500 runs, was 250. It is one number in the database (pool_live_limit); 500 conforms once '
+      + '2026-12-09-pool-live-500.sql is applied to production, and until then the window stays 250. Measured 2026-12-01 on production (read-only): 872 eligible '
+      + 'set-2 runs; the newest 500 reach back to 2026-10-24 (the newest 250 to 2026-11-20) and the largest share of one account falls from 116 of 250 to 116 of '
+      + '500. About 250 older runs re-enter the window with the scores they were uploaded with, so the owner re-scores the pool right after the SQL '
+      + '(npm run strength -- backfill). A client still asks for 150 runs per draw. '
+      + 'Built 2026-11-15 (feat/pool-rolling-window); conforms once the migration is applied to production (npm run db:apply). Until then every eligible run of every '
       + 'age is drawn with equal chance: 551 runs back to 2026-08-17 when measured on 2026-11-15, 225 of them more than five weeks old. It is all in the database: no '
       + 'client or Worker change, so installed copies follow on their next pool fetch. NOT windowed: the recorded duo TEAMS of Ranked Duos (duo_runs, a separate small '
       + 'pool) and the God Mode board sample; solo runs that fill Ranked Duos seats do follow the window. A game client that is already running keeps the runs it loaded '
       + 'until it restarts, so an old run can still be seated on that device for the rest of that session. The hub must be deployed BEFORE the SQL is applied: the first '
       + 'sync drops about 300 runs from the hub mirror, and a hub without deleteInChunks fails every sync from then on. The test runs the real SQL in PGlite with the limit shrunk to 10.',
-    example: 'With 551 eligible runs in the set, the 301 oldest are never drawn. When run 552 is uploaded, the oldest of the 250 drops out.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-11-15' },
+    example: 'With 872 eligible runs in the set, the 372 oldest are never drawn. When run 873 is uploaded, the oldest of the 500 drops out.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolRollingWindow.db.test.ts', 'packages/sim/src/lobby/unrankedPool.db.test.ts', 'workers/versus/test/poolMirrorDrop.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-MINION-ART-FILL-01',
@@ -16165,21 +16415,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The art of a minion in the oval frame is drawn large enough that the straight edges of the picture sit under the frame, '
       + 'on every surface a minion card appears (Shop, board, hand, combat, Discover, Collection, end screen). The art is '
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
-      + 'tribe badges, the tier plaque and the description box stay where they are.',
+      + 'tribe badges, the tier badge and the description box stay where they are.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15', quote: 'the card art in the game is slightly too small. i can see the flat bottom edge of every card in its minion frame. can we expand the art size itself by 5% across the board for minions?' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (after an annotated picture of the straight edge on Shop, board and hand minions)', quote: "Yes, that's it" },
       { kind: 'fix-pr', ref: 'feat/minion-art-5pct: packages/ui/src/styles.css (.card.compact.stdframe --artBoost: 1.05, multiplied into the oval art scale)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/cardArtCover.ts (the picture-over-opening model), styles.css (--artY 55%, --artZoom 1.21), scripts/fix-card-art-cover.mjs (50 hand-framed minions pulled back over the opening)' },
     ],
     currentBehaviour:
       'Conforms on the cards rendered, since 2026-11-15. Oval minion art is drawn at --artZoom x --artBoost (1.05); a multiplier, so a '
       + 'card with its own Card Art tuner zoom grows by the same 5%. Spells and Taunt shields have their own art rules and are '
       + 'unchanged. PARTIAL pin: the test pins the CSS tokens (the 1.05 multiplier, contain, spell and Taunt untouched), not a rendered '
-      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR.',
+      + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR. Since 2026-12-02 (feat/card-frames-tier-shields) '
+      + 'the tier plaque no longer hides the top of the opening, so the square picture must cover the WHOLE opening, top and bottom: the family '
+      + 'framing moved to --artY 55% / --artZoom 1.21, and cardArtCover.test.ts models the picture against the measured opening for the family '
+      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check).',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts'], lastVerifiedAt: '2026-11-15' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-PROG-ATTACK-46',
@@ -18050,8 +18304,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-PROG-PACK-12',
     title: 'A Rarity pack\x27s tag shows its odds (cards 1-4 and card 5), equal to the odds it rolls; Category and style packs show none',
     statement:
-      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the Standard odds kept only for '
-      + 'its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
+      'A Rarity pack offer carries its odds: the Standard odds for cards 1 to 4, and for card 5 the pack\x27s own card-5 odds '
+      + 'when it has them (R-PROG-PACK-27), else the Standard odds kept only for its rarity and above, made to total 100%. They are read from the same server-held numbers the roll uses, so the odds '
       + 'shown are the odds rolled, and a retune reaches both. The pack\x27s tag shows them. A Category or style pack carries '
       + 'and shows no odds.',
     domain: 'foundation',
@@ -18246,23 +18500,27 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-16',
-    title: 'Card packs roll at the owner\x27s Standard odds: Common 45, Rare 32, Epic 15, Legendary 6, Ancient 2',
+    title: 'Card packs roll at the owner\x27s Standard odds: Common 55, Rare 35, Epic 7.5, Legendary 2, Ancient 0.5',
     statement:
-      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 45%, Rare 32%, Epic 15%, '
-      + 'Legendary 6%, Ancient 2%. A Rarity pack\x27s guaranteed last card rolls the same odds limited to its rarity and above, '
-      + 'renormalized (an Epic pack\x27s last card: Epic 65.2%, Legendary 26.1%, Ancient 8.7%). The client default, the server\x27s '
-      + 'live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
+      'Every pack card that is not a guaranteed card rolls its rarity at the Standard odds: Common 55%, Rare 35%, Epic 7.5%, '
+      + 'Legendary 2%, Ancient 0.5%. The odds can be set to a tenth of a percent. A Rarity pack\x27s guaranteed last card rolls '
+      + 'the pack\x27s own card-5 odds when it has them (R-PROG-PACK-27), else the same Standard odds limited to its rarity and '
+      + 'above, renormalized (a Rare pack\x27s last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%). The client '
+      + 'default, the server\x27s live pack_config row and the odds a pack\x27s tag shows are always the same numbers.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, relayed to a Claude Code session 2026-11-29', quote: 'too high right now for good stuff' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-29', quote: 'lets do common 45, rare 32, epic 15, legendary 6, ancient 2' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02 (asked whether half percents should round or be supported: "Support decimals")', quote: '55 / 35 / 7.5 / 2 / .5' },
       { kind: 'code', ref: 'feat/pack-odds-retune: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY.standardOdds); supabase/migrations/2026-12-05-pack-odds-retune.sql (the live row); 2026-12-01-packs.sql (the seed)' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (standardOddsPermille); supabase/migrations/2026-12-15-pack-odds-permille.sql (the live row, the roll, the tag)' },
     ],
     currentBehaviour:
-      'Conforms in code as of 2026-11-29 (feat/pack-odds-retune). The live database keeps 35 / 31 / 22 / 9 / 3 until '
-      + '2026-12-05-pack-odds-retune.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
-    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts'], lastVerifiedAt: '2026-11-29' },
+      'Conforms in code as of 2026-12-02 (feat/pack-odds-tenths): the odds are stored per mille (whole numbers, 1000 in all, '
+      + 'so 7.5% is 75) in standardOddsPermille, which replaces the percent key. The live database keeps 45 / 32 / 15 / 6 / 2 '
+      + 'until 2026-12-15-pack-odds-permille.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   // ── Cascades (Set 5), a location that is not live (owner 2026-11-29) ──
   {
@@ -18559,6 +18817,145 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/spectateAether.db.test.ts', 'packages/progression/src/aether.test.ts', 'packages/progression/src/sqlParity.test.ts', 'packages/ui/src/progression/ProgressionPostgame.test.tsx'], lastVerifiedAt: '2026-12-01' },
   },
   {
+    id: 'R-CUP-01',
+    title: 'The Aether Cup scores every Ranked and Unranked lobby game: 1st is 3 points, 2nd to 4th is 1, 5th to 8th is 0',
+    statement:
+      'The Aether Cup is a weekly standings race. Every Ranked and Unranked lobby game counts, Solo and Duos. Versus, Gauntlet, '
+      + 'Learn and Practice never count. A lobby 1st earns 3 points (3, not 3 plus the top 4 point), 2nd to 4th earn 1, 5th to 8th '
+      + 'earn 0. A Duos game scores the placement each player receives from the lobby (the team\'s 1st to 4th) on the same short '
+      + 'table: 1st 3, 2nd to 4th 1. The server files the game from the placement it already accepted (the ranked result row, the '
+      + 'Ranked Duos result row, or the Unranked queue\'s accepted placement); no client ever sends points. A game counts once.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, Aether Cup decisions', quote: 'Points: 1st = 3, 2nd-4th = 1, 5th-8th = 0 (a 1st is 3, not 3+1)' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, on Duos', quote: 'keep the lobby\'s placement each player receives' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_config, aether_cup_record, the rank_results and duos_rank_results triggers); packages/progression/src/aetherCup.ts (cupPointsFor)' },
+    ],
+    currentBehaviour:
+      'UNRANKED IS OFF FOR NOW (UNRANKED_OPEN false, R-UNRANKED-01), so in practice only Ranked games count, and the Cup tip (CUP_RULE_TIP) says "Ranked games count" until the switch flips. '
+      + 'Built 2026-12-02 (feat/aether-cup); live once 2026-12-12-aether-cup.sql is applied. Ranked Solo and Ranked Duos file '
+      + 'themselves; Unranked files through aether_cup_record once its queue (feat/unranked-queue) calls it. A 4th-place Duos team '
+      + 'scoring 1 is the literal reading of the rule, pending owner review (in an eight-player lobby that team finished 7th or 8th).',
+    example: 'You finish 1st, 3rd and 6th in Ranked and 2nd in Unranked this week: 3 + 1 + 0 + 1 = 5 points.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-02',
+    title: 'The Aether Cup week runs Tuesday 10:00 to Monday 23:59 Eastern; a game counts for the week live when it settles',
+    statement:
+      'A Cup week starts Tuesday at 10:00 and runs until Monday at 23:59, in the game\'s clock zone (America/New_York, the zone '
+      + 'the pack shop refreshes on, daylight saving included). Between Monday\'s close and Tuesday 10:00 there is no live Cup. '
+      + 'A game counts for the week that is live when the server settles it; a game settled in that gap counts for no week. '
+      + 'The zone, the start day and the start hour live in the one server config row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Week: starts Tuesday 10:00 and runs until Monday 23:59' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at); packages/progression/src/aetherCup.ts (cupWeekAt); packages/progression/src/packShop.ts (refreshZone, the zone reused)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup). Eastern is the builder\'s choice: the pack shop\'s refresh zone is the only game clock '
+      + 'zone in the codebase, pending owner review (one row update moves it to UTC). Settle time, not start time, decides the week.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts', 'packages/progression/src/aetherCup.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-03',
+    title: 'One game qualifies you for the Cup, and ties on points share the higher rank',
+    statement:
+      'One counted game puts a player in that week\'s standings, even at 0 points. Players are ranked by points; players on the same '
+      + 'points share the better rank (standard competition ranking: 1, 2, 2, 4) and nothing else breaks the tie.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'One game qualifies you. Ties on points tie UP' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (rank() over points desc in aether_cup_settle and aether_cup_standings); packages/progression/src/aetherCup.ts (competitionRanks)' },
+    ],
+    currentBehaviour: 'Built 2026-12-02 (feat/aether-cup). The standings list tied rows by who reached the board first, but they show the same rank.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-04',
+    title: 'Everyone who plays the Cup wins: prizes by percentile band, paid automatically once when the week closes',
+    statement:
+      'When a week closes every player in its standings is paid Aether by their band: top 1%, top 10%, top 25%, top 50%, everyone. '
+      + 'A band holds the ranks up to ceil(players x percent / 100), never fewer than 1, so the top band always holds someone and '
+      + 'tied players share a band. The prizes live in ONE server config row: 15000, 7500, 4000, 2500 and 500 Aether (owner 2026-12-03). The payout '
+      + 'runs on the server with no client involved: an hourly job pays every closed, unpaid week, and every standings read does '
+      + 'the same as a fallback. A week can never pay twice (the locked week row and its paid stamp, one payout row per player, and '
+      + 'the Aether ledger\'s unique key per player and week).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'everyone who plays wins; packages by percentile band of the standings: top 1%, 10%, 25%, 50%, 100%' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'Payout automatic at week end through the existing Aether ledger' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'lets do 15000 / 7500 / 4000 / 2500 / 500' },
+      { kind: 'fix-pr', ref: 'balance/aether-cup-prizes-2: packages/progression/src/aetherCup.ts (DEFAULT_AETHER_CUP bands), supabase/migrations/2026-12-18-aether-cup-prizes-raise.sql' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_settle, aether_cup_settle_due, aether_cup_band_of); supabase/migrations/2026-12-12-aether-cup-cron.sql; packages/progression/src/aetherCup.ts (bandOfRank, bandCutoff)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-02 (feat/aether-cup); live once both 2026-12-12 files are applied. Prizes 2000 / 1750 / 1250 / 750 / 500 '
+      + 'from #3004, raised 2026-12-03 to 15000 / 7500 / 4000 / 2500 / 500 (live once 2026-12-18-aether-cup-prizes-raise.sql is applied). The '
+      + 'payout lands in the wallet and the Leaderboard\'s Cup section says what you won; there is no pop-up yet.',
+    example: '400 players: ranks 1 to 4 are top 1% (15000), 5 to 40 top 10% (7500), 41 to 100 top 25% (4000), 101 to 200 top 50% (2500), the rest 500.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-05',
+    title: 'The Leaderboard has two sections: Ranked (Solo and Duos) and the Aether Cup standings',
+    statement:
+      'The Leaderboard\'s tabs are Ranked and Aether Cup. Ranked holds the Solo and Duos boards, picked beside the count. Aether Cup '
+      + 'shows a banner (the Cup, the week\'s dates, a live countdown, a week-progress bar, your points, rank and prize band; the '
+      + 'scoring rule behind one info mark) over ONE continuous full-width list of compact rows: the rank (places 1 to 3 in gold, '
+      + 'silver and bronze, ties sharing them), a small circular portrait, the name with the player\'s title under it, their chosen '
+      + 'portrait as soft art in a zone clear of the text, then Points (the large number) and Games. A bracket in the page margin '
+      + 'spans each prize band, its name and Aether prize staying in view while the band scrolls. Your row is lit, and while it '
+      + 'is off screen your standing is pinned at the foot of the view; pressing it scrolls to your row. No other text.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'put the existing Solo / Duos boards under a "Ranked" heading, and add an "Aether Cup" section' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review of the first build (5.5/10)', quote: 'Clean up the text, there is a ton of fluff and too much going on. Make the breakpoints brackets on the side instead of broken into chunks.' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02, review round 3', quote: 'give the rows the same style we have for recent games and whatnot with the hero fade bar etc.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/leaderboard/PhLeaderboard.tsx; packages/ui/src/aetherCup/CupStandings.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). The Leaderboard still opens on Ranked Solo (R-PH-TAB-DEFAULT-01); the Ranked tab\'s Cup panel opens it on the Aether Cup.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-06',
+    title: 'The Ranked tab shows the Aether Cup panel under the mode tabs',
+    statement:
+      'On the Play page\'s Ranked tab (Solo and Duos), the line under the mode tabs is the Aether Cup strip, four things only: the '
+      + 'Cup\'s name, the time left (between weeks, when the next one opens), your rank with your prize band and its Aether, and a '
+      + 'Standings link that opens the Leaderboard on the Aether Cup. With no backend or a failed read the line stays empty.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'an Aether Cup panel in the empty space on the Ranked tab of the mode screen' },
+      { kind: 'code', ref: 'packages/ui/src/aetherCup/CupPanel.tsx; packages/ui/src/partyHome/PartyHome.tsx (the line under the tabs)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup). Showing it on Ranked Duos too (where the line said "You and a teammate against three teams.") is the builder\'s call, since Duos games count; pending owner review.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aetherCup/aetherCup.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CUP-07',
+    title: 'The Aether Cup launches Thursday 2026-12-03 at 10:00 Eastern; the first week is Thursday to Monday',
+    statement:
+      'Before the launch there is no live Cup: no game counts and the Cup shows when it opens. The first week starts at the '
+      + 'launch (Thursday 10:00 Eastern) and closes with its regular week on Monday 23:59, a short first week. From then on '
+      + 'every week is the regular Tuesday 10:00 to Monday 23:59. The launch is the `opensAt` key of the Cup config, read by '
+      + 'the server clock (aether_cup_week_at) and mirrored in cupWeekAt.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-02', quote: 'can we start the cup officially tomorrow morning at 10:00 am eastern?' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-12-aether-cup.sql (aether_cup_week_at, opensAt); packages/progression/src/aetherCup.ts cupWeekAt' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (feat/aether-cup-opens-at).',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/aetherCup.test.ts', 'packages/progression/src/aetherCup.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-LOSS-CAP-LIFT-01',
     title: 'The loss cap lifts early by mode: a solo lobby at 4 seats alive, Ranked Duos at 2 teams, Versus from round 12',
     statement:
@@ -18716,4 +19113,1174 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '500 games 100, 185, 288, 382 and 462.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/roundScoreBands.test.ts', 'packages/sim/src/lobby/roundScoreBands.db.test.ts', 'workers/versus/test/sessionCf.db.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-01' },
   },
+  {
+    id: 'R-TIER-BADGE-BOARD-01',
+    title: 'A minion shown as part of a board never shows its tier badge',
+    statement:
+      'The tier badge belongs to a card shown on its own: a Shop offer, a card in hand, a Discover or Choose One option, the '
+      + 'Compendium, an inspect or hover preview. A minion shown as part of a board never shows it: the player\x27s own board in '
+      + 'the Shop, both boards in combat, a board minion while it is being dragged, and every other view of a board (scouting an '
+      + 'opponent, a saved team, a ladder entry, a replay, the boards on an end screen). Hiding the badge moves nothing else: '
+      + 'anything that is placed by the badge (the end-of-combat damage formation, the quest emblem) stands where the badge would be.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01', quote: 'these tier badges do not need to show when the unit is played on the board, for both shop and combat phase' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (asked whether scouting, saved teams, ladder entries, the Versus player card and replays should show the badge)', quote: 'Hide it there too (Recommended)' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx (the onBoard prop renders span.tierbadge.tierseat in place of the badge image); packages/ui/src/styles.css (.card.compact .tierbadge.tierseat, visibility: hidden, the shield\x27s box); the board callers in Recruit.tsx, Unit.tsx, StoredTeam.tsx, LadderBits.tsx, EndScreen.tsx, gauntlet/GauntletEndScreen.tsx, replay/ReplayDragGhost.tsx, versus/SpectatorCursor.tsx, guides/ and stageBuilder/' },
+    ],
+    example:
+      'A Tier 5 minion in the Shop row shows a shield with a 5 on top of its frame. Bought and played, it shows no shield on the '
+      + 'board, in the Shop or in the fight. At the end of the fight its damage still flies from the top of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. A board card renders an empty, '
+      + 'unpainted element with the badge\x27s size on the badge\x27s seat, so the damage formation, the quest emblem and the '
+      + 'tier FX anchor keep their place with no second way of finding it. Built without a ruling: (1) the guide and stage '
+      + 'builder boards hide the badge as boards do; (2) a replay or spectator drag ghost hides it only when the drag starts on '
+      + 'the board (a sell or a reorder), not for a buy or a play. PARTIAL pin: the test pins the element a board card renders '
+      + 'and that each board view passes the flag (a source check for the views that are not rendered under test), not a pixel check.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FRAME-GEMS-GAINED-01',
+    title: 'A minion\x27s side gems show every tribe it has, including one gained in play',
+    statement:
+      'The gems on the sides of a minion\x27s frame (the oval and the Taunt shield) show the tribes the minion has right now, '
+      + 'not only the ones printed on it. A minion that gains a tribe in play shows it in its gems, as a pair on each side when '
+      + 'it then has two. A neutral minion that gains a tribe shows that tribe. "All tribes" is not shown as gems.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Yes a tribe gained should be reflected in the gems on the side' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/minionFrame/minionFrame.ts (builtPairs + lookOf); scripts/build-minion-frames.mjs (LOOK_PAIRS: every two-tribe pairing is built, for the oval and the shield)' },
+    ],
+    example: 'A Beast that gains Mech from a spell shows a green gem over an indigo one on each side of its frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The card view already folds a gained '
+      + 'tribe into tribe / tribe2 (foldTribes); the frame now has an image for every pairing. A pairing no card prints shows its '
+      + 'gems in one fixed order, which may put the gained tribe on top. A minion with three or more tribes shows its first two.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-LAYER-01',
+    title: 'The tier medallion sits in front of the Ward, the Immune shield and the shop ice; the tribe gems sit behind them',
+    statement:
+      'On a card that shows its tier medallion, the medallion is always in front of the effects that cover the frame: the Ward '
+      + 'shell (and the Resilient Ward), the Immune shield and the frozen-shop ice. The tribe gems are part of the frame, so they '
+      + 'are always behind those effects. The Immune shield and the ice are sized to the frame they cover, gems included; the Ward '
+      + 'shell is the same bubble on every minion frame, so a Taunt card wears the same Ward as an oval minion, unchanged in size, shape and seat.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Tribe Gems should be behind ward, but the new tier medallion should be in front. Same as when frozen. Only tier medallion should be in front of the freeze image' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'Use the new taunt grime under ward and immune. And resilient ward.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i dont care that the bubble doesnt fit the shield. di just want it identical in shape to the ward bubble for non taunt' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/styles.css ([data-zone=tavern].frozen .card .tierbadge z 10; .card.compact.taunt .immshield on the measured taunt.body* box; .card.compact.taunt.dscard .wardglass = the oval bubble)' },
+    ],
+    example: 'A frozen Tier 4 Taunt offer with Ward: the ice wraps the shield and its gems, the blue bubble is the same one a Ward minion wears, and the 4 sits on top of both.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The medallion was already above the '
+      + 'Ward (z 7 over z 4) and the Immune shield (z 5); the frozen-shop rule now lifts it above the ice (z 10 over z 9). The '
+      + 'attack / health medallions and a spell\x27s cost coin stay in front of the ice as before (owner 2026-10-27). PARTIAL '
+      + 'pin: the test checks the declared z-index of each layer, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrame/frameLayering.test.ts', 'packages/ui/src/minionFrame/minionFrame.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-AURA-01',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    statement:
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
+      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
+      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
+    ],
+    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
+      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
+      + 'opacity; how it looks is the owner\x27s eye.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-EQUIP-RAIL-HOVER-01',
+    title: 'The Equipment picker stays open while the pointer travels to it',
+    statement:
+      'Hovering the Equipment slot opens its picker, and it stays open while the pointer moves from the slot to the '
+      + 'options and between them, anywhere in the slot and picker area. It closes only after the pointer has left that '
+      + 'area for a short moment, or on a press elsewhere.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: "equipment's mouseover to swap between them is weirdly hard to do, it loses its tracking really easily and makes it so hard to navigate the equipment, please fix." },
+      { kind: 'code', ref: 'packages/ui/src/equipRailHover.ts useEquipRailHover (StatusBar.tsx; the open state is the `eqr-open` class, styles.css)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the reveal was CSS :hover on a click-through slot (R-HIT-SHAPE-01), so the strip between the art and the picker closed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipRail.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FREEZE-BTN-UNDER-SHOP-01',
+    title: 'The Shop cards show over the Freeze button',
+    statement:
+      'Where a Shop card and the Freeze button overlap, the card is drawn in front of the button. The Shop\x27s sell '
+      + 'highlight still shows over both while a minion is dragged to sell.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'have cards show over the freeze button not under' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app:not(.combat) .zone[data-zone=tavern] .row z-index 40 (shop only: in combat that row holds the foe units, which run the unit ladder), .frzwrap.frzwrap z-index 39 (was 41)' },
+    ],
+    example: 'A Tier 4 offer sits right under the Freeze gem: its tier shield is drawn over the gem, not tucked behind it.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it the button was at z 41 '
+      + 'and the shop row had no layer of its own, so the button covered the top of the cards. PARTIAL pin: the test checks '
+      + 'the declared z-indexes and the sibling order in Recruit.tsx, not a rendered stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freezeLayer.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HUD-BOARD-OVER-BAR-01',
+    title: 'In the Shop the cards are drawn over the hero cluster, and its popovers over the cards',
+    statement:
+      'In the Shop, as in combat, a minion on the warband or in the Shop is drawn in front of the hero cluster (portrait, '
+      + 'hero power, equipment, rune and quest nodes, counters) wherever they overlap, medallions included. While one of '
+      + 'the cluster\x27s popovers is open (a hovered power or node, the buffs list), the whole cluster is lifted over the '
+      + 'cards so the popover reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'make sure the medallions are over the hero power and ancient counter and all that.' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css .app z-index auto (was 1), .statusbar z 0 (was 40) with the :has(...hover, .buffsopen) lift to 41, .app:not(.combat) .row.warband z 1' },
+    ],
+    example: 'A minion at the left end of the warband overlapping the hero power: its attack medallion is drawn over the power diamond; hovering the diamond brings its tooltip up over the minion.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Before it, the whole board was '
+      + 'capped at z 1 under the bar (z 40) in the Shop; combat already used this order (the unit ladder at .app.combat.staged), '
+      + 'so the Shop now matches it and .app\x27s stacking context no longer changes at the End Turn press. PARTIAL pin: '
+      + 'combatZOrder.test.ts checks the declared z-indexes and their order, not a rendered stack. Not measured in DevTools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-SUMMARY-GEM-01',
+    title: 'The gem painted on the combat board is the Summary button, lit only once the fight is over',
+    statement:
+      'In combat the fight\x27s Summary opens from the gem painted on the combat board\x27s top rail; there is no separate '
+      + 'Summary pill. While the fight plays the gem is plain board art: no glow, no label, and a press does nothing. Once '
+      + 'the replay is over it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
+      + 'End Combat label\x27s look appears with it, and a press opens the Summary. The glow is an opacity fade over a static '
+      + 'tint and halo, never a looping paint animation, and the button stays on the painted gem at any window size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want it to glow yellow just like the skip glow and become the buttom for the Summary. then we remove the summary button and make it a tooltip just like the end combat and go back to shop. and it only glows yellow after the combat ends' },
+      { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/SummaryGem.tsx, styles.css .sumgem, hitShapes.css .sumgem::after, frames/summary_gem.webp' },
+    ],
+    example: 'A fight ends: the top gem turns gold and "Summary" appears under it; clicking the gem opens the recap. Mid-fight the same gem is just blue board art.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. Replaced the .combatsummary pill. '
+      + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
+      + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-CURSOR-URL-01',
+    title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
+    statement:
+      'Any cursor image the game swaps in while running (the Reactive Cursor\x27s tribe pointers, and any later cursor '
+      + 'skin) must load in every build players run: the desktop app, the web build and itch, not only the dev server. '
+      + 'Because every cursor rule reads the image through a shared setting, the image address is written as a full '
+      + 'address worked out from the page, never a relative one, which the browser would read from the stylesheet\x27s '
+      + 'folder instead.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-02', quote: 'i tried turning on the reactive cursor in ascent and it didnt work. worked in dev but not shipped verison of ascent' },
+      { kind: 'fix-pr', ref: 'fix/reactive-cursor-prod-url: packages/ui/src/reactiveCursor/reactiveCursor.ts (absoluteCursorBase, applyTribeCursor)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/reactive-cursor-prod-url). Before it the build base `./` produced `url(\x27./cursors/tribes/<tribe>.png\x27)`, which Chromium resolved against `assets/index-*.css` (a 404), so the shipped game kept the gauntlet while dev (base `/`) worked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/reactiveCursor/reactiveCursor.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-RUNE-RACK-HOVER-01',
+    title: 'The rune nodes and the hero power take the hover in the Shop, and a mirrored rune tip opens on top',
+    statement:
+      'In the Shop, hovering a rune node above the hero portrait opens its tip, for the player and for a spectator. The empty part of the '
+      + 'warband row never takes the pointer over the hero cluster (the rune nodes, the power button); the warband minions still do. '
+      + 'On the watch screen, when the watched player hovers a rune or their hero power, that tip opens on the spectator screen over the '
+      + 'Shop, the warband and the combat units, exactly as a real hover lifts it. The tip text is the player own tip with the current '
+      + 'values (R-RUNE-LIVE-TEXT-01), read off the watched run.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'a spectator mousing over runes for the player not getting proper tooltips' },
+      { kind: 'code', ref: 'fix/spectator-rune-tooltips: styles.css (.app:not(.combat) .row.warband pointer-events, the .statusbar / .questbadges lifts on .tt-on)' },
+    ],
+    example: 'A spectator watches a player with Wild Hunt grown to +8. They hover the rune in the Shop and read "+8 Attack". The player then hovers Baller, and the spectator sees the Baller tip above the shop cards.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (R-HUD-BOARD-OVER-BAR-01), the warband row (z1, board wide) '
+      + 'sat over the hero cluster (z0) and its empty box took the pointer over the rune nodes and the top of the power button, so no '
+      + 'rune tip opened in the Shop. Separately, the mirrored hover (.tt-on, R-SPECTATE-HOVER-01) never lifted the bar the way :hover '
+      + 'does, so a mirrored tip opened under the board. Checked live in an isolated headless Chromium: elementFromPoint on each rune '
+      + 'node returned the warband row before and the rune node after; with a mirrored hover the bar computes z41 and the rack z62.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorRuneTip.test.ts', 'packages/ui/src/combatZOrder.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-RAIL-SCOUT-SHOP-ROW-01',
+    title: 'Every opponent rail seat takes the hover in the Shop, so its scout card opens',
+    statement:
+      'In the Shop, hovering any seat on the docked opponent rail opens the scout card for that seat (after the hover delay, '
+      + 'R-RAIL-SCOUT-DELAY-01), the top seats included. The empty part of the Shop row never takes the pointer over the rail; '
+      + 'the shop cards still do. The rail and the Shop row look and stack exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-02', quote: 'nothing pops up on the opponent rail mouseover for some reason' },
+      { kind: 'code', ref: 'fix/rail-opponent-hover: styles.css (.app:not(.combat) .zone[data-zone=tavern] .row pointer-events)' },
+    ],
+    example: 'In round 1 the player hovers the top seat on the rail for a second. The scout card for that opponent opens beside the rail.',
+    currentBehaviour:
+      'Fixed 2026-12-02. Since the Shop took the combat z-order the same day (#2978), .app is no longer a stacking context, so the '
+      + 'Shop row (z40, board wide) and the docked rail (z40) stack together and the row comes later in the tree: its empty box sat '
+      + 'over the top three rail seats and swallowed the hover. Checked live in an isolated headless Chromium on the flows build: '
+      + 'elementFromPoint on the top three seats returned the Shop row before and the seat after, and the scout card opened. Pairs '
+      + 'with the warband row rule in R-RUNE-RACK-HOVER-01.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailShopRowHover.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PROG-PACK-26',
+    title: 'The pack shop never offers an Announcer pack; Announcers still drop from Rarity packs',
+    statement:
+      'No Announcer pack is ever offered in the pack shop: not on the Category Packs shelf and not as a featured deal. '
+      + 'Announcers stay in the pool every Rarity pack rolls from, and an Announcer pack already in a player\x27s hand still '
+      + 'opens and gives an Announcer. A shop window already open when this shipped keeps its offers until it refreshes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'please remove the announcer pack from being an option. i saw it in the featured shop rotation andit should not be there' },
+      { kind: 'code', ref: 'fix/no-announcer-pack: packages/progression/src/packShop.ts (NO_PACK_CATEGORIES, shelfOffers); supabase/migrations/2026-12-14-no-announcer-pack.sql (progression_pack_shelf)' },
+    ],
+    example: 'A new shop window opens. Its Category Packs shelf shows the Emote, Minion, Attack Animation, Card Plate, Hero, Portrait Frame and Title packs, and none of its four featured deals is an Announcer pack. A Legendary pack can still give Lemon.',
+    currentBehaviour:
+      'Fixed 2026-12-02 (fix/no-announcer-pack), live once the migration runs in Supabase. Before it the Announcers category, '
+      + 'enabled and pack-sourced, got its own Category pack after the ordered ones, so it could also be drawn as a deal. '
+      + 'packWindow.test.ts pins the TS shelf and deals; packs.db.test.ts pins the SQL shelf (the draw-for-draw window parity '
+      + 'test plus an explicit shelf check) and that a held Announcer pack still opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packWindow.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-TIER-BADGE-BOARD-02',
+    title: 'A player setting shows the tier medallion on your Shop warband; off by default',
+    statement:
+      'Settings has a "Board tier medallions" switch (the main Settings and the in-game menu), saved on the device. Off, '
+      + 'which is the default, a minion on a board draws no tier medallion, as R-TIER-BADGE-BOARD-01 rules. On, the '
+      + 'minions on the player\x27s own warband in the Shop (and one being dragged from it) wear the same medallion as the '
+      + 'Shop row, Tier 5+ aura included. Combat, the foe\x27s board and the end screens keep no medallion either way. '
+      + 'Flipping it applies at once, with no reload.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'create a togglable setting for players to turn on the tiear medallions for their warband minions or off (like we have now)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'just in shop on tohe players warband when they play them' },
+      { kind: 'code', ref: 'feat/warband-tier-medallions-setting (2026-12-02): packages/ui/src/boardTierBadges.ts, Card.tsx (onBoard && !(shopWarband && boardTiersOn)), Recruit.tsx warband row + board drag pass shopWarband, EscMenu.tsx, partyHome/pages/PhSettings.tsx' },
+    ],
+    example: 'With the switch on, a Tier 6 minion on your warband shows its 6 medallion with the glow and rising motes, as it did in the Shop.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-02 (feat/warband-tier-medallions-setting), not yet shipped. tierBadge.test.tsx pins the '
+      + 'default, the live switch both ways and the saved value, that only a shopWarband card follows it, and that both menus carry the switch. Not measured: the cost '
+      + 'of Tier 5+ auras on a full combat board with the switch on.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PROG-PACK-27',
+    title: 'A Rarity pack can have its own card-5 odds: the Epic pack 85 / 12 / 3, the Legendary pack 93 / 7',
+    statement:
+      'A Rarity pack\x27s guaranteed last card can roll odds of its own instead of the Standard odds limited to its rarity. '
+      + 'The Epic pack\x27s card 5 is Epic 85%, Legendary 12%, Ancient 3%. The Legendary pack\x27s card 5 is Legendary 93%, '
+      + 'Ancient 7%. A Rarity pack with no odds of its own (Common, Rare, Ancient) keeps the Standard odds limited to its '
+      + 'rarity and above. Own odds never include a rarity below the pack\x27s, total exactly 100% and can be set to a tenth '
+      + 'of a percent; they are server-held, so a retune needs no release. Cards 1 to 4 of every pack still roll the Standard odds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'epic pack s hould be 12% legendary, and 3% ancient. the rest goes to epic' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'legendary should be 93 legendary and 7 ancient' },
+      { kind: 'code', ref: 'feat/pack-odds-tenths: packages/progression/src/packEconomy.ts (lastCardOddsPermille, lastCardOdds, rarityPackOdds); packRoll.ts (rollPack); supabase/migrations/2026-12-15-pack-odds-permille.sql (progression_pack_roll, progression_pack_odds, open_pack roll version 5)' },
+    ],
+    example: 'A player opens an Epic pack. Cards 1 to 4 roll Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5. Card 5 is Epic 85% of the time, Legendary 12% and Ancient 3%; its tag reads exactly that.',
+    currentBehaviour:
+      'Built 2026-12-02 (feat/pack-odds-tenths), live once 2026-12-15-pack-odds-permille.sql runs in Supabase. The rows live '
+      + 'in pack_config.economy.lastCardOddsPermille keyed by the pack\x27s rarity; the TS roll and the SQL roll agree draw for '
+      + 'draw with the owner\x27s rows and with a retune (packRoll.db.test.ts), and the tag equals the roll (packs.db.test.ts). '
+      + 'Packs opened from then on record roll version 5.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-PRESENT-LANDING-DUST-01',
+    title: 'The landing dust puffs out the moment a minion lands, where it comes to rest',
+    statement:
+      'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
+      + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
+      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-02 (landing-dust rework)', quote: 'how can i have it puff out much quicker? it feels so delayed' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (puffOnBoard, restingCenterOf); packages/ui/src/fx/defs/landing-dust.json' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
+      + 'measured the card rect, and the def\x27s puffs were born at a third of their size.',
+    example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-STRENGTH-RESCORE-01',
+    title: 'A release that changes combat re-scores the recorded boards in the opponent pool',
+    statement:
+      'A recorded board\x27s strength score must be the one the rules players are running produce. A score is saved when its '
+      + 'game is uploaded, so after a release that changes how a fight resolves, every live recorded board is fought again '
+      + 'with the shipped rules and the scores that moved are replaced. The re-score runs after the release is published '
+      + 'and never delays or fails it. A score that still matches is left alone. This covers every score a recorded board '
+      + 'holds that a fight produces: its strength score and its round score (R-LOBBY-23), and every recorded game is '
+      + 'rated again from the new scores in the same step.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'how do we fix these discrepancies? this is bad for us' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-01 (strength and matchmaking review)', quote: 'build the re-score into ship ascent' },
+      { kind: 'code', ref: 'feat/ship-rescore: scripts/ship.mjs (step 9), apps/desktop/ship/shipLib.mjs (combatFilesChanged, rescorePlan, rescoreFile, rescoreEnv), packages/tools/src/strength/cliV2.ts (rescore), backfillV2.lib.ts (storedMatches, rowsThatChanged, rescoreSql), livePool.ts (storedScoreOf)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03 (after the medal limits moved to round scores)', quote: 'Yes, update #2954' },
+      { kind: 'code', ref: 'feat/ship-rescore 2026-12-03: roundScores.lib.ts (storedRoundMatches, roundRowsThatChanged), livePool.ts (storedRoundOf), backfillV2.lib.ts (rescoreSql: both scores, the lock and the full refresh in one transaction), shipLib.mjs (the round sets in COMBAT_FILES)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-01 (feat/ship-rescore); in force from the first Ship Ascent after it merges. Until 2026-12-01 a stored score was never '
+      + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
+      + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
+      + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
+      + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
+      + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
+      + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
+      + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
+      + 'has not been run in a real ship.',
+    example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-TIER-BADGE-STYLE-01',
+    title: 'A player setting picks the tier medallion art: numbered shield (default), orb, plate or pip shield',
+    statement:
+      'Settings has a "Tier medallions" picker (the main Settings and the in-game menu), saved on the device. It chooses which '
+      + 'art draws a card\x27s tier medallion: the numbered shield (the default), Metal Numbers (a stamped-metal numbered '
+      + 'shield at the numbered shield\x27s exact size and place), the orb, the horizontal plate or the pip shield. Every style has silver art and gilded art for Tiers 1 to 7, and a Gilded card wears the gilded art. The '
+      + 'pick applies everywhere the medallion shows (the Shop, the hand, and the Shop warband when Board tier medallions is '
+      + 'on), at once, with no reload. It changes only the art: where a medallion shows, the board seat and the Tier 5+ aura '
+      + 'stay as they are. A card\x27s Gold cost coin (a spell\x27s, or a minion\x27s when its cost is changed) always sits over the medallion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'we are going to create medallion options for players to select from in the settings menu' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'make sure the gold cost is over the badges' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'i created another style for the tier medallions. call this one Metal Numbers. it should follow exactly the same size, location, everything as the number medallions' },
+      { kind: 'code', ref: 'feat/tier-medallion-styles (2026-12-03): packages/ui/src/tierBadgeStyle.ts, minionFrame.ts tierBadgeFile(tier, golden, style), Card.tsx data-tstyle, styles.css per-style sizes, EscMenu.tsx, partyHome/pages/PhSettings.tsx, apps/web/public/frames/tier-orb|tier-plate|tier-pip|tier-preview' },
+    ],
+    example: 'A player picks Orb. Every Shop card\x27s medallion becomes an orb holding one glowing pip per tier, winged from Tier 5; a Gilded Tier 6 shows the gold winged orb.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-03 (feat/tier-medallion-styles), not yet shipped. tierBadge.test.tsx pins the default, '
+      + 'the live switch through all four styles and back, the saved value, the gilded art, the Shop warband following the '
+      + 'style while the board seat ignores it, that every style ships all 14 files plus its preview, and that both menus '
+      + 'carry the picker. Not pinned: each style\x27s on-card size, which is tuned by eye (styles.css --tier-*-w).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierBadge.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RAIL-SCOUT-DELAY-02',
+    title: 'A lobby rail seat\x27s hover card shows almost at once: the held hover is an 80 ms intent, and a drag that brushes the rail opens nothing',
+    statement:
+      'Resting the pointer on a lobby rail seat shows its hover card within about a tenth of a second, the first time as fast as every '
+      + 'later time. The card waits only for a short hover intent (80 ms on the seat), so a pointer passing straight over a seat opens '
+      + 'nothing. A drag that brushes a seat (a mouse button held) opens nothing however long it rests there, so the board still comes '
+      + 'first. Everything else in R-RAIL-SCOUT-DELAY-01 stands: a click opens the card at once, the rail is warm seat to seat while a card '
+      + 'is up, and leaving the rail, the card and the strip between them closes it at once. Every mode with the rail.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report via the coordinator, 2026-12-03', quote: 'mousing over a lobby opponent takes like 1.5s before it shows the first time, please fix' },
+      { kind: 'code', ref: 'packages/ui/src/LobbyPanel.tsx (SCOUT_OPEN_DELAY_MS = 80; openScout arms nothing while e.buttons is not 0)' },
+      { kind: 'fix-pr', ref: 'PR fix/scout-first-hover (2026-12-03)' },
+    ],
+    currentBehaviour:
+      'Fixed 2026-12-03 (fix/scout-first-hover). Measured on the production build in headless Chromium, pointer reaching the seat to the '
+      + 'card\x27s first frame: before, about 1020 to 1030 ms on every cold hover (the 1 s open timer from R-RAIL-SCOUT-DELAY-01; the card itself '
+      + 'mounts in about 12 ms and paints about 15 ms later, its four images already decoded) and about 30 ms seat to seat once warm. After, '
+      + 'about 100 ms cold, the same 30 ms warm. Cold felt slow only on the first hover because every later one in a sweep was warm. No '
+      + 'chunk, image decode, fetch or heavy render sat on the path.',
+    example: 'Ann rests the pointer on Rayse\x27s seat: the card is up in about a tenth of a second. She drags a minion past the rail and brushes Rayse\x27s seat: no card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailScoutDelay.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-HEALTH-LOSS-01',
+    title: 'On the watch screen a lost fight drops the watched player\x27s Health and Armor on the blow, without waiting for their client',
+    statement:
+      'When the watched player loses a fight, their Health and Armor on the watch screen drop on the impact of the hero strike '
+      + 'shown on that screen, the same beat as on the player\x27s own screen (R-SPECTATE-STRIKE-01), to the pools the settle '
+      + 'leaves (Armor first, the same loss damage the settle reads). It never waits for the player\x27s own settled frame, which '
+      + 'follows their combat speed, attack style and publish timing. When that frame arrives it shows the same numbers, so '
+      + 'nothing jumps. A win leaves the watched player\x27s pools alone (the foe\x27s drop is shown on the same beat). '
+      + 'Nothing extra is sent: the drop is read off the fight result the watch screen already holds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-03', quote: 'when spectating, when the player loses, the health doesnt update for a few seconds. please fix that.' },
+      { kind: 'fix-pr', ref: 'fix/spectator-health-on-loss' },
+      { kind: 'code', ref: 'packages/ui/src/versus/spectate.ts (landedView, spectatorStrikeLanded); packages/sim/src/settleVitals.ts (settleVitals: the one settle Health/Armor implementation, used by the reducer settleCombat and the watch screen)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-03 (fix/spectator-health-on-loss). Before, the watch screen swallowed the strike\x27s settle and '
+      + 'the pill moved only when the player\x27s settled frame arrived, seconds after the blow on a screen whose replay ran '
+      + 'ahead of the player\x27s.',
+    example: 'A player on 30 Health and 2 Armor loses a fight for 5. On the spectator\x27s screen the hero strike lands and the pill reads 27 with no Armor at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHealthOnLoss.test.ts', 'packages/sim/src/settleVitals.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RESULTS-END-HEALTH-01',
+    title: 'A finished game\'s page shows the player\'s Health, and Armor if any, at the end of the game',
+    statement:
+      'The game page header (Recent Games and Career match history) shows a Final Health fact for the record\'s own '
+      + 'player: their Health at the end of the game, plus their Armor when they had any, with the game\'s heart and armor '
+      + 'icons. A knocked-out player shows 0. It reads the match record\'s own seat; a game with no match details shows nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-03', quote: 'can you add the health + armor (if they had any) the player had at the end of the game to this screen' },
+      { kind: 'code', ref: 'packages/ui/src/matchDetails/endHealth.tsx endHealthFacts; Career.tsx and partyHome/pages/RecentGamesPh.tsx header facts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-03 (feat/game-detail-end-health).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/matchDetails/endHealth.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-FEATURED-01',
+    title: 'Live Games features one game by a fixed heat order, held at least 30 s unless a Final Two appears',
+    statement:
+      'The Live Games page leads with ONE featured game, the hottest live game by this order: a Final Two (a lobby game with two '
+      + 'players left) first; then fewer players left (a game with no known place counts as 9 left); then the higher round; then '
+      + 'the higher rank (medal and division, then rank points, then rating); then more watchers; ties broken by the game id. A '
+      + 'finished game is never featured. Once featured, a game stays featured for at least 30 s even when another becomes '
+      + 'hotter; it is replaced sooner only when it ends or leaves the listing, or when a Final Two appears and it is not one. '
+      + 'The same order drives the watch screen\x27s HOTTEST tab, Prev / Next there, and Auto-follow.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'I like the live view with the focused, furthest game or most exciting game or something like that, or highest ranked game. Maybe we can have some logic there.' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoom.ts (compareHeat, pickFeatured, FEATURE_HOLD_MS)' },
+    ],
+    example: 'Ann (round 12, 3 left) is featured. Bob reaches round 14 with 3 left: Ann stays featured until her 30 s are up, then Bob takes over. Cat reaches her final two on round 9: Cat is featured at once.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-EVENTS-01',
+    title: 'Live moments (knockout, final two, triple, fight) come only from the listing, compared between two reads',
+    statement:
+      'A moment is raised when two listings of the same live game differ: fewer players left is a KNOCKOUT (a FINAL TWO when it '
+      + 'leaves two); a higher triple tally is a TRIPLE; the phase turning to combat is a FIGHT. A game seen for the first time '
+      + 'raises nothing. Moments stay fresh for 90 s. Hot right now shows up to four cards, one game each and never the featured '
+      + 'game: the newest knockout, the newest triple, another Final Two, the most watched game (at least one watcher), then a '
+      + 'fight. The triple tally is an OPTIONAL `triples` field of the game status the player already sends with the listing '
+      + '(the run\x27s `triplesMade`, sent only once it is above 0); an older client simply sends none and raises no triple. '
+      + 'The status also carries, in a fight, the foe\x27s hero (`foeHero`), for the featured banner. Neither field ever sends a '
+      + 'presence beat of its own. The Worker passes the status through as is.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'to have other players\x27 games pop up with notifications when something happens or an event happens' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoom.ts (detectEvents, hotCards), packages/ui/src/friends/gameStatus.ts (triples, foeHero)' },
+    ],
+    example: 'Kestrel\x27s listing said 6 left; the next says 5 left: a Knockout card for Kestrel reads "A player was knocked out. 5 left, 11 Health."',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-POLL-01',
+    title: 'Every live surface reads one shared listing poll; only the watched game streams',
+    statement:
+      'The Live Games page, and the watch screen\x27s rail and event pop-ups, read ONE shared poll of the live directory (one small '
+      + 'GET every 10 s while any of them is on screen and the tab is visible; a failing read waits 20, 40, 60 s). Rail tiles '
+      + 'and pop-ups never open a spectate stream: only the game being watched streams, so watching never loads another '
+      + 'player\x27s client.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'only the watched game streams, as today, because extra streams load the players\x27 clients' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/live/liveRoomStore.ts (useLiveRoomLease, refreshLiveRoom)' },
+    ],
+    example: 'Watching Ann with the rail open, thirteen games update on the rail every 10 s from the listing; only Ann\x27s game sends frames.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LIVE-ROOM-LIST-01',
+    title: 'Live Games is a broadcast hub: the featured banner, Hot right now, and every live game in a compact grid',
+    statement:
+      'The Live Games page shows, top to bottom: the featured game on a big banner (the player\x27s hero art, the foe\x27s in a '
+      + 'fight; LIVE and its event tag, Final 2 or Fight; the names; round and phase; Health, Armor and tier, and in a Final 2 '
+      + 'only the place as a number; Watch live; Auto-Director, which watches it and turns on Auto-follow the hottest game; '
+      + 'the watchers); Hot right now (up to four moment cards: the tag, the name, round and phase, Health and tier, Watch and '
+      + 'the watchers); then All games · N, a compact grid (portrait, rank crest, name, round and phase, Health, watchers, '
+      + 'Watch), the first eight and See all N for the rest, with pages past the first 30. No narrated lines (R-SPECTATE-COPY-01). A '
+      + 'full game (20 watchers) reads Full and an ended one Ended. With nothing live the page offers Watch replays and Play. '
+      + 'Watch goes through the one shared watch path.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 5, Auto-Director)', quote: 'I want to build like these two views' },
+      { kind: 'code', ref: 'feat/live-room: packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/liveRoom.css, packages/ui/src/live/LiveGames.tsx' },
+    ],
+    example: 'Thirteen games are live. Quillfeather is in her final two: her banner reads LIVE, FINAL 2, "Quillfeather vs NovaPike", then R13 · Fight, her Health, Tier 6 and 1st.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows trimmed the narrated lines and the place).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-THEATER-01',
+    title: 'Watching a live game, the game is drawn 1:1 and smaller at the top-right, framed by the Live Games rail at the left and a bottom bar; Tab hides them',
+    statement:
+      'On the watch screen of a live lobby game (desktop and tablet; a phone keeps the plain watch screen), the Live '
+      + 'Games rail holds a slim strip at the LEFT of the window, full height (sized with the window\x27s height, at most 18% '
+      + 'of its width, 240 to 460 px), and the game keeps EXACTLY its own layout, drawn smaller by one uniform scale k (the '
+      + 'window\x27s width less the rail, over the width) and anchored at the window\x27s top-RIGHT, so the lobby rail at the '
+      + 'game\x27s right never meets the Live Games rail, and nothing at the game\x27s left sits under it. The band that frees across '
+      + 'the bottom is the info bar (R-SPECTATE-THEATER-03). Tab, or the handle (with the frame hidden, a Live tab on the window\x27s left edge, half way down, clear of the game\x27s own top-left plate), hides the rail and the bar and the game is full '
+      + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule: its origin moves right by the '
+      + 'rail\x27s width (StageFit.ox; oy stays 0), so a measured X POSITION converts through xToStage / xToScreen and a length '
+      + 'by the scale alone, and bubbles, pings, emotes, the spectator\x27s cursor, inspect popups and effects land where they '
+      + 'did; the window-sized effect canvases take the inverse scale about their top-right corner, which cancels both.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03 (approved mockup Concept 1, Theater Rail)', quote: 'with the collapsible menu on the left side for spectating a game so that players can expand it and collapse it' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (setStageTheater, yToStage), packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheater.css, packages/ui/src/live/liveTheaterLogic.ts (theaterFrame)' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'i kinda want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
+    ],
+    example: 'At 1920 x 1080 the rail is the left 340 px, the game is drawn at 0.823 in the top-right 1580 x 889, and the bar is the bottom 191 px. Tab: the game is 1920 x 1080 again, laid out exactly as before.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail; round 5: the rail moved to the left, the game anchored top-right).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-LIVERAIL-01',
+    title: 'The spectate rail, minimal: who I watch and Leave, LIVE with the Auto switch, the tabs and a compact tile per game',
+    statement:
+      'The rail shows, top to bottom (who I watch and Leave are on the bottom bar, R-SPECTATE-THEATER-03): LIVE · N with '
+      + 'the Auto switch (Auto-follow, R-SPECTATE-DIRECTOR-01); the tabs HOTTEST (the heat order of R-LIVE-ROOM-FEATURED-01), '
+      + 'FRIENDS, RANKED and DUOS; then a compact tile per game (the hero\x27s art as a strip at the tile\x27s left edge fading '
+      + 'to the right, with the text starting after it, then name, crest, round and phase, Health, Armor, tier, '
+      + 'watchers, and a tag: WATCHING for the one on screen, else its freshest moment, so other games\x27 moments live on the '
+      + 'tiles). Hovering a tile shows a peek card with WATCH. A tile, the peek\x27s button, the spectator\x27s Prev / Next keys '
+      + '(Q and E by default, through the tab\x27s order, wrapping) and the keys 1 to 9 switch the watched game; the game on '
+      + 'screen is never re-joined. The key hints and the tile numbers show only while the pointer is on the rail. Tiles read '
+      + 'the shared listing only (R-LIVE-ROOM-POLL-01). My own plate and the stands stay at the game\x27s top left; with the '
+      + 'frame open their Leave is on the bottom bar instead, so there is one Leave. Nothing else is permanent on the watch screen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'so that players can expand it and collapse it when they\x27re spectating to see other games' },
+      { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/LiveTheater.tsx, packages/ui/src/live/liveTheaterLogic.ts (railRows, stepGame, gameAtKey)' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Further clean up the ui and make it as minimal as possible while being easy to use' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5: faded hero art in place of the round portrait medallions, the All games rows\x27 look)', quote: 'spectator stuff looks great' },
+    ],
+    example: 'Watching Thornwick, the screen holds the board, the bottom bar (Thornwick, Leave), the rail (LIVE · 13, Auto, the tabs, 13 tiles) and my plate. E goes to the next tile down; 1 jumps to the top tile.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows removed the strip, the Prev / Next buttons and the permanent key row; round 5 put the rail at the left with faded hero art on its tiles).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-SWITCH-01',
+    title: 'Switching the watched game goes through the one watch path, behind a short veil; the watch-to-the-end reward starts over',
+    statement:
+      'Every switch (a rail tile, Prev / Next, the number keys, a pop-up\x27s Watch, Auto-follow, Jump to Final 2s) goes '
+      + 'through the same watch path as Live Games and a friend\x27s Watch: the old game\x27s stands are left (its socket closes), '
+      + 'the new game is joined. A veil names the game being joined and lifts on its first frame, so the list never flashes '
+      + 'between the two. One switch at a time. The reward for watching to the end (XP and Aether, R-PROG-SPECTATE-XP-01 and '
+      + 'R-PROG-SPECTATE-AETHER-01) counts per game: the game left pays nothing for the time watched, and the new game\x27s '
+      + 'record starts from zero, so its own conditions (there at the end, half the game or 5 minutes) apply from the switch. '
+      + 'Auto-follow follows the auto-director\x27s game (R-SPECTATE-DIRECTOR-01, held 30 s, so it never flickers).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'so that they can swap between them' },
+      { kind: 'code', ref: 'feat/live-room-rail: packages/ui/src/live/liveSwitch.ts, packages/ui/src/live/liveWatch.ts (watchLiveGame leaves first), packages/ui/src/live/spectatorEnd.ts' },
+    ],
+    example: 'Ann watched Bob for 6 minutes, then switched to Cat. Bob finishing pays Ann nothing; Cat finishing 4 minutes later pays only if Ann watched at least half of Cat\x27s game or 5 minutes of it.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-rail), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-PREFS-01',
+    title: 'Settings > Social: Auto-director (Auto-follow and its focuses) and Pop-ups from other games (one switch per moment, all off)',
+    statement:
+      'Two groups in Settings (Social tab on the menus, and the in-game Settings panel, the same rows). AUTO-DIRECTOR: '
+      + 'Auto-follow (off), then, while it is on, its focuses (R-SPECTATE-DIRECTOR-01): Games in a fight, Games in the shop (one '
+      + 'choice), Final 2s, Highest rank, Most watched, Most action, Most Gold spent, Strongest board, Close games (all off). POP-UPS '
+      + 'FROM OTHER GAMES: one switch per moment (R-SPECTATE-POPUPS-02), Final 2, Knockouts, Triples, Fights, Rune picks, Ancient '
+      + 'picks, Tier 6 and 7, Win streaks, A friend starts a game, ALL OFF to start; and Jump to Final 2s (off): switch to a game '
+      + 'the moment it reaches its final two, unless the game on screen is in its own final two. Saved on this device under a new '
+      + 'key (2026-12-04), so the all-off defaults reach every device. Jump to Final 2s works with every pop-up off.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'I want the ability for players to turn on or off various settings in the spectator settings' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/spectatorPrefs.ts, packages/ui/src/live/spectatingSettings.ts, packages/ui/src/partyHome/pages/PhSettings.tsx, packages/ui/src/EscMenu.tsx' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Add some more notification options for spectator notifications and these should probably all start off' },
+    ],
+    example: 'Ann turns on Rune picks and Jump to Final 2s: runes picked elsewhere pop up, and the moment Bob\x27s game reaches its final two she is watching it.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-POPUPS-01',
+    title: 'Other games\x27 moments pop up one at a time, at most one every 8 s, for 6 s, never over the board',
+    statement:
+      'While a live game is watched, a moment in ANOTHER live game that the Spectating settings allow pops up as one small '
+      + 'card (the tag, e.g. FINAL 2, the player\x27s portrait and name, round and phase, Watch, and a close) over the game\x27s top-right '
+      + 'corner, clear of the board, the hand, the shop and the hero (in the theater, right in that corner: the rail and its handle are at the left). Never the watched '
+      + 'game and never a finished one. One shows at a time; a moment arriving meanwhile waits as the ONLY waiting one (a '
+      + 'newer one replaces it). A card shows for 6 s; a new card comes no sooner than 8 s after the last one appeared, even '
+      + 'when the last was closed early. Watch switches to that game (R-SPECTATE-SWITCH-01). Moments come from the shared '
+      + 'listing (R-LIVE-ROOM-EVENTS-01), never a second stream. Phones get the pop-ups too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'or to have other players\x27 games pop up with notifications when something happens' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/livePopups.ts, packages/ui/src/live/LivePopup.tsx' },
+    ],
+    example: 'Two knockouts land 3 s apart elsewhere: the first pops up; the second waits, and appears 8 s after the first one did.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-WATCHNEXT-01',
+    title: 'When a watched game ends, the end notice offers the next game; with Auto-follow it goes there after 8 s',
+    statement:
+      'The spectator\x27s end notice (R-SPECTATE-END-01) offers the next game (Next, its name, round and phase, Watch): the featured game, else the '
+      + 'hottest live game (with Auto-follow\x27s focuses chosen, the auto-director\x27s top game), never the game that ended and never a full one. With Auto-follow on, it counts '
+      + 'down from 8 and switches by itself; Stay or Continue stops it. The reward for the game that ended is settled as '
+      + 'before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'a "Watch next" / auto-continue when a game ends' },
+      { kind: 'code', ref: 'feat/live-room-popups: packages/ui/src/live/SpectatorEndNotice.tsx, packages/ui/src/live/liveRoom.ts (watchNextOf)' },
+    ],
+    example: 'Bob\x27s game ends with Ann watching and Auto-follow on: the notice reads "Next in 8", Kestrel; at 0 Ann is watching Kestrel.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-popups), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-SPECTATE-THEATER-02',
+    title: 'The hero\x27s shadows stay under the hero beside the rail, and the game fades softly into the rail',
+    statement:
+      'Every shadow of the hero cluster (the portrait\x27s shade under the board and the hero power, the board-corner shades) '
+      + 'is drawn in the stage and placed from the portrait\x27s measured rect on each stage change. The theater\x27s scale is '
+      + 'eased, so the stage is announced AGAIN when the ease ends (its transitionend, and a timer for reduced motion) and the '
+      + 'measurement reads the stage at rest; a read mid-ease is what put the shade 1/k too far down and right on 2026-12-03. '
+      + 'In the theater the portrait is also measured against the stage as it is drawn at that moment (its box and current '
+      + 'scale), so a read taken as the glide starts is right too and the shade never jumps mid-glide. '
+      + 'The rail and the bottom bar carry a soft static skirt over the game\x27s left and bottom edges, so the game fades into the '
+      + 'frame with no hard line.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Looks like the shadows behind the hero are messed up, make sure that\x27s baked behind the heroes etc' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/stage.ts (settleAfterEase), packages/ui/src/StatusBar.tsx (the portrait measure), packages/ui/src/live/liveTheater.css (the skirts)' },
+    ],
+    example: 'At 1600 x 900 with the frame open, the portrait\x27s shade sits under the portrait (centre and radius equal to the portrait\x27s own), rail open or shut.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-THEATER-03',
+    title: 'The watch screen\x27s bottom bar says who I watch, and the frame opens and closes in one smooth glide',
+    statement:
+      'With the frame open (R-SPECTATE-THEATER-01) the band the smaller game frees across the bottom is a slim bar in the rail\x27s '
+      + 'navy, so bar and rail read as one L-shaped frame around the game. It shows who I watch as plain data, centred in its '
+      + 'height: the hero\x27s art as a strip the bar\x27s full height at its left edge, fading into the bar (the text starts after it, '
+      + 'so no text sits on the art), the name and rank crest, round and phase, Health, Armor (when above 0), the tier, the place '
+      + 'only in a Final 2, the watchers, and Leave. The game\x27s bottom edge fades into the bar under a soft static skirt. OPENING '
+      + 'AND CLOSING is ONE glide (about 460 ms, a gentle ease-out): the game\x27s scale (pinned at its top-right corner), the rail '
+      + 'sliding in from the left and the bar sliding up from the bottom move together, flush at every frame, transform and opacity only; toggling again '
+      + 'mid-glide reverses from where it is. With reduced motion it is instant.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'the animation for bring up the spectator panel and closing it is jarring and janky, make it very smooth and animated so it feels good to open/close it' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'whether that means a bar up top that shows info or somethin else, idk if i like the shrinking' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though, then we\x27re good to merge it all down' },
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/LiveTheater.tsx (TheaterBar), packages/ui/src/live/liveTheater.css (--lvt-glide), packages/ui/src/stage.ts (setStageTheater)' },
+    ],
+    example: 'Watching Thornwick at 1920 x 1080, Tab: over 460 ms the game eases to 0.823 at the top-right while the rail slides in from the left and the bar slides up to read Thornwick, crest, R9 · Shop, 21 Health, 4 Armor, T4, 14 watchers, Leave. Tab again halfway: it glides back from there.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3; round 5 the rail at the left and the faded hero art), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-GAMESOFAR-01',
+    title: 'The watch screen\x27s bottom bar is the game so far: every fight, the record, and live stats',
+    statement:
+      'The bar under the watched game (R-SPECTATE-THEATER-03) shows the game so far, all of it real and live. Left: who I watch '
+      + '(the hero\x27s faded art, name, crest, round and phase) with Health, Armor and Tier. Centre: one pip per round fought, oldest at '
+      + 'the left, green a win with the damage dealt, red a loss with the damage taken, grey a tie, and the round being '
+      + 'played after them with a gentle pulse; under it the wins, losses and ties and the streak (2 or more in a row). '
+      + 'Right: tiles for APM, Gold spent, Refreshes, minions bought and sold, damage dealt, damage taken, Triples and the '
+      + 'latest Tier with its round. The numbers come from the watched run itself (the lobby\x27s fight log, goldSpent, '
+      + 'triplesMade, and the run\x27s display tally of Refreshes, buys, sales and tier rounds, which reduce writes from each '
+      + 'action\x27s diff and the sim never reads) and the listing\x27s APM; a value the run does not carry is left out, never '
+      + 'estimated. A value that changes pops once; nothing is computed per frame.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'what exactly does the bottom area show? how can we make that a bit more interesting? can we add stats for the game so far like apm w/l fights, gold spent etc? it looks barren and pointless rn' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/gameSoFar.ts, packages/ui/src/live/LiveTheater.tsx (GameSoFarPanel), packages/sim/src/displayTally.ts, packages/sim/src/reducer.ts (reduce)' },
+    ],
+    example: 'Watching at round 10: pips R2 -2, R3 -3, R4 -3, R5 +3, R6 -4, R7 -10, R8 +6, R9 -7 and R10 pulsing; 2W 7L 0T; tiles 20 APM, 50 Gold spent, 9 Refreshes, 13/1 bought/sold, 9 dealt, 31 taken, 0 Triples, T2 on round 4. The player refreshes: Refreshes pops to 10.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 4), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/gameSoFar.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx', 'packages/sim/src/displayTally.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-COPY-01',
+    title: 'Spectator screens say a game in compact values and a tag, never in generated sentences',
+    statement:
+      'The Live Games page, the rail and its peek, the pop-ups, Watch next and the Spectating settings show a game '
+      + 'as data: the name, the hero portrait, the rank crest, the round and the phase (Shop or Fight), Health and Armor, the '
+      + 'tier, an event tag (Final 2, Knockout, Triple, Fight), the watchers and Watch. No narrated lines ("Fighting for 1st", '
+      + '"one fight from 1st place", "Made a triple"), no "2nd of 5" place lines, and no sub-lines that restate the screen. '
+      + 'The place shows only for a game in its Final 2, as a number (the featured banner, the watch screen\x27s bottom bar). Settings use short labels, with a '
+      + 'note only where the label cannot say it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'There\x27s a ton of ai noise and fluff text in the spectate menus that we should definitely remove' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/liveRoomText.ts, packages/ui/src/live/LiveTheater.tsx, packages/ui/src/partyHome/pages/LiveGamesPh.tsx, packages/ui/src/live/spectatingSettings.ts' },
+    ],
+    example: 'A Hot right now card reads KNOCKOUT, Kestrel, R12 · Fight, 9 Health, T6, Watch, 3 watchers. It used to add "A player was knocked out. 4 left, 9 Health."',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveRoom.test.ts', 'packages/ui/src/partyHome/pages/gamesPages.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-DIRECTOR-01',
+    title: 'The auto-director: Auto-follow watches the game that best fits the viewer\x27s chosen focuses, held 30 s',
+    statement:
+      'With Auto-follow on, the watched game is the auto-director\x27s pick. Each focus the viewer turns on adds to a live '
+      + 'game\x27s score: Games in a fight or Games in the shop (one choice) and Final 2s add 1 when they match; Highest rank, '
+      + 'Most watched, Most action (shop actions per minute), Most Gold spent and Strongest board (total Attack + Health) add '
+      + 'the game\x27s value over the best live game\x27s (0 to 1); Close games adds 1 minus Health / 30. Ties fall to the heat '
+      + 'order (R-LIVE-ROOM-FEATURED-01), which ends on the game id, so the pick is deterministic. Every focus off is the heat '
+      + 'order alone (the hottest game). A picked game is held at least 30 s; it moves sooner only when it is gone or ended, '
+      + 'or (with Final 2s on) a Final 2 appears and the held game is not one. A full game is never picked. APM, Gold and '
+      + 'board power ride on the listing status the player\x27s client already sends (optional fields, on the listing\x27s own '
+      + '15 s beat, never a beat of their own; APM rounded to 5); an older client omits them and scores 0 on those focuses. '
+      + 'Watch next follows the same pick. The rail\x27s Auto switch turns Auto-follow on and off; the focuses are in Settings.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'having auto director settings could be cool, like choosing what you want to focus on' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/liveRoom.ts (directorScores, byDirector, pickDirected), packages/ui/src/friends/gameStatus.ts (liveRoomExtras), packages/ui/src/live/livePublisher.ts (apmNow)' },
+    ],
+    example: 'Ann turns on Most Gold spent and Games in a fight. Bob (fighting, 90 Gold spent, the most) scores 2; Cat (shopping, 45 Gold) scores 0.5. Ann watches Bob for at least 30 s.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveDirector.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SPECTATE-POPUPS-02',
+    title: 'More pop-up moments: Rune picked, Ancient picked, Tier 6 or 7, Win streak and a friend starting a game; all off to start',
+    statement:
+      'Besides Final 2, Knockout, Triple and Fight, a live game raises a moment when, between two listings: its rune count '
+      + 'rises (Rune, naming the rune and showing its art), it picks an Ancient (Ancient, with its art), its tier rises to 6 '
+      + 'or 7 (Tier up), its win streak reaches 3, 5 or 7 (Streak), or it appears for the first time after the first listing '
+      + '(Friend: it pops up only when a friend plays it). A Gild is the triple tally, so it is the Triple moment. Every moment '
+      + 'comes from the listing\x27s optional status fields (runes, rune, ancient, streak; the tier was already there), sent on '
+      + 'the listing\x27s own beat; an older client sends none and raises none. The pop-up is the tag, the player and Watch, with '
+      + 'the rune or Ancient art in place of the portrait when there is art. Every pop-up switch starts off '
+      + '(R-SPECTATE-PREFS-01). The rail\x27s tiles wear the same tags (never Friend).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'Rune and ancient selections should be triggers' },
+      { kind: 'code', ref: 'fix/spectate-theater-shadows: packages/ui/src/live/liveRoom.ts (detectEvents), packages/ui/src/live/LivePopup.tsx, packages/ui/src/live/spectatorPrefs.ts' },
+    ],
+    example: 'Ann has Rune picks on. Kestrel buys a rune: within a listing (up to 15 s) a pop-up shows the rune\x27s art, RUNE, Kestrel, the rune\x27s name, and Watch.',
+    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveDirector.test.ts', 'packages/ui/src/live/livePopups.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-LOBBY-CHAT-OPTIN-01',
+    title: 'A player sees spectators\x27 chat only after opting in ("Let spectators message me during games", off by default)',
+    statement:
+      'Settings > Social > In a game has "Let spectators message me during games", OFF by default, saved on this device. '
+      + 'Off: in a live lobby game (whose chat holds only the player and their stands) the lobby chat is hidden from the '
+      + 'player entirely; in a Versus room a SEATED player still chats with the other players but never sees a spectator\x27s '
+      + 'message, bubble or typing dots (a player who leaves their seat sees the stands again). On: everyone, as before. A '
+      + 'spectator always sees everyone. A live lobby game\x27s listing says whether its player reads (`status.chat`), and '
+      + 'the watchers\x27 chat says so in one line ("Ann reads this chat." or "Only spectators see this chat. Ann has '
+      + 'spectator messages off."). The gate is on the player\x27s own client; the chat itself is unchanged on the Worker.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'talk with the community, talk with players if they opt in' },
+      { kind: 'code', ref: 'feat/live-room-social: packages/ui/src/lobbyChat/lobbyChatStore.ts (ChatGate, hiddenRole, setSpectatorMessagesOn), packages/ui/src/live/livePublisher.ts, packages/ui/src/versus/versusStore.ts, packages/ui/src/lobbyChat/LobbyChatPanel.tsx' },
+    ],
+    example: 'Bob plays a ranked game with three people watching and the switch off: he sees no chat at all; his watchers chat with each other and read "Only spectators see this chat."',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-social), not yet shipped. Changes R-LOBBY-CHAT-01 for players: before, a player saw the stands\x27 messages by default.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LOBBY-CHAT-LINKS-01',
+    title: 'No links in lobby chat: a message with a web link or a bare domain is refused',
+    statement:
+      'A lobby chat message containing a web link (http:// or https://, www.) or a bare domain with a common ending (.com, '
+      + '.gg, .io and the like) is refused: the client says "Links are not allowed in chat." before sending, and the game\x27s '
+      + 'object refuses it too (`link`), so an older or modified client cannot post one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'moderation from day one ... no links' },
+      { kind: 'code', ref: 'feat/live-room-social: workers/versus/src/lobbyChat.ts (LOBBY_CHAT_LINK, post), packages/ui/src/lobbyChat/lobbyChatStore.ts (sendLobbyChat)' },
+    ],
+    example: '"free gold at scam.gg" is refused; "gg wp" and "e.g. a triple" go through.',
+    currentBehaviour: 'Client refusal conforms in code as of 2026-12-03; the Worker refusal needs the versus Worker redeployed.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/lobbyChat.test.ts', 'packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-LOBBY-CHAT-REPORT-01',
+    title: 'Report a lobby chat message: it and the six before it go to the moderation queue, and the sender is muted here',
+    statement:
+      'Someone else\x27s stored lobby chat message from an account carries Report beside Mute. Report asks once ("Report? '
+      + 'Yes"), then sends the message and up to six messages before it, as the reader saw them, to the moderation queue '
+      + '(`lobby_chat_report`, stored as the reporter\x27s copy, `verified = false`) and mutes the sender on this screen. '
+      + 'Signed-in accounts only, one report per message, at most 30 a day. The reported player is never told.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'block/mute/report on a user' },
+      { kind: 'code', ref: 'feat/live-room-social: packages/ui/src/lobbyChat/lobbyChatReport.ts, packages/ui/src/lobbyChat/LobbyChatPanel.tsx (ReportLink), supabase/migrations/2026-12-03-lobby-chat-reports.sql' },
+    ],
+    example: 'Ann reports Bo\x27s slur: the slur and the six messages before it reach the queue; Bo is muted on Ann\x27s screen at once.',
+    currentBehaviour: 'Client conforms in code as of 2026-12-03; needs 2026-12-03-lobby-chat-reports.sql applied (until then Report reads "Not sent. Retry"). The dashboard does not list these reports yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyChat/lobbyChatOptIn.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-DM-INGAME-01',
+    title: 'In a game a direct message comes as the game\x27s speech bubble; Do not disturb, the in-game switch and a muted friend stop the pop',
+    statement:
+      'A direct message for a conversation that is not open pops up ONE at a time, the newest: on the menus as the toast '
+      + '(R-DM-03); IN A GAME as the game\x27s own speech bubble (white, inked, its tail toward the sender\x27s small portrait) at '
+      + 'the top of the screen, clear of the board, the shop, the hand and the hero, with the sender\x27s name and "+N new" '
+      + 'when more came from them. A press opens the conversation; it never takes keyboard focus; it leaves by itself after '
+      + '5 s. Settings > Social > Friends: "Show direct messages in game" (on; off, nothing pops in a game) and "Do not '
+      + 'disturb" (off; on, nothing pops anywhere). A friend\x27s conversation has Mute (this device): their messages still '
+      + 'arrive and count but never pop. Unread counts always count. Block still stops messages entirely (the hub refuses).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'use our in game text bubbles for direct messages when players receive them' },
+      { kind: 'code', ref: 'feat/live-room-dm: packages/ui/src/friends/dm/dmInGame.ts, packages/ui/src/friends/dm/DmToast.tsx, packages/ui/src/friends/dm/ChatWindow.tsx (MuteFriend)' },
+    ],
+    example: 'Mid-fight, Amy sends two messages: a white speech bubble at the top reads "Amy#1234 +1 new" over her second message; pressing it opens the chat.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-dm), not yet shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/dm/dmInGame.test.ts', 'packages/ui/src/friends/dm/dm.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-FRIENDS-INVITE-WATCH-01',
+    title: 'An obvious Invite to watch on each friend (list and chat) while I play, and Invite to spectate while I watch',
+    statement:
+      'While I play a watchable game, each friend who is on and not already in it shows a gold "Invite to watch" button, on '
+      + 'the Friends list row and in our chat\x27s header; it invites them to MY game. While I WATCH a live game (or a Versus / '
+      + 'Ranked Duos match from the stands), the same button reads "Invite to spectate" and invites them to the game I am '
+      + 'watching, so we watch together. Never for a friends-only party I am watching, never on the menus, a replay, the '
+      + 'tutorial or a sandbox. It is the existing friend invite (kind `spectate`): friends only, not blocked, online, one '
+      + 'pending invite per friend (a new one replaces it), rate limited; it reads Invited / Watching / Declined after. The '
+      + 'friend accepts from the invite notice and goes straight into watching through the one watch path.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-03', quote: 'allow players to invite their friends to watch their games with an obvious button on the friends list and dm' },
+      { kind: 'code', ref: 'feat/live-room-invite: packages/ui/src/friends/inviteWatch.ts, packages/ui/src/friends/inviteWatchTarget.ts, packages/ui/src/friends/dock/FriendsDock.tsx (FriendActions)' },
+    ],
+    example: 'Ann watches Bob\x27s ranked game; on her Friends list, Cat (online) shows "Invite to spectate". Cat accepts and is watching Bob with Ann.',
+    currentBehaviour: 'Conforms in code as of 2026-12-03 (feat/live-room-invite), not yet shipped. The invite arrives as the existing invite notice, not yet as a card inside the DM thread (that needs a new hub message kind; proposed).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/inviteWatch.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-PERF-RUN-END-RECORD-01',
+    domain: 'foundation',
+    title: "A finished game's record waits only for the scores it reads, never for the carried rounds",
+    statement:
+      'When a game ends, its record (the Career row, the rank request, the XP request, Match details and the Recent Games '
+      + "row) goes out as soon as the scores it reads are in: your boards' own rounds and every seat's Mid Game and Final "
+      + 'Board round scores, capped as before. It never waits for the carried rounds (your final board against each later '
+      + 'reference round): only the boards upload reads those, and it waits for them on its own path. In the sim worker a '
+      + "carried round runs only when no other board is waiting, so the record's scores are never queued behind it. A "
+      + 'seat knocked out during the game has its final board queued in idle time the round it falls, since that board '
+      + 'never changes again, so the game end has only the seats still standing to score. The Continue lock (Calculating '
+      + 'Score) is unchanged, and every number is the one the one-shot scorer gives.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-03, relayed by the coordinator', quote: 'There has been a bit of delay after a game ends and it showing up in lists/rewarding xp etc.' },
+      { kind: 'code', ref: 'packages/ui/src/simWorker/handler.ts (isCarriedV2, next); packages/ui/src/boardStrength/strengthScorer.ts (settledBoards, firstOf); packages/ui/src/boardStrength/index.ts (queueKnockedOutFinalBoards); packages/sim/src/lobby/matchDetails.ts (knockedOutSeatBoards, finalBoardSeatBoards skip); packages/ui/src/store.ts (recordReady)' },
+    ],
+    example: "A game ends on round 11. Before, the worker fought the 4 carried rounds (640 fights) and then all 7 seats' final boards before the Career row, the rank and the XP request could start: about 1.9 s on a desktop CPU (Node, real reference boards), up to the 5 s cap on a slow one. Now the seats knocked out earlier were scored as they fell and the standing seats go first: with 4 seats left the record starts after about 0.56 s, with 1 left after about 0.15 s, and the carried rounds finish behind it for the boards upload.",
+    currentBehaviour: 'Conforms from 2026-12-03 (fix/post-combat-and-endgame-lag). Before, the record waited for the whole run-end scoring (strength v2 settled, carried rounds included, then the round scores), and the worker answered jobs first come first served with the carried rounds queued first.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/simWorker/handler.test.ts', 'packages/ui/src/boardStrength/boardStrength.test.ts', 'packages/ui/src/boardStrength/roundScores.test.ts', 'packages/ui/src/boardStrength/runEndStrength.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RECENT-GAMES-NO-WAIT-01',
+    domain: 'foundation',
+    title: 'A finished game\x27s Recent Games row goes up at once, never waiting on the Lobby Strength lookup',
+    statement:
+      'When a lobby game ends, its run_telemetry row (the row Recent Games reads) is uploaded in the same run-end step as '
+      + 'the Career row, without the client\x27s Lobby Strength stamp. The client\x27s Lobby Strength lookup still runs, in the '
+      + 'background, and stamps only this session\x27s local copy of the game (lastReplay); nothing waits on it and nothing is '
+      + 'uploaded again when it lands. The Lobby Strength of record is the one settle_rank computes on the server and '
+      + 'stamps on the run_history row.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-03, relayed by the coordinator', quote: 'There has been a bit of delay after a game ends and it showing up in lists/rewarding xp etc.' },
+      { kind: 'owner-chat', ref: 'Owner decision on #3003, relayed by the coordinator, 2026-12-03', quote: 'DO the 1-hour Recent Games fix: upload the run_telemetry row at once' },
+      { kind: 'code', ref: 'packages/ui/src/store.ts (run-end block: strengthPromise only stamps lastReplay; uploadRunTelemetry no longer chained on it)' },
+    ],
+    example: 'A rated game ends and the run_fight_records view is slow. Before, the Recent Games row waited up to 4 s (the fetch timeout) for the stamp. Now it goes up with the Career row, and the game shows in Recent Games as soon as the row lands.',
+    currentBehaviour: 'Conforms from 2026-12-03 (fix/post-combat-and-endgame-lag). The Lobby Strength readout is hidden everywhere (SHOW_LOBBY_STRENGTH is false since 2026-09-30), so no screen loses a number. If it is ever shown again, Recent Games must read it from run_history (or a server stamp on run_telemetry), not from the client.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runEndUploadOrder.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-DUOS-LEADERBOARD-REAL-01',
+    domain: 'foundation',
+    title: 'The Ranked Duos leaderboard lists real players only, each shown by their chosen portrait',
+    statement:
+      'The Leaderboard\'s Ranked Duos board lists a team only when both players have a profile and neither is a test '
+      + 'account (the dev dashboard\'s one list: registered Versus test bots, Claudebot agent accounts and anonymous guests '
+      + 'who never picked a handle). Hidden teams take no place: the order (division, then points) and the paging are '
+      + 'otherwise unchanged. Each player is shown by the same art as on the Solo board: their chosen portrait (yours always, '
+      + 'other players\' through Show opponent cosmetics), else their favourite hero, else the team\'s rank crest. The '
+      + 'podium splits the two portraits the way it split the heroes, and each row shows the two portrait medallions.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-04, Leaderboard, Ranked, Duos', quote: 'remove the claudebots and non-real players from this. they should also show the player portraits not the heroes that were played, just like ranked does' },
+      { kind: 'code', ref: 'supabase/migrations/2026-12-20-duos-leaderboard-real-players.sql (duos_leaderboard); packages/ui/src/partyHome/pages/leaderboard/PhLeaderboard.tsx (duosFace)' },
+    ],
+    example: 'A Claudebot2 & Claudebot1 team and three teams whose accounts have no profile ("Unnamed team") leave the board; IonLime & iamsam stay and move up. IonLime\'s row shows the portrait IonLime picked, not their favourite hero.',
+    currentBehaviour: 'UI conforms from 2026-12-04 (fix/duos-leaderboard-real-players). The filter and the portrait field are live once 2026-12-20-duos-leaderboard-real-players.sql is applied; before that the board shows every team with favourite heroes, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/duosLeaderboardRealPlayers.db.test.ts', 'packages/ui/src/partyHome/pages/careerLeaderboard.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-DUOS-GAME-TEAM-BOARDS-01',
+    domain: 'foundation',
+    title: 'A Duos game\'s page shows a whole team\'s boards when a player is picked, under a stats row placed like Ranked\'s',
+    statement:
+      'On a Duos game\'s page in Recent Games, a press on ANY player in the lobby, or anywhere on a team\'s card, shows that '
+      + 'team\'s two boards, stacked exactly as the default view stacks your board and your teammate\'s: each labelled with the '
+      + 'player\'s name and hero, each with its runes. The shown team\'s card is lit whole, and the line over the boards reads '
+      + '"Showing" with the team\'s name (or its two players) and how it went, with Back. Your own team (the featured team on '
+      + 'someone else\'s game) is the default, and a press on it returns there. The stats row (Place, Rank, Played, Length, '
+      + 'Rounds, Mode, Points) sits ABOVE the boards, as on the Ranked page, in Ranked\'s order where the two overlap (Played, '
+      + 'Length, Rounds). With another team shown, the row shows that team\'s place; Rank and Points are dropped because the record '
+      + 'keeps only the featured team\'s rating change; the game\'s own facts stay. The Duos record stores no Final Health, Board '
+      + 'Strength or run-wide buffs, so the page shows none of them.',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin) 2026-12-04, Recent Games, a Ranked Duos game', quote: "clicking on a player should just show the teams' boards instead of an individual, and put those played/mode/rounds etc stats above the boards so the view matches normal ranked" },
+      { kind: 'code', ref: 'packages/ui/src/duosHistory/DuosGameCard.tsx (useDuosParts pickedTeam, DuosLobby, DuosGameCard stats), packages/ui/src/partyHome/pages/gameView.tsx (GameDetail duos scroll)' },
+    ],
+    example: 'Drakko and LEMON came 2nd. Their page opens on both their boards. Pressing IonLime shows IonLime\'s and Orangez\'s boards, their team card lit, "Showing Citrus Kings, winner", and Place reads 1st of 4 with no Points. Pressing LEMON goes back to Drakko and LEMON.',
+    currentBehaviour: 'Conforms from 2026-12-04 (fix/duos-game-page-team-boards). Before, a press on a player showed that one player\'s board alone, and the classic card kept its stats under the boards.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/gamesPages.test.tsx', 'packages/ui/src/duosHistory/duosHistory.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-31',
+    title: 'Every themed (style) pack has members, so the shop offers all eleven',
+    statement:
+      'Each of the eleven style packs on the Themed Packs shelf (Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, '
+      + 'Encore, Crayon, Sports, Stained Glass, Sci-Fi) has at least one active, crate-sourced member in the catalog, so '
+      + 'every shop window offers it. Membership is data keyed by item id (PACK_STYLE_MEMBERS), never inferred from a '
+      + 'display name at run time; a new skin of a style joins its pack by being added to that table.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'a major group of themed card packs are not available in the shop in the latest version of ascent and the announcer pack is avilable. that should not be the case' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'Yes, tag them' },
+      { kind: 'code', ref: 'feat/themed-pack-members (2026-12-04): packages/progression/src/cosmetics.ts (PACK_STYLE_MEMBERS; withCollections folds packStyles in), supabase/functions/_shared/progressionCosmetics.ts (the Edge Function copy)' },
+    ],
+    example: 'A new shop window opens. The Themed Packs tab shows all eleven style packs at the themed price. A Voxel Pack\x27s guaranteed fifth card is one of the 43 Voxel skins.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-04 (feat/themed-pack-members); live once the progression-inventory Edge Function is '
+      + 'deployed with the new shared copy and its next cold start syncs the catalog. Before it no item named a style, so '
+      + 'every live shop window from the 2026-11-29 launch to 2026-12-04 had an empty Themed shelf. Sports is thin: the '
+      + 'volleyball skin and the basketball and baseball attacks.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-30',
+    title: 'A pack of nothing but duplicates never returns more Aether than it costs',
+    statement:
+      'Opening a pack must never be a way to make Aether. Even for a player who already owns every item, so that every card '
+      + 'in the pack is a duplicate, the Aether its duplicates pay back on average, plus that purchase\x27s share of the free '
+      + 'reward pack, is less than the pack\x27s full price. This holds for every Rarity, Category and Themed pack, and must '
+      + 'still hold after any retune of the prices, the duplicate refunds, the odds or the reward pack.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i think he found a loop where hes making more aether than spending' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i want to double across the board' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'reduce the return on common and rare card duplicates. commons should return 10 and rare 20' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04 (on the Featured Deal exception)', quote: 'deals are good for now' },
+      { kind: 'code', ref: 'feat/pack-prices-double: packages/progression/src/packEconomy.ts (DEFAULT_PACK_ECONOMY); supabase/migrations/2026-12-21-pack-prices-double.sql (the live pack_config row)' },
+    ],
+    example: 'A player who owns everything buys a Common pack for 200. Its five duplicates pay back about 100 on average, and the free Epic pack every 15th purchase adds about 10 more per purchase, so they get back about 110: they lose about 90 Aether per pack instead of gaining.',
+    currentBehaviour:
+      'Found live 2026-12-04: one account\x27s 303 Common packs cost 30,300 and returned 40,240 Aether. At 100 / 175 / 300 / '
+      + '500 / 850 with duplicates paying 20 / 35 / 60 / 100 / 170, a Common pack of duplicates returned about 167 per 100 '
+      + 'spent and a Rare about 101, the reward pack included. From feat/pack-prices-double every price is doubled and Common / '
+      + 'Rare duplicates pay 10 / 20: the most any pack returns is about 55 per 100 (Common). Live once '
+      + '2026-12-21-pack-prices-double.sql runs in Supabase. PARTIAL: a Featured Deal (20-60% off, stock-limited) can still '
+      + 'price a Common pack below its duplicate return (a 60%-off Common costs 80 and returns about 110). The owner ruled the '
+      + 'deals stay as they are for now (2026-12-04, "deals are good for now"), so this exception is accepted, not a defect.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-28',
+    title: 'A pack\x27s end screen in the Pack Shop stands over the shop, with the counter up to pick the next pack from',
+    statement:
+      'When the last card of a pack opened in the Pack Shop is revealed and the end screen (the showcase of its cards) starts, '
+      + 'the dark backdrop fades out and the shop comes back behind the cards: its room, its bars and its counter, which rises '
+      + 'holding the player\x27s packs. The shelf stays away while the cards are shown, and only a pack on the counter can be '
+      + 'picked up. The duplicates\x27 Aether flows from the cards into the wallet, which counts it up as it arrives. Picking a '
+      + 'pack up off the counter sends the end screen away (its cards to the session deck); from there it is the shop (drop '
+      + 'it on the pedestal to open it). The shelf comes back only once the cards are in the deck, its packs dropping into '
+      + 'their places with a bounce. Left alone, the end screen goes on its own after a hold (R-PROG-PACK-29). Under reduced motion the end screen keeps '
+      + 'its own backdrop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'i want players to be able to continue pulling up other packs to open instead of having to press the "return to shop button"' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'can we have the dark background fade back to the shop once the final card is revealed and the final showcase starts, with the counter rising into few, holding the players purchased packs?' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (PackShowcase, pkop-showcase); packScene.ts (setLit); packShop/PackShop.tsx (showcaseStart, showcaseAether, leaveOpener); shopScene.ts (setShowcase)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-03 (feat/pack-showcase-shop). Over the shop the end screen has no Return to shop: its cards go '
+      + 'to the session deck after a hold (R-PROG-PACK-29). A pack dropped on the pedestal within the end screen\x27s 200 ms exit fade goes back to the counter. The '
+      + 'tests pin the opener\x27s and the shop\x27s halves through fakes; the scenes drawing it (the shelf away, the counter up, '
+      + 'the stage light out) are not under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-PROG-PACK-29',
+    title: 'After a pack\x27s showcase over the shop, its cards go into a session deck that shows every reward from the visit',
+    statement:
+      'When a pack opened in the Pack Shop has dealt its cards over the shop, the cards hold for a moment (nothing pauses '
+      + 'it: not a pointer resting on them), then fly one after another into a deck in the bottom right corner of the shop, '
+      + 'shrinking as they go and landing right on it, every effect behind them (a big pull\x27s aura) fading out as they '
+      + 'start. A row with duplicates does not wait for their Aether: soon after the first duplicate starts coming apart, '
+      + 'the new cards fly while the duplicates carry on coming apart where they stand (a duplicate never travels; its ghost '
+      + 'fades out in place) and the Aether carries on into the wallet; the end screen leaves once both are done. Every '
+      + 'card that lands on the deck throws a burst of light from it and bumps it, the last of the pack a bigger burst, and '
+      + 'the pack is in the deck from the first landing. No shelf packs show until they have landed; then the shelf packs (a deal\x27s stock stack with them) '
+      + 'drop down into their places with a bounce, left to right. No words are shown over the shop as they go. Picking a '
+      + 'pack up during the hold sends the cards to the deck at once. The deck holds every card opened since the shop was '
+      + 'opened, shows how many (its count fully in view), and invites a click to view them all. A click opens a grid with '
+      + 'one row a pack, newest first, each row on its own rounded band tinted in that pack\x27s colour (strongest behind the '
+      + 'pack) with plain background between bands: that pack\x27s wrapper art on the left, then its cards, five columns, with an Equip / '
+      + 'Assign button under every card the player can wear, a duplicate included. Rows scrolled off the top fade rather '
+      + 'than cut off on a line, a signal shows when there is more to scroll, and reaching the bottom moves nothing. A centred Return to shop '
+      + 'button (or Esc, or a click off the grid) closes it and only it. Under reduced motion and in the Pack Lab the end '
+      + 'screen keeps its own Return button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'can we have the cards slide over into a deck on the side? with a thumbnail that says "click to view all rewards from this session" and then clicking on it opens a simple grid view of 5 columns. if they open enough packs, we should signal that they can scroll to view more. in the center we can have a return to shop button' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-03', quote: 'Auto after a hold' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'lets actually remove the "keep on rippin" text entirely' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the final reveal should hold for a moment and then automatically move to the stack at the bottom right' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: '1. the final showcase is shown, 2. the cards all fly into the bottom right corner where the session deck is shown 3. at this moment there should be no shop decks visible. but just after the cards fly into the session deck, the shop packs should drop down with a bounce' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'fade/blur the hard line when the items scroll out of view on the top. when the scroll gets to the bottom, theres a tiny hitch and it seems lke the ui shifts ever so slightly up, i can see the return to shop button move. there should be more space between rows, on the left of each row, lets show the art for the pack they opened that contained those contents. we need the oprion oto equip under each card' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the animation of the cards travelling to the session deck isnt working for all. some zoom way passed it at a much larger size. all should shrink and land right at the session deck' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'what is a way to better differentiate each row in the session deck expanded view?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'build the bands' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'have the cards hold a bit longer before moving to the session deck' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'while the duplicate cards are fading and the aether is being added to the top nav, can we have the session rewards head to the corner a bit earlier? they hold too long. can we also have some pulsing burst of energy when the cards land in the session deck?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'i think its just the ghost of the duplicates. those can just fade out in place instead of moving' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'there are various effects that linger when the cards travel to the bottom corner, have these fade out the  moment the cards start to travel to the corner' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (stowNow, STOW_HOLD_MS); packFaces.tsx (stow); packEquip.ts (anyCopy, labPackEquip); packShop/SessionDeck.tsx; packShop/PackShop.tsx (session, shelfAwayRef); shopScene.ts + shopMotion.ts (dropAt, shelfDropLeft)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). The duplicates start coming apart 0.6 s after the deal and the new cards fly 0.7 s after that (counted from then, even if the Aether lands first); a row with no duplicates holds 1.3 s from the deal settling. '
+      + 'A hover pause was removed 2026-12-04 (the pointer that turned the last card rests on the row). '
+      + 'The session lasts while the Pack Shop is open. The tests pin the hold, the stow on a pick-up, the shelf coming back '
+      + 'only as the end screen leaves, the bounce curve, the deck, the grid rows and Equip buttons through fakes; the slide '
+      + 'and the drop as drawn are not under test (no renderer in the tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-34',
+    title: 'The pack opening ceremony has no Close button',
+    statement:
+      'While a pack is being opened (before its end screen) no Close button is shown anywhere on the ceremony. Escape still '
+      + 'skips it: to the end screen once the pack is torn open, out of it before. The end screen keeps its own way out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'remove the "close" button from the pack opening ceremony' },
+      { kind: 'code', ref: 'feat/pack-showcase-shop: packages/ui/src/progression/packOpening/PackOpener.tsx (the .pkop-corner Close removed; requestClose kept for Escape)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a Close button sat in the top right corner until the '
+      + 'end screen. Escape (requestClose) is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-32',
+    title: 'Picking a pack up while the last pack\x27s cards are still going never disturbs the shop or the next opening',
+    statement:
+      'While a pack\x27s end screen stands over the Pack Shop, picking a pack up off the counter at any moment (cards still '
+      + 'holding, duplicates still coming apart, cards already flying to the deck) leaves the shop as it is: its bars, '
+      + 'wallet and session deck stay in view and nothing fades out and back. Cards already flying land on the deck before '
+      + 'the end screen goes (it does not wait for Aether still on its way, which still reaches the wallet). A pack dropped '
+      + 'on the pedestal before the end screen has gone stays there charging and opens as soon as it has gone; it is never '
+      + 'sent back.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'when the cards are in the process of either breaking down into aether or moving towards the session deck, if you pull a card to open from the counter too early it gets buggy. it will glitch' },
+      { kind: 'fix-pr', ref: 'feat/pack-showcase-shop (PR #3015): packages/ui/src/progression/packShop/PackShop.tsx (onPickUp keeps the showcase; play queues behind a leaving opener; openerGone plays it); packOpening/PackOpener.tsx (leave during the stow waits for the flights)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a pick-up ended the showcase at once, so the shop read '
+      + 'as away (bars, deck and nav faded out and back) while the opener still stood, a drop on the pedestal before it had '
+      + 'gone was refused and sent back, and a pick-up during an early stow closed the end screen mid-flight.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-PROG-PACK-33',
+    title: 'The session grid\x27s Return to shop button keeps its full size however many rewards the grid holds',
+    statement:
+      'The Return to shop button under the session grid is always its full height, with its words centred in it, however '
+      + 'long the list of rewards above it: a list long enough to scroll never squeezes it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'the button is off. raise it a little and fix the padding' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'wrong.' },
+      { kind: 'fix-pr', ref: 'feat/pack-showcase-shop (PR #3015): packages/ui/src/progression/packShop/packShop.css (.pks-session-back flex: none)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/pack-showcase-shop). Before, a scrolling list shrank the button (45px to 34px: a '
+      + '.pressable hides its overflow, so its flex min-height was 0) and its words sat on its foot. The test reads the '
+      + 'stylesheet (no layout in the tests); measured in the browser at the fix.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
+

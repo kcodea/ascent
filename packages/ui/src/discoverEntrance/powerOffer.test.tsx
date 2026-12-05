@@ -103,7 +103,7 @@ describe('the dialog', () => {
       expect(kind.getAttribute('data-kind')).toBe('power');
       expect(card.textContent).not.toContain('Shop Spell');
       // The five-star tier plaque sits up top, as on the Power Shifter spell.
-      expect(card.querySelector('.tierbadge.tierstars')?.getAttribute('data-tier')).toBe('5');
+      expect(card.querySelector('.tierbadge.tiershield')?.getAttribute('data-tier')).toBe('5');
       // ...under the hero-power medallion (the emerald helm), not the Shop Spell star.
       const medallion = card.querySelector('.ctype.spell.spellmed')!;
       expect(medallion.getAttribute('data-med')).toBe('power');

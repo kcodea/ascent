@@ -14,7 +14,7 @@
                     "Freeze" (.frz-pill) labels, the title-screen account name (.titlename + its edit field), the
                     mode cards (.mcname), the Career hero name (.cv2-heroname), the Gauntlet stage tag (.gslot-tag)
    plus the opponent's Shop Tier pill (.combatopp-tier), the TURN TIMER box (.statstrip) and the combat controls
-  (.combatsummary, .combathud-skip, the End Combat pill .etbwrap.ready .etb-tip).
+  (.combathud-skip, the End Combat pill .etbwrap.ready .etb-tip, the Summary gem label .sumgem .sumgem-tip).
 
    Looks: classic (the old pills) · slate (A) · gem (B, shipped) · minimal (C). Slate and Minimal only restyle the
    health family; the name pills, the timer and the combat controls have a Gem treatment and otherwise stay Classic.
@@ -228,7 +228,7 @@
    text size and radius; its colour pickers are Classic-only. */
 /* THE RAIL LOOK (owner 2026-11-01: "sweep for ANY remaining purple tip/pill"): the navy plate in the solid gold edge, the
    rail's title-font text. Hover: the lighter navy and the lit edge (static). */
-:root[data-hp-look="gem"] :is(.combatsummary, .combathud-skip) {
+:root[data-hp-look="gem"] .combathud-skip {
   border-color: var(--pill-edge); color: var(--pill-text); font-family: var(--pill-font), sans-serif; text-shadow: var(--pill-text-shadow);
   background: var(--pill-plate) padding-box;
 }
@@ -238,14 +238,16 @@
   border-color: var(--pill-edge); color: var(--pill-text); text-shadow: var(--pill-text-shadow);
   background: var(--pill-plate) padding-box;
 }
-:root[data-hp-look="gem"] .combatsummary {
-  box-shadow: var(--pill-outline), 0 3px 10px -3px rgba(0, 0, 0, 0.7);
+/* The Summary gem's label (R-SUMMARY-GEM-01) wears the End Combat label's Gem look; also a registered paint exception. */
+:root[data-hp-look="gem"] .sumgem .sumgem-tip {
+  border-color: var(--pill-edge); color: var(--pill-text); text-shadow: var(--pill-text-shadow);
+  background: var(--pill-plate) padding-box;
 }
 :root[data-hp-look="gem"] .combathud-skip {
   box-shadow: var(--pill-outline), 0 calc(4 * var(--u)) 0 var(--ui-lip), 0 calc(6 * var(--u)) calc(10 * var(--u)) -4px rgba(0, 0, 0, 0.7);
 }
-:root[data-hp-look="gem"] :is(.combatsummary, .combathud-skip) svg { color: var(--ui-icon); }
-:root[data-hp-look="gem"] :is(.combatsummary, .combathud-skip):hover {
+:root[data-hp-look="gem"] .combathud-skip svg { color: var(--ui-icon); }
+:root[data-hp-look="gem"] .combathud-skip:hover {
   color: #fff; border-color: var(--pill-edge-hover);
   background: var(--pill-plate-hover) padding-box;
 }

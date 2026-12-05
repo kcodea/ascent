@@ -120,10 +120,11 @@ export function aetherShort(offer: PackOffer, aether: number): number {
 // ── The shop window ─────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * THE SHOP REFRESHES every `refreshHours` (6) hours (owner 2026-11-27: "lets change the shop refresh timer from 24 hours
- * to every 6 hours"), anchored to midnight in `refreshZone` (Eastern): at 12am, 6am, 12pm and 6pm wall-clock time,
- * daylight saving included (read from the zone, never a fixed offset; a window that spans a clock change is 5 or 7 hours
- * long). The server computes the same boundary in SQL.
+ * THE SHOP REFRESHES every `refreshHours` (3) hours (owner 2026-11-27: "lets change the shop refresh timer from 24 hours
+ * to every 6 hours"; owner 2026-12-04: "lets reduce the featured shop rotation window to 3 hours"), anchored to midnight in
+ * `refreshZone` (Eastern): at 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm and 9pm wall-clock time, daylight saving included (read
+ * from the zone, never a fixed offset; a window that spans a clock change is 2 or 4 hours long). The server computes the
+ * same boundary in SQL.
  */
 const zoneFormats = new Map<string, Intl.DateTimeFormat>();
 function zoneFormat(zone: string): Intl.DateTimeFormat {
@@ -147,13 +148,13 @@ function zoneOffset(ms: number, zone: string): number {
   const z = zoneParts(ms, zone);
   return Date.UTC(z.y, z.mo - 1, z.d, z.h, z.mi, z.s) - Math.floor(ms / 1000) * 1000;
 }
-/** The current shop window ("YYYY-MM-DDTHH", Eastern, HH = 00 / 06 / 12 / 18): the free pack and the deals turn over with it. */
+/** The current shop window ("YYYY-MM-DDTHH", Eastern, HH = a multiple of `refreshHours`: 00 / 03 / 06 ... 21): the free pack and the deals turn over with it. */
 export function shopWindowId(now: Date = new Date(), eco: PackEconomy = DEFAULT_PACK_ECONOMY): string {
   const z = zoneParts(now.getTime(), eco.refreshZone);
   const h = Math.floor(z.h / eco.refreshHours) * eco.refreshHours;
   return `${z.y}-${String(z.mo).padStart(2, '0')}-${String(z.d).padStart(2, '0')}T${String(h).padStart(2, '0')}`;
 }
-/** The instant (ms) the shop next refreshes: the coming 12am / 6am / 12pm / 6pm Eastern. */
+/** The instant (ms) the shop next refreshes: the coming `refreshHours` boundary in Eastern time (12am, 3am, 6am ...). */
 export function nextShopRefresh(now: Date = new Date(), eco: PackEconomy = DEFAULT_PACK_ECONOMY): number {
   const z = zoneParts(now.getTime(), eco.refreshZone);
   const next = (Math.floor(z.h / eco.refreshHours) + 1) * eco.refreshHours; // 24 rolls into tomorrow's midnight
@@ -171,11 +172,19 @@ const CATEGORY_PACK_NAMES: Partial<Record<string, string>> = { hero_attack: 'Att
  * THE CATEGORY PACKS' SHELF ORDER (owner 2026-11-28: "the order left to right should be emote pack, minion pack, attack animatoin pack, card plate pack, hero pack, portrait frame pack, and emote pack" (Title, unnamed there, takes the last place)); a category not named here follows in COSMETIC_CATEGORIES order.
  */
 export const CATEGORY_PACK_ORDER: readonly CosmeticCategory[] = ['emote', 'minion_skin', 'hero_attack', 'card_plate', 'hero_skin', 'portrait_frame', 'title'];
-const CATEGORIES_IN_SHELF_ORDER: readonly CosmeticCategory[] = [...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))];
+/**
+ * THE CATEGORIES WITH NO PACK OF THEIR OWN (owner 2026-12-02: "please remove the announcer pack from being an option. i saw
+ * it in the featured shop rotation andit should not be there"; R-PROG-PACK-26). No Category pack is offered for them, so
+ * none stands on a shelf or comes up as a featured deal. Their items still drop from Rarity packs, and a pack of the kind
+ * already in a player's hand still opens. The SQL twin is `c_shelf_categories` in `progression_pack_shelf`.
+ */
+export const NO_PACK_CATEGORIES: readonly CosmeticCategory[] = ['announcer'];
+const CATEGORIES_IN_SHELF_ORDER: readonly CosmeticCategory[] = [...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))]
+  .filter((c) => !NO_PACK_CATEGORIES.includes(c));
 
 /**
  * THE SHELVES of a shop window, in shelf order: the Rarity Packs (common to ancient, shelf 'rarity'), then a pack per
- * Category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES (shelf 'category', the Category Packs tab), then a
+ * Category in CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES except NO_PACK_CATEGORIES (shelf 'category', the Category Packs tab), then a
  * pack per style in STYLE_PACK_IDS order (shelf 'themed', the Themed Packs tab; owner 2026-11-28: "i want to create
  * another category up top and rest it next to Themed Packs and call it Category Packs. This is where the Hero Pack,
  * Minion Pack, Portrait Frame Pack, Emote Pack, Card Plate Pack will live"). A pack is offered only when it can be opened

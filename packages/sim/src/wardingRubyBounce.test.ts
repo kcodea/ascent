@@ -22,17 +22,17 @@ const castOn = (s: RunState, rubyId: string, targetUid: string): RunState => {
 const at = (s: RunState, uid: string): BoardCard => s.board.find((c) => c.uid === uid)!;
 const rubyBuff = (c: BoardCard) => c.buffs?.find((b) => b.source === 'Ruby');
 
-describe('a Ruby bounced by Resonance Idol carries its whole payload (owner report 2026-09-23)', () => {
-  it('a Warding Ruby cast on the Idol grants Ward to the KOBOLD it bounces onto — and only stats to a non-Kobold', () => {
+// Owner 2026-12-02 (R-RUBY-01, reversing the 2026-09-23 report): a bounce is NOT a cast, so it carries the stats only.
+describe('a Ruby bounced by Resonance Idol carries its stats only, never the Ward of a Warding Ruby', () => {
+  it('a Warding Ruby cast on the Idol: the Idol gets Ward, the minions it bounces onto get stats only', () => {
     let s: RunState = { ...createRun(1), board: [mk('idol', 'k_resonance'), mk('kob', 'sandbag'), mk('neu', 'sandbag', 'neutral')], hand: [] };
     s = castOn(s, 'warding-ruby', 'idol');
     // The Idol's own landing is unchanged: its stats, its printed Ward.
     expect(rubyBuff(at(s, 'idol'))).toMatchObject({ attack: 1, health: 2 });
     expect(at(s, 'idol').keywords).toContain('DS');
-    // Both random friends were hit (a pool of exactly two): the Kobold gets the stats AND the Ward …
+    // Both random friends were hit (a pool of exactly two): the stats only, even on the Kobold (a bounce is not a cast).
     expect(rubyBuff(at(s, 'kob'))).toMatchObject({ attack: 1, health: 2 });
-    expect(at(s, 'kob').keywords, 'the bounced Warding Ruby left the Kobold without Ward').toContain('DS');
-    // … while the neutral gets the stats only — Ward is the Kobold payoff on every landing, direct or bounced.
+    expect(at(s, 'kob').keywords, 'a bounce never carries the Ward of a Warding Ruby').not.toContain('DS');
     expect(rubyBuff(at(s, 'neu'))).toMatchObject({ attack: 1, health: 2 });
     expect(at(s, 'neu').keywords).not.toContain('DS');
   });
@@ -52,22 +52,22 @@ describe('a Ruby bounced by Resonance Idol carries its whole payload (owner repo
     expect(rubyBuff(at(s, 'i1'))).toMatchObject({ attack: 1, health: 2 });
     expect(rubyBuff(at(s, 'i2'))).toMatchObject({ attack: 1, health: 2 });
     expect(rubyBuff(at(s, 'kob'))).toMatchObject({ attack: 1, health: 2 });
-    expect(at(s, 'kob').keywords).toContain('DS');
+    expect(at(s, 'kob').keywords).not.toContain('DS');
     expect(s.bounceFx?.length ?? 0, 'exactly two hops: i1 → i2 and i1 → kob').toBe(2);
   });
 
-  it('a Ruby improvement rides the bounce: a 1/3 Warding Ruby (its 1/2 base + 0/1) lands 1/3 + Ward on the Kobold', () => {
+  it('a Ruby improvement rides the bounce: a 1/3 Warding Ruby (its 1/2 base + 0/1) lands 1/3 on the Kobold, no Ward', () => {
     let s: RunState = { ...createRun(1), rubyBonus: { attack: 0, health: 1 }, board: [mk('idol', 'k_resonance'), mk('kob', 'sandbag')], hand: [] };
     s = castOn(s, 'warding-ruby', 'idol');
     expect(rubyBuff(at(s, 'kob'))).toMatchObject({ attack: 1, health: 3 });
-    expect(at(s, 'kob').keywords).toContain('DS');
+    expect(at(s, 'kob').keywords).not.toContain('DS');
   });
 
-  it('a Gilded Idol bounces twice per target — the stats stack, the Ward lands once', () => {
+  it('a Gilded Idol bounces twice per target: the stats stack, no Ward', () => {
     let s: RunState = { ...createRun(1), board: [mk('idol', 'k_resonance', 'kobold', true), mk('kob', 'sandbag')], hand: [] };
     s = castOn(s, 'warding-ruby', 'idol');
     expect(rubyBuff(at(s, 'kob'))).toMatchObject({ attack: 2, health: 4 });
-    expect(at(s, 'kob').keywords.filter((k) => k === 'DS')).toEqual(['DS']);
+    expect(at(s, 'kob').keywords).not.toContain('DS');
   });
 
   it('Rune of Redirection: the right-most Kobold takes the Warding Ruby whole (stats + Ward), like the left-most', () => {

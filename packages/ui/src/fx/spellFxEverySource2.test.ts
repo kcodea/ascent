@@ -150,7 +150,8 @@ describe('5. a minion arriving from any source lands like a player play', () => 
   it('the Shop arrival watcher and the End-of-Turn summon both play the landing dust and the summon sound', () => {
     const recruit = src('../Recruit.tsx');
     const watcher = recruit.slice(recruit.indexOf('const arrivalPrevRef = useSwapRef'));
-    expect(watcher.slice(0, 1200)).toMatch(/puffOnBoard\(c\.uid\);\s*sfx\.summon\(c\.cardId\);/);
+    // Both in one landing; held past a Shop destroy's beat when the same action destroyed something (R-SHOP-DESTROY-FX-01).
+    expect(watcher.slice(0, 2400)).toMatch(/puffOnBoard\(c\.uid\);\s*sfx\.summon\(c\.cardId\);/);
     expect(recruit).toContain('cardSummoned: (cardId, uid) => { puffOnBoard(uid); sfx.summon(cardId); },');
     // The player's own play is excluded (it already lands with both): it presents `placing` (actionPresenter.ts, the
     // same hook a spectator's replay of the play uses), which marks it as the player's placement.

@@ -30,7 +30,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { levelProgress } from '@game/progression';
-import { defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
+import { currentTrial, UNRANKED_OPEN, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
 import { mechMedallionSrc } from '../mechMedallion';
 import { isPhone } from '../deviceClass';
@@ -61,7 +61,7 @@ import { PhFriends } from './shell/PhFriends';
 import { addSampleInvite, clearSampleInvites, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setPhInvite, usePhShell } from './shell/shellStore';
 import { OPEN_CARD_SELECTOR, PhButton, PhDialog, PhField, PhLeaderBadge, PhPlate, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, PhSegmented, PhTabs, phNum } from './kit';
 import type { PhCardSize } from './kit';
-import { GauntletPanel, PracticePanel, stagePlayable, useGauntletStages } from './ModeOptions';
+import { GauntletPanel, PracticePanel, UnrankedPanel, stagePlayable, useGauntletStages } from './ModeOptions';
 import { familyOf, modeHasSettings, partyFamilies, partyModeOf, partyModes, readFamilySub, rememberPartyMode, type ModeFamily, type ModeFamilyId, type PartyMode, type PartyModeId } from './partyModes';
 import { setPartyDemo, usePartyDemo, usePartyRoom } from './partyHomeFlag';
 import { homeMe, homeSetOptions, sampleHost, useSampleRoom } from './sampleRoom';
@@ -72,8 +72,9 @@ import { usePhLayer } from './shell/usePhLayer';
 import { ChangeNameDialog, selfCardMenu, type CardMenuItem } from './ChangeName';
 import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import { UpdateReadyNotice } from '../UpdateReadyNotice';
-import { startPracticeThroughGate } from '../locationReveal/startPractice';
+import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationReveal/startPractice';
 import './partyHome.css';
+import { CupPanel } from '../aetherCup/CupPanel';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /** One lineup card's contents (PhShowcaseCard). */
@@ -199,6 +200,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const roomTab: PartyModeId | null = versusRoom ? ({ duel: 'versus', group: 'group', duos: 'vduos' } as const)[roomModeOf(versusRoom.options)] : null;
   const roomHost = !!versusRoom && versusRoom.host_user_id === homeMe() && versusRoom.status === 'open';
   const lockReason = (m: PartyMode): string | null => {
+    // UNRANKED IS NOT OPEN YET (owner 2026-12-02, `UNRANKED_OPEN`): the tab stays on the bar, greyed out like any locked tab.
+    if (m.id === 'unranked' && !UNRANKED_OPEN) return UNRANKED_SOON;
     if (versusRoom) {
       if (m.id === roomTab || (roomHost && m.party === 'rivals')) return null;
       if (m.party === 'rivals') return versusRoom.host_user_id === homeMe() ? 'You can change this between games.' : 'Only the host can change this.';
@@ -300,6 +303,15 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       note = `Stage ${stage}${stages[stage - 1]?.stage ? `: ${stages[stage - 1]!.stage!.name}` : ''}`;
       onStart = () => startGauntlet(stage);
       break;
+    case 'unranked': {
+      // UNRANKED (owner 2026-12-02, R-UNRANKED-01): START launches the current Location Trial through the gate, like Practice.
+      const trial = currentTrial();
+      if (!UNRANKED_OPEN) { startOk = false; note = UNRANKED_SOON; onStart = () => undefined; break; }
+      if (!trial) { startOk = false; note = note ?? 'No trial is open right now.'; break; }
+      note = note ?? trial.name;
+      onStart = () => startUnrankedThroughGate(trial.id);
+      break;
+    }
     case 'learn': onStart = () => startTutorial(LEARN_ASCENT); break;
     case 'learnancients': onStart = () => startTutorial(LEARN_ANCIENTS); break;
   }
@@ -319,7 +331,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // A phone has no room for the description line: its first sentence sits beside START when nothing else needs the slot.
   if (phone && !note && !issue) note = mode.desc.split('. ')[0]!.replace(/\.$/, '');
   // A saved game waiting: Start asks first (Ranked's own confirmation already names it).
-  if (savedRun && (mode.id === 'practice' || mode.id === 'gauntlet' || mode.id === 'learn' || mode.id === 'learnancients')) {
+  if (savedRun && (mode.id === 'practice' || mode.id === 'unranked' || mode.id === 'gauntlet' || mode.id === 'learn' || mode.id === 'learnancients')) {
     const go = onStart;
     onStart = () => setConfirmOverwrite(() => go);
   }
@@ -589,6 +601,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         </PhPlate>
       )}
       {mode.id === 'practice' && <PracticePanel />}
+      {mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}
       {mode.id === 'gauntlet' && <GauntletPanel selected={stage} onSelect={setStagePick} />}
       {mode.party === 'rivals' && <RoomRulesPanel hasMate={members.length > 1} room={versusRoom} me={homeMe()} modifier={modifier} onModifier={setModifier} name={roomName} onName={setRoomName}
         placeholder={hostName()} />}
@@ -677,7 +690,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         {/* A locked tab's reason takes the description's own line for a moment: it never covers the stage. */}
         {/* `headed`: the stage's head slot holds a plate (the team's name, a room's rule), so the line keeps its own row
             under the tabs and is never drawn on top of that plate (R-PARTY-CAPTION-01). */}
-        <span className={`ph-desc${lockNote || (hoverNote && !versusRoom) ? ' locked' : ''}${teamLabel || (mode.party === 'rivals' && (versusRoom || rule)) ? ' headed' : ''}`} role={lockNote ? 'status' : undefined}>{lockNote ?? (versusRoom ? null : hoverNote) ?? mode.desc}</span>
+        {/* THE AETHER CUP PANEL (owner 2026-12-02, R-CUP-06): the Ranked tab's line under the tabs, Solo and Duos alike (both
+            count). A locked tab's reason still takes the line for its moment. */}
+        {family.id === 'ranked' && !lockNote && !(hoverNote && !versusRoom)
+          ? <CupPanel compact={phone} />
+          : <span className={`ph-desc${lockNote || (hoverNote && !versusRoom) ? ' locked' : ''}${teamLabel || (mode.party === 'rivals' && (versusRoom || rule)) ? ' headed' : ''}`} role={lockNote ? 'status' : undefined}>{lockNote ?? (versusRoom ? null : hoverNote) ?? mode.desc}</span>}
       </div>
 
       <main ref={stageRef} className="ph-stage" key={enterKey}>
@@ -752,9 +769,13 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   );
 }
 
+/** The greyed-out Unranked tab's line while `UNRANKED_OPEN` is false (owner 2026-12-02: "just grey it out"). */
+const UNRANKED_SOON = 'Unranked is coming soon.';
+
 /** A mode tab's label: the mode's medallion (owner 2026-11-05: cut-outs, no frame), then its name. Gauntlet wears the Avenge
  *  gauntlet; the rest are the owner's mode medallions (apps/web/public/medallions/mode-*.webp). */
-const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', versus: 'mode-versus', practice: 'mode-practice', gauntlet: 'avenge', learn: 'mode-learn' };
+// Unranked wears the Practice medallion for now (Practice moved into Learn 2026-12-02); it has no art of its own yet.
+const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', unranked: 'mode-practice', versus: 'mode-versus', gauntlet: 'avenge', learn: 'mode-learn' };
 function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Element {
   const art = id === 'gauntlet' ? mechMedallionSrc('avenge') : `${import.meta.env.BASE_URL}medallions/${MODE_MEDALLION[id]}.webp`;
   return (
@@ -770,9 +791,9 @@ function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Elem
 function versusRuleName(id: VersusModifierId): string { return versusModifierName(id); }
 
 /** A saved run's mode, in player words. */
-function savedRunMode(run: { mode?: string } | null | undefined): string {
+function savedRunMode(run: { mode?: string; queue?: string } | null | undefined): string {
   const m = run?.mode;
-  return m === 'lobby' ? 'Ranked' : m === 'practice' ? 'Practice' : m === 'tutorial' ? 'Learn' : m === 'gauntlet' ? 'Gauntlet' : m === 'versus' ? 'Versus' : 'Game';
+  return m === 'lobby' ? (run?.queue === 'unranked' ? 'Unranked' : 'Ranked') : m === 'practice' ? 'Practice' : m === 'tutorial' ? 'Learn' : m === 'gauntlet' ? 'Gauntlet' : m === 'versus' ? 'Versus' : 'Game';
 }
 
 /** The sample party's Rename: a small window with the team name field (DEV, no server). */

@@ -84,7 +84,7 @@ export interface FreezeConfig {
 // 0.845), so the two read as a matched pair until the real art arrives and it gets tuned properly.
 const DEFAULTS: FreezeConfig = {
   // Base point is the board's TOP-CENTRE now (see styles.css .frzwrap); x/y fine-tune from there.
-  x: 8,
+  x: 18,
   y: 272,
   scale: 1.33,
   gemX: 0,
@@ -110,17 +110,17 @@ const DEFAULTS: FreezeConfig = {
   iceFeather: 13,
   // Spell ice — owner-tuned 2026-10-27.
   iceSpellX: 0.75,
-  iceSpellY: 6.75,
+  iceSpellY: 4.75,
   iceSpellOpacity: 0.86,
   iceSpellGlowSize: 3,
   iceSpellGlowAlpha: 0,
   iceSpellDur: 1.05,
   iceSpellFeather: 13,
-  // Taunt ice fit — owner-tuned 2026-10-28 on the shield frame.
-  iceTauntW: 118,
-  iceTauntH: 110.5,
+  // Taunt ice fit: the Minion values (owner 2026-12-02, the Taunt ice is the minion ice; was 118 / 110.5 / 0.25 / 0.75).
+  iceTauntW: 116,
+  iceTauntH: 109.5,
   iceTauntX: 0.25,
-  iceTauntY: 0.75,
+  iceTauntY: 6.75,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per key. */

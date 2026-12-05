@@ -90,8 +90,8 @@ export const SET5_DEMONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'damageDealt', count: 60 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
-    text: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.**',
-    goldenText: '**Quest:** this deals **60** damage. **Reward:** evolve into **Pit Lord**: **Ricochet.**',
+    text: '**Quest:** this deals **60** damage. **Reward:** **Evolve** into **Pit Lord**.',
+    goldenText: '**Quest:** this deals **60** damage. **Reward:** **Evolve** into **Pit Lord**.',
   },
   {
     // SPARKY'S EVOLVED FORM: just Ricochet (owner 2026-11-30: "remove the deals 4 dmg to all enemies thing from pit

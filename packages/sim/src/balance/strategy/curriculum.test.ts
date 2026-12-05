@@ -101,10 +101,13 @@ describe.each(CURRICULA)('curriculum — $pkg', ({ pkg, ready, engine, forge }) 
     // the guard stays live for every other package and the spellEngine case is pinned to what it does today.
     // ('rally' carried the same pin from the Kobold balance of 2026-10-20, Blazer 2/7 -> 2/5, until Blazer went to
     // 3/4 on 2026-11-06: the pilot keeps Packstrider again, so rally is back under the live guard. PINNED AGAIN 2026-11-25:
-    // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.)
+    // Reflektion joined the Set 2 pool, the Shop it rolls after a sale changed, and the pilot sells Packstrider for it.
+    // Back under the live guard 2026-12-03: Roomworks left Tier 4 for Tier 6, the Tier 4 Shop the pilot sees changed, and
+    // it keeps Packstrider again.)
     const soldEngine = actions.some((a) => a.type === 'sell');
-    if (pkg === 'spellEngine' || pkg === 'rally') expect(soldEngine, `${pkg}: re-pin when the pilot is retuned`).toBe(true);
-    else expect(soldEngine, 'the engine was sold').toBe(false);
+    // spellEngine is back under the live guard 2026-12-02: Pre-emptive Assault returned to the Set 2 pool, the Shop the pilot
+    // sees changed, and it keeps Spellsword again (the 2026-10-10 regression no longer reproduces).
+    expect(soldEngine, 'the engine was sold').toBe(false);
   });
 
   it('(b) early setup: buys the engine piece over a vanilla body of equal stats — strictly, by utility', () => {

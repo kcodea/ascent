@@ -410,9 +410,9 @@ export const SET2_DRAGONS: CardDef[] = [
     id: 'd2_roomworks',
     name: 'Roomworks',
     tribe: 'dragon',
-    tier: 4, // owner balance 2026-11-06: T3 → T4
-    attack: 4,
-    health: 3,
+    tier: 6, // owner balance 2026-12-03: T4 → T6, 4/3 → 6/8 (was T3 → T4 on 2026-11-06)
+    attack: 6,
+    health: 8,
     keywords: [],
     target: 'friendly',
     targetHasEndOfTurn: true,

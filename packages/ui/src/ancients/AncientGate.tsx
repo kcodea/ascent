@@ -7,12 +7,12 @@ import { wipeAspect, wipeCoverEllipse } from '../wipeGeometry';
 import { getAncientsConfig, subscribeAncientsConfig } from './ancientsConfig';
 import { panelTimeline } from './panelClock';
 import { AncientPanels } from './AncientPanels';
-import { getAwakenStage, prefersReducedMotion, setAwakenStage, useAwakenStage, useGateDemo, useRingSettledSeq } from './ancientsFx';
+import { awakeningEntry, getAwakenStage, isWatchScreenRun, prefersReducedMotion, setAwakenStage, useAwakenStage, useGateDemo, useRingSettledSeq } from './ancientsFx';
 import { duckForAwakening, playCue, playOmenRise, warmAncientCues } from './ancientsSound';
 import { pickTimeline, warmPickBurst } from './ancientPickSlam';
 import { ancientEruptionBlast, ancientLandDust } from './ancientsSmoke';
 import { heroMotePalette, resolveAncientHeroTheme } from './ancientHeroThemes';
-import { stageHost, toStage } from '../stage';
+import { stageHost, toStage, yToStage, xToStage } from '../stage';
 import { awakeningWaits } from './awakeningLeadsForge';
 
 /**
@@ -48,7 +48,7 @@ type Phase = 'idle' | 'omen' | 'eruption' | 'title' | 'reveal' | 'settled' | 'cl
 interface Geo { x: number; y: number; r: number; hp: number; pal: readonly number[] }
 /** `Geo` is SCREEN px (it feeds `wipeFx`, a Pixi layer); the DOM layer (--gx/--gy, halo, ring, embers) takes this
  *  STAGE-px copy (stage.ts). Identity when the stage is unscaled. */
-const stageGeo = (g: Geo): { x: number; y: number; hp: number } => ({ x: toStage(g.x), y: toStage(g.y), hp: toStage(g.hp) });
+const stageGeo = (g: Geo): { x: number; y: number; hp: number } => ({ x: xToStage(g.x), y: yToStage(g.y), hp: toStage(g.hp) });
 
 /** The default motes (violet/gold/teal); a themed hero's awakening uses its own (`heroMotePalette`). */
 const PALETTE = [0xb58cff, 0xffd98a, 0x7fe3d0, 0xffffff, 0xe6ccff] as const;
@@ -83,6 +83,10 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   const combatStaged = useGame((s) => s.combatStaged);
   const otherModal = awakeningWaits(run); // a forge this awakening leads does not hold it (R-ANCIENT-ORDER-01)
   const blocked = run.phase !== 'recruit' || !wipeIdle || combatStaged || otherModal;
+  // A WATCH SCREEN THAT JOINED MID-CHOICE (R-SPECTATE-ANCIENT-01): the offer already open the first time this screen
+  // showed the run. Read once, at mount (the watch screen keeps this gate for the whole watch).
+  const watching = isWatchScreenRun(run);
+  const joinedOpenSeq = useRef<number | null>(watching && offerOpen ? offerSeq : null);
 
   // The screen's colours are live tuner values (✦ Ancients › Screen colours), fed to the CSS as custom properties.
   const cfg = useSyncExternalStore(subscribeAncientsConfig, getAncientsConfig, getAncientsConfig);
@@ -112,7 +116,20 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   const clearTimers = (): void => { for (const t of timers.current) window.clearTimeout(t); timers.current = []; };
   const go = useCallback((p: Phase, seq: number) => { setPhase(p); setAwakenStage(p, seq); }, []);
   useEffect(() => { wipeFx.warm(); warmAncientCues(); }, []);
-  useEffect(() => () => { clearTimers(); rumble.current?.stop(200); hum.current?.stop(200); duckForAwakening(false); retireHpFx(); }, []);
+  useEffect(() => () => {
+    clearTimers(); rumble.current?.stop(200); hum.current?.stop(200); duckForAwakening(false); retireHpFx();
+    // The shared beat bus outlives this gate: a sequence cut off by the unmount (leaving a watch screen mid-choice,
+    // leaving a game) must not hand its beat (the offer's own `settled` included) to the next screen, whose first offer
+    // has the same seq, nor hold that screen's Runeforge (`awakeningHoldsForge`) (R-SPECTATE-ANCIENT-01).
+    const st = getAwakenStage();
+    if (seqRef.current > 0 && st.seq === seqRef.current && st.stage !== 'idle') setAwakenStage('idle', 0);
+    // …and this gate forgets the offer it was playing. The cleanup above has just cleared the sequence's timers, so an
+    // instance whose effects run again (dev StrictMode's re-mount keeps the same refs and state) must start the offer
+    // over; keeping `seqRef` made the OPEN effect read the offer as handled and the gate sat in its omen with the Shop
+    // row hidden until the pick (R-SPECTATE-ANCIENT-01).
+    seqRef.current = 0;
+    closingRef.current = false;
+  }, []);
 
   /** REVEAL: the panels give way to the offer's own emergence. */
   const toReveal = useCallback((seq: number) => {
@@ -188,10 +205,12 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   }, [phase]);
 
   // OPEN for a fresh offer once the ring has pinged and nothing else holds the screen.
+  // A spectator who joined with the choice already open goes straight to it (`awakeningEntry`).
   useEffect(() => {
-    if (!offerOpen || blocked || settled < offerSeq || seqRef.current === offerSeq) return;
-    start(offerSeq);
-  }, [offerOpen, blocked, settled, offerSeq, start]);
+    if (!offerOpen || blocked || seqRef.current === offerSeq) return;
+    const entry = awakeningEntry({ watching, offerSeq, joinedOpenSeq: joinedOpenSeq.current, ringSettled: settled });
+    if (entry !== 'wait') start(offerSeq, entry === 'reveal');
+  }, [offerOpen, blocked, settled, offerSeq, start, watching]);
 
   // SETTLED (reported by the offer once its Ancients have landed): the ambient hum comes in under the music.
   useEffect(() => {

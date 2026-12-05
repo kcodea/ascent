@@ -148,9 +148,9 @@ describe('WIZENED GEMS in the Shop', () => {
     const s1 = run({ board: [body('a', 'sandbag'), body('y', 'yazzus')], hand: [body('f', 'spiritfire')] });
     expect(act(s1, { type: 'play', uid: 'f', targetUid: 'a' }).runeWizenedGemsTick).toBe(2);
   });
-  it('a Ruby, a Clue-type Gift and a reward token are not Shop spells; with the Spellstone a Ruby is', () => {
+  it('a Ruby, a Gift and a reward token are not Shop spells; with the Spellstone a Ruby is', () => {
     const s = run({ board: [body('a', 'sandbag')], hand: [ruby('r1')] });
-    noteSpellCast(s, CARD_INDEX['tower_shield']!);
+    noteSpellCast(s, CARD_INDEX['gift_unbridled']!); // a Tower Shield IS a Shop spell since R-HANDSPELL-SHOPBUFF-01
     noteSpellCast(s, CARD_INDEX['discoverspell']!);
     expect(s.runeWizenedGemsTick ?? 0).toBe(0);
     expect(playRuby(s, 'r1', 'a').runeWizenedGemsTick ?? 0).toBe(0);
@@ -589,7 +589,7 @@ describe('HUNTSMAN in the recruit phase: every destroy and every death', () => {
     expect(gain(s) - fromFight).toBe(12);
     expect(s.sotBeatFx?.some((b) => JSON.stringify(b).includes('"H"')), 'a Start of Turn beat carries the gain').toBe(true);
   });
-  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, Devour Soul, a return to hand, a loan expiry', () => {
+  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, Devour Soul, a return to hand (a loan expiry IS a death: R-LOAN-DEATH-01)', () => {
     const none = (s: RunState, why: string): void => expect(gain(s), why).toBe(0);
     none(act(base({ board: [H(), body('v', 'sandbag')] }), { type: 'sell', uid: 'v' }), 'a sale');
     const eat = base({ board: [H(), body('d', 'dm_felspikes')], shop: [{ uid: 'o', cardId: 'sandbag' }] as RunState['shop'] });
@@ -605,6 +605,6 @@ describe('HUNTSMAN in the recruit phase: every destroy and every death', () => {
     loan.pendingDeath = { uid: 'v', kind: 'loan' };
     settlePendingDeath(loan);
     expect(loan.board.map((c) => c.uid)).toEqual(['H']);
-    none(loan, 'a Funeral on Loan expiry');
+    expect(gain(loan), 'a Funeral on Loan expiry is a friendly death (R-LOAN-DEATH-01)').toBe(12);
   });
 });

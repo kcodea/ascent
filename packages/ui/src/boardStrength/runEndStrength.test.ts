@@ -160,6 +160,12 @@ describe('run end scores the run in full before it uploads', () => {
     const stop = useGame.subscribe((st) => { if (seen[seen.length - 1] !== st.runScoring) seen.push(st.runScoring); });
     const t0 = Date.now();
     await finishWith(captured, 41, 100_000);
+    // THE RECORD DOES NOT WAIT FOR THE CARRIED ROUNDS (R-PERF-RUN-END-RECORD-01): the Career row went out with the
+    // boards' own scores while Continue is still held for the carried rounds, which only the boards upload reads.
+    expect(vi.mocked(uploadRunHistory).mock.calls).toHaveLength(1);
+    expect(useGame.getState().runScoring).not.toBeNull();
+    expect(vi.mocked(uploadBoards).mock.calls).toHaveLength(0);
+    for (let i = 0; i < 4000 && (vi.mocked(uploadBoards).mock.calls.length === 0 || useGame.getState().runScoring !== null); i++) await sleep(25);
     console.log(`7-round run end scored in ${Date.now() - t0} ms`);
     stop();
     // Held the moment the game ended, with real numbers, and released when the work was done.

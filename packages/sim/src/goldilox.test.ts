@@ -9,7 +9,8 @@
  *
  * Pinned here, phase by phase (R-GOLDILOX-01 in the oracle):
  *  - SHOP: a hand-cast Shop spell (Ales included) grows it on the board (+3/+2) and in the hand (+6/+4); gilded
- *    doubles both; Rubies, Clues (Gifts) and spells outside the set's Shop-spell pool never count.
+ *    doubles both; Rubies, Gifts and spells outside the set's Shop-spell pool never count (a Clue counts since
+ *    R-HANDSPELL-SHOPBUFF-01).
  *  - "FROM ANYWHERE": an Equipment's cast (Pourman's Keg) and an End-of-Turn cast (Soul Defiler) both count.
  *  - COMBAT: a spell cast mid-fight grows the board copy PERMANENTLY (carried back) and the hand copy through the
  *    permanent hand channel (R-HAND-02), shown live (`handBuff`); a non-pool spell does nothing; an enemy cast
@@ -67,11 +68,11 @@ describe('Goldilox — SHOP: board +3/+2, hand +6/+4 per Shop spell', () => {
     expect([at(s.hand, 'gh').attack, at(s.hand, 'gh').health]).toEqual([4 + 12, 4 + 8]);
   });
 
-  it('a Ruby, a Clue and a spell outside the Shop-spell pool never count', () => {
+  it('a Ruby, a Gift and a spell outside the Shop-spell pool never count', () => {
     const s = run({ board: [body('gb', 'dw3_goldilox')], hand: [body('gh', 'dw3_goldilox')] });
     countRubyAsShopSpell(s, CARD_INDEX['ruby']!, 1); // even a Ruby that Spellstone books as a Shop spell
-    noteSpellCast(s, CARD_INDEX['clue']!); // a Gift: a spell cast, not a Shop spell
-    const generic = Object.values(CARD_INDEX).find((c) => c.spell && !c.token && !c.gift && !c.ruby && !poolFor('set3').spells.some((p) => p.id === c.id))!;
+    noteSpellCast(s, CARD_INDEX['gift_unbridled']!); // a Gift: a spell cast, not a Shop spell (a Clue IS one since R-HANDSPELL-SHOPBUFF-01)
+    const generic = Object.values(CARD_INDEX).find((c) => c.spell && !c.token && !c.gift && !c.ruby && !c.mintedShopSpell && !poolFor('set3').spells.some((p) => p.id === c.id))!;
     expect(generic, 'there is a non-pool spell to try').toBeTruthy();
     noteSpellCast(s, generic);
     expect([at(s.board, 'gb').attack, at(s.board, 'gb').health]).toEqual([2, 2]);

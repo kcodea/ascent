@@ -121,13 +121,13 @@ export function GuideUnits({ label, ids, views, refs, missing }: {
             return (
               <div className="lobbyguide-unit missing" key={`${id}-${i}`} role="img" aria-label={v ? `${v.name}: missing or removed` : 'Missing or removed card'}>
                 {v
-                  ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop /></div>
+                  ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop onBoard /></div>
                   : <div className="lobbyguide-blank" />}
                 <span className="lobbyguide-missing" aria-hidden="true">Missing or removed</span>
               </div>
             );
           }
-          return <div className="lobbyguide-unit" key={`${id}-${i}`}><div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop refCards={refs.get(id)} /></div></div>;
+          return <div className="lobbyguide-unit" key={`${id}-${i}`}><div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop refCards={refs.get(id)} onBoard /></div></div>;
         })}
       </div>
     </div>

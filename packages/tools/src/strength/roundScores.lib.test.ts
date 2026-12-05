@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { STRENGTH_BANDS } from '@game/sim';
 import {
-  ROUND_MIGRATION_START_MARKER, applyRoundScoresSql, medalRoundRow, roundScoreRowsOfRun, roundScoresTopUpSql, roundScoresUpdateSql, runScoresOfRows,
-  type RoundScoreRow,
+  ROUND_MIGRATION_START_MARKER, applyRoundScoresSql, medalRoundRow, roundRowsThatChanged, roundScoreRowsOfRun, roundScoresTopUpSql, roundScoresUpdateSql,
+  runScoresOfRows, storedRoundMatches, type RoundScoreRow, type StoredRoundScore,
 } from './roundScores.lib';
 
 /**
@@ -119,5 +119,37 @@ describe('medalRoundRow: what a medal can seat', () => {
     expect(medalRoundRow(games, STRENGTH_BANDS.Bronze, 2)).toEqual({ games: 4, players: 2, seats: 3 });
     expect(medalRoundRow(games, STRENGTH_BANDS.Silver, 2)).toEqual({ games: 6, players: 4, seats: 5 });
     expect(medalRoundRow(games, null, 2)).toEqual({ games: 6, players: 4, seats: 5 });
+  });
+});
+
+/**
+ * R-STRENGTH-RESCORE-01: after a release that changes combat, the re-score writes only the round scores that moved. A
+ * stored round score is the fights won or tied out of 100 against the round's set, stamped with the sets' version.
+ */
+describe('the re-score compares round scores with what the database holds', () => {
+  const R = 'set2-rounds-v1';
+  const u = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const fresh = [{ rowId: u(1), wins: 37 }, { rowId: u(2), wins: 0 }, { rowId: u(3), wins: null }];
+  const db = (over: Record<number, StoredRoundScore | undefined> = {}): Map<string, StoredRoundScore> => {
+    const base: Record<number, StoredRoundScore> = { 1: { wins: 37, ref: R }, 2: { wins: 0, ref: R }, 3: { wins: null, ref: null } };
+    const m = new Map<string, StoredRoundScore>();
+    for (const n of [1, 2, 3]) { const v = n in over ? over[n] : base[n]; if (v) m.set(u(n), v); }
+    return m;
+  };
+
+  it('nothing changed: no rows', () => {
+    expect(roundRowsThatChanged(fresh, db(), R)).toEqual([]);
+  });
+  it('a count that moved, a missing score, or a row the database does not know is changed', () => {
+    expect(roundRowsThatChanged(fresh, db({ 1: { wins: 52, ref: R } }), R).map((r) => r.rowId)).toEqual([u(1)]);
+    expect(roundRowsThatChanged(fresh, db({ 2: { wins: null, ref: null } }), R).map((r) => r.rowId)).toEqual([u(2)]);
+    expect(roundRowsThatChanged(fresh, db({ 1: undefined }), R).map((r) => r.rowId)).toEqual([u(1)]);
+  });
+  it('the same count under other round sets is a different score', () => {
+    expect(storedRoundMatches(fresh[0]!, { wins: 37, ref: 'set2-rounds-v0' }, R)).toBe(false);
+  });
+  it('an unscored board matches only an unscored row', () => {
+    expect(storedRoundMatches(fresh[2]!, { wins: null, ref: null }, R)).toBe(true);
+    expect(storedRoundMatches(fresh[2]!, { wins: 12, ref: R }, R)).toBe(false);
   });
 });

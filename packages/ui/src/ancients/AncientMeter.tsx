@@ -365,19 +365,4 @@ function crackGeometry(cfg: AncientsFullConfig, id: AncientId): { pts: string; s
 }
 
 
-/**
- * THE ANCIENT PILL (owner 2026-09-25: "show a pill for the ancient selected below the hero power, coloured to match
- * the style of the ancient"): a small pill naming the chosen Ancient, stacked under the power's name pill. Taken out
- * of the flow (absolute), so its arrival never shifts the layout. Its colour is the Ancient's (the sim's colour table,
- * or the tuner's override).
- */
-export const AncientPill = memo(function AncientPill({ run }: { run: RunState }) {
-  useAncCfg(); // re-render on a colour change in the tuner
-  const id = run.ancientsEnabled ? run.ancients?.picked : undefined;
-  if (!id) return null;
-  return (
-    <div className="anc-pill" style={ancientVars(id) as CSSProperties}>
-      <span className="anc-pill-dot" aria-hidden="true" />{ANCIENTS[id].name}
-    </div>
-  );
-}, sameAncientRun);
+// (THE ANCIENT PILL is removed, owner 2026-12-03: the Ancient's name is on the right of the power tip's title row.)

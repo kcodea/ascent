@@ -43,8 +43,9 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'endOfTurnCopyNeighbour', params: { every: 2 } }],
-    text: '**Every 2 turns:** get a plain copy of the minion to the **left**.',
-    goldenText: '**Every 2 turns:** get a plain copy of **adjacent** minions.',
+    // THE ARMED MODEL (owner ruling 2026-12-03, R-VOSS-ARMED-01): he arms at one End of Turn and copies at the next.
+    text: '**End of Turn:** if **armed**, get a plain copy of the minion to the **left**, then disarm. If not, arm. (Every **2** turns.)',
+    goldenText: '**End of Turn:** if **armed**, get a plain copy of **adjacent** minions, then disarm. If not, arm. (Every **2** turns.)',
   },
   {
     // CONDUCTOR — a positional Shout whose improvement is RUN-WIDE (owner 2026-10-24: "every played conductor
@@ -62,9 +63,12 @@ export const SET2_NEUTRAL: CardDef[] = [
     attack: 2,
     health: 4,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 3, health: 3, step: 3 } }], // 2026-10-24: run-wide, +3/+3 per trigger
-    text: '**Shout:** give adjacent minions **+3/+3**. Improve all Conductors by **+3/+3** this game.',
-    goldenText: '**Shout:** give adjacent minions **+6/+6**. Improve all Conductors by **+3/+3** this game.',
+    // Owner balance 2026-12-02 ("reduce conductor's buff to 2/2 from 3/3"): the adjacent grant +3/+3 -> +2/+2 (Gilded
+    // +4/+4). Owner follow-up the same day ("Gilded conductor isn't improving the improve text ... should be 4/4 under
+    // the new values"): the improve step is +2/+2 too, and Gilded doubles it (+4/+4).
+    effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 2, health: 2, step: 2 } }],
+    text: '**Shout:** give adjacent minions **+2/+2**. Improve all Conductors by **+2/+2** this game.',
+    goldenText: '**Shout:** give adjacent minions **+4/+4**. Improve all Conductors by **+4/+4** this game.',
   },
   {
     // Echo: its death hands Ward to two survivors — a body that trades early and leaves the line tougher than

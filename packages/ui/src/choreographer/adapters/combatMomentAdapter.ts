@@ -71,6 +71,7 @@ export const FAMILY_BY_MOMENT: Record<MomentKind, string> = {
   boardFallen: 'death', // VERSUS DUOS: a whole board is gone
   tagIn: 'summon', // VERSUS DUOS: the teammate's board arrives
   flyIn: 'summon', // DUOS: the unfought teammate board fills the empty slots after a won fight
+  heal: 'stats', // ROSSLER's Handsome: a fire restoring Health (a stat change), its own beat
 };
 
 /**

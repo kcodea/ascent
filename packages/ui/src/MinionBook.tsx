@@ -1,3 +1,4 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { keyLabelOf } from './keybinds/keybinds';
@@ -5,7 +6,7 @@ import { inRunTribes, type CardDef, type Tribe } from '@game/core';
 import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
-import { Card, inspectViewOf, mdBold, type CardView } from './Card';
+import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
 import { rubyLiveText } from './instView';
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
@@ -334,7 +335,7 @@ const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[
           {pw && <img className="phh-pwart" decoding="sync" src={pw} alt="" draggable={false} />}
           <span className="phh-pwname">{h.power.name}</span>
         </div>
-        <p className="phh-pwtext" dangerouslySetInnerHTML={{ __html: mdBold(h.power.text) }} />
+        <RosslerRuleText as="p" className="phh-pwtext" text={h.power.text} />
         {h.power.unlockWave && h.power.unlockWave > 1 && <span className="phh-lock">Unlocks turn {h.power.unlockWave}</span>}
       </div>
       <HeroAncients heroId={h.id} picked={anc} onPick={setAnc} />
@@ -1160,7 +1161,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
                           <Icon name="heart" />{h.resolve}
                           {h.armor > 0 && <span className="bookhero-armor" aria-description="Starting Armor">+{h.armor}</span>}
                         </div>
-                        <div className="bookhero-pw"><b>{h.power.name}</b> · <span dangerouslySetInnerHTML={{ __html: mdBold(h.power.text) }} /></div>
+                        <div className="bookhero-pw"><b>{h.power.name}</b> · <RosslerRuleText text={h.power.text} /></div>
                         {h.power.unlockWave && h.power.unlockWave > 1 && (
                           <div className="bookhero-lock">Unlocks turn {h.power.unlockWave}</div>
                         )}

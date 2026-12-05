@@ -24,3 +24,71 @@
 .dh-team-head .lp-tile-out { margin-left: auto; }
 .dh-team-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dh-tile-hero { font-family: var(--font-ui); font-weight: 700; font-size: 12px; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── THE DUOS DETAIL, both pages (owner 2026-12-03: "Duos needs to look like a well made mode"). The party home's tokens
+   (`--phu`, `--ph-*`) are on its shell; the classic card carries `.ph-tokens` for the same values. ───────────────────── */
+
+/* THE TEAM LINE (where Ranked shows "hero · record · rank"): each player as a 48 px hero medallion (a gold ring on a dark
+   rim) then "Name · Hero", the two side by side on ONE line. The place and the rank are fact pills. */
+.rgp-duosline { display: flex; align-items: center; flex-wrap: wrap; gap: calc(8 * var(--phu)) calc(28 * var(--phu)); }
+.rgp-mate { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); min-width: 0; }
+.rgp-medal { flex: none; width: calc(48 * var(--phu)); height: calc(48 * var(--phu)); border-radius: 50%; object-fit: cover; object-position: 50% 18%;
+  box-shadow: 0 0 0 calc(2 * var(--phu)) var(--ph-gold), 0 0 0 calc(4 * var(--phu)) rgba(4, 8, 20, 0.85); background: var(--ph-navy); }
+.rgp-medal.none { display: inline-block; }
+.rgp-matename { font-weight: 800; color: var(--ph-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(240 * var(--phu)); }
+.rgp-matedot { color: color-mix(in srgb, var(--ph-gold-hi) 70%, transparent); font-weight: 900; }
+.rgp-matehero { color: color-mix(in srgb, var(--ph-ink) 88%, transparent); font-weight: 700; white-space: nowrap; }
+
+/* THE TWO SEATS (`.dh-seats`, the boards under the one "Team" row): each player's board its own softly tinted, lifted inner
+   card with a gold hairline, a gold divider in the gap between them, and the label (medallion, name · hero) at the team
+   line's size. Static paint. */
+.dh-seats { display: flex; flex-direction: column; gap: calc(18 * var(--phu)); }
+.dh-seats .dh-board { position: relative; padding: calc(10 * var(--phu)) calc(14 * var(--phu)) calc(12 * var(--phu)); border-radius: calc(10 * var(--phu));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ph-gold) 20%, transparent), 0 calc(4 * var(--phu)) calc(12 * var(--phu)) rgba(0, 0, 0, 0.28); }
+.dh-seats .dh-board + .dh-board { border-top: 0; padding-top: calc(10 * var(--phu)); }
+.dh-seats .dh-board + .dh-board::before { content: ''; position: absolute; left: 12%; right: 12%; top: calc(-9.5 * var(--phu)); height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ph-gold) 70%, transparent), transparent); }
+.dh-seats .dh-board-l { padding: 0 0 calc(8 * var(--phu)); gap: calc(10 * var(--phu)); align-items: center; }
+.dh-seats .dh-board-l .rgp-medal { width: calc(40 * var(--phu)); height: calc(40 * var(--phu)); }
+.dh-seats .dh-board-who { font-family: inherit; font-size: var(--ph-t2); font-weight: 800; color: var(--ph-ink); }
+.dh-seats .dh-board-hero { font-family: inherit; font-size: var(--ph-t2); font-weight: 700; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--ph-ink) 88%, transparent); }
+.dh-seats .dh-board-who::after { content: '·'; margin-left: calc(10 * var(--phu)); color: color-mix(in srgb, var(--ph-gold-hi) 70%, transparent); font-weight: 900; }
+.dh-seats .dh-runes { padding: calc(4 * var(--phu)) 0 0; }
+/* The classic card's team line sits in its subtitle slot: the medallions a touch smaller there. */
+.dh-card .gc-sub .rgp-medal { width: calc(40 * var(--phu)); height: calc(40 * var(--phu)); }
+.dh-card .gc-sub .rgp-duosline { font-size: 15px; }
+
+/* BOTH TEAMMATES' PORTRAITS on the classic page (`DuosPairFrames`): the teammate's frame tucked behind and right of the
+   first player's, one mark in the same column (a list row's 48 px portraits overlap by half). */
+.dh-pairframes { display: inline-flex; align-items: center; }
+.dh-pairframes > .lb-heroframe + .lb-heroframe { margin-left: -22px; position: relative; z-index: 0; }
+.dh-pairframes > .lb-heroframe:first-child { position: relative; z-index: 1; }
+.gc.gc-detail .gc-hero .dh-pairframes > .lb-heroframe + .lb-heroframe { margin-left: -26px; }
+/* In a list row the pair fits the row's 52 px portrait column: two 34 px frames overlapping by 16 px. */
+.rg-duos .gs-portrait .dh-pairframes .lb-heroframe .hero { width: 34px; height: 34px; padding: 2px; }
+.rg-duos .gs-portrait .dh-pairframes > .lb-heroframe + .lb-heroframe { margin-left: -16px; }
+html[data-touch-ui][data-touch-small][data-page-scale] .rg-page .rg-duos .gs-portrait .dh-pairframes .lb-heroframe .hero { width: calc(22 * var(--pt)); height: calc(22 * var(--pt)); }
+html[data-touch-ui][data-touch-small][data-page-scale] .rg-page .rg-duos .gs-portrait .dh-pairframes > .lb-heroframe + .lb-heroframe { margin-left: calc(-10 * var(--pt)); }
+
+/* The classic page's Duos tab: the Everyone / Mine switch on the filter bar's right, beside the hero filter (R-DUOS-RECENT-FEED-01). */
+.rg-filterbar .rg-duos-scope { margin-left: auto; flex: none; }
+.rg-filterbar .rg-duos-scope + .rg-filters { flex: 0 1 auto; }
+
+/* The party home's Duos tab in the Ranked tab's look (owner 2026-12-03: "give duos recent games this same appearance with
+   the top bar thing as well"): the switch and the hero filter share the header line, and the open game is the Ranked
+   detail with the Duos boards and teams in its sections (its own "Lobby" heading replaces the card's). */
+.rgp-duosactions { display: flex; align-items: center; justify-content: flex-end; gap: calc(12 * var(--phu)); min-width: 0; }
+.rgp-duosactions .rgp-duos-scope { flex: none; }
+.rgp-duos .rgp-lobby .dh-lobby > .lp-tiles-l { display: none; }
+
+/* THE SHOWN TEAM (owner 2026-12-04, R-DUOS-GAME-TEAM-BOARDS-01): a press on any player or anywhere on a team's card shows
+   that team's two boards, and the whole card is lit gold, the lobby picker's picked look (`.lp-tile.on`) at team size.
+   The card wears the game's open gauntlet, never a bare pointer. Static paint. */
+.dh-team.dh-pickable { cursor: var(--cursor-open), pointer; }
+.dh-team.dh-pickable.on { border-color: rgba(255, 217, 138, 0.95); box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.35); }
+.rgp-duos .dh-team.dh-pickable.on { box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--ph-gold); }
+
+/* The classic card's stats row ABOVE the boards (the Ranked page's place for it): the fact pills, then the team row. */
+.dh-card .gc-lobby .dh-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.dh-card .gc-meta:empty { display: none; }

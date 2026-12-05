@@ -5,7 +5,7 @@ import {
 } from '@game/sim';
 import { createStrengthScorer, type IdleDeadlineLike, type StrengthScorer } from './strengthScorer';
 import {
-  MID_GAME_SELF, finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoard, queueFinalBoards, queueMidGameBoard, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoreKey, roundScorer,
+  MID_GAME_SELF, finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoard, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameBoard, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoreKey, roundScorer,
   roundScoresSettled, resetRoundScoring,
 } from './index';
 
@@ -112,7 +112,7 @@ describe('queueing a seat\'s mid game boards', () => {
   it('a score from another set version is refused', async () => {
     const stub = {
       enqueue: () => {}, enqueueCarried: () => {}, enqueueAt: () => {}, carried: () => new Map(), pending: () => 0, progress: () => ({ done: 0, total: 0 }),
-      rush: () => {}, settled: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
+      rush: () => {}, settled: () => Promise.resolve(new Map()), settledBoards: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
       scores: () => new Map<number, StrengthScore>([[7, { raw: 0.5, ref: 'set2-v2', wave: 7, fights: 160 }], [8, { raw: 0.5, ref: ROUND_SETS_VERSION, wave: 8, fights: 100 }]]),
     } satisfies StrengthScorer;
     resetRoundScoring(stub);
@@ -369,5 +369,43 @@ describe("queueing a seat's final board", () => {
     for (const x of want) expect(got[x.seatId]!.round, x.seatId).toBe(x.round);
     forgetRoundScores(41);
     expect(finalWinsOf(41)).toEqual({});
+  });
+
+  it('a seat knocked out is queued the round it falls, with the board and round the game end would pick (R-PERF-RUN-END-RECORD-01)', async () => {
+    const HEROES = ['albus', 'warden', 'indy', 'myra', 'soren', 'nadja', 'cassen'];
+    const recorded: BoardSnapshot[] = [];
+    for (let a = 0; a < 7; a++) for (let w = 1; w <= 9; w++) {
+      recorded.push({
+        v: 1, wave: w, heroId: HEROES[a]!, resolve: 30, tier: 3, triples: 0, tribes: ['beast'], threat: 'glass', power: 4,
+        minions: [{ cardId: 'alley', attack: 2 + a, health: 3 + w, keywords: [], golden: false }],
+        seed: 8400 + a, origin: 'self', author: `K${a}`, setId: 'set2',
+      } as unknown as BoardSnapshot);
+    }
+    registerOpponents(recorded);
+    const ref = await small(2);
+    const { scorer, drain } = crankedScorer(ref);
+    resetRoundScoring(scorer);
+    const lobby = createRunLobby(7171, 'brackus');
+    lobby.round = 8; // round 7 just settled
+    const s2 = lobby.seats.find((s) => s.id === 's2')!;
+    s2.alive = false; s2.eliminatedRound = 7; s2.placement = 8;
+    queueKnockedOutFinalBoards(42, lobby);
+    queueKnockedOutFinalBoards(42, lobby); // again: nothing new
+    expect(scorer.pending(roundScoreKey(42, 's2'))).toBe(1);
+    for (const s of lobby.seats.slice(1).filter((x) => x.id !== 's2')) expect(scorer.pending(roundScoreKey(42, s.id)), s.id).toBe(0); // still standing
+    await drain();
+    expect(finalWinsOf(42).s2).toBeDefined();
+    // The game ends on round 11: the knocked-out seat is not read again, the others are queued now, and every seat's
+    // number is the one queueing them all at the end gives.
+    lobby.round = 12;
+    const want = finalBoardSeatBoards(lobby);
+    expect(want.find((x) => x.seatId === 's2')?.round).toBe(7);
+    const before = scorer.fightsRun();
+    queueFinalBoards(42, lobby, null);
+    await drain();
+    expect(scorer.fightsRun() - before).toBe((want.length - 1) * 2); // s2 was not fought again
+    const got = finalWinsOf(42);
+    expect(Object.keys(got).sort()).toEqual(want.map((x) => x.seatId).sort());
+    for (const x of want) expect(got[x.seatId]!.round, x.seatId).toBe(x.round);
   });
 });

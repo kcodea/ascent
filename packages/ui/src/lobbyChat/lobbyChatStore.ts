@@ -30,13 +30,20 @@
  *    the swear filter work per tab exactly as they do for the lobby. A team chat belongs to its match: a full team
  *    answer (not a catch-up) REPLACES what I hold, so a new match's team chat starts empty. Spectators never get one.
  *
+ *  - SPECTATORS AND THE PLAYER (owner 2026-12-03: "talk with players if they opt in"; R-LOBBY-CHAT-OPTIN-01): a PLAYER
+ *    sees spectators' messages only with "Let spectators message me during games" on (Settings > Social; OFF by
+ *    default, saved on this device). Off, a live lobby game's chat (the player and their stands only) is hidden from the
+ *    player entirely, and in a Versus room a seated player sees the other players but never a spectator's message,
+ *    bubble or typing dots. Spectators always see each other; the listing tells them whether the player reads.
+ *  - NO LINKS (R-LOBBY-CHAT-LINKS-01): a message with a link is refused before it is sent (and by the Worker).
+ *
  * COST: messages are tiny and rare next to the game's own frames; a message re-renders the chat panel only (its own
  * store), never the game. Nothing here runs per frame.
  */
 import { create } from 'zustand';
 import {
   LOBBY_CHAT_BACKLOG, LOBBY_CHAT_EVENT, LOBBY_CHAT_RATE, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TYPING_EVENT, parseLobbyChatMsg, parseLobbyChatSync, parseLobbyChatTyping,
-  LOBBY_CHAT_REPLY_SNIPPET, type LobbyChatChannel, type LobbyChatMsg, type LobbyChatRefusal, type LobbyChatSync,
+  LOBBY_CHAT_LINK, LOBBY_CHAT_REPLY_SNIPPET, type LobbyChatChannel, type LobbyChatMsg, type LobbyChatRefusal, type LobbyChatSync,
 } from '@game/versus-cf/lobbyChat';
 import { cleanDmBody } from '@game/versus-cf/hub';
 import { pageSeen } from '../chat/pageSeen';
@@ -53,6 +60,7 @@ export interface ShownChatMsg extends LobbyChatMsg {
 
 export const LOBBY_CHAT_ERROR_TEXT: Record<LobbyChatRefusal | 'offline', string> = {
   guest: 'Sign in to chat.',
+  link: 'Links are not allowed in chat.',
   rate: 'Slow down a little.',
   malformed: 'That message cannot be sent.',
   not_member: 'You are not in this game.',
@@ -63,6 +71,15 @@ export const LOBBY_CHAT_GUEST_TEXT = 'Sign in to chat.';
 export const LOBBY_CHAT_TEAM_GONE_TEXT = 'You are not on a team now.';
 
 const ENABLED_KEY = 'ascent.lobbyChat';
+const SPECTATORS_KEY = 'ascent.lobbyChat.spectatorMsgs';
+
+/** A web link or a bare domain (R-LOBBY-CHAT-LINKS-01): the Worker's own pattern. Pure. */
+export const hasChatLink = (text: string): boolean => LOBBY_CHAT_LINK.test(text);
+
+/** How a player's chat treats spectators (R-LOBBY-CHAT-OPTIN-01). `hide-chat`: a live lobby game (only the player and
+ *  their stands): the whole chat is hidden from the player unless they opted in. `hide-spectators`: a Versus room while
+ *  `seated()`: spectators' messages are hidden unless opted in. Absent: a spectator's own chat (sees everyone). */
+export type ChatGate = { kind: 'hide-chat' } | { kind: 'hide-spectators'; seated: () => boolean };
 const HUSHED_KEY = 'ascent.lobbyChat.hushed';
 const loadFlag = (key: string, dflt: boolean): boolean => {
   try { const v = localStorage.getItem(key); return v == null ? dflt : v !== 'false'; } catch { return dflt; }
@@ -103,6 +120,10 @@ export interface LobbyChatState {
   /** Senders I muted in this game. */
   muted: Readonly<Record<string, true>>;
   me: string | null;
+  /** "Let spectators message me during games" (OFF by default, saved on this device). */
+  spectatorMsgs: boolean;
+  /** This session's gate (null: I am a spectator, I see everyone). */
+  gate: ChatGate['kind'] | null;
 }
 
 const TEAM_RESET = { team: false, teamAvailable: false, teamCanSend: false, teamMsgs: [] as ShownChatMsg[], teamUnread: 0, tab: 'lobby' as LobbyChatChannel };
@@ -110,7 +131,23 @@ const TEAM_RESET = { team: false, teamAvailable: false, teamCanSend: false, team
 export const useLobbyChat = create<LobbyChatState>(() => ({
   gameKey: null, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET,
   focus: false, enabled: loadFlag(ENABLED_KEY, true), hushed: loadFlag(HUSHED_KEY, false), muted: {}, me: null,
+  spectatorMsgs: loadFlag(SPECTATORS_KEY, false), gate: null,
 }));
+
+/** The opt-in switch (Settings > Social). */
+export function setSpectatorMessagesOn(on: boolean): void {
+  saveFlag(SPECTATORS_KEY, on);
+  useLobbyChat.setState({ spectatorMsgs: on });
+}
+
+/** The lobby chat is hidden from me as a player who has not opted in (a live lobby game: only spectators to talk to). */
+export const lobbyChatHiddenForPlayer = (s: Pick<LobbyChatState, 'gate' | 'spectatorMsgs'>): boolean => s.gate === 'hide-chat' && !s.spectatorMsgs;
+
+/** A message (or typing notice) from `role` that this reader must not see. Pure apart from the session's seat check. */
+export function hiddenRole(role: string | undefined): boolean {
+  if (role !== 'spectator' || !session?.gate || useLobbyChat.getState().spectatorMsgs) return false;
+  return session.gate.kind === 'hide-chat' || session.gate.seated();
+}
 
 /** The tab the panel shows: the one I picked, but only while a team chat exists (else the lobby). */
 export const lobbyChatTab = (s: Pick<LobbyChatState, 'team' | 'teamAvailable' | 'tab'>): LobbyChatChannel => (s.team && s.teamAvailable ? s.tab : 'lobby');
@@ -136,6 +173,7 @@ interface Session {
   owner: string;
   send: (event: string, payload: unknown) => void;
   gameKey: string;
+  gate?: ChatGate;
 }
 let session: Session | null = null;
 /** Coming back to the page reads what arrived while I was away (installed while a session is). */
@@ -179,13 +217,13 @@ let clock: () => number = () => Date.now();
 export function setLobbyChatClockForTests(fn: (() => number) | null): void { clock = fn ?? (() => Date.now()); }
 
 const fresh = (gameKey: string | null, me: string | null): Partial<LobbyChatState> =>
-  ({ gameKey, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET, muted: {}, me });
+  ({ gameKey, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET, muted: {}, me, gate: null });
 
 /**
  * Install the game's socket (or clear it: `null` with the same owner). The same game re-installed (a Versus channel
  * swap, a reconnect) keeps its messages and re-syncs; a new game starts empty.
  */
-export function setLobbyChatSession(owner: string, next: { send: Session['send']; gameKey: string; me: string | null } | null): void {
+export function setLobbyChatSession(owner: string, next: { send: Session['send']; gameKey: string; me: string | null; gate?: ChatGate } | null): void {
   // The DEV chat sandbox holds the chat: the game's own socket waits aside until the sandbox lets go.
   if (devClaim && owner !== DEV_CHAT_OWNER) { heldReal = next ? { owner, next } : heldReal?.owner === owner ? null : heldReal; return; }
   clearChatSpeech();
@@ -200,9 +238,10 @@ export function setLobbyChatSession(owner: string, next: { send: Session['send']
     return;
   }
   const same = useLobbyChat.getState().gameKey === next.gameKey;
-  session = { owner, send: next.send, gameKey: next.gameKey };
+  session = { owner, send: next.send, gameKey: next.gameKey, ...(next.gate ? { gate: next.gate } : {}) };
   if (!same) { bucket = { tokens: LOBBY_CHAT_RATE.burst, at: 0 }; useLobbyChat.setState(fresh(next.gameKey, next.me?.toLowerCase() ?? null)); }
   else if (next.me) useLobbyChat.setState({ me: next.me.toLowerCase() });
+  useLobbyChat.setState({ gate: next.gate?.kind ?? null });
   synced.lobby = false;
   synced.team = false;
   clearSyncTimer('team');
@@ -287,7 +326,7 @@ function applySync(c: LobbyChatChannel, sync: LobbyChatSync): void {
   const held = replace ? [] : ch.msgs;
   const had = new Set(held.map((m) => m.id));
   const stored = held.filter((m) => !m.state && !m.id.startsWith('local:'));
-  const incoming = sync.msgs.filter((m) => !had.has(m.id));
+  const incoming = sync.msgs.filter((m) => !had.has(m.id) && !hiddenRole(m.role));
   const confirmed = new Set(incoming.filter((m) => m.cid && isMine(m, s.me)).map((m) => m.cid!));
   const pending = ch.msgs.filter((m) => (m.state || m.id.startsWith('local:')) && !(m.cid && confirmed.has(m.cid)));
   const merged = [...stored, ...incoming].sort((x, y) => x.at - y.at);
@@ -302,6 +341,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
   if (event === LOBBY_CHAT_EVENT) {
     const m = parseLobbyChatMsg(payload);
     if (!m || !session) return true;
+    if (hiddenRole(m.role)) return true; // a player who has not opted in never sees a spectator's message
     const c: LobbyChatChannel = m.channel === 'team' ? 'team' : 'lobby';
     const s = useLobbyChat.getState();
     if (c === 'team' && !s.team) return true; // never shown to a reader the object did not name a team member
@@ -324,6 +364,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
     const s = useLobbyChat.getState();
     if (!t || !session || !s.enabled || s.hushed || s.muted[t.from.toLowerCase()] || (s.me && t.from.toLowerCase() === s.me)) return true;
     if (t.channel === 'team' && !s.team) return true;
+    if (hiddenRole(t.role)) return true;
     noteChatTyping(t.from, t.role, t.on);
     return true;
   }
@@ -407,6 +448,7 @@ export function noteLobbyChatDraft(text: string, channel?: LobbyChatChannel): vo
 export function sendLobbyChat(raw: string, replyTo: ShownChatMsg | null = null, channel?: LobbyChatChannel): string | null {
   const body = cleanDmBody(raw);
   if (body == null) return raw.trim() ? LOBBY_CHAT_ERROR_TEXT.malformed : null;
+  if (hasChatLink(body)) return LOBBY_CHAT_ERROR_TEXT.link;
   const s = useLobbyChat.getState();
   const c = channel ?? lobbyChatTab(s);
   const ch = chanOf(s, c);

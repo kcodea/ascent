@@ -132,7 +132,10 @@ export async function handleRankedDuosSeat(
   const soloRuns: SoloRunCandidate[] = [];
   for (const r of soloRows) {
     const boards = Array.isArray(r.boards) ? r.boards : [];
-    const first = boards[0] as { heroId?: unknown } | undefined;
+    const first = boards[0] as { heroId?: unknown; queue?: unknown } | undefined;
+    // RANKED NEVER SEATS AN UNRANKED RUN (R-UNRANKED-05). The server draw already leaves the trial lanes out
+    // (2026-12-13-unranked-own-pool.sql); this holds it before that SQL is applied too.
+    if (first?.queue === 'unranked') continue;
     const heroId = typeof first?.heroId === 'string' ? first.heroId : (r.run_key.split('|')[1] ?? '');
     if (!heroId || !boards.length || solo.has(r.run_key)) continue;
     solo.set(r.run_key, r);

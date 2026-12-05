@@ -4,6 +4,7 @@ import { CARD_INDEX } from '@game/content';
 import { roundLossCap } from '../reducer';
 import { HERO_INDEX } from '../heroes';
 import type { LobbyRules, LobbySeat, LobbyState, SeatDriver } from './types';
+import { tiedKnockoutPlacement } from './placement';
 
 export const DEFAULT_LOBBY_RULES: LobbyRules = {
   seatCount: 8,
@@ -32,10 +33,11 @@ export const DEFAULT_LOBBY_RULES: LobbyRules = {
  * bots, tutorial and Gauntlet rivals wear a hero portrait only) and for a lobby whose rules are not 'hero' (one
  * created before the ruling, or a caller that pins the Armor). The player seat is overwritten from its run.
  */
-export function seatStartingArmor(seat: { kind: string; heroId: string; startArmor?: number }, rules: Pick<LobbyRules, 'startingArmor' | 'seatArmor'>): number {
+export function seatStartingArmor(seat: { kind: string; heroId: string; startArmor?: number }, rules: Pick<LobbyRules, 'startingArmor' | 'seatArmor' | 'seatBonusArmor'>): number {
   if (seat.startArmor != null) return seat.startArmor; // VERSUS: the seat's own start (Summit, a Duos team pool)
   if (rules.seatArmor !== 'hero' || seat.kind === 'authored') return rules.startingArmor;
-  return HERO_INDEX[seat.heroId]?.armor ?? rules.startingArmor;
+  // An Unranked trial's rift Armor (R-UNRANKED-03) is added to every seat that plays a hero, the player's included.
+  return (HERO_INDEX[seat.heroId]?.armor ?? rules.startingArmor) + (rules.seatBonusArmor ?? 0);
 }
 
 /** The merged rules for a new lobby: a caller that pins `startingArmor` (and says nothing of `seatArmor`) gets that
@@ -220,9 +222,10 @@ export function resolveRound(state: LobbyState): LobbyState {
   }
 
   // Simultaneous knockouts SHARE a placement — nobody is ranked above anyone else for a tiebreak the players
-  // never saw. The next placement then skips by the size of the tie.
+  // never saw. They share the BEST place the tie covers (tie-up, owner 2026-12-02, R-LOBBY-TIE-UP-01): two out at
+  // once with six still in are both 7th, and nobody is 8th.
   const remaining = state.seats.filter((s) => s.alive).length;
-  for (const seat of eliminatedThisRound) seat.placement = remaining + eliminatedThisRound.length;
+  for (const seat of eliminatedThisRound) seat.placement = tiedKnockoutPlacement(remaining);
 
   state.round += 1;
 

@@ -270,7 +270,18 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // 275 -> 276 (planner balance 2026-12-01): Great Pot's new sentence "This spell gains double spell power benefits." (the
 // `spellPowerMult` param, R-SPELLPOWER-MULT-01) has no grammar yet; pinned by packages/sim/src/spellPowerAudit.test.ts. The
 // two archived spells left the corpus (1328 objects): 276 of 1328 is 20.8%.
-const UNRESOLVED_CAP = 276;
+// 276 -> 277 (owner ruling 2026-12-03, R-VOSS-ARMED-01): Bellringer Voss's new armed text ("if armed, ... then disarm.
+// If not, arm.") has no grammar yet; pinned by packages/sim/src/vossArmed.test.ts. 277 of 1328 is 20.9%.
+// 277 -> 280 (the owner's follow-up ruling, 2026-12-03): the same armed text on Frontdrake, Money Maker and Stonehorn
+// Archivist; pinned by packages/sim/src/vossArmed.test.ts. 280 of 1328 is 21.1%.
+// 280 -> 281 (owner 2026-12-03, Rossler): his power The Light ("Start of turn 4: Choose One ...") has no grammar yet;
+// pinned by packages/sim/src/heroRossler.test.ts.
+// 281 -> 282 (owner 2026-12-03, R-EVOLVE-TEXT-01): dw_vaultguard's Reward no longer restates Vault Lord's Gold-spent
+// sentence (it now reads "Reward: Evolve into Vault Lord."), so its pinned text-promises-absent-effect mismatch left
+// and it joins the other Quest minions as unresolved ("Quest: ... Reward: ..." still has no grammar).
+// 282 -> 283 (owner 2026-12-04, R-GRIFF-ENGRAVED-01): Griff's new text ("**Engraved.** When a friendly Beast dies in
+// combat, summon this from hand. (Once per combat)") has no grammar yet; pinned by packages/sim/src/griffEngraved.test.ts.
+const UNRESOLVED_CAP = 283;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

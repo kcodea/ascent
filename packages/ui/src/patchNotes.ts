@@ -56,8 +56,454 @@ export interface PatchNote {
 /** Newest first. PREPEND new entries. */
 export const PATCH_NOTES: PatchNote[] = [
   {
+    date: '2026-12-04',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Scales and Flagship now buff only the Dragons and Dwarves on your board, not the ones in your hand.',
+      },
+      {
+        category: 'Systems',
+        text: 'Swap now keeps Shop buffs. A minion it brings in keeps the buffs it showed in the Shop, like Demon Horse.',
+        details: ['A minion Swap sends to the Shop now gets Shop buffs cast while it waits there, like Staff of Guel.'],
+      },
+      {
+        category: 'Systems',
+        text: 'In a game, Enter now only opens chat. It no longer presses the last button you clicked.',
+      },
+      {
+        category: 'Systems',
+        text: 'Rune tooltips match hero power tooltips. Counters now sit in a strip at the bottom.',
+      },
+      {
+        category: 'Systems',
+        text: 'After opening a pack, the shop comes back behind your cards, so you can pick up your next pack from the counter straight away.',
+        details: [
+          'Once the last card is revealed, the dark backdrop fades and your counter rises with the packs you own.',
+          'Duplicate Aether now flies straight into your wallet.',
+          'After a moment your new cards fly into a deck in the corner of the shop with a burst of light, and the shelf drops back into place.',
+          'Click the deck to see every reward from this visit, each pack on its own coloured band, and equip anything right from there.',
+          'The Close button is gone from pack openings (Esc still skips to the end).',
+          'Pick up any pack on the counter to send the cards off straight away.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "While spectating, the player's hand no longer shows over Settings or the menu.",
+      },
+      {
+        category: 'Systems',
+        text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
+        details: [
+          'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
+          'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
+          'The game you watch looks exactly as it does in play, just a little smaller, in the top-right corner.',
+          "The Live Games rail sits on the left, away from the lobby rail. Each game shows its hero's art.",
+          'A bar along the bottom shows who you watch and their game so far.',
+          'Every fight is a tile: green for a win with the damage dealt, red for a loss with the damage taken. The round being played glows.',
+          'Under the fights: wins, losses, ties and any streak.',
+          'Live stats: APM, Gold spent, Refreshes, minions bought and sold, damage dealt and taken, Triples and their latest Tier.',
+          'The rail and the bar glide in and out together. Tab opens and closes them.',
+          'The shadow behind the hero sits in the right spot.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Auto-director: pick what Auto-follow watches.',
+        details: [
+          'Settings > Social > Auto-director: games in a fight or in the shop, Final 2s, highest rank, most watched, most action, most Gold spent, strongest board, or close games.',
+          'An Auto switch on the rail turns it on and off.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'More spectator pop-ups, all off to start.',
+        details: [
+          'New: rune picks, Ancient picks, Tier 6 and 7, win streaks, and a friend starting a game.',
+          'Every pop-up now starts off. Turn on the ones you want in Settings > Social.',
+        ],
+      },
+      { category: 'Systems', text: "The Themed Packs tab in the Pack Shop is open: Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, Encore, Crayon, Sports, Stained Glass and Sci-Fi packs are all on sale. Each pack's last card is always from its style." },
+    ],
+  },
+  {
+    date: '2026-12-03',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs now cost twice as much, and Common and Rare duplicates give back less Aether.',
+        details: [
+          'Rarity packs: Common 200, Rare 350, Epic 600, Legendary 1000, Ancient 1700.',
+          'Category and themed packs: 400. Card Plate packs 700, Attack Animation packs 1600.',
+          'A duplicate Common now gives 10 Aether and a duplicate Rare 20. Epic, Legendary and Ancient duplicates are unchanged.',
+          'Packs you already bought keep what you paid for them.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The Shop now refreshes every 3 hours instead of every 6, with a new free Rare pack and new deals each time.',
+        details: [
+          'New shop windows start at 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm and 9pm Eastern.',
+          'Each window has its own free Rare pack, so you can claim up to 8 a day.',
+        ],
+      },
+      { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },
+      { category: 'Systems', text: "When something destroys one of your minions in the Shop, you now see it happen. The minion flinches, flashes and breaks away, the same way it does in a fight, with its death sound, instead of just disappearing. Anything it summons or buffs waits a moment so you see the death first." },
+      { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },
+      {
+        category: 'Balance',
+        text: 'Griff is now Engraved. When a friendly Beast dies in combat, it summons itself from your hand, once per combat.',
+        details: [
+          'On the board, Griff keeps the stats it gains in combat.',
+          'The Griff it summons from your hand is Engraved too. The stats that copy gains go back to the Griff in your hand after the fight.',
+          "With Griff's Nest, its text now reads Twice per combat.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: "New hero: Rossler, with 16 Armor. On turn 4 his power, The Light, offers two of three faces. He keeps the one he picks for the game.",
+        details: [
+          'Handsome: Avenge (3): fully heal your damaged minions. Twice per combat.',
+          'Intelligent: End of Turn: get a copy of the last Shop spell you cast this turn.',
+          'Charming: Start of Combat: give 2 friendly minions Ward.',
+          'The power shows his face art once you pick.',
+        ],
+      },
+      { category: 'Systems', text: 'Fixed: Tower Shield and Clue now get every Shop spell buff. Spell power, "next Shop spell" bonuses and extra casts all apply. Casting one also counts as casting a Shop spell, and its text shows the boosted value.' },
+      { category: 'Systems', text: "Buying back a minion you swapped into the Shop now counts as a normal buy. It triggers every buy effect, like Transcription's free copy, and gets your discounts from runes, Ancients and other rules. It does not get discounts that were already on other Shop cards. A minion you get with a Swap still does not count as bought." },
+      { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },
+      {
+        category: 'Systems',
+        text: "Recent Games now shows everyone's Ranked Duos games. Use Mine to see only yours.",
+        details: [
+          'The Duos tab now looks like the Ranked tab, with the same summary bar at the top.',
+          'Top 2 counts a finish in the top half of the table. The chart shows recent placements, 1st to 4th.',
+          'You can filter Duos games by hero.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Messages from friends now pop up in game as a speech bubble at the top of the screen. Press it to reply.',
+        details: [
+          'New settings in Social: Show direct messages in game, and Do not disturb.',
+          "Mute in a friend's chat stops their pop-ups. Their messages still arrive.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Bellringer Voss, Frontdrake, Money Maker and Stonehorn Archivist now arm first, then fire. They fire only while armed.',
+        details: [
+          'They are not armed on the turn you play them. They arm at the End of Turn before they fire.',
+          'While armed, their End of Turn fires. Then they disarm.',
+          'Frontdrake still fires every 3 turns. It arms on the turn before.',
+          'If their End of Turn fires in combat while they are armed, it works and they stay armed. If not, nothing happens.',
+          'A diamond under them shows it. Gold and pulsing means armed, in the Shop and in combat.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Avenge counters are now tally marks that fill up as minions die, then clear after they trigger.',
+        details: [
+          'Hero powers show their counters just above the power: turn pips, Avenge tallies, Pummel progress and uses left.',
+          "Counters from your Ancient sit after the power's own, in the Ancient's colour.",
+          "The power's cost sits on the power. Its name is in the tooltip.",
+          'An Ancient picked for your hero shows its name in the tooltip title.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Turn countdowns are now pips that fill. You can see the whole wait and how much is left at a glance.',
+        details: [
+          'One pip per turn of the wait. One more lights each turn.',
+          'On the turn it fires, every pip is lit and glows.',
+          'Hero powers use them, like Second Hand, the Runeforges, the Dice lock and commissions.',
+          'Runes and quests that count turns use them too.',
+          'Minions that count turns, like Bellringer Voss, show them in the Shop and in combat.',
+          'A wait longer than 6 turns shows its last 6 pips and the turns left.',
+          'A minion whose countdown fires this turn glows softly under its card.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hero power tooltips are cleaner. The bottom strip says what kind of power it is and what it is doing now.',
+        details: [
+          'Passive, Once per turn or Once per game sits on the left.',
+          'The live state sits on the right: the turn pips, Used, or the price.',
+          'The separate status pill and the extra Passive tag are gone.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Spectators can chat while they watch. Players choose whether to read it.',
+        details: [
+          "New setting: Let spectators message me during games. It is off, so your game stays quiet unless you turn it on.",
+          'Spectators see whether the player is reading their chat.',
+          'Links are not allowed in chat. Report a message to send it to the moderators. It also mutes that person for you.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New Spectating settings in Social. Choose which moments from other games pop up while you watch.',
+        details: [
+          'Pop-ups for a final two, a knockout, a triple or a big fight, each with a Watch button. Turn any of them off.',
+          'Jump to Final 2s takes you to a game the moment it reaches its final two.',
+          'When the game you watch ends, Watch next offers the hottest game. With Auto-follow on it takes you there.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game now has a Live Games rail beside it. Switch games without leaving.',
+        details: [
+          'The rail lists every live game with its round, Health, place and what just happened. Hover one for a preview.',
+          'Q and E go to the previous and next game. Keys 1 to 9 jump straight to one. Tab hides the rail.',
+          'Under the game you see knockouts, triples and final twos in other games as they happen, with a Watch button.',
+          'Turn on Jump to Final 2s or Auto-follow the hottest game to let the director pick for you.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Live Games is new. The hottest game leads on a big banner, with the moments happening right now below it.',
+        details: [
+          'The featured game is the one closest to the end: a final two first, then the fewest players left, the highest round and the highest rank.',
+          'Hot right now shows knockouts, triples, the most watched game and big fights as they happen.',
+          'Auto-Director watches the featured game and keeps following the hottest one.',
+          'Every live game is listed below in a compact grid with a Watch button.',
+        ],
+      },
+      { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
+      {
+        category: 'Balance',
+        text: 'Rune of the Returning Pack: now 5 Beasts (was 6), and it pays every 5 Beasts in a fight. It shows its count.',
+        details: [
+          'New text: Whenever you summon 5 Beasts in combat, get a random Beast.',
+          'It can pay several times in one fight: at 5, 10, 15 Beasts and so on.',
+          'Its badge and text show the count toward the next Beast. It ticks on each Beast summon and starts at 0 each fight.',
+        ],
+      },
+      { category: 'Systems', text: 'Rune of Grave Refreshment now shows its count of Echoes toward the next free refresh. It ticks live in a fight.' },
+      { category: 'Systems', text: 'Hovering a player on the lobby rail now shows their card almost at once. Dragging a card past the rail still opens nothing.' },
+      { category: 'Systems', text: "Spectating: when the player you watch loses a fight, their Health drops the moment the blow lands. It no longer lags a few seconds behind." },
+      { category: 'Systems', text: "A finished game's page now shows the player's Final Health, and their Armor if they had any." },
+      { category: 'Balance', text: 'Broodpit: Avenge (5), was 4.' },
+      { category: 'Systems', text: 'Crucible now summons exact copies of the minions it destroyed. They keep their buffs, Rubies, Echoes and counters. A Gem Carver comes back with its Rubies.' },
+      { category: 'Balance', text: 'Roomworks moves to Tier 6 and is now a 6/8 (was Tier 4, 4/3).' },
+      { category: 'Systems', text: 'The end screen now shows the counters under your final minions, like Avenge counts. Before, they were hidden there.' },
+      { category: 'Systems', text: 'Finished games reach your Career, Recent Games and XP sooner. The game no longer waits on numbers it does not need.' },
+      { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
+      { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },
+      { category: 'Systems', text: 'New setting: Tier medallions. Choose how cards show their tier: Numbered shield (the default), Metal Numbers, Orb, Plate or Pip shield.' },
+      {
+        category: 'Systems',
+        text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',
+        details: [
+          'Every card in every pack: Common 55%, Rare 35%, Epic 7.5%, Legendary 2%, Ancient 0.5%.',
+          'Epic Pack, last card: Epic 85%, Legendary 12%, Ancient 3%.',
+          'Legendary Pack, last card: Legendary 93%, Ancient 7%.',
+          'Rare Pack, last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%.',
+          'Each Rarity Pack tag shows these exact odds.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Fixed: Chronos now repeats every End of Turn effect.',
+        details: [
+          'Four End of Turn effects ignored Chronos. Now they repeat like the rest.',
+          'Re-Pete\'s Second Hand: 2 copies with Chronos.',
+          'Aevor\'s Tempest: both ends get the buff twice with Chronos.',
+          'Rune of the Coffers: +2 max Gold with Chronos.',
+          'Rune of Shopkeep: the upgrade cost drops by 6 with Chronos.',
+          'Gilded Chronos makes it 3 times. Two Chronos still make it 2.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: Re-Pete\'s Second Hand countdown now matches when it fires with the Ancient of Time.',
+        details: [
+          'The badge counted every 3rd turn. With the Ancient of Time it fires every 2nd turn, and the badge now shows that.',
+          'The badge and the tooltip always agree. "now" means it fires at the end of this turn.',
+          'During a fight, the count runs to the next trigger.',
+        ],
+      },
+      { category: 'Systems', text: 'The pack shop no longer sells an Announcer Pack. Announcers can still drop from Rarity Packs.' },
+      { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
+      {
+        category: 'Systems',
+        text: 'A Carnival Coin in your hand now shows its real Gold and buff with an Ancient picked.',
+        details: ['With the Ancient of War or Time, the Coin shows its bigger buff. With the Ancient of Fortune, it shows its 2 Gold.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Rune tooltips open again when you hover your runes in the Shop. This works when you watch someone play, too.',
+        details: [
+          'The empty part of your board no longer blocks the mouse over your runes and hero power.',
+          'When you watch a game and the player hovers a rune, its tooltip now shows on top of the board.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hovering an opponent on the lobby rail shows their scout card again.',
+        details: [
+          'The top seats on the rail work in the Shop again. The shop row no longer blocks the mouse there.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
+      },
+      {
+        category: 'Systems',
+        text: 'Ranked games only face opponents recorded in Ranked games.',
+      },
+      {
+        category: 'Systems',
+        text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
+      },
+      {
+        category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
+      },
+      {
+        category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
+        text: 'New landing dust: when a minion lands on the board, dust now billows out from under it, swirls over its neighbours and fades away.',
+        details: ['The dust stays off the landing card itself, so its art and stats stay readable.', 'A hard hit that throws a card back down kicks up the same dust, more of it for a bigger hit.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
+      },
+      {
+        category: 'Balance',
+        text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
+        details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2 and improves all Conductors by +2/+2, down from +3/+3.',
+        details: ['Gilded Conductor doubles both: +4/+4 to adjacent minions, and all Conductors improve by +4/+4.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game while the player picks an Ancient now shows the choice right away.',
+        details: ['Before, the watch screen could hide the Shop and wait until the player picked.'],
+      },
+      {
+        category: 'Systems',
+        text: 'A bounce is not a cast. Bounced Rubies carry their stats only.',
+        details: ['A Warding Ruby that bounces no longer gives Ward to the minion it bounces onto. Cards that bounce now show a Bounce keyword that explains this.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Players knocked out in the same round now share the better placement.',
+        details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Portsmith reworked: Avenge (3): give your Rubies +2/+1. Now a 3/8.',
+        details: ['Gilded gives your Rubies +4/+2. It no longer casts a Ruby when a Kobold attacks.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Unranked is coming soon. Its tab is on the Play screen, but it is not open yet.',
+      },
+      {
+        category: 'Systems',
+        text: 'New: the Aether Cup. A weekly race where every Ranked game earns points, and everyone who plays wins Aether.',
+        details: [
+          'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
+          'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',
+          'Prizes go by how high you finish: top 1%, 10%, 25%, 50%, and everyone else. They pay out on their own when the week ends.',
+          'Ties share the higher rank. One game is enough to enter.',
+          'See your week on the Ranked tab. The full standings are on the Leaderboard, under Aether Cup.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn.',
+        details: [
+          'Practice and all its settings are under Learn, next to the tutorials.',
+          'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, then orange as you near the 10-card limit, and red when your hand is full, and glows brighter as you run out of room.',
+      },
+      {
+        category: 'Systems',
+        text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
+        details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
+      },
+      {
+        category: 'Balance',
+        text: 'Pre-emptive Assault is back in the Shop in The Outskirts.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    label: 'Card Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Cards have new frames, and a numbered shield shows the tier.',
+        details: [
+          'The large gem at the top of the minion frame is gone.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
+          'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
+          'Spells have a new silver frame.',
+          'Taunt minions have a new shield frame set with their tribe gems. The Immune shield and Rebirth\'s flames fit the new shield; Ward is the same bubble as on every other minion.',
+          'The tier shield sits in front of Ward and the Shop\'s ice.',
+          'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
+          'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
+          'A darker shadow runs round the inside of every frame.',
+          'The Execute aura sits a little lower on the card and is a little stronger.',
+          'Tribe gems are smaller, and every card is a little bigger.',
+          'New setting: Board tier medallions. Turn it on to see each minion\x27s tier medallion on your warband in the Shop too. It starts off.',
+          'After a fight, the gem at the top of the combat board glows yellow: click it for the fight Summary. The Summary button is gone.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-01',
+    label: 'New Minion Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions have a new frame: a polished silver ring set with gems in their tribe\'s colour, and a gold ring when Gilded.',
+        details: [
+          'A minion with two tribes shows both: the large top gem is its first tribe and the two side gems are its second.',
+          'A soft shadow now runs round the inside of the ring, so the art sits behind the frame.',
+          'Taunt minions keep their shield frame, and tier stars are where they were.',
+        ],
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     changes: [
+      {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 500 most recently played games, up from 250.',
+        details: [
+          'You meet a wider mix of players and boards.',
+          'Opponent strength and the rank brackets are measured among those 500 games.',
+          'Games you have already started are not affected.',
+        ],
+      },
       {
         category: 'Systems',
         text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Tick minions or heroes to see every skin made for them.',

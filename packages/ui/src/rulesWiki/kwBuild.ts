@@ -322,7 +322,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "Not on their own. A Ruby counts for effects that just say \"a spell\", and some cards count \"spells and Rubies\" together, but it is not a **Shop spell**. The one exception is the **Spellstone** rune, which makes the Rubies you cast from your hand count as Shop spells. A Ruby one of your minions or runes casts does not count.",
     aliases: ['ruby shop spell', 'does ruby count as spell'],
     seeAlso: ['ruby', 'ale-shop-spell'],
-    covers: [{ keyword: 'ruby', fp: '6a017aad' }, { rule: 'R-SHOPSPELL-01', fp: 'fcac2a2e' }],
+    covers: [{ keyword: 'ruby', fp: '6a017aad' }, { rule: 'R-SHOPSPELL-01', fp: '04266896' }],
   },
   {
     id: 'ruby-power',
@@ -376,7 +376,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "Yes! Every Dwarven Ale counts as a Shop spell, no matter how you got it, so it triggers all your \"when you cast a Shop spell\" cards.",
     aliases: ['ale shop spell', 'ale counts as spell'],
     seeAlso: ['ale', 'ruby-vs-shop-spell'],
-    covers: [{ keyword: 'ale', fp: 'f90de653' }, { rule: 'R-SHOPSPELL-01', fp: 'fcac2a2e' }],
+    covers: [{ keyword: 'ale', fp: 'f90de653' }, { rule: 'R-SHOPSPELL-01', fp: '04266896' }],
   },
 
   // ── Gift ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -387,7 +387,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "A **free spell** that a rune, hero or card puts in your hand. You cast it like any other spell (it counts for anything that says \"a spell\"), but it's **never a Shop spell**: it never shows up in the Shop and never counts for \"Shop spell\" effects. Normal Discovers never offer one either; only a rune that specifically says so can Discover a Gift.",
     aliases: ['gifts', 'free spell', 'present', 'gift counts as spell', 'birthday', 'bonus spell'],
     seeAlso: ['gift-sell', 'gift-copy'],
-    covers: [{ keyword: 'gift', fp: '7eb2076b' }, { rule: 'R-SHOPSPELL-01', fp: 'fcac2a2e' }],
+    covers: [{ keyword: 'gift', fp: '7eb2076b' }, { rule: 'R-SHOPSPELL-01', fp: '04266896' }],
   },
   {
     id: 'gift-sell',
@@ -477,6 +477,23 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "No. It stays through refreshes, Freeze, combat and new turns, and always goes back to the **right-most Shop slot**. It does take up a slot, so you see one fewer offer while it's there. It keeps every Shop buff it gets, even the ones that normally reset.",
     aliases: ['starform refresh', 'starform reroll', 'starform freeze'],
     seeAlso: ['starform', 'refresh-and-freeze-buttons'],
+  },
+  {
+    id: 'bounce',
+    topic: 'keywords',
+    q: 'What does Bounce do?',
+    a: "A bounced Ruby lands its **stats** again on another friendly minion. A bounce is **not a cast**: no special Ruby effect rides it (a Warding Ruby's Ward stays where it was cast), nothing that watches for a cast hears it, and it never bounces again.",
+    aliases: ['bounces', 'bounced', 'ruby bounce'],
+    seeAlso: ['collapse'],
+    covers: [{ keyword: 'bounce', fp: '26e4712f' }],
+  },
+  {
+    id: 'evolve',
+    topic: 'keywords',
+    q: 'What does Evolve do?',
+    a: 'When a Quest whose Reward is **Evolve** completes, the minion **permanently changes** into the evolved card shown beside it. It keeps its body: current stats, buffs, Gilded and keywords stay, and the new card adds its own. It can happen in the Shop, at End of Turn or mid-fight.',
+    aliases: ['evolves', 'evolved', 'evolution', 'quest evolve'],
+    covers: [{ keyword: 'evolve', fp: '93f188d3' }],
   },
   {
     id: 'collapse',

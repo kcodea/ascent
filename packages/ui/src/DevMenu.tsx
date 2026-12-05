@@ -113,6 +113,7 @@ import { ModePickTuner } from './ModePickTuner';
 import { FrameTuner } from './FrameTuner';
 import { BookTuner } from './BookTuner';
 import { RefreshTuner } from './RefreshTuner';
+import { ShopDealTuner } from './ShopDealTuner';
 import { FreezeTuner } from './FreezeTuner';
 import { HeroFxTuner } from './HeroFxTuner';
 import { BuffDrawerTuner } from './BuffDrawerTuner';
@@ -144,6 +145,7 @@ import { BackgroundTuner } from './BackgroundTuner';
 import { CardTextTuner } from './CardTextTuner';
 import { PlateDissolveTuner } from './PlateDissolveTuner';
 import { HandSummonTuner } from './HandSummonTuner';
+import { RosslerHealTuner } from './RosslerHealTuner'; // Rossler's Handsome restoration (2026-12-03)
 import { DuosPassTuner } from './versus/DuosPassTuner';
 import { PlateCoalesceTuner } from './PlateCoalesceTuner';
 import { EndTurnTuner } from './EndTurnTuner';
@@ -295,6 +297,7 @@ const GROUPS: Group[] = [
     title: 'Buttons',
     items: [
       { key: 'refreshbtn', icon: '🔄', label: 'Refresh', C: RefreshTuner, hint: 'The refresh crystal', alt: 'reroll' },
+      { key: 'shopdeal', icon: '🂠', label: 'Shop Deal', C: ShopDealTuner, hint: 'Refresh deal animation' },
       { key: 'freezebtn', icon: '❄️', label: 'Freeze', C: FreezeTuner, hint: "The freeze button's placement" },
       { key: 'herofx', icon: '🃏', label: 'Hero Card FX', C: HeroFxTuner, hint: "Ayse's Enchanted glow + Sable's Soulbind ring" },
       { key: 'endturnbtn', icon: '💎', label: 'End Turn', C: EndTurnTuner, hint: 'The standalone End Turn diamond', alt: 'face the omen' },
@@ -370,6 +373,7 @@ const GROUPS: Group[] = [
       { key: 'platedissolve', icon: '🌀', label: 'Dissolve', C: PlateDissolveTuner, hint: "What plays when a hand card's backplate leaves", alt: 'plate' },
       { key: 'platecoalesce', icon: '🪄', label: 'Coalesce', C: PlateCoalesceTuner, hint: 'What plays when a card is generated into hand', alt: 'plate' },
       { key: 'handsummon', icon: '🃏', label: 'Hand Summon', C: HandSummonTuner, hint: 'A minion summoned from the hand (Spirits, Waking Reserve): pick Lift and land / Quick fly / Spirit pull, every timing and size, the landing ring, dust and sound. Live. ▶ Preview plays it on screen', alt: 'summon from hand spirit ghost lift fly pull landing' },
+      { key: 'rosslerheal', icon: '💛', label: 'Rossler Heal', C: RosslerHealTuner, hint: "Rossler's Handsome restoration: the power gathering, the gold comets to each healed ally, the flash, warm glow, ring, wink and sparks. Live. ▶ Preview plays it on screen", alt: 'rossler handsome heal restore avenge hero power' },
       { key: 'duospass', icon: '✈', label: 'Duos Pass', C: DuosPassTuner, hint: 'The Duos pass on both screens: the card dissolving into a stream into your teammate portrait, the coin, the portrait pop, and the stream out of it that coalesces into your hand. Timings, stream speed and colours. Live. ▶ Send / ▶ Arrive play it on screen', alt: 'versus duos pass teammate stream coalesce dissolve arrival card' },
     ],
   },

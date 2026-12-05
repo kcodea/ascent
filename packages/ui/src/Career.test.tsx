@@ -263,7 +263,7 @@ describe('Match History', () => {
       expect(tip!.parentElement).toBe(stageHost()); // portalled into the scaled stage (stage.ts)
       expect(tip!.querySelector('.cv2-rune-tip-name')?.textContent).toContain('Broodpit');
       expect(tip!.querySelector('.cv2-rune-tip-kind')?.textContent).toBe('Epic Rune');
-      expect(tip!.querySelector('.cv2-rune-tip-body')?.textContent).toMatch(/Avenge \(4\):.*summon.*2 Imps with Taunt/);
+      expect(tip!.querySelector('.cv2-rune-tip-body')?.textContent).toMatch(/Avenge \(5\):.*summon.*2 Imps with Taunt/);
       act(() => { rune.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); });
       expect(document.querySelector('.cv2-rune-tip')).toBeNull();
     } finally {

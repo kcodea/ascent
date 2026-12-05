@@ -25,7 +25,7 @@ import { ArmorMedal, HealthMedal, MenuMedal } from './menuIcons';
 import { FadeImg } from './FadeImg';
 import { useGame } from './store';
 import { useScreenSwapped, useSwapRef } from './screenSwap';
-import { stageHost, stageViewport, toStage } from './stage';
+import { stageHost, stageViewport, toStage, yToStage, xToStage } from './stage';
 import { useSpectate } from './versus/spectate';
 import { mySeat, useVersus } from './versus/versusStore';
 import { parseRailStatusKey, railStatusKey, versusRailStatuses } from './versus/versusRailStatus';
@@ -398,6 +398,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // SCOUT_OPEN_DELAY_MS on that seat, or at once on a click. While a hover card is up the rail is WARM: the next seat's
   // card replaces it at once. The card stays up only while the pointer is over the hover ZONE (the rail, the card, and
   // the strip between the card and its seat); the moment it leaves, the card closes and the rail is cold again.
+  // 2026-12-03 (R-RAIL-SCOUT-DELAY-02): the held time is now a short hover intent (SCOUT_OPEN_DELAY_MS, 80 ms, was 1 s),
+  // and a drag that brushes a seat (a mouse button held) arms nothing, so the board still comes first.
   const openTimer = useRef(0);
   const stagedRef = useRef(staged);
   stagedRef.current = staged;
@@ -453,7 +455,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     if (stagedRef.current || !el.isConnected) return;
     zoneRef.current = null;
     const b = el.getBoundingClientRect();
-    setHovered({ id, top: toStage(b.top + b.height / 2), right: toStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
+    setHovered({ id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
   };
   const openScout = (e: React.MouseEvent<HTMLDivElement>, id: string): void => {
     if (staged) return;
@@ -461,6 +463,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     window.clearTimeout(openTimer.current);
     const el = e.currentTarget;
     if (hovered) { showScout(el, id); return; } // warm: another seat's card is up, so this one opens at once
+    // A drag that brushes the rail (a button held) opens nothing: the board comes first (R-RAIL-SCOUT-DELAY-02).
+    if (e.buttons !== 0) return;
     openTimer.current = window.setTimeout(() => showScout(el, id), SCOUT_OPEN_DELAY_MS);
   };
   const pinScout = (e: React.MouseEvent<HTMLDivElement>, id: string): void => {
@@ -468,7 +472,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     window.clearTimeout(openTimer.current);
     if (staged) return;
     const b = e.currentTarget.getBoundingClientRect();
-    setPinned((p) => (p?.id === id ? null : { id, top: toStage(b.top + b.height / 2), right: toStage(b.left) })); // toggle; stage px
+    setPinned((p) => (p?.id === id ? null : { id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) })); // toggle; stage px
   };
   // Escape closes it, like every other dismissible overlay in the app.
   useEffect(() => {
@@ -1107,8 +1111,11 @@ const boxOf = (el: Element): ScoutBox | null => {
 const inBoxes = (x: number, y: number, boxes: readonly ScoutBox[]): boolean => boxes.some((b) => x >= b.l && x <= b.r && y >= b.t && y <= b.b);
 /** Over a rail seat or a scout card (the hover card stays up). */
 const isScoutTarget = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.lobbyseat, .lobbyscout');
-/** ms the pointer must stay on a seat before its hover card opens (R-RAIL-SCOUT-DELAY-01); a click opens it at once. */
-export const SCOUT_OPEN_DELAY_MS = 1000;
+/** ms the pointer must stay on a seat before its hover card opens; a click opens it at once. It was 1 s
+ *  (R-RAIL-SCOUT-DELAY-01), which the owner read as the card being slow to show the first time (2026-12-03,
+ *  R-RAIL-SCOUT-DELAY-02): measured on the prod build, that timer was the whole wait (the card mounts and paints in
+ *  ~15 ms). 80 ms is a hover intent only: a pointer passing straight over a seat still opens nothing. */
+export const SCOUT_OPEN_DELAY_MS = 80;
 const OUTCOME_LABEL: Record<string, string> = { win: 'WON', lose: 'LOST', draw: 'DREW' };
 
 /**
@@ -1286,7 +1293,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
       <>
         {/* THE HERO, ITS POWER AND ITS ANCIENT in the hero showcase's language (R-RAIL-SCOUT-SHOWCASE-01), then the
             owner's list (shop tier, Gilded, top tribe, runes, last fights) unchanged beneath it. */}
-        <RailScoutShowcase name={seat.label} heroId={seat.heroId} portrait={faceOf({ foeId: seat.id, foeHeroId: seat.heroId })} hp={hp} ancient={intel?.ancient}>
+        <RailScoutShowcase name={seat.label} heroId={seat.heroId} portrait={faceOf({ foeId: seat.id, foeHeroId: seat.heroId })} hp={hp} ancient={intel?.ancient} rosslerFace={intel?.rosslerFace}>
         <div className="lrv-sc-chips">
           <span className="lrv-sc-chip"><i>Shop tier</i><b><Icon name="up" />{intel ? intel.tier : '—'}</b></span>
           <span className="lrv-sc-chip"><i>Gilded made</i><b><Icon name="star" />{intel ? intel.triples : '—'}</b></span>

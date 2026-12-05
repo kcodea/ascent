@@ -409,7 +409,7 @@ export function instView(
   spellsCast = 0,
   clingEnchant?: { attack: number; health: number },
   fodderConsumed?: { attack: number; health: number },
-  live?: { cardTribes?: Record<string, Tribe[]>; grimToast?: { attack: number; health: number }; unityAura?: { attack: number; health: number }; nextSpellBonus?: { attack: number; health: number }; undeadBuyAtk?: number; soulsmanGold?: number; impAura?: { attack: number; health: number }; cardBuffs?: Record<string, { attack: number; health: number }>; castMult?: number; aleMag?: number; goldSpent?: number; goldSpentRun?: number; goldPouchValue?: number; playedThisTurn?: string[]; squirlScoutBuff?: number; conductorBuff?: number; lastSpellName?: string; rememberedSpellNames?: readonly string[]; impBank?: { attack: number; health: number }; firstSpellThisTurnName?: string; lastSpellThisTurnName?: string; topTribe?: string | null; frontToBackBonusH?: number; onBoard?: boolean; inHand?: boolean; eotTickOverride?: number; improveReps?: number; rubyCasts?: number; rubyBonus?: { attack: number; health: number }; clueBonus?: number; starCrashBonus?: { attack: number; health: number }; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; anySpellsThisTurn?: number; shopSpellsThisTurn?: number; grimoireCharged?: boolean; runeMammoth?: boolean; runeFlags?: RuneTextFlags; tier7Access?: boolean; alesThisTurn?: number; unusedEquipment?: number; shopSpellsBought?: number; /** The run flags the (Both) predicate reads (`runeFacetwright` / `runeUnbrokenVein`) — passed rather than a precomputed boolean so the ONE predicate stays the only place the rule lives. */ chooseBothState?: { runeFacetwright?: boolean; runeUnbrokenVein?: boolean }; /** What the sell value reads (Frank × Fortune's Clearance sale line). */ sellState?: SellTextState; /** Set 4: the run's Whisper improvements (Runebind), by Whisper id. */ whisperImprove?: Record<string, number>; /** Rune of Living Growth's accrual: a Growth in hand prints it, as everywhere else (R-TEXT-SURFACES-01). */ growthBonus?: number; /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies; replaces the copy's own tally for a run-tally card. */ tribeUnionPlays?: Record<string, number> },
+  live?: { cardTribes?: Record<string, Tribe[]>; grimToast?: { attack: number; health: number }; unityAura?: { attack: number; health: number }; nextSpellBonus?: { attack: number; health: number }; undeadBuyAtk?: number; soulsmanGold?: number; impAura?: { attack: number; health: number }; cardBuffs?: Record<string, { attack: number; health: number }>; castMult?: number; aleMag?: number; goldSpent?: number; goldSpentRun?: number; goldPouchValue?: number; playedThisTurn?: string[]; squirlScoutBuff?: number; conductorBuff?: number; lastSpellName?: string; rememberedSpellNames?: readonly string[]; impBank?: { attack: number; health: number }; firstSpellThisTurnName?: string; lastSpellThisTurnName?: string; topTribe?: string | null; frontToBackBonusH?: number; onBoard?: boolean; inHand?: boolean; eotTickOverride?: number; improveReps?: number; rubyCasts?: number; rubyBonus?: { attack: number; health: number }; clueBonus?: number; starCrashBonus?: { attack: number; health: number }; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; anySpellsThisTurn?: number; shopSpellsThisTurn?: number; grimoireCharged?: boolean; runeMammoth?: boolean; runeFlags?: RuneTextFlags; tier7Access?: boolean; alesThisTurn?: number; unusedEquipment?: number; shopSpellsBought?: number; /** The run flags the (Both) predicate reads (`runeFacetwright` / `runeUnbrokenVein`) — passed rather than a precomputed boolean so the ONE predicate stays the only place the rule lives. */ chooseBothState?: { runeFacetwright?: boolean; runeUnbrokenVein?: boolean }; /** What the sell value reads (Frank × Fortune's Clearance sale line). */ sellState?: SellTextState; /** Set 4: the run's Whisper improvements (Runebind), by Whisper id. */ whisperImprove?: Record<string, number>; /** Rune of Living Growth's accrual: a Growth in hand prints it, as everywhere else (R-TEXT-SURFACES-01). */ growthBonus?: number; /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies; replaces the copy's own tally for a run-tally card. */ tribeUnionPlays?: Record<string, number>; /** JUGGLER x Ancients: `carnivalCoinLive(run)`, so a Carnival Coin in hand prints Fortune's Gold and War / Time's improved buff (R-ANCJUGGLER-COIN-HAND-TEXT-01). */ carnivalCoin?: { gold: number; attack: number; health: number } },
 ): CardView {
   const c = CARD_INDEX[inst.cardId];
   const spell = playsAsSpell(c);
@@ -461,6 +461,7 @@ export function instView(
     inShopPhase: live?.onBoard, // Huntsman: on the Shop board (a combat body renders through Unit; a hand copy gains nothing)
     keywords: shownKeywords, // a granted Rise leads the text (owner 2026-09-26)
     whisperImprove: live?.whisperImprove, whisperMult: inst.whisperMult, // Set 4: a Whisper's / a granter's live value
+    carnivalCoin: live?.carnivalCoin, // Juggler x Ancients: a Coin in hand prints its improved buff (R-ANCJUGGLER-COIN-HAND-TEXT-01)
   });
   // `override` shows transient stats during the End-of-Turn animation (the per-proc value the minion
   // is at on this beat), so its numbers visibly tick up as each effect procs. Otherwise the real stats.
@@ -525,7 +526,7 @@ export function instView(
       ? ((): ReturnType<typeof stepProgress> => {
           const sp = stepProgress(inst.cardId, {
             spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, summonBonus: inst.summonBonus, // spiritTally: Festival Keeper / Aspect (owner 2026-09-11)
-            ascendProgress: inst.ascendProgress, eotTick: eotTickShown, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
+            ascendProgress: inst.ascendProgress, eotTick: eotTickShown ?? 0, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
             // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
@@ -546,7 +547,8 @@ export function instView(
           // there (a fresh body, or a lifetime tally sitting exactly on a multiple of X after a payout — 40 reads
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
           // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest;
+          // TURN PIPS show from the first turn: the whole wait is the point (R-TEXT-TURN-PIPS-01).
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns;
           return sp && (sp.current > 0 || showsZero) ? sp : null;
         })() ?? undefined
       : undefined,
@@ -556,8 +558,11 @@ export function instView(
 /** A live `CardView` for a final-warband minion — wires the run-wide inputs into `instView` so scaling cards
  *  (Guel, Sergeant, Taragosa, …) show their *accumulated* magnitude at run's end, not the printed base, and
  *  run-wide auras (Lantern of Souls on Undead) fold into the shown stats. Shared by the end screen and the
- *  final-board capture (leaderboard / Career), so all three read identically. */
-export function liveBoardView(m: BoardCard, run: RunState): CardView {
+ *  final-board capture (leaderboard / Career), so all three read identically.
+ *  `onBoard`: the card stands on the board (the end screen's final warband), so it wears its step counters, the Quest
+ *  tally included, the same as on the Shop board (R-MINIONQUEST-TALLY-02, owner 2026-12-03: "That is our standard is
+ *  real time updating"). Left off for a hand card and for the final-board capture, which stores text, not counters. */
+export function liveBoardView(m: BoardCard, run: RunState, onBoard = false): CardView {
   return instView(
     m, run.tier, undefined, spellAttackBonus(run), spellHealthBonus(run), run.spellsThisTurn,
     run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, run.frontToBackBonus,
@@ -579,9 +584,10 @@ export function liveBoardView(m: BoardCard, run: RunState): CardView {
       lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined,
       topTribe: dominantBoardTribe(run), rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), anySpellsThisTurn: anySpellsCastThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0, tier7Access: hasTier7Access(run),
       runeMammoth: !!run.questFlags?.runeMammoth,
-      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, bankedSpellPower: bankedSpellPowerLive(run) },
+      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, bankedSpellPower: bankedSpellPowerLive(run) },
       chooseBothState: { runeFacetwright: run.runeFacetwright, runeUnbrokenVein: run.runeUnbrokenVein },
       whisperImprove: run.whisperImprove, // Set 4: Tolan's live Runebind value on the final warband
+      ...(onBoard ? { onBoard: true } : {}),
     },
   );
 }

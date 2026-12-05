@@ -119,7 +119,7 @@ describe("run end freezes each seat's Mid Game Strength and Final Board Strength
     const WON: Record<number, number> = { 6: 0.37, 7: 0.5, 8: 0.9, 9: 1 };
     const stub: StrengthScorer = {
       enqueue: (_key, board) => { queued.push(board.wave); }, enqueueCarried: () => {}, enqueueAt: (_key, board, atRound) => { queued.push(-atRound); void board; }, carried: () => new Map(), pending: () => 0,
-      progress: () => ({ done: 0, total: 0 }), rush: () => {}, settled: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
+      progress: () => ({ done: 0, total: 0 }), rush: () => {}, settled: () => Promise.resolve(new Map()), settledBoards: () => Promise.resolve(new Map()), forget: () => {}, fightsRun: () => 0,
       // ...and its final board (round 6 here: your game ended on round 6) won 37 of 100.
       scores: () => new Map([6, 7, 8, 9].map((w) => [w, { raw: WON[w]!, ref: ROUND_SETS_VERSION, wave: w, fights: 100 } satisfies StrengthScore])),
     };

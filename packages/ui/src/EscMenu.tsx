@@ -16,7 +16,9 @@
  *  same way in 2026-07-14. The HUD's quick-mute sits behind the enemy frame, so the dependable audio controls
  *  live here, one Escape away in any game. */
 
-import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { shownSpectatingRows, useSpectatingGroups } from './live/spectatingSettings';
+import { setDmDnd, setDmInGame, useDmPopPrefs } from './friends/dm/dmInGame';
 import { isDesktop, quitGame, toggleFullscreen } from './desktop';
 import { getVolume, isMuted, setVolume, sfx, toggleMute } from './sfx';
 import { getMusicVolume, isMusicMuted, setMusicVolume, toggleMusicMute } from './music';
@@ -30,9 +32,12 @@ import { MenuMedal } from './menuIcons';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { setSpectatorEmotesOn, useSpectatorEmotePrefs } from './versus/spectatorEmotes';
 import { setFilterMessages, setShowActivity, useFriendsPrefs } from './friends/friendsPrefs';
-import { setLobbyChatEnabled, useLobbyChat } from './lobbyChat/lobbyChatStore';
+import { setLobbyChatEnabled, setSpectatorMessagesOn, useLobbyChat } from './lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from './lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from './reactiveCursor/reactiveCursor';
+import { setBoardTierBadgesOn, useBoardTierBadgesOn } from './boardTierBadges';
+import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from './tierBadgeStyle';
+import { publicArt } from './phoneArt';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from './progression/achievementToastPrefs';
 import { isTouchDevice, touchText } from './touchInput';
 import { TOUCH_UI_LABEL, TOUCH_UI_SIZES, setTouchUiSize, touchUi, type TouchUiSize } from './touchUi';
@@ -122,9 +127,14 @@ export function SettingsPanel() {
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
+  const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
+  const spectating = useSpectatingGroups();
+  const dmPrefs = useDmPopPrefs();
   const lobbyRevealOn = useLobbyRevealEnabled();
   const reactiveCursorOn = useReactiveCursorEnabled();
   const achPopupsOn = useAchievementPopupsOn();
+  const boardTiersOn = useBoardTierBadgesOn();
+  const tierStyle = useTierBadgeStyle();
   const setShowOpponentSkins = useGame((s) => s.setShowOpponentSkins);
   const fpsCap = useGame((s) => s.fpsCap);
   const setFpsCap = useGame((s) => s.setFpsCap);
@@ -239,9 +249,23 @@ export function SettingsPanel() {
           on={lobbyChatOn}
           onToggle={() => { setLobbyChatEnabled(!lobbyChatOn); sfx.pulse(); }}
         />
+        {/* R-LOBBY-CHAT-OPTIN-01 (owner 2026-12-03): OFF by default. */}
+        <ToggleRow
+          label="Let spectators message me during games"
+          note="Off, you never see messages from people watching your game. Other players in a Versus game still chat with you."
+          on={spectatorMsgs}
+          onToggle={() => { setSpectatorMessagesOn(!spectatorMsgs); sfx.pulse(); }}
+        />
         </div>
         <div className="esccol">
         {/* FRIENDS (owner 2026-10-29, R-FRIENDS-ACTIVITY-01): what friends see on my row. Saved on this device. */}
+        {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): the same rows as the shell's Social tab. */}
+        {spectating.map((g) => (
+          <Fragment key={g.id}>
+            <div className="escsec">{g.title}</div>
+            {shownSpectatingRows(g).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
+          </Fragment>
+        ))}
         <div className="escsec">Friends</div>
         <ToggleRow
           label="Show friends what I'm doing"
@@ -249,6 +273,11 @@ export function SettingsPanel() {
           on={showActivity}
           onToggle={() => { setShowActivity(!showActivity); sfx.pulse(); }}
         />
+        {/* DIRECT MESSAGES IN A GAME (R-DM-INGAME-01): the bubble, and Do not disturb. Saved on this device. */}
+        <ToggleRow label="Show direct messages in game" note="In a game, a message pops up as a speech bubble at the top. Off, it only counts on the Friends button." on={dmPrefs.inGame}
+          onToggle={() => { setDmInGame(!dmPrefs.inGame); sfx.pulse(); }} />
+        <ToggleRow label="Do not disturb" note="No message pop-ups anywhere. Messages still arrive and count as unread." on={dmPrefs.dnd}
+          onToggle={() => { setDmDnd(!dmPrefs.dnd); sfx.pulse(); }} />
         {/* DIRECT MESSAGES (R-DM-04): masks swear words and slurs in messages I read. Saved on this device. */}
         <ToggleRow
           label="Filter bad words in messages"
@@ -269,6 +298,23 @@ export function SettingsPanel() {
             onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }}
           />
         </div>
+        {/* TIER MEDALLION STYLE (owner 2026-12-03, R-TIER-BADGE-STYLE-01): which art draws the tier. Saved on this device. */}
+        <div className="escvol escselectrow">
+          <span className="evl" id="esc-tierstyle-label">Tier medallions</span>
+          <SettingSelect
+            labelledBy="esc-tierstyle-label"
+            value={tierStyle}
+            options={TIER_BADGE_STYLES.map((st) => ({ value: st, label: TIER_BADGE_STYLE_LABELS[st], thumb: publicArt(tierBadgePreviewFile(st)) }))}
+            onChange={(st) => { if (st !== tierStyle) { setTierBadgeStyle(st); sfx.pulse(); } }}
+          />
+        </div>
+        {/* TIER MEDALLIONS ON THE BOARD (owner 2026-12-02, R-TIER-BADGE-BOARD-02). Off by default. Saved on this device. */}
+        <ToggleRow
+          label="Board tier medallions"
+          note={'Shows each minion\x27s tier medallion on your warband in the Shop too. Off shows it only on Shop and hand cards.'}
+          on={boardTiersOn}
+          onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }}
+        />
         {/* THE LOBBY REVEAL (owner 2026-10-31): the game-start line-up of every hero, flown to the rail. Saved on this device. */}
         <ToggleRow
           label="Lobby reveal"

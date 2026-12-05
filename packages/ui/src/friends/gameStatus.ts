@@ -43,6 +43,33 @@ export interface FriendGameStatus {
   mate?: string | null;
   /** Knocked out / finished: my final place. */
   final?: number | null;
+  // ── THE LIVE ROOM (owner 2026-12-03, R-LIVE-ROOM-EVENTS-01), optional and additive like the fields above: an older
+  //    client ignores them, an older sender has none, and the Worker passes the status through opaque. ──
+  /** A lobby game: how many triples (Gilds) I made this game. The Live Games page reads a rise between two listings
+   *  as a TRIPLE moment. Absent = none yet, or an older sender. */
+  triples?: number;
+  /** In a fight: the hero of the board I fight (the featured banner's second portrait). */
+  foeHero?: string | null;
+  /** A live lobby game's listing only: the player reads spectators' messages (R-LOBBY-CHAT-OPTIN-01). Absent = an older
+   *  client, or not a listing. */
+  chat?: boolean;
+  // ── THE AUTO-DIRECTOR AND THE NEW MOMENTS (owner 2026-12-04, R-SPECTATE-DIRECTOR-01, R-SPECTATE-POPUPS-02). A live
+  //    listing only (never the presence beat), optional and additive like the fields above: an older sender omits them,
+  //    and a game without them scores 0 on those focuses and raises none of those moments. Sent on the listing's own
+  //    beat (every 15 s, and on a coarse change): no cadence of their own. ──
+  /** Shop actions per minute over the last few minutes (rounded to 5). */
+  apm?: number;
+  /** Gold spent this game. */
+  gold?: number;
+  /** My board's total Attack + Health. */
+  power?: number;
+  /** How many runes I own, and the newest one's id (a rise reads as a RUNE moment). */
+  runes?: number;
+  rune?: string | null;
+  /** The Ancient I picked (its arrival reads as an ANCIENT moment). */
+  ancient?: string | null;
+  /** Fights won in a row, up to now. */
+  streak?: number;
 }
 
 /** What the player is doing in the game. 'out' = knocked out of a Versus match, still watching it. */
@@ -81,6 +108,49 @@ export function parseGameStatus(raw: unknown): FriendGameStatus | null {
   if (typeof r.mate === 'string' && r.mate) out.mate = str(r.mate, NAME_MAX);
   const fin = int(r.final);
   if (fin != null && fin >= 1 && fin <= 99) out.final = fin;
+  const tri = int(r.triples);
+  if (tri != null && tri > 0 && tri < 1000) out.triples = tri;
+  if (typeof r.foeHero === 'string' && r.foeHero) out.foeHero = str(r.foeHero, 60);
+  if (typeof r.chat === 'boolean') out.chat = r.chat;
+  const n = (k: string, max: number): number | null => { const v = int(r[k]); return v != null && v >= 0 && v <= max ? v : null; };
+  const apm = n('apm', 999); if (apm != null) out.apm = apm;
+  const gold = n('gold', 99_999); if (gold != null) out.gold = gold;
+  const power = n('power', 9_999_999); if (power != null) out.power = power;
+  const runes = n('runes', 99); if (runes != null) out.runes = runes;
+  if (typeof r.rune === 'string' && r.rune) out.rune = str(r.rune, 60);
+  if (typeof r.ancient === 'string' && r.ancient) out.ancient = str(r.ancient, 40);
+  const streak = n('streak', 99); if (streak != null) out.streak = streak;
+  return out;
+}
+
+/** The run fields the live extras read (a slice, so the tests build one by hand). */
+export interface LiveExtrasRun {
+  goldSpent?: number;
+  board?: readonly { attack: number; health: number }[];
+  ownedRunes?: readonly string[];
+  ancients?: { picked?: string | null } | null;
+  history?: readonly string[];
+}
+
+/** APM rounded to 5, so a listing whose pace barely moved is not a new row write. */
+export const roundApm = (apm: number): number => Math.max(0, Math.min(995, Math.round(apm / 5) * 5));
+
+/**
+ * THE LIVE EXTRAS (R-SPECTATE-DIRECTOR-01, R-SPECTATE-POPUPS-02): what a live listing adds to `lobbyStatusNow` for the
+ * auto-director and the new moments. Pure and cheap (one pass over the board and the fight history); read only on the
+ * listing's beat. `apm` comes from the caller (it needs a clock); null leaves it out.
+ */
+export function liveRoomExtras(run: LiveExtrasRun, apm: number | null): Pick<FriendGameStatus, 'apm' | 'gold' | 'power' | 'runes' | 'rune' | 'ancient' | 'streak'> {
+  const out: Pick<FriendGameStatus, 'apm' | 'gold' | 'power' | 'runes' | 'rune' | 'ancient' | 'streak'> = {};
+  if (apm != null && Number.isFinite(apm)) out.apm = roundApm(apm);
+  if (typeof run.goldSpent === 'number' && run.goldSpent > 0) out.gold = Math.round(run.goldSpent);
+  if (run.board && run.board.length) out.power = run.board.reduce((t, c) => t + Math.max(0, c.attack) + Math.max(0, c.health), 0);
+  const runes = run.ownedRunes ?? [];
+  if (runes.length) { out.runes = runes.length; out.rune = runes[runes.length - 1]!; }
+  if (run.ancients?.picked) out.ancient = run.ancients.picked;
+  let streak = 0;
+  for (let i = (run.history?.length ?? 0) - 1; i >= 0 && run.history![i] === 'win'; i--) streak++;
+  if (streak > 0) out.streak = streak;
   return out;
 }
 
@@ -112,6 +182,8 @@ interface RunSlice {
   armor: number;
   tier: number;
   lobby?: { seats: readonly { id: string; resolve: number; armor: number; alive: boolean; placement?: number }[] } | null;
+  /** The run's triple tally (`RunState.triplesMade`); absent on a slice that does not carry it. */
+  triplesMade?: number;
 }
 
 /** The richer in-game detail the stores know beyond the run itself. */
@@ -201,20 +273,24 @@ export function versusGameStatus(
 }
 
 /** Who the player fights in a lobby round (null: a recorded board with no seat, or a bye). Cached per lobby + round. */
-let foeCache: { lobby: RunLobby; round: number; name: string | null } | null = null;
+let foeCache: { lobby: RunLobby; round: number; name: string | null; heroId: string | null } | null = null;
 export function lobbyFoeName(lobby: RunLobby): string | null {
-  if (foeCache && foeCache.lobby === lobby && foeCache.round === lobby.round) return foeCache.name;
-  let name: string | null = null;
+  return lobbyFoe(lobby).name;
+}
+/** Who the player fights this round: the seat's name and hero (both null for a bye or an unnamed board). Cached. */
+export function lobbyFoe(lobby: RunLobby): { name: string | null; heroId: string | null } {
+  if (foeCache && foeCache.lobby === lobby && foeCache.round === lobby.round) return foeCache;
+  let seat: RunLobby['seats'][number] | undefined;
   try {
     const forced = lobby.forcedOpponent;
-    if (forced && forced.round === lobby.round) name = lobby.seats.find((x) => x.id === forced.seatId)?.label ?? null;
+    if (forced && forced.round === lobby.round) seat = lobby.seats.find((x) => x.id === forced.seatId);
     else {
       const pair = pairRunLobby(lobby).pairs.find(([a, b]) => a.id === 's0' || b.id === 's0');
-      name = pair ? (pair[0].id === 's0' ? pair[1] : pair[0]).label || null : null;
+      seat = pair ? (pair[0].id === 's0' ? pair[1] : pair[0]) : undefined;
     }
-  } catch { name = null; }
-  foeCache = { lobby, round: lobby.round, name };
-  return name;
+  } catch { seat = undefined; }
+  foeCache = { lobby, round: lobby.round, name: seat?.label || null, heroId: seat?.heroId || null };
+  return foeCache;
 }
 
 /** Tests: forget the cached pairing. */
@@ -225,8 +301,14 @@ export function resetFoeCacheForTests(): void { foeCache = null; }
 export function lobbyStatusNow(mode: string, run: RunSlice & { lobby?: RunLobby | null }, endTurnAnimating: boolean): FriendGameStatus | null {
   if (!run.lobby) return null;
   const extras: GameExtras = { ending: run.phase === 'recruit' && endTurnAnimating };
-  if (run.phase === 'combat') extras.foe = lobbyFoeName(run.lobby);
-  return lobbyGameStatus(mode, run, false, extras);
+  const foe = run.phase === 'combat' ? lobbyFoe(run.lobby) : null;
+  if (foe) extras.foe = foe.name;
+  const out = lobbyGameStatus(mode, run, false, extras);
+  // THE LIVE ROOM (R-LIVE-ROOM-EVENTS-01): the triple tally and the foe's hero ride along. Never part of the coarse key,
+  // so neither sends a presence beat of its own.
+  if ((run.triplesMade ?? 0) > 0) out.triples = run.triplesMade;
+  if (foe?.heroId && out.step === 'fight') out.foeHero = foe.heroId;
+  return out;
 }
 
 // ── text (player-facing: short plain sentences, no em dash) ─────────────────────────────────────────────

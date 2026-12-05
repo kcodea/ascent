@@ -248,10 +248,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'gift-not-shop-spell',
     topic: 'questsRunes',
     q: 'Do Gifts count for "when you cast a Shop spell" effects?',
-    a: "No. A Gift isn't a Shop spell, so anything that says **Shop spell** ignores it. Only spells from the shop's own spell list count as Shop spells.",
+    a: "No. A Gift isn't a Shop spell, so anything that says **Shop spell** ignores it. Only spells from the shop's own spell list count as Shop spells, plus Tower Shield and Clue.",
     aliases: ['shop spell', 'gift trigger', 'gift counts', 'spell trigger'],
     seeAlso: ['gift'],
-    covers: [{ keyword: 'gift', fp: '7eb2076b' }, { rule: 'R-SHOPSPELL-01', fp: 'fcac2a2e' }],
+    covers: [{ keyword: 'gift', fp: '7eb2076b' }, { rule: 'R-SHOPSPELL-01', fp: '04266896' }],
   },
   {
     id: 'are-there-quests',

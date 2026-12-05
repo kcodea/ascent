@@ -34,7 +34,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rune duplicates: threshold runes double the payoff, not the meter',
     statement:
       'A second copy of a threshold/meter rune doubles the OUTPUT paid when the threshold is reached — the '
-      + 'threshold itself is unchanged: two Returning Pack = every 6 Beast summons yields 2 '
+      + 'threshold itself is unchanged: two Returning Pack = every 5 Beast summons (its threshold since owner 2026-12-03) yields 2 '
       + 'random Beasts. (Not parallel meters, and never a naive threshold sum.)',
     domain: 'runes',
     status: 'approved',
@@ -284,7 +284,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Bubble Crown counts EVERY spell cast (Rubies, Gifts, Shop spells), not only Shop spells',
     statement:
       'Bubble Crown ("When you cast N spells, your spells gain +6/+6. (Once)") advances on EVERY spell '
-      + 'cast: a Shop spell, a Gift (a Clue included) and a Ruby each count once per cast, whether or not '
+      + 'cast: a Shop spell (a Clue or Tower Shield included), a Gift and a Ruby each count once per cast, whether or not '
       + 'Spellstone is held. It rides the `anySpell` threshold meter, which the every-spell chokepoint '
       + '(`noteSpellForCountRunes`) advances once per cast on both the Shop-spell path and the Ruby reducer branch; '
       + 'it is distinct from the `spellCast` meter, which only Shop-spell casts (and a Spellstone Ruby) advance and '
@@ -453,7 +453,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Lorekeeping pays on EVERY targeted cast on a friendly minion',
     statement:
       'Lorekeeping ("When you cast a spell on a minion, give it an additional +3/+3") pays +3/+3 (per copy held) '
-      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell, a Gift (a Clue, a Tower Shield) or a '
+      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell (a Clue or Tower Shield included), a Gift or a '
       + 'Ruby, including a Ruby that lands through Redirection, Distillation, Motherlode or the Lapidary. One site pays it '
       + '(`applyLorekeeping`), called from the Shop-spell cast, the Gift play and the Ruby landing (`fireOnRubyPlayed`). It pays '
       + 'per resolved cast, so a doubled cast pays twice. An untargeted spell, a spell cast on a Shop offer, and a Candle '
@@ -849,7 +849,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rubywire: a Shop spell cast by anyone, in any phase, casts a Ruby on 2 friendly Kobolds',
     statement:
       "Whenever a Shop spell is cast (the R-SHOPSPELL-01 definition: a spell from the set's Shop-spell pool, Dwarven "
-      + 'Ales included; never a Ruby, a Clue or other Gift, or a token spell), a Ruby is cast on 2 random friendly '
+      + 'Ales included, plus the card-minted Tower Shield and Clue; never a Ruby, a Gift, or a token spell), a Ruby is cast on 2 random friendly '
       + 'Kobolds. Any caster counts (the player from hand, a minion, a rune, a repeat) in the Shop, at End of Turn and '
       + 'in combat. One pair per copy held. A combat Ruby is temporary unless something makes it permanent.',
     domain: 'runes',
@@ -2371,7 +2371,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Shared Scripture: the first Shop spell your side casts in combat, from ANY caster, fires the left-most Shout and Rally',
     statement:
       'Combat only, once per fight per side (the latch resets every combat). The first Shop spell (R-SHOPSPELL-01: a '
-      + "spell from the set's Shop-spell pool; never a Ruby, a Clue or other Gift, or a token spell) cast by your side "
+      + "spell from the set's Shop-spell pool or a card-minted Tower Shield / Clue; never a Ruby, a Gift, or a token spell) cast by your side "
       + 'in combat, by ANY caster (a minion Rally or Echo, an ally-attack trigger, a rune, a repeat), fires the left-most '
       + 'minion that HAS a Shout and the left-most minion that HAS a Rally (two different bodies when they differ). The '
       + 'Shout is a real Shout (R-SHOUT-TRIGGER-01, Battlecry multipliers folded); the Rally is a forced Rally '
@@ -3922,5 +3922,110 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['rune_compounding_wages'],
     currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, it used the board-and-hand tribe grant, so Dwarves in hand were paid too.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeBatchAug20.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  // -- Rune of the Returning Pack: every 5 Beasts, with a live counter (owner 2026-12-03) --
+  {
+    id: 'R-RUNE-RETURNING-PACK-01',
+    title: 'Returning Pack pays on every 5th Beast summoned in a fight and shows a live counter',
+    statement:
+      'Rune of the Returning Pack: "Whenever you summon 5 Beasts in combat, get a random Beast." It pays on every 5th '
+      + 'friendly Beast summoned in one combat (5, 10, 15 ...), so it can pay several times a fight. An All-types minion '
+      + 'and a dual-tribe Beast count; a non-Beast does not. The count resets every combat. Each copy held adds one more '
+      + 'Beast per payout on the same meter. The rune shows its count toward the next payout (x/5) on its badge and in '
+      + 'its text, live: it ticks on every Beast summon, drops to 0 on the summon that pays (it never holds full), and '
+      + 'reads 0/5 in the Shop. Spectators, opponents and replays show the same number, and Skip lands on the final one. '
+      + 'The text prints the threshold the rune actually uses: a run that armed it at 6 (before 2026-12-03) reads "6 Beasts" '
+      + 'and x/6 on every surface, never the content default. Both combat sides count and pay identically: an enemy seat '
+      + 'holding it logs the same ticks and payouts, and its Beasts land in that side\'s own hand grants.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'does it have a counter on it? if not make sure it does, and change it to \'whenever you summon 5 Beasts in combat, get a random Beast.\' so it can trigger multiple times in combat' },
+      { kind: 'card-text', ref: 'rune_returning_pack', quote: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the summon chokepoint: packSummonTick + the runeMeter event); packages/sim/src/runeLiveState.ts returningPack; packages/ui/src/choreo/triggerCounts.ts runeProgress (meters); packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.',
+    contentIds: ['rune_returning_pack'],
+    example: 'Four Gilded Mama Pups and Mirror March summon 15 Beasts in one fight: the badge reads 1/5, 2/5, 3/5, 4/5, 0/5 three times over and the rune hands you 3 random Beasts (6 with two copies).',
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it read "After you summon 6 Beasts", paid every 6th, and had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-GRAVE-REFRESHMENT-01',
+    title: 'Grave Refreshment shows a live counter of Echoes toward its next free refresh',
+    statement:
+      'Rune of Grave Refreshment: "For every 2 friendly Echoes triggered in combat, gain a free refresh next turn." It '
+      + 'shows its count toward the next free refresh (x/2) on its badge and in its text, live: it ticks on every '
+      + 'friendly Echo trigger, drops to 0 on the one that pays (it never holds full), and reads 0/2 in the Shop because '
+      + 'the count resets each combat. It is driven by the same runeMeter combat event as the Returning Pack, emitted '
+      + 'at the one place the rune counts, so spectators, opponents, replays and Skip all read the engine\'s own number. '
+      + 'The text prints the threshold the rune actually holds.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the Returning Pack counter ask, extended to the twin meter)', quote: 'does it have a counter on it? if not make sure it does' },
+      { kind: 'card-text', ref: 'rune_grave_refreshment', quote: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the Echo chokepoint: echoRefreshTick + the runeMeter event); packages/sim/src/runeLiveState.ts graveRefreshment; packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.',
+    contentIds: ['rune_grave_refreshment'],
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Crucible summons exact copies (owner 2026-12-03, Lemon's report) ──
+  {
+    id: 'R-RUNE-CRUCIBLE-EXACT-01',
+    title: 'Crucible: after your last minion dies, summon exact copies of the minions it destroyed',
+    statement: 'Crucible destroys your 3 left-most minions at Start of Combat. When your last minion dies, it summons EXACT copies of them, as they were the moment they were destroyed: current Attack and Health, keywords, buffs and enchantments, Gilded, and every per-instance field (Rubies on the minion, tallies, quest counters, copied or granted Echoes, welded parts). The copies land in the order they were destroyed and are real combat summons (summon grants and watchers apply). A full board drops the ones that do not fit. It fires once per combat; a Twilight pass banks its own three, which return with the first.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by the owner, 2026-12-03 (Lemon)', quote: 'gem carver with this didnt summon the thing with its rubies as stats when it came back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (owner ruling)', quote: 'Make this rune say summon exact copies instead of resummon them. It should summon exact copies of the minions destroyed.' },
+      { kind: 'card-text', ref: 'rune_crucible', quote: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts exactCopyBody (the capture shared with The Reclaimer) + landResummon; the Crucible bank and its wipe check in killOrReborn' },
+    ],
+    contentIds: ['rune_crucible', 'k_gemheart'],
+    example: 'A Gem Carver with +6/+4 from Rubies is destroyed at Start of Combat (its Echo makes a 7/5 Golem). When your last minion dies, an 11/7 Gem Carver copy lands, and when it dies its Golem is 7/5 again.',
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, the bank kept only Attack, Health, keywords and Gilded, so the copy lost its buff ledger (a Gem Carver\'s Golem came back 1/1), its copied Echoes and its tallies, and it returned at full Health.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/crucibleExactCopies.test.ts', 'packages/core/src/combat/twilightRuneSoc.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Broodpit is Avenge (5) (owner 2026-12-03, Rooks' report) ──
+  {
+    id: 'R-RUNE-BROODPIT-AVENGE5-01',
+    title: 'Broodpit: Avenge (5), and it stacks with Duplication',
+    statement: 'Broodpit reads "Avenge (5): summon 2 Imps with Taunt." Every 5th friendly death this combat summons 2 Taunt Imps, once per copy held, and Rune of Fury repeats it as for any Avenge. It stacks like every combat-flag rune: Rune of Duplication can copy it, the forge can offer a second copy, and both copies work. At Avenge (5), two copies (or one copy plus Fury) summon 4 Imps per 5 deaths, so the Imps no longer refill their own meter and the side can still lose. The threshold is engine code (BROODPIT_AVENGE), not snapshot data, so a recorded seat holding Broodpit fights at Avenge (5) from this change on.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the ruling, replacing a first draft that made Broodpit unique)', quote: 'okay let\'s make it work with duplication and instead make it avenge (5) cause that\'ll remove the exodia portion of it right? that\'ll also retroactively fix the snapshot' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (ruling on the remaining 6+ Imps per 5 deaths loops)', quote: 'i dont think any hero can get those combinations of runes anymore, so it\'s fine' },
+      { kind: 'card-text', ref: 'rune_broodpit', quote: '**Avenge (5):** summon **2 Imps with Taunt**.' },
+      { kind: 'code', ref: 'packages/core/src/types.ts BROODPIT_AVENGE; packages/core/src/combat/simulate.ts runeAvenge(BROODPIT_AVENGE, \'runeBroodpit\'); packages/ui/src/runeTally.ts (the badge counter)' },
+    ],
+    contentIds: ['rune_broodpit', 'rune_duplication', 'rune_fury'],
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. OWNER-ACCEPTED (ruling 2026-12-03): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. The owner left these unfixed because no hero can reach those rune combinations now. The test pins the current draw as documentation; do not change it without a new ruling.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-SPELL-TRIBE-BOARD-01',
+    title: 'Scales and the Flagship buff the board only, never the hand',
+    statement:
+      'Scales ("Whenever you cast a Shop spell, give your Dragons +4/+5") and the Flagship (the same for your Dwarves, +2/+2) '
+      + 'buff the matching minions on your BOARD only. A Dragon or Dwarf in your hand gets nothing: "your Dragons" are the '
+      + 'ones you control, and minions you control are on the board (owner ruling 2026-11-14). Each copy held still pays once.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report)', quote: 'The rune "Scales" is applying to Dragons in hand like the Dwarf one does' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-14', quote: 'minions you control means board only' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts runeScales / runeFlagship (per-cast Shop-spell runes)' },
+    ],
+    contentIds: ['rune_scales', 'rune_flagship'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix both runes looped over board AND hand, so Dragons and Dwarves in hand grew '
+      + 'with every Shop spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeSpellTribeBoardOnly.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
 ];

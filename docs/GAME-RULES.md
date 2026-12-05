@@ -38,8 +38,8 @@ medal + division — see *Ranked ladder* below).
 - A non-player seat is a **snapshot** (a recorded player run), a **hybrid**, a **bot**, or — in the tutorial
   only — an **authored** seat. Player snapshots fill every seat the pool can cover; bots take what is left,
   so an empty pool degrades to a fully generated table rather than a smaller one. **Which** snapshot runs sit
-  at the table is a seeded uniform shuffle of the newest 250 eligible runs in the lobby's set (owner 2026-09-13;
-  the 250 window: R-POOL-ROLLING-01, below): every
+  at the table is a seeded uniform shuffle of the newest 500 eligible runs in the lobby's set (owner 2026-09-13;
+  the 500 window: R-POOL-ROLLING-01, below): every
   run is equally likely, the same lobby seed always seats the same table (restore / replay), and nothing
   weights the draw inside that window — no recency weighting, no win-rate weighting (that exists only on the pre-lobby pool pick). A RATED
   lobby draws only from the runs inside the player's **strength band** (below, R-LOBBY-09); inside the band the
@@ -65,18 +65,24 @@ medal + division — see *Ranked ladder* below).
   waves, the first at wave 1 or 2, never more than one wave missing in a row, and no board above a plausible
   shop tier for its wave (the all-in tavern-up curve + 2). Such a run is skipped. A generated seat's recording
   buys the first rune it can afford at each Runeforge, as a real player does.
-- **Only the newest 250 runs of a card set are seated** (owner 2026-11-15, R-POOL-ROLLING-01: *"its tough facing strong
-  boards that are now weakened due to balancing changes"*, *"lets do newest 250 runs"*). The game is rebalanced often and
+- **Only the newest 500 runs of a card set are seated** (owner 2026-11-15, R-POOL-ROLLING-01: *"its tough facing strong
+  boards that are now weakened due to balancing changes"*, *"lets do newest 250 runs"*; raised on 2026-12-01: *"i also
+  want to increase the pool to 500 snapshots now from 250"*). The game is rebalanced often and
   a recorded run keeps the boards it was built with, so a new lobby (rated, Practice against players, and the solo runs
-  that fill Ranked Duos seats) draws only from the 250 most recently started eligible runs of its set. Each new run
-  pushes the oldest one out; a set with fewer than 250 serves all of them. An older run is never deleted (Career,
+  that fill Ranked Duos seats) draws only from the 500 most recently started eligible runs of its set. Each new run
+  pushes the oldest one out; a set with fewer than 500 serves all of them. The window is per POOL (R-UNRANKED-05):
+  the Ranked pool of a set and each Location Trial's own pool keep their own newest 500, so trial runs never take a
+  Ranked place. An older run is never deleted (Career,
   match details and replays keep it, and a game already seated with it keeps its table); it is only no longer drawn
-  for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 250 runs. The recorded duo TEAMS of
-  Ranked Duos are a separate pool and are not windowed.
+  for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 500 runs. The recorded duo TEAMS of
+  Ranked Duos are a separate pool and are not windowed. The number is one function in the database
+  (`pool_live_limit()`); 500 is live once the owner applies `supabase/migrations/2026-12-09-pool-live-500.sql`, and the
+  pool is re-scored right after it (`npm run strength -- backfill`), because a board's stored score is never
+  recomputed and the runs that re-enter the window were scored under older balance.
 - **The pool is made of WHOLE RUNS, drawn at random** (owner 2026-09-29, R-LOBBY-08: "isnt it just replaying
   snapshots from the player's game?", "make sure this is firmly fixed and will be scalable and a non issue moving
   forward", "i want them random from all snapshots in the pool"). The client receives a uniform random sample of
-  the newest 250 eligible runs of its set (150 runs; every run in that window equally likely), each run with
+  the newest 500 eligible runs of its set (150 runs; every run in that window equally likely), each run with
   ALL of its boards, or not at all: the server picks runs (`pool_runs_sample`), a run that arrives incomplete is
   refused whole, and the local cache stores whole runs. A device keeps the runs it already downloaded and fetches
   only the drawn runs it lacks, by run and content revision; what it serves is byte-identical to the server's answer
@@ -101,8 +107,19 @@ medal + division — see *Ranked ladder* below).
     ~30 real boards of its wave (`strengthReference.v1.json`, version `set2-v1`, generated once from the live pool,
     weakest to strongest), two seeded fights per reference board, the scored board once on each side, both sides
     fought with the full combat side a recorded seat fights with (runes, auras, spell power). Waves past the last
-    reference wave (15) are scored against it. Deterministic; stored permanently with the board
-    (`boards.strength_raw` / `strength_ref` / `strength_wave`), never recomputed.
+    reference wave (15) are scored against it. Deterministic; stored with the board
+    (`boards.strength_raw` / `strength_ref` / `strength_wave`) when its game is uploaded.
+    **A release that changes combat re-scores the live recorded boards** (owner 2026-12-01, R-STRENGTH-RESCORE-01:
+    *"how do we fix these discrepancies? this is bad for us"*, *"build the re-score into ship ascent"*). Until then a
+    stored score was never recomputed, so after a balance change a recorded game kept the strength it had under the old
+    rules while its boards fought under the new ones: measured 2026-12-01, a Gorun recording rated 64 with the Blade
+    Mastery it was recorded under and 37 with the one released that day. Now Ship Ascent, after the release is
+    published, fights every live recorded board again with the shipped rules whenever a combat file differs from the
+    previous release, and writes the scores that moved to `supabase/backfill/rescore-v<version>.sql`. That covers both
+    scores a board holds: its strength score (Run Strength) and its **round score** (R-LOBBY-23, the Mid Game and Final
+    Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
+    every recorded game is rated again, so the run strengths, medal limits and caps follow at once. A release that
+    changes no combat file (nor the round sets) re-scores nothing. Numbers already frozen in match history keep the value they were frozen with.
   - Its **percentile** (1-100) is its place among every scored board at the same reference wave: the share it is
     stronger than, ties counted half, rounded. Derived, so it follows the pool as it grows; never stored on a board.
   - A **run's strength** is a **percentile among runs** (owner-approved 2026-09-30, R-LOBBY-12): the **round-weighted**
@@ -311,6 +328,9 @@ medal + division — see *Ranked ladder* below).
   (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
   on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
+- **Ties go UP** (owner 2026-12-02, R-LOBBY-TIE-UP-01, every mode): seats knocked out in the same round share the BEST
+  place their tie covers, the place right below everyone still in. Two out with six still in are both 7th and nobody is
+  8th; two out from five are both 4th (top 4). Before 2026-12-02 a tie took the worst place it covered.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
 - **The fight ledger** (owner 2026-09-22): at the end of every real lobby (never practice, the tutorial or a
@@ -336,6 +356,56 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 `packages/sim/src/lobby/runLobby.ts`, `packages/sim/src/lobby/seats.ts`,
 `packages/sim/src/lobby/snapshotSeats.ts`, `packages/sim/src/lobby/fightLedger.ts`, `packages/sim/src/rank.ts`,
 `packages/sim/src/lobbyStrength.ts`, the `run_fight_records` view (`supabase/migrations/2026-09-22-fight-ledger.sql`).
+
+---
+
+## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..06)
+
+The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
+moves rank, MMR or Rating.
+
+> **OFF FOR NOW** (owner 2026-12-02: "let's actually leave unranked out for now - just grey it out", then "it's ok to
+> build up unranked correctly, but don't turn it on yet"). `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is
+> false: the tab is on the bar but locked and greyed out ("Unranked is coming soon."), START is off, and no door starts an
+> Unranked game. Everything below is built and tested; flipping that one constant opens it (and the Aether Cup tip then
+> says Ranked and Unranked). Ranked only ever seats Ranked runs either way (R-UNRANKED-05).
+
+- **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
+  trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one
+  (`currentTrial`), and its START opens a three-hero pick at that location through the gate, as Practice does. The trial,
+  its set and its rift are **pinned on the run** (`RunState.queue = 'unranked'`, `trialId`, `setId`, `rift`), so turning a
+  trial off never changes a game in progress or a replay.
+- **The first trial: Summit Trial**, The Outskirts (`set2`) under the **Summit** rift: the shop goes up to Tier 7 and every
+  hero starts with +10 Armor. Summit is the only rift that opens Tier 7.
+- **Every seat gets the rift's Armor** (R-UNRANKED-03): the opponents start with their hero's Armor + 10, exactly as the
+  player does (`LobbyRules.seatBonusArmor`, read in `seatStartingArmor`).
+- **Never rated** (R-UNRANKED-01): the lobby is stamped `unrated: 'unranked'`, so every unrated gate applies (no rank
+  request, no abandon penalty, no rank pin at start, no Ranked XP or Ranked achievements). The end screen reads
+  "Unrated · Unranked". A ranked entry still owed is untouched: an Unranked pick is never the ranked hero select.
+- **Matchmaking: a free for all** (R-UNRANKED-02, R-UNRANKED-06; owner 2026-12-03: "for unranked, i think we want it to
+  basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it'll just pull
+  snapshots from both unranked and ranked snapshots."). The same seat filling as Ranked (the player's medal band and its
+  widening, two seats per player, the strength tier limits, unique heroes, generated seats last), over EVERY recorded run
+  alike: Ranked runs, the same trial's, another trial's and Unranked runs with no trial. No pool is preferred; the seeded
+  shuffle alone orders them (`seatQueuePriority`). An Unranked game draws them from EVERY pool lane of the trial's set
+  (`p_pool = '*'`, `ALL_POOLS`), fetched when the trial's hero picker opens (`ensureTrialPool`, one attempt of at most 8 s,
+  awaited under the launch curtain, no band sent); with nothing back it seats the Ranked pool on hand, then generated
+  seats. Unranked runs carry no percentile strength, so a medal band judges them by Mid Game and Final Board Strength
+  (R-LOBBY-23). `supabase/migrations/2026-12-16-unranked-free-for-all.sql` (after `2026-12-13-unranked-own-pool.sql`;
+  hub first).
+- **Ranked never seats an Unranked run; every trial records into its own pool** (R-UNRANKED-05, owner 2026-12-02: "ranked
+  should never seat unranked/trial boards ONLY ranked"). Every Ranked table, Practice game and Ranked Duos solo seat drops
+  runs recorded in Unranked (client side, deterministic). On the server each trial RECORDS into its own pool LANE
+  (`pool_runs.pool_id` = `unranked:<trialId>`, Ranked and older runs `main`) with its own rolling window of 500
+  (R-POOL-ROLLING-01); a draw that names no lane (`p_pool`) draws the Ranked lane, so no client asks for or downloads a
+  trial run for Ranked. Only an Unranked game asks for every lane (`'*'`). Strength percentiles (run and board) are ranked
+  among Ranked runs only. `supabase/migrations/2026-12-13-unranked-own-pool.sql` (after
+  `2026-12-11-round-score-bands.sql`; hub first).
+- **The queue is recorded** (R-UNRANKED-04) under the name `queue` ('ranked' | 'unranked') on every board of a lobby game
+  (the Unranked board's snapshot also carries `queue` + `trialId`), the Career row and the telemetry row. An Unranked game's
+  telemetry `source` is `unranked`, never `ladder`, so the Balance Report never reads a trial as the real game. Both queues
+  feed the weekly Aether Cup. Columns: `supabase/migrations/2026-12-12-unranked-queue.sql`.
+- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result).
 
 ---
 
@@ -1145,10 +1215,12 @@ flipped, see "Before the Pack Shop" at the end of this section.
   you see is the price you pay: if it changed since your screen loaded, the purchase is refused, uncharged, and you see
   the new price. A double-click or a retry is charged once, and a pack opens once (R-PROG-PACK-11).
 - **What is inside (R-PROG-PACK-02).** The server rolls all five cards when you open the pack. Each card first rolls a
-  rarity at the **Standard odds** (Common 45 / Rare 32 / Epic 15 / Legendary 6 / Ancient 2) over the whole catalog;
-  card 5 of a Category or style pack rolls its rarity at the Standard odds too. Card 5 of a Rarity pack keeps only the
-  pack's rarity and above, scaled to total 100% (a Rare pack's card 5: Rare 58.2, Epic 27.3, Legendary 10.9,
-  Ancient 3.6). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
+  rarity at the **Standard odds** (Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5, R-PROG-PACK-16; odds go
+  to a tenth of a percent) over the whole catalog; card 5 of a Category or style pack rolls its rarity at the Standard
+  odds too. Card 5 of a Rarity pack rolls the pack's **own card-5 odds** where it has them (R-PROG-PACK-27): the Epic
+  pack **Epic 85 / Legendary 12 / Ancient 3**, the Legendary pack **Legendary 93 / Ancient 7**. A Rarity pack without
+  its own keeps only its rarity and above of the Standard odds, scaled to total 100% (a Rare pack's card 5: Rare 77.8,
+  Epic 16.7, Legendary 4.4, Ancient 1.1). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
   skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
   inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
   rarity. No pack ever gives a Secret item.
@@ -1197,6 +1269,36 @@ Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_ap
 `supabase/migrations/2026-12-01-packs.sql` (`pack_config`, `buy_pack`, `open_pack`, `claim_pack_reward`, `pack_rollout`),
 `packages/progression/src/packEconomy.ts`, `packages/progression/src/packRoll.ts`, `packages/progression/src/packShop.ts`,
 `packages/ui/src/progression/packShop/`.
+
+### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-07)
+
+- **The launch (R-CUP-07).** The Cup opens **Thursday 2026-12-03 at 10:00 Eastern**. Nothing counts before then. The
+  first week runs Thursday 10:00 to Monday 23:59 (a short week); every week after is the regular Tuesday to Monday.
+- **What counts (R-CUP-01).** Every **Ranked and Unranked lobby game**, Solo and Duos. Versus, Gauntlet, Learn and
+  Practice never count. A lobby **1st is 3 points**, **2nd to 4th is 1**, **5th to 8th is 0** (a 1st is 3, not 3 + 1).
+  A Duos game scores the placement each player receives from the lobby (the team's 1st to 4th): 1st 3, 2nd to 4th 1.
+  The server files each game from the placement it already accepted (the ranked result row, the Ranked Duos result row,
+  or the Unranked queue's accepted placement); a client never sends points, and a game counts once.
+- **The week (R-CUP-02).** **Tuesday 10:00 to Monday 23:59, Eastern** (America/New_York, the zone the pack shop
+  refreshes on; daylight saving included). A game counts for the week that is live **when the server settles it**.
+  Between Monday's close and Tuesday 10:00 there is no live Cup, and a game settled then counts for no week.
+- **Standings (R-CUP-03).** One game qualifies you, even at 0 points. Ranked by points; **ties share the higher rank**
+  (1, 2, 2, 4), nothing else breaks a tie.
+- **Prizes (R-CUP-04).** Everyone who played wins, by percentile band: **top 1%, top 10%, top 25%, top 50%, everyone**.
+  A band holds the ranks up to ceil(players x percent / 100), at least 1. Placeholder prizes: **1,000 / 500 / 250 / 150 /
+  50 Aether**, all in one server config row (`aether_cup_config`). Paid **automatically** when the week closes, through
+  the Aether ledger (reason `aether_cup`): an hourly server job pays every closed, unpaid week, and every standings read
+  does the same as a fallback. A week never pays twice.
+- **Where you see it (R-CUP-05, R-CUP-06).** The Play page's **Ranked** tab shows the Cup strip under the mode tabs:
+  one quiet line: the name, your rank with your band and prize, the time left, a Standings link. The **Leaderboard** has two sections:
+  **Ranked** (Solo and Duos) and **Aether Cup**: a banner (dates, time left, your points, rank and band; the scoring rule
+  behind one info mark) over one full-width standings list in the Recent Games row style: each player's chosen portrait
+  fades across the row, the name is large with their title under it, and a thin side bracket spans each prize band with
+  its name and prize on the band's first row.
+
+Source: `supabase/migrations/2026-12-12-aether-cup.sql` (the config, `aether_cup_record`, the triggers, `aether_cup_settle`,
+`aether_cup_standings`), `supabase/migrations/2026-12-12-aether-cup-cron.sql`, `packages/progression/src/aetherCup.ts`,
+`packages/ui/src/aetherCup/`.
 
 Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per level),
 `packages/progression/src/cosmetics.ts` (catalog, weights, the roll), `packages/sim/src/runDerive.ts`
@@ -1437,7 +1539,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Health and Armor** (R-VERSUS-HEALTH-01), as in 1v1: each player on their hero's own pools, the loser of a fight takes
   the lobby's capped damage, Armor first, a draw costs nobody. A Copy never takes damage (damage to a Copy never hurts the
   copied player), but a Copy's win damages the facing player. Players at 0 Health after a round are out together and
-  share the lower placement (the lobby's rule: two out at once from four are both 4th). The last one standing is 1st and
+  share the best place their tie covers (the lobby's rule, R-LOBBY-TIE-UP-01: two out at once from four are both 3rd). The last one standing is 1st and
   the room goes back to Open.
 - **Leaving and conceding** puts that player out at once, placed below everyone still in; the match goes on while two
   or more remain. A player who goes out during a round still fights that round as a **ghost** of their last locked
@@ -1795,7 +1897,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Rounds** follow the lobby: the teams still in are paired (no repeat within 3 rounds unless nothing else is left; at
   three teams the bye fights the most recently fallen team's boards from the round it fell), each pairing is one
   tag-team fight, the loser's pool takes the lobby damage (capped by the lobby round cap, Armor first), teams out in
-  the same round share the lower place, and round 60 places the rest by Health + Armor.
+  the same round share the best place their tie covers (R-LOBBY-TIE-UP-01), and round 60 places the rest by Health + Armor.
 - **Watching** (owner 2026-10-26: "no you dont watch other opponents in the lobby mode either, same experience as single
   player lobby. a spectator in this mode only watches the 2 live players, not the snapshot boards"). Players see what a
   solo lobby shows: their own fight, other pairings only as results on the rail. A spectator can watch only the two
@@ -1822,6 +1924,38 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **What is listed.** Every RANKED lobby game in progress (a rated table: not Practice, the tutorial, Gauntlet, a
   sandbox, God Mode, a replay or an all-generated table). Always on for now; a "hide my game" setting is a future seam
   (one gate on the player's side). No delay: watchers see the game as it happens.
+- **The broadcast hub** (owner 2026-12-03, approved mockup "Concept 5 · Auto-Director"; R-LIVE-ROOM-LIST-01). Live Games
+  leads with ONE **featured game** on a big banner, then **Hot right now**, then **Every live game · N** as a compact grid
+  (the first eight, See all N for the rest). The featured game is the hottest by one fixed order (R-LIVE-ROOM-FEATURED-01):
+  a **Final Two** first, then **fewest players left**, then **highest round**, then **highest rank** (medal and division,
+  rank points, rating), then **most watchers**, ties by game id. It stays featured at least **30 s** unless it ends or a
+  Final Two appears. **Auto-Director** on the banner watches it and turns on "Auto-follow the hottest game". Hot right now
+  shows up to four **moments** read from two listings of the same game (R-LIVE-ROOM-EVENTS-01): a **knockout** (fewer
+  players left), a **final two**, a **triple** (the optional `triples` tally in the listing's status rose), the **most
+  watched** game, a **fight** (the phase turned to combat). Moments last 90 s; a game seen for the first time raises none.
+  Every live surface reads ONE shared listing poll (every 10 s while shown); only the watched game ever streams
+  (R-LIVE-ROOM-POLL-01).
+- **The theater** (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail"; R-SPECTATE-THEATER-01, -LIVERAIL-01, -SWITCH-01).
+  Watching a live lobby game on a desktop or tablet, the game shrinks a little about its top-left corner and the
+  **Live Games rail** fills the right: who you watch (portrait, name, rank, mode, watchers) with **Prev / Next** (Q / E by
+  default, rebindable) and **Leave**, then **HOTTEST / FRIENDS / RANKED / DUOS** tabs with a tile per game (round and
+  phase, Health and Armor, tier, place, watchers, a WATCHING / Final 2 / Knockout / Triple / Fight tag). Hover a tile for
+  its peek card; click it, its WATCH THIS GAME, or its number (1 to 9) to switch. Under the game, **Around the arena**
+  shows the newest moments elsewhere with Watch, plus **Jump to Final 2s** and **Auto-follow the hottest game**.
+  **Tab** hides the rail (remembered on this device) and the game is full size. A phone keeps the plain watch screen.
+  Every switch uses the one watch path behind a short veil, and the reward for watching to the end counts per game: a
+  game you leave pays nothing, and the new game's watch time starts at the switch.
+- **Spectating settings and pop-ups** (owner 2026-12-03; R-SPECTATE-PREFS-01, -POPUPS-01, -WATCHNEXT-01). Settings >
+  Social > **Spectating**: Show other games' event pop-ups (on) with a switch per moment (Final Two, Knockout, Triple on;
+  Big fight off), **Jump to Final 2s** (off) and **Auto-follow the hottest game** (off). While watching, an allowed moment
+  in another game pops up as one small card with Watch over the game's top-right corner: one at a time, 6 s each, at
+  most one every 8 s, only the newest waiting. When the watched game ends, the end notice offers **Watch next** (the
+  featured game, else the hottest; never the ended or a full game); with Auto-follow on it goes there after 8 s.
+- **Talking with players and spectators** (owner 2026-12-03; R-LOBBY-CHAT-OPTIN-01, -LINKS-01, -REPORT-01). A player sees
+  spectators' messages only with **Let spectators message me during games** on (Settings > Social, OFF by default): off,
+  a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
+  stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
+  message and the six before it to moderation and mutes the sender on your screen.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity
@@ -1972,6 +2106,10 @@ Ranked Duos party).
   dims the page; in a game it barely dims, and the game keeps running underneath. A new-message toast opens it on that
   friend. Pressing Watch closes it and goes to their game. Escape with the friend menu
   open closes only the menu. The list is read only while the dock is open (60 s, nothing while hidden).
+- **Messages in a game** (owner 2026-12-03, R-DM-INGAME-01). In a game a new message pops up as the game's own speech
+  bubble at the top of the screen (the sender's portrait, name, "+N new"), clear of the board; a press opens the chat.
+  Settings > Social: **Show direct messages in game** (on) and **Do not disturb** (off). **Mute** in a friend's chat stops
+  their pop-ups on this device; their messages still arrive and count.
 - **Moving, resizing and pinning the chat** (owner 2026-10-29, R-DM-CHAT-02). Drag the tab strip or the conversation's
   header to move the window (a press that barely moves is still a click); drag any edge or corner to resize it (420 x
   320 at least, 1600 x 1200 at most, never bigger than the screen; an outline shows the new size and the window takes
@@ -1981,6 +2119,10 @@ Ranked Duos party).
   and every screen change until you close it. Pinned, it sits under the Friends button, the list and the new-message
   toast so they stay reachable. Unpinned is the overlay above. The place, the size and the pin are remembered on this
   device. A phone keeps the full-screen chat: no move, no resize, no pin.
+- **Invite to watch** (owner 2026-12-03, R-FRIENDS-INVITE-WATCH-01). While you play a watchable game, every friend who
+  is on (and not already in it) shows a gold **Invite to watch** on their Friends row and in your chat with them; while
+  you watch a game it reads **Invite to spectate** and invites them to the game you are watching. Not for a friends-only
+  party. It is the Invite to spectate invite below, so the same rules hold (one pending per friend, rate limited).
 - **The friend menu** (owner 2026-10-29, R-FRIENDS-MENU-01 / -02). Right-click (or a long press) on a friend in the
   dock: **Spectate** (their game, when watchable; disabled while you play your own),
   **Invite to lobby** / **Invite to Duos** (an Online friend: your open Versus room / Duo party, or a NEW one made for
@@ -2442,6 +2584,27 @@ playable hero, that placeholder was reachable in real games until this ruling.
   `VERSUS_CF_PROTOCOL` to 5 (R-VERSUS-WORKER-RULES-01): a v4 client (no meter) can never share a room with a v5 one.
   `packages/ui/src/versus/ancientsReleaseProtocol.test.ts` enforces it. While off, the protocol stays 4 (4 since R-DUOS-PASS-WAITS-01).
 
+## Heroes: Rossler, a turn-4 Choose One (owner 2026-12-03, R-HERO-ROSSLER-01..04, R-ANCROSSLER-01..06)
+
+**Rossler** (16 Armor, the owner's total) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
+nothing and counts down. At the Start of turn 4 a **Choose One** offers two of three faces, drawn with the run's seeded RNG,
+and the pick is kept for the rest of the game (it rides the hero-power Discover, so it is modal like Mimic's pick):
+
+- **Handsome**: Avenge (3), fully heal every damaged friendly minion, at most twice per combat (a Rune of Fury repeat spends
+  a charge too). Combat only. Each fire is one beat with its own restoration effect on every healed ally.
+- **Intelligent**: End of Turn, a copy of the last Shop spell cast this turn (never a Ruby, Gift or Clue). Repeated by every
+  End-of-Turn multiplier.
+- **Charming**: Start of Combat, two friendly minions without Ward gain Ward (fewer if fewer are open). Combat Prowess
+  replays it in the Shop.
+
+His power is out of Mimic, Void and Power Shifter. The power wears his default art until the pick, then the picked face's
+art everywhere (foes, scouting, spectating and replays read it off the board snapshot). His Ancients: Death (an enemy death
+gives its Attack to a random friendly minion, twice per combat), Fortune (the first minion bought each turn also gives a
+Shop spell of its Tier), War (Start of Combat, the left-most minion is Immune while attacking for its first two attacks),
+Genesis (End of Turn, an exact copy of the highest Health Shop minion), Time (End of Turn effects trigger once more, ADDED
+to Chronos: 2 + 1 = 3) and Bonds (Start of Combat, destroy the lowest Health minion and give its stats to two others; a
+lone minion is spared).
+
 ## Heroes: archived (owner ruling 2026-09-24, R-HERO-01)
 
 > *"Archive these heroes. (remove them from all modes but keep them in the game. they should only show in scene
@@ -2622,8 +2785,8 @@ exceptions to the text rule are listed in `tribeGate.test.ts`.
 Kobold Basics Gemmed Decisions, Echoing Kobolds, the Red Storm, Rubywire, Choices and Combatative Rubies; the Undead
 Basic Body Counting; Kobold Epics Storming Veins, Sold Choices, Aggressive Golems and Ruptured Rubies. Rules worth
 knowing: Echoing Kobolds and Aggressive Golems are aura-style GRAFTS (every Kobold / Gemheart Golem now and later, combat
-summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales count, Rubies /
-Clues / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
+summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales, Tower Shields and Clues count; Rubies /
+Gifts / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
 Choices repeats the branch recorded at play (`chosenOption`, or both via `chosenBoth`) and does nothing for a body that
 never chose; Combatative Rubies (every 3rd friendly attack) and Body Counting (every 6th friendly death since 2026-09-27, Shop deaths
 included, sales not) are RUNNING meters carried across fights; Storming Veins adds 2 casts from hand only (R-MULT-06);
@@ -3387,7 +3550,7 @@ Goal kinds (`CardDef.quest.goal`, each counted at the one place the event alread
 | `spellCombat` | spells your side casts in combat | combat |
 | `goldSpent` | Gold you spend | Shop |
 | `buffed` | stat gains landing on THIS minion, one per gain (a Gild is not a gain) | Shop and combat |
-| `rubies` | Rubies you get, per Ruby that lands in hand (Rubies earned in a fight count when they arrive) | Shop |
+| `rubies` | Rubies you get, per Ruby that lands in hand (a Ruby won in a fight counts the moment it flies to your hand, mid-fight, and is not counted again when the fight settles; R-MINIONQUEST-RUBIES-01) | Shop, End of Turn and combat |
 | `sell` | minions you Sell (`tribe` narrows it) | Shop |
 | `turns` | turns this minion starts on your board | Start of Turn |
 
@@ -3413,6 +3576,11 @@ Details as built:
   summoned or Risen body, a body that died) wears none, and a paid Quest wears none. **The tally is the only place
   the count shows** (owner 2026-11-30): the card text prints no `(n/N)`. This is the owner's explicit exception to
   the CLAUDE.md "card text shows the current value" rule: for a Quest, the tally is the current-value display.
+  **It moves the moment it counts** (owner 2026-12-03: "That is our standard is real time updating"; R-MINIONQUEST-TALLY-02):
+  in the Shop on the action, in a fight on each counted event, and at End of Turn on the beat of the trigger that
+  counted it (every count is logged into the End of Turn batch as a `minionQuest:<uid>` counter). A Quest End of Turn
+  fills reads full on that beat; its evolve plays after the last End of Turn beat, before the fight. The end screen's
+  final board wears the tally too.
 - **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
   need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
@@ -3535,6 +3703,22 @@ meter (a rune's "+3 Health", "N left", a hero power's "2t") are unchanged.
 fix that"*, R-KOBOLD-1022-07). Its N/3 under the card climbs on every friendly swing during the fight, lands on 3/3 on the
 swing whose Ruby repeat follows (the repeat plays on its own beat), and starts over at 0/3 on a Rise / Rebirth return.
 
+### Swaps and buying (owner 2026-12-03, R-SWAP-BUY-01)
+
+A minion a Swap brings onto your board (Darah's Swap, the Displacement spell) is not bought: no on-buy trigger fires
+for it (no Transcription copy, no first-buy effect, no buy counter or buy quest), and it costs only the Swap. The
+minion the Swap sends into the Shop can be bought back, and that buy is a full, normal buy: every on-buy trigger fires
+exactly as for any Shop minion (Transcription's copy, the first-buy effects, the board's "when you buy a minion"
+watchers, every buy counter and quest, the triple check). It comes back whole, with its own stats and buffs plus
+what it gained in the Shop, so the buy-time stat bonuses are not added again.
+
+Its price starts from the buy-back price (the normal minion price, or 2 with Darah and the Ancient of Fortune). Then
+every discount RULE you hold applies, if the minion meets it right then: a rune, Ancient, hero power or quest reward
+that makes Shop minions cheaper, in general or by a condition (your first minion each turn, every Nth minion, a type,
+a tier, Shout minions, an armed Cadence or Trade-In). A one-time discount is used up by it, as by any buy. A rule that
+sets a price only counts if it is lower. Discounts that were put on a particular Shop card when it appeared (a set
+price on that card, an Enchanted mark, an End of Quarter cut) never apply to it. The Shop shows its real price.
+
 ### A named-spell caster prints the spell, not its value (owner rule 2026-09-09, R-TEXT-01)
 
 A minion whose effect **casts a named spell** — Watcher, Wick Mortis, Anubis — reads "cast
@@ -3573,8 +3757,9 @@ the Scout is the base tick rather than `1 +` Beasts; combat-phase repeats still 
 
 ### "When you cast a Shop spell" (Goldilox) hears every Shop spell, from anywhere (owner rule 2026-09-24, R-SHOPSPELL-01)
 
-A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included. Rubies, Clues and other Gifts,
-and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
+A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included, plus the card-minted **Tower
+Shield** and **Clue** (R-HANDSPELL-SHOPBUFF-01, owner 2026-12-03: they are never sold or Discovered, but take every Shop
+spell buff and count as Shop spell casts). Rubies, Gifts, and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
 while in hand."*) grows on every Shop spell cast by any source (your hand, a rune, an Equipment, a minion, an End of
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a

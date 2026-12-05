@@ -300,6 +300,9 @@ export const RUPTURED_RUBY_BOUNCES = 2;
  *  Summon a Gemheart Golem and cast 6 Rubies on it." Rosey's Garden: "give a random minion +4/+5 permanently". */
 export const GOLEMING_AVENGE = 5;
 export const GOLEMING_RUBIES = 6;
+/** Broodpit: "Avenge (5): summon 2 Imps with Taunt." The one number the engine and the badge counter read (owner
+ *  2026-12-03, R-RUNE-BROODPIT-AVENGE5-01: 4 -> 5, so two copies no longer refill their own meter). */
+export const BROODPIT_AVENGE = 5;
 export const ROSEYS_GARDEN_GAIN = { attack: 4, health: 5 } as const;
 /** Set 3 Dragon runes, Basic (owner 2026-10-21): the printed numbers both phases read (the Shop module
  *  `packages/sim/src/dragonRunesBasic.ts` and simulate), so the two halves cannot drift. */
@@ -1204,7 +1207,7 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `spellCombat`  spells your side casts during combat.
  *  - `goldSpent`    Gold you spend (counted Gold, the `spendGold` chokepoint).
  *  - `buffed`       stat gains landing on THIS minion (one per gain), Shop and combat.
- *  - `rubies`       Rubies you get.
+ *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
  *  - `sell`         minions you Sell (`tribe` narrows it).
  *  - `turns`        turns this minion starts on your board.
  */
@@ -1357,6 +1360,12 @@ export interface CardDef {
    *  cast an additional time"). Every other cast multiplier still leaves a Gift alone. Only meaningful with
    *  `gift: true` and a `target`. */
   giftMulticast?: boolean;
+  /** A CARD-MINTED SHOP SPELL (Tower Shield, Clue: owner 2026-12-02 "keep it as a shop spell", 2026-12-03 "tower
+   *  shields are not getting shop spell buffs"). A card mints it into hand (`battlecryGetHandSpell`), so it is
+   *  absent from every set manifest and can never appear in the shop or a spell Discover. In every RULE it is a Shop
+   *  spell: it takes spell power, every cast multiplier and repeat, the copy effects, and it counts for "when you cast a
+   *  Shop spell" (`isShopPoolSpell` accepts it without pool membership). Never set together with `gift`. */
+  mintedShopSpell?: boolean;
   /** A WHISPER (Set 4, owner 2026-10-13): a Gift-class hand spell (`gift: true`) that a card GRANTS rather than
    *  hands over once. It counts as a spell cast (never a Shop spell), vanishes from hand at End of Turn if it was
    *  not cast (and then counts as nothing), and comes back at the next Start of Turn while its granting card is
@@ -2049,7 +2058,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Rallying: at Start of Combat, trigger each of your minions' Rally (on-attack) effects once.
   | 'runeRallying'
   // Epic combat runes (run-wide, no minion source): Rising Graves = Start of Combat give 2 Undead Rise;
-  // Broodpit = Avenge 6 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
+  // Broodpit = Avenge 5 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
   // Appraisal = Avenge 4 improve your spells +1/+1.
   | 'runeRisingGraves' | 'runeBroodpit' | 'runeSpearline' | 'runeAppraisal'
   // Rune of Soul Taxes: every 4 friendly deaths, gain +1 max Gold (carried back).
@@ -2132,7 +2141,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Counterpoint: a friendly death sends your left-most minion in for a free swing.
   | 'runeCounterpoint'
   // ── 2026-08-20 rune batch ──
-  // returningPack = every 6 Beasts you summon in combat hands you a random Beast next shop;
+  // returningPack = every 5 Beasts you summon in combat hands you a random Beast next shop (owner 2026-12-03, was 6);
   // graveRefreshment = every 2 friendly Echoes triggered banks a free Shop refresh;
   // shiftingFacets = Avenge (3) improves your Rubies on ONE axis, alternating every turn;
   // deepeningVein = Avenge (3) improves your Rubies +1/+1 AND plays a Ruby on every friendly Kobold;
@@ -2622,6 +2631,27 @@ export interface QuestCombatMods {
    *  the grant keeps stepping up mid-combat as the count rises past each multiple of 8 — the same total the
    *  shop panel prints. Per side: a served rival running Gorun brings its own offset through its snapshot. */
   bladeMastery?: { attacks: number };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-02): the HANDSOME face of "The Light": "Avenge (3):
+   *  Fully heal all damaged Allies in combat. (2 times per combat)". A per-combat Avenge on the side's own friendly
+   *  deaths (R-AVENGE-PER-COMBAT-01): every `every`th death restores each living, damaged friendly minion to its max
+   *  Health (a `heal` event per body), at most `perCombat` fires a fight. Each fire pulses a `questTrigger` of `flag`
+   *  (the replay's live "fires left"). Rune of Fury repeats a fire, and a repeat spends the budget too. */
+  rosslerHandsome?: { every: number; perCombat: number; flag: string; label: string };
+  /** ROSSLER, the CHARMING face (R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count` distinct
+   *  random living friendly bodies WITHOUT Ward gain it, for that combat (fewer open bodies: fewer Wards). */
+  rosslerCharming?: { count: number; label: string };
+  /** ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its
+   *  Attack for this combat. (twice per combat)". Each enemy death (a Rise death included) gives the Attack it died
+   *  with to one random living friendly minion, a combat buff, at most `perCombat` times a fight. */
+  ancientRosslerFoeDeath?: { perCombat: number; label: string };
+  /** ROSSLER × ANCIENT OF WAR: "Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)".
+   *  The left-most living minion gains `charges` swings of Bounty Bot's immunity (`attackImmuneLeft`). */
+  ancientRosslerImmune?: { charges: number; label: string };
+  /** ROSSLER × ANCIENT OF BONDS: "Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly
+   *  minions." The lowest-Health living minion (ties: left-most) is destroyed (a real combat death), and `recipients`
+   *  random other living friendly minions each gain the Attack and Health it had, a combat buff. Needs a minion left to
+   *  receive: a lone minion is never destroyed. */
+  ancientRosslerBonds?: { recipients: number; label: string };
   /** Cindara's Hoard: Avenge (4) summons a Whelp that attacks immediately, then improves EVERY living Whelp on
    *  that side by +2/+2 — retroactively, so two Whelps are never different sizes (owner ruling 2026-08-23).
    *  The value here is the banked improvement above the token's 1/1 base at the START of the fight; growth
@@ -3006,7 +3036,7 @@ export interface QuestCombatMods {
   bankedSkeletons?: number;
   /** Rune of Rising Graves: at Start of Combat, give two friendly Undead Rise (Reborn). */
   runeRisingGraves?: boolean;
-  /** Rune of the Broodpit: every 6 friendly deaths, summon 2 Imps with Taunt. */
+  /** Rune of the Broodpit: every 5 friendly deaths (`BROODPIT_AVENGE`), summon 2 Imps with Taunt. */
   runeBroodpit?: boolean;
   /** Rune of the Spearline: every 4 friendly deaths, summon a Spear Warden that attacks immediately. */
   runeSpearline?: boolean;
@@ -3604,6 +3634,9 @@ export interface Minion {
    *  buff under that minion's name, a labelled grant under its label), so the run card's ledger shows "+20/+20 Growth",
    *  never a generic "Engraved". Also summed into `permaGain`; the carry-back emits one row per label. */
   permaRows?: { label: string; attack: number; health: number }[];
+  /** A COPY summoned from a hand card (`summonCopyFromHand`: a Spirit, Griff): that hand card's uid. An Engraved copy carries
+   *  its kept gains (`permaRows`) home to the hand card at settle, through the hand carry-back (R-GRIFF-ENGRAVED-01). */
+  fromHandUid?: string;
   /** Set 2 — stats from RUBIES played onto this minion during COMBAT (`playRubyOn`). Tracked separately from
    *  the recruit-phase `Ruby` entry in `buffs` because `buffs` is SHARED BY REFERENCE with the run's board card
    *  (see `combat/minion.ts`) — appending to it from inside the simulation would mutate run state and break the
@@ -3785,6 +3818,11 @@ export type CombatEvent = (
   | { type: 'shield'; target: string }
   | { type: 'wardDowngrade'; target: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
   | { type: 'shieldUp'; target: string }
+  /** A HEAL (Rossler's Handsome, owner 2026-12-03): ONE event per fire, so the fire is one beat. Each entry of `heals`
+   *  is a body on `side` restored to `health` (its max Health in combat), having regained `amount`. `label` names the
+   *  power. The replay sets each body's Health to `health` (absolute, like a `dmg`'s `remainingHp`) and leaves its max
+   *  untouched. Never emitted with an empty `heals`. */
+  | { type: 'heal'; side: Side; label: string; heals: { target: string; health: number; amount: number }[] }
   | { type: 'poison'; target: string }
   | { type: 'reborn'; target: string; hp: number; attack: number; keywords: Keyword[]; after?: string; rebirth?: true; tint?: RiseTint } // returns at base stats; `after` = the uid the Rise re-slots to the RIGHT of (a Rise whose Deathrattle summoned tokens into its old slot). `rebirth` = a REBIRTH return (full body, not the printed one) — the UI reuses the Rise beat/FX for it (placeholder until the owner authors one)
   | { type: 'death'; target: string; side: Side; rise?: true } // `side` lets the UI count enemy kills (Cassen) without uid-matching; `rise` marks a Rise's FIRST death — shown (the body vacates its slot) but NOT counted as a kill, since it returns
@@ -3803,6 +3841,13 @@ export type CombatEvent = (
   // `uid`: the body that sent it (Toot Toot's Rally, Antsy's Echo), where the sender's screen starts the pass's stream
   // (R-DUOS-PASS-FLIGHT-01). Absent for a rune meter's gift (no body).
   | { type: 'teamSend'; side: Side; member: number; idx: number; uid?: string }
+  // A combat-local rune METER moved (owner ask 2026-12-03, R-RUNE-RETURNING-PACK-01): `side`'s rune with combat
+  // flag `flag` now stands at `count` of `per` toward its next payout (0 on the beat it paid; it never holds full). Emitted
+  // at the rune's single counting chokepoint (Rune of the Returning Pack: every friendly Beast summon; Rune of Grave
+  // Refreshment: every friendly Echo trigger). Presentation only,
+  // silent and zero hold: the rune's x/N pill and its tooltip read it in real time (R-REALTIME-01), so the UI never
+  // re-derives the count. The payout itself rides its own `questTrigger` + `toHand`.
+  | { type: 'runeMeter'; side: Side; flag: string; count: number; per: number }
   | { type: 'runeSequence'; side: Side; seq: string[] } // Rune of Sequencing (2026-11-14): `side`'s spell sequence after a combat cast moved it (the ids so far, empty once it paid). Presentation only, silent and zero hold: the rune's live text and its x/3 meter read it in real time (R-REALTIME-01); the copy itself rides a `toHand`.
   // ...and `side`'s RESERVE board (team member `member`, its own run) steps in: `minions` is the board as it enters
   // (instantiated, run-wide auras folded, before its Start of Combat, which follows as ordinary events). The replay
@@ -4440,7 +4485,7 @@ export interface CombatResult {
   playerShoutMeters?: { sourceId: string; tick: number }[];
   /** R-HAND-02: buffs a combat effect gave cards IN THE HAND — applied to the run hand at settle, permanently.
    *  `source` is the combat uid of the granting body (for the inspect label). */
-  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string }[];
+  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string; /** The ledger label, when the gain is not one body's grant: an Engraved hand copy's kept gain carries its original source label (R-GRIFF-ENGRAVED-01, R-ENGRAVE-05). */ label?: string }[];
   /** Set 2 — Rubies to mint into the hand after combat (Rikk / Gemline "Get N Rubies" in combat). Minted with
    *  the run's live `rubyBonus` at settle, so they match a shop-minted Ruby. */
   playerRubyGrants?: number;

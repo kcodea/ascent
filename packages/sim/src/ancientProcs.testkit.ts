@@ -77,6 +77,9 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   passEchoGainsRise: ['shop'], passSpellResetsPassaria: ['shop'], passBuffsLeftmosts: ['shop'], socBuffPerPass: ['combat'],
   hatUpgradeDiscount: ['shop'], socMateCopiesShareStats: ['combat'], sotCopyPassedCard: ['sot'],
   avengeTeammateGetsCard: ['shop', 'combat'], goldSpentRefreshesPower: ['shop'], socGildLeftmost: ['combat'], nextTurnTeamCard: ['sot'],
+  // ── Rossler (owner 2026-12-03) ──
+  foeDeathGivesAttack: ['combat'], firstBuyTierSpell: ['shop'], socLeftmostImmune: ['combat'], eotCopyTopHealthShop: ['eot'],
+  socDestroyLowestGiveStats: ['combat'],
 };
 
 /** Per-pairing corrections on top of the primitive map (`hero.ancient` → phases; `[]` = not event-fired here). Add a row

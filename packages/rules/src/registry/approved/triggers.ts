@@ -12,6 +12,23 @@ import type { GameRule } from '../../schema';
 import { AVWIN_HANDOFF } from './shared';
 
 export const TRIGGERS_RULES: GameRule[] = [
+  {
+    id: 'R-LOAN-DEATH-01',
+    title: 'Funeral on Loan: the borrowed minion dying is a friendly death every death watcher hears',
+    statement:
+      'When the minion Discovered by Funeral on Loan is played that turn, it lands, fires its Shout and Echo, and dies. '
+      + 'That death is a friendly Shop death like any other: Huntsman gains (doubled in the Shop), Avenge counts tick, and '
+      + 'every other "when a minion dies" effect triggers. Rune of Last Rites still pays only on a destroy.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'i played funeral on loan and it didnt buff huntsman. please fix this' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts settlePendingDeath (fireOnFriendDeath for a loan death too)' },
+    ],
+    contentIds: ['funeralonloan', 'n2_huntsman'],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/funeral-loan-death-watchers). Before, a loan death fired its Echo but notified no death watcher (left as an open question in 2026-08-28).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/loanDeathWatchers.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
 
   // ── Per-instance temporal windows (Docbot handoff §5.0, owner rulings 2026-08-26) ──────────────────────
   {
@@ -307,24 +324,25 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-01',
-    title: 'A bounced Ruby is the whole Ruby: its keyword rider lands on the hop destination',
+    title: 'A bounce is not a cast: a bounced Ruby carries its stats only, never a special Ruby\'s effect',
     statement:
-      'A Ruby that a minion bounces onward (Resonance Idol, a Candle Conduit or Conduit extra hop, '
-      + 'the Redirection second landing) resolves on its destination exactly as if it had been cast there: '
-      + 'the Ruby\'s current stats (base plus every Ruby improvement in force) AND its keyword rider (a Warding '
-      + 'Ruby\'s Ward). The rider keeps its own landing gate on every hop: Ward is granted only to a Kobold, and '
-      + 'never twice. A Gilded Idol\'s repeated hop stacks the stats and lands the keyword once. The hop is still '
-      + 'stats-and-rider only, never a fresh "Ruby played on" notification: a bounce never re-bounces, so two Idols '
-      + 'cannot ping a Ruby between them, and the destination\'s own Ruby watchers do not fire off a hop.',
+      'A Ruby that bounces onward (Reflektion, a Splintered Ruby, Resonance Idol, a Candle Conduit or Conduit rune hop, '
+      + 'Ruptured Rubies) lands the Ruby\'s current stats (base plus every Ruby improvement in force) on its destination '
+      + 'and nothing else. A bounce does not count as a cast of the spell or effect: no special Ruby effect rides it (a '
+      + 'Warding Ruby\'s Ward stays on the minion it was cast on), no "Ruby cast on" watcher hears it, it never re-bounces, '
+      + 'and no cast counter counts it. A Bounce keyword pill explains this on every card that says bounce. '
+      + 'The Redirection second landing is a real cast, not a bounce, and keeps the whole Ruby.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23)', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (reverses the 2026-09-23 report below)', quote: 'for reflektion - a "bounce" is not a cast, therefore special ruby effects should not trigger on it. create a keyword pill for bounce stating that it does not count as a cast of the spell or effect' },
+      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23), SUPERSEDED 2026-12-02', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts fireOnRubyPlayed / grantRubyKeyword (the one landing primitive: the rider rides the onRubyPlayed payload as rubyKeyword); packages/core/src/effects/arena.ts rubyPlayedBounce + EffectArena.gainRubyStats(t, a, h, grantKeyword?) (the bounce body, both phases); packages/core/src/effects/factories.ts combatArena.gainRubyStats (the combat adapter honours the rider through grantShield / the keyword log); packages/sim/src/reducer.ts play-Ruby branch (the direct landing and the Redirection tail both pass def.rubyGrantKeyword)' },
     ],
     contentIds: ['k_resonance', 'warding-ruby', 'k_candleconduit'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Before the fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
+      'Conforms as of 2026-12-02 (fix/reflektion-bounce-not-cast): arena rubyPlayedBounce and the Shop Conduit hop no longer pass the '
+      + 'keyword rider; the Bounce pill is in keywordGlossary.ts. HISTORY: from 2026-09-23 to 2026-12-02 a bounce carried the Ward. Before that fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
       + 'hand-play branch, applied to the direct target only AFTER fireOnRubyPlayed had already bounced the stats on: '
       + 'a Resonance Idol hop, a Candle Conduit hop and the Redirection\'s right-most landing all carried '
       + '+1/+1 and no Ward. The keyword now rides the landing primitive as part of the Ruby\'s payload, so every '
@@ -565,7 +583,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-SHOPSPELL-01',
     title: '"When you cast a Shop spell" (Goldilox) hears a Shop-pool spell from any source, in any phase, on the board and in the hand',
     statement:
-      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included. A Ruby, a Clue or other Gift, and '
+      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included, or a card-minted Shop spell (Tower Shield, Clue: R-HANDSPELL-SHOPBUFF-01, 2026-12-03). A Ruby, a Gift, and '
       + 'a reward or token spell are not Shop spells and never count. Goldilox ("When you cast a Shop Spell, gain +3/+2. '
       + 'Gains 2x while in hand.") grows on EVERY such cast, whoever casts it (the player from hand, a rune, an Equipment, '
       + 'a minion, an End-of-Turn cast, a repeat) and in every phase (Shop, End of Turn, combat). On the board it gains '
@@ -606,7 +624,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Resonance, Prismcaster, Yazzus, a Comet charge) repeats the whole cast, rider included: under Resonance a '
       + 'Ripple lands four times, a Golden pays 4 Gold, a Splintered bounces twice, a Dark eats twice. A HOP (a '
       + 'Splintered bounce, a Resonance Idol or Candle Conduit hop, Redirection / Distillation) carries '
-      + 'the stats and the Ward rider only, never the Gold, bounce, ripple or consume.',
+      + 'the stats only (R-RUBY-01: a bounce is not a cast; the Ward rode hops until 2026-12-02), never the Gold, bounce, ripple or consume.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -1809,7 +1827,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'Cinderchef: "Rally: gain +1/+1. Repeat for each Shop spell cast this turn." Gilded: +2/+2, repeated the same way. Each '
       + 'repeat is its own grant (R-REPEAT-01), so a Rally lands 1 + N times for N Shop spells. "Shop spell" is '
-      + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included; a Ruby, a Clue or other Gift, and a token spell never '
+      + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included, plus Tower Shield and Clue; a Ruby, a Gift, and a token spell never '
       + 'count, a Spellstone Ruby included). With no Shop spell cast this turn a Rally gains once. Each side counts its '
       + 'own: the Shop tally (`shopSpellsThisTurn`, reset each turn) seeds combat, and every Shop spell that '
       + 'resolves mid-fight raises it at once (real time by default), so the next Rally is bigger. A Shop Rally (a re-fire '
@@ -1880,8 +1898,8 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-REFLEKTION-01',
     title: 'Reflektion: a Ruby cast on it bounces once to a random other friendly minion, and never chains',
     statement:
-      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats (and its Ward, on a '
-      + 'Kobold) land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
+      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats, and only its stats '
+      + '(R-RUBY-01: never a special Ruby\'s effect), land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
       + 'another Reflektion included, hears it, and neither does Lorekeeping, Rosey or any other cast counter. A Ruby that reached Reflektion as a '
       + 'bounce does not bounce on. In a fight the bounce is permanent exactly when the Ruby was. Gilded bounces twice, each to a random other '
       + 'friendly minion. Alone on the board it does nothing.',
@@ -1893,7 +1911,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     ],
     cardText: 'When a **Ruby** is cast on this, it bounces **once**.',
     contentIds: ['k_reflektion'],
-    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner.',
+    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner. Since 2026-12-02 the bounce carries no Ward (R-RUBY-01).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/reflektion.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {
@@ -2136,5 +2154,27 @@ export const TRIGGERS_RULES: GameRule[] = [
     contentIds: ['dm_backdraft'],
     currentBehaviour: 'Conforms as of 2026-11-30 (Cascades is not live). Before, Backdraft only answered a hit by a friendly DEMON on a friendly minion (`friendlyDemonDealtDamage`). The before-death-check ordering was confirmed by the owner on 2026-11-30 (it differs from R-WOUND-01, where Apua is not saved by its own gain).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-VOSS-ARMED-01',
+    title: 'End of Turn cadence minions fire only while armed: placed empty, armed the turn before, fire, then disarm',
+    statement:
+      'An End of Turn cadence minion (Bellringer Voss, Frontdrake, Money Maker, Stonehorn Archivist) is not armed on the turn '
+      + 'it is played. It arms at the End of Turn before its firing turn (for an every-2 minion, its first End of Turn; for '
+      + 'Frontdrake, every 3, its second). While armed, its End of Turn fires (Chronos repeats included), then it disarms. An '
+      + 'End of Turn fired in combat (an Echo re-fire, Roomworks) or replayed in the Shop fires only while it is armed and never '
+      + 'arms or disarms it, so the fight after the turn it arms can fire and the fight after the turn it fires cannot. Gilded '
+      + 'follows the same rule. The state is read off the minion\'s End of Turn count, which recorded boards and replays carry, '
+      + 'through one rule (core\'s `eotArmed`, the Shop\'s `eotArmedFire`). Its card shows a diamond, grey or gold and '
+      + 'pulsing, in the Shop and in combat, and its text says Armed now or Not armed now.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'A) Nothing. He only copies while armed.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Frontdrake, Money Maker and Stonehorn Archivist follow Voss\'s ARMED rule.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts eotArmed + eotCadenceDue; packages/sim/src/recruit.ts eotArmedFire; packages/ui/src/cardText.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). Before, a combat re-fire paid in the fight right after the turn the minion fired in the Shop, and never in the fight after the turn it armed.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/vossArmed.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/cardText.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

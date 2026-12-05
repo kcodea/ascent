@@ -115,6 +115,11 @@ export interface PackScene {
    */
   showSummary(spots: readonly SummarySpot[]): void;
   /**
+   * The stage's light (the lit backdrop behind everything) fades out (`false`) or back in: off for the showcase over the
+   * shop, where the shop's own room stands behind the cards (R-PROG-PACK-28). The auras and the Aether stay.
+   */
+  setLit(on: boolean): void;
+  /**
    * The DOM face's turn really began: `startMs` is its transition's start on the document timeline and `durMs` its
    * length. The aura behind the face reads the same clock from here on, so it turns and travels with the face frame for
    * frame (owner 2026-11-25: "its still slightly off"). Until this arrives the aura waits edge-on.
@@ -338,6 +343,9 @@ class PackSceneImpl implements PackScene {
   // the presentation shaders (packFx.ts): the stage behind everything, the light from inside the
   // pack, the top card back's sheen; and what drives them
   private stage: StageFx | null = null;
+  /** Whether the stage is lit (`setLit`), and its eased alpha. */
+  private lit = true;
+  private stageAlpha = 1;
   private spill: SpillFx | null = null;
   // the wrapper's idle sheen and gloss band, cut to the wrapper art (they replace the plain meshes when WebGL is up)
   private sheenOv: MaskedFx | null = null;
@@ -488,7 +496,7 @@ class PackSceneImpl implements PackScene {
     canvas.style.position = 'absolute';
     canvas.style.inset = '0';
     canvas.style.display = 'block';
-    canvas.style.pointerEvents = 'auto';
+    canvas.style.pointerEvents = this.lit ? 'auto' : 'none'; // (out under the showcase: see setLit)
     canvas.style.touchAction = 'none'; // a finger drag tears, it never scrolls
     canvas.addEventListener('pointerenter', this.onEnter);
     canvas.addEventListener('pointerleave', this.onLeave);
@@ -525,6 +533,16 @@ class PackSceneImpl implements PackScene {
     this.aetherUnit = Math.max(0.2, stageScale() * sx);
     ae.emit((from.x - this.rect.l) * sx, (from.y - this.rect.t) * sy, from.w * sx, from.h * sy,
       (to.x - this.rect.l) * sx, (to.y - this.rect.t) * sy, this.aetherUnit, progress);
+    this.wake();
+  }
+
+  setLit(on: boolean): void {
+    if (this.destroyed) return;
+    this.lit = on;
+    // the stage out (the showcase over the shop): the canvas lets the pointer through to the shop under it. Its inline
+    // `pointer-events: auto` would otherwise beat `.pkop-showcase`'s none and swallow every click (owner 2026-12-03:
+    // "NOTHING IS CLICKABLE")
+    if (this.app) this.app.canvas.style.pointerEvents = on ? 'auto' : 'none';
     this.wake();
   }
 
@@ -864,6 +882,15 @@ class PackSceneImpl implements PackScene {
     // THE STAGE: its light follows the pack, then the pile
     const st = this.stage;
     if (st) {
+      const litTo = this.lit ? 1 : 0;
+      if (this.stageAlpha !== litTo) {
+        // slow, so the shop comes up under the cards gently (owner 2026-12-04: "slow down the fade of background to shop
+        // significantly"); keep it in step with `.pkop-showcase .pkop-scrim` (packOpening.css)
+        this.stageAlpha += (litTo - this.stageAlpha) * Math.min(1, 0.028 * dt);
+        if (Math.abs(litTo - this.stageAlpha) < 0.004) this.stageAlpha = litTo;
+        st.mesh.alpha = this.stageAlpha;
+        st.mesh.visible = this.stageAlpha > 0;
+      }
       const fx = this.zoom > 0 ? v.pack.x + v.cardsC.x : W / 2;
       const fy = this.zoom > 0 ? v.pack.y + v.cardsC.y : (H + BODY_H) / 2;
       const tx = this.summaryOn ? 0 : ((v.root.x + fx * k) / w) * 2 - 1;
@@ -1434,7 +1461,7 @@ class PackSceneImpl implements PackScene {
     if (this.phase === 'end' && !this.flip.active && !this.tease.live && !this.overPile() && pileAtRest(this.pile) && !this.pilePressed
       && !this.auraFace?.live && !this.auraPile?.live && !this.xf.active && v.flecks.count === 0 && !this.aether?.count && this.shake === 0
       && (!this.sideOn || this.side === 1) && !this.reset.active && !this.flying && this.glowReveal === 1 && this.packGlowFade === 0
-      && !this.burst.active && !this.stage) { // (a lit stage never stops: its dust keeps drifting)
+      && !this.burst.active && !(this.stage && this.stage.mesh.visible)) { // (a lit stage never stops: its dust keeps drifting)
       app.ticker.stop();
     }
   };

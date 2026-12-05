@@ -54,6 +54,10 @@ export function installPerfBench(): void {
     spectate: () => import('./versus/spectate'),
     // LIVE LOBBY WATCH (the game session's two-tab check, R-SESSION-CF-01): watch a live lobby / Practice game by id.
     live: () => import('./live/liveWatch'),
+    // THE THEATER (2026-12-03, R-SPECTATE-THEATER-01): a fake moving directory and the rail around any game on screen,
+    // so the watch screen's frame time can be measured with the rail open and closed on a prod bundle.
+    liveRoom: () => Promise.all([import('./live/liveRoomStore'), import('./live/liveRoomDev'), import('./live/spectatorPrefs')])
+      .then(([store, dev, prefs]) => ({ ...store, ...dev, ...prefs })),
     // The Versus test bots (2026-10-25, the Duos swap measurement): a bench build seats its own bots, as the dev tuner does.
     bots: () => import('./versus/versusBot'),
     sim: () => import('@game/sim'),

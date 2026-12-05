@@ -27,12 +27,13 @@ import type {
   Tribe,
 } from '../types';
 import { CASCADES_DK_RUNES } from '../cascadesDwarvesKobolds';
-import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
+import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, BROODPIT_AVENGE, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
 import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
 import { inRunTribes } from '../tribeGate';
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
@@ -55,6 +56,8 @@ import { tallyKey } from '../effects/cascadesBeasts'; // Cascades Beasts (owner 
 export const ENCHANTMENT_COMBAT = { attack: 6, health: 8 } as const;
 
 const OTHER: Record<Side, Side> = { player: 'enemy', enemy: 'player' };
+/** The combat-only half of an exact copy (`exactCopyBody` in `simulate`): what a `BoardMinion` cannot carry. */
+type ExactCopyLive = { effects: EffectDef[]; tribe: Minion['tribe']; tribe2?: Minion['tribe2']; rubyGain?: { attack: number; health: number } };
 // On-attack WATCHERS (on a minion other than the attacker) that are gated on the attacker's Rally and so must
 // scale with Rally doublers. Generic ally-attack watchers (Crypt Drake) are intentionally NOT here — they
 // count every swing, not every Rally.
@@ -822,10 +825,13 @@ export function simulate(
     player: Math.max(0, modsFor('player').ancientSpellCastExtra ?? 0),
     enemy: Math.max(0, modsFor('enemy').ancientSpellCastExtra ?? 0),
   }));
-  /** Rune of the Crucible: the bodies sacrificed at Start of Combat, per side, kept at the stats they had.
-   *  Resummoned when that side's LAST minion dies — see the wipe check in `killOrReborn`. Emptied on use, so
-   *  a side can only be brought back once per fight. */
-  const crucibleBank: Record<Side, { cardId: string; attack: number; health: number; keywords: Keyword[]; golden: boolean }[]> =sideReset(() => (
+  /** Rune of the Crucible: the bodies sacrificed at Start of Combat, per side, captured as EXACT copies (owner
+   *  2026-12-03, R-RUNE-CRUCIBLE-EXACT-01: "It should summon exact copies of the minions destroyed") — the
+   *  `exactCopyBody` capture The Reclaimer uses, so a Gem Carver keeps its Rubies, a copied Echo stays, and every
+   *  tally rides along. It used to keep only stats / keywords / gilding, and the copy lost the rest. Summoned when
+   *  that side's LAST minion dies — see the wipe check in `killOrReborn`. Emptied on use, so a side can only be
+   *  brought back once per fight. */
+  const crucibleBank: Record<Side, { board: BoardMinion; live: ExactCopyLive }[]> =sideReset(() => (
     { player: [], enemy: [] }));
   /** Rune of the Second Litter: has the once-per-combat copy already fired, per side? */
   const secondLitterUsed: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
@@ -1318,6 +1324,8 @@ export function simulate(
   const flashDone: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
   /** ANCIENT PASS 2 × Gorun × Death: Attack gifts made this fight (capped by `ancientDeathGivesAttack.left`). */
   const deathGivesUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  /** ROSSLER × ANCIENT OF DEATH: enemy-death Attack gifts made this fight (capped by `ancientRosslerFoeDeath.perCombat`). */
+  const rosslerFoeGives: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   /** ANCIENTS × Flash: the body each kill copies (its stats / keywords / Gilded as it died, for Bonds' exact copy),
    *  the last one per side, and the kill count (Death pays on the 2nd). */
   type FlashBody = { cardId: string; attack: number; health: number; keywords: Keyword[]; golden: boolean };
@@ -1505,6 +1513,11 @@ export function simulate(
       if (q.reward.kind === 'evolve') queueAscension(m, q.reward.into);
     }
   }
+  // QUEST (minion keyword), "get N Rubies" (R-MINIONQUEST-RUBIES-01, owner 2026-12-03: "That is our standard is real
+  // time updating"): a Ruby won mid-fight counts on its own signal, the `onGetRuby` every combat Ruby path raises right
+  // after its `toHand` (Rikk's Rally, Gemline's Avenge, a re-fired "get N Rubies" Shout, a random Ruby, a Gem Sage's
+  // duplicate). The tally moves on that Ruby's beat; the settle's real mint holds the count so it is never made twice.
+  bus.on('onGetRuby', (payload) => { tickMinionQuests((payload as { side: Side }).side, 'rubies', 1); });
 
   // Deathrattle triggers (Echo objective + Grim tally) — increment + record for the live-tick timeline.
   const bumpDeathrattles = (n: number, side: Side): void => {
@@ -2132,6 +2145,7 @@ export function simulate(
         const ev = events[i]!;
         if (ev.type === 'summon' && ev.minion.uid === copy.uid) { ev.fromHandUid = uid; break; }
       }
+      copy.fromHandUid = uid; // an ENGRAVED copy carries its kept gains home to this hand card at settle (R-GRIFF-ENGRAVED-01)
       return boards[side].includes(copy) ? copy : undefined; // landed, then died to what its own landing set off
     },
     buffHand: (uid, attack, health, side, sourceUid) => {
@@ -3302,10 +3316,14 @@ export function simulate(
     if (packN > 0 && minion.side === side
         && (minion.tribe === 'beast' || minion.tribe2 === 'beast' || (!!minion.universalTribe || !!cards[minion.cardId]?.universalTribe))) {
       packSummonTick[side] += 1;
+      // The live meter (owner ask 2026-12-03): every counted Beast moves the rune's x/N on this beat, and the payout
+      // beat reads 0 (it resets, never holds full). Emitted HERE, the one place it counts, so the badge, the
+      // tooltip, a spectator and a skipped replay all read the engine's own number.
+      emit({ type: 'runeMeter', side, flag: 'runeReturningPack', count: packSummonTick[side] % packN, per: packN });
       if (packSummonTick[side] % packN === 0) {
         fireTrigger('runeReturningPack', side);
-        // Same 6-summon meter, one Beast per copy held (owner revise 2026-08-27: "2 rune of the returning
-        // pack, every 6 beast summons you'd get 2 random beasts").
+        // Same meter, one Beast per copy held (owner revise 2026-08-27: "2 rune of the returning
+        // pack, every 6 beast summons you'd get 2 random beasts"; the threshold is 5 since owner 2026-12-03).
         ctx.grantRandomMinion(flagCopiesOf(side, 'runeReturningPack'), 'beast', side, undefined, minion.uid);
       }
     }
@@ -3436,6 +3454,9 @@ export function simulate(
       const graveN = modsFor(side).runeGraveRefreshment ?? 0;
       if (graveN > 0) {
         echoRefreshTick[side] += 1;
+        // The live meter (owner standard 2026-12-03, the Returning Pack pattern): every counted Echo moves the rune's
+        // x/N on this beat, 0 on the one that pays. Emitted HERE, the one place it counts.
+        emit({ type: 'runeMeter', side, flag: 'runeGraveRefreshment', count: echoRefreshTick[side] % graveN, per: graveN });
         // Same meter, one refresh per copy held (threshold family, owner revise 2026-08-27: doubled OUTPUT).
         if (echoRefreshTick[side] % graveN === 0) { fireTrigger('runeGraveRefreshment', side); ctx.grantFreeRolls(flagCopiesOf(side, 'runeGraveRefreshment'), side); }
       }
@@ -4548,11 +4569,13 @@ export function simulate(
         const bank = crucibleBank[minion.side];
         crucibleBank[minion.side] = [];
         fireTrigger('runeCrucible', minion.side);
+        // Each copy lands to the RIGHT of the one before it, so they come back in the order they were destroyed.
+        // A full board (a Twilight pass banked six or more) drops the rest, like any summon that does not fit.
+        let anchor: Minion = minion;
         for (const b of bank) {
-          const def = cards[b.cardId];
-          if (!def) continue;
-          summonMinion(minion.side, def, undefined, [...b.keywords], b.golden, false,
-            { attack: b.attack, health: b.health, maxHealth: b.health });
+          if (!cards[b.board.cardId]) continue;
+          if (occupied(minion.side) >= 7) { bus.emit('summonOverflow', { side: minion.side }); continue; }
+          anchor = landResummon(anchor, { ...b.board, keywords: [...(b.board.keywords ?? [])] }, minion.side, undefined, b.live);
         }
       }
       // RUNE OF THE FINAL GATE (set 3 batch 2, 2026-09-16): the FIRST time each combat the side's board becomes
@@ -4620,6 +4643,21 @@ export function simulate(
       }
       const foe = OTHER[minion.side];
       if (modsFor(foe).ancientFirstFoeDeathCopy && !firstFoeDeath[foe]) firstFoeDeath[foe] = { cardId: minion.cardId, uid: minion.uid };
+    }
+    // ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its Attack
+    // for this combat. (twice per combat)". The OTHER side's pairing hears this death (a Rise death is a real death).
+    const killer = OTHER[minion.side];
+    const rfd = modsFor(killer).ancientRosslerFoeDeath;
+    if (rfd && minion.attack > 0 && rosslerFoeGives[killer] < Math.max(0, rfd.perCombat)) {
+      const band = boards[killer].filter((m) => !m.dead && m.health > 0);
+      if (band.length > 0) {
+        rosslerFoeGives[killer] += 1;
+        const heir = band[grantRngFor(killer).int(band.length)]!;
+        nextStep(); // its own beat, not the death's
+        ancientProc(killer); // ROSSLER × DEATH fires (R-FX-ANCIENT-PROC-01)
+        fireTrigger(ANCIENT_CAP_SPENT_FLAG, killer); // the power's "(N left this combat)" ticks live
+        ctx.buff(heir, minion.attack, 0, rfd.label);
+      }
     }
     const dga = modsFor(minion.side).ancientDeathGivesAttack;
     // ANCIENT PASS 2 (owner 2026-11-16): "twice per turn" — `left` is what the Shop turn left of the budget.
@@ -4814,8 +4852,8 @@ export function simulate(
       const tribe = typeof want === 'string' ? want : '';
       if (tribe && !isTribeOf(dead, tribe, cards)) continue;
       const key = handKey(side, h.uid);
-      const nest = !!modsFor(side).runeGriffsNest;
-      const cap = (typeof eff.params?.perCombat === 'number' ? eff.params.perCombat : 1) + (nest ? 1 : 0);
+      // ONE cap function, read by the printed "(Once / Twice per combat)" too (R-GRIFF-TEXT-01).
+      const cap = handSummonOnDeathCap(eff.params, !!modsFor(side).runeGriffsNest);
       const used = handDeathSummons.get(key) ?? 0;
       if (used >= cap) continue;
       // A hand card is spent as a summon source the first time it is copied. Its second Nest summon re-opens it for
@@ -5081,10 +5119,76 @@ export function simulate(
       if (def) summonMinion(side, def, src.uid, kws, src.golden, false, stats);
     }
   }
-  /** The Reclaimer: one queued body re-enters (called by the space queue once its side has room). */
-  function landResummon(anchor: Minion, board: BoardMinion, side: Side, reclaim?: { gain?: number; bonds?: boolean; label: string }): void {
+  /**
+   * EXACT COPY of a combat body, as it stands right now: the shared capture behind The Reclaimer's resummon and Rune
+   * of the Crucible's return (owner 2026-12-03: "It should summon exact copies of the minions destroyed"). `board`
+   * carries every per-instance field `instantiate` can seed (stats, keywords, gilding, the recruit buff ledger with its
+   * Ruby entry, tallies, quest counter, Chef / Ritualist / Ashen Heir banks, the welded Rally parts); `live` carries
+   * the parts that only exist on the combat body (its effects list with any copied / granted Echoes, its folded
+   * tribes, its mid-combat Ruby tally). Land it with `landResummon(anchor, body.board, side, reclaim, body.live)`.
+   * `rallyMechAtk` stores only the WELDED part (instantiate re-adds the card's own base).
+   */
+  function exactCopyBody(minion: Minion): { board: BoardMinion; live: ExactCopyLive } {
+    const def = cards[minion.cardId];
+    const weldedRally = (minion.rallyMechAtk ?? 0) - (def?.rallyMechAtk ?? 0) * (minion.golden ? 2 : 1);
+    const board: BoardMinion = {
+      cardId: minion.cardId,
+      attack: minion.attack,
+      health: minion.health,
+      keywords: [...minion.keywords],
+      golden: minion.golden,
+      align: minion.align,
+      critChance: minion.critChance,
+      summonBonus: minion.summonBonus,
+      chefGrantedLast: minion.chefGrantedLast,
+      eotBonus: minion.eotBonus,
+      chosenOption: minion.chosenOption,
+      taughtSpellId: minion.taughtSpellId,
+      sellBonus: minion.sellBonus,
+      whisperTick: minion.whisperTick,
+      eotTick: minion.eotTick,
+      overflowBonus: minion.overflowBonus,
+      hpGrantBonus: minion.hpGrantBonus,
+      ascendProgress: minion.ascendProgress,
+      ...(minion.minionQuestProgress !== undefined ? { minionQuestProgress: minion.minionQuestProgress } : {}),
+      ...(minion.minionQuestDone ? { minionQuestDone: true } : {}),
+      ...(minion.minionQuestTribe ? { minionQuestTribe: minion.minionQuestTribe } : {}),
+      spiritTally: minion.spiritTally,
+      damageDealt: minion.damageDealt,
+      soldProgress: minion.soldProgress,
+      boardFirstSpellId: minion.boardFirstSpellId,
+      spellProgress: minion.spellProgress,
+      sourceUid: minion.sourceUid,
+      rallyMechAtk: weldedRally > 0 ? weldedRally : undefined,
+      rallySpellWeld: minion.rallySpellWeld, // welded-only already (no card component); carry the copy exactly
+      bloodlust: minion.bloodlust,
+      bloodbinderMode: minion.bloodbinderMode,
+      universalTribe: minion.universalTribe,
+      bloodlustRally: minion.bloodlustRally,
+      impBank: minion.impBank ? { ...minion.impBank } : undefined,
+      partingCry: minion.partingCry,
+      closedCasket: minion.closedCasket,
+      buffs: minion.buffs,
+    };
+    const live: ExactCopyLive = {
+      effects: minion.effects.map((e) => (e.params ? { ...e, params: { ...e.params } } : { ...e })),
+      tribe: minion.tribe,
+      tribe2: minion.tribe2,
+      rubyGain: minion.rubyGain ? { ...minion.rubyGain } : undefined,
+    };
+    return { board, live };
+  }
+  /** The Reclaimer: one queued body re-enters (called by the space queue once its side has room). Also lands Rune of
+   *  the Crucible's exact copies. `live` = the combat-only half of an `exactCopyBody` capture. Returns the new body. */
+  function landResummon(anchor: Minion, board: BoardMinion, side: Side, reclaim?: { gain?: number; bonds?: boolean; label: string }, live?: ExactCopyLive): Minion {
     nextStep(); // each reclaimed body re-entering is its own moment
     const copy = instantiate(board, side, cards, mkUid);
+    if (live) {
+      copy.effects = live.effects.map((e) => (e.params ? { ...e, params: { ...e.params } } : { ...e }));
+      copy.tribe = live.tribe;
+      copy.tribe2 = live.tribe2;
+      if (live.rubyGain) copy.rubyGain = { ...live.rubyGain };
+    }
     applyCombatGains(copy); // re-apply per-card stacks banked this fight (either side)
     // A RECLAIMED body IS a combat summon (owner 2026-10-16: "rune of the food chain should work with soren's hero
     // power resummon, and anything that summons a minion in combat basically"; R-SUMMON-RECLAIM-01). This path
@@ -5135,6 +5239,7 @@ export function simulate(
     if (reclaimGrant.attackNow && !copy.dead && copy.health > 0) {
       pendingAttackOnSummon.push({ minion: copy, interrupts: true, seq: immediateSummonSeq++ });
     }
+    return copy;
   }
 
   /**
@@ -6106,34 +6211,14 @@ export function simulate(
     }
     for (const minion of sides.flatMap((s) => [...boards[s]])) {
       if (!minion.resummon || minion.dead || minion.health <= 0) continue;
-      // Capture the full combat state for an exact copy (stats + granted keywords + golden + every
-      // per-instance field). `sourceUid` rides along so the copy's carry-backs (Kennelmaster's Avenge,
-      // Engraved permaGain, Sergeant's accrual, Tara's tally) still reach the originating run card —
-      // duplicate-safe at settle: the set-style channels take the copy's (later) entry, and the add-style
-      // ones are empty on the SC-destroyed original. `rallyMechAtk` stores only the WELDED part
-      // (instantiate re-adds the card's own base). The copy's Deathrattle re-arms on the new body — a
-      // re-proc is intended (owner ruling 2026-07-03), the same rule as every resummon.
-      const def = cards[minion.cardId];
-      const weldedRally = (minion.rallyMechAtk ?? 0) - (def?.rallyMechAtk ?? 0) * (minion.golden ? 2 : 1);
-      const copyBoard: BoardMinion = {
-        cardId: minion.cardId,
-        attack: minion.attack,
-        health: minion.health,
-        keywords: [...minion.keywords],
-        golden: minion.golden,
-        summonBonus: minion.summonBonus,
-        overflowBonus: minion.overflowBonus,
-        hpGrantBonus: minion.hpGrantBonus,
-        ascendProgress: minion.ascendProgress,
-        spiritTally: minion.spiritTally,
-        damageDealt: minion.damageDealt,
-        soldProgress: minion.soldProgress,
-        boardFirstSpellId: minion.boardFirstSpellId,
-        sourceUid: minion.sourceUid,
-        rallyMechAtk: weldedRally > 0 ? weldedRally : undefined,
-        rallySpellWeld: minion.rallySpellWeld, // welded-only already (no card component); carry the copy exactly
-        buffs: minion.buffs,
-      };
+      // Capture the full combat state for an exact copy (`exactCopyBody`, shared with Rune of the Crucible).
+      // `sourceUid` rides along so the copy's carry-backs (Kennelmaster's Avenge, Engraved permaGain, Sergeant's
+      // accrual, Tara's tally) still reach the originating run card — duplicate-safe at settle: the set-style
+      // channels take the copy's (later) entry, and the add-style ones are empty on the SC-destroyed original. The
+      // copy's Deathrattle re-arms on the new body — a re-proc is intended (owner ruling 2026-07-03), the same rule
+      // as every resummon.
+      const copyBody = exactCopyBody(minion);
+      const copyBoard = copyBody.board;
       minion.rebornAvailable = false; // force a true death (skip Reborn) so the Deathrattle fires
       // ANCIENTS × Soren (the side's own mods; absent = Reclaim exactly as before).
       const rc = modsFor(minion.side).ancientReclaim;
@@ -6142,13 +6227,13 @@ export function simulate(
       const reclaim = rc && (rc.gain || rc.bonds) ? { gain: rc.gain, bonds: rc.bonds, label: rc.label } : undefined;
       // Pushed straight onto the space queue (no flush yet): every marked body is destroyed first, then the flush below.
       const anchor = minion, rside = minion.side;
-      spaceQueue.push({ side: rside, land: () => landResummon(anchor, copyBoard, rside, reclaim) });
+      spaceQueue.push({ side: rside, land: () => { landResummon(anchor, copyBoard, rside, reclaim, copyBody.live); } });
       // TIME: "Reclaim summons twice". The extra copy is the same body again, but WITHOUT the run card's `sourceUid`, so
       // its carry-backs (an Engraved gain, a tally) never reach the run card twice; the first copy keeps that link.
       if ((rc?.copies ?? 1) > 1) ancientProc(rside); // SOREN × TIME fires: one per Reclaim (R-FX-ANCIENT-PROC-01)
       for (let k = 1; k < (rc?.copies ?? 1); k++) {
         const extra: BoardMinion = { ...copyBoard, keywords: [...(copyBoard.keywords ?? [])], sourceUid: undefined };
-        spaceQueue.push({ side: rside, land: () => landResummon(anchor, extra, rside, reclaim) });
+        spaceQueue.push({ side: rside, land: () => { landResummon(anchor, extra, rside, reclaim, copyBody.live); } });
       }
     }
     flushSpaceQueue(); // non-full board → the original rejoins immediately; full board → it waits
@@ -6549,6 +6634,39 @@ export function simulate(
             emit({ type: 'shieldUp', target: m.uid });
             n--;
           }
+        }
+      }
+      // ROSSLER × ANCIENT OF WAR (owner 2026-12-03): "Start of Combat: Your left-most minion gains Immune while attacking.
+      // (Twice per combat)". Bounty Bot's immunity: `charges` swings that take no retaliation, on the left-most living body.
+      const rim = smods.ancientRosslerImmune;
+      if (rim) {
+        const lead = boards[scSide].find((m) => !m.dead && m.health > 0);
+        if (lead) {
+          nextStep();
+          ancientProc(scSide); // ROSSLER × WAR fires (R-FX-ANCIENT-PROC-01)
+          emit({ type: 'sc', source: lead.uid, text: `${rim.label}: Immune while attacking`, side: scSide, heroPower: true });
+          lead.attackImmuneLeft = (lead.attackImmuneLeft ?? 0) + Math.max(0, rim.charges);
+        }
+      }
+      // ROSSLER × ANCIENT OF BONDS (owner 2026-12-03): "Start of Combat: Destroy your lowest health minion and grant its
+      // stats to 2 friendly minions." The lowest-Health living body (ties: the left-most) is destroyed through the real kill
+      // path (its Echo, Avenge counters and death watchers all hear it); `recipients` random OTHER living bodies each gain
+      // the Attack and Health it had, a combat buff. A lone minion has nobody to receive, so nothing is destroyed.
+      const rb = smods.ancientRosslerBonds;
+      if (rb) {
+        const alive = boards[scSide].filter((m) => !m.dead && m.health > 0);
+        if (alive.length >= 2) {
+          const victim = alive.reduce((lo, m) => (m.health < lo.health ? m : lo));
+          const gainA = Math.max(0, victim.attack), gainH = Math.max(0, victim.health);
+          const others = alive.filter((m) => m !== victim);
+          const draw = grantRngFor(scSide);
+          const heirs: Minion[] = [];
+          while (heirs.length < Math.max(0, rb.recipients) && others.length > 0) heirs.push(others.splice(draw.int(others.length), 1)[0]!);
+          nextStep();
+          ancientProc(scSide); // ROSSLER × BONDS fires (R-FX-ANCIENT-PROC-01)
+          emit({ type: 'sc', source: victim.uid, text: `${rb.label}: ${victim.name} gives its stats`, side: scSide, heroPower: true });
+          killOrReborn(victim);
+          for (const h of heirs) if (!h.dead && h.health > 0 && (gainA > 0 || gainH > 0)) ctx.buff(h, gainA, gainH, rb.label);
         }
       }
       // ANCIENT OF TIME × Gorun (owner 2026-11-10): "Start of Combat: each of your minions gains Blade Mastery once." The
@@ -7050,6 +7168,24 @@ export function simulate(
       const shape = rmods.ancientFrontShape;
       for (let r = 0; r < Math.max(1, shape?.reps ?? 1); r++) fireUnitedFront(rside, n, shape?.all);
     }
+    // ROSSLER — CHARMING (owner 2026-12-03, R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count`
+    // distinct random living bodies WITHOUT Ward gain it, for that combat; fewer open bodies, fewer Wards (all Warded:
+    // nothing, and no beat). A hero power, so the base pass only (Twilight repeats rune passes, not powers).
+    if (base && rmods.rosslerCharming) {
+      const ch = rmods.rosslerCharming;
+      const open = boards[rside].filter((m) => !m.dead && m.health > 0 && !m.divineShield);
+      if (open.length > 0 && ch.count > 0) {
+        const draw = grantRngFor(rside);
+        nextStep(); fireTrigger('rosslerCharming', rside);
+        emit({ type: 'sc', source: open[0]!.uid, text: `${ch.label}: Ward`, side: rside, heroPower: true });
+        for (let n = 0; n < ch.count && open.length > 0; n++) {
+          const m = open.splice(draw.int(open.length), 1)[0]!;
+          m.divineShield = true;
+          if (!m.keywords.includes('DS')) m.keywords.push('DS');
+          emit({ type: 'shieldUp', target: m.uid });
+        }
+      }
+    }
     // ANCIENT OF WAR × Mimic (owner 2026-11-10): United Front once more, as a passive, after the wielded power's own.
     // BASE behaviour through the one entry point: one fire, one minion per type. It never reads `ancientFrontShape`
     // (Emissary's pairings are Emissary's).
@@ -7140,18 +7276,15 @@ export function simulate(
       }
     }
     if (rmods.runeCrucible) {
-      // Rune of the Crucible: sacrifice the N left-most now; when the side's LAST minion dies, they return.
-      // Snapshotted at full current stats so the resummon is the body you gave up, not a base-stat copy.
+      // Rune of the Crucible: sacrifice the N left-most now; when the side's LAST minion dies, summon exact copies.
+      // Captured BEFORE the destroy, so each copy is the body you gave up (stats, buffs, Rubies, Echoes, tallies).
       const n = rmods.runeCrucible ?? 3;
       const doomed = boards[rside].filter((m) => !m.dead && m.health > 0).slice(0, n);
       if (doomed.length > 0) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeCrucible', rside);
         // APPEND, never assign: a Twilight pass destroys the NEXT three and they must return with the first
         // three (assigning would drop pass 1's bodies). Empty on the base pass, so append reads the same.
-        crucibleBank[rside].push(...doomed.map((m) => ({
-          cardId: m.cardId, attack: m.attack, health: m.maxHealth ?? m.health,
-          keywords: [...m.keywords], golden: !!m.golden,
-        })));
+        crucibleBank[rside].push(...doomed.map((m) => exactCopyBody(m)));
         for (const m of doomed) killOrReborn(m);
       }
     }
@@ -8005,6 +8138,33 @@ export function simulate(
       if (victim) emit({ type: 'sc', source: victim.uid, text: ap.label, side, heroPower: true });
     }
   });
+  // ROSSLER — HANDSOME (owner 2026-12-03, R-HERO-ROSSLER-02): "Avenge (3): Fully heal all damaged Allies in combat. (2
+  // times per combat)". A per-combat hero Avenge (R-AVENGE-PER-COMBAT-01): every `every`th friendly death this fight
+  // restores each living friendly minion below its max Health to that max, one `heal` event per body (the bespoke FX
+  // binds to it). Rune of Fury repeats a fire, like every hero Avenge, and every fire (a repeat included, and one that
+  // found nobody hurt) spends one of the `perCombat` charges. Each fire pulses `flag` so the replay counts it live.
+  const handsomeFired: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  bus.on('avenge', (payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    const hs = modsFor(side).rosslerHandsome;
+    if (!hs || !avengeDue(hs.every, count)) return;
+    const fires = 1 + (modsFor(side).runeFury ? flagCopiesOf(side, 'runeFury') : 0);
+    for (let k = 0; k < fires; k++) {
+      if (handsomeFired[side] >= Math.max(0, hs.perCombat)) return;
+      handsomeFired[side] += 1;
+      nextStep(); // its own beat, after the death that paid it
+      fireTrigger(hs.flag, side);
+      const heals: { target: string; health: number; amount: number }[] = [];
+      for (const m of boards[side]) {
+        if (m.dead || m.health <= 0) continue;
+        const max = m.maxHealth ?? m.health;
+        if (m.health >= max) continue;
+        heals.push({ target: m.uid, health: max, amount: max - m.health });
+        m.health = max;
+      }
+      if (heals.length > 0) emit({ type: 'heal', side, label: hs.label, heals });
+    }
+  });
   // UNITED FRONT's grant (Emissary), the one entry point: one living friendly minion of each type gains +n/+n, the Five
   // Banners rule (an All-types body always collects; every other body claims the first type nobody has claimed yet).
   // `all` (Emissary × Ancient of Bonds): every living friendly minion collects instead. Returns false when nobody did.
@@ -8065,7 +8225,7 @@ export function simulate(
     if (victim && modsFor(side).ancientLastDeathCopy) lastFriendlyDeath[side] = { cardId: victim.cardId, uid: victim.uid };
   });
   // Combat avenge runes — PER SIDE (a served enemy runs its own): Broodpit + Spearline summon to their own side.
-  runeAvenge(4, 'runeBroodpit', (m) => !!m.runeBroodpit, (side) => { // Avenge (4): summon 2 Imps with Taunt (owner rebalance 2026-08-03, was 3)
+  runeAvenge(BROODPIT_AVENGE, 'runeBroodpit', (m) => !!m.runeBroodpit, (side) => { // Avenge (5): summon 2 Imps with Taunt (owner 2026-12-03, was 4)
     const imp = cards['impscrap'];
     if (imp) { nextStep(); for (let i = 0; i < 2; i++) summonMinion(side, imp, undefined, ['T']); }
   });
@@ -8604,6 +8764,18 @@ export function simulate(
         }
         return out;
       });
+    // ENGRAVED COPY FROM HAND (owner 2026-12-04, R-GRIFF-ENGRAVED-01: Griff is Engraved). A body summoned as a COPY of a
+    // hand card (`summonCopyFromHand`) has no run board card to go home to, so the gains its Engraved kept this fight
+    // (`permaRows`, one row per original source) carry back to THAT hand card instead, through the hand carry-back
+    // (R-HAND-02), each under its own label (R-ENGRAVE-05). Two copies of one card (Griff's Nest) both carry. Only the
+    // Engraved-kept rows ride: an explicit permanent gift to a copy stays combat-only, as it always was for a token.
+    const engravedHandCopy = board
+      .filter((m) => m.fromHandUid !== undefined && m.sourceUid === undefined)
+      .flatMap((m) => [...(view(m).permaRows ?? [])]
+        .filter((r) => r.attack !== 0 || r.health !== 0)
+        .sort((a, b) => Number(a.attack < 0 || a.health < 0) - Number(b.attack < 0 || b.health < 0)) // gains before losses, as on the board
+        .map((r) => ({ uid: m.fromHandUid!, attack: r.attack, health: r.health, label: r.label })));
+    const handBuffsOut = [...handBuffs[side], ...engravedHandCopy];
     // ENGRAVED KEYWORDS (R-ENGRAVE-03): one last sample (a grant with no event after it), then the primary bodies' gains.
     engraveKwScan?.();
     const permaKeywords = [...engraveKwGained[side]].map(([sourceUid, keywords]) => ({ sourceUid, keywords: [...keywords] }));
@@ -8640,7 +8812,7 @@ export function simulate(
       permaBuffs: permaBuffs.length > 0 ? permaBuffs : undefined,
       permaKeywords: permaKeywords.length > 0 ? permaKeywords : undefined,
       handGrants: handGrants[side].length > 0 ? handGrants[side] : undefined,
-      handBuffs: handBuffs[side].length > 0 ? handBuffs[side] : undefined,
+      handBuffs: handBuffsOut.length > 0 ? handBuffsOut : undefined,
       rubyGrants: rubyGrants[side].n > 0 ? rubyGrants[side].n : undefined,
       rubyGrantIds: rubyGrantIds[side].length > 0 ? [...rubyGrantIds[side]] : undefined,
       nextTurnSpellCopies: nextTurnSpellCopies[side].n > 0 ? nextTurnSpellCopies[side].n : undefined,

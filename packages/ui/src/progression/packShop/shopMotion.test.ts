@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
-  parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, softDead, staggerArrivals,
+  parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, shelfDropLeft, softDead, staggerArrivals,
   stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt, roomFadeTo,
   newReturnFlight, refusedFrom, stepReturn,
   CHARGE_LIFT, CHARGE_SWAY, CHARGE_DRIFT, PULSE_POP, WARP_REACH,
@@ -193,6 +193,22 @@ describe('the pointer velocity estimate', () => {
     samplePointerVel(p, 100, 100, 16);
     resetPointerVel(p, 5, 5, 20);
     expect(p.vx).toBe(0); expect(p.vy).toBe(0);
+  });
+});
+
+describe('shelfDropLeft (owner 2026-12-04: the shelf packs drop down with a bounce)', () => {
+  it('starts a whole drop up, ends home, and falls before it bounces', () => {
+    expect(shelfDropLeft(-1)).toBe(1);
+    expect(shelfDropLeft(0)).toBe(1);
+    expect(shelfDropLeft(1)).toBe(0);
+    expect(shelfDropLeft(0.2)).toBeLessThan(shelfDropLeft(0.1));
+    expect(shelfDropLeft(1 / 2.75)).toBeCloseTo(0, 5); // it lands
+  });
+  it('bounces back up after landing, under a fifth of the drop, and settles', () => {
+    const peak = Math.max(...Array.from({ length: 200 }, (_, k) => shelfDropLeft(0.37 + k * 0.003)));
+    expect(peak).toBeGreaterThan(0.05);
+    expect(peak).toBeLessThan(0.2);
+    expect(shelfDropLeft(0.999)).toBeLessThan(0.01);
   });
 });
 

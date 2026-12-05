@@ -36,6 +36,14 @@ describe('lobby chat (R-LOBBY-CHAT-01)', () => {
     expect(c.post(fan, { body: 'a'.repeat(LOBBY_CHAT_MAX_CHARS) }, T0).ok).toBe(true);
   });
 
+  it('links and bare domains are refused (R-LOBBY-CHAT-LINKS-01); ordinary words are not', () => {
+    const c = new LobbyChat();
+    for (const body of ['https://x.example', 'www.site.example', 'free gold at scam.gg', 'EVIL.COM']) {
+      expect(c.post(fan, { cid: 'l1', body }, T0)).toEqual({ ok: false, reason: 'link', cid: 'l1' });
+    }
+    for (const body of ['gg wp', 'nice. Tier 6', 'e.g. a triple']) expect(c.post(fan, { body }, T0).ok).toBe(true);
+  });
+
   it('rate limit: a burst of 5, then 1 a second, per sender (another sender is unaffected)', () => {
     const c = new LobbyChat();
     for (let i = 0; i < LOBBY_CHAT_RATE.burst; i++) expect(c.post(fan, { body: `m${i}` }, T0).ok).toBe(true);

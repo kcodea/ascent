@@ -48,7 +48,7 @@ import { isQuestEvolveForm } from '../questFx/questFxConfig';
  * instead by `engine.ts`'s `runAttackExchangeCues` from a `useLayoutEffect` — this file still owns the score
  * DATA for both.
  */
-export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx';
+export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx' | 'healFx';
 /** When a cue fires within its moment. `start`/`contact` are used today; `landed`/`end` are reserved for
  *  phase 3c (aura bursts) and phase 4 (authoring). */
 export type Anchor = 'start' | 'contact' | 'landed' | 'end';
@@ -254,6 +254,9 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // with the rune-cast flourish, at the beat's start; the clock's `bankedCast` hold lets it read before the
   // effect behind it lands. One-shot, transform/opacity only (the cast preview's own CSS).
   bankedCast: [...BASE, { ch: 'bankedCastFx', at: 'start', offset: 0 }],
+  // ROSSLER's Handsome (owner 2026-12-03): `healFx` plays the bespoke restoration on every body the fire healed, staggered
+  // left to right so a full board reads as a wave of charm rather than one flash. One-shot Pixi layers only.
+  heal: [...BASE, { ch: 'healFx', at: 'start', offset: 0 }],
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): the hand-off. The fly-in itself is the units' own one-shot CSS (`.unit.tagin`,
   // transform / opacity only, timed by the fight's speed). Its SOUND rides the `sfx` row and its one-shot accent the
   // `duosHandoffFx` row (2026-11-10, R-DUOS-HANDOFF-BEAT-01: the fallen board's veil and dim, each body's landing dust,
@@ -404,6 +407,8 @@ export interface CueContext {
   /** QUEST (minion keyword): this minion's Quest completes on this beat (`questBeats.ts`). `evolves` = its evolve is
    *  the next beat, so the completion hands off into it. Optional like `onRallyPulse`. */
   onQuestComplete?: (uid: string, evolves: boolean) => void;
+  /** ROSSLER's Handsome fired on this beat: the bodies it healed (left to right) and the side. Optional like `onRallyPulse`. */
+  onHeal?: (heals: readonly { target: string; health: number; amount: number }[], side: 'player' | 'enemy') => void;
   /** QUEST: this minion evolves on this beat (an `ascend` into a Quest form): the caller plays the flip, and the
    *  card shows its new form at the flip's edge-on instant. Given this, the `ascendFx` cue plays the evolve here and
    *  NOT through `onAscend`; without it the transform plays as any other. */
@@ -992,6 +997,14 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'summon') uids.push(e.minion.uid); }
       if (uids.length) ctx.onSummonFx(uids);
     });
+    else if (cue.ch === 'healFx') {
+      // ROSSLER's Handsome: one fire is one `heal` event; the caller plays the restoration (`rosslerHeal/`) on every
+      // body it healed, left to right, and holds each Health number to its own landing frame.
+      for (let i = moment.start; i < moment.end; i++) {
+        const e = ctx.events[i];
+        if (e?.type === 'heal' && e.heals.length) { const fire = e; at(cue, () => { ctx.onHeal?.(fire.heals, fire.side); }); }
+      }
+    }
     else if (cue.ch === 'questCompleteFx') at(cue, () => {
       for (const q of questCompletesIn(ctx.events, moment.start, moment.end)) ctx.onQuestComplete?.(q.uid, q.evolves);
     });

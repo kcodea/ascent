@@ -397,6 +397,39 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/koboldBalance1013.test.ts'], lastVerifiedAt: '2026-11-25' },
   },
   {
+    id: 'R-BALANCE-1202-02',
+    title: 'Conductor (2026-12-02): the Shout gives adjacent minions +2/+2 and improves all Conductors by +2/+2; Gilded doubles both',
+    statement: 'Conductor\x27s Shout gives its adjacent minions +2/+2 plus the run-wide Conductor improvement, then improves all '
+      + 'Conductors by +2/+2 this game. Gilded doubles BOTH: the grant (+4/+4 at zero) and the improve step (+4/+4). Rune of '
+      + 'Mastery multiplies the step on top. The printed text shows the step the card really applies.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (read as the adjacent grant; the improve step stays +3/+3)', quote: "reduce conductor's buff to 2/2 from 3/3" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (follow-up)', quote: 'Gilded conductor isn\x27t improving the improve text. Please fix. Should be 4/4 under the new values' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/neutral.ts (n2_conductor attack/health/step 2); packages/core/src/effects/arena.ts battlecryConductorAdjacent (step x golden); packages/ui/src/cardText.ts conductorText' },
+    ],
+    contentIds: ['n2_conductor'],
+    currentBehaviour: 'Conforms since 2026-12-02 (was a +3/+3 grant, Gilded +6/+6, and a +3/+3 step that Gilded did not double).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-BALANCE-1202-01',
+    title: 'Portsmith (2026-12-02): Avenge (3) gives your Rubies +2/+1; a 3/8',
+    statement: 'Portsmith (Kobold, Tier 5, Ward) is a 3/8 with "Avenge (3): give your Rubies +2/+1" (Gilded +4/+2). Every third '
+      + 'friendly death raises your Ruby strength for the rest of the run (the same channel as Crownvein\x27s Rally). It no longer '
+      + 'casts a Ruby when a Kobold attacks. Sold in The Outskirts only (Cascades does not carry it).',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (balance plan from the location planner)', quote: "Text: '**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.' -> '**Ward.** **Avenge (3):** give your Rubies +2/+1.'" },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts (k_portsmith, avengeRubyStatGain); packages/core/src/presentation/policies.ts' },
+    ],
+    contentIds: ['k_portsmith'],
+    currentBehaviour: 'Conforms since 2026-12-02 (was a 6/7 that cast a permanent Ruby on every attacking Kobold, R-BALANCE-1106-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1106.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-BALANCE-1125-01',
     title: 'The 2026-11-25 stat changes: Demon Horse, Contract Butcher, Gasket, Raven',
     statement: 'Demon Horse is a 4/5, Contract Butcher a 3/2, Gasket a 6/3 and Raven a 3/4. Tiers and text are unchanged.',
@@ -520,5 +553,72 @@ export const ECONOMY_RULES: GameRule[] = [
       'Conforms since 2026-11-30. Before the fix only a play from hand ran the Equip, so a swapped-in Alchemist Frank '
       + 'left the Equipment slot empty until the next Start-of-Turn rebuild picked him up from the board.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapEquips.test.ts'], lastVerifiedAt: '2026-11-30' },
+  },
+  {
+    id: 'R-SWAP-SHOP-BUFFS-01',
+    title: 'A minion Swap brings in from the Shop keeps the run-wide Shop buffs it showed there',
+    statement:
+      'A fresh Shop minion that a Swap (Darah\x27s Swap, the Displacement spell) brings onto your board arrives with the same '
+      + 'stats the Shop showed on it: its own offer buffs, plus every run-wide Shop stat channel a buy would bake in (the '
+      + 'permanent "minions in the Shop" bonus such as Demon Horse\x27s Rally or Staff of Guel, one line per source; the '
+      + 'this-turn Shop enchant; the tribe auras; the per-card run buff) and a Golden Touch gild on the base. These are stats '
+      + 'only: it is still not a buy (R-SWAP-BUY-01), so no on-buy trigger fires. The minion a Swap sends INTO the Shop waits '
+      + 'there as a held body. It does not get the run-wide bonus already in place when it arrived, but every PERMANENT Shop '
+      + 'buff that lands while it sits there (Staff of Guel, Demon Horse\x27s Rally, a combat carry-back) is stamped onto it '
+      + 'under its source name, like Veinstorm, and it keeps that when bought back or swapped back. The this-turn Shop '
+      + 'enchant does not stamp it.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report, Mike confirmed)', quote: 'bug for swap + shop buffs' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (held minion + Staff of Guel)', quote: 'Only buffs after swap' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts bakeShopStatChannels (buy + swap-in) and heldFollowShopBuff (the permanent-channel writers)' },
+    ],
+    contentIds: ['displacement', 'dm_hungerling'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix Swap built the incoming body from its base stats and the offer\x27s own buffs '
+      + 'only, so a minion swapped in under Demon Horse\x27s Rally landed smaller than the Shop showed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapKeepsShopBuffs.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SWAP-BUY-01',
+    title: 'Buying back a minion you swapped into the Shop is a normal buy; a swapped-in minion is not bought',
+    statement:
+      "A minion a Swap brings onto your board (Darah's Swap, the Displacement spell) is NOT a minion you bought: no on-buy "
+      + 'trigger fires for it, and it costs only the Swap. The minion a Swap sends from your board into the Shop waits '
+      + 'there, and BUYING IT BACK is a full, normal buy: Transcription\'s free extra copy, the "first minion you buy each '
+      + 'turn" effects (the first-buy copy, Restocking, Banquet Hall, Shallow Graves), your board\'s "when you buy a '
+      + 'minion" watchers, every buy counter, buy quest and hero buy counter, and the triple check. It comes back whole '
+      + '(its own stats and buffs, plus what it gained in the Shop), so the buy-time stat channels are not baked onto it a '
+      + 'second time. ITS PRICE starts from the flat buy-back base (the normal minion price, or 2 with Darah and the '
+      + 'Ancient of Fortune) and then takes every RULE-BASED discount you hold that its card meets at that moment: a '
+      + 'rune, Ancient, hero power or quest reward that discounts Shop minions generally or by a condition (the first '
+      + 'minion each turn, every Nth minion, a type, a tier, a Shout minion, an armed Cadence or Trade-In). A one-shot '
+      + 'rule discount is spent by it exactly as by a normal buy. A rule that SETS a price applies only when it would '
+      + 'lower the base, never raise it. It never takes an OFFER-STAMPED discount, one written onto a particular Shop offer '
+      + 'when it appeared (a set price on that offer, an Enchanted mark, an End of Quarter cut), because the minion you '
+      + 'swapped out never had it. The Shop shows the price it will actually cost.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      {
+        kind: 'owner-chat',
+        ref: 'Claude Code session, 2026-12-03',
+        quote: "I don't want a swapped in minion to count as bought. I want a minion on my board I swap out and then buy to count though",
+      },
+      {
+        kind: 'owner-chat',
+        ref: 'Claude Code session, 2026-12-03 (buy-back price)',
+        quote: "Swapping a minion into shop shouldn't let it get discounted from a pre discounted shop trigger etc but if there's a rule you have from a rune or ancient or something that all shop minions or something like after x purchases or first purchase and it meets those rules then it should work",
+      },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts case buy (held branch) + the shared minion buy chain (minionBuyHead / payMinionPrice / restockAfterBuy / minionBuyMeters / buyTriggers / boughtMinionTail); offerBuyPrice (held: heldBuyBackBase through rulePrice)' },
+    ],
+    contentIds: ['displacement', 'rune_transcription'],
+    currentBehaviour:
+      'Conforms since 2026-12-03. Before the fix buying back a swapped-out minion ticked the hero counters and the buy '
+      + 'tallies but skipped applyOnBuy, the first-buy copy, Transcription, Restocking, Cadence, Loyal Customer and Fried '
+      + 'Circuits, on purpose since 2026-07-04 ("a restoration, not a fresh purchase, so Broker & co. don\'t re-bake"), '
+      + 'and its price was the flat buy-back with no discount at all.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

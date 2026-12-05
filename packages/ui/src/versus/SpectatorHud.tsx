@@ -19,7 +19,7 @@ import { currentUserId } from '../identity';
 import { Icon } from '../Icon';
 import { openEmoteMenu } from '../emotes/emoteRuntime';
 import { sfx } from '../sfx';
-import { toStage } from '../stage';
+import { yToStage, xToStage } from '../stage';
 import { useGame } from '../store';
 import { MemberRing } from './MemberRing';
 import { FELLOWS_SHOWN, SpectatorSlice, StandsPlates } from './WatchersBadge';
@@ -33,7 +33,7 @@ import './versus.css';
 export const SELF_WATCHER_FALLBACK = 'me';
 
 /** Me, as a spectator, top left: my plate (emotes), the rest of the stands, Leave. */
-export const SpectatorSelf = memo(function SpectatorSelf({ onLeave }: { onLeave: () => void }): JSX.Element {
+export const SpectatorSelf = memo(function SpectatorSelf({ onLeave, hideLeave }: { onLeave: () => void; hideLeave?: boolean }): JSX.Element {
   const playerName = useGame((s) => s.playerName);
   const avatar = useGame((s) => s.playerAvatar);
   // Re-read when my name or picture changes.
@@ -50,7 +50,7 @@ export const SpectatorSelf = memo(function SpectatorSelf({ onLeave }: { onLeave:
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
     // Below the plate when it fits (it sits at the top of the screen), flipped above only if not, never off the stage.
-    openEmoteMenu({ x: toStage(r.left + r.width / 2), y: toStage(r.bottom) }, { spectator: true, below: true, anchor: { top: toStage(r.top), bottom: toStage(r.bottom) } });
+    openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.bottom) }, { spectator: true, below: true, anchor: { top: yToStage(r.top), bottom: yToStage(r.bottom) } });
   };
   return (
     <div className="vsspec vsself" role="group" aria-label="You are spectating">
@@ -61,7 +61,7 @@ export const SpectatorSelf = memo(function SpectatorSelf({ onLeave }: { onLeave:
         </button>
         <StandsPlates list={fellows} max={FELLOWS_SHOWN} />
       </div>
-      <button type="button" className="vsplate vsspec-leave" onClick={() => { sfx.pulse(); onLeave(); }}>Leave</button>
+      {!hideLeave && <button type="button" className="vsplate vsspec-leave" onClick={() => { sfx.pulse(); onLeave(); }}>Leave</button>}
     </div>
   );
 });

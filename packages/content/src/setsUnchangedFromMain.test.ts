@@ -36,10 +36,27 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   k_candleconduit: 'Candle Conduit: 8/7, Rubies on 2 Kobolds (Gilded 2 each)',
   dw_brisbane: 'High King Mykel: every 5 Shop spells',
   greatpot: 'Great Pot: double spell power',
+  // Owner balance 2026-12-02:
+  n2_conductor: 'Conductor: Shout +2/+2, improve step +2/+2 (Gilded doubles both)',
+  d2_roomworks: 'Roomworks: Tier 6, 6/8 (owner 2026-12-03)',
+  // The owner's planner balance plan of 2026-12-02:
+  k_portsmith: 'Portsmith: 3/8, Avenge (3) give your Rubies +2/+1',
+  // Owner bug 2026-12-03 ("tower shields are not getting shop spell buffs", R-HANDSPELL-SHOPBUFF-01):
+  tower_shield: 'Tower Shield: a card-minted Shop spell, not a Gift (takes spell power)',
+  clue: 'Clue: a card-minted Shop spell, not a Gift',
+  // Owner ruling 2026-12-03 (R-VOSS-ARMED-01): the armed text.
+  n2_bellringer: 'Bellringer Voss: arms, then copies while armed',
+  // Owner ruling 2026-12-03, the same armed rule for every End of Turn cadence minion:
+  frontdrake: 'Frontdrake: arms, then grants while armed',
+  moneymaker: 'Money Maker: arms, then grants while armed',
+  b2_stonehorn: 'Stonehorn Archivist: arms, then copies while armed',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */
-const ARCHIVED_SINCE: ReadonlySet<string> = new Set(['summoningbulwark', 'preemptive']);
+const ARCHIVED_SINCE: ReadonlySet<string> = new Set(['summoningbulwark']);
+/** Archived with the same plan, then RETURNED to The Outskirts only (owner 2026-12-02): it left Scrapyard and sits at the
+ *  END of Set 2's pool (appended, so no other position moves). */
+const RETURNED_TO_OUTSKIRTS: readonly string[] = ['preemptive'];
 /** The one rune change that is not tied to a location: its DEF changed, its set membership did not. Named here so the
  *  exception is on the record; the id-list comparison below needs no carve-out for it. */
 const CHANGED_RUNES: readonly string[] = ['rune_high_king'];
@@ -59,6 +76,13 @@ const now = fingerprintPools({
 });
 
 describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
+  it('Pre-emptive Assault is back in The Outskirts only, as its last card', () => {
+    for (const id of RETURNED_TO_OUTSKIRTS) {
+      expect(poolFor('set2').all.at(-1)?.id, id).toBe(id);
+      for (const set of Object.keys(SETS)) if (set !== 'set2') expect(poolFor(set as SetId).all.some((c) => c.id === id), `${id} in ${set}`).toBe(false);
+    }
+  });
+
   it('the archived-since ids are archived for real (resolvable, in no pool)', () => {
     for (const id of ARCHIVED_SINCE) {
       expect(CARD_INDEX[id], id).toBeDefined();
@@ -73,7 +97,9 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
 
   for (const id of MAIN_SETS) {
     it(`${id}: the same card ids in the same order`, () => {
-      expect(now.sets[id]!.pool).toEqual(MAIN.sets[id]!.pool.filter((c) => !ARCHIVED_SINCE.has(c)));
+      const want = MAIN.sets[id]!.pool.filter((c) => !ARCHIVED_SINCE.has(c) && !RETURNED_TO_OUTSKIRTS.includes(c));
+      if (id === 'set2') want.push(...RETURNED_TO_OUTSKIRTS);
+      expect(now.sets[id]!.pool).toEqual(want);
     });
     it(`${id}: the same Basic and Epic rune ids in the same order`, () => {
       expect(now.sets[id]!.basicRunes).toEqual(MAIN.sets[id]!.basicRunes);

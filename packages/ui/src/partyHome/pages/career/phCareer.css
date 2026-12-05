@@ -127,8 +127,8 @@ html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--
 .phc-duosnext:hover { color: var(--ph-ink); }
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats { flex: 1; justify-content: space-evenly; min-width: 0; padding: 0 calc(8 * var(--phu)); box-shadow: inset calc(1 * var(--phu)) 0 0 var(--ph-hair); }
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-stat { min-width: 0; padding: calc(8 * var(--phu)) calc(12 * var(--phu)); }
-html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { font-size: var(--ph-t3); white-space: nowrap; }
-html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl { font-size: var(--ph-t1); white-space: nowrap; letter-spacing: 0.02em; text-transform: none; }
+html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { font-size: calc(23 * var(--phu)); white-space: nowrap; }
+html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl { font-size: var(--ph-t2); white-space: nowrap; letter-spacing: 0.02em; text-transform: none; }
 .phc-sv { display: inline-flex; align-items: center; gap: calc(4 * var(--phu)); }
 .phc-sv > :is(svg, img, span) { flex: none; width: calc(20 * var(--phu)); height: calc(20 * var(--phu)); }
 .phc-scope { font-size: var(--ph-t2); color: var(--ph-muted); text-shadow: var(--ph-shadow); white-space: nowrap; }
@@ -184,7 +184,7 @@ html[data-ph-shell] .phc-page .phc-pg.hold { opacity: 0; animation: ph-reveal 0.
 html[data-ph-shell] .lbpage.phc-page > .phc-pg.arrive { animation: lp-swap 0.22s cubic-bezier(0, 0, 0.2, 1) both; } /* above the shell's rule for a nav hop */
 @media (prefers-reduced-motion: reduce) { html[data-ph-shell] .lbpage.phc-page > .phc-pg.arrive { animation: none; } }
 /* The strip's numbers share one height, medallion or not, so their labels sit on one baseline. */
-html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { display: flex; align-items: center; justify-content: center; height: calc(24 * var(--phu)); line-height: 1; }
+html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { display: flex; align-items: center; justify-content: center; height: calc(30 * var(--phu)); line-height: 1; }
 html[data-ph-shell][data-touch-small] .phc-page .phc-strip .rgp-stats .phk-stat { align-items: center; }
 
 /* The first game's plate never shows empty: until the panel is complete there is nothing there. */
@@ -453,3 +453,8 @@ html[data-ph-shell] .phc-page .ctd-emptypage { min-height: calc(280 * var(--phu)
   html[data-ph-shell] .phc-page .ctd-recent { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(84 * var(--phu)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-top: calc(6 * var(--phu)); }
   html[data-ph-shell] .phc-page .ctd-kv { font-size: calc(30 * var(--phu)); }
 }
+
+/* THE EQUIPPED TITLE beside the name in the page header (owner 2026-12-03), sized like the Leaderboard's row titles so a
+   long title never crowds the tabs. */
+html[data-ph-shell] .phc-page .phc-namerow { display: inline-flex; align-items: center; gap: calc(14 * var(--phu)); min-width: 0; }
+html[data-ph-shell] .phc-page .phc-namerow .phc-nametitle { --tb-fs: var(--ph-t2); flex: none; }

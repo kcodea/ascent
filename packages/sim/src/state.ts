@@ -5,6 +5,7 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import { makeRng } from '@game/core';
+import type { DisplayTally } from './displayTally';
 import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
@@ -41,8 +42,9 @@ export interface ShopCard {
   /** Spell Cart (owner 2026-11-06): this spell offer came from a cast Cart and costs 1 less. Buying one clears the mark
    *  from the whole row, so only the first buy pays the cut. A refresh replaces the offers, and the mark with them. */
   cartCut?: boolean;
-  /** ANCIENT OF FORTUNE × Darah: this HELD offer is a minion Swap sent to the Shop, and it buys back at the pairing's set price
-   *  (2 Gold since owner 2026-11-19, was 0; `heldOfferPrice`). Read only while that pairing is live. */
+  /** ANCIENT OF FORTUNE × Darah: this HELD offer is a minion Swap sent to the Shop, and it buys back from the pairing's set
+   *  price (2 Gold since owner 2026-11-19, was 0) as its base, before the rule-based discounts (`offerBuyPrice`,
+   *  R-SWAP-BUY-01). Read only while that pairing is live. */
   swapFree?: boolean;
   /** ANCIENTS × Membrance: this offer was made by Memory (a "Memory minion"). Set only on a run with Ancients on; read
    *  when it is bought (Genesis' first-buy copy). */
@@ -889,6 +891,9 @@ export interface HeroGrantRuneFootprint {
   fields: Record<string, HeroGrantDelta>;
 }
 
+/** ROSSLER's three faces (owner 2026-12-03): the turn-4 Choose One of his hero power. */
+export type RosslerFace = 'handsome' | 'intelligent' | 'charming';
+
 export interface RunState {
   seed: number;
   /** MEDAL RANK (2026-09-20): the run's stable RANKED identity — a client-minted UUID stamped on a rated
@@ -1247,6 +1252,9 @@ export interface RunState {
    *  `lastSpellCastId`, which is run-lifetime (Steward of Spells): Recaller's printed rule says "this turn",
    *  and reading the run-lifetime field made it copy LAST turn's spell on a turn where none was cast. */
   lastSpellThisTurnId?: string;
+  /** The last SHOP spell (R-SHOPSPELL-01: never a Ruby, a Gift or a Clue) cast THIS TURN, reset each wave. Rossler's
+   *  Intelligent face copies it at End of Turn (owner 2026-12-03). */
+  lastShopSpellThisTurnId?: string;
   /** Player-side Deathrattles triggered across the whole run — Grim's buff scales with this. */
   deathrattlesTriggered: number;
   /** Triples (goldens) formed across the whole run — captured in board snapshots as opponent intel. */
@@ -1535,7 +1543,11 @@ export interface RunState {
   /** A hero-power Discover is OPEN: hero ids whose powers are offered, and which pick this is. Modal — the
    *  reducer blocks every action but `pickPower` while set (same contract as `questOffer`). `void1` chains
    *  into a `void2` offer on pick; `mimic` re-opens every turn. */
-  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' };
+  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' | 'rossler' };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): the face of "The Light" picked at the Start of
+   *  turn 4, kept for the rest of the run. Absent until the pick. His turn-4 Choose One rides `powerOffer` (slot
+   *  `rossler`), whose `heroIds` are then FACE ids (`rossler-handsome` …, see `rossler.ts`), not hero ids. */
+  rosslerFace?: RosslerFace;
   /** Hero ids whose ADOPTION reward has already been paid this run (`seedAdoptedPower`). Mimic re-picks every
    *  turn, and without this ledger re-adopting Brackus farmed a Tier-7 Discover per turn — the start-of-game
    *  reward is a once-per-run gift, not a faucet. */
@@ -1549,7 +1561,7 @@ export interface RunState {
   powerLatches?: Record<string, PowerLatch>;
   /** A power Discover WAITING behind another start-of-turn modal (quest offer / forge) — opened by
    *  `openNextStartOfTurnModal` when the queue drains, mirroring `pendingBasicForge`. */
-  pendingPowerOffer?: { slot: 'mimic' | 'void1' };  // 'shifter' is cast-driven, never queued at turn start
+  pendingPowerOffer?: { slot: 'mimic' | 'void1' | 'rossler' };  // 'shifter' is cast-driven, never queued at turn start
   /** The SECOND wielded power's per-turn charge (Void slot 1) — `heroReady`'s sibling, re-armed beside it on
    *  every wave advance. Slot 0 keeps the original fields so every existing power is untouched. */
   /**
@@ -2563,6 +2575,9 @@ export interface RunState {
   weldFxBaseSeq?: number;
   /** Consecutive combat losses (a win resets; a draw preserves) — the matchmaking loss-streak softener input. */
   lossStreak?: number;
+  /** The run's own lifetime tally for display (Refreshes, minions bought and sold, the round each Tier was reached),
+   *  written by `reduce` from the action's diff (displayTally.ts, R-SPECTATE-GAMESOFAR-01). Never read by the sim. */
+  tally?: DisplayTally;
   /** The once-per-streak softener already influenced a pick this streak — disarmed until a win re-arms it. */
   streakSoftened?: boolean;
   /** Food for Gold (Demon greater): armed reward — every `per` Gold spent adds a Fodder to the next shop and
@@ -2711,6 +2726,11 @@ export interface RunState {
    *  the pool it was played under or every subsequent roll diverges. Read it via `poolOf(state)`, never
    *  `activeSet()`. Absent on saves written before sets existed → treated as `set1`. See `SETS` in content. */
   setId?: SetId;
+  /** UNRANKED (owner 2026-12-02, R-UNRANKED-01): the QUEUE a lobby run was started from. `'unranked'` = the Unranked tab
+   *  (no rank, no MMR); absent = Ranked (every lobby run before it). Pinned at creation like `rift` and `setId`; read
+   *  through `lobbyQueueOf`. `trialId` names the Unranked trial it plays (`UNRANKED_TRIALS`). */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
   /** `'freedom'` rift: the first minion bought each turn is free — set once that freebie is spent this
    *  turn, cleared at the start of the next turn. */
   freeBuyUsedThisTurn?: boolean;
@@ -3321,7 +3341,7 @@ export const metLine = (status: LineStatus): boolean =>
  */
 
 
-export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean }): RunState {
+export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean; rift?: RiftId | null }): RunState {
   // Draw the run's active tribes from the PINNED set's roster (set 1's five, set 2's Kobolds) — never the
   // global list, so a set-2 tribe can't leak into a set-1 run and vice-versa. `tribesOverride` (a Practice game
   // with picked tribes, `practiceRunTribes`) replaces the roll outright; the roll has its own RNG stream, so
@@ -3335,7 +3355,8 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
   // Rifts are OPT-IN as of the mode picker: only a RIFT run adopts the active rift, so a plain Ascent
   // (or Practice) climb is unmodified. Still pinned at creation, so a saved/replayed rift run keeps its
   // rules after the global switch flips off.
-  const pinnedRift = mode === 'rift' ? (activeRift()?.id ?? null) : null;
+  // An UNRANKED TRIAL (R-UNRANKED-01) names its own rift (`opts.rift`), pinned the same way.
+  const pinnedRift = opts?.rift !== undefined ? opts.rift : mode === 'rift' ? (activeRift()?.id ?? null) : null;
   const riftArmor = riftBonusArmor(pinnedRift as RiftId | null, mode); // Summit: +10 to every hero (never in Versus)
   const state: RunState = {
     seed,

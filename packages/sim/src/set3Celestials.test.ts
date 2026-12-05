@@ -151,19 +151,20 @@ describe('Sugarnova — your next Shop spell +4/+4 (owner handoff 2026-09-18; wa
     expect(crash).toContain('{{+9/+11}}');
     expect(crash).not.toContain('+5/+7');
     expect(crash).not.toMatch(/Now \+/);
-    // Stellar Chorus (base +2/+2, nothing cast yet) folds it the same way; a Gift (Tower Shield) prints its flat base.
+    // Stellar Chorus (base +2/+2, nothing cast yet) folds it the same way, and so does Tower Shield (a Shop spell since
+    // R-HANDSPELL-SHOPBUFF-01: +2/+1 → +6/+5).
     expect(spellDisplayText('stellarchorus', a, 0, h, 0, 0, 0, { anySpellsThisTurn: 0 })).toContain('{{+6/+6}}');
-    expect(spellDisplayText('tower_shield', a, 0, h)).toBe(CARD_INDEX['tower_shield']!.text);
+    expect(spellDisplayText('tower_shield', a, 0, h)).toContain('{{+6/+5}}');
     // Without the bonus the printed base stands (no false green).
     expect(spellDisplayText('starcrash', 0, 0, 0)).toContain('+5/+7');
   });
-  it('a Gift (Tower Shield) neither reads nor spends it', () => {
+  it('a Tower Shield (a card-minted Shop spell, R-HANDSPELL-SHOPBUFF-01) reads it and spends it', () => {
     let s = run({ hand: [spell('g', 'tower_shield')], board: [body('t', 'ce3_courier')], nextSpellBonus: { attack: 2, health: 2 } });
     const before = stats(at(s, 't'));
     s = play(s, 'g', { targetUid: 't' });
     const gained: [number, number] = [at(s, 't').attack - before[0], at(s, 't').health - before[1]];
-    expect(gained, 'the printed Tower Shield value (+2/+1), no +2/+2').toEqual([2, 1]);
-    expect(s.nextSpellBonus, 'still banked for the next SHOP spell').toEqual({ attack: 2, health: 2 });
+    expect(gained, 'the printed Tower Shield value (+2/+1) plus the pending +2/+2').toEqual([4, 3]);
+    expect(s.nextSpellBonus, 'spent on this Shop spell').toBeUndefined();
   });
   it('a Ruby reads spell power without it (Rune of the Spellstone)', () => {
     const s = run({ nextSpellBonus: { attack: 2, health: 2 }, runeSpellstone: true, spellBonus: { attack: 1, health: 1 } });

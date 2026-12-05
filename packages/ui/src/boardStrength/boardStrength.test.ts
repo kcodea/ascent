@@ -96,6 +96,33 @@ describe('the background scorer', () => {
     expect(scorer.scores(7).size).toBe(0);
   });
 
+  it('settledBoards waits for the boards only, and a board is fought before any carried round (R-PERF-RUN-END-RECORD-01)', async () => {
+    const ref = await refP;
+    const slices = manualSlices();
+    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, now: halfMsClock(), setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
+    const final = boardOf(ref, 7, 2);
+    // Run end: the carried rounds are queued FIRST, then the last board lands.
+    scorer.enqueueCarried(5, final, 9);
+    scorer.enqueue(5, boardOf(ref, 6, 4));
+    expect(scorer.pending(5)).toBe(3);
+    let boardsDone = false;
+    const boards = scorer.settledBoards(5, 60_000).then((s) => { boardsDone = true; return s; });
+    const all = scorer.settled(5, 60_000);
+    slices.tick(); await flush();
+    // Step until the board's score lands: no carried round may have finished before it.
+    while (!scorer.scores(5).has(6)) {
+      expect(scorer.carried(5).size).toBe(0);
+      expect(slices.tick({ didTimeout: true, timeRemaining: () => 0 })).toBe(true);
+    }
+    expect((await boards).get(6)).toEqual(scoreBoard(boardOf(ref, 6, 4), ref));
+    expect(boardsDone).toBe(true);
+    expect(scorer.pending(5)).toBe(2); // the carried rounds are still to come
+    while (slices.tick({ didTimeout: false, timeRemaining: () => 50 })) { /* drain */ }
+    await all;
+    expect(scorer.carried(5).get(8)).toBe(scoreBoard(final, ref, 8)!.raw);
+    expect(scorer.carried(5).get(9)).toBe(scoreBoard(final, ref, 9)!.raw);
+  });
+
   it('gives up cleanly when the reference cannot load (nothing scored, nobody left waiting)', async () => {
     const slices = manualSlices();
     const scorer = createStrengthScorer({ loadReference: () => Promise.reject(new Error('offline')), requestSlice: slices.request, setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });

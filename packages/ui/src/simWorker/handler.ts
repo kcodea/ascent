@@ -41,6 +41,17 @@ export interface SimWorkerHandler {
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/**
+ * A CARRIED v2 job (the final board scored against a later reference round, queued at run end) only feeds the boards
+ * upload, which waits for it on its own path (`STRENGTH_LATE_UPLOAD_WAIT_MS`). The run-end record (Career row, rank,
+ * XP, Match details) waits for the OTHER jobs: your boards' own rounds and every seat's Mid Game and Final Board round
+ * scores. So a carried job runs only when nothing else is waiting (R-PERF-RUN-END-RECORD-01): queued first at run
+ * end, up to 8 x 160 fights of them used to hold the seats' final boards, and with them the record, for seconds.
+ */
+export function isCarriedV2(req: { atRound?: number; ref?: 'rounds' }): boolean {
+  return req.ref !== 'rounds' && req.atRound !== undefined;
+}
+
 export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHandler {
   const jobs: Job[] = [];
   const chunkMs = deps.chunkMs ?? SIM_WORKER_CHUNK_MS;
@@ -66,13 +77,14 @@ export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHan
     const odds = jobs.find((j) => j.kind === 'odds');
     if (odds) return odds;
     let ready: Job | null = null;
+    let later: Job | null = null;
     for (const j of jobs.filter((x): x is StrengthJob => x.kind === 'strength')) {
       const slot = slotOf(j);
       if (slot.failed !== null) { drop(j); deps.post({ t: 'error', id: j.id, message: `strength reference: ${slot.failed}` }); }
-      else if (slot.ref) ready ??= j;
+      else if (slot.ref) { if (isCarriedV2(j.req)) later ??= j; else ready ??= j; }
       else loadRef(slot);
     }
-    return ready;
+    return ready ?? later;
   };
 
   const pump = (): void => {

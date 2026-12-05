@@ -1,7 +1,7 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { ANCIENTS, getHero, type BoardSnapshot } from '@game/sim';
+import { ANCIENTS, getHero, rosslerPowerArtKey, type BoardSnapshot } from '@game/sim';
 import { heroPowerArt, heroThumb } from './art';
-import { mdBold } from './Card';
 import { heroPowerFacts } from './HeroInspectCard';
 import { ArmorMedal, HealthMedal } from './menuIcons';
 import { AncientSplitStatic } from './ancients/AncientMeter';
@@ -23,7 +23,7 @@ import './railScoutShowcase.css';
  * animates. Every image is one the boot plan already decoded (hero portraits, power art, Ancient faces; on a phone the
  * rail's own 256 px thumbnail, the same decode the slice shows), so the card mounts without a decode hitch.
  */
-export const RailScoutShowcase = memo(function RailScoutShowcase({ name, heroId, portrait, hp, ancient, children }: {
+export const RailScoutShowcase = memo(function RailScoutShowcase({ name, heroId, portrait, hp, ancient, rosslerFace, children }: {
   /** The seat's label (the player's name). */
   name: string;
   heroId: string;
@@ -33,13 +33,15 @@ export const RailScoutShowcase = memo(function RailScoutShowcase({ name, heroId,
   hp?: { alive: boolean; resolve: number; armor: number };
   /** The seat's picked Ancient, off its captured board. */
   ancient: BoardSnapshot['ancient'] | undefined;
+  /** Rossler's picked face, off the captured board: its art replaces his default power art. */
+  rosslerFace?: BoardSnapshot['rosslerFace'];
   children?: ReactNode;
 }): JSX.Element {
   const hero = getHero(heroId);
   // The power the seat holds now (an adopted Power Shifter power), the one its Ancient line describes.
   const powerId = heldPowerHeroId(heroId, ancient);
   const power = getHero(powerId)?.power;
-  const pw = heroPowerArt(powerId);
+  const pw = heroPowerArt(rosslerPowerArtKey(powerId, rosslerFace)) ?? heroPowerArt(powerId);
   const anc = ancient && ANCIENTS[ancient.id] ? ancient : undefined;
   const art = heroThumb(portrait);
   return (
@@ -72,7 +74,7 @@ export const RailScoutShowcase = memo(function RailScoutShowcase({ name, heroId,
                 <b className="rsc-pwname">{power.name}</b>
                 {heroPowerFacts(power).map((t) => <span key={t} className="rsc-fact">{t}</span>)}
               </span>
-              <span className="rsc-pwtext" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+              <RosslerRuleText className="rsc-pwtext" text={power.text} />
               {/* The seat's picked ANCIENT (R-ANCIENTS-RELEASE-03): name in its colour + pairing text under the power. */}
               {anc && <span className="rsc-anc" style={ancientVars(anc.id) as CSSProperties}><FoeAncientLine ancient={anc} /></span>}
             </div>

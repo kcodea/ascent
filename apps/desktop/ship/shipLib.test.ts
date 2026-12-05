@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -132,5 +132,90 @@ describe('R-SHIP-INSTALL-01: a ship never downloads ffmpeg', () => {
     const steps = read('.github/workflows/desktop-release.yml').split(/\n {6}- /).filter((s) => /\bnpm (ci|i|install)\b/.test(s.replace(/#.*/g, '')));
     expect(steps.length).toBe(2);
     for (const s of steps) expect(s).toContain('FFMPEG_BIN: ${{ github.workspace }}/package.json');
+  });
+});
+
+/**
+ * THE POOL RE-SCORE (R-STRENGTH-RESCORE-01, owner 2026-12-01: "build the re-score into ship ascent"). A recorded
+ * board's strength score is saved at upload and never recomputed, so a release that changes combat must re-score the
+ * pool. These pin when a ship decides to, and that "cannot tell" always means yes.
+ */
+describe('the pool re-score decision', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const read = (f: string) => readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
+
+  it('a combat file is anything under core or content, plus the files a test fight runs through in sim', () => {
+    expect(combatFilesChanged([
+      'packages/core/src/combat/simulate.ts', 'packages/content/src/cards/set2/demons.ts', 'packages/sim/src/boardSide.ts',
+      'packages/sim/src/lobby/strengthReference.v2.json', 'packages/sim/src/reducer.ts', 'packages/ui/src/Unit.tsx', 'scripts/ship.mjs',
+    ])).toEqual(['packages/core/src/combat/simulate.ts', 'packages/content/src/cards/set2/demons.ts', 'packages/sim/src/boardSide.ts', 'packages/sim/src/lobby/strengthReference.v2.json']);
+  });
+  it('tests and docs never count, and Windows separators are read', () => {
+    expect(combatFilesChanged(['packages/core/src/combat/simulate.test.ts', 'packages/content/src/sets.test.tsx', 'packages/core/src/README.md'])).toEqual([]);
+    expect(combatFilesChanged(['packages\\core\\src\\rng.ts', ' packages/content/src/runes.ts '])).toEqual(['packages/core/src/rng.ts', 'packages/content/src/runes.ts']);
+    expect(combatFilesChanged(null)).toEqual([]);
+  });
+  it('new round sets count: the round scores the medal limits read are fought against them (R-LOBBY-23)', () => {
+    expect(combatFilesChanged(['packages/sim/src/lobby/strengthReference.rounds.v1.json'])).toEqual(['packages/sim/src/lobby/strengthReference.rounds.v1.json']);
+  });
+  it('every listed sim file exists (a rename must update the list, or the re-score silently stops covering it)', () => {
+    for (const f of COMBAT_FILES) expect(existsSync(path.join(root, f)), f).toBe(true);
+  });
+
+  it('runs when a combat file changed since the previous release, and says which', () => {
+    const p = rescorePlan({ enabled: true, prevTag: 'v0.2.22', changed: ['packages/core/src/combat/bladeMastery.ts', 'packages/ui/src/patchNotes.ts'] });
+    expect(p.run).toBe(true);
+    expect(p.why).toContain('v0.2.22');
+    expect(p.why).toContain('packages/core/src/combat/bladeMastery.ts');
+  });
+  it('is skipped when nothing that can change a fight differs', () => {
+    expect(rescorePlan({ enabled: true, prevTag: 'v0.2.22', changed: ['packages/ui/src/patchNotes.ts', 'packages/core/src/a.test.ts'] }).run).toBe(false);
+    expect(rescorePlan({ enabled: true, prevTag: 'v0.2.22', changed: [] }).run).toBe(false);
+  });
+  it('unknown means yes: no previous release, or a change list that could not be read', () => {
+    expect(rescorePlan({ enabled: true, prevTag: null, changed: [] }).run).toBe(true);
+    expect(rescorePlan({ enabled: true, prevTag: undefined, changed: null }).run).toBe(true);
+    expect(rescorePlan({ enabled: true, prevTag: 'v0.2.22', changed: null }).run).toBe(true);
+  });
+  it('--no-rescore turns it off, whatever changed', () => {
+    expect(parseArgs([]).rescore).toBe(true);
+    expect(parseArgs(['--no-rescore'])).toMatchObject({ rescore: false, error: null });
+    expect(rescorePlan({ enabled: false, prevTag: 'v0.2.22', changed: ['packages/core/src/rng.ts'] }).run).toBe(false);
+  });
+
+  it('a resumed ship keeps the release it compares with; an older saved state has none (so it re-scores)', () => {
+    const saved = { sha: 'abc123', version: '0.2.1', workerUrl: 'https://w', hubUrl: 'https://h', contentRevision: 'r1' };
+    expect(resumeState({ ...saved, prevTag: 'v0.2.0' }, new Date()).prevTag).toBe('v0.2.0');
+    expect(resumeState(saved, new Date()).prevTag).toBeUndefined();
+    expect(rescorePlan({ enabled: true, prevTag: resumeState(saved, new Date()).prevTag, changed: null }).run).toBe(true);
+  });
+
+  it('the file goes under supabase/ (db:apply takes only those) and is named for the version', () => {
+    expect(rescoreFile('0.2.23')).toBe('supabase/backfill/rescore-v0.2.23.sql');
+    expect(() => rescoreFile('latest')).toThrow();
+    expect(() => rescoreFile('0.2.23; drop')).toThrow();
+  });
+  it('the generated file is git-ignored', () => {
+    expect(read('.gitignore')).toMatch(/^supabase\/backfill\/rescore\*\.sql$/m);
+  });
+
+  it('reads .env text and passes on only the three backend settings', () => {
+    expect(parseEnvText('A=1\r\n# note\n\nB="x y"\nC=\'q\'\nnot a pair\n=empty')).toEqual({ A: '1', B: 'x y', C: 'q' });
+    expect(rescoreEnv('VITE_SUPABASE_URL=https://db\nVITE_SUPABASE_ANON_KEY=pub\nVITE_OTHER=1', 'SUPABASE_SERVICE_ROLE_KEY=svc\nCLOUDFLARE_API_TOKEN=cf'))
+      .toEqual({ VITE_SUPABASE_URL: 'https://db', VITE_SUPABASE_ANON_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc' });
+    expect(rescoreEnv('', null)).toEqual({});
+  });
+
+  it('ship.mjs runs the re-score only after the release is published and the saved state is removed, and never fails on it', () => {
+    const ship = read('scripts/ship.mjs');
+    const published = ship.indexOf("'--draft=false'");
+    const stateGone = ship.indexOf('rmSync(STATE');
+    const step = ship.indexOf('npm run strength -- rescore --out');
+    expect(published).toBeGreaterThan(-1);
+    expect(stateGone).toBeGreaterThan(published);
+    expect(step).toBeGreaterThan(stateGone);
+    const tail = ship.slice(stateGone);
+    expect(tail).not.toMatch(/\bdie\(|process\.exit\(/); // nothing after the release may fail the ship or ask for a resume
+    expect(tail).toContain('npm run db:apply --');
   });
 });

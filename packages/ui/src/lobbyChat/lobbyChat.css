@@ -61,6 +61,9 @@ html[data-phone-layout] .dmchat-at.lchat-at.phone { min-width: 180px; height: ca
 
 .lchat-list-wrap { flex: 1 1 auto; min-height: 0; }
 .lchat-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 8px 8px 4px; }
+/* WHO READS THIS CHAT (R-LOBBY-CHAT-OPTIN-01): one quiet line over the history when watching a live game. Static. */
+.lchat-reads { flex: none; margin: 0 0 6px; padding: 6px 12px; border-radius: 10px; background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(200, 149, 63, 0.35);
+  font-family: var(--font-ui); font-weight: 700; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 .lchat-empty { margin: auto; font-family: var(--font-ui); font-weight: 700; font-size: 12.5px; color: rgba(255, 255, 255, 0.5); }
 .lchat .dm-bubble { font-size: 13px; padding: 5px 9px; }
 .lchat .dm-quote { font-size: 11.5px; }

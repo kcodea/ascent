@@ -10,6 +10,8 @@ import { CARD_INDEX, EQUIPMENT_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, SETS, activ
  * This file pins Cascades itself: membership, the census per tribe and per Tier, the spell count, the Equip and Quest
  * minions, the rune pool, and how it follows Set 2's set-gated rules.
  */
+/** Spells The Outskirts sells that Cascades does not (Pre-emptive Assault returned to The Outskirts only, 2026-12-02). */
+const LEFT_SPELLS: readonly string[] = ['preemptive'];
 const LEFT = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
@@ -66,7 +68,7 @@ describe('Cascades is a set of its own, and is not live', () => {
 
 describe('Cascades membership', () => {
   it("is Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards, in that order", () => {
-    const left = new Set<string>(LEFT);
+    const left = new Set<string>([...LEFT, ...LEFT_SPELLS]);
     const kept = set2.all.map((c) => c.id).filter((id) => !left.has(id));
     const all = cascades.all.map((c) => c.id);
     expect(all.slice(0, kept.length)).toEqual(kept);
@@ -114,7 +116,7 @@ describe('Cascades census', () => {
   it('194 buyable minions and 72 Shop spells', () => {
     expect(buyable).toHaveLength(194);
     expect(cascades.spells).toHaveLength(72); // 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
-    expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id), ...NEW_SPELLS]);
+    expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
   it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves, 35 Neutrals', () => {
@@ -130,13 +132,13 @@ describe('Cascades census', () => {
     expect(curves).toEqual({
       //        T1 T2 T3 T4 T5 T6 T7
       kobold: [3, 3, 6, 7, 6, 5, 2],
-      dragon: [2, 4, 5, 6, 7, 6, 2],
+      dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
       demon: [3, 3, 5, 6, 7, 7, 2],
       dwarf: [3, 2, 6, 6, 7, 6, 2],
       neutral: [3, 4, 5, 8, 7, 3, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([16, 19, 33, 39, 41, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([16, 19, 33, 38, 41, 32, 15]);
   });
 
   it('sixteen Quest minions', () => {

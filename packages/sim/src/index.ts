@@ -1,6 +1,7 @@
 export * from './config';
 export * from './nameFilter'; // the name filter: block a slur, flag the rest for review (R-NAME-FILTER-01)
 export * from './heroes';
+export * from './rossler'; // Rossler's turn-4 Choose One, faces and art key (owner 2026-12-03)
 export { heroGrantOf } from './heroGrant';
 export * from './heroTips';
 export * from './heroReroll'; // the one hero re-roll per hero select (owner 2026-10-15, R-HERO-REROLL-01)
@@ -9,6 +10,7 @@ export * from './shop';
 export * from './starform';
 export * from './whisper'; // Set 4 Whispers (owner 2026-10-13): the lifecycle + the live value the text reads
 export * from './ancients';
+export { endOfTurnCadenceCountdown, endOfTurnCadenceDue, heroPowerTurnCountdown, runeTurnCountdown, questRepeatCountdown, RUNESMITH_FORGE_WAVE, PREPARATION_LOCK_TURNS, LESSER_QUEST_WAVE, PATHFINDER_WAVE, RECURRING_GOLDCRAFTER_EVERY, type TurnCountdown } from './turnCountdown'; // every turn-countdown badge (R-TEXT-TURN-PIPS-01)
 export * from './ancientBuffFx';
 export * from './ancientProcs';
 export * from './ancientsRelease'; // the Ancients RELEASE SWITCH (owner 2026-11-16): read only at run creation
@@ -21,6 +23,7 @@ export * from './quests';
 export * from './buildTags';
 export * from './contribution';
 export * from './reducer';
+export { settleVitals, type SettledVitals } from './settleVitals'; // the settle's Health/Armor math, shared with the watch screen (R-SPECTATE-HEALTH-LOSS-01)
 export { CAP_LIFT, capLifted, modeLossCap, SOLO_CAP_LIFT, DUOS_CAP_LIFT, VERSUS_CAP_LIFT, type CapLiftRule } from './lossCap'; // per-mode cap lifts (R-LOSS-CAP-LIFT-01)
 export { DUOS_PASS_GOLD, DUOS_TEAM_WIRE_ID, duosPassBlocked, duosPassCost, duosFreePassesOf, duosFreeKind, duosWaitingCount, landWaitingPasses, duosWireCard, duosWireOf, isDuosTeamWire, type DuosRunState, type DuosOutboxEntry, type DuosPassSource } from './duosPass'; // VERSUS DUOS passing (R-DUOS-PASS-01) + the Duos-only cards' team channel (R-DUOS-CARDS-01)
 export { duosRuneTally, duosCatchAllowance, duosCatchUsed, type DuosRuneState, type DuosRuneMeter } from './duosRunes'; // the Duos-only runes (R-DUOS-RUNES-01)
@@ -69,6 +72,7 @@ export { CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, borrowedFlameValue } from '
 export * from './runeLiveState'; // R-RUNE-LIVE-TEXT-01 (owner 2026-10-16): a self-improving rune's CURRENT value, folded into its text
 export * from './runeDup'; // rune duplicate stacking (owner rulings 2026-08-27): stack counts + sweetener/unique/forge-filter sets
 export * from './goldSpent'; // Big Spender: the COUNTED Gold spent every spend mechanic reads (owner 2026-11-17)
+export type { DisplayTally } from './displayTally'; // the run's display tally: Refreshes, buys, sales, tier rounds (R-SPECTATE-GAMESOFAR-01)
 export * from './runDerive';
 export * from './reportCohorts'; // the honest-associations cohorts (2026-09-22): segments, exposed diagnostic, episodes, adjusted association, Welch, evidence
 export * from './reportSources'; // the export fix (2026-10-03): best source per field (live > derived > replay), the regime stamp + inference

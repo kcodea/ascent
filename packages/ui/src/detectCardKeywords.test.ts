@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import { detectCardKeywords } from './detectCardKeywords';
 import { KEYWORD_GLOSSARY } from './keywordGlossary';
+import { relatedCardIds } from './cardRefs';
 
 const ids = (card: { keywords: any[]; text: string }) => detectCardKeywords(card).map((e) => e.id);
 
@@ -115,5 +116,35 @@ describe('detectCardKeywords', () => {
     // Lower case is ordinary text (and "Seller" / "Sellsword"-style words are not the keyword).
     expect(ids({ keywords: [], text: 'The next minion you sell this turn sells for 3 Gold. 2 minions sold.' })).toEqual([]);
     expect(ids({ keywords: [], text: "Seller's Market." })).toEqual([]);
+  });
+});
+
+describe('Bounce pill (owner 2026-12-02, R-RUBY-01)', () => {
+  it('raises on every card that says bounce, and says a bounce is not a cast', () => {
+    for (const id of ['k_reflektion', 'splintered-ruby', 'k_candleconduit']) {
+      const c = CARD_INDEX[id];
+      if (!c || !/bounce/i.test(c.text)) continue;
+      expect(ids(c), id).toContain('bounce');
+    }
+    expect(ids({ keywords: [], text: 'When a **Ruby** is cast on this, it bounces **once**.' })).toContain('bounce');
+    expect(KEYWORD_GLOSSARY.find((d) => d.id === 'bounce')!.def).toContain('does not count as a cast of the spell or effect');
+  });
+});
+
+describe('Evolve pill (owner 2026-12-03, R-EVOLVE-TEXT-01)', () => {
+  const EVOLVERS = Object.values(CARD_INDEX).filter((c) => c.quest?.reward.kind === 'evolve');
+  it('every evolve Quest says only "Reward: Evolve into <Name>.", raises the pill, and previews the evolved card', () => {
+    expect(EVOLVERS.length).toBeGreaterThanOrEqual(7);
+    for (const c of EVOLVERS) {
+      const into = c.quest!.reward.kind === 'evolve' ? c.quest!.reward.into : '';
+      const reward = `**Reward:** **Evolve** into **${CARD_INDEX[into]!.name}**.`;
+      for (const t of [c.text, c.goldenText ?? c.text]) {
+        expect(t, c.id).toMatch(/^(\*\*Taunt\.\*\* )?\*\*Quest:\*\* /);
+        expect(t.endsWith(reward), `${c.id}: ${t}`).toBe(true);
+      }
+      expect(ids(c), c.id).toContain('evolve');
+      expect(relatedCardIds(c.id), c.id).toContain(into);
+    }
+    expect(KEYWORD_GLOSSARY.find((d) => d.id === 'evolve')!.def).toBe('The minion permanently changes into the referenced evolution.');
   });
 });

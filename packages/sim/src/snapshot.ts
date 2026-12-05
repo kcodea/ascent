@@ -16,7 +16,7 @@ import type { SetId } from '@game/content';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { CARD_INDEX } from '@game/content';
 import { HEROES } from './heroes';
-import { createRun, type Action, type RunState, type ShopCard, type RunMode } from './state';
+import { createRun, type Action, type RunState, type ShopCard, type RunMode, type RosslerFace } from './state';
 import { ancientOfferOpen, ancientPairingHeroId, type AncientId } from './ancients';
 import { releaseAncients } from './ancientsRelease';
 import { reduce, playerCombatSideState } from './reducer';
@@ -112,6 +112,12 @@ export interface BoardSnapshot {
    *  round score SQL (the band's earlier limits then judge the run). */
   runStrengthMid?: number;
   runStrengthFinal?: number;
+  /** UNRANKED (R-UNRANKED-04, 2026-12-02): the queue the board's game was played in, stamped at capture (`snapshotBoard`)
+   *  and carried in the snapshot jsonb, so it reaches every client through the pool with no server change. Absent =
+   *  Ranked (or a board from before queues). `trialId` names the Unranked trial (`UNRANKED_TRIALS`). Read only by seat
+   *  selection's Unranked preference and by records; never by combat. */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
   /** The skins its owner wore (skins v1, 2026-09-28): the run's recorded `cosmetics`, SCOPED to this board's
    *  hero and cards (handoff §13: only what the payload can show). Display only, never read by combat or
    *  matchmaking. Absent on every board from before skins = default art. */
@@ -168,6 +174,10 @@ export interface BoardSnapshot {
    *  `questMods`; this lets the foe's hero-power tooltip, scouting and the rail name it and print its pairing text.
    *  Absent = no Ancient picked (or a capture from before 2026-11-16). */
   ancient?: { id: AncientId; heroId: string; wave?: number };
+  /** ROSSLER's picked face (owner 2026-12-03): DISPLAY ONLY, so the foe's power button, a spectator and a replay show the
+   *  face's art instead of his default power art (`rosslerPowerArtKey`). The face's combat half already rides `questMods`.
+   *  Absent = not Rossler, or no face picked yet. */
+  rosslerFace?: RosslerFace;
   /** The board's own score against the pool's reference (server-attached on pool boards): `raw` is the v2 score and
    *  `wave` the reference bucket it ranks in. DISPLAY ONLY: never read in combat or matchmaking. */
   poolScore?: { ref: string; raw: number; wave: number };
@@ -520,6 +530,9 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     minions,
     marksCarried: true, // one-combat marks travel on the minions (2026-08-27) — gates the legacy Soren heuristic off
     ...(cosmetics ? { cosmetics } : {}),
+    // UNRANKED (R-UNRANKED-04): a board recorded in an Unranked game says so, and names its trial, so an Unranked table can
+    // seat Unranked runs first (R-UNRANKED-02) and the weekly Aether Cup can tell the queues apart. Absent = Ranked.
+    ...(s.mode === 'lobby' && s.queue === 'unranked' ? { queue: 'unranked' as const, ...(s.trialId ? { trialId: s.trialId } : {}) } : {}),
 
     seed: s.seed,
     ...(spellPowerAtk || spellPowerHp ? { spellPower: { attack: spellPowerAtk, health: spellPowerHp } } : {}),
@@ -537,6 +550,7 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     ...(s.fodderConsumedThisTurn?.attack || s.fodderConsumedThisTurn?.health ? { fodderConsumed: { attack: s.fodderConsumedThisTurn.attack, health: s.fodderConsumedThisTurn.health } } : {}),
     ...(hasQmods ? { questMods: qmods } : {}),
     ...(pickedAncient ? { ancient: pickedAncient } : {}),
+    ...(s.rosslerFace ? { rosslerFace: s.rosslerFace } : {}),
     ...(s.firstSpellThisTurnId ? { firstSpellThisTurnId: s.firstSpellThisTurnId } : {}),
     ...(spellhide.length ? { spellhide: spellhide.map((h) => ({ ...h })) } : {}),
     ...(pendingQuests.length ? { pendingQuests: pendingQuests.map((p) => ({ ...p })) } : {}),

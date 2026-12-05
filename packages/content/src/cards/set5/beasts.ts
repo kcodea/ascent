@@ -131,8 +131,8 @@ export const SET5_BEASTS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'rally', count: 10 }, reward: { kind: 'evolve', into: 'b2_kong' } },
-    text: '**Quest:** trigger **10 Rallies**. **Reward:** evolve into **Kong**.',
-    goldenText: '**Quest:** trigger **10 Rallies**. **Reward:** evolve into **Kong**.',
+    text: '**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**.',
+    goldenText: '**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**.',
   },
   {
     // "After a friendly Beast attacks" (this one included): once the swing has resolved, every living friendly Beast
@@ -154,18 +154,22 @@ export const SET5_BEASTS: CardDef[] = [
     // GRIFF: Hibernator's Quest reward and the Griff's Nest rune's grant. It works FROM THE HAND: while it is in your
     // hand, a friendly Beast dying in combat summons a copy of it (the Spirit hand-summon: the card stays in hand and
     // keeps its hand buffs; the copy is a real Beast summon). Once per combat; Griff's Nest makes it twice. Played to
-    // the board it is a plain 3/3. `passive`: the marker is read at combat's death site, never dispatched.
+    // the board it is a 3/3. `passive`: the marker is read at combat's death site, never dispatched.
+    // ENGRAVED (owner 2026-12-04, R-GRIFF-ENGRAVED-01): on the board it keeps its combat gains like any Engraved minion;
+    // a copy summoned from the hand carries the gains it kept home to the Griff in hand. The printed "(Once per combat)"
+    // reads "(Twice per combat)" under Griff's Nest, from the engine's own cap (`handSummonOnDeathCap`, R-GRIFF-TEXT-01).
+    // Gilded changes nothing but the stats: the copy is Gilded, the cap is the same.
     id: 'b2_griff',
     name: 'Griff',
     tribe: 'beast',
     tier: 4,
     attack: 3,
     health: 3,
-    keywords: [],
+    keywords: ['EG'],
     token: true,
     effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: 'When a friendly **Beast** dies, summon this from your hand. (Once per combat)',
-    goldenText: 'When a friendly **Beast** dies, summon this from your hand. (Once per combat)',
+    text: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    goldenText: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

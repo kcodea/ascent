@@ -9,7 +9,10 @@
  * visual no-op. Shipping a dialled look means pasting the JSON into DEFAULTS *and* mirroring the styles.css
  * `--cc-*` fallbacks.
  *
- * SCOPES. The Summary pill (`.combatsummary`) and Skip button (`.combathud-skip`) are combat-only elements, so
+ * RETIRED (owner 2026-12-02, R-SUMMARY-GEM-01): the Summary pill is gone (the board's top gem is the Summary button), so
+ * the `sum*` keys paint nothing and the tuner no longer lists them; its label rides the End Combat `--cc-end-*` dials.
+ *
+ * SCOPES. The Summary pill (formerly `.combatsummary`) and Skip button (`.combathud-skip`) are combat-only elements, so
  * their vars ride the base rule. The "End Combat pill" is the End-Turn button's tooltip (`.etb-tip`) in its
  * `.ready` (combat-done) state — the SAME element that reads "End your turn" in recruit — so its vars are scoped
  * to `.etbwrap.ready .etb-tip`, leaving the recruit End-Turn tip untouched.

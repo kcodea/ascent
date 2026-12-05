@@ -7,6 +7,7 @@ import {
   advanceSmokeBudget,
   resolveSmokeRotation,
   smokeFireComplete,
+  smokeLaunchAngle,
   smokeMoteAlpha,
   smokePrimitive,
   smokeStoppedComplete,
@@ -414,5 +415,25 @@ describe('smoke reverse', () => {
     for (const c of ['speedCurve', 'alphaCurve', 'sizeCurve', 'biasCurve']) {
       expect(code).toContain(`sampleCurve(p.${c}, curveT)`);
     }
+  });
+});
+
+describe('smokeLaunchAngle (radiate)', () => {
+  const up = -Math.PI / 2;
+  it('radiate 0 is the usual rising column, wherever the puff was born', () => {
+    expect(smokeLaunchAngle(0, 0.3, 0, 1, 0)).toBeCloseTo(up);
+    expect(smokeLaunchAngle(0.5, 0.3, 0, -1, 1)).toBeCloseTo(up + 0.5 * 0.3 * Math.PI);
+  });
+  it('radiate 1 pushes each puff straight out from the middle of its spawn shape', () => {
+    expect(smokeLaunchAngle(0, 0.3, 1, 1, 0)).toBeCloseTo(0); // born right: heads right
+    expect(smokeLaunchAngle(0, 0.3, 1, 0, 1)).toBeCloseTo(Math.PI / 2); // born below: heads down
+    expect(Math.abs(smokeLaunchAngle(0, 0.3, 1, -1, 0))).toBeCloseTo(Math.PI); // born left: heads left
+  });
+  it('part radiate turns part of the way, and spread still fans around the heading', () => {
+    expect(smokeLaunchAngle(0, 0, 0.5, 1, 0)).toBeCloseTo(-Math.PI / 4);
+    expect(smokeLaunchAngle(1, 0.2, 1, 1, 0)).toBeCloseTo(0.2 * Math.PI);
+  });
+  it('a puff born at the very middle has no outward, so it keeps rising', () => {
+    expect(smokeLaunchAngle(0, 0.3, 1, 0, 0)).toBeCloseTo(up);
   });
 });

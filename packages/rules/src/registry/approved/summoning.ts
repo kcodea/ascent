@@ -387,11 +387,11 @@ export const SUMMONING_RULES: GameRule[] = [
   {
     id: "R-GRIFF-01",
     title: "Griff summons itself from your hand when a friendly Beast dies: once per combat, twice with Griff's Nest",
-    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts; a non-Beast death does not. Griff resolves AFTER the dying minion's own Echo and its own return (Rise or Rebirth): the body comes back first and Griff lands immediately to its right; a body that dies for good is followed by Griff beside where it fell. If the return filled the board, nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does nothing special. It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
+    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts; a non-Beast death does not. Griff resolves AFTER the dying minion's own Echo and its own return (Rise or Rebirth): the body comes back first and Griff lands immediately to its right; a body that dies for good is followed by Griff beside where it fell. If the return filled the board, nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does not summon anything (it is Engraved, R-GRIFF-ENGRAVED-01). It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
     domain: "summoning",
     status: "approved",
     evidence: [
-      { kind: "card-text", ref: "b2_griff", quote: "When a friendly **Beast** dies, summon this from your hand. (Once per combat)" },
+      { kind: "card-text", ref: "b2_griff", quote: "**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
       { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "griff is summoning ahead of rise which is wrong, the rise should resolve first" },
@@ -400,5 +400,21 @@ export const SUMMONING_RULES: GameRule[] = [
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two. Fixed 2026-11-30: Griff used to resolve between the Echo and the Rise, so it took the freed slot first (on a full board the Rise then overflowed and the Beast stayed dead).",
     contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-HAND-ORDER-01',
+    title: 'A card granted by a purchase lands to the right of the card bought',
+    statement:
+      'When buying a card grants another card (a "spend Gold" rune such as Dragon Hoard, or any trigger paid by that '
+      + 'purchase), the bought card takes the next hand slot and the granted card goes to its RIGHT, never its left.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'something that grants a card, like dragon hoard (rune) should grant the card to the right of the card purchased, not to the left.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts pushBought (every buy path: Shop minion, spell slot, spell in the minion row, a Displaced minion bought back)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the Gold was spent first, so a Dragonflame from Dragon Hoard was pushed into the hand ahead of the card that paid for it.',
+    contentIds: ['rune_dragon_hoard'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/grantRightOfBought.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
 ];

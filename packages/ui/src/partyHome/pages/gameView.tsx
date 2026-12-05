@@ -89,9 +89,29 @@ export function GameDetailHold() {
   return <article className="rgp-detail rgp-hold" aria-busy="true" aria-label="Opening the game" />;
 }
 
+/**
+ * A row's or banner's hero art. One hero: the plain picture, as it always was. TWO heroes (a Duos team; owner 2026-12-03:
+ * "duos should show both heroes where the hero art is shown"): the same box, the same outer fade, holding both pictures,
+ * the first player's on the left and the teammate's on the right, each faded into the other down a soft diagonal so both
+ * faces show and the seam never reads as two pasted images. Static pictures decoded with the frame (`decoding="sync"`), the
+ * box unchanged in size: no layout shift, nothing animated.
+ */
+export function HeroArt({ className, art, art2 }: { className: string; art?: string; art2?: string }) {
+  if (!art) return null;
+  if (!art2) return <img className={className} src={art} alt="" draggable={false} decoding="sync" />;
+  return (
+    <span className={`${className} rgp-pairart`} aria-hidden="true">
+      <img className="rgp-pairart-a" src={art} alt="" draggable={false} decoding="sync" />
+      <img className="rgp-pairart-b" src={art2} alt="" draggable={false} decoding="sync" />
+    </span>
+  );
+}
+
 export interface ListItem {
   key: string; place: number | null; band: GameBand; title: string; sub?: string; when?: string;
   rank?: number | null; delta?: number | null; art?: string; label: string;
+  /** A DUOS row's second hero (the teammate's): the art is then the two heroes side by side (`HeroArt`). */
+  art2?: string;
 }
 
 /** The rows in the first paint: a screenful and a little. The rest follow a moment later, off the page's first frame. */
@@ -132,7 +152,7 @@ export const GameList = memo(function GameList({ items, selected, onPick, label,
         onSelect={(it) => { if (it.key !== selected) { local.current = true; onPick(it.key); } }}
         render={(it, on) => (
           <div className={`phk-row rgp-item b-${it.band}${on ? ' sel' : ''}`} aria-label={it.label} onPointerEnter={onNear ? () => onNear(it.key) : undefined}>
-            {it.art && <img className="phk-rowart rgp-itemart" src={it.art} alt="" draggable={false} decoding="sync" />}
+            <HeroArt className="phk-rowart rgp-itemart" art={it.art} art2={it.art2} />
             <Place place={it.place} band={it.band} />
             <span className="phk-rowwho">
               <span className="phk-rowtitle">{it.title}</span>
@@ -156,6 +176,8 @@ export interface GameDetailProps {
   /** The band, when the placement's own split does not fit. Absent = `bandOf(place)`. */
   band?: GameBand;
   who: string; heroName: string; art?: string;
+  /** A Duos game's second hero (the teammate's): the banner shows both heroes, split down a soft diagonal (`HeroArt`). */
+  art2?: string;
   /** The game's hero, for its hero power beside the runes (R-RESULTS-ANCIENT-01). Absent = the lobby's own seat's. */
   heroId?: string;
   /** The game's picked Ancient, read off the stored final board (`BoardSnapshot.ancient`) when the lobby has none. */
@@ -180,6 +202,12 @@ export interface GameDetailProps {
   replay: { watchable: boolean; busy: boolean; unplayable: boolean; onWatch: (e: MouseEvent) => void; label: string } | null;
   /** Null hides the button (the Career page is already that player's). */
   career?: { disabled: boolean; onOpen: () => void; label: string } | null;
+  /** A DUOS game (Recent Games' Duos tab, owner 2026-12-03: "give duos recent games this same appearance"): the board
+   *  section shows its "Showing" line and both teammates' boards (each with its runes), and the lobby is the teams grouped
+   *  (`useDuosParts`), in this detail's own sections. `match` is then null. */
+  duos?: { showing: ReactNode; board: ReactNode; boardKey: string; lobby: ReactNode };
+  /** Replaces the banner's hero name on its line (a Duos team: each player's medallion, name and hero). */
+  whoLine?: ReactNode;
 }
 
 /** THE BUFFS BUTTON (R-MATCH-SHOPBUFF-01; owner 2026-11-16: "i dont want just shop buffs. i want gamewide buffs like gem buffs,
@@ -266,8 +294,10 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
   const boardRef = useRef<HTMLElement | null>(null);
   // Only on a real change of seat (StrictMode runs effects twice), and it scrolls only the detail column, never the page.
   const shownSeat = useRef<string | null>(null);
+  // A Duos game picks a TEAM (R-DUOS-GAME-TEAM-BOARDS-01): its boards come back into view the same way.
+  const duosKey = p.duos && p.duos.boardKey !== 'own' ? p.duos.boardKey : null;
   useEffect(() => {
-    const id = seat?.id ?? null;
+    const id = p.duos ? duosKey : seat?.id ?? null;
     if (id === shownSeat.current) return;
     shownSeat.current = id;
     const el = boardRef.current;
@@ -275,20 +305,20 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
     if (!el || !col || typeof col.scrollTo !== 'function') return;
     const top = el.getBoundingClientRect().top - col.getBoundingClientRect().top;
     if (top < 0) col.scrollTo({ top: col.scrollTop + top, behavior: 'smooth' });
-  }, [seat?.id]);
+  }, [seat?.id, duosKey]);
   const rp = p.replay;
   const replayText = rp && (rp.busy ? 'Loading' : rp.unplayable || !rp.watchable ? 'No replay' : 'Replay');
 
   return (
     <article className={`rgp-detail b-${band}`} aria-label={`${p.who}, ${p.heroName}: ${placeWords(p.place)}`}>
       <header className="rgp-banner">
-        {p.art && <img className="rgp-bannerart" src={p.art} alt="" draggable={false} decoding="sync" />}
+        <HeroArt className="rgp-bannerart" art={p.art} art2={p.art2} />
         <Place place={p.place} band={band} big />
         <div className="rgp-bannerwho">
           {(band === 'won' || band === 'none') && <span className={`rgp-verdict b-${band}`}>{placeWords(p.place)}</span>}
           <h2 className="rgp-name">{p.who}</h2>
           <span className="rgp-line">
-            <span>{p.heroName}</span>
+            {p.whoLine ?? <span>{p.heroName}</span>}
             {p.record && <span className={`rgp-record ${p.recordTone}`}>{p.record}</span>}
             {p.rank != null && <GameRank divisionIndex={p.rank} />}
           </span>
@@ -313,6 +343,12 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
         {p.buffs && !seat && <RunBuffsButton rows={p.buffs} who={p.who} />}
       </div>
 
+      {p.duos ? (
+        <section className="rgp-boardsec rgp-duosboards" aria-label="The team's final boards" ref={boardRef}>
+          {p.duos.showing}
+          <div className="rgp-board"><div className={`rgp-boardin${p.duos.boardKey !== 'own' ? ' swap' : ''}`} key={p.duos.boardKey}>{p.duos.board}</div></div>
+        </section>
+      ) : (
       <section className="rgp-boardsec" aria-label="Final board" ref={boardRef}>
         {p.match
           ? <ShowingLine seat={seat} details={p.match} onBack={() => pick(null)} own={p.own} finalBoard />
@@ -338,6 +374,14 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
           {seat ? <SeatRuneRow seat={seat} /> : <LbRunes runes={p.runes} live={p.runeLive} empty="No runes taken" />}
         </div>
       </section>
+      )}
+
+      {p.duos && (
+        <section className="rgp-lobby" aria-label="Teams in this game">
+          <header className="rgp-lobbyhead"><h3>Lobby</h3></header>
+          {p.duos.lobby}
+        </section>
+      )}
 
       {(p.match || p.matchPending) && (
         <section className={`rgp-lobby${p.match && waited.current ? ' fadein' : ''}`} aria-label="Players in this lobby" aria-busy={!p.match}>

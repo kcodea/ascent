@@ -24,7 +24,7 @@ import './collection.css';
  */
 
 export const PACK_INTRO_TITLE = 'Introducing the Pack Shop';
-export const PACK_INTRO_TEXT = 'Chests have made way for packs. Open the Shop to spend Aether on packs of five cosmetic cards, with new deals every 6 hours.';
+export const PACK_INTRO_TEXT = 'Chests have made way for packs. Open the Shop to spend Aether on packs of five cosmetic cards, with new deals every 3 hours.';
 export const PACK_INTRO_GIFT = `To celebrate the launch, you have received ${PACK_LAUNCH_GRANT.toLocaleString('en-US')} Aether. Enjoy!`;
 export const PACK_INTRO_SIGN = '- The Ascent Team';
 export const PACK_INTRO_OK = 'Continue';

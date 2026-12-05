@@ -1,4 +1,6 @@
-import { DEATH_WATCHER_FACTORIES, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { ROSSLER_CHARMING_WARDS, rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
+import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
+import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -232,6 +234,23 @@ import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
+
+/**
+ * THE ARMED RULE for every End of Turn cadence minion (owner rulings 2026-12-03, R-VOSS-ARMED-01: Bellringer Voss, then
+ * Frontdrake, Money Maker and Stonehorn Archivist), ONE path for all four, the Shop half of core's `eotArmed`. Call it once
+ * per fire with the factory's payload; it returns whether this fire pays. The natural End of Turn reads the state BEFORE
+ * it counts the turn: armed = pay (every Chronos repeat too: proc 0 counts the turn once and the repeats test the same
+ * pre-count state), and counting the turn disarms; not armed = counting the turn moves toward arming (a cadence of N arms
+ * on the End of Turn before its firing turn), no pay. A Shop replay (Dusk, Djinn's Cadence) pays only while armed and
+ * never counts a turn. The state rides the per-instance `eotTick`, which combat bodies, snapshots and replays carry.
+ */
+function eotArmedFire(self: { eotTick?: number }, every: number, payload: { replay?: unknown; proc?: unknown }): boolean {
+  const replay = payload.replay === true;
+  const proc = num(payload.proc, 0);
+  const before = !replay && proc > 0 ? Math.max(0, (self.eotTick ?? 1) - 1) : (self.eotTick ?? 0);
+  if (!replay && proc === 0) self.eotTick = (self.eotTick ?? 0) + 1;
+  return eotArmed(before, every);
+}
 
 /** Celestial by TRIBE (set 3 onward) or by the legacy `celestial` flag (the 2026-08-03 test units). */
 const isCelestialCard = (c: BoardCard): boolean => {
@@ -516,7 +535,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       for (let i = 0; i < (self.golden ? 2 : 1); i++) castSpell(state, def, t);
     },
     cardDef: (id) => CARD_INDEX[id],
-    gainShopBuff: (a, h, source) => { state.tavernBuyBonus.atk += a; state.tavernBuyBonus.hp += h; creditShopBuffSource(state, source ?? nameOf(self), a, h); starformFollowShopBuff(state, a, h, source ?? nameOf(self)); },
+    gainShopBuff: (a, h, source) => { state.tavernBuyBonus.atk += a; state.tavernBuyBonus.hp += h; creditShopBuffSource(state, source ?? nameOf(self), a, h); starformFollowShopBuff(state, a, h, source ?? nameOf(self)); heldFollowShopBuff(state, a, h, source ?? nameOf(self)); },
     grantUndeadAura: (a, h) => {
       // The Lantern channel. In the shop this run-wide aura is folded into every Undead's displayed stats
       // already, so raising it IS the whole grant — a board loop on top would double-apply it.
@@ -1592,6 +1611,10 @@ export interface HeroPowerLive {
   ewAvengeFired?: number;
   /** Gorun × Ancient of Death: Attack gifts made SO FAR in the fight. */
   attackGifts?: number;
+  /** Rossler's Handsome: heals fired SO FAR in the fight (its "left this combat"); undefined outside a fight. */
+  handsomeFires?: number;
+  /** Every friendly death SO FAR in the fight, Rise / Rebirth deaths included (the simulator's Avenge ticks). */
+  avengeDeaths?: number;
 }
 
 export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = {}): string {
@@ -1603,6 +1626,10 @@ export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = 
 
 function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive): string {
   const power = activePowers(state)[which] ?? primaryPower(state);
+  if (power.kind === 'rosslerCharm') {
+    // ROSSLER (R-HERO-ROSSLER-01): the countdown to turn 4, the open Choose One, then the picked face, live.
+    return rosslerPowerText(state, { friendlyDeaths: live.avengeDeaths ?? live.friendlyDeaths, handsomeFires: live.handsomeFires });
+  }
   if (power.kind === 'magicHat') {
     // Magician (R-DUOS-MAGICIAN-01; three buys and a random copy, owner 2026-11-12): the live count toward the hat, a
     // plain READY state when the next buy sends the copy, and the copies left this turn (the per-turn cap's "(N left
@@ -2240,7 +2267,8 @@ export function rubyCastCount(state: RunState): number {
 }
 
 /** How many times a GIFT-class hand spell resolves. A Gift resolves exactly once (owner design 2026-08-26) — except a
- *  card-minted TARGETED hand spell (`giftMulticast`: Clue, Tower Shield), which the "next spell" charges reach:
+ *  TARGETED hand spell (`giftMulticast`: the Whispers; Clue and Tower Shield until they became Shop spells on 2026-12-03),
+ *  which the "next spell" charges reach:
  *  Yazzus ("your targeted spells", 2026-09-09) and Comet / Nimbus ("your next spell" — a Clue is a spell, owner
  *  2026-09-18). Side-effect free; shared by the reducer's gift cast site and the UI's ×N badge so they never drift. */
 export function giftCastCount(state: Pick<RunState, 'board' | 'nextSpellExtraCasts' | 'edictCharges' | 'edictExtra'>, def: Pick<CardDef, 'giftMulticast'>, aimed: boolean): number {
@@ -2487,6 +2515,22 @@ export function shopWideTotals(state: RunState): { a: number; h: number; ta: num
   return { a: state.tavernBuyBonus?.atk ?? 0, h: state.tavernBuyBonus?.hp ?? 0, ta: state.tavernBuyBonusTurn?.atk ?? 0, th: state.tavernBuyBonusTurn?.hp ?? 0 };
 }
 
+/**
+ * A minion Swap sent INTO the Shop (a `held` offer) gains the PERMANENT run-wide Shop buffs that land WHILE it sits
+ * there (Staff of Guel, Demon Horse's Rally, a combat carry-back), stamped onto its offer under the source's name, the
+ * way Veinstorm stamps it; `restoreHeldOffer` folds the stamp in on the re-buy or the swap-back. Nothing from BEFORE
+ * it arrived (owner 2026-12-04, R-SWAP-SHOP-BUFFS-01). Called by the three permanent-channel writers only: the
+ * this-turn enchant is scoped to this turn's Shop, and a held offer can be frozen past it. Fodder is excluded, as at
+ * buy (its run-wide enchant already carries the channel).
+ */
+export function heldFollowShopBuff(state: RunState, attack: number, health: number, source: string): void {
+  if (attack === 0 && health === 0) return;
+  for (const o of state.shop) {
+    if (!o.held || o.held.keywords.includes('FD')) continue;
+    addOfferBuff(o, source, attack, health);
+  }
+}
+
 /** Credit a shop-stat source in the provenance ledger (see `RunState.tavernBuyBonusSources`). Every writer of
  *  `tavernBuyBonus` calls this beside the write, so the ledger's sum stays equal to the channel. */
 export function creditShopBuffSource(state: RunState, source: string, attack: number, health: number): void {
@@ -2502,6 +2546,7 @@ export function applyRunShopBuff(state: RunState, attack: number, health: number
   creditShopBuffSource(state, source, attack, health);
   buffFodderRunWide(state, attack, health, source, false);
   starformFollowShopBuff(state, attack, health, source); // the Starform banks the permanent shop buff too (rule 6)
+  heldFollowShopBuff(state, attack, health, source); // …and so does a minion Swap sent into the Shop (R-SWAP-SHOP-BUFFS-01)
   // Name the card for the shop-wide FX stamp (presentation only — see `RunState.shopBuffAllSource`).
   if (sourceCardId) state.shopBuffAllSource = sourceCardId;
 }
@@ -3022,14 +3067,15 @@ export function spellCostReduction(state: RunState, def?: CardDef): number {
  * one-per-type buff, which shipped flat and became bug a17a48ab).
  */
 export const isStatSpellFactory = (name: string): boolean =>
-  name.startsWith('spellBuff') || name === 'rubyStatGain' || name === 'spellAverageStats' || name === 'buffOnePerTribe';
+  name.startsWith('spellBuff') || name === 'rubyStatGain' || name === 'spellAverageStats' || name === 'buffOnePerTribe'
+  || name === 'clueBuffTarget'; // Clue: a card-minted Shop spell that folds spell power (R-HANDSPELL-SHOPBUFF-01)
 
 /**
  * Does this cast effect FOLD the run's spell power into what it grants? The rule the factories follow, stated
  * once: a stat-family factory (`isStatSpellFactory`) that is not documented flat (`SPELL_POWER_EXCUSED`:
  * Apples' shop buffs, Rubies' own channel, Equalize's derived magnitude) and whose params do not opt out with
- * `flat: true` (Tower Shield, a Gift — owner 2026-09-09; Crest of the Climb opted out too until the owner's
- * 2026-09-21 report, bug 23c340fb). Only `on: 'cast'` effects — a Battlecry branch (Wildwood Shaper, Dealer)
+ * `flat: true` (no live card: Tower Shield did until it became a Shop spell, R-HANDSPELL-SHOPBUFF-01; Crest of the
+ * Climb opted out too until the owner's 2026-09-21 report, bug 23c340fb). Only `on: 'cast'` effects — a Battlecry branch (Wildwood Shaper, Dealer)
  * never reads spell power.
  */
 export function effectFoldsSpellPower(e: EffectDef): boolean {
@@ -3530,7 +3576,7 @@ export function mintRubies(
  */
 export function mintHandSpells(state: RunState, cardId: string, count: number): void {
   const def = CARD_INDEX[cardId];
-  if (!def || !def.gift) return; // only the Gift class mints this way — anything else is a content error
+  if (!def || !def.mintedShopSpell) return; // only a card-minted Shop spell mints this way — anything else is a content error
   let minted = 0;
   for (let i = 0; i < count && state.hand.length < handCap(state); i++) {
     state.hand.push({
@@ -5830,12 +5876,13 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     mintHandSpells(ctx.state, str(params.cardId), num(params.count, 1) * gold(self));
   },
 
-  /** Set 3 — Clue (cast): the target gets the run's CURRENT Clue value (1 + `clueBonus`, no spell power), then
+  /** Set 3 — Clue (cast): the target gets the run's CURRENT Clue value (1 + `clueBonus`, plus spell power), then
    *  the value goes up by one for every Clue after it. Read-then-bump, so a Yazzus-repeated cast pays 1/1 then
    *  2/2 — each repeat is a real Clue. `self` is the TARGET (the spell-cast convention). */
   clueBuffTarget: (ctx, self, params) => {
+    // A Clue is a Shop spell (R-HANDSPELL-SHOPBUFF-01): the run's spell power folds into the grant, not into the improve.
     const v = 1 + (ctx.state.clueBonus ?? 0);
-    addBuff(self, str(params._source) || 'Clue', v, v);
+    addBuff(self, str(params._source) || 'Clue', v + spellAttackBonus(ctx.state), v + spellHealthBonus(ctx.state));
     ctx.state.clueBonus = (ctx.state.clueBonus ?? 0) + 1;
   },
 
@@ -8207,10 +8254,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  turn it would naturally land. Getting this wrong is how a cadence card ends up firing every turn. */
   endOfTurnCopyNeighbour: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE (R-VOSS-ARMED-01)
     if (!due) return;
     const i = ctx.state.board.indexOf(self);
     if (i < 0) return;
@@ -8233,10 +8277,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // would proc": the natural EOT this turn lands the cadence exactly when (tick + 1) % every === 0,
     // so a replay grants on that condition. The natural EOT counts the turn once (on proc 0) and grants
     // when the just-incremented count hits the cadence; Chronos repeats (proc > 0) ride along the same tick.
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1; // count the turn once
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const tribe = str(params.tribe) as Tribe;
     const count = num(params.count, 1) * gold(self);
@@ -8347,10 +8388,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  The cards are conjured freely — they don't touch the shop pool (spells never do). */
   endOfTurnGrantSpellChoice: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const ids = Array.isArray(params.cards) ? (params.cards as string[]) : [];
     const pool = ids.map((id) => CARD_INDEX[id]).filter((c): c is CardDef => !!c);
@@ -8423,7 +8461,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  happening again, multiplier included). Gated on the named spell, NOT on "first spell": the per-instance,
    *  per-turn latch (`namedSpreadUsedThisTurn`, cleared at Start of Turn) is set before the re-casts so the
    *  re-cast landing back on this body (which re-enters `fireOnSpellCastOnThis`) finds it spent and stops — the
-   *  same termination Mirrorwing gets from its pre-bumped counter. A Tower Shield first does not spend it. Golden
+   *  same termination Mirrorwing gets from its pre-bumped counter. Any other spell first does not spend it. Golden
    *  doubles the count. */
   onSpellCastOnThisRecastNamed: (ctx, self, params, payload) => {
     const spellDef = (payload as { spellDef?: CardDef }).spellDef;
@@ -9822,8 +9860,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     let health = num(params.health);
     // Stat-granting spells pick up the run's spell power (Spellbinder hero + cards: Cinderwing on
     // Health, Skullblade on Attack). The UI shows the same effective value via spellDisplayText — one
-    // source of truth (spellAttackBonus / spellHealthBonus). `flat: true` opts OUT (Tower Shield, a Gift that
-    // takes no buff by owner ruling 2026-09-09; `chooseOneBranchText` reads the same flag, so the Choose One
+    // source of truth (spellAttackBonus / spellHealthBonus). `flat: true` opts OUT (no live card since Tower Shield
+    // became a Shop spell, R-HANDSPELL-SHOPBUFF-01; `chooseOneBranchText` reads the same flag, so the Choose One
     // window never greens a flat branch). Crest of the Climb's single-stat branches used to opt out as well —
     // they fold since 2026-09-21 (owner report, bug 23c340fb), so "+4 Health" under +0/+1 power lands +5.
     if (!params.flat && (attack > 0 || health > 0)) {
@@ -10604,6 +10642,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const attack = self.attack;
     const health = self.health;
     board.splice(idx, 1); // devour the chosen minion
+    // The UI's destroy animation (R-SHOP-DESTROY-FX-01). Only the cue: Devour stays what it always was in the sim.
+    stampShopFx(ctx.state, { kind: 'death', uid: self.uid, cardId: self.cardId });
     if (board.length === 0) return; // nothing left to feed
     const rng = makeRng(ctx.state.rngCursor);
     const recipient = board[rng.int(board.length)]!;
@@ -11252,10 +11292,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  carry — and the scan falls through to the first ordinary card. Golden copies the two left-most. */
   endOfTurnCopyLeftmostHandCard: (ctx, self, params, payload) => {
     const every = Math.max(1, num(params.every, 2));
-    const replay = payload.replay === true;
-    if (!replay && num(payload.proc, 0) === 0) self.eotTick = (self.eotTick ?? 0) + 1;
-    const tick = self.eotTick ?? 0;
-    const due = replay ? (tick + 1) % every === 0 : tick % every === 0;
+    const due = eotArmedFire(self, every, payload); // THE ARMED RULE, shared (R-VOSS-ARMED-01)
     if (!due) return;
     const defs = ctx.state.hand
       .map((c) => CARD_INDEX[c.cardId])
@@ -12210,8 +12247,9 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   // Set 4 — a WHISPER reads live (R-TEXT live rule): its CURRENT value per cast, x the held copy's multiplier, with the
   // countdown to its next step when it steps (Tome). Checked before the flat-Gift early return below.
   if (def.whisper) return whisperLiveText(def, extra);
-  // Set 3 — a FLAT hand spell (Tower Shield: every cast effect opts out of spell power via `flat`) prints exactly
-  // its base — folding the run's spell power into the text would promise a value the cast never grants.
+  // A FLAT Gift (every cast effect opts out of spell power via `flat`) prints exactly its base — folding the run's spell
+  // power into the text would promise a value the cast never grants. No Gift ships flat today: Tower Shield was the case
+  // until it became a Shop spell (R-HANDSPELL-SHOPBUFF-01, 2026-12-03).
   if (def.gift && def.effects.length > 0 && def.effects.every((e) => e.on !== 'cast' || e.params?.flat === true)) return def.text;
   // Rune of Gambling: a Gamble pays a minion AND a spell — the text must promise exactly that while the rune is armed.
   if (def.id === 'sp_gamble' && extra?.gambleBoth) return def.text.replace('minion or spell', '{{minion AND spell}}');
@@ -12222,10 +12260,12 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
     const text = spellDisplayText(cardId, bonusA + cc.attack, escalation, bonusH + cc.health, goldSpent, escalationH, goldPouchValue, { ...extra, carnivalCoin: undefined });
     return cc.gold !== 1 ? text.replace('**1 Gold**', `{{${cc.gold} Gold}}`) : text;
   }
-  // Set 3 — a CLUE reads live: base 1/1 + the run's `clueBonus` (the value its cast will grant right now).
+  // Set 3 — a CLUE reads live: base 1/1 + the run's `clueBonus` + spell power (the value its cast will grant right now;
+  // a Clue is a Shop spell, R-HANDSPELL-SHOPBUFF-01). The improve step stays +1/+1.
   if (def.id === 'clue') {
     const cb = extra?.clueBonus ?? 0;
-    return cb > 0 ? def.text.replace('**+1/+1**', `**{{+${1 + cb}/+${1 + cb}}}**`) : def.text;
+    const a = 1 + cb + bonusA, h = 1 + cb + bonusH;
+    return a !== 1 || h !== 1 ? def.text.replace('**+1/+1**', `**{{+${a}/+${h}}}**`) : def.text;
   }
   // Star Crash (set 3): base +5/+7 + spell power + Rune of Falling Embers' `starCrashBonus` — the exact total the
   // cast lands on both its targets, printed IN PLACE (owner standard 2026-09-12: never a "Now +X/+Y" appendix).
@@ -12720,6 +12760,13 @@ const FRIEND_DEATH_WATCHERS: ReadonlySet<string> = DEATH_WATCHER_FACTORIES; // t
  */
 export function fireOnFriendDeath(state: RunState, dead: BoardCard, opts?: { returnsWhole?: boolean }): void {
   syncUnity(state); // Rune of Unity: a Shop death can break the full house
+  // THE DESTROY CUE (owner 2026-12-04, R-SHOP-DESTROY-FX-01): every Shop death notifies here exactly once, so this is
+  // the one place that guarantees the UI's destroy animation a `death` cue. `destroyMinionInShop` / `settlePendingDeath`
+  // stamp their own first (with the Rise flag); the bare-splice deaths (a Shop spray, a damage-all Echo, a devour)
+  // never did, and their bodies just vanished. Presentation only: nothing in the sim reads the cue back.
+  if (!(state.shopDeathFx ?? []).some((f) => f.kind === 'death' && f.uid === dead.uid)) {
+    stampShopFx(state, { kind: 'death', uid: dead.uid, cardId: dead.cardId, ...(opts?.returnsWhole ? { rise: true } : {}) });
+  }
   const ctx = makeContext(state);
   // RUNE OF THE PALLBEARER (Set 3 design pass): a friendly Undead died → the left-most minion in hand +2/+2 per copy.
   if (state.questFlags?.runePallbearer && isTribe(dead, 'undead')) runePallbearerShop(state);
@@ -13089,7 +13136,7 @@ export function recordRubyRiderFx(state: RunState, uid: string, rider: NonNullab
  * The ACTION half of a special Ruby's Kobold rider (owner Ruby batch 2026-09-24), resolved ONCE per cast on the
  * Ruby's DIRECT target, after its stats landed. (Ripple's "casts again" is not here: it is a second real landing,
  * which the play branch counts as its own cast.) The hops a Ruby takes afterwards (a Resonance / Conduit bounce,
- * Rune of Redirection, this Ruby's own Splinter) carry the stats and the Ward rider only, never these: a hop
+ * Rune of Redirection, this Ruby's own Splinter) carry the stats only (no Ward rider since 2026-12-02), never these: a hop
  * never re-bounces, and a hop is not a new cast.
  *
  *  · `gold`   — Golden Ruby: gain 2 Gold (`gainGold`, so the Golden Splinter mark and every Gold watcher hear it).
@@ -13167,7 +13214,7 @@ export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: n
     const pick = others[rng.int(others.length)]!;
     state.rngCursor = rng.state();
     addBuff(pick, 'Ruby', rubyAttack, rubyHealth);
-    grantRubyKeyword(pick, rubyKeyword); // the hop is the whole Ruby — its keyword rider lands too (Kobold-gated)
+    // No keyword rider: a bounce is not a cast, so a special Ruby's effect never rides it (R-RUBY-01).
     recordBounceFx(state, 'ruby', card.uid, pick.uid); // the hop: the landed-on body → the extra recipient
     if (b === 0 && state.runeConduit) procRuneId(state, 'rune_conduit');
   }
@@ -13674,7 +13721,9 @@ function chronosRepeats(state: RunState): number {
  *  (a per-turn flag — stacks with Chronos, not with itself). The real End of Turn and its UI preview/telegraph
  *  all read this so they agree. (Djinn's manual "proc one now" stays on plain chronosRepeats.) */
 export function endOfTurnRepeats(state: RunState): number {
-  return chronosRepeats(state) + (state.extraEotThisTurn ? 1 : 0) + (state.endOfTurnExtra ?? 0); // + Parliament of Flame
+  // + Parliament of Flame; + ROSSLER × ANCIENT OF TIME ("Your End of Turn effects trigger an additional time", owner
+  // 2026-12-03): one more, ADDED to Chronos (Chronos 2 + Time 1 = 3), never folded into Chronos' best-one-counts rule.
+  return chronosRepeats(state) + (state.extraEotThisTurn ? 1 : 0) + (state.endOfTurnExtra ?? 0) + ancientRosslerEotExtra(state);
 }
 
 /** Notify Battlecry-triggered watchers (Karwind) that a Battlecry just resolved. Call once per
@@ -13962,6 +14011,97 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
 }
 
 /**
+ * The run-wide SHOP stat channels a minion leaving the Shop for your board carries: the tribe auras (Tribe Bond),
+ * the permanent "every minion you buy" bonus (Staff of Guel, Demon Horse's Rally, one line per source) and the
+ * this-turn Shop enchant. Shared by a buy (`buildBoughtBody`) and a Swap (`swapWithTavern`) so the two can never
+ * drift: the Shop row advertises these stats on every fresh offer, so whichever way the minion leaves, it keeps
+ * them (R-SWAP-SHOP-BUFFS-01). Not for a held offer: a displaced body comes back whole via `restoreHeldOffer`.
+ * Fodder is excluded from the staff channels (it carries them through its run-wide enchant, `cardBuff`).
+ */
+function bakeShopStatChannels(s: RunState, bought: BoardCard, card: CardDef): void {
+  // Run-wide tribe ATTACK aura baked at buy: Undead (Lantern/Toxin Tender) + Beast (Squirl Scout), via the
+  // shared helper so every tribe is handled. Applied ONCE, through addBuff below (which also records the
+  // inspect breakdown). NB: this used to bake it into `attack` here AND addBuff it again → a double-count
+  // bug (a bought Undead got 2× undeadBuyAtk); it's now applied exactly once, and Beasts get it too.
+  const buyAura = undeadBuyBonus(s, card);
+  const buyAuraHp = buyHealthAura(s, card); // Scrap Herald: Magnetic minions also carry a Health aura
+  if (buyAura > 0 || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura, buyAuraHp);
+  // Staff of Guel — the run-wide "every minion you buy" buff bakes in too (tavern purchases only).
+  // Fodder is excluded: it already carries the Staff buff via its run-wide enchant (cardBuff above),
+  // so applying it again here would double it on the rare directly-bought Fodder.
+  if ((s.tavernBuyBonus.atk || s.tavernBuyBonus.hp) && !card.keywords.includes('FD')) {
+    // ONE LINE PER SOURCE (owner ask 2026-09-10): the ledger names every contributor — "Rune of
+    // Reinvestment", "Contract Butcher", "Staff of Guel"… — instead of a blanket "Staff of Guel" for the whole
+    // channel. Any unattributed remainder (a legacy save, or a writer that bypassed the ledger — Doc Bot LAW 4
+    // fails on the latter) lands as "Shop Stats" so the buff breakdown still sums to what the offer promised.
+    let restA = s.tavernBuyBonus.atk, restH = s.tavernBuyBonus.hp;
+    for (const [source, v] of Object.entries(s.tavernBuyBonusSources ?? {})) {
+      if (v.atk === 0 && v.hp === 0) continue;
+      addBuff(bought, source, v.atk, v.hp);
+      restA -= v.atk; restH -= v.hp;
+    }
+    if (restA !== 0 || restH !== 0) addBuff(bought, 'Shop Stats', restA, restH);
+  }
+  // …and the THIS-TURN shop enchant (`tavernBuyBonusTurn` — Rune of the Merchant's Chorus, Night Market
+  // Horror) on exactly the same rails, with the same Fodder exclusion for the same reason.
+  //
+  // "This turn" scopes WHICH OFFERS get enchanted, not how long a bought minion keeps it: once you pay for
+  // a +40/+40 body it is yours, buffs and all. Without this the shop advertised the enchanted stats (the
+  // row view sums BOTH layers) and the purchase quietly paid only the permanent half (owner report
+  // 2026-08-26). `offerBuyStats` — the CONSUME path's "what is this offer worth" — has always summed both,
+  // so buying and eating the same offer disagreed, which is its own proof this line was the missing one.
+  const turnShop = s.tavernBuyBonusTurn;
+  if (turnShop && (turnShop.atk || turnShop.hp) && !card.keywords.includes('FD')) {
+    addBuff(bought, 'Shop Enchant', turnShop.atk, turnShop.hp);
+  }
+}
+
+/**
+ * THE BOUGHT BODY: a fresh Shop minion offer as it arrives when it is BOUGHT. Base stats + the persistent per-card run
+ * buff, the offer's keywords and per-turn marks, every buff the offer accrued in the Shop (under its own source), the
+ * run-wide tribe buy aura, the Staff of Guel / Shop Enchant channels and a Golden Touch gild. ONE builder for every
+ * fresh Shop minion the `buy` action buys (lifted out of the reducer's buy case, unchanged). Not for a `held` offer: a
+ * displaced body comes back through `restoreHeldOffer`. Not for a Swap: a swapped-in minion is a placement, not a buy
+ * (owner 2026-12-03, R-SWAP-BUY-01).
+ */
+export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, clearanceBuy: boolean): BoardCard {
+  const cb = cardBuff(s, card.id); // persistent run buff (Ritualist's Fodder enchantment)
+  const bought: BoardCard = {
+    uid: `b${s.uidSeq++}`,
+    cardId: card.id,
+    tribe: card.tribe,
+    attack: card.attack + cb.attack, // base + persistent run buff; the Shop stat channels are baked below
+    health: card.health + cb.health,
+    keywords: [...card.keywords, ...(offer.keywords ?? []).filter((k) => !card.keywords.includes(k))],
+    golden: offer.golden ?? false, // Golden Touch: a gilded tavern offer buys in as a Golden
+    // The offer's per-turn "spells cast on this" count rides onto the body (report 2026-10-23): a Mirrorwing whose
+    // first Shop spell this turn already re-cast in the Shop has spent it, the same as if it had been on board.
+    ...(offer.spellsOnThisTurn ? { spellsOnThisTurn: offer.spellsOnThisTurn } : {}),
+    ...(offer.namedSpreadUsedThisTurn ? { namedSpreadUsedThisTurn: true } : {}),
+    boughtWave: s.wave, // Hoarder's sell value climbs from the wave it was bought
+    ...(offer.sellZero ? { sellOverride: 0 } : {}), // Rune of the Bargain Bin: bought from the bin → sells for 0
+    ...(offer.minionQuestTribe ? { minionQuestTribe: offer.minionQuestTribe } : {}), // QUEST (`ownType`, Triple Seeker): the type the Shop card showed
+    ...(clearanceBuy ? { clearanceBuy: true } : {}), // ANCIENTS × Frank: a "Clearance minion" (Fortune / Bonds)
+  };
+  // Tavern buffs on the offer (Apples / Fortify / Fried Circuits / next-shop) bake in under their REAL
+  // source names, not a blanket "Fortify"; whatever `atk`/`hp` carry beyond the ledger (a legacy offer with
+  // no breakdown) lands under a generic label, so the buy always pays what the row advertised
+  // (`foldOfferBuffs`, the one fold every Shop exit shares).
+  foldOfferBuffs(bought, offer);
+  bakeShopStatChannels(s, bought, card);
+  // Veinstorm — the run-wide shop grant that is made of RUBIES (owner 2026-08-06). Same shape as the Staff
+  // bonus above and the same Fodder exclusion, but recorded under the `Ruby` source, which is the entry
+  // `rubyTallyOf` reads in BOTH phases: the bought minion now genuinely carries "N Rubies", so a Gemheart
+  // Carver's Echo sizes its Golem off it. No `fireOnRubyPlayed` here — see `spellBuffShopByRuby` for why
+  // a shop-wide grant deliberately doesn't notify the on-Ruby watchers.
+  // Golden Touch: a gilded offer buys in Golden — double the BASE stats only (accrued buffs stay single,
+  // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
+  // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
+  if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
+  return bought;
+}
+
+/**
  * Swap a friendly board minion with a RANDOM tavern offer (shared by the Displacement spell + Darah's
  * Displace power). The displaced minion goes to the tavern KEEPING all its state (buffs / stats / progression),
  * stashed on the offer's `held` and restored intact when re-bought or swapped back. The incoming tavern minion
@@ -13990,12 +14130,13 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
     // bought body, so the Soulbind / Shared Spoils mirrors in `addBuff` don't see it as a board gain.
     incoming = restoreHeldOffer(state, offer);
   } else {
+    const cb = cardBuff(state, def.id); // persistent run buff, as a buy pays it
     incoming = {
       uid: `b${state.uidSeq++}`,
       cardId: offer.cardId,
       tribe: def.tribe,
-      attack: def.attack,
-      health: def.health,
+      attack: def.attack + cb.attack,
+      health: def.health + cb.health,
       keywords: [...def.keywords, ...(offer.keywords ?? []).filter((k) => !def.keywords.includes(k))],
       golden: offer.golden ?? false,
     };
@@ -14004,6 +14145,9 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
     // breakdown all read the 'Ruby' entry; a bare stat fold used to lose the attribution), then the gild as its
     // own line: golden doubles the BASE only (offer buffs stay single). Folded BEFORE it lands on the board.
     foldOfferBuffs(incoming, offer);
+    // The run-wide Shop stats the row advertised (Demon Horse's Rally, Staff of Guel, the this-turn enchant, the tribe
+    // auras) come along too, exactly as a buy bakes them (R-SWAP-SHOP-BUFFS-01). Stats only: no on-buy trigger fires.
+    bakeShopStatChannels(state, incoming, def);
     if (incoming.golden) addBuff(incoming, 'Golden Touch', def.attack, def.health);
   }
   state.board[bi] = incoming;
@@ -14961,8 +15105,8 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
  * with every other shop death — a discovered Rise carrier really does leave you a body, at base Attack with 1
  * Health, and that is the payoff for discovering one.
  *
- * Watchers are still not notified, exactly as before — whether a loan expiry should count as a friendly death
- * is an open design question, not something to alter while fixing presentation.
+ * Watchers ARE notified since 2026-12-02 (owner: "i played funeral on loan and it didnt buff huntsman",
+ * R-LOAN-DEATH-01): the borrowed body's death is a friendly death like any other Shop death.
  */
 /**
  * FUNERAL ON LOAN, step 1 — the borrowed minion LANDS, exactly as a played minion does, and stops there.
@@ -15034,9 +15178,10 @@ export function settlePendingDeath(state: RunState): void {
       try {
         if (pending.kind === 'loan') triggerBorrowedEcho(state, card);
         else fireRecruitDeathrattles(makeContext(state), card);
-        // A destroy is a real death for watchers (owner ruling 2026-08-26). A loan EXPIRY still is not —
-        // whether it should be is an open design question, deliberately unchanged here.
-        if (pending.kind === 'destroy') fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
+        // A destroy is a real death for watchers (owner ruling 2026-08-26), and so is the Funeral on Loan body dying
+        // (owner report 2026-12-02: "i played funeral on loan and it didnt buff huntsman", R-LOAN-DEATH-01): every
+        // death watcher (Huntsman, Avenge counts, Ruby Dust...) hears it.
+        fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
         if (pending.kind === 'destroy') afterShopDestroy(state, card); // Rune of Last Rites (Set 3 batch 2)
       } finally {
         state.vacatingUid = wasVacating;
@@ -15147,20 +15292,22 @@ export function fireShopSpellCastRunes(state: RunState): void {
     const kd = runeStacksOf(state, 'rune_kindling'); // fires once per copy held (recurring family, owner 2026-08-27)
     captureBuffFx(state, undefined, 'spell', () => { for (const t of ends) addBuff(t, 'Kindling', 3 * kd, 4 * kd); });
   }
-  // Rune of the Flagship: each spell cast gives your Dwarves +2/+2 (board + hand), the Scales shape tribe-swapped.
+  // Rune of the Flagship: each spell cast gives your Dwarves +2/+2, the Scales shape tribe-swapped. BOARD ONLY: "your
+  // Dwarves" are the ones you control, never the hand (R-RUNE-SPELL-TRIBE-BOARD-01).
   if (state.runeFlagship) {
     procRune(state, 'runeFlagship');
     const fs = runeStacksOf(state, 'rune_flagship'); // fires once per copy held (recurring family, owner 2026-08-27: "+4/+4 per Shop spell" with two)
     captureBuffFx(state, undefined, 'spell', () => {
-      for (const c of [...state.board, ...state.hand]) if (isTribe(c, 'dwarf')) addBuff(c, 'Flagship', 2 * fs, 2 * fs);
+      for (const c of state.board) if (isTribe(c, 'dwarf')) addBuff(c, 'Flagship', 2 * fs, 2 * fs);
     });
   }
-  // Rune of Scales: each spell cast gives your Dragons +4/+5 (board + hand) — descends onto each affected board Dragon.
+  // Rune of Scales: each spell cast gives your Dragons +4/+5, descending onto each board Dragon. BOARD ONLY, like the
+  // Flagship (R-RUNE-SPELL-TRIBE-BOARD-01).
   if (state.runeScales) {
     const sc = runeStacksOf(state, 'rune_scales'); // fires once per copy held (recurring family, owner 2026-08-27)
     captureBuffFx(state, undefined, 'spell', () => {
       procRuneId(state, 'rune_scales');
-      for (const c of [...state.board, ...state.hand]) if (isTribe(c, 'dragon')) addBuff(c, 'Scales', 4 * sc, 5 * sc); // owner 2026-08-11 (was +2/+2)
+      for (const c of state.board) if (isTribe(c, 'dragon')) addBuff(c, 'Scales', 4 * sc, 5 * sc); // owner 2026-08-11 (was +2/+2)
     });
   }
 }
@@ -15205,7 +15352,7 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   const weaveBefore = spellweaveSnapshot(state, spellDef);
   // HUM: snapshot a Whisper target's temporary marks, so only THIS cast's share can be made permanent.
   const humBefore = spellDef.whisper && target && humKeepCap(target) > 0 ? whisperMarksOf(target) : undefined;
-  // Starpath Vendor's next-SHOP-spell bonus: a Gift (Tower Shield, Clue) neither reads it nor spends it, so it
+  // Starpath Vendor's next-SHOP-spell bonus: a Gift neither reads it nor spends it, so it
   // is lifted out for the duration of a Gift's cast and put back after.
   const heldNextBonus = spellDef.gift ? state.nextSpellBonus : undefined;
   if (heldNextBonus) state.nextSpellBonus = undefined;
@@ -15488,6 +15635,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // fire, so a cast that wakes a Shop Rally already sees itself.
   if (isShopPoolSpell(spellDef, poolOf(state).all)) {
     state.shopSpellsThisTurn = (state.shopSpellsThisTurn ?? 0) + 1;
+    state.lastShopSpellThisTurnId = spellDef.id; // Rossler's Intelligent copies the last Shop spell cast THIS turn
     ancientNoteShopSpell(state); // ANCIENT OF WAR × Mimic: Shop spells cast this game (a no-op off Ancients runs)
     wizenedGemsOnCast(state, 1); // WIZENED GEMS: every Shop spell counts, whoever cast it
   }
@@ -16102,6 +16250,8 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   // EMISSARY × ANCIENT OF TIME: United Front is an End-of-Turn effect then (its own recurring entry), never a Start of
   // Combat one, so it is not in this list.
   if (hasPower(state, 'unitedFront') && !ancientUnitedFrontAtEot(state)) out.push({ id: state.heroId, kind: 'hero', label: 'United Front', fire: (st) => { fireShopUnitedFront(st); } });
+  // ROSSLER's Charming: two random board minions without Ward gain it, for good (the Shop half of its Start of Combat).
+  if (rosslerActiveFace(state) === 'charming') out.push({ id: state.heroId, kind: 'hero', label: 'Charming', fire: (st) => { rosslerShopCharming(st); } });
   // THE ANCIENTS (owner 2026-11-27, "All of them", R-PROWESS-ANCIENT-SOC-01): the picked pairing's Start of Combat, each its
   // own hero-sourced beat named for the hero power (`ancientSocShopReplays`: permanent Shop grants, copies to hand on a full board).
   for (const r of ancientSocShopReplays(state)) out.push({ id: state.heroId, kind: 'hero', label: r.label, fire: r.fire });
@@ -16291,10 +16441,17 @@ function applyEndOfTurnBody(state: RunState): void {
       ...(owner ? beatIdentity(owner.key) : { policy: 'ownBeat' as PresentationPolicy }),
     };
   };
+  // CHRONOS REPEATS EVERY END OF TURN EFFECT (owner ruling 2026-12-02, R-CHRONOS-ALL-EOT-01: "yes it all end of turn
+  // effects"). Read ONCE here, before the first End-of-Turn effect below, and every block in this body repeats by it:
+  // the board, the recurring entries, Coffers, Shopkeep and Tempest. Re-Pete's Second Hand (the reducer's tail) reads
+  // the same `endOfTurnRepeats`.
+  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
+  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // Rune of the Coffers: every End of Turn raises the ceiling by 1 — before the EoT effects run, so anything
   // that reads maxEmbers this tick already sees the raise. BEAT SYSTEM (PR 5): these two economy runes changed
   // HUD numbers silently (handoff-doc gap §9.1) — now each emits an own-beat resourceChanged consequence.
-  if (state.runeCoffers) {
+  // Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeCoffers) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeCoffers');
     // +1 max Gold per copy held (recurring family, owner 2026-08-27: "+2 max Gold at End of Turn" with two).
     // ABOVE THE CAP (owner report 2026-10-06: "rune of the coffers only triggered once - it should trigger every
@@ -16306,13 +16463,14 @@ function applyEndOfTurnBody(state: RunState): void {
     state.maxGoldBonus = (state.maxGoldBonus ?? 0) + cf;
     state.runeCoffersGold = (state.runeCoffersGold ?? 0) + cf; // the running total its badge prints
     if (collector.enabled) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'maxGold', amount: cf, valueAfter: state.maxEmbers + (state.maxGoldBonus ?? 0) }),
     );
+    fires++;
   }
   // Rune of Shopkeep: reduce the running upgrade cost by 3 each End of Turn (the "repeat" half; the buy pass
-  // applied the first −3). Floored so it can't go negative.
-  if (state.runeShopkeep) {
+  // applied the first −3). Floored so it can't go negative. Chronos: one fire (and one beat) per End-of-Turn repeat.
+  if (state.runeShopkeep) for (let r = 0; r < repeats; r++) {
     procRune(state, 'runeShopkeep');
     // The PRICE the Tier button prints (Frugal's surcharge folded in), so the beat moves the number the player
     // reads by exactly what the commit will (R-EOT-ECON-01). The floor still applies to the running cost.
@@ -16321,9 +16479,10 @@ function applyEndOfTurnBody(state: RunState): void {
     const afterPrice = tradesUpgradeCost(state);
     const delta = afterPrice - beforePrice;
     if (collector.enabled && delta !== 0) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn') },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats },
       () => collector.emit({ type: 'resourceChanged', resource: 'upgradeCost', amount: delta, valueAfter: afterPrice }),
     );
+    fires++;
   }
   // Rune of the Lapidary + Rune of the Crucible Choir used to run RIGHT HERE, as hardcoded blocks — which
   // meant no projection beat and no FX: their effects landed silently after the phase flipped (owner report
@@ -16333,8 +16492,6 @@ function applyEndOfTurnBody(state: RunState): void {
   // End-of-Turn effects now, with the other recurring rewards.
 
   const ctx = makeContext(state);
-  const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
-  let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // BEAT SYSTEM (PR 5): board End-of-Turn effects emit source-attributed triggers LEFT-TO-RIGHT (the
   // resolution order, preserved), each Chronos repeat its own trigger (repeatIndex/repeatCount), stat changes
   // as consequences. `withRecruitTrigger` is a no-op wrapper when nothing is capturing.
@@ -16498,12 +16655,44 @@ function applyEndOfTurnBody(state: RunState): void {
     // scope opened a hero beat that emitted NO consequences, so the two grants landed silently at commit with
     // nothing to present. Diffed, each end minion's gain is its own `statsChanged`, which the presenter draws
     // as the tendril from the hero-power button (one per recipient). A no-op on the NOOP collector.
-    withRecruitTrigger(
-      ctx,
-      { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest') },
-      fire,
-    );
-    fires++;
+    // Chronos (R-CHRONOS-ALL-EOT-01): Tempest is an End of Turn effect, so it fires once per repeat, one beat each.
+    for (let r = 0; r < repeats; r++) {
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
+        fire,
+      );
+      fires++;
+    }
+  }
+  // ── ROSSLER — INTELLIGENT (owner 2026-12-03, R-HERO-ROSSLER-03): "End of Turn: Get a copy of the last Shop Spell you cast
+  // this turn." A plain copy of `lastShopSpellThisTurnId` to hand (none cast this turn: nothing). An End of Turn effect, so
+  // it fires once per repeat (Chronos, Chrono Staff, Parliament, Rossler × Time), each repeat its own hero beat.
+  if (rosslerActiveFace(state) === 'intelligent') {
+    for (let r = 0; r < repeats; r++) {
+      const id = state.lastShopSpellThisTurnId;
+      const def = id ? CARD_INDEX[id] : undefined;
+      if (!def || NO_COPY_SPELLS.has(def.id) || state.hand.length >= handCap(state)) break;
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats },
+        () => { conjureToHand(state, [def], 1); },
+      );
+      fires++;
+    }
+  }
+  // ── ROSSLER × ANCIENT OF GENESIS (owner 2026-12-03): "End of Turn: Get an exact copy of the highest health minion in the
+  // shop." Repeated like every End of Turn effect; each repeat re-reads the Shop and is its own beat.
+  if (ancientRosslerGenesisLive(state)) {
+    for (let r = 0; r < repeats; r++) {
+      if (state.hand.length >= handCap(state) || !state.shop.some((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; })) break;
+      withRecruitTrigger(
+        ctx,
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats },
+        () => { ancientRunRosslerGenesis(state); },
+      );
+      fires++;
+    }
   }
   // Accumulate for the same reason as `lastShoutFires` — the reducer zeroes it per action, and an action can
   // reach applyEndOfTurn more than once (a hero power that procs an End of Turn, then the turn's own).
@@ -19042,4 +19231,18 @@ export function receiveTeamEffect(state: RunState, from: string, seq: number, ef
   }
   d.received.push(key);
   return s;
+}
+
+/** ROSSLER's Charming, the Shop half (Combat Prowess replays it at End of Turn, R-PROWESS-ANCIENT-SOC-01's sibling for hero
+ *  powers): `ROSSLER_CHARMING_WARDS` distinct random board minions without Ward gain it, permanently (a Shop grant). Fewer
+ *  open minions, fewer Wards. Seeded off the run cursor. */
+export function rosslerShopCharming(state: RunState): void {
+  const open = state.board.filter((m) => !m.keywords.includes('DS'));
+  if (open.length === 0) return;
+  const rng = makeRng(state.rngCursor);
+  for (let n = 0; n < ROSSLER_CHARMING_WARDS && open.length > 0; n++) {
+    const m = open.splice(rng.int(open.length), 1)[0]!;
+    m.keywords = [...m.keywords, 'DS'];
+  }
+  state.rngCursor = rng.state();
 }

@@ -288,17 +288,19 @@ describe('receiving (R-DM-03)', () => {
     expect(useDm.getState().unread[AMY]).toBe(2);
     expect(q('.fdock-btn .dm-unread')?.textContent).toBe('2');
     expect(q('.fdock-btn')?.getAttribute('aria-label')).toContain('2 unread messages');
-    expect(q('.dm-toast')?.textContent).toContain('rematch?');
-    expect(q('.dm-toast')?.textContent).toContain('Amy#1234 (2)');
-    // The toast opens the conversation: read at once, the toast goes.
+    // In a game the message comes as the game's speech bubble (R-DM-INGAME-01), with how many more came.
+    expect(q('.dm-toast')).toBeNull();
+    expect(q('.dm-gbub')?.textContent).toContain('rematch?');
+    expect(q('.dm-gbub .dm-gbub-name')?.textContent).toBe('Amy#1234+1 new');
+    // The bubble opens the conversation: read at once, the bubble goes.
     history[AMY] = [row(AMY, ME, 'gg!'), row(AMY, ME, 'rematch?')];
-    click(q('.dm-toast'));
+    click(q('.dm-gbub'));
     await flush();
     expect(useFriendsDock.getState()).toMatchObject({ dmWith: AMY, chatTabs: [AMY] });
     expect(q('.dmchat-pane')?.getAttribute('aria-label')).toBe('Messages with Amy#1234');
     expect(useDm.getState().unread[AMY]).toBeUndefined();
     expect(marked).toEqual([AMY]);
-    expect(q('.dm-toast')).toBeNull();
+    expect(q('.dm-gbub')).toBeNull();
     expect(qa('.dm-msg.theirs .dm-bubble').map((e) => e.textContent)).toEqual(['gg!', 'rematch?']);
   });
 
@@ -565,8 +567,8 @@ describe('emotes in chat (owner 2026-10-30, R-DM-EMOTE-01)', () => {
     ui = mount(<><FriendsDock /><DmToast /></>);
     hub.push({ t: 'dm', msg: row(AMY, ME, 'gg :emote_hi:') });
     await flush();
-    expect(q('.dm-toast .dm-emote')?.getAttribute('alt')).toBe('Hi');
-    expect(q('.dm-toast')?.getAttribute('aria-label')).toContain('gg Hi');
+    expect(q('.dm-gbub .dm-emote')?.getAttribute('alt')).toBe('Hi');
+    expect(q('.dm-gbub')?.getAttribute('aria-label')).toContain('gg Hi');
     history[AMY] = [row(AMY, ME, 'gg :emote_hi:'), row(AMY, ME, ':emote_good_choice:')];
     act(() => openDm(AMY));
     await flush();

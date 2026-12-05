@@ -29,7 +29,7 @@ const run = (heroId: string, over: Partial<RunState> = {}): RunState => ({
 
 /** Per hero: the state one step short of armed, the armed state, the state just after the fire, and the counter text. */
 const CASES: { hero: string; before: Partial<RunState>; armed: Partial<RunState>; fired: Partial<RunState>; pills: [string, string, string] }[] = [
-  { hero: 'repete', before: { wave: 2, hand: [held] }, armed: { wave: 3, hand: [held] }, fired: { wave: 4, hand: [held, { ...held, uid: 'h1' }] }, pills: ['1t', 'now', '2t'] },
+  { hero: 'repete', before: { wave: 2, hand: [held] }, armed: { wave: 3, hand: [held] }, fired: { wave: 4, hand: [held, { ...held, uid: 'h1' }] }, pills: ['pips 1/2', 'pips 2/2 ready', 'pips 0/2'] }, // turn pips since 2026-12-03 (R-TEXT-TURN-PIPS-01)
   { hero: 'gorr', before: { gorrBuys: ['a'] }, armed: { gorrBuys: ['a', 'b'] }, fired: { gorrBuys: ['a', 'b', 'c'] }, pills: ['1/3', '2/3', '3/3'] },
   { hero: 'juggler', before: { jugglerBuys: 1 }, armed: { jugglerBuys: 2 }, fired: { jugglerBuys: 0 }, pills: ['1/3', '2/3', '0/3'] },
   { hero: 'pete', before: { refreshCount: 1 }, armed: { refreshCount: 2 }, fired: { refreshCount: 3 }, pills: ['1/3', '2/3', '0/3'] },
@@ -74,8 +74,18 @@ describe('the button', () => {
   };
   const panel = (): HTMLElement => ui.container.querySelector<HTMLElement>('.heropanel:not(.heropanel2):not(.equipslot)')!;
   const btn = (): HTMLButtonElement => panel().querySelector<HTMLButtonElement>('.heropowerbtn')!;
-  const pillEl = (): HTMLElement | null => panel().querySelector<HTMLElement>('.hpb-tally.hpb-pill');
-  const pill = (): string => pillEl()?.textContent ?? '';
+  // The counter: the rim pill, or the turn pips in the header slot under the name (R-TEXT-TURN-PIPS-01).
+  // An x/y progress count prints on the art (`.hpb-face-xy`, owner 2026-12-03).
+  const pillEl = (): HTMLElement | null => panel().querySelector<HTMLElement>('.hpb-tally.hpb-pill, .hpsub > .turnpips, .hpb-face-xy');
+  // A turn countdown draws as pips (R-TEXT-TURN-PIPS-01): read it as "pips lit/period", plus "ready" when glowing.
+  const pill = (): string => {
+    const el = pillEl();
+    if (el?.classList.contains('turnpips')) {
+      const lit = el.querySelectorAll('.tpip.on').length; const all = el.querySelectorAll('.tpip').length;
+      return `pips ${lit}/${all}${el.classList.contains('ready') ? ' ready' : ''}`;
+    }
+    return el?.textContent ?? '';
+  };
   const glowing = (): boolean => panel().classList.contains('ready') && btn().classList.contains('ready');
   beforeEach(() => { ui = mount(<div />); });
   afterEach(() => { ui.unmount(); });

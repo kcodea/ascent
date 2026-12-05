@@ -16,7 +16,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { activeSet, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { NAME_BLOCKED, STRENGTH_REF_VERSION, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
@@ -24,6 +24,7 @@ import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { idbPoolCache } from './opponentPool/poolCache';
 import { fetchPoolRuns, type PoolApi, type PoolFetchSession } from './opponentPool/poolFetch';
+import { createTrialPool, unrankedPoolRequest, type TrialPool, type TrialPoolState } from './opponentPool/trialPool';
 import { careerRunOf, joinTelemetry, lengthFieldsOf, type CareerRun, type RunHistoryRowLike, type TelemetryProbeRow } from './careerData';
 import { telemetryGameRankOf } from './gameRankData';
 import { hallHistoryKeyOf, ownGameRecordsOf, type HallLedgerFight, type HallOwnRecord } from './leaderboardData';
@@ -503,14 +504,16 @@ export type BoardUpload = BoardSnapshot & {
  * its `unrated` tag and its strength columns (the old ladder re-sent an UNRATED board without the tag on ANY error,
  * timeouts included, and it landed rated).
  */
-export async function uploadBoards(boards: BoardUpload[], opts?: { unrated?: boolean; offline?: boolean }): Promise<void> {
+export async function uploadBoards(boards: BoardUpload[], opts?: { unrated?: boolean; offline?: boolean; queue?: 'ranked' | 'unranked' }): Promise<void> {
   if (!client() || boards.length === 0) return;
   const rows = boards.map((b) => {
     const snap: BoardUpload = { ...b };
     delete snap.strengthScore;
     delete snap.strengthCarried;
     delete snap.roundScore;
-    const row: Record<string, unknown> = { ...toRow(snap), unrated: opts?.unrated ?? false };
+    // `queue` (R-UNRANKED-04, `2026-12-12-unranked-queue.sql`) is named only when the caller knows it: the outbox drops a column
+    // a server from before that SQL lacks, and the board's own snapshot carries `queue` for Unranked anyway.
+    const row: Record<string, unknown> = { ...toRow(snap), unrated: opts?.unrated ?? false, ...(opts?.queue ? { queue: opts.queue } : {}) };
     delete row.user_id; // stamped at send time from the account the run was played under
     const s = b.strengthScore;
     const scored = s ? { ...row, strength_raw: s.raw, strength_ref: s.ref, strength_wave: s.wave } : row;
@@ -633,6 +636,41 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
   if (typeof window !== 'undefined') window.addEventListener('online', () => loader.onOnline());
   poolLoaderSingleton = loader;
   return loader;
+}
+
+let trialPoolSingleton: TrialPool | null = null;
+
+/** THE UNRANKED POOL (R-UNRANKED-06): the session's fetcher of the all-lanes Unranked sample, or null without a backend. */
+export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | null {
+  if (trialPoolSingleton) return trialPoolSingleton;
+  const c = client();
+  if (!c) return null;
+  const api = poolApi(c);
+  const session: PoolFetchSession = { rpcMissing: false };
+  trialPoolSingleton = createTrialPool({
+    // No band: seat selection applies the player's band to what arrives (R-UNRANKED-02); an Unranked run has no
+    // percentile strength to band the draw by anyway (it is judged by its round scores at the table).
+    fetchRuns: async (pool, setId, signal) => {
+      await sessionReady();
+      return fetchPoolRuns(api, { setId, patchPrefix, random: Math.random, band: null, pool }, signal, session);
+    },
+    registerRuns: registerOpponentRuns,
+    now: () => Date.now(),
+    schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  });
+  return trialPoolSingleton;
+}
+
+/** Fetch (or reuse) the opponents of an Unranked game of trial `trialId`: EVERY lane of the trial's set, Ranked and
+ *  every trial (`ALL_POOLS`; owner 2026-12-03: "it'll just pull snapshots from both unranked and ranked snapshots.",
+ *  R-UNRANKED-06). Resolves at once with no backend or no such trial; never rejects. Started when the trial's hero
+ *  picker opens and awaited under the launch curtain (HeroLaunchCurtain). */
+export async function ensureTrialPool(trialId: string | undefined | null): Promise<TrialPoolState | null> {
+  const trial = trialById(trialId);
+  const pool = trial ? opponentTrialPool() : null;
+  if (!trial || !pool) return null;
+  const ask = unrankedPoolRequest(trial);
+  return pool.ensure(ask.pool, ask.setId);
 }
 
 /**
@@ -815,7 +853,7 @@ export async function uploadRunTelemetry(
     // 2026-09-22: the SET + SOURCE stamps (the Balance Report reads one set and never a sandbox row). A MISSING
     // stamp stays null: the reader treats null as legacy, and a caller that forgot the stamp must never be labelled
     // ladder.
-    const withSet = { ...withDerived, set_id: t.setId ?? null, source: t.source ?? null };
+    const withSet = { ...withDerived, set_id: t.setId ?? null, source: t.source ?? null, ...(t.queue ? { queue: t.queue } : {}) };
     // 2026-10-28 (R-NET-OUTBOX-01): the full row, always. The ladder that used to walk down from here re-sent a
     // poorer row on ANY error (a timeout included), which is how stamps went missing; the outbox drops a column only
     // when the server names it as missing, and retries everything else.
@@ -2056,6 +2094,8 @@ export async function uploadRunHistory(entry: {
     wins: entry.wins,
     placement: entry.placement ?? null,
     mode: entry.mode ?? null,
+    // UNRANKED (R-UNRANKED-04): the lobby queue as its own column (also inside `entry`). Named only for a lobby game.
+    ...(entry.queue === 'ranked' || entry.queue === 'unranked' ? { queue: entry.queue } : {}),
     entry,
   };
   const keyed = entry.seed != null && typeof entry.at === 'string';

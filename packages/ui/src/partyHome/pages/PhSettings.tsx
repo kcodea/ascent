@@ -39,7 +39,7 @@ import { BACKDROPS, BACKDROP_IDS, getBackdrop, setBackdrop, type BackdropId, bac
 import { perfThresholds } from '../../perfMonitor';
 import { setSpectatorEmotesOn, useSpectatorEmotePrefs } from '../../versus/spectatorEmotes';
 import { setFilterMessages, setShowActivity, useFriendsPrefs } from '../../friends/friendsPrefs';
-import { setLobbyChatEnabled, useLobbyChat } from '../../lobbyChat/lobbyChatStore';
+import { setLobbyChatEnabled, setSpectatorMessagesOn, useLobbyChat } from '../../lobbyChat/lobbyChatStore';
 import { setLobbyRevealEnabled, useLobbyRevealEnabled } from '../../lobbyReveal/lobbyRevealStore';
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from '../../reactiveCursor/reactiveCursor';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from '../../progression/achievementToastPrefs';
@@ -50,7 +50,12 @@ import { PhButton, PhPage, PhSelect, PhSlider, PhSwitch, PhTabs } from '../kit';
 import { COSMETIC_TOGGLE_ROWS, setCosmeticShown, showAllCosmetics, useCosmeticVisibility } from '../../cosmetics/cosmeticVisibility';
 import { hoverSoundsOn, setHoverSoundsOn } from '../../audio/hoverSounds';
 import { setFpsCounterOn, useFpsCounterOn } from '../../FpsCounter';
+import { setBoardTierBadgesOn, useBoardTierBadgesOn } from '../../boardTierBadges';
+import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from '../../tierBadgeStyle';
+import { publicArt } from '../../phoneArt';
 import { KeybindsTab } from './PhSettingsKeybinds';
+import { shownSpectatingRows, useSpectatingGroups } from '../../live/spectatingSettings';
+import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
 import './phSettings.css';
 
@@ -200,6 +205,8 @@ function VideoTab() {
   const [touchSize, setTouchSize] = useState<TouchUiSize>(() => touchUi().size);
   const [backdrop, setBackdropPick] = useState<BackdropId>(getBackdrop);
   const fpsOn = useFpsCounterOn();
+  const boardTiersOn = useBoardTierBadgesOn();
+  const tierStyle = useTierBadgeStyle();
   return (
     <>
       <Section title="Board">
@@ -207,6 +214,13 @@ function VideoTab() {
           previewSide="left" previewSize={520} /* left of the list, twice the size (owner 2026-11-06) */ value={backdrop}
           options={BACKDROP_IDS.map((id) => ({ value: id, label: BACKDROPS[id].label, thumb: backdropThumbUrl(id), preview: backdropThumbUrl(id) }))}
           onChange={(id) => { if (id !== backdrop) { setBackdropPick(id); setBackdrop(id); sfx.pulse(); } }} />
+        {/* R-TIER-BADGE-STYLE-01 (owner 2026-12-03): which art draws the tier medallion. Saved on this device. */}
+        <SelectRow label="Tier medallions" note="How a card shows its tier. Saved on this device." thumbAspect="16 / 9" value={tierStyle}
+          options={TIER_BADGE_STYLES.map((st) => ({ value: st, label: TIER_BADGE_STYLE_LABELS[st], thumb: publicArt(tierBadgePreviewFile(st)), preview: publicArt(tierBadgePreviewFile(st)) }))}
+          onChange={(st) => { if (st !== tierStyle) { setTierBadgeStyle(st); sfx.pulse(); } }} />
+        {/* R-TIER-BADGE-BOARD-02 (owner 2026-12-02). Off by default. Saved on this device. */}
+        <ToggleRow label="Board tier medallions" note={'Shows each minion\x27s tier medallion on your warband in the Shop too. Off shows it only on Shop and hand cards.'}
+          on={boardTiersOn} onToggle={() => { setBoardTierBadgesOn(!boardTiersOn); sfx.pulse(); }} />
       </Section>
       <Section title="Performance">
         {/* Caps the Pixi effects + GSAP clocks only (see SettingsPanel); an option above the display's refresh does nothing. */}
@@ -275,8 +289,11 @@ function CosmeticsTab() {
 function SocialTab() {
   const spectatorEmotesOn = useSpectatorEmotePrefs((s) => s.on);
   const lobbyChatOn = useLobbyChat((s) => s.enabled);
+  const spectatorMsgs = useLobbyChat((s) => s.spectatorMsgs);
   const showActivity = useFriendsPrefs((s) => s.showActivity);
   const filterMessages = useFriendsPrefs((s) => s.filterMessages);
+  const spectating = useSpectatingGroups();
+  const dmPrefs = useDmPopPrefs();
   return (
     <>
       <Section title="In a game">
@@ -285,10 +302,23 @@ function SocialTab() {
           on={spectatorEmotesOn} onToggle={() => { setSpectatorEmotesOn(!spectatorEmotesOn); sfx.pulse(); }} />
         <ToggleRow label="Lobby chat" note="The chat for everyone in a game: players and spectators. Off hides it."
           on={lobbyChatOn} onToggle={() => { setLobbyChatEnabled(!lobbyChatOn); sfx.pulse(); }} />
+        {/* R-LOBBY-CHAT-OPTIN-01 (owner 2026-12-03): OFF by default. */}
+        <ToggleRow label="Let spectators message me during games" note="Off, you never see messages from people watching your game. Other players in a Versus game still chat with you."
+          on={spectatorMsgs} onToggle={() => { setSpectatorMessagesOn(!spectatorMsgs); sfx.pulse(); }} />
       </Section>
+      {/* SPECTATING (owner 2026-12-03, R-SPECTATE-PREFS-01): other games' pop-ups while watching, and the director. */}
+      {spectating.map((g) => (
+        <Section key={g.id} title={g.title}>
+          {shownSpectatingRows(g).map((r) => <ToggleRow key={r.id} label={r.label} note={r.note} on={r.on} onToggle={r.onToggle} />)}
+        </Section>
+      ))}
       <Section title="Friends">
         <ToggleRow label="Show friends what I'm doing" note="Off shows friends only Online, or In a game with its mode."
           on={showActivity} onToggle={() => { setShowActivity(!showActivity); sfx.pulse(); }} />
+        <ToggleRow label="Show direct messages in game" note="In a game, a message pops up as a speech bubble at the top. Off, it only counts on the Friends button." on={dmPrefs.inGame}
+          onToggle={() => { setDmInGame(!dmPrefs.inGame); sfx.pulse(); }} />
+        <ToggleRow label="Do not disturb" note="No message pop-ups anywhere. Messages still arrive and count as unread." on={dmPrefs.dnd}
+          onToggle={() => { setDmDnd(!dmPrefs.dnd); sfx.pulse(); }} />
         <ToggleRow label="Filter bad words in messages" note="Hides swear words and slurs in messages from friends and in lobby chat."
           on={filterMessages} onToggle={() => { setFilterMessages(!filterMessages); sfx.pulse(); }} />
       </Section>

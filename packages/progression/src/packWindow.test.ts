@@ -15,6 +15,20 @@ const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>
 
 describe('shelfOffers', () => {
   const shelf = shelfOffers(W, catalog);
+  it('offers no Announcer pack, while an Announcer still counts toward the Rarity packs (R-PROG-PACK-26)', () => {
+    const withVoice = [...catalog, item('announcer-legendary', 'announcer', 'legendary')];
+    const ids = shelfOffers(W, withVoice).map((o) => o.look.id);
+    expect(ids).not.toContain('category-announcer');
+    expect(ids).toEqual(shelf.map((o) => o.look.id));
+    // the real catalogue has crate Announcers, and still no Announcer pack on any shelf or among the deals
+    expect(shelfOffers(W).some((o) => o.look.id === 'category-announcer')).toBe(false);
+    for (let k = 0; k < 50; k++) {
+      expect(windowOffers(W, Array.from({ length: 12 }, seeded(k + 1))).some((o) => o.look.id === 'category-announcer')).toBe(false);
+    }
+    // an Announcer is the only item at Ancient-or-above? Then the Ancient pack still needs it: Rarity packs keep counting them
+    const onlyVoiceAncient = [item('emote-common', 'emote', 'common'), item('announcer-ancient', 'announcer', 'ancient')];
+    expect(shelfOffers(W, onlyVoiceAncient).map((o) => o.look.id)).toContain('rarity-ancient');
+  });
   it('lists rarity packs, then categories (CATEGORY_PACK_ORDER), then styles (STYLE_PACK_IDS order)', () => {
     expect(shelf.map((o) => o.look.id)).toEqual([
       'rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary', 'rarity-ancient',
@@ -23,12 +37,12 @@ describe('shelfOffers', () => {
   });
   it('prices, ids, shelves, names and odds', () => {
     expect(shelf.map((o) => o.offerId)).toEqual(shelf.map((o) => `${W}:${o.look.id}`));
-    expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([100, 175, 300, 500, 850]);
-    // 200 each, except a Category pack with its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800)
-    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 200)).toBe(true);
+    expect(shelf.filter((o) => o.look.kind === 'rarity').map((o) => o.price)).toEqual([200, 350, 600, 1000, 1700]); // doubled, owner 2026-12-04
+    // 400 each, except a Category pack with its own price (owner 2026-11-28: Card Plate 350, Attack Animation 800; all doubled 2026-12-04)
+    expect(shelf.filter((o) => o.look.kind !== 'rarity').every((o) => o.price === 400)).toBe(true);
     const real = shelfOffers(W);
     const priceOf = (id: string) => real.find((o) => o.look.id === id)!.price;
-    expect([priceOf('category-card_plate'), priceOf('category-hero_attack'), priceOf('category-emote'), priceOf('category-hero_skin')]).toEqual([350, 800, 200, 200]);
+    expect([priceOf('category-card_plate'), priceOf('category-hero_attack'), priceOf('category-emote'), priceOf('category-hero_skin')]).toEqual([700, 1600, 400, 400]);
     // Category packs on the Category Packs shelf, style packs on the Themed Packs shelf (owner 2026-11-28)
     expect(shelf.filter((o) => o.look.kind === 'category').every((o) => o.shelf === 'category')).toBe(true);
     expect(shelf.filter((o) => o.look.kind === 'themed').every((o) => o.shelf === 'themed')).toBe(true);
@@ -40,10 +54,11 @@ describe('shelfOffers', () => {
     expect(shelf.find((o) => o.look.id === 'rarity-epic')!.odds).toEqual(rarityPackOdds('epic'));
     expect(shelf.filter((o) => o.look.kind !== 'rarity').some((o) => o.odds)).toBe(false);
   });
-  it('skips packs with an empty pool, and offers no style pack from the real catalog today', () => {
+  it('skips packs with an empty pool, and offers every style pack from the real catalog (R-PROG-PACK-31)', () => {
     expect(shelfOffers(W, []).length).toBe(0);
     expect(shelfOffers(W, catalog.filter((c) => c.category !== 'title')).some((o) => o.look.id === 'category-title')).toBe(false);
-    expect(shelfOffers(W).some((o) => o.look.kind === 'themed')).toBe(false);
+    expect(shelfOffers(W, catalog.map((c) => ({ ...c, packStyles: undefined }))).some((o) => o.look.kind === 'themed')).toBe(false);
+    expect(shelfOffers(W).filter((o) => o.look.kind === 'themed').map((o) => o.look.id)).toEqual([...STYLE_PACK_IDS]);
   });
   it('names every style pack', () => {
     for (const id of STYLE_PACK_IDS) expect(STYLE_PACK_NAMES[id], id).toBeTruthy();

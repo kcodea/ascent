@@ -197,14 +197,14 @@ describe('R-TOUCH-TAPSELECT-01: a tap on a choice option picks it; a hold inspec
 });
 
 describe('R-PHONE-CRISP-01: the enlarged card loads its full-resolution art on a phone', () => {
-  const M = { dir: 'm1', assets: ['art/minions/x.webp'], public: ['frames/oval-dragon.webp'] };
+  const M = { dir: 'm1', assets: ['art/minions/x.webp'], public: ['frames/minion/silver-dragon.webp'] };
   it('fullResUrl maps a phone copy back to its original and leaves everything else alone', () => {
     expect(fullResUrl('/assets/m1/x-AbC.webp', M, '/')).toBe('/assets/x-AbC.webp');
     expect(fullResUrl('http://h/assets/m1/x-AbC.webp', M, '/')).toBe('http://h/assets/x-AbC.webp');
-    expect(fullResUrl('/m1/frames/oval-dragon.webp', M, '/')).toBe('/frames/oval-dragon.webp');
-    expect(fullResUrl('./m1/frames/oval-dragon.webp', M, './')).toBe('./frames/oval-dragon.webp');
+    expect(fullResUrl('/m1/frames/minion/silver-dragon.webp', M, '/')).toBe('/frames/minion/silver-dragon.webp');
+    expect(fullResUrl('./m1/frames/minion/silver-dragon.webp', M, './')).toBe('./frames/minion/silver-dragon.webp');
     expect(fullResUrl('/m1/frames/not-listed.webp', M, '/')).toBe('/m1/frames/not-listed.webp');
-    expect(fullResUrl('/frames/oval-dragon.webp', M, '/')).toBe('/frames/oval-dragon.webp');
+    expect(fullResUrl('/frames/minion/silver-dragon.webp', M, '/')).toBe('/frames/minion/silver-dragon.webp');
     expect(fullResUrl('/assets/m1/x.webp', null, '/')).toBe('/assets/m1/x.webp'); // desktop / dev: no copies
     expect(fullResUrl('data:image/webp;base64,AA', M, '/')).toBe('data:image/webp;base64,AA');
   });

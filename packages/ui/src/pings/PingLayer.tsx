@@ -43,7 +43,7 @@ import { PING_BUTTONS, PING_FADE_MS, PING_LIFE_MS, type PingButton, type PingKin
 import { dragStore } from '../dragStore';
 import { playDef } from '../fx/playDef';
 import { sfx } from '../sfx';
-import { rectToStage, stageHost, stageViewport, toStage, type StageRect } from '../stage';
+import { rectToStage, stageHost, stageViewport, type StageRect, yToStage, xToStage } from '../stage';
 import { isSelectOption, lastPointerWasTouch, noteContextTaken, setCardHoldGate, setOptionTapInspectGate } from '../touchInput';
 import { useSpectate } from '../versus/spectate';
 import { pingSrc, PING_LOOK } from './pingArt';
@@ -132,7 +132,7 @@ function rightClickTarget(e: { clientX: number; clientY: number }, target: PingT
     clearPing(own.key);
     return true;
   }
-  usePingMenu.setState({ open: { x: toStage(e.clientX), y: toStage(e.clientY), box: boxOf(el), target, inspect } });
+  usePingMenu.setState({ open: { x: xToStage(e.clientX), y: yToStage(e.clientY), box: boxOf(el), target, inspect } });
   sfx.tick();
   return true;
 }
@@ -215,7 +215,7 @@ export function pingHold(start: Element | null, x: number, y: number): boolean {
     return true;
   }
   if (!pingContext()) return false;
-  usePingMenu.setState({ open: { x: toStage(x), y: toStage(y), box: boxOf(hit.el), target: hit.target, inspect: null } });
+  usePingMenu.setState({ open: { x: xToStage(x), y: yToStage(y), box: boxOf(hit.el), target: hit.target, inspect: null } });
   sfx.tick();
   return true;
 }
@@ -562,7 +562,7 @@ export function PingLayer(): JSX.Element {
       if (clearMyPingOn({ t: 'button', id: hit.id })) { e.preventDefault(); closePingMenu(); return; }
       if (!pingContext()) return;
       e.preventDefault();
-      usePingMenu.setState({ open: { x: toStage(e.clientX), y: toStage(e.clientY), box: boxOf(hit.el), target: { t: 'button', id: hit.id }, inspect: null } });
+      usePingMenu.setState({ open: { x: xToStage(e.clientX), y: yToStage(e.clientY), box: boxOf(hit.el), target: { t: 'button', id: hit.id }, inspect: null } });
       sfx.tick();
     };
     window.addEventListener('contextmenu', onCtx, true);

@@ -48,6 +48,7 @@ import { NO_ROOM_NOTE } from './shopModel';
 import { packContentsItems } from './contentsModel';
 import { BUY_TIMEOUT_MS, EXPIRED_NOTE, PackShop, SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, SHOP_PLAY_TRAVEL_MS, refreshClock, shownHandOf, type PackShopProps } from './PackShop';
 import type { ShopScene, ShopSceneEvents } from './shopScene';
+import { rewardPreview } from '../rewardPreview';
 
 const look = (id: string, name: string) => ({ kind: 'rarity', id, name, guaranteedFloor: 'rare' } as const);
 const SHELVES: PackShelf[] = [{ id: 'packs', name: 'Packs' }, { id: 'boxes', name: 'Boxes' }];
@@ -81,6 +82,7 @@ const sceneFactory: NonNullable<PackShopProps['sceneFactory']> = (_host, events)
     setInputEnabled: (on) => { f.calls.push('input:' + on); },
     setVisible: (on, ms) => { f.calls.push(`visible:${on}:${ms}`); },
     takeBack: (ids, to) => { f.calls.push(`takeBack:${ids.join(',')}>${to}`); },
+    setShowcase: (on) => { f.calls.push('showcase:' + on); },
     charge: (on) => { f.calls.push('charge:' + on); },
     releaseCharge: () => { f.calls.push('releaseCharge'); },
     destroy: () => { f.calls.push('destroy'); },
@@ -473,6 +475,160 @@ describe('PackShop', () => {
       expect(handLabels()).toEqual(['Rare Pack, Open']);
     });
 
+    it('THE SHOWCASE (R-PROG-PACK-28): the shop comes back behind the end screen with the counter up; a counter pick-up sends the end screen away', () => {
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack'), owned('h3')] });
+      fire((e) => { e.onDrop('play', 'h2', R); });
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      act(() => { openerProps!.onOpened!({ packId: 'h2', pack: look('epic', 'Epic Pack'), cards: [] }); });
+      expect(document.querySelector('.pks')!.classList.contains('pks-away')).toBe(true);
+      const before = fake().calls.length;
+      act(() => { openerProps!.showcase!.start(); });
+      // the hand as it stands first (the pack just opened has left it), then the room and the counter rise
+      expect(fake().calls.slice(before)).toEqual(['setHand:h1,h3', 'showcase:true', 'visible:true:450', 'input:true']);
+      const shop = document.querySelector('.pks')!;
+      expect(shop.classList.contains('pks-away')).toBe(false);
+      expect(shop.classList.contains('pks-busy')).toBe(true); // the bars are back, but take no presses
+      expect(shop.hasAttribute('inert')).toBe(false);
+      // a second start changes nothing
+      act(() => { openerProps!.showcase!.start(); });
+      expect(fake().calls.filter((c) => c === 'showcase:true')).toHaveLength(1);
+      expect(openerProps!.showcase!.leave).toBe(false);
+      // a pack picked up off the counter: the end screen goes (its cards fly to the deck), and only once it has left does
+      // the shelf come back, dropping in (owner 2026-12-04)
+      fire((e) => { e.onPickUp('hand', 'h1'); });
+      expect(openerProps!.showcase!.leave).toBe(true);
+      expect(fake().calls).not.toContain('showcase:false');
+      act(() => { openerProps!.onClose!(); openerProps!.onClosed!(); });
+      expect(fake().calls.filter((c) => c === 'showcase:false')).toHaveLength(1);
+      expect(opener()).toBeNull();
+      // the next pack plays as any other
+      fire((e) => { e.onDrop('play', 'h1', R); });
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      expect(opener()?.getAttribute('data-queue')).toBe('h1');
+      expect(openerProps!.showcase!.leave).toBe(false);
+    });
+
+    it('THE SHOWCASE: a counter pick-up while the cards are still going keeps the shop up, and a pack dropped on the pedestal meanwhile waits there and plays once the end screen has gone', () => {
+      // (owner 2026-12-04: "if you pull a card to open from the counter too early it gets buggy. it will glitch")
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack'), owned('h3')] });
+      fire((e) => { e.onDrop('play', 'h2', R); });
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      act(() => { openerProps!.onOpened!({ packId: 'h2', pack: look('epic', 'Epic Pack'), cards: [] }); });
+      act(() => { openerProps!.showcase!.start(); });
+      fire((e) => { e.onPickUp('hand', 'h1'); });
+      // the shop never reads as away while the end screen's cards are still flying to the deck
+      const shop = document.querySelector('.pks')!;
+      expect(shop.classList.contains('pks-away')).toBe(false);
+      expect(shop.hasAttribute('inert')).toBe(false);
+      // dropped on the pedestal before the end screen has gone: it charges there, and is not sent back
+      const before = fake().calls.length;
+      fire((e) => { e.onDrop('play', 'h1', R); });
+      expect(fake().calls.slice(before)).toContain('charge:true');
+      expect(fake().calls.slice(before)).not.toContain('visible:true:200');
+      // the end screen leaves: the parked pack is not unparked by the shop coming back
+      act(() => { openerProps!.onClose!(); });
+      expect(fake().calls.slice(before)).not.toContain('visible:true:200');
+      act(() => { openerProps!.onClosed!(); });
+      expect(opener()).toBeNull();
+      // and then it plays
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      expect(opener()?.getAttribute('data-queue')).toBe('h1');
+      expect(openerProps!.showcase!.leave).toBe(false);
+    });
+
+    it('THE SHOWCASE: the duplicates\x27 Aether counts up in the wallet as it arrives, and is not streamed in again on the way back', () => {
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
+      fire((e) => { e.onDrop('play', 'h2', R); });
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      act(() => { openerProps!.showcase!.start(); });
+      expect(openerProps!.showcase!.aetherTo()).not.toBeUndefined();
+      act(() => { openerProps!.showcase!.aether(4, false); });
+      expect(tallyTargets.at(-1)).toBe(1004);
+      act(() => { openerProps!.showcase!.aether(10, true); });
+      expect(tallyTargets.at(-1)).toBe(1010);
+      act(() => { openerProps!.showcase!.aether(12, true); }); // (landed: no more)
+      expect(tallyTargets.at(-1)).toBe(1010);
+      // the parent's balance with the refund arrives while the opener is up; Return to shop lands on it with no second stream
+      render({ hand: [owned('h1')], aether: 1010 });
+      act(() => { openerProps!.onClose!(); });
+      expect(fake().calls).not.toContain('gain');
+      expect(fake().calls).toContain('showcase:false'); // (the end screen has left: the shelf drops back in)
+      expect(tallyTargets.at(-1)).toBe(1010);
+      expect(balance()).toBe('1010 Aether');
+    });
+
+    it('THE SESSION DECK (R-PROG-PACK-29): the cards stow into the deck, which opens a grid of the session, a row a pack, Equip under every card', () => {
+      const card = (n: number, dup = false) => ({ rewardId: `unknown-${n}`, rarity: 'common' as const, guaranteed: false, duplicate: dup ? { aether: 5 } : null });
+      const onClose = vi.fn();
+      // every pull offers Equip in the grid, a duplicate included (anyCopy)
+      const equip = { state: vi.fn((_c: unknown, anyCopy?: boolean) => (anyCopy ? 'equip' as const : null)), equip: vi.fn(async () => true) };
+      render({ hand: [owned('h1'), owned('h2', 'Epic Pack'), owned('h3')], onClose, equip });
+      const deck = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('[data-testid="pks-deck"]')!;
+      // mounted from the start (the cards need somewhere to fly), but hidden and out of reach while empty
+      expect(deck().classList.contains('pks-deck-empty')).toBe(true);
+      fire((e) => { e.onDrop('play', 'h2', R); });
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+      act(() => { openerProps!.onOpened!({ packId: 'h2', pack: look('epic', 'Epic Pack'), cards: [card(1), card(2), card(3, true), card(4), card(5)] }); });
+      act(() => { openerProps!.showcase!.start(); });
+      // the first card to land brings the pack into the deck, and every landing throws a burst (the last a big one)
+      // (owner 2026-12-04: "some pulsing burst of energy when the cards land in the session deck")
+      expect(document.querySelector('.pks-deck-glow')).toBeNull();
+      act(() => { openerProps!.showcase!.landed!(false); });
+      expect(deck().classList.contains('pks-deck-empty')).toBe(false);
+      expect(document.querySelectorAll('.pks-deck-glow:not(.pks-deck-big), .pks-deck-ring:not(.pks-deck-big)')).toHaveLength(2);
+      act(() => { openerProps!.showcase!.landed!(true); });
+      expect(document.querySelectorAll('.pks-deck-glow.pks-deck-big, .pks-deck-ring.pks-deck-big')).toHaveLength(2);
+      act(() => { openerProps!.onClose!(); openerProps!.onClosed!(); });
+      // the pack's cards are in the deck (once: the landing already added it)
+      expect(deck().classList.contains('pks-deck-empty')).toBe(false);
+      expect(deck().getAttribute('aria-label')).toBe('View all 5 rewards from this session');
+      expect(document.querySelector('.pks-deck-count')?.textContent).toBe('5');
+      expect(document.querySelector('.pks-rip')).toBeNull(); // (owner 2026-12-04: no "Keep on Rippin'" line)
+      // the deck opens the grid: every card, with the shop inert under it
+      click(deck());
+      const grid = document.querySelector('[data-testid="pks-session"]')!;
+      expect(grid.querySelectorAll('.pks-session-tile')).toHaveLength(5);
+      const name = (n: number): string => rewardPreview(`unknown-${n}`).label.name;
+      expect([...grid.querySelectorAll('.pks-session-tile')].map((t) => t.getAttribute('aria-label')))
+        .toEqual([`${name(1)}, new`, `${name(2)}, new`, `${name(3)}, duplicate, +5 Aether`, `${name(4)}, new`, `${name(5)}, new`]);
+      // one row for the pack, named, with Equip under every card (the duplicate too)
+      expect([...grid.querySelectorAll('.pks-session-row')].map((r) => r.getAttribute('aria-label'))).toEqual(['Epic Pack']);
+      // each row is its own band, tinted in its pack's colour (owner 2026-12-04: "build the bands")
+      expect(grid.querySelector('.pks-session-row')!.classList.contains('r-epic')).toBe(true);
+      expect(grid.querySelector('.pks-session-pack-name')?.textContent).toBe('Epic Pack');
+      expect(grid.querySelectorAll('.pks-session-equip')).toHaveLength(5);
+      // the scroll cue is always laid out (reaching the bottom never moves the button): only its opacity changes
+      expect(grid.querySelector('.pks-session-cue')).not.toBeNull();
+      expect(document.querySelector('.pks')!.hasAttribute('inert')).toBe(true);
+      // Esc closes the grid, not the shop
+      key('Escape');
+      expect(document.querySelector('[data-testid="pks-session"]')).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector('.pks')!.hasAttribute('inert')).toBe(false);
+      // and its Return to shop closes it too
+      click(deck());
+      click(btn('Return to shop'));
+      expect(document.querySelector('[data-testid="pks-session"]')).toBeNull();
+    });
+
+    it('THE SESSION DECK: the newest pack leads the grid', () => {
+      const card = (n: number) => ({ rewardId: `unknown-${n}`, rarity: 'common' as const, guaranteed: false, duplicate: null });
+      render({ hand: [owned('h1')] });
+      const openOne = (id: string, n: number): void => {
+        fire((e) => { e.onDrop('play', id, R); });
+        act(() => { vi.advanceTimersByTime(OPEN_MS); });
+        act(() => { openerProps!.onOpened!({ packId: id, pack: look('epic', 'Epic Pack'), cards: [card(n)] }); });
+        act(() => { openerProps!.showcase!.start(); });
+        act(() => { openerProps!.onClose!(); openerProps!.onClosed!(); });
+      };
+      openOne('h1', 1);
+      render({ hand: [owned('h2', 'Epic Pack')] });
+      openOne('h2', 2);
+      click(document.querySelector('[data-testid="pks-deck"]'));
+      const name = (n: number): string => rewardPreview(`unknown-${n}`).label.name;
+      expect([...document.querySelectorAll('.pks-session-tile')].map((t) => t.getAttribute('aria-label'))).toEqual([`${name(2)}, new`, `${name(1)}, new`]);
+    });
+
     it('a play from a button or the hand item (no drag) hides the scene and mounts the opener at once', () => {
       render({ hand: [owned('h1'), owned('h2', 'Epic Pack')] });
       click(btns('Rare Pack, Open')[0]);
@@ -863,8 +1019,9 @@ describe('PackShop', () => {
     const tag = (): Element => document.querySelector('[data-testid="pks-tag"]')!;
     expect([...tag().querySelectorAll('.pks-odds thead th')].map((x) => x.textContent)).toEqual(COSMETIC_RARITIES.map((r) => RARITY_LABELS[r]));
     expect(rowsOf(tag())).toEqual([expected('Cards 1-4', odds.cards), expected('Card 5', odds.last)]);
-    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '45%', '32%', '15%', '6%', '2%']);
-    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '58.2%', '27.3%', '10.9%', '3.6%']);
+    // tenths of a percent read as they are (owner 2026-12-02: "55 / 35 / 7.5 / 2 / .5")
+    expect(rowsOf(tag())[0]).toEqual(['Cards 1-4', '55%', '35%', '7.5%', '2%', '0.5%']);
+    expect(rowsOf(tag())[1]).toEqual(['Card 5', '–', '77.8%', '16.7%', '4.4%', '1.1%']);
     expect(tag().querySelector('.pks-odds-r.r-epic')).not.toBeNull();
     fire((e) => { e.onHover('cat', R); });
     expect(tag().textContent).toContain('Emote Pack');

@@ -6795,6 +6795,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateSync.test.tsx', 'packages/ui/src/live/liveGames.test.ts'], lastVerifiedAt: '2026-10-15' },
   },
   {
+    id: 'R-SPECTATE-PLATE-ART-01',
+    title: 'Every spectator plate shows the portrait of that spectator',
+    statement:
+      'The profile a watcher sends (avatar, then equipped cosmetics) always fits the profile cap of the live game object, so the '
+      + 'object never drops it. The avatar always goes; cosmetics ride along only while they fit, the per-minion skins '
+      + 'first to go. So every plate in the stands (the indicator a player sees, and the column each spectator sees) shows '
+      + 'the portrait, never a bare initial for someone who has art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'other spectators arent showing art for some reason, please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/versus/watchers.ts (WATCHER_PROFILE_MAX, myWatcherIdentity); workers/versus/src/core/liveCore.ts watch' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-04 (fix/spectator-plate-art). Before it the client sent profiles up to 3800 characters and the '
+      + 'object dropped anything over 2048 whole, avatar included.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/watcherProfileArt.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-SPECTATE-EMOTE-01',
     title: 'A spectator can emote to the player; it pops from their chip in the top-left stands',
     statement:

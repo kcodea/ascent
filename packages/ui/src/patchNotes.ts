@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Other spectators now show their portraits while you watch a game together.',
+      },
+      {
+        category: 'Systems',
         text: 'Menus on desktop have a new rail on the right for Mode, Friends, Chat, Alerts and Settings.',
         details: [
           'Each button opens its panel right beside it. Only one panel is open at a time.',

@@ -21,6 +21,7 @@ import { parseCosmeticSnapshot } from '@game/progression';
 import type { VersusGroupSeat } from '@game/sim';
 import { heroThumb } from '../art';
 import arenaBlur from '../art/versus/arena-blur.webp';
+import { absoluteCssUrl } from '../floatConfig';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import { watchGame } from '../friends/friendsGo';
 import { useFriends } from '../friends/friendsStore';
@@ -178,7 +179,7 @@ export function VersusLobbyInspector({ onClose, onCreate }: { onClose: () => voi
           {selected
             ? <LobbyPreview key={selected.id} r={selected} friend={lobbyHasFriend(selected, isFriend)} mine={held?.id === selected.id} blocked={!!held} busy={busy}
                 error={sampleOn ? null : error} onJoin={(seat) => void join(selected, seat)} onWatch={() => void watch(selected)} />
-            : <section className="vli-prev vli-prevempty" style={{ '--vli-bg': `url(${arenaBlur})` } as CSSProperties} aria-label="Lobby preview">
+            : <section className="vli-prev vli-prevempty" style={{ '--vli-bg': absoluteCssUrl(arenaBlur) } as CSSProperties} aria-label="Lobby preview">
                 <PhEmpty title="Pick a lobby" sub="Its players and rules show here." />
               </section>}
         </div>
@@ -201,7 +202,7 @@ const LobbyRow = memo(function LobbyRow({ id, title, tag, tone, modeShort, frien
         {list.map((a, i) => (
           <span key={i} className="vli-minislot">
             {i === vsAt && <span className="vli-v">VS</span>}
-            {a ? <img src={a} alt="" draggable={false} decoding="async" /> : <i>+</i>}
+            {a ? <img src={a} alt="" draggable={false} decoding="sync" /> : <i>+</i>}
           </span>
         ))}
         {vsAt < 0 && list.length === 1 && free > 0 && <i>+</i>}
@@ -276,7 +277,7 @@ function LobbyPreview({ r, friend, mine, blocked, busy, error, onJoin, onWatch }
   }
 
   return (
-    <section className="vli-prev" style={{ '--vli-bg': `url(${arenaBlur})` } as CSSProperties} aria-label={`${title}, preview`}>
+    <section className="vli-prev" style={{ '--vli-bg': absoluteCssUrl(arenaBlur) } as CSSProperties} aria-label={`${title}, preview`}>
       <header className="vli-hd">
         <div>
           <div className="vli-tags">

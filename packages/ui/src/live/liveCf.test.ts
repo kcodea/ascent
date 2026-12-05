@@ -242,6 +242,52 @@ describe('the watcher on Cloudflare (R-LIVE-CF-01, R-LIVE-CF-XP-01)', () => {
     endMod.setSpectateBeatForTests(null);
   });
 
+  it('R-LIVE-WATCH-OWN-GAME-01: starting your own game closes an open watch; the watched game ending later leaves your Hero Select alone', async () => {
+    const obj = fakeObject('game-own');
+    cfMod.setCfLiveSocketForTests(obj.make);
+    pubMod.setLivePublishUrlForTests(() => 'http://worker');
+    const off = pubMod.installLivePublisher();
+    useGame.setState({ run: { ...rankedRun(), runId: 'game-own', wave: 2 } as RunState, replaying: false, showTitle: false, playerName: 'Watched Wanda' });
+    await flush();
+    const opener = reconstruct(obj);
+    await opener.connect();
+    await vi.advanceTimersByTimeAsync(400);
+    off();
+    opener.close();
+    obj.socks.find((s) => s.role === 'publish')!.open = true;
+
+    identity.setIdentity({ userId: 'u-watcher', isAnonymous: true } as never);
+    useGame.setState({ replaying: false, showTitle: true, showLiveGames: true, heroChoices: null });
+    watchMod.setLiveWatchRemoteForTests(countingRemote().r);
+    watchMod.setLiveWatchUrlForTests(() => 'http://worker');
+    endMod.setSpectateBeatForTests(async () => true);
+    expect(await watchMod.watchLiveGame('game-own', { live_host: 'cf:rev' })).toBe(true);
+    await flush();
+    expect(watchMod.isWatchingLive()).toBe(true);
+
+    // The player leaves the watch without Leave (Escape, the nav) and starts a game: their Hero Select opens.
+    const mine = createLobbyRun(99, 'warden');
+    useGame.setState({ run: mine, showTitle: false, showLiveGames: false, replaying: false, heroChoices: ['warden', 'gambler', 'indy'] as never });
+    await flush();
+    expect(watchMod.isWatchingLive(), 'the watch closed with the game start').toBe(false);
+    expect(useSpectate.getState().active).toBe(false);
+    expect(useGame.getState().heroChoices, 'the Hero Select is untouched').toEqual(['warden', 'gambler', 'indy']);
+    expect(useGame.getState().showTitle).toBe(false);
+
+    // The watched game ends afterwards: nothing lands on the player's screen.
+    await obj.raw('publish').request('end', { placement: 1 });
+    await vi.advanceTimersByTimeAsync(10);
+    await flush();
+    expect(useGame.getState().showTitle).toBe(false);
+    expect(useGame.getState().showLiveGames).toBe(false);
+    expect(useGame.getState().heroChoices).toEqual(['warden', 'gambler', 'indy']);
+    expect(useGame.getState().run.runId).toBe(mine.runId);
+    expect(endMod.useSpectatorEnd.getState().notice).toBeFalsy();
+    endMod.resetSpectatorEndForTests();
+    endMod.setSpectateBeatForTests(null);
+    useGame.setState({ heroChoices: null });
+  });
+
   it('a refused join says why (the stands are full)', async () => {
     cfMod.setCfLiveSocketForTests(() => ({ connect: async () => { throw new (await import('@game/versus-cf/client')).VersusCfError('spectators_full'); }, request: async () => null as never, broadcast: () => undefined, close: () => undefined }));
     watchMod.setLiveWatchRemoteForTests(countingRemote().r);

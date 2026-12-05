@@ -41,7 +41,7 @@ import {
   enqueuePendingProgression, flushPendingProgressions, installProgressionRetryTriggers, type PendingProgression,
 } from './progressionQueue';
 import {
-  ackAetherGiftRemote, buyCrateRemote, buyPackRemote, claimPackRewardRemote, fetchPackShop, fetchPacksEnabled, openPackRemote, equipCosmeticRemote, equipTitleRemote, fetchAchievementsEnabled, fetchAetherEconomy, fetchAetherEnabled, fetchCratesEnabled, fetchOwnCrates, fetchProgressionConfig, fetchOwnProgression, fetchProgressionEnabled, fetchSeenCosmeticIds, fetchServerCatalogState, fetchUnseenAetherGifts, fetchUnseenGiftIds, markCosmeticsSeenRemote, openCrateRemote, progressionRequestFor,
+  ackAetherGiftRemote, buyCrateRemote, buyPackRemote, claimPackRewardRemote, fetchPackShop, fetchPacksEnabled, openPackRemote, equipCosmeticRemote, equipTitleRemote, setHoloRemote, fetchAchievementsEnabled, fetchAetherEconomy, fetchAetherEnabled, fetchCratesEnabled, fetchOwnCrates, fetchProgressionConfig, fetchOwnProgression, fetchProgressionEnabled, fetchSeenCosmeticIds, fetchServerCatalogState, fetchUnseenAetherGifts, fetchUnseenGiftIds, markCosmeticsSeenRemote, openCrateRemote, progressionRequestFor,
   type AetherGift, type PackShopSnapshot, type ProgressionSubmitOutcome,
 } from './progressionRemote';
 import type { PackOpenOutcome } from './packOpening/PackOpener';
@@ -705,6 +705,18 @@ function loadServerCatalogHash(): string | null {
   try { return localStorage.getItem(SERVER_CATALOG_HASH_KEY); } catch { return null; }
 }
 
+/** Switch the HOLOGRAPHIC version of a minion skin on or off (one you have found; R-PROG-PACK-35). Returns whether
+ *  the server accepted it. */
+export async function setHolo(cosmeticId: string, on: boolean): Promise<boolean> {
+  if (import.meta.env.DEV && devUnlockAllOn()) { devUnlockSetHolo(cosmeticId, on); return true; }
+  const userId = currentUserId();
+  if (!userId) return false;
+  const out = await setHoloRemote(cosmeticId, on).catch(() => null);
+  if (!out || out.status !== 'ok') return false;
+  adoptProgressionProfile(userId, out.profile);
+  return true;
+}
+
 /** Wear an owned skin on its hero / card, or an owned hero attack (target ''), or Default (null). Returns whether
  *  the server accepted it. */
 export async function equipCosmetic(slot: EquipSlot, targetId: string, cosmeticId: string | null): Promise<boolean> {
@@ -880,7 +892,8 @@ export function resetProgressionForTests(): void {
  * point checks `import.meta.env.DEV`: a production build compiles it out and a stored flag there is ignored.
  */
 const DEV_UNLOCK_KEY = 'ascent.dev.unlockAll';
-interface DevUnlockAll { equippedTitleId: string | null; loadout: RunCosmeticSnapshot }
+interface DevUnlockAll { equippedTitleId: string | null; loadout: RunCosmeticSnapshot; holosOn?: string[] }
+const DEV_ALL_MINION_SKIN_IDS: readonly string[] = COSMETICS.filter((c) => c.category === 'minion_skin').map((c) => c.id);
 const DEV_ALL_IDS: readonly string[] = COSMETICS.map((c) => c.id);
 const DEV_ALL_TITLE_IDS: readonly string[] = COSMETICS.filter((c) => c.category === 'title').map((c) => c.id);
 
@@ -891,6 +904,7 @@ function loadDevUnlock(): DevUnlockAll | null {
     return {
       equippedTitleId: typeof o.equippedTitleId === 'string' ? o.equippedTitleId : null,
       loadout: o.loadout && typeof o.loadout === 'object' && !Array.isArray(o.loadout) ? o.loadout : {},
+      holosOn: Array.isArray(o.holosOn) ? o.holosOn.filter((x): x is string => typeof x === 'string') : [],
     };
   } catch {
     return null;
@@ -924,6 +938,9 @@ function withDevUnlock(real: ProgressionMirror | null, d: DevUnlockAll): Progres
     cosmetics: union(base.cosmetics ?? base.titles, DEV_ALL_IDS),
     equippedTitleId: d.equippedTitleId,
     loadout: d.loadout,
+    // every holographic version counts as found; which are ON is local, like the equips
+    holos: [...DEV_ALL_MINION_SKIN_IDS],
+    holosOn: d.holosOn ?? [],
   };
 }
 
@@ -957,6 +974,15 @@ export function setDevUnlockAll(on: boolean): void {
   devReal = undefined;
   devOverlay = null;
   useProgression.setState({ mirror: real });
+}
+
+/** While ON: switch a holographic version on or off locally. */
+function devUnlockSetHolo(cosmeticId: string, on: boolean): void {
+  const d = loadDevUnlock();
+  if (!d) return;
+  const rest = (d.holosOn ?? []).filter((id) => id !== cosmeticId);
+  saveDevUnlock({ ...d, holosOn: on ? [...rest, cosmeticId] : rest });
+  applyDevUnlock();
 }
 
 /** While ON: wear (or take off, null) a title locally. */

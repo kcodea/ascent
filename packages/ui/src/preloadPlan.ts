@@ -107,6 +107,9 @@ const EXTRA_ART: string[] = Object.values({
   ...(import.meta.glob('./art/ancients/panels/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   // The party home's painted ornaments.
   ...(import.meta.glob('./partyHome/ornaments/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
+  // The skin finishes' shared textures (the glitter flecks, the aurora wisps): CSS masks on a holographic card, so an
+  // undecoded one would pop the foil in a frame late.
+  ...(import.meta.glob(['./skinFinish/maps/glitter.webp', './skinFinish/maps/aurora.webp'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
 });
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */

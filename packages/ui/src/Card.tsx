@@ -136,6 +136,7 @@ import { artFor, artVariantKey } from './art';
 import { requestArt, useArtFade } from './artPreload';
 import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
+import { SkinFinishFor } from './skinFinish/SkinFinish';
 import { absoluteCssUrl } from './floatConfig';
 import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
@@ -1313,6 +1314,9 @@ export const Card = memo(function Card({
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />
           )}
+          {/* SKIN FINISH (2026-12-04): the holo / gloss / emboss / sparkle layers a skin with a finish wears over its art.
+              Renders nothing for any other art (one Map.get). */}
+          <SkinFinishFor art={artUrl} />
           {/* Reborn — a faint ethereal aqua-green dome + rising randomized wisps (CSS, replacing the old Pixi
               wisp), clipped to the oval window. Each wisp carries its own random position/size/rise/drift. */}
           {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,

@@ -17,11 +17,13 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
-import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSwitch, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { SkinFinishFor } from '../../skinFinish/SkinFinish';
+import { ALL_HOLOS, HoloContext } from '../../skinFinish/holoScope';
 import { takeCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { MenuMedal } from '../../menuIcons';
 import { sfx } from '../../sfx';
@@ -75,6 +77,9 @@ export interface CollectionPhView {
   oddsLine: string; shopBusy: boolean; openBay: () => void; openAllBay: () => void; openAccount: () => void;
   /** Packs are on (spec section 11): sealed chests show with no Open / Open all and the frozen line; none held, no chest at all. */
   chestsFrozen?: boolean;
+  /** THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-35): the minion skins whose version this account has found, the ones
+   *  switched on, and the switch for the selected skin. */
+  holos: ReadonlySet<string>; holosOn: ReadonlySet<string>; onHolo: (on: boolean) => void;
 }
 
 /** The categories whose tiles carry art (a taller tile, the art filling it). */
@@ -236,7 +241,7 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                         <Tile
                           id={c.id} name={c.name} rarity={c.rarity} art={tileArt(c)} contain={c.category === 'emote'} artTop={c.category === 'card_plate' || c.category === 'portrait_frame'}
                           target={skinTargetName(c) ?? undefined} owned={v.owned.has(c.id)} equipped={v.worn(c)} fresh={v.fresh(c)} selected={v.selectedId === c.id}
-                          master={hasTitlePlate(c.id)} onPick={pick} onDropEmote={c.category === 'emote' && v.owned.has(c.id) ? dropEmote : undefined}
+                          master={hasTitlePlate(c.id)} holo={v.holos.has(c.id)} onPick={pick} onDropEmote={c.category === 'emote' && v.owned.has(c.id) ? dropEmote : undefined}
                           onHover={c.target?.type === 'card' ? v.onHover : undefined}
                         />
                       </li>
@@ -404,16 +409,18 @@ interface TileProps {
   onDropEmote?: (id: string, position: number) => void;
   /** Cover art pinned to its TOP (a card plate shows its top half, fading into the navy foot; owner 2026-11-06). */
   artTop?: boolean;
+  /** This skin's holographic version has been found (R-PROG-PACK-35): a mark in the tile's top right. */
+  holo?: boolean;
 }
 
-const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, selected, onPick, master, art, target, contain, artTop, onHover, onDropEmote }: TileProps): JSX.Element {
+const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, selected, onPick, master, art, target, contain, artTop, holo, onHover, onDropEmote }: TileProps): JSX.Element {
   const state = equipped ? 'equipped' : owned ? 'owned' : 'not owned';
   return (
     <button
       type="button"
-      className={`phc-tile r-${rarity}${owned ? ' owned' : ' missing'}${equipped ? ' worn' : ''}${selected ? ' sel' : ''}${fresh ? ' fresh' : ''}${art ? ' hasart' : ''}${contain ? ' contain' : ''}${artTop ? ' arttop' : ''}`}
+      className={`phc-tile r-${rarity}${owned ? ' owned' : ' missing'}${equipped ? ' worn' : ''}${selected ? ' sel' : ''}${fresh ? ' fresh' : ''}${art ? ' hasart' : ''}${contain ? ' contain' : ''}${artTop ? ' arttop' : ''}${holo ? ' holo' : ''}`}
       aria-pressed={selected}
-      aria-label={`${name}${target ? `, for ${target}` : ''}, ${RARITY_LABELS[rarity]}, ${state}${fresh ? ', new' : ''}`}
+      aria-label={`${name}${target ? `, for ${target}` : ''}, ${RARITY_LABELS[rarity]}, ${state}${holo ? ', holographic version found' : ''}${fresh ? ', new' : ''}`}
       onClick={() => onPick(id)}
       onPointerDown={onDropEmote ? (e) => { startEmoteDrag(e, art, (pos) => onDropEmote(id, pos)); } : undefined}
       onPointerEnter={onHover ? (e) => { if (e.pointerType !== 'touch') onHover(id, e.currentTarget); } : undefined}
@@ -426,12 +433,19 @@ const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, sele
         <span className="phc-tile-rar"><span className="phc-gem" aria-hidden />{RARITY_LABELS[rarity]}</span>
       </span>
       {!owned && <span className="phc-tile-lock" aria-hidden><LockGlyph /></span>}
+      {holo && <span className="phc-tile-holo" aria-hidden><HoloGlyph /></span>}
       {/* Equipped is a gold band across the tile's top (owner 2026-11-06: "the top part of the cosmetic card filled in yellow with EQUIPPED in the middle"). */}
       {equipped && <span className="phc-tile-eqband" aria-hidden>Equipped</span>}
       {!equipped && fresh && <span className="phc-tile-tags" aria-hidden><PhChip tone="teal">New</PhChip></span>}
     </button>
   );
 });
+
+/** The mark for a found holographic version: the owner's painted medallion (Reference Art/Medallions/Holographic.png,
+ *  2026-12-05), 192 px in `public/medallions/`. */
+function HoloGlyph(): JSX.Element {
+  return <img src="/medallions/holographic.webp" alt="" draggable={false} decoding="sync" />;
+}
 
 // ── The detail column ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -463,11 +477,22 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
   const hoverIn = (e: React.PointerEvent<HTMLElement>): void => { if (e.pointerType !== 'touch') v.onHover(item.id, e.currentTarget, showDefault); };
   const hoverOut = (): void => v.onHover(null);
 
-  const facts: [string, string][] = [];
+  const facts: [string, ReactNode][] = [];
   // No "For" row: the category already says what an item dresses (owner 2026-11-06).
   if (showDefault && !equipped) facts.push(['In use', frame ? 'Default frame' : plate ? 'Standard plate' : 'Default art']);
   // Every chest cosmetic says where it comes from, owned or not (owner 2026-11-06).
   if (owned || item.acquisition.type === 'crate') facts.push(['How to get', acquisitionText(item, !!v.chestsFrozen)]);
+  // THE HOLOGRAPHIC VERSION of an owned minion skin (owner 2026-12-04: "it unlocks as a toggle in the collection", under
+  // How to get): a switch once it is found, and until then where it comes from.
+  if (item.category === 'minion_skin' && owned) {
+    const holoOn = v.holosOn.has(item.id);
+    facts.push(['Holographic', v.holos.has(item.id)
+      ? (
+        // a real sliding switch (owner 2026-12-05: "change the holographic from a button to an actual toggle switch")
+        <PhSwitch className="phc-holo" label="Holographic" checked={holoOn} disabled={v.busy} onChange={v.onHolo} />
+      )
+      : 'Not found yet. A duplicate of this skin in a pack has a rare chance to be its holographic version.']);
+  }
   // How many different looks the attack plays, by blow size: Rares have 2, Epics 3, Legendaries and Ancients 4 (heroAttackStyle.ts;
   // owner 2026-11-06).
   if (attack) facts.push(['Attack patterns', String(attackPatternCount(item.rarity))]);
@@ -493,8 +518,11 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
         {attack && <HeroAttackPreview key={item.id} style={typeof item.assets.style === 'string' ? item.assets.style : ''} reducedMotion={v.reducedMotion} />}
         {item.category === 'hero_skin' && skinArt && <HeroPortraitRing art={art} alt="" className="colls-heroring phc-heroring" />}
         {item.category === 'minion_skin' && art && (
-          <div className="phc-stage-hover" onPointerEnter={cardSkin ? hoverIn : undefined} onPointerLeave={cardSkin ? hoverOut : undefined}>
+          <div className="phc-stage-hover" data-sf-host onPointerEnter={cardSkin ? hoverIn : undefined} onPointerLeave={cardSkin ? hoverOut : undefined}>
             <img className="phc-stage-img cover" src={art} alt="" draggable={false} decoding="sync" />
+            {/* The switch shows what it does: the finish paints over the big picture while it is on (owner 2026-12-05:
+                "lets show the holographic effect when its toggled on"). Never over the default art. */}
+            {!showDefault && v.holosOn.has(item.id) && <HoloContext.Provider value={ALL_HOLOS}><SkinFinishFor art={art} /></HoloContext.Provider>}
           </div>
         )}
         {title && (

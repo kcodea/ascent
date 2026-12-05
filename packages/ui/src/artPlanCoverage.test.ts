@@ -36,6 +36,7 @@ const rel = (root: string, p: string): string => relative(root, p).split('\\').j
 /** Bundled images deliberately outside the plan, with why. */
 const EXEMPT_BUNDLED: Record<string, string> = {
   'art/pings/inspect.webp': 'kept in the folder, unused and out of the bundle (pingArt.ts)',
+  'skinFinish/maps/skin_sylus_4-subject.webp': 'one skin\'s hand-made subject cut: fetched by artMaps.ts only when that skin\'s finish paints, and the finish waits for it',
 };
 
 /** Public images no source names. They ship but nothing can mount them; a new one here means art went dead or the

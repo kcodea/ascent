@@ -20329,6 +20329,33 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-PROG-PACK-35',
+    title: 'A duplicate minion skin in a pack can come as its holographic version, once per skin',
+    statement:
+      'When a pack card is a minion skin the player already owns, it has a small chance (1 in 100) to come as that skin\x27s '
+      + 'holographic version instead of paying its duplicate Aether. Each skin\x27s holographic version can be found only once '
+      + 'per account: after that the skin is an ordinary duplicate again. Only packs give it, never a chest or a purchase. '
+      + 'The server rolls it and records it; a client can neither claim one nor switch on one it has not found. A found '
+      + 'version is a switch on that skin in the Collection, and its finish shows only where its owner has it switched on. '
+      + 'Every minion skin a pack can give must have a finish, so a holographic card never looks like the plain one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04', quote: 'we will create a new 1% chance upon drawing a duplicate card to get its holographic version instead. once its found once, it cannot be found again. then it unlocks as a toggle in the collection' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04 (which draws count, does it replace the refund, who rolls)', quote: 'packs only, it replaces it, server rolls and records' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-04 (one finish on each minion skin)', quote: 'Every minion skin' },
+      { kind: 'code', ref: 'spike/skin-finish-lab: packages/progression/src/packRoll.ts (rollPack holos / holoDraws), packEconomy.ts (holoPermille, PACK_ROLL_VERSION 6); supabase/migrations/2026-12-23-holo-skins.sql (progression_pack_roll_holo, open_pack, player_cosmetic_holos, set_cosmetic_holo); packages/ui/src/skinFinish/holoScope.ts and skins/skins.tsx (useLiveHolos)' },
+    ],
+    example: 'A player who owns 8 Bit Sylus opens a pack and draws it again. 99 times in 100 it is a duplicate and pays its Aether. One time in 100 the card reads Holographic and pays nothing; a Holographic switch appears on that skin in the Collection. Drawing 8 Bit Sylus after that is always an ordinary duplicate.',
+    currentBehaviour:
+      'From spike/skin-finish-lab (2026-12-05), live once 2026-12-23-holo-skins.sql runs in Supabase and the progression-inventory '
+      + 'function is redeployed: roll version 6 draws one extra number per card and the SQL twin gives the same cards as the code. '
+      + 'PARTIAL: the finish shows on the owner\x27s own cards only; other players (an opponent\x27s board, a replay, a spectator) '
+      + 'see the plain skin, because the skins a run records do not carry the switch yet. The older Collection detail panel '
+      + '(party home off, development only) has no switch.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/holo.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts', 'packages/ui/src/skinFinish/finishBook.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
     id: 'R-VERSUS-LOBBY-INSPECTOR-01',
     title: 'The Versus lobby browser previews a lobby in full before you join it',
     statement:

@@ -49,6 +49,8 @@ const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 const PRICES = read('2026-12-21-pack-prices-double.sql');
 /** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
+/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-35): runs right after it. */
+const HOLO = read('2026-12-23-holo-skins.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -133,6 +135,7 @@ beforeAll(async () => {
   await db.exec(PERMILLE);
   await db.exec(PRICES);
   await db.exec(SHOP_3H);
+  await db.exec(HOLO);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -483,4 +486,115 @@ describe('the pack tables', () => {
 /** Every crate rarity appears in the test catalog (otherwise the fall-back cases are not exercised). */
 it('the test catalog covers every crate rarity', () => {
   for (const r of COSMETIC_RARITIES) expect(crate.some((c) => c.rarity === (r as CrateRarity)), r).toBe(true);
+});
+
+describe('the holographic version of a duplicate minion skin (R-PROG-PACK-35)', () => {
+  const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
+  // earlier tests re-run older files, which put the older roll, open_pack and profile back: this file goes last again
+  beforeAll(async () => { await db.exec(HOLO); await db.exec(API_GRANTS); });
+  async function sqlHoloRoll(u: string, look: PackLook, draws: readonly number[], holoDraws: readonly number[] | string): Promise<PackCard[]> {
+    return (await one<{ j: PackCard[] }>('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[]) as j',
+      [u, look.kind, look.id, look.guaranteedFloor, arr(draws), typeof holoDraws === 'string' ? holoDraws : arr(holoDraws)])).j;
+  }
+
+  it('SQL equals rollPack card for card with holographic draws, across owned sets and found versions', async () => {
+    const r = rand(20261204);
+    const everything = crate.map((c) => c.id);
+    const cases: Array<{ owned: string[]; holos: string[] }> = [
+      { owned: [], holos: [] },
+      { owned: everything, holos: [] },
+      { owned: everything, holos: skins.filter(() => r() < 0.5) },
+      { owned: everything, holos: skins },
+      { owned: crate.filter(() => r() < 0.5).map((c) => c.id), holos: [] },
+    ];
+    const look = LOOKS.find((l) => l.id === 'category-minion_skin')!;
+    let holoCards = 0;
+    for (const c of cases) {
+      const u = await newUser(c.owned);
+      await db.query('insert into public.player_cosmetic_holos (user_id, cosmetic_id) select $1, x from unnest($2::text[]) x', [u, `{${c.holos.join(',')}}`]);
+      for (let k = 0; k < 120; k++) {
+        const draws = Array.from({ length: 15 }, r);
+        // a spread of holographic draws: mostly real ones, some sure hits (0), so the once-per-skin rule is exercised
+        const holoDraws = Array.from({ length: 5 }, () => (r() < 0.4 ? 0 : r() < 0.5 ? r() / 50 : r()));
+        const l = k % 3 === 0 ? look : LOOKS[k % LOOKS.length]!;
+        let want: PackCard[] | 'throws';
+        try { want = rollPack({ look: l, owned: c.owned, holos: c.holos, draws, holoDraws, catalog: CATALOG }); } catch { want = 'throws'; }
+        if (want === 'throws') { expect(await raises('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[])', [u, l.kind, l.id, l.guaranteedFloor, arr(draws), arr(holoDraws)])).not.toBe('no error'); continue; }
+        const got = await sqlHoloRoll(u, l, draws, holoDraws);
+        expect(got, l.id).toEqual(want);
+        for (const card of want) {
+          if (!card.holo) continue;
+          holoCards++;
+          expect(card.duplicate).toBeNull();
+          expect(skins).toContain(card.rewardId);
+          expect(c.owned).toContain(card.rewardId);
+          expect(c.holos).not.toContain(card.rewardId);
+        }
+        // a version is given at most once in a pack
+        const given = want.filter((x) => x.holo).map((x) => x.rewardId);
+        expect(new Set(given).size).toBe(given.length);
+      }
+    }
+    expect(holoCards).toBeGreaterThan(50);
+  }, 180_000);
+
+  it('no holographic draws = no holographic card, and the roll is the fifteen-draw roll', async () => {
+    const u = await newUser(crate.map((c) => c.id));
+    const look = LOOKS.find((l) => l.id === 'category-minion_skin')!;
+    const plain = await sqlRoll(u, look, zeros);
+    expect(plain.some((c) => c.holo)).toBe(false);
+    expect(plain).toEqual(rollPack({ look, owned: crate.map((c) => c.id), draws: zeros, catalog: CATALOG }));
+    // a draw at or above the chance never gives one: 10 per mille is u < 0.01
+    expect((await sqlHoloRoll(u, look, zeros, [0.01, 0.5, 0.99, 0.01, 0.01])).some((c) => c.holo)).toBe(false);
+    // just under it does (card 5 is a minion skin from the pack's own pool; the other cards' draws miss)
+    const hit = await sqlHoloRoll(u, look, zeros, [0.5, 0.5, 0.5, 0.5, 0.0099]);
+    expect(hit[4]!.holo).toBe(true);
+    expect(hit[4]!.duplicate).toBeNull();
+    expect(hit.slice(0, 4).some((c) => c.holo)).toBe(false);
+  });
+
+  it('malformed holographic draws raise bad_draws; holoPermille 0 switches it off', async () => {
+    const u = await newUser(crate.map((c) => c.id));
+    const look = LOOKS.find((l) => l.id === 'category-minion_skin')!;
+    for (const bad of ['{0,0,0,0}', '{0,0,0,0,0,0}', '{0,0,0,0,1}', '{0,0,0,0,-0.1}', '{0,0,0,0,NaN}', '{0,0,0,0,NULL}']) {
+      expect(await raises('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[])', [u, look.kind, look.id, look.guaranteedFloor, arr(zeros), bad]), bad).toContain('bad_draws');
+    }
+    await db.exec("update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1");
+    try {
+      expect((await sqlHoloRoll(u, look, zeros, [0, 0, 0, 0, 0])).some((c) => c.holo)).toBe(false);
+    } finally {
+      await db.exec("update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '10') where id = 1");
+    }
+  });
+
+  it('clients can call neither the roll nor the switch, and cannot write the table', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      const acl = await one<{ roll: boolean; sw: boolean }>(
+        "select has_function_privilege($1, 'public.progression_pack_roll_holo(uuid, text, text, text, double precision[], double precision[])', 'execute') as roll, has_function_privilege($1, 'public.set_cosmetic_holo(uuid, text, boolean)', 'execute') as sw", [role]);
+      expect(acl, role).toEqual({ roll: false, sw: false });
+    }
+    const u = await newUser([skins[0]!]);
+    await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${u}', false);`);
+    try {
+      const out = await raises('insert into public.player_cosmetic_holos (user_id, cosmetic_id) values ($1, $2)', [u, skins[0]]);
+      expect(out).not.toBe('no error');
+    } finally { await db.exec('reset role'); }
+  });
+
+  it('set_cosmetic_holo switches a found version and refuses one never found', async () => {
+    const u = await newUser([skins[0]!, skins[1]!]);
+    await db.query('insert into public.player_cosmetic_holos (user_id, cosmetic_id) values ($1, $2)', [u, skins[0]]);
+    type P = { j: { status: string; profile: { holos: string[]; holosOn: string[]; revision: number } } };
+    const before = (await one<{ j: { holos: string[]; holosOn: string[]; revision: number } }>('select public.progression_profile_json($1) as j', [u])).j;
+    expect(before.holos).toEqual([skins[0]]);
+    expect(before.holosOn).toEqual([skins[0]]);
+    const off = (await one<P>('select public.set_cosmetic_holo($1, $2, false) as j', [u, skins[0]])).j;
+    expect(off.status).toBe('equipped');
+    expect(off.profile.holos).toEqual([skins[0]]);
+    expect(off.profile.holosOn).toEqual([]);
+    expect(off.profile.revision).toBe(before.revision + 1);
+    expect((await one<P>('select public.set_cosmetic_holo($1, $2, true) as j', [u, skins[0]])).j.profile.holosOn).toEqual([skins[0]]);
+    expect(await raises('select public.set_cosmetic_holo($1, $2, true)', [u, skins[1]])).toContain('holo_not_found');
+    expect(await raises('select public.set_cosmetic_holo($1, $2, true)', [u, 'Bad Id'])).toContain('bad_cosmetic_id');
+  });
 });

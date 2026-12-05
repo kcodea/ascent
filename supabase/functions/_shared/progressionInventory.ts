@@ -27,6 +27,9 @@
  *                                           live (a retired skin cannot be equipped). Also the account-wide
  *                                           `hero_attack` slot (target '', null = Classic) and, since 2026-10-01, the account-wide
  *                                           `portrait_frame` slot (target '', null = the default ring), same checks.
+ *   { action: 'set_holo', cosmeticId, on }
+ *                                         → `set_cosmetic_holo` (2026-12-04): switch the HOLOGRAPHIC version of a minion
+ *                                           skin on or off. The SQL refuses one the caller has not found (`holo_not_found`).
  *   { action: 'pack_shop' } | { action: 'buy_pack', offerId, expectedPrice, requestId } | { action: 'open_pack', packId }
  *   | { action: 'claim_pack_reward', requestId }
  *                                         → `pack_shop_json` / `buy_pack` / `open_pack` / `claim_pack_reward` (the pack
@@ -55,6 +58,8 @@ export type InventoryRequest =
   | { action: 'buy_crate'; tier: CrateTier; focus: CosmeticCategory[] | null; expectedTotal: number; requestId: string }
   | { action: 'equip_title'; titleId: string | null }
   | { action: 'equip_cosmetic'; slot: EquipSlot; targetId: string; cosmeticId: string | null }
+  // The holographic version of a minion skin (2026-12-04): switch one the account has FOUND on or off.
+  | { action: 'set_holo'; cosmeticId: string; on: boolean }
   // The pack economy (2026-12-01): the shop read, a purchase, an opening and the purchase-reward claim.
   | { action: 'pack_shop' }
   | { action: 'buy_pack'; offerId: string; expectedPrice: number; requestId: string }
@@ -121,6 +126,11 @@ export function validateInventoryBody(body: unknown): InventoryValidation {
     if (typeof b.titleId !== 'string' || b.titleId.length < 1 || b.titleId.length > 64) return { ok: false, status: 400, error: 'bad_title_id' };
     return { ok: true, request: { action: 'equip_title', titleId: b.titleId } };
   }
+  if (b.action === 'set_holo') {
+    if (typeof b.cosmeticId !== 'string' || !COSMETIC_ID.test(b.cosmeticId)) return { ok: false, status: 400, error: 'bad_cosmetic_id' };
+    if (typeof b.on !== 'boolean') return { ok: false, status: 400, error: 'bad_on' };
+    return { ok: true, request: { action: 'set_holo', cosmeticId: b.cosmeticId, on: b.on } };
+  }
   if (b.action === 'equip_cosmetic') {
     if (typeof b.slot !== 'string' || !(EQUIP_SLOTS as readonly string[]).includes(b.slot)) return { ok: false, status: 400, error: 'bad_slot' };
     // A hero attack is account-wide: its target is always '' (the global slot). A skin names its hero or card. An
@@ -171,6 +181,9 @@ export const INVENTORY_ERROR_STATUS: Readonly<Record<string, number>> = Object.f
   bad_slot: 400,
   bad_target: 400,
   bad_cosmetic_id: 400,
+  // The holographic version of a minion skin (2026-12-04): switching one the account has not found.
+  holo_not_found: 409,
+  bad_on: 400,
   wrong_target: 409,
   not_equippable: 409,
   // The pack economy (2026-12-01): with packs on the Chest Shop is retired and a sealed chest is frozen.
@@ -225,6 +238,7 @@ function inventoryCall(userId: string, r: InventoryRequest): [string, Record<str
     case 'buy_crate': return ['buy_crate', { p_user: userId, p_tier: r.tier, p_focus: r.focus, p_expected_total: r.expectedTotal, p_request_id: r.requestId }];
     case 'equip_title': return ['equip_title', { p_user: userId, p_title_id: r.titleId }];
     case 'equip_cosmetic': return ['equip_cosmetic', { p_user: userId, p_slot: r.slot, p_target_id: r.targetId, p_cosmetic_id: r.cosmeticId }];
+    case 'set_holo': return ['set_cosmetic_holo', { p_user: userId, p_cosmetic_id: r.cosmeticId, p_on: r.on }];
     case 'pack_shop': return ['pack_shop_json', { p_user: userId }];
     case 'buy_pack': return ['buy_pack', { p_user: userId, p_offer_id: r.offerId, p_expected_price: r.expectedPrice, p_request_id: r.requestId }];
     case 'open_pack': return ['open_pack', { p_user: userId, p_pack_id: r.packId }];
@@ -264,7 +278,7 @@ export async function handleInventory(userId: string | null, body: unknown, rpc:
   }
   const profile: ProgressionProfile | null = parseProgressionProfile(out?.profile);
   if (!out || !profile) return { status: 500, body: { error: 'inventory_malformed' } };
-  if (r.action === 'equip_title' || r.action === 'equip_cosmetic') return { status: 200, body: { status: 'equipped', profile: out.profile } };
+  if (r.action === 'equip_title' || r.action === 'equip_cosmetic' || r.action === 'set_holo') return { status: 200, body: { status: 'equipped', profile: out.profile } };
   const opened = r.action === 'buy_crate' ? parseBuyCrateResult(out) : parseOpenCrateResult(out);
   if (!opened) return { status: 500, body: { error: 'inventory_malformed' } };
   const parity = openParity(opened);

@@ -72,6 +72,16 @@ export const PATCH_NOTES: PatchNote[] = [
       },
       {
         category: 'Systems',
+        text: 'Minion skins now have a rare holographic version, found in packs.',
+        details: [
+          'When a pack gives you a minion skin you already own, it has a 1 in 100 chance to be that skin\x27s holographic version instead of Aether.',
+          'Each skin\x27s holographic version can be found once. After that the skin is an ordinary duplicate again.',
+          'A found version adds a Holographic switch to that skin in the Collection.',
+          'For now only you see your holographic skins.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'The hero power tooltip now shows over your Equipment.',
       },
       {

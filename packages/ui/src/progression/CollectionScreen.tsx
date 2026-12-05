@@ -13,7 +13,7 @@ import { CrateOpener, type CrateQueueItem } from './CrateOpener';
 import { chestFloorOf, chestTierOf, type ChestTier } from './crateFx/chestTiers';
 import { warmChestArt } from './crateFx/chestArt';
 import {
-  aetherBalance, aetherVisible, cratesVisible, equipCosmetic, equipTitle, markCosmeticsSeen, mirrorFor, packsVisible, refreshCrates, useProgression, type CrateOpenOutcome,
+  aetherBalance, aetherVisible, cratesVisible, equipCosmetic, equipTitle, setHolo, markCosmeticsSeen, mirrorFor, packsVisible, refreshCrates, useProgression, type CrateOpenOutcome,
 } from './progressionStore';
 import {
   COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, collectibleItems, collectionCategories, countOf, filterAlbum, hasSeenBaseline,
@@ -324,6 +324,19 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
     if (owned.has(id)) markSeen(id);
   }, [markSeen, owned]);
 
+  /** The holographic versions this account has found, and the ones switched on (R-PROG-PACK-35). */
+  const holos = useMemo(() => new Set(me?.holos ?? []), [me]);
+  const holosOn = useMemo(() => new Set(me?.holosOn ?? []), [me]);
+  /** Switch `item`'s holographic version on or off. The server refuses one the account has not found. */
+  const onHolo = async (item: CosmeticDef, on: boolean): Promise<void> => {
+    sfx.pulse();
+    setBusy(true);
+    setError(null);
+    const ok = await setHolo(item.id, on);
+    setBusy(false);
+    if (!ok) setError('Could not change the holographic version. Try again.');
+  };
+
   /** Wear `item`, or (`on` false) take it off: a title clears the title slot; a skin puts its hero / minion back in
    *  its default art; a hero attack goes back to Classic. The server checks ownership and the target either way. */
   const onEquip = async (item: CosmeticDef, on: boolean): Promise<void> => {
@@ -456,6 +469,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
       emoteMenu, onPlaceEmote: (pos) => { if (selected) void onPlaceEmote(selected, pos); },
       onDropEmote: (id, pos) => { const it = cosmeticOf(id); if (it && it.category === 'emote' && owned.has(id)) void onPlaceEmote(it, pos); },
       onEquip: () => { if (selected) void onEquip(selected, true); }, onTakeOff: () => { if (selected) void onEquip(selected, false); },
+      holos, holosOn, onHolo: (on) => { if (selected) void onHolo(selected, on); },
       shopOffline: shopOpen && !aetherOn && !packsOn, closeShop, cratesOn, chestsFrozen: packsOn, cratesLoading: crateList === null, sealed, bayTier, nextCrateLevel, guest: anonymous, oddsLine, shopBusy, openBay, openAllBay,
       openAccount: () => { sfx.pulse(); openAccountPanel(); },
     };

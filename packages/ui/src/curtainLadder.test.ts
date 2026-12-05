@@ -58,6 +58,7 @@ const ABOVE_CURTAIN: Record<string, string> = {
   '.devmenu': 'dev tools',
   '.uned': 'dev tools (UI editor)',
   '.bl-overlay': 'dev tools (Beat Lab)',
+  '.fs-root': 'dev tools (Finish Studio)',
   '.playline-guides': 'dev tools (Drag Feel tuner play-line guides, R-PLAYLINE-01)',
   '.crashlog': 'the crash log, which must show over anything',
   '.perflog': 'the phone perf log readout (R-PHONE-PERFLOG-01), which must show over anything',

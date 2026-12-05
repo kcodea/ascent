@@ -45,6 +45,11 @@ export interface PackCard {
   guaranteed: boolean;
   /** Null = new to the player; otherwise the Aether the duplicate dismantled into. */
   duplicate: { aether: number } | null;
+  /**
+   * Present (and true) only when this card is the HOLOGRAPHIC VERSION of a minion skin the player already had: it came
+   * instead of the duplicate's Aether, so `duplicate` is null (R-PROG-PACK-35). Absent on every other card.
+   */
+  holo?: true;
 }
 
 export interface PackOpenResult {
@@ -80,7 +85,11 @@ function parsePackCard(v: unknown): PackCard | null {
     if (!isRecord(v.duplicate) || !isCount(v.duplicate.aether)) return null;
     duplicate = Object.freeze({ aether: v.duplicate.aether });
   }
-  return Object.freeze({ rewardId: v.rewardId, rarity: v.rarity, guaranteed: v.guaranteed, duplicate });
+  // a holographic card: `holo` is absent or exactly true, and it never also pays a duplicate
+  if (v.holo !== undefined && (v.holo !== true || duplicate !== null)) return null;
+  return Object.freeze(v.holo === true
+    ? { rewardId: v.rewardId, rarity: v.rarity, guaranteed: v.guaranteed, duplicate, holo: true as const }
+    : { rewardId: v.rewardId, rarity: v.rarity, guaranteed: v.guaranteed, duplicate });
 }
 
 /**

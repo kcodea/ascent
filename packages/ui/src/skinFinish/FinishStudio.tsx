@@ -27,18 +27,20 @@ const TILT_DEG = 14;
 /** The few sliders that make a finish; everything else lives under More. */
 const MAIN: readonly { key: LookKey; label: string; hint: string }[] = [
   { key: 'pk', label: 'Rainbow foil', hint: 'Rainbow bars that run across the art as the card tilts.' },
-  { key: 'glitter', label: 'Glitter', hint: 'Flecks that change colour as the card tilts.' },
+  { key: 'glitter', label: 'Glitter', hint: 'Flecks that change colour as the card tilts. Past 1 they also get brighter.' },
+  { key: 'glitterColor', label: 'Glitter colour', hint: 'Rainbow flecks, or one colour family.' },
   { key: 'glare', label: 'Glare', hint: 'The white hot spot under the pointer.' },
   { key: 'gloss', label: 'Gloss band', hint: 'A band of light that follows the pointer across the card.' },
   { key: 'edge', label: 'Edge catch', hint: 'The art\'s edges light up where the gloss band is.' },
   { key: 'emboss', label: 'Emboss', hint: 'A pressed, raised look to the print.' },
   { key: 'sparkle', label: 'Sparkles', hint: 'Small glints that twinkle on their own.' },
-  { key: 'holo', label: 'Soft foil wash', hint: 'A gentler pearl, gold, opal or rainbow sheen.' },
+  { key: 'holo', label: 'Soft foil wash', hint: 'A gentler sheen over the art: banded pearl, gold, opal or rainbow, or drifting aurora wisps.' },
+  { key: 'holoStyle', label: 'Wash foil style', hint: 'Aurora is soft cloud wisps whose colours shift as the card tilts.' },
 ];
 const MORE_LABELS: Readonly<Partial<Record<LookKey, string>>> = {
   pkBlend: 'Rainbow blend', pkTravel: 'Rainbow travel', pkBand: 'Rainbow bar width', pkAngle: 'Rainbow bar angle', pkContrast: 'Rainbow punch',
   glitterSize: 'Glitter fleck size', glareBlend: 'Glare blend', glareSize: 'Glare size',
-  holoStyle: 'Wash foil', holoBlend: 'Wash blend', holoArea: 'Wash shows on', holoMotion: 'Wash motion', holoSpeed: 'Wash drift time', holoAngle: 'Wash band angle', holoBand: 'Wash band width',
+  holoBlend: 'Wash blend', holoArea: 'Wash shows on', holoMotion: 'Wash motion', holoSpeed: 'Wash drift time', holoAngle: 'Wash band angle', holoBand: 'Wash band width (Aurora: wisp size)', holoShift: 'Aurora colour shift',
   glossMotion: 'Gloss motion', glossBlend: 'Gloss blend', glossCycle: 'Gloss sweep cycle', glossWidth: 'Gloss width',
   embossBlend: 'Emboss blend', sparkleCount: 'Sparkle count', sparkleShape: 'Sparkle shape', sparkleSize: 'Sparkle size', sparkleSpeed: 'Sparkle twinkle time',
 };

@@ -38,6 +38,7 @@ const SPARKS: readonly { x: number; y: number; s: number; d: number; t: number }
   { x: 8, y: 20, s: 0.8, d: 0.78, t: 1.3 },
 ].slice(0, SF_SPARK_MAX);
 
+const AURORA = (import.meta.glob('./maps/aurora.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['./maps/aurora.webp'];
 const GLITTER = (import.meta.glob('./maps/glitter.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['./maps/glitter.webp'];
 
 /** What `Card` mounts: nothing unless this art wears a finish (in the saved book, or the Studio's live preview) AND its
@@ -105,7 +106,7 @@ const SkinFinish = memo(function SkinFinish({ art, skinId, look }: { art: string
   // every map a foil can be cut by: bright paint (`--sf-map`), the subject, the background (skinFinishHolo.css picks one)
   const cuts = useMemo(() => (maps ? ({
     '--sf-map': absoluteCssUrl(maps.shine), '--sf-m-subject': absoluteCssUrl(maps.subject), '--sf-m-bg': absoluteCssUrl(maps.background),
-    '--sf-m-edges': absoluteCssUrl(maps.edges), ...(GLITTER ? { '--sf-glit': absoluteCssUrl(GLITTER) } : {}),
+    '--sf-m-edges': absoluteCssUrl(maps.edges), ...(GLITTER ? { '--sf-glit': absoluteCssUrl(GLITTER) } : {}), ...(AURORA ? { '--sf-aurora': absoluteCssUrl(AURORA) } : {}),
   } as CSSProperties) : null), [maps]);
   if (!maps || !cuts) return null;
 

@@ -39,6 +39,13 @@ dragged card takes no pointer, so its foil's glare, gloss and colour shift never
 for the pointer (the drag rAF in `Recruit.tsx` writes `--hx` / `--hy` on the finish's host, only when the tilt changed
 and only for a card that has a finish).
 
+**Aurora, and more glitter (owner 2026-12-05).** A fifth wash foil, `aurora`: the sheet is seen only through a tileable
+map of soft cloud wisps (`maps/aurora.webp`, made by `scripts/make-aurora-map.mjs`, deterministic), and a wide pastel
+colour field behind the wisps slides the other way as the card tilts, so each wisp changes colour. Knobs: wisp size
+(the band knob), colour direction (the angle knob) and `holoShift`. Glitter now runs 0..3 (past 1 the flecks are also
+brightened) and has a colour (`glitterColor`: rainbow, white, gold, pink, ice, aurora). A starter `aurora` finish is in
+the book. Owner rule: a new style always lands with its Studio controls.
+
 ## Decisions worth knowing
 
 - **A separate SQL function, not a default argument.** Adding a sixth argument with a default to

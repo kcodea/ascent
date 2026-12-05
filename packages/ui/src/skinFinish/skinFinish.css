@@ -62,6 +62,18 @@
   background: repeating-linear-gradient(var(--a), #ff6b6b 0%, #ffd166 calc(4% * var(--b)), #7dffa0 calc(8% * var(--b)), #63d2ff calc(12% * var(--b)),
     #a78bfa calc(16% * var(--b)), #ff7ad9 calc(20% * var(--b)), #ff6b6b calc(24% * var(--b))); }
 
+/* AURORA (owner 2026-12-05: "a more multichrome/aurora looking holographic effect"): no ruled bands. The sheet is seen
+   only through a tileable map of soft cloud wisps (`--sf-aurora`, scripts/make-aurora-map.mjs), and behind the wisps
+   lies a wide pastel colour field that slides the OTHER way as the card tilts, so each wisp changes colour: that shift is
+   the multichrome. Wisp size = the band knob; colour direction = the angle knob; how far the colours slide =
+   `--sf-holo-shift`. Static paint; only the field's `transform` moves. */
+.sf[data-sf-holo="aurora"] .sf-holo-sheet { background: none;
+  -webkit-mask: var(--sf-aurora) 50% 50% / calc(55% * var(--b)) auto repeat; mask: var(--sf-aurora) 50% 50% / calc(55% * var(--b)) auto repeat; }
+.sf[data-sf-holo="aurora"] .sf-holo-sheet::before { content: ''; position: absolute; inset: -25%;
+  background: repeating-linear-gradient(var(--a), #8ff5d2 0%, #86d8ff 6%, #b9a4ff 12%, #ff9fdc 18%, #ffd0a6 24%, #8ff5d2 30%);
+  transform: translate(calc((var(--hx, 0.5) - 0.5) * var(--sf-holo-shift, 40) * 1%), calc((var(--hy, 0.5) - 0.5) * var(--sf-holo-shift, 40) * 0.7%));
+  transition: transform 0.22s ease-out; }
+
 /* GLOSS: one soft band of light crossing the picture, then a rest. EDGE is the same band at the same moment, seen only
    through the edges map, so the art's edges catch the light as it passes. */
 .sf-gloss { mix-blend-mode: var(--sf-gloss-blend, screen); opacity: var(--sf-gloss-a, 0.35); }
@@ -110,7 +122,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sf-holo-sheet, .sf-bar, .sf-spark b { animation: none; }
-  .sf-holo-move { transition: none; }
+  .sf-holo-move, .sf-holo-sheet::before { transition: none; }
   .sf-spark b { opacity: 1; }
 }
 

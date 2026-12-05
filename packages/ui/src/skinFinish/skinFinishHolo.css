@@ -29,6 +29,22 @@
 .sf-pk-glit .sf-pk-sheet { --S: calc(var(--sf-pk-band, 1) * 0.9%);
   transform: translate(calc((var(--hx, 0.5) - 0.5) * var(--sf-pk-travel, 35) * 1.6%), calc((var(--hy, 0.5) - 0.5) * var(--sf-pk-travel, 35) * 1.6%)); }
 
+/* GLITTER PAST FULL (owner 2026-12-05: "increase the glitter effect more intensely"): the knob's 0..1 is the layer's
+   opacity; past 1 the flecks are also brightened (`--sf-glit-boost`, 1..3). */
+.sf-pk-glit { filter: contrast(var(--sf-pk-contrast, 1.5)) saturate(1.25) brightness(var(--sf-glit-boost, 1)); }
+/* GLITTER COLOUR (owner 2026-12-05: "select from different colors, rainbow, white, etc"): rainbow is the sheet above;
+   each of these is one colour family in light and dark bands, so a fleck still flashes as the card tilts. */
+.sf[data-sf-glit="white"] .sf-pk-glit .sf-pk-sheet { background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+  #fff 0%, #9aa3b5 calc(var(--S) * 1.5), #fff calc(var(--S) * 3)); }
+.sf[data-sf-glit="gold"] .sf-pk-glit .sf-pk-sheet { background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+  #fff6cf 0%, #ffc94a calc(var(--S) * 1.5), #b9791a calc(var(--S) * 3), #fff6cf calc(var(--S) * 4.5)); }
+.sf[data-sf-glit="pink"] .sf-pk-glit .sf-pk-sheet { background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+  #fff 0%, #ff9ad5 calc(var(--S) * 1.5), #e0409a calc(var(--S) * 3), #fff calc(var(--S) * 4.5)); }
+.sf[data-sf-glit="ice"] .sf-pk-glit .sf-pk-sheet { background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+  #fff 0%, #9fe3ff calc(var(--S) * 1.5), #3f8fe8 calc(var(--S) * 3), #fff calc(var(--S) * 4.5)); }
+.sf[data-sf-glit="aurora"] .sf-pk-glit .sf-pk-sheet { background: repeating-linear-gradient(var(--sf-pk-angle, 110deg),
+  #8ff5d2 0%, #86d8ff calc(var(--S) * 1.2), #b9a4ff calc(var(--S) * 2.4), #ff9fdc calc(var(--S) * 3.6), #ffd0a6 calc(var(--S) * 4.8), #8ff5d2 calc(var(--S) * 6)); }
+
 /* GLARE */
 .sf-pk-glare { mix-blend-mode: var(--sf-glare-blend, overlay); opacity: calc(var(--sf-glare-a, 0.55) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
 .sf-pk-spot { position: absolute; left: 0; top: 0; width: calc(var(--sf-glare-size, 130) * 1cqw); height: calc(var(--sf-glare-size, 130) * 1cqw);

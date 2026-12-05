@@ -441,9 +441,10 @@ const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, sele
   );
 });
 
-/** The mark for a found holographic version. PLACEHOLDER until the owner's image lands: swap this body for it. */
+/** The mark for a found holographic version: the owner's painted medallion (Reference Art/Medallions/Holographic.png,
+ *  2026-12-05), 192 px in `public/medallions/`. */
 function HoloGlyph(): JSX.Element {
-  return <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" fill="currentColor" /></svg>;
+  return <img src="/medallions/holographic.webp" alt="" draggable={false} decoding="sync" />;
 }
 
 // ── The detail column ──────────────────────────────────────────────────────────────────────────────────────

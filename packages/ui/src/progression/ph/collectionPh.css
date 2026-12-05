@@ -422,12 +422,17 @@ html[data-ph-shell]:not([data-ph-compact]) .phc-rail { margin: calc(-8 * var(--p
 .phc-tile.sel, .phc-tile.missing.sel { box-shadow: 0 0 calc(14 * var(--phu)) calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 45%, transparent); }
 .phc-tile > :is(.phc-tile-text, .phc-tile-tags, .phc-tile-lock, .phc-tile-holo) { z-index: 2; }
 /* A FOUND HOLOGRAPHIC VERSION (R-PROG-PACK-35): a mark in the tile's top right, under the Equipped band when there is one. */
-.phc-tile-holo { position: absolute; top: calc(10 * var(--phu)); right: calc(10 * var(--phu)); display: grid; place-items: center;
-  width: calc(28 * var(--phu)); height: calc(28 * var(--phu)); border-radius: 50%; color: var(--ph-gold);
-  background: color-mix(in srgb, var(--ph-navy) 78%, transparent);
-  box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 60%, transparent); pointer-events: none; }
-.phc-tile.worn .phc-tile-holo { top: calc(30 * var(--phu)); }
-.phc-tile-holo svg { width: 62%; height: 62%; }
+.phc-tile-holo { position: absolute; top: calc(6 * var(--phu)); right: calc(6 * var(--phu)); display: grid; place-items: center;
+  width: calc(40 * var(--phu)); height: calc(40 * var(--phu)); isolation: isolate; pointer-events: none; }
+.phc-tile.worn .phc-tile-holo { top: calc(26 * var(--phu)); }
+.phc-tile-holo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The glow under the mark (owner 2026-12-05: "put a white/pink/blue glow under it too"): three soft static blooms, white
+   in the middle, pink up and left, blue down and right. Static paint: nothing here moves. */
+.phc-tile-holo::before { content: ''; position: absolute; inset: -45%; z-index: -1; border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 50% 50%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 62%),
+    radial-gradient(closest-side at 34% 34%, rgba(255, 140, 214, 0.75), rgba(255, 140, 214, 0) 78%),
+    radial-gradient(closest-side at 66% 66%, rgba(110, 190, 255, 0.75), rgba(110, 190, 255, 0) 78%); }
 /* The Holographic row's switch: the row's own label names it, so the switch's label is for screen readers only. */
 .phc-holo { justify-content: flex-start; }
 .phc-holo .phk-switchtext { display: none; }

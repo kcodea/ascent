@@ -33,7 +33,7 @@ which refuses a version the account has not found.
 version is on. `OwnSkins` and `RunSkins` provide the live account's switched-on versions; nothing else does.
 
 **Added the same day (owner 2026-12-05).** A Collection tile wears a mark once its holographic version is found (on or
-off); the mark's art is a placeholder star until the owner's image file lands (`HoloGlyph` in `CollectionPh.tsx`). The
+off): the owner's painted medallion (`public/medallions/holographic.webp`) over a static white, pink and blue glow. The
 Holographic row is the kit's sliding switch (`PhSwitch`), and the big preview paints the finish while it is on. A
 dragged card takes no pointer, so its foil's glare, gloss and colour shift never ran: the drag's own tilt now stands in
 for the pointer (the drag rAF in `Recruit.tsx` writes `--hx` / `--hy` on the finish's host, only when the tilt changed

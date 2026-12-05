@@ -7266,16 +7266,33 @@ export function simulate(
       }
     }
     // Rune of Dawnclaw: your Dawnclaws ALSO fire their adjacent-Shout Echo at Start of Combat (they don't die).
-    // Base pass only: the rune's text is "also trigger their Echo at Start of Combat", not a Start-of-Combat rune.
+    // R-RUNE-DAWNCLAW-MULT-01 (owner bug 2026-12-05: "the dawnclaw rune isnt triggering enough times w/ my uron and
+    // sylus multipliers"): it is a Start of Combat trigger AND an Echo, so every multiplier of both families applies.
+    // Uron's Start of Combat extras and each rune copy repeat the trigger, and each trigger is a full Echo that Sylus /
+    // Elderhorn fire extra times (like Herald). Still the base pass only: Twilight's extra rune passes keep their
+    // printed-text membership rule (a rune whose text does not begin "Start of Combat:" fires once per pass set).
     if (base && rmods.runeDawnclaw) {
-      for (const m of boards[rside].filter((x) => !x.dead && x.health > 0 && x.cardId === 'b2_dawnclaw')) {
-        nextStep(); fireTrigger('runeDawnclaw', rside);
-        // A Dawnclaw firing its own Echo without dying is still an Echo TRIGGER (see `asEcho`).
-        asEcho(rside, () => {
-          // The card's OWN params (both neighbours since 2026-11-29), never a copy that can drift from the print.
-          const own = m.effects.find((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry')?.params ?? {};
-          FACTORIES['deathrattleReplayAdjacentBattlecry']?.(ctx, m, own, { minion: m, side: rside });
-        }, m);
+      const socBoard = (): Minion[] => boards[rside].filter((x) => !x.dead && x.health > 0);
+      const dawnclaws = socBoard().filter((x) => x.cardId === 'b2_dawnclaw');
+      if (dawnclaws.length > 0) {
+        const uronReps = 1 + extraTriggerFires('startOfCombat', socBoard(), (id) => cards[id]);
+        if (uronReps > 1) logEpicFire({ log: emit }, extraTriggerContributors('startOfCombat', socBoard(), (id) => cards[id])); // R-FX-EPIC-FIRE-01
+        const reps = uronReps * flagCopiesOf(rside, 'runeDawnclaw');
+        for (const m of dawnclaws) {
+          for (let rep = 0; rep < reps; rep++) {
+            if (m.dead || m.health <= 0) break;
+            nextStep(); fireTrigger('runeDawnclaw', rside);
+            const procs = 1 + playerEchoExtras(m);
+            for (let r = 0; r < procs; r++) {
+              // A Dawnclaw firing its own Echo without dying is still an Echo TRIGGER (see `asEcho`): one wrap per proc.
+              asEcho(rside, () => {
+                // The card's OWN params (both neighbours since 2026-11-29), never a copy that can drift from the print.
+                const own = m.effects.find((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry')?.params ?? {};
+                FACTORIES['deathrattleReplayAdjacentBattlecry']?.(ctx, m, own, { minion: m, side: rside });
+              }, m);
+            }
+          }
+        }
       }
     }
     // Rune of Sylus: your Sylus double their own Health at Start of Combat. EVERY pass (review call 2026-09-21,

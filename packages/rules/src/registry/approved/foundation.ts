@@ -11414,9 +11414,10 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-LIVE-ALL-GAMES-01',
-    title: 'Every game is a live game: Live Games lists every game in progress and Watch from Friends takes the spectator into it',
+    title: 'Every game is a live game: every game in progress publishes, and Watch from Friends takes the spectator into it',
     statement:
-      'Live Games lists every game being played: lobby games (ranked, casual and Practice), Versus 1v1, Versus Group, Versus Duos and Ranked Duos, on both hosts (Supabase and Cloudflare rooms), each row labelled with its mode and naming its players or team, in the existing Live Games row. A friends-only Versus room is listed only to its host and the host\x27s friends (the room list\x27s own rule); a friends-only Ranked Duos party is not listed. Writes stay event-driven: a Supabase Versus row is written by the server from the match rows only when the phase, round, pause or first hero changes (no client traffic), a Cloudflare room writes its own (R-VERSUS-CF-LIVE-01), and lobby games keep their existing heartbeat. Watch, from Live Games or from a friend\x27s row on the Friends page, joins that exact game as a spectator in every mode and on both hosts: a lobby game opens the live watch screen, a Versus match the room\x27s stands in Versus, a Ranked Duos team the party\x27s stands in Duos. Leaving follows the existing rules: a Versus spectator goes back to the Versus lobby at the end, a lobby game back to the play menu. Dev sandbox, God Mode, replays, the Tutorial and the Gauntlet are not live games.',
+      'NARROWED 2026-12-05 by R-LIVE-RANKED-ONLY-01: the Live Games LIST now shows ranked lobby games and Ranked Duos only; every other mode below still publishes and is still watchable from Friends. '
+      + 'Live Games lists every game being played: lobby games (ranked, casual and Practice), Versus 1v1, Versus Group, Versus Duos and Ranked Duos, on both hosts (Supabase and Cloudflare rooms), each row labelled with its mode and naming its players or team, in the existing Live Games row. A friends-only Versus room is listed only to its host and the host\x27s friends (the room list\x27s own rule); a friends-only Ranked Duos party is not listed. Writes stay event-driven: a Supabase Versus row is written by the server from the match rows only when the phase, round, pause or first hero changes (no client traffic), a Cloudflare room writes its own (R-VERSUS-CF-LIVE-01), and lobby games keep their existing heartbeat. Watch, from Live Games or from a friend\x27s row on the Friends page, joins that exact game as a spectator in every mode and on both hosts: a lobby game opens the live watch screen, a Versus match the room\x27s stands in Versus, a Ranked Duos team the party\x27s stands in Duos. Leaving follows the existing rules: a Versus spectator goes back to the Versus lobby at the end, a lobby game back to the play menu. Dev sandbox, God Mode, replays, the Tutorial and the Gauntlet are not live games.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -11426,6 +11427,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-10-28 (fix/versus-cf-livegames-invites). Needs 2026-11-08-versus-cf-live-games-invites.sql applied; until then Live Games reads its old columns and lists what it listed before.',
     example: 'A friend is in Practice: Friends shows Watch, and pressing it opens their game on the watch screen. A Versus Duos game shows "Ann & Bob vs Cat & Dan" and "Versus Duos" on Live Games; Watch puts you in the room\x27s stands.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveAllGames.test.ts', 'packages/ui/src/live/liveGames.test.ts', 'packages/ui/src/friends/friends.test.tsx', 'workers/versus/test/cfLiveInvite.db.test.ts', 'workers/versus/test/liveInvite.test.ts', 'packages/ui/src/live/spectatorEnd.test.ts'], lastVerifiedAt: '2026-10-28' },
+  },
+  {
+    id: 'R-LIVE-RANKED-ONLY-01',
+    title: 'Live Games lists ranked lobby games and Ranked Duos only',
+    statement:
+      'The Live Games list and its live count show only ranked lobby games and Ranked Duos. Practice, casual (unrated) lobby '
+      + 'games, the Gauntlet, the Scene Builder and other sandboxes, and Versus 1v1, Group and Duos are never listed. Those '
+      + 'games still publish, so Watch from a friend\x27s row on the Friends page still reaches them. The Cloudflare live '
+      + 'directory filters the list and the count (`LiveDirCore.listed`); the client filters the list too (`liveListed`), so a '
+      + 'Worker not yet redeployed cannot show one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (an "Anonymous player" in a Set 3 Practice game showed on Live Games)', quote: 'Only ranked games should show up in the live games area. Not practice or gauntlet or scene builder etc. only ranked and ranked duos.' },
+      { kind: 'code', ref: 'workers/versus/src/core/liveDirCore.ts (listed), packages/ui/src/live/liveRemote.ts (liveListed)' },
+    ],
+    currentBehaviour: 'Built 2026-12-05 (fix/live-ranked-only). The Worker filter needs a Versus Worker deploy; the client filter ships with the next build.',
+    example: 'A player in Practice with Set 3 picked is not on Live Games. A friend of theirs can still press Watch on the Friends page.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/liveDirCore.test.ts', 'packages/ui/src/live/liveRemote.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-FRIENDS-STATUS-01',

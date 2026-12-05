@@ -131,6 +131,7 @@ const REVEAL_ALL_RETRY_MS = 40;
 const cardText = (c: PackCard): string => {
   const name = rewardPreview(c.rewardId).label.name;
   const rarity = packRarityLabel(c.rarity);
+  if (c.holo) return `${name}, ${rarity}, holographic version`;
   return c.duplicate ? `${name}, ${rarity}, duplicate, +${c.duplicate.aether} Aether` : `${name}, ${rarity}, new`;
 };
 
@@ -749,7 +750,9 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   const aetherTotal = result ? packDuplicateAether(result) : 0;
   const showBacks = reduced && result !== null && phase !== 'summary';
   const dupCount = cards.filter((c) => c.duplicate).length;
-  const newCount = cards.length - dupCount;
+  // a holographic version (R-PROG-PACK-35) is neither new nor a duplicate: it is counted on its own
+  const holoCount = cards.filter((c) => c.holo).length;
+  const newCount = cards.length - dupCount - holoCount;
   const bestIndex = summaryBest(cards)[0] ?? -1;
 
   const exitMs = closeOutRef.current.ms;
@@ -804,6 +807,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
           <div className="pkop-sumline">
             <span>{`${cards.length} cards`}</span>
             {newCount > 0 && <span>{`${newCount} new`}</span>}
+            {holoCount > 0 && <span>{`${holoCount} holographic`}</span>}
             {dupCount > 0 && <span>{`${dupCount} duplicate${dupCount === 1 ? '' : 's'}`}</span>}
           </div>
         </div>

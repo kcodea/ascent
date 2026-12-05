@@ -456,7 +456,7 @@ export interface ProgressionProfile {
   /** The purchase reward meter (2026-12-01): packs bought toward the next reward, and rewards ready to claim. Absent
    *  from a pre-packs server, or while the server cannot read its pack economy. */
   packMeter?: { progress: number; ready: number };
-  /** The minion skins whose HOLOGRAPHIC version the account has found (2026-12-04, R-PROG-PACK-HOLO-01). Absent from a
+  /** The minion skins whose HOLOGRAPHIC version the account has found (2026-12-04, R-PROG-PACK-35). Absent from a
    *  pre-holo server: read as none. */
   holos?: string[];
   /** The subset of `holos` the player has switched ON (shown in place of the plain skin). Absent = none on. */

@@ -5,6 +5,7 @@ import { InlinePlateCard } from '../progression/SkinCardPreview';
 import { stageHost } from '../stage';
 import { finishableSkins, getFinishBook, setFinishBook, setFinishPreview, writeBook, type FinishBook } from './finishStore';
 import { SF_AREAS, SF_BASE_LOOK, SF_CHOICES, SF_RANGES, type FinishLook, type LookKey } from './skinFinishConfig';
+import { ALL_HOLOS, HoloContext } from './holoScope';
 import './finishStudio.css';
 
 /**
@@ -255,10 +256,12 @@ export function FinishStudio(): JSX.Element {
         <main className="fs-col fs-stage">
           {skin?.def.target ? (
             <>
+              <HoloContext.Provider value={ALL_HOLOS}>
               <div className="fs-cards">
                 <TiltCell><InlinePlateCard cardId={skin.def.target.id} plate={null} art={skin.art} /></TiltCell>
                 <TiltCell small><InlinePlateCard cardId={skin.def.target.id} plate={null} art={skin.art} /></TiltCell>
               </div>
+              </HoloContext.Provider>
               <p className="fs-hint">Move the pointer over a card to tilt it. Left is Collection size, right is about board size.</p>
               <div className="fs-wear">
                 <div className="fs-wear-t">

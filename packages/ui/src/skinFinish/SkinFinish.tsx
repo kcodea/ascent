@@ -3,6 +3,7 @@ import { cosmeticOf } from '@game/progression';
 import { absoluteCssUrl } from '../floatConfig';
 import { artMaps, artMapsNow, type ArtMaps } from './artMaps';
 import { finishEpoch, finishForArt, subscribeFinishes } from './finishStore';
+import { useHoloScope } from './holoScope';
 import { SF_SPARK_MAX, lookVars } from './skinFinishConfig';
 import './skinFinish.css';
 import './skinFinishHolo.css';
@@ -39,11 +40,14 @@ const SPARKS: readonly { x: number; y: number; s: number; d: number; t: number }
 
 const GLITTER = (import.meta.glob('./maps/glitter.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['./maps/glitter.webp'];
 
-/** What `Card` mounts: nothing unless this art wears a finish (in the saved book, or the Studio's live preview). */
+/** What `Card` mounts: nothing unless this art wears a finish (in the saved book, or the Studio's live preview) AND its
+ *  holographic version is on in this scope. */
 export const SkinFinishFor = memo(function SkinFinishFor({ art }: { art: string | undefined }): JSX.Element | null {
   useSyncExternalStore(subscribeFinishes, finishEpoch, finishEpoch);
+  const scope = useHoloScope();
   const finish = finishForArt(art);
-  if (!finish || !art) return null;
+  // only where this skin's holographic version is ON for the owner of this subtree (holoScope.ts)
+  if (!finish || !art || !scope.has(finish.skinId)) return null;
   return <SkinFinish art={art} skinId={finish.skinId} look={finish.look} />;
 });
 

@@ -50,7 +50,7 @@ export interface PackCard {
   duplicate: { aether: number } | null;
   /**
    * Present (and true) only when this card is the HOLOGRAPHIC VERSION of a minion skin the player already had: it came
-   * instead of the duplicate's Aether, so `duplicate` is null (R-PROG-PACK-HOLO-01). Absent on every other card.
+   * instead of the duplicate's Aether, so `duplicate` is null (R-PROG-PACK-35). Absent on every other card.
    */
   holo?: true;
 }

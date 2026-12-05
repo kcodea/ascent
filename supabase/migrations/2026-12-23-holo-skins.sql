@@ -1,7 +1,7 @@
 -- THE HOLOGRAPHIC VERSION OF A MINION SKIN (owner 2026-12-04: "a new 1% chance upon drawing a duplicate card to get its
 -- holographic version instead. once its found once, it cannot be found again. then it unlocks as a toggle in the
 -- collection"; and, asked which draws, what it replaces and who rolls: "packs only, it replaces it, server rolls and
--- records"; R-PROG-PACK-HOLO-01). Mirror of `holoPermille` (packages/progression/src/packEconomy.ts), `rollPack`'s
+-- records"; R-PROG-PACK-35). Mirror of `holoPermille` (packages/progression/src/packEconomy.ts), `rollPack`'s
 -- `holos` / `holoDraws` (packRoll.ts) and the profile's `holos` / `holosOn` (rules.ts).
 --
 -- 1. THE LIVE ROW gains `holoPermille`: 10 (1%). Retune it with
@@ -174,7 +174,7 @@ begin
     end if;
     if v_pick is null then raise exception 'pack_pool_empty'; end if;
     v_rar := v_all_rar[array_position(v_all_ids, v_pick)];
-    -- THE HOLOGRAPHIC VERSION (R-PROG-PACK-HOLO-01): a duplicate minion skin whose holographic version the player does
+    -- THE HOLOGRAPHIC VERSION (R-PROG-PACK-35): a duplicate minion skin whose holographic version the player does
     -- not have comes as that version, instead of its Aether, when its own draw lands under `holoPermille`
     v_is_holo := v_hd is not null and v_pick = any(v_have) and v_all_cat[array_position(v_all_ids, v_pick)] = 'minion_skin'
       and not (v_pick = any(v_holos)) and v_hd[v_i] * 1000 < v_hpm;

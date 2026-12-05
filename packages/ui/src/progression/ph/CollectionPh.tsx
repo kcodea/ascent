@@ -17,7 +17,7 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
@@ -75,6 +75,9 @@ export interface CollectionPhView {
   oddsLine: string; shopBusy: boolean; openBay: () => void; openAllBay: () => void; openAccount: () => void;
   /** Packs are on (spec section 11): sealed chests show with no Open / Open all and the frozen line; none held, no chest at all. */
   chestsFrozen?: boolean;
+  /** THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-35): the minion skins whose version this account has found, the ones
+   *  switched on, and the switch for the selected skin. */
+  holos: ReadonlySet<string>; holosOn: ReadonlySet<string>; onHolo: (on: boolean) => void;
 }
 
 /** The categories whose tiles carry art (a taller tile, the art filling it). */
@@ -463,11 +466,23 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
   const hoverIn = (e: React.PointerEvent<HTMLElement>): void => { if (e.pointerType !== 'touch') v.onHover(item.id, e.currentTarget, showDefault); };
   const hoverOut = (): void => v.onHover(null);
 
-  const facts: [string, string][] = [];
+  const facts: [string, ReactNode][] = [];
   // No "For" row: the category already says what an item dresses (owner 2026-11-06).
   if (showDefault && !equipped) facts.push(['In use', frame ? 'Default frame' : plate ? 'Standard plate' : 'Default art']);
   // Every chest cosmetic says where it comes from, owned or not (owner 2026-11-06).
   if (owned || item.acquisition.type === 'crate') facts.push(['How to get', acquisitionText(item, !!v.chestsFrozen)]);
+  // THE HOLOGRAPHIC VERSION of an owned minion skin (owner 2026-12-04: "it unlocks as a toggle in the collection", under
+  // How to get): a switch once it is found, and until then where it comes from.
+  if (item.category === 'minion_skin' && owned) {
+    const holoOn = v.holosOn.has(item.id);
+    facts.push(['Holographic', v.holos.has(item.id)
+      ? (
+        <PhToggleChip className="phc-holo" pressed={holoOn} disabled={v.busy} onToggle={() => v.onHolo(!holoOn)}>
+          {holoOn ? 'On' : 'Off'}
+        </PhToggleChip>
+      )
+      : 'Not found yet. A duplicate of this skin in a pack has a rare chance to be its holographic version.']);
+  }
   // How many different looks the attack plays, by blow size: Rares have 2, Epics 3, Legendaries and Ancients 4 (heroAttackStyle.ts;
   // owner 2026-11-06).
   if (attack) facts.push(['Attack patterns', String(attackPatternCount(item.rarity))]);

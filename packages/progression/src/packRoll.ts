@@ -103,7 +103,7 @@ function ownPoolKind(look: PackLook): PoolKind {
  * pack draws its own pool at the Standard odds. No card is protected from duplicates (owner 2026-11-28: "remove all
  * duplicate protection"). A card is a duplicate if owned before the pack or granted by an earlier card.
  *
- * THE HOLOGRAPHIC VERSION (roll version 6, owner 2026-12-04, R-PROG-PACK-HOLO-01): with `holoDraws` (one per card), a
+ * THE HOLOGRAPHIC VERSION (roll version 6, owner 2026-12-04, R-PROG-PACK-35): with `holoDraws` (one per card), a
  * card that is a DUPLICATE MINION SKIN whose holographic version is not in `holos` (nor given by an earlier card of
  * this pack) comes as that version when its draw lands under `holoPermille`: `holo: true`, and no duplicate Aether.
  * So each skin's holographic version is found at most once. Without `holoDraws` no card is ever holographic.

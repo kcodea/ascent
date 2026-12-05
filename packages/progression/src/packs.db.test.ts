@@ -51,7 +51,7 @@ const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 const PRICES = read('2026-12-21-pack-prices-double.sql');
 /** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
-/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-HOLO-01): runs right after it. */
+/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-35): runs right after it. */
 const HOLO = read('2026-12-23-holo-skins.sql');
 /** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
  * holographic block at the end sets it to 1000 for itself. */
@@ -945,7 +945,7 @@ describe('the shop turns over every 3 hours (owner 2026-12-04)', () => {
   });
 });
 
-describe('R-PROG-PACK-HOLO-01: a duplicate minion skin can open as its holographic version', () => {
+describe('R-PROG-PACK-35: a duplicate minion skin can open as its holographic version', () => {
   const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
   const holosOf = async (u: string): Promise<Array<{ cosmetic_id: string; variant: string; enabled: boolean; source_id: string }>> =>
     (await db.query<{ cosmetic_id: string; variant: string; enabled: boolean; source_id: string }>(

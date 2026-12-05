@@ -40,7 +40,7 @@ export interface PackEconomy {
    * Per mille, 0 to 1000: the chance that a pack card which is a DUPLICATE MINION SKIN whose holographic version the
    * player does not have yet comes as that holographic version INSTEAD of its duplicate Aether (owner 2026-12-04: "a
    * new 1% chance upon drawing a duplicate card to get its holographic version instead. once its found once, it cannot
-   * be found again"; R-PROG-PACK-HOLO-01). 10 = 1%. 0, or absent in a document, = never.
+   * be found again"; R-PROG-PACK-35). 10 = 1%. 0, or absent in a document, = never.
    */
   holoPermille: number;
   rewardEvery: number;
@@ -114,7 +114,7 @@ export function levelPacksBetween(baseline: number, level: number, eco: PackEcon
 export const welcomePackCount = (eco: PackEconomy = DEFAULT_PACK_ECONOMY): number =>
   COSMETIC_RARITIES.reduce((s, r) => s + eco.welcomePacks[r], 0);
 
-/** The version of the roll the server runs (bumped when the roll's rules change). 6 = a duplicate minion skin can come as its holographic version (`holoPermille`, owner 2026-12-04, R-PROG-PACK-HOLO-01); 5 = odds per mille, and a Rarity pack's card 5 reads its own `lastCardOddsPermille` row when it has one (owner 2026-12-02, R-PROG-PACK-27); 4 = minion skins capped at `skinCapPercent` of a rarity (owner 2026-11-30, R-PROG-PACK-22); 3 = every item of the rolled rarity equally likely, no category step (R-PROG-PACK-17). */
+/** The version of the roll the server runs (bumped when the roll's rules change). 6 = a duplicate minion skin can come as its holographic version (`holoPermille`, owner 2026-12-04, R-PROG-PACK-35); 5 = odds per mille, and a Rarity pack's card 5 reads its own `lastCardOddsPermille` row when it has one (owner 2026-12-02, R-PROG-PACK-27); 4 = minion skins capped at `skinCapPercent` of a rarity (owner 2026-11-30, R-PROG-PACK-22); 3 = every item of the rolled rarity equally likely, no category step (R-PROG-PACK-17). */
 export const PACK_ROLL_VERSION = 6;
 
 const isRarity = (v: unknown): v is CrateRarity => typeof v === 'string' && (COSMETIC_RARITIES as readonly string[]).includes(v);

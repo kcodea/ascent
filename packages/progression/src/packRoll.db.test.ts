@@ -49,7 +49,7 @@ const PERMILLE = read('2026-12-15-pack-odds-permille.sql');
 const PRICES = read('2026-12-21-pack-prices-double.sql');
 /** The shop turns over every 3 hours (owner 2026-12-04): runs right after it. */
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
-/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-HOLO-01): runs right after it. */
+/** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-35): runs right after it. */
 const HOLO = read('2026-12-23-holo-skins.sql');
 
 const STUB = `
@@ -488,7 +488,7 @@ it('the test catalog covers every crate rarity', () => {
   for (const r of COSMETIC_RARITIES) expect(crate.some((c) => c.rarity === (r as CrateRarity)), r).toBe(true);
 });
 
-describe('the holographic version of a duplicate minion skin (R-PROG-PACK-HOLO-01)', () => {
+describe('the holographic version of a duplicate minion skin (R-PROG-PACK-35)', () => {
   const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
   // earlier tests re-run older files, which put the older roll, open_pack and profile back: this file goes last again
   beforeAll(async () => { await db.exec(HOLO); await db.exec(API_GRANTS); });

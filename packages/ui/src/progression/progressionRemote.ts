@@ -869,6 +869,15 @@ export async function equipTitleRemote(titleId: string | null): Promise<Inventor
   return { status: 'ok', value: null, profile };
 }
 
+/** Switch the holographic version of a minion skin on or off. The server refuses one the account has not found. */
+export async function setHoloRemote(cosmeticId: string, on: boolean): Promise<InventoryOutcome<null>> {
+  const r = await invokeInventory({ action: 'set_holo', cosmeticId, on });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  const profile = parseProgressionProfile(r.data.profile);
+  if (!profile) return { status: 'error', reason: 'server_outdated' };
+  return { status: 'ok', value: null, profile };
+}
+
 /** Wear an owned skin on its target, or Default (null). The server checks ownership, target and that it is live. */
 export async function equipCosmeticRemote(slot: EquipSlot, targetId: string, cosmeticId: string | null): Promise<InventoryOutcome<null>> {
   const r = await invokeInventory({ action: 'equip_cosmetic', slot, targetId, cosmeticId });

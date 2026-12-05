@@ -1236,6 +1236,10 @@ flipped, see "Before the Pack Shop" at the end of this section.
 - **Duplicates (R-PROG-PACK-03).** Unlike a chest, a pack **can** give a cosmetic you already own (from before, or from
   an earlier card of the same pack). A duplicate pays Aether by **its own rarity**, whatever pack it came from: Common
   **20**, Rare **35**, Epic **60**, Legendary **100**, Ancient **170** (20% of that rarity's pack price), paid once.
+- **Holographic minion skins (R-PROG-PACK-35).** A duplicate **minion skin** in a pack has a **1 in 100** chance to
+  come as that skin's **holographic version** instead of paying its Aether. Each skin's version is found **once** per
+  account; after that the skin is an ordinary duplicate again. Packs only. A found version is a **Holographic** switch
+  on that skin in the Collection. For now only its owner sees it.
 - **The counter (R-PROG-PACK-04).** Your sealed packs sit on the counter by type, oldest first: at most **5 types**
   and **8 of each**. A purchase that would not fit is refused and costs nothing; open a pack to make room. A pack you
   are given (Welcome, Level, the purchase reward) is never refused: it waits beside the counter until there is room.

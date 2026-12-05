@@ -1415,6 +1415,10 @@ export function resumeSpectating(): void {
   schedule();
 }
 
+/** The player started a game of their own while a watch was still open (R-LIVE-WATCH-OWN-GAME-01): forget the screen
+ *  the watch saved, so stopping it puts nothing back over the player's game. */
+export function dropSpectateSnapshot(): void { snapshot = null; }
+
 export function stopSpectating(restoreOnly = false): void {
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   clearQueue();

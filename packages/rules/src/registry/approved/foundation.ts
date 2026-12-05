@@ -20569,5 +20569,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the server read; the dev Pack Shop lab keeps its own copy of the tab list, which no test ties to the server.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
+  {
+    id: 'R-LIVE-WATCH-OWN-GAME-01',
+    title: 'Starting your own game closes any live watch, and a watch never lands on top of your own game',
+    statement:
+      'A live watch (open, or still joining) ends the moment the player starts a game of their own: their Hero Select opens, '
+      + 'or the title closes on a run that is not the watch. It ends quietly: the watch screen\x27s saved menu state is dropped, '
+      + 'nothing is restored and nothing navigates. Whenever a watch ends while the player\x27s own game is on screen (their Hero '
+      + 'Select, or a run with the title down that is not the watch), it never opens Live Games or the home screen over it. Leave, '
+      + 'Cancel and the watched game ending still return a player who is on the watch screen to Live Games.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-05, relaying a player report', quote: 'build it' },
+      { kind: 'code', ref: 'packages/ui/src/live/liveWatch.ts (ownGameOnScreen, guardOwnGame, leaveLiveGame), packages/ui/src/versus/spectate.ts (dropSpectateSnapshot)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-05 (fix/live-watch-leftover). Before, only Leave, Cancel, the Esc menu\x27s Leave or the watched game ending closed '
+      + 'a watch. A player who left it with Escape and the nav kept the socket open; when the watched game ended, the home screen '
+      + 'opened on top of their own Hero Select (player report 2026-12-05).',
+    example: 'Ann watches Bob, presses Escape a few times, goes to Play and starts a ranked game. Her watch closes as her Hero Select opens. Bob\x27s game ends a minute later and Ann\x27s Hero Select stays as it is.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveCf.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
 ];
 

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { CrateRow, ProgressionProfile } from '@game/progression';
+import { cosmeticOf, type CrateRow, type ProgressionProfile } from '@game/progression';
 import { mount, type Mounted } from '../../renderedText.mount';
 import type { CrateFx } from '../crateFx/crateFxPixi';
 
@@ -323,6 +323,34 @@ describe('the Collection in the party home shell', () => {
     expect(($('.phs-buy') as HTMLButtonElement).disabled).toBe(false);
     act(() => { $('.phs-buy')!.click(); });
     expect(buyCrateRemote).not.toHaveBeenCalled();
+  });
+});
+
+describe('a found holographic version (R-PROG-PACK-35; owner 2026-12-05)', () => {
+  const SKIN = 'skin_sylus_1', PLAIN = 'skin_sylus_2';
+  const tileOf = (id: string): HTMLElement => $$('.phc-tile').find((t) => t.getAttribute('aria-label')?.startsWith(`${cosmeticOf(id)!.name},`))!;
+  const withHolos = async (holosOn: string[]): Promise<void> => {
+    await open({ ph: true, landing: true });
+    act(() => { useProgression.setState({ mirror: { userId: 'u-1', ...profile({ cosmetics: [SKIN, PLAIN], holos: [SKIN], holosOn }) } }); });
+    act(() => { cat('Minions').querySelector('button')!.click(); });
+  };
+
+  it('its tile wears the mark; a skin whose version is not found does not', async () => {
+    await withHolos([SKIN]);
+    expect(tileOf(SKIN).querySelector('.phc-tile-holo')).not.toBeNull();
+    expect(tileOf(SKIN).getAttribute('aria-label')).toContain('holographic version found');
+    expect(tileOf(PLAIN).querySelector('.phc-tile-holo')).toBeNull();
+  });
+
+  it('the mark stays while the version is switched off, and the detail row is a real switch', async () => {
+    await withHolos([]);
+    expect(tileOf(SKIN).querySelector('.phc-tile-holo')).not.toBeNull();
+    act(() => { tileOf(SKIN).click(); });
+    const sw = $('.phc-detail .phc-holo [role="switch"]')!;
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(sw.getAttribute('aria-label')).toBe('Holographic');
+    act(() => { tileOf(PLAIN).click(); });
+    expect($('.phc-detail .phc-holo')).toBeNull(); // not found yet: the hint, no switch
   });
 });
 

@@ -66,7 +66,8 @@ const SkinFinish = memo(function SkinFinish({ art, skinId, look }: { art: string
   const has = maps !== null;
   useEffect(() => {
     const host = root.current?.parentElement;
-    const card = host?.closest<HTMLElement>('.card');
+    // a card, or a bare picture that hosts a finish itself (`data-sf-host`: the Collection's big preview)
+    const card = host?.closest<HTMLElement>('.card, [data-sf-host]');
     if (!host || !card) return undefined;
     let rect: DOMRect | null = null;
     let raf = 0, px = 0, py = 0;

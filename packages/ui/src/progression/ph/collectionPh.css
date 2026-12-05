@@ -420,7 +420,20 @@ html[data-ph-shell]:not([data-ph-compact]) .phc-rail { margin: calc(-8 * var(--p
   box-shadow: inset 0 calc(-6 * var(--phu)) 0 color-mix(in srgb, var(--rc) 70%, transparent); }
 .phc-tile.sel::after { box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--ph-gold), inset 0 calc(-6 * var(--phu)) 0 var(--rc); }
 .phc-tile.sel, .phc-tile.missing.sel { box-shadow: 0 0 calc(14 * var(--phu)) calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 45%, transparent); }
-.phc-tile > :is(.phc-tile-text, .phc-tile-tags, .phc-tile-lock) { z-index: 2; }
+.phc-tile > :is(.phc-tile-text, .phc-tile-tags, .phc-tile-lock, .phc-tile-holo) { z-index: 2; }
+/* A FOUND HOLOGRAPHIC VERSION (R-PROG-PACK-35): a mark in the tile's top right, under the Equipped band when there is one. */
+.phc-tile-holo { position: absolute; top: calc(10 * var(--phu)); right: calc(10 * var(--phu)); display: grid; place-items: center;
+  width: calc(28 * var(--phu)); height: calc(28 * var(--phu)); border-radius: 50%; color: var(--ph-gold);
+  background: color-mix(in srgb, var(--ph-navy) 78%, transparent);
+  box-shadow: inset 0 0 0 calc(1 * var(--phu)) color-mix(in srgb, var(--ph-gold) 60%, transparent); pointer-events: none; }
+.phc-tile.worn .phc-tile-holo { top: calc(30 * var(--phu)); }
+.phc-tile-holo svg { width: 62%; height: 62%; }
+/* The Holographic row's switch: the row's own label names it, so the switch's label is for screen readers only. */
+.phc-holo { justify-content: flex-start; }
+.phc-holo .phk-switchtext { display: none; }
+/* The finish over the big picture: its layers take the picture's own fit, and blend only with it. */
+.phc-stage-hover[data-sf-host] { isolation: isolate; }
+.phc-stage-hover .sf-layer { --sf-pos: 50% 22%; }
 
 /* Picking a tile expands it and lets it settle with a tiny bounce (owner 2026-11-06: "when clicking a card, it should expand and
    settle with a tiny bounce"). It rests a touch larger while selected. `scale` is its own property, so it composes with the hover

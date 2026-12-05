@@ -11013,12 +11013,23 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       if (tiltEl) tiltEl.style.transform = 'rotateX(0deg) rotateY(0deg)'; // flat before-paint, no flash
     }
     let lastTilt = tiltEl?.style.transform ?? '';
+    // A HOLOGRAPHIC card in the hand answers the TILT (owner 2026-12-05: "the holographic doesnt show when dragging the
+    // card"): the dragged copy takes no pointer, so its finish (SkinFinish.tsx) never hears a hover. The dive stands in
+    // for the pointer: written on the finish's own host (`.art`), so only that small subtree restyles, only on a frame
+    // the tilt changed, and never for a card with no finish. Looked for over the first frames (its maps may land late).
+    let foilHost: HTMLElement | null = null;
+    let foilTries = 30;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number): void => {
       const dt = Math.min(48, now - last);
       last = now;
       raf = requestAnimationFrame(tick);
+      if (!foilHost && foilTries > 0 && tiltEl) {
+        foilTries -= 1;
+        foilHost = tiltEl.querySelector<HTMLElement>('.sf')?.parentElement ?? null;
+        foilHost?.style.setProperty('--ha', '1');
+      }
       const d = dragStore.get().drag;
       if (!d || reactDrivesDragRef.current) { // snap/magslide → React+CSS own the transform; rewrite all once they hand back
         written.zoom = written.persp = written.origin = written.tf = lastTilt = '';
@@ -11060,7 +11071,13 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       const rotY = clamp(f.tiltGain * m.vx);
       writePos(f);
       const tilt = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
-      if (tiltEl && tilt !== lastTilt) { tiltEl.style.transform = tilt; lastTilt = tilt; }
+      if (tiltEl && tilt !== lastTilt) {
+        tiltEl.style.transform = tilt; lastTilt = tilt;
+        if (foilHost && f.tiltMax > 0) {
+          foilHost.style.setProperty('--hx', (0.5 + rotY / f.tiltMax / 2).toFixed(3));
+          foilHost.style.setProperty('--hy', (0.5 - rotX / f.tiltMax / 2).toFixed(3));
+        }
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

@@ -10,8 +10,9 @@
  *   HOT RIGHT NOW  up to four cards from the listing's moments (`hotCards`): knockout, triple, final two, most watched,
  *                fight. Each: the tag, the name, round and phase, Health and tier, Watch and the watchers. Moments age out
  *                after 90 s.
- *   ALL GAMES · N  a compact three-column grid: portrait, crest, name, round and phase, Health, watchers, WATCH. The first
- *                eight; "See all N" opens the rest (and the pages past the first 30).
+ *   ALL GAMES · N  a compact three-column grid: portrait, crest, name, round and phase, Health, watchers. The whole row is
+ *                the Watch button (no WATCH word, owner 2026-12-04); a row that cannot be watched says Joining / Full /
+ *                Ended. The first eight; "See all N" opens the rest (and the pages past the first 30).
  *
  * No narration and no place in the lists (R-SPECTATE-COPY-01): compact values with icons only.
  *
@@ -240,8 +241,13 @@ const GridRow = memo(function GridRow({ r, showOpp, joining, onWatch }: { r: Liv
   const name = titleOf(r);
   const ok = canWatch(r, joining);
   const art = heroPortrait(r.hero_id, skins);
+  // The whole row is the Watch button (owner 2026-12-04: "watch is maybe redundant since you should just be able to click
+  // the match pill to join as a spectator"); only a row that cannot be watched says why (Joining / Full / Ended).
+  const word = watchWord(r, joining);
+  const why = word === 'Watch' ? null : word;
   return (
-    <div role="listitem" className={`lvr-row${r.phase === 'end' ? ' ended' : ''}`}>
+    <button type="button" role="listitem" className={`lvr-row lvr-rowgo${why ? ' why' : ''}${r.phase === 'end' ? ' ended' : ''}`} disabled={!ok} onClick={() => onWatch(r)}
+      aria-label={ok ? `Watch ${name}` : `${name}${why ? `, ${why}` : ''}`}>
       {art && <img className="lvr-row-art" src={art} alt="" draggable={false} decoding="sync" />}
       <RankCrest divisionIndex={r.division_index} size="row" />
       <span className="lvr-row-name">{name}</span>
@@ -251,7 +257,7 @@ const GridRow = memo(function GridRow({ r, showOpp, joining, onWatch }: { r: Liv
       </span>
       {h != null ? <span className="lvr-hp sm"><Icon name="heartPill" />{h}</span> : <span />}
       <span className="lvr-watchers sm" aria-label={`${r.spectators} watching`}><Icon name="eye" />{r.spectators}</span>
-      <button type="button" className="lvr-go" disabled={!ok} onClick={() => onWatch(r)} aria-label={`Watch ${name}`}>{watchWord(r, joining)}</button>
-    </div>
+      {why && <span className="lvr-why">{why}</span>}
+    </button>
   );
 });

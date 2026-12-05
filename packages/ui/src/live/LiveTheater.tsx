@@ -8,9 +8,10 @@
  *
  *   THE BAR    across the bottom (the band the smaller game frees): who I watch. Portrait, name, crest; round and phase,
  *              Health, Armor, tier, the place only in a Final 2; watchers and Leave. Plain data.
- *   THE RAIL   at the right, full height: LIVE · N with the Auto (auto-director) switch; the HOTTEST / FRIENDS / RANKED /
- *              DUOS tabs; a compact tile per game. Hover a tile for its peek card; click it to switch. The keys (Q / E
- *              prev / next, 1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
+ *   THE RAIL   at the left, full height: LIVE · N with the Auto (auto-director) switch; the HOTTEST / FRIENDS / RANKED /
+ *              DUOS tabs; a compact tile per game. Click a tile to switch (no hover card: owner 2026-12-04, "it's
+ *              redundant"). The keys (Q / E prev / next, 1 to 9 jump, Tab hide) are shown only while the pointer is on the rail.
+ *   THE CUT    between two games (`LiveSwitchCut` below, driven by liveSwitch.ts): a navy panel sweeps over the game area only.
  *
  * OPEN / CLOSE (owner 2026-12-04: "make it very smooth and animated so it feels good to open/close it"): ONE glide. The
  * game's scale, the rail's slide in from the right and the bar's slide up from the bottom are transitions of
@@ -22,19 +23,15 @@
  * AUTO-FOLLOW follows the auto-director (R-SPECTATE-DIRECTOR-01, `pickDirected`): the viewer's focuses from Settings,
  * the hottest game when none is chosen, held 30 s so it never flickers.
  * TRAFFIC: tiles read the shared live listing only (R-LIVE-ROOM-POLL-01); only the watched game streams.
- * PERF: static paint; tiles are memoised with stable props; nothing is read per frame (the window once per stage change,
- * a tile's rect once per hover).
+ * PERF: static paint; tiles are memoised with stable props; nothing is read per frame (the window once per stage change).
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { getHero } from '@game/sim';
-import { heroThumb } from '../art';
 import { Icon } from '../Icon';
-import { LbHeroFrame } from '../LadderBits';
 import { RankCrest } from '../rank/RankBar';
 import { sfx } from '../sfx';
 import { heroPortrait, opponentSkins } from '../skins/skins';
-import { frameIdOf } from '../portraitFrame/PortraitFrame';
 import { clearStageTheater, onStageChange, setStageTheater } from '../stage';
 import { isPhone } from '../deviceClass';
 import { keyLabel, matchesAction, useKeybinds } from '../keybinds/keybinds';
@@ -90,7 +87,10 @@ export function LiveTheater(): JSX.Element | null {
   }, [on, railOpen, frame.k]);
   useEffect(() => () => clearStageTheater(), []);
   useAutoFollow(on);
-  if (!on || typeof document === 'undefined') return <LiveSwitchVeil />;
+  // The cut covers the game area only: right of the rail when the frame is open, else the whole window.
+  const cutLeft = on && railOpen ? frame.rail : 0;
+  // The cut keeps the same place in the tree whether the frame is up or not, so a cut in flight is never remounted.
+  if (!on || typeof document === 'undefined') return <>{null}<LiveSwitchCut left={cutLeft} u={frame.u} /></>;
   // The frame's sizes, screen px: the rail's width and the bar's height are the open frame's, whether open or shut.
   const style = { '--lvt-rail': `${frame.rail}px`, '--lvt-band': `${frame.band}px`, '--lvt-u': `${frame.u}px`, '--lvt-wh': `${win.h}px` } as CSSProperties;
   return (
@@ -106,7 +106,7 @@ export function LiveTheater(): JSX.Element | null {
         </div>,
         document.body,
       )}
-      <LiveSwitchVeil />
+      <LiveSwitchCut left={cutLeft} u={frame.u} />
     </>
   );
 }
@@ -131,12 +131,13 @@ function useAutoFollow(on: boolean): void {
 function TheaterRail(): JSX.Element {
   const room = useLiveRoom();
   const watched = useLiveWatch((s) => s.game);
+  // A switch on its way moves the WATCHING marker at once, so the rail shows where the cut is going.
+  const switchTo = useLiveSwitch((s) => s.to);
+  const watchingId = switchTo?.game_id ?? watched?.game_id;
   const friends = useFriends((s) => s.list?.friends);
   const showOpp = useShowOpponentCosmetics();
   const autoFollow = useSpectatorPrefs((s) => s.autoFollow);
   const [tab, setTab] = useState<RailTab>(readTab);
-  const [peek, setPeek] = useState<{ row: LiveGameRow; top: number } | null>(null);
-  const railRef = useRef<HTMLElement>(null);
   const friendGames = useMemo(() => new Set((friends ?? []).map((f) => f.watchId).filter((x): x is string => !!x)), [friends]);
   const rows = room.rows ?? [];
   const order = useMemo(() => railRows(rows, tab, friendGames), [rows, tab, friendGames]);
@@ -149,14 +150,7 @@ function TheaterRail(): JSX.Element {
   const go = useCallback((r: LiveGameRow): void => {
     if (r.phase === 'end' || r.spectators >= CAP) { sfx.deny?.(); return; }
     sfx.pulse();
-    setPeek(null);
     void switchLiveGame(r);
-  }, []);
-  const hover = useCallback((r: LiveGameRow | null, el: HTMLElement | null): void => {
-    if (!r || !el) { setPeek(null); return; }
-    const rail = railRef.current?.getBoundingClientRect();
-    const t = el.getBoundingClientRect(); // once per hover, never per frame (the rail is in screen px, outside the stage)
-    setPeek({ row: r, top: Math.max(8, t.top - (rail?.top ?? 0)) });
   }, []);
 
   // THE KEYS (shown on the rail while the pointer is on it): Tab hides / shows, Q / E step through the tab, 1 to 9 jump.
@@ -188,7 +182,7 @@ function TheaterRail(): JSX.Element {
   }, [order, go]);
 
   return (
-    <aside ref={railRef} className="lvt-rail" aria-label="Live games">
+    <aside className="lvt-rail" aria-label="Live games">
       <div className="lvt-railhead">
         <span className="lvt-live"><i aria-hidden="true" />Live · {total}</span>
         <button type="button" role="switch" aria-checked={autoFollow} aria-label="Auto-follow (Settings > Social > Auto-director)"
@@ -201,17 +195,16 @@ function TheaterRail(): JSX.Element {
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`lvt-tab${tab === t.id ? ' on' : ''}`} onClick={() => pickTab(t.id)}>{t.label}</button>
         ))}
       </div>
-      <div className="lvt-tiles" role="list" onMouseLeave={() => setPeek(null)}>
+      <div className="lvt-tiles" role="list">
         {order.length === 0 && (
           <div className="lvt-empty">{room.rows === null ? 'Finding live games' : tab === 'friends' ? 'No friends live' : 'No live games'}</div>
         )}
         {order.map((r, i) => (
-          <RailTile key={r.game_id} r={r} n={i < 9 ? i + 1 : null} watching={r.game_id === watched?.game_id} tag={tagOf(r, room.events, room.at)}
-            showOpp={showOpp} onGo={go} onHover={hover} />
+          <RailTile key={r.game_id} r={r} n={i < 9 ? i + 1 : null} watching={r.game_id === watchingId} tag={tagOf(r, room.events, room.at)}
+            showOpp={showOpp} onGo={go} />
         ))}
       </div>
       <div className="lvt-keyhint" aria-hidden="true"><NavKeys /> prev / next <kbd>1</kbd>-<kbd>9</kbd> jump <kbd>Tab</kbd> hide</div>
-      {peek && <PeekCard r={peek.row} top={peek.top} watching={peek.row.game_id === watched?.game_id} onGo={go} />}
     </aside>
   );
 }
@@ -229,7 +222,8 @@ function TheaterBar({ pips }: { pips: number }): JSX.Element {
   const rows = useLiveRoom((s) => s.rows);
   const showOpp = useShowOpponentCosmetics();
   const me = (watched && rows?.find((r) => r.game_id === watched.game_id)) ?? watched;
-  return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead r={me} showOpp={showOpp} pips={pips} />}</header>;
+  // Keyed by game: a switch remounts the bar's contents, which fade in once (no value pops from the old player's numbers).
+  return <header className="lvt-bar" aria-label="Watching">{me && <WatchingHead key={me.game_id} r={me} showOpp={showOpp} pips={pips} />}</header>;
 }
 
 /** Who I am watching: the hero's art, name and crest; the game's values; watchers and Leave. Plain data, no labels. */
@@ -345,9 +339,9 @@ const Stat = memo(function Stat({ icon, v, label, aria }: { icon: string; v: str
 });
 
 /** One live game on the rail. Memoised: a listing re-renders only the tiles whose row changed. */
-const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, onHover }: {
+const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo }: {
   r: LiveGameRow; n: number | null; watching: boolean; tag: ReturnType<typeof tagOf>; showOpp: boolean;
-  onGo: (r: LiveGameRow) => void; onHover: (r: LiveGameRow | null, el: HTMLElement | null) => void;
+  onGo: (r: LiveGameRow) => void;
 }) {
   const skins = opponentSkins(showOpp, r.cosmetics);
   const h = healthOf(r);
@@ -358,7 +352,7 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
   return (
     <button type="button" role="listitem" className={`lvt-tile${watching ? ' on' : ''}${kind ? ` t-${kind}` : ''}`} aria-current={watching || undefined}
       aria-label={`${watching ? 'Watching' : 'Watch'} ${name}${n ? ` (${n})` : ''}`}
-      onClick={() => { if (!watching) onGo(r); }} onMouseEnter={(e) => onHover(r, e.currentTarget)} onFocus={(e) => onHover(r, e.currentTarget)}>
+      onClick={() => { if (!watching) onGo(r); }}>
       <img className="lvt-tileart" src={heroPortrait(r.hero_id, skins)} alt="" draggable={false} decoding="sync" />
       <span className="lvt-tilemain">
         <span className="lvt-tilename"><b>{name}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
@@ -376,8 +370,7 @@ const RailTile = memo(function RailTile({ r, n, watching, tag, showOpp, onGo, on
       </span>
     </button>
   );
-}, (a, b) => a.n === b.n && a.watching === b.watching && a.tag === b.tag && a.showOpp === b.showOpp && a.onGo === b.onGo && a.onHover === b.onHover
-  && tileSig(a.r) === tileSig(b.r));
+}, (a, b) => a.n === b.n && a.watching === b.watching && a.tag === b.tag && a.showOpp === b.showOpp && a.onGo === b.onGo && tileSig(a.r) === tileSig(b.r));
 
 /** What a tile draws from its row: every listing hands in NEW row objects, so the tile compares this instead and a game
  *  whose listing did not change is not re-rendered (or repainted). */
@@ -385,47 +378,68 @@ function tileSig(r: LiveGameRow): string {
   return `${r.game_id}|${r.display_name}|${r.hero_id}|${r.division_index}|${r.round}|${r.phase}|${r.spectators}|${r.players ?? ''}|${JSON.stringify(r.status ?? null)}|${JSON.stringify(r.cosmetics ?? null)}`;
 }
 
-/** The hover peek: the game's values at a glance and a big Watch. Beside the rail, level with the tile. */
-function PeekCard({ r, top, watching, onGo }: { r: LiveGameRow; top: number; watching: boolean; onGo: (r: LiveGameRow) => void }): JSX.Element {
-  const h = healthOf(r);
-  const a = armorOf(r);
-  const t = tierOf(r);
-  const full = r.spectators >= CAP;
-  return (
-    <div className="lvt-peek" style={{ top }} role="dialog" aria-label={`${liveNameOf(r)}: game preview`}>
-      <div className="lvt-peekhead">
-        {r.phase === 'combat' ? <span className="lvr-tag t-fight"><Icon name="sword" />Fight</span> : null}
-        <b>{liveNameOf(r)}</b>
-        <RankCrest divisionIndex={r.division_index} size="row" />
-      </div>
-      <div className="lvt-peekhero">{getHero(r.hero_id)?.name ?? ''}</div>
-      <div className="lvt-vitals lvt-peekvals">
-        <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
-        {h != null && <span className="lvr-hp"><Icon name="heartPill" />{h}</span>}
-        {a != null && a > 0 && <span className="lvt-arm"><Icon name="armor" />{a}</span>}
-        {t != null && <span className="lvt-dim">T{t}</span>}
-        <span className="lvr-watchers" aria-label={`${r.spectators} watching`}><Icon name="eye" />{r.spectators}</span>
-      </div>
-      <button type="button" className="lvt-peekgo" disabled={watching || full || r.phase === 'end'} onClick={() => onGo(r)}>
-        {watching ? 'Watching' : full ? 'Full' : 'Watch'}
-      </button>
-    </div>
-  );
-}
+/** The cut's timings (ms): the sweep in and the least time it holds once in, so a fast load still reads as a deliberate
+ *  cut and not a flash. The sweeps themselves are liveTheater.css's `lvt-cut*` animations (320 ms in, 300 ms out). */
+export const CUT_IN_MS = 320;
+export const CUT_HOLD_MS = 300;
 
-/** Between two games: a veil names the game being joined (opacity only, one-shot). */
-export function LiveSwitchVeil(): JSX.Element | null {
-  const to = useLiveSwitch((s) => s.to);
+/**
+ * THE CUT between two games (owner 2026-12-04: "the transition into the other player's screen is kinda jarring, like the
+ * loading with the small portrait"; R-SPECTATE-SWITCH-01). A navy panel sweeps over the GAME AREA only (right of the
+ * rail), from the rail's side, carrying the incoming player's large faded hero art, name, hero and step. It holds while the
+ * new game loads (at least CUT_HOLD_MS once in) and sweeps off to the right, revealing the new board. The rail stays in
+ * view with its WATCHING marker already on the new game. Transform / opacity only, one-shot CSS animations; nothing is
+ * read per frame. `left` (screen px) is latched when the switch starts, so a frame that changes mid-cut never jumps it.
+ */
+export function LiveSwitchCut({ left, u }: { left: number; u: number }): JSX.Element | null {
   const showOpp = useShowOpponentCosmetics();
-  if (!to || typeof document === 'undefined') return null;
-  const skins = opponentSkins(showOpp, to.cosmetics);
-  const u = { '--lvt-u': `${theaterFrame(windowPx().w, windowPx().h).u}px` } as CSSProperties;
+  const [cut, setCut] = useState<{ row: LiveGameRow; left: number; seq: number } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const leftNow = useRef(left);
+  leftNow.current = left;
+  // The store's own transitions, not a render of `to`: a join that lands in the same tick as the switch starts (React
+  // would batch the two and never render `to`) still gets its cut and its least hold.
+  useEffect(() => {
+    let seq = 0;
+    let landedAt = 0;
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const start = (to: LiveGameRow): void => {
+      if (t) { clearTimeout(t); t = null; }
+      landedAt = performance.now() + CUT_IN_MS;
+      setCut({ row: to, left: leftNow.current, seq: ++seq });
+      setLeaving(false);
+    };
+    const first = useLiveSwitch.getState().to;
+    if (first) start(first);
+    const unsub = useLiveSwitch.subscribe((s, prev) => {
+      if (s.to && s.to !== prev.to) start(s.to);
+      else if (!s.to && prev.to) {
+        // The new game is on screen (or the switch gave up): sweep off once the least hold has passed.
+        t = setTimeout(() => { t = null; setLeaving(true); }, Math.max(0, landedAt + CUT_HOLD_MS - performance.now()));
+      }
+    });
+    return () => { unsub(); if (t) clearTimeout(t); };
+  }, []);
+  const onEnd = (e: AnimationEvent<HTMLDivElement>): void => {
+    if (leaving && e.target === e.currentTarget) { setCut(null); setLeaving(false); }
+  };
+  if (!cut || typeof document === 'undefined') return null;
+  const r = cut.row;
+  const skins = opponentSkins(showOpp, r.cosmetics);
+  const style = { left: cut.left, '--lvt-u': `${u}px` } as CSSProperties;
   return createPortal(
-    <div className="lvt-veil" style={u} role="status" aria-live="polite">
-      <span className="lvt-port big"><LbHeroFrame heroId={to.hero_id} art={heroThumb(heroPortrait(to.hero_id, skins))} frameId={frameIdOf(skins)} /></span>
-      <small>Now watching</small>
-      <b>{liveNameOf(to)}</b>
-      <span>{shortStep(to)}</span>
+    <div key={cut.seq} className={`lvt-cut${leaving ? ' out' : ''}`} style={style} role="status" aria-live="polite">
+      <div className="lvt-cutpanel" onAnimationEnd={onEnd}>
+        <img className="lvt-cutart" src={heroPortrait(r.hero_id, skins)} alt="" draggable={false} decoding="sync" />
+        <div className="lvt-cutcopy">
+          <small>Now watching</small>
+          <span className="lvt-cutname"><b>{liveNameOf(r)}</b><RankCrest divisionIndex={r.division_index} size="row" /></span>
+          <span className="lvt-cutsub">
+            <span className="lvt-cuthero">{getHero(r.hero_id)?.name ?? ''}</span>
+            <span className={`lvt-step${r.phase === 'combat' ? ' fight' : ''}`}>{shortStep(r)}</span>
+          </span>
+        </div>
+      </div>
     </div>,
     document.body,
   );

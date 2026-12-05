@@ -60,6 +60,18 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'The Versus lobby list is new. Pick a lobby to see who is in it before you join.',
+        details: [
+          'Open rooms in the Versus panel now opens a full lobby browser.',
+          'Lobbies are grouped: Friends first, then open seats, then games in progress.',
+          'The selected lobby shows each player with their record, title, rank and the Host badge.',
+          'You also see the mode, the modifier and how many are watching.',
+          'Join takes the open seat. In Duos it names the team you join.',
+          'Games in progress offer Watch instead.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'Minion skins now have a rare holographic version, found in packs.',
         details: [
           'When a pack gives you a minion skin you already own, it has a 1 in 100 chance to be that skin\x27s holographic version instead of Aether.',
@@ -67,6 +79,10 @@ export const PATCH_NOTES: PatchNote[] = [
           'A found version adds a Holographic switch to that skin in the Collection.',
           'For now only you see your holographic skins.',
         ],
+      },
+      {
+        category: 'Systems',
+        text: 'The hero power tooltip now shows over your Equipment.',
       },
       {
         category: 'Systems',
@@ -100,6 +116,24 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         category: 'Systems',
         text: "While spectating, the player's hand no longer shows over Settings or the menu.",
+      },
+      {
+        category: 'Systems',
+        text: 'Switching games while spectating is smoother.',
+        details: [
+          'A panel with the new player sweeps across the game, then slides away to show their board.',
+          'The Live Games rail stays in view and marks the new game right away.',
+          'Hovering a game on the rail no longer opens a preview card. Click it to watch.',
+          'On the Live Games page, click anywhere on a game in All games to watch it. The Watch word is gone.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'When the game you watch ends, you go back to Live Games.',
+        details: [
+          'With Auto on, you go straight to another live game instead.',
+          'If no other game is on, you land on Live Games.',
+        ],
       },
       {
         category: 'Systems',

@@ -85,6 +85,23 @@ const fail = (code: string): never => {
   throw new CoreError(code);
 };
 
+/** One seated player in the room listing (R-VERSUS-LOBBY-INSPECTOR-01). */
+export interface SummarySeat {
+  seat: GSeat;
+  userId: string;
+  name: string;
+  /** The member's profile picture id (`profile.avatar`), or null. */
+  avatar: string | null;
+}
+
+/** The listing's seats: the seated players in seat order (the stands are only counted). */
+export function summarySeats(members: readonly Pick<CoreMember, 'userId' | 'role' | 'displayName' | 'profile'>[]): SummarySeat[] {
+  return members
+    .filter((m): m is typeof m & { role: GSeat } => m.role !== 'spectator')
+    .map((m) => ({ seat: m.role, userId: m.userId, name: m.displayName, avatar: typeof m.profile?.avatar === 'string' && m.profile.avatar ? m.profile.avatar.slice(0, 120) : null }))
+    .sort((a, b) => a.seat.localeCompare(b.seat));
+}
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface CoreMember {
@@ -719,6 +736,12 @@ export class RoomCore {
       createdAt: iso(r.created_at), currentMatchId: r.current_match_id, hostName: host?.displayName ?? null,
       hostProfile: host?.profile ?? null, players: r.members.filter((m) => m.role !== 'spectator').length,
       spectators: r.members.filter((m) => m.role === 'spectator').length, maxPlayers: this.modeRoles().length, options: r.options, friendsOnly: r.friends_only,
+      /** THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01): who sits where, so the browser can preview a room without joining
+       *  it. Lean on purpose (the directory keeps every summary in one stored value): the seat, the account, the name and
+       *  the profile picture only; records, titles and ranks are read by the client for the one room it previews. Optional
+       *  on the wire: an older client ignores both, a newer client reading an older Worker shows the host only. */
+      hostUserId: r.host_user_id,
+      seats: summarySeats(r.members),
       /** Fresh = someone connected in the last two minutes (the open-room count's rule). */
       fresh: r.members.some((m) => m.disconnectedAt == null || this.now - m.disconnectedAt < MEMBER_PRUNE_MS),
       closed: r.closed,

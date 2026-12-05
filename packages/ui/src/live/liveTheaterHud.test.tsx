@@ -122,4 +122,44 @@ describe('the theater HUD', () => {
     await press('9'); // nothing there
     expect(switched).toEqual(['c', 'a', 'a']);
   });
+
+  // R-SPECTATE-LIVERAIL-01 (no hover peek) and R-SPECTATE-SWITCH-01 (the cut), owner 2026-12-04.
+  const tile = (n: string): HTMLElement => [...document.body.querySelectorAll<HTMLElement>('.lvt-tile')].find((t) => t.querySelector('.lvt-tilename b')?.textContent === n)!;
+  const wait = async (ms: number): Promise<void> => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
+  it('switching: no hover peek; the cut covers the game area only, WATCHING moves at once, it holds while loading and sweeps off once the new game lands', async () => {
+    let land: (() => void) | null = null;
+    sw.setLiveSwitchWatchForTests(async (r) => { land = () => useLiveWatch.setState({ game: r }); return true; });
+    ui = mount(<LiveTheater />);
+    act(() => { tile('C').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); tile('C').focus(); });
+    expect(document.body.querySelector('.lvt-peek')).toBeNull();
+    await act(async () => { tile('C').click(); await Promise.resolve(); });
+    const cut = document.body.querySelector<HTMLElement>('.lvt-cut')!;
+    expect(cut).not.toBeNull();
+    expect(parseFloat(cut.style.left)).toBeGreaterThan(0); // from the rail's right edge: the rail stays in view
+    expect(document.body.querySelector('.lvt-rail')!.contains(cut)).toBe(false);
+    expect(cut.querySelector('.lvt-cutname b')?.textContent).toBe('C');
+    expect(cut.querySelector('.lvt-cutsub .lvt-step')?.textContent).toBe('R5 · Shop');
+    expect(cut.querySelector('img.lvt-cutart')?.getAttribute('src')).toBeTruthy(); // the large faded art, no round portrait
+    expect(cut.querySelector('.lvt-port')).toBeNull();
+    expect(tile('C').classList.contains('on')).toBe(true); // WATCHING is on the new game at once
+    expect(tile('B').classList.contains('on')).toBe(false);
+    await wait(700); // still loading: the cut holds
+    expect(cut.classList.contains('out')).toBe(false);
+    act(() => land!());
+    await wait(10);
+    expect(document.body.querySelector('.lvt-cut')!.classList.contains('out')).toBe(true);
+    act(() => { document.body.querySelector('.lvt-cutpanel')!.dispatchEvent(new Event('animationend', { bubbles: true })); });
+    expect(document.body.querySelector('.lvt-cut')).toBeNull();
+    expect(document.body.querySelector('.lvt-bar .lvt-barname b')?.textContent).toBe('C');
+  });
+  it('a fast load still holds the cut its least time before it sweeps off', async () => {
+    sw.setLiveSwitchWatchForTests(async (r) => { useLiveWatch.setState({ game: r }); return true; });
+    ui = mount(<LiveTheater />);
+    await act(async () => { tile('A').click(); await Promise.resolve(); });
+    expect(sw.useLiveSwitch.getState().to).toBeNull(); // joined at once
+    await wait(150);
+    expect(document.body.querySelector('.lvt-cut')?.classList.contains('out')).toBe(false);
+    await wait(600);
+    expect(document.body.querySelector('.lvt-cut')?.classList.contains('out')).toBe(true);
+  });
 });

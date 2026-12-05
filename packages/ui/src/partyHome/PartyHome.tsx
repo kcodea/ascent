@@ -56,6 +56,7 @@ import { titleContinueNote } from '../titleTextConfig';
 import { withAbandonWarning } from '../rank/ratedRun';
 import { PhTopNav } from './shell/PhTopNav';
 import { OpenRoomsPanel, RoomRulesPanel, useVersusRoomHome } from './versusRoomHome';
+import { VersusLobbyInspector } from './VersusLobbyInspector';
 import { defaultRoomName, roomModeOf, roomTitleOf } from './pages/versusPh';
 import { PhFriends } from './shell/PhFriends';
 import { addSampleInvite, clearSampleInvites, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setPhInvite, usePhShell } from './shell/shellStore';
@@ -260,7 +261,10 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // The tab stays on the room's mode after leaving it, and a returning member lands back in their room (the store's rejoin).
   useEffect(() => { if (roomTab) { setPicked(roomTab); rememberPartyMode(roomTab); } }, [roomTab]);
   // Joining from Open rooms: the list has done its job, so the panel shows the room's rules.
-  useEffect(() => { if (versusRoom?.id) setSideTab((t) => (t === 'rooms' ? 'settings' : t)); }, [versusRoom?.id]);
+  useEffect(() => { if (versusRoom?.id) { setSideTab((t) => (t === 'rooms' ? 'settings' : t)); setLobbiesOpen(false); } }, [versusRoom?.id]);
+  // THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01): the Versus lobby browser, opened from the Open rooms tab, over the home.
+  const [lobbiesOpen, setLobbiesOpen] = useState(false);
+  useEffect(() => { if (mode.party !== 'rivals') setLobbiesOpen(false); }, [mode.party]);
   useEffect(() => { if (mode.party === 'rivals' && !sampleOn && !useVersus.getState().room) openVersus('versus'); }, [mode.party, sampleOn]);
   const hostName = (): string => roomName.trim() || (playerName.trim() ? `${playerName.trim()}'s ${mode.label}` : defaultRoomName('', mode.id === 'versus' ? 'duel' : mode.id === 'group' ? 'group' : 'duos'));
   const [nameOpen, setNameOpen] = useState(false);
@@ -669,18 +673,18 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     <aside className={`ph-sidepanel${phone ? ' drawer' : ''}`} aria-label="Side panel">
       {(sideTabs.length > 0 || phone) && (
         <div className="ph-sidetabs">
-          <PhTabs label="Panel" value={tab} onChange={(t) => { sfx.pulse(); setSideTab(t); }} tabs={sideTabs} />
+          <PhTabs label="Panel" value={tab} onChange={(t) => { sfx.pulse(); setSideTab(t); if (t === 'rooms') setLobbiesOpen(true); }} tabs={sideTabs} />
           {phone && <button type="button" className="ph-iconbtn ph-fclose" aria-label="Close" onClick={() => { sfx.pulse(); setFriendsOpen(false); }}><Icon name="chevron" /></button>}
         </div>
       )}
       <div ref={sideBodyRef} className="ph-sidebody">
-        {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? <div className="ph-settings"><OpenRoomsPanel mode={roomModeOf({ v: 1, mode: mode.id === 'group' ? 'group' : mode.id === 'vduos' ? 'duos' : 'duel', modifiers: [] } as VersusRoomOptions)} /></div> : settings}
+        {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? <div className="ph-settings"><OpenRoomsPanel onBrowse={() => setLobbiesOpen(true)} /></div> : settings}
       </div>
     </aside>
   );
 
   return (
-    <div ref={rootRef} className={`ph${phone ? ' phone' : ''}${pageOpen ? ' paged' : ''}${vh.dragging ? ' vsr-dragging' : ''}`} role="region" aria-label="Your party">
+    <div ref={rootRef} className={`ph${phone ? ' phone' : ''}${pageOpen ? ' paged' : ''}${vh.dragging ? ' vsr-dragging' : ''}${lobbiesOpen ? ' vli-on' : ''}`} role="region" aria-label="Your party">
       {/* This bar is the hidden place-holder (the steady nav paints, and draws the Friends drawer); it never draws a drawer itself. */}
       <PhTopNav current="home" ownDrawer />
 
@@ -741,6 +745,10 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       {!phone && side}
       {phone && friendsOpen && <><div className="ph-fcatch" aria-hidden="true" onPointerDown={() => setFriendsOpen(false)} />{side}</>}
 
+      {lobbiesOpen && mode.party === 'rivals' && (
+        <VersusLobbyInspector onClose={() => setLobbiesOpen(false)}
+          onCreate={() => { setLobbiesOpen(false); setSideTab('settings'); if (startOk && !vh.start) onStart(); }} />
+      )}
       {vh.layers}
       {renameOpen && <ChangeNameDialog onClose={() => setRenameOpen(false)} />}
       {pickerOpen && <InvitePicker onClose={() => setPickerOpen(false)} />}

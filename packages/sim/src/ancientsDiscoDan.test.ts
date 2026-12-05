@@ -143,7 +143,12 @@ describe('Disco Dan × BONDS: "Setlist cards only require 2 copies to be Gilded.
     const s = picked('bonds', { hand: [card('s6', S6, { lockedUntilTier: 6 }), card('o1', N(2))] });
     expect(gildCopiesNeeded(s, S6)).toBe(2);
     expect(gildCopiesNeeded(s, N(2))).toBe(3);
-    const t = reduce({ ...s, shop: [{ uid: 'c6', cardId: S6 }, { uid: 'c2', cardId: N(2) }] }, { type: 'buy', uid: 'c6' });
+    const t0 = reduce({ ...s, shop: [{ uid: 'c6', cardId: S6 }, { uid: 'c2', cardId: N(2) }] }, { type: 'buy', uid: 'c6' });
+    // A LOCKED Setlist card never triples (R-TRIPLE-LOCKED-01, owner 2026-12-05): it waits for its lock to end...
+    expect(t0.hand.some((c) => c.cardId === S6 && c.golden)).toBe(false);
+    // ...and Gilds at 2 copies on the action that ends it (here, the run reaches the tier it waits for).
+    const t = reduce({ ...t0, tier: 5, embers: 99, upgradeCost: 0 }, { type: 'upgrade' });
+    expect(t.tier).toBe(6);
     expect(t.hand.some((c) => c.cardId === S6 && c.golden)).toBe(true);
     const u = reduce(t, { type: 'buy', uid: 'c2' });
     expect(u.hand.some((c) => c.cardId === N(2) && c.golden)).toBe(false);

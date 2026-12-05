@@ -20328,5 +20328,30 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'stylesheet (no layout in the tests); measured in the browser at the fix.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-VERSUS-LOBBY-INSPECTOR-01',
+    title: 'The Versus lobby browser previews a lobby in full before you join it',
+    statement:
+      'The Versus side panel\x27s Open rooms tab opens the Lobby Inspector over the home (no new nav tab). On the left, the '
+      + 'public lobbies grouped Friends (a friend hosts or sits in it), Open seats (free seats first) and In progress, with a '
+      + 'mode filter, Quick join and Create lobby; arrow keys move through the list. On the right, the selected lobby: its '
+      + 'players on the party home\x27s own showcase cards (Versus record, title, rank, Host badge) laid out as the room lays '
+      + 'them out, the open seats, the rules (mode and modifier), how many are watching, and Join for the open seat or Duos '
+      + 'team. A lobby in progress offers Watch only, through the Live Games versus: path. The room listing carries the '
+      + 'host\x27s account and each seat (seat, account, name, picture); without them (an older Worker) the row and preview '
+      + 'show the host and "N of M seats taken", Join takes a free seat from the room itself, and the Friends group is hidden.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (Versus lobby browser mockups)', quote: 'Concept C, Lobby Inspector' },
+      { kind: 'fix-pr', ref: 'feat/versus-lobby-inspector: packages/ui/src/partyHome/VersusLobbyInspector.tsx; packages/ui/src/partyHome/pages/versusLobbies.ts; workers/versus/src/core/roomCore.ts (summary hostUserId + seats)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-04 (feat/versus-lobby-inspector), once the Versus Worker with the new listing fields is '
+      + 'deployed; until then the browser runs in its host-only fall-back. Before, the Open rooms tab was a plain row list '
+      + '(host portrait, a text line, Join or Watch) with no way to see who sat in a room.',
+    example: 'Open Versus, press Open rooms, pick a Duos lobby with one free seat: three player cards and an open seat show, and the button reads Join Team 2.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/versusLobbies.test.ts', 'workers/versus/test/roomSummarySeats.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
 

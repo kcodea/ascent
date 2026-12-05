@@ -72,6 +72,19 @@ export interface VersusRoomSummary {
   options?: VersusRoomOptions | null;
   /** RANKED DUOS: a friends-only party (listed only to the host's friends). */
   friendsOnly?: boolean;
+  /** THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01, Worker 2026-12-04): the host's account. Absent from an older Worker. */
+  hostUserId?: string | null;
+  /** Who sits where (players only; the stands are `spectators`). Absent from an older Worker: the browser shows the host. */
+  seats?: VersusRoomSeatSummary[];
+}
+
+/** One seated player in a room listing. */
+export interface VersusRoomSeatSummary {
+  seat: 'p1' | 'p2' | 'p3' | 'p4';
+  userId: string;
+  name: string;
+  /** The profile picture id (`profile.avatar`), or null. */
+  avatar: string | null;
 }
 
 export interface VersusMatch {

@@ -60,6 +60,18 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'The Versus lobby list is new. Pick a lobby to see who is in it before you join.',
+        details: [
+          'Open rooms in the Versus panel now opens a full lobby browser.',
+          'Lobbies are grouped: Friends first, then open seats, then games in progress.',
+          'The selected lobby shows each player with their record, title, rank and the Host badge.',
+          'You also see the mode, the modifier and how many are watching.',
+          'Join takes the open seat. In Duos it names the team you join.',
+          'Games in progress offer Watch instead.',
+        ],
+      },
+      {
+        category: 'Systems',
         text: 'The hero power tooltip now shows over your Equipment.',
       },
       {

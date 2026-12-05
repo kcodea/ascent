@@ -42,7 +42,7 @@ const odds = { cards: { common: 35, rare: 31, epic: 22, legendary: 9, ancient: 3
 const shopJson = () => ({
   windowId: '2026-12-01T06',
   nextRefreshAt: 1764590400000,
-  shelves: [{ id: 'featured', name: 'Daily Featured' }, { id: 'category', name: 'Themed Packs' }, { id: 'rarity', name: 'Rarity Packs' }],
+  shelves: [{ id: 'featured', name: 'Daily Featured' }, { id: 'themed', name: 'Themed Packs' }, { id: 'category', name: 'Category Packs' }, { id: 'rarity', name: 'Rarity Packs' }],
   offers: [
     { offerId: '2026-12-01T06:free', look, price: 0, shelf: 'featured', contains: 1, badge: 'free', odds, newToYou: { unowned: 40, total: 120 } },
     { offerId: '2026-12-01T06:deal:0', look, price: 105, fullPrice: 175, stock: 0, soldOut: true, shelf: 'featured', contains: 1, odds, newToYou: { unowned: 40, total: 120 } },
@@ -96,7 +96,7 @@ describe('fetchPackShop', () => {
     if (out.status !== 'ok') return;
     expect(out.shop.windowId).toBe('2026-12-01T06');
     expect(out.shop.nextRefreshAt).toBe(1764590400000);
-    expect(out.shop.shelves.map((s) => s.name)).toEqual(['Daily Featured', 'Themed Packs', 'Rarity Packs']);
+    expect(out.shop.shelves.map((s) => s.name)).toEqual(['Daily Featured', 'Themed Packs', 'Category Packs', 'Rarity Packs']);
     expect(out.shop.offers.map((o) => o.offerId)).toEqual(['2026-12-01T06:free', '2026-12-01T06:deal:0', '2026-12-01T06:category-emote']);
     expect(out.shop.offers[0]).toMatchObject({ price: 0, badge: 'free', odds });
     expect(out.shop.offers[1]).toMatchObject({ price: 105, fullPrice: 175, stock: 0, soldOut: true });

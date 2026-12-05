@@ -66,6 +66,8 @@ export const PATCH_NOTES: PatchNote[] = [
           'Press the button again, press Escape, or click away to close it.',
           'On the home, the side panel shows your mode options. Friends, Chat or Alerts swap it, and it never leaves the screen.',
           'Friends shows your own card, your party, and each friend grouped by what they are doing, like the round of their game.',
+          'Search or add a friend right under the tabs. Your party only shows when you are in one. Alone, a small Invite sits on your card.',
+          'Direct messages now look like the lobby chat: names in colour, the same chat bar, and your conversations still in tabs.',
           'Chat lists your conversations, newest first. Alerts shows friend requests and invites.',
           'The mode panel has a fresh look: your mode as a card, your rank as a card, and every option on its own plate.',
           'The Settings and Friends buttons at the bottom left are gone on desktop. Phones are unchanged.',

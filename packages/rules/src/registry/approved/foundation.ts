@@ -20434,5 +20434,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). Before, the side panel stacked centred labels and plain plates under a family tab.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts', 'packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-DM-CHAT-LOBBY-LOOK-01',
+    title: 'The direct message window looks like the lobby chat, tabs kept',
+    statement:
+      'The direct message window wears the lobby chat view\'s look: its dark glass panel, its tab pill (one tab per conversation, the open one in gold), '
+      + 'its message rows (each message starts with the speaker\'s name in their colour, You in gold, the friend in blue, and the bubble is edged in that colour), '
+      + 'its history card and its chat bar. The friend\'s live game line, Watch and Mute stay, in the chat view\'s plaque style.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-04, Command Rail review round 2', quote: 'it should be cohesive throughout i think with tabs still but look like lobby chat' },
+      { kind: 'fix-pr', ref: 'feat/command-rail: packages/ui/src/friends/dm/dmLobbyLook.css, ChatWindow.tsx, DmConversation.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-04 (feat/command-rail). Before, the window had grey rounded bubbles with no names, folder-style tabs and a large header.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/friends/dm/dm.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
 ];
 

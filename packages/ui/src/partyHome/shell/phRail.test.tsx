@@ -15,7 +15,7 @@ import { sampleChats, sampleFriends, sampleRequests } from '../sample';
 import { setPartyDemo } from '../partyHomeFlag';
 import { PhRail } from './PhRail';
 import { PhTopNav } from './PhTopNav';
-import { closeRail, pressRail, railShown, setHomeDock, usePhShell } from './shellStore';
+import { closeRail, pressRail, railShown, setHomeDock, setPhInvite, usePhShell } from './shellStore';
 
 let ui: Mounted | null = null;
 const signIn = (on: boolean): void => {
@@ -26,7 +26,7 @@ beforeEach(() => {
   act(() => { setPartyDemo(false); setHomeDock(null); usePhShell.setState({ rail: null }); });
   signIn(false);
 });
-afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyDemo(false); setHomeDock(null); closeRail(); }); });
+afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyDemo(false); setHomeDock(null); closeRail(); setPhInvite(null); }); });
 
 const q = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const press = (id: string): void => { act(() => { q(`.phr-btn.b-${id}`)!.click(); }); };
@@ -138,5 +138,34 @@ describe('R-PH-RAIL-01: the bottom-left box', () => {
     ui = mount(<PhTopNav current="home" />);
     expect(q('.ph-friendsbtn')).not.toBeNull();
     document.documentElement.removeAttribute('data-ph-compact');
+  });
+});
+
+describe('R-PH-RAIL-02: the Friends tab flows (owner 2026-12-04, round 2)', () => {
+  const invite = (party: number): void => {
+    act(() => { setPhInvite({ can: true, reason: null, members: [], modeLabel: 'Ranked Duos', send: null, slots: 2, pick: () => {},
+      party: party ? [{ id: 'sample-1', name: 'Mike' }] : [] }); });
+  };
+  it('alone: no party box; one quiet Invite on the self card; search pinned under the tabs, above the list', () => {
+    act(() => { setPartyDemo(true); });
+    invite(0);
+    ui = mount(<PhRail />);
+    press('friends');
+    expect(q('.phr-drawer .phr-party')).toBeNull();
+    expect(q('.phr-drawer .phr-me .phr-meinvite')).not.toBeNull();
+    const add = q('.phr-drawer .phr-add')!;
+    expect(add.previousElementSibling?.classList.contains('phr-tabs')).toBe(true);
+    expect(add.nextElementSibling?.classList.contains('phr-scroll')).toBe(true);
+    expect(q('.phr-drawer .phr-scroll')!.firstElementChild?.classList.contains('phr-me')).toBe(true);
+  });
+  it('in a party: the party sits right under the self card, above the groups; no extra Invite', () => {
+    act(() => { setPartyDemo(true); });
+    invite(1);
+    ui = mount(<PhRail />);
+    press('friends');
+    const party = q('.phr-drawer .phr-party')!;
+    expect(party.previousElementSibling?.classList.contains('phr-me')).toBe(true);
+    expect(q('.phr-drawer .phr-meinvite')).toBeNull();
+    expect(party.textContent).toContain('Ranked Duos');
   });
 });

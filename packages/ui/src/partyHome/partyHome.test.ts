@@ -35,8 +35,8 @@ describe('party home prototype', () => {
     expect(here('../MenuSidebar.tsx')).toMatch(/= lazy\(\(\) => import\('\.\/partyHome\/shell\/PhPageChrome'\)\)/);
   });
   it('keeps to the UI rules: no native tooltips, no bare cursor, no em dashes in player text, no looping animation', () => {
-    const tsx = ['./PartyHome.tsx', './ModeOptions.tsx', './PhPrompts.tsx', './kit/index.tsx', './shell/PhTopNav.tsx', './shell/PhFriends.tsx'].map(here).join('\n');
-    const css = [here('./partyHome.css'), here('./kit/kit.css'), here('./shell/shell.css')].join('\n');
+    const tsx = ['./PartyHome.tsx', './ModeOptions.tsx', './PhPrompts.tsx', './kit/index.tsx', './shell/PhTopNav.tsx', './shell/PhFriends.tsx', './shell/PhRail.tsx', './shell/PhSocial.tsx', './shell/PhModeDrawer.tsx'].map(here).join('\n');
+    const css = [here('./partyHome.css'), here('./kit/kit.css'), here('./shell/shell.css'), here('./shell/rail.css')].join('\n');
     // A native tooltip is `title=` on an intrinsic (lower-case) element; the kit's own `title` props are fine.
     expect(tsx).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/);
     expect(css).not.toMatch(/cursor:(?!\s*var\(--cursor-)/); // only the shared game-cursor variables (CLAUDE.md)
@@ -81,7 +81,7 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     expect(familyOf('practice').id).toBe('learn');
     expect(partyModeOf('practice').options).toBe(true);
     const home = here('./PartyHome.tsx');
-    expect(home).toContain("{mode.id === 'practice' && <PracticePanel />}");
+    expect(home).toContain("{mode.id === 'practice' && <>{group('Practice options')}<PracticePanel /></>}");
     expect(home).toContain("case 'practice':");
     expect(home).toContain('onStart = startPracticeThroughGate;');
   });
@@ -92,7 +92,7 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     const home = here('./PartyHome.tsx');
     expect(home).toContain("case 'unranked': {");
     expect(home).toContain('onStart = () => startUnrankedThroughGate(trial.id);');
-    expect(home).toContain("{mode.id === 'unranked' && <UnrankedPanel trial={currentTrial()} />}");
+    expect(home).toContain("{mode.id === 'unranked' && <>{group('Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}");
     expect(home).not.toContain("note = 'Coming soon.'");
     // A saved game waiting: START asks before an Unranked game replaces it, as Practice does.
     expect(home).toContain("mode.id === 'practice' || mode.id === 'unranked'");

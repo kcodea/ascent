@@ -27,9 +27,13 @@ import { getTitleText } from '../../titleTextConfig';
 import { warmPhPages } from './phWarm';
 import { useLiveCount } from '../../live/liveCount';
 import { clearDevToolsSlot, setDevToolsSlot } from './devToolsSlot';
-import { leaveCrates, openCrates, openPackShopDoor, setFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
+import { closeRail, leaveCrates, openCrates, openPackShopDoor, setFriendsOpen as setPhoneFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
+import { usePhCompact } from './useCompact';
 import { unreadLabel, useFriendsBadge } from './friendsBadge';
 import './shell.css';
+
+/** Every page switch closes the open drawer: the phone's friends drawer and the desktop rail's (R-PH-RAIL-01). */
+const setFriendsOpen = (open: boolean): void => { setPhoneFriendsOpen(open); if (!open) closeRail(); };
 
 const PhFriends = lazy(() => import('./PhFriends').then((m) => ({ default: m.PhFriends })));
 
@@ -64,6 +68,9 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
   // The Pack Shop follows packs_enabled alone: with packs on, the Shop (and the Collection) show whatever the crate switch says.
   const collectionOn = useProgression(cratesVisible) || packsOn || import.meta.env.DEV;
   const friendsBadge = useFriendsBadge();
+  // DESKTOP: Settings and Friends live on the Command Rail (PhRail.tsx, R-PH-RAIL-01), so the bottom-left box keeps only the
+  // DEV tools. A phone keeps both buttons in its bar.
+  const compact = usePhCompact();
   const newRewards = useHasNewRewards();
   // LIVE GAMES (owner 2026-11-20): the tab glows green while anyone is playing, with the count on its icon's foot.
   const liveCount = useLiveCount();
@@ -206,8 +213,9 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
           {!signedIn && (
             <button type="button" className="ph-signin" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Sign in</button>
           )}
-          {/* Settings + Friends dock bottom-left, stacked in a small navy box (owner 2026-11-05). On a phone it stays in the bar. */}
-          <div className="ph-dock">
+          {/* The bottom-left box: DEV tools only on desktop (Settings and Friends moved to the Command Rail, R-PH-RAIL-01); on a
+              phone it is `display: contents` and Settings + Friends stay in the bar. */}
+          {(compact || import.meta.env.DEV) && <div className="ph-dock">
             {/* DEV TOOLS (owner 2026-11-06): the Balance Report, the Scene Builder and the Dev tuner (DevMenu renders its button into the slot). */}
             {import.meta.env.DEV && (
               <div className="ph-devtools" role="group" aria-label="Dev Tools">
@@ -227,25 +235,25 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
                 </div>
               </div>
             )}
-            <button type="button" className={`ph-iconbtn${current === 'settings' ? ' on' : ''}`} aria-label={txt.settings} aria-current={current === 'settings' ? 'page' : undefined}
+            {compact && <button type="button" className={`ph-iconbtn${current === 'settings' ? ' on' : ''}`} aria-label={txt.settings} aria-current={current === 'settings' ? 'page' : undefined}
               onClick={() => hop('settings')}>
               {/* The painted Settings medallion (owner 2026-11-05: "use the settings medallion instead of that default cog"). */}
               <MenuMedal name="settings" className="menumedal ph-navicon" />
-            </button>
+            </button>}
             {/* Friends: last in the row on every page, so the currency and the gear hold still. Where the list is docked beside
                 the party it brings the panel's Friends tab forward. */}
-            <button type="button" className={`ph-iconbtn ph-friendsbtn${friendsOpen && !drawerIsMode ? ' on' : ''}${friendsBadge.online ? ' f-online' : ''}`}
+            {compact && <button type="button" className={`ph-iconbtn ph-friendsbtn${friendsOpen && !drawerIsMode ? ' on' : ''}${friendsBadge.online ? ' f-online' : ''}`}
               aria-label={friendsBadge.unread ? `Friends, ${friendsBadge.unread} unread` : 'Friends'} aria-expanded={friendsDocked ? undefined : friendsOpen}
               onClick={() => { sfx.pulse(); if (friendsDocked) pulseFriends(); else toggleFriends(); }}>
               <MenuMedal name="friends" className="menumedal ph-navicon" />
               {/* Unread messages: a green bubble with the count (R-PH-FRIENDS-BADGE-01). */}
               {friendsBadge.unread > 0 && <span className="ph-funread" aria-hidden="true">{unreadLabel(friendsBadge.unread)}</span>}
-            </button>
-          </div>
+            </button>}
+          </div>}
         </div>
       </header>
       {/* The friends drawer: everywhere the list is not docked (menu pages, the Compendium, phones). */}
-      {drawerUp && !friendsDocked && !ownDrawer && (
+      {compact && drawerUp && !friendsDocked && !ownDrawer && (
         <div className={`ph-fslot${drawerClosing ? ' ph-fclosing' : ''}`}><Suspense fallback={null}><PhFriends docked={false} /></Suspense></div>
       )}
     </>

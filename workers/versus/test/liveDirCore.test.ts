@@ -119,13 +119,12 @@ describe('friends-only rooms (the read policy, lobby_live__may_see)', () => {
     return d;
   };
 
-  it('listed to its host and the host\'s friends only; never to a guest or a stranger', () => {
+  it('seen by its host and the host\'s friends only; never by a guest or a stranger (and never listed: R-LIVE-RANKED-ONLY-01)', () => {
     const d = setup();
-    const ids = (r: { userId: string | null; friends?: Set<string> | null }) => d.list(r, 0, 1).map((x) => x.game_id).sort();
-    expect(ids({ userId: ANN })).toEqual(['lobby:pub', 'versus:cf:p']);
-    expect(ids({ userId: BOB, friends: new Set([ANN]) })).toEqual(['lobby:pub', 'versus:cf:p']);
-    expect(ids({ userId: DAN, friends: new Set([CAT]) })).toEqual(['lobby:pub']);
-    expect(ids({ userId: null })).toEqual(['lobby:pub']);
+    const sees = (r: { userId: string | null; friends?: Set<string> | null }) => d.game('versus:cf:p', r, 1) !== null;
+    expect([sees({ userId: ANN }), sees({ userId: BOB, friends: new Set([ANN]) })]).toEqual([true, true]);
+    expect([sees({ userId: DAN, friends: new Set([CAT]) }), sees({ userId: null })]).toEqual([false, false]);
+    expect(d.list({ userId: ANN }, 0, 1).map((x) => x.game_id)).toEqual(['lobby:pub']);
     expect(d.game('versus:cf:p', { userId: DAN, friends: new Set() }, 1)).toBeNull();
     expect(d.game('versus:cf:p', { userId: BOB, friends: new Set([ANN]) }, 1)).not.toBeNull();
   });
@@ -195,5 +194,19 @@ describe('the Versus Worker writes rooms and lobby games (both writers in the cu
     expect(isRetired('{"ok":true,"retired":true}')).toBe(true);
     expect(isRetired('{"ok":true}')).toBe(false);
     expect(isRetired('not json')).toBe(false);
+  });
+});
+
+describe('ranked only (R-LIVE-RANKED-ONLY-01)', () => {
+  it('lists and counts ranked lobby games and Ranked Duos only; Practice, casual and Versus stay watchable by id', () => {
+    const d = new LiveDirCore();
+    d.put(lobby(ANN, 'lobby:ranked', 'r'), null, 0);
+    d.put(lobby(BOB, 'lobby:practice', 'r', { mode: 'practice' }), null, 0);
+    d.put(lobby(CAT, 'lobby:casual', 'r', { mode: 'casual' }), null, 0);
+    d.put(cleanPut({ ...lobby(DAN, 'versus:x', 'r'), live_host: null, mode: 'duel' }), null, 0);
+    d.put(cleanPut({ ...lobby('00000000-0000-4000-8000-000000000005', 'duos:y', 'r'), live_host: null, mode: 'ranked_duos', team: TEAM }), null, 0);
+    expect(d.list({ userId: null }, 0, 1).map((r) => r.game_id).sort()).toEqual(['duos:y', 'lobby:ranked']);
+    expect(d.count({ userId: null }, 1)).toBe(2);
+    expect(d.game('lobby:practice', { userId: null }, 1)?.mode).toBe('practice');
   });
 });

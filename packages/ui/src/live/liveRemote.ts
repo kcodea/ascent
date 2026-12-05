@@ -35,8 +35,8 @@ export interface LiveGameRow {
   placement: number | null;
   spectators: number;
   started_at: string;
-  /** EVERY GAME IS A LIVE GAME (owner 2026-10-28, R-LIVE-ALL-GAMES-01): null / absent = a ranked lobby game; 'casual' /
-   *  'practice' = those lobby games; 'duel' / 'group' / 'duos' = a Versus match (`versus:<ref>`); 'ranked_duos' = a
+  /** null / absent = a ranked lobby game; 'ranked_duos' = a Ranked Duos team. Only those two are LISTED
+   *  (R-LIVE-RANKED-ONLY-01); 'casual' / 'practice' = those lobby games; 'duel' / 'group' / 'duos' = a Versus match (`versus:<ref>`); 'ranked_duos' = a
    *  Ranked Duos team (`duos:<ref>`). */
   mode?: LiveGameMode | null;
   /** The players' line of a Versus match ("Ann vs Bob", "Ann & Bob vs Cat & Dan"). */
@@ -51,6 +51,10 @@ export interface LiveGameRow {
 }
 
 export type LiveGameMode = 'casual' | 'practice' | 'duel' | 'group' | 'duos' | 'ranked_duos';
+
+/** RANKED ONLY (owner 2026-12-05, R-LIVE-RANKED-ONLY-01): the Live Games list shows ranked lobby games (no mode) and
+ *  Ranked Duos, never Practice, casual or Versus. The directory filters too; this keeps a stale Worker honest. */
+export const liveListed = (r: Pick<LiveGameRow, 'mode'>): boolean => r.mode == null || r.mode === 'ranked_duos';
 
 export class LiveError extends Error {
   constructor(readonly code: string, message?: string) { super(message ?? code); }
@@ -107,7 +111,7 @@ export function makeLiveRemote(getClient: () => SupabaseClient | null, access: L
     /** The live games, the best rank first (medal and division, then points, then rating). One page. */
     async list(page = 0): Promise<LiveGameRow[]> {
       const rows = await dir<LiveGameRow[] | null>(`${LIVE_DIR_ROUTES.games}?page=${Math.max(0, Math.floor(page))}`);
-      return Array.isArray(rows) ? rows : [];
+      return Array.isArray(rows) ? rows.filter(liveListed) : [];
     },
     /** How many games are in progress (the side menu's Live Games glow). A finished game is left out. */
     async count(): Promise<number> {

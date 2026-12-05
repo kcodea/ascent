@@ -94,18 +94,18 @@ describe('hero power countdowns read the engine state', () => {
 describe('rune and quest countdowns', () => {
   it('Rune of the Deep (every 2 turn setups): tick 1 of 2 pays next turn', () => {
     const r = { ...createRun(1), runeDeep: 3, runeDeepEvery: 2, runeDeepTick: 1 } as unknown as RunState;
-    expect(runeTurnCountdown(r, 'rune_deep')).toEqual({ period: 2, turnsLeft: 1 });
+    expect(runeTurnCountdown(r, 'rune_deep')).toEqual({ period: 2, turnsLeft: 1, atStart: true });
   });
   it('Rune of the Summit: the wait to turn 9, then 9 to 11, then nothing', () => {
     expect(REDUCER_SUMMIT_TURNS).toBe(SUMMIT_TURNS);
     const at = (wave: number) => runeTurnCountdown({ ...createRun(1), runeSummit: true, wave } as unknown as RunState, 'rune_summit');
-    expect(at(4)).toEqual({ period: 9, turnsLeft: 5 });
-    expect(at(10)).toEqual({ period: 2, turnsLeft: 1 });
+    expect(at(4)).toEqual({ period: 9, turnsLeft: 5, atStart: true });
+    expect(at(10)).toEqual({ period: 2, turnsLeft: 1, atStart: true });
     expect(at(11)).toBeNull();
   });
   it('a quest repeat reads the pending grant', () => {
     const r = { ...createRun(1), pendingQuestRewards: [{ questId: 'q', turnsLeft: 1 }] } as RunState;
-    expect(questRepeatCountdown(r, 'q', 2)).toEqual({ period: 2, turnsLeft: 1 });
+    expect(questRepeatCountdown(r, 'q', 2)).toEqual({ period: 2, turnsLeft: 1, atStart: true });
     expect(questRepeatCountdown(r, 'other', 2)).toBeNull();
   });
 });

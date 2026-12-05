@@ -1025,6 +1025,28 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/TurnPips.test.tsx', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/repeteSecondHandBadge.test.ts', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
   {
+    id: 'R-RUNE-CADENCE-ARMED-01',
+    title: 'A cadence that pays at the start of a turn arms on the turn before, and its tip says when in words',
+    statement:
+      'A rune or quest that pays at a turn setup (Muckbroker, Clockwork Promotion, Rare Goods, Rune of the Deep, the Gifts, '
+      + 'Rune of the Summit, a quest repeat) is ARMED on the Shop turn before the payout: every pip lit and pulsing gold, the '
+      + 'way Bellringer Voss lights on the turn he fires. The turn it is bought (or just paid) its pips are empty. Its '
+      + 'tooltip footer shows the same pips with "Next turn" or "In 2 turns", never an x/N count like "0/2". The engine '
+      + 'helpers in packages/sim/src/turnCountdown.ts flag these countdowns `atStart`; an End of Turn countdown (Voss, hero '
+      + 'powers) still arms only on the turn it fires.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'the voss here lit up correctly - the rune didnt. the rune is not "arming" to signal that they\x27ll get the card next turn.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'the bar at the bottom could say "Next turn" and "In 2 turns" as well.' },
+      { kind: 'code', ref: 'packages/sim/src/turnCountdown.ts (TurnCountdown.atStart, runeTurnCountdown, questRepeatCountdown); packages/ui/src/TurnPips.tsx turnPipModel; packages/ui/src/runeTipBody.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-04 (fix/rune-cadence-armed). Before it, a start-of-turn countdown read turnsLeft 1 at best in '
+      + 'the Shop, so its pips never filled or pulsed, and the tip footer showed the raw tick ("0/2").',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeCadenceArmed.test.tsx', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-TEXT-POWER-TIP-FOOT-01',
     title: 'A hero power tip is framed by a title band and a footer strip',
     statement:

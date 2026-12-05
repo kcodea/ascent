@@ -50,13 +50,18 @@ const turns = (n: number): string => `${n} turn${n === 1 ? '' : 's'}`;
 export function turnPipModel(c: TurnCountdown, verb = 'opens'): TurnPipModel {
   const period = Math.max(1, Math.round(c.period));
   const turnsLeft = Math.min(period, Math.max(0, Math.round(c.turnsLeft)));
-  const ready = turnsLeft === 0;
+  // A START-of-turn payout (a rune cadence) is ARMED the turn before it pays: this turn's end is all that is left, so
+  // it lights and pulses at turnsLeft 1, as Voss does on his firing turn (R-RUNE-CADENCE-ARMED-01). `lead` is the
+  // turns still to wait before it arms.
+  const lead = c.atStart ? Math.max(0, turnsLeft - 1) : turnsLeft;
+  const ready = lead === 0;
   const waiting = Math.max(1, period - 1);
   const shown = Math.min(waiting, PIP_CAP);
-  const filled = ready ? shown : Math.max(0, shown - turnsLeft);
+  const filled = ready ? shown : Math.max(0, shown - lead);
   const more = !ready && waiting > shown && filled === 0 ? turnsLeft : null;
-  const words = ready ? 'This turn' : turnsLeft === 1 ? 'Next turn' : `In ${turns(turnsLeft)}`;
-  const label = `${filled} of ${shown}, ${verb} ${ready ? 'this turn' : turnsLeft === 1 ? 'next turn' : `in ${turns(turnsLeft)}`}`;
+  const when = turnsLeft === 0 ? 'this turn' : turnsLeft === 1 ? 'next turn' : `in ${turns(turnsLeft)}`;
+  const words = when.charAt(0).toUpperCase() + when.slice(1);
+  const label = `${filled} of ${shown}, ${verb} ${when}`;
   return { shown, filled, ready, more, period, turnsLeft, words, label };
 }
 
@@ -88,7 +93,7 @@ export const TurnPips = memo(function TurnPips({ countdown, className, verb, nam
     </span>
   );
 }, (a, b) => a.countdown.period === b.countdown.period && a.countdown.turnsLeft === b.countdown.turnsLeft
-  && a.className === b.className && a.verb === b.verb && a.name === b.name);
+  && a.countdown.atStart === b.countdown.atStart && a.className === b.className && a.verb === b.verb && a.name === b.name);
 
 /**
  * THE MINION CADENCE GEM (owner 2026-12-03: "the voss style counters need a back plate ... may be his pill is just 1 and
@@ -105,4 +110,4 @@ export const CadenceGem = memo(function CadenceGem({ countdown, name }: { countd
       <span className="cadgem-gem" />
     </span>
   );
-}, (a, b) => a.countdown.period === b.countdown.period && a.countdown.turnsLeft === b.countdown.turnsLeft && a.name === b.name);
+}, (a, b) => a.countdown.period === b.countdown.period && a.countdown.turnsLeft === b.countdown.turnsLeft && a.countdown.atStart === b.countdown.atStart && a.name === b.name);

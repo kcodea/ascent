@@ -23,6 +23,12 @@ export interface TurnCountdown {
   period: number;
   /** Turn ends still to pass before it fires or opens. 0 = it fires at the end of THIS turn. */
   turnsLeft: number;
+  /**
+   * It pays at the START of a turn (a rune's turn-setup cadence), so in the Shop `turnsLeft` never reaches 0: the
+   * payout lands the moment this turn ends. Such a countdown is ARMED at `turnsLeft` 1, the turn before it pays, the
+   * way Voss arms the turn he fires (owner report 2026-12-04, R-RUNE-CADENCE-ARMED-01).
+   */
+  atStart?: boolean;
 }
 
 /** Runesmith's own Basic Runeforge opens at the start of this turn. The reducer opens it on exactly this wave. */
@@ -107,13 +113,13 @@ export function heroPowerTurnCountdown(
  * `tick` setups have passed and the payout lands `every - tick` turns from now.
  */
 export function runeTurnCountdown(run: RunState, runeId: string): TurnCountdown | null {
-  const sot = (tick: number | undefined, every: number): TurnCountdown => cd(every, every - Math.min(Math.max(0, tick ?? 0), every));
+  const sot = (tick: number | undefined, every: number): TurnCountdown => ({ ...cd(every, every - Math.min(Math.max(0, tick ?? 0), every)), atStart: true });
   if (runeId === 'rune_summit' && run.runeSummit) {
     const wave = Math.max(1, run.wave);
     const next = SUMMIT_TURNS.find((w) => w > wave);
     if (next == null) return null;
     const prev = [...SUMMIT_TURNS].reverse().find((w) => w <= wave) ?? 0;
-    return cd(next - prev, next - wave);
+    return { ...cd(next - prev, next - wave), atStart: true };
   }
   if (runeId === 'rune_deep' && run.runeDeep && (run.runeDeepEvery ?? 1) > 1) return sot(run.runeDeepTick, run.runeDeepEvery!);
   if (runeId === 'rune_happy_birthday' && run.runeHappyBirthday) return sot(run.giftBirthdayTick, run.giftBirthdayEvery ?? 2);
@@ -130,5 +136,5 @@ export function runeTurnCountdown(run: RunState, runeId: string): TurnCountdown 
 export function questRepeatCountdown(run: RunState, questId: string, period: number): TurnCountdown | null {
   const p = run.pendingQuestRewards?.find((q) => q.questId === questId);
   if (!p || p.turnsLeft <= 0) return null;
-  return cd(period, p.turnsLeft);
+  return { ...cd(period, p.turnsLeft), atStart: true }; // pays at a turn setup: armed the turn before (R-RUNE-CADENCE-ARMED-01)
 }

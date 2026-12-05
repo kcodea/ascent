@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Runes that pay every few turns, like Muckbroker, now light up the turn before they pay. Their tooltip says "Next turn" or "In 2 turns".',
+      },
+      {
+        category: 'Systems',
         text: 'Other spectators now show their portraits while you watch a game together.',
       },
       {

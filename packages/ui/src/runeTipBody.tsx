@@ -1,5 +1,5 @@
 import { RUNE_INDEX } from '@game/content';
-import { runeLiveStateOfRun, type RunState, type RuneLiveState } from '@game/sim';
+import { runeLiveStateOfRun, runeTurnCountdown, type RunState, type RuneLiveState, type TurnCountdown } from '@game/sim';
 import { mdBold } from './Card';
 import { PowerTipFoot } from './PowerTipFoot';
 import { questRewardLiveText } from './questText';
@@ -43,6 +43,11 @@ export interface RuneTipLines {
   kind: string;
   /** The live meter ("0/5"), or null when the rune has none: then the tip has no footer at all. */
   counter: string | null;
+  /**
+   * A TURN cadence (Muckbroker, Clockwork Promotion, Rare Goods, the Deep, the Gifts, the Summit): the footer draws it
+   * as the pips plus "Next turn" / "In 2 turns" instead of an x/N meter (owner ask 2026-12-04, R-RUNE-CADENCE-ARMED-01).
+   */
+  countdown: TurnCountdown | null;
 }
 
 /** The tip's lines for one rune from one source. Pure; the scout card's test reads it directly. */
@@ -51,7 +56,10 @@ export function runeTipLines(runeId: string, src: RuneTipSource): RuneTipLines |
   if (!rune) return null;
   const { run } = src;
   const live = src.live !== undefined ? src.live : run ? runeLiveStateOfRun(run) : null;
-  const tally = src.tally !== undefined ? src.tally : runeLiveTally(runeId, live) ?? (run ? runeTally(run, runeId) : null);
+  const liveTally = src.tally !== undefined ? src.tally : runeLiveTally(runeId, live);
+  // A turn cadence reads as a countdown, the same one the badge's pips draw (a live meter still wins, as on the badge).
+  const countdown = liveTally == null && run ? runeTurnCountdown(run, runeId) : null;
+  const tally = liveTally ?? (run && !countdown ? runeTally(run, runeId) : null);
   // A whole run always knows its first spell (none cast yet is an answer); a captured board only when it recorded it.
   const liveLine = run
     ? questRewardLiveText(rune.reward, { firstSpellId: run.firstSpellThisTurnId, ...(run.eldersVoiceShout ? { eldersVoiceShout: run.eldersVoiceShout } : {}) })
@@ -62,6 +70,7 @@ export function runeTipLines(runeId: string, src: RuneTipSource): RuneTipLines |
     liveLine,
     kind: rune.epic ? 'Epic rune' : 'Rune',
     counter: tally ?? null,
+    countdown,
   };
 }
 
@@ -82,7 +91,8 @@ export function RuneTipBody({ runeId, src }: { runeId: string; src: RuneTipSourc
       <div className="herotip-head"><b>{l.name}</b></div>
       <span className="questbadge-tip-reward" dangerouslySetInnerHTML={{ __html: mdBold(l.text) }} />
       {l.liveLine ? <span className="questbadge-tip-live">{l.liveLine}</span> : null}
-      {l.counter ? <PowerTipFoot kind={l.kind} state={l.counter} name={l.name} /> : null}
+      {l.countdown ? <PowerTipFoot kind={l.kind} countdown={l.countdown} name={l.name} />
+        : l.counter ? <PowerTipFoot kind={l.kind} state={l.counter} name={l.name} /> : null}
     </>
   );
 }

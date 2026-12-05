@@ -88,8 +88,9 @@ unattributed file; flag the ambiguity instead. Art is keyed by id, so a retribe 
 ## Patch notes
 
 A gameplay change is not shipped until it is in the PLAYER changelog. When you add or change a card, rune,
-hero, or an in-game UI/information behaviour, PREPEND a plain-English, spoiler-light entry to
-`packages/ui/src/patchNotes.ts` (title-screen Patch Notes) in the SAME PR — newest first, tagged with the
+hero, or an in-game UI/information behaviour, add a plain-English, spoiler-light
+note as its own file in `packages/ui/src/patch-notes/` (`YYYY-MM-DD-slug.ts`; see its README; never the archive in
+`patchNotes.ts`) for the title-screen Patch Notes, in the SAME PR, tagged with the
 right category. There are TWO (owner 2026-09-21): `Balance` for any card, spell, hero or rune change or
 addition and for every ranked-ladder change (medals, seasons, rating / placement points, promotion and
 demotion rules, the rank screen); `Systems` for mostly everything else (screens, menus, effects, sounds,
@@ -98,7 +99,7 @@ tooltips, fixes). Skip build/test/tooling/refactor work; that is not player-faci
 ## Verification
 
 - Plain and Gilded text agree with the implementation.
-- A gameplay change added a `patchNotes.ts` entry (or you confirmed it is not player-facing).
+- A gameplay change added a `patch-notes/` file (or you confirmed it is not player-facing).
 - A BUG FIX added its rule to the oracle in the same PR — an approved rule appended to its domain file
   `packages/rules/src/registry/approved/<domain>.ts` with the owner's words as evidence and the new
   regression test as its `enforcement.refs`, so Doc Bot catches the regression (owner ask 2026-09-22; recipe

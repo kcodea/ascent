@@ -571,7 +571,7 @@ describe('run loop (@game/sim)', () => {
     expect(s.squirlScoutBuff).toBe(2);
   });
 
-  it('Conductor: Shout buffs the two ADJACENT minions and improves EVERY Conductor run-wide (owner 2026-10-24)', () => {
+  it('Conductor: Shout buffs the two ADJACENT minions; every Conductor PLAYED improves them all (owner 2026-12-05)', () => {
     let s: RunState = {
       ...createRun(1),
       board: [
@@ -593,10 +593,10 @@ describe('run loop (@game/sim)', () => {
     expect([s.board[1]!.attack, s.board[1]!.health]).toEqual([3 + 4, 3 + 4]);
     expect(s.board[2]!.attack).toBe(2); // the middle Conductor is NOT adjacent to the edge play
     expect(s.conductorBuff).toBe(4);
-    // A GILDED Conductor doubles the applied grant AND the step: (2 + 4) x 2 = +12/+12 to its neighbour, then +4.
+    // A GILDED Conductor doubles the applied grant: (2 + 4) x 2 = +12/+12 to its neighbour, then +2 (one Conductor played).
     s = reduce(s, { type: 'play', uid: 'c3', toIndex: 4 });
     expect([s.board[3]!.attack, s.board[3]!.health]).toEqual([3 + 12, 3 + 12]);
-    expect(s.conductorBuff).toBe(8);
+    expect(s.conductorBuff).toBe(6);
   });
 
   it('buying an Undead/Beast bakes the run-wide Attack aura exactly once (no double-count)', () => {

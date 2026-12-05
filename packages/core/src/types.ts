@@ -896,7 +896,7 @@ export type EffectFactoryId =
   | 'onDamagedBuffRandomHand' // Hearth Whisperer: whenever this takes damage, a random hand minion +atk/+hp (permanent)
   | 'tribePlayedBuffSelfInHand' // Slumbering Colossus (hand watcher): whenever you play a `tribe`, this grows in hand
   | 'onGainStatsBuffRandomHand' // Handy Flame (rune token, 2026-09-16): whenever this gains stats, a random OTHER minion in your hand +a/+h
-  | 'battlecryConductorAdjacent' // Conductor: Shout — give adjacent minions +(3+N)/+(3+N) (×2 gilded), then N += 3 run-wide (every trigger)
+  | 'battlecryConductorAdjacent' // Conductor: Shout — give adjacent minions +(2+N)/+(2+N) (×2 gilded); N grows per Conductor PLAYED (recruit's conductorOnPlayed), not per trigger
   | 'battlecryBuffMagnetics' // Scrap Herald: Battlecry — give your Magnetic minions +atk/+hp wherever they are; stacks into future buys
   | 'battlecryBuffImps' // Imp Overseer: Battlecry — give your Imps +atk/+hp run-wide (shared impBuff enchant)
   | 'goldSpentBuffFodder' // Koron: every N Gold spent, permanently buff your Fodder run-wide (+ queue a Fodder)

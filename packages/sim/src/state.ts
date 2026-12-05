@@ -1315,9 +1315,9 @@ export interface RunState {
   /** Squirl Scout's run-wide grant size: each Squirl Scout played raises it +3 (×2 golden). Its Battlecry
    *  gives a random friendly minion +this/+this once per Beast you own. Absent-safe (0). */
   squirlScoutBuff?: number;
-  /** Conductor's RUN-WIDE improvement (owner 2026-10-24): every trigger of any Conductor's Shout (a play, a shop
-   *  re-fire, a combat re-fire carried back at settle) adds +3 (× Rune of Mastery), and every Conductor's Shout
-   *  grants adjacent minions +(3+this)/+(3+this) — wherever that Conductor is when it is found. Absent-safe. */
+  /** Conductor's RUN-WIDE improvement: every Conductor PLAYED from hand adds +2 (× Rune of Mastery) after its own Shout
+   *  (owner 2026-12-05, R-CONDUCTOR-PER-PLAYED-01; until then every Shout trigger stepped it), and every Conductor's
+   *  Shout grants adjacent minions +(2+this)/+(2+this) (× 2 Gilded), wherever that Conductor is. Absent-safe. */
   conductorBuff?: number;
   /** Run-wide Magnetic/Attachment aura (Scrap Herald): your Magnetic minions get +magneticBuyAtk/+magneticBuyHp
    *  everywhere — baked in on creation, re-applied on Reborn/summon. The only tribe-style aura with a Health half. */

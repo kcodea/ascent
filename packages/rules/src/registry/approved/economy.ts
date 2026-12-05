@@ -410,8 +410,26 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/neutral.ts (n2_conductor attack/health/step 2); packages/core/src/effects/arena.ts battlecryConductorAdjacent (step x golden); packages/ui/src/cardText.ts conductorText' },
     ],
     contentIds: ['n2_conductor'],
-    currentBehaviour: 'Conforms since 2026-12-02 (was a +3/+3 grant, Gilded +6/+6, and a +3/+3 step that Gilded did not double).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts'], lastVerifiedAt: '2026-12-02' },
+    currentBehaviour: 'The +2/+2 grant (Gilded +4/+4) still conforms. The improve step and its printed "+2/+2" were replaced on 2026-12-05 by R-CONDUCTOR-PER-PLAYED-01 (it now grows per Conductor played; the text names no step).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
+    id: 'R-CONDUCTOR-PER-PLAYED-01',
+    title: 'Conductor (2026-12-05): Shout gives adjacent minions +2/+2 and improves for every Conductor played this game',
+    statement: 'Conductor reads "Shout: give adjacent minions +2/+2. Improves for every Conductor played this game." (Gilded '
+      + '+4/+4.) Every Conductor PLAYED from hand, plain or Gilded, raises the shared improvement by +2 (x Rune of Mastery) after '
+      + 'its own Shout pays. A Shout trigger that is not a play (Moira, Ryme, Dawnclaw, a hero power, Drakko, any combat '
+      + 're-fire) pays the current grant and improves nothing. Gilded doubles the whole grant, so a Gilded Conductor gives '
+      + '+4/+4 more for each Conductor played. The printed grant is always the live one.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Balance)', quote: 'Conductor: Shout: Give adjacent minions +2/+2. Improves for every Conductor played this game. gilded = +4/+4. this changes it so that it does not improve on trigger, but on each conductor played.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts conductorOnPlayed (playCard); packages/core/src/effects/arena.ts battlecryConductorAdjacent (grant only); packages/content/src/cards/set2/neutral.ts n2_conductor; packages/ui/src/cardText.ts conductorText' },
+    ],
+    contentIds: ['n2_conductor'],
+    currentBehaviour: 'Conforms since 2026-12-05 (balance/conductor-per-played). Before it every Shout trigger improved all Conductors by +2/+2 (Gilded +4/+4).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-BALANCE-1202-01',

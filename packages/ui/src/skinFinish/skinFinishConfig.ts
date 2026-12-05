@@ -1,26 +1,23 @@
 /**
- * SKIN FINISH (SPIKE, owner 2026-12-02: "i want to test putting holographic sheen over specific minion cosmetics. can
- * we test it on 8bit sylus?", then "what type of finishes and textures we can put on minion art, gloss, embossed edges,
- * sparkles"). The knobs for the four finishes a minion skin's art can wear (SkinFinish.tsx, skinFinish.css):
- * HOLO foil, a GLOSS band (with edges that catch it), a pressed EMBOSS, and SPARKLES.
+ * SKIN FINISH: what a FINISH is. A finish is a named look for a minion skin's art (owner 2026-12-02: "putting holographic
+ * sheen over specific minion cosmetics", "something more like a real pokemon holo card", then 2026-12-04: "build the
+ * finish studio. my initial goal will be to create a couple of finishes and apply 1 of each minion cosmetic").
  *
- * Throwaway test bed: one global look, tuned in the dev menu's "Skin Finish Lab", applied to every skin listed in
- * skinFinish.ts. Every value is written to `:root` as a `--sf-*` custom property (numbers, blend keywords) or a
- * `data-sf-*` attribute (named choices), so moving a slider never re-renders a card.
+ * A look is a flat bag of numbers and named choices. `lookVars` turns one into the `--sf-*` custom properties and
+ * `data-sf-*` attributes that skinFinish.css / skinFinishHolo.css read from the card's own `.sf` element, so every card
+ * carries its own finish and two cards with different finishes can sit side by side.
  */
+import type { CSSProperties } from 'react';
+
 export const SF_HOLO_STYLES = ['pearl', 'gold', 'opal', 'rainbow'] as const;
 export const SF_BLENDS = ['screen', 'color-dodge', 'overlay', 'soft-light', 'hard-light', 'plus-lighter'] as const;
 export const SF_AREAS = ['all', 'highlights', 'subject', 'background'] as const;
-export const SF_GLOSS_MOTIONS = ['pointer', 'sweep'] as const;
 export const SF_MOTIONS = ['both', 'drift', 'pointer', 'still'] as const;
+export const SF_GLOSS_MOTIONS = ['pointer', 'sweep'] as const;
 export const SF_SHAPES = ['pixel', 'star'] as const;
 
-export interface SkinFinishConfig {
-  /** Master switch: 0 hides every finish. */
-  on: number;
-  /** The template last applied (a named starting look, SF_TEMPLATES); 'custom' once nothing matches. Only a label. */
-  template: string;
-  // THE CARD HOLO (v2): rainbow bars that run with the pointer, glitter flecks, a glare spot, and the lab's tilt
+export interface FinishLook {
+  // THE CARD HOLO: rainbow bars that run with the pointer, glitter flecks, a glare spot
   pk: number;
   pkBlend: (typeof SF_BLENDS)[number];
   /** Where the rainbow and glitter show: all, the bright paint, the subject only, or the background only. */
@@ -35,27 +32,23 @@ export interface SkinFinishConfig {
   glare: number;
   glareBlend: (typeof SF_BLENDS)[number];
   glareSize: number;
-  /** Degrees the lab's preview card turns toward the pointer (the lab only). */
-  tilt: number;
-  /** The gloss band: follows the pointer (there only while hovered), or a timed sweep. */
-  glossMotion: (typeof SF_GLOSS_MOTIONS)[number];
-  // HOLO foil (v1, the soft wash)
+  // THE SOFT FOIL WASH (pearl / gold / opal / rainbow bands)
   holo: number;
   holoStyle: (typeof SF_HOLO_STYLES)[number];
   holoBlend: (typeof SF_BLENDS)[number];
-  /** Where the foil shows: the whole picture, or only its bright paint (the shine map). */
   holoArea: (typeof SF_AREAS)[number];
   /** drift = a slow sway on its own; pointer = leans with the pointer over the card; both; still. */
   holoMotion: (typeof SF_MOTIONS)[number];
   holoSpeed: number;
   holoAngle: number;
   holoBand: number;
-  // GLOSS band
+  // THE GLOSS BAND, and how brightly the art's edges catch it
   gloss: number;
+  /** Follows the pointer (there only while hovered), or a timed sweep. */
+  glossMotion: (typeof SF_GLOSS_MOTIONS)[number];
   glossBlend: (typeof SF_BLENDS)[number];
   glossCycle: number;
   glossWidth: number;
-  /** How brightly the art's edges catch the band as it passes (the edges map). */
   edge: number;
   // EMBOSS
   emboss: number;
@@ -67,118 +60,77 @@ export interface SkinFinishConfig {
   sparkleSize: number;
   sparkleSpeed: number;
 }
+export type LookKey = Extract<keyof FinishLook, string>;
 
-/* v2 (owner 2026-12-02: "something more like a real pokemon holo card", "just the background holo and the subject not",
-   "a gloss that is also reactive to mouse"): the Classic holo template. The v1 finishes start at zero and keep the
-   owner's v1 tuning underneath, so raising a strength brings that look back. */
-export const SF_DEFAULTS: SkinFinishConfig = {
-  on: 1, template: 'Classic holo',
+/** The base every finish starts from: the Classic holo (foil on the background, the subject matte). */
+export const SF_BASE_LOOK: FinishLook = {
   pk: 0.55, pkBlend: 'color-dodge', pkArea: 'background', pkTravel: 35, pkBand: 1.8, pkAngle: 110, pkContrast: 1.5,
-  glitter: 0.8, glitterSize: 45, glare: 0.55, glareBlend: 'overlay', glareSize: 130, tilt: 14,
+  glitter: 0.8, glitterSize: 45, glare: 0.55, glareBlend: 'overlay', glareSize: 130,
   holo: 0, holoStyle: 'gold', holoBlend: 'overlay', holoArea: 'all', holoMotion: 'pointer', holoSpeed: 3.5, holoAngle: 139, holoBand: 0.75,
   gloss: 0.3, glossMotion: 'pointer', glossBlend: 'overlay', glossCycle: 8, glossWidth: 26, edge: 0.4,
   emboss: 0, embossBlend: 'hard-light',
   sparkle: 0, sparkleCount: 12, sparkleShape: 'star', sparkleSize: 0.75, sparkleSpeed: 2.5,
 };
 
-/**
- * TEMPLATES (owner 2026-12-02: "align on some general templates so we can apply them to cards at scale"): a named look
- * is a handful of values laid over the defaults. Picking one in the lab writes them all; any skin could later name a
- * template instead of carrying its own numbers.
- */
-export const SF_TEMPLATES: Readonly<Record<string, Partial<SkinFinishConfig>>> = {
-  'Classic holo': {},
-  'Subject foil': { pkArea: 'subject', glitter: 0.5 },
-  'Full foil': { pkArea: 'all', pk: 0.6, glitter: 0.6 },
-  'Cosmos': { pkArea: 'background', pk: 0.25, glitter: 1, glitterSize: 30, pkTravel: 45 },
-  'Gold accents': { pkArea: 'highlights', pk: 0.9, glitter: 0.35, pkBand: 1.6 },
-  'Gloss print': { pk: 0, glitter: 0, glare: 0.35, gloss: 0.45, edge: 0.7, emboss: 0.4 },
-  'Embossed foil': { pkArea: 'all', pk: 0.5, glitter: 0.3, emboss: 0.45, edge: 0.6 },
+/** Each named choice's options, and each number's range (the Studio's sliders and the save's validation share these). */
+export const SF_CHOICES: Readonly<Partial<Record<LookKey, readonly string[]>>> = {
+  pkBlend: SF_BLENDS, pkArea: SF_AREAS, glareBlend: SF_BLENDS, holoStyle: SF_HOLO_STYLES, holoBlend: SF_BLENDS, holoArea: SF_AREAS,
+  holoMotion: SF_MOTIONS, glossMotion: SF_GLOSS_MOTIONS, glossBlend: SF_BLENDS, embossBlend: SF_BLENDS, sparkleShape: SF_SHAPES,
 };
-export const SF_TEMPLATE_NAMES: readonly string[] = [...Object.keys(SF_TEMPLATES), 'custom'];
+export const SF_RANGES: Readonly<Partial<Record<LookKey, readonly [min: number, max: number, step: number]>>> = {
+  pk: [0, 1, 0.01], pkTravel: [0, 60, 1], pkBand: [0.3, 4, 0.05], pkAngle: [0, 180, 1], pkContrast: [0.6, 3, 0.05],
+  glitter: [0, 1, 0.01], glitterSize: [12, 120, 1], glare: [0, 1, 0.01], glareSize: [30, 260, 2],
+  holo: [0, 1, 0.01], holoSpeed: [1.5, 20, 0.5], holoAngle: [0, 180, 1], holoBand: [0.4, 3, 0.05],
+  gloss: [0, 1, 0.01], glossCycle: [1.5, 14, 0.5], glossWidth: [8, 120, 1], edge: [0, 1, 0.01],
+  emboss: [0, 1, 0.01],
+  sparkle: [0, 1, 0.01], sparkleCount: [0, 12, 1], sparkleSize: [0.3, 3, 0.05], sparkleSpeed: [0.6, 8, 0.1],
+};
 
 /** How many sparkles a card mounts (the count knob shows the first N). */
 export const SF_SPARK_MAX = 12;
 
-const KEY = 'ascent.skinfinish.v2'; // v2: the card holo; v1's saved look is left alone under the old key
-
-let cfg: SkinFinishConfig = (() => {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return { ...SF_DEFAULTS, ...(saved && typeof saved === 'object' ? (saved as Partial<SkinFinishConfig>) : {}) };
-  } catch {
-    return { ...SF_DEFAULTS };
+/** A stored look laid over the base: an older file missing a newer knob, or a bad value, falls back to the base's. */
+export function completeLook(partial: Partial<FinishLook> | null | undefined): FinishLook {
+  const out: Record<string, unknown> = { ...SF_BASE_LOOK };
+  if (!partial || typeof partial !== 'object') return out as unknown as FinishLook;
+  for (const key of Object.keys(SF_BASE_LOOK) as LookKey[]) {
+    const v = (partial as Record<string, unknown>)[key];
+    const choices = SF_CHOICES[key], range = SF_RANGES[key];
+    if (choices) { if (typeof v === 'string' && choices.includes(v)) out[key] = v; }
+    else if (range && typeof v === 'number' && Number.isFinite(v)) out[key] = Math.min(range[1], Math.max(range[0], v));
   }
-})();
-
-export function getSkinFinishConfig(): SkinFinishConfig {
-  return cfg;
+  return out as unknown as FinishLook;
 }
 
-export function applySkinFinishVars(): void {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  const set = (k: string, v: string | number): void => root.style.setProperty(k, String(v));
-  set('--sf-pk-a', cfg.pk);
-  set('--sf-pk-blend', cfg.pkBlend);
-  set('--sf-pk-travel', cfg.pkTravel);
-  set('--sf-pk-band', cfg.pkBand);
-  set('--sf-pk-angle', `${cfg.pkAngle}deg`);
-  set('--sf-pk-contrast', cfg.pkContrast);
-  set('--sf-glit-a', cfg.glitter);
-  set('--sf-glit-size', `${cfg.glitterSize}%`);
-  set('--sf-glare-a', cfg.glare);
-  set('--sf-glare-blend', cfg.glareBlend);
-  set('--sf-glare-size', cfg.glareSize);
-  set('--sf-tilt', cfg.tilt);
-  root.dataset.sfPkArea = cfg.pkArea;
-  root.dataset.sfGloss = cfg.glossMotion;
-  set('--sf-holo-a', cfg.holo);
-  set('--sf-holo-blend', cfg.holoBlend);
-  set('--sf-holo-speed', `${cfg.holoSpeed}s`);
-  set('--sf-holo-angle', `${cfg.holoAngle}deg`);
-  set('--sf-holo-band', cfg.holoBand);
-  set('--sf-gloss-a', cfg.gloss);
-  set('--sf-gloss-blend', cfg.glossBlend);
-  set('--sf-gloss-cycle', `${cfg.glossCycle}s`);
-  set('--sf-gloss-w', `${cfg.glossWidth}%`);
-  set('--sf-edge-a', cfg.edge);
-  set('--sf-emboss-a', cfg.emboss);
-  set('--sf-emboss-blend', cfg.embossBlend);
-  set('--sf-spark-a', cfg.sparkle);
-  set('--sf-spark-n', cfg.sparkleCount);
-  set('--sf-spark-size', cfg.sparkleSize);
-  set('--sf-spark-speed', cfg.sparkleSpeed);
-  root.dataset.sfHolo = cfg.holoStyle;
-  root.dataset.sfArea = cfg.holoArea;
-  root.dataset.sfMotion = cfg.holoMotion;
-  root.dataset.sfShape = cfg.sparkleShape;
+export interface LookAttrs { style: CSSProperties; data: Record<string, string> }
+
+/** A look as the custom properties and data attributes its card's `.sf` element carries. */
+export function lookVars(l: FinishLook): LookAttrs {
   // a finish at zero is not drawn at all (no layer, no animation)
   const off: string[] = [];
-  if (!cfg.on) off.push('all');
-  if (cfg.pk <= 0) off.push('pk');
-  if (cfg.glitter <= 0) off.push('glit');
-  if (cfg.glare <= 0) off.push('glare');
-  if (cfg.holo <= 0) off.push('holo');
-  if (cfg.gloss <= 0) off.push('gloss');
-  if (cfg.edge <= 0) off.push('edge');
-  if (cfg.emboss <= 0) off.push('emboss');
-  if (cfg.sparkle <= 0 || cfg.sparkleCount <= 0) off.push('spark');
-  root.dataset.sfOff = off.join(' ');
+  if (l.pk <= 0) off.push('pk');
+  if (l.glitter <= 0) off.push('glit');
+  if (l.glare <= 0) off.push('glare');
+  if (l.holo <= 0) off.push('holo');
+  if (l.gloss <= 0) off.push('gloss');
+  if (l.edge <= 0) off.push('edge');
+  if (l.emboss <= 0) off.push('emboss');
+  if (l.sparkle <= 0 || l.sparkleCount <= 0) off.push('spark');
+  const style = {
+    '--sf-pk-a': l.pk, '--sf-pk-blend': l.pkBlend, '--sf-pk-travel': l.pkTravel, '--sf-pk-band': l.pkBand,
+    '--sf-pk-angle': `${l.pkAngle}deg`, '--sf-pk-contrast': l.pkContrast,
+    '--sf-glit-a': l.glitter, '--sf-glit-size': `${l.glitterSize}%`,
+    '--sf-glare-a': l.glare, '--sf-glare-blend': l.glareBlend, '--sf-glare-size': l.glareSize,
+    '--sf-holo-a': l.holo, '--sf-holo-blend': l.holoBlend, '--sf-holo-speed': `${l.holoSpeed}s`, '--sf-holo-angle': `${l.holoAngle}deg`, '--sf-holo-band': l.holoBand,
+    '--sf-gloss-a': l.gloss, '--sf-gloss-blend': l.glossBlend, '--sf-gloss-cycle': `${l.glossCycle}s`, '--sf-gloss-w': `${l.glossWidth}%`,
+    '--sf-edge-a': l.edge, '--sf-emboss-a': l.emboss, '--sf-emboss-blend': l.embossBlend,
+    '--sf-spark-a': l.sparkle, '--sf-spark-n': l.sparkleCount, '--sf-spark-size': l.sparkleSize, '--sf-spark-speed': l.sparkleSpeed,
+  } as CSSProperties;
+  return {
+    style,
+    data: {
+      'data-sf-holo': l.holoStyle, 'data-sf-area': l.holoArea, 'data-sf-motion': l.holoMotion, 'data-sf-shape': l.sparkleShape,
+      'data-sf-pk-area': l.pkArea, 'data-sf-gloss': l.glossMotion, 'data-sf-off': off.join(' '),
+    },
+  };
 }
-
-export function setSkinFinishValue(key: keyof SkinFinishConfig, value: number | string): void {
-  // picking a TEMPLATE writes its whole look; moving any other knob makes the look 'custom'
-  const tpl = key === 'template' ? SF_TEMPLATES[String(value)] : undefined;
-  cfg = (tpl ? { ...SF_DEFAULTS, ...tpl, template: String(value), tilt: cfg.tilt } : { ...cfg, [key]: value, ...(key === 'template' || key === 'tilt' || key === 'on' ? {} : { template: 'custom' }) }) as SkinFinishConfig;
-  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* private mode */ }
-  applySkinFinishVars();
-}
-
-export function resetSkinFinishConfig(): void {
-  cfg = { ...SF_DEFAULTS };
-  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
-  applySkinFinishVars();
-}
-
-applySkinFinishVars();

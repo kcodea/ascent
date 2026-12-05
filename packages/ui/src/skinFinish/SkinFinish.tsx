@@ -1,19 +1,24 @@
-import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { cosmeticOf } from '@game/progression';
 import { absoluteCssUrl } from '../floatConfig';
-import { GLITTER_URL, type SkinFinishMaps } from './skinFinishMaps';
-import { SF_SPARK_MAX } from './skinFinishConfig';
+import { artMaps, artMapsNow, type ArtMaps } from './artMaps';
+import { finishEpoch, finishForArt, subscribeFinishes } from './finishStore';
+import { SF_SPARK_MAX, lookVars } from './skinFinishConfig';
 import './skinFinish.css';
 import './skinFinishHolo.css';
 
 /**
- * SKIN FINISH (SPIKE): the finish layers over a minion skin's art, mounted by `Card` inside `.art`, right after the
- * picture. Each layer is its OWN child of `.art` (a fragment, no wrapper): a wrapper carrying the art's transform would
- * be a stacking context and the layers would blend with each other instead of with the picture under them.
+ * SKIN FINISH: the finish layers over a minion skin's art. `Card` mounts `<SkinFinishFor art={url} />` inside `.art`,
+ * right after the picture; for a card whose art wears no finish it renders nothing after one `Map.get`.
  *
- * Every layer takes the picture's own fit and transform (skinFinish.css), and is cut to the picture's box by a mask, so
- * the maps land on the pixels they were built from. Performance (docs/performance.md): every gradient and map is
- * static paint; the only things that move are `transform` and `opacity`. The pointer lean writes two custom properties
- * at most once per frame, and the card's rect is read once per hover, never per move.
+ * The layers sit inside ONE `.sf` element that carries this card's look and makes no box (`display: contents`), so each
+ * layer is still a direct child of `.art` in the paint tree: a boxed wrapper would be a stacking context and the layers
+ * would blend with each other instead of with the picture under them.
+ *
+ * Every layer takes the picture's own fit and transform (skinFinish.css) and is cut to the picture's box by a mask, so
+ * the maps (artMaps.ts, made from the art) land on the pixels they came from. Performance (docs/performance.md): every
+ * gradient and map is static paint; the only things that move are `transform` and `opacity`. The pointer writes three
+ * custom properties at most once per frame, and the picture's rect is read once per hover, never per move.
  */
 
 /** Where each sparkle sits (percent of the picture), how big it is, and its own beat. Fixed, so a card never reshuffles. */
@@ -32,70 +37,87 @@ const SPARKS: readonly { x: number; y: number; s: number; d: number; t: number }
   { x: 8, y: 20, s: 0.8, d: 0.78, t: 1.3 },
 ].slice(0, SF_SPARK_MAX);
 
-/** A map as an ABSOLUTE url() for the `--sf-map` custom property (R-ASSET-CSSVAR-01: a relative one would resolve
- *  against the stylesheet that reads the property, not the page). */
-const maskVar = (url: string): CSSProperties => ({ '--sf-map': absoluteCssUrl(url) }) as CSSProperties;
+const GLITTER = (import.meta.glob('./maps/glitter.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['./maps/glitter.webp'];
 
-export const SkinFinish = memo(function SkinFinish({ maps }: { maps: SkinFinishMaps }): JSX.Element {
-  const holo = useRef<HTMLDivElement>(null);
+/** What `Card` mounts: nothing unless this art wears a finish (in the saved book, or the Studio's live preview). */
+export const SkinFinishFor = memo(function SkinFinishFor({ art }: { art: string | undefined }): JSX.Element | null {
+  useSyncExternalStore(subscribeFinishes, finishEpoch, finishEpoch);
+  const finish = finishForArt(art);
+  if (!finish || !art) return null;
+  return <SkinFinish art={art} skinId={finish.skinId} look={finish.look} />;
+});
 
-  // THE POINTER LEAN: while the pointer is over this card the foil slides against it, like tilting a real card.
+const SkinFinish = memo(function SkinFinish({ art, skinId, look }: { art: string; skinId: string; look: Parameters<typeof lookVars>[0] }): JSX.Element | null {
+  const root = useRef<HTMLDivElement>(null);
+  const [maps, setMaps] = useState<ArtMaps | null>(() => artMapsNow(art) ?? null);
+
   useEffect(() => {
-    // the vars go on `.art`, the layers' shared parent, so every layer reads the same pointer
-    const layer = holo.current?.parentElement;
-    const card = layer?.closest<HTMLElement>('.card');
-    if (!layer || !card) return undefined;
+    let live = true;
+    void artMaps(art, cosmeticOf(skinId)?.assets.art).then((m) => { if (live) setMaps(m); });
+    return () => { live = false; };
+  }, [art, skinId]);
+
+  // THE POINTER: while it is over this card the foil runs, the glare follows, like tilting a real card. The values go
+  // on `.art`, the layers' parent, so every layer reads the same pointer.
+  const has = maps !== null;
+  useEffect(() => {
+    const host = root.current?.parentElement;
+    const card = host?.closest<HTMLElement>('.card');
+    if (!host || !card) return undefined;
     let rect: DOMRect | null = null;
     let raf = 0, px = 0, py = 0;
     const write = (): void => {
       raf = 0;
       if (!rect || !rect.width || !rect.height) return;
-      layer.style.setProperty('--hx', String(Math.min(1, Math.max(0, (px - rect.left) / rect.width))));
-      layer.style.setProperty('--hy', String(Math.min(1, Math.max(0, (py - rect.top) / rect.height))));
+      host.style.setProperty('--hx', String(Math.min(1, Math.max(0, (px - rect.left) / rect.width))));
+      host.style.setProperty('--hy', String(Math.min(1, Math.max(0, (py - rect.top) / rect.height))));
     };
-    const enter = (): void => { rect = layer.getBoundingClientRect(); layer.style.setProperty('--ha', '1'); };
+    const begin = (): void => { rect = host.getBoundingClientRect(); host.style.setProperty('--ha', '1'); };
     const move = (e: PointerEvent): void => {
-      if (!rect) { rect = layer.getBoundingClientRect(); layer.style.setProperty('--ha', '1'); }
+      if (!rect) begin();
       px = e.clientX; py = e.clientY;
       if (!raf) raf = requestAnimationFrame(write);
     };
     const leave = (): void => {
       rect = null;
-      layer.style.removeProperty('--hx');
-      layer.style.removeProperty('--hy');
-      layer.style.removeProperty('--ha');
+      host.style.removeProperty('--hx');
+      host.style.removeProperty('--hy');
+      host.style.removeProperty('--ha');
     };
-    card.addEventListener('pointerenter', enter);
+    card.addEventListener('pointerenter', begin);
     card.addEventListener('pointermove', move);
     card.addEventListener('pointerleave', leave);
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      card.removeEventListener('pointerenter', enter);
+      leave();
+      card.removeEventListener('pointerenter', begin);
       card.removeEventListener('pointermove', move);
       card.removeEventListener('pointerleave', leave);
     };
-  }, []);
+  }, [has]);
 
+  const attrs = useMemo(() => lookVars(look), [look]);
   // every map a foil can be cut by: bright paint (`--sf-map`), the subject, the background (skinFinishHolo.css picks one)
-  const area = { '--sf-map': absoluteCssUrl(maps.shine), '--sf-m-subject': absoluteCssUrl(maps.subject), '--sf-m-bg': absoluteCssUrl(maps.background) } as CSSProperties;
-  const glit = GLITTER_URL ? ({ ...area, '--sf-glit': absoluteCssUrl(GLITTER_URL) } as CSSProperties) : null;
+  const cuts = useMemo(() => (maps ? ({
+    '--sf-map': absoluteCssUrl(maps.shine), '--sf-m-subject': absoluteCssUrl(maps.subject), '--sf-m-bg': absoluteCssUrl(maps.background),
+    '--sf-m-edges': absoluteCssUrl(maps.edges), ...(GLITTER ? { '--sf-glit': absoluteCssUrl(GLITTER) } : {}),
+  } as CSSProperties) : null), [maps]);
+  if (!maps || !cuts) return null;
 
   return (
-    <>
-      <img className="sf-layer sf-emboss" src={maps.emboss} alt="" draggable={false} decoding="sync" aria-hidden="true" />
-      <div className="sf-layer sf-cut sf-holo" ref={holo} style={area} aria-hidden="true">
-        <div className="sf-holo-move"><div className="sf-holo-sheet" /></div>
-      </div>
-      <div className="sf-layer sf-cut sf-pk sf-pk-bars" style={area} aria-hidden="true"><div className="sf-pk-sheet" /></div>
-      {glit && <div className="sf-layer sf-pk sf-pk-glit" style={glit} aria-hidden="true"><div className="sf-pk-sheet" /></div>}
-      <div className="sf-layer sf-cut sf-pk-glare" aria-hidden="true"><div className="sf-pk-spot" /></div>
-      <div className="sf-layer sf-cut sf-gloss" aria-hidden="true"><div className="sf-bar" /></div>
-      <div className="sf-layer sf-cut sf-edge" style={maskVar(maps.edges)} aria-hidden="true"><div className="sf-bar" /></div>
-      <div className="sf-layer sf-cut sf-sparks" aria-hidden="true">
+    <div className="sf" ref={root} style={{ ...attrs.style, ...cuts }} {...attrs.data} aria-hidden="true">
+      <img className="sf-layer sf-emboss" src={maps.emboss} alt="" draggable={false} decoding="sync" />
+      <div className="sf-layer sf-cut sf-holo"><div className="sf-holo-move"><div className="sf-holo-sheet" /></div></div>
+      <div className="sf-layer sf-cut sf-pk sf-pk-bars"><div className="sf-pk-sheet" /></div>
+      {GLITTER && <div className="sf-layer sf-pk sf-pk-glit"><div className="sf-pk-sheet" /></div>}
+      <div className="sf-layer sf-cut sf-full sf-pk-glare"><div className="sf-pk-spot" /></div>
+      <div className="sf-layer sf-cut sf-full sf-gloss"><div className="sf-bar" /></div>
+      <div className="sf-layer sf-cut sf-edge"><div className="sf-bar" /></div>
+      <div className="sf-layer sf-cut sf-full sf-sparks">
         {SPARKS.map((p, i) => (
           <i key={i} className="sf-spark" style={{ '--i': i, '--x': `${p.x}%`, '--y': `${p.y}%`, '--s': p.s, '--d': p.d, '--t': p.t } as CSSProperties}><b /></i>
         ))}
       </div>
-    </>
+    </div>
   );
 });

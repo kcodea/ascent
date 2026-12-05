@@ -17,7 +17,7 @@
 
 /* BARS */
 .sf-pk-bars { opacity: var(--sf-pk-a, 0.75); }
-html[data-sf-pk-area="all"] .sf-pk-bars { -webkit-mask-image: var(--sf-square); mask-image: var(--sf-square); }
+.sf[data-sf-pk-area="all"] .sf-pk-bars { -webkit-mask-image: var(--sf-square); mask-image: var(--sf-square); }
 
 /* GLITTER: the fleck texture tiled over the picture, cut to the picture's box. Its rainbow runs the opposite way and
    further, so a fleck and the bar behind it are rarely the same colour. */
@@ -37,28 +37,22 @@ html[data-sf-pk-area="all"] .sf-pk-bars { -webkit-mask-image: var(--sf-square); 
 
 /* WHERE A FOIL SHOWS: the whole picture, its bright paint, the subject only, or the background only. The layer carries
    every map inline (`--sf-map` = bright paint, `--sf-m-subject`, `--sf-m-bg`); the choice picks one. */
-html[data-sf-pk-area="subject"] .sf-pk-bars, html[data-sf-area="subject"] .sf-holo { -webkit-mask-image: var(--sf-m-subject); mask-image: var(--sf-m-subject); }
-html[data-sf-pk-area="background"] .sf-pk-bars, html[data-sf-area="background"] .sf-holo { -webkit-mask-image: var(--sf-m-bg); mask-image: var(--sf-m-bg); }
-html[data-sf-pk-area="highlights"] .sf-pk-glit { --sf-area: var(--sf-map); }
-html[data-sf-pk-area="subject"] .sf-pk-glit { --sf-area: var(--sf-m-subject); }
-html[data-sf-pk-area="background"] .sf-pk-glit { --sf-area: var(--sf-m-bg); }
+.sf[data-sf-pk-area="subject"] .sf-pk-bars, .sf[data-sf-area="subject"] .sf-holo { -webkit-mask-image: var(--sf-m-subject); mask-image: var(--sf-m-subject); }
+.sf[data-sf-pk-area="background"] .sf-pk-bars, .sf[data-sf-area="background"] .sf-holo { -webkit-mask-image: var(--sf-m-bg); mask-image: var(--sf-m-bg); }
+.sf[data-sf-pk-area="highlights"] .sf-pk-glit { --sf-area: var(--sf-map); }
+.sf[data-sf-pk-area="subject"] .sf-pk-glit { --sf-area: var(--sf-m-subject); }
+.sf[data-sf-pk-area="background"] .sf-pk-glit { --sf-area: var(--sf-m-bg); }
 
 /* THE GLOSS BAND FOLLOWS THE POINTER (owner 2026-12-02: "i dont love all of the motion that the glint sliding provides.
    can we have a gloss that is also reactive to mouse and or angle?"): no timed sweep; the band sits where the pointer is
    across the card, and is there only while the pointer is on the card. `sweep` keeps the timed pass. */
-html[data-sf-gloss="pointer"] .sf-bar { animation: none; transition: transform 0.18s ease-out;
+.sf[data-sf-gloss="pointer"] .sf-bar { animation: none; transition: transform 0.18s ease-out;
   transform: translateX(calc(-45cqw + var(--hx, 0.5) * 190cqw)) rotate(18deg); }
-html[data-sf-gloss="pointer"] .sf-gloss { opacity: calc(var(--sf-gloss-a, 0.35) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
-html[data-sf-gloss="pointer"] .sf-edge { opacity: calc(var(--sf-edge-a, 0.6) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
+.sf[data-sf-gloss="pointer"] .sf-gloss { opacity: calc(var(--sf-gloss-a, 0.35) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
+.sf[data-sf-gloss="pointer"] .sf-edge { opacity: calc(var(--sf-edge-a, 0.6) * var(--ha, 0)); transition: opacity 0.3s ease-out; }
 
-html[data-sf-off~="pk"] .sf-pk-bars,
-html[data-sf-off~="glit"] .sf-pk-glit,
-html[data-sf-off~="glare"] .sf-pk-glare { display: none; }
+.sf[data-sf-off~="pk"] .sf-pk-bars,
+.sf[data-sf-off~="glit"] .sf-pk-glit,
+.sf[data-sf-off~="glare"] .sf-pk-glare { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .sf-pk-sheet, .sf-pk-glare { transition: none; } }
-
-/* THE LAB'S TILT (SkinFinishTuner.tsx): the preview card turns toward the pointer, like a card held in the hand.
-   `--tx` / `--ty` (0..1 across the cell) are written on the cell at most once per frame. */
-.sf-lab-cell { perspective: 900px; }
-.sf-lab-tilt { transform: rotateY(calc((var(--tx, 0.5) - 0.5) * 2 * var(--sf-tilt, 14) * 1deg)) rotateX(calc((0.5 - var(--ty, 0.5)) * 2 * var(--sf-tilt, 14) * 1deg));
-  transition: transform 0.18s ease-out; }

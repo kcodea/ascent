@@ -1,0 +1,77 @@
+/* THE FINISH STUDIO (FinishStudio.tsx): a full-screen DEV page over the stage. Three columns: skins, the card, finishes.
+   The screen itself never scrolls; only the skin list and the finishes column do. Built from the shared UI theme
+   (uiTheme.css): the plate, the gold edge, the title gold and the text inks. */
+.fs-root { position: fixed; inset: 0; z-index: 800; display: flex; flex-direction: column; color: var(--ui-text);
+  font-family: var(--font-ui); background: color-mix(in srgb, #000 82%, var(--ui-plate-bot, #0d1424)); }
+.fs-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--ui-ring); }
+.fs-title { margin: 0 auto 0 0; font-family: var(--font-display, var(--font-ui)); font-size: 26px; letter-spacing: 0.04em; color: var(--ui-title); }
+.fs-status { font-size: 15px; color: var(--ui-muted); }
+.fs-status-ok { color: var(--ui-title); }
+.fs-status-error { color: #ff9a8a; }
+
+.fs-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr) 500px; }
+.fs-col { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
+.fs-skins { border-right: 1px solid var(--ui-ring); }
+.fs-finishes { border-left: 1px solid var(--ui-ring); overflow-y: auto; }
+.fs-h { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-title); display: flex; align-items: baseline; gap: 10px; }
+.fs-h-sub { font-size: 20px; letter-spacing: 0.02em; text-transform: none; color: var(--ui-text); }
+.fs-count { font-size: 13px; letter-spacing: 0.02em; text-transform: none; color: var(--ui-muted); }
+.fs-empty { margin: 24px 0; color: var(--ui-muted); font-size: 15px; }
+
+/* buttons: the shared plate inside the painted gold edge */
+.fs-btn { font: inherit; font-weight: 800; font-size: 15px; color: var(--ui-text); padding: 9px 16px; border-radius: 10px; border: 2px solid transparent;
+  background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box; box-shadow: var(--ui-bevel); }
+.fs-btn:hover:not(:disabled) { color: #fff; background: var(--ui-sheen) padding-box, var(--ui-hover-plate) padding-box, var(--ui-hover-edge) border-box; }
+.fs-btn:disabled { opacity: 0.4; }
+.fs-btn-gold:not(:disabled) { color: var(--ui-title); }
+.fs-btn-danger:not(:disabled) { color: #ff9a8a; }
+.fs-btn:focus-visible, .fs-skin:focus-visible, .fs-tile:focus-visible, .fs-search:focus-visible, .fs-select:focus-visible { outline: 2px solid var(--ui-title); outline-offset: 2px; }
+.fs-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* SKINS */
+.fs-search { font: inherit; font-size: 16px; color: var(--ui-text); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ui-ring); background: rgba(0, 0, 0, 0.4); }
+.fs-search::placeholder { color: var(--ui-muted); }
+.fs-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ui-muted); }
+.fs-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 6px; }
+.fs-skin { flex: none; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
+  font: inherit; color: var(--ui-text); padding: 5px 8px; border-radius: 10px; border: 1px solid transparent; background: none; }
+.fs-skin:hover { background: rgba(255, 255, 255, 0.06); }
+.fs-skin.on { border-color: var(--ui-title); background: rgba(255, 217, 138, 0.1); }
+.fs-thumb { grid-row: 1 / span 2; width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
+.fs-skin-n { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-rar { grid-column: 2; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-muted); }
+.fs-chip { grid-column: 3; grid-row: 1 / span 2; font-size: 12px; font-weight: 800; color: var(--ui-title); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--ui-ring); white-space: nowrap; }
+
+/* THE CARD. The plated card paints well outside its own box (frame above and beside, plate below): a cell leaves that
+   room. `zoom` sizes the two cards; the tilt is a transform on the wrapper inside the cell. */
+.fs-stage { align-items: center; justify-content: center; }
+.fs-cards { display: flex; align-items: center; justify-content: center; gap: 30px; }
+.fs-cell { padding: 68px 58px 252px; perspective: 900px; zoom: 1.2; }
+.fs-cell-small { zoom: 0.5; }
+.fs-tilt { transform: rotateY(calc((var(--tx, 0.5) - 0.5) * 2 * var(--fs-tilt, 14) * 1deg)) rotateX(calc((0.5 - var(--ty, 0.5)) * 2 * var(--fs-tilt, 14) * 1deg));
+  transition: transform 0.18s ease-out; }
+.fs-hint { margin: 0; font-size: 14px; color: var(--ui-muted); }
+.fs-wear { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.fs-wear-t { display: flex; flex-direction: column; font-size: 15px; color: var(--ui-muted); }
+.fs-wear-t strong { font-size: 19px; color: var(--ui-text); }
+
+/* FINISHES */
+.fs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fs-tile { display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; color: var(--ui-text); padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--ui-ring); background: rgba(0, 0, 0, 0.35); }
+.fs-tile:hover { background: rgba(255, 255, 255, 0.06); }
+.fs-tile.on { border-color: var(--ui-title); background: rgba(255, 217, 138, 0.1); }
+.fs-tile-n { font-size: 16px; font-weight: 800; }
+.fs-tile-c { font-size: 13px; color: var(--ui-muted); }
+.fs-tune { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ui-ring); }
+.fs-ctl { display: grid; grid-template-columns: 150px minmax(0, 1fr) 46px; align-items: center; gap: 10px; font-size: 15px; }
+.fs-ctl-seg { grid-template-columns: 1fr; gap: 6px; }
+.fs-ctl-l { color: var(--ui-text); }
+.fs-ctl-v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+.fs-range { width: 100%; accent-color: var(--ui-title); }
+.fs-select { grid-column: 2 / span 2; font: inherit; font-size: 15px; color: var(--ui-text); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--ui-ring); background: rgba(0, 0, 0, 0.5); }
+.fs-more { display: flex; flex-direction: column; gap: 10px; }
+.fs-more[open] { padding-bottom: 12px; }
+.fs-more summary { font-size: 15px; font-weight: 800; color: var(--ui-title); padding: 6px 0; }
+.fs-more .fs-ctl { margin-top: 10px; }
+.fs-tune .poseg-btn { padding: 7px 12px; font-size: 14px; }

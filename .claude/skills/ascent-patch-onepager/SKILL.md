@@ -1,6 +1,6 @@
 ---
 name: ascent-patch-onepager
-description: Make ASCENT's one-page patch notes image/PDF (the dark navy "PATCH NOTES" sheet with a location banner, highlight cards, Buffs/Nerfs/Changed panels and real card art, posted to Discord). Use when asked for patch notes as a one-pager, a patch notes PDF/image, a shareable summary of what changed, or "the patch note doc". Not for the in-game patchNotes.ts entries (those ship with each PR).
+description: Make ASCENT's one-page patch notes image/PDF (the dark navy "PATCH NOTES" sheet with a location banner, highlight cards, Buffs/Nerfs/Changed panels and real card art, posted to Discord). Use when asked for patch notes as a one-pager, a patch notes PDF/image, a shareable summary of what changed, or "the patch note doc". Not for the in-game patch note files (those ship with each PR).
 ---
 
 # ASCENT one-pager patch notes
@@ -28,7 +28,7 @@ Run `npm install` in a fresh worktree first: the script reads live card data thr
 ## Workflow
 
 1. **Collect what changed.** Ask for the date range or "since the last sheet" if it isn't given. Sources, in order:
-   the owner's own list; new entries at the top of `packages/ui/src/patchNotes.ts`; merged PRs
+   the owner's own list; new files in `packages/ui/src/patch-notes/` (older ones in the `patchNotes.ts` archive); merged PRs
    (`gh pr list --state merged --search "merged:>=YYYY-MM-DD" --limit 100`), including Mike's. Only player-facing
    changes: new or changed minions, spells, runes, heroes, rules, modes, collection, and notable fixes.
 2. **Check every number against the live game.** The game is the source of truth. `{ "card": "Name" }` pulls the

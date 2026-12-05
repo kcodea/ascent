@@ -477,6 +477,24 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotes.test.ts'], lastVerifiedAt: '2026-09-29' },
   },
   {
+    id: 'R-TEXT-PATCHNOTES-02',
+    title: 'Each new patch note is its own file, merged into the list by date',
+    statement:
+      'A new player-facing patch note is one file in packages/ui/src/patch-notes/ (YYYY-MM-DD-slug.ts, default export '
+      + 'patchNote({ date, category, text, details })). patchNotes.ts collects the files and puts each in the unlabeled '
+      + 'block for its date, opening one if needed; the old list is a closed archive through 2026-12-04. The release '
+      + 'notes (scripts/ship.mjs) read the same files, so the game and the release page never disagree.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (patch notes split)', quote: 'Yea do that when the queue finishes' },
+      { kind: 'fix-pr', ref: 'chore/patch-notes-per-file: every same-day pair of PRs conflicted on the top of patchNotes.ts, and each conflict cost a rebuild and another CI run' },
+    ],
+    currentBehaviour: 'Conforms, 2026-12-05: the three 2026-12-05 notes moved into files; the list the player sees is unchanged apart from their order within that day.',
+    example: 'Two PRs on the same day each add a file in patch-notes/; both merge with no conflict and both notes show under that date.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotes.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
     id: 'R-TEXT-TARGETTRIBE-01',
     title: 'A card that can only target one tribe names that tribe in its text, live values included',
     statement:

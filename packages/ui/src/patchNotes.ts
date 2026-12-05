@@ -1,28 +1,31 @@
 /**
- * PATCH NOTES — the player-facing, gameplay-only changelog shown on the Patch Notes page (PatchNotesPage.tsx).
+ * PATCH NOTES: the player-facing, gameplay-only changelog shown on the Patch Notes page (PatchNotesPage.tsx).
  *
- * ONE ENTRY PER PATCH, NEWEST FIRST. Each entry is a date (the patch's ship date, absolute) with an optional
- * short version label, and a flat list of changes tagged by category. The viewer renders these verbatim, so
- * the text here IS what the player reads — keep it plain-English and spoiler-light (say "reworked", not the
- * internal id).
+ * ADD A NOTE AS ITS OWN FILE (2026-12-05). Every new change is one small file in `./patch-notes/`, named
+ * `YYYY-MM-DD-short-slug.ts` (see `./patch-notes/README.md`):
  *
- * ⚠ NO DUPLICATES (2026-09-29, after merge resolutions left three copies of 2026-09-28): at most ONE block per
- * date + label (so one unlabeled block per date: add to it, never open a second), and every change `text` appears
- * exactly once in the whole list. When a merge conflicts here, keep ONE copy of each change. `patchNotes.test.ts`
- * fails on a repeat.
+ *     import { patchNote } from '../patchNoteFile';
+ *     export default patchNote({ date: '2026-12-06', category: 'Balance', text: 'One plain sentence.', details: ['...'] });
  *
- * ⚠ MAINTENANCE CONTRACT (owner 2026-08-24): whenever a GAMEPLAY change ships — a new/changed hero, card or
- * rune, or an in-game UI/information change — ADD IT HERE in the same PR, at the top, tagged `Balance` or
- * `Systems` (see `PatchCategory` below). Non-gameplay work (build, tests, docs, refactors, dev tools) does NOT
- * belong here. See `.claude/skills/ascent-content` and `ascent-gameplay`, which both carry this instruction,
- * and CLAUDE.md's documentation section.
+ * The files are collected here and merged into the archive below by date, so two PRs on the same day never edit the
+ * same lines (the old one-list file made every same-day pair of PRs conflict, and each conflict cost a rebuild and
+ * another CI run). DO NOT add to `ARCHIVE` any more: it is the history through 2026-12-04, kept as it was.
  *
- * TWO READING LEVELS (owner ask 2026-08-24): each change has a one-line `text` (the SUMMARY, shown by default)
- * and may carry `details: string[]` — the granular, per-change specifics revealed by the title screen's
- * **Detailed** toggle. When you add a change, write the summary AND, whenever the change has real substance
- * (exact numbers, several sub-parts, a list of cards/heroes touched), the `details` bullets too. Keep both
- * player-facing and spoiler-light. A change with no `details` simply shows its summary in both modes.
+ * The viewer renders these verbatim, so the text IS what the player reads: plain English, spoiler-light (say
+ * "reworked", not the internal id). No em dashes, never "Oath" or "climb".
+ *
+ * NO DUPLICATES: at most ONE block per date + label after the merge, and every change `text` once in the whole list.
+ * `patchNotes.test.ts` fails on a repeat. A file note joins that date's unlabeled block (opening one if needed).
+ *
+ * MAINTENANCE CONTRACT (owner 2026-08-24): whenever a GAMEPLAY change ships (a new/changed hero, card or rune, or an
+ * in-game UI/information change) add a note file in the same PR, tagged `Balance` or `Systems` (see `PatchCategory`).
+ * Non-gameplay work (build, tests, docs, refactors, dev tools) does NOT belong here.
+ *
+ * TWO READING LEVELS (owner ask 2026-08-24): each change has a one-line `text` (the SUMMARY, shown by default) and may
+ * carry `details: string[]`, revealed by the **Detailed** toggle. Write the details whenever the change has real
+ * substance (exact numbers, several sub-parts, a list of cards or heroes touched).
  */
+import type { PatchNoteFile } from './patchNoteFile';
 
 /** THE TWO BUCKETS (owner ask 2026-09-21, replacing the seven per-kind tags):
  *  - `Balance` — anything that reflects a card, spell, hero or rune change or addition, AND every ranked-ladder
@@ -53,36 +56,8 @@ export interface PatchNote {
   changes: PatchChange[];
 }
 
-/** Newest first. PREPEND new entries. */
-export const PATCH_NOTES: PatchNote[] = [
-  {
-    date: '2026-12-05',
-    changes: [
-      {
-        category: 'Balance',
-        text: 'Conductor now improves for every Conductor you play, not every time its Shout triggers.',
-        details: [
-          'Conductor: Shout: give adjacent minions +2/+2. Improves for every Conductor played this game.',
-          'Gilded Conductor gives double: +4/+4, then +4/+4 more for every Conductor played.',
-          'Copying or repeating its Shout still gives the current amount, but no longer improves it.',
-        ],
-      },
-      {
-        category: 'Systems',
-        text: 'A card locked in your hand no longer counts toward a triple.',
-        details: [
-          'It joins a triple the moment its lock ends, like when you reach the Tier it waits for.',
-        ],
-      },
-      {
-        category: 'Systems',
-        text: 'Aether Cup prize bands are never empty now. In a small Cup, 2nd place always wins the Top 10% prize.',
-        details: [
-          'Each band reaches at least one place past the band above it, so no prize is skipped.',
-        ],
-      },
-    ],
-  },
+/** THE ARCHIVE through 2026-12-04, newest first. Closed: new notes are files in `./patch-notes/` (see the header). */
+const ARCHIVE: PatchNote[] = [
   {
     date: '2026-12-04',
     changes: [
@@ -12629,3 +12604,30 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
 ];
+
+/** Every note file in `./patch-notes/`, collected at build time. (The options must be an inline literal: Vite reads
+ *  the call statically.) */
+const FILES = import.meta.glob<{ default: PatchNoteFile }>('./patch-notes/*.ts', { eager: true });
+
+/** Merge note files into the archive: each joins its date's unlabeled block (file notes first, in file name
+ *  order), a date with no block gets a new one, and the result stays newest first. Pure, for the tests. */
+export function mergePatchNotes(archive: readonly PatchNote[], files: Readonly<Record<string, { default: PatchNoteFile }>>): PatchNote[] {
+  const out = archive.map((n) => ({ ...n, changes: [...n.changes] }));
+  const byDate = new Map<string, PatchNoteFile[]>();
+  for (const [path, mod] of Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const f = mod.default;
+    if (!f || typeof f.date !== 'string') throw new Error(`patch note file ${path} has no default patchNote(...) export`);
+    byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]);
+  }
+  for (const [date, notes] of byDate) {
+    const changes = notes.map(({ category, text, details }) => ({ category, text, ...(details?.length ? { details } : {}) }));
+    const block = out.find((n) => n.date === date && !n.label);
+    if (block) block.changes.unshift(...changes);
+    else out.push({ date, changes });
+  }
+  // Newest first; a stable sort keeps same-date blocks (a labeled patch beside the unlabeled one) in their order.
+  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+/** Newest first: the archive plus every note file. */
+export const PATCH_NOTES: PatchNote[] = mergePatchNotes(ARCHIVE, FILES);

@@ -151,7 +151,7 @@
 /* Body text + gold highlights (keywords and numbers come through mdBold as <b>). */
 .atip-body, .herotip-rule, .questbadge-tip-reward, .riftpill-tip-body, .riftbtn-tip-body, .runtrophy-tip-body,
 .cv2-rune-tip-body { color: var(--atip-text); font-weight: 600; }
-.atip-hl, .atip b:not(.atip-title), .herotip b:not(.herotip-head > b):not(.herotip > b), .questbadge-tip b:not(.questbadge-tip > b:first-child),
+.atip-hl, .atip b:not(.atip-title), .herotip b:not(.herotip-head > b):not(.herotip > b), .questbadge-tip b:not(.questbadge-tip > b:first-child):not(.herotip-head > b),
 .riftpill-tip b:not(.riftpill-tip > b:first-child), .riftbtn-tip b:not(.riftbtn-tip > b:first-child), .runtrophy-tip b:not(.runtrophy-tip > b:first-child), .cv2-rune-tip-body b,
 .goldtip .gt-now b, .goldtip .gt-row b { color: var(--atip-hl); font-weight: 800; }
 .atip-muted { color: var(--atip-muted); }

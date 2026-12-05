@@ -60,6 +60,10 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       {
         category: 'Systems',
+        text: 'Rune tooltips match hero power tooltips. Counters now sit in a strip at the bottom.',
+      },
+      {
+        category: 'Systems',
         text: 'After opening a pack, the shop comes back behind your cards, so you can pick up your next pack from the counter straight away.',
         details: [
           'Once the last card is revealed, the dark backdrop fades and your counter rises with the packs you own.',

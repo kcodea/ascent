@@ -2,7 +2,7 @@ import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face word
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { useDuosCombat } from './versus/duosCombat';
-import { liveRuneText } from './runeText';
+import { RuneTipBody } from './runeTipBody';
 import { useEnemyRuneLive } from './useRuneLive';
 import { badgePulsesFromProgress } from './choreo/triggerCounts';
 import { runeAccentTribe } from './RuneCard';
@@ -15,7 +15,6 @@ import { runeArt, heroPowerArt } from './art';
 import { heroPortrait, opponentSkins, seatCosmetics } from './skins/skins';
 import { frameIdOf, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { FoePortraitDisc } from './FoePortraitDisc';
-import { mdBold } from './Card';
 import { Icon } from './Icon';
 import { BuffsFrame } from './BuffsFrame';
 import { gatherSnapshotBuffs } from './runBuffs';
@@ -246,9 +245,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
                     : <span className="questbadge-emblem" aria-hidden><Icon name="engrave" /></span>}
                 </div>
                 <div className="questbadge-tip" role="tooltip">
-                  <b>{rune.name}</b>
-                  <span className="questbadge-tip-reward" dangerouslySetInnerHTML={{ __html: mdBold(liveRuneText(rune.id, rune.text, runeLive)) }} />
-                  <span className="questbadge-tip-state">Rune · active</span>
+                  <RuneTipBody runeId={rune.id} src={{ live: runeLive ?? null }} />
                 </div>
               </div>
             );

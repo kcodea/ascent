@@ -34,7 +34,7 @@ describe('Returning Pack counter: the Shop', () => {
     expect(runeLiveTally('rune_returning_pack', live)).toBe('0/5');
     expect(runeTally(run, 'rune_returning_pack')).toBe('0/5');
     expect(liveRuneText('rune_returning_pack', TEXT, live)).toBe(`${TEXT} (0/5)`);
-    expect(runeTipLines('rune_returning_pack', { run })!.state).toBe('Rune · active · 0/5');
+    expect(runeTipLines('rune_returning_pack', { run })!.counter).toBe('0/5');
   });
   it('an unowned offer prints its plain text and no meter', () => {
     expect(liveRuneText('rune_returning_pack', TEXT, runeLiveStateOfRun(createRun(3, 'runesmith')))).toBe(TEXT);
@@ -98,7 +98,7 @@ describe('Returning Pack text prints the threshold the run ACTUALLY holds (live 
     const live = runeLiveStateOfRun(run);
     expect(liveRuneText('rune_returning_pack', TEXT, live)).toBe(`${SIX} (0/6)`);
     expect(runeTipLines('rune_returning_pack', { run })!.text).toBe(`${SIX} (0/6)`);
-    expect(runeTipLines('rune_returning_pack', { run })!.state).toBe('Rune · active · 0/6');
+    expect(runeTipLines('rune_returning_pack', { run })!.counter).toBe('0/6');
   });
 
   it('a captured board (opponent, scout card, match details, Career) reads its own stored threshold', () => {

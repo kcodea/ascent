@@ -104,6 +104,18 @@
         ],
         "createdAt": "2026-11-29T03:53:16.939Z",
         "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/ui/src/skinFinish/SkinFinish.css",
+          "packages/ui/src/skinFinish/SkinFinishHolo.css",
+          "packages/ui/src/skinFinish/skinFinish.css",
+          "packages/ui/src/skinFinish/skinFinishHolo.css"
+        ],
+        "createdAt": "2026-12-05T06:12:41.717Z",
+        "reason": "User confirmed: foil colours are the effect itself, not interface colours"
       }
     ]
   }

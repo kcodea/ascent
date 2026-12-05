@@ -66,7 +66,12 @@ row puts them side by side.
 
 Types (default columns):
 - `highlights` (one per item): `big` ("+10", "Top 4", "New"), `title`, `body`, `art` on the right.
-- `feature` (1): `eyebrow`, `title`, `body`, `art` (a square on the right), `rows: [{label, value}]`.
+- `feature` (1): `eyebrow`, `title`, `body`, `art` (a square on the right; `artShape: "card"` for a tall
+  cut-out card such as a skin sample), `rows: [{label, value}]`, and `shots: [{src, caption}]`: screenshots in a row
+  under the text (`shotCols` e.g. `"3fr 1fr"`, `shotHeight` in px). Screenshots and cut-outs live in
+  `.local/patch-notes/assets/` (gitignored). Capture them from a dev server in an isolated headless Playwright, never
+  the owner's browser; `?fakeLiveRoom=1` gives a moving fake Live Games directory, and the Finish Studio (dev menu)
+  shows a skin's finish under the pointer. Hide `.perfhud` and `.ph-devtools` before capturing.
 - `balance` (2): `groups: [{ label: "Buffs", tone: "up" | "down" | "gold", items }]`. Each item: art (runes are
   round), name, optional `pill` ("Reworked", "Adjusted"), type line, short `body`, `was` → `now`, `unit` caption
   ("Beasts", "Cost", "Stats"). Without `was` only `now` shows. Use `columns: 3` for one group each.

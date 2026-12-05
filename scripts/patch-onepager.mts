@@ -35,6 +35,10 @@ interface Item {
   eyebrow?: string; title?: string; // feature + rule cards
   rows?: { label: string; value?: string; was?: string; now?: string }[];
   icon?: string; // quality-of-life tiles: one short glyph
+  artShape?: 'square' | 'card'; // feature art: 'card' is a tall card-shaped frame (a skin, a finished card)
+  shots?: { src: string; caption?: string }[]; // feature: screenshots in a row under the text (repo-relative paths)
+  shotCols?: string; // feature: CSS grid columns for the shots, e.g. "3fr 1fr" (default: equal)
+  shotHeight?: number; // feature: shot row height in px (default 360)
 }
 interface Group { label: string; tone?: Tone; items: Item[] }
 interface Section {
@@ -150,13 +154,23 @@ function highlights(s: Section): string {
     `<div class="muted">${rich(it.body)}</div></div></div>`).join('')}</div>`;
 }
 
+function shotsHtml(it: Item): string {
+  if (!it.shots?.length) return '';
+  const cols = it.shotCols ?? `repeat(${it.shots.length},1fr)`;
+  return `<div class="shots" style="grid-template-columns:${cols};height:${it.shotHeight ?? 360}px">${it.shots.map((sh) => {
+    const p = resolve(ROOT, sh.src);
+    if (!existsSync(p)) { warnings.push(`No screenshot at ${p}.`); return '<div class="shot noart"></div>'; }
+    return `<figure class="shot"><img src="${dataUri(p)}" alt="">${sh.caption ? `<figcaption>${rich(sh.caption, false)}</figcaption>` : ''}</figure>`;
+  }).join('')}</div>`;
+}
+
 function feature(s: Section): string {
   return (s.items ?? []).map(hydrate).map((it) =>
-    `<div class="card feat">${it.art ? `<img class="featart${it.round ? ' round' : ''}" src="${dataUri(it.art)}" alt="">` : ''}<div class="feattxt">` +
+    `<div class="card featwrap"><div class="feat">${it.art ? `<img class="featart${it.round ? ' round' : ''}${it.artShape === 'card' ? ' cardshape' : ''}" src="${dataUri(it.art)}" alt="">` : ''}<div class="feattxt">` +
     (it.eyebrow ? `<div class="eyebrow">${rich(it.eyebrow, false)}</div>` : '') +
     `<div class="feattitle">${rich(it.title ?? it.name ?? '', false)}</div><div class="featbody">${rich(it.body)}</div>` +
     (it.rows?.length ? `<div class="frows">${it.rows.map((r) => `<span class="frl">${rich(r.label, false)}</span><span>${rich(r.value)}</span>`).join('')}</div>` : '') +
-    `</div></div>`).join('');
+    `</div></div>${shotsHtml(it)}</div>`).join('');
 }
 
 const TONE_ICON: Record<Tone, string> = { up: '▲', down: '▼', gold: '◆' };
@@ -270,7 +284,12 @@ img.round{border-radius:50%!important}
 .hl .muted{margin-top:6px}
 /* feature */
 .feat{display:flex;align-items:center;gap:30px;padding:30px 30px}
-.feat{background:radial-gradient(600px 260px at 90% 20%,rgba(90,110,220,.25),transparent 70%),linear-gradient(180deg,#1d2a5c,#151d42);border-color:rgba(130,150,255,.4)}
+.featwrap{background:radial-gradient(600px 260px at 90% 20%,rgba(90,110,220,.25),transparent 70%),linear-gradient(180deg,#1d2a5c,#151d42);border-color:rgba(130,150,255,.4)}
+.featart.cardshape{width:200px;height:auto;max-height:310px;object-fit:contain;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.55))}
+.shots{display:grid;gap:14px;padding:0 30px 30px}
+.shot{position:relative;margin:0;min-height:0;border-radius:10px;overflow:hidden;border:1px solid rgba(243,199,90,.35);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;background:linear-gradient(180deg,transparent,rgba(8,12,30,.92));font-size:13px;font-weight:700;color:#fff}
 .featart{order:2;flex:none;width:190px;height:190px;object-fit:cover;border-radius:16px;border:1px solid rgba(243,199,90,.45);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .feattxt{flex:1;min-width:0}
 .feattitle{margin-top:6px;font-size:40px;font-weight:900;letter-spacing:.01em;color:#fff;line-height:1.05}

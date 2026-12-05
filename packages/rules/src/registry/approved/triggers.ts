@@ -2042,6 +2042,20 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/balanceBatch1010.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/set2Beasts.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-RUNE-DAWNCLAW-MULT-01",
+    title: "The Dawnclaw rune's Start of Combat Echo counts Uron, Sylus and each rune copy",
+    statement: "The Dawnclaw rune (\"Your Dawnclaws also trigger their Echo at Start of Combat\") is a Start of Combat trigger and an Echo. Uron repeats the trigger (gilded Uron twice), each copy of the rune repeats it, and every trigger is a full Echo that Sylus and Elderhorn fire extra times. Uron and Sylus multiply: one Uron and one Sylus give two triggers of a doubled Echo, four Echoes in all. Twilight still does not repeat it (a rune whose text does not begin Start of Combat).",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-05 (owner board screenshot)", quote: "i dont think the dawnclaw rune is triggering enough times w/ my uron and sylus multipliers" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (runRuneStartOfCombat, runeDawnclaw block)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-05 (fix/dawnclaw-rune-multipliers). Before, the rune fired each Dawnclaw's Echo exactly once: no Uron, no Sylus, no extra rune copies.",
+    contentIds: ["rune_dawnclaw", "b2_dawnclaw", "uron", "sylus"],
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/dawnclawRuneMultipliers.test.ts"], lastVerifiedAt: "2026-12-05" },
+  },
+  {
     id: "R-CARDNOTES-1129-08",
     title: "Cavern Fiend Consumes a random Shop minion",
     statement: "Cavern Fiend (Tier 6 Kobold, 6/6): \"When you cast 3 spells, Consume a random minion in the Shop.\" It was the highest-Health minion. The pick is a seeded draw on the run cursor. Gilded Consumes 2, each drawn separately.",

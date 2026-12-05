@@ -555,6 +555,32 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapEquips.test.ts'], lastVerifiedAt: '2026-11-30' },
   },
   {
+    id: 'R-SWAP-SHOP-BUFFS-01',
+    title: 'A minion Swap brings in from the Shop keeps the run-wide Shop buffs it showed there',
+    statement:
+      'A fresh Shop minion that a Swap (Darah\x27s Swap, the Displacement spell) brings onto your board arrives with the same '
+      + 'stats the Shop showed on it: its own offer buffs, plus every run-wide Shop stat channel a buy would bake in (the '
+      + 'permanent "minions in the Shop" bonus such as Demon Horse\x27s Rally or Staff of Guel, one line per source; the '
+      + 'this-turn Shop enchant; the tribe auras; the per-card run buff) and a Golden Touch gild on the base. These are stats '
+      + 'only: it is still not a buy (R-SWAP-BUY-01), so no on-buy trigger fires. The minion a Swap sends INTO the Shop waits '
+      + 'there as a held body. It does not get the run-wide bonus already in place when it arrived, but every PERMANENT Shop '
+      + 'buff that lands while it sits there (Staff of Guel, Demon Horse\x27s Rally, a combat carry-back) is stamped onto it '
+      + 'under its source name, like Veinstorm, and it keeps that when bought back or swapped back. The this-turn Shop '
+      + 'enchant does not stamp it.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report, Mike confirmed)', quote: 'bug for swap + shop buffs' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (held minion + Staff of Guel)', quote: 'Only buffs after swap' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts bakeShopStatChannels (buy + swap-in) and heldFollowShopBuff (the permanent-channel writers)' },
+    ],
+    contentIds: ['displacement', 'dm_hungerling'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix Swap built the incoming body from its base stats and the offer\x27s own buffs '
+      + 'only, so a minion swapped in under Demon Horse\x27s Rally landed smaller than the Shop showed it.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapKeepsShopBuffs.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
     id: 'R-SWAP-BUY-01',
     title: 'Buying back a minion you swapped into the Shop is a normal buy; a swapped-in minion is not bought',
     statement:

@@ -20620,5 +20620,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'game showed none. Only the answer to an equip or a holographic switch carried them, until the next read. No data was lost.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/aetherRemote.test.ts', 'packages/ui/src/progression/progressionStore.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
+  {
+    id: 'R-PROG-PACK-38',
+    title: 'Named test accounts always find a holographic version; nobody else\x27s chance moves',
+    statement:
+      'An account on the holographic testers list always finds the holographic version when a pack card is a duplicate '
+      + 'minion skin whose version it does not have yet. Every other rule of the holographic drop still holds for it: a new '
+      + 'skin is never holographic, each version is found once, and when holographic drops are switched off it finds none. '
+      + 'Being on or off the list never changes any other account\x27s chance. Only the owners can read or change the list.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06', quote: 'can we not incresae the odds to 100% on a dev server for now? then once we are good, we reduce back to 1%' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (offered a tester list on the one server instead)', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'feat/holo-testers (2026-12-06): supabase/migrations/2026-12-26-holo-testers.sql (pack_holo_testers; open_pack hands a tester five holographic draws of 0)' },
+    ],
+    example: 'Mike is on the list and holographic drops are at 1%. He opens a Minion pack holding three skins he owns and two he does not: the three come holographic, the two are new. Ann, not on the list, opens the same pack and almost certainly gets three duplicates.',
+    currentBehaviour:
+      'In the repo from 2026-12-06 (feat/holo-testers); live once 2026-12-26-holo-testers.sql runs in Supabase and an account '
+      + 'is added to pack_holo_testers. Server only: no game build is needed. The roll function is unchanged (a tester\x27s '
+      + 'holographic draws are 0 instead of random), so its TypeScript mirror needs no tester rule.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];
 

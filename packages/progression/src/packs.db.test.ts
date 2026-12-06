@@ -55,6 +55,8 @@ const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
 const HOLO = read('2026-12-23-holo-skins.sql');
 /** The shop read answers a tab for every shelf, Themed Packs and Category Packs apart (R-PROG-PACK-36): runs right after it. */
 const THEMED_TAB = read('2026-12-25-pack-shop-themed-tab.sql');
+/** Named accounts always find a holographic version (R-PROG-PACK-38): runs after the holographic file. */
+const HOLO_TESTERS = read('2026-12-26-holo-testers.sql');
 /** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
  * holographic block at the end sets it to 1000 for itself. */
 const HOLO_OFF = "update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1;";
@@ -201,6 +203,7 @@ beforeAll(async () => {
   await db.exec(SHOP_3H);
   await db.exec(HOLO);
   await db.exec(THEMED_TAB);
+  await db.exec(HOLO_TESTERS);
   await db.exec(HOLO_OFF);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
@@ -916,6 +919,7 @@ describe('grants', () => {
     await db.exec(SHOP_3H);
     await db.exec(HOLO);
     await db.exec(THEMED_TAB);
+    await db.exec(HOLO_TESTERS);
     await db.exec(HOLO_OFF);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
@@ -1067,6 +1071,65 @@ describe('R-PROG-PACK-35: a duplicate minion skin can open as its holographic ve
       if (!seen.has(c.rewardId)) { expect(c.holo).toBeUndefined(); expect(c.duplicate).toBeNull(); }
       seen.add(c.rewardId);
     }
+  });
+
+  // R-PROG-PACK-38 (owner 2026-12-06): a named account always finds one; nobody else's chance moves
+  describe('holographic testers', () => {
+    const setChance = (n: number): Promise<unknown> => db.exec(`update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '${n}') where id = 1;`);
+    const addTester = (u: string): Promise<unknown> => db.query("insert into public.pack_holo_testers (user_id, note) values ($1, 'test') on conflict (user_id) do nothing", [u]);
+    afterAll(async () => { await db.exec('delete from public.pack_holo_testers;'); await setChance(1000); });
+
+    it('the file is idempotent and keeps the list', async () => {
+      const u = await newUser();
+      await addTester(u);
+      await db.exec(HOLO_TESTERS);
+      await db.exec(HOLO_TESTERS);
+      expect((await one<{ n: number }>('select count(*)::int as n from public.pack_holo_testers where user_id = $1', [u])).n).toBe(1);
+    });
+
+    it('at the smallest chance a tester finds every version a pack can give, once each; off the list they are an ordinary player again', async () => {
+      await setChance(1);
+      const u = await newUser({ owned: crate.map((c) => c.id) });
+      await addTester(u);
+      const packs = await hand(u, [cat('minion_skin'), cat('minion_skin'), cat('minion_skin')]);
+      const found = new Set<string>();
+      for (const p of packs.slice(0, 2)) {
+        for (const c of (await open(u, p)).cards) {
+          if (skins.includes(c.rewardId) && !found.has(c.rewardId)) { expect(c.holo, c.rewardId).toBe(true); expect(c.duplicate).toBeNull(); found.add(c.rewardId); }
+          else { expect(c.holo).toBeUndefined(); expect(c.duplicate).not.toBeNull(); }
+        }
+      }
+      expect(found.size).toBeGreaterThan(0);
+      expect((await holosOf(u)).map((r) => r.cosmetic_id)).toEqual([...found].sort());
+      // off the list, with holographic drops off for everyone: nothing more is found
+      await db.query('delete from public.pack_holo_testers where user_id = $1', [u]);
+      await setChance(0);
+      expect((await open(u, packs[2]!)).cards.every((c) => c.duplicate && !c.holo)).toBe(true);
+    });
+
+    it('with holographic drops off (chance 0) a tester finds none either', async () => {
+      await setChance(0);
+      const u = await newUser({ owned: crate.map((c) => c.id) });
+      await addTester(u);
+      const [p] = await hand(u, [cat('minion_skin')]);
+      expect((await open(u, p!)).cards.every((c) => c.duplicate && !c.holo)).toBe(true);
+      expect(await holosOf(u)).toEqual([]);
+    });
+
+    it('an account that is not on the list keeps the chance: at 0 it finds none while a tester exists', async () => {
+      await setChance(0);
+      await addTester(await newUser());
+      const u = await newUser({ owned: crate.map((c) => c.id) });
+      const [p] = await hand(u, [cat('minion_skin')]);
+      expect((await open(u, p!)).cards.every((c) => c.duplicate && !c.holo)).toBe(true);
+    });
+
+    it('the list is closed to players: no policy, no grant', async () => {
+      const pol = await one<{ n: number }>("select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = 'pack_holo_testers'");
+      expect(pol.n).toBe(0);
+      const rls = await one<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = 'public.pack_holo_testers'::regclass");
+      expect(rls.on).toBe(true);
+    });
   });
 
   it('at chance 0 nothing is holographic and nothing is recorded', async () => {

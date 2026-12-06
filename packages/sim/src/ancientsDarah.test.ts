@@ -82,29 +82,27 @@ describe('Darah × DEATH: "Swapping an Echo minion triggers its effect first."',
   });
 });
 
-describe('Darah × FORTUNE (owner 2026-11-19: "costs 2g instead of 0g")', () => {
-  it('the text names the 2 Gold price', () => {
-    expect(ancientOfferText('darah', 'fortune')).toBe('Minions you Swap into the Shop cost **2 Gold** to buy back.');
-    expect(heroPowerText(scene('fortune', card('a', N(0))))).toBe(`${BASE} The minion you send to the Shop costs **2 Gold** to buy back.`);
+describe('Darah × FORTUNE (owner 2026-12-06: free again, "back to the swapped minion is free instead of 2g")', () => {
+  it('the text says the buy-back is free', () => {
+    expect(ancientOfferText('darah', 'fortune')).toBe('Minions you Swap into the Shop are free to buy back.');
+    expect(heroPowerText(scene('fortune', card('a', N(0))))).toBe(`${BASE} The minion you send to the Shop costs **0 Gold** to buy back.`);
   });
-  it('the minion Swap sends to the Shop buys back for 2 Gold (the shown price and the charge agree), intact', () => {
+  it('the minion Swap sends to the Shop buys back for 0 Gold (the shown price and the charge agree), intact', () => {
     let s = swap(scene('fortune', card('a', N(0), { attack: 9, health: 9 })), 'a');
     const held = heldOf(s);
     expect(held.swapFree).toBe(true);
-    expect(heldOfferPrice(s, held)).toBe(2);
+    expect(heldOfferPrice(s, held)).toBe(0);
     const gold = s.embers;
     s = reduce(s, { type: 'buy', uid: held.uid });
-    expect(s.embers).toBe(gold - 2);
+    expect(s.embers).toBe(gold);
     expect(s.hand.find((c) => c.cardId === N(0))).toMatchObject({ attack: 9, health: 9 });
   });
-  it('with 1 Gold it cannot be bought back; with exactly 2 it can', () => {
+  it('with 0 Gold it can still be bought back', () => {
     const s = swap(scene('fortune', card('a', N(0))), 'a');
     const held = heldOf(s);
-    const poor = { ...s, embers: 1 };
-    expect(reduce(poor, { type: 'buy', uid: held.uid })).toBe(poor);
-    const two = reduce({ ...s, embers: 2 }, { type: 'buy', uid: held.uid });
-    expect(two.embers).toBe(0);
-    expect(two.hand.map((c) => c.cardId)).toEqual([N(0)]);
+    const broke = reduce({ ...s, embers: 0 }, { type: 'buy', uid: held.uid });
+    expect(broke.embers).toBe(0);
+    expect(broke.hand.map((c) => c.cardId)).toEqual([N(0)]);
   });
   it('another pairing leaves the held offer at the flat price', () => {
     const s = swap(scene('genesis', card('a', N(0))), 'a');

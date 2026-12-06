@@ -1580,17 +1580,18 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCDARAH-07',
-    title: 'Darah × Ancient of Fortune: the minion Swap sends to the Shop buys back for 2 Gold',
+    title: 'Darah × Ancient of Fortune: the minion Swap sends to the Shop is free to buy back',
     statement:
-      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 2 Gold to buy back, intact (it was 0). 2 is the buy-back BASE, never above the flat held buy-back price; since 2026-12-03 (R-SWAP-BUY-01) the rule-based discounts you hold apply on top of it, the offer-stamped ones never. The price is one function (offerBuyPrice) shared by the buy and the Shop's cost coin, so the shown price is the charged price; with less than 2 Gold the buy is refused. The mark rides the held offer, so freeze and refresh behave as before.",
+      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 0 Gold to buy back, intact (owner 2026-12-06, back from 2 Gold set on 2026-11-19). 0 is the buy-back BASE, never above the flat held buy-back price; since 2026-12-03 (R-SWAP-BUY-01) the rule-based discounts you hold apply on top of it, the offer-stamped ones never. The price is one function (offerBuyPrice) shared by the buy and the Shop's cost coin, so the shown price is the charged price; it can be bought back with 0 Gold. The mark rides the held offer, so freeze and refresh behave as before.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-19 (Darah Ancients)', quote: 'costs 2g instead of 0g' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06', quote: "change darah's ancient of fortune back to the swapped minion is free instead of 2g" },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts swapFree (price) / ancientAfterSwap / ancientSwapBuyBackPrice; packages/sim/src/reducer.ts heldOfferPrice; packages/ui/src/Recruit.tsx shop cost coin' },
     ],
-    currentBehaviour: 'Conforms (built 2026-11-19). Supersedes R-ANCDARAH-02.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-11-19' },
+    currentBehaviour: 'Conforms (built 2026-11-19 at 2 Gold; free again from 2026-12-06). Supersedes R-ANCDARAH-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: 'R-ANCDARAH-04',

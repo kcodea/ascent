@@ -495,6 +495,32 @@ describe('the pack economy (2026-12-01)', () => {
     expect(own.mock.calls.length).toBeGreaterThan(before);
   });
 
+  // R-PROG-PACK-37 (owner 2026-12-06: "holographics arent showing up in player's inventory after they unlock one")
+  it('a holographic card is found in the mirror at once, switched on, and a profile read that carries it keeps it', async () => {
+    await loaded();
+    const cards = [
+      { rewardId: 'skin_sylus_1', rarity: 'rare' as const, guaranteed: false, duplicate: null, holo: true as const },
+      { rewardId: 'title_star_chaser', rarity: 'common' as const, guaranteed: true, duplicate: { aether: 20 } },
+    ];
+    const rev = S.useProgression.getState().mirror!.revision;
+    own.mockResolvedValue(profile({ revision: rev, holos: ['skin_sylus_1'], holosOn: ['skin_sylus_1'] }));
+    openPackRemote.mockResolvedValueOnce({ status: 'ok', result: { packId: 'p-1', pack: rare, cards, aether: 1020 }, alreadyOpened: false });
+    await S.openPack('p-1');
+    expect(S.useProgression.getState().mirror).toMatchObject({ holos: ['skin_sylus_1'], holosOn: ['skin_sylus_1'] });
+    await S.refreshOwnProfile();
+    expect(S.useProgression.getState().mirror).toMatchObject({ holos: ['skin_sylus_1'], holosOn: ['skin_sylus_1'] });
+  });
+
+  it('a profile whose holographic read failed keeps the versions the account had; one that carries a list wins', () => {
+    S.adoptProgressionProfile('u-1', profile({ revision: 90, holos: ['skin_a'], holosOn: ['skin_a'] }));
+    S.adoptProgressionProfile('u-1', profile({ revision: 91 }));
+    expect(S.useProgression.getState().mirror).toMatchObject({ revision: 91, holos: ['skin_a'], holosOn: ['skin_a'] });
+    S.adoptProgressionProfile('u-1', profile({ revision: 92, holos: ['skin_a'], holosOn: [] }));
+    expect(S.useProgression.getState().mirror).toMatchObject({ holos: ['skin_a'], holosOn: [] });
+    S.adoptProgressionProfile('u-2', profile({ revision: 1 }));
+    expect(S.useProgression.getState().mirror).not.toHaveProperty('holos');
+  });
+
   it('a replayed buy that answers a pack already opened here never puts it back in the hand', async () => {
     await loaded();
     const cards = [0, 1, 2, 3, 4].map((i) => ({ rewardId: 'x' + i, rarity: 'common' as const, guaranteed: i === 4, duplicate: null }));

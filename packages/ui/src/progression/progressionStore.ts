@@ -173,7 +173,10 @@ export function adoptProgressionProfile(userId: string, profile: ProgressionProf
   // A profile that does not CARRY the balance (a pre-Aether server, an unreadable wallet, a plain reader) must not wipe
   // it: keep the one this same account already had. A profile that carries `aether` (0 included) always wins.
   const keepAether = profile.aether === undefined && cur && cur.userId === userId && cur.aether !== undefined ? { aether: cur.aether } : {};
-  const next: ProgressionMirror = { ...profile, ...keepAether, userId };
+  // The same for the holographic versions (R-PROG-PACK-37): a profile whose read of them failed keeps the ones this
+  // account already had. A profile that carries `holos` (an empty list included) always wins.
+  const keepHolos = profile.holos === undefined && cur && cur.userId === userId && cur.holos !== undefined ? { holos: cur.holos, holosOn: cur.holosOn ?? [] } : {};
+  const next: ProgressionMirror = { ...profile, ...keepAether, ...keepHolos, userId };
   saveMirror(next);
   useProgression.setState({ mirror: next });
   return true;
@@ -556,13 +559,16 @@ const withMeter = (cur: PackShopSnapshot['packMeter'], next: PackShopSnapshot['p
 
 /** The cards an open made new to this account join the mirror at once (the Collection reads ownership from it); the
  *  profile re-read that follows brings anything else the open changed (a title worn because none was). */
-function adoptOpenedCards(userId: string, rewardIds: readonly string[]): void {
+function adoptOpenedCards(userId: string, rewardIds: readonly string[], holoIds: readonly string[] = []): void {
   const cur = mirrorFor(userId, useProgression.getState().mirror);
-  if (!cur || rewardIds.length === 0) return;
+  if (!cur || (rewardIds.length === 0 && holoIds.length === 0)) return;
+  // a holographic version found by this open is the account's at once, switched on (as the server records it)
+  const addHolos = holoIds.filter((id) => !(cur.holos ?? []).includes(id));
+  const holoPatch = addHolos.length ? { holos: [...(cur.holos ?? []), ...addHolos], holosOn: [...(cur.holosOn ?? []), ...addHolos] } : {};
   const owned = cur.cosmetics ?? cur.titles;
   const cosmetics = [...owned, ...rewardIds.filter((id) => !owned.includes(id))];
   const newTitles = rewardIds.filter((id) => !!titleName(id) && !cur.titles.includes(id));
-  const next: ProgressionMirror = { ...cur, cosmetics, titles: newTitles.length ? [...cur.titles, ...newTitles] : cur.titles };
+  const next: ProgressionMirror = { ...cur, cosmetics, titles: newTitles.length ? [...cur.titles, ...newTitles] : cur.titles, ...holoPatch };
   saveMirror(next);
   useProgression.setState({ mirror: next });
 }
@@ -655,7 +661,7 @@ export async function openPack(packId: string): Promise<PackOpenOutcome> {
   openedPackIds.add(packId);
   const aether = out.result.aether;
   patchPackShop(userId, (s) => ({ ...s, packs: s.packs.filter((p) => p.packId !== packId), ...(aether !== undefined ? { aether } : {}) }));
-  adoptOpenedCards(userId, out.result.cards.filter((c) => c.duplicate === null).map((c) => c.rewardId));
+  adoptOpenedCards(userId, out.result.cards.filter((c) => c.duplicate === null && !c.holo).map((c) => c.rewardId), out.result.cards.filter((c) => c.holo).map((c) => c.rewardId));
   if (aether !== undefined) setOwnAether(userId, aether);
   // the open may also have worn a title (when none was worn): the profile is the truth for that
   void refreshOwnProfile();

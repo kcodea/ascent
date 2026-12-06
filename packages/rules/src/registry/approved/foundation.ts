@@ -20598,5 +20598,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann watches Bob, presses Escape a few times, goes to Play and starts a ranked game. Her watch closes as her Hero Select opens. Bob\x27s game ends a minute later and Ann\x27s Hero Select stays as it is.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveCf.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
+  {
+    id: 'R-PROG-PACK-37',
+    title: 'A found holographic version shows wherever the account is read',
+    statement:
+      'Every way the game reads an account (its own profile at sign in and after any refresh, the answer to an inventory '
+      + 'change, another player\x27s public profile) carries the minion skins whose holographic version that account has '
+      + 'found, and which of them are switched on. A holographic version found in a pack is the account\x27s the moment the '
+      + 'pack opens, switched on. A read that could not ask for them keeps the ones already known; it never clears them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06, relaying player reports', quote: 'receiving complaints that holographics arent showing up in player\x27s inventory after they unlock one' },
+      { kind: 'code', ref: 'fix/holo-profile-read (2026-12-06): packages/ui/src/progression/progressionRemote.ts (fetchHoloRows, fetchProgressionOf), packages/ui/src/progression/progressionStore.ts (adoptProgressionProfile, adoptOpenedCards)' },
+    ],
+    example: 'Ann opens a pack and its third card is the holographic version of a minion skin she owns. Her Collection marks that skin Holographic at once, and still does after she restarts the game.',
+    currentBehaviour:
+      'Conforms from 2026-12-06 (fix/holo-profile-read), in builds that include it. Before, from the 2026-12-05 launch of '
+      + 'holographic versions (v0.2.25), the game\x27s own profile read was built from tables and never read '
+      + 'player_cosmetic_holos, and opening a pack re-read the profile at once: the server recorded the version, and the '
+      + 'game showed none. Only the answer to an equip or a holographic switch carried them, until the next read. No data was lost.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/aetherRemote.test.ts', 'packages/ui/src/progression/progressionStore.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];
 

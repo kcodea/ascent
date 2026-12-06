@@ -252,6 +252,24 @@ describe('PackFace', () => {
   });
 });
 
+// owner 2026-12-05: "what does it look like when someone finds a holo?" ... "Yes, paint it"
+describe('a holographic pull wears its finish on the face', () => {
+  const SKIN = 'skin_sylus_1';
+  const host = (): HTMLElement | null => face().querySelector('[data-testid="pkf-holoart"]');
+  it('a holographic minion skin gets the finish box, with its art inside it; a plain pull does not', () => {
+    const m = mount(<PackFace card={card(SKIN, { holo: true })} phase="featured" />);
+    expect(host()).toBeTruthy();
+    expect(host()!.querySelector('img.pkf-img-minion')).toBeTruthy();
+    expect(face().hasAttribute('data-sf-host')).toBe(true);
+    m.unmount();
+    const plain = mount(<PackFace card={card(SKIN)} phase="featured" />);
+    expect(host()).toBeNull();
+    expect(face().hasAttribute('data-sf-host')).toBe(false);
+    expect(face().querySelector('.pkf-fullart > img.pkf-img-minion')).toBeTruthy();
+    plain.unmount();
+  });
+});
+
 describe('the face holo', () => {
   const holo = (): HTMLElement | null => face().querySelector('[data-testid="pkf-holo"]');
 

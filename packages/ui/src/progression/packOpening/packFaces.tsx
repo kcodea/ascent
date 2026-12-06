@@ -16,6 +16,8 @@ import {
 import { getPackFeel } from './packFxConfig';
 import { CARD_GLOW_TIERS, faceGlowOpacity } from './packGlow';
 import { cardHoloStrength } from './packHolo';
+import { SkinFinishFor } from '../../skinFinish/SkinFinish';
+import { ALL_HOLOS, HoloContext } from '../../skinFinish/holoScope';
 
 export { CARD_PLATE_SRC };
 
@@ -392,6 +394,9 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
   // (owner 2026-11-27: "lets try the full card window effect that we did with minions and hero skins, but for portraits and
   // card plates as well")
   const fullArt = p.art && FULL_ART_KINDS.has(p.art.kind) ? p.art : null;
+  // A HOLOGRAPHIC PULL wears its finish on the face (owner 2026-12-05: "Yes, paint it"): the foil is what you found, so
+  // it is what turns over. The face is its own scope: the version is not switched on anywhere yet.
+  const holoFinish = !!card.holo && fullArt?.kind === 'minion';
   // Epic and up TREMBLE in the summary row, more each tier, "like they are shaking with imbued power" (owner 2026-11-27);
   // never under reduced motion, never a duplicate dissolving into Aether (packOpening.css `pkf-imbue`).
   const shake = phase === 'summary' && !still && !dissolve && SHAKE_RARITIES.has(card.rarity);
@@ -402,6 +407,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
       className={cls}
       style={outer}
       data-testid="pack-face"
+      data-sf-host={holoFinish ? '' : undefined}
       data-phase={phase}
       data-from={from ? `${from.left},${from.top},${from.width},${from.height}` : undefined}
       aria-hidden
@@ -430,7 +436,12 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         {/* a skin's art is a layer of the CARD, cut to the plate's traced window (the top notch too), over the foil */}
         {fullArt && (
           <div className="pkf-fullart" style={{ '--pkf-window': holoMask() } as CSSProperties}>
-            <img src={fullArt.url} alt="" decoding="sync" draggable={false} className={`pkf-img-${fullArt.kind}`} />
+            {holoFinish ? (
+              <div className="pkf-holoart" data-testid="pkf-holoart">
+                <img src={fullArt.url} alt="" decoding="sync" draggable={false} className={`pkf-img-${fullArt.kind}`} />
+                <HoloContext.Provider value={ALL_HOLOS}><SkinFinishFor art={fullArt.url} /></HoloContext.Provider>
+              </div>
+            ) : <img src={fullArt.url} alt="" decoding="sync" draggable={false} className={`pkf-img-${fullArt.kind}`} />}
           </div>
         )}
         <div className="pkf-win">

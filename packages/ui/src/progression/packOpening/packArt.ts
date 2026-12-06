@@ -83,6 +83,10 @@ export function packArtFor(look: PackLook): string | null {
   return RARITY_PACK_ART[packGlowRarity(look)];
 }
 
+/** Wrappers (by art file id, `packs/<id>-pack.webp`) that open with NO holo sheen, so ship no shine mask (owner 2026-12-06,
+ *  the Watercolor Pack: "this doesnt need a shine"). */
+export const NO_SHINE_WRAPPERS: readonly string[] = ['watercolor'];
+
 /**
  * A wrapper's greyscale SHINE MASK (light = the holo shows, dark = matte), or null: `packs/<id>-pack-shine.webp`, 300 x
  * 450 (half the wrapper, aligned 1:1 with it), for every look that wears wrapper art. A first pass is generated from the

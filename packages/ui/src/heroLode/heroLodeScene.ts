@@ -265,6 +265,8 @@ export class HeroLodeScene extends FxPool {
   private needleR = 0;
   private needleC: Pt = { x: 0, y: 0 };
   private fieldOn = false;
+  /** The filings still being built (spread over the lead-in so the attack's first frame stays cheap), or null once built. */
+  private build: { seed: number; box: FieldBox; density: number; stage: number; i: number } | null = null;
   private readonly bSteel: number;
   private readonly bHot: number;
   private readonly bWhite: number;
@@ -281,7 +283,7 @@ export class HeroLodeScene extends FxPool {
   /** Sequence ms the scene has run (its own clock: the sequence's). */
   get clock(): number { return this.t; }
   /** Filings on the board (the batched draw's size). */
-  get filingCount(): number { return this.field?.n ?? 0; }
+  get filingCount(): number { this.finishBuild(); return this.field?.n ?? 0; }
   /** The field lines that reach the struck hero. */
   get fieldLines(): readonly FieldLine[] { return this.lines; }
   /** Filings drawing now (alpha above zero). */
@@ -294,7 +296,58 @@ export class HeroLodeScene extends FxPool {
   get liveRings(): number { return this.rings.length; }
   get needlesUp(): number { return this.needles.length; }
   /** The one batched draw holding every filing (tests, the capture rig). */
-  get filingLayer(): ParticleContainer | null { return this.pc; }
+  get filingLayer(): ParticleContainer | null { this.finishBuild(); return this.pc; }
+
+  /** Finish building the filings now (the charge is due, or a test or the capture rig wants them). */
+  finishBuild(): void { this.stepBuild(Infinity); }
+
+  /**
+   * Build the filings for up to `budgetMs`: the field scan in one step (a few ms), then the particles in chunks, then
+   * the batched draws go on stage and the flow is scheduled. Deterministic: the seed was drawn in `start`.
+   */
+  private stepBuild(budgetMs: number): void {
+    const b = this.build, geo = this.geo;
+    if (!b || !geo || this.destroyed) return;
+    const t0 = performance.now();
+    const over = (): boolean => budgetMs !== Infinity && performance.now() - t0 > budgetMs;
+    if (b.stage === 0) {
+      const f = buildFilings(geo, b.box, b.seed, Math.max(0, Math.round(this.maxFilings)), b.density, this.look.chains, this.look.chainGap);
+      this.field = f;
+      const n = f.n;
+      this.fState = new Uint8Array(n); this.fPx = new Float32Array(n); this.fPy = new Float32Array(n); this.fL = new Float32Array(n);
+      this.fV = new Float32Array(n); this.fH = new Float32Array(n); this.fSpd = new Float32Array(n);
+      b.stage = 1;
+      if (over()) return;
+    }
+    const f = this.field!;
+    if (b.stage === 1) {
+      while (b.i < f.n) {
+        const i = b.i++;
+        const p = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
+        p.color = this.bSteel;
+        this.parts.push(p);
+        const q = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
+        q.color = this.bShade;
+        this.shadeParts.push(q);
+        if ((b.i & 127) === 0 && over()) return;
+      }
+      b.stage = 2;
+    }
+    const pc = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
+    pc.blendMode = 'add';
+    pc.label = 'heroLode-filings';
+    if (this.parts.length) pc.addParticle(...this.parts);
+    const shade = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
+    shade.label = 'heroLode-filings-shade';
+    if (this.shadeParts.length) shade.addParticle(...this.shadeParts);
+    this.root.addChildAt(shade, 0);
+    this.root.addChildAt(pc, 1);
+    this.pc = pc;
+    this.pcShade = shade;
+    this.build = null;
+    this.scheduleFlow();
+    this.fieldOn = true;
+  }
 
   /** Overlay px to the pool's stage-scale-1 units (`spawn` folds the stage scale back in). */
   private u(px: number): number { return px / (this.scale || 1); }
@@ -309,35 +362,9 @@ export class HeroLodeScene extends FxPool {
     if (this.destroyed || this.geo) return;
     this.geo = geo;
     this.times = times;
-    const f = buildFilings(geo, box, Math.floor(this.rnd() * 1e9), Math.max(0, Math.round(this.maxFilings)), density, this.look.chains, this.look.chainGap);
-    this.field = f;
+    // The filings are built over the lead-in frames (a few ms each), not all at once: see `stepBuild`.
+    this.build = { seed: Math.floor(this.rnd() * 1e9), box, density, stage: 0, i: 0 };
     this.lines = buildLines(geo, box);
-    const pc = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
-    pc.blendMode = 'add';
-    pc.label = 'heroLode-filings';
-    for (let i = 0; i < f.n; i++) {
-      const p = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
-      p.color = this.bSteel;
-      this.parts.push(p);
-    }
-    if (this.parts.length) pc.addParticle(...this.parts);
-    const shade = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
-    shade.label = 'heroLode-filings-shade';
-    for (let i = 0; i < f.n; i++) {
-      const p = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
-      p.color = this.bShade;
-      this.shadeParts.push(p);
-    }
-    if (this.shadeParts.length) shade.addParticle(...this.shadeParts);
-    this.root.addChildAt(shade, 0);
-    this.root.addChildAt(pc, 1);
-    this.pc = pc;
-    this.pcShade = shade;
-    const n = f.n;
-    this.fState = new Uint8Array(n); this.fPx = new Float32Array(n); this.fPy = new Float32Array(n); this.fL = new Float32Array(n);
-    this.fV = new Float32Array(n); this.fH = new Float32Array(n); this.fSpd = new Float32Array(n);
-    this.scheduleFlow();
-    this.fieldOn = true;
     // The poles: the striker blue, the struck hero red (Tier 4 swaps them as the flip's wave passes each one).
     const flipAt = times.flipAt;
     this.poles = [
@@ -533,6 +560,10 @@ export class HeroLodeScene extends FxPool {
     this.t += dt;
     const t = this.t;
     let alive = false;
+    if (this.build) {
+      // Spread the build over the lead-in; it must be whole before the charge lights the field.
+      if (this.times && t + dt * 2 >= this.times.chargeAt) this.finishBuild(); else { this.stepBuild(2); alive = true; }
+    }
     if (this.fieldOn) alive = this.drawFilings(t, dt) || alive;
     alive = this.drawPoles(t) || alive;
     alive = this.drawStreaks(t) || alive;
@@ -576,8 +607,13 @@ export class HeroLodeScene extends FxPool {
       if (bandA <= 0) { p.scaleX = 0; continue; }
       const u = easeOutCubic(seg(t, T.alignAt + w * T.alignMs + j * 50, T.alignAt + w * T.alignMs + j * 50 + L.swingMs));
       let ang = f.a0[i]! + f.d[i]! * u;
-      // Bright by the poles, faint across the middle (a uniformly bright field reads as static).
-      let bright = (0.22 + 0.78 * u) * appear * bandA * (0.14 + 0.86 * Math.pow(s, 1.3)) * (0.45 + 0.55 * f.c[i]! * u + 0.55 * (1 - u)) * glow;
+      // Unaligned: dim steel. The wave lights each one as it swings into line (that change of state is the look), and
+      // once aligned it keeps a steel-blue sheen, brightest on the chains so the curved arcs read pole to pole, and
+      // stronger by the poles than across the middle (a uniformly bright field reads as static).
+      const c = f.c[i]!;
+      const sheen = c > 0.5 ? 0.7 + 0.3 * Math.pow(s, 0.7) : 0.1 + 0.25 * s;
+      const swing = Math.sin(Math.PI * u);
+      let bright = appear * bandA * glow * ((1 - u) * 0.1 * (0.3 + 0.7 * s) + u * sheen + 0.7 * swing * (0.3 + 0.7 * c));
       if (tr > 0) {
         const fl = T.flipAt !== null ? seg(t, T.flipAt + w * L.flipSpread, T.flipAt + w * L.flipSpread + L.flipSwing) : 0;
         const k = tr * (1 - fl);
@@ -641,8 +677,9 @@ export class HeroLodeScene extends FxPool {
       p.x = f.x[i]!; p.y = f.y[i]!;
       p.rotation = ang;
       p.scaleX = len / FILING_W;
-      p.scaleY = thick;
-      p.color = this.bSteel + ((a * 255 | 0) << 24);
+      p.scaleY = thick * (0.9 + 0.7 * f.c[i]!);
+      // The swing flashes white; resting it is the steel-blue sheen.
+      p.color = (u > 0 && u < 1 && swing > 0.55 ? this.bHot : this.bSteel) + ((a * 255 | 0) << 24);
     }
     // The dark steel underlay: the same filing, a touch longer and wider, at a share of its light's opacity.
     const K = L.shade;
@@ -651,9 +688,9 @@ export class HeroLodeScene extends FxPool {
       const a = (p.color >>> 24) / 255;
       if (!(p.scaleX > 0) || a <= 0 || K <= 0) { q.scaleX = 0; continue; }
       q.x = p.x; q.y = p.y; q.rotation = p.rotation;
-      q.scaleX = p.scaleX * 1.06; q.scaleY = p.scaleY * 1.7;
-      // sqrt: the faint middle keeps a readable dark line on a light board while its light stays low.
-      q.color = this.bShade + ((Math.min(1, Math.sqrt(a) * K * (this.fState[i] === 1 ? 0.5 : 1)) * 255 | 0) << 24);
+      q.scaleX = p.scaleX * 1.04; q.scaleY = p.scaleY * 1.5;
+      // A thin dark edge under the light only: enough to lift it off a light board, never a dirty smear.
+      q.color = this.bShade + ((Math.min(1, a * K * (this.fState[i] === 1 ? 0.5 : 1)) * 255 | 0) << 24);
     }
     return alive || t < fadeTo;
   }
@@ -772,6 +809,7 @@ export class HeroLodeScene extends FxPool {
     this.rings = [];
     for (const n of this.needles) { n.s.anchor.set(0.5); this.give(n.s); }
     this.needles = [];
+    this.build = null;
     for (const p of this.parts) { p.scaleX = 0; }
     for (const p of this.shadeParts) p.scaleX = 0;
     if (this.pc) this.pc.visible = false;
@@ -782,6 +820,7 @@ export class HeroLodeScene extends FxPool {
   override destroy(): void {
     if (this.destroyed) return;
     super.destroy(); // the root's children (the filings' container and every strip) are destroyed with it
+    this.build = null;
     this.parts = [];
     this.shadeParts = [];
     this.pcShade = null;

@@ -70,7 +70,7 @@ export interface Filings {
   d: Float32Array;
   /** Brightness 0..1: the field's strength on a log scale. */
   s: Float32Array;
-  /** 0..1: how close it sits to the middle of a CHAIN (filings clump along field lines, the classic picture). */
+  /** 1 if it sits on a CHAIN (end to end along a traced field line, the classic picture), 0 if in the scatter. */
   c: Float32Array;
   /** Distance from the striker over the poles' distance (when a wave from the striker reaches it). */
   w: Float32Array;
@@ -85,63 +85,112 @@ export interface Filings {
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /**
- * Scatter the filings over `box` and settle each one's field. Denser and brighter near the poles, thinning across the
- * middle (a uniformly bright field read as static noise in the sketch). `cap` bounds the count.
+ * Lay the filings on `box`. Most of them (`chains`, a share) sit end to end ON traced field lines, so the curved arcs
+ * from pole to pole read at a glance, like real filings on paper; the rest are a thin scatter between the chains,
+ * kept more often where the field is strong. `chainGap` is the angle between the chains where they leave a pole
+ * (radians). Bright and dense by the poles, faint across the middle. `cap` bounds the count.
  */
-export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX_FILINGS, density = 1, chains = 0.6, chainGap = 0.11): Filings {
+export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX_FILINGS, density = 1, chains = 0.7, chainGap = 0.26): Filings {
   const r = seededRng(seed);
   const W = Math.max(1, box.x1 - box.x0), H = Math.max(1, box.y1 - box.y0);
   let sp = 11 * g.unit / Math.sqrt(Math.max(0.2, density));
   if ((W * H) / (sp * sp) > MAX_CANDIDATES) sp = Math.sqrt((W * H) / MAX_CANDIDATES);
   const keepR = g.unit * 10;
-  const cx: number[] = [], cy: number[] = [], cm: number[] = [], cf: number[] = [], cc: number[] = [];
-  const ux0 = (g.d.x - g.a.x) / g.dist, uy0 = (g.d.y - g.a.y) / g.dist;
-  const gap = Math.max(0.02, chainGap);
+  const inside = (px: number, py: number): boolean =>
+    Math.hypot(px - g.a.x, py - g.a.y) < g.ar + keepR || Math.hypot(px - g.d.x, py - g.d.y) < g.dr + keepR;
+  const cx: number[] = [], cy: number[] = [], cm: number[] = [];
   const f = { x: 0, y: 0 };
   for (let y = box.y0 + sp / 2; y < box.y1; y += sp) {
     for (let x = box.x0 + sp / 2; x < box.x1; x += sp) {
       const px = x + (r() - 0.5) * sp * 0.85, py = y + (r() - 0.5) * sp * 0.85;
-      if (Math.hypot(px - g.a.x, py - g.a.y) < g.ar + keepR || Math.hypot(px - g.d.x, py - g.d.y) < g.dr + keepR) continue;
+      if (inside(px, py)) continue;
       fieldAt(g, px, py, f);
       const m = Math.hypot(f.x, f.y);
       if (!(m > 0)) continue;
-      cx.push(px); cy.push(py); cm.push(Math.log(m)); cf.push(Math.atan2(f.y, f.x));
-      // THE CHAINS: a field line keeps cos(angle at the striker) - cos(angle at the target) constant, so this gives the
-      // angle its line leaves the striker at. Filings clump on evenly spaced lines, like real filings on paper.
-      const da = Math.hypot(px - g.a.x, py - g.a.y) || 1, dt = Math.hypot(px - g.d.x, py - g.d.y) || 1;
-      const psi = ((px - g.a.x) * ux0 + (py - g.a.y) * uy0) / da - ((px - g.d.x) * ux0 + (py - g.d.y) * uy0) / dt;
-      const launch = Math.acos(Math.max(-1, Math.min(1, psi - 1)));
-      cc.push(Math.pow(0.5 + 0.5 * Math.cos((2 * Math.PI * launch) / gap), 2));
+      cx.push(px); cy.push(py); cm.push(Math.log(m));
     }
   }
   const sorted = Float64Array.from(cm).sort();
   const lo = sorted[Math.floor(sorted.length * 0.08)] ?? 0, hi = sorted[Math.floor(sorted.length * 0.97)] ?? 1;
   const span = hi - lo || 1;
-  const str = cm.map((v) => Math.pow(clamp01((v - lo) / span), 0.85));
-  // Thin the faint middle: keep a filing with a chance that rises with the field's strength, scaled to the cap.
-  const ch = Math.max(0, Math.min(1, chains));
-  const keep = str.map((s, i) => (0.14 + 0.86 * Math.pow(s, 1.1)) * (1 - ch + ch * (0.25 + 0.75 * cc[i]!)));
-  const expected = keep.reduce((p, q) => p + q, 0);
-  // Scale the chances to fill the cap (up as well as down: the chains thin the scatter, the count should not drop).
-  const k = expected > 0 ? cap / expected : 1;
+  const strength = (px: number, py: number): number => {
+    fieldAt(g, px, py, f);
+    return Math.pow(clamp01((Math.log(Math.hypot(f.x, f.y) || 1e-12) - lo) / span), 0.85);
+  };
   const ux = (g.d.x - g.a.x) / g.dist, uy = (g.d.y - g.a.y) / g.dist;
   const out: Filings = {
     n: 0, x: new Float32Array(cap), y: new Float32Array(cap), fa: new Float32Array(cap), a0: new Float32Array(cap), d: new Float32Array(cap),
     s: new Float32Array(cap), c: new Float32Array(cap), w: new Float32Array(cap), perp: new Float32Array(cap), j: new Float32Array(cap), len: new Float32Array(cap),
   };
-  for (let i = 0; i < cx.length && out.n < cap; i++) {
-    const roll = r();
-    if (roll > keep[i]! * k) continue;
+  const put = (px: number, py: number, chain: number, len: number): void => {
     const n = out.n++;
-    const px = cx[i]!, py = cy[i]!, s = str[i]!;
+    const s = strength(px, py);
+    const fa = Math.atan2(f.y, f.x);
     const a0 = r() * Math.PI;
-    let dd = cf[i]! - a0;
+    let dd = fa - a0;
     dd = ((dd % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2;
-    out.x[n] = px; out.y[n] = py; out.fa[n] = cf[i]!; out.a0[n] = a0; out.d[n] = dd; out.s[n] = s; out.c[n] = 1 - ch + ch * cc[i]!;
+    out.x[n] = px; out.y[n] = py; out.fa[n] = fa; out.a0[n] = a0; out.d[n] = dd; out.s[n] = s; out.c[n] = chain;
     out.w[n] = Math.hypot(px - g.a.x, py - g.a.y) / g.dist;
     out.perp[n] = Math.abs((px - g.a.x) * -uy + (py - g.a.y) * ux) / g.dr;
     out.j[n] = r();
-    out.len[n] = (8 + r() * 5) * g.unit * (0.7 + 0.5 * s);
+    out.len[n] = len;
+  };
+
+  // THE CHAINS: field lines traced off both poles (the target's only where the striker's line left the board first).
+  const share = clamp01(chains);
+  const wantChain = Math.round(cap * share);
+  const traced: { xs: number[]; ys: number[]; len: number }[] = [];
+  if (wantChain > 0) {
+    const step = 4 * g.unit;
+    const gap = Math.max(0.05, chainGap);
+    const lines = Math.max(4, Math.min(120, Math.round((2 * Math.PI) / gap)));
+    const base = Math.atan2(uy, ux) + gap / 2;
+    const maxSteps = Math.min(3000, Math.ceil(((W + H) * 2) / step));
+    const trace = (from: Pt, fr: number, to: Pt, tr: number, sign: number, th: number): { xs: number[]; ys: number[]; len: number; reached: boolean } => {
+      const xs = [from.x + Math.cos(th) * (fr + keepR)], ys = [from.y + Math.sin(th) * (fr + keepR)];
+      let len = 0, reached = false;
+      for (let i = 0; i < maxSteps; i++) {
+        const px = xs[xs.length - 1]!, py = ys[ys.length - 1]!;
+        fieldAt(g, px, py, f);
+        const m = Math.hypot(f.x, f.y) || 1;
+        const nx = px + (sign * f.x / m) * step, ny = py + (sign * f.y / m) * step;
+        if (Math.hypot(nx - to.x, ny - to.y) < tr + keepR) { reached = true; break; }
+        if (nx < box.x0 || nx > box.x1 || ny < box.y0 || ny > box.y1) break;
+        xs.push(nx); ys.push(ny); len += step;
+      }
+      return { xs, ys, len, reached };
+    };
+    for (let k = 0; k < lines; k++) traced.push(trace(g.a, g.ar, g.d, g.dr, 1, base + k * gap));
+    for (let k = 0; k < lines; k++) {
+      const L = trace(g.d, g.dr, g.a, g.ar, -1, base + Math.PI + k * gap);
+      if (!L.reached) traced.push(L);
+    }
+    const total = traced.reduce((p, q) => p + q.len, 0);
+    // Filings end to end along each chain: the spacing fills the share, and each filing is nearly as long as it.
+    const gapPx = Math.max(10 * g.unit, total / Math.max(1, wantChain));
+    const lenPx = Math.min(gapPx * 0.86, 24 * g.unit);
+    for (const L of traced) {
+      if (out.n >= wantChain) break;
+      for (let s = r() * gapPx; s < L.len && out.n < wantChain; s += gapPx * (0.9 + 0.2 * r())) {
+        const i = Math.min(L.xs.length - 1, Math.floor(s / step));
+        const px = L.xs[i]! + (r() - 0.5) * 2 * g.unit, py = L.ys[i]! + (r() - 0.5) * 2 * g.unit;
+        if (inside(px, py)) continue;
+        put(px, py, 1, lenPx * (0.85 + 0.3 * r()));
+      }
+    }
+  }
+
+  // The scatter between the chains: kept with a chance that rises with the field's strength, scaled to what is left.
+  const left = cap - out.n;
+  if (left > 0 && cx.length) {
+    const str = cm.map((v) => Math.pow(clamp01((v - lo) / span), 0.85));
+    const keep = str.map((s) => 0.14 + 0.86 * Math.pow(s, 1.1));
+    const expected = keep.reduce((p, q) => p + q, 0);
+    const k = expected > 0 ? left / expected : 1;
+    for (let i = 0; i < cx.length && out.n < cap; i++) {
+      if (r() > keep[i]! * k) continue;
+      put(cx[i]!, cy[i]!, 0, (8 + r() * 5) * g.unit * (0.7 + 0.5 * str[i]!));
+    }
   }
   return out;
 }

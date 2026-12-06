@@ -1,57 +1,54 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 // @vitest-environment jsdom
 /**
- * THE VOID HERO ATTACK (Mike 2026-11-11: "lets do void!"). Started as Arcana's suite, since the Ink runs on Arcana's
- * plan, paths and camera: the tier mapping SHARED with Blast and Quake; the tier -> orbs ladder (1 / 2 / 5 / the black
- * hole); the tuner defaults + clamping; the pure plan (the total is the engine's number, the barrage rhythm, the impact
- * beat, reduced motion, determinism); the pure orb paths; the camera; the runner on the shared clock (the consequence
- * lands exactly ONCE, on the last orb or the blast, never on a barrage tick; both directions; slow motion; replay;
- * finish / cancel; cleanup); and the headless scene (pooled, bounded, drains, destroy leaves nothing). There is no
- * cosmetic yet, so nothing here checks the catalog.
+ * THE INKSTROKE HERO ATTACK (a Rare, built 2026-12-06): the shared tiers mapped onto TWO looks (Tiers 1-2 `cross`,
+ * Tiers 3-4 `flood`, a knockout `flood`); the tuner values; the pure plan (Look 1: two strokes, the second THE impact;
+ * Look 2: both strokes are ticks, then the flood, the white cut and THE impact on the shatter); the pure geometry (the
+ * strokes centred on the struck portrait, laid relative to the blow so the two sides mirror); the runner on the shared
+ * clock (the blow lands exactly ONCE; both directions; replay; finish / cancel; cleanup and restore on every exit; the
+ * camera applied once); reduced motion; the headless scene (pooled, bounded, drains, destroy leaves nothing).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Container, Texture } from 'pixi.js';
-import { HERO_ATTACK_TIER_THRESHOLDS, tierOf as sharedTierOf } from '../heroAttack/tiers';
-import { HERO_BLAST_DEFAULTS, blastPlan } from '../heroBlast/heroBlastConfig';
-import { HERO_QUAKE_DEFAULTS, quakePlan } from '../heroQuake/heroQuakeConfig';
-import { COSMETIC_INDEX } from '@game/progression';
-import { DEV_HERO_ATTACK_CHOICES, HERO_ATTACK_STYLES, styleOfCosmetic } from '../heroBlast/heroAttackStyle';
+import { HERO_ATTACK_TIER_THRESHOLDS, tierOf } from '../heroAttack/tiers';
+import { DEV_HERO_ATTACK_CHOICES, HERO_ATTACK_STYLES } from '../heroBlast/heroAttackStyle';
 import {
-  INK_CAPS, HERO_INK_DEFAULTS, HERO_INK_RANGES, inkCameraAt, inkCameraFocus, inkCues, inkFlightMs, inkPlan,
-  clampHeroInkValue, fanSlots, heroInkConfigJson, lobEase, lobPath, ribbonMotions, ribbonPos, sanitizeHeroInkConfig, sideNormal,
-  vortexPhase, type HeroInkConfig, type HeroInkNumKey,
+  HERO_INK_DEFAULTS, HERO_INK_RANGES, INK_STROKE_REL, beadAt, beadPath, blowDir, clampHeroInkValue, heroInkConfigJson,
+  inkCameraAt, inkCues, inkLook, inkPlan, inkStrokes, sanitizeHeroInkConfig, strokePoint,
+  type HeroInkConfig, type HeroInkNumKey,
 } from './heroInkConfig';
-import { HeroInkScene, MAX_VOID_MESHES, MAX_VOID_SPRITES, RIBBON_POINTS, type HeroInkTextures } from './heroInkScene';
-import { inkSeed, playHeroInk, type HeroInkOptions } from './heroInk';
+import { HeroInkScene, MAX_INK_SPRITES, type HeroInkTextures } from './heroInkScene';
+import { playHeroInk, type HeroInkOptions } from './heroInk';
 import { SPEC } from '../HeroInkTuner';
 import { formationOf, leadInOf } from '../heroAttack/formationFixtures';
 
 const W = Texture.WHITE;
-const TEX: HeroInkTextures = { glow: W, spark: W, streak: W, ring: W, beam: W, ribbonSoft: W, ribbonBody: W, sigil: W, star: W, disc: W, swirl: W };
+const TEX: HeroInkTextures = {
+  glow: W, spark: W, streak: W, ring: W, beam: W, ribbonSoft: W, ribbonBody: W, sigil: W, star: W,
+  brushInk: W, brushInk2: W, brushCut: W, cutGlow: W, brushGlow: W, inkDrop: W, inkBloom: W, inkBloom2: W, inkDisc: W, inkSmoke: W,
+  sliverA: W, sliverB: W, sliverC: W, sliverD: W, thinRing: W,
+};
 const C = HERO_INK_DEFAULTS;
-const plan = (values: number[], total: number, distance = 1600, reduced = false) => inkPlan({ total, distance, reduced, leadIn: leadInOf(values, reduced) }, C);
-const COLORS = { core: 0xffffff, accent: 0x72f1ff, side: 0xa45bff, shade: 0x1a0833 };
-const LOOK = { lengthMs: 150, glow: 2.6, core: 0.34, shade: 0.34, twist: 0.4, strand: 0.55, headSize: 1, sigilSize: 1, motes: 10, moteReach: 2.7, moteSpin: 1.1 };
+const plan = (total: number, o: { knockout?: boolean; reduced?: boolean } = {}) => inkPlan({ total, distance: 1600, leadIn: leadInOf([total], o.reduced), ...o }, C);
 const A = { x: 200, y: 850 }, D = { x: 1500, y: 180 };
-const P1 = plan([2, 1], 3), P2 = plan([3, 3, 2], 8), P3 = plan([3, 3, 3, 3, 2], 14), P4 = plan([6, 6, 6, 6, 6, 5, 5], 40);
+const R = 80;
+const COLORS = { ink: 0x08050d, violet: 0x8f6bff, light: 0xd9ccff, cut: 0xffffff, side: 0xb89cff };
+const LOOK = { bleed: 0.55, beadPx: 22, gatherDrops: 14, inkFadeMs: 450, sliverSpeed: 620 };
 
-describe('the damage tiers (shared with Blast and Quake)', () => {
-  it('Ink steps up on exactly the blows Blast and Quake do: Tier 1: 1-5, Tier 2: 6-11, Tier 3: 12-19, Tier 4: 20+', () => {
+describe('the tiers: the shared four onto a Rare\'s two looks', () => {
+  it('uses the shared thresholds, and maps shared Tiers 1-2 to Look 1, Tiers 3-4 to Look 2', () => {
     expect({ tier2At: C.tier2At, tier3At: C.tier3At, tier4At: C.tier4At }).toEqual(HERO_ATTACK_TIER_THRESHOLDS);
     for (let d = 0; d <= 60; d++) {
-      const t = plan([d], d).tier;
-      expect(t, `dmg ${d}`).toBe(sharedTierOf(d));
-      expect(t).toBe(blastPlan({ total: d, distance: 1600 }, HERO_BLAST_DEFAULTS).tier);
-      expect(t).toBe(quakePlan({ total: d, distance: 1600 }, HERO_QUAKE_DEFAULTS).tier);
+      const p = plan(d);
+      expect(p.tier, `dmg ${d}`).toBe(tierOf(d));
+      expect(p.look, `dmg ${d}`).toBe(tierOf(d) >= 3 ? 'flood' : 'cross');
     }
+    expect([1, 2, 3, 4].map((t) => inkLook(t as 1 | 2 | 3 | 4))).toEqual(['cross', 'cross', 'flood', 'flood']);
   });
 
-  it('the owner\'s ladder: Tier 1 ONE ribbon, Tier 2 TWO, Tier 3 a barrage of FIVE, Tier 4 the vortex', () => {
-    expect([P1, P2, P3, P4].map((p) => p.ribbons.length)).toEqual([1, 2, 5, 6]);
-    expect([P1, P2, P3, P4].map((p) => p.swirl)).toEqual([false, false, false, true]);
-    expect([1, 5, 6, 11, 12, 19, 20, 60].map((d) => { const p = plan([d], d); return p.swirl ? 'swirl' : p.ribbons.length; }))
-      .toEqual([1, 1, 2, 2, 5, 5, 'swirl', 'swirl']);
+  it('a knockout plays Look 2 whatever the number', () => {
+    const p = plan(3, { knockout: true });
+    expect(p.tier).toBe(4);
+    expect(p.look).toBe('flood');
   });
 });
 
@@ -63,248 +60,135 @@ describe('the tuner values', () => {
       expect(v, k).toBeLessThanOrEqual(max);
       expect(step, k).toBeGreaterThan(0);
     }
-    for (const k of ['colorCore', 'colorAccent', 'colorPlayer', 'colorFoe', 'colorShade'] as const) expect(C[k]).toMatch(/^#[0-9a-f]{6}$/);
+    for (const k of ['colorInk', 'colorViolet', 'colorLight', 'colorCut', 'colorPlayer', 'colorFoe'] as const) expect(C[k]).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it('clamps numbers into range; junk falls back to the default; colours must be #rrggbb; unknown keys drop', () => {
-    expect(clampHeroInkValue('t3Ribbons', 99)).toBe(8);
-    expect(clampHeroInkValue('t1Ribbons', 0)).toBe(1);
-    expect(clampHeroInkValue('ribbonGlow', -3)).toBe(1);
-    expect(clampHeroInkValue('swirlMs', 99999)).toBe(2000);
-    expect(clampHeroInkValue('ribbonLength', Number.NaN)).toBe(C.ribbonLength);
-    expect(clampHeroInkValue('ribbonLength', 'abc')).toBe(C.ribbonLength);
-    expect(clampHeroInkValue('ribbonLength', '200')).toBe(200);
-    expect(clampHeroInkValue('colorAccent', '#ABCDEF')).toBe('#abcdef');
-    expect(clampHeroInkValue('colorPlayer', 'purple')).toBe(C.colorPlayer);
-    expect(clampHeroInkValue('sfxLaunchClip', '  fx/x  ')).toBe('fx/x');
+  it('clamps numbers into range; junk falls back; colours must be #rrggbb; unknown keys drop', () => {
+    expect(clampHeroInkValue('slivers', 99)).toBe(28);
+    expect(clampHeroInkValue('beadPx', -3)).toBe(6);
+    expect(clampHeroInkValue('beadPx', 'abc')).toBe(C.beadPx);
+    expect(clampHeroInkValue('colorViolet', '#ABCDEF')).toBe('#abcdef');
+    expect(clampHeroInkValue('colorViolet', 'violet')).toBe(C.colorViolet);
     expect(clampHeroInkValue('nope' as keyof HeroInkConfig, 1)).toBeUndefined();
-    expect(clampHeroInkValue('toString' as keyof HeroInkConfig, 1)).toBeUndefined();
-    const s = sanitizeHeroInkConfig({ t4Motes: 400, colorCore: 'x', bogus: 3 });
-    expect(s.t4Motes).toBe(80);
-    expect(s.colorCore).toBe(C.colorCore);
+    const s = sanitizeHeroInkConfig({ crossDrops: 400, bogus: 1 });
+    expect(s.crossDrops).toBe(24);
     expect('bogus' in s).toBe(false);
-    expect(sanitizeHeroInkConfig('junk')).toEqual(C);
   });
 
-  it('every config key has a tuner control; Copy JSON leaves the preview-only keys out; the style row offers Ink', () => {
+  it('every config key has a control; Copy JSON drops the preview keys; the buttons sit on top; the style row offers ink', () => {
     const keys = new Set(SPEC.controls.map((c) => c.key));
     for (const k of Object.keys(C)) expect(keys.has(k as never), k).toBe(true);
     const json = JSON.parse(heroInkConfigJson(C)) as Record<string, unknown>;
     expect(json.previewDamage).toBeUndefined();
-    expect(json.previewParts).toBeUndefined();
-    expect(json.t4Swirl).toBe(1);
-    expect(json.t3Ribbons).toBe(5);
-    const style = SPEC.controls.find((c) => c.key === 'attackStyle');
-    expect(style?.options).toContain('ink');
+    expect(json.floodSettleMs).toBe(C.floodSettleMs);
+    expect(SPEC.buttonsOnTop).toBe(true);
+    expect(SPEC.controls.find((c) => c.key === 'attackStyle')?.options).toContain('ink');
     expect(DEV_HERO_ATTACK_CHOICES).toContain('ink');
-    const labels = SPEC.actions?.map((a) => a.label) ?? [];
-    for (const l of ['▶ Tier 1 (3)', '▶ Tier 2 (8)', '▶ Tier 3 (12)', '▶ Tier 4 (40)', '▶ Foe tier 4 (40)']) {
-      expect(labels).toContain(l);
-    }
+    expect(HERO_ATTACK_STYLES).toContain('ink');
+    expect((SPEC.actions ?? []).map((a) => a.label).filter((l) => /speed|reduced/i.test(l))).toEqual([]);
+  });
+
+  it('player text in the tuner has no em dashes', () => {
+    for (const c of SPEC.controls) expect(`${c.label} ${c.hint ?? ''}`, c.key).not.toMatch(/—|--/);
   });
 });
 
 describe('the plan', () => {
-  it('THE BARRAGE: five ribbons land in rhythm, the first four are ticks, the LAST is the impact (only one impact beat)', () => {
-    const arr = P3.ribbons.map((r) => r.arriveAt);
-    for (let i = 1; i < arr.length; i++) expect(arr[i]!, `arrival ${i}`).toBeGreaterThan(arr[i - 1]!);
-    const gaps = arr.slice(1).map((a, i) => a - arr[i]!);
-    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(30); // an even rhythm
-    expect(P3.impactAt).toBe(arr[arr.length - 1]);
-    expect(P3.hits).toEqual(arr.slice(0, -1));
-    const kinds = inkCues(P3).map((q) => q.kind);
-    expect(kinds.filter((k) => k === 'fire')).toHaveLength(5);
-    expect(kinds.filter((k) => k === 'hit')).toHaveLength(4);
-    expect(kinds.filter((k) => k === 'impact')).toHaveLength(1);
-    expect(kinds.lastIndexOf('hit')).toBeLessThan(kinds.indexOf('impact'));
-    // the last to land is the centre ribbon, and the biggest
-    expect(P3.ribbons[4]!.size).toBeGreaterThan(P3.ribbons[0]!.size);
-  });
-
-  it('Tier 2 is a PAIR on different heights and opposite sides; Tier 1 one ribbon, straight to the impact', () => {
-    const [a, b] = P2.ribbons;
-    expect(Math.sign(a!.side)).not.toBe(Math.sign(b!.side));
-    expect(a!.lift).toBeGreaterThan(b!.lift * 1.5);
-    expect(P2.hits).toHaveLength(1);
-    expect(P1.ribbons).toHaveLength(1);
-    expect(P1.hits).toEqual([]);
-    expect(P1.impactAt).toBe(P1.ribbons[0]!.arriveAt);
-  });
-
-  it('Tier 4: the ribbons ORBIT (no ticks), the vortex forms on the first arrival, collapses after the last, and the EXPLOSION is the impact', () => {
-    const kinds = inkCues(P4).map((q) => q.kind);
-    expect(kinds.filter((k) => k === 'hit')).toHaveLength(0);
-    expect(kinds.filter((k) => k === 'orbit')).toHaveLength(6);
-    expect(kinds.filter((k) => k === 'impact')).toHaveLength(1);
-    const at = (k: string): number => kinds.indexOf(k as never);
-    expect(at('fire')).toBeLessThan(at('swirl'));
-    expect(at('swirl')).toBeLessThan(at('converge'));
-    expect(at('converge')).toBeLessThan(at('impact'));
-    expect(at('impact')).toBeLessThan(at('boom'));
-    expect(P4.swirlAt).toBe(Math.min(...P4.ribbons.map((r) => r.arriveAt)));
-    expect(P4.convergeAt).toBeGreaterThan(Math.max(...P4.ribbons.map((r) => r.arriveAt)));
-    expect(P4.impactAt).toBe(P4.convergeAt + C.convergeMs);
-  });
-
-  it('every tier escalates: more shake, zoom, hit-stop, glitter and burst; Tier 2+ dims', () => {
-    const ps = [P1, P2, P3, P4];
-    for (let i = 1; i < 4; i++) {
-      for (const k of ['shakePx', 'zoom', 'motes', 'burst', 'dim'] as const) expect(ps[i]![k], `${k} ${i}`).toBeGreaterThan(ps[i - 1]![k]);
-    }
-    expect(P1.dim).toBe(0);
-  });
-
-  it('the shipped per-tier timeline (1600 px apart): first launch, impact and end, ms', () => {
-    // Timed from the charge: the style's own attack, after the shared damage formation (pinned in formation.test.ts).
-    const t = (p: ReturnType<typeof plan>): number[] => [Math.round(p.fireAt - p.chargeAt), Math.round(p.impactAt - p.chargeAt), Math.round(p.endAt - p.chargeAt)];
-    expect([t(P1), t(P2), t(P3), t(P4)]).toEqual([
-      [260, 820, 1328], [340, 1085, 1673], [420, 1425, 2073], [420, 1904, 2624],
-    ]);
-    // Brisk at Tier 1 (about 2 s), about 4 s at Tier 4 (owner: "satisfying and chunky, not rushed").
-    expect(t(P1)[2]).toBeLessThanOrEqual(2100);
-    expect(t(P4)[2]).toBeLessThanOrEqual(4200);
-  });
-
-  it('the fan launches outer ribbons first and the centre last', () => {
-    expect(fanSlots(1)).toEqual([0]);
-    expect(fanSlots(2)).toEqual([-1, 1]);
-    expect(fanSlots(5)).toEqual([-2, 2, -1, 1, 0]);
-    expect(fanSlots(6)).toEqual([-3, 3, -2, 2, -1, 1]);
-  });
-
-  it('the caps always hold, whatever the sliders say; flight scales gently with distance', () => {
-    const wild: HeroInkConfig = { ...C, t3Ribbons: 8, t4Motes: 80, t4Shake: 40, t4Zoom: 0.14 };
-    const w = inkPlan({ total: 15, distance: 800 }, wild);
-    expect(w.ribbons.length).toBeLessThanOrEqual(INK_CAPS.ribbons);
-    const v = inkPlan({ total: 99, distance: 800 }, wild);
-    expect(v.motes).toBeLessThanOrEqual(INK_CAPS.motes);
-    expect(inkFlightMs(1600, 500)).toBe(500);
-    expect(inkFlightMs(100, 500)).toBe(310);
-    expect(inkFlightMs(99999, 500)).toBe(575);
-  });
-
-  it('reduced motion: no ribbons, charge, shake, zoom, dim or hit-stop; the blow still lands once', () => {
-    const p = plan([3, 4], 25, 800, true);
-    expect([p.shakePx, p.zoom, p.dim, p.ribbons.length]).toEqual([0, 0, 0, 0]);
+  it('LOOK 1: two strokes; the first is a tick, the second IS the impact; no flood, no cut; short (a Rare)', () => {
+    const p = plan(3);
+    expect(p.look).toBe('cross');
+    expect(p.strokes).toHaveLength(2);
+    expect(p.hits).toEqual([p.strokes[0]!.end]);
+    expect(p.impactAt).toBe(p.strokes[1]!.end);
+    expect(p.floodAt).toBe(Infinity);
+    expect(p.cutAt).toBe(Infinity);
+    expect(p.strokes[1]!.at).toBeGreaterThan(p.strokes[0]!.at);
+    expect(p.strokes[0]!.at).toBe(p.beadAt + p.beadMs); // the bead lands and becomes the brush
+    expect(p.endAt - p.chargeAt).toBeLessThanOrEqual(1800);
     const kinds = inkCues(p).map((q) => q.kind);
-    for (const k of ['charge', 'fire', 'hit', 'swirl', 'orbit']) expect(kinds).not.toContain(k);
     expect(kinds.filter((k) => k === 'impact')).toHaveLength(1);
-    expect(inkCameraAt(p, C, p.impactAt + 10)).toEqual({ zoom: 1, x: 0, y: 0 });
-    expect(ribbonMotions(p, A, D, 80, C)).toEqual([]);
+    expect(kinds.filter((k) => k === 'hit')).toHaveLength(1);
+    expect(kinds).not.toContain('flood');
+    expect(kinds).not.toContain('cut');
   });
 
-  it('is deterministic: the same fight plans the same beats and the same paths (a replay plays what the live fight did)', () => {
-    expect(plan([4, 2, 3, 5, 6], 20, 720)).toEqual(plan([4, 2, 3, 5, 6], 20, 720));
-    expect(inkCues(plan([4, 2, 3], 9, 720))).toEqual(inkCues(plan([4, 2, 3], 9, 720)));
-    expect(ribbonMotions(P4, A, D, 80, C)).toEqual(ribbonMotions(P4, A, D, 80, C));
-    expect(inkSeed(14, 1500.2, 'player')).toBe(inkSeed(14, 1500.4, 'player'));
-    expect(inkSeed(14, 1500, 'player')).not.toBe(inkSeed(14, 1500, 'opp'));
+  it('LOOK 2: both strokes are ticks; the flood, the soak, the cut, then THE impact on the shatter', () => {
+    const p = plan(14);
+    expect(p.look).toBe('flood');
+    expect(p.hits).toEqual(p.strokes.map((s) => s.end));
+    expect(p.floodAt).toBeGreaterThanOrEqual(p.strokes[1]!.end);
+    expect(p.soakAt).toBeGreaterThan(p.floodAt);
+    expect(p.cutAt).toBeGreaterThanOrEqual(p.soakAt);
+    expect(p.impactAt).toBeGreaterThanOrEqual(p.cutAt + C.cutMs);
+    expect(p.endAt - p.chargeAt).toBeLessThanOrEqual(2600);
+    const q = inkCues(p);
+    const kinds = q.map((x) => x.kind);
+    expect(kinds.filter((k) => k === 'hit')).toHaveLength(2);
+    expect(kinds.indexOf('flood')).toBeGreaterThan(kinds.lastIndexOf('hit'));
+    expect(kinds.indexOf('cut')).toBeGreaterThan(kinds.indexOf('flood'));
+    expect(kinds.indexOf('impact')).toBeGreaterThan(kinds.indexOf('cut'));
+    for (let i = 1; i < q.length; i++) expect(q[i]!.at).toBeGreaterThanOrEqual(q[i - 1]!.at);
+  });
+
+  it('reduced motion: no ink at all; the blow lands at the end of the formation', () => {
+    const p = plan(14, { reduced: true });
+    expect(p.reduced).toBe(true);
+    expect(p.impactAt).toBe(leadInOf([14], true));
+    expect(inkStrokes(p, A, D, R)).toEqual({ strokes: [], cut: null });
+    expect(inkCues(p).map((q) => q.kind)).toEqual(['impact', 'end']);
+  });
+
+  it('is deterministic', () => {
+    expect(plan(14)).toEqual(plan(14));
+    expect(inkStrokes(plan(14), A, D, R)).toEqual(inkStrokes(plan(14), A, D, R));
   });
 });
 
-describe('the ribbon paths', () => {
-  it('an orb leaves the hero, flies NEARLY FLAT (Mike 2026-11-11: "it shouldnt arc as much"), and lands exactly on the target', () => {
-    const [m] = ribbonMotions(P1, A, D, 80, C);
-    expect(ribbonPos(m!, 0)).toEqual(A);
-    expect(ribbonPos(m!, m!.flightMs)).toEqual(D);
-    expect(ribbonPos(m!, m!.flightMs + 500)).toEqual(D);
-    // How far the path strays from the straight line, as a fraction of the distance: a slight rise, never a high lob.
-    const dist = Math.hypot(D.x - A.x, D.y - A.y);
-    let worst = 0;
-    for (let i = 1; i < 20; i++) {
-      const p = ribbonPos(m!, (m!.flightMs * i) / 20);
-      worst = Math.max(worst, Math.abs((D.x - A.x) * (p.y - A.y) - (D.y - A.y) * (p.x - A.x)) / dist);
+describe('the geometry', () => {
+  it('the strokes cross over the struck portrait, each several radii long; Look 2 adds a white cut, Look 1 none', () => {
+    const g = inkStrokes(plan(40), A, D, R);
+    expect(g.strokes).toHaveLength(2);
+    for (const s of g.strokes) {
+      expect(Math.hypot(strokePoint(s, 0.5).x - D.x, strokePoint(s, 0.5).y - D.y)).toBeLessThanOrEqual(0.4 * R);
+      expect(s.len).toBeGreaterThan(2.5 * R);
     }
-    expect(worst).toBeGreaterThan(0);
-    expect(worst / dist).toBeLessThan(0.08);
-    // the top-edge ceiling: the controls never rise above it, so the lob stays in frame
-    const [c] = ribbonMotions(P1, A, D, 80, C, 40);
-    expect(Math.min(c!.lob.c1.y, c!.lob.c2.y)).toBeGreaterThanOrEqual(40);
-    expect(lobEase(0)).toBe(0);
-    expect(lobEase(1)).toBe(1);
+    expect(g.cut).not.toBeNull();
+    expect(g.cut!.width).toBeLessThan(g.strokes[0]!.width);
+    expect(inkStrokes(plan(3), A, D, R).cut).toBeNull();
+    // An X: the two strokes are well apart in angle.
+    const da = Math.abs(Math.atan2(Math.sin(g.strokes[0]!.ang - g.strokes[1]!.ang), Math.cos(g.strokes[0]!.ang - g.strokes[1]!.ang)));
+    expect(da).toBeGreaterThan(0.9);
   });
 
-  it('a pair swings apart: two clearly separate arcs, each to its own side', () => {
-    const [a, b] = ribbonMotions(P2, A, D, 80, C);
-    const n = sideNormal(A, D);
-    const side = (m: typeof a): number => { const p = ribbonPos(m!, m!.flightMs / 2); return (p.x - (A.x + D.x) / 2) * n.x + (p.y - (A.y + D.y) / 2) * n.y; };
-    const [ra, rb] = P2.ribbons;
-    expect((side(a) - side(b)) * (ra!.side - rb!.side)).toBeGreaterThan(0);
-    expect(Math.abs(side(a) - side(b))).toBeGreaterThan(150);
-  });
-
-  it('works both ways: a foe lob from the top down to you still rises first', () => {
-    const [m] = ribbonMotions(P1, D, A, 80, C);
-    expect(ribbonPos(m!, 0)).toEqual(D);
-    expect(ribbonPos(m!, m!.flightMs)).toEqual(A);
-    const l = lobPath(D, A, 0.3);
-    expect(l.c1.y).toBeLessThan(D.y);
-  });
-
-  it('Tier 4: each ribbon lands ON the vortex, circles the struck hero at the vortex radius, then collapses into it', () => {
-    const r = 80;
-    const ms = ribbonMotions(P4, A, D, r, C);
-    for (const [i, m] of ms.entries()) {
-      const v = m.vortex!;
-      expect(v, `vortex ${i}`).not.toBeNull();
-      const land = ribbonPos(m, m.flightMs);
-      expect(land.x).toBeCloseTo(m.lob.b.x, 6);
-      expect(land.y).toBeCloseTo(m.lob.b.y, 6);
-      // on the ellipse: ((x-cx)/R)^2 + ((y-cy)/(R*tilt))^2 ~ 1 at the radius it is at
-      let angles = 0;
-      let prev = Math.atan2((land.y - D.y) / C.swirlTilt, land.x - D.x);
-      for (let t = m.flightMs; t <= v.end; t += 8) {
-        const p = ribbonPos(m, t);
-        const rr = Math.hypot(p.x - D.x, (p.y - D.y) / C.swirlTilt);
-        expect(rr).toBeLessThanOrEqual(r * C.swirlRadius + 0.5);
-        expect(rr).toBeGreaterThanOrEqual(r * C.swirlRadius * (1 - C.swirlTighten) - 0.5);
-        const a = Math.atan2((p.y - D.y) / C.swirlTilt, p.x - D.x);
-        let da = a - prev; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-        angles += da; prev = a;
-      }
-      expect(Math.abs(angles), `ribbon ${i} turns`).toBeGreaterThan(Math.PI); // it really circles
-      const end = ribbonPos(m, v.end + v.converge);
-      expect(end.x).toBeCloseTo(D.x, 4);
-      expect(end.y).toBeCloseTo(D.y, 4);
+  it('the two sides are mirror images: the strokes are laid relative to the blow', () => {
+    const mine = inkStrokes(plan(14), A, D, R).strokes;
+    const theirs = inkStrokes(plan(14), D, A, R).strokes;
+    const u = blowDir(A, D), v = blowDir(D, A);
+    for (let i = 0; i < 2; i++) {
+      expect(mine[i]!.ang - Math.atan2(u.y, u.x)).toBeCloseTo(INK_STROKE_REL[i]!, 6);
+      expect(theirs[i]!.ang - Math.atan2(v.y, v.x)).toBeCloseTo(INK_STROKE_REL[i]!, 6);
     }
-    // evenly spaced round the ring (every ribbon rides the same spin)
-    const t = P4.convergeAt;
-    const angs = ms.map((m, i) => { const p = ribbonPos(m, t - P4.ribbons[i]!.launchAt); return Math.atan2((p.y - D.y) / C.swirlTilt, p.x - D.x); }).sort((a, b) => a - b);
-    const gaps = angs.map((a, i) => (i ? a - angs[i - 1]! : a + 2 * Math.PI - angs[angs.length - 1]!));
-    for (const g of gaps) expect(g).toBeCloseTo((2 * Math.PI) / 6, 3);
-    // it speeds up
-    const v = ms[0]!.vortex!;
-    expect(vortexPhase(v, 400) - vortexPhase(v, 300)).toBeGreaterThan(vortexPhase(v, 100) - vortexPhase(v, 0));
+  });
+
+  it('the bead leaves the striker\'s rim, lands where the first brush presses down, and never arcs above the ceiling', () => {
+    const g = inkStrokes(plan(3), A, D, R).strokes[0]!;
+    const land = strokePoint(g, 0);
+    const bp = beadPath(A, R, land, C.beadBow, 30);
+    expect(Math.hypot(bp.a.x - A.x, bp.a.y - A.y)).toBeLessThanOrEqual(R);
+    expect(beadAt(bp, 1)).toEqual({ x: land.x, y: land.y });
+    for (let e = 0; e <= 1; e += 0.05) expect(beadAt(bp, e).y).toBeGreaterThanOrEqual(30 - 1);
+  });
+
+  it('the camera pushes in through the gather, pushes further while the ink soaks, and settles after the impact', () => {
+    const p = plan(14);
+    expect(inkCameraAt(p, C, p.chargeAt - 10).zoom).toBe(1);
+    const atBead = inkCameraAt(p, C, p.beadAt).zoom;
+    expect(atBead).toBeGreaterThan(1);
+    expect(inkCameraAt(p, C, p.cutAt).zoom).toBeGreaterThan(atBead);
+    expect(inkCameraAt(p, C, p.impactAt + 3000).zoom).toBeCloseTo(1, 3);
   });
 });
 
-describe('the camera', () => {
-  it('pushes in through the charge, punches in on the impact and shakes ALONG the arriving ribbon; rests by the end', () => {
-    const [m] = ribbonMotions(P3, A, D, 80, C);
-    void m;
-    const dir = { x: 0.6, y: -0.8 };
-    const hit = inkCameraAt(P3, C, P3.impactAt, dir);
-    expect(hit.zoom).toBeGreaterThan(1 + P3.zoom);
-    expect(hit.x * dir.x + hit.y * dir.y).toBeGreaterThan(P3.shakePx * 0.5);
-    const rest = inkCameraAt(P3, C, P3.endAt, dir);
-    expect(rest.zoom).toBeCloseTo(1, 2);
-    expect(Math.abs(rest.x) + Math.abs(rest.y)).toBeLessThan(0.6);
-  });
-
-  it('Tier 4 builds on the vortex (zoom and tremor grow), then the explosion punches hardest', () => {
-    const early = inkCameraAt(P4, C, P4.swirlAt + 20);
-    const late = inkCameraAt(P4, C, P4.impactAt - 10);
-    expect(late.zoom).toBeGreaterThan(early.zoom);
-    const boom = inkCameraAt(P4, C, P4.impactAt + 1);
-    expect(boom.zoom).toBeGreaterThan(inkCameraAt(P3, C, P3.impactAt + 1).zoom);
-    expect(inkCameraFocus(P4, P4.swirlAt, A, D)).toEqual(D);
-    expect(inkCameraFocus(P4, P4.fireAt, A, D)).toEqual(A);
-    const rest = inkCameraAt(P4, C, P4.endAt);
-    expect(rest.zoom).toBeCloseTo(1, 2);
-  });
-});
-
-/** A manual frame source: the test owns the clock. */
 function manualFrames(): { frames: HeroInkOptions['frames']; tick: (ms: number, step?: number) => void; hooked: () => number } {
   const fns: ((dt: number) => void)[] = [];
   return {
@@ -323,13 +207,12 @@ function run(over: Partial<HeroInkOptions> = {}) {
   const camera = document.createElement('div');
   const attackerEl = document.createElement('div');
   const defenderEl = document.createElement('div');
+  attackerEl.style.transform = 'translate(1px, 2px)';
   document.body.append(host, camera);
   const h = playHeroInk({
-    formation: formationOf([3, 2, 4], 9),
-    total: 9, side: 'player', attacker: { x: 100, y: 800 }, defender: { x: 1400, y: 150 }, defenderRadius: 80,
+    formation: formationOf([3, 2, 4], 9), total: 9, side: 'player', attacker: { x: 100, y: 800 }, defender: { x: 1400, y: 150 }, defenderRadius: R,
     reduced: false, cfg: C, onImpact, onDone, frames: f.frames, textures: TEX, sound: false, safety: false,
-    mount: (c) => { root.addChild(c); return () => root.removeChild(c); }, host, camera, attackerEl, defenderEl,
-    ...over,
+    mount: (c) => { root.addChild(c); return () => root.removeChild(c); }, host, camera, attackerEl, defenderEl, ...over,
   });
   return { h, f, root, onImpact, onDone, host, camera, attackerEl, defenderEl };
 }
@@ -337,201 +220,203 @@ function run(over: Partial<HeroInkOptions> = {}) {
 describe('the runner (the shared clock)', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
-  it('THE BARRAGE lands the blow EXACTLY ONCE, on the LAST ribbon: never on a tick; holds the hit-stop; ends clean', () => {
+  it('LOOK 2: the blow lands EXACTLY ONCE, on the shatter, never on a stroke or the cut; everything is put back', () => {
     const { h, f, root, onImpact, onDone, host, camera, attackerEl, defenderEl } = run({ total: 14, formation: formationOf([14], 14) });
-    expect(h.plan.ribbons).toHaveLength(5);
+    expect(h.plan.look).toBe('flood');
     expect(host.querySelector('.hblast.hink')).not.toBeNull();
-    // through every tick: no consequence yet
-    f.tick(h.plan.hits[h.plan.hits.length - 1]! + 8, 4);
+    f.tick(h.plan.beadAt - 40, 4);
+    expect(h.scene!.gathering).toBe(true);
+    f.tick(80, 4);
+    expect(h.scene!.beadFlying).toBe(true);
+    f.tick(h.plan.hits[1]! + 8 - h.elapsed(), 4);
     expect(onImpact).not.toHaveBeenCalled();
-    expect(h.scene!.liveRibbons).toBeGreaterThan(0);
-    expect(h.scene!.liveMeshes).toBeGreaterThan(0);
-    f.tick(h.plan.impactAt - h.elapsed() - 12, 4);
+    expect(h.scene!.liveStrokes).toBe(2);
+    expect(h.scene!.strokeProgress(0)).toBe(1);
+    f.tick(h.plan.soakAt + 10 - h.elapsed(), 4);
+    expect(h.scene!.flooded).toBe(true);
+    f.tick(h.plan.cutAt + 40 - h.elapsed(), 4);
+    expect(h.scene!.strokeProgress(2)).toBeGreaterThan(0);
     expect(onImpact).not.toHaveBeenCalled();
-    f.tick(24, 4);
+    f.tick(h.plan.impactAt - h.elapsed() - 6, 2);
+    expect(onImpact).not.toHaveBeenCalled();
+    f.tick(12, 2);
     expect(onImpact).toHaveBeenCalledTimes(1);
-    expect(h.elapsed()).toBeGreaterThanOrEqual(h.plan.impactAt); // the clock never pauses on it
+    expect(h.scene!.flooded).toBe(false); // shattered
+    expect(h.scene!.liveFx).toBeGreaterThan(C.slivers);
     expect(camera.style.transform).toContain('scale(');
     expect(defenderEl.style.transform).toContain('translate(');
-    expect(host.querySelector<HTMLElement>('.hblast-hit')!.style.opacity).toBe('1');
     expect(host.querySelector('.hblast-hit')!.textContent).toBe('-14');
-    f.tick(h.plan.endAt - h.plan.impactAt + 32, 8);
+    f.tick(h.plan.endAt - h.elapsed() + 32, 8);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onImpact).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.hblast')).toBeNull();
     expect(camera.style.transform).toBe('');
-    expect(attackerEl.style.transform).toBe('');
+    expect(attackerEl.style.transform).toBe('translate(1px, 2px)');
     expect(defenderEl.style.transform).toBe('');
-    f.tick(4000, 16); // the glitter drains, then the updater unhooks and the layer unmounts
+    f.tick(4000, 16);
     expect(f.hooked()).toBe(0);
     expect(root.children).toHaveLength(0);
   });
 
-  it('Tier 4: the vortex forms and the blow lands ONCE, on the explosion (not on any ribbon joining the ring)', () => {
-    const { h, f, onImpact } = run({ total: 40, formation: formationOf([40], 40) });
-    expect(h.plan.swirl).toBe(true);
-    f.tick(h.plan.swirlAt + 40, 4);
-    expect(h.scene!.swirling).toBe(true);
-    f.tick(h.plan.impactAt - h.elapsed() - 12, 4);
+  it('LOOK 1: the second stroke lands the blow; no flood, no cut; the ink lingers then drains', () => {
+    const { h, f, onImpact } = run({ total: 3, formation: formationOf([3], 3) });
+    expect(h.plan.look).toBe('cross');
+    expect(h.cut).toBeNull();
+    f.tick(h.plan.hits[0]! + 8, 4);
     expect(onImpact).not.toHaveBeenCalled();
-    expect(h.scene!.liveRibbons).toBe(6);
-    f.tick(24, 4);
+    f.tick(h.plan.impactAt - h.elapsed() + 8, 4);
     expect(onImpact).toHaveBeenCalledTimes(1);
-    expect(h.scene!.swirling).toBe(false);
-    expect(h.scene!.liveRibbons).toBe(C.explodeRibbons); // the vortex ribbons became the blast streaks
-    expect(h.scene!.liveMeshes).toBeLessThanOrEqual(MAX_VOID_MESHES);
-    f.tick(h.plan.endAt + 3000, 8);
+    expect(h.scene!.flooded).toBe(false);
+    expect(h.scene!.strokeProgress(2)).toBe(-1);
+    expect(h.scene!.liveStrokes).toBe(2); // the X sits on the face a moment
+    f.tick(h.plan.endAt + 3000, 16);
     expect(onImpact).toHaveBeenCalledTimes(1);
     expect(f.hooked()).toBe(0);
   });
 
-  it('works in both directions at every tier (the blow lands on whichever hero is struck)', () => {
+  it('works in both directions at every tier, within the sprite cap, the ink centred on the struck portrait', () => {
     for (const side of ['player', 'opp'] as const) {
-      for (const total of [3, 8, 14, 40]) {
+      for (const total of [3, 8, 12, 40]) {
         const a = side === 'player' ? { x: 100, y: 800 } : { x: 1400, y: 150 };
         const d = side === 'player' ? { x: 1400, y: 150 } : { x: 100, y: 800 };
         const { h, f, onImpact } = run({ side, attacker: a, defender: d, total, formation: formationOf([total], total) });
-        let peakS = 0, peakM = 0;
-        for (let t = 0; t < h.plan.impactAt + 400; t += 16) { f.tick(16, 16); peakS = Math.max(peakS, h.scene!.liveSprites); peakM = Math.max(peakM, h.scene!.liveMeshes); }
+        let peak = 0;
+        for (let t = 0; t < h.plan.impactAt + 600; t += 16) { f.tick(16, 16); peak = Math.max(peak, h.scene!.liveSprites); }
         expect(onImpact, `${side} ${total}`).toHaveBeenCalledTimes(1);
-        expect(peakS).toBeLessThanOrEqual(MAX_VOID_SPRITES);
-        expect(peakM).toBeLessThanOrEqual(MAX_VOID_MESHES);
-        const last = h.motions[h.motions.length - 1]!;
-        // every ribbon flies from the attacker (to the struck hero, or its ring round the struck hero)
-        expect(last.lob.a).toEqual(a);
-        if (!h.plan.swirl) expect(last.lob.b).toEqual(d);
-        else expect(Math.hypot(last.lob.b.x - d.x, last.lob.b.y - d.y)).toBeLessThanOrEqual(80 * C.swirlRadius + 1);
+        expect(peak).toBeLessThanOrEqual(MAX_INK_SPRITES);
+        for (const s of h.strokes) expect(Math.hypot(strokePoint(s, 0.5).x - d.x, strokePoint(s, 0.5).y - d.y)).toBeLessThanOrEqual(R * 0.4);
+        expect(Math.hypot(h.bead!.b.x - strokePoint(h.strokes[0]!, 0).x, h.bead!.b.y - strokePoint(h.strokes[0]!, 0).y)).toBeLessThan(1);
         h.cancel();
       }
     }
   });
 
-  it('slow motion stretches real time but the impact is still the same sequence beat', () => {
-    const { h, f, onImpact } = run({ speed: 0.25 });
-    f.tick(h.plan.impactAt * 4 - 40, 4);
-    expect(onImpact).not.toHaveBeenCalled();
-    f.tick(60, 4);
-    expect(onImpact).toHaveBeenCalledTimes(1);
+  it('a knockout plays Look 2 even on a small blow', () => {
+    const { h } = run({ total: 2, knockout: true, formation: formationOf([2], 2) });
+    expect(h.plan.look).toBe('flood');
+    expect(h.cut).not.toBeNull();
     h.cancel();
   });
 
-  it('a replay plays the same: the same fight flies the same paths and beats', () => {
-    const a = run();
-    const b = run();
-    expect(a.h.plan).toEqual(b.h.plan);
-    expect(a.h.motions).toEqual(b.h.motions);
-    a.h.cancel(); b.h.cancel();
+  it('the camera is applied ONCE: the Pixi root stays at rest when the canvas already rides the camera element', () => {
+    const camera = document.createElement('div');
+    camera.appendChild(document.createElement('canvas'));
+    const { h, f, root } = run({ camera, total: 40, formation: formationOf([40], 40) });
+    f.tick(h.plan.impactAt + 20, 4);
+    expect(h.mirrorsCamera).toBe(false);
+    expect(camera.style.transform).toContain('scale(');
+    const layer = root.children[0] as Container;
+    expect(layer.scale.x).toBe(1);
+    expect(layer.position.x).toBe(0);
+    h.cancel();
+    const b = run({ total: 40, formation: formationOf([40], 40) }); // a bare camera (no canvas inside): mirrored
+    b.f.tick(b.h.plan.beadAt + 20, 4);
+    expect(b.h.mirrorsCamera).toBe(true);
+    b.h.cancel();
   });
 
-  it('finish() before impact still lands the blow once and ends; cancel() never lands it', () => {
-    const a = run();
-    a.f.tick(600);
+  it('finish() lands once and restores; cancel() never lands and restores; a replay plays the same', () => {
+    const a = run({ total: 40, formation: formationOf([40], 40) });
+    a.f.tick(a.h.plan.floodAt + 100, 16);
     a.h.finish();
     expect(a.onImpact).toHaveBeenCalledTimes(1);
-    expect(a.onDone).toHaveBeenCalledTimes(1);
+    a.h.finish();
+    expect(a.onImpact).toHaveBeenCalledTimes(1);
+    expect(a.camera.style.transform).toBe('');
+    expect(a.defenderEl.style.transform).toBe('');
+    expect(a.attackerEl.style.transform).toBe('translate(1px, 2px)');
     expect(a.f.hooked()).toBe(0);
     expect(a.root.children).toHaveLength(0);
-    const b = run({ total: 40 });
-    b.f.tick(b.h.plan.swirlAt + 100);
+    const b = run({ total: 40, formation: formationOf([40], 40) });
+    b.f.tick(b.h.plan.cutAt + 30, 16);
     b.h.cancel();
-    b.f.tick(5000);
     expect(b.onImpact).not.toHaveBeenCalled();
-    expect(b.onDone).not.toHaveBeenCalled();
-    expect(b.host.querySelector('.hblast')).toBeNull();
-    expect(b.camera.style.transform).toBe('');
-    expect(b.attackerEl.style.transform).toBe('');
-    expect(b.defenderEl.style.transform).toBe('');
+    expect(b.f.hooked()).toBe(0);
     expect(b.root.children).toHaveLength(0);
+    expect(b.camera.style.transform).toBe('');
+    expect(b.defenderEl.style.transform).toBe('');
+    expect(b.attackerEl.style.transform).toBe('translate(1px, 2px)');
+    const x = run({ total: 40, formation: formationOf([40], 40) });
+    const y = run({ total: 40, formation: formationOf([40], 40) });
+    expect(x.h.plan).toEqual(y.h.plan);
+    expect(x.h.strokes).toEqual(y.h.strokes);
+    x.f.tick(x.h.plan.impactAt + 60, 8); y.f.tick(y.h.plan.impactAt + 60, 8);
+    expect(x.h.scene!.liveSprites).toBe(y.h.scene!.liveSprites);
+    x.h.cancel(); y.h.cancel();
   });
 
-  it('reduced motion: no Pixi layer, no camera or portrait move, just fades; the blow lands once', () => {
-    const { h, f, root, onImpact, camera, host, defenderEl, attackerEl } = run({ reduced: true, total: 40, formation: formationOf([40], 40) });
-    expect(root.children).toHaveLength(0);
+  it('reduced motion: no scene, no camera, no portrait moves; the blow still lands once', () => {
+    const { h, f, onImpact, camera, defenderEl, attackerEl } = run({ reduced: true, total: 40, formation: formationOf([40], 40) });
     expect(h.scene).toBeNull();
-    expect(h.motions).toEqual([]);
-    f.tick(h.plan.impactAt + 16);
+    expect(h.bead).toBeNull();
+    expect(h.strokes).toEqual([]);
+    for (let t = 0; t < h.plan.endAt + 100; t += 16) {
+      f.tick(16, 16);
+      expect(camera.style.transform).toBe('');
+      expect(defenderEl.style.transform).toBe('');
+      expect(attackerEl.style.transform).toBe('translate(1px, 2px)');
+    }
     expect(onImpact).toHaveBeenCalledTimes(1);
-    expect(camera.style.transform).toBe('');
-    expect(defenderEl.style.transform).toBe('');
-    expect(attackerEl.style.transform).toBe('');
-    expect(host.querySelector('.hblast-total-n')!.textContent).toBe('40');
-    f.tick(h.plan.endAt);
-    expect(f.hooked()).toBe(0);
   });
 
-  it('the safety timer lands the blow if frames never come (a hidden tab)', () => {
-    vi.useFakeTimers();
-    try {
-      const onImpact = vi.fn();
-      const h = playHeroInk({
-        formation: formationOf([25], 25), total: 25, attacker: { x: 0, y: 0 }, defender: { x: 800, y: 0 },
-        cfg: C, reduced: false, onImpact, frames: () => () => {}, textures: TEX, sound: false,
-        mount: () => () => {}, host: null, camera: null,
-      });
-      vi.advanceTimersByTime(h.plan.endAt + 2600);
-      expect(onImpact).toHaveBeenCalledTimes(1);
-      expect(h.done).toBe(true);
-    } finally { vi.useRealTimers(); }
+  it('with no 2D canvas (textures null) it still plays and lands once', () => {
+    const { h, f, onImpact } = run({ textures: null, total: 40, formation: formationOf([40], 40) });
+    expect(h.scene).toBeNull();
+    f.tick(h.plan.endAt + 100, 16);
+    expect(onImpact).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('the scene (headless Pixi)', () => {
-  it('ribbons are strips of RIBBON_POINTS x 2 vertices (under the 100-vertex batch limit); a whole Tier 4 stays in the caps and drains; destroy leaves nothing', () => {
-    expect(RIBBON_POINTS * 2).toBeLessThanOrEqual(100);
-    const s = new HeroInkScene(TEX, COLORS, LOOK, 1, 42);
-    const ms = ribbonMotions(P4, A, D, 80, C);
-    s.startCharge(A.x, A.y, 70, 400, 1, ms.length, 30);
-    for (let i = 0; i < 25; i++) s.update(16);
-    let peakS = 0, peakM = 0;
-    ms.forEach((m) => { const v = m.vortex!; s.fire(m, 22, 1, 0, { cx: v.cx, cy: v.cy, r: (v.r0 + v.r1) / 2, tilt: v.tilt, start: v.start, end: v.end, w0: v.w0, w1: v.w1 }); });
-    expect(s.charging).toBe(true); // released over the next frames
-    s.startVortex(D.x, D.y, 124, 68, 0.5, 700, 120, 1);
-    for (let i = 0; i < 70; i++) { s.update(16); peakS = Math.max(peakS, s.liveSprites); peakM = Math.max(peakM, s.liveMeshes); }
-    expect(s.charging).toBe(false);
-    expect(s.liveRibbons).toBe(6);
-    s.converge();
-    s.explode(D.x, D.y, 80, { burst: 1.9, size: 1, ribbons: 12, motes: 46, flashAlpha: 0.95, tilt: 0.5, dir: 1, width: 22 });
-    s.boom(D.x + 40, D.y, 1); s.boom(D.x - 40, D.y, 1.1);
-    peakS = Math.max(peakS, s.liveSprites); peakM = Math.max(peakM, s.liveMeshes);
-    expect(peakS).toBeLessThanOrEqual(MAX_VOID_SPRITES);
-    expect(peakM).toBeLessThanOrEqual(MAX_VOID_MESHES);
-    expect(s.liveRibbons).toBe(12);
+  it('pools, stays under the cap, drains, and destroy leaves nothing', () => {
+    const scene = new HeroInkScene(TEX, COLORS, LOOK, 1, 7);
+    const p = plan(40);
+    const g = inkStrokes(p, A, D, R);
+    scene.startGather(A, R, 300);
+    for (let i = 0; i < 18; i++) scene.update(16);
+    scene.launchBead(beadPath(A, R, strokePoint(g.strokes[0]!, 0), 0.08), 200);
+    for (let i = 0; i < 13; i++) scene.update(16);
+    scene.stroke(0, g.strokes[0]!, 150, 800, 450);
+    for (let i = 0; i < 10; i++) scene.update(16);
+    scene.stroke(1, g.strokes[1]!, 150, 640, 450);
+    for (let i = 0; i < 10; i++) scene.update(16);
+    scene.strike(g.strokes[1]!, D, R, { drops: 24, big: false, flash: 1 });
+    scene.startFlood(D, R, g.strokes, 20, 470);
+    for (let i = 0; i < 34; i++) scene.update(16);
+    expect(scene.flooded).toBe(true);
+    scene.stroke(2, g.cut!, 120, 200, 320);
+    for (let i = 0; i < 9; i++) scene.update(16);
+    scene.shatter(D, R, g.cut, { slivers: 28, smoke: 20, flash: 1 });
+    expect(scene.liveSprites).toBeLessThanOrEqual(MAX_INK_SPRITES);
+    expect(scene.flooded).toBe(false);
     let alive = true;
-    for (let i = 0; i < 600 && alive; i++) alive = s.update(16);
+    for (let i = 0; i < 400 && alive; i++) alive = scene.update(16);
     expect(alive).toBe(false);
-    expect(s.liveSprites).toBe(0);
-    expect(s.liveMeshes).toBe(0);
-    expect(s.liveRibbons).toBe(0);
-    s.destroy();
-    expect(s.root.destroyed).toBe(true);
+    expect(scene.liveSprites).toBe(0);
+    expect(scene.liveStrokes).toBe(0);
+    const pooled = scene.pooledSprites;
+    scene.startFlood(D, R, g.strokes, 20, 470);
+    expect(scene.pooledSprites).toBe(pooled); // reused, not grown
+    scene.destroy();
+    expect(scene.root.destroyed).toBe(true);
   });
 
-  it('a Tier 1 ribbon draws finite geometry every frame (no NaN at launch, in flight, or landing) and fades after it lands', () => {
-    const s = new HeroInkScene(TEX, COLORS, LOOK, 1, 3);
-    const [m] = ribbonMotions(P1, A, D, 80, C);
-    s.fire(m!, 26, 1);
-    for (let t = 0; t < m!.flightMs + 400; t += 16) {
-      s.update(16);
-      const meshes = s.root.children.flatMap((l) => (l as Container).children).filter((ch) => 'vertices' in ch && ch.visible) as unknown as { vertices: Float32Array }[];
-      for (const mesh of meshes) for (const v of mesh.vertices) expect(Number.isFinite(v)).toBe(true);
-    }
-    expect(s.liveRibbons).toBe(0);
-    s.destroy();
-  });
-
-  it('clear() drops everything in flight at once; the pool is reused, not regrown', () => {
-    const s = new HeroInkScene(TEX, COLORS, LOOK, 1, 9);
-    const ms = ribbonMotions(P3, A, D, 80, C);
-    ms.forEach((m) => s.fire(m, 24, 1));
-    s.update(16);
-    const pooled = s.pooledSprites;
-    s.clear();
-    expect(s.liveSprites).toBe(0);
-    expect(s.liveMeshes).toBe(0);
-    expect(s.update(16)).toBe(false);
-    ms.forEach((m) => s.fire(m, 24, 1));
-    s.update(16);
-    expect(s.pooledSprites).toBeLessThanOrEqual(pooled + 10);
-    s.destroy();
+  it('a stroke is REVEALED along its path (the mesh ends at the brush, never stretched past it)', () => {
+    const scene = new HeroInkScene(TEX, COLORS, LOOK, 1, 7);
+    const g = inkStrokes(plan(3), A, D, R).strokes[0]!;
+    scene.stroke(0, g, 160, 900, 450);
+    scene.update(40);
+    const pr = scene.strokeProgress(0);
+    expect(pr).toBeGreaterThan(0);
+    expect(pr).toBeLessThan(1);
+    const mesh = scene.root.children[0]!.children.find((c) => c.visible && (c as unknown as { blendMode: string }).blendMode === 'normal') as unknown as { vertices: Float32Array };
+    const v = mesh.vertices;
+    const n = v.length / 4;
+    const lead = { x: (v[(n - 1) * 4]! + v[(n - 1) * 4 + 2]!) / 2, y: (v[(n - 1) * 4 + 1]! + v[(n - 1) * 4 + 3]!) / 2 };
+    const at = strokePoint(g, pr);
+    expect(Math.hypot(lead.x - at.x, lead.y - at.y)).toBeLessThan(0.5);
+    scene.update(400);
+    expect(scene.strokeProgress(0)).toBe(1);
+    scene.destroy();
   });
 });

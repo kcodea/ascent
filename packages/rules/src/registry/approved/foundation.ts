@@ -7797,7 +7797,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'lane, ahead of the background art stream; (3) the clips the scene will need are decoded ahead of their first '
       + 'play: the heroes on offer in hero select, the player\'s hero, every card on the board, in the hand, in the Shop '
       + 'and in the fight (with the FX defs bound to them), and the fx clips named in code (hero attacks); (4) the '
-      + 'on-demand clips live in a 46 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09 and to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare), sized above a busy game\'s working set. Desktop '
+      + 'on-demand clips live in a 51 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, and to 51 MB on 2026-12-06 for the Fold hero attack), sized above a busy game\'s working set. Desktop '
       + 'shares (2) to (4) since R-AUDIO-MEMORY-02 (its own cap, stereo at the context rate); (1) is phone only.',
     domain: 'foundation',
     status: 'approved',
@@ -7806,6 +7806,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/audio/phoneAudio.ts (phoneDecodeRate, phoneMono, PHONE_AUDIO_LRU_BYTES); packages/ui/src/audio/clipIndex.ts + codeClips.ts; packages/ui/src/audio/phonePrewarm.ts; packages/ui/src/sfx.ts (prewarmSfx, isResidentClip, touchBuffer, PHONE_SFX_LANE); scripts/phone-run-memory.mjs (--net, SFX play stats)' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-09, phone sound budget full (Sell + Beast-bite effects)', quote: 'Raise to 44 MB' },
       { kind: 'owner-chat', ref: 'Owner decision relayed by the coordinator, 2026-11-13 (phone sound budget full after Magician\x27s voice lines and the batch of eight hero attacks)', quote: 'raise the phone decoded-audio cache from 44 MB to 46 MB' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (Fold hero attack put the worst attack pair 0.15 MB over the spare)', quote: 'Raise cache to 51 MB' },
     ],
     currentBehaviour:
       'Conforms from 2026-10-23 (fix/phone-audio-quality). Before, a phone decoded at 32 kHz (played back through a '

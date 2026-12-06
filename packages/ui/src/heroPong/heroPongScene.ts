@@ -256,6 +256,7 @@ export class HeroPongScene extends FxPool {
     let slot = this.words.find((x) => !x.on);
     if (!slot) slot = this.words.reduce((a, b) => (a.age / a.dur > b.age / b.dur ? a : b));
     const t = this.tex.words[w];
+    if (!t) return; // no word art (a texture stub, or the canvas could not draw it): skip the word, never the attack
     const k = (h * this.look.wordSize) / WORD_H;
     let x = at.x, y = at.y;
     if (frame) {

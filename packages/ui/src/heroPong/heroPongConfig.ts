@@ -783,7 +783,8 @@ export function heroPaddle(x: PongCtx, pose: PongPose, t: number): PaddleState {
   }
   // Tier 2's drop shot is a soft tap (a small swing).
   if (p.drop && Math.abs(t - p.drop.t0) < 320) sw = swingAt(t, p.drop.t0, REST, -0.6, 0.15);
-  let reach = c.reach * aR, scale = appear * (1 - gone), lift = c.hold * aR;
+  const reach = c.reach * aR;
+  let scale = appear * (1 - gone), lift = c.hold * aR;
   // Tier 4: raised and growing through the lob; the MEGA SMASH swings it down hard; it shrinks back after.
   if (p.lob && p.smash) {
     const g0 = growAt(p)!;

@@ -47,9 +47,11 @@ export function phoneDecodeRate(contextRate: number): number {
  * fill 40 MB exactly, leaving no room for a new card sound (the Sell and Beast-bite effects). Raised to 46 MB on
  * 2026-11-13 (owner): Magician's six voice clips plus the new hero attacks filled the 10% spare. Raised to 50 MB on
  * 2026-11-19 (owner chose this over cutting audible sound): the Ancients awakening's own clips (explosion, opening rise,
- * stone slides, slams, pick sounds) went over the spare even with their silent tails trimmed.
+ * stone slides, slams, pick sounds) went over the spare even with their silent tails trimmed. Raised to 51 MB on
+ * 2026-12-06 (owner chose this over trimming): the Fold hero attack's 12 clips (3.4 MB) put the worst pair of attack styles
+ * 0.15 MB over the 10% spare.
  */
-export const PHONE_AUDIO_LRU_BYTES = 50 * 1024 * 1024;
+export const PHONE_AUDIO_LRU_BYTES = 51 * 1024 * 1024;
 
 /** Delay between the press that creates the context and the first core decode on a phone. */
 export const PHONE_AUDIO_PREFETCH_DELAY_MS = 2500;

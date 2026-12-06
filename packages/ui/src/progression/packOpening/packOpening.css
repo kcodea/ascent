@@ -354,6 +354,15 @@
 .pkf-new-above::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: 0 0 14px 4px color-mix(in srgb, var(--gold-lt) 70%, transparent), 0 0 30px 8px color-mix(in srgb, var(--gold) 35%, transparent);
   opacity: 0; will-change: opacity; animation: pkf-newglow 2.2s ease-in-out infinite; }
+/* THE HOLOGRAPHIC TAG (owner 2026-12-06: "change the tag to be black with multicolored text and edge and move it to top
+   center"): a black pill whose edge and letters are the foil's rainbow, top centre of the art in the reveal so the
+   medallion has the corner to itself. Static paint: nothing here animates beyond the summary tag's own bob and glow. */
+.pkf-new.pkf-new-holo { --pkf-rainbow: linear-gradient(90deg, #ff6ad5, #ffd36a 22%, #7dffb0 44%, #6ad5ff 66%, #b98cff 86%, #ff6ad5);
+  color: #fff; border: 2px solid transparent; background: linear-gradient(#07080d, #07080d) padding-box, var(--pkf-rainbow) border-box;
+  box-shadow: 0 0 0 1px #000, 0 2px 8px rgba(0, 0, 0, 0.7); }
+.pkf-new-holo > span { position: relative; background: var(--pkf-rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pkf-new.pkf-new-holo:not(.pkf-new-above), .pkf-art-full .pkf-new.pkf-new-holo:not(.pkf-new-above) { top: 8px; right: auto; left: 50%; translate: -50% 0; white-space: nowrap; }
+.pkf-new-holo.pkf-new-above::before { box-shadow: 0 0 14px 4px rgba(150, 200, 255, 0.6), 0 0 30px 8px rgba(200, 130, 255, 0.35); }
 @keyframes pkf-newbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes pkf-newglow { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -449,7 +458,7 @@
 .pkf-holo-charge { --pkf-sa: 3.2px; --pkf-sr: 1.1deg; }
 .pkf-holo-charge > .pkf-card { animation: pkf-imbue calc(0.13s * var(--pk-slow, 1)) linear infinite; }
 /* Revealed: its medallion on the art's corner, and one bar of light across the foil. */
-.pkf-holo-medal { position: absolute; right: 5%; top: 3.5%; width: 21%; pointer-events: none; user-select: none;
+.pkf-holo-medal { position: absolute; right: 8.5%; top: 6.5%; width: 21%; pointer-events: none; user-select: none;
   animation: pkf-fade calc(0.35s * var(--pk-slow, 1)) ease-out calc(0.7s * var(--pk-slow, 1)) both; }
 .pkf-summary .pkf-holo-medal { animation: none; }
 .pkf-featured .pkf-holoart::after { content: ''; position: absolute; inset: -10% -60%; pointer-events: none;

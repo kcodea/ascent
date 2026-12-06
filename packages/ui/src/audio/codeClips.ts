@@ -330,8 +330,11 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   ink: [
     'fx/blue-impact-hit',
-    'fx/oona-powerup',
-    'fx/triple-impact',
+    'fx/ink-brush',
+    'fx/ink-flood',
+    'fx/ink-shatter',
+    'fx/ink-splat',
+    'fx/reaping-slash',
     'fx/whoosh-03',
   ],
   soccer: [

@@ -8,9 +8,10 @@ import { createPackScene, type PackScene } from './packScene';
 import { createPackSounds, type PackSounds } from './packSounds';
 import { packRarityLabel } from './packRarity';
 import { AetherTally, type AetherTallyHandle } from './AetherTally';
-import { FACE_H, PackFace, SLOT_X, SLOT_Y, SUMMARY_DEAL_MS, facePose, slotBox, warmFaceArt, type PackFacePhase } from './packFaces';
+import { FACE_H, HOLO_MEDAL_SRC, PackFace, SLOT_X, SLOT_Y, SUMMARY_DEAL_MS, facePose, slotBox, warmFaceArt, type PackFacePhase } from './packFaces';
 import type { PackEquip } from './packEquip';
 import { flipHalfMs } from './cardFlip';
+import { HOLO_CHARGE_MS, HOLO_HOLD_MS, type HoloStage } from './holoPull';
 import { bigPullShakePx, bigPullTier, FACE_PLATE_H } from './bigPull';
 import { getPackFeel } from './packFxConfig';
 import './packOpening.css';
@@ -195,6 +196,10 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   const bigHoldRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The big-pull shake: a fresh `n` restarts the one-shot keyframe (it alternates two identical names); `px` its amplitude. */
   const [quake, setQuake] = useState<{ n: number; px: number } | null>(null);
+  /** The holographic pull (holoPull.ts): whose it is and its stage; a fresh `n` is a fresh moment. Never set under reduced motion. */
+  const [holoFx, setHoloFx] = useState<{ n: number; index: number; stage: HoloStage } | null>(null);
+  /** The holographic cards whose pulse has fired: their faces show the foil, no longer the duplicate. */
+  const [holoShown, setHoloShown] = useState<ReadonlySet<number>>(() => new Set());
   const [announce, setAnnounce] = useState('');
   /** The summary's duplicates that have begun to dissolve into Aether, and whether the Aether tally is up. */
   const [dissolved, setDissolved] = useState<readonly number[]>([]);
@@ -371,13 +376,15 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
           turnTimersRef.current.delete(t);
           soundsFn.current().land(card.rarity); // the face comes to rest on the pile
           soundsFn.current().bigLand(bigPullTier(card.rarity)); // a Legendary / Ancient lands with a boom
+          if (card.holo) holoChargeRef.current(index); // it has landed as a duplicate: the charge starts at once
           setTurning((prev) => { const next = new Set(prev); next.delete(index); return next; });
         }, turnMs);
         turnTimersRef.current.add(t);
         setAnnounce(cardText(card));
-        if (card.duplicate) { soundsFn.current().stamp(); soundsFn.current().aether(); }
+        if (card.duplicate || card.holo) { soundsFn.current().stamp(); soundsFn.current().aether(); } // a holographic pull lands as its duplicate
         // A big pull: its sound, one shake, and the hold (set BEFORE Reveal all chains, so the chain waits it out).
         bigPullRef.current(card, turnMs, true);
+        if (card.holo) startBigHoldRef.current(turnMs + (HOLO_CHARGE_MS + HOLO_HOLD_MS) / (speedRef.current > 0 ? speedRef.current : 1)); // after the big pull: its longer hold wins
         if (revealAllRef.current && flippedRef.current < r.cards.length) flipNextRef.current();
       },
     });
@@ -411,6 +418,36 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
   const bigPullRef = useRef(bigPull);
   bigPullRef.current = bigPull;
 
+  /**
+   * THE HOLOGRAPHIC PULL (holoPull.ts): the card has landed as the duplicate it replaces. CHARGE at once (it shakes, light
+   * is pulled in, the charge sound), then after `HOLO_CHARGE_MS` the BLAST (the pulse, the shake, the foil card and its
+   * two sounds), then after `HOLO_HOLD_MS` the fade. The hold on the next flip is set at the edge event.
+   */
+  const holoCharge = useCallback((index: number): void => {
+    const slow = speedRef.current > 0 ? 1 / speedRef.current : 1;
+    const later = (fn: () => void, ms: number): void => {
+      const t = setTimeout(() => { turnTimersRef.current.delete(t); fn(); }, ms * slow);
+      turnTimersRef.current.add(t);
+    };
+    soundsFn.current().holoCharge();
+    setHoloFx((h) => ({ n: (h?.n ?? 0) + 1, index, stage: 'charge' }));
+    later(() => {
+      soundsFn.current().holoBlast();
+      soundsFn.current().holoReveal();
+      setHoloShown((prev) => new Set(prev).add(index));
+      setHoloFx((h) => (h ? { ...h, stage: 'blast' } : h));
+      const px = bigPullShakePx('ancient', getPackFeel().bigPullShake);
+      if (px > 0) setQuake((q) => ({ n: (q?.n ?? 0) + 1, px }));
+    }, HOLO_CHARGE_MS);
+    later(() => { setHoloFx((h) => (h ? { ...h, stage: 'out' } : h)); }, HOLO_CHARGE_MS + HOLO_HOLD_MS);
+  }, []);
+  const holoChargeRef = useRef(holoCharge);
+  holoChargeRef.current = holoCharge;
+  const startBigHoldRef = useRef(startBigHold);
+  startBigHoldRef.current = startBigHold;
+  // The moment belongs to the reveal: nothing of it survives into the summary or the next pack.
+  useEffect(() => { if (phase !== 'reveal') { setHoloFx(null); setHoloShown(new Set()); } }, [phase]);
+
   // Declared AFTER the scene effect so its cleanup runs after `scene.destroy()` on unmount.
   useEffect(() => () => { soundsRef.current?.dispose(); soundsRef.current = null; }, []);
 
@@ -430,6 +467,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       if (card.duplicate) { sounds().stamp(); sounds().aether(); }
       bigPull(card, 0, false); // reduced motion: the sound and the hold (a pacing beat), never the shake
       sounds().bigLand(bigPullTier(card.rarity)); // (no turn to wait for: it is down at once)
+      if (card.holo) { sounds().holoReveal(); startBigHold(HOLO_HOLD_MS); }
       return true;
     }
     const scene = sceneRef.current;
@@ -442,7 +480,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
     // finishes its turn first: `revealPhase`).
     if (started) setFlipping(true);
     return started;
-  }, [bigPull, goSummary, reduced, sounds]);
+  }, [bigPull, goSummary, reduced, sounds, startBigHold]);
   const flipNextRef = useRef(flipNext);
   flipNextRef.current = flipNext;
 
@@ -774,18 +812,38 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
             onClick={(e) => { if (phaseRef.current === 'reveal' && sceneRef.current?.onTopCard(e.clientX, e.clientY)) flipNext(); }}
           />
         )}
+        {/* the holographic pull: light pulled in to the card, then the pulse blasting out; behind the faces (holoPull.ts) */}
+        {holoFx && phase === 'reveal' && holoFx.stage !== 'out' && (
+          <div key={`${holoFx.n}${holoFx.stage}`} className="pkop-holo-at" style={slotBox()} aria-hidden>
+            {holoFx.stage === 'charge'
+              ? <><div className="pkop-holo-gather" />{[0, 1, 2, 3, 4].map((i) => <div key={i} className="pkop-holo-pull" style={{ '--i': i } as CSSProperties} />)}</>
+              : <><div className="pkop-holo-bloom" /><div className="pkop-holo-burst" />{[0, 1, 2].map((i) => <div key={i} className="pkop-holo-ring" style={{ '--i': i } as CSSProperties} />)}</>}
+          </div>
+        )}
         {(phase === 'summary' || (!reduced && phase === 'reveal')) && cards.length > 0 && (
           // only the card back turns a card: a click on a face (or anywhere else) does nothing (owner 2026-11-27)
           <div className="pkop-faces" aria-hidden>
             {cards.map((c, i) => {
               if (phase !== 'summary' && i >= flipped) return null;
               const facePhase = phase === 'summary' ? 'summary' : revealPhase(i, flipped, turning, flipping);
-              return <PackFace key={i} card={c} phase={facePhase} from={froms[i]} slot={{ index: i, count: cards.length }} slow={1 / speed} still={reduced} best={i === bestIndex} onTurnStart={onTurnStart} dissolve={dissolved.includes(i)} stow={stow?.[i] ?? undefined} />;
+              return <PackFace key={i} card={c} phase={facePhase} from={froms[i]} slot={{ index: i, count: cards.length }} slow={1 / speed} still={reduced} holoStage={c.holo && !reduced && phase === 'reveal' && !holoShown.has(i) ? (holoFx?.index === i && holoFx.stage === 'charge' ? 'charge' : 'dup') : undefined} best={i === bestIndex} onTurnStart={onTurnStart} dissolve={dissolved.includes(i)} stow={stow?.[i] ?? undefined} />;
             })}
           </div>
         )}
       </div>
       <div className="pkop-slot" ref={slotRef} style={slotBox()} aria-hidden />
+      {/* the holographic pull: the prismatic rim over the theatre; at the pulse, the medallion and the callout (holoPull.ts) */}
+      {holoFx && phase === 'reveal' && (
+        <div key={holoFx.n} className={`pkop-holo pkop-holo-${holoFx.stage}`} data-testid="pkop-holo" data-stage={holoFx.stage} aria-hidden>
+          <div className="pkop-holo-rim" />
+          {holoFx.stage !== 'charge' && (
+            <div className="pkop-holo-at" style={slotBox()}>
+              <img className="pkop-holo-medal" src={HOLO_MEDAL_SRC} alt="" draggable={false} decoding="sync" />
+              <div className="pkop-holo-call"><span>Holographic</span></div>
+            </div>
+          )}
+        </div>
+      )}
       {reduced && !result && phase !== 'summary' && <div className="pkop-pack" aria-hidden>{item.look.name}</div>}
       {showBacks && (
         <div className="pkop-row" onClick={() => flipNext()}>

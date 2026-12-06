@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act } from 'react';
-import type { PackCard, PackOpenResult } from '@game/progression';
+import { DEFAULT_PACK_ECONOMY, type PackCard, type PackOpenResult } from '@game/progression';
 import { mount, type Mounted } from '../../renderedText.mount';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
@@ -256,17 +256,31 @@ describe('PackFace', () => {
 describe('a holographic pull wears its finish on the face', () => {
   const SKIN = 'skin_sylus_1';
   const host = (): HTMLElement | null => face().querySelector('[data-testid="pkf-holoart"]');
-  it('a holographic minion skin gets the finish box, with its art inside it; a plain pull does not', () => {
+  it('a holographic minion skin gets the finish box, with its art inside it, and its medallion; a plain pull does not', () => {
     const m = mount(<PackFace card={card(SKIN, { holo: true })} phase="featured" />);
     expect(host()).toBeTruthy();
     expect(host()!.querySelector('img.pkf-img-minion')).toBeTruthy();
-    expect(face().hasAttribute('data-sf-host')).toBe(true);
+    expect(face().querySelector('[data-testid="pkf-holo-medal"]')).toBeTruthy();
     m.unmount();
     const plain = mount(<PackFace card={card(SKIN)} phase="featured" />);
     expect(host()).toBeNull();
-    expect(face().hasAttribute('data-sf-host')).toBe(false);
+    expect(face().querySelector('[data-testid="pkf-holo-medal"]')).toBeNull();
     expect(face().querySelector('.pkf-fullart > img.pkf-img-minion')).toBeTruthy();
     plain.unmount();
+  });
+
+  // owner 2026-12-06: "start by it showing duplicate per normal"
+  it('before its pulse the face is the duplicate it replaces: plain art, the stamp, that rarity\'s Aether; charging shakes', () => {
+    const m = mount(<PackFace card={card(SKIN, { holo: true })} phase="featured" holoStage="dup" />);
+    expect(host()).toBeNull();
+    expect(face().querySelector('.pkf-stamp')!.textContent).toBe('Duplicate');
+    expect(face().querySelector('.pkf-aether')!.textContent).toBe(`+${DEFAULT_PACK_ECONOMY.duplicateAether.rare} Aether`);
+    expect(face().querySelector('[data-testid="pkf-holo-medal"]')).toBeNull();
+    expect(face().className).not.toContain('pkf-holo-charge');
+    m.unmount();
+    const charging = mount(<PackFace card={card(SKIN, { holo: true })} phase="featured" holoStage="charge" />);
+    expect(face().className).toContain('pkf-holo-charge');
+    charging.unmount();
   });
 });
 

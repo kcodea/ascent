@@ -1,7 +1,7 @@
 import {
   useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement,
 } from 'react';
-import { cosmeticOf, type PackCard } from '@game/progression';
+import { DEFAULT_PACK_ECONOMY, cosmeticOf, type PackCard } from '@game/progression';
 import { HeroAttackPreview, heroAttackPreviewKnown } from '../../heroBlast/HeroAttackPreview';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
 import { TitleBadge } from '../../titles/TitleBadge';
@@ -16,6 +16,7 @@ import {
 import { getPackFeel } from './packFxConfig';
 import { CARD_GLOW_TIERS, faceGlowOpacity } from './packGlow';
 import { cardHoloStrength } from './packHolo';
+import type { HoloFaceStage } from './holoPull';
 import { SkinFinishFor } from '../../skinFinish/SkinFinish';
 import { ALL_HOLOS, HoloContext } from '../../skinFinish/holoScope';
 
@@ -44,6 +45,9 @@ export { CARD_PLATE_SRC };
  * An unplaced face (the reduced-motion row) has no inline pose; its parent places it.
  */
 
+/** The owner's holographic medallion (the Collection tile's mark). */
+export const HOLO_MEDAL_SRC = `${import.meta.env.BASE_URL}medallions/holographic.webp`;
+
 /** The rarities that tremble in the summary row (packOpening.css sets each one's amount). */
 const SHAKE_RARITIES: ReadonlySet<string> = new Set(['epic', 'legendary', 'ancient']);
 
@@ -62,6 +66,8 @@ export interface PackFaceProps {
   best?: boolean;
   /** The face's turn-in transition really started: its start on the document timeline and its length (ms). */
   onTurnStart?: (startMs: number, durMs: number) => void;
+  /** A holographic pull BEFORE its pulse (holoPull.ts): the face still shows the duplicate it replaces (`charge` shakes). */
+  holoStage?: HoloFaceStage;
   /** The summary row's duplicate is dissolving into Aether: it glows white-blue, then fades to a faint ghost. */
   dissolve?: boolean;
   /**
@@ -313,7 +319,7 @@ function useHoloFollow(enabled: boolean) {
   return { layer, handlers };
 }
 
-export function PackFace({ card, phase, from, slot, slow = 1, still = false, best, onTurnStart, dissolve = false, stow }: PackFaceProps) {
+export function PackFace({ card, phase, from, slot, slow = 1, still = false, best, onTurnStart, dissolve = false, stow, holoStage }: PackFaceProps) {
   const p = rewardPreview(card.rewardId);
   const placed = from !== undefined || slot !== undefined;
   const handoff = phase === 'handoff' && from !== undefined;
@@ -396,18 +402,43 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
   const fullArt = p.art && FULL_ART_KINDS.has(p.art.kind) ? p.art : null;
   // A HOLOGRAPHIC PULL wears its finish on the face (owner 2026-12-05: "Yes, paint it"): the foil is what you found, so
   // it is what turns over. The face is its own scope: the version is not switched on anywhere yet.
-  const holoFinish = !!card.holo && fullArt?.kind === 'minion';
+  // Before its pulse the face is still the duplicate it replaces: plain art, the stamp, its Aether (holoPull.ts).
+  const holoHidden = !!card.holo && holoStage !== undefined;
+  const holoFinish = !!card.holo && !holoHidden && fullArt?.kind === 'minion';
+  const shownDup = card.duplicate ?? (holoHidden ? { aether: DEFAULT_PACK_ECONOMY.duplicateAether[card.rarity] } : null);
+  // THE FOIL FOLLOWS THE POINTER (owner 2026-12-06: "animated / reactive to mouse movement in the reveal"): the faces
+  // take no pointer events, so the window's pointer drives it, wherever it is: one write per frame at most, and the
+  // card's rect is re-read at most twice a second (the pile moves), never per move.
+  const holoArtRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = holoArtRef.current;
+    if (!holoFinish || still || !el) return undefined;
+    let raf = 0, px = 0, py = 0, at = 0;
+    let rect: DOMRect | null = null;
+    const unit = (v: number): string => String(Math.min(1, Math.max(0, v)));
+    const write = (): void => {
+      raf = 0;
+      const now = performance.now();
+      if (!rect || now - at > 500) { rect = el.getBoundingClientRect(); at = now; }
+      if (!rect.width || !rect.height) return;
+      // three card widths of travel sweep the whole foil, so it answers the pointer anywhere near the card
+      el.style.setProperty('--hx', unit(0.5 + (px - (rect.left + rect.width / 2)) / (rect.width * 3)));
+      el.style.setProperty('--hy', unit(0.5 + (py - (rect.top + rect.height / 2)) / (rect.height * 3)));
+    };
+    const move = (e: PointerEvent): void => { px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(write); };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => { window.removeEventListener('pointermove', move); if (raf) cancelAnimationFrame(raf); };
+  }, [holoFinish, still]);
   // Epic and up TREMBLE in the summary row, more each tier, "like they are shaking with imbued power" (owner 2026-11-27);
   // never under reduced motion, never a duplicate dissolving into Aether (packOpening.css `pkf-imbue`).
   const shake = phase === 'summary' && !still && !dissolve && SHAKE_RARITIES.has(card.rarity);
-  const cls = `pkf r-${card.rarity} pkf-${phase}${placed ? ' pkf-placed' : ''}${glow ? ' pkf-glow' : ''}${follow.handlers ? ' pkf-hover' : ''}${best && phase === 'summary' ? ' pkf-best' : ''}${dissolve && phase === 'summary' ? ' pkf-dissolve' : ''}${shake ? ' pkf-shake' : ''}${stow && phase === 'summary' ? ' pkf-stow' : ''}`;
+  const cls = `pkf r-${card.rarity} pkf-${phase}${placed ? ' pkf-placed' : ''}${glow ? ' pkf-glow' : ''}${follow.handlers ? ' pkf-hover' : ''}${best && phase === 'summary' ? ' pkf-best' : ''}${dissolve && phase === 'summary' ? ' pkf-dissolve' : ''}${shake ? ' pkf-shake' : ''}${stow && phase === 'summary' ? ' pkf-stow' : ''}${holoStage === 'charge' ? ' pkf-holo-charge' : ''}`;
   return (
     <div
       ref={ref}
       className={cls}
       style={outer}
       data-testid="pack-face"
-      data-sf-host={holoFinish ? '' : undefined}
       data-phase={phase}
       data-from={from ? `${from.left},${from.top},${from.width},${from.height}` : undefined}
       aria-hidden
@@ -437,7 +468,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         {fullArt && (
           <div className="pkf-fullart" style={{ '--pkf-window': holoMask() } as CSSProperties}>
             {holoFinish ? (
-              <div className="pkf-holoart" data-testid="pkf-holoart">
+              <div className="pkf-holoart" data-testid="pkf-holoart" ref={holoArtRef}>
                 <img src={fullArt.url} alt="" decoding="sync" draggable={false} className={`pkf-img-${fullArt.kind}`} />
                 <HoloContext.Provider value={ALL_HOLOS}><SkinFinishFor art={fullArt.url} /></HoloContext.Provider>
               </div>
@@ -447,11 +478,11 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
         <div className="pkf-win">
           <div className={`pkf-art${isTitle ? ' pkf-art-bare' : ''}${fullArt ? ' pkf-art-full' : ''}`}>
             {!fullArt && <FaceArt card={card} p={p} lands={lands} phase={phase} still={still} />}
-            {card.duplicate
+            {shownDup
               ? (
                 <div className="pkf-dup">
                   <span className="pkf-stamp">Duplicate</span>
-                  <span className="pkf-aether">{`+${card.duplicate.aether} Aether`}</span>
+                  <span className="pkf-aether">{`+${shownDup.aether} Aether`}</span>
                 </div>
               )
               : phase !== 'summary' && <div className="pkf-new">{card.holo ? 'Holographic' : 'New'}</div>}
@@ -464,9 +495,11 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
           <div className="pkf-cat">{cat}</div>
         </div>
         <img src={rarityIconSrc(card.rarity)} alt="" decoding="sync" draggable={false} className="pkf-rarity-icon" />
+        {/* the holographic medallion, once the card is revealed as one (owner 2026-12-06: "we have a holographic icon") */}
+        {card.holo && !holoHidden && <img src={HOLO_MEDAL_SRC} alt="" decoding="sync" draggable={false} className="pkf-holo-medal" data-testid="pkf-holo-medal" />}
         {/* in the summary row NEW floats ABOVE the card, outside the window's clip, glowing and bobbing (owner 2026-11-27:
             "lets put the new pill up here, make it a bit larger and add a subtle pulsing glow and slight up and down bob. very slight") */}
-        {!card.duplicate && phase === 'summary' && <div className="pkf-new pkf-new-above"><span>{card.holo ? 'Holographic' : 'New'}</span></div>}
+        {!shownDup && phase === 'summary' && <div className="pkf-new pkf-new-above"><span>{card.holo ? 'Holographic' : 'New'}</span></div>}
         {dissolve && phase === 'summary' && <div className="pkf-aglow" style={{ '--pkf-plate': plateCssUrl(card.rarity) } as CSSProperties} />}
         {revealed && <div className="pkf-flash" data-testid="pkf-flash" style={{ '--pkf-plate': plateCssUrl(card.rarity) } as CSSProperties} />}
       </div>

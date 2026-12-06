@@ -1,17 +1,24 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * The Lode's textures, painted ONCE per session on 2D canvases and kept (about 170 KB of its own on top of the Blast
- * and Arcana basics it shares: glow, spark, streak, ring, the ribbon strips, the star). Everything is white, so every
- * sprite tints it.
- *
- * Two shapes carry the whole look: the DISC (a solid circle with a short feathered edge; tinted near-black on a
- * NORMAL-blend layer it is the hole itself, so it stays black on any board) and the SWIRL (spiral arms of light
- * winding into an empty middle: spun behind the disc it is the accretion light being pulled in).
+ * The Lodestone's textures, painted ONCE per session on 2D canvases and kept (three small ones of its own, on top of the
+ * shared Blast / Arcana set it reuses for glows, sparks, rings and the soft streak strips). Everything is white, so
+ * every sprite and mesh tints it.
+ *  - FILING: one fine steel filing, a thin hot line with a faint halo, tapered to nothing at both ends. Every filing on
+ *    the board is this texture in ONE ParticleContainer (one draw for all two thousand).
+ *  - NEEDLE: a steel needle that stands up off the struck portrait (its base at the left edge, a bright sharp tip).
+ *  - POLE RING: a clean thin ring with a soft glow, the pole on each portrait (the shared ring is too heavy for it).
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { heroArcanaTextures } from '../heroArcana/heroArcanaTextures';
 import type { HeroLodeTextures } from './heroLodeScene';
+
+/** The filing texture's size, and the thickness of its hot line in texture px (the scene scales by these). */
+export const FILING_W = 64;
+export const FILING_H = 8;
+export const FILING_CORE_PX = 2.4;
+export const NEEDLE_W = 96;
+/** The pole ring's texture size and the radius of its line, as a fraction of the size. */
+export const RING_PX = 256;
+export const RING_AT = 0.44;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -22,61 +29,53 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 }
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
+const gauss = (x: number, s: number): number => Math.exp(-(x * x) / (2 * s * s));
 
-/** The circle's radius as a fraction of the disc texture's box (the rest is the feather). */
-export const LODE_DISC_FILL = 0.46;
-
-/** The hole: solid to 86% of its radius, then a short feather to nothing. */
-function paintDisc(D: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
-  const g = k.g;
-  const c = D / 2, r = D * LODE_DISC_FILL;
-  const gr = g.createRadialGradient(c, c, 0, c, c, r);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.86, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, D, D);
+/** Paint a strip pixel by pixel from `alpha(u, v)` (white, alpha only). */
+function strip(w: number, h: number, alpha: (u: number, v: number) => number): HTMLCanvasElement | null {
+  const k = canvas(w, h); if (!k) return null;
+  const img = k.g.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    const v = (y + 0.5) / h;
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const a = Math.max(0, Math.min(1, alpha(u, v)));
+      const i = (y * w + x) * 4;
+      d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = Math.round(a * 255);
+    }
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-/**
- * The accretion swirl: `arms` spiral arms winding inward (clockwise on screen), thick and bright at the rim of the
- * hole and thinning to nothing at the outer edge, over a faint haze. The middle is left EMPTY (the disc sits there).
- */
-function paintSwirl(D: number, arms: number): HTMLCanvasElement | null {
+function paintRing(D: number): HTMLCanvasElement | null {
   const k = canvas(D, D); if (!k) return null;
   const g = k.g;
-  const c = D / 2;
-  const haze = g.createRadialGradient(c, c, D * 0.14, c, c, D * 0.48);
-  haze.addColorStop(0, 'rgba(255,255,255,0.34)'); haze.addColorStop(0.5, 'rgba(255,255,255,0.1)'); haze.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = haze; g.fillRect(0, 0, D, D);
-  g.lineCap = 'round';
-  g.shadowColor = '#fff'; g.shadowBlur = D * 0.02;
-  const STEPS = 40;
-  const r0 = D * 0.17, r1 = D * 0.47, turn = 1.9;
-  for (let a = 0; a < arms; a++) {
-    const base = (a / arms) * Math.PI * 2;
-    for (let i = 0; i < STEPS; i++) {
-      const u0 = i / STEPS, u1 = (i + 1) / STEPS;
-      const p = (u: number): [number, number] => {
-        const r = r0 + (r1 - r0) * u, th = base + turn * u;
-        return [c + Math.cos(th) * r, c + Math.sin(th) * r];
-      };
-      const [x0, y0] = p(u0), [x1, y1] = p(u1);
-      g.strokeStyle = `rgba(255,255,255,${(Math.pow(1 - u0, 1.5) * 0.95).toFixed(3)})`;
-      g.lineWidth = D * (0.006 + 0.03 * (1 - u0));
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    }
-  }
+  g.shadowColor = '#fff'; g.shadowBlur = D * 0.03;
+  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = D * 0.012;
+  g.beginPath(); g.arc(D / 2, D / 2, D * RING_AT, 0, Math.PI * 2); g.stroke();
+  g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = D * 0.04;
+  g.beginPath(); g.arc(D / 2, D / 2, D * RING_AT, 0, Math.PI * 2); g.stroke();
   return k.c;
 }
 
 let cached: HeroLodeTextures | null = null;
 
-/** The session's textures, painted on first use. Null when no 2D canvas is available (the Lode then skips Pixi). */
+/** The session's textures, painted on first use. Null when no 2D canvas is available (the style then skips Pixi). */
 export function heroLodeTextures(): HeroLodeTextures | null {
   if (cached) return cached;
   const base = heroArcanaTextures();
-  const disc = paintDisc(128), swirl = paintSwirl(160, 5);
-  if (!base || !disc || !swirl) return null;
-  cached = { ...base, disc: tex(disc), swirl: tex(swirl) };
+  const sigma = FILING_CORE_PX / 2.6 / FILING_H;
+  const filing = strip(FILING_W, FILING_H, (u, v) => Math.pow(Math.sin(Math.PI * u), 0.55) * (gauss(v - 0.5, sigma) + 0.12 * gauss(v - 0.5, sigma * 3)));
+  const needle = strip(NEEDLE_W, 8, (u, v) => {
+    const w = 0.24 * (1 - u * 0.85);
+    const body = gauss(v - 0.5, Math.max(0.03, w * 0.45));
+    return Math.min(1, Math.pow(Math.min(1, u * 6), 0.7) * (0.55 + 0.45 * u) * body * (u > 0.97 ? (1 - u) / 0.03 : 1));
+  });
+  const ring = paintRing(RING_PX);
+  if (!base || !filing || !needle || !ring) return null;
+  cached = { ...base, filing: tex(filing), needle: tex(needle), poleRing: tex(ring) };
   return cached;
 }

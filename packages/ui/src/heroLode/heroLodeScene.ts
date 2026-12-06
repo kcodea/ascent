@@ -1,941 +1,748 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * THE VOID SCENE: everything the Lode hero attack draws in Pixi, as a plain scene graph with no renderer, so it runs
- * (and is tested) headless. `heroLode.ts` mounts `root` on the above-portrait overlay and feeds `update(dt)`.
+ * THE LODESTONE SCENE: everything the Lodestone draws in Pixi, on the shared pooled scene (`../heroAttack/fxPool.ts`),
+ * so it runs (and is tested) headless. `heroLode.ts` mounts `root` on the above-portrait overlay and feeds `update(dt)`.
  *
- * Built on Arcana's scene (the reference bar, docs/devlog/2026-09-28-hero-attack-arcana.md): the same pooled layers,
- * the same strip meshes, the same trail sampled back in time. What is the Lode's own is the LOOK, and it inverts
- * Arcana's: the subject is DARK. The hero element is an ORB: a near-black disc (NORMAL blend, so it stays black on any
- * board) with a thin hot rim, an accretion swirl of light spinning into it and a soft halo behind. Its trail is a black
- * streak edged in light (the additive glow strip sits UNDER the dark body strip, so only its edges show).
+ * The subject is a MAGNET FIELD made visible, drawn as light, never as a prop:
+ *  - THE POLES: a clean thin ring, a fainter breathing ring and a soft glow on each portrait (the striker blue, the
+ *    struck hero red). Tier 4 swaps them when the polarity flips.
+ *  - THE FILINGS: about two thousand fine steel lines, ONE `ParticleContainer` (one draw for all of them), each swinging
+ *    from a scattered angle onto the true field line through it as a wave crosses the board from the striker. Bright and
+ *    dense by the poles, faint across the middle. Tier 4 makes them tremble, swings every one round in a wave on the
+ *    flip, then pours the whole board along the field into the target. Tier 3 lifts the ones near the heroes and streams
+ *    them in. A flowing filing stretches along its heading into a streak of light (motion blur), so a stream reads as
+ *    light flowing down the lines, not beads on a string.
+ *  - PULSES and RIVERS: streaks of light running down the real field lines (`LineStreak`: one soft and one hot strip
+ *    sampled along the line by arc length, so they bend with it). Tiers 1-2 send pulses of force; Tiers 3-4 send rivers
+ *    of light with the stream.
+ *  - THE HIT: a flash, a ring off the portrait, sparks; Tiers 3-4 steel needles bristle up round the struck portrait and
+ *    lie down; Tier 4 a shock ring crosses the board.
  *
- * TIER 4: the orbs orbit the struck hero, and a BLACK HOLE opens in the middle of the ring and grows as the ring
- * tightens, light streaking into it from far out. On the collapse it shrinks to a pinpoint that flares white, then the
- * blast goes outward: a dark shockwave under the light rings, and black streaks edged in light flung out.
+ * The field's motion is a function of the scene's own clock (which is the sequence clock: the scene is born at t = 0
+ * and advanced by the same steps), so a capture at any beat shows that beat. Only the flowing filings integrate.
  *
- * LAYERS, bottom to top: shade (normal) | under, glow (additive) | body (NORMAL: the dark discs and trail bodies) |
- * core, air (additive: rims, flashes, sparks). The vertex arrays are rewritten in place; every mesh is
- * `RIBBON_POINTS` x 2 = 48 vertices, under Pixi's 100-vertex batching limit.
- *
- * Contract: sprites and strip meshes are POOLED per layer (hidden and reused) and bounded by `MAX_VOID_SPRITES` /
- * `MAX_VOID_MESHES`; textures are the caller's; positions are the overlay's px; `setCamera` mirrors the DOM camera;
- * `update` returns whether anything still draws; `destroy()` leaves nothing behind. Scatter is seeded (a replay throws
- * the same sparks).
+ * Perf: the filings are one batched draw whose particle fields are rewritten in place each frame (no allocation); the
+ * strips are `MeshSimple`s of `2 * STREAK_PTS` or `2 * (RING_SEG + 1)` vertices (under Pixi's 100-vertex batch limit),
+ * rewritten in place; sprites, strips and rings are pooled with hard caps; the field is precomputed once.
  */
-import { Container, MeshSimple, Sprite, type Texture } from 'pixi.js';
-import type { HeroBlastTextures } from '../heroBlast/heroBlastScene';
-import { clamp01, easeInOutSine, easeOutCubic, easeOutQuint, mixColor, seededRng, whiten, type Pt } from '../heroAttack/easing';
-import { ribbonPos, type RibbonMotion } from './heroLodeConfig';
+import { MeshSimple, Particle, ParticleContainer, type Container, type Sprite, type Texture } from 'pixi.js';
+import type { HeroArcanaTextures } from '../heroArcana/heroArcanaScene';
+import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, mixColor, whiten, type Pt } from '../heroAttack/easing';
+import { FxPool, type FxLayer } from '../heroAttack/fxPool';
+import { buildFilings, buildLines, fieldAt, lineAt, type FieldBox, type FieldGeo, type FieldLine, type Filings } from './heroLodeField';
+import { FILING_CORE_PX, FILING_W, NEEDLE_W, RING_AT, RING_PX } from './heroLodeTextures';
 
-export interface HeroLodeTextures extends HeroBlastTextures {
-  /** A ribbon's glow (a wide soft bell across it; the tail fades in along U). */
-  ribbonSoft: Texture;
-  /** A ribbon's body and core (solid across the middle, feathered edges; the tail fades in along U). */
-  ribbonBody: Texture;
-  /** The arcane circle. */
-  sigil: Texture;
-  /** A four-point glitter star. */
-  star: Texture;
-  /** The hole: a solid circle with a short feathered edge (tinted near-black on a normal-blend layer). */
-  disc: Texture;
-  /** The accretion swirl: spiral arms of light winding into an empty middle. */
-  swirl: Texture;
+export interface HeroLodeTextures extends HeroArcanaTextures {
+  /** One fine steel filing (a thin line tapered at both ends). */
+  filing: Texture;
+  /** A steel needle (base at the left edge, sharp bright tip). */
+  needle: Texture;
+  /** A clean thin ring with a soft glow (the poles). */
+  poleRing: Texture;
 }
 
-export interface VoidColors { core: number; accent: number; side: number; shade: number }
-
-export interface RibbonLook {
-  /** Trail length (ms of flight it spans). */
-  lengthMs: number;
-  /** Glow width as a multiple of the body. */
-  glow: number;
-  /** Core width as a fraction of the body. */
-  core: number;
-  /** The soft violet halo's opacity (0 = none). */
-  shade: number;
-  /** How far the width breathes as it twists (0 = a plain taper). */
-  twist: number;
-  /** The winding cyan strand's reach, as a fraction of the width (0 = none). */
-  strand: number;
-  headSize: number;
-  sigilSize: number;
-  /** Motes circling each orb and spiralling into it (0 = none). */
-  motes: number;
-  /** How far out a mote is caught, in orb radii. */
-  moteReach: number;
-  /** How fast the motes circle (turns a second at the outer edge; they speed up as they fall in). */
-  moteSpin: number;
+export interface LodeColors {
+  filing: number;
+  pulse: number;
+  /** The striker's pole (and, after Tier 4's flip, the struck hero's). */
+  north: number;
+  south: number;
 }
 
-/**
- * TIER 5's SWIRL PALETTE (inherited from Arcana's scene, DORMANT: the Knockout variant only plays for an attack the
- * catalog lists with one, and the Lode is not in the catalog yet). Left in place so the variant can be designed later.
- */
-export const LODE_KO_PINK = 0xff3d7f;
-export const LODE_KO_ROSE = 0xff6b9a;
-export const LODE_KO_BLUE = 0x3d8bff;
-export const LODE_KO_SKY = 0x7ab8ff;
-/** How long a ribbon takes to TURN pink or blue once it joins the vortex (ms). */
-export const LODE_KO_TURN_MS = 260;
-const KO_SWIRL: readonly number[] = [LODE_KO_PINK, LODE_KO_BLUE, LODE_KO_ROSE, LODE_KO_SKY];
-
-/** Hard cap on sprites alive at once (a Tier 4 explosion peaks around 400). */
-export const MAX_VOID_SPRITES = 900;
-/** Hard cap on strip meshes alive at once (five per ribbon, three per blast streak). */
-export const MAX_VOID_MESHES = 140;
-/** Points along each ribbon: 48 vertices per strip, so every strip still batches. */
-export const RIBBON_POINTS = 24;
-
-type LayerId = 'shade' | 'under' | 'glow' | 'body' | 'core' | 'air';
-const LAYERS: readonly [LayerId, 'normal' | 'add'][] = [
-  ['shade', 'normal'], ['under', 'add'], ['glow', 'add'], ['body', 'normal'], ['core', 'add'], ['air', 'add'],
-];
-const BLEND: Record<LayerId, 'normal' | 'add'> = Object.fromEntries(LAYERS) as Record<LayerId, 'normal' | 'add'>;
-const SIGIL_PX = 160;
-const GLOW_PX = 128;
-/** The disc texture's circle, px across at scale 1 (its box is 128; see `LODE_DISC_FILL`). */
-const DISC_D = 118;
-/** The ring texture's circle, px across at scale 1 (0.8 of its 128 box). */
-const RING_D = 102;
-
-interface Strip { mesh: MeshSimple; v: Float32Array; layer: LayerId }
-
-type Path = (t: number) => Pt;
-
-interface Ribbon {
-  at: Path;
-  /** Ms after launch: the lob ends (-1 = never: a blast streak) and the ribbon starts fading or joins the vortex. */
-  landAt: number;
-  /** Ms after launch at which the ribbon is gone. */
-  endAt: number;
-  /** Fade window before `endAt`. */
+export interface LodeLook {
+  filingLen: number;
+  filingWidth: number;
+  /** Tier 1's band: how far it fades out past its edge, in struck radii. */
+  bandFeather: number;
+  /** A pulse's tail and width, in sketch px (x the portrait scale). */
+  pulseTail: number;
+  pulseWidth: number;
+  riverTail: number;
+  riverWidth: number;
+  /** How long the stream's launch wave takes to cross the poles' distance (ms). */
+  streamSpread: number;
+  /** Tier 3: how far either side of the line between the poles the filings lift, in struck radii. */
+  liftReach: number;
+  swingMs: number;
+  flipSpread: number;
+  flipSwing: number;
   fadeMs: number;
-  age: number;
-  width: number;
-  trailMs: number;
-  /** Tier 4: the vortex it rides (for the depth dim and the trail length); null = a lob or a blast streak. */
-  ring: { cx: number; cy: number; r: number; tilt: number; start: number; end: number; w0: number; w1: number } | null;
-  shade: Strip | null; glow: Strip; body: Strip; core: Strip; strand: Strip | null;
-  /** The orb at the head: a halo and a swirl behind, the dark disc (`orb`), and its hot rim (`flare`). */
-  head: { halo: Sprite; orb: Sprite; sigil: Sprite; flare: Sprite; sats: Sprite[] } | null;
-  phase: number;
-  alpha: number;
-  lastX: number; lastY: number; moteAcc: number;
-  /** A blast streak's width thins to this fraction at its end. */
-  thin: number;
-  /** Tier 5: which swirl colour it turns in the vortex (0 pink, 1 blue; -1 = never), and how far it has turned. */
-  ko: number; koK: number;
+  flash: number;
+  shockReach: number;
+  poleMs: number;
 }
 
-type AlphaMode = 'out' | 'punch' | 'hold';
-interface Fx {
-  s: Sprite; age: number; dur: number; from: number; to: number; a0: number; mode: AlphaMode; peakAt: number;
-  /** y scale as a fraction of x (1 = round). */
-  sy: number; spin: number; delay: number;
+/** The beats the scene runs itself (absolute sequence ms), from the plan. */
+export interface LodeTimes {
+  tier: 1 | 2 | 3 | 4;
+  chargeAt: number;
+  alignAt: number;
+  alignMs: number;
+  band: number;
+  pulses: readonly number[];
+  streamAt: number | null;
+  trembleAt: number | null;
+  flipAt: number | null;
+  pourAt: number | null;
+  rivers: number;
+  glow: number;
+  impactAt: number;
 }
 
-interface Particle {
-  s: Sprite; x: number; y: number; vx: number; vy: number; drag: number; grav: number; life: number; max: number;
-  from: number; to: number; alpha: number; twinkle: number; spin: number; streak: boolean;
+/** Hard caps on what is alive at once. */
+export const MAX_LODE_SPRITES = 180;
+export const MAX_LODE_STREAKS = 72;
+export const MAX_LODE_RINGS = 8;
+/** Points per streak strip (2 x 22 = 44 vertices) and segments per ring (2 x 41 = 82 vertices): under 100. */
+export const STREAK_PTS = 22;
+export const RING_SEG = 40;
+const GLOW_PX = 128;
+const SPARK_PX = 32;
+const STREAK_PX = 64;
+
+const seg = (t: number, a: number, b: number): number => clamp01((t - a) / Math.max(1e-6, b - a));
+const easeInOutCubic = (u: number): number => { const x = clamp01(u); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+/** 0xRRGGBB -> the BGR a particle's colour carries. */
+const bgr = (c: number): number => ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff);
+
+// ── a streak of light along a field line ─────────────────────────────────────────────────────────────────────────
+
+let streakUvs: Float32Array | null = null;
+let streakIdx: Uint32Array | null = null;
+function streakGeometry(): { uvs: Float32Array; idx: Uint32Array } {
+  if (!streakUvs || !streakIdx) {
+    streakUvs = new Float32Array(STREAK_PTS * 4);
+    for (let j = 0; j < STREAK_PTS; j++) {
+      const x = 1 - j / (STREAK_PTS - 1); // the head is u = 1 (full), the tail u = 0 (the texture fades it in)
+      streakUvs[j * 4] = x; streakUvs[j * 4 + 1] = 0; streakUvs[j * 4 + 2] = x; streakUvs[j * 4 + 3] = 1;
+    }
+    streakIdx = new Uint32Array((STREAK_PTS - 1) * 6);
+    for (let j = 0; j < STREAK_PTS - 1; j++) { const a = j * 2; streakIdx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], j * 6); }
+  }
+  return { uvs: streakUvs, idx: streakIdx };
 }
 
-interface Charge { sigil: Sprite; ring: Sprite; core: Sprite; bloom: Sprite; disc: Sprite; rim: Sprite; x: number; y: number; r: number; age: number; dur: number; k: number; left: number; releasing: number; moteAcc: number; motes: number }
+const sxs = new Float32Array(STREAK_PTS);
+const sys = new Float32Array(STREAK_PTS);
+const pt = { x: 0, y: 0 };
 
-interface VortexFx {
-  sigil: Sprite; inner: Sprite; track: Sprite; core: Sprite; bloom: Sprite;
-  /** The black hole and its hot rim. */
-  hole: Sprite; rim: Sprite;
-  /** Tier 5: a third, wider sigil counter-swirling against the first (null otherwise). */
-  koSigil: Sprite | null;
-  x: number; y: number; r0: number; r1: number; tilt: number; age: number; dur: number; conv: number; dir: number; converging: number; moteAcc: number;
-}
+/** One strip laid along a field line from arc length `s - tail` (the faded tail) to `s` (the head). */
+export class LineStrip {
+  readonly mesh: MeshSimple;
+  private readonly v: Float32Array;
+  busy = false;
 
-export class HeroLodeScene {
-  readonly root = new Container();
-  private readonly layers: Record<LayerId, Container>;
-  private readonly freeSprites: Record<LayerId, Sprite[]>;
-  private readonly freeMeshes: Record<LayerId, MeshSimple[]>;
-  private used = 0;
-  private meshes = 0;
-  private ribbons: Ribbon[] = [];
-  private fx: Fx[] = [];
-  private particles: Particle[] = [];
-  private charge: Charge | null = null;
-  private vortex: VortexFx | null = null;
-  /** Tier 5: the swirl turns crimson-pink and electric blue (`setKoSwirl`); `koRibbons` alternates the two. */
-  private koSwirl = false;
-  private koRibbons = 0;
-  private destroyed = false;
-  private readonly hot: number;
-  private readonly body: number;
-  private readonly rnd: () => number;
-  private readonly uvs: Float32Array;
-  private readonly idx: Uint32Array;
-  // scratch (the centreline and its normals, reused by every ribbon every frame)
-  private readonly px = new Float32Array(RIBBON_POINTS);
-  private readonly py = new Float32Array(RIBBON_POINTS);
-  private readonly nx = new Float32Array(RIBBON_POINTS);
-  private readonly ny = new Float32Array(RIBBON_POINTS);
-  private readonly hw = new Float32Array(RIBBON_POINTS);
+  constructor(parent: Container, texture: Texture, readonly layer: FxLayer) {
+    const g = streakGeometry();
+    this.mesh = new MeshSimple({ texture, vertices: new Float32Array(STREAK_PTS * 4), uvs: g.uvs.slice(), indices: g.idx });
+    this.mesh.blendMode = 'add';
+    this.mesh.alpha = 0;
+    this.mesh.visible = false;
+    parent.addChild(this.mesh);
+    this.v = this.mesh.vertices as Float32Array;
+  }
 
-  constructor(private readonly tex: HeroLodeTextures, private readonly colors: VoidColors, private readonly look: RibbonLook, private readonly scale = 1, seed = 1) {
-    this.root.eventMode = 'none';
-    this.root.label = 'heroLode';
-    this.layers = {} as Record<LayerId, Container>;
-    this.freeSprites = {} as Record<LayerId, Sprite[]>;
-    this.freeMeshes = {} as Record<LayerId, MeshSimple[]>;
-    for (const [id] of LAYERS) {
-      const c = new Container();
-      c.label = `void-${id}`;
-      this.root.addChild(c);
-      this.layers[id] = c;
-      this.freeSprites[id] = [];
-      this.freeMeshes[id] = [];
+  draw(L: FieldLine, s: number, tail: number, width: number, alpha: number): void {
+    if (!(alpha > 0.002) || !(width > 0) || !(tail > 0) || s - tail >= L.len) { this.hide(); return; }
+    for (let j = 0; j < STREAK_PTS; j++) {
+      lineAt(L, s - (tail * j) / (STREAK_PTS - 1), pt);
+      sxs[j] = pt.x; sys[j] = pt.y;
     }
-    this.hot = whiten(colors.side, 0.5);
-    this.body = mixColor(colors.shade, colors.side, 0.1); // near-black, a breath of the side colour
-    this.rnd = seededRng(seed);
-    const n = RIBBON_POINTS;
-    this.uvs = new Float32Array(n * 4);
-    for (let j = 0; j < n; j++) {
-      const u = 1 - j / (n - 1); // the head is u = 1 (full), the tail u = 0 (faded in by the texture)
-      this.uvs[j * 4] = u; this.uvs[j * 4 + 1] = 0; this.uvs[j * 4 + 2] = u; this.uvs[j * 4 + 3] = 1;
-    }
-    this.idx = new Uint32Array((n - 1) * 6);
-    for (let j = 0; j < n - 1; j++) { const a = j * 2; this.idx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], j * 6); }
-  }
-
-  /** Tier 5: the vortex, its pulse and the explosion turn crimson-pink and electric blue. */
-  setKoSwirl(on: boolean): void { this.koSwirl = on; }
-
-  get liveSprites(): number { return this.used; }
-  get liveMeshes(): number { return this.meshes; }
-  get liveRibbons(): number { return this.ribbons.length; }
-  get charging(): boolean { return this.charge !== null; }
-  get swirling(): boolean { return this.vortex !== null; }
-  get pooledSprites(): number { let n = 0; for (const [id] of LAYERS) for (const ch of this.layers[id].children) if (ch instanceof Sprite) n++; return n; }
-
-  /** Mirror the DOM camera: zoom `z` about the origin with offset `(ax, ay)` already folded in. */
-  setCamera(ax: number, ay: number, z: number): void {
-    if (this.destroyed) return;
-    this.root.position.set(ax, ay);
-    this.root.scale.set(z);
-  }
-
-  // ── pools ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-  private take(layer: LayerId, t: Texture, tint: number): Sprite | null {
-    if (this.destroyed || this.used >= MAX_VOID_SPRITES) return null;
-    let s = this.freeSprites[layer].pop();
-    if (!s) { s = new Sprite(t); s.blendMode = BLEND[layer]; this.layers[layer].addChild(s); } else s.texture = t;
-    s.anchor.set(0.5);
-    s.tint = tint; s.visible = true; s.alpha = 1; s.rotation = 0; s.scale.set(1);
-    this.used++;
-    return s;
-  }
-
-  private give(layer: LayerId, s: Sprite): void { s.visible = false; this.freeSprites[layer].push(s); this.used--; }
-  private layerOf(s: Sprite): LayerId { return (s.parent?.label?.replace('void-', '') ?? 'air') as LayerId; }
-  private giveS(s: Sprite): void { this.give(this.layerOf(s), s); }
-
-  private strip(layer: LayerId, t: Texture, tint: number): Strip | null {
-    if (this.destroyed || this.meshes >= MAX_VOID_MESHES) return null;
-    let mesh = this.freeMeshes[layer].pop();
-    if (!mesh) {
-      mesh = new MeshSimple({ texture: t, vertices: new Float32Array(RIBBON_POINTS * 4), uvs: this.uvs, indices: this.idx });
-      mesh.blendMode = BLEND[layer];
-      this.layers[layer].addChild(mesh);
-    } else mesh.texture = t;
-    mesh.tint = tint; mesh.alpha = 0; mesh.visible = true;
-    this.meshes++;
-    return { mesh, v: mesh.vertices as Float32Array, layer };
-  }
-
-  private giveStrip(st: Strip | null): void {
-    if (!st) return;
-    st.mesh.visible = false;
-    this.freeMeshes[st.layer].push(st.mesh);
-    this.meshes--;
-  }
-
-  private fxs(layer: LayerId, t: Texture, tint: number, x: number, y: number, o: Partial<Omit<Fx, 's' | 'age'>> & { dur: number; from: number; to: number; a0: number }): Sprite | null {
-    const s = this.take(layer, t, tint);
-    if (!s) return null;
-    const f: Fx = { s, age: 0, mode: 'out', peakAt: 0.2, sy: 1, spin: 0, delay: 0, ...o };
-    s.position.set(x, y); s.rotation = this.rnd() * Math.PI * 2 * (t === this.tex.swirl ? 1 : 0);
-    s.scale.set(f.from * this.scale, f.from * this.scale * f.sy);
-    s.alpha = f.mode === 'punch' || f.delay > 0 ? 0 : f.a0;
-    this.fx.push(f);
-    return s;
-  }
-
-  private particle(t: Texture, tint: number, o: Omit<Particle, 's' | 'max'>): void {
-    const s = this.take('air', t, tint);
-    if (!s) return;
-    s.position.set(o.x, o.y);
-    s.rotation = o.streak ? Math.atan2(o.vy, o.vx) : this.rnd() * Math.PI;
-    this.particles.push({ ...o, s, max: o.life });
-  }
-
-  /** A burst of glitter stars from a point. */
-  private glitter(x: number, y: number, n: number, speed: number, o: { dir?: number; spread?: number; lift?: number; life?: number; size?: number; grav?: number } = {}): void {
-    const S = this.scale;
-    const tints = [this.colors.core, this.colors.accent, this.hot];
-    for (let i = 0; i < n; i++) {
-      const a = o.dir === undefined ? this.rnd() * Math.PI * 2 : o.dir + (this.rnd() - 0.5) * (o.spread ?? 1.4);
-      const sp = speed * (0.45 + this.rnd() * 0.75) * S;
-      const sz = (o.size ?? 0.5) * (0.6 + this.rnd() * 0.7);
-      this.particle(this.tex.star, tints[i % 3]!, {
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.lift ?? 0) * S, drag: 0.03, grav: (o.grav ?? 120) * S,
-        life: (o.life ?? 520) * (0.7 + this.rnd() * 0.6), from: sz * S, to: sz * 0.2 * S, alpha: 1,
-        twinkle: 0.02 + this.rnd() * 0.02, spin: (this.rnd() - 0.5) * 0.01, streak: false,
-      });
-    }
-  }
-
-  // ── beats ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * The hero gathers: an arcane circle opens under the portrait and spins up, a ring closes in, the core swells, motes
-   * spiral in. Held through the volley; released as the LAST ribbon leaves (`launches` counts them down).
-   */
-  startCharge(x: number, y: number, radius: number, durMs: number, k: number, launches: number, motes: number): void {
-    if (this.charge) return;
-    const sigil = this.take('under', this.tex.swirl, whiten(this.colors.side, 0.2));
-    const ring = this.take('air', this.tex.ring, this.colors.accent);
-    const bloom = this.take('glow', this.tex.glow, this.colors.side);
-    const core = this.take('air', this.tex.glow, this.colors.core);
-    const disc = this.take('body', this.tex.disc, this.colors.shade);
-    const rim = this.take('core', this.tex.ring, this.hot);
-    if (!sigil || !ring || !bloom || !core || !disc || !rim) { for (const s of [sigil, ring, bloom, core, disc, rim]) if (s) this.giveS(s); return; }
-    for (const s of [sigil, ring, bloom, core, disc, rim]) { s.position.set(x, y); s.alpha = 0; }
-    this.charge = { sigil, ring, core, bloom, disc, rim, x, y, r: radius, age: 0, dur: Math.max(1, durMs), k, left: Math.max(1, launches), releasing: -1, moteAcc: 0, motes };
-  }
-
-  /** A ribbon leaves the hero along `motion`, with a flare, a snap ring and a spray of glitter. `age0` = ms elapsed. */
-  fire(motion: RibbonMotion, width: number, size: number, age0 = 0, ring: Ribbon['ring'] = null): void {
-    const ch = this.charge;
-    if (ch && ch.releasing < 0 && --ch.left <= 0) ch.releasing = 0;
-    const a = motion.lob.a;
-    const S = this.scale;
-    const dir = Math.atan2(motion.lob.c1.y - a.y, motion.lob.c1.x - a.x);
-    this.fxs('air', this.tex.glow, this.colors.core, a.x, a.y, { dur: 150, from: 0.5, to: 1.3 * size, a0: 0.55 });
-    this.fxs('air', this.tex.glow, this.colors.side, a.x, a.y, { dur: 300, from: 0.8, to: 2.6 * size, a0: 0.6, mode: 'punch', peakAt: 0.12 });
-    this.fxs('air', this.tex.ring, this.colors.accent, a.x, a.y, { dur: 260, from: 0.35, to: 1.6 * size, a0: 0.9 });
-    this.glitter(a.x + Math.cos(dir) * 30 * S, a.y + Math.sin(dir) * 30 * S, 6, 520, { dir, spread: 1.1, life: 320, size: 0.45, grav: 0 });
-    this.addRibbon((t) => ribbonPos(motion, t), motion.flightMs, width * size, this.look.lengthMs, age0, ring, true, 1);
-  }
-
-  private addRibbon(at: Path, landAt: number, width: number, trailMs: number, age0: number, ring: Ribbon['ring'], head: boolean, thin: number, endAt?: number, fadeMs?: number): void {
-    const L = this.look;
-    const S = this.scale;
-    const shade = L.shade > 0 ? this.strip('shade', this.tex.ribbonSoft, this.colors.shade) : null;
-    const glow = this.strip('glow', this.tex.ribbonSoft, this.colors.side);
-    const body = this.strip('body', this.tex.ribbonBody, this.body);
-    const core = this.strip('core', this.tex.ribbonBody, this.hot);
-    const strand = L.strand > 0 && head ? this.strip('core', this.tex.ribbonBody, this.colors.accent) : null;
-    if (!glow || !body || !core) { for (const s of [shade, glow, body, core, strand]) this.giveStrip(s); return; }
-    let hd: Ribbon['head'] = null;
-    if (head) {
-      const halo = this.take('glow', this.tex.glow, this.colors.side);
-      const sigil = this.take('glow', this.tex.swirl, whiten(this.colors.accent, 0.2));
-      const orb = this.take('body', this.tex.disc, this.colors.shade);
-      const flare = this.take('core', this.tex.ring, this.hot);
-      if (halo && orb && sigil && flare) {
-        // THE GRAVITY: motes caught by the orb, circling it and spiralling in (they ride the orb, so they are sprites
-        // placed from its clock, not free particles: a fast orb would outrun those).
-        const sats: Sprite[] = [];
-        for (let i = 0; i < Math.round(L.motes); i++) {
-          const m = this.take('air', this.tex.spark, i % 3 === 0 ? this.colors.core : i % 3 === 1 ? this.colors.accent : this.hot);
-          if (!m) break;
-          m.alpha = 0; sats.push(m);
-        }
-        hd = { halo, orb, sigil, flare, sats };
-        for (const s of [halo, orb, sigil, flare]) s.alpha = 0;
-      } else for (const s of [halo, orb, sigil, flare]) if (s) this.giveS(s);
-    }
-    const p0 = at(Math.max(0, age0));
-    this.ribbons.push({
-      at, landAt, endAt: endAt ?? (ring ? Number.POSITIVE_INFINITY : landAt + trailMs), fadeMs: fadeMs ?? trailMs, age: Math.max(0, age0),
-      width: width * S, trailMs, ring, shade, glow, body, core, strand, head: hd, phase: this.rnd() * Math.PI * 2, alpha: 1,
-      lastX: p0.x, lastY: p0.y, moteAcc: 0, thin,
-      ko: this.koSwirl && ring ? this.koRibbons++ % 2 : -1, koK: 0,
-    });
-  }
-
-  /** A barrage ribbon (not the last) lands: a sigil flash, a crisp ring, a flash, glitter. `step` grows each tick. */
-  hit(x: number, y: number, dir: Pt, size: number, step: number): void {
-    const g = size * (1 + 0.1 * step);
-    const head = Math.atan2(dir.y, dir.x);
-    // A tick is LINE WORK (a sigil flash and a ring) over a small, quick flash: several stack in a few hundred ms, and
-    // the big fill is saved for the impact.
-    this.fxs('body', this.tex.disc, this.colors.shade, x, y, { dur: 240, from: 0.45 * g, to: 1.15 * g, a0: 0.85 });
-    this.fxs('air', this.tex.glow, this.colors.core, x, y, { dur: 110, from: 0.6, to: 1.2 * g, a0: 0.4 });
-    this.fxs('air', this.tex.glow, this.colors.side, x, y, { dur: 300, from: 1, to: 2.4 * g, a0: 0.28 });
-    this.fxs('air', this.tex.swirl, whiten(this.colors.accent, 0.3), x, y, { dur: 340, from: 0.4 * g, to: 1.05 * g, a0: 0.85, spin: 0.008 * (step % 2 ? -1 : 1) });
-    this.fxs('air', this.tex.ring, this.colors.accent, x, y, { dur: 280, from: 0.4, to: 1.8 * g, a0: 0.8 });
-    this.glitter(x, y, 8, 560, { dir: head, spread: 2.4, life: 420, size: 0.5 });
-  }
-
-  /**
-   * THE impact (Tiers 1-3): the last ribbon lands. Everything starts AT its peak so the first frame is the brightest
-   * frame: a flash over the portrait, a white burst, a side bloom, a big sigil flaring out and a counter-spinning one,
-   * two rings, spikes along the ribbon's heading, glitter carried through, an afterglow (and rising motes on Tier 3).
-   */
-  impact(x: number, y: number, dir: Pt, radius: number, o: { tier: number; k: number; burst: number; flashAlpha: number; motes: number }): void {
-    const c = this.colors;
-    const fs = o.burst;
-    const portrait = (radius * 2) / GLOW_PX / this.scale;
-    const sig = (radius * 2) / SIGIL_PX / this.scale;
-    // Short and bright, then GONE by the time the big -N has popped (it pops over ~140 ms): the number is never washed
-    // out. What lingers is line work (the sigils and rings), not fill.
-    const hole = (radius * 2) / DISC_D / this.scale;
-    this.fxs('body', this.tex.disc, c.shade, x, y, { dur: 380, from: hole * 0.55, to: hole * (1.25 + 0.25 * o.k), a0: 0.92 });
-    this.fxs('core', this.tex.ring, this.hot, x, y, { dur: 380, from: (hole * 0.55 * DISC_D) / RING_D, to: (hole * (1.25 + 0.25 * o.k) * DISC_D) / RING_D, a0: 1 });
-    this.fxs('air', this.tex.glow, c.core, x, y, { dur: 100, from: portrait * 0.7, to: portrait * 0.95, a0: 0.4 * o.flashAlpha });
-    this.fxs('air', this.tex.glow, c.core, x, y, { dur: 140, from: 0.8 * fs, to: Math.min(2.6, 1.8 * fs), a0: 0.7 * o.flashAlpha });
-    this.fxs('air', this.tex.glow, c.side, x, y, { dur: 420, from: 1.6 * fs, to: Math.min(5.5, 3.8 * fs), a0: 0.4 * o.flashAlpha });
-    this.fxs('air', this.tex.glow, c.accent, x, y, { dur: 180, from: 0.8 * fs, to: 2.2 * fs, a0: 0.22 });
-    this.fxs('air', this.tex.swirl, whiten(c.accent, 0.35), x, y, { dur: 620, from: sig * 0.7, to: sig * (1.7 + 0.5 * o.k), a0: 1, spin: 0.009 });
-    this.fxs('under', this.tex.swirl, c.side, x, y, { dur: 820, from: sig * 1.1, to: sig * (1.5 + 0.4 * o.k), a0: 0.75, spin: -0.004 });
-    this.fxs('air', this.tex.ring, c.core, x, y, { dur: 320, from: 0.5, to: 3 * (0.85 + 0.45 * o.k), a0: 1 });
-    this.fxs('air', this.tex.ring, c.accent, x, y, { dur: 560, from: 0.5, to: 4.4 * (0.85 + 0.45 * o.k), a0: 0.65 });
-    const head = Math.atan2(dir.y, dir.x);
-    const spikes = 8;
-    for (let i = 0; i < spikes; i++) {
-      const a = head + (i / spikes) * Math.PI * 2 + (this.rnd() - 0.5) * 0.2;
-      const len = (i === 0 ? 1.45 : 1) * (1 + 0.5 * o.k);
-      this.fxs('air', this.tex.streak, i % 2 ? c.accent : c.core, x + Math.cos(a) * 58 * this.scale * len, y + Math.sin(a) * 58 * this.scale * len,
-        { dur: 260, from: 3 * len, to: 4.8 * len, a0: 0.95, sy: 0.18 });
-      this.fx[this.fx.length - 1]!.s.rotation = a;
-    }
-    this.glitter(x, y, Math.round(o.motes * 0.6), 900, { dir: head, spread: 1.8, life: 620, size: 0.6, grav: 380 });
-    this.glitter(x, y, Math.round(o.motes * 0.4), 620, { life: 700, size: 0.5, grav: 60 });
-    this.fxs('air', this.tex.glow, c.side, x, y, { dur: o.tier >= 3 ? 1100 : 800, from: 2.2 * fs, to: 2.7 * fs, a0: o.tier >= 3 ? 0.32 : 0.26 });
-    if (o.tier >= 3) this.embers(x, y, radius, 12);
-  }
-
-  private embers(x: number, y: number, radius: number, n: number): void {
-    const S = this.scale;
-    for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (this.rnd() - 0.5) * 2.2, sp = (50 + this.rnd() * 120) * S;
-      const r = this.rnd() * radius * 0.8, b = this.rnd() * Math.PI * 2;
-      this.particle(this.tex.star, i % 2 ? this.colors.accent : this.hot, {
-        x: x + Math.cos(b) * r, y: y + Math.sin(b) * r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.4, grav: -50 * S,
-        life: 900 + this.rnd() * 700, from: (0.35 + this.rnd() * 0.3) * S, to: 0.08 * S, alpha: 0.9, twinkle: 0.015 + this.rnd() * 0.02, spin: 0.004, streak: false,
-      });
-    }
-  }
-
-  /**
-   * TIER 4: the vortex forms over the struck hero: a big sigil under the portrait and a counter-spinning inner one,
-   * the orbit's own faint track, and a core of light that BUILDS (throbbing faster) until it collapses. `durMs` is the
-   * swirl; `convMs` the collapse.
-   */
-  startVortex(x: number, y: number, r0: number, r1: number, tilt: number, durMs: number, convMs: number, dir: number): void {
-    if (this.vortex) return;
-    // Tier 5: the vortex swirls crimson-pink one way and electric blue the other.
-    const ko = this.koSwirl;
-    const sigil = this.take('under', this.tex.swirl, ko ? LODE_KO_PINK : this.colors.side);
-    const inner = this.take('under', this.tex.swirl, ko ? LODE_KO_SKY : whiten(this.colors.accent, 0.2));
-    const track = this.take('under', this.tex.ring, ko ? LODE_KO_BLUE : this.colors.accent);
-    const bloom = this.take('glow', this.tex.glow, ko ? mixColor(LODE_KO_PINK, LODE_KO_BLUE, 0.35) : this.colors.side);
-    const hole = this.take('body', this.tex.disc, this.colors.shade);
-    const rim = this.take('core', this.tex.ring, this.hot);
-    const core = this.take('air', this.tex.glow, this.colors.core);
-    if (!sigil || !inner || !track || !bloom || !core || !hole || !rim) { for (const s of [sigil, inner, track, bloom, core, hole, rim]) if (s) this.giveS(s); return; }
-    const koSigil = ko ? this.take('under', this.tex.swirl, LODE_KO_BLUE) : null;
-    for (const s of [sigil, inner, track, bloom, core, hole, rim, koSigil]) if (s) { s.position.set(x, y); s.alpha = 0; }
-    this.vortex = { sigil, inner, track, core, bloom, hole, rim, koSigil, x, y, r0, r1, tilt, age: 0, dur: Math.max(1, durMs), conv: Math.max(1, convMs), dir, converging: -1, moteAcc: 0 };
-  }
-
-  /** The vortex collapses inward (the ribbons converge on their own paths): its sigils pull in and flare. */
-  converge(): void { if (this.vortex && this.vortex.converging < 0) this.vortex.converging = 0; }
-
-  /**
-   * TIER 4's EXPLOSION: the vortex bursts. A flash over the portrait, a huge white burst, side and accent blooms, three
-   * rings (the last a wide slow arcane shockwave), the sigil flaring out, RIBBONS flung outward on curling paths, spikes,
-   * a storm of glitter and rising motes, and a lingering afterglow.
-   */
-  explode(x: number, y: number, radius: number, o: { burst: number; size: number; ribbons: number; motes: number; flashAlpha: number; tilt: number; dir: number; width: number; ko?: boolean }): void {
-    const v = this.vortex;
-    if (v) { for (const s of [v.sigil, v.inner, v.track, v.core, v.bloom, v.hole, v.rim, v.koSigil]) if (s) this.giveS(s); this.vortex = null; }
-    // The converged ribbons ARE the explosion now: they go, and the blast streaks carry them outward.
-    for (let i = this.ribbons.length - 1; i >= 0; i--) {
-      const rb = this.ribbons[i]!;
-      if (rb.ring) { this.dropRibbon(rb); this.ribbons.splice(i, 1); }
-    }
-    const c = this.colors;
-    const S = this.scale;
-    const fs = o.burst * o.size;
-    // Tier 5: the explosion bursts OUTWARD much harder (wider, faster, straighter) in crimson-pink and electric blue.
-    const ko = o.ko === true;
-    const side = ko ? LODE_KO_PINK : c.side, accent = ko ? LODE_KO_BLUE : c.accent;
-    const out = ko ? 1.35 : 1;
-    const portrait = (radius * 2) / GLOW_PX / S;
-    const sig = (radius * 2) / SIGIL_PX / S;
-    // The fills are SHORT (the ribbons and the rings carry the explosion, and the big -N must read through it).
-    const hole = (radius * 2) / DISC_D / S;
-    this.fxs('body', this.tex.disc, c.shade, x, y, { dur: 520, from: hole * 0.2, to: hole * 3.4 * o.size * out, a0: 0.9 });
-    this.fxs('core', this.tex.ring, this.hot, x, y, { dur: 520, from: (hole * 0.2 * DISC_D) / RING_D, to: (hole * 3.4 * o.size * out * DISC_D) / RING_D, a0: 1 });
-    this.fxs('air', this.tex.glow, c.core, x, y, { dur: 130, from: portrait * 1.2, to: portrait * 1.5, a0: 0.8 * o.flashAlpha });
-    this.fxs('air', this.tex.glow, c.core, x, y, { dur: 170, from: 1.4 * fs, to: Math.min(5, 3 * fs), a0: o.flashAlpha });
-    this.fxs('air', this.tex.glow, side, x, y, { dur: 520, from: 2 * fs, to: Math.min(8, 5 * fs), a0: 0.42 * o.flashAlpha });
-    this.fxs('air', this.tex.glow, accent, x, y, { dur: 240, from: 1.2 * fs, to: 3.2 * fs, a0: 0.22 });
-    this.fxs('air', this.tex.ring, c.core, x, y, { dur: 320, from: 0.4, to: 3.4 * o.size * out, a0: 1 });
-    this.fxs('air', this.tex.ring, side, x, y, { dur: ko ? 460 : 560, from: 0.5, to: 5.2 * o.size * out, a0: 0.9 });
-    this.fxs('air', this.tex.ring, accent, x, y, { dur: ko ? 700 : 860, from: 0.6, to: 7.5 * o.size * out, a0: 0.7, sy: 0.55 + 0.45 * o.tilt });
-    this.fxs('air', this.tex.swirl, whiten(accent, 0.35), x, y, { dur: 760, from: sig * 1.2, to: sig * 3.1 * o.size * out, a0: 1, spin: 0.01 * o.dir });
-    this.fxs('under', this.tex.swirl, side, x, y, { dur: 1000, from: sig * 1.6, to: sig * 2.4 * o.size, a0: 0.85, spin: -0.005 * o.dir });
-    // The ribbons blasting OUTWARD: curling away with the vortex's spin, fastest first, thinning as they go.
-    const n = Math.max(0, Math.round(o.ribbons + (ko ? 4 : 0)));
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2 + (this.rnd() - 0.5) * 0.35;
-      // Tier 5: flung much further and faster, barely curling (they read as thrown OUT, not spun round).
-      const L = radius * (3 + this.rnd() * 1.8) * o.size * (ko ? 1.7 : 1);
-      const D = (560 + this.rnd() * 220) * (ko ? 0.78 : 1);
-      const curl = (0.7 + this.rnd() * 0.5) * o.dir * (ko ? 0.35 : 1);
-      const r0 = radius * 0.15;
-      // Out fast, easing off (a cubic, not harder: the trail is sampled back in time, so a ribbon that stops dead
-      // would shrink to a stub), curling away with the vortex's spin.
-      const at: Path = (t) => {
-        const u = clamp01(t / D);
-        const e = easeOutCubic(u);
-        const th = a0 + curl * e;
-        const r = r0 + L * e;
-        return { x: x + Math.cos(th) * r, y: y + Math.sin(th) * r * (0.65 + 0.35 * o.tilt) };
-      };
-      this.addStreak(at, D, o.width * (1.1 + this.rnd() * 0.5), i % 2 ? accent : side);
-    }
-    const spikes = ko ? 14 : 10;
-    for (let i = 0; i < spikes; i++) {
-      const a = (i / spikes) * Math.PI * 2 + (this.rnd() - 0.5) * 0.25;
-      const len = (1 + this.rnd() * 0.6) * o.size * (ko ? 1.5 : 1);
-      this.fxs('air', this.tex.streak, i % 2 ? accent : ko ? side : c.core, x + Math.cos(a) * 80 * S * len, y + Math.sin(a) * 80 * S * len,
-        { dur: 320, from: 3.6 * len, to: 6.2 * len, a0: 0.95, sy: 0.18 });
-      this.fx[this.fx.length - 1]!.s.rotation = a;
-    }
-    this.glitter(x, y, Math.round(o.motes * 0.65), ko ? 1750 : 1250, { life: 760, size: 0.7, grav: 260 });
-    this.glitter(x, y, Math.round(o.motes * 0.35), 700, { life: 1000, size: 0.5, grav: -40, lift: 120 });
-    this.embers(x, y, radius, 22);
-    this.fxs('air', this.tex.glow, ko ? mixColor(LODE_KO_PINK, LODE_KO_BLUE, 0.4) : c.side, x, y, { dur: 1500, from: 2.6 * fs, to: 3.2 * fs, a0: 0.55 });
-  }
-
-  /**
-   * TIER 5 (the Knockout variant): the vortex THROBS once more before it collapses. A pulse ring races out of the eye
-   * (electric blue, then crimson-pink a beat behind), a pink sigil and a blue one kick out
-   * counter-spinning, and a ring of pink and blue glitter is flung off. Line work over a short flash, one-shot sprites.
-   */
-  koPulse(x: number, y: number, radius: number, tilt: number): void {
-    const v = this.vortex;
-    if (v) v.age = Math.max(0, v.age - 40); // a tiny hitch back in its spin-up reads as the throb
-    const ry = 0.55 + 0.45 * tilt;
-    const S = this.scale;
-    this.fxs('air', this.tex.glow, this.colors.core, x, y, { dur: 140, from: 1, to: 2.2, a0: 0.75 });
-    this.fxs('air', this.tex.ring, LODE_KO_BLUE, x, y, { dur: 300, from: 0.5, to: (radius * 4.4) / 128 / S, a0: 1, sy: ry });
-    this.fxs('air', this.tex.ring, LODE_KO_PINK, x, y, { dur: 360, from: 0.5, to: (radius * 3.6) / 128 / S, a0: 0.9, sy: ry, delay: 60 });
-    this.fxs('under', this.tex.swirl, LODE_KO_ROSE, x, y, { dur: 420, from: (radius * 2.6) / SIGIL_PX / S, to: (radius * 3.4) / SIGIL_PX / S, a0: 0.8, sy: ry, spin: 0.01 });
-    this.fxs('under', this.tex.swirl, LODE_KO_SKY, x, y, { dur: 420, from: (radius * 2.2) / SIGIL_PX / S, to: (radius * 3) / SIGIL_PX / S, a0: 0.7, sy: ry, spin: -0.012 });
-    this.prismGlitter(x, y, 14, 700, { life: 420, size: 0.5, grav: 0 }, KO_SWIRL);
-  }
-
-  /**
-   * TIER 5 over the explosion (inherited from Arcana, dormant for the Lode): the blast is
-   * thrown OUT. A big electric-blue shockwave races far past the Tier 4 one's reach, a crimson-pink one and a wide flat
-   * pale-blue one behind it, pink and blue sigils flaring out counter-spinning, a ring of pink and blue ribbons FLUNG
-   * nearly straight out (fast, far, barely curling), a far ring of outward streaks, and a storm of pink and blue
-   * glitter. Short fills, so the big -N still reads.
-   */
-  koFlourish(x: number, y: number, radius: number, o: { size: number; tilt: number; dir: number; width: number; flashAlpha: number }): void {
-    const S = this.scale;
-    const ry = 0.55 + 0.45 * o.tilt;
-    const sig = (radius * 2) / SIGIL_PX / S;
-    this.fxs('air', this.tex.glow, LODE_KO_ROSE, x, y, { dur: 200, from: 1.6 * o.size, to: 4 * o.size, a0: 0.55 * o.flashAlpha });
-    // THE BIG EXPANDING RING: fast (easeOutQuint) and far.
-    this.fxs('air', this.tex.ring, LODE_KO_BLUE, x, y, { dur: 560, from: 0.8, to: 14 * o.size, a0: 1 });
-    this.fxs('air', this.tex.ring, LODE_KO_PINK, x, y, { dur: 720, from: 0.6, to: 11 * o.size, a0: 0.85, sy: ry, delay: 50 });
-    this.fxs('air', this.tex.ring, LODE_KO_SKY, x, y, { dur: 900, from: 1, to: 17 * o.size, a0: 0.45, sy: ry * 0.7, delay: 90 });
-    this.fxs('air', this.tex.swirl, LODE_KO_SKY, x, y, { dur: 820, from: sig * 1.3, to: sig * 4.4 * o.size, a0: 0.9, spin: -0.012 * o.dir });
-    this.fxs('under', this.tex.swirl, LODE_KO_PINK, x, y, { dur: 1000, from: sig * 1.8, to: sig * 3.6 * o.size, a0: 0.6, spin: 0.012 * o.dir });
-    // Ribbons FLUNG OUT: far, fast, barely curling, alternating pink and blue.
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const a0 = ((i + 0.5) / n) * Math.PI * 2 + (this.rnd() - 0.5) * 0.3;
-      const L = radius * (5 + this.rnd() * 2) * o.size;
-      const D = 480 + this.rnd() * 140;
-      const curl = -(0.12 + this.rnd() * 0.2) * o.dir;
-      const r0 = radius * 0.2;
-      const at = (t: number): Pt => {
-        const e = easeOutCubic(clamp01(t / D));
-        const th = a0 + curl * e;
-        const r = r0 + L * e;
-        return { x: x + Math.cos(th) * r, y: y + Math.sin(th) * r * (0.65 + 0.35 * o.tilt) };
-      };
-      this.addStreak(at, D, o.width * (1 + this.rnd() * 0.4), i % 2 ? LODE_KO_BLUE : LODE_KO_PINK);
-    }
-    // A far ring of outward streaks, a beat behind (the blast still travelling).
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.25) / 12) * Math.PI * 2 + (this.rnd() - 0.5) * 0.2;
-      const len = (1.3 + this.rnd() * 0.6) * o.size;
-      const d = radius * (2.4 + this.rnd() * 0.8);
-      this.fxs('air', this.tex.streak, i % 2 ? LODE_KO_SKY : LODE_KO_ROSE, x + Math.cos(a) * d, y + Math.sin(a) * d * ry,
-        { dur: 300, from: 3 * len, to: 7 * len, a0: 0.9, sy: 0.16, delay: 60 });
-      this.fx[this.fx.length - 1]!.s.rotation = a;
-    }
-    this.prismGlitter(x, y, 36, 1600, { life: 820, size: 0.65, grav: 220 }, KO_SWIRL);
-  }
-
-  /** Glitter in the Tier 5 swirl palette (crimson-pink and electric blue). */
-  private prismGlitter(x: number, y: number, n: number, speed: number, o: { life: number; size: number; grav: number }, tints: readonly number[] = KO_SWIRL): void {
-    const S = this.scale;
-    for (let i = 0; i < n; i++) {
-      const a = this.rnd() * Math.PI * 2;
-      const sp = speed * (0.45 + this.rnd() * 0.75) * S;
-      const sz = o.size * (0.6 + this.rnd() * 0.7);
-      this.particle(this.tex.star, tints[i % tints.length]!, {
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.03, grav: o.grav * S,
-        life: o.life * (0.7 + this.rnd() * 0.6), from: sz * S, to: sz * 0.2 * S, alpha: 1,
-        twinkle: 0.02 + this.rnd() * 0.02, spin: (this.rnd() - 0.5) * 0.01, streak: false,
-      });
-    }
-  }
-
-  /** A blast streak: a ribbon without a head, on its own path, fading and thinning over its flight. */
-  private addStreak(at: Path, durMs: number, width: number, tint: number): void {
-    const S = this.scale;
-    const glow = this.strip('glow', this.tex.ribbonSoft, tint);
-    const body = this.strip('body', this.tex.ribbonBody, this.body);
-    const core = this.strip('core', this.tex.ribbonBody, whiten(tint, 0.45));
-    if (!glow || !body || !core) { for (const s of [glow, body, core]) this.giveStrip(s); return; }
-    const p0 = at(0);
-    this.ribbons.push({
-      at, landAt: -1, endAt: durMs, fadeMs: durMs * 0.45, age: 0, width: width * S, trailMs: 190, ring: null,
-      shade: null, glow, body, core, strand: null, head: null, phase: this.rnd() * Math.PI * 2, alpha: 1,
-      lastX: p0.x, lastY: p0.y, moteAcc: 0, thin: 0.5, ko: -1, koK: 0,
-    });
-  }
-
-  /** An aftershock around the target (Tier 4): a small flash, a ring and glitter. */
-  boom(x: number, y: number, size: number): void {
-    this.fxs('air', this.tex.glow, this.colors.core, x, y, { dur: 200, from: 0.8 * size, to: 2 * size, a0: 0.9 });
-    this.fxs('air', this.tex.glow, this.koSwirl ? LODE_KO_ROSE : this.colors.side, x, y, { dur: 420, from: 1.2 * size, to: 3 * size, a0: 0.6 });
-    this.fxs('air', this.tex.ring, this.koSwirl ? LODE_KO_SKY : this.colors.accent, x, y, { dur: 360, from: 0.3, to: (this.koSwirl ? 3 : 2.2) * size, a0: 0.9 });
-    this.glitter(x, y, 10, 620, { life: 480, size: 0.5 });
-  }
-
-  // ── the frame ──────────────────────────────────────────────────────────────────────────────────────────────
-
-  /** Advance by `dtMs` (sequence ms; the runner applies the speed). */
-  update(dtMs: number): boolean {
-    if (this.destroyed) return false;
-    const dt = Math.max(0, Math.min(100, dtMs));
-    const sec = dt / 1000;
-    const S = this.scale;
-
-    const ch = this.charge;
-    if (ch) {
-      ch.age += dt;
-      const u = clamp01(ch.age / ch.dur);
-      const sig = (ch.r * 2.4) / SIGIL_PX;
-      if (ch.releasing < 0) {
-        const e = easeOutCubic(u);
-        ch.sigil.scale.set(sig * (0.55 + 0.45 * e)); ch.sigil.alpha = 0.85 * Math.min(1, u * 2.5);
-        ch.sigil.rotation += dt * (0.0015 + 0.006 * u);
-        const throb = 1 + 0.1 * Math.sin(ch.age * (0.03 + 0.05 * u));
-        // The orb FORMS over the hero: a small dark disc swelling inside its rim, a faint glint in its heart.
-        const od = ch.r * (0.2 + 0.42 * e) * (1 + 0.15 * ch.k) * throb;
-        ch.disc.scale.set((od * 2) / DISC_D); ch.disc.alpha = Math.min(0.96, u * 3);
-        ch.rim.scale.set(((od * 2) / RING_D) * 1.03); ch.rim.alpha = Math.min(1, u * 2.4) * (0.75 + 0.25 * Math.sin(ch.age * 0.04));
-        ch.core.scale.set((0.2 + 0.25 * e) * S); ch.core.alpha = 0.25 * u;
-        ch.bloom.scale.set((1 + 1.4 * u) * (1 + 0.3 * ch.k) * S); ch.bloom.alpha = 0.5 * u;
-        ch.ring.scale.set((2.6 - 2 * e) * (1 + 0.3 * ch.k) * S); ch.ring.alpha = Math.min(0.9, u * 3);
-        ch.moteAcc += (ch.motes / ch.dur) * dt;
-        while (ch.moteAcc >= 1) {
-          ch.moteAcc -= 1;
-          const a = this.rnd() * Math.PI * 2;
-          const r = (110 + this.rnd() * 60) * (1 + 0.3 * ch.k) * S;
-          const life = 190 + this.rnd() * 70;
-          const sp = r / (life / 1000);
-          // Inward with a twist: the motes spiral in.
-          this.particle(this.tex.star, this.rnd() < 0.5 ? this.colors.accent : this.colors.core, {
-            x: ch.x + Math.cos(a) * r, y: ch.y + Math.sin(a) * r,
-            vx: -Math.cos(a) * sp - Math.sin(a) * sp * 0.45, vy: -Math.sin(a) * sp + Math.cos(a) * sp * 0.45,
-            drag: 1, grav: 0, life, from: 0.5 * S, to: 0.2 * S, alpha: 1, twinkle: 0, spin: 0.01, streak: false,
-          });
-        }
-      } else {
-        // Held while the volley leaves, then released with the last ribbon: the circle flares and fades.
-        ch.releasing += dt;
-        const r = clamp01(ch.releasing / 260);
-        ch.sigil.scale.set(sig * (1 + 0.35 * easeOutCubic(r))); ch.sigil.alpha = 0.85 * (1 - r); ch.sigil.rotation += dt * 0.008;
-        ch.core.scale.set((0.6 + 0.8 * r) * S); ch.core.alpha = 0.5 * (1 - r);
-        ch.disc.alpha = 0.96 * (1 - r);
-        ch.rim.alpha = 1 - r;
-        ch.bloom.alpha = 0.5 * (1 - r);
-        ch.ring.alpha = 0.9 * (1 - r);
-        if (r >= 1) { for (const s of [ch.sigil, ch.ring, ch.core, ch.bloom, ch.disc, ch.rim]) this.giveS(s); this.charge = null; }
-      }
-    }
-
-    const v = this.vortex;
-    if (v) {
-      v.age += dt;
-      const u = clamp01(v.age / v.dur);
-      const e = easeInOutSine(u);
-      const r = v.r0 + (v.r1 - v.r0) * e;
-      const c = v.converging >= 0 ? clamp01((v.converging += dt) / v.conv) : 0;
-      const pull = 1 - 0.55 * c * c;
-      const sig = ((r * 2.3) / SIGIL_PX) * pull;
-      v.sigil.scale.set(sig, sig * (0.55 + 0.45 * v.tilt)); v.sigil.alpha = Math.min(0.85, u * 2.2) * (1 - 0.3 * c);
-      v.sigil.rotation += dt * v.dir * (0.001 + 0.004 * u + 0.02 * c);
-      v.inner.scale.set(sig * 0.55, sig * 0.55 * (0.55 + 0.45 * v.tilt)); v.inner.alpha = Math.min(0.9, u * 1.8);
-      v.inner.rotation -= dt * v.dir * (0.002 + 0.008 * u + 0.03 * c);
-      if (v.koSigil) {
-        // Tier 5: the wide blue sigil counter-swirls against the pink one.
-        v.koSigil.scale.set(sig * 1.28, sig * 1.28 * (0.55 + 0.45 * v.tilt)); v.koSigil.alpha = Math.min(0.7, u * 1.8) * (1 - 0.4 * c);
-        v.koSigil.rotation -= dt * v.dir * (0.0015 + 0.005 * u + 0.025 * c);
-      }
-      const tr = ((r * 2) / GLOW_PX) * 1.25 * pull; // the ring texture's circle is 0.8 of its box
-      v.track.scale.set(tr, tr * v.tilt); v.track.alpha = 0.3 * Math.min(1, u * 3) * (1 - c);
-      const throb = 1 + (0.06 + 0.1 * u) * Math.sin(v.age * (0.02 + 0.07 * u));
-      // THE BLACK HOLE: it opens in the eye of the ring and grows as the ring tightens (throbbing faster); on the
-      // collapse it shrinks to a pinpoint while a white point flares in its place.
-      const hr = v.r1 * (0.18 + 0.62 * e) * throb * (1 - c * c);
-      v.hole.scale.set((hr * 2) / DISC_D); v.hole.alpha = Math.min(0.97, u * 4);
-      v.rim.scale.set(((hr * 2) / RING_D) * 1.03); v.rim.alpha = Math.min(1, u * 3) * (0.7 + 0.3 * u);
-      v.core.scale.set((0.25 + 0.5 * c) * (1 + 0.6 * c) * S); v.core.alpha = 0.95 * c * c;
-      v.bloom.scale.set((1.4 + 2.4 * e) * (1 - 0.5 * c) * S); v.bloom.alpha = 0.3 + 0.45 * u;
-      // Motes pulled into the eye of the vortex.
-      v.moteAcc += dt * (0.03 + 0.09 * u);
-      while (v.moteAcc >= 1 && c < 1) {
-        v.moteAcc -= 1;
-        const a = this.rnd() * Math.PI * 2;
-        // Every third one is a long streak of light dragged in from far out (the whole screen leans toward the hole).
-        const far = this.rnd() < 0.34;
-        const rr = r * (far ? 2.4 + this.rnd() * 2.6 : 1.1 + this.rnd() * 0.5);
-        const life = far ? 300 + this.rnd() * 120 : 260 + this.rnd() * 80;
-        if (far) {
-          const fsp = rr / (life / 1000);
-          this.particle(this.tex.streak, this.rnd() < 0.5 ? this.hot : this.colors.accent, {
-            x: v.x + Math.cos(a) * rr, y: v.y + Math.sin(a) * rr, vx: -Math.cos(a) * fsp, vy: -Math.sin(a) * fsp,
-            drag: 1, grav: 0, life, from: 0.55 * S, to: 0.2 * S, alpha: 0.85, twinkle: 0, spin: 0, streak: true,
-          });
-          continue;
-        }
-        const sp = rr / (life / 1000);
-        const pick = this.rnd();
-        this.particle(this.tex.star, v.koSigil ? (pick < 0.5 ? LODE_KO_ROSE : LODE_KO_SKY) : pick < 0.5 ? this.colors.accent : this.colors.core, {
-          x: v.x + Math.cos(a) * rr, y: v.y + Math.sin(a) * rr * v.tilt,
-          vx: -Math.cos(a) * sp - Math.sin(a) * sp * 0.6 * v.dir, vy: (-Math.sin(a) * sp + Math.cos(a) * sp * 0.6 * v.dir) * v.tilt,
-          drag: 1, grav: 0, life, from: 0.45 * S, to: 0.15 * S, alpha: 1, twinkle: 0, spin: 0.01, streak: false,
-        });
-      }
-    }
-
-    for (let i = this.ribbons.length - 1; i >= 0; i--) {
-      const rb = this.ribbons[i]!;
-      rb.age += dt;
-      if (rb.age >= rb.endAt) { this.dropRibbon(rb); this.ribbons.splice(i, 1); continue; }
-      if (rb.ko >= 0 && rb.koK < 1 && rb.ring && rb.age > rb.landAt) this.turnKo(rb);
-      this.drawRibbon(rb, dt);
-    }
-
-    for (let i = this.fx.length - 1; i >= 0; i--) {
-      const q = this.fx[i]!;
-      if (q.delay > 0) { q.delay -= dt; if (q.delay > 0) continue; }
-      q.age += dt;
-      const u = clamp01(q.age / q.dur);
-      const sc = (q.from + (q.to - q.from) * easeOutQuint(u)) * S;
-      q.s.scale.set(sc, sc * q.sy);
-      if (q.spin) q.s.rotation += q.spin * dt * (1 - 0.6 * u);
-      q.s.alpha = q.mode === 'punch'
-        ? (u < q.peakAt ? q.a0 * (u / q.peakAt) : q.a0 * (1 - (u - q.peakAt) / (1 - q.peakAt)))
-        : q.mode === 'hold' ? q.a0 * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3)
-          : q.a0 * (1 - u) * (1 - u * 0.3);
-      if (u >= 1) { this.giveS(q.s); this.fx.splice(i, 1); }
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i]!;
-      p.life -= dt;
-      if (p.life <= 0) { this.giveS(p.s); this.particles.splice(i, 1); continue; }
-      const damp = Math.pow(p.drag, sec);
-      p.vx *= damp; p.vy = p.vy * damp + p.grav * sec;
-      p.x += p.vx * sec; p.y += p.vy * sec;
-      const t = 1 - p.life / p.max;
-      const sc = p.from + (p.to - p.from) * t;
-      p.s.position.set(p.x, p.y);
-      if (p.streak) p.s.scale.set(sc * 3.2, sc * 0.3); else p.s.scale.set(sc);
-      if (p.spin && !p.streak) p.s.rotation += p.spin * dt;
-      const tw = p.twinkle ? 0.55 + 0.45 * Math.sin((p.max - p.life) * p.twinkle * 6) : 1;
-      p.s.alpha = p.alpha * (1 - t * t) * tw;
-    }
-
-    return this.used > 0 || this.meshes > 0;
-  }
-
-  /**
-   * Tier 5: a ribbon that has joined the vortex TURNS crimson-pink or electric blue (alternating round the ring, its
-   * strand the other colour, so the two counter-wind). A tint blend over `LODE_KO_TURN_MS`, no paint properties.
-   */
-  private turnKo(rb: Ribbon): void {
-    const k = (rb.koK = clamp01((rb.age - rb.landAt) / LODE_KO_TURN_MS));
-    const tgt = rb.ko === 0 ? LODE_KO_PINK : LODE_KO_BLUE;
-    const alt = rb.ko === 0 ? LODE_KO_SKY : LODE_KO_ROSE;
-    rb.glow.mesh.tint = mixColor(this.colors.side, tgt, k);
-    rb.body.mesh.tint = mixColor(this.body, whiten(tgt, 0.2), k);
-    if (rb.strand) rb.strand.mesh.tint = mixColor(this.colors.accent, alt, k);
-    if (rb.head) {
-      rb.head.halo.tint = mixColor(this.colors.side, tgt, k);
-      rb.head.sigil.tint = mixColor(whiten(this.colors.accent, 0.35), whiten(alt, 0.2), k);
-    }
-  }
-
-  /** Sample the ribbon's centreline back in time, then write every strip's vertices in place. */
-  private drawRibbon(rb: Ribbon, dt: number): void {
-    const N = RIBBON_POINTS;
-    const L = this.look;
-    const S = this.scale;
-    const { px, py, nx, ny, hw } = this;
-    // In the vortex the trail spans a shorter time as the spin speeds up (so a streak is an arc, never a full ring).
-    let span = rb.trailMs;
-    let depth = 1;
-    const ring = rb.ring;
-    if (ring && rb.age > rb.landAt) {
-      const tau = Math.min(rb.age, ring.end) - ring.start;
-      const w = ring.w0 + (ring.w1 - ring.w0) * clamp01(tau / Math.max(1, ring.end - ring.start));
-      span = rb.trailMs * 1.5 * Math.pow(ring.w0 / Math.max(1e-6, w), 0.8);
-    }
-    const step = span / (N - 1);
-    for (let j = 0; j < N; j++) {
-      const p = rb.at(Math.max(0, rb.age - j * step));
-      px[j] = p.x; py[j] = p.y;
-    }
-    if (ring && rb.age > rb.landAt) {
-      // The back of the tilted ring (above its centre) sits "behind": a touch dimmer. Depth without a depth buffer.
-      const sy = (py[0]! - ring.cy) / Math.max(1, ring.r * ring.tilt);
-      depth = 0.68 + 0.32 * clamp01(0.5 + 0.5 * sy);
-    }
-    // Normals by central difference (the last good one carries over a degenerate point, e.g. still at the hero).
     let lx = 0, ly = 1;
-    for (let j = 0; j < N; j++) {
-      const a = Math.max(0, j - 1), b = Math.min(N - 1, j + 1);
-      const tx = px[a]! - px[b]!, ty = py[a]! - py[b]!;
+    const v = this.v;
+    for (let j = 0; j < STREAK_PTS; j++) {
+      const a = Math.max(0, j - 1), b = Math.min(STREAK_PTS - 1, j + 1);
+      const tx = sxs[a]! - sxs[b]!, ty = sys[a]! - sys[b]!;
       const l = Math.hypot(tx, ty);
       if (l > 0.01) { lx = -ty / l; ly = tx / l; }
-      nx[j] = lx; ny[j] = ly;
+      const f = j / (STREAK_PTS - 1);
+      const h = width * 0.5 * (1 - 0.85 * f);
+      v[j * 4] = sxs[j]! + lx * h; v[j * 4 + 1] = sys[j]! + ly * h;
+      v[j * 4 + 2] = sxs[j]! - lx * h; v[j * 4 + 3] = sys[j]! - ly * h;
     }
-    // Fade: a lob fades as its tail catches up with the target; a streak fades over its flight.
-    let alpha = 1;
-    if (rb.landAt >= 0 && !ring && rb.age > rb.landAt) alpha = 1 - clamp01((rb.age - rb.landAt) / Math.max(1, rb.fadeMs));
-    if (rb.landAt < 0) alpha = 1 - Math.pow(clamp01((rb.age - (rb.endAt - rb.fadeMs)) / Math.max(1, rb.fadeMs)), 1.5);
-    const grow = rb.landAt < 0 ? 1 - (1 - rb.thin) * clamp01(rb.age / rb.endAt) : 1;
-    const born = clamp01(rb.age / 60); // grows out of the hero over the first frames
-    rb.phase += dt * 0.011;
-    for (let j = 0; j < N; j++) {
-      const f = j / (N - 1);
-      const taper = f < 0.07 ? 0.72 + 0.28 * (f / 0.07) : Math.pow(1 - (f - 0.07) / 0.93, 0.6);
-      const twist = 1 - L.twist * Math.pow(Math.sin(rb.phase + f * 3.4), 2);
-      hw[j] = rb.width * 0.5 * taper * twist * grow * (0.4 + 0.6 * born);
+    this.mesh.alpha = Math.min(1, alpha);
+    this.mesh.visible = true;
+  }
+
+  hide(): void { this.mesh.visible = false; this.mesh.alpha = 0; }
+}
+
+// ── a full ring of light (constant width, any radius) ────────────────────────────────────────────────────────────
+
+let ringUvs: Float32Array | null = null;
+let ringIdx: Uint32Array | null = null;
+function ringGeometry(): { uvs: Float32Array; idx: Uint32Array } {
+  if (!ringUvs || !ringIdx) {
+    ringUvs = new Float32Array((RING_SEG + 1) * 4);
+    for (let j = 0; j <= RING_SEG; j++) { ringUvs[j * 4] = 0.92; ringUvs[j * 4 + 1] = 0; ringUvs[j * 4 + 2] = 0.92; ringUvs[j * 4 + 3] = 1; }
+    ringIdx = new Uint32Array(RING_SEG * 6);
+    for (let j = 0; j < RING_SEG; j++) { const a = j * 2; ringIdx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], j * 6); }
+  }
+  return { uvs: ringUvs, idx: ringIdx };
+}
+
+export class RingStrip {
+  readonly mesh: MeshSimple;
+  private readonly v: Float32Array;
+  busy = false;
+
+  constructor(parent: Container, texture: Texture, readonly layer: FxLayer) {
+    const g = ringGeometry();
+    this.mesh = new MeshSimple({ texture, vertices: new Float32Array((RING_SEG + 1) * 4), uvs: g.uvs.slice(), indices: g.idx });
+    this.mesh.blendMode = 'add';
+    this.mesh.alpha = 0;
+    this.mesh.visible = false;
+    parent.addChild(this.mesh);
+    this.v = this.mesh.vertices as Float32Array;
+  }
+
+  draw(cx: number, cy: number, r: number, width: number, alpha: number): void {
+    if (!(alpha > 0.002) || !(r > 0) || !(width > 0)) { this.hide(); return; }
+    const ri = Math.max(0, r - width / 2), ro = r + width / 2;
+    const v = this.v;
+    for (let j = 0; j <= RING_SEG; j++) {
+      const a = (j / RING_SEG) * Math.PI * 2;
+      const c = Math.cos(a), s = Math.sin(a);
+      v[j * 4] = cx + c * ri; v[j * 4 + 1] = cy + s * ri;
+      v[j * 4 + 2] = cx + c * ro; v[j * 4 + 3] = cy + s * ro;
     }
-    const a = alpha * depth * rb.alpha;
-    this.writeStrip(rb.shade, L.glow * 0.8, L.shade * a, 0);
-    this.writeStrip(rb.glow, L.glow, 0.75 * a, 0);
-    this.writeStrip(rb.body, 1, 0.96 * a, 0);
-    // The core is a thin hot seam down the dark body, tapering faster than it.
-    this.writeStrip(rb.core, L.core, a, 0.9);
-    if (rb.strand) {
-      // One thin strand winding round the ribbon: offset along the normal by a sine that travels down the ribbon.
-      const v = rb.strand.v;
-      for (let j = 0; j < N; j++) {
-        const f = j / (N - 1);
-        const off = hw[j]! * 2 * L.strand * Math.sin(rb.phase * 2.2 + f * 9);
-        const x = px[j]! + nx[j]! * off, y = py[j]! + ny[j]! * off;
-        const h = Math.max(0.6 * S, hw[j]! * 0.2);
-        v[j * 4] = x + nx[j]! * h; v[j * 4 + 1] = y + ny[j]! * h;
-        v[j * 4 + 2] = x - nx[j]! * h; v[j * 4 + 3] = y - ny[j]! * h;
-      }
-      rb.strand.mesh.alpha = 0.85 * a;
+    this.mesh.alpha = Math.min(1, alpha);
+    this.mesh.visible = true;
+  }
+
+  hide(): void { this.mesh.visible = false; this.mesh.alpha = 0; }
+}
+
+// ── the scene's own objects ──────────────────────────────────────────────────────────────────────────────────
+
+interface Pole { at: Pt; r: number; ring: Sprite | null; halo: Sprite | null; glow: Sprite | null; from: number; to: number; swapAt: number; foe: boolean }
+
+interface Streak {
+  line: FieldLine; launch: number; arrive: number; tail: number; width: number; tint: number; alpha: number;
+  soft: LineStrip | null; hot: LineStrip | null; head: Sprite | null; headPx: number;
+}
+
+interface Ring {
+  c: Pt; r0: number; r1: number; w0: number; w1: number; start: number; dur: number; a0: number; linear: boolean; follow: boolean;
+  soft: RingStrip | null; hot: RingStrip | null;
+}
+
+interface Needle { s: Sprite; ang: number; len: number; tilt: number }
+
+export class HeroLodeScene extends FxPool {
+  private t = 0;
+  private geo: FieldGeo | null = null;
+  private times: LodeTimes | null = null;
+  private field: Filings | null = null;
+  private lines: FieldLine[] = [];
+  private pc: ParticleContainer | null = null;
+  private parts: Particle[] = [];
+  /** The flow: per filing, its state (0 resting, 1 flowing, 2 absorbed), position, launch time, top speed and heading. */
+  private fState = new Uint8Array(0);
+  private fPx = new Float32Array(0);
+  private fPy = new Float32Array(0);
+  private fL = new Float32Array(0);
+  private fV = new Float32Array(0);
+  private fH = new Float32Array(0);
+  private fSpd = new Float32Array(0);
+  private poles: Pole[] = [];
+  private strips: LineStrip[] = [];
+  private ringPool: RingStrip[] = [];
+  private streaks: Streak[] = [];
+  private rings: Ring[] = [];
+  private needles: Needle[] = [];
+  private needleAt = 0;
+  private needleR = 0;
+  private needleC: Pt = { x: 0, y: 0 };
+  private fieldOn = false;
+  private readonly bSteel: number;
+  private readonly bHot: number;
+  private readonly bWhite: number;
+
+  constructor(private readonly tex: HeroLodeTextures, private readonly colors: LodeColors, private readonly look: LodeLook, scale = 1, seed = 1, readonly maxFilings = 2000) {
+    super('heroLode', [tex.glow, tex.spark, tex.streak, tex.ribbonSoft, tex.ribbonBody, tex.needle, tex.poleRing], scale, seed, MAX_LODE_SPRITES);
+    this.bSteel = bgr(colors.filing);
+    this.bHot = bgr(whiten(mixColor(colors.filing, colors.pulse, 0.5), 0.45));
+    this.bWhite = bgr(0xffffff);
+  }
+
+  /** Sequence ms the scene has run (its own clock: the sequence's). */
+  get clock(): number { return this.t; }
+  /** Filings on the board (the batched draw's size). */
+  get filingCount(): number { return this.field?.n ?? 0; }
+  /** The field lines that reach the struck hero. */
+  get fieldLines(): readonly FieldLine[] { return this.lines; }
+  /** Filings drawing now (alpha above zero). */
+  get liveFilings(): number { let n = 0; for (const p of this.parts) if ((p.color >>> 24) > 0 && p.scaleX > 0) n++; return n; }
+  /** Filings flowing now / already taken in by the struck hero. */
+  get flowing(): number { let n = 0; for (let i = 0; i < this.fState.length; i++) if (this.fState[i] === 1) n++; return n; }
+  get absorbed(): number { let n = 0; for (let i = 0; i < this.fState.length; i++) if (this.fState[i] === 2) n++; return n; }
+  get liveStreaks(): number { return this.streaks.length; }
+  get pooledStrips(): number { return this.strips.length; }
+  get liveRings(): number { return this.rings.length; }
+  get needlesUp(): number { return this.needles.length; }
+  /** The one batched draw holding every filing (tests, the capture rig). */
+  get filingLayer(): ParticleContainer | null { return this.pc; }
+
+  /** Overlay px to the pool's stage-scale-1 units (`spawn` folds the stage scale back in). */
+  private u(px: number): number { return px / (this.scale || 1); }
+
+  // ── setup (once per attack, during the damage formation) ───────────────────────────────────────────────────
+
+  /**
+   * Build the field between the poles and every filing on `box`, and schedule the beats the scene runs itself (the
+   * filing waves, the pulses, the rivers, the poles). Call once, right after construction (at sequence time 0).
+   */
+  start(geo: FieldGeo, box: FieldBox, times: LodeTimes, density = 1): void {
+    if (this.destroyed || this.geo) return;
+    this.geo = geo;
+    this.times = times;
+    const f = buildFilings(geo, box, Math.floor(this.rnd() * 1e9), Math.max(0, Math.round(this.maxFilings)), density);
+    this.field = f;
+    this.lines = buildLines(geo, box);
+    const pc = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
+    pc.blendMode = 'add';
+    pc.label = 'heroLode-filings';
+    for (let i = 0; i < f.n; i++) {
+      const p = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
+      p.color = this.bSteel;
+      this.parts.push(p);
     }
-    // The head: an orb in a halo, a spinning sigil and a star flare, riding the front.
-    const hd = rb.head;
-    const hx = px[0]!, hy = py[0]!;
-    if (hd) {
-      const onLob = ring ? true : rb.age <= rb.landAt;
-      const conv = ring ? clamp01((rb.age - ring.end) / 120) : 0;
-      const ha = onLob ? (1 - conv) * clamp01(rb.age / 40) * depth : 0;
-      const W = rb.width / S;
-      const hs = L.headSize * (ring && rb.age > rb.landAt ? 0.8 : 1);
-      // THE ORB: the disc is 1.5 ribbon widths across; the swirl spins into it from 2.6x that; the rim hugs its edge.
-      const od = W * 1.5 * hs * (1 + 0.04 * Math.sin(rb.age * 0.05)) * S;
-      hd.halo.position.set(hx, hy); hd.halo.scale.set((od / GLOW_PX) * 3.1); hd.halo.alpha = 0.8 * ha;
-      hd.sigil.position.set(hx, hy); hd.sigil.scale.set((od / SIGIL_PX) * 2.6 * L.sigilSize); hd.sigil.rotation += dt * 0.014; hd.sigil.alpha = ha * (L.sigilSize > 0 ? 1 : 0);
-      hd.orb.position.set(hx, hy); hd.orb.scale.set(od / DISC_D); hd.orb.alpha = 0.97 * ha;
-      hd.flare.position.set(hx, hy); hd.flare.scale.set((od / RING_D) * 1.03); hd.flare.alpha = ha * (0.8 + 0.2 * Math.sin(rb.age * 0.031));
-      // Each mote falls from the outer reach to the rim over one cycle, circling faster the closer it gets (so its
-      // angle is the integral of a speed that grows as it falls), stretched along its path, then is caught again.
-      const nS = hd.sats.length;
-      if (nS) {
-        const R = od * 0.5;
-        const w = (L.moteSpin * Math.PI * 2) / 1000;
-        const CYCLE = 620;
-        for (let i = 0; i < nS; i++) {
-          const m = hd.sats[i]!;
-          const u = ((rb.age + rb.phase * 100) / CYCLE + i / nS + (i % 2) * 0.37) % 1;
-          const rr = R * (1.05 + (L.moteReach - 1.05) * Math.pow(1 - u, 1.6));
-          const th = rb.phase + i * 2.399963 + w * CYCLE * (u + 1.6 * u * u * u);
-          const cx = Math.cos(th), sx = Math.sin(th);
-          m.position.set(hx + cx * rr, hy + sx * rr);
-          // Heading: mostly round the orb, tipping inward as it falls.
-          m.rotation = th + Math.PI / 2 + 0.5 * u;
-          const sz = (0.34 + 0.3 * (1 - u)) * hs * S;
-          m.scale.set(sz * (1.4 + 2.2 * u), sz * 0.55);
-          m.alpha = ha * Math.min(1, u * 5) * (u > 0.88 ? (1 - u) / 0.12 : 1);
+    if (this.parts.length) pc.addParticle(...this.parts);
+    this.root.addChildAt(pc, 0);
+    this.pc = pc;
+    const n = f.n;
+    this.fState = new Uint8Array(n); this.fPx = new Float32Array(n); this.fPy = new Float32Array(n); this.fL = new Float32Array(n);
+    this.fV = new Float32Array(n); this.fH = new Float32Array(n); this.fSpd = new Float32Array(n);
+    this.scheduleFlow();
+    this.fieldOn = true;
+    // The poles: the striker blue, the struck hero red (Tier 4 swaps them as the flip's wave passes each one).
+    const flipAt = times.flipAt;
+    this.poles = [
+      this.pole(geo.a, geo.ar, this.colors.north, this.colors.south, flipAt ?? Infinity, false),
+      this.pole(geo.d, geo.dr, this.colors.south, this.colors.north, flipAt !== null ? flipAt + this.look.flipSpread : Infinity, true),
+    ];
+    // Tiers 1-2: the pulses of force, each down its own field line, all landing on the impact.
+    const order = [0, 3, 4, 7, 8];
+    times.pulses.forEach((at, i) => {
+      const line = this.lines[order[i]!] ?? this.lines[i] ?? this.lines[0];
+      if (line) this.streak(line, at, times.impactAt, this.look.pulseTail * geo.unit, 9 * geo.unit * this.look.pulseWidth, this.colors.pulse, 1, 26 * geo.unit);
+    });
+    // Tiers 3-4: rivers of light down the field lines with the flow, the last arriving on the impact.
+    const flow = times.pourAt ?? times.streamAt;
+    if (flow !== null && times.rivers > 0) {
+      const nl = times.tier === 4 ? this.lines.length : Math.min(7, this.lines.length);
+      const win = Math.max(1, times.impactAt - flow);
+      for (let m = 0; m < times.rivers; m++) {
+        for (let l = 0; l < nl; l++) {
+          const launch = flow + win * 0.5 * (m / times.rivers) + (l % 3) * 30 + this.rnd() * 40;
+          const arrive = launch + (times.impactAt - launch) * (0.7 + 0.3 * ((m + 1) / times.rivers));
+          const tint = (l + m) % 3 === 0 ? this.colors.pulse : this.colors.filing;
+          this.streak(this.lines[l]!, launch, arrive, this.look.riverTail * geo.unit * (0.8 + 0.4 * this.rnd()), 5 * geo.unit * this.look.riverWidth, tint, 0.8, 0);
         }
       }
     }
-    rb.lastX = hx; rb.lastY = hy;
   }
 
-  private writeStrip(st: Strip | null, mult: number, alpha: number, sharpen: number): void {
-    if (!st) return;
-    const { px, py, nx, ny, hw } = this;
-    const v = st.v;
-    for (let j = 0; j < RIBBON_POINTS; j++) {
-      const h = hw[j]! * mult * (sharpen ? Math.pow(1 - j / (RIBBON_POINTS - 1), sharpen) : 1);
-      v[j * 4] = px[j]! + nx[j]! * h; v[j * 4 + 1] = py[j]! + ny[j]! * h;
-      v[j * 4 + 2] = px[j]! - nx[j]! * h; v[j * 4 + 3] = py[j]! - ny[j]! * h;
+  private pole(at: Pt, r: number, from: number, to: number, swapAt: number, foe: boolean): Pole {
+    const ring = this.take('core', this.tex.poleRing, from);
+    const halo = this.take('glow', this.tex.poleRing, from);
+    const glow = this.take('glow', this.tex.glow, from);
+    for (const s of [ring, halo, glow]) if (s) { s.alpha = 0; s.position.set(at.x, at.y); }
+    return { at, r, ring, halo, glow, from, to, swapAt, foe };
+  }
+
+  /** Which filings flow and when each launches (Tier 3: the ones near the heroes; Tier 4: the whole board, behind the wave). */
+  private scheduleFlow(): void {
+    const f = this.field, T = this.times;
+    if (!f || !T) return;
+    const flow = T.pourAt ?? T.streamAt;
+    if (flow === null) return;
+    const big = T.tier === 4;
+    const spread = this.look.streamSpread * (big ? 1.6 : 1);
+    const lastLaunch = T.impactAt - 160;
+    for (let i = 0; i < f.n; i++) {
+      const w = f.w[i]!;
+      if (!big && (f.perp[i]! > this.look.liftReach || w > 1.25)) continue;
+      const L = Math.min(lastLaunch, flow + (Math.min(1.3, w) / 1.3) * spread + f.j[i]! * 70);
+      this.fL[i] = L;
+      this.fState[i] = 0;
+      this.fV[i] = 1; // marks a participant (its top speed is set on launch)
     }
-    st.mesh.alpha = Math.max(0, alpha);
   }
 
-  private dropRibbon(rb: Ribbon): void {
-    for (const st of [rb.shade, rb.glow, rb.body, rb.core, rb.strand]) this.giveStrip(st);
-    if (rb.head) { for (const s of [rb.head.halo, rb.head.orb, rb.head.sigil, rb.head.flare]) this.giveS(s); for (const m of rb.head.sats) this.giveS(m); }
+  private streak(line: FieldLine, launch: number, arrive: number, tail: number, width: number, tint: number, alpha: number, headPx: number): void {
+    if (this.streaks.length >= MAX_LODE_STREAKS) return;
+    const soft = this.strip('glow', this.tex.ribbonSoft, whiten(tint, 0.1));
+    const hot = this.strip('core', this.tex.ribbonBody, whiten(tint, 0.55));
+    const head = headPx > 0 ? this.take('core', this.tex.glow, tint) : null;
+    if (head) head.alpha = 0;
+    this.streaks.push({ line, launch, arrive: Math.max(launch + 60, arrive), tail, width, tint, alpha, soft, hot, head, headPx });
   }
 
-  /** Drop every in-flight effect at once (a cancel). The pools are kept for reuse. */
-  clear(): void {
-    for (const rb of this.ribbons) this.dropRibbon(rb);
-    for (const q of this.fx) this.giveS(q.s);
-    for (const p of this.particles) this.giveS(p.s);
-    if (this.charge) for (const s of [this.charge.sigil, this.charge.ring, this.charge.core, this.charge.bloom, this.charge.disc, this.charge.rim]) this.giveS(s);
-    if (this.vortex) for (const s of [this.vortex.sigil, this.vortex.inner, this.vortex.track, this.vortex.core, this.vortex.bloom, this.vortex.hole, this.vortex.rim, this.vortex.koSigil]) if (s) this.giveS(s);
-    this.ribbons = []; this.fx = []; this.particles = []; this.charge = null; this.vortex = null;
+  private strip(layer: FxLayer, t: Texture, tint: number): LineStrip | null {
+    if (this.destroyed) return null;
+    let s = this.strips.find((x) => !x.busy && x.layer === layer) ?? null;
+    if (!s) {
+      if (this.strips.length >= MAX_LODE_STREAKS * 2) return null;
+      s = new LineStrip(this.layers[layer], t, layer);
+      this.strips.push(s);
+    }
+    s.mesh.texture = t;
+    s.mesh.tint = tint;
+    s.busy = true;
+    return s;
   }
 
-  /** Tear down: every sprite and mesh destroyed, the root emptied and destroyed. Textures are the caller's. */
-  destroy(): void {
+  private ringStrip(layer: FxLayer, t: Texture, tint: number): RingStrip | null {
+    if (this.destroyed) return null;
+    let s = this.ringPool.find((x) => !x.busy && x.layer === layer) ?? null;
+    if (!s) {
+      if (this.ringPool.length >= MAX_LODE_RINGS * 2) return null;
+      s = new RingStrip(this.layers[layer], t, layer);
+      this.ringPool.push(s);
+    }
+    s.mesh.texture = t;
+    s.mesh.tint = tint;
+    s.busy = true;
+    return s;
+  }
+
+  private dropStrip(s: LineStrip | RingStrip | null): void { if (s) { s.busy = false; s.hide(); } }
+
+  /** A ring of light expanding from `r0` to `r1` (linear: a wave front the filings keep pace with; else easing out). */
+  private ring(c: Pt, o: { r0: number; r1: number; w0: number; w1: number; start: number; dur: number; a0: number; linear?: boolean; follow?: boolean; tint: number }): void {
+    if (this.rings.length >= MAX_LODE_RINGS) return;
+    const soft = this.ringStrip('glow', this.tex.ribbonSoft, o.tint);
+    const hot = this.ringStrip('core', this.tex.ribbonBody, whiten(o.tint, 0.6));
+    this.rings.push({ c, r0: o.r0, r1: o.r1, w0: o.w0, w1: o.w1, start: o.start, dur: Math.max(1, o.dur), a0: o.a0, linear: o.linear ?? false, follow: o.follow ?? false, soft, hot });
+  }
+
+  // ── the beats the runner fires ─────────────────────────────────────────────────────────────────────────────
+
+  /** Tier 4: the polarity FLIPS. A white flash on both poles and the flip's front rolling off the striker. */
+  flip(): void {
+    const g = this.geo;
+    if (!g || this.destroyed) return;
+    const c = this.colors;
+    for (const p of [g.a, g.d]) {
+      const r = p === g.a ? g.ar : g.dr;
+      this.spawn('glow', this.tex.glow, 0xffffff, p.x, p.y, { dur: 340, from: this.u(r * 2.2) / GLOW_PX, to: this.u(r * 3.6) / GLOW_PX, a0: 0.55 * this.look.flash, mode: 'punch', peakAt: 0.12 });
+    }
+    const spread = Math.max(1, this.look.flipSpread);
+    const reach = g.dist * 1.7;
+    this.ring(g.a, { r0: g.ar, r1: reach, w0: 34 * g.unit, w1: 60 * g.unit, start: this.t, dur: (spread * reach) / g.dist, a0: 0.5, linear: true, tint: mixColor(c.pulse, c.south, 0.35) });
+  }
+
+  /** Tier 4: the POUR. A shockwave rolls off the striker and the board pours along the field behind it. */
+  pour(): void {
+    const g = this.geo;
+    if (!g || this.destroyed) return;
+    const spread = this.look.streamSpread * 1.6;
+    const reach = g.dist * 1.35;
+    this.ring(g.a, { r0: g.ar, r1: reach, w0: 18 * g.unit, w1: 40 * g.unit, start: this.t, dur: Math.max(1, (spread * reach) / (g.dist * 1.0)), a0: 0.7, linear: true, tint: this.colors.pulse });
+    this.spawn('glow', this.tex.glow, this.colors.pulse, g.a.x, g.a.y, { dur: 300, from: this.u(g.ar * 2) / GLOW_PX, to: this.u(g.ar * 3.4) / GLOW_PX, a0: 0.45, mode: 'punch', peakAt: 0.1 });
+  }
+
+  /** A pulse leaves the striker: a small bright pop on its rim where the line starts. */
+  launchPop(i: number): void {
+    const g = this.geo;
+    if (!g) return;
+    const s = this.streaks[i];
+    if (!s) return;
+    lineAt(s.line, 0, pt);
+    this.spawn('core', this.tex.glow, this.colors.pulse, pt.x, pt.y, { dur: 220, from: this.u(16 * g.unit) / GLOW_PX, to: this.u(60 * g.unit) / GLOW_PX, a0: 0.8, mode: 'punch', peakAt: 0.12 });
+  }
+
+  /**
+   * THE IMPACT on the struck hero: a flash, a ring off the portrait and sparks (heavier per tier); Tiers 3-4 the steel
+   * needles bristle up round it; Tier 4 a shock ring crosses the whole board.
+   */
+  impact(o: { tier: number; needles: number; needleLen: number }): void {
+    const g = this.geo;
+    if (!g || this.destroyed) return;
+    const c = this.colors;
+    const d = g.d, r = g.dr, U = g.unit, P = o.tier;
+    const F = this.look.flash;
+    this.spawn('glow', this.tex.glow, c.pulse, d.x, d.y, { dur: 300, from: this.u(r * 2.2) / GLOW_PX, to: this.u(r * (2.8 + 0.35 * P)) / GLOW_PX, a0: F * (0.7 + 0.1 * P), mode: 'punch', peakAt: 0.08, follow: true });
+    this.spawn('core', this.tex.glow, 0xffffff, d.x, d.y, { dur: 220, from: this.u(r * 1.6) / GLOW_PX, to: this.u(r * 2.1) / GLOW_PX, a0: F * 0.55, mode: 'punch', peakAt: 0.05, follow: true });
+    const ring0 = r + 6 * U;
+    this.spawn('core', this.tex.poleRing, whiten(c.pulse, 0.4), d.x, d.y, {
+      dur: 560, from: this.u(ring0 * 2) / (RING_AT * 2 * RING_PX), to: this.u((ring0 + (50 + 34 * P) * U) * 2) / (RING_AT * 2 * RING_PX), a0: 0.95, ease: 'cubic', follow: true,
+    });
+    if (P >= 2) {
+      this.spawn('glow', this.tex.poleRing, c.south, d.x, d.y, {
+        dur: 700, delay: 60, from: this.u(ring0 * 2) / (RING_AT * 2 * RING_PX), to: this.u((ring0 + (30 + 30 * P) * U) * 2) / (RING_AT * 2 * RING_PX), a0: 0.6, ease: 'cubic', follow: true,
+      });
+    }
+    // Steel sparks thrown off the face (thin streaks of light, aligned to their flight).
+    const n = 8 + 5 * P;
+    for (let i = 0; i < n; i++) {
+      const a = this.rnd() * Math.PI * 2;
+      const sp = (380 + this.rnd() * 420) * (0.8 + 0.15 * P);
+      this.spawn('core', this.tex.streak, i % 3 ? c.filing : c.pulse, d.x + Math.cos(a) * r * 0.85, d.y + Math.sin(a) * r * 0.85, {
+        dur: 280 + this.rnd() * 200, from: 22 / STREAK_PX, to: 8 / STREAK_PX, a0: 0.85, sy: 0.3, ease: 'cubic',
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.04, align: true,
+      });
+    }
+    if (P >= 3) this.burst('core', this.tex.spark, [0xffffff, c.pulse, c.filing], d.x, d.y, 6 + 4 * (P - 3), { speed: 520, life: 420, size: (10 * U) / SPARK_PX / (this.scale || 1), drag: 0.05 });
+    if (P >= 4) {
+      // The shock ring across the board, a second softer one behind it, and a big flash.
+      this.ring(d, { r0: r * 1.05, r1: r * this.look.shockReach, w0: 34 * U, w1: 8 * U, start: this.t, dur: 720, a0: 0.85, tint: c.pulse, follow: true });
+      this.ring(d, { r0: r, r1: r * this.look.shockReach * 0.6, w0: 50 * U, w1: 16 * U, start: this.t + 110, dur: 640, a0: 0.45, tint: c.south, follow: true });
+      this.spawn('glow', this.tex.glow, 0xffffff, d.x, d.y, { dur: 420, from: this.u(r * 3) / GLOW_PX, to: this.u(r * 5.5) / GLOW_PX, a0: F * 0.5, mode: 'punch', peakAt: 0.06, follow: true });
+    }
+    // The needles bristle up round the portrait (Tiers 1-2 a few short ones), then lie down.
+    const nN = Math.max(0, Math.min(48, Math.round(o.needles)));
+    this.needleAt = this.t; this.needleR = r + 8 * U; this.needleC = d;
+    for (let i = 0; i < nN; i++) {
+      const s = this.take('core', this.tex.needle, i % 4 ? c.filing : whiten(c.pulse, 0.3));
+      if (!s) break;
+      s.anchor.set(0, 0.5);
+      s.alpha = 0;
+      const len = (0.33 + this.rnd() * 0.63) * r * o.needleLen;
+      this.needles.push({ s, ang: (i / nN) * Math.PI * 2 + (this.rnd() - 0.5) * 0.15, len, tilt: (this.rnd() < 0.5 ? -1 : 1) * (0.45 + this.rnd() * 0.3) });
+    }
+  }
+
+  // ── the clock ───────────────────────────────────────────────────────────────────────────────────────────────
+
+  protected override tick(dt: number): boolean {
+    this.t += dt;
+    const t = this.t;
+    let alive = false;
+    if (this.fieldOn) alive = this.drawFilings(t, dt) || alive;
+    alive = this.drawPoles(t) || alive;
+    alive = this.drawStreaks(t) || alive;
+    alive = this.drawRings(t) || alive;
+    alive = this.drawNeedles(t) || alive;
+    return alive;
+  }
+
+  /** Every filing for time `t`: the swing onto the field, Tier 1's band, Tier 4's tremble and flip, the flow. */
+  private drawFilings(t: number, dt: number): boolean {
+    const f = this.field, T = this.times, g = this.geo, pc = this.pc;
+    if (!f || !T || !g || !pc) return false;
+    const L = this.look;
+    const fadeFrom = T.impactAt + 250, fadeTo = fadeFrom + L.fadeMs;
+    if (t >= fadeTo + 400) {
+      for (const p of this.parts) { p.scaleX = 0; p.color = this.bSteel; }
+      pc.visible = false;
+      this.fieldOn = false;
+      return false;
+    }
+    const appear = easeOutCubic(seg(t, T.chargeAt, T.chargeAt + L.poleMs));
+    const fade = 1 - seg(t, fadeFrom, fadeTo);
+    const band = T.band, feather = Math.max(0.05, L.bandFeather);
+    const thick = (Math.min(2.4, Math.max(1.1, 0.8 * g.unit)) * L.filingWidth) / FILING_CORE_PX;
+    const glow = T.glow;
+    const tr = T.trembleAt !== null && T.flipAt !== null ? Math.pow(seg(t, T.trembleAt, T.flipAt), 1.5) : 0;
+    const flow = T.pourAt ?? T.streamAt;
+    // Tier 3: the filings that do not lift dim back as the stream takes the eye.
+    const lift = T.streamAt !== null ? 0.55 * seg(t, T.streamAt, T.streamAt + 300) : 0;
+    let alive = false;
+    const fv = { x: 0, y: 0 };
+    for (let i = 0; i < f.n; i++) {
+      const p = this.parts[i]!;
+      const st = this.fState[i]!;
+      if (st === 2) { if (p.scaleX !== 0) { p.scaleX = 0; p.color = this.bSteel; } continue; }
+      const s = f.s[i]!, w = f.w[i]!, j = f.j[i]!;
+      let bandA = 1;
+      if (band > 0) { const over = f.perp[i]! - band; if (over > 0) bandA = Math.max(0, 1 - over / feather); }
+      if (bandA <= 0) { p.scaleX = 0; continue; }
+      const u = easeOutCubic(seg(t, T.alignAt + w * T.alignMs + j * 50, T.alignAt + w * T.alignMs + j * 50 + L.swingMs));
+      let ang = f.a0[i]! + f.d[i]! * u;
+      let bright = (0.22 + 0.78 * u) * appear * bandA * (0.1 + 0.8 * s) * glow;
+      if (tr > 0) {
+        const fl = T.flipAt !== null ? seg(t, T.flipAt + w * L.flipSpread, T.flipAt + w * L.flipSpread + L.flipSwing) : 0;
+        const k = tr * (1 - fl);
+        ang += k * 0.3 * Math.sin(t * 0.06 + j * 40);
+        bright *= 1 + 0.7 * k;
+      }
+      if (T.flipAt !== null && t >= T.flipAt) {
+        const fu = easeInOutCubic(seg(t, T.flipAt + w * L.flipSpread, T.flipAt + w * L.flipSpread + L.flipSwing));
+        ang += Math.PI * fu;
+        bright *= 1 + 1.1 * Math.sin(Math.PI * fu);
+      }
+      const len = f.len[i]! * L.filingLen;
+      const part = flow !== null && this.fV[i] === 1 && st === 0;
+      if (st === 0 && part && t >= this.fL[i]!) {
+        // Launch: off the board and along the field. Its top speed gets it home by the impact.
+        this.fState[i] = 1;
+        this.fPx[i] = f.x[i]!; this.fPy[i] = f.y[i]!;
+        const left = Math.max(120, T.impactAt - this.fL[i]! - 30);
+        this.fSpd[i] = (Math.hypot(f.x[i]! - g.d.x, f.y[i]! - g.d.y) * 1.3) / left;
+        this.fH[i] = ang;
+      }
+      if (this.fState[i] === 1) {
+        alive = true;
+        // Integrate along the field (homing harder on the target as the impact nears), in small steps.
+        const L0 = this.fL[i]!, prog = seg(t, L0, T.impactAt);
+        const ramp = Math.min(1, 0.25 + 0.75 * seg(t, L0, L0 + 180));
+        const spd = this.fSpd[i]! * ramp;
+        let x = this.fPx[i]!, y = this.fPy[i]!;
+        let hx = Math.cos(this.fH[i]!), hy = Math.sin(this.fH[i]!);
+        let left = dt;
+        while (left > 0) {
+          const h = Math.min(16, left); left -= h;
+          fieldAt(g, x, y, fv);
+          const fm = Math.hypot(fv.x, fv.y) || 1;
+          const tx = g.d.x - x, ty = g.d.y - y, td = Math.hypot(tx, ty) || 1;
+          let wgt = prog * prog;
+          if (td < g.dr * 2.4) wgt = Math.max(wgt, 1 - (td - g.dr) / (g.dr * 1.4));
+          wgt = clamp01(wgt);
+          hx = (fv.x / fm) * (1 - wgt) + (tx / td) * wgt; hy = (fv.y / fm) * (1 - wgt) + (ty / td) * wgt;
+          const hm = Math.hypot(hx, hy) || 1; hx /= hm; hy /= hm;
+          x += hx * spd * h; y += hy * spd * h;
+          if (Math.hypot(g.d.x - x, g.d.y - y) < g.dr * 0.8) { this.fState[i] = 2; break; }
+        }
+        this.fPx[i] = x; this.fPy[i] = y; this.fH[i] = Math.atan2(hy, hx);
+        if (this.fState[i] === 2 || t >= T.impactAt + 160) { this.fState[i] = 2; p.scaleX = 0; continue; }
+        const late = 1 - seg(t, T.impactAt, T.impactAt + 160);
+        const a = Math.min(1, (0.4 + 0.6 * s) * 1.25 * Math.min(1, glow) * late);
+        p.x = x; p.y = y; p.rotation = this.fH[i]!;
+        // Motion blur: the streak is as long as the ground it covers in ~20 ms, so a stream reads as flowing light.
+        p.scaleX = (len * 1.2 + spd * 20) / FILING_W;
+        p.scaleY = thick * 1.15;
+        p.color = (prog > 0.55 ? this.bWhite : this.bHot) + ((a * 255 | 0) << 24);
+        continue;
+      }
+      const a = Math.min(1, bright * (part ? 1 : 1 - lift) * fade);
+      if (a < 0.01) { p.scaleX = 0; continue; }
+      alive = true;
+      p.x = f.x[i]!; p.y = f.y[i]!;
+      p.rotation = ang;
+      p.scaleX = len / FILING_W;
+      p.scaleY = thick;
+      p.color = this.bSteel + ((a * 255 | 0) << 24);
+    }
+    return alive || t < fadeTo;
+  }
+
+  private drawPoles(t: number): boolean {
+    const T = this.times, g = this.geo;
+    if (!T || !g || !this.poles.length) return false;
+    const L = this.look;
+    const on = easeOutCubic(seg(t, T.chargeAt, T.chargeAt + L.poleMs)) * (1 - seg(t, T.impactAt + 200, T.impactAt + 700));
+    if (t > T.impactAt + 700) { for (const p of this.poles) { this.give(p.ring); this.give(p.halo); this.give(p.glow); } this.poles = []; return false; }
+    let charge = 0.4;
+    if (T.trembleAt !== null && T.flipAt !== null) charge = 0.4 + 0.6 * seg(t, T.trembleAt, T.flipAt);
+    const k = on * (0.6 + charge);
+    for (const p of this.poles) {
+      const swap = easeInOutSine(seg(t, p.swapAt, p.swapAt + 220));
+      const tint = mixColor(p.from, p.to, swap);
+      const flash = Math.sin(Math.PI * swap);
+      const ox = p.foe ? this.fox : 0, oy = p.foe ? this.foy : 0;
+      const jit = T.trembleAt !== null && T.flipAt !== null && t < T.flipAt ? seg(t, T.trembleAt, T.flipAt) * 0.012 * Math.sin(t * 0.09 + (p.foe ? 1 : 0)) : 0;
+      const rr = p.r + 7 * g.unit;
+      if (p.ring) {
+        p.ring.tint = whiten(tint, 0.15 + 0.5 * flash);
+        p.ring.position.set(p.at.x + ox, p.at.y + oy);
+        p.ring.scale.set(((rr * 2) / (RING_AT * 2 * RING_PX)) * (1 + jit));
+        p.ring.alpha = Math.min(1, 0.85 * k + 0.4 * flash * on);
+      }
+      if (p.halo) {
+        const hr = p.r + (13 + 3 * Math.sin(t * 0.009)) * g.unit;
+        p.halo.tint = tint;
+        p.halo.position.set(p.at.x + ox, p.at.y + oy);
+        p.halo.scale.set((hr * 2) / (RING_AT * 2 * RING_PX));
+        p.halo.alpha = 0.4 * k;
+      }
+      if (p.glow) {
+        p.glow.tint = tint;
+        p.glow.position.set(p.at.x + ox, p.at.y + oy);
+        p.glow.scale.set((p.r * 3.1) / GLOW_PX);
+        p.glow.alpha = (0.2 + 0.25 * flash) * k;
+      }
+    }
+    return true;
+  }
+
+  private drawStreaks(t: number): boolean {
+    for (let i = this.streaks.length - 1; i >= 0; i--) {
+      const q = this.streaks[i]!;
+      if (t < q.launch) continue;
+      const dur = Math.max(1, q.arrive - q.launch);
+      const u = (t - q.launch) / dur;
+      // Accelerating down the line (pulled into the pole), then the tail drains into it at the arrival speed.
+      const len = q.line.len;
+      const s = u <= 1 ? len * Math.pow(u, 1.6) : len + ((1.6 * len) / dur) * (t - q.arrive);
+      if (s - q.tail >= len) {
+        this.dropStrip(q.soft); this.dropStrip(q.hot); this.give(q.head);
+        this.streaks.splice(i, 1);
+        continue;
+      }
+      const born = clamp01((t - q.launch) / 60);
+      const a = q.alpha * born;
+      const tail = Math.min(q.tail, Math.max(4, s));
+      q.soft?.draw(q.line, s, tail, q.width * 3.2, a * 0.75);
+      q.hot?.draw(q.line, s, tail, q.width, a);
+      if (q.head) {
+        if (s < len) {
+          lineAt(q.line, s, pt);
+          q.head.position.set(pt.x, pt.y);
+          q.head.scale.set((q.headPx * 2) / GLOW_PX);
+          q.head.alpha = a * 0.9;
+        } else q.head.alpha = 0;
+      }
+    }
+    return this.streaks.length > 0;
+  }
+
+  private drawRings(t: number): boolean {
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const q = this.rings[i]!;
+      if (t < q.start) { q.soft?.hide(); q.hot?.hide(); continue; }
+      const u = clamp01((t - q.start) / q.dur);
+      const e = q.linear ? u : easeOutCubic(u);
+      const r = q.r0 + (q.r1 - q.r0) * e;
+      const w = q.w0 + (q.w1 - q.w0) * u;
+      const a = q.a0 * (q.linear ? Math.min(1, u * 8) * (1 - u) : (1 - u) * (1 - u));
+      const cx = q.c.x + (q.follow ? this.fox : 0), cy = q.c.y + (q.follow ? this.foy : 0);
+      q.soft?.draw(cx, cy, r, w * 2.4, a * 0.6);
+      q.hot?.draw(cx, cy, r, w * 0.35, a);
+      if (u >= 1) { this.dropStrip(q.soft); this.dropStrip(q.hot); this.rings.splice(i, 1); }
+    }
+    return this.rings.length > 0;
+  }
+
+  private drawNeedles(t: number): boolean {
+    if (!this.needles.length) return false;
+    const u = t - this.needleAt;
+    const grow = easeOutBack(seg(u, 0, 140), 1.8);
+    const down = 1 - easeInOutCubic(seg(u, 350, 800));
+    if (u > 820) { for (const n of this.needles) { n.s.anchor.set(0.5); this.give(n.s); } this.needles = []; return false; }
+    const cx = this.needleC.x + this.fox, cy = this.needleC.y + this.foy;
+    const thick = Math.max(0.6, 0.5 * (this.geo?.unit ?? 1));
+    for (const n of this.needles) {
+      const L = n.len * grow * (0.35 + 0.65 * down);
+      n.s.position.set(cx + Math.cos(n.ang) * this.needleR, cy + Math.sin(n.ang) * this.needleR);
+      n.s.rotation = n.ang + n.tilt * (1 - down);
+      n.s.scale.set(Math.max(0.001, L / NEEDLE_W), thick);
+      n.s.alpha = 0.95 * down * Math.min(1, u / 40);
+    }
+    return true;
+  }
+
+  protected override clearOwn(): void {
+    for (const p of this.poles) { this.give(p.ring); this.give(p.halo); this.give(p.glow); }
+    this.poles = [];
+    for (const q of this.streaks) { this.dropStrip(q.soft); this.dropStrip(q.hot); this.give(q.head); }
+    this.streaks = [];
+    for (const q of this.rings) { this.dropStrip(q.soft); this.dropStrip(q.hot); }
+    this.rings = [];
+    for (const n of this.needles) { n.s.anchor.set(0.5); this.give(n.s); }
+    this.needles = [];
+    for (const p of this.parts) { p.scaleX = 0; }
+    if (this.pc) this.pc.visible = false;
+    this.fieldOn = false;
+  }
+
+  override destroy(): void {
     if (this.destroyed) return;
-    this.clear();
-    this.destroyed = true;
-    for (const [id] of LAYERS) {
-      this.freeSprites[id].length = 0;
-      this.freeMeshes[id].length = 0;
-      this.layers[id].removeChildren().forEach((c) => c.destroy());
-    }
-    this.root.removeChildren().forEach((c) => c.destroy());
-    this.root.destroy();
+    super.destroy(); // the root's children (the filings' container and every strip) are destroyed with it
+    this.parts = [];
+    this.strips = [];
+    this.ringPool = [];
+    this.pc = null;
   }
 }

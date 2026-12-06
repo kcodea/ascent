@@ -1,230 +1,131 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 import {
-  LODE_TIER_SUFFIXES, HERO_LODE_DEFAULTS, HERO_LODE_RANGES, TIERS, lodePlan, getHeroLodeConfig,
-  heroLodeConfigJson, resetHeroLodeConfig, setHeroLodeValue,
-  type VoidTierSuffix, type HeroLodeConfig, type HeroLodeNumKey, type HeroLodeStrKey, type TierNum,
+  LODE_LEVELS, LODE_LEVEL_SUFFIXES, HERO_LODE_DEFAULTS, HERO_LODE_RANGES, lodePlan, getHeroLodeConfig, heroLodeStore,
+  type LodeLevelSuffix,
 } from './heroLode/heroLodeConfig';
-import { clipNames } from './sfx';
-import { DEV_HERO_ATTACK_CHOICES, DEV_HERO_ATTACK_LABELS, devHeroAttackChoice, setDevHeroAttackChoice } from './heroBlast/heroAttackStyle';
-import { playHeroLode, type HeroLodeHandle, type HeroLodeOptions } from './heroLode/heroLode';
-import { boardOfDamage, playAttackDemo, previewLeadIn, previewParts } from './heroAttack/attackDemo';
+import { playHeroLode } from './heroLode/heroLode';
+import { previewLeadIn } from './heroAttack/attackDemo';
+import { rareTunerSpec, type RareGlobalSpec, type RareLevelSpec } from './heroAttack/rareTuner';
 import { TunerPanel } from './TunerPanel';
-import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV tuner for the VOID hero attack (Mike 2026-11-11: "lets do void!"; built on Arcana's tuner). The Play buttons run
- * the REAL runner between the two real hero portraits (works from the shop), in either direction, at Tier 1 (3) /
- * Tier 2 (8) / Tier 3 (12) / Tier 4 (40). A preview never touches the run. The "Attack style" row is the same dev override as
- * the other attack tuners' (Auto = what a player would see). Production plays the baked defaults.
+ * DEV tuner for the LODESTONE hero attack (an Epic, in progress, no cosmetic yet; the approved sketch: the two heroes
+ * become the poles of a magnet and the iron filings on the board snap into its field lines). Four groups of per-tier
+ * dials, one per look. The Play buttons run the real runner between the two real portraits, in either direction.
  */
-type VoidTunerValues = HeroLodeConfig & { attackStyle: string };
-
-type Spec = [string, TunerUnit | undefined, string, string];
-type GlobalNumKey = Exclude<HeroLodeNumKey, `t${number}${string}`>;
-
-const SPECS: Record<GlobalNumKey, Spec> = {
-  previewDamage: ['Preview damage', undefined, 'The blow the Play buttons use (preview only, never shipped).', 'Preview'],
+const GLOBALS: Record<string, RareGlobalSpec> = {
+  previewDamage: ['Preview damage', undefined, 'The blow the You / Foe buttons use (preview only, never shipped).', 'Preview'],
   previewParts: ['Preview numbers', undefined, 'How many numbers combine in the preview (the tier plus survivors).', 'Preview'],
-  tier2At: ['Tier 2 from', undefined, 'Damage at which Lode steps up to Tier 2 (two ribbons). Shared with Blast and Quake (6).', 'Damage tiers'],
-  tier3At: ['Tier 3 from', undefined, 'Damage at which Lode becomes the barrage of five. Shared (12).', 'Damage tiers'],
-  tier4At: ['Tier 4 from', undefined, 'Damage at which Lode becomes the vortex and explosion. Shared (20).', 'Damage tiers'],
-  absorbMs: ['Absorb', 'ms', 'The total diving into the hero.', 'Charge'],
-  heroSwell: ['Hero swell', '×', 'How much the hero swells as the spell gathers.', 'Charge'],
-  recoilPx: ['Recoil', 'px', 'How far the hero dips as each ribbon leaves.', 'Charge'],
-  ribbonLength: ['Ribbon length', 'ms', 'How much of its flight a ribbon trails behind it (longer = a longer streak).', 'Ribbons'],
-  ribbonGlow: ['Glow width', '×', 'The light edging the dark trail, as a multiple of its body.', 'Ribbons'],
-  ribbonCore: ['Seam width', '×', 'The thin hot seam down the dark trail, as a fraction of the body.', 'Ribbons'],
-  ribbonShade: ['Smoke', 'opacity', 'A soft dark smoke round the trail (normal blend, so it reads on light boards too; 0 = none).', 'Ribbons'],
-  ribbonTwist: ['Twist', '×', 'How much the width breathes as the ribbon twists (0 = a plain taper).', 'Ribbons'],
-  strand: ['Strand', '×', 'The thin pale strand winding round the trail (0 = none).', 'Ribbons'],
-  headSize: ['Orb size', '×', 'The dark orb at the head of the trail.', 'Ribbons'],
-  sigilSize: ['Orb swirl', '×', 'The swirl of light spinning into the orb (0 = none).', 'Ribbons'],
-  orbMotes: ['Orb motes', undefined, 'How many motes circle each orb and spiral into it (0 = none).', 'Ribbons'],
-  orbReach: ['Mote reach', '×', 'How far out a mote is caught, in orb radii.', 'Ribbons'],
-  orbSpin: ['Mote spin', undefined, 'Turns a second at the outer edge; motes speed up as they fall in.', 'Ribbons'],
-  swirlRadius: ['Vortex radius', '×', 'Tier 4: the vortex radius, in portrait radii.', 'Swirl (Tier 4)'],
-  swirlTilt: ['Vortex tilt', '×', 'Tier 4: how flat the ring looks (1 = a circle, lower = a tilted ring seen at an angle).', 'Swirl (Tier 4)'],
-  swirlMs: ['Swirl time', 'ms', 'Tier 4: how long the vortex spins from the first ribbon joining to the collapse.', 'Swirl (Tier 4)'],
-  swirlSpeed0: ['Spin start', undefined, 'Tier 4: turns a second as the vortex forms.', 'Swirl (Tier 4)'],
-  swirlSpeed1: ['Spin end', undefined, 'Tier 4: turns a second at the collapse (it speeds up to this).', 'Swirl (Tier 4)'],
-  swirlTighten: ['Tighten', '×', 'Tier 4: how far the ring closes in as it spins up (0 = not at all).', 'Swirl (Tier 4)'],
-  convergeMs: ['Collapse', 'ms', 'Tier 4: the orbs and the black hole snapping to a point before the blast.', 'Swirl (Tier 4)'],
-  pullPx: ['Striker pull', 'px', 'Tier 4: how far the striking portrait is dragged toward the black hole.', 'Swirl (Tier 4)'],
-  crush: ['Target crush', '×', 'Tier 4: how much the struck portrait shrinks toward the hole as it grows.', 'Swirl (Tier 4)'],
-  explodeSize: ['Explosion size', '×', 'Tier 4: the scale of the explosion.', 'Explosion'],
-  explodeRibbons: ['Blast ribbons', undefined, 'Tier 4: ribbons flung outward by the explosion.', 'Explosion'],
-  flashAlpha: ['Flash', 'opacity', 'How bright the impact and explosion flashes are.', 'Explosion'],
-  knockPx: ['Knockback', 'px', 'How far the struck portrait is knocked back.', 'Camera and portraits'],
-  squash: ['Squash', '×', 'How much the struck portrait squashes.', 'Camera and portraits'],
+  tier2At: ['Tier 2 from', undefined, 'Shared damage tier 2 (6): the whole board aligns, three pulses.', 'Damage tiers'],
+  tier3At: ['Tier 3 from', undefined, 'Shared damage tier 3 (12): the filings stream into the target.', 'Damage tiers'],
+  tier4At: ['Tier 4 from', undefined, 'Shared damage tier 4 (20): the polarity flip (a knockout always plays it).', 'Damage tiers'],
+  absorbMs: ['Absorb', 'ms', 'The total sinking into the striker.', 'Poles'],
+  poleMs: ['Poles light', 'ms', 'How long the two pole rings take to light up.', 'Poles'],
+  swellPx: ['Striker swell', '×', 'How much the striker swells as its field builds.', 'Poles'],
+  alignAt: ['Wave starts', 'ms', 'When the wave of filings leaves the striker, after the charge starts.', 'Filings'],
+  swingMs: ['Swing', 'ms', 'How long one filing takes to swing onto its field line.', 'Filings'],
+  maxFilings: ['Most filings', undefined, 'The cap on filings on the board (one batched draw).', 'Filings'],
+  density: ['Density', '×', 'How close the filings sit (the cap still holds).', 'Filings'],
+  filingLen: ['Filing length', '×', 'How long each filing is.', 'Filings'],
+  filingWidth: ['Filing width', '×', 'How thick each filing line is.', 'Filings'],
+  bandFeather: ['Band edge', '×', 'Tier 1: how softly the band of filings fades out at its edges, in portrait radii.', 'Filings'],
+  pulseTail: ['Pulse tail', 'px', 'How long a pulse of force trails behind it (sketch px, scaled to the portrait).', 'Pulses and streams'],
+  pulseWidth: ['Pulse width', '×', 'How thick a pulse is.', 'Pulses and streams'],
+  riverTail: ['Stream tail', 'px', 'How long each streak of light in the stream trails (sketch px).', 'Pulses and streams'],
+  riverWidth: ['Stream width', '×', 'How thick each streak of light in the stream is.', 'Pulses and streams'],
+  streamSpread: ['Lift-off wave', 'ms', 'How long the lift-off takes to cross from the striker to the target.', 'Pulses and streams'],
+  liftReach: ['Lift reach', '×', 'Tier 3: how far either side of the heroes the filings lift, in portrait radii.', 'Pulses and streams'],
+  trembleAt: ['Tremble from', 'ms', 'Tier 4: when the filings start to tremble as the field charges.', 'Polarity flip (Tier 4)'],
+  flipAt: ['Flip at', 'ms', 'Tier 4: when the polarity flips.', 'Polarity flip (Tier 4)'],
+  flipSpread: ['Flip wave', 'ms', 'Tier 4: how long the flip takes to cross from the striker to the target.', 'Polarity flip (Tier 4)'],
+  flipSwing: ['Flip swing', 'ms', 'Tier 4: how long one filing takes to swing round.', 'Polarity flip (Tier 4)'],
+  pourAt: ['Pour at', 'ms', 'Tier 4: when the whole board pours into the target.', 'Polarity flip (Tier 4)'],
+  shockReach: ['Shock reach', '×', 'Tier 4: how far the shock ring crosses the board, in portrait radii.', 'Polarity flip (Tier 4)'],
+  fadeMs: ['Field fade', 'ms', 'How long the filings take to fade after the hit.', 'Impact'],
+  flashAlpha: ['Flash', 'opacity', 'How bright the impact flashes are.', 'Impact'],
+  leanPx: ['Pull', 'px', 'How far the struck portrait is drawn toward the striker while the filings stream.', 'Camera and portraits'],
+  knockPx: ['Knockback', 'px', 'How far the struck portrait is pushed along the blow on the impact.', 'Camera and portraits'],
+  squash: ['Squash', '×', 'How much the struck portrait squashes on the impact.', 'Camera and portraits'],
   shakeMs: ['Shake length', 'ms', 'How long the impact shake takes to die away.', 'Camera and portraits'],
   zoomOutMs: ['Settle back', 'ms', 'The view easing back to rest after the impact.', 'Camera and portraits'],
   reducedFadeMs: ['Reduced motion fade', 'ms', 'With reduced motion on, the numbers and total just fade over this.', 'Camera and portraits'],
-  sfxCastGain: ['cast: gain', undefined, 'The spell being cast as the charge starts.', 'Sound: cast'],
-  sfxCastRate: ['cast: pitch', '×', 'Pitch of the cast.', 'Sound: cast'],
-  sfxChargeGain: ['charge: gain', undefined, 'The riser climbing to the first launch.', 'Sound: charge'],
-  sfxChargeRate: ['charge: pitch', '×', 'Pitch of the riser.', 'Sound: charge'],
-  sfxLaunchGain: ['launch: gain', undefined, 'The sparkling whoosh of each ribbon leaving (each a little higher).', 'Sound: launch'],
-  sfxLaunchRate: ['launch: pitch', '×', 'Pitch of the first launch.', 'Sound: launch'],
-  sfxShimmerGain: ['shimmer: gain', undefined, 'A shimmer riding the ribbons in flight.', 'Sound: shimmer'],
-  sfxShimmerRate: ['shimmer: pitch', '×', 'Pitch of the shimmer.', 'Sound: shimmer'],
-  sfxHitGain: ['tick hit: gain', undefined, 'The bright crack of each barrage ribbon landing (pitch climbs).', 'Sound: tick hit'],
-  sfxHitRate: ['tick hit: pitch', '×', 'Pitch of the first crack.', 'Sound: tick hit'],
-  sfxImpactGain: ['impact: gain', undefined, 'THE impact: the last ribbon, or the explosion.', 'Sound: impact'],
-  sfxImpactRate: ['impact: pitch', '×', 'Pitch of the impact.', 'Sound: impact'],
-  sfxChimeGain: ['chime: gain', undefined, 'A bright chime on the impact (and softly as each ribbon joins the vortex).', 'Sound: chime'],
-  sfxChimeRate: ['chime: pitch', '×', 'Pitch of the chime.', 'Sound: chime'],
-  sfxThumpGain: ['thump: gain', undefined, 'A low punch under the impact (punchy, not boomy).', 'Sound: thump'],
-  sfxThumpRate: ['thump: pitch', '×', 'Pitch of the thump (lower = heavier).', 'Sound: thump'],
-  sfxImplodeGain: ['collapse: gain', undefined, 'Tier 4: the vortex collapsing inward.', 'Sound: collapse'],
-  sfxImplodeRate: ['collapse: pitch', '×', 'Pitch of the collapse.', 'Sound: collapse'],
-  sfxExplodeGain: ['explosion: gain', undefined, 'Tier 4: the explosion (pitched up to crack, not boom).', 'Sound: explosion'],
-  sfxExplodeRate: ['explosion: pitch', '×', 'Pitch of the explosion.', 'Sound: explosion'],
-  sfxBigGain: ['big hit: gain', undefined, 'Tiers 3 and 4: an extra crack layered on the impact.', 'Sound: big hit'],
-  sfxBigRate: ['big hit: pitch', '×', 'Pitch of the big hit.', 'Sound: big hit'],
-  sfxBoomGain: ['aftershock: gain', undefined, 'Tier 4: the sparkle pops after the explosion.', 'Sound: aftershock'],
-  sfxBoomRate: ['aftershock: pitch', '×', 'Pitch of the first aftershock.', 'Sound: aftershock'],
-  sfxSwirlGain: ['swirl: gain', undefined, 'Tier 4: the synth tone rising as the vortex spins up (peaks on the explosion).', 'Sound: swirl'],
-  sfxSwirlLowHz: ['swirl: from', undefined, 'Hz. Where the swirl tone starts.', 'Sound: swirl'],
-  sfxSwirlHighHz: ['swirl: to', undefined, 'Hz. Where it has risen to at the explosion.', 'Sound: swirl'],
-  sfxLaunchLenMs: ['launch length', 'ms', 'Each launch whoosh is cut to this long (with a fade).', 'Sound: mix'],
-  sfxImpactLenMs: ['impact length', 'ms', 'The impact and explosion clips are cut to this long (with a fade).', 'Sound: mix'],
-  sfxTailMix: ['impact tail', undefined, 'A short reverb tail on the impact. 0 = dry.', 'Sound: mix'],
-  sfxDuck: ['duck others', '×', 'Other sound buses dip to this while Lode plays (1 = no duck).', 'Sound: mix'],
+  sfxHumGain: ['hum: gain', undefined, 'The magnetic hum that swells as the field builds.', 'Sound: hum'],
+  sfxHumRate: ['hum: pitch', '×', 'Pitch of the hum.', 'Sound: hum'],
+  sfxSweepGain: ['sweep: gain', undefined, 'The hiss of filings swinging into line (and lifting, and pouring).', 'Sound: sweep'],
+  sfxSweepRate: ['sweep: pitch', '×', 'Pitch of the sweep.', 'Sound: sweep'],
+  sfxFlipGain: ['flip: gain', undefined, 'Tier 4: the polarity flip.', 'Sound: flip'],
+  sfxFlipRate: ['flip: pitch', '×', 'Pitch of the flip.', 'Sound: flip'],
+  sfxClangGain: ['clang: gain', undefined, 'The magnetic clang on the blow.', 'Sound: clang'],
+  sfxClangRate: ['clang: pitch', '×', 'Pitch of the clang (lower = heavier).', 'Sound: clang'],
+  sfxHitGain: ['hit: gain', undefined, 'A soft punch under the blow, and a tick as each pulse leaves.', 'Sound: hit'],
+  sfxHitRate: ['hit: pitch', '×', 'Pitch of the hit.', 'Sound: hit'],
+  sfxDuck: ['duck others', '×', 'Other sound buses dip to this while the attack plays (1 = no duck).', 'Sound: mix'],
 };
 
-const TIER_SPECS: Record<VoidTierSuffix, [string, TunerUnit | undefined, string]> = {
-  ChargeMs: ['Charge', 'ms', 'The spell gathering before the first ribbon leaves. The view pushes in over this.'],
-  Ribbons: ['Ribbons', undefined, 'How many ribbons are lobbed (Tier 1 one, Tier 2 two, Tier 3 the barrage of five, Tier 4 the vortex).'],
-  LaunchStaggerMs: ['Launch stagger', 'ms', 'Gap between each ribbon leaving (the barrage rhythm).'],
-  FlightMs: ['Flight', 'ms', 'A ribbon crossing the board (at 1600 px; scales gently with distance).'],
-  ArcHeight: ['Arc height', '×', 'How high the lob arcs, as a fraction of the distance.'],
-  Fan: ['Fan', '×', 'How far a volley spreads its arcs apart.'],
-  RibbonWidth: ['Ribbon width', 'px', 'The body width of each ribbon (the last is a little bigger).'],
-  Swirl: ['Vortex', undefined, 'The ribbons swirl over the target, converge and explode instead of striking.'],
-  Shake: ['Shake', 'px', 'How hard the view shakes on the impact.'],
-  Zoom: ['Push in', '×', 'How far the view pushes in through the charge (and the vortex).'],
+const LEVEL_SPECS: Record<LodeLevelSuffix, RareLevelSpec> = {
+  ImpactMs: ['Impact at', 'ms', 'When the blow lands, after the charge starts.'],
+  AlignMs: ['Wave across', 'ms', 'How long the wave of filings takes to cross from the striker to the target.'],
+  Band: ['Band', '×', 'Only a band of filings this many portrait radii either side of the heroes aligns (0 = the whole board).'],
+  Pulses: ['Pulses', undefined, 'Pulses of force down the field lines (they all land on the impact).'],
+  PulseAt: ['Pulse leaves', 'ms', 'When the first pulse leaves the striker.'],
+  PulseGap: ['Pulse gap', 'ms', 'Time between pulses leaving.'],
+  StreamAt: ['Stream at', 'ms', 'When the filings lift off and stream into the target (0 = no stream; Tier 4 pours instead).'],
+  Rivers: ['Streaks per line', undefined, 'Streaks of light per field line while the filings stream or pour.'],
+  Needles: ['Needles', undefined, 'Steel needles that bristle up round the struck portrait on the hit.'],
+  NeedleLen: ['Needle length', '×', 'How long the needles stand.'],
+  Glow: ['Field brightness', '×', 'How bright the filings are.'],
+  Shake: ['Shake', 'px', 'How hard the view shakes along the blow on the impact.'],
+  Zoom: ['Push in', '×', 'How far the view pushes in as the field builds.'],
   Punch: ['Impact punch', '×', 'Extra push on the impact before the view settles.'],
-  Motes: ['Glitter', undefined, 'Glitter stars thrown by the impact.'],
-  Burst: ['Burst size', '×', 'Scale of the impact flash and bloom.'],
-  SettleMs: ['Settle', 'ms', 'Hold after the last beat before the sequence ends.'],
+  SettleMs: ['Settle', 'ms', 'Hold after the impact before the sequence ends.'],
   Dim: ['Dim', 'opacity', 'How far everything but the two heroes dims.'],
 };
 
-const TIER_NAMES: Record<TierNum, string> = { 1: 'Tier 1', 2: 'Tier 2', 3: 'Tier 3', 4: 'Tier 4' };
-
-const CLIP_OF: Partial<Record<string, HeroLodeStrKey>> = {
-  'Sound: cast': 'sfxCastClip',
-  'Sound: charge': 'sfxChargeClip', 'Sound: launch': 'sfxLaunchClip', 'Sound: shimmer': 'sfxShimmerClip', 'Sound: tick hit': 'sfxHitClip',
-  'Sound: impact': 'sfxImpactClip', 'Sound: chime': 'sfxChimeClip', 'Sound: thump': 'sfxThumpClip', 'Sound: collapse': 'sfxImplodeClip',
-  'Sound: explosion': 'sfxExplodeClip', 'Sound: big hit': 'sfxBigClip', 'Sound: aftershock': 'sfxBoomClip',
-};
-
-const COLORS: [HeroLodeStrKey, string, string][] = [
-  ['colorPlayer', 'Your void', 'The ribbon glow, sigils and total colour when YOU strike.'],
-  ['colorFoe', 'Foe void', 'The ribbon glow, sigils and total colour when THEY strike.'],
-  ['colorAccent', 'Accent', 'The cyan strand, rings and glitter.'],
-  ['colorCore', 'Core', 'The white-hot core of the ribbons and flashes.'],
-  ['colorShade', 'Halo', 'The soft halo round each ribbon (it shows on light boards, where the additive glow cannot).'],
-];
-
-type Ctl = TunerControl<Extract<keyof VoidTunerValues, string>>;
-
-function clipOptions(): string[] {
-  let names: string[] = [];
-  try { names = clipNames(); } catch { /* no audio here */ }
-  return ['', ...names];
-}
-
-function buildControls(): Ctl[] {
-  const out: Ctl[] = [{
-    key: 'attackStyle', label: 'Attack style', kind: 'select', options: DEV_HERO_ATTACK_CHOICES, group: 'Style',
-    optionLabels: DEV_HERO_ATTACK_LABELS,
-    hint: 'Which hero attack real fights play in this dev build, for both sides. Auto = what a player sees.', min: 0, max: 0, step: 0,
-  }];
-  const clips = clipOptions();
-  const push = (key: HeroLodeNumKey, [label, unit, hint, group]: Spec): void => {
-    const [min, max, step] = HERO_LODE_RANGES[key];
-    out.push({ key, label, unit, hint, group, min, max, step });
-  };
-  const globals = Object.entries(SPECS) as [GlobalNumKey, Spec][];
-  for (const [key, spec] of globals) if (!spec[3].startsWith('Sound')) push(key, spec);
-  for (const t of TIERS) {
-    for (const s of LODE_TIER_SUFFIXES) {
-      const [label, unit, hint] = TIER_SPECS[s];
-      const key = `t${t}${s}` as HeroLodeNumKey;
-      const [min, max, step] = HERO_LODE_RANGES[key];
-      const group = TIER_NAMES[t];
-      out.push(s === 'Swirl'
-        ? { key, label, hint, group, min, max, step, kind: 'toggle', onValue: 1, offValue: 0 }
-        : { key, label, unit, hint, group, min, max, step });
-    }
-  }
-  for (const [ck, cl, ch] of COLORS) out.push({ key: ck, label: cl, hint: ch, group: 'Colours', kind: 'color', min: 0, max: 0, step: 0 });
-  let lastGroup = '';
-  for (const [key, spec] of globals) {
-    const group = spec[3];
-    if (!group.startsWith('Sound')) continue;
-    const clipKey = CLIP_OF[group];
-    if (clipKey && group !== lastGroup) {
-      out.push({ key: clipKey, label: `${group.replace('Sound: ', '')}: clip`, hint: 'Which clip this cue plays. (none) = silent.', group, kind: 'select', options: clips, optionLabels: { '': '(none)' }, min: 0, max: 0, step: 0 });
-    }
-    lastGroup = group;
-    push(key, spec);
-  }
-  return out;
-}
-
-let live: HeroLodeHandle | null = null;
-
-/** Play the real Lode between the two portraits, from the shop or a fight, without touching the run. */
-export function demo(
-  side: 'player' | 'opp',
-  opts: { damage?: number; parts?: number; knockout?: boolean; reduced?: boolean; frames?: HeroLodeOptions['frames']; sound?: boolean; safety?: boolean } = {},
-): Promise<HeroLodeHandle | null> {
-  live?.cancel();
-  const cfg = getHeroLodeConfig();
-  return playAttackDemo(side, (o) => playHeroLode(o), {
-    board: boardOfDamage(opts.damage ?? cfg.previewDamage, opts.parts ?? cfg.previewParts),
-    speed: 1, knockout: opts.knockout, reduced: opts.reduced, frames: opts.frames, sound: opts.sound, safety: opts.safety,
-  }, () => { live = null; }).then((h) => { live = h; return h; });
-}
-
-// DEV: a console / capture-rig handle on the same player the buttons use.
-if (import.meta.env.DEV && typeof window !== 'undefined') {
-  (window as unknown as { __heroLode?: unknown }).__heroLode = { demo, previewParts };
-}
-
-export const SPEC: TunerSpec<VoidTunerValues> = {
-  id: 'herolode',                  // FROZEN: indexes this panel's dragged position in localStorage
+const built = rareTunerSpec({
+  id: 'herolode', // FROZEN: indexes this panel's dragged position in localStorage
   title: 'Hero Attack: Lodestone (Epic)',
+  store: heroLodeStore,
+  defaults: HERO_LODE_DEFAULTS,
+  ranges: HERO_LODE_RANGES,
+  globals: GLOBALS,
+  levels: LODE_LEVELS,
+  levelNames: { t1: 'Tier 1', t2: 'Tier 2', t3: 'Tier 3', t4: 'Tier 4 (and knockouts)' },
+  suffixes: LODE_LEVEL_SUFFIXES,
+  levelSpecs: LEVEL_SPECS,
+  colors: [
+    ['colorFiling', 'Filings', 'The steel filings.'],
+    ['colorPulse', 'Force', 'The pulses, the streams, the flashes and the shock rings.'],
+    ['colorNorth', 'Striker pole', 'The pole on the striking hero (Tier 4 swaps the two).'],
+    ['colorSouth', 'Target pole', 'The pole on the struck hero.'],
+    ['colorPlayer', 'Your side', 'Your total colour when YOU strike.'],
+    ['colorFoe', 'Foe side', 'Their total colour when THEY strike.'],
+  ],
+  clipOf: {
+    'Sound: hum': 'sfxHumClip', 'Sound: sweep': 'sfxSweepClip', 'Sound: flip': 'sfxFlipClip', 'Sound: clang': 'sfxClangClip',
+    'Sound: hit': 'sfxHitClip',
+  },
   note: () => {
     const c = getHeroLodeConfig();
     const p = lodePlan({ leadIn: previewLeadIn(c.previewDamage, c.previewParts), total: c.previewDamage, distance: 1600 }, c);
-    return `dev · tier ${p.tier} · ${p.swirl ? 'vortex' : `${p.ribbons.length} ribbon${p.ribbons.length === 1 ? '' : 's'}`} · fire ${Math.round(p.fireAt)} · impact ${Math.round(p.impactAt)} · end ${Math.round(p.endAt)} ms`;
+    return `dev · Tier ${p.tier} · impact ${Math.round(p.impactAt - p.chargeAt)} · end ${Math.round(p.endAt - p.chargeAt)} ms after the formation`;
   },
-  read: () => ({ ...getHeroLodeConfig(), attackStyle: devHeroAttackChoice() }),
-  write: (key, value) => setHeroLodeValue(key as keyof HeroLodeConfig, value),
-  writeColor: (key, value) => { if (key === 'attackStyle') setDevHeroAttackChoice(value); else setHeroLodeValue(key as keyof HeroLodeConfig, value); },
-  reset: () => { resetHeroLodeConfig(); setDevHeroAttackChoice('auto'); },
-  defaults: { ...HERO_LODE_DEFAULTS, attackStyle: 'auto' },
-  controls: buildControls(),
-  copy: () => heroLodeConfigJson(),
-  copyLabel: 'Copy JSON',
-  buttonsOnTop: true,
-  actions: [
-    { label: '▶ You cast', hint: 'Your hero casts Lode at the foe for the preview damage.', run: () => { void demo('player'); } },
-    { label: '▶ Foe casts', hint: 'The foe casts Lode at your hero for the preview damage.', run: () => { void demo('opp'); } },
-    { label: '▶ Tier 1 (3)', hint: 'Your hero casts for 3: Tier 1, one ribbon.', run: () => { void demo('player', { damage: 3, parts: 2 }); } },
-    { label: '▶ Tier 2 (8)', hint: 'Your hero casts for 8: Tier 2, two ribbons.', run: () => { void demo('player', { damage: 8, parts: 3 }); } },
-    { label: '▶ Tier 3 (12)', hint: 'Your hero casts for 12 from four numbers: Tier 3, the barrage of five.', run: () => { void demo('player', { damage: 12, parts: 4 }); } },
-    { label: '▶ Tier 4 (40)', hint: 'Your hero casts for 40 from seven numbers: Tier 4, the vortex and explosion.', run: () => { void demo('player', { damage: 40, parts: 7 }); } },
-    { label: '▶ Foe tier 1 (3)', hint: 'The foe casts at your hero for 3.', run: () => { void demo('opp', { damage: 3, parts: 2 }); } },
-    { label: '▶ Foe tier 2 (8)', hint: 'The foe casts at your hero for 8.', run: () => { void demo('opp', { damage: 8, parts: 3 }); } },
-    { label: '▶ Foe tier 3 (12)', hint: 'The foe casts at your hero for 12.', run: () => { void demo('opp', { damage: 12, parts: 4 }); } },
-    { label: '▶ Foe tier 4 (40)', hint: 'The foe casts at your hero for 40.', run: () => { void demo('opp', { damage: 40, parts: 7 }); } },
+  play: (o) => playHeroLode(o),
+  verb: 'turns into a magnet against',
+  smallHint: 'the poles light and the filings align.',
+  bigHint: 'the polarity flip.',
+  tierHints: [
+    'the poles light, a band of filings aligns, one pulse runs down the field.',
+    'the whole board aligns, three pulses run down the field.',
+    'the filings lift off and stream into the target; needles bristle up.',
+    'the field charges, the polarity flips, and the whole board pours into the target.',
   ],
-};
+});
+
+export const SPEC = built.spec;
+
+// DEV: a console / capture-rig handle on the same player the buttons use.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __heroLode?: unknown }).__heroLode = { demo: built.demo };
+}
 
 export function HeroLodeTuner(): JSX.Element {
   return <TunerPanel spec={SPEC} />;

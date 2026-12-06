@@ -306,9 +306,10 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   horizon: [
     'fx/blue-impact-hit',
+    'fx/horizon-blowout',
+    'fx/horizon-collapse',
+    'fx/horizon-open',
     'fx/oona-powerup',
-    'fx/triple-impact',
-    'fx/whoosh-03',
   ],
   lode: [
     'fx/blue-impact-hit',

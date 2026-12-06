@@ -191,27 +191,28 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-ECHOKW-01',
-    title: 'Wolvie: "Echo: Give a Beast +2/+4 and Rise" lands both on ONE random other Beast; gilded gives 1 Beast +4/+8',
+    title: 'Wolvie: "Echo: give a friendly non-Wolvie Beast Rise" picks ONE random other Beast that is not a Wolvie; gilded picks 2',
     statement:
-      'Wolvie\'s Echo gives a RANDOM other friendly Beast +2/+4 and Rise, in combat and wherever an Echo fires (the Shop, '
-      + 'End of Turn, borrowed plays, proc\'d Echoes). A Beast that lacks Rise is preferred so the keyword is not wasted; the '
-      + 'stats still land when every Beast already has it. No other Beast means nothing happens. Gilded: ONE Beast takes '
-      + '+4/+8 and Rise (owner ruling 2026-09-24; it used to pick 2). A combat Rise is live that fight; a Shop Rise is '
-      + 'the permanent keyword.',
+      'Wolvie\'s Echo gives a RANDOM other friendly Beast Rise, in combat and wherever an Echo fires (the Shop, End of Turn, '
+      + 'borrowed plays, proc\'d Echoes). Another Wolvie (plain or Gilded) is NEVER a target, so Wolvies cannot chain Rise into '
+      + 'each other (owner 2026-12-06). A Beast that lacks Rise is preferred so the keyword is not wasted. No eligible Beast '
+      + 'means nothing happens. No stats since 2026-10-07. Gilded: 2 different eligible Beasts (the house keyword-grant gild). '
+      + 'A combat Rise is live that fight; a Shop Rise is the permanent keyword.',
     domain: 'keywords',
     status: 'approved',
     evidence: [
       { kind: 'owner-handoff', ref: 'Owner Beast/Dragon batch 2026-09-24 (Wolvie correction)', quote: 'Wolvie becomes: "Taunt. Echo: Give a Beast +2/+4 and Rise."' },
-      { kind: 'owner-handoff', ref: 'Owner rulings 2026-09-24 (Gilded Wolvie)', quote: 'give 1 beast +4/+8' },
-      { kind: 'code', ref: 'packages/core/src/effects/arena.ts deathrattleBuffRandomTribe (keyword rider); packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts deathrattleBuffRandomTribe wrappers' },
+      { kind: 'owner-handoff', ref: 'Owner 2026-10-07 (Wolvie rework)', quote: 'Taunt. Echo: Give a friendly Beast Rise.' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06', quote: 'Change wolvie to be different beast so it cannot give another wolvie rise' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts deathrattleBuffRandomTribe (keyword rider, excludeSameCard); packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts deathrattleBuffRandomTribe wrappers' },
     ],
-    cardText: '**Taunt. Echo:** give a **Beast** **+2/+4** and **Rise**.',
+    cardText: '**Taunt. Echo:** give a friendly non-Wolvie **Beast** **Rise**.',
     contentIds: ['b2_wolvie'],
-    currentBehaviour: 'Conforms (built with the rework, 2026-09-24). Replaced the next-summon +2/+4 version. Gilded narrowed from 2 Beasts to 1 via `goldenTargets: 1` (owner rulings 2026-09-24).',
+    currentBehaviour: 'Conforms. 2026-12-06: `excludeSameCard` keeps other Wolvies out of the target pool. Stats dropped 2026-10-07; gilded follows the house 2-body gild.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/beastDragonBatch0924.test.ts', 'packages/sim/src/beastBatchAug12.test.ts', 'packages/sim/src/borrowedEcho.test.ts', 'packages/ui/src/choreo/echoTendrils.test.ts'],
-      lastVerifiedAt: '2026-09-24',
+      refs: ['packages/sim/src/wolvieNoChain.test.ts', 'packages/sim/src/beastDragonBatch0924.test.ts', 'packages/sim/src/beastBatchAug12.test.ts', 'packages/sim/src/borrowedEcho.test.ts', 'packages/ui/src/choreo/echoTendrils.test.ts'],
+      lastVerifiedAt: '2026-12-06',
     },
   },
   {

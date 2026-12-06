@@ -229,9 +229,11 @@ export const SET2_BEASTS: CardDef[] = [
     keywords: ['T'],
     // Owner 2026-10-07: "Taunt. Echo: Give a friendly Beast Rise." No stats any more (0/0 skips the buff, so the
     // log carries no empty +0/+0). Gilded follows the house keyword-grant gild: 2 different Beasts (no `goldenTargets`).
-    effects: [{ on: 'onDeath', do: 'deathrattleBuffRandomTribe', params: { tribe: 'beast', attack: 0, health: 0, keyword: 'R' } }],
-    text: '**Taunt. Echo:** give a friendly **Beast** **Rise**.',
-    goldenText: '**Taunt. Echo:** give **2** friendly **Beasts** **Rise**.',
+    // Owner 2026-12-06: "Change wolvie to be different beast so it cannot give another wolvie rise". Another Wolvie
+    // (plain or Gilded) is never a target (`excludeSameCard`), so two Wolvies cannot hand Rise back and forth.
+    effects: [{ on: 'onDeath', do: 'deathrattleBuffRandomTribe', params: { tribe: 'beast', attack: 0, health: 0, keyword: 'R', excludeSameCard: true } }],
+    text: '**Taunt. Echo:** give a friendly non-Wolvie **Beast** **Rise**.',
+    goldenText: '**Taunt. Echo:** give **2** friendly non-Wolvie **Beasts** **Rise**.',
   },
   {
     // Owner add 2026-08-12. Echo: give all Friendly and summoned Beasts +2/+4 (R-AURA-03, same rule as Grim): combat-only in a fight

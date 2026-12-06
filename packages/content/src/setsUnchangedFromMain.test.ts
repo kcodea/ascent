@@ -50,6 +50,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   frontdrake: 'Frontdrake: arms, then grants while armed',
   moneymaker: 'Money Maker: arms, then grants while armed',
   b2_stonehorn: 'Stonehorn Archivist: arms, then copies while armed',
+  // Owner 2026-12-06: "Change wolvie to be different beast so it cannot give another wolvie rise" (R-ECHOKW-01).
+  b2_wolvie: 'Wolvie: never gives another Wolvie Rise',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

@@ -1,43 +1,33 @@
-// SCAFFOLDED from heroGlass/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Glass, not this style, until rewritten.
 /**
- * The Fourth Wall's textures, painted ONCE per session on 2D canvases and kept (on top of the shared Blast / Arcana set
- * it reuses for glows, rings, stars and sparks). No image files, and nothing is repainted per blow: every crack is one
- * stretched CRACK sprite, every shard a few triangles of the SHARD lookup.
+ * The Fold's textures, painted ONCE per session on 2D canvases and kept. No image files; nothing is repainted per blow.
+ * Everything but the back face is white, so every sprite tints it.
  *
- *  - CRACK: one fracture line, drawn along +x: a thin bright thread with a darker line just under it (the far face of
- *    the break) and a faint halo, so a stretched sprite reads as a crack IN glass rather than a white stroke.
- *  - CHIP: the star-shaped pit a hard knock leaves: an irregular bright star with a dark underside and conchoidal rings.
- *  - TEAR: Tier 4's bold fracture, drawn along +x: an open dark gap between two bright lips with a wide cold halo, so the
- *    tear reads as the glass parting, three times the weight of a crack.
- *  - SHARD (a lookup, not a picture): u runs from a shard's RIM (bright, nearly opaque: the cut edge catching the light)
- *    to its FACE (a pale, see-through tint); v runs from resting to FLASHING (a shard turning face-on to the light). The
- *    shard mesh gives its rim vertices u = 0, its inner vertices u = 1, and slides v as each shard tumbles.
- *  - SLIVER: a tiny splinter (the dust of glass thrown off a hit).
- *  - GLINT: a thin bright streak (the shimmer sweeping a repaired pane, a refraction glint on a crack).
- *  - WASH: a flat white quad (the flash, the hole, the faint offset tints, the beam's core).
- *  - LINE: a soft line of light along +x, full length, fading across its width (the energy glow under every crack, so
- *    chained pieces read as one glowing fracture).
- *  - GHOST (`ghostTexture`): the striker's own portrait art, cut to a soft-edged disc, for its reflection in the glass.
- *    Painted once per portrait image (cached by its source), never per blow; null when the art is not there or not
- *    loaded (the reflection is then simply skipped).
+ *  - GLOW: a soft round light (the heads of the creases, the motes, the flashes).
+ *  - LINE: a fine line of light along +x, tapered at both ends, a gaussian across it. One sprite is a crease's wide
+ *    soft glow, a second (thin, white) its core. Pieces never chain, so the taper is part of the look.
+ *  - TAPER: the same line, bright at its start and fading to nothing at its end (the starburst's creases).
+ *  - PANE: a pane of light, mapped onto the folding mesh: u along the crease, v off it (v = 0 at the hinge). A faint
+ *    luminous fill that thickens toward the rim, and a lit rim.
+ *  - BACK: the same pane seen from behind, painted in colour (cyan at the hinge turning violet toward the free edge), so
+ *    the back face reads as a different tone when the pane turns over.
+ *  - VOID: a feathered dark square (the space a pane leaves; tinted near-black on a normal-blend layer).
+ *  - FACET: a crumpled facet of light: a soft-cornered quad, brighter along one edge (the fold catching the light).
+ *  - RING: a thin soft ring (the impact, the snap open's shock ring).
+ *  - STAR: a four-point twinkle (the stars in the dark, the crossing flare).
+ *  - WASH: a flat white square (the flash over the view, the dark bands of Tier 4).
  */
 import { CanvasSource, Texture } from 'pixi.js';
-import { heroArcanaTextures } from '../heroArcana/heroArcanaTextures';
 import type { HeroFoldTextures } from './heroFoldScene';
 
-export const CRACK_W = 64;
-export const CRACK_H = 12;
-export const CHIP_PX = 128;
-export const TEAR_W = 64;
-export const TEAR_H = 28;
-export const SHARD_LUT = 64;
-export const SLIVER_PX = 24;
-export const GLINT_W = 64;
-export const WASH_PX = 16;
-export const LINE_W = 64;
-export const LINE_H = 16;
-export const GHOST_PX = 160;
+export const GLOW_PX = 64;
+export const LINE_W = 128;
+export const LINE_H = 32;
+export const PANE_PX = 128;
+export const VOID_PX = 64;
+export const FACET_PX = 48;
+export const RING_PX = 128;
+export const STAR_PX = 64;
+export const WASH_PX = 8;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -47,109 +37,132 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
   return g ? { c, g } : null;
 }
 
+const sq = (x: number): number => x * x;
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-/** A fracture line: a faint halo, a dark line a little below centre, a bright thread on top. Full length (pieces chain). */
-function paintCrack(): HTMLCanvasElement | null {
-  const k = canvas(CRACK_W, CRACK_H); if (!k) return null;
-  const g = k.g;
-  const cy = CRACK_H / 2;
-  const halo = g.createLinearGradient(0, 0, 0, CRACK_H);
-  halo.addColorStop(0, 'rgba(210,235,255,0)'); halo.addColorStop(0.42, 'rgba(210,235,255,0.22)'); halo.addColorStop(0.75, 'rgba(210,235,255,0)');
-  g.fillStyle = halo; g.fillRect(0, 0, CRACK_W, CRACK_H);
-  g.fillStyle = 'rgba(6,14,26,0.78)'; g.fillRect(0, cy + 0.4, CRACK_W, 1.7);
-  g.fillStyle = 'rgba(255,255,255,0.98)'; g.fillRect(0, cy - 1.3, CRACK_W, 1.5);
+function paintGlow(): HTMLCanvasElement | null {
+  const k = canvas(GLOW_PX, GLOW_PX); if (!k) return null;
+  const h = GLOW_PX / 2;
+  const gr = k.g.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  k.g.fillStyle = gr; k.g.fillRect(0, 0, GLOW_PX, GLOW_PX);
   return k.c;
 }
 
-/** The chip: an irregular star pit (bright facets, a dark underside), two broken conchoidal arcs and a white heart. */
-function paintChip(): HTMLCanvasElement | null {
-  const k = canvas(CHIP_PX, CHIP_PX); if (!k) return null;
-  const g = k.g;
-  const c = CHIP_PX / 2;
-  const pts = 9;
-  const lens = [0.92, 0.36, 0.7, 0.3, 1, 0.34, 0.62, 0.28, 0.84, 0.38, 0.74, 0.3, 0.96, 0.33, 0.58, 0.3, 0.8, 0.36];
-  const star = (r: number, dx: number, dy: number): void => {
-    g.beginPath();
-    for (let i = 0; i < pts * 2; i++) {
-      const a = (i / (pts * 2)) * Math.PI * 2 + 0.2;
-      const rr = r * lens[i]!;
-      const x = c + dx + Math.cos(a) * rr, y = c + dy + Math.sin(a) * rr;
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+/** A line of light along x; `taper` 'both' fades both ends, 'tail' fades from bright at x = 0 to nothing at the end. */
+function paintLine(taper: 'both' | 'tail'): HTMLCanvasElement | null {
+  const k = canvas(LINE_W, LINE_H); if (!k) return null;
+  const img = k.g.createImageData(LINE_W, LINE_H);
+  for (let x = 0; x < LINE_W; x++) {
+    const u = (x + 0.5) / LINE_W;
+    const along = taper === 'both'
+      ? Math.min(1, u / 0.18, (1 - u) / 0.18) ** 1.4
+      : Math.min(1, u / 0.03) * Math.pow(1 - u, 1.6);
+    for (let y = 0; y < LINE_H; y++) {
+      const v = ((y + 0.5) / LINE_H - 0.5) * 2;
+      const across = Math.exp(-v * v * 9) * 0.85 + Math.exp(-v * v * 60) * 0.15;
+      const i = (y * LINE_W + x) * 4;
+      img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(255 * Math.min(1, across * along));
     }
-    g.closePath();
-  };
-  // The dark underside, offset down-right (the pit has depth).
-  star(c * 0.86, 2.5, 3); g.fillStyle = 'rgba(6,14,26,0.6)'; g.fill();
-  const body = g.createRadialGradient(c - 4, c - 5, 2, c, c, c * 0.9);
-  body.addColorStop(0, 'rgba(255,255,255,1)'); body.addColorStop(0.35, 'rgba(226,243,255,0.92)'); body.addColorStop(1, 'rgba(170,212,245,0.55)');
-  star(c * 0.84, 0, 0); g.fillStyle = body; g.fill();
-  g.lineJoin = 'miter'; g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.stroke();
-  // Facet lines from the heart to each long point.
-  g.lineWidth = 1; g.strokeStyle = 'rgba(40,70,104,0.5)';
-  for (let i = 0; i < pts * 2; i += 2) {
-    const a = (i / (pts * 2)) * Math.PI * 2 + 0.2;
-    g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * c * 0.8 * lens[i]!, c + Math.sin(a) * c * 0.8 * lens[i]!); g.stroke();
   }
-  // Conchoidal rings: two broken arcs.
-  g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.2;
-  g.beginPath(); g.arc(c, c, c * 0.3, 0.3, 2.4); g.stroke();
-  g.beginPath(); g.arc(c, c, c * 0.3, 3.4, 5.6); g.stroke();
-  g.strokeStyle = 'rgba(6,14,26,0.4)';
-  g.beginPath(); g.arc(c + 1.2, c + 1.4, c * 0.3, 0.3, 2.4); g.stroke();
-  const heart = g.createRadialGradient(c, c, 0, c, c, c * 0.2);
-  heart.addColorStop(0, 'rgba(255,255,255,1)'); heart.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = heart; g.beginPath(); g.arc(c, c, c * 0.2, 0, Math.PI * 2); g.fill();
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-/** Tier 4's tear: a wide cold halo, two bright lips and the dark gap between them. Full length (pieces chain). */
-function paintTear(): HTMLCanvasElement | null {
-  const k = canvas(TEAR_W, TEAR_H); if (!k) return null;
-  const g = k.g;
-  const cy = TEAR_H / 2;
-  const halo = g.createLinearGradient(0, 0, 0, TEAR_H);
-  halo.addColorStop(0, 'rgba(200,232,255,0)'); halo.addColorStop(0.36, 'rgba(210,236,255,0.34)'); halo.addColorStop(0.5, 'rgba(235,246,255,0.5)');
-  halo.addColorStop(0.64, 'rgba(210,236,255,0.34)'); halo.addColorStop(1, 'rgba(200,232,255,0)');
-  g.fillStyle = halo; g.fillRect(0, 0, TEAR_W, TEAR_H);
-  g.fillStyle = 'rgba(4,10,20,0.9)'; g.fillRect(0, cy - 1.6, TEAR_W, 3.6);
-  g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(0, cy - 3.6, TEAR_W, 2);
-  g.fillStyle = 'rgba(214,238,255,0.92)'; g.fillRect(0, cy + 2, TEAR_W, 1.4);
+/** The pane: a faint fill that thickens toward the rim, a lit rim, and a soft sheen band across it. */
+function paintPane(back: boolean): HTMLCanvasElement | null {
+  const P = PANE_PX;
+  const k = canvas(P, P); if (!k) return null;
+  const img = k.g.createImageData(P, P);
+  // Back face: cyan at the hinge (v = 0) turning violet toward the free edge.
+  const c0 = [138, 245, 255], c1 = [214, 140, 255];
+  for (let y = 0; y < P; y++) {
+    const v = (y + 0.5) / P;
+    for (let x = 0; x < P; x++) {
+      const u = (x + 0.5) / P;
+      const e = Math.min(u, 1 - u, v, 1 - v); // distance to the nearest edge (0..0.5)
+      const rim = Math.exp(-sq((e * P) / 1.6));
+      const inner = Math.exp(-sq((e * P) / 14)) * 0.4;
+      const sheen = Math.exp(-sq(((u + v) * 0.5 - 0.42) / 0.12)) * 0.18;
+      const fill = 0.2 + 0.08 * (1 - v);
+      const a = Math.min(1, fill + inner + sheen + rim * 0.85);
+      const i = (y * P + x) * 4;
+      if (back) {
+        const m = Math.min(1, v * 1.1);
+        img.data[i] = Math.round(c0[0]! + (c1[0]! - c0[0]!) * m);
+        img.data[i + 1] = Math.round(c0[1]! + (c1[1]! - c0[1]!) * m);
+        img.data[i + 2] = Math.round(c0[2]! + (c1[2]! - c0[2]!) * m);
+      } else { img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; }
+      img.data[i + 3] = Math.round(255 * a);
+    }
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-/** The shard lookup: u = rim (bright, opaque) to face (a pale see-through tint); v = resting to flashing white. */
-function paintShardLut(): HTMLCanvasElement | null {
-  const k = canvas(SHARD_LUT, SHARD_LUT); if (!k) return null;
-  const g = k.g;
-  const u = g.createLinearGradient(0, 0, SHARD_LUT, 0);
-  u.addColorStop(0, 'rgba(255,255,255,0.98)'); u.addColorStop(0.12, 'rgba(255,255,255,0.9)'); u.addColorStop(0.3, 'rgba(214,236,255,0.42)');
-  u.addColorStop(0.6, 'rgba(196,226,255,0.24)'); u.addColorStop(1, 'rgba(186,220,255,0.18)');
-  g.fillStyle = u; g.fillRect(0, 0, SHARD_LUT, SHARD_LUT);
-  const v = g.createLinearGradient(0, 0, 0, SHARD_LUT);
-  v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(0.45, 'rgba(255,255,255,0.12)'); v.addColorStop(1, 'rgba(255,255,255,0.8)');
-  g.fillStyle = v; g.fillRect(0, 0, SHARD_LUT, SHARD_LUT);
+function paintVoid(): HTMLCanvasElement | null {
+  const P = VOID_PX;
+  const k = canvas(P, P); if (!k) return null;
+  const img = k.g.createImageData(P, P);
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+    const e = Math.min(x + 0.5, P - x - 0.5, y + 0.5, P - y - 0.5) / (P * 0.14);
+    const i = (y * P + x) * 4;
+    img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * Math.min(1, e) ** 1.5);
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-/** A splinter: a thin bright triangle with a darker long edge. */
-function paintSliver(): HTMLCanvasElement | null {
-  const k = canvas(SLIVER_PX, SLIVER_PX); if (!k) return null;
-  const g = k.g;
-  g.beginPath(); g.moveTo(2, SLIVER_PX - 5); g.lineTo(SLIVER_PX - 2, SLIVER_PX / 2 - 2); g.lineTo(7, 5); g.closePath();
-  const gr = g.createLinearGradient(0, 0, SLIVER_PX, SLIVER_PX);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(190,225,255,0.7)');
-  g.fillStyle = gr; g.fill();
-  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,1)'; g.stroke();
+function paintFacet(): HTMLCanvasElement | null {
+  const P = FACET_PX;
+  const k = canvas(P, P); if (!k) return null;
+  const img = k.g.createImageData(P, P);
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+    const u = (x + 0.5) / P, v = (y + 0.5) / P;
+    const e = Math.min(u, 1 - u, v, 1 - v);
+    const body = Math.min(1, e / 0.08);
+    // A lit fold along the top edge, the face falling off from it.
+    const lit = Math.exp(-sq((v - 0.06) / 0.07)) * 0.8;
+    const face = 0.28 + 0.3 * (1 - v);
+    const i = (y * P + x) * 4;
+    img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255;
+    img.data[i + 3] = Math.round(255 * Math.min(1, (face + lit) * body));
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-function paintGlint(): HTMLCanvasElement | null {
-  const k = canvas(GLINT_W, 8); if (!k) return null;
-  const g = k.g;
-  const gr = g.createLinearGradient(0, 0, GLINT_W, 0);
-  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.beginPath(); g.ellipse(GLINT_W / 2, 4, GLINT_W / 2, 3, 0, 0, Math.PI * 2); g.fill();
+function paintRing(): HTMLCanvasElement | null {
+  const P = RING_PX;
+  const k = canvas(P, P); if (!k) return null;
+  const img = k.g.createImageData(P, P);
+  const h = P / 2;
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+    const r = Math.hypot(x + 0.5 - h, y + 0.5 - h) / h;
+    const a = Math.exp(-(((r - 0.9) / 0.035) ** 2)) + Math.exp(-(((r - 0.88) / 0.12) ** 2)) * 0.25;
+    const i = (y * P + x) * 4;
+    img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * Math.min(1, a) * (r < 1 ? 1 : 0));
+  }
+  k.g.putImageData(img, 0, 0);
+  return k.c;
+}
+
+function paintStar(): HTMLCanvasElement | null {
+  const P = STAR_PX;
+  const k = canvas(P, P); if (!k) return null;
+  const img = k.g.createImageData(P, P);
+  const h = P / 2;
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+    const dx = (x + 0.5 - h) / h, dy = (y + 0.5 - h) / h;
+    const r = Math.hypot(dx, dy);
+    const spikes = Math.exp(-Math.abs(dx) * 22) * Math.max(0, 1 - Math.abs(dy)) ** 2 + Math.exp(-Math.abs(dy) * 22) * Math.max(0, 1 - Math.abs(dx)) ** 2;
+    const core = Math.exp(-sq(r / 0.12));
+    const halo = Math.exp(-sq(r / 0.35)) * 0.25;
+    const i = (y * P + x) * 4;
+    img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * Math.min(1, spikes + core + halo));
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
@@ -159,57 +172,16 @@ function paintWash(): HTMLCanvasElement | null {
   return k.c;
 }
 
-/** The energy line: a soft band of light, brightest along its middle, full length (pieces chain). */
-function paintLine(): HTMLCanvasElement | null {
-  const k = canvas(LINE_W, LINE_H); if (!k) return null;
-  const g = k.g;
-  const gr = g.createLinearGradient(0, 0, 0, LINE_H);
-  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.28)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.7, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, LINE_W, LINE_H);
-  return k.c;
-}
-
-const ghosts = new Map<string, Texture>();
-
-/**
- * The striker's REFLECTION: its portrait art (the first loaded `img` inside the portrait element) cut to a disc whose
- * edge fades out, painted once per image source and kept. Null when there is no loaded image (headless, or the art is
- * still decoding).
- */
-export function ghostTexture(el: HTMLElement | null | undefined): Texture | null {
-  try {
-    const img = el?.querySelector('img');
-    if (!img || !img.complete || !(img.naturalWidth > 0)) return null;
-    const src = img.currentSrc || img.src;
-    const hit = ghosts.get(src);
-    if (hit) return hit;
-    const k = canvas(GHOST_PX, GHOST_PX); if (!k) return null;
-    const g = k.g;
-    const c = GHOST_PX / 2;
-    const iw = img.naturalWidth, ih = img.naturalHeight, side = Math.min(iw, ih);
-    g.drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, GHOST_PX, GHOST_PX);
-    g.globalCompositeOperation = 'destination-in';
-    const fade = g.createRadialGradient(c, c, c * 0.35, c, c, c);
-    fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.7, 'rgba(0,0,0,0.7)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fade; g.fillRect(0, 0, GHOST_PX, GHOST_PX);
-    const t = tex(k.c);
-    ghosts.set(src, t);
-    return t;
-  } catch { return null; }
-}
-
 let cached: HeroFoldTextures | null = null;
 
-/** The session's textures, painted on first use. Null when no 2D canvas is available (the style then skips Pixi). */
+/** The session's textures, painted on first use. Null when no 2D canvas is available (the Fold then skips Pixi). */
 export function heroFoldTextures(): HeroFoldTextures | null {
   if (cached) return cached;
-  const base = heroArcanaTextures();
-  const crack = paintCrack(), chip = paintChip(), tear = paintTear(), lut = paintShardLut(), sliver = paintSliver(), glint = paintGlint(), wash = paintWash(), line = paintLine();
-  if (!base || !crack || !chip || !tear || !lut || !sliver || !glint || !wash || !line) return null;
+  const glow = paintGlow(), line = paintLine('both'), taper = paintLine('tail'), pane = paintPane(false), back = paintPane(true);
+  const vd = paintVoid(), facet = paintFacet(), ring = paintRing(), star = paintStar(), wash = paintWash();
+  if (!glow || !line || !taper || !pane || !back || !vd || !facet || !ring || !star || !wash) return null;
   cached = {
-    glow: base.glow, ring: base.ring, star: base.star, spark: base.spark, streak: base.streak,
-    crack: tex(crack), chip: tex(chip), tear: tex(tear), shard: tex(lut), sliver: tex(sliver), glint: tex(glint), wash: tex(wash), line: tex(line),
+    glow: tex(glow), line: tex(line), taper: tex(taper), pane: tex(pane), back: tex(back), void: tex(vd), facet: tex(facet), ring: tex(ring), star: tex(star), wash: tex(wash),
   };
   return cached;
 }

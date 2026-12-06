@@ -1,17 +1,22 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * The Sonic's textures, painted ONCE per session on 2D canvases and kept (about 170 KB of its own on top of the Blast
- * and Arcana basics it shares: glow, spark, streak, ring, the ribbon strips, the star). Everything is white, so every
- * sprite tints it.
+ * The Sound Barrier's textures, painted ONCE per session on 2D canvases and kept (four small strips, about 100 KB in all,
+ * on top of the shared Blast / Arcana set it reuses for glows, rings, stars and streaks). Everything is white, so every
+ * band tints it.
  *
- * Two shapes carry the whole look: the DISC (a solid circle with a short feathered edge; tinted near-black on a
- * NORMAL-blend layer it is the hole itself, so it stays black on any board) and the SWIRL (spiral arms of light
- * winding into an empty middle: spun behind the disc it is the accretion light being pulled in).
+ * Each strip is laid on an ARC BAND mesh (`heroSonicScene.ts`): `u` runs ALONG the arc (the strip tapers to nothing at
+ * both ends, so a wavefront has no hard tips), `v` runs ACROSS it (0 = the inner edge, 1 = the outer, leading edge). A
+ * full ring samples the middle column only, so it never tapers.
+ *  - GLOW: a soft halo across the band (the blue light round a pressure ring).
+ *  - CORE: a thin hot line across the middle (the ring's white edge).
+ *  - SHADE: a wide, soft band (tinted near-black on a NORMAL layer: the darker, refracted air trailing each ring).
+ *  - SHELL: the vapour cone's shock shell: a faint feather of vapour rising slowly from the inner edge to a bright,
+ *    crisp leading edge, with fine radial striations (condensation, not puffy cloud).
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { heroArcanaTextures } from '../heroArcana/heroArcanaTextures';
 import type { HeroSonicTextures } from './heroSonicScene';
+
+const BW = 128;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -23,60 +28,50 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-/** The circle's radius as a fraction of the disc texture's box (the rest is the feather). */
-export const SONIC_DISC_FILL = 0.46;
+/** The taper along the arc: 0 at both tips, 1 through the middle. */
+const taper = (u: number, k: number): number => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), k);
 
-/** The hole: solid to 86% of its radius, then a short feather to nothing. */
-function paintDisc(D: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
-  const g = k.g;
-  const c = D / 2, r = D * SONIC_DISC_FILL;
-  const gr = g.createRadialGradient(c, c, 0, c, c, r);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.86, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, D, D);
+/** Paint a strip pixel by pixel from `alpha(u, v)` (white, alpha-only). */
+function strip(w: number, h: number, alpha: (u: number, v: number) => number): HTMLCanvasElement | null {
+  const k = canvas(w, h); if (!k) return null;
+  const img = k.g.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    const v = (y + 0.5) / h;
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const a = Math.max(0, Math.min(1, alpha(u, v)));
+      const i = (y * w + x) * 4;
+      d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = Math.round(a * 255);
+    }
+  }
+  k.g.putImageData(img, 0, 0);
   return k.c;
 }
 
-/**
- * The accretion swirl: `arms` spiral arms winding inward (clockwise on screen), thick and bright at the rim of the
- * hole and thinning to nothing at the outer edge, over a faint haze. The middle is left EMPTY (the disc sits there).
- */
-function paintSwirl(D: number, arms: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
-  const g = k.g;
-  const c = D / 2;
-  const haze = g.createRadialGradient(c, c, D * 0.14, c, c, D * 0.48);
-  haze.addColorStop(0, 'rgba(255,255,255,0.34)'); haze.addColorStop(0.5, 'rgba(255,255,255,0.1)'); haze.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = haze; g.fillRect(0, 0, D, D);
-  g.lineCap = 'round';
-  g.shadowColor = '#fff'; g.shadowBlur = D * 0.02;
-  const STEPS = 40;
-  const r0 = D * 0.17, r1 = D * 0.47, turn = 1.9;
-  for (let a = 0; a < arms; a++) {
-    const base = (a / arms) * Math.PI * 2;
-    for (let i = 0; i < STEPS; i++) {
-      const u0 = i / STEPS, u1 = (i + 1) / STEPS;
-      const p = (u: number): [number, number] => {
-        const r = r0 + (r1 - r0) * u, th = base + turn * u;
-        return [c + Math.cos(th) * r, c + Math.sin(th) * r];
-      };
-      const [x0, y0] = p(u0), [x1, y1] = p(u1);
-      g.strokeStyle = `rgba(255,255,255,${(Math.pow(1 - u0, 1.5) * 0.95).toFixed(3)})`;
-      g.lineWidth = D * (0.006 + 0.03 * (1 - u0));
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    }
-  }
-  return k.c;
+const gauss = (x: number, s: number): number => Math.exp(-(x * x) / (2 * s * s));
+
+/** Deterministic fine noise along the arc (the shell's striations): a few summed sines, 0..1. */
+function striation(u: number): number {
+  const s = Math.sin(u * 97.3) * 0.5 + Math.sin(u * 211.7 + 1.3) * 0.3 + Math.sin(u * 53.1 + 2.1) * 0.2;
+  return 0.5 + 0.5 * s;
 }
 
 let cached: HeroSonicTextures | null = null;
 
-/** The session's textures, painted on first use. Null when no 2D canvas is available (the Sonic then skips Pixi). */
+/** The session's textures, painted on first use. Null when no 2D canvas is available (the style then skips Pixi). */
 export function heroSonicTextures(): HeroSonicTextures | null {
   if (cached) return cached;
   const base = heroArcanaTextures();
-  const disc = paintDisc(128), swirl = paintSwirl(160, 5);
-  if (!base || !disc || !swirl) return null;
-  cached = { ...base, disc: tex(disc), swirl: tex(swirl) };
+  const glow = strip(BW, 48, (u, v) => taper(u, 0.9) * (0.75 * gauss(v - 0.5, 0.15) + 0.25 * gauss(v - 0.5, 0.3)));
+  const core = strip(BW, 16, (u, v) => taper(u, 0.7) * Math.pow(gauss(v - 0.5, 0.2), 1.5));
+  const shade = strip(BW, 32, (u, v) => taper(u, 1.1) * gauss(v - 0.5, 0.26));
+  const shell = strip(256, 64, (u, v) => {
+    const feather = Math.pow(Math.min(1, v / 0.9), 2) * 0.62 * (0.65 + 0.35 * striation(u));
+    const edge = v < 0.93 ? gauss(v - 0.93, 0.035) : gauss(v - 0.93, 0.02);
+    return taper(u, 0.6) * Math.min(1, feather + edge);
+  });
+  if (!base || !glow || !core || !shade || !shell) return null;
+  cached = { ...base, waveGlow: tex(glow), waveCore: tex(core), waveShade: tex(shade), shell: tex(shell) };
   return cached;
 }

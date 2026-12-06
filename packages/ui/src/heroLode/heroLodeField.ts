@@ -114,7 +114,7 @@ export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX
       cc.push(Math.pow(0.5 + 0.5 * Math.cos((2 * Math.PI * launch) / gap), 2));
     }
   }
-  const sorted = [...cm].sort((p, q) => p - q);
+  const sorted = Float64Array.from(cm).sort();
   const lo = sorted[Math.floor(sorted.length * 0.08)] ?? 0, hi = sorted[Math.floor(sorted.length * 0.97)] ?? 1;
   const span = hi - lo || 1;
   const str = cm.map((v) => Math.pow(clamp01((v - lo) / span), 0.85));

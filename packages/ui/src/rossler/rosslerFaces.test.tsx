@@ -30,7 +30,7 @@ describe('the face words are hover terms', () => {
     const terms = [...m.container.querySelectorAll('.rs-term')];
     expect(terms.map((t) => t.getAttribute('data-rs-face'))).toEqual(['handsome', 'intelligent', 'charming']);
     expect(terms.every((t) => t.getAttribute('title') === null && t.getAttribute('tabindex') === '0')).toBe(true);
-    const want = { handsome: 'Avenge (3)', intelligent: 'last Shop spell', charming: 'Ward' } as const;
+    const want = { handsome: 'Avenge (3)', intelligent: 'first Shop spell', charming: 'Ward' } as const;
     for (const t of terms) {
       over(t);
       const face = t.getAttribute('data-rs-face') as keyof typeof want;
@@ -42,7 +42,7 @@ describe('the face words are hover terms', () => {
   });
 
   it('in game the live text folds in (Intelligent names the spell it would copy)', () => {
-    const run = { ...createRun(3, 'rossler'), wave: 2, lastShopSpellThisTurnId: undefined } as RunState;
+    const run = { ...createRun(3, 'rossler'), wave: 2, firstShopSpellThisTurnId: undefined } as RunState;
     m = mount(<RosslerRuleText text={heroPowerText(run)} run={run} />);
     over(m.container.querySelector('[data-rs-face="intelligent"]')!);
     expect(pops()[0]!.textContent).toContain('None cast yet this turn.');

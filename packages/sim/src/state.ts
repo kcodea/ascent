@@ -1252,9 +1252,9 @@ export interface RunState {
    *  `lastSpellCastId`, which is run-lifetime (Steward of Spells): Recaller's printed rule says "this turn",
    *  and reading the run-lifetime field made it copy LAST turn's spell on a turn where none was cast. */
   lastSpellThisTurnId?: string;
-  /** The last SHOP spell (R-SHOPSPELL-01: never a Ruby, a Gift or a Clue) cast THIS TURN, reset each wave. Rossler's
-   *  Intelligent face copies it at End of Turn (owner 2026-12-03). */
-  lastShopSpellThisTurnId?: string;
+  /** The FIRST SHOP spell (R-SHOPSPELL-01: never a Ruby, a Gift or a Clue) cast THIS TURN, reset each wave. Rossler's
+   *  Intelligent face copies it at End of Turn (owner 2026-12-03; "the first spell", owner 2026-12-06, was the last). */
+  firstShopSpellThisTurnId?: string;
   /** Player-side Deathrattles triggered across the whole run — Grim's buff scales with this. */
   deathrattlesTriggered: number;
   /** Triples (goldens) formed across the whole run — captured in board snapshots as opponent intel. */

@@ -10,6 +10,10 @@ import type { RosslerFace, RunState } from './state';
  *    * Handsome: Avenge (3): Fully heal all damaged Allies in combat. (2 times per combat)
  *    * Intelligent: End of Turn: Get a copy of the last Shop Spell you cast this turn.
  *    * Charming: Start of Combat: Give 2 friendly minions Ward.
+ *
+ *   Owner balance 2026-12-06: "Handsome: max triggers to 4. Intelligent: get a copy of the first spell you cast this turn.
+ *   Charming: when an ally is attacked, give it ward. (2 times per combat)". Charming is no longer a Start of Combat effect,
+ *   so Combat Prowess has nothing of it to replay in the Shop.
  *    he gets offered 2/3 of the hero power options at random."
  *
  * Owner rulings: turns 1 to 3 the power does nothing and counts down to turn 4; the two options are drawn with the run's
@@ -19,7 +23,7 @@ import type { RosslerFace, RunState } from './state';
  *   · Handsome: `QuestCombatMods.rosslerHandsome`, an Avenge listener in `simulate` (combat only: nothing is ever
  *     damaged in the Shop, so a heal has no Shop meaning).
  *   · Intelligent: `applyEndOfTurnBody` (recruit.ts), repeated by `endOfTurnRepeats` like every End of Turn effect.
- *   · Charming: `QuestCombatMods.rosslerCharming` at Start of Combat; Combat Prowess replays it in the Shop.
+ *   · Charming: `QuestCombatMods.rosslerCharming`, read in `simulate` as a swing winds up at a friendly minion (combat only).
  */
 
 export const ROSSLER_HERO_ID = 'rossler';
@@ -30,12 +34,12 @@ export const ROSSLER_OPTIONS = 2;
 export const ROSSLER_FACES: readonly RosslerFace[] = ['handsome', 'intelligent', 'charming'];
 export const ROSSLER_FACE_NAME: Readonly<Record<RosslerFace, string>> = { handsome: 'Handsome', intelligent: 'Intelligent', charming: 'Charming' };
 /** Handsome: Avenge (`every`), at most `perCombat` fires a fight. */
-export const ROSSLER_HANDSOME = { every: 3, perCombat: 2 } as const;
-/** Charming: how many friendly minions gain Ward. */
-export const ROSSLER_CHARMING_WARDS = 2;
+export const ROSSLER_HANDSOME = { every: 3, perCombat: 4 } as const;
+/** Charming: when a friendly minion is attacked it gains Ward, at most `perCombat` times a fight. */
+export const ROSSLER_CHARMING = { perCombat: 2 } as const;
 /** The `questTrigger` flag every Handsome fire pulses (the replay's live "left this combat"). */
 export const ROSSLER_HANDSOME_FLAG = 'rosslerHandsome';
-/** The flag Charming's Start of Combat pulses. */
+/** The flag every Charming Ward pulses (the live "left this combat"). */
 export const ROSSLER_CHARMING_FLAG = 'rosslerCharming';
 
 /** A face's offer id, which is also its power-art key. */
@@ -77,12 +81,14 @@ export interface RosslerLive {
   friendlyDeaths?: number;
   /** Handsome fires so far in the fight on screen (`ROSSLER_HANDSOME_FLAG` pulses). */
   handsomeFires?: number;
+  /** Charming Wards granted so far in the fight on screen (`ROSSLER_CHARMING_FLAG` pulses). */
+  charmingFires?: number;
 }
 
 /** A face's rules text, LIVE (the card-text rule applies to hero powers): Handsome's Avenge countdown and the fires left
  *  this combat; Intelligent's spell it would copy right now. `state` may be omitted for the printed shape (the offer
  *  preview without a run, tests). */
-export function rosslerFaceText(face: RosslerFace, state?: Pick<RunState, 'lastShopSpellThisTurnId'>, live: RosslerLive = {}): string {
+export function rosslerFaceText(face: RosslerFace, state?: Pick<RunState, 'firstShopSpellThisTurnId'>, live: RosslerLive = {}): string {
   if (face === 'handsome') {
     const { every, perCombat } = ROSSLER_HANDSOME;
     const deaths = Math.max(0, live.friendlyDeaths ?? 0);
@@ -91,19 +97,23 @@ export function rosslerFaceText(face: RosslerFace, state?: Pick<RunState, 'lastS
     const pending = Math.max(0, Math.min(every, deaths - Math.max(0, live.handsomeFires ?? 0) * every));
     const toNext = every - pending;
     const progress = left <= 0 ? '' : toNext === 0 ? ' (**now**)' : ` (**${toNext}** more ${toNext === 1 ? 'death' : 'deaths'})`;
-    return `**Avenge (${every}):** fully heal your damaged minions${progress}. Twice per combat (**${left}** left this combat).`;
+    return `**Avenge (${every}):** fully heal your damaged minions${progress}. ${timesPerCombat(perCombat)} (**${left}** left this combat).`;
   }
   if (face === 'intelligent') {
-    const id = state?.lastShopSpellThisTurnId;
+    const id = state?.firstShopSpellThisTurnId;
     const name = id ? CARD_INDEX[id]?.name : undefined;
     const now = state ? (name ? ` Now: **${name}**.` : ' None cast yet this turn.') : '';
-    return `**End of Turn:** get a copy of the last Shop spell you cast this turn.${now}`;
+    return `**End of Turn:** get a copy of the first Shop spell you cast this turn.${now}`;
   }
-  return `**Start of Combat:** give **${ROSSLER_CHARMING_WARDS}** friendly minions **Ward**.`;
+  const left = Math.max(0, ROSSLER_CHARMING.perCombat - Math.max(0, live.charmingFires ?? 0));
+  return `When a friendly minion is attacked, give it **Ward**. ${timesPerCombat(ROSSLER_CHARMING.perCombat)} (**${left}** left this combat).`;
 }
 
+/** "Twice per combat" / "4 times per combat". */
+const timesPerCombat = (n: number): string => (n === 1 ? 'Once per combat' : n === 2 ? 'Twice per combat' : `${n} times per combat`);
+
 /** The power's whole live text: the countdown to turn 4, the open Choose One, or the picked face. */
-export function rosslerPowerText(state: Pick<RunState, 'wave' | 'rosslerFace' | 'lastShopSpellThisTurnId' | 'powerOffer'>, live: RosslerLive = {}): string {
+export function rosslerPowerText(state: Pick<RunState, 'wave' | 'rosslerFace' | 'firstShopSpellThisTurnId' | 'powerOffer'>, live: RosslerLive = {}): string {
   if (state.rosslerFace) return `**${ROSSLER_FACE_NAME[state.rosslerFace]}.** ${rosslerFaceText(state.rosslerFace, state, live)}`;
   const faces = '**Handsome**, **Intelligent** or **Charming**';
   if (state.powerOffer?.slot === 'rossler' || state.wave >= ROSSLER_PICK_WAVE) return `**Choose One** now: ${faces}. You keep it for the rest of the game.`;

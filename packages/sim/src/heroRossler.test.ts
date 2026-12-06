@@ -1,6 +1,8 @@
 /**
  * ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01..05, R-ANCROSSLER-01..06): "The Light", a turn-4
- * Choose One of two of three faces, and his six Ancients.
+ * Choose One of two of three faces, and his six Ancients. Owner balance 2026-12-06: Handsome 4 per combat, Intelligent
+ * copies the FIRST Shop spell, Charming is "when an ally is attacked, give it Ward (2 per combat)", Death 3 per combat,
+ * Fortune the first 2 minions.
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -9,9 +11,9 @@ import {
   createRun, getHero, heroPowerText, powerDiscoverPool, reduce, ROSSLER_FACES, rosslerFaceId, rosslerPowerArtKey,
   questCombatMods, type BoardCard, type BoardSnapshot, type RunState,
 } from './index';
-import { applyEndOfTurn, endOfTurnRepeats } from './recruit';
+import { applyEndOfTurn, endOfTurnRepeats, noteSpellCast } from './recruit';
+import { runSpells } from './spellPool';
 import { pickedRun, fight, foes, body } from './ancientProcs.testkit';
-import { rosslerShopCharming } from './recruit';
 import { ancientRunRosslerGenesis, rosslerShopBonds } from './ancients';
 
 const plain = (c: (typeof CARD_INDEX)[string]) => !!c && !c.spell && !c.ruby && !c.token && c.effects.length === 0 && c.keywords.length === 0 && !c.universalTribe;
@@ -108,7 +110,7 @@ describe('Rossler: Handsome', () => {
   const heals = (ev: CombatEvent[]) => ev.filter((e): e is Extract<CombatEvent, { type: 'heal' }> => e.type === 'heal');
   const fires = (ev: CombatEvent[]) => ev.filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === 'rosslerHandsome').length;
 
-  it('heals every damaged ally to full after each 3 friendly deaths, at most twice per combat', () => {
+  it('heals every damaged ally to full after each 3 friendly deaths', () => {
     const { events } = handsomeFight();
     const deaths = events.filter((e) => e.type === 'death' && e.side === 'player').length;
     expect(deaths).toBeGreaterThanOrEqual(6);
@@ -124,35 +126,46 @@ describe('Rossler: Handsome', () => {
     expect(h?.heals.every((x) => x.health > 0 && x.amount > 0)).toBe(true);
   });
 
-  it('repeated (Rune of Fury): still at most two fires a combat', () => {
-    expect(fires(handsomeFight(1).events)).toBe(2);
+  it('at most 4 fires a combat: two Avenges repeated by 2 Rune of Fury copies (6 fires owed) pay 4', () => {
+    expect(fires(handsomeFight(1).events)).toBe(4);
+    expect(fires(handsomeFight(2).events)).toBe(4);
   });
 
   it('no Handsome mod for another face or before the pick', () => {
     expect(questCombatMods(withFace('charming')).rosslerHandsome).toBeUndefined();
     expect(questCombatMods(at(3)).rosslerHandsome).toBeUndefined();
-    expect(questCombatMods(withFace('handsome')).rosslerHandsome).toMatchObject({ every: 3, perCombat: 2 });
+    expect(questCombatMods(withFace('handsome')).rosslerHandsome).toMatchObject({ every: 3, perCombat: 4 });
   });
 
   it('live text: Avenge countdown and fires left this combat', () => {
     const s = withFace('handsome');
     expect(heroPowerText(s)).toContain('(**3** more deaths)');
-    expect(heroPowerText(s)).toContain('(**2** left this combat)');
+    expect(heroPowerText(s)).toContain('4 times per combat (**4** left this combat)');
     expect(heroPowerText(s, 0, { friendlyDeaths: 4, handsomeFires: 1 })).toContain('(**2** more deaths)');
-    expect(heroPowerText(s, 0, { friendlyDeaths: 4, handsomeFires: 1 })).toContain('(**1** left this combat)');
-    expect(heroPowerText(s, 0, { friendlyDeaths: 6, handsomeFires: 2 })).toContain('(**0** left this combat)');
+    expect(heroPowerText(s, 0, { friendlyDeaths: 4, handsomeFires: 1 })).toContain('(**3** left this combat)');
+    expect(heroPowerText(s, 0, { friendlyDeaths: 12, handsomeFires: 4 })).toContain('(**0** left this combat)');
   });
 });
 
 describe('Rossler: Intelligent', () => {
-  it('End of Turn: a copy of the LAST Shop spell cast this turn', () => {
-    const s = withFace('intelligent', { board: [body('a', N(0))], lastShopSpellThisTurnId: SHOP_SPELL.id, lastSpellThisTurnId: SHOP_SPELL.id });
+  it('End of Turn: a copy of the FIRST Shop spell cast this turn', () => {
+    const s = withFace('intelligent', { board: [body('a', N(0))], firstShopSpellThisTurnId: SHOP_SPELL.id, lastSpellThisTurnId: SHOP_SPELL.id });
     expect(heroPowerText(s)).toContain(`Now: **${SHOP_SPELL.name}**`);
     applyEndOfTurn(s);
     expect(s.hand.map((c) => c.cardId)).toEqual([SHOP_SPELL.id]);
   });
 
-  it('casting a Shop spell records it; nothing cast this turn gives nothing', () => {
+  it('casting Shop spells records the FIRST one only (a later cast never replaces it)', () => {
+    const s = withFace('intelligent', { board: [body('a', N(0))] });
+    const [first, second] = runSpells(s).filter((c) => !c.ruby && !c.gift && !c.token);
+    expect(first && second && first.id !== second.id).toBe(true);
+    noteSpellCast(s, first!);
+    noteSpellCast(s, second!);
+    expect(s.firstShopSpellThisTurnId).toBe(first!.id);
+    expect(heroPowerText(s)).toContain(`Now: **${first!.name}**`);
+  });
+
+  it('nothing cast this turn gives nothing', () => {
     const none = withFace('intelligent', { board: [body('a', N(0))] });
     expect(heroPowerText(none)).toContain('None cast yet this turn.');
     applyEndOfTurn(none);
@@ -160,7 +173,7 @@ describe('Rossler: Intelligent', () => {
   });
 
   it('repeats with the End-of-Turn multiplier (Chrono Staff)', () => {
-    const s = withFace('intelligent', { board: [body('a', N(0))], lastShopSpellThisTurnId: SHOP_SPELL.id, extraEotThisTurn: true });
+    const s = withFace('intelligent', { board: [body('a', N(0))], firstShopSpellThisTurnId: SHOP_SPELL.id, extraEotThisTurn: true });
     expect(endOfTurnRepeats(s)).toBe(2);
     applyEndOfTurn(s);
     expect(s.hand.filter((c) => c.cardId === SHOP_SPELL.id)).toHaveLength(2);
@@ -168,49 +181,81 @@ describe('Rossler: Intelligent', () => {
 
   it('a full hand gets nothing', () => {
     const hand: BoardCard[] = Array.from({ length: 10 }, (_, i) => body(`h${i}`, N(i)));
-    const s = withFace('intelligent', { hand, lastShopSpellThisTurnId: SHOP_SPELL.id });
+    const s = withFace('intelligent', { hand, firstShopSpellThisTurnId: SHOP_SPELL.id });
     applyEndOfTurn(s);
     expect(s.hand).toHaveLength(10);
   });
 });
 
 describe('Rossler: Charming', () => {
-  const shields = (ev: CombatEvent[]) => ev.filter((e) => e.type === 'shieldUp');
-  it('Start of Combat: 2 friendly minions gain Ward', () => {
-    const { events } = fight(withFace('charming', { board: [0, 1, 2, 3].map((i) => body(`c${i}`, N(i), { health: 50 })) }), foes(5, 1, 100));
+  type Ev = CombatEvent;
+  const isShield = (e: Ev): e is Extract<Ev, { type: 'shieldUp' }> => e.type === 'shieldUp';
+  const charmFires = (ev: Ev[]) => ev.filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === 'rosslerCharming').length;
+  /** Each enemy swing at a player body: its index in the log and its target. */
+  const foeSwings = (ev: Ev[], mine: Set<string>) => ev.flatMap((e, i) => (e.type === 'attack' && mine.has(e.defender) ? [{ i, target: e.defender }] : []));
+  const charmingFight = (n = 4) => {
+    const r = fight(withFace('charming', { board: Array.from({ length: n }, (_, i) => body(`c${i}`, N(i), { attack: 1, health: 400 })) }), foes(5, 3, 400, 3));
+    const mine = new Set((r.s.lastCombat!.initial.player as { uid: string }[]).map((m) => m.uid));
+    return { ...r, mine };
+  };
+
+  it('no Ward at Start of Combat any more: nothing is Warded before the first swing', () => {
+    const { events } = charmingFight();
     const firstAttack = events.findIndex((e) => e.type === 'attack');
-    expect(shields(events.slice(0, firstAttack))).toHaveLength(2);
+    expect(events.slice(0, firstAttack).filter(isShield)).toHaveLength(0);
   });
-  it('fewer minions without Ward: fewer Wards', () => {
-    const { events } = fight(withFace('charming', { board: [body('c0', N(0), { health: 50 })] }), foes(5, 1, 100));
-    const firstAttack = events.findIndex((e) => e.type === 'attack');
-    expect(shields(events.slice(0, firstAttack))).toHaveLength(1);
+
+  it('an attacked ally gains Ward before the hit lands, twice per combat', () => {
+    const { events, mine } = charmingFight();
+    const swings = foeSwings(events, mine);
+    expect(swings.length).toBeGreaterThan(2);
+    // The first enemy swing at an un-Warded ally: the Ward lands right after the swing winds up, on that ally, before any damage.
+    const first = swings[0]!;
+    const next = events.slice(first.i + 1);
+    const ward = next.findIndex((e) => isShield(e) && e.target === first.target);
+    const hit = next.findIndex((e) => e.type === 'dmg' && (e as { target?: string }).target === first.target);
+    expect(ward).toBeGreaterThanOrEqual(0);
+    expect(hit === -1 || ward < hit).toBe(true);
+    expect(charmFires(events)).toBe(2);
   });
-  it('the Shop half (Combat Prowess) Wards two board minions for good', () => {
-    const s = withFace('charming', { board: [0, 1, 2].map((i) => body(`c${i}`, N(i))) });
-    rosslerShopCharming(s);
-    expect(s.board.filter((m) => m.keywords.includes('DS'))).toHaveLength(2);
+
+  it('enemy swings (not ours) trigger it, and the foe side never gets it', () => {
+    const { events } = charmingFight();
+    expect(events.filter((e) => e.type === 'questTrigger' && e.side === 'enemy' && e.flag === 'rosslerCharming')).toHaveLength(0);
+  });
+
+  it('live text and the mod: 2 left, counting down per Ward', () => {
+    const s = withFace('charming');
+    expect(questCombatMods(s).rosslerCharming).toMatchObject({ perCombat: 2, flag: 'rosslerCharming' });
+    expect(heroPowerText(s)).toContain('When a friendly minion is attacked, give it **Ward**. Twice per combat (**2** left this combat).');
+    expect(heroPowerText(s, 0, { charmingFires: 1 })).toContain('(**1** left this combat)');
+    expect(questCombatMods(withFace('handsome')).rosslerCharming).toBeUndefined();
   });
 });
 
 describe("Rossler's Ancients", () => {
-  it('DEATH: enemy deaths give their Attack to a friendly minion, twice per combat; no enemy deaths, nothing', () => {
+  it('DEATH: enemy deaths give their Attack to a friendly minion, 3 times per combat; no enemy deaths, nothing', () => {
     const s = pickedRun('rossler', 'death', { board: [body('a', N(0), { attack: 5, health: 500 })] });
-    const r = fight(s, foeSnap([0, 1, 2, 3].map(() => ({ cardId: 'sandbag', attack: 1, health: 1, keywords: [] })) as BoardSnapshot['minions']));
+    const r = fight(s, foeSnap([0, 1, 2, 3, 4].map(() => ({ cardId: 'sandbag', attack: 1, health: 1, keywords: [] })) as BoardSnapshot['minions']));
     const gifts = r.events.filter((e) => e.type === 'buff' && e.target === uidOf(r, N(0)) && (e as { source?: string }).source === 'Ancient of Death');
-    expect(gifts.length).toBe(2);
+    expect(gifts.length).toBe(3);
     const none = fight(s, foes(5, 1, 100000)).events.filter((e) => e.type === 'buff' && (e as { source?: string }).source === 'Ancient of Death');
     expect(none).toHaveLength(0);
   });
 
-  it('FORTUNE: the first minion bought each turn also gives a Shop spell of its tier; hand full, nothing', () => {
-    const s = pickedRun('rossler', 'fortune', { board: [], shop: [{ uid: 's0', cardId: N(0) }, { uid: 's1', cardId: N(1) }] as RunState['shop'] });
+  it('FORTUNE: the first 2 minions bought each turn each give a Shop spell of their tier; the 3rd nothing; hand full, nothing', () => {
+    const s = pickedRun('rossler', 'fortune', { board: [], shop: [{ uid: 's0', cardId: N(0) }, { uid: 's1', cardId: N(1) }, { uid: 's2', cardId: N(2) }] as RunState['shop'] });
+    expect(heroPowerText(s)).toContain('(**2** left this turn)');
     const a = reduce(s, { type: 'buy', uid: 's0' });
     const spells = a.hand.filter((c) => CARD_INDEX[c.cardId]?.spell);
     expect(spells).toHaveLength(1);
     expect(CARD_INDEX[spells[0]!.cardId]!.tier).toBeLessThanOrEqual(CARD_INDEX[N(0)]!.tier);
+    expect(heroPowerText(a)).toContain('(**1** left this turn)');
     const b = reduce(a, { type: 'buy', uid: 's1' });
-    expect(b.hand.filter((c) => CARD_INDEX[c.cardId]?.spell)).toHaveLength(1);
+    expect(b.hand.filter((c) => CARD_INDEX[c.cardId]?.spell)).toHaveLength(2);
+    expect(heroPowerText(b)).toContain('Used this turn.');
+    const b3 = reduce(b, { type: 'buy', uid: 's2' });
+    expect(b3.hand.filter((c) => CARD_INDEX[c.cardId]?.spell)).toHaveLength(2);
     const full = pickedRun('rossler', 'fortune', { board: [], hand: Array.from({ length: 10 }, (_, i) => body(`h${i}`, N(i))), shop: [{ uid: 's0', cardId: N(0) }] as RunState['shop'] });
     const c = reduce(full, { type: 'buy', uid: 's0' });
     expect(c.hand.filter((x) => CARD_INDEX[x.cardId]?.spell)).toHaveLength(0);
@@ -248,7 +293,7 @@ describe("Rossler's Ancients", () => {
       expect(endOfTurnRepeats(withChronos)).toBe(endOfTurnRepeats(without) + 1);
     }
     // Intelligent under Time: two copies.
-    const both = pickedRun('rossler', 'time', { board: [body('a', N(0))], rosslerFace: 'intelligent', lastShopSpellThisTurnId: SHOP_SPELL.id });
+    const both = pickedRun('rossler', 'time', { board: [body('a', N(0))], rosslerFace: 'intelligent', firstShopSpellThisTurnId: SHOP_SPELL.id });
     applyEndOfTurn(both);
     expect(both.hand.filter((c) => c.cardId === SHOP_SPELL.id)).toHaveLength(2);
   });

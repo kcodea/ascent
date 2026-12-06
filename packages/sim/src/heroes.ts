@@ -1,4 +1,5 @@
 import type { Tribe } from '@game/core';
+import { heroArchivedByAncientsLean } from './ancientsSwitch';
 
 /**
  * Heroes — data-driven, like cards. A hero is an id, a name, and a hero power.
@@ -1308,8 +1309,10 @@ const tribeAllowed = (h: HeroDef, tribes?: readonly Tribe[]): boolean =>
 /** The Ancients-release archive gate (owner 2026-11-17: "when ancients go live, any hero that does not have ancients
  *  CANNOT be offered ... any hero that does not have ancients should join the archived heroes list until re-added").
  *  Installed by `ancientsRelease.ts` (`heroArchivedByAncients`); it cannot be imported here because `ancients.ts`
- *  imports this file. Until it is installed (and whenever the switch is off) it archives nothing. */
-let releaseArchiveGate: (heroId: string) => boolean = () => false;
+ *  imports this file. Until it is installed it falls back to the LEAN gate (`ancientsSwitch.ts`), so a bundle that never
+ *  loads `ancientsRelease.ts` (the Versus Worker's `@game/sim/versus/server`) still withholds unpaired heroes (owner
+ *  report 2026-12-06: Runesmith was dealt in Duos). With the switch off either gate archives nothing. */
+let releaseArchiveGate: (heroId: string) => boolean = heroArchivedByAncientsLean;
 /** Install the Ancients-release archive gate. Called once, by `ancientsRelease.ts` at module load. */
 export function setHeroReleaseArchiveGate(gate: (heroId: string) => boolean): void {
   releaseArchiveGate = gate;

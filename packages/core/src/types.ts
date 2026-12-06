@@ -2637,9 +2637,10 @@ export interface QuestCombatMods {
    *  Health (a `heal` event per body), at most `perCombat` fires a fight. Each fire pulses a `questTrigger` of `flag`
    *  (the replay's live "fires left"). Rune of Fury repeats a fire, and a repeat spends the budget too. */
   rosslerHandsome?: { every: number; perCombat: number; flag: string; label: string };
-  /** ROSSLER, the CHARMING face (R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count` distinct
-   *  random living friendly bodies WITHOUT Ward gain it, for that combat (fewer open bodies: fewer Wards). */
-  rosslerCharming?: { count: number; label: string };
+  /** ROSSLER, the CHARMING face (R-HERO-ROSSLER-04; owner 2026-12-06): "when an ally is attacked, give it ward. (2 times
+   *  per combat)". A swing's living, un-Warded friendly target gains Ward before the hit lands, at most `perCombat` grants
+   *  a fight. Each grant pulses a `questTrigger` of `flag` (the replay's live "left this combat"). */
+  rosslerCharming?: { perCombat: number; flag: string; label: string };
   /** ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its
    *  Attack for this combat. (twice per combat)". Each enemy death (a Rise death included) gives the Attack it died
    *  with to one random living friendly minion, a combat buff, at most `perCombat` times a fight. */

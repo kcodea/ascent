@@ -34,10 +34,11 @@ import { SETS, rulesSetOf, type SetId } from '@game/content';
 import { ANCIENT_IDS, ANCIENT_PAIRINGS, enableAncients } from './ancients';
 import { setHeroReleaseArchiveGate } from './heroes';
 import type { RunState } from './state';
+import { ANCIENTS_LIVE } from './ancientsSwitch';
 
 /** THE RELEASE SWITCH. OFF until the owner says (2026-11-16). `true` turns Ancients on for every NEW run; in-flight runs
  *  keep what they pinned either way. See the header for the protocol bump that must ship with the flip. */
-export const ANCIENTS_LIVE: boolean = true; // ON: owner 2026-11-17 "okay turn on ancients"
+export { ANCIENTS_LIVE } from './ancientsSwitch'; // ON: owner 2026-11-17 "okay turn on ancients". Lives in the lean module so the Versus Worker reads the same switch.
 
 /** A scoped override of the switch for tests and tools (`withAncientsLive`). Undefined = the real switch. */
 let liveOverride: boolean | undefined;

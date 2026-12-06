@@ -75,8 +75,8 @@ describe('Wolvie: "Taunt. Echo: Give a friendly Beast Rise." (SHOP)', () => {
   it('keeps Taunt and prints the owner text', () => {
     const w = CARD_INDEX['b2_wolvie']!;
     expect(w.keywords).toEqual(['T']);
-    expect(w.text).toBe('**Taunt. Echo:** give a friendly **Beast** **Rise**.');
-    expect(w.goldenText).toBe('**Taunt. Echo:** give **2** friendly **Beasts** **Rise**.');
+    expect(w.text).toBe('**Taunt. Echo:** give a friendly non-Wolvie **Beast** **Rise**.');
+    expect(w.goldenText).toBe('**Taunt. Echo:** give **2** friendly non-Wolvie **Beasts** **Rise**.');
   });
 });
 

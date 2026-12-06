@@ -1038,7 +1038,10 @@ export const ARENA_EFFECTS = {
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
     const kw = typeof params.keyword === 'string' ? params.keyword : '';
-    const pool = arena.friends().filter((f) => f.uid !== arena.self.uid && (!tribe || arena.isTribe(f, tribe)));
+    // `excludeSameCard` (Wolvie, owner 2026-12-06: "different beast so it cannot give another wolvie rise"): a body of
+    // this same card (plain or Gilded) is never a target, so Wolvies cannot chain Rise into each other.
+    const sameCardOut = params.excludeSameCard === true;
+    const pool = arena.friends().filter((f) => f.uid !== arena.self.uid && (!sameCardOut || f.cardId !== arena.self.cardId) && (!tribe || arena.isTribe(f, tribe)));
     if (pool.length === 0) return;
     if (!kw) {
       arena.buff(pool[arena.rng().int(pool.length)]!, a, h);

@@ -1,4 +1,4 @@
-import { ROSSLER_CHARMING_WARDS, ROSSLER_HANDSOME, ROSSLER_HANDSOME_FLAG, rosslerActiveFace, rosslerFaceOf, rosslerOfferDue, rosslerOfferIds } from './rossler'; // Rossler's turn-4 Choose One + faces
+import { ROSSLER_CHARMING, ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME, ROSSLER_HANDSOME_FLAG, rosslerActiveFace, rosslerFaceOf, rosslerOfferDue, rosslerOfferIds } from './rossler'; // Rossler's turn-4 Choose One + faces
 import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
@@ -6643,7 +6643,7 @@ function advanceCombat(s: RunState): void {
   s.consumesThisTurn = 0; // Endless Appetite's "first Consume each turn" gate resets each wave
   s.firstSpellThisTurnId = undefined; // Rune of Recurrence's first-spell record resets each wave
   s.lastSpellThisTurnId = undefined; // Recaller's last-spell-this-turn record resets each wave
-  s.lastShopSpellThisTurnId = undefined; // Rossler's Intelligent: the last Shop spell cast THIS turn
+  s.firstShopSpellThisTurnId = undefined; // Rossler's Intelligent: the first Shop spell cast THIS turn
   s.rememberedThisTurn = false; // Runesnout Archivist may record one entry again next turn
   s.spellhideUsedThisTurn = false;  // Rune of Spellhide records one spell per turn
   s.lastWordUsedThisTurn = false;    // Rune of the Last Word triggers one sold Dragon's Shout per turn
@@ -9079,7 +9079,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     // Through `rosslerActiveFace` (the wielded power), and the same builder a snapshot uses, so a served Rossler seat
     // brings its own face into the fight.
     rosslerHandsome: rosslerActiveFace(s) === 'handsome' ? { ...ROSSLER_HANDSOME, flag: ROSSLER_HANDSOME_FLAG, label: 'Handsome' } : undefined,
-    rosslerCharming: rosslerActiveFace(s) === 'charming' ? { count: ROSSLER_CHARMING_WARDS, label: 'Charming' } : undefined,
+    rosslerCharming: rosslerActiveFace(s) === 'charming' ? { ...ROSSLER_CHARMING, flag: ROSSLER_CHARMING_FLAG, label: 'Charming' } : undefined,
     hoard: hasPower(s, 'hoard') ? { ...(s.hoardWhelpBuff ?? { attack: 0, health: 0 }) } : undefined,
     slaughterFirstEachCombat: s.slaughterFirstEachCombat || undefined,
     feedingLine: f?.feedingLine,

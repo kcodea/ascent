@@ -281,7 +281,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // and it joins the other Quest minions as unresolved ("Quest: ... Reward: ..." still has no grammar).
 // 282 -> 283 (owner 2026-12-04, R-GRIFF-ENGRAVED-01): Griff's new text ("**Engraved.** When a friendly Beast dies in
 // combat, summon this from hand. (Once per combat)") has no grammar yet; pinned by packages/sim/src/griffEngraved.test.ts.
-const UNRESOLVED_CAP = 283;
+// 283 -> 284 (owner 2026-12-06, R-ECHOKW-01): Wolvie now reads "give a friendly non-Wolvie Beast Rise"; the
+// "non-<card>" target filter has no grammar yet; pinned by packages/sim/src/wolvieNoChain.test.ts.
+const UNRESOLVED_CAP = 284;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

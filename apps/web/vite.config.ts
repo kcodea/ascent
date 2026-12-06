@@ -8,6 +8,7 @@ import { uiAssetPlugin } from './uiAssetPlugin';
 import { beatLabPlugin } from './beatLabPlugin';
 import { rulebookPlugin } from './rulebookPlugin';
 import { bugBoardPlugin } from './bugBoardPlugin';
+import { snapshotEditsPlugin } from './snapshotEditsPlugin';
 import { qaScenarioPlugin } from './qaScenarioPlugin';
 import { gauntletStagePlugin, STAGES_DIR } from './gauntletStagePlugin';
 import { plateTuningPlugin } from './plateTuningPlugin';
@@ -58,6 +59,8 @@ export default defineConfig(({ command }) => ({
   // `beatLabPlugin` = the Beat Lab's /__beat-lab/defaults commit (writes packages/ui/src/beatLab/beat-defaults.json).
   // `bugBoardPlugin` (also `apply: 'serve'`) = the Bug Board's /__bugboard/* endpoints — it reads the
   // service-role key from the untracked repo-root .env, which is exactly why it must never ship in a build.
+  // `snapshotEditsPlugin` (also `apply: 'serve'`) = the Snapshot Viewer's POST /__snapedits/save: the owner's marked
+  // snapshot edits into .local/snapshot-edits/edits.json for a Claude session to apply. No key, no database writes.
   // `qaScenarioPlugin` (also `apply: 'serve'`) = the Scene Builder's /__qa-scenario/save fixture write
   // (Docbot handoff §4.5) — dev server only, like every other write endpoint above.
   // `workbenchPlugin` (also `apply: 'serve'`) = the QA Workbench's READ-ONLY /__workbench/* endpoints
@@ -73,7 +76,7 @@ export default defineConfig(({ command }) => ({
   // packages/content/src/gauntlet/stages/*.json. That directory is watcher-ignored so a Save does not force a
   // full page reload (which would throw away the sandbox): the running game keeps the BUNDLED stage data until
   // the dev server restarts, while the Stage Builder always reads from disk via GET.
-  plugins: [react(), fxDefsPlugin(), uiAssetPlugin(), beatLabPlugin(), rulebookPlugin(), bugBoardPlugin(), qaScenarioPlugin(), workbenchPlugin(), gauntletStagePlugin(), plateTuningPlugin(), finishStudioPlugin(), backdropTuningPlugin(),
+  plugins: [react(), fxDefsPlugin(), uiAssetPlugin(), beatLabPlugin(), rulebookPlugin(), bugBoardPlugin(), snapshotEditsPlugin(), qaScenarioPlugin(), workbenchPlugin(), gauntletStagePlugin(), plateTuningPlugin(), finishStudioPlugin(), backdropTuningPlugin(),
     // Production only: the downscaled phone copies of the big art + the `__PHONE_ART__` list of them (phoneArtPlugin.ts).
     phoneArtPlugin({ uiSrc: r('../../packages/ui/src'), publicDir: r('./public'), publicArt, cacheDir: r('../../node_modules/.cache/phone-art') })],
   // HOVER GUARD (R-TOUCH-HOVERGUARD-01): every hover glow / lift rule is wrapped in `@media (hover: hover)` at build

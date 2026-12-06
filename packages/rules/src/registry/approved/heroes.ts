@@ -4927,16 +4927,19 @@ export const HEROES_RULES: GameRule[] = [
       + 'offered at hero select in any mode (Play / Ranked, Practice, Gauntlet, Versus 1v1 / Group / Duos / Ranked Duos), never '
       + 'a generated or bot seat, never a synthesized pool board, never a Mimic / Void / Power Shifter Discover, hidden from the '
       + 'Compendium; the Scene Builder lists it as archived and can still start a run on it. Recorded seats of it are still '
-      + 'served and every stored reference resolves. No hand list: writing all six pairings makes it offerable again. With the '
-      + 'switch off nothing changes.',
+      + 'served and every stored reference resolves. The gate holds in EVERY bundle, including the Versus Worker, which deals '
+      + 'heroes through the lean `@game/sim/versus/server` entry and never loads ancientsRelease.ts: heroes.ts starts with the '
+      + 'lean mirror (`ancientsSwitch.ts` HEROES_WITHOUT_ANCIENTS), pinned to ANCIENT_PAIRINGS by test, so writing all six '
+      + 'pairings and removing the id makes it offerable again. With the switch off nothing changes.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (unpaired heroes while Ancients are live)', quote: 'when ancients go live, any hero that does not have ancients CANNOT be offered' },
-      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts heroArchivedByAncients / withAncientsLive; packages/sim/src/heroes.ts setHeroReleaseArchiveGate / isArchivedHero; packages/sim/src/synthesize.ts synthHeroes; packages/ui/src/MinionBook.tsx heroesToShow' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (Runesmith dealt in Duos)', quote: 'make sure duos has the same hero flags (other than including duos minions) as ranked. He doesn\'t have ancients and therefore should be disabled.' },
+      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts heroArchivedByAncients / withAncientsLive; packages/sim/src/heroes.ts setHeroReleaseArchiveGate / isArchivedHero; packages/sim/src/ancientsSwitch.ts HEROES_WITHOUT_ANCIENTS / heroArchivedByAncientsLean; packages/sim/src/synthesize.ts synthHeroes; packages/ui/src/MinionBook.tsx heroesToShow' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-17, dormant while the switch ships off. Unpaired today: Runesmith and Guardian (runeguard).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnpairedArchive.test.ts'], lastVerifiedAt: '2026-11-17' },
+    currentBehaviour: 'Conforms from 2026-11-17 on the client. Fixed 2026-12-06 for the Versus Worker: the gate was installed only where ancientsRelease.ts loaded, so the Worker dealt Runesmith and Guardian in Versus and Ranked Duos. Unpaired today: Runesmith and Guardian (runeguard).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnpairedArchive.test.ts', 'packages/sim/src/ancientsSwitch.test.ts', 'packages/sim/src/versus/heroOffersAncientsGate.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: 'R-ANCFORT-SOREN-01',
@@ -5125,27 +5128,28 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-HERO-ROSSLER-02",
-    title: "Rossler's Handsome: Avenge (3), fully heal your damaged minions, twice per combat",
+    title: "Rossler's Handsome: Avenge (3), fully heal your damaged minions, 4 times per combat",
     statement:
       "With Handsome picked, every 3rd friendly death in a fight (a per-combat Avenge, R-AVENGE-PER-COMBAT-01) restores every living "
-      + "friendly minion below its max Health to that max. It fires at most twice per combat; Rune of Fury repeats a fire like every "
+      + "friendly minion below its max Health to that max. It fires at most 4 times per combat (owner 2026-12-06; was twice); Rune of Fury repeats a fire like every "
       + "hero Avenge, and a repeat (or a fire that found nobody hurt) spends a charge too. Each fire is ONE `heal` event and its own "
       + "beat: the replay sets each body's Health, and the bespoke restoration (`rosslerHeal/rosslerHealFx.ts`) plays on every healed ally, each Health number held to its own landing. "
-      + "Combat only: nothing is damaged in the Shop. The power prints the live Avenge countdown and the fires left this combat, and wears them as badges (the shared Avenge disc: deaths since the last fire, 3, 2, 1, 0 on the paying death, back to 3; and a pill: 2 left, 1 left, 0 left dimmed), read per beat from the replay's fold of the event log, so the player, a spectator, a replay and a Skip all show the same numbers. Owner: \"make sure the 2 left counts work correctly in real time\".",
+      + "Combat only: nothing is damaged in the Shop. The power prints the live Avenge countdown and the fires left this combat, and wears them as badges (the shared Avenge disc: deaths since the last fire, 3, 2, 1, 0 on the paying death, back to 3; and a pill: 4 left down to 0 left, dimmed), read per beat from the replay's fold of the event log, so the player, a spectator, a replay and a Skip all show the same numbers. Owner: \"make sure the 2 left counts work correctly in real time\".",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Handsome: Avenge (3): Fully heal all damaged Allies in combat. (2 times per combat)" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Handsome: max triggers to 4" },
       { kind: 'code', ref: "packages/core/src/combat/simulate.ts the rosslerHandsome avenge listener; packages/ui/src/choreo/score.ts healFx; packages/ui/src/useCombatReplay.ts onHeal; packages/ui/src/rosslerHeal/rosslerHealFx.ts + rosslerHealConfig.ts; packages/ui/src/rossler/rosslerBadges.ts (the live Avenge disc and fires-left pill)" },
     ],
-    currentBehaviour: "Built 2026-12-03. Judgement call: a fire with nobody damaged still spends one of the two charges.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/ui/src/rossler/rosslerBadges.test.ts"], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: "Built 2026-12-03; 4 per combat since 2026-12-06. Judgement call: a fire with nobody damaged still spends a charge.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/ui/src/rossler/rosslerBadges.test.ts"], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: "R-HERO-ROSSLER-03",
-    title: "Rossler's Intelligent: End of Turn, a copy of the last Shop spell you cast this turn",
+    title: "Rossler's Intelligent: End of Turn, a copy of the first Shop spell you cast this turn",
     statement:
-      "With Intelligent picked, End of Turn gives a plain copy of the last SHOP spell cast this turn (`lastShopSpellThisTurnId`: the "
+      "With Intelligent picked, End of Turn gives a plain copy of the FIRST SHOP spell cast this turn (`firstShopSpellThisTurnId`, owner 2026-12-06, was the last: the "
       + "R-SHOPSPELL-01 test, so never a Ruby, a Gift or a Clue; reset every turn). No Shop spell cast this turn, a full hand, or an "
       + "uncopyable spell: nothing. An End of Turn effect, so Chronos, Chrono Staff, Parliament and Rossler × Time repeat it, one "
       + "hero beat per fire. The power prints the spell it would copy right now.",
@@ -5153,35 +5157,40 @@ export const HEROES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Intelligent: End of Turn: Get a copy of the last Shop Spell you cast this turn." },
-      { kind: 'code', ref: "packages/sim/src/recruit.ts applyEndOfTurnBody (Intelligent) / castSpell (lastShopSpellThisTurnId)" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Intelligent: get a copy of the first spell you cast this turn." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts applyEndOfTurnBody (Intelligent) / castSpell (firstShopSpellThisTurnId)" },
     ],
-    currentBehaviour: "Built 2026-12-03.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: "Built 2026-12-03; the first spell since 2026-12-06. Judgement call: \"the first spell\" stays a SHOP spell (a Ruby, Gift or Clue is never copied), as it was.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: "R-HERO-ROSSLER-04",
-    title: "Rossler's Charming: Start of Combat, give 2 friendly minions Ward",
+    title: "Rossler's Charming: when a friendly minion is attacked, it gains Ward, twice per combat",
     statement:
-      "With Charming picked, at Start of Combat two distinct random living friendly minions WITHOUT Ward gain Ward for that combat "
-      + "(fewer open minions, fewer Wards; everyone Warded, nothing). Seeded off the fight's grant stream. Combat Prowess replays it "
-      + "at End of Turn as a permanent Shop grant (two random board minions without Ward).",
+      "With Charming picked, when a swing winds up at a living friendly minion WITHOUT Ward, that minion gains Ward before the hit "
+      + "lands (so the Ward takes that hit), for that combat. At most twice per combat; a charge is spent on a GRANT only, so a target "
+      + "that already has Ward keeps the charge. Cleave and splash neighbours are not \"attacked\". Combat only: it is no longer a "
+      + "Start of Combat effect, so Combat Prowess has nothing to replay. The power prints the Wards left this combat and wears them "
+      + "as a pill, read per beat from the replay's fold of the event log (the `rosslerCharming` flags).",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Charming: Start of Combat: Give 2 friendly minions Ward." },
-      { kind: 'code', ref: "packages/core/src/combat/simulate.ts rosslerCharming; packages/sim/src/recruit.ts rosslerShopCharming / socRuneReplaysOf" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Charming: when an ally is attacked, give it ward. (2 times per combat)" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts resolveAttack (rosslerCharming, beside Pack Tactics); packages/ui/src/rossler/rosslerBadges.ts" },
     ],
-    currentBehaviour: "Built 2026-12-03. Judgement call: Ward goes to minions that do not already have it.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: "Reworked 2026-12-06 (was Start of Combat, 2 random minions). Judgement calls: the Ward lands before the hit, so it blocks that attack; an already-Warded target does not spend a charge.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: "R-ANCROSSLER-01",
-    title: "Rossler × Ancient of Death: an enemy death gives its Attack to a random friendly minion, twice per combat",
-    statement: "When an ENEMY minion dies in combat (a Rise death included), a random living friendly minion gains the Attack it died with, a combat buff on its own beat, at most twice per combat. The power counts the gifts left this combat live.",
+    title: "Rossler × Ancient of Death: an enemy death gives its Attack to a random friendly minion, 3 times per combat",
+    statement: "When an ENEMY minion dies in combat (a Rise death included), a random living friendly minion gains the Attack it died with, a combat buff on its own beat, at most 3 times per combat (owner 2026-12-06; was twice). The power counts the gifts left this combat live.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Death: When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Ancient of death - 3 times per combat" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerCombatMods; packages/core/src/combat/simulate.ts deathWatchers (ancientRosslerFoeDeath)" },
     ],
     currentBehaviour: "Built 2026-12-03.",
@@ -5189,12 +5198,13 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCROSSLER-02",
-    title: "Rossler × Ancient of Fortune: the first minion you buy each turn also gives a Shop spell of its Tier",
-    statement: "The first minion bought each turn (the shared first-buy count, counted since the pick) also gives a random Shop spell of that minion's Tier from the run's Shop spells; a Tier with none falls back to the nearest lower Tier that has some. A full hand gets none; a Starform buy counts as the first buy but gives nothing.",
+    title: "Rossler × Ancient of Fortune: the first 2 minions you buy each turn each give a Shop spell of their Tier",
+    statement: "The first 2 minions bought each turn (owner 2026-12-06, was the first 1; the shared buy count, counted since the pick) each also give a random Shop spell of that minion's Tier from the run's Shop spells; a Tier with none falls back to the nearest lower Tier that has some. A full hand gets none; a Starform buy counts as one of the two but gives nothing.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Fortune: The first minion you buy each turn also gives a spell from its tier." },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Fortune - first 2 minions" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerOnBuy (ancientOnBuy)" },
     ],
     currentBehaviour: "Built 2026-12-03. Judgement calls: \"a spell\" read as a Shop spell (never a Ruby or Gift); the lower-Tier fallback.",

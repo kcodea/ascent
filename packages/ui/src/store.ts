@@ -113,6 +113,8 @@ export interface CombatQuestDelta {
   attackGifts?: number;
   /** Rossler's Handsome: heals fired so far this fight (`questTrigger` flags), live. */
   handsomeFires?: number;
+  /** Rossler's Charming: Wards granted so far this fight (`questTrigger` flags), live. */
+  charmingFires?: number;
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
 }

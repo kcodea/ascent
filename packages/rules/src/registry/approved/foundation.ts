@@ -20642,5 +20642,53 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'holographic draws are 0 instead of random), so its TypeScript mirror needs no tester rule.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
+  {
+    id: 'R-PROG-SKINS-31',
+    title: 'Skins batch 31: the Watercolor set, thirty Set 2 minion skins at an owner-picked rarity spread',
+    statement:
+      'The Watercolor set is thirty crate minion skins, each targeting one Set 2 card by stable id and shipping its own '
+      + '512px WebP in packages/ui/src/art/skins/: the thirty Set 2 shop minions that had the fewest minion skins when it '
+      + 'was made. Named "Watercolor <minion>", dropping a word to stay within 20 characters, or "Aqua <minion>" when even '
+      + 'that will not fit. Their rarity is a spread, not the tavern tier: 8 Common, 9 Rare, 9 Epic and 4 Legendary, the '
+      + 'busiest paintings higher. Every one belongs to the Watercolor Pack (R-PROG-PACK-39).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05 (the brief)', quote: 'pull me the 30 minions in set 2 who have the least amount of cosmetics' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the art)', quote: 'here are the 30 units to add to the watercolor set' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (rarity, a pick from offered options)', quote: 'Spread like 8 Bit (Recommended)' },
+      { kind: 'code', ref: 'feat/watercolor-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 31; PACK_STYLE_MEMBERS themed-watercolor); packages/ui/src/art/skins/ (30 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-06 (feat/watercolor-pack). Frank and Indy are also heroes whose hero skins hold the skin_frank_ / '
+      + 'skin_indy_ ids, so their Watercolor skins are skin_e3frank_1 and skin_n3indy_1. Unlike the nine style sets of '
+      + 'R-PROG-SKINS-30 the rarity does not follow the tavern tier (that rule would give 2 Common, 18 Rare, 10 Epic, no '
+      + 'Legendary for these thirty). The three "Aqua" names (Aqua Reflektion, Aqua Roarcollector, Aqua Voicekeeper) are Claude '
+      + 'calls for the owner to confirm. Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-PACK-39',
+    title: 'The Watercolor Pack is a Themed Pack of the Watercolor skins, and opens with no holo shine',
+    statement:
+      'The Watercolor Pack (look id themed-watercolor) stands on the Themed Packs shelf after the other style packs, at the '
+      + 'themed pack price, and its guaranteed fifth card is always one of the Watercolor skins. The server\x27s own list of '
+      + 'style packs (the c_styles constant in the pack look, shelf and roll functions) carries it, in the same order as '
+      + 'STYLE_PACK_IDS. Its wrapper wears the owner\x27s watercolor art with a paper finish, and it opens with NO holographic '
+      + 'shine: a wrapper on the no-shine list ships no shine mask and the holo sheen never shows on it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the wrapper)', quote: 'here is the watercolor card pack art. the zip of units is to follow shortly. this will be added to the themed packs section in the shop alongside packs like 8 bit and plushie' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the shine)', quote: 'this doesnt need a shine' },
+      { kind: 'code', ref: 'feat/watercolor-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS, NO_SHINE_WRAPPERS, packShineFor); supabase/migrations/2026-12-26-watercolor-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then the Watercolor Pack. Opening one gives five cards; the fifth is a Watercolor skin such as Watercolor Sunmane, and the wrapper shows no rainbow sheen as it tilts.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-06 (feat/watercolor-pack). The live shop offers the pack only once 2026-12-26-watercolor-pack.sql '
+      + 'has run in Supabase AND the progression-inventory function serving the new catalog is deployed: before that the '
+      + 'server neither names nor rolls the style.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];
 

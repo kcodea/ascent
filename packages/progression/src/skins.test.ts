@@ -17,7 +17,7 @@ afterEach(() => setServerCatalogState(null));
 
 const skins = COSMETICS.filter((c) => c.category === 'hero_skin' || c.category === 'minion_skin');
 
-describe('the six hundred and thirty-eight skins', () => {
+describe('the six hundred and sixty-eight skins', () => {
   // 2026-09-28: a third Black Belt Brian (Legendary) joined; owner: "i added a legendary black belt brian skin and
   // renaemd skins to match their rarity" (masters renamed SkinRare / SkinEpic / SkinLegendary; ids unchanged); then
   // "put the bellringer voss skin in too" (an Epic for Bellringer Voss). Then skins batch 2: "i added some skins here:
@@ -40,7 +40,7 @@ describe('the six hundred and thirty-eight skins', () => {
   // Then skins batch 11 (2026-10-26): "i just added a ton of new images to the art folder ... IMPORT them into
   // collections" (22 minion skins at their folder rarity, nearly all Set 2 Beasts: the Plushie line, Frostclaw,
   // Stoneclaw, Pinata Claw, Stormhorn, Snowyhorn, Solar Spots, Voidworks, Cyborg Roomworks).
-  it('four Black Belt Brian minion skins (Rare, Epic, Legendary, Common), Bellringer Voss, batches 2 to 30, and the hero skins; crate items with art keys and attributed masters', () => {
+  it('four Black Belt Brian minion skins (Rare, Epic, Legendary, Common), Bellringer Voss, batches 2 to 31, and the hero skins; crate items with art keys and attributed masters', () => {
     expect(skins.map((c) => [c.id, c.category, c.target, c.rarity])).toEqual([
       ['skin_blackbelt_1', 'minion_skin', { type: 'card', id: 'blackbelt' }, 'common'],
       ['skin_blackbelt_2', 'minion_skin', { type: 'card', id: 'blackbelt' }, 'epic'],
@@ -696,6 +696,37 @@ describe('the six hundred and thirty-eight skins', () => {
       ['skin_malphas_7', 'minion_skin', { type: 'card', id: 'dm_malphas' }, 'legendary'],
       ['skin_orivax_10', 'minion_skin', { type: 'card', id: 'd2_orivax' }, 'legendary'],
       ['skin_uron_3', 'minion_skin', { type: 'card', id: 'uron' }, 'legendary'],
+      // skins batch 31 (2026-12-06), the Watercolor set: "here are the 30 units to add to the watercolor set"
+      ['skin_reflektion_1', 'minion_skin', { type: 'card', id: 'k_reflektion' }, 'common'],
+      ['skin_voicekeeper_3', 'minion_skin', { type: 'card', id: 'd2_voicekeeper' }, 'common'],
+      ['skin_beetle_4', 'minion_skin', { type: 'card', id: 'beetle' }, 'common'],
+      ['skin_beev_4', 'minion_skin', { type: 'card', id: 'b2_beev' }, 'common'],
+      ['skin_bullseye_4', 'minion_skin', { type: 'card', id: 'b2_bullseye' }, 'common'],
+      ['skin_humphry_2', 'minion_skin', { type: 'card', id: 'd2_humphry' }, 'common'],
+      ['skin_splitpick_1', 'minion_skin', { type: 'card', id: 'k3_splitpick' }, 'common'],
+      ['skin_faultline_4', 'minion_skin', { type: 'card', id: 'k_faultline' }, 'common'],
+      ['skin_aleus_1', 'minion_skin', { type: 'card', id: 'dw_aleus' }, 'rare'],
+      ['skin_blazer_4', 'minion_skin', { type: 'card', id: 'k_blazer' }, 'rare'],
+      ['skin_derenor_1', 'minion_skin', { type: 'card', id: 'b2_derenor' }, 'rare'],
+      ['skin_e3frank_1', 'minion_skin', { type: 'card', id: 'e3_frank' }, 'rare'],
+      ['skin_grim_3', 'minion_skin', { type: 'card', id: 'grim' }, 'rare'],
+      ['skin_velvet_2', 'minion_skin', { type: 'card', id: 'dm_velvet' }, 'rare'],
+      ['skin_n3indy_1', 'minion_skin', { type: 'card', id: 'n3_indy' }, 'rare'],
+      ['skin_stewardofspells_3', 'minion_skin', { type: 'card', id: 'stewardofspells' }, 'rare'],
+      ['skin_spellkeeper_2', 'minion_skin', { type: 'card', id: 'd2_spellkeeper' }, 'rare'],
+      ['skin_roarcollector_2', 'minion_skin', { type: 'card', id: 'd2_roarcollector' }, 'epic'],
+      ['skin_butcher_4', 'minion_skin', { type: 'card', id: 'dm_butcher' }, 'epic'],
+      ['skin_chef_3', 'minion_skin', { type: 'card', id: 'dw_chef' }, 'epic'],
+      ['skin_candleconduit_1', 'minion_skin', { type: 'card', id: 'k_candleconduit' }, 'epic'],
+      ['skin_veinbreaker_3', 'minion_skin', { type: 'card', id: 'k_veinbreaker' }, 'epic'],
+      ['skin_drunkdaniel_3', 'minion_skin', { type: 'card', id: 'dw_drunkdaniel' }, 'epic'],
+      ['skin_defender_1', 'minion_skin', { type: 'card', id: 'n3_defender' }, 'epic'],
+      ['skin_hawkus_3', 'minion_skin', { type: 'card', id: 'b2_hawkus' }, 'epic'],
+      ['skin_kobe_3', 'minion_skin', { type: 'card', id: 'k_kobe' }, 'epic'],
+      ['skin_paragon_3', 'minion_skin', { type: 'card', id: 'n2_paragon' }, 'legendary'],
+      ['skin_riverdrake_3', 'minion_skin', { type: 'card', id: 'd2_riverdrake' }, 'legendary'],
+      ['skin_shepherd_3', 'minion_skin', { type: 'card', id: 'dm_shepherd' }, 'legendary'],
+      ['skin_sunmane_3', 'minion_skin', { type: 'card', id: 'b2_sunmane' }, 'legendary'],
       // skins batch 20 (2026-11-12): "added some priestess skins in our skins folder"
       ['skin_priestess_1', 'hero_skin', { type: 'hero', id: 'priestess' }, 'rare'],
       ['skin_priestess_2', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],

@@ -6,7 +6,7 @@ import {
   COSMETICS, COSMETIC_CATEGORIES, COSMETIC_RARITIES, catalogHash, catalogSyncPayload, type CosmeticDef, type CrateRarity,
 } from './cosmetics';
 import { DEFAULT_PACK_ECONOMY } from './packEconomy';
-import { STYLE_PACK_IDS, type PackCard, type PackLook } from './packs';
+import { STYLE_PACK_IDS, STYLE_PACK_NAMES, type PackCard, type PackLook } from './packs';
 import { CATEGORY_PACK_ORDER } from './packShop';
 import { rollPack } from './packRoll';
 
@@ -51,6 +51,10 @@ const PRICES = read('2026-12-21-pack-prices-double.sql');
 const SHOP_3H = read('2026-12-22-pack-shop-3h.sql');
 /** Roll version 6 (a duplicate minion skin can come as its holographic version, R-PROG-PACK-35): runs right after it. */
 const HOLO = read('2026-12-23-holo-skins.sql');
+/** The Watercolor Pack joins the themed packs (R-PROG-PACK-39): c_styles gains 'themed-watercolor' in the three functions. */
+const WATERCOLOR = read('2026-12-26-watercolor-pack.sql');
+/** Read only, for the c_styles parity check: the latest progression_pack_shelf body before the Watercolor file. */
+const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -136,6 +140,7 @@ beforeAll(async () => {
   await db.exec(PRICES);
   await db.exec(SHOP_3H);
   await db.exec(HOLO);
+  await db.exec(WATERCOLOR);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -173,7 +178,20 @@ describe('config, switch and columns', () => {
     };
     expect(list('c_rarities')).toEqual([...COSMETIC_RARITIES]);
     expect(list('c_categories')).toEqual([...COSMETIC_CATEGORIES]);
-    expect(list('c_styles')).toEqual([...STYLE_PACK_IDS]);
+    // c_styles: the LATEST body of every function that carries it equals STYLE_PACK_IDS, and so do the names (a new style
+    // pack re-creates each function in a later migration, R-PROG-PACK-39)
+    const fnBody = (sql: string, fn: string): string | null => {
+      const start = sql.indexOf(`create or replace function public.${fn}(`);
+      return start < 0 ? null : sql.slice(start, sql.indexOf('$;', sql.indexOf('$', start) + 2));
+    };
+    const latest = [PACKS, NO_ANNOUNCER, HOLO, WATERCOLOR];
+    const styles = (body: string, name: string): string[] =>
+      [...new RegExp(`${name}\\s+constant\\s+text\\[\\]\\s*:=\\s*array\\[([^\\]]*)\\]`).exec(body)![1]!.matchAll(/'([^']*)'/g)].map((x) => x[1]!);
+    for (const fn of ['progression_pack_look_json', 'progression_pack_shelf', 'progression_pack_roll_holo']) {
+      const body = latest.map((sql) => fnBody(sql, fn)).filter((b): b is string => b !== null).at(-1)!;
+      expect(styles(body, 'c_styles'), fn).toEqual([...STYLE_PACK_IDS]);
+      if (fn === 'progression_pack_look_json') expect(styles(body, 'c_style_names'), fn).toEqual(STYLE_PACK_IDS.map((id) => STYLE_PACK_NAMES[id]));
+    }
     // the shelf's category order: CATEGORY_PACK_ORDER, then the rest of COSMETIC_CATEGORIES (owner 2026-11-28)
     expect(list('c_shelf_categories')).toEqual([...CATEGORY_PACK_ORDER, ...COSMETIC_CATEGORIES.filter((c) => !CATEGORY_PACK_ORDER.includes(c))]);
     // every definition of a list in the file is the same list
@@ -491,7 +509,7 @@ it('the test catalog covers every crate rarity', () => {
 describe('the holographic version of a duplicate minion skin (R-PROG-PACK-35)', () => {
   const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
   // earlier tests re-run older files, which put the older roll, open_pack and profile back: this file goes last again
-  beforeAll(async () => { await db.exec(HOLO); await db.exec(API_GRANTS); });
+  beforeAll(async () => { await db.exec(HOLO); await db.exec(WATERCOLOR); await db.exec(API_GRANTS); });
   async function sqlHoloRoll(u: string, look: PackLook, draws: readonly number[], holoDraws: readonly number[] | string): Promise<PackCard[]> {
     return (await one<{ j: PackCard[] }>('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[]) as j',
       [u, look.kind, look.id, look.guaranteedFloor, arr(draws), typeof holoDraws === 'string' ? holoDraws : arr(holoDraws)])).j;
@@ -522,12 +540,14 @@ describe('the holographic version of a duplicate minion skin (R-PROG-PACK-35)', 
         if (want === 'throws') { expect(await raises('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[])', [u, l.kind, l.id, l.guaranteedFloor, arr(draws), arr(holoDraws)])).not.toBe('no error'); continue; }
         const got = await sqlHoloRoll(u, l, draws, holoDraws);
         expect(got, l.id).toEqual(want);
-        for (const card of want) {
+        for (const [i, card] of want.entries()) {
           if (!card.holo) continue;
           holoCards++;
           expect(card.duplicate).toBeNull();
           expect(skins).toContain(card.rewardId);
-          expect(c.owned).toContain(card.rewardId);
+          // a DUPLICATE: owned before the pack, or given by an earlier card of this same pack (rollPack adds each card to
+          // the owned set as it goes, so a skin drawn twice is a duplicate the second time)
+          expect([...c.owned, ...want.slice(0, i).map((x) => x.rewardId)]).toContain(card.rewardId);
           expect(c.holos).not.toContain(card.rewardId);
         }
         // a version is given at most once in a pack

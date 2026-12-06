@@ -49,6 +49,7 @@ export const STYLE_PACKS: readonly { id: string; file: string; name: string }[] 
   { id: 'themed-sports', file: 'sports', name: 'Sports Pack' }, // owner 2026-11-27: "here is the sports pack wrapper"
   { id: 'themed-stained-glass', file: 'stainedglass', name: 'Stained Glass Pack' }, // owner 2026-11-27: "i want it stained glass themed"
   { id: 'themed-scifi', file: 'scifi', name: 'Sci-Fi Pack' }, // owner 2026-11-27: "here is the wrapper" (the Sci-Fi Pack)
+  { id: 'themed-watercolor', file: 'watercolor', name: 'Watercolor Pack' }, // owner 2026-12-06: "here is the watercolor card pack art"
 ];
 
 /**
@@ -95,5 +96,6 @@ export const NO_SHINE_WRAPPERS: readonly string[] = ['watercolor'];
  */
 export function packShineFor(look: PackLook): string | null {
   const art = packArtFor(look);
-  return art ? art.replace(/\.webp$/, '-shine.webp') : null;
+  if (!art || NO_SHINE_WRAPPERS.some((id) => art.endsWith(`packs/${id}-pack.webp`))) return null;
+  return art.replace(/\.webp$/, '-shine.webp');
 }

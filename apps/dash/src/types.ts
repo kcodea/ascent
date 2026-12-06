@@ -276,3 +276,20 @@ export interface FunData {
     playtime: Array<Who & { ms: number; games: number }>;
   };
 }
+
+/** /api/cosmetics (public.analytics_cosmetics, 2026-12-06): pack opens in the range, every catalog item's owners and
+ *  equips NOW. Test and guest accounts are left out, like every analytics read. */
+export interface CosmeticItem { id: string; category: string; rarity: string; owners: number; equipped: number }
+export interface CosmeticsData {
+  bucket: Bucket;
+  packs: {
+    opened: number; openers: number; made: number; bought: number; spent: number; sealedNow: number;
+    cards: number; duplicates: number;
+    series: Array<{ t: string; opened: number; bought: number }>;
+    byLook: Array<{ kind: string; id: string; opened: number; bought: number; spent: number }>;
+    bySource: Array<{ source: string; made: number }>;
+    byRarity: Array<{ rarity: string; cards: number; duplicates: number }>;
+  };
+  players: { owners: number; equippers: number };
+  items: CosmeticItem[];
+}

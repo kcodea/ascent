@@ -23,7 +23,7 @@ describe('the parts of Analytics', () => {
     expect(sectionOfHash('#sec=nope')).toBe('overview');
     expect(withSection('#range=7d', 'health')).toBe('#range=7d&sec=health');
     expect(withSection('#range=7d&sec=health', 'overview')).toBe('#range=7d');
-    expect(SECTIONS).toEqual(['overview', 'live', 'players', 'fun', 'balance', 'health']);
+    expect(SECTIONS).toEqual(['overview', 'live', 'players', 'fun', 'balance', 'cosmetics', 'health']);
   });
   it('round three: old links still land (social is Live, progression is the Players ladder); the Players tab rides the hash', () => {
     expect(sectionOfHash('#sec=social')).toBe('live');

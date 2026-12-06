@@ -9,14 +9,14 @@ import type { GameData, GameNames, HealthData, PlayersData, ProgressionData, Soc
 // ── The parts and the URL ─────────────────────────────────────────────────────────────────────────────────────
 // Round three (owner 2026-11-28: "much cleaner and fun to navigate"): one nav row, Overview | Live | Players | Fun stats |
 // Balance | Health | Moderation. Retention and the ladder live under Players; Live carries the old "Live & social".
-export const SECTIONS = ['overview', 'live', 'players', 'fun', 'balance', 'health'] as const;
+export const SECTIONS = ['overview', 'live', 'players', 'fun', 'balance', 'cosmetics', 'health'] as const;
 export type Section = (typeof SECTIONS)[number];
 export const SECTION_LABEL: Record<Section, string> = {
-  overview: 'Overview', live: 'Live', players: 'Players', fun: 'Fun stats', balance: 'Balance', health: 'Health',
+  overview: 'Overview', live: 'Live', players: 'Players', fun: 'Fun stats', balance: 'Balance', cosmetics: 'Cosmetics', health: 'Health',
 };
 /** The game's gold menu icon each part wears in the nav (public/art/fun/<icon>.webp, synced from apps/web/public/menu). */
 export const SECTION_ICON: Record<Section, string> = {
-  overview: 'career', live: 'live', players: 'friends', fun: 'trophy', balance: 'mechanics', health: 'settings',
+  overview: 'career', live: 'live', players: 'friends', fun: 'trophy', balance: 'mechanics', cosmetics: 'collection', health: 'settings',
 };
 
 /** The Players part's own tabs: the table, retention + engagement, the ladder + progression. */
@@ -71,8 +71,8 @@ export const section = (title: string, aside: string, body: string, extra = ''):
   `<section class="dk-section dk-in ${extra}"><div class="dk-sechead"><h2>${esc(title)}</h2>${aside ? `<span class="dk-secaside">${aside}</span>` : ''}</div><div class="dk-secbody">${body}</div></section>`;
 export const stat = (label: string, value: string, sub = '', cls = ''): string =>
   `<article class="dk-stat dk-in ${cls}"><span class="dk-statlbl">${esc(label)}</span><span class="dk-statval">${value}</span>${sub ? `<span class="dk-statsub">${sub}</span>` : ''}</article>`;
-const legend = (items: Array<[number, string]>): string => `<div class="dk-legend">${items.map(([s, l]) => `<span><i class="c${s}"></i>${esc(l)}</span>`).join('')}</div>`;
-const barList = (rows: Array<{ label: string; n: number; lead?: string }>, unit: string): string => {
+export const legend = (items: Array<[number, string]>): string => `<div class="dk-legend">${items.map(([s, l]) => `<span><i class="c${s}"></i>${esc(l)}</span>`).join('')}</div>`;
+export const barList = (rows: Array<{ label: string; n: number; lead?: string }>, unit: string): string => {
   const max = Math.max(1, ...rows.map((r) => r.n));
   return `<div class="dk-bars">${rows.map((r) => `<div class="dk-bar">${r.lead ?? ''}<span class="dk-barlbl">${esc(r.label)}</span>${miniBar(r.n, max, 180)}<span class="dk-barn">${int(r.n)} <span class="dk-sub">${esc(unit)}</span></span></div>`).join('')}</div>`;
 };

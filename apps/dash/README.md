@@ -128,7 +128,7 @@ opening Health never pays for the balance scans.
 ## Round three: Live, Players, Fun stats (`supabase/migrations/2026-12-01-analytics-players-fun.sql`)
 
 Owner 2026-11-28: player names live and in game, play time and average game length by player, a cleaner page, and fun
-insights that are shareable. The nav is one row: **Overview | Live | Players | Fun stats | Balance | Health | Moderation**
+insights that are shareable. The nav is one row: **Overview | Live | Players | Fun stats | Balance | Cosmetics | Health | Moderation**
 (each wears the game's gold menu icon). Old links still land: `sec=social` opens Live, `sec=progression` opens the Players
 ladder tab. Players has three tabs (`&tab=`): All players, Retention (the old Players part), Ladder and progression.
 Any name opens the player panel (`&player=<uuid>` in the URL).
@@ -244,6 +244,21 @@ any range, the Balance tab ~0.15 s for 7 days and a few seconds for All time, ca
 Not supported elsewhere: Gauntlet games (no per-game row); DMs beyond the last day (pruned hourly); Versus rooms (the room
 table is retired, so only finished matches count); a live Live Games count (the directory is in the Worker); play time
 for Versus.
+
+## Cosmetics (`supabase/migrations/2026-12-27-analytics-cosmetics.sql`)
+
+Owner 2026-12-06: "track pack opens, what cosmetics are most and least owned and equipped". One read,
+`GET /api/cosmetics` -> `analytics_cosmetics(from, to, tz)` (service role only, test accounts left out like every read).
+
+- **Packs, in the range.** Opened (`packs.opened_at`), made and bought (`created_at`; bought = `price_paid > 0`), Aether
+  spent, a per-bucket chart, a table per pack look, where packs came from (`source` before the colon), and the cards they
+  gave by rarity with the duplicate share. "Still sealed" is now, not ranged.
+- **Owned and equipped, right now (not the range).** Every active catalog item in an enabled category with its owners
+  (`player_cosmetics`) and wearers (`cosmetic_loadouts`, plus `profiles.equipped_title_id` for titles). The page ranks
+  Most / Least owned and Most / Least equipped, filtered by category. Least owned leaves out secret items (nobody can
+  aim for them). Least equipped is items people own but wear the least (wear rate, then the most owners), so an item no
+  one owns only shows under Least owned.
+- Tested by `src/cosmetics.test.ts` (the rankings) and `src/server/cosmetics.db.test.ts` (the SQL, executed).
 
 ## Run it locally (made-up data)
 

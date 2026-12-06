@@ -97,11 +97,11 @@ export function playHeroLode(o: HeroLodeOptions): HeroLodeHandle {
   const textures = o.textures !== undefined ? o.textures : heroLodeTextures();
   const scene = textures && !reduced
     ? new HeroLodeScene(textures, {
-      filing: hexToNum(c.colorFiling), pulse: hexToNum(c.colorPulse), north: hexToNum(c.colorNorth), south: hexToNum(c.colorSouth),
+      filing: hexToNum(c.colorFiling), pulse: hexToNum(c.colorPulse), north: hexToNum(c.colorNorth), south: hexToNum(c.colorSouth), shade: hexToNum(c.colorShade),
     }, {
       filingLen: c.filingLen, filingWidth: c.filingWidth, bandFeather: c.bandFeather, pulseTail: c.pulseTail, pulseWidth: c.pulseWidth,
       riverTail: c.riverTail, riverWidth: c.riverWidth, streamSpread: c.streamSpread, liftReach: c.liftReach, swingMs: c.swingMs,
-      flipSpread: c.flipSpread, flipSwing: c.flipSwing, fadeMs: c.fadeMs, flash: c.flashAlpha, shockReach: c.shockReach, poleMs: c.poleMs,
+      flipSpread: c.flipSpread, flipSwing: c.flipSwing, fadeMs: c.fadeMs, flash: c.flashAlpha, shockReach: c.shockReach, poleMs: c.poleMs, shade: c.filingShade, chains: c.chains, chainGap: (c.chainGap * Math.PI) / 180,
     }, s, lodeSeed(o.total, dist, o.side), c.maxFilings)
     : null;
   if (scene) {

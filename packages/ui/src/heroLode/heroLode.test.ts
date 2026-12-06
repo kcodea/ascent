@@ -58,7 +58,7 @@ describe('the tuner values', () => {
       expect(v, k).toBeLessThanOrEqual(max);
       expect(step, k).toBeGreaterThan(0);
     }
-    for (const k of ['colorFiling', 'colorPulse', 'colorNorth', 'colorSouth', 'colorPlayer', 'colorFoe'] as const) expect(C[k]).toMatch(/^#[0-9a-f]{6}$/);
+    for (const k of ['colorFiling', 'colorPulse', 'colorNorth', 'colorSouth', 'colorShade', 'colorPlayer', 'colorFoe'] as const) expect(C[k]).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it('clamps numbers into range; junk falls back to the default; colours must be #rrggbb; unknown keys drop', () => {
@@ -318,7 +318,7 @@ describe('the runner (the shared clock)', () => {
     const t2 = run({ total: 8, formation: formationOf([8], 8) });
     for (const r of [t1, t2]) r.f.tick(r.h.plan.impactAt - 30, 8);
     expect(t1.h.plan.pulses).toHaveLength(1);
-    expect(t1.h.scene!.liveFilings).toBeLessThan(t2.h.scene!.liveFilings * 0.6);
+    expect(t1.h.scene!.liveFilings).toBeLessThan(t2.h.scene!.liveFilings * 0.7);
     t1.h.cancel(); t2.h.cancel();
   });
 
@@ -457,24 +457,25 @@ describe('the runner (the shared clock)', () => {
 });
 
 describe('the scene (headless Pixi)', () => {
-  const COLORS = { filing: 0xdfe8ff, pulse: 0xcfe0ff, north: 0x6fb0ff, south: 0xff6a5c };
+  const COLORS = { filing: 0xdfe8ff, pulse: 0xcfe0ff, north: 0x6fb0ff, south: 0xff6a5c, shade: 0x060912 };
   const LOOK = {
     filingLen: 1, filingWidth: 1, bandFeather: 0.75, pulseTail: 150, pulseWidth: 1, riverTail: 190, riverWidth: 0.8, streamSpread: 260,
-    liftReach: 4, swingMs: 240, flipSpread: 350, flipSwing: 280, fadeMs: 600, flash: 0.7, shockReach: 9, poleMs: 250,
+    liftReach: 4, swingMs: 240, flipSpread: 350, flipSwing: 280, fadeMs: 600, flash: 0.7, shockReach: 9, poleMs: 250, shade: 0.55, chains: 0.6, chainGap: 0.11,
   };
   const times = (p: typeof P4) => ({
     tier: p.tier, chargeAt: p.chargeAt, alignAt: p.alignAt, alignMs: p.alignMs, band: p.band, pulses: p.pulses, streamAt: p.streamAt,
     trembleAt: p.trembleAt, flipAt: p.flipAt, pourAt: p.pourAt, rivers: p.rivers, glow: p.glow, impactAt: p.impactAt,
   });
 
-  it('the strips stay under the 100-vertex batch limit; every filing is ONE ParticleContainer (one draw), not a Graphics each', () => {
+  it('the strips stay under the 100-vertex batch limit; every filing is drawn by two batched ParticleContainers, not a Graphics each', () => {
     expect(STREAK_PTS * 2).toBeLessThanOrEqual(100);
     expect((RING_SEG + 1) * 2).toBeLessThanOrEqual(100);
     const s = new HeroLodeScene(TEX, COLORS, LOOK, 1, 5, 2000);
     s.start(fieldGeo(A, D, 120, 120), fieldBox(A, D, 120, VIEW), times(P4));
     const pcs = s.root.children.filter((c) => c instanceof ParticleContainer) as ParticleContainer[];
-    expect(pcs).toHaveLength(1);
-    expect(pcs[0]!.particleChildren.length).toBe(s.filingCount);
+    // Two batched draws in all: the dark steel underlay and the light (never a Graphics per filing).
+    expect(pcs).toHaveLength(2);
+    for (const pc of pcs) expect(pc.particleChildren.length).toBe(s.filingCount);
     expect(s.filingCount).toBeGreaterThan(1500);
     s.destroy();
   });

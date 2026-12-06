@@ -5,7 +5,8 @@
  * The subject is a MAGNET FIELD made visible, drawn as light, never as a prop:
  *  - THE POLES: a clean thin ring, a fainter breathing ring and a soft glow on each portrait (the striker blue, the
  *    struck hero red). Tier 4 swaps them when the polarity flips.
- *  - THE FILINGS: about two thousand fine steel lines, ONE `ParticleContainer` (one draw for all of them), each swinging
+ *  - THE FILINGS: about two thousand fine steel lines in ONE `ParticleContainer` (one draw for all of them; a second
+ *    one lays a faint dark steel underlay under them, so they read on a light board too), each swinging
  *    from a scattered angle onto the true field line through it as a wave crosses the board from the striker. Bright and
  *    dense by the poles, faint across the middle. Tier 4 makes them tremble, swings every one round in a wave on the
  *    flip, then pours the whole board along the field into the target. Tier 3 lifts the ones near the heroes and streams
@@ -20,7 +21,7 @@
  * The field's motion is a function of the scene's own clock (which is the sequence clock: the scene is born at t = 0
  * and advanced by the same steps), so a capture at any beat shows that beat. Only the flowing filings integrate.
  *
- * Perf: the filings are one batched draw whose particle fields are rewritten in place each frame (no allocation); the
+ * Perf: the filings are two batched draws (light and underlay) whose particle fields are rewritten in place each frame (no allocation); the
  * strips are `MeshSimple`s of `2 * STREAK_PTS` or `2 * (RING_SEG + 1)` vertices (under Pixi's 100-vertex batch limit),
  * rewritten in place; sprites, strips and rings are pooled with hard caps; the field is precomputed once.
  */
@@ -46,6 +47,8 @@ export interface LodeColors {
   /** The striker's pole (and, after Tier 4's flip, the struck hero's). */
   north: number;
   south: number;
+  /** The filings' dark underlay. */
+  shade: number;
 }
 
 export interface LodeLook {
@@ -69,6 +72,11 @@ export interface LodeLook {
   flash: number;
   shockReach: number;
   poleMs: number;
+  /** Opacity of the filings' dark underlay, against their light (0 = light only). */
+  shade: number;
+  /** How strongly the filings clump into chains along the field lines (0 = an even scatter), and the chains' spacing (radians at the striker). */
+  chains: number;
+  chainGap: number;
 }
 
 /** The beats the scene runs itself (absolute sequence ms), from the plan. */
@@ -236,6 +244,9 @@ export class HeroLodeScene extends FxPool {
   private lines: FieldLine[] = [];
   private pc: ParticleContainer | null = null;
   private parts: Particle[] = [];
+  /** The filings' dark steel underlay (normal blend): what makes them read on a light board. One more batched draw. */
+  private pcShade: ParticleContainer | null = null;
+  private shadeParts: Particle[] = [];
   /** The flow: per filing, its state (0 resting, 1 flowing, 2 absorbed), position, launch time, top speed and heading. */
   private fState = new Uint8Array(0);
   private fPx = new Float32Array(0);
@@ -257,12 +268,14 @@ export class HeroLodeScene extends FxPool {
   private readonly bSteel: number;
   private readonly bHot: number;
   private readonly bWhite: number;
+  private readonly bShade: number;
 
   constructor(private readonly tex: HeroLodeTextures, private readonly colors: LodeColors, private readonly look: LodeLook, scale = 1, seed = 1, readonly maxFilings = 2000) {
     super('heroLode', [tex.glow, tex.spark, tex.streak, tex.ribbonSoft, tex.ribbonBody, tex.needle, tex.poleRing], scale, seed, MAX_LODE_SPRITES);
     this.bSteel = bgr(colors.filing);
     this.bHot = bgr(whiten(mixColor(colors.filing, colors.pulse, 0.5), 0.45));
     this.bWhite = bgr(0xffffff);
+    this.bShade = bgr(colors.shade);
   }
 
   /** Sequence ms the scene has run (its own clock: the sequence's). */
@@ -296,7 +309,7 @@ export class HeroLodeScene extends FxPool {
     if (this.destroyed || this.geo) return;
     this.geo = geo;
     this.times = times;
-    const f = buildFilings(geo, box, Math.floor(this.rnd() * 1e9), Math.max(0, Math.round(this.maxFilings)), density);
+    const f = buildFilings(geo, box, Math.floor(this.rnd() * 1e9), Math.max(0, Math.round(this.maxFilings)), density, this.look.chains, this.look.chainGap);
     this.field = f;
     this.lines = buildLines(geo, box);
     const pc = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
@@ -308,8 +321,18 @@ export class HeroLodeScene extends FxPool {
       this.parts.push(p);
     }
     if (this.parts.length) pc.addParticle(...this.parts);
-    this.root.addChildAt(pc, 0);
+    const shade = new ParticleContainer({ texture: this.tex.filing, dynamicProperties: { position: true, rotation: true, vertex: true, color: true, uvs: false } });
+    shade.label = 'heroLode-filings-shade';
+    for (let i = 0; i < f.n; i++) {
+      const p = new Particle({ texture: this.tex.filing, x: f.x[i]!, y: f.y[i]!, anchorX: 0.5, anchorY: 0.5, rotation: f.a0[i]!, scaleX: 0, scaleY: 0 });
+      p.color = this.bShade;
+      this.shadeParts.push(p);
+    }
+    if (this.shadeParts.length) shade.addParticle(...this.shadeParts);
+    this.root.addChildAt(shade, 0);
+    this.root.addChildAt(pc, 1);
     this.pc = pc;
+    this.pcShade = shade;
     const n = f.n;
     this.fState = new Uint8Array(n); this.fPx = new Float32Array(n); this.fPy = new Float32Array(n); this.fL = new Float32Array(n);
     this.fV = new Float32Array(n); this.fH = new Float32Array(n); this.fSpd = new Float32Array(n);
@@ -337,7 +360,7 @@ export class HeroLodeScene extends FxPool {
           const launch = flow + win * 0.5 * (m / times.rivers) + (l % 3) * 30 + this.rnd() * 40;
           const arrive = launch + (times.impactAt - launch) * (0.7 + 0.3 * ((m + 1) / times.rivers));
           const tint = (l + m) % 3 === 0 ? this.colors.pulse : this.colors.filing;
-          this.streak(this.lines[l]!, launch, arrive, this.look.riverTail * geo.unit * (0.8 + 0.4 * this.rnd()), 5 * geo.unit * this.look.riverWidth, tint, 0.8, 0);
+          this.streak(this.lines[l]!, launch, arrive, this.look.riverTail * geo.unit * (0.7 + 0.5 * this.rnd()), 3.2 * geo.unit * this.look.riverWidth, tint, 0.75, 0);
         }
       }
     }
@@ -372,8 +395,8 @@ export class HeroLodeScene extends FxPool {
 
   private streak(line: FieldLine, launch: number, arrive: number, tail: number, width: number, tint: number, alpha: number, headPx: number): void {
     if (this.streaks.length >= MAX_LODE_STREAKS) return;
-    const soft = this.strip('glow', this.tex.ribbonSoft, whiten(tint, 0.1));
-    const hot = this.strip('core', this.tex.ribbonBody, whiten(tint, 0.55));
+    const soft = this.strip('glow', this.tex.ribbonSoft, tint);
+    const hot = this.strip('core', this.tex.ribbonSoft, whiten(tint, 0.6));
     const head = headPx > 0 ? this.take('core', this.tex.glow, tint) : null;
     if (head) head.alpha = 0;
     this.streaks.push({ line, launch, arrive: Math.max(launch + 60, arrive), tail, width, tint, alpha, soft, hot, head, headPx });
@@ -526,7 +549,9 @@ export class HeroLodeScene extends FxPool {
     const fadeFrom = T.impactAt + 250, fadeTo = fadeFrom + L.fadeMs;
     if (t >= fadeTo + 400) {
       for (const p of this.parts) { p.scaleX = 0; p.color = this.bSteel; }
+      for (const p of this.shadeParts) p.scaleX = 0;
       pc.visible = false;
+      if (this.pcShade) this.pcShade.visible = false;
       this.fieldOn = false;
       return false;
     }
@@ -551,7 +576,8 @@ export class HeroLodeScene extends FxPool {
       if (bandA <= 0) { p.scaleX = 0; continue; }
       const u = easeOutCubic(seg(t, T.alignAt + w * T.alignMs + j * 50, T.alignAt + w * T.alignMs + j * 50 + L.swingMs));
       let ang = f.a0[i]! + f.d[i]! * u;
-      let bright = (0.22 + 0.78 * u) * appear * bandA * (0.1 + 0.8 * s) * glow;
+      // Bright by the poles, faint across the middle (a uniformly bright field reads as static).
+      let bright = (0.22 + 0.78 * u) * appear * bandA * (0.14 + 0.86 * Math.pow(s, 1.3)) * (0.45 + 0.55 * f.c[i]! * u + 0.55 * (1 - u)) * glow;
       if (tr > 0) {
         const fl = T.flipAt !== null ? seg(t, T.flipAt + w * L.flipSpread, T.flipAt + w * L.flipSpread + L.flipSwing) : 0;
         const k = tr * (1 - fl);
@@ -598,7 +624,10 @@ export class HeroLodeScene extends FxPool {
         this.fPx[i] = x; this.fPy[i] = y; this.fH[i] = Math.atan2(hy, hx);
         if (this.fState[i] === 2 || t >= T.impactAt + 160) { this.fState[i] = 2; p.scaleX = 0; continue; }
         const late = 1 - seg(t, T.impactAt, T.impactAt + 160);
-        const a = Math.min(1, (0.4 + 0.6 * s) * 1.25 * Math.min(1, glow) * late);
+        // Taken in by the struck hero: each one dims as it reaches the portrait (no white pile-up on the face).
+        const td = Math.hypot(g.d.x - x, g.d.y - y);
+        const into = clamp01((td - g.dr * 0.8) / (g.dr * 1.6));
+        const a = Math.min(1, (0.18 + 0.82 * s) * Math.min(1, glow) * late * (0.35 + 0.65 * into));
         p.x = x; p.y = y; p.rotation = this.fH[i]!;
         // Motion blur: the streak is as long as the ground it covers in ~20 ms, so a stream reads as flowing light.
         p.scaleX = (len * 1.2 + spd * 20) / FILING_W;
@@ -614,6 +643,17 @@ export class HeroLodeScene extends FxPool {
       p.scaleX = len / FILING_W;
       p.scaleY = thick;
       p.color = this.bSteel + ((a * 255 | 0) << 24);
+    }
+    // The dark steel underlay: the same filing, a touch longer and wider, at a share of its light's opacity.
+    const K = L.shade;
+    for (let i = 0; i < f.n; i++) {
+      const p = this.parts[i]!, q = this.shadeParts[i]!;
+      const a = (p.color >>> 24) / 255;
+      if (!(p.scaleX > 0) || a <= 0 || K <= 0) { q.scaleX = 0; continue; }
+      q.x = p.x; q.y = p.y; q.rotation = p.rotation;
+      q.scaleX = p.scaleX * 1.06; q.scaleY = p.scaleY * 1.7;
+      // sqrt: the faint middle keeps a readable dark line on a light board while its light stays low.
+      q.color = this.bShade + ((Math.min(1, Math.sqrt(a) * K * (this.fState[i] === 1 ? 0.5 : 1)) * 255 | 0) << 24);
     }
     return alive || t < fadeTo;
   }
@@ -674,7 +714,7 @@ export class HeroLodeScene extends FxPool {
       const born = clamp01((t - q.launch) / 60);
       const a = q.alpha * born;
       const tail = Math.min(q.tail, Math.max(4, s));
-      q.soft?.draw(q.line, s, tail, q.width * 3.2, a * 0.75);
+      q.soft?.draw(q.line, s, tail, q.width * 3.4, a * 0.45);
       q.hot?.draw(q.line, s, tail, q.width, a);
       if (q.head) {
         if (s < len) {
@@ -733,7 +773,9 @@ export class HeroLodeScene extends FxPool {
     for (const n of this.needles) { n.s.anchor.set(0.5); this.give(n.s); }
     this.needles = [];
     for (const p of this.parts) { p.scaleX = 0; }
+    for (const p of this.shadeParts) p.scaleX = 0;
     if (this.pc) this.pc.visible = false;
+    if (this.pcShade) this.pcShade.visible = false;
     this.fieldOn = false;
   }
 
@@ -741,6 +783,8 @@ export class HeroLodeScene extends FxPool {
     if (this.destroyed) return;
     super.destroy(); // the root's children (the filings' container and every strip) are destroyed with it
     this.parts = [];
+    this.shadeParts = [];
+    this.pcShade = null;
     this.strips = [];
     this.ringPool = [];
     this.pc = null;

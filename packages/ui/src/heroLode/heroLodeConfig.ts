@@ -56,6 +56,9 @@ interface GlobalConfig {
   density: number;
   filingLen: number;
   filingWidth: number;
+  filingShade: number;
+  chains: number;
+  chainGap: number;
   bandFeather: number;
   pulseTail: number;
   pulseWidth: number;
@@ -82,6 +85,7 @@ interface GlobalConfig {
   colorPulse: string;
   colorNorth: string;
   colorSouth: string;
+  colorShade: string;
   colorPlayer: string;
   colorFoe: string;
   sfxHumClip: string; sfxHumGain: number; sfxHumRate: number;
@@ -95,7 +99,7 @@ interface GlobalConfig {
 }
 export type HeroLodeConfig = GlobalConfig & Record<LevelKey, number>;
 
-export const HERO_LODE_COLOR_KEYS = ['colorFiling', 'colorPulse', 'colorNorth', 'colorSouth', 'colorPlayer', 'colorFoe'] as const;
+export const HERO_LODE_COLOR_KEYS = ['colorFiling', 'colorPulse', 'colorNorth', 'colorSouth', 'colorShade', 'colorPlayer', 'colorFoe'] as const;
 export const HERO_LODE_CLIP_KEYS = ['sfxHumClip', 'sfxSweepClip', 'sfxFlipClip', 'sfxClangClip', 'sfxHitClip'] as const;
 export type HeroLodeStrKey = (typeof HERO_LODE_COLOR_KEYS)[number] | (typeof HERO_LODE_CLIP_KEYS)[number];
 export type HeroLodeNumKey = Exclude<keyof HeroLodeConfig, HeroLodeStrKey>;
@@ -151,10 +155,13 @@ export const HERO_LODE_DEFAULTS: HeroLodeConfig = {
   density: 1,
   filingLen: 1,
   filingWidth: 1,
+  filingShade: 0.55,
+  chains: 0.85,
+  chainGap: 9,
   bandFeather: 0.75,
   pulseTail: 150,
   pulseWidth: 1,
-  riverTail: 190,
+  riverTail: 130,
   riverWidth: 0.8,
   streamSpread: 260,
   liftReach: 4,
@@ -177,6 +184,7 @@ export const HERO_LODE_DEFAULTS: HeroLodeConfig = {
   colorPulse: '#cfe0ff',
   colorNorth: '#6fb0ff',
   colorSouth: '#ff6a5c',
+  colorShade: '#060912',
   colorPlayer: '#cfe0ff',
   colorFoe: '#ffb08a',
   sfxHumClip: 'fx/lode-hum', sfxHumGain: 0.75, sfxHumRate: 1,
@@ -200,6 +208,9 @@ const GLOBAL_RANGES: Record<Exclude<keyof GlobalConfig, HeroLodeStrKey>, [number
   density: [0.3, 2, 0.05],
   filingLen: [0.4, 2.5, 0.05],
   filingWidth: [0.4, 2.5, 0.05],
+  filingShade: [0, 1, 0.01],
+  chains: [0, 1, 0.01],
+  chainGap: [2, 30, 0.5],
   bandFeather: [0.1, 3, 0.05],
   pulseTail: [20, 400, 5],
   pulseWidth: [0.3, 3, 0.05],

@@ -70,6 +70,8 @@ export interface Filings {
   d: Float32Array;
   /** Brightness 0..1: the field's strength on a log scale. */
   s: Float32Array;
+  /** 0..1: how close it sits to the middle of a CHAIN (filings clump along field lines, the classic picture). */
+  c: Float32Array;
   /** Distance from the striker over the poles' distance (when a wave from the striker reaches it). */
   w: Float32Array;
   /** Distance from the line between the poles, in struck radii. */
@@ -86,13 +88,15 @@ const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
  * Scatter the filings over `box` and settle each one's field. Denser and brighter near the poles, thinning across the
  * middle (a uniformly bright field read as static noise in the sketch). `cap` bounds the count.
  */
-export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX_FILINGS, density = 1): Filings {
+export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX_FILINGS, density = 1, chains = 0.6, chainGap = 0.11): Filings {
   const r = seededRng(seed);
   const W = Math.max(1, box.x1 - box.x0), H = Math.max(1, box.y1 - box.y0);
   let sp = 11 * g.unit / Math.sqrt(Math.max(0.2, density));
   if ((W * H) / (sp * sp) > MAX_CANDIDATES) sp = Math.sqrt((W * H) / MAX_CANDIDATES);
   const keepR = g.unit * 10;
-  const cx: number[] = [], cy: number[] = [], cm: number[] = [], cf: number[] = [];
+  const cx: number[] = [], cy: number[] = [], cm: number[] = [], cf: number[] = [], cc: number[] = [];
+  const ux0 = (g.d.x - g.a.x) / g.dist, uy0 = (g.d.y - g.a.y) / g.dist;
+  const gap = Math.max(0.02, chainGap);
   const f = { x: 0, y: 0 };
   for (let y = box.y0 + sp / 2; y < box.y1; y += sp) {
     for (let x = box.x0 + sp / 2; x < box.x1; x += sp) {
@@ -102,6 +106,12 @@ export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX
       const m = Math.hypot(f.x, f.y);
       if (!(m > 0)) continue;
       cx.push(px); cy.push(py); cm.push(Math.log(m)); cf.push(Math.atan2(f.y, f.x));
+      // THE CHAINS: a field line keeps cos(angle at the striker) - cos(angle at the target) constant, so this gives the
+      // angle its line leaves the striker at. Filings clump on evenly spaced lines, like real filings on paper.
+      const da = Math.hypot(px - g.a.x, py - g.a.y) || 1, dt = Math.hypot(px - g.d.x, py - g.d.y) || 1;
+      const psi = ((px - g.a.x) * ux0 + (py - g.a.y) * uy0) / da - ((px - g.d.x) * ux0 + (py - g.d.y) * uy0) / dt;
+      const launch = Math.acos(Math.max(-1, Math.min(1, psi - 1)));
+      cc.push(Math.pow(0.5 + 0.5 * Math.cos((2 * Math.PI * launch) / gap), 2));
     }
   }
   const sorted = [...cm].sort((p, q) => p - q);
@@ -109,13 +119,15 @@ export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX
   const span = hi - lo || 1;
   const str = cm.map((v) => Math.pow(clamp01((v - lo) / span), 0.85));
   // Thin the faint middle: keep a filing with a chance that rises with the field's strength, scaled to the cap.
-  const keep = str.map((s) => 0.22 + 0.78 * Math.pow(s, 0.8));
+  const ch = Math.max(0, Math.min(1, chains));
+  const keep = str.map((s, i) => (0.14 + 0.86 * Math.pow(s, 1.1)) * (1 - ch + ch * (0.25 + 0.75 * cc[i]!)));
   const expected = keep.reduce((p, q) => p + q, 0);
-  const k = expected > cap ? cap / expected : 1;
+  // Scale the chances to fill the cap (up as well as down: the chains thin the scatter, the count should not drop).
+  const k = expected > 0 ? cap / expected : 1;
   const ux = (g.d.x - g.a.x) / g.dist, uy = (g.d.y - g.a.y) / g.dist;
   const out: Filings = {
     n: 0, x: new Float32Array(cap), y: new Float32Array(cap), fa: new Float32Array(cap), a0: new Float32Array(cap), d: new Float32Array(cap),
-    s: new Float32Array(cap), w: new Float32Array(cap), perp: new Float32Array(cap), j: new Float32Array(cap), len: new Float32Array(cap),
+    s: new Float32Array(cap), c: new Float32Array(cap), w: new Float32Array(cap), perp: new Float32Array(cap), j: new Float32Array(cap), len: new Float32Array(cap),
   };
   for (let i = 0; i < cx.length && out.n < cap; i++) {
     const roll = r();
@@ -125,7 +137,7 @@ export function buildFilings(g: FieldGeo, box: FieldBox, seed: number, cap = MAX
     const a0 = r() * Math.PI;
     let dd = cf[i]! - a0;
     dd = ((dd % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2;
-    out.x[n] = px; out.y[n] = py; out.fa[n] = cf[i]!; out.a0[n] = a0; out.d[n] = dd; out.s[n] = s;
+    out.x[n] = px; out.y[n] = py; out.fa[n] = cf[i]!; out.a0[n] = a0; out.d[n] = dd; out.s[n] = s; out.c[n] = 1 - ch + ch * cc[i]!;
     out.w[n] = Math.hypot(px - g.a.x, py - g.a.y) / g.dist;
     out.perp[n] = Math.abs((px - g.a.x) * -uy + (py - g.a.y) * ux) / g.dr;
     out.j[n] = r();

@@ -36,12 +36,13 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-/** The brush's half-width along U (0..1 of the max): a rounded press, full through the body, a long taper to the lift. */
+/** Where the brush's rounded press ends and the body starts (U). */
+const PRESS = 0.085;
+/** The brush's half-width along U (0..1 of the max): a rounded press (an elliptical nib), full through the body, a long taper to the lift. */
 export function brushProfile(u: number): number {
-  if (u < 0) return 0;
-  if (u < 0.09) return 0.62 + 0.38 * Math.sin((u / 0.09) * Math.PI / 2);
-  if (u >= 1) return 0;
-  return Math.pow(1 - (u - 0.09) / 0.91, 0.62);
+  if (u <= 0 || u >= 1) return 0;
+  if (u < PRESS) { const x = 1 - u / PRESS; return Math.sqrt(Math.max(0, 1 - x * x)); }
+  return Math.pow(1 - (u - PRESS) / (1 - PRESS), 0.62);
 }
 
 interface BrushOpts { seed: number; ink: [number, number, number]; sheen: boolean; specks: boolean }
@@ -64,8 +65,6 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
   for (let i = 0; i <= N; i++) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) - half(u) * (0.96 + 0.04 * r())); }
   for (let i = N; i >= 0; i--) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) + half(u) * (0.96 + 0.04 * r())); }
   g.closePath(); g.fill();
-  // The rounded press at the head.
-  g.beginPath(); g.ellipse(x0 + half(0.02) * 0.55, mid(0.02), half(0.02) * 0.7, half(0.02), 0, 0, Math.PI * 2); g.fill();
 
   // The bristles: each a line of ink across the stroke's length that runs dry at its own point; the outer ones run
   // out first, and toward its end a bristle skips (the dry-brush gaps).
@@ -259,8 +258,8 @@ function paintDisc(): HTMLCanvasElement | null {
     gr.addColorStop(0, lit ? 'rgba(60,44,104,0.22)' : 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
   }
-  for (let i = 0; i < 9; i++) {
-    g.strokeStyle = `rgba(140,115,220,${0.06 + r() * 0.08})`; g.lineWidth = 1 + r() * 2.2;
+  for (let i = 0; i < 12; i++) {
+    g.strokeStyle = `rgba(150,125,230,${0.1 + r() * 0.14})`; g.lineWidth = 1 + r() * 2.6;
     const a0 = r() * Math.PI * 2;
     g.beginPath(); g.arc(c + (r() - 0.5) * R * 0.5, c + (r() - 0.5) * R * 0.5, R * (0.25 + r() * 0.45), a0, a0 + 0.6 + r() * 1.4); g.stroke();
   }

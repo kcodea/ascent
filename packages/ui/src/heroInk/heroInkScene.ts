@@ -86,7 +86,7 @@ interface Stroke {
   done: boolean;
 }
 
-interface Gather { drops: Sprite[]; seeds: { a: number; d: number; s: number; spin: number }[]; bead: Sprite; halo: Sprite; x: number; y: number; r: number; age: number; dur: number }
+interface Gather { drops: Sprite[]; seeds: { a: number; d: number; s: number; spin: number }[]; bead: Sprite; halo: Sprite; ring: Sprite | null; x: number; y: number; r: number; age: number; dur: number }
 
 interface Bead { path: BeadPath; age: number; dur: number; head: Sprite; halo: Sprite }
 
@@ -163,14 +163,17 @@ export class HeroInkScene extends FxPool {
       seeds.push({ a: (i / Math.max(1, n)) * Math.PI * 2 + this.rnd() * 0.5, d: 1.05 + this.rnd() * 0.9, s: 0.5 + this.rnd() * 0.6, spin: 1.6 + this.rnd() * 1.2 });
     }
     bead.alpha = 0; halo.alpha = 0;
-    this.gather = { drops, seeds, bead, halo, x: at.x, y: at.y, r: radius, age: 0, dur: Math.max(1, durMs) };
+    // A ring of violet light closing in with the drops (the pull of the gather).
+    const ring = this.take('core', this.tex.thinRing, this.colors.violet);
+    if (ring) ring.alpha = 0;
+    this.gather = { drops, seeds, bead, halo, ring, x: at.x, y: at.y, r: radius, age: 0, dur: Math.max(1, durMs) };
   }
 
   private dropGather(): void {
     const g = this.gather;
     if (!g) return;
     for (const s of g.drops) this.give(s);
-    this.give(g.bead); this.give(g.halo);
+    this.give(g.bead); this.give(g.halo); this.give(g.ring);
     this.gather = null;
   }
 
@@ -234,7 +237,7 @@ export class HeroInkScene extends FxPool {
     const tip = this.take('core', this.tex.glow, white ? this.colors.cut : whiten(this.colors.violet, 0.35));
     if (tip) tip.alpha = 0;
     sl.body.tint = white ? this.colors.cut : 0xffffff;
-    sl.glow.tint = white ? whiten(this.colors.violet, 0.25) : this.colors.violet;
+    sl.glow.tint = this.colors.violet;
     this.strokes[slot] = { slot: sl, geo, age: Math.max(0, age0), dur: Math.max(1, durMs), prog: 0, fadeAt, fadeMs: Math.max(1, fadeMs), white, tip, done: false };
     this.drawStroke(this.strokes[slot]!);
   }
@@ -276,7 +279,7 @@ export class HeroInkScene extends FxPool {
     // The bleed blooms as the brush passes and dies a little before the ink does.
     const bleedIn = clamp01(st.age / (st.dur * 0.6));
     const bleedOut = 1 - clamp01((st.age - st.fadeAt + st.fadeMs * 0.3) / (st.fadeMs * 0.7));
-    glow.alpha = (st.white ? 0.9 : this.look.bleed) * bleedIn * bleedOut;
+    glow.alpha = (st.white ? 0.6 : this.look.bleed) * bleedIn * bleedOut;
     // The ink rides the struck portrait's knock.
     body.position.set(this.fox, this.foy); glow.position.set(this.fox, this.foy);
     if (st.tip) {
@@ -366,7 +369,8 @@ export class HeroInkScene extends FxPool {
       s.alpha = 0; g.alpha = 0;
       blooms.push({ s, g, x: sd.x, y: sd.y, size: reach / ((BLOOM_D / 2) * BLOOM_REACH), delay: sd.delay, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.0004, tint: 0xffffff });
     }
-    const disc = this.take('body', this.tex.inkDisc, 0xffffff);
+    // The soaked disc sits UNDER the blooms (its own layer), so their lobed edges and tendrils stay on top and the black reads as ink that bloomed in, not a lid.
+    const disc = this.take('under', this.tex.inkDisc, 0xffffff);
     const halo = this.take('glow', this.tex.glow, c.violet);
     const rim = this.take('core', this.tex.thinRing, c.light);
     if (!disc || !halo || !rim) { this.give(disc); this.give(halo); this.give(rim); for (const b of blooms) { this.give(b.s); this.give(b.g); } return; }
@@ -387,7 +391,7 @@ export class HeroInkScene extends FxPool {
       b.rot += b.spin * dt;
       const sc = b.size * (0.12 + 0.88 * e);
       b.s.position.set(b.x + ox, b.y + oy); b.s.rotation = b.rot; b.s.scale.set(sc);
-      b.s.alpha = clamp01(v * 4) * (1 - 0.25 * clamp01((u - 0.85) / 0.15));
+      b.s.alpha = clamp01(v * 4);
       b.g.position.set(b.x + ox, b.y + oy);
       b.g.scale.set((sc * BLOOM_D * 1.15) / GLOW_PX);
       b.g.alpha = 0.55 * clamp01(v * 3) * (1 - 0.5 * clamp01((u - 0.7) / 0.3));
@@ -395,9 +399,9 @@ export class HeroInkScene extends FxPool {
     const soak = easeInOutSine(clamp01((u - 0.45) / 0.55));
     const breathe = 1 + 0.012 * Math.sin(f.age * 0.009);
     f.disc.position.set(f.cx + ox, f.cy + oy);
-    f.disc.scale.set(((f.R * 1.0) / (DISC_D / 2 - 2)) * breathe);
+    f.disc.scale.set(((f.R * 0.97) / (DISC_D / 2 - 2)) * breathe);
     f.disc.rotation += 0.00035 * dt;
-    f.disc.alpha = soak;
+    f.disc.alpha = 0.94 * soak;
     const lit = clamp01(u / 0.6);
     f.halo.position.set(f.cx + ox, f.cy + oy);
     f.halo.scale.set((f.R * 2.3) / (GLOW_PX / 2));
@@ -424,6 +428,11 @@ export class HeroInkScene extends FxPool {
     const S = this.scale;
     const R = radius;
     const cx = centre.x + this.fox, cy = centre.y + this.foy;
+    // The soaked skin stays a beat under the slivers (fading and swelling a touch), so it reads as BREAKING, not vanishing.
+    const f = this.flood;
+    if (f) {
+      this.spawn('under', this.tex.inkDisc, 0xffffff, cx, cy, { dur: 90, from: f.disc.scale.x / this.scale, to: (f.disc.scale.x / this.scale) * 1.06, a0: f.disc.alpha, mode: 'out', ease: 'cubic', rot: f.disc.rotation });
+    }
     this.dropFlood();
     const n = Math.max(0, Math.min(28, Math.round(o.slivers)));
     const cn = cut ? { x: -Math.sin(cut.ang), y: Math.cos(cut.ang) } : { x: 0, y: 1 };
@@ -431,7 +440,7 @@ export class HeroInkScene extends FxPool {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const pts: Pt[] = [];
     for (let i = 0; i < n; i++) {
-      const a = i * golden + this.rnd() * 0.4, d = R * 0.86 * Math.sqrt((i + 0.5) / n);
+      const a = i * golden + this.rnd() * 0.4, d = R * 0.8 * Math.sqrt((i + 0.5) / n);
       const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
       pts.push({ x, y });
       const rx = Math.cos(a), ry = Math.sin(a);
@@ -441,11 +450,11 @@ export class HeroInkScene extends FxPool {
       const sp = this.look.sliverSpeed * (0.55 + this.rnd() * 0.6) * (0.7 + 0.5 * (d / R));
       vx = (vx / vl) * sp; vy = (vy / vl) * sp - 80;
       // Each sliver's long side about half to three quarters of a radius (they overlap, so the skin reads whole for a frame).
-      const len = R * (0.42 + this.rnd() * 0.36);
+      const len = R * (0.6 + this.rnd() * 0.4);
       const k = len / SLIVER_H / S;
       this.spawn('body', sl[i % sl.length]!, 0xffffff, x, y, {
-        dur: 420 + this.rnd() * 200, from: k, to: k * 0.45, a0: 1, mode: 'hold', ease: 'cubic',
-        vx, vy, drag: 0.2, grav: 1000, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.024,
+        dur: 460 + this.rnd() * 220, from: k, to: k * 0.4, a0: 1, mode: 'hold', ease: 'cubic',
+        vx, vy, drag: 0.12, grav: 1000, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.024,
       });
     }
     // Ink smoke where the skin broke, drifting out and thinning.
@@ -461,10 +470,10 @@ export class HeroInkScene extends FxPool {
     }
     // The light that breaks out of the ink: a white flash, a violet bloom, two rings and a spray of glints.
     const Rs = R / S;
-    this.spawn('core', this.tex.glow, c.cut, cx, cy, { dur: 260, from: (Rs * 1.4) / GLOW_PX, to: (Rs * 3.6) / GLOW_PX, a0: 0.9 * o.flash, mode: 'punch', peakAt: 0.08 });
-    this.spawn('core', this.tex.glow, c.violet, cx, cy, { dur: 520, from: (Rs * 2) / GLOW_PX, to: (Rs * 5) / GLOW_PX, a0: 0.55 * o.flash, mode: 'punch', peakAt: 0.12 });
-    this.spawn('core', this.tex.ring, c.light, cx, cy, { dur: 560, from: (Rs * 1.0) / (RING_PX * 0.4), to: (Rs * 3.4) / (RING_PX * 0.4), a0: 0.9, ease: 'cubic' });
-    this.spawn('core', this.tex.thinRing, c.cut, cx, cy, { dur: 640, from: (Rs * 1.05) / (THIN_RING_D * THIN_RING_R), to: (Rs * 4.2) / (THIN_RING_D * THIN_RING_R), a0: 0.8, ease: 'cubic', delay: 50 });
+    this.spawn('core', this.tex.glow, c.cut, cx, cy, { dur: 220, from: (Rs * 1.2) / GLOW_PX, to: (Rs * 2.8) / GLOW_PX, a0: 0.5 * o.flash, mode: 'punch', peakAt: 0.1 });
+    this.spawn('core', this.tex.glow, c.violet, cx, cy, { dur: 480, from: (Rs * 1.8) / GLOW_PX, to: (Rs * 4.2) / GLOW_PX, a0: 0.38 * o.flash, mode: 'punch', peakAt: 0.14 });
+    this.spawn('core', this.tex.ring, c.light, cx, cy, { dur: 520, from: (Rs * 1.0) / (RING_PX * 0.4), to: (Rs * 2.5) / (RING_PX * 0.4), a0: 0.7, ease: 'cubic' });
+    this.spawn('core', this.tex.thinRing, c.cut, cx, cy, { dur: 600, from: (Rs * 1.05) / (THIN_RING_D * THIN_RING_R), to: (Rs * 3.1) / (THIN_RING_D * THIN_RING_R), a0: 0.4, ease: 'cubic', delay: 50 });
     this.burst('core', this.tex.star, [c.cut, c.light, c.violet], cx, cy, 12, { speed: 760, life: 520, size: 0.38, drag: 0.1, grav: 400 });
     // The ink strokes still on the face go with the skin.
     this.fadeStroke(0, 0, 160); this.fadeStroke(1, 0, 160);
@@ -485,15 +494,20 @@ export class HeroInkScene extends FxPool {
         const a = sd.a + sd.spin * v;
         const s = g.drops[i]!;
         s.position.set(g.x + Math.cos(a) * d, g.y + Math.sin(a) * d);
-        s.scale.set(((10 + 8 * sd.s) * S * (1 - 0.45 * v)) / DROP_D);
+        s.scale.set(((16 + 12 * sd.s) * S * (1 - 0.45 * v)) / DROP_D);
         s.alpha = clamp01(v * 5) * (v >= 1 ? 0 : 1);
       }
       g.bead.position.set(g.x, g.y);
       g.bead.scale.set((this.look.beadPx * S * (0.3 + 0.7 * k)) / DROP_D);
       g.bead.alpha = clamp01(u * 4);
       g.halo.position.set(g.x, g.y);
-      g.halo.scale.set((this.look.beadPx * S * (2.4 + 2.2 * k)) / GLOW_PX);
-      g.halo.alpha = 0.5 * k;
+      g.halo.scale.set((this.look.beadPx * S * (3.5 + 3 * k)) / GLOW_PX);
+      g.halo.alpha = 0.85 * k;
+      if (g.ring) {
+        g.ring.position.set(g.x, g.y);
+        g.ring.scale.set((g.r * (1.7 - 1.35 * easeInOutSine(u))) / (THIN_RING_D * THIN_RING_R));
+        g.ring.alpha = 0.7 * Math.sin(Math.PI * Math.min(1, u * 1.05));
+      }
       alive = true;
     }
     const b = this.bead;

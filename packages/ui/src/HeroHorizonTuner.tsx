@@ -46,7 +46,7 @@ const SPECS: Record<GlobalNumKey, Spec> = {
   lensRingMs: ['Lens ring time', 'ms', 'How long each lens ring takes to shimmer out.', 'Lens rings'],
   discSize: ['Disc size', '×', 'Tier 3 and 4: the disc of light, in hole radii.', 'Disc (Tier 3+)'],
   discFlat: ['Disc flatness', '×', 'How edge-on the disc is (1 = face on).', 'Disc (Tier 3+)'],
-  discTilt: ['Disc tilt', 'rad', 'The angle of the disc on screen.', 'Disc (Tier 3+)'],
+  discTilt: ['Disc tilt', undefined, 'The angle of the disc on screen, in radians.', 'Disc (Tier 3+)'],
   discSpin: ['Disc spin', undefined, 'Turns a second as it spins up (it spins faster as it implodes).', 'Disc (Tier 3+)'],
   pullPx: ['Stretch slide', 'px', 'How far the struck portrait slides toward the hole at full stretch.', 'Portraits'],
   knockPx: ['Knockback', 'px', 'How far the struck portrait is knocked away from the hole on the blow-out.', 'Portraits'],

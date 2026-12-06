@@ -1,4 +1,4 @@
-import { ROSSLER_CHARMING_WARDS, rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
+import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
@@ -1613,6 +1613,8 @@ export interface HeroPowerLive {
   attackGifts?: number;
   /** Rossler's Handsome: heals fired SO FAR in the fight (its "left this combat"); undefined outside a fight. */
   handsomeFires?: number;
+  /** Rossler's Charming: Wards granted SO FAR in the fight (its "left this combat"); undefined outside a fight. */
+  charmingFires?: number;
   /** Every friendly death SO FAR in the fight, Rise / Rebirth deaths included (the simulator's Avenge ticks). */
   avengeDeaths?: number;
 }
@@ -1628,7 +1630,7 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
   const power = activePowers(state)[which] ?? primaryPower(state);
   if (power.kind === 'rosslerCharm') {
     // ROSSLER (R-HERO-ROSSLER-01): the countdown to turn 4, the open Choose One, then the picked face, live.
-    return rosslerPowerText(state, { friendlyDeaths: live.avengeDeaths ?? live.friendlyDeaths, handsomeFires: live.handsomeFires });
+    return rosslerPowerText(state, { friendlyDeaths: live.avengeDeaths ?? live.friendlyDeaths, handsomeFires: live.handsomeFires, charmingFires: live.charmingFires });
   }
   if (power.kind === 'magicHat') {
     // Magician (R-DUOS-MAGICIAN-01; three buys and a random copy, owner 2026-11-12): the live count toward the hat, a
@@ -15635,7 +15637,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // fire, so a cast that wakes a Shop Rally already sees itself.
   if (isShopPoolSpell(spellDef, poolOf(state).all)) {
     state.shopSpellsThisTurn = (state.shopSpellsThisTurn ?? 0) + 1;
-    state.lastShopSpellThisTurnId = spellDef.id; // Rossler's Intelligent copies the last Shop spell cast THIS turn
+    state.firstShopSpellThisTurnId ??= spellDef.id; // Rossler's Intelligent copies the FIRST Shop spell cast THIS turn (owner 2026-12-06)
     ancientNoteShopSpell(state); // ANCIENT OF WAR × Mimic: Shop spells cast this game (a no-op off Ancients runs)
     wizenedGemsOnCast(state, 1); // WIZENED GEMS: every Shop spell counts, whoever cast it
   }
@@ -16250,8 +16252,8 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   // EMISSARY × ANCIENT OF TIME: United Front is an End-of-Turn effect then (its own recurring entry), never a Start of
   // Combat one, so it is not in this list.
   if (hasPower(state, 'unitedFront') && !ancientUnitedFrontAtEot(state)) out.push({ id: state.heroId, kind: 'hero', label: 'United Front', fire: (st) => { fireShopUnitedFront(st); } });
-  // ROSSLER's Charming: two random board minions without Ward gain it, for good (the Shop half of its Start of Combat).
-  if (rosslerActiveFace(state) === 'charming') out.push({ id: state.heroId, kind: 'hero', label: 'Charming', fire: (st) => { rosslerShopCharming(st); } });
+  // ROSSLER's Charming is not here: since owner 2026-12-06 it is "when an ally is attacked", a combat trigger, not a Start of
+  // Combat effect, so Combat Prowess has nothing of it to replay.
   // THE ANCIENTS (owner 2026-11-27, "All of them", R-PROWESS-ANCIENT-SOC-01): the picked pairing's Start of Combat, each its
   // own hero-sourced beat named for the hero power (`ancientSocShopReplays`: permanent Shop grants, copies to hand on a full board).
   for (const r of ancientSocShopReplays(state)) out.push({ id: state.heroId, kind: 'hero', label: r.label, fire: r.fire });
@@ -16665,12 +16667,12 @@ function applyEndOfTurnBody(state: RunState): void {
       fires++;
     }
   }
-  // ── ROSSLER — INTELLIGENT (owner 2026-12-03, R-HERO-ROSSLER-03): "End of Turn: Get a copy of the last Shop Spell you cast
-  // this turn." A plain copy of `lastShopSpellThisTurnId` to hand (none cast this turn: nothing). An End of Turn effect, so
+  // ── ROSSLER — INTELLIGENT (owner 2026-12-03, R-HERO-ROSSLER-03; owner 2026-12-06: "get a copy of the first spell you cast
+  // this turn", was the last). A plain copy of `firstShopSpellThisTurnId` to hand (none cast this turn: nothing). An End of Turn effect, so
   // it fires once per repeat (Chronos, Chrono Staff, Parliament, Rossler × Time), each repeat its own hero beat.
   if (rosslerActiveFace(state) === 'intelligent') {
     for (let r = 0; r < repeats; r++) {
-      const id = state.lastShopSpellThisTurnId;
+      const id = state.firstShopSpellThisTurnId;
       const def = id ? CARD_INDEX[id] : undefined;
       if (!def || NO_COPY_SPELLS.has(def.id) || state.hand.length >= handCap(state)) break;
       withRecruitTrigger(
@@ -19247,16 +19249,3 @@ export function receiveTeamEffect(state: RunState, from: string, seq: number, ef
   return s;
 }
 
-/** ROSSLER's Charming, the Shop half (Combat Prowess replays it at End of Turn, R-PROWESS-ANCIENT-SOC-01's sibling for hero
- *  powers): `ROSSLER_CHARMING_WARDS` distinct random board minions without Ward gain it, permanently (a Shop grant). Fewer
- *  open minions, fewer Wards. Seeded off the run cursor. */
-export function rosslerShopCharming(state: RunState): void {
-  const open = state.board.filter((m) => !m.keywords.includes('DS'));
-  if (open.length === 0) return;
-  const rng = makeRng(state.rngCursor);
-  for (let n = 0; n < ROSSLER_CHARMING_WARDS && open.length > 0; n++) {
-    const m = open.splice(rng.int(open.length), 1)[0]!;
-    m.keywords = [...m.keywords, 'DS'];
-  }
-  state.rngCursor = rng.state();
-}

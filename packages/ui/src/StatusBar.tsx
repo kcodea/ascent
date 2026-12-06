@@ -267,11 +267,12 @@ export function StatusBar() {
   const combatCapSpent = useGame((s) => s.combatQuestDelta?.capSpent);
   // ROSSLER's Handsome, LIVE: heals fired so far this fight (its "left this combat"). Undefined outside a fight.
   const combatHandsome = useGame((s) => s.combatQuestDelta?.handsomeFires);
+  const combatCharming = useGame((s) => s.combatQuestDelta?.charmingFires); // ROSSLER's Charming Wards so far this fight
   const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
-  const rosslerLive = useMemo(() => ({ friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome }), [combatAvengeDeaths, combatHandsome]);
+  const rosslerLive = useMemo(() => ({ friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome, charmingFires: combatCharming }), [combatAvengeDeaths, combatHandsome, combatCharming]);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
-  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, avengeDeaths: combatAvengeDeaths }), [combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
+  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
   // ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01): an event-fired Ancient bursts the hero-power button with the rune-trigger
   // flourish once per fire, in the Shop (`ancients.procs`) and in combat (the replayed proc count).
   const combatAncientProcs = useGame((s) => s.combatTriggeredQuests[ANCIENT_PROC_KEY] ?? 0);
@@ -835,7 +836,7 @@ export function StatusBar() {
   // it carries the fires left this combat (2). Before the pick his turn-4 countdown is the power's turn pips
   // (`heroPowerTurnCountdown`). Read off the fight on screen, so a spectator's view (the watched run) shows the same.
   const rsBadges = power.kind === 'rosslerCharm'
-    ? rosslerBadges({ face: rosslerActiveFace(run), picked: !!run.rosslerFace, wave: run.wave }, { friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome })
+    ? rosslerBadges({ face: rosslerActiveFace(run), picked: !!run.rosslerFace, wave: run.wave }, { friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome, charmingFires: combatCharming })
     : null;
   const rsAvengeLeft = rsBadges?.avenge ?? null;
   const rsTally = rsBadges ? rsBadges.pill : undefined;

@@ -1050,6 +1050,8 @@ export function simulate(
     enemy: { ...(enemyState.questMods?.packcraftLevel ?? PACKCRAFT_BASE) },
   }));
   const packcraftStart = { player: { ...packcraftLevel.player }, enemy: { ...packcraftLevel.enemy } };
+  /** Rossler's Charming: Wards granted this combat, per side (spent on a GRANT, never on a body already Warded). */
+  const charmingFired: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   /** Rune of Dragonscale: Ward grants still owed this combat, per side. */
   const runeDragonscaleLeft: Record<Side, number> = sideReset(() => ({
     player: playerState.questMods.runeDragonscale ?? 0,
@@ -5559,6 +5561,21 @@ export function simulate(
         nextStep(); fireTrigger('runePackTactics', target.side);
         for (let k = 0; k < flagCopiesOf(target.side, 'runePackTactics'); k++) { if (canRally(target)) fireFreeRally(target, target.side); }
       }
+      // ROSSLER — CHARMING (owner 2026-12-06, R-HERO-ROSSLER-04): "when an ally is attacked, give it ward. (2 times per
+      // combat)". The swing's TARGET gains Ward as the swing winds up, before the hit lands, so the Ward takes this very
+      // hit. A charge is spent on a GRANT only (a target already Warded keeps the charge, the Dragonscale rule). Cleave /
+      // splash neighbours are not "attacked". Each grant pulses `flag` so the replay counts it live.
+      {
+        const ch = modsFor(target.side).rosslerCharming;
+        if (ch && charmingFired[target.side] < Math.max(0, ch.perCombat) && !target.dead && target.health > 0 && !target.divineShield) {
+          charmingFired[target.side] += 1;
+          nextStep(); fireTrigger(ch.flag, target.side);
+          emit({ type: 'sc', source: target.uid, text: `${ch.label}: Ward`, side: target.side, heroPower: true });
+          target.divineShield = true;
+          if (!target.keywords.includes('DS')) target.keywords.push('DS');
+          emit({ type: 'shieldUp', target: target.uid });
+        }
+      }
       // HELLFIRE (Set 2 Epic Demon rune, owner 2026-11-12), the attack half: "When a Demon attacks, deal 1 damage to all
       // enemies." As the swing winds up (the Rally moment), dealt BY the attacker (Demon damage, owner 2026-11-13). It
       // can fell the target first: the swing is then spent (the dead-target rule below).
@@ -7182,24 +7199,8 @@ export function simulate(
       const shape = rmods.ancientFrontShape;
       for (let r = 0; r < Math.max(1, shape?.reps ?? 1); r++) fireUnitedFront(rside, n, shape?.all);
     }
-    // ROSSLER — CHARMING (owner 2026-12-03, R-HERO-ROSSLER-04): "Start of Combat: Give 2 friendly minions Ward." `count`
-    // distinct random living bodies WITHOUT Ward gain it, for that combat; fewer open bodies, fewer Wards (all Warded:
-    // nothing, and no beat). A hero power, so the base pass only (Twilight repeats rune passes, not powers).
-    if (base && rmods.rosslerCharming) {
-      const ch = rmods.rosslerCharming;
-      const open = boards[rside].filter((m) => !m.dead && m.health > 0 && !m.divineShield);
-      if (open.length > 0 && ch.count > 0) {
-        const draw = grantRngFor(rside);
-        nextStep(); fireTrigger('rosslerCharming', rside);
-        emit({ type: 'sc', source: open[0]!.uid, text: `${ch.label}: Ward`, side: rside, heroPower: true });
-        for (let n = 0; n < ch.count && open.length > 0; n++) {
-          const m = open.splice(draw.int(open.length), 1)[0]!;
-          m.divineShield = true;
-          if (!m.keywords.includes('DS')) m.keywords.push('DS');
-          emit({ type: 'shieldUp', target: m.uid });
-        }
-      }
-    }
+    // ROSSLER — CHARMING is no longer a Start of Combat effect (owner 2026-12-06): it fires as a swing winds up at a
+    // friendly minion, in `resolveAttack` beside Pack Tactics.
     // ANCIENT OF WAR × Mimic (owner 2026-11-10): United Front once more, as a passive, after the wielded power's own.
     // BASE behaviour through the one entry point: one fire, one minion per type. It never reads `ancientFrontShape`
     // (Emissary's pairings are Emissary's).

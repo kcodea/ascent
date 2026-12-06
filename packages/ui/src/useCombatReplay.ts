@@ -71,7 +71,7 @@ import { SOURCE_CASCADE_MS, sourceCascadeRanks, steppedRevealPlan, type RevealSt
 import { authoredBuffDefFor, bindingDefIds, bindingFor, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
 import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
-import { ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
+import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
 import { startExecutesGiven } from './fx/executeGivenLaunch';
@@ -1136,12 +1136,12 @@ const ENEMY_DEATHS_FOLD: PrefixFoldSpec<{ n: number }, number> = {
 interface QuestEventAcc {
   mine: Set<string>;
   friendlyDamage: number; clearanceStacks: number; friendlyDeaths: number; freeRefreshes: number; rallyFires: number;
-  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; avengeDeaths: number;
+  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; charmingFires: number; avengeDeaths: number;
 }
 const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQuestDelta>, readonly MinionSnapshot[] | undefined> = {
   init: (board) => ({
     mine: new Set((board ?? []).map((m) => m.uid)),
-    friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0, handsomeFires: 0, avengeDeaths: 0,
+    friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0, handsomeFires: 0, charmingFires: 0, avengeDeaths: 0,
   }),
   step: (d, e) => {
     if (e.type === 'summon') { if (e.side === 'player') d.mine.add(e.minion.uid); }
@@ -1155,6 +1155,7 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_EW_AVENGE_FLAG) d.ewAvengeFired += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_GORUN_GIFT_FLAG) d.attackGifts += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_HANDSOME_FLAG) d.handsomeFires += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_CHARMING_FLAG) d.charmingFires += 1;
     else if (e.type === 'death' && e.side === 'player') {
       // Every friendly death, a Rise / Rebirth death included, is an Avenge tick in the simulator (`emitAvenge` on all
       // three death paths): Rossler's Handsome disc counts these. `friendlyDeaths` keeps its true-deaths meaning.
@@ -1165,7 +1166,7 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
   read: (d) => ({
     ...emptyQuestDelta(),
     friendlyDamage: d.friendlyDamage, clearanceStacks: d.clearanceStacks, friendlyDeaths: d.friendlyDeaths, freeRefreshes: d.freeRefreshes,
-    rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, avengeDeaths: d.avengeDeaths,
+    rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, charmingFires: d.charmingFires, avengeDeaths: d.avengeDeaths,
   }),
 };
 
@@ -1193,6 +1194,7 @@ function emptyQuestDelta() {
     ewAvengeFired: 0,
     attackGifts: 0,
     handsomeFires: 0,
+    charmingFires: 0,
     avengeDeaths: 0,
   };
 }

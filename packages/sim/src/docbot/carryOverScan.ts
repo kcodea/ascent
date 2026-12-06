@@ -214,7 +214,7 @@ export const CARRY_OVER_EXCUSED: Readonly<Record<string, CarryOverExcuse>> = {
   grimoireMult: { kind: 'needs-staging', why: 'Living Grimoire\'s armed shop-cast multiplier; consumed by shop casts (the fixture casts none) — combat named-spell casts have their own lane' },
   runeSpellEcho: { kind: 'no-combat-meaning', why: 'Living Magic / Perfect Recall\'s per-turn shop-cast echo budget; shop casts only' },
   firstSpellThisTurnId: { kind: 'no-combat-meaning', why: 'Recurrence\'s record of the first shop spell; shop-only' },
-  lastShopSpellThisTurnId: { kind: 'no-combat-meaning', why: 'the Intelligent face of Rossler: the Shop spell it copies at the shop End of Turn; a hero face, so no combat End of Turn replay reads it' },
+  firstShopSpellThisTurnId: { kind: 'no-combat-meaning', why: 'the Intelligent face of Rossler: the Shop spell it copies at the shop End of Turn; a hero face, so no combat End of Turn replay reads it' },
   lastSpellThisTurnId: { kind: 'combat-covered', why: 'Recaller\'s shop-side record; the combat stored-spell lane reads combatSide.lastSpellCastId (s.lastSpellCastId), a different field, threaded at build' },
   rememberedThisTurn: { kind: 'no-combat-meaning', why: 'Runesnout Archivist\'s once-per-turn journal latch; recording happens in the shop, the JOURNAL itself is threaded (rememberedSpellIds)' },
   spellhideUsedThisTurn: { kind: 'no-combat-meaning', why: 'Spellhide\'s per-turn RECORD latch; recording happens on the shop cast, the recorded re-casts ride spellhidePending' },

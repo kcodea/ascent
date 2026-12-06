@@ -1273,8 +1273,8 @@ export type AncientEffect =
   // ── Rossler (The Light; owner 2026-12-03) ──
   /** COMBAT: when an ENEMY minion dies, a random friendly minion gains its Attack for this combat, `perCombat` times. */
   | { do: 'foeDeathGivesAttack'; perCombat: number }
-  /** SHOP: the first minion you buy each turn also gives a random Shop spell of that minion's tier. */
-  | { do: 'firstBuyTierSpell' }
+  /** SHOP: the first `count` minions you buy each turn (2) each also give a random Shop spell of their tier. */
+  | { do: 'firstBuyTierSpell'; count: number }
   /** COMBAT: Start of Combat, the left-most minion gains `charges` swings of Immune while attacking. */
   | { do: 'socLeftmostImmune'; charges: number }
   /** SHOP: End of Turn, an exact copy (stats, keywords, Gilded) of the highest-Health minion in the Shop to hand. */
@@ -3208,16 +3208,18 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
   // (passive) = a turn-4 Choose One of two of three faces. `{base}` is the live power text (the countdown or the face).
   rossler: {
     death: {
-      // "When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)"
-      offerText: 'When an enemy minion dies, a random friendly minion gains its Attack for this combat. Twice per combat.',
-      powerText: '{base} When an enemy minion dies, a random friendly minion gains its Attack for this combat. Twice per combat (**{rsFoeLeft}** left this combat).',
-      effects: [{ do: 'foeDeathGivesAttack', perCombat: 2 }],
+      // "When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)"; owner
+      // balance 2026-12-06: "Ancient of death - 3 times per combat".
+      offerText: 'When an enemy minion dies, a random friendly minion gains its Attack for this combat. 3 times per combat.',
+      powerText: '{base} When an enemy minion dies, a random friendly minion gains its Attack for this combat. 3 times per combat (**{rsFoeLeft}** left this combat).',
+      effects: [{ do: 'foeDeathGivesAttack', perCombat: 3 }],
     },
     fortune: {
-      // "The first minion you buy each turn also gives a spell from its tier."
-      offerText: 'The first minion you buy each turn also gives you a Shop spell of its Tier.',
-      powerText: '{base} The first minion you buy each turn also gives you a Shop spell of its Tier.{rsFirstNow}',
-      effects: [{ do: 'firstBuyTierSpell' }],
+      // "The first minion you buy each turn also gives a spell from its tier."; owner balance 2026-12-06: "Fortune - first 2
+      // minions".
+      offerText: 'The first **2** minions you buy each turn also give you a Shop spell of their Tier.',
+      powerText: '{base} The first **2** minions you buy each turn also give you a Shop spell of their Tier.{rsFirstNow}',
+      effects: [{ do: 'firstBuyTierSpell', count: 2 }],
     },
     war: {
       // "Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)"
@@ -8888,7 +8890,7 @@ function cindyPowerText(state: RunState, text: string, combat: AncientPowerLive)
 // ══ ROSSLER (owner pairings 2026-12-03, R-ANCROSSLER-01..06) ══════════════════════════════════════════════════════
 // The Light = a turn-4 Choose One of two of three faces (`rossler.ts`). Where each fires:
 //  · `foeDeathGivesAttack`        COMBAT: `QuestCombatMods.ancientRosslerFoeDeath` in `deathWatchers` (an ENEMY death, a
-//                                 Rise death included); twice per combat, each give pulses `ANCIENT_CAP_SPENT_FLAG`. (Death)
+//                                 Rise death included); 3 times per combat (owner 2026-12-06; was twice), each give pulses `ANCIENT_CAP_SPENT_FLAG`. (Death)
 //  · `firstBuyTierSpell`          SHOP: `ancientOnBuy` (`rosslerOnBuy`): the first minion bought each turn (Gorr's shared
 //                                 "first this turn" count) also gives a random Shop spell of its tier. (Fortune)
 //  · `socLeftmostImmune`          COMBAT: `QuestCombatMods.ancientRosslerImmune`, Start of Combat: Bounty Bot's
@@ -8953,13 +8955,14 @@ export function ancientRunRosslerGenesis(state: RunState): void {
   takeFromPool(state, copy.cardId);
 }
 
-/** ROSSLER × FORTUNE: the first minion bought each turn also gives a random Shop spell of ITS tier (the run's Shop spells;
- *  a tier with none falls back to the nearest lower tier that has some). The Starform has no tier of its own to give, so
- *  it pays nothing (it still counts as the turn's first buy). Hand full: none. */
+/** ROSSLER × FORTUNE: the first `count` minions bought each turn (2, owner 2026-12-06) each also give a random Shop spell of
+ *  THEIR tier (the run's Shop spells; a tier with none falls back to the nearest lower tier that has some). The Starform
+ *  has no tier of its own to give, so it pays nothing (it still counts as one of the turn's buys). Hand full: none. */
 function rosslerOnBuy(state: RunState, cardId: string, starform: boolean): void {
-  if (!effectOf(state, 'firstBuyTierSpell')) return;
+  const e = effectOf(state, 'firstBuyTierSpell');
+  if (!e) return;
   const def = CARD_INDEX[cardId];
-  if (!def || def.spell || def.ruby || starform || !gorrFirstOpen(state)) return;
+  if (!def || def.spell || def.ruby || starform || rosslerFortuneLeft(state, e.count) <= 0) return;
   if (state.hand.length >= handCap(state)) return;
   const spells = runSpells(state);
   let pool: CardDef[] = [];
@@ -8967,6 +8970,11 @@ function rosslerOnBuy(state: RunState, cardId: string, starform: boolean): void 
   if (pool.length === 0) return;
   procAncient(state); // ROSSLER × FORTUNE fires (R-FX-ANCIENT-PROC-01)
   conjureToHand(state, pool, 1);
+}
+
+/** ROSSLER × FORTUNE: paying buys left this turn (read BEFORE the buy being made is counted). */
+function rosslerFortuneLeft(state: RunState, count: number): number {
+  return Math.max(0, count - sincePairing(state, 'minionBuys', gorrMinionBuysThisTurn(state)));
 }
 
 /** ROSSLER × BONDS under Combat Prowess: the lowest-Health board minion (ties: left-most) is destroyed (a real Shop death)
@@ -9002,13 +9010,20 @@ function rosslerCombatMods(state: RunState): Partial<QuestCombatMods> {
 /** Rossler's live power-text values. `{rsFoeLeft}` = Death's gifts left this combat (live through a fight, off
  *  `ANCIENT_CAP_SPENT_FLAG`); `{rsFirstNow}` = Fortune's "this turn" state; `{rsGenesisNow}` = the minion Genesis would
  *  copy right now; `{rsEotX}` = how many times End of Turn fires this turn (Chronos and the rest, Time included). */
+/** Fortune's "this turn" state, live: how many of the turn's paying buys are left. */
+function rosslerFortuneNow(state: RunState): string {
+  const e = effectOf(state, 'firstBuyTierSpell');
+  const left = e ? rosslerFortuneLeft(state, e.count) : 0;
+  return left > 0 ? ` (**${left}** left this turn)` : ' Used this turn.';
+}
+
 function rosslerAncientPowerText(state: RunState, text: string, combat: AncientPowerLive): string {
   if (!text.includes('{rs')) return text;
   const fd = effectOf(state, 'foeDeathGivesAttack');
   const top = rosslerTopHealthOffer(state);
   const topName = top ? CARD_INDEX[top.held?.cardId ?? top.cardId]?.name : undefined;
   return text.replace('{rsFoeLeft}', String(Math.max(0, (fd?.perCombat ?? 0) - Math.max(0, combat.capSpent ?? 0))))
-    .replace('{rsFirstNow}', gorrFirstOpen(state) ? ' Ready this turn.' : ' Used this turn.')
+    .replace('{rsFirstNow}', rosslerFortuneNow(state))
     .replace('{rsGenesisNow}', topName ? ` Now: **${topName}**.` : ' No minion in the Shop.')
     .replace('{rsEotX}', String(eotRepeatsOf(state)));
 }

@@ -10,13 +10,13 @@ const offer = (uid: string, cardId: string): RunState['shop'][number] => ({ uid,
 
 export const CASES: ProcCase[] = [
   {
-    hero: 'rossler', ancient: 'death', phase: 'combat', fires: 2, note: 'five enemy deaths, twice per combat: two gifts',
+    hero: 'rossler', ancient: 'death', phase: 'combat', fires: 3, note: 'five enemy deaths, 3 times per combat (owner 2026-12-06): three gifts',
     run: () => fight(pickedRun('rossler', 'death', { board: [body('a', N(0), { attack: 5, health: 500 })] }), foes(1, 1, 1, 5)).procs,
   },
   {
-    hero: 'rossler', ancient: 'fortune', phase: 'shop', fires: 1, note: 'two minion buys in one turn: only the first gives a spell',
-    run: () => shopProcsOver(pickedRun('rossler', 'fortune', { shop: [offer('s0', N(0)), offer('s1', N(1))], board: [] }),
-      [{ type: 'buy', uid: 's0' }, { type: 'buy', uid: 's1' }]).procs,
+    hero: 'rossler', ancient: 'fortune', phase: 'shop', fires: 2, note: 'three minion buys in one turn: only the first 2 give a spell (owner 2026-12-06)',
+    run: () => shopProcsOver(pickedRun('rossler', 'fortune', { shop: [offer('s0', N(0)), offer('s1', N(1)), offer('s2', N(2))], board: [] }),
+      [{ type: 'buy', uid: 's0' }, { type: 'buy', uid: 's1' }, { type: 'buy', uid: 's2' }]).procs,
   },
   {
     hero: 'rossler', ancient: 'war', phase: 'combat', fires: 1, note: 'Start of Combat Immune while attacking on the left-most',

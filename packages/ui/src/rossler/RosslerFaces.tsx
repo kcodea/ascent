@@ -27,7 +27,7 @@ import { rectToStage, stageHost, stageViewport } from '../stage';
 const ROSSLER_GOLD = '#e8b23a';
 
 /** One face as a card, in the Ancients card frame: its art, its name, its live text. */
-export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live, tag }: { face: RosslerFace; run?: Pick<RunState, 'lastShopSpellThisTurnId'>; live?: RosslerLive; tag?: string }) {
+export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live, tag }: { face: RosslerFace; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive; tag?: string }) {
   const art = heroPowerArt(rosslerFaceId(face)) ?? heroPowerArt('rossler');
   return (
     <div className="anc-cardx rs-facecard" data-rs-face={face} style={{ '--anc-c': ROSSLER_GOLD } as CSSProperties}>
@@ -85,7 +85,7 @@ function useTermPop(): {
 }
 
 /** The face pop-up: the shared tooltip skin, with the face's art, name and live text. Portalled to the stage. */
-function FacePop({ pop, run, live }: { pop: TermPop; run?: Pick<RunState, 'lastShopSpellThisTurnId'>; live?: RosslerLive }): JSX.Element {
+function FacePop({ pop, run, live }: { pop: TermPop; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive }): JSX.Element {
   const art = heroPowerArt(rosslerFaceId(pop.face));
   return createPortal(
     <div className={`rs-facepop${pop.below ? ' below' : ''}`} style={{ left: pop.left, top: pop.top } as CSSProperties} data-rs-pop={pop.face}>
@@ -103,7 +103,7 @@ function FacePop({ pop, run, live }: { pop: TermPop; run?: Pick<RunState, 'lastS
  * Rossler it renders exactly what `mdBold` did. `run` / `live` make the pop-up's text live (absent: the printed text).
  */
 export function RosslerRuleText({ text, className, run, live, as = 'span', terms = true }: {
-  text: string; className?: string; run?: Pick<RunState, 'lastShopSpellThisTurnId'>; live?: RosslerLive; as?: 'span' | 'p' | 'div'; terms?: boolean;
+  text: string; className?: string; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive; as?: 'span' | 'p' | 'div'; terms?: boolean;
 }): JSX.Element {
   const html = useMemo(() => (terms ? rosslerTermsHtml(mdBold(text)) : mdBold(text)), [text, terms]);
   const { pop, handlers } = useTermPop();

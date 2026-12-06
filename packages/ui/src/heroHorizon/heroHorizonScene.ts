@@ -196,7 +196,7 @@ export class HeroHorizonScene extends FxPool {
     const thetaE = this.holePx * plan.ring;
     for (let i = 0; i < plan.stars; i++) {
       const u = this.rnd();
-      const beta = Math.min(this.fieldPx, thetaE * 0.12 + Math.pow(u, 1.35) * this.fieldPx);
+      const beta = Math.min(this.fieldPx, thetaE * 0.1 + Math.pow(u, 1.1) * this.fieldPx);
       const tint = i % 7 === 3 ? whiten(colors.side, 0.55) : i % 3 === 1 ? 0xffffff : colors.light;
       this.stars.push({
         beta, phi: this.rnd() * Math.PI * 2, size: 0.65 + this.rnd() * 0.75, tw: this.rnd() * Math.PI * 2, tint,
@@ -376,12 +376,12 @@ export class HeroHorizonScene extends FxPool {
     const tr = this.trail();
     if (!tr) return;
     // A streak starts just outside the starfield (an edge streak from far across the view) and is bent near the hole.
-    const start = def.edge ? this.geom.reach / this.holePx : (this.fieldPx * (0.7 + 0.35 * def.reach)) / this.holePx;
+    const start = def.edge ? this.geom.reach / this.holePx : (this.fieldPx * (0.42 + 0.3 * def.reach)) / this.holePx;
     const path = bendPath(start, def.ang, def.b, this.look.rayCapture);
     const fallMs = path.fell >= 0 ? (path.fell / (BEND_SAMPLES - 1)) * def.ms : -1;
     const tint = def.edge ? whiten(this.colors.light, 0.15) : this.rays.length % 4 === 3 ? whiten(this.colors.side, 0.45) : this.colors.light;
     tr.glow.mesh.tint = tint;
-    tr.core.mesh.tint = whiten(tint, 0.75);
+    tr.core.mesh.tint = whiten(tint, 0.45);
     const head = this.take('core', this.tex.glow, whiten(tint, 0.5));
     if (head) { head.alpha = 0; head.visible = false; }
     this.rays.push({
@@ -430,8 +430,8 @@ export class HeroHorizonScene extends FxPool {
       const span = Math.min(tms, r.age);
       const sample = (ms: number): Pt => this.rayAt(r, ms);
       const now = Math.min(r.age, life);
-      r.glow.draw(sample, now, span, r.width * 3.2, a * 0.8);
-      r.core.draw(sample, now, span, r.width * 0.55, a);
+      r.glow.draw(sample, now, span, r.width * 3.4, a * 0.85);
+      r.core.draw(sample, now, span, r.width * 0.42, a * 0.85);
       // The photon itself: a small bright head while it is still travelling.
       if (r.head) {
         const live = r.fallMs < 0 || r.age < r.fallMs;

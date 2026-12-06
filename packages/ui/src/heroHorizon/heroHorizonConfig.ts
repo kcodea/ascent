@@ -143,7 +143,7 @@ const TIER_DEFAULTS: Record<HorizonTierSuffix, [number, number, number, number]>
   EdgeRays: [0, 0, 0, 26],
   Stretch: [0, 0.1, 0.13, 0.16],
   // The scene's own shade over the board round the hole (normal blend, so the light reads on a light board).
-  Veil: [0.3, 0.38, 0.46, 0.5],
+  Veil: [0.42, 0.52, 0.6, 0.64],
   Shake: [4, 7, 11, 18],
   Zoom: [0.02, 0.03, 0.045, 0.065],
   Punch: [0.02, 0.03, 0.04, 0.06],
@@ -190,7 +190,7 @@ export const HERO_HORIZON_DEFAULTS: HeroHorizonConfig = {
   photonGlow: 0.75,
   ringAlpha: 0.95,
   starDrift: 0.55,
-  starSize: 1,
+  starSize: 1.35,
   arcStretch: 5,
   secondImage: 0.45,
   rayMs: 640,

@@ -17,7 +17,7 @@ import {
   holeAmount, horizonCameraAt, horizonCameraFocus, horizonCues, horizonHole, horizonPlan, lensAmount, lensImages, pullAmount,
   sanitizeHeroHorizonConfig, type HeroHorizonConfig, type HeroHorizonNumKey,
 } from './heroHorizonConfig';
-import { HeroHorizonScene, MAX_HORIZON_RAYS, MAX_HORIZON_SPRITES, type HeroHorizonTextures } from './heroHorizonScene';
+import { HeroHorizonScene, MAX_HORIZON_RAYS, MAX_HORIZON_RINGS, MAX_HORIZON_SPRITES, type HeroHorizonTextures } from './heroHorizonScene';
 import { horizonSeed, playHeroHorizon, stretchTransform, type HeroHorizonOptions } from './heroHorizon';
 import { SPEC } from '../HeroHorizonTuner';
 import { formationOf, leadInOf } from '../heroAttack/formationFixtures';
@@ -25,7 +25,7 @@ import { formationOf, leadInOf } from '../heroAttack/formationFixtures';
 const W = Texture.WHITE;
 const TEX: HeroHorizonTextures = {
   glow: W, spark: W, streak: W, ring: W, beam: W, ribbonSoft: W, ribbonBody: W, sigil: W, star: W,
-  hole: W, einstein: W, photon: W, arc: W, discRing: W, discFront: W, halo: W, shade: W,
+  hole: W, photon: W, arc: W, discRing: W, discFront: W, halo: W, shade: W,
 };
 const C = HERO_HORIZON_DEFAULTS;
 const plan = (values: number[], total: number, reduced = false, seed = 7) => horizonPlan({ total, distance: 1600, reduced, seed, leadIn: leadInOf(values, reduced) }, C);
@@ -134,9 +134,9 @@ describe('the plan', () => {
   it('the shipped per-tier timeline after the formation: open, collapse, impact and end, ms', () => {
     const at = (p: typeof P1) => [p.openAt - p.chargeAt, p.collapseAt - p.chargeAt, p.impactAt - p.chargeAt, p.endAt - p.chargeAt];
     expect(at(P1)).toEqual([240, 700, 840, 1660]);
-    expect(at(P2)).toEqual([280, 1040, 1200, 2112]);
-    expect(at(P3)).toEqual([320, 1220, 1400, 2393]);
-    expect(at(P4)).toEqual([360, 1420, 1920, 3020]);
+    expect(at(P2)).toEqual([280, 1040, 1200, 2113]);
+    expect(at(P3)).toEqual([320, 1220, 1400, 2427]);
+    expect(at(P4)).toEqual([360, 1420, 1920, 3080]);
   });
 
   it('the caps always hold, whatever the sliders say', () => {
@@ -466,8 +466,10 @@ describe('the scene (headless Pixi)', () => {
     for (const p of [P1, P2, P3, P4]) {
       const { sc, peakS, peakMeshes, drained } = playScene(p);
       expect(peakS, `tier ${p.tier}`).toBeLessThanOrEqual(MAX_HORIZON_SPRITES);
-      expect(peakMeshes).toBeLessThanOrEqual(MAX_HORIZON_RAYS * 2);
+      expect(peakMeshes).toBeLessThanOrEqual((MAX_HORIZON_RAYS + MAX_HORIZON_RINGS) * 2);
       expect(sc.trailCount).toBeLessThanOrEqual(MAX_HORIZON_RAYS);
+      expect(sc.ringCount).toBeLessThanOrEqual(MAX_HORIZON_RINGS);
+      expect(sc.liveRings).toBe(0);
       expect(drained, `tier ${p.tier} drains`).toBe(true);
       expect(sc.liveRays).toBe(0);
       expect(sc.liveSparks).toBe(0);

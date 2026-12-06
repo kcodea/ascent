@@ -18,12 +18,13 @@ vi.mock('./packSounds', () => ({
     const rec = (n: string) => () => { soundCalls.push(n); };
     return { pop: rec('pop'), tear: rec('tear'), crackle: rec('crackle'), rip: rec('rip'), sleeveFree: rec('sleeveFree'), slide: rec('slide'),
       drop: rec('drop'), whoosh: rec('whoosh'), tease: rec('tease'), handle: rec('handle'), squeeze: rec('squeeze'), press: rec('press'), heartbeat: rec('heartbeat'), land: rec('land'), flip: rec('flip'), stamp: rec('stamp'), dissolve: rec('dissolve'), shatter: rec('shatter'), stream: rec('stream'), tally: rec('tally'), aetherLand: rec('aetherLand'), aether: rec('aether'), summary: rec('summary'),
-      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); }, bigLand: (t: string) => { soundCalls.push('bigLand:' + t); } };
+      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); }, bigLand: (t: string) => { soundCalls.push('bigLand:' + t); }, holoTell: rec('holoTell'), holoTurn: rec('holoTurn'), holoLand: rec('holoLand') };
   },
 }));
 
 import { PackOpener, SHOWCASE_FADE_DELAY_MS, STOW_DUP_HOLD_MS, STOW_HOLD_MS, STOW_MS, STOW_STAGGER_MS, type PackOpenerProps, type PackShowcase, type PackOpenOutcome } from './PackOpener';
 import type { AetherProgress } from './packAether';
+import { HOLO_FLIP_HALF_MS, HOLO_HOLD_MS } from './holoPull';
 import type { PackScene, PackSceneEvents } from './packScene';
 import { stageHost } from '../../stage';
 import { resetPackFeel, setPackFeel } from './packFxConfig';
@@ -471,6 +472,55 @@ describe('PackOpener', () => {
     m!.unmount(); m = null;
     expect(soundCalls.indexOf('destroy')).toBeGreaterThanOrEqual(0);
     expect(soundCalls.indexOf('dispose')).toBeGreaterThan(soundCalls.indexOf('destroy'));
+  });
+
+  // owner 2026-12-05: "a dedicated animation with unique sound effects that really emphasize the moment" (holoPull.ts)
+  describe('the holographic pull', () => {
+    const tick = (ms: number): void => { act(() => { vi.advanceTimersByTime(ms); }); };
+    const moment = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-testid="pkop-holo"]');
+    const holoAt0 = (): PackOpenResult => { const r = mk(5); return { ...r, cards: r.cards.map((c, i) => (i === 0 ? { ...c, holo: true as const } : c)) }; };
+    const flips = (): number => fake().calls.filter((c) => c === 'flipTop').length;
+
+    it('tells as its card starts to turn, lands with the burst and the callout after the slow turn, holds, then fades', async () => {
+      render();
+      toZoom();
+      await settle(ok(holoAt0()));
+      vi.useFakeTimers();
+      click(fx());
+      expect(soundCalls).toContain('holoTell');
+      expect(moment()!.dataset.stage).toBe('tell');
+      expect(document.querySelector('.pkop-holo-call')).toBeNull();
+      edge(0);
+      expect(soundCalls).toContain('holoTurn');
+      expect(soundCalls).not.toContain('holoLand');
+      tick(HOLO_FLIP_HALF_MS - 1); // slower than an Ancient's 560ms
+      expect(moment()!.dataset.stage).toBe('tell');
+      tick(1);
+      expect(soundCalls).toContain('holoLand');
+      expect(moment()!.dataset.stage).toBe('land');
+      expect(document.querySelector('.pkop-holo-call')!.textContent).toBe('Holographic');
+      expect(document.querySelector('.pkop-holo-burst')).toBeTruthy();
+      // the hold: the next flip waits for the turn plus HOLO_HOLD_MS
+      const before = flips();
+      click(fx());
+      expect(flips()).toBe(before);
+      tick(HOLO_HOLD_MS);
+      expect(moment()!.dataset.stage).toBe('out');
+      click(fx());
+      expect(flips()).toBe(before + 1);
+      vi.useRealTimers();
+    });
+
+    it('an ordinary pull has none of it', async () => {
+      render();
+      toZoom();
+      await settle(ok(mk(5)));
+      vi.useFakeTimers();
+      click(fx()); edge(0); tick(2000);
+      expect(moment()).toBeNull();
+      expect(soundCalls.filter((c) => c.startsWith('holo'))).toEqual([]);
+      vi.useRealTimers();
+    });
   });
 
   describe('the big pull (Legendary / Ancient)', () => {

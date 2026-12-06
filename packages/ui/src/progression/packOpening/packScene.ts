@@ -87,7 +87,7 @@ export interface PackSceneEvents {
   onFlipEdge(index: number, screenRect: { left: number; top: number; width: number; height: number }): void;
 }
 
-export interface PackBack { rarity: CrateRarity; guaranteed: boolean }
+export interface PackBack { rarity: CrateRarity; guaranteed: boolean; /** A holographic pull: the slowest turn (holoPull.ts). */ holo?: boolean }
 
 export interface PackScene {
   /** The card backs, in flip order (null = plain pack-brand backs). Only the top card's back ever shows. */
@@ -679,7 +679,7 @@ class PackSceneImpl implements PackScene {
     const f = this.flip;
     f.idx = idx;
     f.t = 0;
-    f.dur = flipHalfMs(b?.rarity, !!b?.guaranteed) / FRAME_MS;
+    f.dur = flipHalfMs(b?.rarity, !!b?.guaranteed, !!b?.holo) / FRAME_MS;
     f.lift = b?.guaranteed ? FLIP_LIFT_GUARANTEED : FLIP_LIFT;
     f.scale = v.cardsC.scale.x;
     f.c0x = v.pack.x + v.cardsC.x + card.x * f.scale;

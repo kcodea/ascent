@@ -350,7 +350,7 @@ export function PackFace({ card, phase, from, slot, slow = 1, still = false, bes
 
   const atEdge = !arrived;
   // The DOM half of the flip, at the same clock as the scene's half and every class transition (slow-mo included).
-  const turnMs = flipHalfMs(card.rarity, card.guaranteed) * (Number.isFinite(slow) && slow > 0 ? slow : 1);
+  const turnMs = flipHalfMs(card.rarity, card.guaranteed, !!card.holo) * (Number.isFinite(slow) && slow > 0 ? slow : 1);
   // The reveal's own beats on a face that turned in from the scene (never the summary row, the tray or reduced motion):
   // a flash of the rarity's light as it opens, and a punch of scale as it lands flat.
   const revealed = placed && !still && phase !== 'summary';

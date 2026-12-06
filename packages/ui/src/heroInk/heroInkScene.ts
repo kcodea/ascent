@@ -9,7 +9,7 @@
  *
  * Draw order, bottom to top: `under` (the stroke bleeds, additive, THEN the ink strokes, normal) | `glow` (additive: the
  * bead's light, the blooms' violet edges) | `body` (normal: drops, the bead, the flood, the slivers, the smoke) | `core`
- * (additive: the white cut and its bleed, the flashes and rings). So the flood covers the strokes inside the portrait,
+ * (additive: the white cut's needle and its violet bloom, the flashes and the rim ring). So the flood covers the strokes inside the portrait,
  * and the white cut reads over the flood.
  *
  * Perf: six strip meshes made once per scene and reused; their buffers are rewritten only while a brush is moving.
@@ -21,12 +21,13 @@ import { clamp01, easeInOutSine, easeOutCubic, whiten, type Pt } from '../heroAt
 import { FxPool } from '../heroAttack/fxPool';
 import { RibbonTrail } from '../heroAttack/ribbonTrail';
 import { beadAt, beadEase, brushEase, strokePoint, type BeadPath, type InkStrokeGeo } from './heroInkConfig';
-import { BLOOM_D, BRUSH_FILL, BRUSH_W, DISC_D, DROP_D, SLIVER_H, SMOKE_D, THIN_RING_D, THIN_RING_R } from './heroInkTextures';
+import { BLOOM_D, BRUSH_FILL, BRUSH_W, DISC_D, DROP_D, SLIVER_L, SMOKE_D, THIN_RING_D, THIN_RING_R } from './heroInkTextures';
 
 export interface HeroInkTextures extends HeroArcanaTextures {
   brushInk: Texture;
   brushInk2: Texture;
-  brushWhite: Texture;
+  brushCut: Texture;
+  cutGlow: Texture;
   brushGlow: Texture;
   inkDrop: Texture;
   inkBloom: Texture;
@@ -60,9 +61,10 @@ export const MAX_INK_SPRITES = 260;
 /** Points along a stroke mesh (x 2 vertices: under Pixi's 100-vertex batch limit). */
 export const STROKE_PTS = 24;
 const GLOW_PX = 128;
-const RING_PX = 160;
 /** How much wider the violet bleed is than the ink. */
 const BLEED_WIDE = 1.4;
+/** The white cut's violet bloom band, as a multiple of its own band. */
+const CUT_BLOOM_WIDE = 2.4;
 /** The brush's drawn span along the texture's U (the canvas keeps a small margin each end). */
 const U0 = 10 / BRUSH_W, U1 = (BRUSH_W - 6) / BRUSH_W;
 /** The bloom texture's ink reaches about this fraction of its half-size. */
@@ -114,8 +116,8 @@ export class HeroInkScene extends FxPool {
     // The two ink strokes: both bleeds first, then both inks (so a bleed never washes over the other stroke's ink).
     const g0 = this.mesh('under', tex.brushGlow, 'add'), g1 = this.mesh('under', tex.brushGlow, 'add');
     const b0 = this.mesh('under', tex.brushInk, 'normal'), b1 = this.mesh('under', tex.brushInk2, 'normal');
-    // The white cut: its bleed, then the white brush, over everything.
-    const gc = this.mesh('core', tex.brushGlow, 'add'), bc = this.mesh('core', tex.brushWhite, 'add');
+    // The white cut: its violet bloom, then the needle of light (hot white core), additive, over everything.
+    const gc = this.mesh('core', tex.cutGlow, 'add'), bc = this.mesh('core', tex.brushCut, 'add');
     for (const [glow, body] of [[g0, b0], [g1, b1], [gc, bc]] as const) {
       this.slots.push({
         glow, body, gv: glow.vertices as Float32Array, bv: body.vertices as Float32Array,
@@ -245,13 +247,18 @@ export class HeroInkScene extends FxPool {
   /** Lay the strip meshes along the stroke up to `prog` (vertices and UVs, so the brush texture is revealed, not stretched). */
   private layStroke(st: Stroke): void {
     const { geo, slot } = st;
-    const hb = geo.width / BRUSH_FILL / 2; // the band's half-height for the ink
-    const hg = hb * BLEED_WIDE;
+    const hb0 = geo.width / BRUSH_FILL / 2; // the band's half-height for the ink
     const flip = geo.flip;
+    // While the brush is moving its leading edge narrows to a point (the cut to a needle), so the reveal never shows
+    // a square cross-section of the texture.
+    const head = st.prog < 1 ? (st.white ? 0.16 : 0.06) : 0;
     for (let j = 0; j < STROKE_PTS; j++) {
       const u = (st.prog * j) / (STROKE_PTS - 1);
       const p = strokePoint(geo, u);
       const nx = -p.ty, ny = p.tx;
+      const f = head > 0 ? clamp01((st.prog - u) / head) : 1;
+      const hb = hb0 * (st.white ? f : 0.3 + 0.7 * Math.sqrt(f));
+      const hg = hb * (st.white ? CUT_BLOOM_WIDE : BLEED_WIDE);
       const o = j * 4;
       slot.bv[o] = p.x + nx * hb; slot.bv[o + 1] = p.y + ny * hb; slot.bv[o + 2] = p.x - nx * hb; slot.bv[o + 3] = p.y - ny * hb;
       slot.gv[o] = p.x + nx * hg; slot.gv[o + 1] = p.y + ny * hg; slot.gv[o + 2] = p.x - nx * hg; slot.gv[o + 3] = p.y - ny * hg;
@@ -279,7 +286,7 @@ export class HeroInkScene extends FxPool {
     // The bleed blooms as the brush passes and dies a little before the ink does.
     const bleedIn = clamp01(st.age / (st.dur * 0.6));
     const bleedOut = 1 - clamp01((st.age - st.fadeAt + st.fadeMs * 0.3) / (st.fadeMs * 0.7));
-    glow.alpha = (st.white ? 0.6 : this.look.bleed) * bleedIn * bleedOut;
+    glow.alpha = (st.white ? 0.85 : this.look.bleed) * bleedIn * bleedOut;
     // The ink rides the struck portrait's knock.
     body.position.set(this.fox, this.foy); glow.position.set(this.fox, this.foy);
     if (st.tip) {
@@ -287,7 +294,7 @@ export class HeroInkScene extends FxPool {
       st.tip.position.set(p.x + this.fox, p.y + this.foy);
       const live = 1 - clamp01((st.age - st.dur) / 90);
       st.tip.alpha = (st.white ? 1 : 0.75) * live * clamp01(st.age / 30);
-      st.tip.scale.set((st.geo.width * (st.white ? 2.6 : 1.8)) / GLOW_PX);
+      st.tip.scale.set((st.geo.width * (st.white ? 1.6 : 1.4)) / GLOW_PX);
       if (live <= 0) { this.give(st.tip); st.tip = null; }
     }
     if (fade <= 0) this.endStroke(st);
@@ -326,7 +333,7 @@ export class HeroInkScene extends FxPool {
     const R = radius / S;
     const k = o.big ? 1 : 0.6;
     this.spawn('core', this.tex.glow, c.violet, centre.x, centre.y, { dur: 300, from: (R * 1.6) / GLOW_PX, to: (R * 3.4 * k) / GLOW_PX, a0: 0.45 * o.flash * k + 0.1, mode: 'punch', peakAt: 0.12, follow: true });
-    this.spawn('core', this.tex.ring, c.light, centre.x, centre.y, { dur: o.big ? 560 : 380, from: (R * 1.05) / (RING_PX * 0.4), to: (R * (o.big ? 2.7 : 1.8)) / (RING_PX * 0.4), a0: o.big ? 0.85 : 0.5, ease: 'cubic' });
+    this.spawn('core', this.tex.thinRing, c.violet, centre.x, centre.y, { dur: o.big ? 420 : 300, from: (R * 1.0) / (THIN_RING_D * THIN_RING_R), to: (R * (o.big ? 1.55 : 1.3)) / (THIN_RING_D * THIN_RING_R), a0: o.big ? 0.75 : 0.45, ease: 'cubic' });
     if (o.big) {
       this.spawn('core', this.tex.glow, whiten(c.violet, 0.6), centre.x, centre.y, { dur: 200, from: (R * 1.2) / GLOW_PX, to: (R * 2.2) / GLOW_PX, a0: 0.5 * o.flash, mode: 'punch', peakAt: 0.1, follow: true });
       this.burst('core', this.tex.star, [c.light, c.violet, whiten(c.violet, 0.5)], centre.x, centre.y, 8, { speed: 520, life: 440, size: 0.32, drag: 0.1, grav: 300 });
@@ -347,16 +354,19 @@ export class HeroInkScene extends FxPool {
     const n = Math.max(0, Math.min(20, Math.round(count)));
     // Where the blooms start: along the strokes inside the portrait first, then scattered between them.
     const seeds: { x: number; y: number; delay: number }[] = [];
-    const along = Math.ceil(n * 0.55);
+    const along = Math.ceil(n * 0.45);
     for (let i = 0; i < along && strokes.length; i++) {
       const g = strokes[i % strokes.length]!;
       const u = 0.5 + ((Math.floor(i / strokes.length) / Math.max(1, Math.ceil(along / strokes.length) - 1)) - 0.5) * 0.36 + (this.rnd() - 0.5) * 0.06;
       const p = strokePoint(g, u);
       seeds.push({ x: p.x, y: p.y, delay: this.rnd() * 0.18 });
     }
+    // Then lobes creeping in from the rim, then a few between.
+    const rim = along + Math.ceil(n * 0.3);
     while (seeds.length < n) {
-      const a = this.rnd() * Math.PI * 2, d = R * Math.sqrt(this.rnd()) * 0.72;
-      seeds.push({ x: centre.x + Math.cos(a) * d, y: centre.y + Math.sin(a) * d, delay: 0.15 + this.rnd() * 0.3 });
+      const fromRim = seeds.length < rim;
+      const a = this.rnd() * Math.PI * 2, d = fromRim ? R * (0.82 + this.rnd() * 0.14) : R * Math.sqrt(this.rnd()) * 0.6;
+      seeds.push({ x: centre.x + Math.cos(a) * d, y: centre.y + Math.sin(a) * d, delay: (fromRim ? 0.08 : 0.2) + this.rnd() * 0.25 });
     }
     const blooms: Bloom[] = [];
     for (const sd of seeds) {
@@ -365,18 +375,18 @@ export class HeroInkScene extends FxPool {
       if (!s || !g) { this.give(s); this.give(g); break; }
       const dist = Math.hypot(sd.x - centre.x, sd.y - centre.y);
       // Reach the rim and a little past it (a soft inky edge), never far beyond the portrait.
-      const reach = Math.max(R * 0.34, Math.min(R * 0.78, R * 1.06 - dist)) * (0.88 + this.rnd() * 0.22);
+      const reach = Math.max(R * 0.3, Math.min(R * 0.62, R * 1.04 - dist * 0.7)) * (0.88 + this.rnd() * 0.22);
       s.alpha = 0; g.alpha = 0;
       blooms.push({ s, g, x: sd.x, y: sd.y, size: reach / ((BLOOM_D / 2) * BLOOM_REACH), delay: sd.delay, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.0004, tint: 0xffffff });
     }
     // The soaked disc sits UNDER the blooms (its own layer), so their lobed edges and tendrils stay on top and the black reads as ink that bloomed in, not a lid.
     const disc = this.take('under', this.tex.inkDisc, 0xffffff);
     const halo = this.take('glow', this.tex.glow, c.violet);
-    const rim = this.take('core', this.tex.thinRing, c.light);
-    if (!disc || !halo || !rim) { this.give(disc); this.give(halo); this.give(rim); for (const b of blooms) { this.give(b.s); this.give(b.g); } return; }
-    disc.alpha = 0; halo.alpha = 0; rim.alpha = 0;
+    const rimS = this.take('core', this.tex.thinRing, c.light);
+    if (!disc || !halo || !rimS) { this.give(disc); this.give(halo); this.give(rimS); for (const b of blooms) { this.give(b.s); this.give(b.g); } return; }
+    disc.alpha = 0; halo.alpha = 0; rimS.alpha = 0;
     disc.rotation = this.rnd() * Math.PI * 2;
-    this.flood = { cx: centre.x, cy: centre.y, R, age: 0, dur: Math.max(1, durMs), hold: 0, blooms, disc, halo, rim };
+    this.flood = { cx: centre.x, cy: centre.y, R, age: 0, dur: Math.max(1, durMs), hold: 0, blooms, disc, halo, rim: rimS };
     this.drawFlood(0);
   }
 
@@ -391,12 +401,14 @@ export class HeroInkScene extends FxPool {
       b.rot += b.spin * dt;
       const sc = b.size * (0.12 + 0.88 * e);
       b.s.position.set(b.x + ox, b.y + oy); b.s.rotation = b.rot; b.s.scale.set(sc);
-      b.s.alpha = clamp01(v * 4);
+      // Translucent: the portrait stays faintly visible under the ink until the soak.
+      b.s.alpha = 0.74 * clamp01(v * 4);
       b.g.position.set(b.x + ox, b.y + oy);
-      b.g.scale.set((sc * BLOOM_D * 1.15) / GLOW_PX);
-      b.g.alpha = 0.55 * clamp01(v * 3) * (1 - 0.5 * clamp01((u - 0.7) / 0.3));
+      b.g.scale.set((sc * BLOOM_D * 1.3) / GLOW_PX);
+      b.g.alpha = 0.22 * clamp01(v * 3) * (1 - 0.5 * clamp01((u - 0.7) / 0.3));
     }
-    const soak = easeInOutSine(clamp01((u - 0.45) / 0.55));
+    // The portrait goes fully black only at the very end of the flood (then holds black briefly before the cut).
+    const soak = easeInOutSine(clamp01((u - 0.78) / 0.22));
     const breathe = 1 + 0.012 * Math.sin(f.age * 0.009);
     f.disc.position.set(f.cx + ox, f.cy + oy);
     f.disc.scale.set(((f.R * 0.97) / (DISC_D / 2 - 2)) * breathe);
@@ -408,7 +420,7 @@ export class HeroInkScene extends FxPool {
     f.halo.alpha = 0.32 * lit * (0.85 + 0.15 * Math.sin(f.age * 0.012));
     f.rim.position.set(f.cx + ox, f.cy + oy);
     f.rim.scale.set((f.R * 1.01) / (THIN_RING_D * THIN_RING_R));
-    f.rim.alpha = 0.6 * soak * (0.8 + 0.2 * Math.sin(f.age * 0.015));
+    f.rim.alpha = 0.45 * soak * (0.8 + 0.2 * Math.sin(f.age * 0.015));
   }
 
   private dropFlood(): void {
@@ -440,41 +452,51 @@ export class HeroInkScene extends FxPool {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const pts: Pt[] = [];
     for (let i = 0; i < n; i++) {
-      const a = i * golden + this.rnd() * 0.4, d = R * 0.8 * Math.sqrt((i + 0.5) / n);
+      const a = i * golden + this.rnd() * 0.4, d = R * 0.85 * Math.sqrt((i + 0.5) / n);
       const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
       pts.push({ x, y });
       const rx = Math.cos(a), ry = Math.sin(a);
       const side = (x - cx) * cn.x + (y - cy) * cn.y >= 0 ? 1 : -1;
-      let vx = cn.x * side * 0.8 + rx * 0.7, vy = cn.y * side * 0.8 + ry * 0.7;
+      let vx = cn.x * side * 0.85 + rx * 0.6, vy = cn.y * side * 0.85 + ry * 0.6;
       const vl = Math.hypot(vx, vy) || 1;
-      const sp = this.look.sliverSpeed * (0.55 + this.rnd() * 0.6) * (0.7 + 0.5 * (d / R));
-      vx = (vx / vl) * sp; vy = (vy / vl) * sp - 80;
-      // Each sliver's long side about half to three quarters of a radius (they overlap, so the skin reads whole for a frame).
-      const len = R * (0.6 + this.rnd() * 0.4);
-      const k = len / SLIVER_H / S;
+      const sp = this.look.sliverSpeed * (0.6 + this.rnd() * 0.55) * (0.75 + 0.45 * (d / R));
+      vx = (vx / vl) * sp; vy = (vy / vl) * sp - 60;
+      // Thin shards about half a radius long, stretched along their flight (align), shrinking as they go.
+      const len = R * (0.5 + this.rnd() * 0.35);
+      const k = len / SLIVER_L / S;
       this.spawn('body', sl[i % sl.length]!, 0xffffff, x, y, {
-        dur: 460 + this.rnd() * 220, from: k, to: k * 0.4, a0: 1, mode: 'hold', ease: 'cubic',
-        vx, vy, drag: 0.12, grav: 1000, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.024,
+        dur: 300 + this.rnd() * 160, from: k, to: k * 0.35, a0: 1, mode: 'hold', ease: 'cubic', sy: 1.3 + this.rnd() * 0.8,
+        vx, vy, drag: 0.08, grav: 700, align: true,
       });
     }
-    // Ink smoke where the skin broke, drifting out and thinning.
+    // Fine ink droplets thrown off the break, and a wisp or two of ink smoke.
+    this.burst('body', this.tex.inkDrop, [0xffffff], cx, cy, 16, { speed: 1100, life: 420, size: 5 / DROP_D, grav: 900, drag: 0.15, align: true, to: 0.6, mode: 'hold' });
     const m = Math.max(0, Math.min(20, Math.round(o.smoke)));
     for (let i = 0; i < m; i++) {
       const p = pts[(i * 3) % Math.max(1, pts.length)] ?? { x: cx, y: cy };
       const a = Math.atan2(p.y - cy, p.x - cx);
-      const sz = (R * (0.55 + this.rnd() * 0.3)) / (SMOKE_D / 2) / S;
+      const sz = (R * (0.45 + this.rnd() * 0.25)) / (SMOKE_D / 2) / S;
       this.spawn('body', this.tex.inkSmoke, 0xffffff, p.x, p.y, {
-        dur: 760 + this.rnd() * 400, from: sz * 0.5, to: sz * 1.6, a0: 0.9, mode: 'out', ease: 'cubic',
-        vx: Math.cos(a) * (90 + this.rnd() * 90), vy: Math.sin(a) * (90 + this.rnd() * 90) - 40, drag: 0.3, delay: this.rnd() * 60, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.002,
+        dur: 620 + this.rnd() * 300, from: sz * 0.5, to: sz * 1.5, a0: 0.55, mode: 'out', ease: 'cubic',
+        vx: Math.cos(a) * (80 + this.rnd() * 80), vy: Math.sin(a) * (80 + this.rnd() * 80) - 40, drag: 0.3, delay: this.rnd() * 60, rot: this.rnd() * Math.PI * 2, spin: (this.rnd() - 0.5) * 0.002,
       });
     }
-    // The light that breaks out of the ink: a white flash, a violet bloom, two rings and a spray of glints.
+    // The light that breaks out of the ink: a tight white flash, a violet bloom held near the portrait, a tight
+    // violet-white rim ring and a crown of ink drops thrown off the rim (a splash, not a shock ring).
     const Rs = R / S;
-    this.spawn('core', this.tex.glow, c.cut, cx, cy, { dur: 220, from: (Rs * 1.2) / GLOW_PX, to: (Rs * 2.8) / GLOW_PX, a0: 0.5 * o.flash, mode: 'punch', peakAt: 0.1 });
-    this.spawn('core', this.tex.glow, c.violet, cx, cy, { dur: 480, from: (Rs * 1.8) / GLOW_PX, to: (Rs * 4.2) / GLOW_PX, a0: 0.38 * o.flash, mode: 'punch', peakAt: 0.14 });
-    this.spawn('core', this.tex.ring, c.light, cx, cy, { dur: 520, from: (Rs * 1.0) / (RING_PX * 0.4), to: (Rs * 2.5) / (RING_PX * 0.4), a0: 0.7, ease: 'cubic' });
-    this.spawn('core', this.tex.thinRing, c.cut, cx, cy, { dur: 600, from: (Rs * 1.05) / (THIN_RING_D * THIN_RING_R), to: (Rs * 3.1) / (THIN_RING_D * THIN_RING_R), a0: 0.4, ease: 'cubic', delay: 50 });
-    this.burst('core', this.tex.star, [c.cut, c.light, c.violet], cx, cy, 12, { speed: 760, life: 520, size: 0.38, drag: 0.1, grav: 400 });
+    this.spawn('core', this.tex.glow, c.cut, cx, cy, { dur: 180, from: (Rs * 1.0) / GLOW_PX, to: (Rs * 1.9) / GLOW_PX, a0: 0.45 * o.flash, mode: 'punch', peakAt: 0.1 });
+    this.spawn('core', this.tex.glow, c.violet, cx, cy, { dur: 380, from: (Rs * 1.4) / GLOW_PX, to: (Rs * 2.6) / GLOW_PX, a0: 0.34 * o.flash, mode: 'punch', peakAt: 0.14 });
+    this.spawn('core', this.tex.thinRing, whiten(c.violet, 0.5), cx, cy, { dur: 300, from: (Rs * 0.98) / (THIN_RING_D * THIN_RING_R), to: (Rs * 1.4) / (THIN_RING_D * THIN_RING_R), a0: 0.8, ease: 'cubic' });
+    const crown = 14;
+    for (let i = 0; i < crown; i++) {
+      const a = (i / crown) * Math.PI * 2 + this.rnd() * 0.3;
+      const sp = 520 + this.rnd() * 380;
+      this.spawn('body', this.tex.inkDrop, 0xffffff, cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95, {
+        dur: 300 + this.rnd() * 140, from: (7 + this.rnd() * 6) / DROP_D, to: 0.004, a0: 1, mode: 'hold', ease: 'linear',
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.05, grav: 600, align: true,
+      });
+    }
+    this.burst('core', this.tex.star, [c.cut, c.light, c.violet], cx, cy, 8, { speed: 900, life: 380, size: 0.3, drag: 0.1, grav: 400 });
     // The ink strokes still on the face go with the skin.
     this.fadeStroke(0, 0, 160); this.fadeStroke(1, 0, 160);
   }

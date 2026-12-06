@@ -24,7 +24,7 @@ import { formationOf, leadInOf } from '../heroAttack/formationFixtures';
 const W = Texture.WHITE;
 const TEX: HeroInkTextures = {
   glow: W, spark: W, streak: W, ring: W, beam: W, ribbonSoft: W, ribbonBody: W, sigil: W, star: W,
-  brushInk: W, brushInk2: W, brushWhite: W, brushGlow: W, inkDrop: W, inkBloom: W, inkBloom2: W, inkDisc: W, inkSmoke: W,
+  brushInk: W, brushInk2: W, brushCut: W, cutGlow: W, brushGlow: W, inkDrop: W, inkBloom: W, inkBloom2: W, inkDisc: W, inkSmoke: W,
   sliverA: W, sliverB: W, sliverC: W, sliverD: W, thinRing: W,
 };
 const C = HERO_INK_DEFAULTS;

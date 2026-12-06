@@ -6,8 +6,9 @@
  *
  * The BRUSHSTROKE is the subject (owner bar: no clip art, real ink): U runs along the stroke (0 = where the brush
  * presses down, 1 = where it lifts off), V across it. It is built from ~70 BRISTLES, each a line of ink with its own
- * offset, load and the point where it runs dry, laid over a solid body: the head is a rounded press, the body solid
- * with faint bristle streaks and a wet violet sheen, and the tail breaks up into dry-brush hairs and gaps. A few specks
+ * offset, load and the point where it runs dry, laid over a ragged solid body: a calligraphy pressure profile (a sharp
+ * entry, a press, a swell, a long taper), faint bristle streaks and a wet violet sheen, and a tail that breaks up into
+ * dry-brush hairs and gaps. The white cut is not a brush: it is a needle of light (`brushCut`). A few specks
  * of spatter sit round it. The glow is the same profile blurred (a canvas shadow, which every browser supports).
  */
 import { CanvasSource, Texture } from 'pixi.js';
@@ -23,8 +24,9 @@ export const DROP_D = 64;
 export const BLOOM_D = 192;
 export const DISC_D = 256;
 export const SMOKE_D = 128;
-export const SLIVER_W = 64;
-export const SLIVER_H = 128;
+/** A sliver lies ALONG x (so a flying shard can stretch along its heading): `SLIVER_L` long, `SLIVER_T` tall. */
+export const SLIVER_L = 128;
+export const SLIVER_T = 32;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -36,13 +38,23 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-/** Where the brush's rounded press ends and the body starts (U). */
-const PRESS = 0.085;
-/** The brush's half-width along U (0..1 of the max): a rounded press (an elliptical nib), full through the body, a long taper to the lift. */
+/**
+ * The brush's half-width along U (0..1 of the max): a calligraphy PRESSURE profile. The tip touches down sharp (a
+ * pointed attack, never a round nib), presses, lifts a touch, swells to its widest a third of the way along, then
+ * tapers long to the lift, where the bristles break up (`paintBrush`).
+ */
 export function brushProfile(u: number): number {
   if (u <= 0 || u >= 1) return 0;
-  if (u < PRESS) { const x = 1 - u / PRESS; return Math.sqrt(Math.max(0, 1 - x * x)); }
-  return Math.pow(1 - (u - PRESS) / (1 - PRESS), 0.62);
+  if (u < 0.07) return 0.5 * Math.pow(u / 0.07, 0.75);
+  if (u < 0.15) return 0.5 - 0.12 * Math.sin(Math.PI * ((u - 0.07) / 0.08));
+  if (u < 0.36) { const x = (u - 0.15) / 0.21; return 0.5 + 0.5 * x * x * (3 - 2 * x); }
+  return Math.pow(1 - (u - 0.36) / 0.64, 1.25);
+}
+
+/** The white cut's NEEDLE profile: a needle-sharp entry to its widest at a quarter, then a long fine taper. */
+export function cutProfile(u: number): number {
+  if (u <= 0 || u >= 1) return 0;
+  return u < 0.25 ? Math.pow(u / 0.25, 1.15) : Math.pow(1 - (u - 0.25) / 0.75, 1.6);
 }
 
 interface BrushOpts { seed: number; ink: [number, number, number]; sheen: boolean; specks: boolean }
@@ -52,7 +64,7 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
   const r = seededRng(o.seed);
   const W = BRUSH_W, H = BRUSH_H, cy = H / 2, hw = (H * BRUSH_FILL) / 2;
   const x0 = 10, x1 = W - 6, span = x1 - x0;
-  const wob = (u: number): number => 1 + 0.05 * Math.sin(u * 13 + o.seed) + 0.03 * Math.sin(u * 31 + o.seed * 2);
+  const wob = (u: number): number => 1 + 0.08 * Math.sin(u * 13 + o.seed) + 0.05 * Math.sin(u * 31 + o.seed * 2) + 0.04 * Math.sin(u * 71 + o.seed * 3);
   const half = (u: number): number => hw * brushProfile(u) * wob(u);
   const mid = (u: number): number => cy + H * 0.025 * Math.sin(u * 3.2 + o.seed);
   const col = (k: number, a: number): string => `rgba(${Math.round(o.ink[0] * k)},${Math.round(o.ink[1] * k)},${Math.round(o.ink[2] * k)},${a})`;
@@ -60,10 +72,11 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
   // The solid body: the profile filled from the press to where the bristles start to part (a little ragged).
   g.fillStyle = col(1, 1);
   g.beginPath();
-  const N = 80;
-  const uBody = 0.52;
-  for (let i = 0; i <= N; i++) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) - half(u) * (0.96 + 0.04 * r())); }
-  for (let i = N; i >= 0; i--) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) + half(u) * (0.96 + 0.04 * r())); }
+  // Ragged edges: every edge point is nudged in by its own amount (paper tooth), never a smooth outline.
+  const N = 160;
+  const uBody = 0.42;
+  for (let i = 0; i <= N; i++) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) - half(u) * (0.86 + 0.14 * r())); }
+  for (let i = N; i >= 0; i--) { const u = (i / N) * uBody; g.lineTo(x0 + span * u, mid(u) + half(u) * (0.86 + 0.14 * r())); }
   g.closePath(); g.fill();
 
   // The bristles: each a line of ink across the stroke's length that runs dry at its own point; the outer ones run
@@ -73,9 +86,9 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
   for (let b = 0; b < B; b++) {
     const t = (b / (B - 1)) * 2 - 1; // -1..1 across the stroke
     const edge = Math.abs(t);
-    const load = clamp01(0.95 - 0.55 * edge * edge + (r() - 0.5) * 0.35);
-    const dryAt = 0.5 + 0.5 * load; // where this bristle lifts (u)
-    const lw = ((2 * hw) / B) * (1.6 + r() * 1.4);
+    const load = clamp01(0.95 - 0.7 * edge * edge + (r() - 0.5) * 0.45);
+    const dryAt = 0.36 + 0.64 * load; // where this bristle lifts (u): the outer hairs run dry first
+    const lw = ((2 * hw) / B) * (1.2 + r() * 1.6);
     const k = 0.7 + r() * 0.9; // tone variation (a lighter or darker hair)
     const jit = (r() - 0.5) * 0.06;
     let u = 0;
@@ -83,7 +96,7 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
     g.lineWidth = lw;
     while (u < dryAt) {
       const step = 0.006 + r() * 0.01;
-      const dry = clamp01((u - (dryAt - 0.3)) / 0.3); // 0 wet, 1 dry
+      const dry = clamp01((u - (dryAt - 0.34)) / 0.34); // 0 wet, 1 dry
       if (drawing) {
         const a = (1 - 0.65 * dry) * (0.75 + 0.25 * r());
         const ua = u, ub = Math.min(dryAt, u + step);
@@ -94,7 +107,7 @@ function paintBrush(g: CanvasRenderingContext2D, o: BrushOpts): void {
         g.stroke();
       }
       // A dry bristle skips more and more often as it runs out.
-      if (r() < 0.03 + dry * 0.45) drawing = !drawing || r() < 0.4;
+      if (r() < 0.03 + dry * 0.55) drawing = !drawing || r() < 0.35;
       u += step;
     }
   }
@@ -144,10 +157,45 @@ function brushInk(seed: number): HTMLCanvasElement | null {
   return k.c;
 }
 
-/** The white cut's brushstroke (white, so the light layer can tint it). */
-function brushWhite(): HTMLCanvasElement | null {
+/**
+ * The white CUT: a razor of light, not a brush. A needle profile (`cutProfile`) painted as a hot white core a fraction
+ * of the band high, inside a pale violet bloom. Drawn on an ADDITIVE blend, so the core burns white over the ink.
+ */
+function brushCut(): HTMLCanvasElement | null {
   const k = canvas(BRUSH_W, BRUSH_H); if (!k) return null;
-  paintBrush(k.g, { seed: 41, ink: [255, 255, 255], sheen: false, specks: true });
+  const g = k.g;
+  const H = BRUSH_H, cy = H / 2, x0 = 10, span = BRUSH_W - 16;
+  const band = (hw: number, fill: string, blur: number, shadow: string): void => {
+    const OFF = 4000;
+    g.save();
+    if (blur > 0) { g.shadowColor = shadow; g.shadowBlur = blur; g.shadowOffsetX = OFF; }
+    const dx = blur > 0 ? -OFF : 0;
+    g.fillStyle = fill;
+    g.beginPath();
+    const N = 120;
+    for (let i = 0; i <= N; i++) { const u = i / N; g.lineTo(x0 + span * u + dx, cy - hw * cutProfile(u)); }
+    for (let i = N; i >= 0; i--) { const u = i / N; g.lineTo(x0 + span * u + dx, cy + hw * cutProfile(u)); }
+    g.closePath(); g.fill();
+    g.restore();
+  };
+  band(H * 0.2, '#fff', 18, 'rgba(185,160,255,0.85)');
+  band(H * 0.1, '#fff', 6, 'rgba(235,225,255,1)');
+  band(H * 0.055, '#fff', 0, '');
+  return k.c;
+}
+
+/** The cut's wide bloom: the needle blurred (white; tinted violet). */
+function cutGlow(): HTMLCanvasElement | null {
+  const k = canvas(BRUSH_W, BRUSH_H); if (!k) return null;
+  const g = k.g;
+  const H = BRUSH_H, cy = H / 2, x0 = 10, span = BRUSH_W - 16, hw = H * 0.22, OFF = 4000;
+  g.shadowColor = '#fff'; g.shadowBlur = 22; g.shadowOffsetX = OFF; g.fillStyle = '#fff';
+  for (let pass = 0; pass < 2; pass++) {
+    g.beginPath();
+    for (let i = 0; i <= 80; i++) { const u = i / 80; g.lineTo(x0 + span * u - OFF, cy - hw * cutProfile(u)); }
+    for (let i = 80; i >= 0; i--) { const u = i / 80; g.lineTo(x0 + span * u - OFF, cy + hw * cutProfile(u)); }
+    g.closePath(); g.fill();
+  }
   return k.c;
 }
 
@@ -200,13 +248,14 @@ function paintBloom(seed: number): HTMLCanvasElement | null {
   const c = BLOOM_D / 2;
   const blob = (x: number, y: number, rad: number, a: number): void => {
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, `rgba(6,4,10,${a})`); gr.addColorStop(0.55, `rgba(8,5,14,${a * 0.92})`); gr.addColorStop(0.82, `rgba(10,7,18,${a * 0.5})`); gr.addColorStop(1, 'rgba(10,7,18,0)');
+    gr.addColorStop(0, `rgba(6,3,12,${a})`); gr.addColorStop(0.5, `rgba(9,5,18,${a * 0.85})`); gr.addColorStop(0.8, `rgba(16,9,32,${a * 0.42})`); gr.addColorStop(1, 'rgba(22,12,42,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
   };
-  blob(c, c, c * 0.62, 1);
-  for (let i = 0; i < 16; i++) {
-    const a = r() * Math.PI * 2, d = c * (0.2 + r() * 0.38);
-    blob(c + Math.cos(a) * d, c + Math.sin(a) * d, c * (0.16 + r() * 0.24), 0.75 + r() * 0.25);
+  // Translucent lobes of uneven density (the portrait shows through the thin ones), never one solid blot.
+  blob(c, c, c * 0.55, 0.55);
+  for (let i = 0; i < 18; i++) {
+    const a = r() * Math.PI * 2, d = c * (0.15 + r() * 0.45);
+    blob(c + Math.cos(a) * d, c + Math.sin(a) * d, c * (0.12 + r() * 0.24), 0.3 + r() * 0.45);
   }
   // Tendrils: thin curling feelers of ink reaching out past the edge.
   g.lineCap = 'round';
@@ -219,7 +268,7 @@ function paintBloom(seed: number): HTMLCanvasElement | null {
       a += (r() - 0.5) * 0.7;
       const nx = x + Math.cos(a) * 4.2, ny = y + Math.sin(a) * 4.2;
       if (Math.hypot(nx - c, ny - c) > c - 4) break;
-      g.strokeStyle = `rgba(8,5,14,${0.75 * (1 - s / steps)})`; g.lineWidth = w;
+      g.strokeStyle = `rgba(12,7,24,${0.7 * (1 - s / steps)})`; g.lineWidth = w;
       g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
       x = nx; y = ny; w *= 0.86;
     }
@@ -227,8 +276,14 @@ function paintBloom(seed: number): HTMLCanvasElement | null {
   // A faint sheen swirl inside (only on the ink).
   g.save();
   g.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 5; i++) {
-    g.strokeStyle = `rgba(120,95,190,${0.08 + r() * 0.08})`; g.lineWidth = 1 + r() * 2;
+  // Darker pooled veins, then faint violet sheen swirls: texture that moves as the bloom turns.
+  for (let i = 0; i < 7; i++) {
+    g.strokeStyle = `rgba(3,2,6,${0.25 + r() * 0.3})`; g.lineWidth = 2 + r() * 4;
+    const a0 = r() * Math.PI * 2;
+    g.beginPath(); g.arc(c + (r() - 0.5) * 50, c + (r() - 0.5) * 50, c * (0.15 + r() * 0.35), a0, a0 + 0.8 + r() * 1.6); g.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    g.strokeStyle = `rgba(140,110,220,${0.1 + r() * 0.12})`; g.lineWidth = 1 + r() * 2;
     const a0 = r() * Math.PI * 2;
     g.beginPath(); g.arc(c + (r() - 0.5) * 30, c + (r() - 0.5) * 30, c * (0.2 + r() * 0.3), a0, a0 + 1 + r() * 1.5); g.stroke();
   }
@@ -288,39 +343,39 @@ function paintSmoke(): HTMLCanvasElement | null {
 }
 
 /**
- * A SLIVER of the hardened ink skin: an irregular, jagged, glassy shard (never a wedge), dark with a lighter facet and
- * a pale violet highlight along one or two of its edges.
+ * A SLIVER of the hardened ink skin: a THIN, irregular shard lying along x (pointed both ends, its two edges jagged on
+ * their own), dark ink with a violet rim light down one edge and a faint one down the other. Never a wedge or a slab.
  */
 function paintSliver(seed: number): HTMLCanvasElement | null {
-  const k = canvas(SLIVER_W, SLIVER_H); if (!k) return null;
+  const k = canvas(SLIVER_L, SLIVER_T); if (!k) return null;
   const g = k.g;
   const r = seededRng(seed);
-  const cx = SLIVER_W / 2, cy = SLIVER_H / 2;
-  // An elongated jagged outline: 6 to 8 points round an ellipse, each pushed in or out.
-  const n = 6 + Math.floor(r() * 3);
-  const pts: [number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + (r() - 0.5) * 0.5;
-    const rad = 0.55 + r() * 0.45;
-    pts.push([cx + Math.cos(a) * (SLIVER_W / 2 - 4) * rad * (0.7 + 0.3 * Math.abs(Math.cos(a))), cy + Math.sin(a) * (SLIVER_H / 2 - 4) * rad]);
+  const cy = SLIVER_T / 2, x0 = 4, x1 = SLIVER_L - 4;
+  const n = 5 + Math.floor(r() * 3);
+  const top: [number, number][] = [[x0, cy + (r() - 0.5) * 3]], bot: [number, number][] = [];
+  const peak = 0.25 + r() * 0.35;
+  for (let i = 1; i < n; i++) {
+    const u = i / n + (r() - 0.5) * 0.08;
+    const w = (SLIVER_T / 2 - 5) * (u < peak ? u / peak : (1 - u) / (1 - peak)) * (0.55 + r() * 0.45);
+    const x = x0 + (x1 - x0) * u;
+    top.push([x, cy - w * (0.5 + r() * 0.5)]);
+    bot.push([x + (r() - 0.5) * 6, cy + w * (0.4 + r() * 0.6)]);
   }
-  const path = (): void => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-  const body = g.createLinearGradient(0, 0, SLIVER_W, SLIVER_H);
-  body.addColorStop(0, 'rgb(30,22,50)'); body.addColorStop(0.4, 'rgb(10,7,17)'); body.addColorStop(1, 'rgb(6,4,10)');
+  const tip: [number, number] = [x1, cy + (r() - 0.5) * 3];
+  const outline = [...top, tip, ...bot.reverse()];
+  const path = (): void => { g.beginPath(); outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+  const body = g.createLinearGradient(0, 0, 0, SLIVER_T);
+  body.addColorStop(0, 'rgb(34,24,58)'); body.addColorStop(0.45, 'rgb(10,6,18)'); body.addColorStop(1, 'rgb(5,3,9)');
   path(); g.fillStyle = body; g.fill();
-  // A lighter facet (a flat plane of the shard catching the light).
-  g.save(); path(); g.clip();
-  const fi = Math.floor(r() * n);
-  const f = pts[fi]!, f2 = pts[(fi + 2 + Math.floor(r() * (n - 3))) % n]!;
-  g.fillStyle = 'rgba(80,62,140,0.28)';
-  g.beginPath(); g.moveTo(f[0], f[1]); g.lineTo(cx + (r() - 0.5) * 20, cy + (r() - 0.5) * 30); g.lineTo(f2[0], f2[1]); g.closePath(); g.fill();
+  // The rim light: a bright violet-white line down the upper edge, glowing, and a faint one under.
+  g.lineJoin = 'miter'; g.lineCap = 'round';
+  g.save();
+  g.shadowColor = 'rgba(170,140,255,0.9)'; g.shadowBlur = 4;
+  g.strokeStyle = 'rgba(228,216,255,0.95)'; g.lineWidth = 1.3;
+  g.beginPath(); [...top, tip].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
   g.restore();
-  // Edge highlights on two adjacent edges.
-  const e = Math.floor(r() * n);
-  g.strokeStyle = 'rgba(225,212,255,0.9)'; g.lineWidth = 1.4; g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(pts[e]![0], pts[e]![1]); g.lineTo(pts[(e + 1) % n]![0], pts[(e + 1) % n]![1]); g.lineTo(pts[(e + 2) % n]![0], pts[(e + 2) % n]![1]); g.stroke();
-  g.strokeStyle = 'rgba(160,130,255,0.35)'; g.lineWidth = 1;
-  path(); g.stroke();
+  g.strokeStyle = 'rgba(150,120,255,0.35)'; g.lineWidth = 1;
+  g.beginPath(); [tip, ...bot].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
   return k.c;
 }
 
@@ -343,7 +398,7 @@ export function heroInkTextures(): HeroInkTextures | null {
   if (cached) return cached;
   const base = heroArcanaTextures();
   const parts = {
-    brushInk: brushInk(7), brushInk2: brushInk(23), brushWhite: brushWhite(), brushGlow: brushGlow(), inkDrop: paintDrop(),
+    brushInk: brushInk(7), brushInk2: brushInk(23), brushCut: brushCut(), cutGlow: cutGlow(), brushGlow: brushGlow(), inkDrop: paintDrop(),
     inkBloom: paintBloom(5), inkBloom2: paintBloom(11), inkDisc: paintDisc(), inkSmoke: paintSmoke(),
     sliverA: paintSliver(3), sliverB: paintSliver(8), sliverC: paintSliver(13), sliverD: paintSliver(29), thinRing: paintThinRing(),
   };

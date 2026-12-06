@@ -59,9 +59,21 @@ Reused: `fx/whoosh-03` (bead), `fx/reaping-slash` (white cut), `fx/blue-impact-h
 ## What I looked at
 
 Headless capture rig (manual clock, 1920 x 1080), contact sheets of both looks in both directions at 3 and 40
-damage. Fixes made from the sheets: rounded stroke heads (an elliptical press), a visible gather, a shatter that read
-as a white flash only (flashes toned down, slivers enlarged, the soaked skin held for 90 ms as it breaks), and a soak
-that read as a lid over the blooms (moved under them).
+damage. First pass fixes: a visible gather, a shatter that read as a white flash only, a soak that sat over the blooms.
+
+Second pass, after the lead's review (Look 1 close, Look 2 below the bar):
+- Strokes read as uniform tubes with round caps. Now a calligraphy pressure profile: a sharp entry, a press, a swell
+  at a third, a long taper into dry bristle streaks, ragged edges. Half as wide (`INK_BASE_WIDTH` 0.55 to 0.3). While
+  a brush moves its leading edge narrows, so the reveal never shows a square end.
+- The flood was a solid black disc. Now translucent violet-black lobes of uneven density creep in from the strokes
+  and the rim, with dark veins and faint sheen; the portrait shows through until the last fifth of the flood, then
+  it is black for about 180 ms before the cut.
+- The cut was a flat white tube with a square head. Now a needle of light (its own texture, `brushCut`): a hot white
+  core inside a violet bloom, additive, a needle-sharp entry and a long taper, drawn in 80 ms.
+- The slivers were flat dark polygons. Now thin jagged shards with a violet rim light, stretched along their flight,
+  fewer (11) and faster, plus fine ink droplets and a wisp of smoke.
+- The big soft white ring is gone. The impact is a tight violet-white rim ring and a crown of ink drops thrown off
+  the rim. Look 1's ring is tighter and violet too.
 
 ## What I measured
 
@@ -73,6 +85,5 @@ profile was taken (the capture rig runs a manual clock in a headless shell, whic
 - Frame-time profile in a real browser against the 240 fps bar.
 - The struck portrait sits near a screen corner, so long strokes run off screen there (shared geometry).
 - The big `-N` sits on top of the shatter for its first frames.
-- At full soak the centre is still mostly a solid black disc; only the edges show the bloom lobes.
-- The white cut starts with a square head for its first frames.
+- At full soak (about 180 ms) the portrait is a dark disc; the bloom lobes show at its edge.
 - Shared wiring: add `ink` to `ATTACK_FX_CLIPS` and regenerate the `codeClips` snapshot.

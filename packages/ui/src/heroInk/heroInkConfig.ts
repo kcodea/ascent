@@ -147,13 +147,13 @@ export const HERO_INK_DEFAULTS: HeroInkConfig = {
   floodMs: 470,
   blooms: 14,
   soakHoldMs: 70,
-  cutMs: 120,
+  cutMs: 80,
   cutLen: 4.4,
-  cutWidth: 0.62,
+  cutWidth: 0.55,
   shatterGapMs: 30,
-  slivers: 18,
-  sliverSpeed: 620,
-  smoke: 10,
+  slivers: 11,
+  sliverSpeed: 1050,
+  smoke: 3,
   tremblePx: 2.5,
   knockPx: 14,
   squash: 0.07,
@@ -392,8 +392,8 @@ export const INK_CUT_REL = -0.21;
 /** Each stroke's sideways bow at its middle, in portrait radii (the sketch's brush wobble, fixed so a replay matches). */
 const INK_BENDS = [0.32, -0.26] as const;
 
-/** The base width of a stroke at `StrokeWidth` 1, in portrait radii (the sketch: 30 px on a 54 px portrait). */
-export const INK_BASE_WIDTH = 0.55;
+/** The base width of a stroke at `StrokeWidth` 1, in portrait radii (thin calligraphy: about a third of a radius at the swell). */
+export const INK_BASE_WIDTH = 0.3;
 
 /** The blow's direction (unit), striker to struck. */
 export function blowDir(a: Pt, d: Pt): Pt {

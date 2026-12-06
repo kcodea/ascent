@@ -1,0 +1,183 @@
+/* SNAPSHOT VIEWER (dev only). The game's own menu language (owner 2026-12-06: "make sure it follows ascent
+   stylistically"): the party-home kit's controls (PhButton, PhSelect, PhSearch, PhToggleChip, PhChip) on the shell's
+   `--ph-*` tokens (`.ph-tokens` on the root), a gilded navy plate window over the dimmed game, the Outfit title font.
+   CURSOR: no `cursor` rule anywhere in here. Every control is a <button> (the global gauntlet pointer), there is no
+   native <select> or <datalist> (their popups paint the OS arrow), and text boxes keep the text caret.
+   PERF: static paint only. Hover is a colour change; nothing loops. */
+
+.sv-root {
+  position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center;
+  background: rgba(3, 6, 14, 0.66); font-family: var(--ph-body); color: var(--ph-text);
+}
+/* Over the viewer: a card's hover reveal (portalled to <body> at z 460) and the kit's select list (z 900 in #stage). */
+body:has(.sv-root) .cardref { z-index: 4010; }
+body:has(.sv-root) .phk-selectlayer { z-index: 4020; }
+
+.sv-window {
+  width: min(1560px, calc(var(--lvw, 100%) - 72px)); height: min(940px, calc(var(--lvh, 100%) - 72px));
+  display: flex; flex-direction: column; overflow: hidden; border-radius: var(--ph-r-s, 10px);
+  background: var(--ph-plate); box-shadow: var(--ph-gild), 0 28px 80px rgba(0, 0, 0, 0.65);
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.sv-top { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--ph-hair); }
+.sv-title { font-family: var(--ph-font); font-weight: 800; font-size: 22px; letter-spacing: 0.02em; color: var(--ph-ink);
+  text-shadow: var(--ph-shadow); }
+.sv-sub { color: var(--ph-muted); font-size: 13px; }
+.sv-spacer { flex: 1; }
+.sv-close { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.3); color: var(--ph-text);
+  font-size: 16px; box-shadow: var(--ph-gild-s); }
+.sv-close:hover { background: rgba(255, 206, 128, 0.16); }
+.sv-dim { color: var(--ph-muted); }
+.sv-small { font-size: 11px; }
+
+.sv-banner { display: flex; gap: 12px; align-items: center; padding: 8px 18px; font-size: 13px;
+  background: color-mix(in srgb, var(--ph-teal) 16%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ph-teal) 40%, transparent); }
+.sv-banner > span { flex: 1; }
+.sv-banner.bad { background: color-mix(in srgb, var(--ph-foe) 16%, transparent); border-color: color-mix(in srgb, var(--ph-foe) 40%, transparent); }
+
+/* Red and amber versions of the kit's plate button, for remove and undo. */
+.phk-btn.sv-danger { color: var(--ph-foe); }
+.phk-btn.sv-danger:hover:not(:disabled) { color: #fff; background: linear-gradient(180deg, #a3343f, #6e1f28); }
+.phk-btn.sv-undo { color: var(--ph-gold-hi); }
+
+.sv-main { flex: 1; display: flex; min-height: 0; }
+
+/* ── Run list ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.sv-list { width: 440px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--ph-hair);
+  background: rgba(0, 0, 0, 0.16); }
+.sv-filters { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-bottom: 1px solid var(--ph-hair); }
+.sv-row { display: flex; gap: 8px; }
+.sv-row > * { flex: 1; min-width: 0; }
+.sv-chiprow > * { flex: none; }
+.sv-search { width: 100%; box-sizing: border-box; }
+.sv-cardsearch { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.sv-cardsearch-state { display: flex; gap: 8px; align-items: center; color: var(--ph-gold-hi); font-size: 12px; }
+.sv-cardsearch-state > span { flex: 1; }
+.sv-cardsearch-state.bad { color: var(--ph-foe); }
+.sv-suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin-top: 4px; display: flex; flex-direction: column;
+  padding: 4px; border-radius: var(--ph-r-s, 10px); background: var(--pill-navy-bot, #091226); box-shadow: var(--ph-gild-s), 0 10px 28px rgba(0, 0, 0, 0.55); }
+.sv-suggest-opt { border: 0; background: none; color: var(--ph-text); font: inherit; font-size: 14px; text-align: left; padding: 7px 10px;
+  border-radius: 6px; }
+.sv-suggest-opt:hover { background: rgba(255, 206, 128, 0.14); color: var(--ph-ink); }
+
+.sv-runs { flex: 1; overflow-y: auto; padding: 6px 0; }
+.sv-run { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 14px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.sv-run:hover { background: rgba(255, 206, 128, 0.07); }
+.sv-run.on { background: linear-gradient(90deg, rgba(255, 206, 128, 0.2), rgba(255, 206, 128, 0.04)); box-shadow: inset 3px 0 0 var(--ph-gold); }
+.sv-run.removed .sv-run-hero { text-decoration: line-through; color: var(--ph-foe); }
+.sv-run.ineligible .sv-run-art { filter: grayscale(0.7); opacity: 0.7; }
+.sv-run-art { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 2px rgba(20, 30, 50, 0.9), 0 0 0 3px color-mix(in srgb, var(--ph-gold) 60%, transparent); }
+.sv-run-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sv-run-hero { font-family: var(--ph-font); font-weight: 700; font-size: 15px; color: var(--ph-ink); text-shadow: var(--ph-shadow); }
+.sv-run-meta { color: var(--ph-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-strength { width: 46px; flex: none; text-align: center; font-family: var(--ph-font); font-weight: 700; font-size: 15px; color: var(--ph-text); font-variant-numeric: tabular-nums; }
+.sv-strength.game { font-weight: 800; font-size: 17px; color: var(--ph-gold-hi); text-shadow: var(--ph-shadow); }
+.sv-strength.none { color: var(--ph-muted); }
+.sv-run-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+/* Column titles over the run list's three strength numbers; each one sorts by its column (high, then low). */
+.sv-colhead { display: flex; align-items: flex-end; gap: 0; padding: 8px 14px 4px; border-bottom: 1px solid var(--ph-hair); }
+.sv-colhead-run { flex: 1; padding-left: 54px; font-family: var(--ph-font); font-weight: 700; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ph-muted); }
+.sv-colbtn { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0; border: 0; border-radius: 6px; background: none; color: var(--ph-muted); font-family: var(--ph-font); }
+.sv-colbtn b { font-weight: 800; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.sv-colbtn i { font-style: normal; font-size: 10px; opacity: 0.8; white-space: nowrap; }
+.sv-colbtn:hover { background: rgba(255, 206, 128, 0.08); color: var(--ph-ink); }
+.sv-colbtn.on { color: var(--ph-gold-hi); }
+.sv-strength-key { padding: 4px 14px 6px; font-size: 11px; color: var(--ph-muted); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.sv-chip { font-size: 11px; }
+.sv-more { margin: 10px 14px; }
+
+/* ── The open run ───────────────────────────────────────────────────────────────────────────────────────────── */
+.sv-detail { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 40px; }
+.sv-empty { color: var(--ph-muted); padding: 16px; }
+.sv-empty.big { display: grid; place-items: center; height: 100%; font-size: 16px; }
+
+.sv-run-head { display: flex; gap: 18px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--ph-hair); }
+.sv-run-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sv-run-head h2 { margin: 0; font-family: var(--ph-font); font-weight: 800; font-size: 26px; color: var(--ph-ink); text-shadow: var(--ph-shadow); }
+.sv-run-head h2 .sv-dim { font-size: 16px; font-weight: 600; }
+.sv-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ph-muted); font-size: 13px; }
+.sv-facts .ok { color: var(--ph-teal); font-weight: 700; }
+.sv-facts .warn { color: var(--ph-foe); font-weight: 700; }
+.sv-actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.sv-note { flex: 1; max-width: 520px; }
+.sv-run-detail.removed .sv-round { opacity: 0.4; }
+
+.sv-round { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.sv-round-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 13px; }
+.sv-round-n { display: flex; gap: 8px; align-items: baseline; font-family: var(--ph-font); font-weight: 800; font-size: 18px;
+  color: var(--ph-ink); text-shadow: var(--ph-shadow); }
+.sv-result { font-size: 12px; font-weight: 700; text-transform: capitalize; }
+.sv-result.r-win { color: var(--ph-teal); }
+.sv-result.r-lose { color: var(--ph-foe); }
+.sv-round-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* One line, always: no wrap, and useFitTiles scales --tile-s to the width. */
+.sv-team.lb-team { --tile-s: 0.8; flex-wrap: nowrap; gap: 12px; width: 100%; padding-top: calc(var(--tile-cw) * var(--tile-s) * 0.23 + 2px); }
+.sv-tile { border: 0; padding: 0; background: none; border-radius: 10px; }
+.sv-tile.on { outline: 2px solid var(--ph-gold-hi); outline-offset: 3px; }
+.sv-tile.edited { outline: 2px dashed var(--ph-gold); outline-offset: 3px; }
+.sv-tile.hit { outline: 2px solid var(--ph-teal); outline-offset: 3px; }
+.sv-tile.gone .lb-tile-scale { opacity: 0.25; }
+.sv-tile-tag { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; z-index: 2; white-space: nowrap; font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 9px; background: var(--pill-navy-bot, #091226); color: var(--ph-gold-hi); box-shadow: var(--ph-gild-s); }
+.sv-tile-tag.bad { color: var(--ph-foe); }
+.sv-addnote { align-self: flex-start; }
+
+.sv-editor { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--ph-r-s, 10px);
+  background: rgba(0, 0, 0, 0.25); box-shadow: var(--ph-gild-s); }
+.sv-editor strong { font-family: var(--ph-font); font-weight: 800; color: var(--ph-ink); }
+.sv-editor label { display: flex; gap: 6px; align-items: center; font-weight: 700; }
+.sv-num { width: 64px; text-align: center; }
+.sv-num.bad { box-shadow: inset 0 0 0 1.5px var(--ph-foe); }
+.sv-why { flex: 1; min-width: 160px; }
+
+/* ── Pending edits ──────────────────────────────────────────────────────────────────────────────────────────── */
+.sv-review { width: 400px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--ph-hair); background: rgba(0, 0, 0, 0.18); }
+.sv-review-head { display: flex; gap: 6px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ph-hair); }
+.sv-review-head strong { flex: 1; font-family: var(--ph-font); font-weight: 800; font-size: 16px; color: var(--ph-ink); }
+.sv-review-list { margin: 0; padding: 8px 14px 20px 34px; overflow-y: auto; flex: 1; }
+.sv-review-item { padding: 5px 0; }
+.sv-review-row { display: flex; gap: 6px; align-items: flex-start; }
+.sv-review-text { flex: 1; border: 0; background: none; padding: 0; color: var(--ph-text); font: inherit; font-size: 13px; text-align: left; }
+.sv-review-text:hover { color: var(--ph-gold-hi); }
+.sv-review-item.k-removeRun .sv-review-text, .sv-review-item.k-removeMinion .sv-review-text { color: var(--ph-foe); }
+.sv-x { border: 0; background: none; color: var(--ph-muted); font: inherit; padding: 0 4px; }
+.sv-x:hover { color: var(--ph-foe); }
+
+/* Strength range: which strength, quick band chips, then a free From / To. */
+.sv-strength-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.sv-strength-head { align-items: center; }
+.sv-strength-head .sv-label { flex: none; }
+.sv-label { font-family: var(--ph-font); font-weight: 700; font-size: 13px; color: var(--ph-muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.sv-range { align-items: center; }
+.sv-range > * { flex: none; }
+.sv-range .sv-num { width: 84px; }
+
+/* ROUND STRIP: the spectator's round pips (.lvt-pip): green win, red loss, grey draw. Click one to show that round.
+   The picked pip lifts and takes a gold ring; an edited round carries a gold dot,
+   a round holding the searched card a teal underline. All static (no looping animation). */
+.sv-pips { display: flex; flex-wrap: wrap; gap: 5px; padding: 12px 0 4px; }
+.sv-pip { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 56px;
+  padding: 0; border: 0; border-radius: 9px; background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(174, 189, 219, 0.25);
+  color: #fff; font-family: var(--ph-font); transition: transform 0.12s ease-out; }
+.sv-pip i { font-style: normal; font-weight: 800; font-size: 10.5px; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.72); line-height: 1; }
+.sv-pip b { font-weight: 900; font-size: 19px; line-height: 1.15; }
+.sv-pip.win { background: linear-gradient(180deg, #2f8a4a, #1b5a2f); box-shadow: inset 0 0 0 1px rgba(155, 224, 127, 0.55); }
+.sv-pip.lose { background: linear-gradient(180deg, #a3303f, #6a1b28); box-shadow: inset 0 0 0 1px rgba(255, 140, 150, 0.5); }
+.sv-pip.draw { background: linear-gradient(180deg, #4b5670, #2c3448); }
+.sv-pip:hover { transform: translateY(-2px); }
+.sv-pip.on { transform: translateY(-3px); outline: 2px solid var(--ph-gold-hi); outline-offset: 2px; }
+.sv-pip.edited::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--ph-gold-hi); }
+.sv-pip.hit::before { content: ''; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--ph-teal); }
+
+/* The round's hero power (with its Ancient) and runes: the post-game plates (.rgp-power, .rgp-runes). */
+.sv-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; }
+.sv-kit .rgp-runes.sv-runes { justify-content: flex-start; padding-top: 0; }
+.sv-kit .rgp-runes .lb-runes { justify-content: flex-start; }
+
+/* Let the round shrink to the panel so useFitTiles measures the panel, not the board's own natural width. */
+.sv-run-detail, .sv-round, .sv-round-body, .sv-team.lb-team { min-width: 0; max-width: 100%; }
+.sv-team.lb-team { overflow: visible; }
+.sv-team .lb-tile { flex: none; }

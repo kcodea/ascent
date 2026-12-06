@@ -1,8 +1,6 @@
-// SCAFFOLDED from heroGlass/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Glass, not this style, until rewritten.
 import {
-  FOLD_CAUSES, FOLD_CAUSE_NAMES, FOLD_LEVELS, FOLD_TIER_SUFFIXES, HERO_FOLD_DEFAULTS, HERO_FOLD_RANGES, causeOf, getHeroFoldConfig, foldPlan,
-  foldSlowExtraMs, heroFoldStore, type GlassTierSuffix,
+  FOLD_LEVELS, FOLD_TIER_SUFFIXES, HERO_FOLD_DEFAULTS, HERO_FOLD_RANGES, foldPlan, foldSlowExtraMs, getHeroFoldConfig, heroFoldStore,
+  type FoldTierSuffix,
 } from './heroFold/heroFoldConfig';
 import { playHeroFold } from './heroFold/heroFold';
 import { previewLeadIn } from './heroAttack/attackDemo';
@@ -10,163 +8,135 @@ import { rareTunerSpec, type RareGlobalSpec, type RareLevelSpec } from './heroAt
 import { TunerPanel } from './TunerPanel';
 
 /**
- * DEV tuner for the FOURTH WALL hero attack (style `fold`, the Fourth Wall cosmetic, Epic): the screen is a
- * pane of glass and the blow breaks it. WHAT cracks it is rolled per fight from seven causes (a headbutt, a knock, a
- * rising tone, a creeping crack, a shockwave, a beam, a ricochet); the Variation row forces one. Four groups of
- * per-look dials (Tier 1 the chip; Tier 2 the web; Tier 3 the pane; Tier 4 the shatter), the cracks, the shards, the colours and one
- * clip / gain / pitch row per sound cue. The Play buttons at the top play all four looks and the Knockout variant, in
- * either direction, between the two real portraits; each press with Variation on Random plays the next cause.
+ * DEV tuner for the FOLD hero attack (style `fold`, intended Ancient, no cosmetic yet): space creases like paper, as
+ * light. Four groups of per-tier dials (Tier 1 the crease snap; Tier 2 two creases; Tier 3 the crumple; Tier 4 the
+ * origami), the panes, the dark, the creases, the colours and one clip / gain / pitch row per sound cue. The Play
+ * buttons at the top play all four looks and the Knockout variant, in either direction, between the two real portraits.
  */
 const GLOBALS: Record<string, RareGlobalSpec> = {
   previewDamage: ['Preview damage', undefined, 'The blow the You / Foe buttons use (preview only, never shipped).', 'Preview'],
   previewParts: ['Preview numbers', undefined, 'How many numbers combine in the preview (the tier plus survivors).', 'Preview'],
-  tier2At: ['Tier 2 from', undefined, 'Shared damage Tier 2 (6): the web.', 'Damage tiers'],
-  tier3At: ['Tier 3 from', undefined, 'Shared damage Tier 3 (12): the pane.', 'Damage tiers'],
-  tier4At: ['Tier 4 from', undefined, 'Shared damage Tier 4 (20): the shatter (a knockout always plays it).', 'Damage tiers'],
+  tier2At: ['Tier 2 from', undefined, 'Shared damage Tier 2 (6): two creases.', 'Damage tiers'],
+  tier3At: ['Tier 3 from', undefined, 'Shared damage Tier 3 (12): the crumple.', 'Damage tiers'],
+  tier4At: ['Tier 4 from', undefined, 'Shared damage Tier 4 (20): the origami (a knockout always plays it).', 'Damage tiers'],
   absorbMs: ['Absorb', 'ms', 'The total sinking into the hero.', 'Ready'],
-  heroWindPx: ['Lean back', 'px', 'How far the hero leans back through the ready.', 'Ready'],
-  heroThrowPx: ['Flick snap', 'px', 'The ricochet: how far the hero snaps toward the target as it flicks the bolt.', 'Ready'],
-  breakMs: ['III pane breaks after', 'ms', 'III: how long after the glass cracks the pane falls out.', 'Moves'],
-  holeMs: ['III hole stays', 'ms', 'III: how long the dark hole stays before the pane repairs.', 'Moves'],
-  healMs: ['Heal', 'ms', 'Tiers 1 to 3: the cracks fading away (the glass healing).', 'Moves'],
-  raceMs: ['IV tear', 'ms', 'IV: how long the bold fracture takes to tear across the screen (at 1600 px).', 'Moves'],
-  creakJumps: ['Creak jumps', undefined, 'How many little jumps the cracks spread in (each one creaks).', 'Cracks'],
-  crackWidth: ['Crack width', '×', 'How heavy the crack lines are.', 'Cracks'],
-  tearWidth: ['IV tear width', '×', 'IV: how heavy the bold fracture is.', 'Cracks'],
-  tremblePx: ['IV tremble', 'px', 'IV: how far the glass trembles by the end of the held beat.', 'Cracks'],
-  splitAlpha: ['IV offset tint', 'opacity', 'IV: the faint tint either side of the tear (the picture a hair apart).', 'Cracks'],
-  slowMo: ['IV slow mo', '×', 'IV: how slow the clock dips on the shatter (1 = none). A smooth ramp, never a freeze.', 'Shards'],
-  slowMoMs: ['IV slow mo length', 'ms', 'IV: how long (attack time) the clock takes to ease back after the shatter.', 'Shards'],
-  shardLunge: ['IV jump at you', '×', 'IV: how far the shards swell toward the viewer as the screen breaks.', 'Shards'],
-  dust: ['IV glass dust', undefined, 'IV: how many motes of dust sparkle down after the shards.', 'Shards'],
-  shardGravity: ['Gravity', 'px', 'How hard the shards fall (px per second squared).', 'Shards'],
-  shardBurst: ['Burst', 'px', 'How fast the shards are thrown outward as the glass lets go (px per second).', 'Shards'],
-  shardSpin: ['Tumble', '×', 'How fast the shards spin (radians per second).', 'Shards'],
-  shardRim: ['Rim highlight', 'px', 'The bright cut edge round each shard.', 'Shards'],
-  crackGlow: ['Crack glow', '×', 'How strongly the cracks glow and pulse with energy (an additive line of light under each).', 'Cracks'],
-  glints: ['Running glints', '×', 'How many points of prismatic light run along the cracks (a multiplier on the count for each tier).', 'Cracks'],
-  prism: ['Prism flares', '×', 'The rainbow flare where the glass cracks, a fork tears, the pane breaks and the screen shatters.', 'Cracks'],
-  ghost: ['Striker ghost', '×', 'How strongly the reflection of the striker shows in the glass over the target while the cause plays.', 'Cracks'],
-  pressScale: ['Press to the glass', '×', 'How far the struck hero comes up to the glass when it presses its face to it and knocks from inside.', 'Camera and portraits'],
-  inhaleMs: ['Tier 4 inhale', 'ms', 'Tier 4: the breath before the shatter (the screen darkens, the cracks blaze).', 'Shards'],
-  inhaleDark: ['Tier 4 inhale dark', 'opacity', 'Tier 4: how dark the screen goes on the inhale.', 'Shards'],
-  impactSize: ['Impact size', '×', 'The flash and ring where the glass is struck, the tear\'s heads, and the shatter.', 'Impact'],
-  knockPx: ['Knockback', 'px', 'How far the struck portrait is knocked back on the impact.', 'Camera and portraits'],
+  heroPinch: ['Pinch squeeze', '×', 'How much the striker squeezes as it pinches space.', 'Ready'],
+  creaseMs: ['Crease draw', 'ms', 'How long a crease takes to draw across the view.', 'Creases'],
+  lineWidth: ['Line weight', '×', 'How heavy every crease line is.', 'Creases'],
+  crossDeg: ['II crease angle', '°', 'Tier 2: how far each crease turns off the line of the blow.', 'Creases'],
+  foldMs: ['Fold over', 'ms', 'Tiers 1 and 2: how long a pane takes to fold over the target.', 'Panes'],
+  hangMs: ['Hang', 'ms', 'Tiers 1 and 2: how long it hangs folded over before it snaps back.', 'Panes'],
+  snapMs: ['Snap back', 'ms', 'Tiers 1 and 2: how fast it slams flat again (the blow).', 'Panes'],
+  foldOver: ['Fold depth', '×', 'How far over a pane turns (1 = flat on the other side).', 'Panes'],
+  paneAlpha: ['Pane light', 'opacity', 'How bright a pane of light is.', 'Panes'],
+  paneDepth: ['Pane depth', '×', 'How far a pane reaches off its crease, in portrait radii.', 'Panes'],
+  paneSpan: ['Pane span', '×', 'How far a pane reaches along its crease each way, in portrait radii.', 'Panes'],
+  perspective: ['Perspective', '×', 'The eye distance in pane depths (lower = the fold comes harder at you).', 'Panes'],
+  voidAlpha: ['Dark', 'opacity', 'How dark the space a pane leaves goes.', 'Dark'],
+  stars: ['Stars', undefined, 'How many stars show in the dark.', 'Dark'],
+  crumpleMs: ['III crumple', 'ms', 'Tier 3: the space crumpling in.', 'Crumple'],
+  crumpleHoldMs: ['III hold', 'ms', 'Tier 3: how long it stays crushed before the burst.', 'Crumple'],
+  springMs: ['III spring back', 'ms', 'Tier 3: the facets springing back out.', 'Crumple'],
+  burstLines: ['III burst lines', undefined, 'Tier 3: how many creases the starburst throws.', 'Crumple'],
+  pullIn: ['Pull in', '×', 'Tiers 3 and 4: how far the struck portrait is drawn in by the crumple and the crush.', 'Crumple'],
+  sheetMs: ['IV sheet appears', 'ms', 'Tier 4: the view lighting up as a sheet.', 'Origami'],
+  fold1Ms: ['IV first fold', 'ms', 'Tier 4: how long the first fold takes.', 'Origami'],
+  foldQuicken: ['IV quicken', '×', 'Tier 4: each next fold takes this times as long as the last.', 'Origami'],
+  sheetAlpha: ['IV sheet light', 'opacity', 'Tier 4: how bright the unfolded sheet is (it brightens as it stacks).', 'Origami'],
+  packetMs: ['IV packet hold', 'ms', 'Tier 4: the folded packet holding before it crushes.', 'Origami'],
+  crushMs: ['IV crush', 'ms', 'Tier 4: the packet crushing to a point.', 'Origami'],
+  crushTo: ['IV crush size', '×', 'Tier 4: how small the packet crushes.', 'Origami'],
+  unfoldMs: ['IV snap open step', 'ms', 'Tier 4: each of the four steps of the snap open.', 'Origami'],
+  gridMs: ['IV crease grid', 'ms', 'Tier 4: how long the crease grid glows after the snap open.', 'Origami'],
+  slowMo: ['IV slow mo', '×', 'Tier 4: how slow the clock dips on the snap open (1 = none). A smooth ramp, never a freeze.', 'Origami'],
+  slowMoMs: ['IV slow mo length', 'ms', 'Tier 4: how long the clock takes to ease back after the snap open.', 'Origami'],
+  impactSize: ['Impact size', '×', 'The flashes and rings of the blow.', 'Impact'],
+  knockPx: ['Knockback', 'px', 'How far the struck portrait is knocked on the impact.', 'Camera and portraits'],
   squash: ['Squash', '×', 'How much the struck portrait squashes on the impact.', 'Camera and portraits'],
-  shakeMs: ['Shake length', 'ms', 'How long the impact shake takes to die away (Tier 4 in full, the others shorter).', 'Camera and portraits'],
+  shakeMs: ['Shake length', 'ms', 'How long the impact shake takes to die away.', 'Camera and portraits'],
   zoomOutMs: ['Settle back', 'ms', 'The view easing back to rest after the impact.', 'Camera and portraits'],
   reducedFadeMs: ['Reduced motion fade', 'ms', 'With reduced motion on, the numbers and total just fade over this.', 'Camera and portraits'],
-  sfxWhooshGain: ['whoosh: gain', undefined, 'The headbutt\'s lunge, the bolt, the ring of force rolling, Tier 4\'s tear.', 'Sound: whoosh'],
+  sfxPinchGain: ['pinch: gain', undefined, 'The striker pinching space.', 'Sound: pinch'],
+  sfxPinchRate: ['pinch: pitch', '×', 'Pitch of the pinch.', 'Sound: pinch'],
+  sfxCreaseGain: ['crease: gain', undefined, 'A crease drawing across the view.', 'Sound: crease'],
+  sfxCreaseRate: ['crease: pitch', '×', 'Pitch of the crease.', 'Sound: crease'],
+  sfxFoldGain: ['fold: gain', undefined, 'A pane folding over, each fold of the origami.', 'Sound: fold'],
+  sfxFoldRate: ['fold: pitch', '×', 'Pitch of the fold.', 'Sound: fold'],
+  sfxWhooshGain: ['whoosh: gain', undefined, 'The air under a folding pane.', 'Sound: whoosh'],
   sfxWhooshRate: ['whoosh: pitch', '×', 'Pitch of the whoosh.', 'Sound: whoosh'],
-  sfxTickGain: ['tick: gain', undefined, 'The sharp crack of glass giving: every first crack, a bounce, a fork of the tear.', 'Sound: tick'],
-  sfxTickRate: ['tick: pitch', '×', 'Pitch of the tick.', 'Sound: tick'],
-  sfxCreakGain: ['creak: gain', undefined, 'The cracks jumping outward, the creeping crack, the groan of Tier 4\'s held beat.', 'Sound: creak'],
-  sfxCreakRate: ['creak: pitch', '×', 'Pitch of the creak.', 'Sound: creak'],
-  sfxRaceGain: ['race: gain', undefined, 'IV: the bold fracture tearing across the screen.', 'Sound: race'],
-  sfxRaceRate: ['race: pitch', '×', 'Pitch of the race.', 'Sound: race'],
-  sfxPaneGain: ['pane: gain', undefined, 'III: the pane breaking out and its shards landing.', 'Sound: pane'],
-  sfxPaneRate: ['pane: pitch', '×', 'Pitch of the pane.', 'Sound: pane'],
-  sfxCrashGain: ['crash: gain', undefined, 'IV: the plate-glass crash and the long tinkle of falling shards.', 'Sound: crash'],
-  sfxCrashRate: ['crash: pitch', '×', 'Pitch of the crash.', 'Sound: crash'],
-  sfxShatterGain: ['shatter: gain', undefined, 'IV: the second layer of breaking glass under the crash.', 'Sound: shatter'],
-  sfxShatterRate: ['shatter: pitch', '×', 'Pitch of the shatter.', 'Sound: shatter'],
-  sfxRepairGain: ['repair: gain', undefined, 'III: the shimmer as the pane repairs.', 'Sound: repair'],
-  sfxRepairRate: ['repair: pitch', '×', 'Pitch of the repair.', 'Sound: repair'],
-  sfxThudGain: ['thud: gain', undefined, 'The low weight under every hard crack, the stamp, Tier 3\'s pane and the boom of the shatter.', 'Sound: thud'],
+  sfxSnapGain: ['snap: gain', undefined, 'A pane slamming flat.', 'Sound: snap'],
+  sfxSnapRate: ['snap: pitch', '×', 'Pitch of the snap.', 'Sound: snap'],
+  sfxThudGain: ['thud: gain', undefined, 'The weight under every snap and the snap open.', 'Sound: thud'],
   sfxThudRate: ['thud: pitch', '×', 'Pitch of the thud.', 'Sound: thud'],
-  sfxBodyGain: ['body: gain', undefined, 'The headbutt: a body hitting plate glass (also a low layer of the shatter).', 'Sound: body'],
-  sfxBodyRate: ['body: pitch', '×', 'Pitch of the body hit.', 'Sound: body'],
-  sfxKnockGain: ['knock: gain', undefined, 'The knock: knuckles on glass (the third is louder and lower).', 'Sound: knock'],
-  sfxKnockRate: ['knock: pitch', '×', 'Pitch of the knock.', 'Sound: knock'],
-  sfxSingGain: ['sing: gain', undefined, 'Resonance: the rising glass tone (also the beam\'s whine and Tier 4\'s held beat).', 'Sound: sing'],
-  sfxSingRate: ['sing: pitch', '×', 'Pitch of the tone.', 'Sound: sing'],
-  sfxPopGain: ['pop: gain', undefined, 'The beam: the glass popping from the heat (quieter under the shockwave and the creep).', 'Sound: pop'],
-  sfxPopRate: ['pop: pitch', '×', 'Pitch of the pop.', 'Sound: pop'],
-  sfxSqueakGain: ['squeak: gain', undefined, 'The face of the struck hero squeaking on the glass (the press, the headbutt sliding down).', 'Sound: squeak'],
-  sfxSqueakRate: ['squeak: pitch', '×', 'Pitch of the squeak.', 'Sound: squeak'],
-  sfxSwellGain: ['swell: gain', undefined, 'Tier 4: the pane groaning and singing under pressure, swelling into the shatter.', 'Sound: swell'],
-  sfxSwellRate: ['swell: pitch', '×', 'Pitch of the swell.', 'Sound: swell'],
-  sfxTailMix: ['reverb tail', undefined, 'How much reverb rings after the breaking sounds.', 'Sound: mix'],
+  sfxImpactGain: ['impact: gain', undefined, 'The bright hit of the blow.', 'Sound: impact'],
+  sfxImpactRate: ['impact: pitch', '×', 'Pitch of the impact.', 'Sound: impact'],
+  sfxCrumpleGain: ['crumple: gain', undefined, 'Tier 3: space crumpling; Tier 4: the crush.', 'Sound: crumple'],
+  sfxCrumpleRate: ['crumple: pitch', '×', 'Pitch of the crumple.', 'Sound: crumple'],
+  sfxPullGain: ['pull: gain', undefined, 'A riser pulling in to the burst and the snap open.', 'Sound: pull'],
+  sfxPullRate: ['pull: pitch', '×', 'Pitch of the pull.', 'Sound: pull'],
+  sfxBurstGain: ['burst: gain', undefined, 'Tier 3: the starburst; Tier 4: under the snap open.', 'Sound: burst'],
+  sfxBurstRate: ['burst: pitch', '×', 'Pitch of the burst.', 'Sound: burst'],
+  sfxShimmerGain: ['shimmer: gain', undefined, 'The sheet lighting up, the crossing flare, the crease grid.', 'Sound: shimmer'],
+  sfxShimmerRate: ['shimmer: pitch', '×', 'Pitch of the shimmer.', 'Sound: shimmer'],
+  sfxOpenGain: ['open: gain', undefined, 'Tier 4: the sheet snapping open.', 'Sound: open'],
+  sfxOpenRate: ['open: pitch', '×', 'Pitch of the snap open.', 'Sound: open'],
+  sfxTailMix: ['reverb tail', undefined, 'How much reverb rings after the big hits.', 'Sound: mix'],
   sfxDuck: ['duck others', '×', 'Other sound buses dip to this while the attack plays (1 = no duck).', 'Sound: mix'],
 };
 
-const LEVEL_SPECS: Record<GlassTierSuffix, RareLevelSpec> = {
-  ReadyMs: ['Ready', 'ms', 'The hero winds up. The view pushes in over this.'],
-  CauseMs: ['Cause', 'ms', 'The base length of what cracks the glass, from its start to the first crack (each cause scales it: a headbutt is quick, a creeping crack slow).'],
-  GrowMs: ['Cracks spread', 'ms', 'How long the cracks keep jumping outward after the first crack (Tier 4: the hold sets it).'],
-  HoldMs: ['Hold', 'ms', 'Tiers 1 and 2: how long the cracks stay before they heal. Tier 4: the creaking, trembling beat before the shatter.'],
-  Web: ['Web reach', '×', 'How far the cracks reach, in struck-portrait radii (Tier 4 covers the screen).'],
+const LEVEL_SPECS: Record<FoldTierSuffix, RareLevelSpec> = {
+  ReadyMs: ['Ready', 'ms', 'The pinch before the first crease. The view pushes in over this.'],
+  Reach: ['Reach', '×', 'The size of the panes (Tiers 1 and 2) or the crumple (Tier 3). Tier 4 folds the whole view.'],
   Shake: ['Shake', 'px', 'How hard the view shakes on the impact.'],
   Zoom: ['Push in', '×', 'How far the view pushes in through the ready.'],
   Push: ['Travel push', '×', 'How far the view keeps pushing in until the impact.'],
   Punch: ['Impact punch', '×', 'Extra push on the impact.'],
-  SettleMs: ['Settle', 'ms', 'After the impact before the sequence ends (Tier 4: the shards fall and the dust hangs).'],
+  SettleMs: ['Settle', 'ms', 'After the impact before the sequence ends.'],
   Dim: ['Dim', 'opacity', 'How far everything but the two heroes dims.'],
 };
 
-// With Variation on Random, each preview plays the NEXT cause (a real fight rolls from the run seed and the round, so a
-// replay rolls the same): find a roll seed that lands on it.
-let previewCause = -1;
-let previewSeed = 1;
-function nextPreviewRoll(): number {
-  previewCause = (previewCause + 1) % FOLD_CAUSES.length;
-  const want = FOLD_CAUSES[previewCause]!;
-  const c = { ...getHeroFoldConfig(), variation: '' };
-  for (let i = 0; i < 400; i++) { previewSeed = (previewSeed + 7919) % 1000003; if (causeOf(previewSeed, c) === want) break; }
-  return previewSeed;
-}
-
 const built = rareTunerSpec({
   id: 'herofold', // FROZEN: indexes this panel's dragged position in localStorage
-  title: 'Hero Attack: Fourth Wall (Epic)',
+  title: 'Hero Attack: Fold (Ancient)',
   store: heroFoldStore,
   defaults: HERO_FOLD_DEFAULTS,
   ranges: HERO_FOLD_RANGES,
   globals: GLOBALS,
   levels: FOLD_LEVELS,
-  levelNames: { t1: 'Tier 1 (the chip)', t2: 'Tier 2 (the web)', t3: 'Tier 3 (the pane)', t4: 'Tier 4 (the shatter)' },
+  levelNames: { t1: 'Tier 1 (crease snap)', t2: 'Tier 2 (two creases)', t3: 'Tier 3 (crumple)', t4: 'Tier 4 (origami)' },
   suffixes: FOLD_TIER_SUFFIXES,
   levelSpecs: LEVEL_SPECS,
   colors: [
-    ['colorGlass', 'Fold', 'The shards, the chip, the rings on the surface.'],
-    ['colorEdge', 'Crack line', 'The bright thread of every crack.'],
-    ['colorShade', 'Shade', 'The hole a broken pane leaves, and the dark side of the offset on Tier 4.'],
-    ['colorFlash', 'Flash', 'The white-blue flash where the glass is struck and on the shatter.'],
-    ['colorHeat', 'Heat', 'The beam, its hot spot and the ember it leaves.'],
-    ['colorEnergy', 'Energy', 'The glow pulsing in the cracks, the stress point and the head of the creeping crack.'],
+    ['colorCrease', 'Crease', 'The warm glow of every crease and the front of a pane.'],
+    ['colorCore', 'Crease core', 'The bright thread down the middle of a crease.'],
+    ['colorEdge', 'Lit edge', 'The free edge of a folding pane, the crease heads, the cool facets.'],
+    ['colorBack', 'Back face', 'The tone of a pane seen from behind, and the crush glow.'],
+    ['colorVoid', 'Dark', 'The space a pane leaves.'],
+    ['colorStar', 'Stars', 'The stars in the dark.'],
     ['colorPlayer', 'Your side', 'Your total colour when YOU strike.'],
     ['colorFoe', 'Foe side', 'Their total colour when THEY strike.'],
   ],
   clipOf: {
-    'Sound: whoosh': 'sfxWhooshClip', 'Sound: tick': 'sfxTickClip', 'Sound: creak': 'sfxCreakClip', 'Sound: race': 'sfxRaceClip',
-    'Sound: pane': 'sfxPaneClip', 'Sound: crash': 'sfxCrashClip', 'Sound: shatter': 'sfxShatterClip', 'Sound: repair': 'sfxRepairClip', 'Sound: thud': 'sfxThudClip',
-    'Sound: body': 'sfxBodyClip', 'Sound: knock': 'sfxKnockClip', 'Sound: sing': 'sfxSingClip', 'Sound: pop': 'sfxPopClip',
-    'Sound: squeak': 'sfxSqueakClip', 'Sound: swell': 'sfxSwellClip',
+    'Sound: pinch': 'sfxPinchClip', 'Sound: crease': 'sfxCreaseClip', 'Sound: fold': 'sfxFoldClip', 'Sound: whoosh': 'sfxWhooshClip',
+    'Sound: snap': 'sfxSnapClip', 'Sound: thud': 'sfxThudClip', 'Sound: impact': 'sfxImpactClip', 'Sound: crumple': 'sfxCrumpleClip',
+    'Sound: pull': 'sfxPullClip', 'Sound: burst': 'sfxBurstClip', 'Sound: shimmer': 'sfxShimmerClip', 'Sound: open': 'sfxOpenClip',
   },
   note: () => {
     const c = getHeroFoldConfig();
-    const cause = causeOf(previewSeed, c);
-    const p = foldPlan({ leadIn: previewLeadIn(c.previewDamage, c.previewParts), total: c.previewDamage, distance: 1600, cause }, c);
-    return `dev · tier ${p.tier} · ${p.kind} · ${cause} · impact ${Math.round(p.impactAt - p.chargeAt)} · end ${Math.round(p.endAt - p.chargeAt + foldSlowExtraMs(p, c))} ms after the formation`;
+    const p = foldPlan({ leadIn: previewLeadIn(c.previewDamage, c.previewParts), total: c.previewDamage, distance: 1600 }, c);
+    return `dev · tier ${p.tier} · ${p.kind} · impact ${Math.round(p.impactAt - p.chargeAt)} · end ${Math.round(p.endAt - p.chargeAt + foldSlowExtraMs(p))} ms after the formation`;
   },
-  play: (o) => playHeroFold({ ...o, rollSeed: o.rollSeed ?? nextPreviewRoll() }),
-  verb: 'breaks the glass over',
-  smallHint: 'the glass over the target takes a small mark that heals.',
-  bigHint: 'the whole screen shatters.',
+  play: (o) => playHeroFold(o),
+  verb: 'folds space over',
+  smallHint: 'a crease snaps across the target.',
+  bigHint: 'the whole view folds onto the target and snaps open.',
   tierHints: [
-    'Tier 1: the rolled cause chips the glass over the target in a prismatic flare; the target leans in and fogs the glass; it heals.',
-    'Tier 2: the glowing mark spreads in creaking jumps; the target presses against the glass and knocks twice from the inside; it heals.',
-    'Tier 3: a big mark leaks light; the target presses, knocks and shoves, and the pane round it breaks out and falls, then repairs.',
-    'Tier 4: the cause cracks the glass, one bold fracture tears across the screen, the web glows and races with light while the target pounds on the glass, the screen inhales, and the whole screen shatters at you.',
+    'Tier 1: a crease draws across the target; a pane of light folds over it and snaps back.',
+    'Tier 2: two creases cross over the target; a pane folds over each in turn; the blow lands where they meet.',
+    'Tier 3: the space round the target crumples in over a dark starry hole, then springs back as a starburst of creases.',
+    'Tier 4: the whole view folds onto the target four times, crushes into a packet, then snaps open and leaves a glowing crease grid.',
   ],
-  knockoutHint: 'Tier 4 remixed: the Ancient prism runs through the break, the shards take a lilac tint, a bigger shake, a deeper slow-mo dip and the KO sting.',
-});
-
-// THE VARIATION override (DEV): Random (rolled per blow) or force one cause, placed right under the Attack style row.
-built.spec.controls.splice(1, 0, {
-  key: 'variation', label: 'Variation', kind: 'select', options: ['', ...FOLD_CAUSES], group: 'Style', min: 0, max: 0, step: 0,
-  optionLabels: { '': 'Random (rolled per fight)', ...Object.fromEntries(FOLD_CAUSES.map((id) => [id, FOLD_CAUSE_NAMES[id]])) },
-  hint: 'What cracks the glass. Random = what real fights do (the same fight always rolls the same); here each press plays the next one.',
+  knockoutHint: 'Tier 4 with the Ancient prism on the snap open and the crease grid, a bigger shake, a deeper slow-mo dip and the KO sting.',
 });
 
 export const SPEC = built.spec;

@@ -323,10 +323,10 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/whoosh-03',
   ],
   sonic: [
-    'fx/blue-impact-hit',
-    'fx/oona-powerup',
-    'fx/triple-impact',
-    'fx/whoosh-03',
+    'fx/sonic-boom',
+    'fx/sonic-breath',
+    'fx/sonic-thump',
+    'fx/sonic-whoomp',
   ],
   ink: [
     'fx/blue-impact-hit',

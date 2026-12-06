@@ -728,7 +728,7 @@ export class HeroFoldScene extends FxPool {
     walk(this.own);
   }
 
-  destroy(): void {
+  override destroy(): void {
     if (this.destroyed) return;
     this.own.destroy({ children: true });
     super.destroy();

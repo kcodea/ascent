@@ -1,17 +1,19 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * The Prism's textures, painted ONCE per session on 2D canvases and kept (about 170 KB of its own on top of the Blast
- * and Arcana basics it shares: glow, spark, streak, ring, the ribbon strips, the star). Everything is white, so every
+ * The Prism's textures, painted ONCE per session on 2D canvases and kept. It shares the Blast and Arcana basics (glow,
+ * spark, streak, ring, beam, the four-point star) and adds two of its own, both tiny. Everything is white, so every
  * sprite tints it.
  *
- * Two shapes carry the whole look: the DISC (a solid circle with a short feathered edge; tinted near-black on a
- * NORMAL-blend layer it is the hole itself, so it stays black on any board) and the SWIRL (spiral arms of light
- * winding into an empty middle: spun behind the disc it is the accretion light being pulled in).
+ * - LINE: a bar of light, a soft bell across it with a hot middle, and short feathered ends. Stretched along a beam it
+ *   is the beam (a wide faint copy is its halo, a narrow bright copy its core); short and thin it is a crystal edge.
+ * - FLARE: the same bell across, but tapering to nothing at both ends: the horizontal lens flare of a light source.
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { heroArcanaTextures } from '../heroArcana/heroArcanaTextures';
 import type { HeroPrismTextures } from './heroPrismScene';
+
+/** The line texture's box (px). Beams and edges scale it to their length and width. */
+export const PRISM_LINE_W = 128;
+export const PRISM_LINE_H = 16;
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -23,49 +25,27 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-/** The circle's radius as a fraction of the disc texture's box (the rest is the feather). */
-export const PRISM_DISC_FILL = 0.46;
-
-/** The hole: solid to 86% of its radius, then a short feather to nothing. */
-function paintDisc(D: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
+/** A bar of light: the bell across (alpha), times an envelope along it (`ends` = the feather, as a fraction of the length). */
+function paintLine(W: number, H: number, ends: number, taper: boolean): HTMLCanvasElement | null {
+  const k = canvas(W, H); if (!k) return null;
   const g = k.g;
-  const c = D / 2, r = D * PRISM_DISC_FILL;
-  const gr = g.createRadialGradient(c, c, 0, c, c, r);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.86, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, D, D);
-  return k.c;
-}
-
-/**
- * The accretion swirl: `arms` spiral arms winding inward (clockwise on screen), thick and bright at the rim of the
- * hole and thinning to nothing at the outer edge, over a faint haze. The middle is left EMPTY (the disc sits there).
- */
-function paintSwirl(D: number, arms: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
-  const g = k.g;
-  const c = D / 2;
-  const haze = g.createRadialGradient(c, c, D * 0.14, c, c, D * 0.48);
-  haze.addColorStop(0, 'rgba(255,255,255,0.34)'); haze.addColorStop(0.5, 'rgba(255,255,255,0.1)'); haze.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = haze; g.fillRect(0, 0, D, D);
-  g.lineCap = 'round';
-  g.shadowColor = '#fff'; g.shadowBlur = D * 0.02;
-  const STEPS = 40;
-  const r0 = D * 0.17, r1 = D * 0.47, turn = 1.9;
-  for (let a = 0; a < arms; a++) {
-    const base = (a / arms) * Math.PI * 2;
-    for (let i = 0; i < STEPS; i++) {
-      const u0 = i / STEPS, u1 = (i + 1) / STEPS;
-      const p = (u: number): [number, number] => {
-        const r = r0 + (r1 - r0) * u, th = base + turn * u;
-        return [c + Math.cos(th) * r, c + Math.sin(th) * r];
-      };
-      const [x0, y0] = p(u0), [x1, y1] = p(u1);
-      g.strokeStyle = `rgba(255,255,255,${(Math.pow(1 - u0, 1.5) * 0.95).toFixed(3)})`;
-      g.lineWidth = D * (0.006 + 0.03 * (1 - u0));
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    }
+  const across = g.createLinearGradient(0, 0, 0, H);
+  across.addColorStop(0, 'rgba(255,255,255,0)'); across.addColorStop(0.2, 'rgba(255,255,255,0.07)');
+  across.addColorStop(0.36, 'rgba(255,255,255,0.42)'); across.addColorStop(0.5, 'rgba(255,255,255,1)');
+  across.addColorStop(0.64, 'rgba(255,255,255,0.42)'); across.addColorStop(0.8, 'rgba(255,255,255,0.07)');
+  across.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = across; g.fillRect(0, 0, W, H);
+  // The envelope along it: multiply the alpha by a horizontal ramp (destination-in keeps the bell, scaled).
+  g.globalCompositeOperation = 'destination-in';
+  const along = g.createLinearGradient(0, 0, W, 0);
+  if (taper) {
+    along.addColorStop(0, 'rgba(255,255,255,0)'); along.addColorStop(0.5, 'rgba(255,255,255,1)'); along.addColorStop(1, 'rgba(255,255,255,0)');
+  } else {
+    along.addColorStop(0, 'rgba(255,255,255,0)'); along.addColorStop(ends, 'rgba(255,255,255,1)');
+    along.addColorStop(1 - ends, 'rgba(255,255,255,1)'); along.addColorStop(1, 'rgba(255,255,255,0)');
   }
+  g.fillStyle = along; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
   return k.c;
 }
 
@@ -75,8 +55,8 @@ let cached: HeroPrismTextures | null = null;
 export function heroPrismTextures(): HeroPrismTextures | null {
   if (cached) return cached;
   const base = heroArcanaTextures();
-  const disc = paintDisc(128), swirl = paintSwirl(160, 5);
-  if (!base || !disc || !swirl) return null;
-  cached = { ...base, disc: tex(disc), swirl: tex(swirl) };
+  const line = paintLine(PRISM_LINE_W, PRISM_LINE_H, 0.035, false), flare = paintLine(PRISM_LINE_W, PRISM_LINE_H, 0, true);
+  if (!base || !line || !flare) return null;
+  cached = { glow: base.glow, spark: base.spark, streak: base.streak, ring: base.ring, beam: base.beam, star: base.star, line: tex(line), flare: tex(flare) };
   return cached;
 }

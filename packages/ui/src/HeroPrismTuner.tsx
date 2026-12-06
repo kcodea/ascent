@@ -1,9 +1,7 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 import {
   PRISM_TIER_SUFFIXES, HERO_PRISM_DEFAULTS, HERO_PRISM_RANGES, TIERS, prismPlan, getHeroPrismConfig,
   heroPrismConfigJson, resetHeroPrismConfig, setHeroPrismValue,
-  type VoidTierSuffix, type HeroPrismConfig, type HeroPrismNumKey, type HeroPrismStrKey, type TierNum,
+  type PrismTierSuffix, type HeroPrismConfig, type HeroPrismNumKey, type HeroPrismStrKey, type TierNum,
 } from './heroPrism/heroPrismConfig';
 import { clipNames } from './sfx';
 import { DEV_HERO_ATTACK_CHOICES, DEV_HERO_ATTACK_LABELS, devHeroAttackChoice, setDevHeroAttackChoice } from './heroBlast/heroAttackStyle';
@@ -13,12 +11,13 @@ import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV tuner for the VOID hero attack (Mike 2026-11-11: "lets do void!"; built on Arcana's tuner). The Play buttons run
- * the REAL runner between the two real hero portraits (works from the shop), in either direction, at Tier 1 (3) /
- * Tier 2 (8) / Tier 3 (12) / Tier 4 (40). A preview never touches the run. The "Attack style" row is the same dev override as
- * the other attack tuners' (Auto = what a player would see). Production plays the baked defaults.
+ * DEV tuner for the PRISM hero attack (an Epic: white light split by a crystal of light into colours that meet on the
+ * target). The Play buttons run the REAL runner between the two real hero portraits (works from the shop), in either
+ * direction, at Tier 1 (3) / Tier 2 (8) / Tier 3 (12) / Tier 4 (40). A preview never touches the run. The "Attack
+ * style" row is the same dev override as the other attack tuners' (Auto = what a player would see). Production plays
+ * the baked defaults.
  */
-type VoidTunerValues = HeroPrismConfig & { attackStyle: string };
+type PrismTunerValues = HeroPrismConfig & { attackStyle: string };
 
 type Spec = [string, TunerUnit | undefined, string, string];
 type GlobalNumKey = Exclude<HeroPrismNumKey, `t${number}${string}`>;
@@ -26,86 +25,79 @@ type GlobalNumKey = Exclude<HeroPrismNumKey, `t${number}${string}`>;
 const SPECS: Record<GlobalNumKey, Spec> = {
   previewDamage: ['Preview damage', undefined, 'The blow the Play buttons use (preview only, never shipped).', 'Preview'],
   previewParts: ['Preview numbers', undefined, 'How many numbers combine in the preview (the tier plus survivors).', 'Preview'],
-  tier2At: ['Tier 2 from', undefined, 'Damage at which Prism steps up to Tier 2 (two ribbons). Shared with Blast and Quake (6).', 'Damage tiers'],
-  tier3At: ['Tier 3 from', undefined, 'Damage at which Prism becomes the barrage of five. Shared (12).', 'Damage tiers'],
-  tier4At: ['Tier 4 from', undefined, 'Damage at which Prism becomes the vortex and explosion. Shared (20).', 'Damage tiers'],
+  tier2At: ['Tier 2 from', undefined, 'Damage at which Prism steps up to Tier 2 (two crystals). Shared with every style (6).', 'Damage tiers'],
+  tier3At: ['Tier 3 from', undefined, 'Damage at which the lights sweep like stage lights. Shared (12).', 'Damage tiers'],
+  tier4At: ['Tier 4 from', undefined, 'Damage at which the colours fold into the white lance. Shared (20).', 'Damage tiers'],
   absorbMs: ['Absorb', 'ms', 'The total diving into the hero.', 'Charge'],
-  heroSwell: ['Hero swell', '×', 'How much the hero swells as the spell gathers.', 'Charge'],
-  recoilPx: ['Recoil', 'px', 'How far the hero dips as each ribbon leaves.', 'Charge'],
-  ribbonLength: ['Ribbon length', 'ms', 'How much of its flight a ribbon trails behind it (longer = a longer streak).', 'Ribbons'],
-  ribbonGlow: ['Glow width', '×', 'The light edging the dark trail, as a multiple of its body.', 'Ribbons'],
-  ribbonCore: ['Seam width', '×', 'The thin hot seam down the dark trail, as a fraction of the body.', 'Ribbons'],
-  ribbonShade: ['Smoke', 'opacity', 'A soft dark smoke round the trail (normal blend, so it reads on light boards too; 0 = none).', 'Ribbons'],
-  ribbonTwist: ['Twist', '×', 'How much the width breathes as the ribbon twists (0 = a plain taper).', 'Ribbons'],
-  strand: ['Strand', '×', 'The thin pale strand winding round the trail (0 = none).', 'Ribbons'],
-  headSize: ['Orb size', '×', 'The dark orb at the head of the trail.', 'Ribbons'],
-  sigilSize: ['Orb swirl', '×', 'The swirl of light spinning into the orb (0 = none).', 'Ribbons'],
-  orbMotes: ['Orb motes', undefined, 'How many motes circle each orb and spiral into it (0 = none).', 'Ribbons'],
-  orbReach: ['Mote reach', '×', 'How far out a mote is caught, in orb radii.', 'Ribbons'],
-  orbSpin: ['Mote spin', undefined, 'Turns a second at the outer edge; motes speed up as they fall in.', 'Ribbons'],
-  swirlRadius: ['Vortex radius', '×', 'Tier 4: the vortex radius, in portrait radii.', 'Swirl (Tier 4)'],
-  swirlTilt: ['Vortex tilt', '×', 'Tier 4: how flat the ring looks (1 = a circle, lower = a tilted ring seen at an angle).', 'Swirl (Tier 4)'],
-  swirlMs: ['Swirl time', 'ms', 'Tier 4: how long the vortex spins from the first ribbon joining to the collapse.', 'Swirl (Tier 4)'],
-  swirlSpeed0: ['Spin start', undefined, 'Tier 4: turns a second as the vortex forms.', 'Swirl (Tier 4)'],
-  swirlSpeed1: ['Spin end', undefined, 'Tier 4: turns a second at the collapse (it speeds up to this).', 'Swirl (Tier 4)'],
-  swirlTighten: ['Tighten', '×', 'Tier 4: how far the ring closes in as it spins up (0 = not at all).', 'Swirl (Tier 4)'],
-  convergeMs: ['Collapse', 'ms', 'Tier 4: the orbs and the black hole snapping to a point before the blast.', 'Swirl (Tier 4)'],
-  pullPx: ['Striker pull', 'px', 'Tier 4: how far the striking portrait is dragged toward the black hole.', 'Swirl (Tier 4)'],
-  crush: ['Target crush', '×', 'Tier 4: how much the struck portrait shrinks toward the hole as it grows.', 'Swirl (Tier 4)'],
-  explodeSize: ['Explosion size', '×', 'Tier 4: the scale of the explosion.', 'Explosion'],
-  explodeRibbons: ['Blast ribbons', undefined, 'Tier 4: ribbons flung outward by the explosion.', 'Explosion'],
-  flashAlpha: ['Flash', 'opacity', 'How bright the impact and explosion flashes are.', 'Explosion'],
+  heroSwell: ['Hero swell', '×', 'How much the hero swells as the light gathers.', 'Charge'],
+  recoilPx: ['Recoil', 'px', 'How far the hero is kicked back along its own beam as it fires.', 'Charge'],
+  crystalSize: ['Crystal size', '×', 'The crystal of light, in portrait radii (its height).', 'Crystal'],
+  crystalAlong: ['Crystal place', '×', 'Where the crystal sits between the heroes (0 = at the striker, 1 = at the target).', 'Crystal'],
+  crystalOffset: ['Crystal offset', '×', 'Tier 2: how far the two crystals sit off the line, as a fraction of the distance.', 'Crystal'],
+  crystalSpin: ['Crystal spin', undefined, 'Turns a second the crystal spins (it kicks faster as the light hits it).', 'Crystal'],
+  beamGlow: ['Beam glow', '×', 'The soft halo round each beam, as a multiple of its width.', 'Beams'],
+  beamCore: ['Beam core', '×', 'The white-hot core of each beam, as a fraction of its width.', 'Beams'],
+  fringe: ['Fringe', 'opacity', 'The red and blue fringe either side of the white beam (0 = none).', 'Beams'],
+  photons: ['Photons', undefined, 'Bright points of light running down each beam (0 = none).', 'Beams'],
+  poolAlpha: ['Light pools', 'opacity', 'The coloured pool of light where each beam lands.', 'Beams'],
+  beamFadeMs: ['Beam fade', 'ms', 'How long the beams and the crystal take to fade after the impact.', 'Beams'],
+  sweepReach: ['Sweep reach', '×', 'Tier 3: how far the stage lights sweep, in portrait radii.', 'Stage lights (Tier 3)'],
+  lockMs: ['Lock on', 'ms', 'Tier 3: the lights snapping onto the target before the impact.', 'Stage lights (Tier 3)'],
+  lanceWidth: ['Lance width', 'px', 'Tier 4: the width of the white lance the colours fold into.', 'Lance (Tier 4)'],
+  tremblePx: ['Target tremble', 'px', 'Tier 4: how hard the struck portrait trembles as the lance swells.', 'Lance (Tier 4)'],
+  ringReach: ['Rainbow rings', '×', 'Tier 4: how far the rainbow rings travel off the portrait, in portrait radii.', 'Lance (Tier 4)'],
+  flashAlpha: ['Flash', 'opacity', 'How bright the impact flashes are.', 'Lance (Tier 4)'],
   knockPx: ['Knockback', 'px', 'How far the struck portrait is knocked back.', 'Camera and portraits'],
   squash: ['Squash', '×', 'How much the struck portrait squashes.', 'Camera and portraits'],
   shakeMs: ['Shake length', 'ms', 'How long the impact shake takes to die away.', 'Camera and portraits'],
   zoomOutMs: ['Settle back', 'ms', 'The view easing back to rest after the impact.', 'Camera and portraits'],
   reducedFadeMs: ['Reduced motion fade', 'ms', 'With reduced motion on, the numbers and total just fade over this.', 'Camera and portraits'],
-  sfxCastGain: ['cast: gain', undefined, 'The spell being cast as the charge starts.', 'Sound: cast'],
-  sfxCastRate: ['cast: pitch', '×', 'Pitch of the cast.', 'Sound: cast'],
-  sfxChargeGain: ['charge: gain', undefined, 'The riser climbing to the first launch.', 'Sound: charge'],
+  sfxFormGain: ['form: gain', undefined, 'The crystal forming out of the air.', 'Sound: form'],
+  sfxFormRate: ['form: pitch', '×', 'Pitch of the forming shimmer.', 'Sound: form'],
+  sfxChargeGain: ['charge: gain', undefined, 'The riser climbing to the white beam.', 'Sound: charge'],
   sfxChargeRate: ['charge: pitch', '×', 'Pitch of the riser.', 'Sound: charge'],
-  sfxLaunchGain: ['launch: gain', undefined, 'The sparkling whoosh of each ribbon leaving (each a little higher).', 'Sound: launch'],
-  sfxLaunchRate: ['launch: pitch', '×', 'Pitch of the first launch.', 'Sound: launch'],
-  sfxShimmerGain: ['shimmer: gain', undefined, 'A shimmer riding the ribbons in flight.', 'Sound: shimmer'],
-  sfxShimmerRate: ['shimmer: pitch', '×', 'Pitch of the shimmer.', 'Sound: shimmer'],
-  sfxHitGain: ['tick hit: gain', undefined, 'The bright crack of each barrage ribbon landing (pitch climbs).', 'Sound: tick hit'],
-  sfxHitRate: ['tick hit: pitch', '×', 'Pitch of the first crack.', 'Sound: tick hit'],
-  sfxImpactGain: ['impact: gain', undefined, 'THE impact: the last ribbon, or the explosion.', 'Sound: impact'],
+  sfxBeamGain: ['beam: gain', undefined, 'The white beam firing.', 'Sound: beam'],
+  sfxBeamRate: ['beam: pitch', '×', 'Pitch of the beam.', 'Sound: beam'],
+  sfxSplitGain: ['split: gain', undefined, 'The crystal splitting the light (and the Tier 3 lock).', 'Sound: split'],
+  sfxSplitRate: ['split: pitch', '×', 'Pitch of the split.', 'Sound: split'],
+  sfxArriveGain: ['landing: gain', undefined, 'Each colour landing, on its own note up the scale.', 'Sound: landing'],
+  sfxArriveRate: ['landing: pitch', '×', 'Pitch of the red (lowest) note.', 'Sound: landing'],
+  sfxSweepGain: ['sweep: gain', undefined, 'Tier 3: the stage lights swinging.', 'Sound: sweep'],
+  sfxSweepRate: ['sweep: pitch', '×', 'Pitch of the sweep.', 'Sound: sweep'],
+  sfxLanceGain: ['lance: gain', undefined, 'Tier 4: the lance discharging on the impact (softer under the Tier 3 lock).', 'Sound: lance'],
+  sfxLanceRate: ['lance: pitch', '×', 'Pitch of the lance.', 'Sound: lance'],
+  sfxImpactGain: ['impact: gain', undefined, 'THE impact.', 'Sound: impact'],
   sfxImpactRate: ['impact: pitch', '×', 'Pitch of the impact.', 'Sound: impact'],
-  sfxChimeGain: ['chime: gain', undefined, 'A bright chime on the impact (and softly as each ribbon joins the vortex).', 'Sound: chime'],
+  sfxChimeGain: ['chime: gain', undefined, 'A bright chime on the impact.', 'Sound: chime'],
   sfxChimeRate: ['chime: pitch', '×', 'Pitch of the chime.', 'Sound: chime'],
-  sfxThumpGain: ['thump: gain', undefined, 'A low punch under the impact (punchy, not boomy).', 'Sound: thump'],
+  sfxThumpGain: ['thump: gain', undefined, 'A low punch under the impact.', 'Sound: thump'],
   sfxThumpRate: ['thump: pitch', '×', 'Pitch of the thump (lower = heavier).', 'Sound: thump'],
-  sfxImplodeGain: ['collapse: gain', undefined, 'Tier 4: the vortex collapsing inward.', 'Sound: collapse'],
-  sfxImplodeRate: ['collapse: pitch', '×', 'Pitch of the collapse.', 'Sound: collapse'],
-  sfxExplodeGain: ['explosion: gain', undefined, 'Tier 4: the explosion (pitched up to crack, not boom).', 'Sound: explosion'],
-  sfxExplodeRate: ['explosion: pitch', '×', 'Pitch of the explosion.', 'Sound: explosion'],
   sfxBigGain: ['big hit: gain', undefined, 'Tiers 3 and 4: an extra crack layered on the impact.', 'Sound: big hit'],
   sfxBigRate: ['big hit: pitch', '×', 'Pitch of the big hit.', 'Sound: big hit'],
-  sfxBoomGain: ['aftershock: gain', undefined, 'Tier 4: the sparkle pops after the explosion.', 'Sound: aftershock'],
-  sfxBoomRate: ['aftershock: pitch', '×', 'Pitch of the first aftershock.', 'Sound: aftershock'],
-  sfxSwirlGain: ['swirl: gain', undefined, 'Tier 4: the synth tone rising as the vortex spins up (peaks on the explosion).', 'Sound: swirl'],
-  sfxSwirlLowHz: ['swirl: from', undefined, 'Hz. Where the swirl tone starts.', 'Sound: swirl'],
-  sfxSwirlHighHz: ['swirl: to', undefined, 'Hz. Where it has risen to at the explosion.', 'Sound: swirl'],
-  sfxLaunchLenMs: ['launch length', 'ms', 'Each launch whoosh is cut to this long (with a fade).', 'Sound: mix'],
-  sfxImpactLenMs: ['impact length', 'ms', 'The impact and explosion clips are cut to this long (with a fade).', 'Sound: mix'],
+  sfxRiseGain: ['rise: gain', undefined, 'Tier 4: the tone climbing through the fold (peaks on the impact).', 'Sound: rise'],
+  sfxRiseLowHz: ['rise: from', undefined, 'Hz. Where the rising tone starts.', 'Sound: rise'],
+  sfxRiseHighHz: ['rise: to', undefined, 'Hz. Where it has climbed to at the impact.', 'Sound: rise'],
+  sfxImpactLenMs: ['impact length', 'ms', 'The impact and lance clips are cut to this long (with a fade).', 'Sound: mix'],
   sfxTailMix: ['impact tail', undefined, 'A short reverb tail on the impact. 0 = dry.', 'Sound: mix'],
   sfxDuck: ['duck others', '×', 'Other sound buses dip to this while Prism plays (1 = no duck).', 'Sound: mix'],
 };
 
-const TIER_SPECS: Record<VoidTierSuffix, [string, TunerUnit | undefined, string]> = {
-  ChargeMs: ['Charge', 'ms', 'The spell gathering before the first ribbon leaves. The view pushes in over this.'],
-  Ribbons: ['Ribbons', undefined, 'How many ribbons are lobbed (Tier 1 one, Tier 2 two, Tier 3 the barrage of five, Tier 4 the vortex).'],
-  LaunchStaggerMs: ['Launch stagger', 'ms', 'Gap between each ribbon leaving (the barrage rhythm).'],
-  FlightMs: ['Flight', 'ms', 'A ribbon crossing the board (at 1600 px; scales gently with distance).'],
-  ArcHeight: ['Arc height', '×', 'How high the lob arcs, as a fraction of the distance.'],
-  Fan: ['Fan', '×', 'How far a volley spreads its arcs apart.'],
-  RibbonWidth: ['Ribbon width', 'px', 'The body width of each ribbon (the last is a little bigger).'],
-  Swirl: ['Vortex', undefined, 'The ribbons swirl over the target, converge and explode instead of striking.'],
+const TIER_SPECS: Record<PrismTierSuffix, [string, TunerUnit | undefined, string]> = {
+  ChargeMs: ['Charge', 'ms', 'The crystal forming before the white beam fires. The view pushes in over this.'],
+  Crystals: ['Crystals', undefined, 'How many crystals split the light (Tier 2 has two).'],
+  Beams: ['Colours', undefined, 'How many coloured beams the light splits into (Tier 1 three, the rest six).'],
+  BeamMs: ['White beam', 'ms', 'The white beam crossing to the crystal (at 1600 px; scales gently with distance).'],
+  SplitMs: ['Colour beams', 'ms', 'A coloured beam crossing from the crystal to the target.'],
+  ColorStaggerMs: ['Colour stagger', 'ms', 'Gap between each colour leaving the crystal.'],
+  HoldMs: ['Hold', 'ms', 'The colours resting on the target before the impact (Tier 4: before the fold).'],
+  SweepMs: ['Sweep', 'ms', 'The stage lights sweeping across the target before they lock on (0 = none).'],
+  FoldMs: ['Fold', 'ms', 'The colours folding into the white lance (0 = no lance).'],
+  BeamWidth: ['Beam width', 'px', 'The width of each beam.'],
+  Spread: ['Spread', '×', 'How far apart the colours land across the portrait, in portrait radii.'],
   Shake: ['Shake', 'px', 'How hard the view shakes on the impact.'],
-  Zoom: ['Push in', '×', 'How far the view pushes in through the charge (and the vortex).'],
+  Zoom: ['Push in', '×', 'How far the view pushes in through the charge (and the fold).'],
   Punch: ['Impact punch', '×', 'Extra push on the impact before the view settles.'],
-  Motes: ['Glitter', undefined, 'Glitter stars thrown by the impact.'],
+  Sparks: ['Sparks', undefined, 'Spectral sparks thrown by the impact.'],
   Burst: ['Burst size', '×', 'Scale of the impact flash and bloom.'],
   SettleMs: ['Settle', 'ms', 'Hold after the last beat before the sequence ends.'],
   Dim: ['Dim', 'opacity', 'How far everything but the two heroes dims.'],
@@ -114,21 +106,19 @@ const TIER_SPECS: Record<VoidTierSuffix, [string, TunerUnit | undefined, string]
 const TIER_NAMES: Record<TierNum, string> = { 1: 'Tier 1', 2: 'Tier 2', 3: 'Tier 3', 4: 'Tier 4' };
 
 const CLIP_OF: Partial<Record<string, HeroPrismStrKey>> = {
-  'Sound: cast': 'sfxCastClip',
-  'Sound: charge': 'sfxChargeClip', 'Sound: launch': 'sfxLaunchClip', 'Sound: shimmer': 'sfxShimmerClip', 'Sound: tick hit': 'sfxHitClip',
-  'Sound: impact': 'sfxImpactClip', 'Sound: chime': 'sfxChimeClip', 'Sound: thump': 'sfxThumpClip', 'Sound: collapse': 'sfxImplodeClip',
-  'Sound: explosion': 'sfxExplodeClip', 'Sound: big hit': 'sfxBigClip', 'Sound: aftershock': 'sfxBoomClip',
+  'Sound: form': 'sfxFormClip', 'Sound: charge': 'sfxChargeClip', 'Sound: beam': 'sfxBeamClip', 'Sound: split': 'sfxSplitClip',
+  'Sound: landing': 'sfxArriveClip', 'Sound: sweep': 'sfxSweepClip', 'Sound: lance': 'sfxLanceClip', 'Sound: impact': 'sfxImpactClip',
+  'Sound: chime': 'sfxChimeClip', 'Sound: thump': 'sfxThumpClip', 'Sound: big hit': 'sfxBigClip',
 };
 
 const COLORS: [HeroPrismStrKey, string, string][] = [
-  ['colorPlayer', 'Your void', 'The ribbon glow, sigils and total colour when YOU strike.'],
-  ['colorFoe', 'Foe void', 'The ribbon glow, sigils and total colour when THEY strike.'],
-  ['colorAccent', 'Accent', 'The cyan strand, rings and glitter.'],
-  ['colorCore', 'Core', 'The white-hot core of the ribbons and flashes.'],
-  ['colorShade', 'Halo', 'The soft halo round each ribbon (it shows on light boards, where the additive glow cannot).'],
+  ['colorPlayer', 'Your light', 'The glow gathering on the striker and the total colour when YOU strike.'],
+  ['colorFoe', 'Foe light', 'The glow gathering on the striker and the total colour when THEY strike.'],
+  ['colorAccent', 'Crystal', 'The pale glow inside the crystal, its rings and glints.'],
+  ['colorCore', 'Core', 'The white of the beams, the lance and the flashes.'],
 ];
 
-type Ctl = TunerControl<Extract<keyof VoidTunerValues, string>>;
+type Ctl = TunerControl<Extract<keyof PrismTunerValues, string>>;
 
 function clipOptions(): string[] {
   let names: string[] = [];
@@ -155,9 +145,7 @@ function buildControls(): Ctl[] {
       const key = `t${t}${s}` as HeroPrismNumKey;
       const [min, max, step] = HERO_PRISM_RANGES[key];
       const group = TIER_NAMES[t];
-      out.push(s === 'Swirl'
-        ? { key, label, hint, group, min, max, step, kind: 'toggle', onValue: 1, offValue: 0 }
-        : { key, label, unit, hint, group, min, max, step });
+      out.push({ key, label, unit, hint, group, min, max, step });
     }
   }
   for (const [ck, cl, ch] of COLORS) out.push({ key: ck, label: cl, hint: ch, group: 'Colours', kind: 'color', min: 0, max: 0, step: 0 });
@@ -195,13 +183,14 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as unknown as { __heroPrism?: unknown }).__heroPrism = { demo, previewParts };
 }
 
-export const SPEC: TunerSpec<VoidTunerValues> = {
+export const SPEC: TunerSpec<PrismTunerValues> = {
   id: 'heroprism',                  // FROZEN: indexes this panel's dragged position in localStorage
   title: 'Hero Attack: Prism (Epic)',
   note: () => {
     const c = getHeroPrismConfig();
     const p = prismPlan({ leadIn: previewLeadIn(c.previewDamage, c.previewParts), total: c.previewDamage, distance: 1600 }, c);
-    return `dev · tier ${p.tier} · ${p.swirl ? 'vortex' : `${p.ribbons.length} ribbon${p.ribbons.length === 1 ? '' : 's'}`} · fire ${Math.round(p.fireAt)} · impact ${Math.round(p.impactAt)} · end ${Math.round(p.endAt)} ms`;
+    const look = p.fold ? 'lance' : p.sweep ? 'stage lights' : `${p.crystals.length} crystal${p.crystals.length === 1 ? '' : 's'}, ${p.beams.length} colours`;
+    return `dev · tier ${p.tier} · ${look} · fire ${Math.round(p.fireAt)} · impact ${Math.round(p.impactAt)} · end ${Math.round(p.endAt)} ms`;
   },
   read: () => ({ ...getHeroPrismConfig(), attackStyle: devHeroAttackChoice() }),
   write: (key, value) => setHeroPrismValue(key as keyof HeroPrismConfig, value),
@@ -215,10 +204,10 @@ export const SPEC: TunerSpec<VoidTunerValues> = {
   actions: [
     { label: '▶ You cast', hint: 'Your hero casts Prism at the foe for the preview damage.', run: () => { void demo('player'); } },
     { label: '▶ Foe casts', hint: 'The foe casts Prism at your hero for the preview damage.', run: () => { void demo('opp'); } },
-    { label: '▶ Tier 1 (3)', hint: 'Your hero casts for 3: Tier 1, one ribbon.', run: () => { void demo('player', { damage: 3, parts: 2 }); } },
-    { label: '▶ Tier 2 (8)', hint: 'Your hero casts for 8: Tier 2, two ribbons.', run: () => { void demo('player', { damage: 8, parts: 3 }); } },
-    { label: '▶ Tier 3 (12)', hint: 'Your hero casts for 12 from four numbers: Tier 3, the barrage of five.', run: () => { void demo('player', { damage: 12, parts: 4 }); } },
-    { label: '▶ Tier 4 (40)', hint: 'Your hero casts for 40 from seven numbers: Tier 4, the vortex and explosion.', run: () => { void demo('player', { damage: 40, parts: 7 }); } },
+    { label: '▶ Tier 1 (3)', hint: 'Your hero casts for 3: Tier 1, one crystal and three colours.', run: () => { void demo('player', { damage: 3, parts: 2 }); } },
+    { label: '▶ Tier 2 (8)', hint: 'Your hero casts for 8: Tier 2, two crystals and six criss-crossing colours.', run: () => { void demo('player', { damage: 8, parts: 3 }); } },
+    { label: '▶ Tier 3 (12)', hint: 'Your hero casts for 12 from four numbers: Tier 3, the stage lights.', run: () => { void demo('player', { damage: 12, parts: 4 }); } },
+    { label: '▶ Tier 4 (40)', hint: 'Your hero casts for 40 from seven numbers: Tier 4, the white lance.', run: () => { void demo('player', { damage: 40, parts: 7 }); } },
     { label: '▶ Foe tier 1 (3)', hint: 'The foe casts at your hero for 3.', run: () => { void demo('opp', { damage: 3, parts: 2 }); } },
     { label: '▶ Foe tier 2 (8)', hint: 'The foe casts at your hero for 8.', run: () => { void demo('opp', { damage: 8, parts: 3 }); } },
     { label: '▶ Foe tier 3 (12)', hint: 'The foe casts at your hero for 12.', run: () => { void demo('opp', { damage: 12, parts: 4 }); } },

@@ -2000,10 +2000,11 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'swapEchoFirst' }],
     },
     fortune: {
-      // "Swapped minions are free." Owner 2026-11-19: "costs 2g instead of 0g".
-      offerText: 'Minions you Swap into the Shop cost **2 Gold** to buy back.',
-      powerText: '{base} The minion you send to the Shop costs **2 Gold** to buy back.',
-      effects: [{ do: 'swapFree', price: 2 }],
+      // "Swapped minions are free." Owner 2026-11-19: "costs 2g instead of 0g". Owner 2026-12-06: "change darah's ancient of
+      // fortune back to the swapped minion is free instead of 2g".
+      offerText: 'Minions you Swap into the Shop are free to buy back.',
+      powerText: '{base} The minion you send to the Shop costs **0 Gold** to buy back.',
+      effects: [{ do: 'swapFree', price: 0 }],
     },
     war: {
       // "Pummel (140): Get a charge of Swap. (Once per combat.)" Ancient pass 1 (owner 2026-11-16, Mike's suggestion):
@@ -6007,7 +6008,7 @@ export function ancientSwapUsesBadge(state: Pick<RunState, 'ancientsEnabled' | '
 }
 
 /** DARAH × FORTUNE: the set buy-back price of this held offer (a minion Swap sent to the Shop), or undefined when the
- *  pairing does not reach it (the flat held price applies). Owner 2026-11-19: 2 Gold (was 0). */
+ *  pairing does not reach it (the flat held price applies). Owner 2026-11-19: 2 Gold; back to 0 (free) 2026-12-06. */
 export function ancientSwapBuyBackPrice(state: Pick<RunState, 'ancientsEnabled' | 'ancients' | 'heroId'>, offer: Pick<ShopCard, 'swapFree' | 'held'>): number | undefined {
   if (!offer.held || !offer.swapFree || !live(state as RunState)) return undefined;
   const e = effectOf(state as RunState, 'swapFree');

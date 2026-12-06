@@ -18,13 +18,13 @@ vi.mock('./packSounds', () => ({
     const rec = (n: string) => () => { soundCalls.push(n); };
     return { pop: rec('pop'), tear: rec('tear'), crackle: rec('crackle'), rip: rec('rip'), sleeveFree: rec('sleeveFree'), slide: rec('slide'),
       drop: rec('drop'), whoosh: rec('whoosh'), tease: rec('tease'), handle: rec('handle'), squeeze: rec('squeeze'), press: rec('press'), heartbeat: rec('heartbeat'), land: rec('land'), flip: rec('flip'), stamp: rec('stamp'), dissolve: rec('dissolve'), shatter: rec('shatter'), stream: rec('stream'), tally: rec('tally'), aetherLand: rec('aetherLand'), aether: rec('aether'), summary: rec('summary'),
-      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); }, bigLand: (t: string) => { soundCalls.push('bigLand:' + t); }, holoTell: rec('holoTell'), holoTurn: rec('holoTurn'), holoLand: rec('holoLand') };
+      silence: rec('silence'), dispose: rec('dispose'), bigPull: (t: string) => { soundCalls.push('bigPull:' + t); }, bigLand: (t: string) => { soundCalls.push('bigLand:' + t); }, holoCharge: rec('holoCharge'), holoBlast: rec('holoBlast'), holoReveal: rec('holoReveal') };
   },
 }));
 
 import { PackOpener, SHOWCASE_FADE_DELAY_MS, STOW_DUP_HOLD_MS, STOW_HOLD_MS, STOW_MS, STOW_STAGGER_MS, type PackOpenerProps, type PackShowcase, type PackOpenOutcome } from './PackOpener';
 import type { AetherProgress } from './packAether';
-import { HOLO_FLIP_HALF_MS, HOLO_HOLD_MS } from './holoPull';
+import { HOLO_CHARGE_MS, HOLO_HOLD_MS } from './holoPull';
 import type { PackScene, PackSceneEvents } from './packScene';
 import { stageHost } from '../../stage';
 import { resetPackFeel, setPackFeel } from './packFxConfig';
@@ -480,27 +480,42 @@ describe('PackOpener', () => {
     const moment = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-testid="pkop-holo"]');
     const holoAt0 = (): PackOpenResult => { const r = mk(5); return { ...r, cards: r.cards.map((c, i) => (i === 0 ? { ...c, holo: true as const } : c)) }; };
     const flips = (): number => fake().calls.filter((c) => c === 'flipTop').length;
+    const face0 = (): HTMLElement => document.querySelector<HTMLElement>('[data-testid="pack-face"]')!;
+    const TURN = 260; // an ordinary Common's turn: the flip gives nothing away
 
-    it('tells as its card starts to turn, lands with the burst and the callout after the slow turn, holds, then fades', async () => {
+    // owner 2026-12-06: "start by it showing duplicate per normal but then the card immediately starts shaking as energy
+    // pulls in, then it pulses and reveals the holographic card"
+    it('lands as a duplicate, charges at once, then the pulse reveals the holographic card, holds, and fades', async () => {
       render();
       toZoom();
       await settle(ok(holoAt0()));
       vi.useFakeTimers();
-      click(fx());
-      expect(soundCalls).toContain('holoTell');
-      expect(moment()!.dataset.stage).toBe('tell');
-      expect(document.querySelector('.pkop-holo-call')).toBeNull();
-      edge(0);
-      expect(soundCalls).toContain('holoTurn');
-      expect(soundCalls).not.toContain('holoLand');
-      tick(HOLO_FLIP_HALF_MS - 1); // slower than an Ancient's 560ms
-      expect(moment()!.dataset.stage).toBe('tell');
-      tick(1);
-      expect(soundCalls).toContain('holoLand');
-      expect(moment()!.dataset.stage).toBe('land');
+      click(fx()); edge(0);
+      // the flip is a duplicate's: its stamp and Aether, no holographic sound, no foil
+      expect(soundCalls).toContain('stamp');
+      expect(soundCalls.filter((c) => c.startsWith('holo'))).toEqual([]);
+      expect(moment()).toBeNull();
+      expect(face0().querySelector('.pkf-stamp')!.textContent).toBe('Duplicate');
+      expect(face0().querySelector('.pkf-holo-medal')).toBeNull();
+      tick(TURN); // it lands: the charge
+      expect(soundCalls).toContain('holoCharge');
+      expect(moment()!.dataset.stage).toBe('charge');
+      expect(face0().className).toContain('pkf-holo-charge');
+      expect(document.querySelectorAll('.pkop-holo-pull').length).toBe(5);
+      expect(face0().querySelector('.pkf-stamp')).toBeTruthy();
+      tick(HOLO_CHARGE_MS - 1);
+      expect(moment()!.dataset.stage).toBe('charge');
+      tick(1); // the pulse
+      expect(soundCalls).toContain('holoBlast');
+      expect(soundCalls).toContain('holoReveal');
+      expect(moment()!.dataset.stage).toBe('blast');
+      expect(document.querySelectorAll('.pkop-holo-ring').length).toBe(3);
+      expect(document.querySelector('.pkop-holo-medal')).toBeTruthy();
       expect(document.querySelector('.pkop-holo-call')!.textContent).toBe('Holographic');
-      expect(document.querySelector('.pkop-holo-burst')).toBeTruthy();
-      // the hold: the next flip waits for the turn plus HOLO_HOLD_MS
+      expect(face0().className).not.toContain('pkf-holo-charge');
+      expect(face0().querySelector('.pkf-stamp')).toBeNull();
+      expect(face0().querySelector('.pkf-holo-medal')).toBeTruthy();
+      // the hold: the next flip waits until HOLO_HOLD_MS after the pulse
       const before = flips();
       click(fx());
       expect(flips()).toBe(before);
@@ -516,7 +531,7 @@ describe('PackOpener', () => {
       toZoom();
       await settle(ok(mk(5)));
       vi.useFakeTimers();
-      click(fx()); edge(0); tick(2000);
+      click(fx()); edge(0); tick(4000);
       expect(moment()).toBeNull();
       expect(soundCalls.filter((c) => c.startsWith('holo'))).toEqual([]);
       vi.useRealTimers();

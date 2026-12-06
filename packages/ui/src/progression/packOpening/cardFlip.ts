@@ -7,7 +7,6 @@
  */
 
 import type { CrateRarity } from '@game/progression';
-import { HOLO_FLIP_HALF_MS } from './holoPull';
 
 /** The flip's perspective distance as a multiple of the card's on-screen width (the DOM half uses the same). */
 export const FLIP_PERSPECTIVE_PER_WIDTH = 4;
@@ -52,9 +51,8 @@ export const FLIP_HALF_GUARANTEED_MS = 380;
 export const FLIP_HALF_BY_RARITY: Readonly<Record<CrateRarity, number>> = {
   common: FLIP_HALF_MS, rare: FLIP_HALF_MS, epic: 330, legendary: 460, ancient: 560,
 };
-/** `holo`: a holographic pull turns slowest of all (holoPull.ts). */
-export const flipHalfMs = (rarity: CrateRarity | undefined, guaranteed: boolean, holo = false): number =>
-  Math.max(guaranteed ? FLIP_HALF_GUARANTEED_MS : FLIP_HALF_MS, rarity ? FLIP_HALF_BY_RARITY[rarity] : FLIP_HALF_MS, holo ? HOLO_FLIP_HALF_MS : 0);
+export const flipHalfMs = (rarity: CrateRarity | undefined, guaranteed: boolean): number =>
+  Math.max(guaranteed ? FLIP_HALF_GUARANTEED_MS : FLIP_HALF_MS, rarity ? FLIP_HALF_BY_RARITY[rarity] : FLIP_HALF_MS);
 
 /** The card sinks this much (of its size) as the turn starts, then lifts: the wind-up before the throw. */
 export const FLIP_DIP = 0.04;

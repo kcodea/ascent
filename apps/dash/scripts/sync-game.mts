@@ -129,6 +129,7 @@ const FUN_ART: Record<string, string> = {
   career: 'apps/web/public/menu/career.webp', live: 'apps/web/public/menu/live.webp', friends: 'apps/web/public/menu/friends.webp',
   mechanics: 'apps/web/public/menu/mechanics.webp', settings: 'apps/web/public/menu/settings.webp', watcher: 'apps/web/public/menu/watcher.webp',
   chart: 'apps/web/public/menu/avgplacement.webp', leaderboard: 'apps/web/public/menu/leaderboard.webp',
+  collection: 'apps/web/public/menu/collection.webp', // the Cosmetics part (2026-12-06)
 };
 const fun: Record<string, string> = {};
 for (const [k, src] of Object.entries(FUN_ART)) fun[k] = await put(src, `art/fun/${k}.webp`, { width: 256 });

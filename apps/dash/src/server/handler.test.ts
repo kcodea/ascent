@@ -195,7 +195,7 @@ describe('rpcArgs', () => {
       expect(rpcArgs(e, u)).toEqual({ p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
       expect(existsSync(join(__dirname, `../../functions/api/${e}.ts`)), e).toBe(true);
     }
-    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients']);
+    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics']);
   });
 
   it('round three: live takes only the tz, roster and fun a range, player a range and a uuid (else 400, no database call)', async () => {

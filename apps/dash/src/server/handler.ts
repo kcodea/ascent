@@ -13,7 +13,7 @@ export interface DashEnv {
 
 /** Every analytics read: overview + breakdown (round one), the round-two sections, and round three (live players by name,
  *  the players table, one player, the fun stats). All take a tz; all but `live` take a range; `player` also takes a user id. */
-export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients'] as const;
+export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics'] as const;
 export type Endpoint = (typeof ENDPOINTS)[number];
 
 export const REQUIRED_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'ALLOWED_EMAILS'] as const;

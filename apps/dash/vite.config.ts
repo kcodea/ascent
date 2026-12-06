@@ -31,6 +31,17 @@ function realIds2(): (Fixture2Ids & { cards?: string[] }) | undefined {
   }
 }
 import type { ModAction } from './src/modTypes';
+import { fixtureCosmetics } from './src/fixtureCosmetics';
+
+/** Every cosmetic id + category, from the synced game names (the Cosmetics fixture shows real names). */
+function realCosmetics(): Array<{ id: string; category: string }> | undefined {
+  try {
+    const n = JSON.parse(readFileSync(new URL('./public/game-names.json', import.meta.url), 'utf8')) as { cosmetics?: Record<string, { category: string }> };
+    return Object.entries(n.cosmetics ?? {}).map(([id, c]) => ({ id, category: c.category }));
+  } catch {
+    return undefined;
+  }
+}
 
 /** The active set's real hero + tribe ids, from the synced game data (falls back to the fixture's own list). */
 function realIds(): FixtureIds | undefined {
@@ -77,6 +88,7 @@ const fixtureApi = (): Plugin => {
     if (url.pathname === '/api/player') return send(200, fixturePlayer(url.searchParams.get('user') ?? '', range, new Date(), realIds3()));
     if (url.pathname === '/api/fun') return send(200, fixtureFun(range, new Date(), realIds3()));
     if (url.pathname === '/api/social') return send(200, fixtureSocial(range));
+    if (url.pathname === '/api/cosmetics') return send(200, fixtureCosmetics(range, new Date(), realCosmetics()));
     if (url.pathname === '/api/progression') return send(200, fixtureProgression(range, new Date(), realIds2()));
     if (url.pathname === '/api/health') return send(200, fixtureHealth(range, new Date()));
     if (url.pathname === '/api/balance') return send(200, fixtureBalance({ ...range, mode: url.searchParams.get('mode'), set: url.searchParams.get('set') }, new Date(), realIds2()));

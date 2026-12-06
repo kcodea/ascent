@@ -2,7 +2,7 @@ import './styles.css';
 import { lines, miniBar, sparkline, stackedBars } from './charts';
 import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, divisionLabel, medalOfDivision, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
-import type { AncientsData, BalanceData, Breakdown, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
+import type { AncientsData, BalanceData, Breakdown, CosmeticsData, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
 import { DEFAULT_FILTER, balanceItems, defaultSort, evidenceOf, itemBody, nextSort, renderBalance, type BalFilter, type BalView } from './balance';
 import { DEFAULT_ANC_SORT, nextAncSort, type AncMetric, type AncSort } from './ancientsByHero';
 import { PLAYER_TABS, PLAYER_TAB_LABEL, SECTIONS, SECTION_LABEL, playerTabOfHash, renderHealth, renderPlayers, renderProgression, sectionOfHash, withSection, type PlayerTab, type Section } from './sections';
@@ -10,6 +10,7 @@ import { showModeration, wireModeration } from './moderation';
 import { viewOfHash, withView, type View } from './modLogic';
 import { DEFAULT_ROSTER, firstDir, renderPlayer, renderRoster, rosterBody, type ModeFilter, type PlayersCtx, type RosterKey, type RosterState } from './players';
 import { renderFun, renderHighlights, renderLive } from './views';
+import { ALL, renderCosmetics } from './cosmetics';
 import { copyText, saveCard, type ArtUrl } from './shareCard';
 import type { Insight } from './fun';
 
@@ -47,7 +48,7 @@ const state = {
   names: null as GameNames | null,
   part: {} as {
     players?: PlayersData; social?: SocialData; progression?: ProgressionData; health?: HealthData; balance?: BalanceData;
-    live?: LiveData; roster?: RosterData; fun?: FunData;
+    live?: LiveData; roster?: RosterData; fun?: FunData; cosmetics?: CosmeticsData;
     /** The Balance tab's Ancient picks per hero (its own read; null = it failed or is not deployed, the tab still shows). */
     ancients?: AncientsData | null;
   },
@@ -58,6 +59,8 @@ const state = {
   balSet: null as string | null, // null = not chosen yet: the live set once the game data is in; '' = all sets
   /** Ancient picks by hero: what each cell shows and the grid's sort; the Heroes-tab row that is open (owner 2026-12-01). */
   ancSort: { ...DEFAULT_ANC_SORT } as AncSort,
+  /** The Cosmetics part's category filter (local; the read carries every item). */
+  cosCat: ALL as string,
   openHero: null as string | null,
   roster: { ...DEFAULT_ROSTER } as RosterState,
   player: { id: playerOfHash(location.hash), data: null as PlayerData | null, seq: 0 },
@@ -496,6 +499,7 @@ function renderPart(): void {
   else if (state.sec === 'fun' && p.fun) el.innerHTML = renderFun(p.fun, c);
   else if (state.sec === 'players') el.innerHTML = playersTabs() + playersBody(c);
   else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, c);
+  else if (state.sec === 'cosmetics' && p.cosmetics) el.innerHTML = renderCosmetics(p.cosmetics, c, { category: state.cosCat });
   else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '', ancients: p.ancients ?? null, ancSort: state.ancSort, openHero: state.openHero });
 }
 function playersTabs(): string {
@@ -664,6 +668,14 @@ function wire(): void {
     });
   });
   wireTips();
+  // The Cosmetics part's category filter is local (the read already carries every item).
+  $('sec-cosmetics').addEventListener('click', (ev) => {
+    const v = (ev.target as HTMLElement).closest('#cos-cat button')?.getAttribute('data-v');
+    if (!v || v === state.cosCat) return;
+    state.cosCat = v;
+    renderPart();
+    $('sec-cosmetics').querySelector<HTMLButtonElement>(`#cos-cat button[data-v="${CSS.escape(v)}"]`)?.focus();
+  });
   // The balance view: mode + set are server filters (a fresh read); view, tribe, tier, sample and sort are local.
   $('sec-balance').addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;

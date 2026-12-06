@@ -59,7 +59,7 @@ const EDGES: readonly [number, number][] = (() => {
 })();
 
 interface Beam { halo: Sprite; body: Sprite; core: Sprite; tip: Sprite; pool: Sprite | null; photons: Sprite[]; fringes: Sprite[] }
-interface Crystal { edges: Sprite[]; glints: Sprite[]; inner: Sprite; heart: Sprite; halo: Sprite; caustics: Sprite[]; kick: number; spin: number }
+interface Crystal { edges: Sprite[]; glints: Sprite[]; inner: Sprite; heart: Sprite; halo: Sprite; back: Sprite; caustics: Sprite[]; kick: number; spin: number }
 
 export class HeroPrismScene extends FxPool {
   private clock = 0;
@@ -84,7 +84,7 @@ export class HeroPrismScene extends FxPool {
     const L = (layer: FxLayer, t: Texture, tint: number): Sprite => { const s = this.take(layer, t, tint)!; s.visible = false; return s; };
     for (let i = 0; i < plan.crystals.length; i++) {
       this.crystals.push({
-        halo: L('glow', tex.glow, colors.accent), inner: L('glow', tex.glow, colors.accent), heart: L('core', tex.glow, colors.core),
+        back: L('under', tex.glow, 0x0a0820), halo: L('glow', tex.glow, colors.accent), inner: L('glow', tex.glow, colors.accent), heart: L('core', tex.glow, colors.core),
         edges: EDGES.map(() => L('core', tex.line, colors.core)),
         glints: Array.from({ length: 2 + GIRDLE }, () => L('core', tex.star, colors.core)),
         caustics: PRISM_SPECTRUM.map((col) => L('glow', tex.glow, col)),
@@ -209,7 +209,8 @@ export class HeroPrismScene extends FxPool {
     this.spawn('core', this.tex.ring, this.colors.core, x, y, { dur: 300, from: ringR * 0.5, to: ringR * (1.5 + 0.4 * o.k), a0: 0.95 });
     // The ring of colour: one ring per beam colour, each a hair wider than the last (the impact is dispersed too).
     const hues = this.plan.beams.map((b) => b.color);
-    const set = o.lance ? [] : hues.slice(0, 3);
+    // Three colours from across the beams (first, middle, last), so a six-colour ring is not all warm.
+    const set = o.lance || !hues.length ? [] : [hues[0]!, hues[Math.floor((hues.length - 1) / 2)]!, hues[hues.length - 1]!];
     set.forEach((col, i) => {
       this.spawn('glow', this.tex.ring, col, x, y, { dur: 520, from: ringR * 0.6, to: ringR * (1.9 + 0.5 * o.k) * (1 + 0.05 * i), a0: 0.6 });
     });
@@ -223,9 +224,10 @@ export class HeroPrismScene extends FxPool {
       this.spawn('glow', this.tex.glow, this.colors.core, x, y, { dur: 420, from: 2 * fs, to: Math.min(9, 5 * fs), a0: 0.45 * o.flashAlpha });
       const reach = (radius * 2 * this.c.ringReach) / RING_D / S;
       PRISM_SPECTRUM.forEach((col, i) => {
-        this.spawn('glow', this.tex.ring, col, x, y, { dur: 980, from: ringR * 0.85, to: reach * (1 + 0.07 * i), a0: 0.85, delay: i * 34, ease: 'cubic' });
+        // Spaced well apart (each its own ring, not one white band) and following one another off the portrait.
+        this.spawn('glow', this.tex.ring, col, x, y, { dur: 1000, from: ringR * (0.8 + 0.05 * i), to: reach * (1 + 0.16 * i), a0: 0.9, delay: i * 55, ease: 'cubic' });
       });
-      this.spawn('core', this.tex.ring, this.colors.core, x, y, { dur: 420, from: ringR * 0.7, to: reach * 1.15, a0: 0.8 });
+      this.spawn('core', this.tex.ring, this.colors.core, x, y, { dur: 320, from: ringR * 0.7, to: reach * 0.9, a0: 0.55 });
       this.flare(x, y, radius * 7, 12 * S, 0, 520, 0.9, this.colors.core);
       this.burst('core', this.tex.spark, PRISM_SPECTRUM, x, y, Math.round(o.sparks * 0.5), { speed: 1300, life: 620, size: 0.5, drag: 0.1, align: true });
     }
@@ -342,7 +344,7 @@ export class HeroPrismScene extends FxPool {
     const born = p.chargeAt + i * 70;
     const formU = clamp01((t - born) / Math.max(1, p.fireAt - p.chargeAt));
     const show = t >= born && fade > 0;
-    for (const s of [cr.halo, cr.inner, cr.heart, ...cr.edges, ...cr.glints, ...cr.caustics]) s.visible = show;
+    for (const s of [cr.back, cr.halo, cr.inner, cr.heart, ...cr.edges, ...cr.glints, ...cr.caustics]) s.visible = show;
     if (!show) return;
     // It forms (an overshoot), then dissolves on the fade (opening up as it goes).
     const grow = easeOutBack(formU, 1.6) * (1 + 0.25 * (1 - fade));
@@ -383,7 +385,9 @@ export class HeroPrismScene extends FxPool {
     }
     cr.halo.position.set(at.x, at.y); cr.halo.scale.set((H * 5.2) / GLOW_PX); cr.halo.alpha = 0.32 * energy;
     cr.inner.position.set(at.x, at.y); cr.inner.scale.set((R * 2.6) / GLOW_PX, (H * 2.1) / GLOW_PX); cr.inner.alpha = 0.5 * energy;
-    cr.heart.position.set(at.x, at.y); cr.heart.scale.set((H * (0.9 + 1.6 * foldK)) / GLOW_PX); cr.heart.alpha = Math.min(1, 0.55 * energy);
+    cr.heart.position.set(at.x, at.y); cr.heart.scale.set((H * (0.7 + 1.6 * foldK)) / GLOW_PX); cr.heart.alpha = Math.min(1, 0.38 * energy + 0.5 * foldK);
+    // A faint dark backing (normal blend) so the light reads on a bright board too.
+    cr.back.position.set(at.x, at.y); cr.back.scale.set((H * 3.4) / GLOW_PX); cr.back.alpha = 0.2 * Math.min(1, energy) * fade;
     // The dispersed light swimming inside it (only once it has split the white).
     for (let k = 0; k < cr.caustics.length; k++) {
       const s = cr.caustics[k]!;
@@ -396,7 +400,7 @@ export class HeroPrismScene extends FxPool {
 
   /** Halo, body, core along a segment, its tip glowing while it travels, photons running down it. */
   private drawBeam(b: Beam, from: Pt, to: Pt, width: number, alpha: number, travelling: boolean, age: number): void {
-    this.place(b.halo, from, to, width * this.c.beamGlow, 0.22 * alpha);
+    this.place(b.halo, from, to, width * this.c.beamGlow, 0.3 * alpha);
     this.place(b.body, from, to, width, 0.85 * alpha);
     this.place(b.core, from, to, width * this.c.beamCore, alpha);
     b.tip.visible = alpha > 0.01;
@@ -446,7 +450,7 @@ export class HeroPrismScene extends FxPool {
   private release(s: Sprite): void { s.visible = true; this.give(s); }
 
   protected override clearOwn(): void {
-    for (const cr of this.crystals) for (const s of [cr.halo, cr.inner, cr.heart, ...cr.edges, ...cr.glints, ...cr.caustics]) this.release(s);
+    for (const cr of this.crystals) for (const s of [cr.back, cr.halo, cr.inner, cr.heart, ...cr.edges, ...cr.glints, ...cr.caustics]) this.release(s);
     for (const b of [...this.whites, ...this.beams, ...(this.lance ? [this.lance] : [])]) for (const s of this.beamSprites(b)) this.release(s);
     if (this.hot) this.release(this.hot);
     if (this.charge) this.release(this.charge.glow);

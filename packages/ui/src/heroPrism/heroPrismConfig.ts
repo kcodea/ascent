@@ -184,7 +184,7 @@ export const HERO_PRISM_DEFAULTS: HeroPrismConfig = {
   absorbMs: 190,
   heroSwell: 0.07,
   recoilPx: 8,
-  crystalSize: 1,
+  crystalSize: 1.4,
   crystalAlong: 0.46,
   crystalOffset: 0.1,
   crystalSpin: 0.55,

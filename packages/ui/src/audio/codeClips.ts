@@ -319,8 +319,9 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   prism: [
     'fx/blue-impact-hit',
     'fx/oona-powerup',
-    'fx/triple-impact',
-    'fx/whoosh-03',
+    'fx/prism-beam',
+    'fx/prism-form',
+    'fx/prism-lance',
   ],
   sonic: [
     'fx/sonic-boom',

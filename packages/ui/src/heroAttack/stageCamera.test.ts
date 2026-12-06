@@ -43,12 +43,19 @@ import { playHeroBaseball } from '../heroBaseball/heroBaseball';
 import { playHeroCombo } from '../heroCombo/heroCombo';
 import { playHeroWrestle } from '../heroWrestle/heroWrestle';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
+import { playHeroPong } from '../heroPong/heroPong';
 import { playHeroVoid } from '../heroVoid/heroVoid';
+import { playHeroHorizon } from '../heroHorizon/heroHorizon';
+import { playHeroLode } from '../heroLode/heroLode';
+import { playHeroPrism } from '../heroPrism/heroPrism';
+import { playHeroSonic } from '../heroSonic/heroSonic';
+import { playHeroInk } from '../heroInk/heroInk';
 import { playHeroStitch } from '../heroStitch/heroStitch';
 import { playHeroReaping } from '../heroReaping/heroReaping';
 import { playHeroBulletTime } from '../heroBulletTime/heroBulletTime';
 import { playHeroStars } from '../heroStars/heroStars';
 import { playHeroGlass } from '../heroGlass/heroGlass';
+import { playHeroFold } from '../heroFold/heroFold';
 import { playHeroWarhost } from '../heroWarhost/heroWarhost';
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -166,12 +173,19 @@ const STYLES: [string, Runner][] = [
   ['bullettime', playHeroBulletTime as Runner],
   ['stars', playHeroStars as Runner],
   ['glass', playHeroGlass as Runner],
+  ['fold', playHeroFold as Runner],
   ['warhost', playHeroWarhost as Runner],
   ['baseball', playHeroBaseball as Runner],
   ['combo', playHeroCombo as Runner],
   ['wrestle', playHeroWrestle as Runner],
   ['soccer', playHeroSoccer as Runner],
+  ['pong', playHeroPong as Runner],
   ['void', playHeroVoid as Runner],
+  ['horizon', playHeroHorizon as Runner],
+  ['lode', playHeroLode as Runner],
+  ['prism', playHeroPrism as Runner],
+  ['sonic', playHeroSonic as Runner],
+  ['ink', playHeroInk as Runner],
 ];
 
 /** Styles whose camera only PUNCHES (a brief small zoom on each hit, no push-in): Backstab. */

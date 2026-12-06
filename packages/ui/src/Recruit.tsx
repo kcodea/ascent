@@ -170,9 +170,21 @@ import { heroBaseballPreviewSpeed } from './heroBaseball/heroBaseballConfig';
 import { heroComboPreviewSpeed } from './heroCombo/heroComboConfig';
 import { heroWrestlePreviewSpeed } from './heroWrestle/heroWrestleConfig';
 import { playHeroSoccer } from './heroSoccer/heroSoccer';
+import { playHeroPong } from './heroPong/heroPong';
 import { heroSoccerPreviewSpeed } from './heroSoccer/heroSoccerConfig';
+import { heroPongPreviewSpeed } from './heroPong/heroPongConfig';
 import { playHeroVoid } from './heroVoid/heroVoid';
+import { playHeroHorizon } from './heroHorizon/heroHorizon';
+import { playHeroLode } from './heroLode/heroLode';
+import { playHeroPrism } from './heroPrism/heroPrism';
+import { playHeroSonic } from './heroSonic/heroSonic';
+import { playHeroInk } from './heroInk/heroInk';
 import { heroVoidPreviewSpeed } from './heroVoid/heroVoidConfig';
+import { heroHorizonPreviewSpeed } from './heroHorizon/heroHorizonConfig';
+import { heroLodePreviewSpeed } from './heroLode/heroLodeConfig';
+import { heroPrismPreviewSpeed } from './heroPrism/heroPrismConfig';
+import { heroSonicPreviewSpeed } from './heroSonic/heroSonicConfig';
+import { heroInkPreviewSpeed } from './heroInk/heroInkConfig';
 import { playHeroStitch } from './heroStitch/heroStitch';
 import { playHeroReaping } from './heroReaping/heroReaping';
 import { heroStitchPreviewSpeed } from './heroStitch/heroStitchConfig';
@@ -180,10 +192,12 @@ import { heroReapingPreviewSpeed } from './heroReaping/heroReapingConfig';
 import { playHeroBulletTime } from './heroBulletTime/heroBulletTime';
 import { playHeroStars } from './heroStars/heroStars';
 import { playHeroGlass } from './heroGlass/heroGlass';
+import { playHeroFold } from './heroFold/heroFold';
 import { playHeroWarhost } from './heroWarhost/heroWarhost';
 import { heroBulletTimePreviewSpeed } from './heroBulletTime/heroBulletTimeConfig';
 import { heroStarsPreviewSpeed } from './heroStars/heroStarsConfig';
 import { heroGlassPreviewSpeed } from './heroGlass/heroGlassConfig';
+import { heroFoldPreviewSpeed } from './heroFold/heroFoldConfig';
 import { heroWarhostPreviewSpeed } from './heroWarhost/heroWarhostConfig';
 import { resolveHeroAttackStyle } from './heroBlast/heroAttackStyle';
 import { attackerCosmeticOf } from './heroBlast/attackerCosmetic';
@@ -4070,6 +4084,20 @@ export function Recruit() {
     if (attackStyle !== 'classic') {
       const runner = attackStyle === 'bullettime'
         ? { play: playHeroBulletTime, preview: heroBulletTimePreviewSpeed() }
+        : attackStyle === 'fold'
+        ? { play: playHeroFold, preview: heroFoldPreviewSpeed() }
+        : attackStyle === 'horizon'
+        ? { play: playHeroHorizon, preview: heroHorizonPreviewSpeed() }
+        : attackStyle === 'pong'
+        ? { play: playHeroPong, preview: heroPongPreviewSpeed() }
+        : attackStyle === 'lode'
+        ? { play: playHeroLode, preview: heroLodePreviewSpeed() }
+        : attackStyle === 'prism'
+        ? { play: playHeroPrism, preview: heroPrismPreviewSpeed() }
+        : attackStyle === 'sonic'
+        ? { play: playHeroSonic, preview: heroSonicPreviewSpeed() }
+        : attackStyle === 'ink'
+        ? { play: playHeroInk, preview: heroInkPreviewSpeed() }
         : attackStyle === 'stars'
         ? { play: playHeroStars, preview: heroStarsPreviewSpeed() }
         : attackStyle === 'glass'

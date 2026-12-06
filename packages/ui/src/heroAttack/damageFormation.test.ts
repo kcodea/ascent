@@ -43,12 +43,19 @@ import { playHeroBaseball } from '../heroBaseball/heroBaseball';
 import { playHeroCombo } from '../heroCombo/heroCombo';
 import { playHeroWrestle } from '../heroWrestle/heroWrestle';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
+import { playHeroPong } from '../heroPong/heroPong';
 import { playHeroVoid } from '../heroVoid/heroVoid';
+import { playHeroHorizon } from '../heroHorizon/heroHorizon';
+import { playHeroLode } from '../heroLode/heroLode';
+import { playHeroPrism } from '../heroPrism/heroPrism';
+import { playHeroSonic } from '../heroSonic/heroSonic';
+import { playHeroInk } from '../heroInk/heroInk';
 import { playHeroStitch } from '../heroStitch/heroStitch';
 import { playHeroReaping } from '../heroReaping/heroReaping';
 import { playHeroBulletTime } from '../heroBulletTime/heroBulletTime';
 import { playHeroStars } from '../heroStars/heroStars';
 import { playHeroGlass } from '../heroGlass/heroGlass';
+import { playHeroFold } from '../heroFold/heroFold';
 import { playHeroWarhost } from '../heroWarhost/heroWarhost';
 import { SPEC, boardOf } from '../DamageFormationTuner';
 import { Sequence } from './sequence';
@@ -373,11 +380,13 @@ describe('the runners', () => {
       ['bullettime', (o) => playHeroBulletTime({ ...o, textures: TEX })],
       ['stars', (o) => playHeroStars({ ...o, textures: TEX })],
       ['glass', (o) => playHeroGlass({ ...o, textures: TEX })],
+      ['fold', (o) => playHeroFold({ ...o, textures: TEX })],
       ['warhost', (o) => playHeroWarhost({ ...o, textures: TEX })],
       ['baseball', (o) => playHeroBaseball({ ...o, textures: TEX })],
       ['combo', (o) => playHeroCombo({ ...o, textures: TEX })],
       ['wrestle', (o) => playHeroWrestle({ ...o, textures: TEX })],
       ['soccer', (o) => playHeroSoccer({ ...o, textures: TEX })],
+      ['pong', (o) => playHeroPong({ ...o, textures: TEX })],
     ];
     const lead = leadInOf([4, 2, 3, 4], false, true);
     for (const [name, play] of styles) {
@@ -542,12 +551,19 @@ describe('no attack ever pauses its clock (owner 2026-09-28: "remove the freezei
     ['bullettime', (o) => playHeroBulletTime({ ...o, textures: null })],
     ['stars', (o) => playHeroStars({ ...o, textures: null })],
     ['glass', (o) => playHeroGlass({ ...o, textures: null })],
+    ['fold', (o) => playHeroFold({ ...o, textures: null })],
     ['warhost', (o) => playHeroWarhost({ ...o, textures: null })],
     ['baseball', (o) => playHeroBaseball({ ...o, textures: null })],
     ['combo', (o) => playHeroCombo({ ...o, textures: null })],
     ['wrestle', (o) => playHeroWrestle({ ...o, textures: null })],
     ['soccer', (o) => playHeroSoccer({ ...o, textures: null })],
+    ['pong', (o) => playHeroPong({ ...o, textures: null })],
     ['void', (o) => playHeroVoid({ ...o, textures: null })],
+    ['horizon', (o) => playHeroHorizon({ ...o, textures: null })],
+    ['lode', (o) => playHeroLode({ ...o, textures: null })],
+    ['prism', (o) => playHeroPrism({ ...o, textures: null })],
+    ['sonic', (o) => playHeroSonic({ ...o, textures: null })],
+    ['ink', (o) => playHeroInk({ ...o, textures: null })],
   ];
 
   it('every style (and the formation inside it, through the capped slash) advances the clock by exactly the time played, every frame', () => {

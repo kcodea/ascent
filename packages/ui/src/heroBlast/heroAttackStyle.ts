@@ -158,6 +158,27 @@
  *    the striking hero's own portrait as a medallion of stars, whose arm plucks a star that falls on the struck hero
  *    (`../heroStars/`).
  *
+ * `ink` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroInk/`.
+ *
+ * `sonic` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroSonic/`.
+ *
+ * `prism` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroPrism/`.
+ *
+ * `lode` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroLode/`.
+ *
+ * `pong` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `soccer` (`npm run attack:new`), see `../heroPong/`.
+ *
+ * `horizon` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroHorizon/`.
+ *
+ * `fold` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
+ * "Attack style" override. Scaffolded from `glass` (`npm run attack:new`), see `../heroFold/`.
+ *
  * The style is the ATTACKER's: the equipped item recorded in the striking player's cosmetic snapshot (yours when you
  * win; the foe's seat snapshot when they win, and only while "Show opponent cosmetics" is on). The catalog item names
  * its animation in `assets.style`; an unknown, retired or unrecognised item plays Classic.
@@ -170,7 +191,7 @@
  */
 import { heroAttackOf } from '@game/progression';
 
-export const HERO_ATTACK_STYLES = ['classic', 'blast', 'quake', 'arcana', 'blades', 'enraged', 'poison', 'frost', 'holy', 'fire', 'undead', 'beast', 'banana', 'bleed', 'cards', 'storm', 'coin', 'boomerang', 'bubble', 'backstab', 'basketball', 'stitch', 'bullettime', 'baseball', 'soccer', 'void', 'chess', 'fireworks', 'wrestle', 'combo', 'warhost', 'reaping', 'glass', 'stars'] as const;
+export const HERO_ATTACK_STYLES = ['classic', 'blast', 'quake', 'arcana', 'blades', 'enraged', 'poison', 'frost', 'holy', 'fire', 'undead', 'beast', 'banana', 'bleed', 'cards', 'storm', 'coin', 'boomerang', 'bubble', 'backstab', 'basketball', 'stitch', 'bullettime', 'baseball', 'soccer', 'void', 'chess', 'fireworks', 'wrestle', 'combo', 'warhost', 'reaping', 'glass', 'stars', 'ink', 'sonic', 'prism', 'lode', 'pong', 'horizon', 'fold'] as const;
 export type HeroAttackStyle = (typeof HERO_ATTACK_STYLES)[number];
 
 /** What a player without an equipped hero attack sees (owner 2026-09-28: Blast is a cosmetic, not a new default). */
@@ -187,7 +208,7 @@ export function styleOfCosmetic(id: string | null | undefined): HeroAttackStyle 
 }
 
 /** The dev override: `auto` = what a player would see; the others force one style for BOTH sides. */
-export const DEV_HERO_ATTACK_CHOICES = ['auto', 'classic', 'blast', 'quake', 'arcana', 'blades', 'enraged', 'poison', 'frost', 'holy', 'fire', 'undead', 'beast', 'banana', 'bleed', 'cards', 'storm', 'coin', 'boomerang', 'bubble', 'backstab', 'basketball', 'stitch', 'bullettime', 'baseball', 'soccer', 'void', 'chess', 'fireworks', 'wrestle', 'combo', 'warhost', 'reaping', 'glass', 'stars'] as const;
+export const DEV_HERO_ATTACK_CHOICES = ['auto', 'classic', 'blast', 'quake', 'arcana', 'blades', 'enraged', 'poison', 'frost', 'holy', 'fire', 'undead', 'beast', 'banana', 'bleed', 'cards', 'storm', 'coin', 'boomerang', 'bubble', 'backstab', 'basketball', 'stitch', 'bullettime', 'baseball', 'soccer', 'void', 'chess', 'fireworks', 'wrestle', 'combo', 'warhost', 'reaping', 'glass', 'stars', 'ink', 'sonic', 'prism', 'lode', 'pong', 'horizon', 'fold'] as const;
 export type DevHeroAttackChoice = (typeof DEV_HERO_ATTACK_CHOICES)[number];
 
 /** The dev "Attack style" row's labels, shared by every hero attack tuner. */
@@ -211,6 +232,13 @@ export const DEV_HERO_ATTACK_LABELS: Record<DevHeroAttackChoice, string> = {
   reaping: 'The Reaping (Ancient of Death)',
   glass: 'Fourth Wall (glass, Epic)',
   stars: 'Written in the Stars (Ancient)',
+  ink: 'Inkstroke (Rare) (in progress, no cosmetic yet)',
+  sonic: 'Sound Barrier (Rare) (in progress, no cosmetic yet)',
+  prism: 'Prism (Epic) (in progress, no cosmetic yet)',
+  lode: 'Lodestone (Epic) (in progress, no cosmetic yet)',
+  pong: 'Ping Pong (meme) (in progress, no cosmetic yet)',
+  horizon: 'Event Horizon (Legendary) (in progress, no cosmetic yet)',
+  fold: 'Fold (Ancient) (in progress, no cosmetic yet)',
 };
 
 const KEY = 'ascent.heroattackstyle';

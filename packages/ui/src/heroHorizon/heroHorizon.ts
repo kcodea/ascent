@@ -1,21 +1,20 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * THE VOID RUNNER: plays one Horizon hero attack (the beats are in `heroHorizonConfig.ts`) and lands the consequence on its
- * impact beat (the last orb landing, or Tier 4's blast). Presentation only: the total it shows and the blow it lands
- * are handed in, already decided by the engine; this file only decides WHEN on screen they happen.
+ * THE EVENT HORIZON RUNNER: plays one Event Horizon hero attack (the beats are in `heroHorizonConfig.ts`, the light in
+ * `heroHorizonScene.ts`) and lands the consequence on its impact beat, the blow-out. Presentation only: the total it
+ * shows and the blow it lands are handed in, already decided by the engine; this file only decides WHEN on screen
+ * they happen.
  *
- * It runs on the SHARED hero-attack core (`../heroAttack/`), exactly as Arcana does (it started as Arcana's runner):
- * one clock (it never pauses), the damage formation, the `#stage` camera, the portraits (transform only, restored
- * after), the voices, the dim, reduced motion, finish / cancel and the safety timer. What is the Horizon's own: Tier 4
- * PULLS both portraits toward the black hole (the striker leans in, the struck hero is crushed toward its centre).
+ * It runs on the SHARED hero-attack core (`../heroAttack/`): one clock (it never pauses), the damage formation, the
+ * `#stage` camera (applied once), the portraits (transform only, restored after), the voices, the dim, reduced motion,
+ * finish / cancel and the safety timer. What is the Horizon's own on the DOM: the struck portrait STRETCHES toward the
+ * hole (a transform-only tidal stretch along the line to it, from Tier 2), trembles in Tier 4's dark beat, and is
+ * knocked away from the hole on the blow-out. Nothing is dragged across the board, and the striker only swells.
  *
- * THE BARRAGE CONTRACT: every orb that lands before the last is a tick (FX and a sound only). The consequence
- * (`onImpact`: the damage, Armor, Resolve) lands exactly ONCE, on the last orb (Tier 4: on the blast).
+ * THE CONTRACT: the consequence (`onImpact`: the damage, Armor, Resolve) lands exactly ONCE, on the blow-out.
  *
- * Perf (docs/performance.md): DOM moves are `transform` / `opacity` written from the clock; nothing reads layout after
- * the opening measure; Pixi sprites and strip meshes are pooled per layer, textures painted once per session, and the
- * updater unhooks the moment the scene drains.
+ * Perf (docs/performance.md): DOM moves are `transform` only, written from the clock; nothing reads layout (the
+ * portraits are measured by the caller); Pixi sprites and streak meshes are pooled, textures painted once per session
+ * and pre-warmed during the formation, and the updater unhooks the moment the scene drains.
  */
 import type { Container } from 'pixi.js';
 import { pixiFx } from '../pixiFx';
@@ -24,14 +23,13 @@ import { stageScale } from '../stage';
 import { AttackVoices } from '../heroAttack/attackSound';
 import { DamageFormation, planFormation } from '../heroAttack/damageFormation';
 import { withFormation, type FormationCue } from '../heroAttack/formationConfig';
-import { clamp01, easeInOutSine, hexToNum, prefersReducedMotion, spring } from '../heroAttack/easing';
+import { easeInOutSine, hexToNum, prefersReducedMotion, spring } from '../heroAttack/easing';
 import type { HeroAttackHandle, HeroAttackOptions } from '../heroAttack/options';
 import { Sequence } from '../heroAttack/sequence';
-import { koDipExtraMs, koTimeScale, playKoSting, scaledFrames } from '../heroAttack/knockout';
 import { heroFxCanvas, PortraitMover, StageCamera } from '../heroAttack/stageCamera';
 import {
-  horizonCameraAt, horizonCameraFocus, horizonCues, horizonPlan, arrivalDir, getHeroHorizonConfig, ribbonMotions,
-  type VoidCue, type VoidPlan, type HeroHorizonConfig, type RibbonMotion,
+  getHeroHorizonConfig, horizonCameraAt, horizonCameraFocus, horizonCues, horizonHole, horizonPlan, pullAmount,
+  type HeroHorizonConfig, type HorizonCue, type HorizonPlan,
 } from './heroHorizonConfig';
 import { HeroHorizonScene, type HeroHorizonTextures } from './heroHorizonScene';
 import { heroHorizonTextures } from './heroHorizonTextures';
@@ -42,19 +40,32 @@ export interface HeroHorizonOptions extends HeroAttackOptions {
 }
 
 export interface HeroHorizonHandle extends HeroAttackHandle {
-  readonly plan: VoidPlan;
-  /** Every ribbon's flight (empty under reduced motion). Exposed for tests and the capture rig. */
-  readonly motions: readonly RibbonMotion[];
+  readonly plan: HorizonPlan;
+  /** Where the hole opens (the attack's points' space). */
+  readonly hole: { x: number; y: number };
   /** The Pixi scene (null under reduced motion or with no 2D canvas). Exposed for tests and the capture rig. */
   readonly scene: HeroHorizonScene | null;
 }
 
-/** The seed a fight's sparkle is scattered from: the same fight (same blow, same geometry) throws the same glitter. */
-export function horizonSeed(total: number, distance: number, side: 'player' | 'opp' | undefined): number {
-  return (Math.round(total) * 6151 + Math.round(distance) * 37 + (side === 'opp' ? 211 : 5)) >>> 0;
+/** The seed the bent light is scattered from: the same fight (same blow, same geometry) bends the same streaks. */
+export function horizonSeed(total: number, distance: number, side: 'player' | 'opp' | undefined, rollSeed?: number): number {
+  const own = (Math.round(total) * 7919 + Math.round(distance) * 41 + (side === 'opp' ? 307 : 13)) >>> 0;
+  return typeof rollSeed === 'number' && Number.isFinite(rollSeed) ? ((Math.imul(rollSeed >>> 0, 2654435761) ^ own) >>> 0) : own;
 }
 
-/** Play Horizon. Returns a handle; the blow lands via `onImpact` on the impact beat. */
+/**
+ * The struck portrait's transform for a stretch `k` (0..1) toward the hole along the unit `u` (striker-ward): a slide
+ * toward it and a tidal stretch along the line (long toward the hole, thin across it). Transform only.
+ */
+export function stretchTransform(u: { x: number; y: number }, k: number, stretch: number, slidePx: number, jx = 0, jy = 0): string | null {
+  if (k <= 0.0005 && Math.abs(jx) < 0.05 && Math.abs(jy) < 0.05) return null;
+  const ang = Math.atan2(u.y, u.x);
+  const s = stretch * k;
+  const tx = u.x * slidePx * k + jx, ty = u.y * slidePx * k + jy;
+  return `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) rotate(${ang.toFixed(4)}rad) scale(${(1 + s).toFixed(4)}, ${(1 - s * 0.55).toFixed(4)}) rotate(${(-ang).toFixed(4)}rad)`;
+}
+
+/** Play Event Horizon. Returns a handle; the blow lands via `onImpact` on the blow-out. */
 export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
   const c = o.cfg ?? getHeroHorizonConfig();
   const reduced = o.reduced ?? prefersReducedMotion();
@@ -63,22 +74,21 @@ export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
   const local = o.space === 'local';
   const sideHex = o.side === 'opp' ? c.colorFoe : c.colorPlayer;
   const dist = Math.hypot(o.defender.x - o.attacker.x, o.defender.y - o.attacker.y);
+  const seed = horizonSeed(o.total, dist, o.side, o.rollSeed);
   // THE DAMAGE FORMATION plays first (shared by every style); this style's own attack starts where it ends.
   const { fcfg, fplan } = planFormation(o.formation, o.formationCfg, reduced);
-  const plan = horizonPlan({ total: o.total, knockout: o.knockout, knockoutVariant: o.knockoutVariant, distance: dist, reduced, leadIn: fplan.endAt }, c);
+  const plan = horizonPlan({ total: o.total, knockout: o.knockout, knockoutVariant: o.knockoutVariant, distance: dist, reduced, leadIn: fplan.endAt, seed }, c);
   const cues = withFormation(fplan, horizonCues(plan));
   const s = o.pixiScale ?? (typeof window === 'undefined' ? 1 : stageScale());
   const doc = typeof document !== 'undefined' ? document : null;
   const radius = o.defenderRadius ?? 120 * s;
   const aRadius = o.attackerRadius ?? radius;
-  // The lobs never arc above the top of the screen (or the sandbox box): a lob at the foe's corner flattens instead.
-  const motions = ribbonMotions(plan, o.attacker, o.defender, radius, c, (local ? 8 : 36) * s);
-  const last = motions[motions.length - 1];
-  // The direction the blow ARRIVES from (the last ribbon's dive into the target): the shake and the spray follow it.
-  const dir = plan.swirl ? { x: 0, y: 1 } : arrivalDir(last, o.attacker, o.defender);
-  const spinDir = o.attacker.x <= o.defender.x ? 1 : -1;
-  // The unit direction from the striker to the struck hero: Tier 4 drags the striker along it.
-  const pullDir = dist > 1e-6 ? { x: (o.defender.x - o.attacker.x) / dist, y: (o.defender.y - o.attacker.y) / dist } : { x: 0, y: 0 };
+  const hole = horizonHole(o.attacker, o.defender, radius, c);
+  // The unit from the struck hero toward the hole (the striker's side): the stretch reaches along it; the blow-out
+  // knocks the portrait the other way.
+  const toHole = dist > 1e-6 ? { x: (o.attacker.x - o.defender.x) / dist, y: (o.attacker.y - o.defender.y) / dist } : { x: 0, y: -1 };
+  const dir = { x: -toHole.x, y: -toHole.y };
+  const spin: 1 | -1 = o.attacker.x <= o.defender.x ? 1 : -1;
 
   // ── DOM: the numbers (shared) ──
   const host = o.host !== undefined ? o.host : (doc ? doc.body : null);
@@ -88,18 +98,22 @@ export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
     defender: o.defender, defenderRadius: o.defenderRadius, side: o.side, sideHex, local, host, scale: s, voices, className: 'hhorizon',
   });
 
-  // ── Pixi (the above-portrait slot, warmed now so it is up well before the first ribbon) ──
+  // ── Pixi (the above-portrait slot, warmed now so it is up well before the hole opens) ──
   const textures = o.textures !== undefined ? o.textures : heroHorizonTextures();
   const scene = textures && !reduced
     ? new HeroHorizonScene(textures, {
-      core: hexToNum(c.colorCore), accent: hexToNum(c.colorAccent), side: hexToNum(sideHex), shade: hexToNum(c.colorShade),
+      light: hexToNum(c.colorLight), ring: hexToNum(c.colorRing), disc: hexToNum(c.colorDisc), side: hexToNum(sideHex), shadow: hexToNum(c.colorShadow),
     }, {
-      lengthMs: c.ribbonLength, glow: c.ribbonGlow, core: c.ribbonCore, shade: c.ribbonShade, twist: c.ribbonTwist, strand: c.strand,
-      headSize: c.headSize, sigilSize: c.sigilSize, motes: c.orbMotes, moteReach: c.orbReach, moteSpin: c.orbSpin,
-    }, s, horizonSeed(o.total, dist, o.side))
+      openMs: c.openMs, photonGlow: c.photonGlow, ringAlpha: c.ringAlpha, starDrift: c.starDrift, starSize: c.starSize,
+      arcStretch: c.arcStretch, secondImage: c.secondImage, rayTrailMs: c.rayTrailMs, rayWidth: c.rayWidth, rayCapture: c.rayCapture,
+      lensRingGrow: c.lensRingGrow, lensRingMs: c.lensRingMs, discSize: c.discSize, discFlat: c.discFlat, discTilt: c.discTilt,
+      discSpin: c.discSpin, blowRing: c.blowRing, flashAlpha: c.flashAlpha,
+    }, plan, {
+      a: o.attacker, d: o.defender, hole, r: radius, ar: aRadius, spin,
+      // How far the light reaches: the whole view between the two heroes and a margin past it.
+      reach: Math.max(radius * 5, dist * 0.9),
+    }, s, seed)
     : null;
-  // Tier 5 (inherited from Arcana, dormant: no Knockout variant is designed for the Horizon yet).
-  scene?.setKoSwirl(plan.ko);
   if (scene && !o.mount) void pixiFx.ensureAboveSlot();
   const unmount = scene ? (o.mount ?? ((ct: Container) => pixiFx.mountLayer(ct, 'above')))(scene.root) : null;
 
@@ -110,108 +124,46 @@ export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
   const foe = new PortraitMover(reduced ? null : (o.defenderEl ?? null));
 
   const cue = voices.cue.bind(voices);
-  voices.warm([
-    c.sfxCastClip, c.sfxChargeClip, c.sfxLaunchClip, c.sfxShimmerClip, c.sfxHitClip,
-    c.sfxImpactClip, c.sfxChimeClip, c.sfxThumpClip, c.sfxImplodeClip, c.sfxExplodeClip, c.sfxBigClip, c.sfxBoomClip,
-  ]);
+  voices.warm([c.sfxChargeClip, c.sfxOpenClip, c.sfxRingClip, c.sfxCollapseClip, c.sfxBlowClip, c.sfxThumpClip, c.sfxBigClip]);
   const real = (ms: number): number => ms / speed;
-  const n = plan.ribbons.length;
-  let hitStep = 0;
 
-  const fire = (q: VoidCue | FormationCue): void => {
+  const fire = (q: HorizonCue | FormationCue): void => {
     if (q.kind === 'form') { nums.fire(fplan.beats[q.i]!); return; }
-    const t = seq.t;
     switch (q.kind) {
       case 'charge':
-        // The spell is cast: a shimmer of casting, and a riser whose climax lands on the first launch.
-        cue(c.sfxCastClip, c.sfxCastGain, c.sfxCastRate, { lenMs: 900, fadeMs: 250 });
-        voices.riser(c.sfxChargeClip, c.sfxChargeGain, c.sfxChargeRate, real(plan.fireAt - plan.chargeAt));
+        // Light is focused on the striker: a soft riser under a lens ring tightening over the portrait.
+        voices.riser(c.sfxChargeClip, c.sfxChargeGain, c.sfxChargeRate, real(plan.openAt - plan.chargeAt));
         if (c.sfxDuck < 1) voices.duck(c.sfxDuck);
-        scene?.startCharge(o.attacker.x, o.attacker.y, aRadius, plan.fireAt - plan.chargeAt, plan.k, n, 8 + 6 * plan.tier);
+        scene?.charge(plan.openAt - plan.chargeAt);
         cam.start();
         break;
-      case 'fire': {
-        // Each ribbon: a sparkling whoosh, a little higher each time; a shimmer rides the first one in flight.
-        const r = plan.ribbons[q.i]!;
-        const m = motions[q.i];
-        cue(c.sfxLaunchClip, c.sfxLaunchGain * (q.i === n - 1 ? 1 : 0.75), c.sfxLaunchRate + 0.05 * q.i, { lenMs: c.sfxLaunchLenMs, fadeMs: 260 });
-        if (q.i === 0) cue(c.sfxShimmerClip, c.sfxShimmerGain, c.sfxShimmerRate, { lenMs: 900, fadeMs: 300, delayMs: real(90) });
-        if (m && scene) {
-          const v = m.vortex;
-          scene.fire(m, plan.width, r.size, t - q.at, v ? { cx: v.cx, cy: v.cy, r: (v.r0 + v.r1) / 2, tilt: v.tilt, start: v.start, end: v.end, w0: v.w0, w1: v.w1 } : null);
-        }
+      case 'open':
+        // The hole opens: a deep warped thrum, and (Tier 2+) a low drone bending upward until the collapse.
+        cue(c.sfxOpenClip, c.sfxOpenGain * (0.8 + 0.2 * plan.k), c.sfxOpenRate * (1.06 - 0.08 * plan.k), { lenMs: 1600, fadeMs: 400 });
+        if (plan.tier >= 2) voices.keep(playSwirlTone('attack', { gain: c.sfxDroneGain * (0.6 + 0.4 * plan.k), buildMs: real(plan.collapseAt - plan.openAt), lowHz: c.sfxDroneLowHz, highHz: c.sfxDroneHighHz * (0.8 + 0.3 * plan.k) }));
+        scene?.open();
         break;
-      }
-      case 'hit': {
-        // A barrage ribbon lands: a bright crack pitched up each tick (the rhythm), FX only. The blow waits for the last.
-        const m = motions[q.i];
-        cue(c.sfxHitClip, c.sfxHitGain, c.sfxHitRate + 0.06 * hitStep, { lenMs: 500, fadeMs: 200 });
-        scene?.hit(o.defender.x, o.defender.y, arrivalDir(m, o.attacker, o.defender), 0.85 + 0.1 * plan.k, hitStep);
-        hitStep++;
+      case 'ring':
+        cue(c.sfxRingClip, c.sfxRingGain, c.sfxRingRate + 0.05 * q.i, { lenMs: 700, fadeMs: 300 });
+        scene?.lensRing(q.i);
         break;
-      }
-      case 'orbit':
-        // A ribbon joins the vortex: a soft chime climbing with each one.
-        cue(c.sfxChimeClip, c.sfxChimeGain * 0.5, c.sfxChimeRate + 0.08 * q.i, { lenMs: 500, fadeMs: 220 });
+      case 'collapse':
+        cue(c.sfxCollapseClip, c.sfxCollapseGain * (0.75 + 0.25 * plan.k), c.sfxCollapseRate, { lenMs: 1400, fadeMs: 200 });
+        scene?.collapse(plan.collapseEnd - plan.collapseAt);
         break;
-      case 'swirl':
-        // The vortex forms: the rising swirl tone, timed to peak exactly on the explosion.
-        voices.keep(playSwirlTone('attack', { gain: c.sfxSwirlGain, buildMs: real(plan.impactAt - plan.swirlAt), lowHz: c.sfxSwirlLowHz, highHz: c.sfxSwirlHighHz }));
-        {
-          const v = motions[0]?.vortex;
-          if (v) scene?.startVortex(o.defender.x, o.defender.y, v.r0, v.r1, v.tilt, plan.convergeAt - plan.swirlAt, plan.impactAt - plan.convergeAt, spinDir);
-        }
-        break;
-      case 'koPulse':
-        // TIER 5: the vortex throbs once more before it collapses: a prismatic pulse ring and a deep chime.
-        cue(c.sfxChimeClip, c.sfxChimeGain * 0.9, c.sfxChimeRate * 0.8, { lenMs: 700, fadeMs: 260 });
-        cue(c.sfxThumpClip, c.sfxThumpGain * 0.9, c.sfxThumpRate - 0.1, { lenMs: 400, fadeMs: 160 });
-        scene?.koPulse(o.defender.x, o.defender.y, radius, c.swirlTilt);
-        break;
-      case 'converge':
-        cue(c.sfxImplodeClip, c.sfxImplodeGain, c.sfxImplodeRate, { lenMs: 700, fadeMs: 200 });
-        scene?.converge();
+      case 'dark':
+        // Tier 4's dark beat: everything else drops away (the silence is the sound).
+        voices.duck(Math.min(c.sfxDuck, 0.2));
         break;
       case 'impact':
-        if (plan.swirl) {
-          // THE EXPLOSION: a punchy blast (pitched up, so it cracks rather than booms), a bright chime, the impact.
-          cue(c.sfxExplodeClip, c.sfxExplodeGain, c.sfxExplodeRate, { tail: c.sfxTailMix, lenMs: c.sfxImpactLenMs, fadeMs: 400 });
-          cue(c.sfxImpactClip, c.sfxImpactGain, c.sfxImpactRate - 0.08, { tail: c.sfxTailMix, lenMs: c.sfxImpactLenMs, fadeMs: 450 });
-          cue(c.sfxChimeClip, c.sfxChimeGain, c.sfxChimeRate, { lenMs: 900, fadeMs: 300 });
-          cue(c.sfxBigClip, c.sfxBigGain * 1.15, c.sfxBigRate - 0.05, { lenMs: 700, fadeMs: 250 });
-          cue(c.sfxThumpClip, c.sfxThumpGain * 1.1, c.sfxThumpRate - 0.05, { lenMs: 500, fadeMs: 180 });
-          scene?.explode(o.defender.x, o.defender.y, radius, {
-            burst: plan.burst, size: c.explodeSize, ribbons: Math.min(16, c.explodeRibbons), motes: plan.motes, flashAlpha: c.flashAlpha,
-            tilt: c.swirlTilt, dir: spinDir, width: plan.width, ko: plan.ko,
-          });
-          // TIER 5: the Ancient prism layered over the explosion, and the KO sting.
-          if (plan.ko) {
-            scene?.koFlourish(o.defender.x, o.defender.y, radius, { size: c.explodeSize, tilt: c.swirlTilt, dir: spinDir, width: plan.width, flashAlpha: c.flashAlpha });
-            playKoSting(voices, sound, real);
-          }
-        } else {
-          // THE LAST RIBBON: a bright arcane crack and chime, the impact, a low punch (bigger per tier).
-          cue(c.sfxImpactClip, c.sfxImpactGain * (0.85 + 0.05 * plan.tier), c.sfxImpactRate, { tail: c.sfxTailMix, lenMs: c.sfxImpactLenMs, fadeMs: 450 });
-          cue(c.sfxHitClip, c.sfxHitGain * 1.1, c.sfxHitRate + 0.06 * hitStep, { lenMs: 600, fadeMs: 220 });
-          cue(c.sfxChimeClip, c.sfxChimeGain, c.sfxChimeRate + 0.04 * (plan.tier - 1), { lenMs: 900, fadeMs: 300 });
-          cue(c.sfxThumpClip, c.sfxThumpGain, c.sfxThumpRate - 0.03 * (plan.tier - 1), { lenMs: 500, fadeMs: 180 });
-          if (plan.tier >= 3) cue(c.sfxBigClip, c.sfxBigGain, c.sfxBigRate, { lenMs: 700, fadeMs: 250 });
-          scene?.impact(o.defender.x, o.defender.y, dir, radius, { tier: plan.tier, k: plan.k, burst: plan.burst, flashAlpha: c.flashAlpha, motes: plan.motes });
-          // TIER 5 with the vortex tuned off: the prism and the sting still land on the last ribbon.
-          if (plan.ko) {
-            scene?.koFlourish(o.defender.x, o.defender.y, radius, { size: 1, tilt: c.swirlTilt, dir: spinDir, width: plan.width, flashAlpha: c.flashAlpha });
-            playKoSting(voices, sound, real);
-          }
-        }
+        // THE BLOW-OUT: the light blows outward; a low punch under it (bigger per tier).
+        cue(c.sfxBlowClip, c.sfxBlowGain * (0.75 + 0.25 * plan.k), c.sfxBlowRate * (1.08 - 0.1 * plan.k), { tail: c.sfxTailMix, lenMs: c.sfxImpactLenMs, fadeMs: 450 });
+        cue(c.sfxThumpClip, c.sfxThumpGain * (0.8 + 0.3 * plan.k), c.sfxThumpRate - 0.05 * plan.k, { lenMs: 500, fadeMs: 180 });
+        if (plan.tier >= 3) cue(c.sfxBigClip, c.sfxBigGain, c.sfxBigRate, { lenMs: 900, fadeMs: 300 });
+        if (plan.blackout && c.sfxDuck < 1) voices.duck(c.sfxDuck);
+        scene?.impact(dir);
         seq.land();
         break;
-      case 'boom': {
-        const a = q.i * 2.4 + 0.6;
-        const rr = radius * (0.7 + 0.2 * (q.i % 2));
-        cue(c.sfxBoomClip, c.sfxBoomGain, c.sfxBoomRate + q.i * 0.08, { lenMs: 600, fadeMs: 220 });
-        scene?.boom(o.defender.x + Math.cos(a) * rr, o.defender.y + Math.sin(a) * rr * 0.7, 0.9 + 0.1 * q.i);
-        break;
-      }
       default:
         break;
     }
@@ -219,58 +171,43 @@ export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
 
   const paintStage = (t: number): void => {
     if (plan.reduced) return;
-    nums.paintDim(t, plan.chargeAt, plan.fireAt, plan.impactAt + (plan.swirl ? 420 : 200));
+    nums.paintDim(t, plan.chargeAt, plan.openAt, plan.impactAt + 300);
     const cm = horizonCameraAt(plan, c, t, dir);
-    cam.apply(horizonCameraFocus(plan, t, o.attacker, o.defender), cm.zoom, cm.x, cm.y, local ? 1 : s);
+    cam.apply(horizonCameraFocus(plan, t, o.attacker, hole), cm.zoom, cm.x, cm.y, local ? 1 : s);
     const px = local ? 0.45 : 1;
     if (hero.el && t >= plan.chargeAt) {
-      // Swell through the charge; a small recoil down on each launch (the lob kicks the caster); settle.
-      let sc = 1, back = 0;
-      if (t < plan.fireAt) sc = 1 + c.heroSwell * easeInOutSine((t - plan.chargeAt) / Math.max(1, plan.fireAt - plan.chargeAt));
-      else {
-        sc = 1 + c.heroSwell * Math.max(0, spring(t - plan.fireAt, 4, 70));
-        for (const r of plan.ribbons) back += c.recoilPx * px * Math.max(0, spring(t - r.launchAt, 3.5, 55)) * (r.launchAt <= t ? 1 : 0);
-      }
-      // TIER 4: the striker itself is dragged toward the black hole as it grows, and springs home on the blast.
-      let lean = 0;
-      if (plan.swirl && t >= plan.swirlAt) {
-        if (t < plan.impactAt) { const u = clamp01((t - plan.swirlAt) / Math.max(1, plan.impactAt - plan.swirlAt)); lean = c.pullPx * px * u * u; }
-        else lean = c.pullPx * px * spring(t - plan.impactAt, 3.2, 110);
-      }
-      const lx = pullDir.x * lean, ly = pullDir.y * lean + back;
-      hero.set(Math.abs(sc - 1) < 1e-4 && Math.abs(lx) < 0.05 && Math.abs(ly) < 0.05 ? null : `translate(${lx.toFixed(2)}px, ${ly.toFixed(2)}px) scale(${sc.toFixed(4)})`);
+      // The striker swells as its light is focused, and settles as the hole opens. Nothing more: it is not dragged.
+      let sc = 1;
+      if (t < plan.openAt) sc = 1 + c.heroSwell * easeInOutSine((t - plan.chargeAt) / Math.max(1, plan.openAt - plan.chargeAt));
+      else sc = 1 + c.heroSwell * Math.max(0, spring(t - plan.openAt, 3, 90));
+      hero.set(Math.abs(sc - 1) < 1e-4 ? null : `scale(${sc.toFixed(4)})`);
     }
     if (foe.el) {
       let css: string | null = null;
-      if (plan.swirl && t >= plan.swirlAt && t < plan.impactAt) {
-        // Caught by the black hole: trembling harder as it grows, and CRUSHED toward its centre (anticipation).
-        const u = clamp01((t - plan.swirlAt) / Math.max(1, plan.impactAt - plan.swirlAt));
-        const a = (0.5 + 2.5 * u * u) * px;
-        css = `translate(${(a * Math.sin(t * 0.23)).toFixed(2)}px, ${(a * Math.sin(t * 0.31)).toFixed(2)}px) scale(${(1 - c.crush * u * u).toFixed(4)})`;
-      } else if (t >= plan.impactAt) {
-        // Knocked back along the blow (the explosion: straight down) and squashed, springing home.
+      if (t < plan.impactAt) {
+        // Tidal stretch toward the hole (Tier 2+); Tier 1 only shivers. Tier 4's dark beat: held taut and trembling.
+        const k = pullAmount(plan, t);
+        const shiver = t >= plan.openAt ? (0.4 + 1.6 * plan.k * k) * px : 0;
+        const jx = shiver * Math.sin(t * 0.23), jy = shiver * Math.sin(t * 0.31);
+        css = stretchTransform(toHole, k, plan.stretch, c.pullPx * px, jx, jy);
+      } else {
+        // Knocked away from the hole and squashed, springing home.
         const k = spring(t - plan.impactAt, 4.5, 90);
         const knock = c.knockPx * (0.7 + 0.4 * plan.k) * k * px;
         const sq = c.squash * (0.8 + 0.4 * plan.k) * k;
         css = Math.abs(k) < 0.004 ? null
           : `translate(${(dir.x * knock).toFixed(2)}px, ${(dir.y * knock).toFixed(2)}px) scale(${(1 - sq).toFixed(4)}, ${(1 + sq * 0.6).toFixed(4)})`;
-      } else if (plan.hits.length && t >= plan.hits[0]!) {
-        // Each barrage tick nudges the target along the ribbon that hit it.
-        let k = 0;
-        for (const at of plan.hits) k += Math.max(0, spring(t - at, 6, 45)) * (at <= t ? 1 : 0);
-        css = k < 0.004 ? null : `translate(${(dir.x * k * 6 * px).toFixed(2)}px, ${(dir.y * k * 6 * px).toFixed(2)}px)`;
       }
       foe.set(css);
     }
   };
 
-  const seq: Sequence<VoidCue | FormationCue> = new Sequence<VoidCue | FormationCue>({
+  const seq: Sequence<HorizonCue | FormationCue> = new Sequence<HorizonCue | FormationCue>({
     cues, speed, fire,
     paint: (t) => { nums.paint(t); paintStage(t); },
     scene, unmount,
-    // Tier 5's slow-mo dip on the explosion: the frame source hands the ONE clock a scaled step (never 0, never a freeze).
-    frames: scaledFrames(o.frames ?? ((fn: (dt: number) => void) => pixiFx.addUpdater(fn)), () => (seq && !seq.done ? koTimeScale(plan.dip, seq.t) : 1)),
-    safetyMs: o.safety !== false ? (plan.endAt + koDipExtraMs(plan.dip)) / speed + 2500 : null,
+    frames: o.frames ?? ((fn: (dt: number) => void) => pixiFx.addUpdater(fn)),
+    safetyMs: o.safety !== false ? plan.endAt / speed + 2500 : null,
     onImpact: o.onImpact, onDone: o.onDone,
     teardownDom: () => { nums.remove(); cam.reset(); hero.reset(); foe.reset(); voices.unduck(); },
     stopVoices: () => voices.stopAll(),
@@ -278,7 +215,7 @@ export function playHeroHorizon(o: HeroHorizonOptions): HeroHorizonHandle {
 
   return {
     plan,
-    motions,
+    hole,
     scene,
     elapsed: () => seq.t,
     get impacted() { return seq.impacted; },

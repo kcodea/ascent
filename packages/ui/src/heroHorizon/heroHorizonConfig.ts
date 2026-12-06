@@ -1,117 +1,110 @@
-// SCAFFOLDED from heroVoid/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Void, not this style, until rewritten.
 /**
- * THE VOID HERO ATTACK: its tuned values, its pure timeline, the pure orb paths and the pure camera.
+ * EVENT HORIZON (style `horizon`, a Legendary, dev only until it has a cosmetic): its tuned values, its pure timeline,
+ * the pure light-bending maths and the pure camera.
  *
- * Mike 2026-11-11, picking from a list of magic themes: "lets do void!". The brief he picked: dark orbs with a bright
- * rim; one orb, two, a ring of them; and at the top tier the orbs merge into a black hole over the target, everything
- * pulls toward it, then it collapses to a point and blasts outward.
+ * THE IDEA: GRAVITATIONAL LENSING. A tiny black hole opens over the struck hero and BENDS LIGHT. A thin Einstein ring
+ * of bent light hugs its dark disc, a starfield drawn on our own layer is lensed round it (each star pushed outward and
+ * smeared into an arc along the ring, with a faint second image on the far side), streaks of light curve round it or
+ * fall in, and thin lensing rings shimmer outward. The board is DOM under the Pixi canvas, so nothing warps the board:
+ * the bending is sold by light that visibly bends, and by a short transform-only stretch of the struck portrait.
  *
- * STARTED AS A COPY OF ARCANA (the reference bar): the plan, the cues, the lob and vortex paths and the camera are
- * Arcana's, renamed, so the timing is already proven. A "ribbon" in these names is an ORB's flight and its dark trail.
- * The look (`heroHorizonScene.ts`) and the Tier 4 portrait pull (`heroHorizon.ts`) are the Horizon's own.
+ * OWNER RULING (2026-12-06): it must be pushed apart from the shipped Void (`../heroVoid/`): no orbs lobbed at the
+ * target, no portraits dragged across the board, no swirl of orbs. Nothing here is thrown: the hole simply OPENS.
  *
  * THE BEATS (base ms before the playback speed):
- *  1. THE DAMAGE FORMATION (shared by every style, `../heroAttack/damageFormation.ts`). Its end is this style's start.
- *  2. CHARGE. The total dives into the attacking hero; an accretion swirl opens under the portrait and a small dark
- *     orb forms over it, light spiralling in; the view pushes in on the hero.
- *  3. THROW. Dark ORBS (a near-black disc with a hot rim, a swirl of light spinning into it, motes circling it and
- *     spiralling in, a black trail edged in light) are thrown from the hero nearly FLAT (they are heavy): Tier 1 one; Tier 2 two (different heights, opposite sides); Tier 3 five,
- *     fanned, landing in rhythm.
- *  4. IMPACT. Each orb that lands before the last is a small tick. The LAST one is THE impact: a dark burst over the
- *     portrait inside a hot rim, rings, spikes. The consequence (the damage, Armor, Resolve) lands ONCE, there.
- *  Tier 4. THE BLACK HOLE. The orbs do not strike: they arc in and join a ring orbiting the struck hero, which TIGHTENS and
- *     SPEEDS UP while a black hole opens in its eye and grows, light streaking into it from far out; both portraits
- *     lean toward it. Then it COLLAPSES to a pinpoint and BLASTS outward. The damage lands on the blast.
+ *  1. THE DAMAGE FORMATION (shared, `../heroAttack/damageFormation.ts`). Its end is this style's start (`chargeAt`).
+ *  2. CHARGE. The total dives into the striker; a lens ring tightens over the striker's portrait; the view pushes in.
+ *  3. OPEN. A pinpoint flash over the struck hero and the hole opens (a dark disc, a photon glow, the Einstein ring).
+ *  4. HOLD. Light bends: starlight is lensed into arcs, streaks curve in, lensing rings shimmer outward. From Tier 2 the
+ *     struck portrait stretches toward the hole. Tier 3 adds a thin bright disc of light spinning up edge-on, and
+ *     sparks pulled off the board along curved paths. Tier 4 bends the whole view: streaks from every edge.
+ *  5. COLLAPSE. The hole shrinks to a dot, pulling its light in. Tier 4: the screen goes DARK for a beat.
+ *  6. IMPACT. A flare, and light blows outward in a clean ring. The consequence lands ONCE, here.
  *
- * TIERS are the shared thresholds (Tier 1: 1-5, Tier 2: 6-11, Tier 3: 12-19, Tier 4: 20+). Reduced motion: no flight, orbs, shake or zoom;
- * the numbers fade and the blow lands.
+ * TIERS are the shared thresholds (Tier 1: 1-5, Tier 2: 6-11, Tier 3: 12-19, Tier 4: 20+; a knockout always plays
+ * Tier 4). Reduced motion: no scene, no camera; the numbers fade and the blow lands.
  *
  * Tuner convention (the Blast's): localStorage in DEV only, values clamped on write and on load; production always
  * plays DEFAULTS. The preview speed is how you are LOOKING and is never saved.
  */
-import { clamp, easeInOutSine, hexToNum, type Pt } from '../heroAttack/easing';
-import {
-  HERO_ATTACK_TIER_THRESHOLDS, TIERS, reducedAttackTimeline, type TierNum, attackTier, type AttackTierContext, isKnockoutVariant,
-} from '../heroAttack/tiers';
-import { KO_DIP, KO_SHAKE, type KoDip } from '../heroAttack/knockout';
+import { clamp, easeInOutSine, hexToNum, seededRng, type Pt } from '../heroAttack/easing';
+import { HERO_ATTACK_TIER_THRESHOLDS, TIERS, reducedAttackTimeline, type TierNum, attackTier, type AttackTierContext } from '../heroAttack/tiers';
 
 export { TIERS, hexToNum, type TierNum };
 
 /** The per-tier dials. A config key is `t1..t4` + one of these. */
 export const HORIZON_TIER_SUFFIXES = [
-  'ChargeMs', 'Ribbons', 'LaunchStaggerMs', 'FlightMs', 'ArcHeight', 'Fan', 'RibbonWidth', 'Swirl',
-  'Shake', 'Zoom', 'Punch', 'Motes', 'Burst', 'SettleMs', 'Dim',
+  'ChargeMs', 'HoldMs', 'CollapseMs', 'DarkMs', 'Hole', 'Ring', 'Rays', 'Stars', 'Field', 'LensRings', 'Disc', 'Sparks',
+  'EdgeRays', 'Stretch', 'Veil', 'Shake', 'Zoom', 'Punch', 'Burst', 'Glitter', 'SettleMs', 'Dim',
 ] as const;
-export type VoidTierSuffix = (typeof HORIZON_TIER_SUFFIXES)[number];
-type TierKey = `t${TierNum}${VoidTierSuffix}`;
+export type HorizonTierSuffix = (typeof HORIZON_TIER_SUFFIXES)[number];
+type TierKey = `t${TierNum}${HorizonTierSuffix}`;
 
 interface GlobalConfig {
-  // Tiers (the shared thresholds; DEV-tunable only)
   tier2At: number; tier3At: number; tier4At: number;
-  // Combine (the shared beat)
   // Charge
   absorbMs: number;
   heroSwell: number;
-  recoilPx: number;
-  // Ribbons
-  ribbonLength: number;
-  ribbonGlow: number;
-  ribbonCore: number;
-  ribbonShade: number;
-  ribbonTwist: number;
-  strand: number;
-  headSize: number;
-  sigilSize: number;
-  /** Motes circling each orb and spiralling in. */
-  orbMotes: number;
-  /** How far out a mote is caught, in orb radii. */
-  orbReach: number;
-  /** Turns a second at the outer edge (they speed up as they fall in). */
-  orbSpin: number;
-  // Swirl (Tier 4)
-  swirlRadius: number;
-  swirlTilt: number;
-  swirlMs: number;
-  swirlSpeed0: number;
-  swirlSpeed1: number;
-  swirlTighten: number;
-  convergeMs: number;
-  /** Tier 4: how far the STRIKING portrait leans toward the black hole (px at full pull). */
+  // The hole
+  /** How far the hole sits off the struck portrait's centre, toward the striker (portrait radii). */
+  holeOffset: number;
+  /** How long the hole takes to open (ms). */
+  openMs: number;
+  /** The photon glow hugging the disc (opacity). */
+  photonGlow: number;
+  /** The Einstein ring's line opacity. */
+  ringAlpha: number;
+  // Lensed starlight
+  /** How fast the background stars drift round the hole (radians a second at one portrait radius). */
+  starDrift: number;
+  /** Star size (x the base). */
+  starSize: number;
+  /** How far a lensed arc may stretch along the ring (x its round size). */
+  arcStretch: number;
+  /** The faint second image on the far side of the ring (opacity x the first). */
+  secondImage: number;
+  // Light streaks
+  rayMs: number;
+  rayTrailMs: number;
+  rayWidth: number;
+  /** How hard the hole bends a streak (the impact parameter, in hole radii, below which it falls in). */
+  rayCapture: number;
+  // Lensing rings
+  lensRingGrow: number;
+  lensRingMs: number;
+  // Tier 3+: the disc of light
+  discSize: number;
+  discFlat: number;
+  discTilt: number;
+  discSpin: number;
+  // Portraits
+  /** The struck portrait's slide toward the hole at full stretch (px at stage scale 1). */
   pullPx: number;
-  /** Tier 4: how much the STRUCK portrait is crushed toward the hole's centre (a scale fraction at full pull). */
-  crush: number;
-  // Explosion
-  explodeSize: number;
-  explodeRibbons: number;
-  flashAlpha: number;
-  // Camera and portraits
   knockPx: number;
   squash: number;
+  // The blow-out
+  blowRing: number;
+  flashAlpha: number;
+  // Camera
   shakeMs: number;
   zoomOutMs: number;
   reducedFadeMs: number;
   // Colours
-  colorCore: string;
-  colorAccent: string;
+  colorLight: string;
+  colorRing: string;
+  colorDisc: string;
   colorPlayer: string;
   colorFoe: string;
-  colorShade: string;
+  colorShadow: string;
   // Sound: a clip, a gain and a pitch per cue ('' = silent)
-  sfxCastClip: string; sfxCastGain: number; sfxCastRate: number;
   sfxChargeClip: string; sfxChargeGain: number; sfxChargeRate: number;
-  sfxLaunchClip: string; sfxLaunchGain: number; sfxLaunchRate: number;
-  sfxShimmerClip: string; sfxShimmerGain: number; sfxShimmerRate: number;
-  sfxHitClip: string; sfxHitGain: number; sfxHitRate: number;
-  sfxImpactClip: string; sfxImpactGain: number; sfxImpactRate: number;
-  sfxChimeClip: string; sfxChimeGain: number; sfxChimeRate: number;
+  sfxOpenClip: string; sfxOpenGain: number; sfxOpenRate: number;
+  sfxRingClip: string; sfxRingGain: number; sfxRingRate: number;
+  sfxCollapseClip: string; sfxCollapseGain: number; sfxCollapseRate: number;
+  sfxBlowClip: string; sfxBlowGain: number; sfxBlowRate: number;
   sfxThumpClip: string; sfxThumpGain: number; sfxThumpRate: number;
-  sfxImplodeClip: string; sfxImplodeGain: number; sfxImplodeRate: number;
-  sfxExplodeClip: string; sfxExplodeGain: number; sfxExplodeRate: number;
   sfxBigClip: string; sfxBigGain: number; sfxBigRate: number;
-  sfxBoomClip: string; sfxBoomGain: number; sfxBoomRate: number;
-  sfxSwirlGain: number; sfxSwirlLowHz: number; sfxSwirlHighHz: number;
-  sfxLaunchLenMs: number;
+  sfxDroneGain: number; sfxDroneLowHz: number; sfxDroneHighHz: number;
   sfxImpactLenMs: number;
   sfxTailMix: number;
   sfxDuck: number;
@@ -121,10 +114,9 @@ interface GlobalConfig {
 }
 export type HeroHorizonConfig = GlobalConfig & Record<TierKey, number>;
 
-export const HERO_HORIZON_COLOR_KEYS = ['colorCore', 'colorAccent', 'colorPlayer', 'colorFoe', 'colorShade'] as const;
+export const HERO_HORIZON_COLOR_KEYS = ['colorLight', 'colorRing', 'colorDisc', 'colorPlayer', 'colorFoe', 'colorShadow'] as const;
 export const HERO_HORIZON_CLIP_KEYS = [
-  'sfxCastClip', 'sfxChargeClip', 'sfxLaunchClip', 'sfxShimmerClip', 'sfxHitClip',
-  'sfxImpactClip', 'sfxChimeClip', 'sfxThumpClip', 'sfxImplodeClip', 'sfxExplodeClip', 'sfxBigClip', 'sfxBoomClip',
+  'sfxChargeClip', 'sfxOpenClip', 'sfxRingClip', 'sfxCollapseClip', 'sfxBlowClip', 'sfxThumpClip', 'sfxBigClip',
 ] as const;
 type ColorKey = (typeof HERO_HORIZON_COLOR_KEYS)[number];
 type ClipKey = (typeof HERO_HORIZON_CLIP_KEYS)[number];
@@ -132,39 +124,56 @@ export type HeroHorizonStrKey = ColorKey | ClipKey;
 export type HeroHorizonNumKey = Exclude<keyof HeroHorizonConfig, HeroHorizonStrKey>;
 
 /** Tier 1 .. 4 per suffix: the escalation ladder. */
-const TIER_DEFAULTS: Record<VoidTierSuffix, [number, number, number, number]> = {
-  ChargeMs: [260, 340, 420, 420],
-  Ribbons: [1, 2, 5, 6],
-  LaunchStaggerMs: [0, 130, 100, 60],
-  FlightMs: [560, 580, 590, 520],
-  // Nearly flat (Mike 2026-11-11: "it shouldnt arc as much, it would defy those phsysics"): a heavy orb barely rises.
-  ArcHeight: [0.05, 0.07, 0.07, 0.06],
-  Fan: [0, 0.09, 0.17, 0.1],
-  RibbonWidth: [52, 52, 44, 38],
-  Swirl: [0, 0, 0, 1],
-  Shake: [5, 8, 12, 20],
-  Zoom: [0.02, 0.03, 0.045, 0.07],
-  Punch: [0.02, 0.028, 0.038, 0.06],
-  Motes: [14, 20, 28, 62],
-  Burst: [1, 1.15, 1.35, 2.1],
-  SettleMs: [220, 300, 360, 280],
-  Dim: [0, 0.18, 0.32, 0.5],
+const TIER_DEFAULTS: Record<HorizonTierSuffix, [number, number, number, number]> = {
+  ChargeMs: [240, 280, 320, 360],
+  HoldMs: [460, 760, 900, 1060],
+  CollapseMs: [140, 160, 180, 200],
+  DarkMs: [0, 0, 0, 300],
+  // The disc's radius (portrait radii): a pinpoint, growing with the blow.
+  Hole: [0.1, 0.13, 0.16, 0.2],
+  // The Einstein ring's radius (hole radii).
+  Ring: [2, 2.1, 2.2, 2.4],
+  Rays: [4, 9, 12, 14],
+  Stars: [18, 30, 40, 56],
+  // How far out the lensed starfield reaches (portrait radii).
+  Field: [1.5, 2, 2.4, 3.2],
+  LensRings: [1, 3, 4, 6],
+  Disc: [0, 0, 1, 1],
+  Sparks: [0, 0, 22, 34],
+  EdgeRays: [0, 0, 0, 26],
+  Stretch: [0, 0.1, 0.13, 0.16],
+  // The scene's own shade over the board round the hole (normal blend, so the light reads on a light board).
+  Veil: [0.3, 0.38, 0.46, 0.5],
+  Shake: [4, 7, 11, 18],
+  Zoom: [0.02, 0.03, 0.045, 0.065],
+  Punch: [0.02, 0.03, 0.04, 0.06],
+  Burst: [0.8, 1, 1.3, 2],
+  Glitter: [10, 16, 24, 40],
+  SettleMs: [300, 340, 400, 480],
+  Dim: [0.1, 0.2, 0.32, 0.45],
 };
 
-export const HORIZON_TIER_RANGES: Record<VoidTierSuffix, [number, number, number]> = {
-  ChargeMs: [60, 1500, 10],
-  Ribbons: [1, 8, 1],
-  LaunchStaggerMs: [0, 300, 5],
-  FlightMs: [200, 1400, 10],
-  ArcHeight: [0, 0.8, 0.01],
-  Fan: [0, 0.6, 0.01],
-  RibbonWidth: [6, 60, 0.5],
-  Swirl: [0, 1, 1],
+export const HORIZON_TIER_RANGES: Record<HorizonTierSuffix, [number, number, number]> = {
+  ChargeMs: [60, 1200, 10],
+  HoldMs: [200, 2500, 10],
+  CollapseMs: [60, 600, 5],
+  DarkMs: [0, 900, 10],
+  Hole: [0.04, 0.5, 0.005],
+  Ring: [1.3, 4, 0.05],
+  Rays: [0, 24, 1],
+  Stars: [0, 80, 1],
+  Field: [0.8, 6, 0.05],
+  LensRings: [0, 10, 1],
+  Disc: [0, 1, 1],
+  Sparks: [0, 60, 1],
+  EdgeRays: [0, 40, 1],
+  Stretch: [0, 0.4, 0.005],
+  Veil: [0, 0.9, 0.01],
   Shake: [0, 40, 0.5],
   Zoom: [0, 0.14, 0.002],
   Punch: [0, 0.1, 0.001],
-  Motes: [0, 80, 1],
   Burst: [0.3, 3, 0.05],
+  Glitter: [0, 60, 1],
   SettleMs: [0, 1600, 10],
   Dim: [0, 0.8, 0.01],
 };
@@ -172,62 +181,52 @@ export const HORIZON_TIER_RANGES: Record<VoidTierSuffix, [number, number, number
 const tierDefaults = Object.fromEntries(TIERS.flatMap((t) => HORIZON_TIER_SUFFIXES.map((s) => [`t${t}${s}`, TIER_DEFAULTS[s][t - 1]]))) as Record<TierKey, number>;
 
 export const HERO_HORIZON_DEFAULTS: HeroHorizonConfig = {
-  // The shared, owner-approved thresholds (6 / 12 / 20): the same blow steps Horizon up exactly where it steps Blast up.
+  // The shared, owner-approved thresholds (6 / 12 / 20): the same blow steps the Horizon up exactly where it steps Blast up.
   ...HERO_ATTACK_TIER_THRESHOLDS,
   absorbMs: 190,
-  heroSwell: 0.08,
-  recoilPx: 10,
-  // Mike's tune (his Copy JSON, 2026-11-11): a short trail with no twist or strand, a bigger orb with a smaller swirl,
-  // and more motes caught further out and circling faster.
-  ribbonLength: 40,
-  ribbonGlow: 3.4,
-  ribbonCore: 0.22,
-  ribbonShade: 0.82,
-  ribbonTwist: 0,
-  strand: 0,
-  headSize: 1.45,
-  sigilSize: 0.45,
-  orbMotes: 12,
-  orbReach: 3.55,
-  orbSpin: 2,
-  swirlRadius: 1.55,
-  swirlTilt: 0.5,
-  swirlMs: 700,
-  swirlSpeed0: 1.1,
-  swirlSpeed1: 3.4,
-  swirlTighten: 0.45,
-  convergeMs: 170,
-  pullPx: 16,
-  crush: 0.1,
-  explodeSize: 1,
-  explodeRibbons: 0, // Mike's tune: no streaks flung out of the blast
-  flashAlpha: 0.8,
-  knockPx: 18,
-  squash: 0.1,
-  shakeMs: 340,
-  zoomOutMs: 360,
+  heroSwell: 0.06,
+  holeOffset: 0.55,
+  openMs: 200,
+  photonGlow: 0.75,
+  ringAlpha: 0.95,
+  starDrift: 0.55,
+  starSize: 1,
+  arcStretch: 5,
+  secondImage: 0.45,
+  rayMs: 640,
+  rayTrailMs: 190,
+  rayWidth: 7,
+  rayCapture: 2.6,
+  lensRingGrow: 2.6,
+  lensRingMs: 620,
+  discSize: 3.4,
+  discFlat: 0.2,
+  discTilt: -0.24,
+  discSpin: 1.6,
+  pullPx: 14,
+  knockPx: 20,
+  squash: 0.12,
+  blowRing: 1,
+  flashAlpha: 0.85,
+  shakeMs: 360,
+  zoomOutMs: 380,
   reducedFadeMs: 260,
-  colorCore: '#ffffff',
-  colorAccent: '#c9b6ff',
-  colorPlayer: '#5a63ff',
-  colorFoe: '#ff3b5c',
-  colorShade: '#07030f',
-  sfxCastClip: 'castspell', sfxCastGain: 0.5, sfxCastRate: 0.72,
-  sfxChargeClip: 'fx/oona-powerup', sfxChargeGain: 0.45, sfxChargeRate: 0.8,
-  sfxLaunchClip: 'fx/whoosh-03', sfxLaunchGain: 0.6, sfxLaunchRate: 0.8,
-  sfxShimmerClip: 'equipmentsheen', sfxShimmerGain: 0.2, sfxShimmerRate: 0.7,
-  sfxHitClip: 'divineshieldbreak', sfxHitGain: 0.4, sfxHitRate: 0.85,
-  sfxImpactClip: 'fx/blue-impact-hit', sfxImpactGain: 0.8, sfxImpactRate: 0.8,
-  sfxChimeClip: 'prismaticpick', sfxChimeGain: 0.3, sfxChimeRate: 0.7,
-  sfxThumpClip: 'smack2', sfxThumpGain: 0.55, sfxThumpRate: 0.7,
-  sfxImplodeClip: 'runeselectimplosion', sfxImplodeGain: 0.85, sfxImplodeRate: 0.85,
-  sfxExplodeClip: 'turnexplosion', sfxExplodeGain: 0.7, sfxExplodeRate: 0.9,
-  sfxBigClip: 'crit', sfxBigGain: 0.4, sfxBigRate: 1.1,
-  sfxBoomClip: 'fx/triple-impact', sfxBoomGain: 0.28, sfxBoomRate: 1.3,
-  sfxSwirlGain: 0.34, sfxSwirlLowHz: 70, sfxSwirlHighHz: 420,
-  sfxLaunchLenMs: 700,
-  sfxImpactLenMs: 1100,
-  sfxTailMix: 0.14,
+  colorLight: '#ffe6bf',
+  colorRing: '#fff7e6',
+  colorDisc: '#ffb066',
+  colorPlayer: '#7d8bff',
+  colorFoe: '#ff4f6a',
+  colorShadow: '#020106',
+  sfxChargeClip: 'fx/oona-powerup', sfxChargeGain: 0.35, sfxChargeRate: 0.7,
+  sfxOpenClip: 'fx/horizon-open', sfxOpenGain: 0.8, sfxOpenRate: 1,
+  sfxRingClip: 'prismaticpick', sfxRingGain: 0.16, sfxRingRate: 0.62,
+  sfxCollapseClip: 'fx/horizon-collapse', sfxCollapseGain: 0.85, sfxCollapseRate: 1,
+  sfxBlowClip: 'fx/horizon-blowout', sfxBlowGain: 0.85, sfxBlowRate: 1,
+  sfxThumpClip: 'smack2', sfxThumpGain: 0.5, sfxThumpRate: 0.7,
+  sfxBigClip: 'fx/blue-impact-hit', sfxBigGain: 0.5, sfxBigRate: 0.75,
+  sfxDroneGain: 0.26, sfxDroneLowHz: 55, sfxDroneHighHz: 240,
+  sfxImpactLenMs: 1400,
+  sfxTailMix: 0.16,
   sfxDuck: 0.5,
   previewDamage: 12,
   previewParts: 4,
@@ -238,49 +237,40 @@ const GLOBAL_RANGES: Record<Exclude<keyof GlobalConfig, HeroHorizonStrKey>, [num
   tier2At: [2, 40, 1], tier3At: [2, 60, 1], tier4At: [2, 80, 1],
   absorbMs: [60, 600, 10],
   heroSwell: [0, 0.3, 0.01],
-  recoilPx: [0, 60, 1],
-  ribbonLength: [40, 500, 5],
-  ribbonGlow: [1, 5, 0.05],
-  ribbonCore: [0.1, 0.8, 0.01],
-  ribbonShade: [0, 1, 0.01],
-  ribbonTwist: [0, 1, 0.01],
-  strand: [0, 1.5, 0.01],
-  headSize: [0.3, 3, 0.05],
-  sigilSize: [0, 3, 0.05],
-  orbMotes: [0, 16, 1],
-  orbReach: [1.2, 5, 0.05],
-  orbSpin: [0, 4, 0.05],
-  swirlRadius: [0.6, 3, 0.05],
-  swirlTilt: [0.2, 1, 0.01],
-  swirlMs: [200, 2000, 10],
-  swirlSpeed0: [0.2, 6, 0.05],
-  swirlSpeed1: [0.2, 8, 0.05],
-  swirlTighten: [0, 0.9, 0.01],
-  convergeMs: [40, 500, 5],
+  holeOffset: [0, 1.5, 0.01],
+  openMs: [40, 800, 10],
+  photonGlow: [0, 1.5, 0.01],
+  ringAlpha: [0, 1, 0.01],
+  starDrift: [0, 3, 0.01],
+  starSize: [0.3, 3, 0.05],
+  arcStretch: [1, 12, 0.1],
+  secondImage: [0, 1, 0.01],
+  rayMs: [200, 2000, 10],
+  rayTrailMs: [40, 600, 5],
+  rayWidth: [1, 30, 0.5],
+  rayCapture: [1.1, 6, 0.05],
+  lensRingGrow: [1.1, 6, 0.05],
+  lensRingMs: [150, 2000, 10],
+  discSize: [1.5, 8, 0.05],
+  discFlat: [0.05, 1, 0.01],
+  discTilt: [-1.5, 1.5, 0.01],
+  discSpin: [0, 6, 0.05],
   pullPx: [0, 60, 1],
-  crush: [0, 0.4, 0.01],
-  explodeSize: [0.3, 3, 0.05],
-  explodeRibbons: [0, 16, 1],
-  flashAlpha: [0, 1, 0.01],
   knockPx: [0, 60, 1],
   squash: [0, 0.3, 0.01],
+  blowRing: [0.3, 3, 0.05],
+  flashAlpha: [0, 1, 0.01],
   shakeMs: [0, 1200, 10],
   zoomOutMs: [60, 1500, 10],
   reducedFadeMs: [60, 1000, 10],
-  sfxCastGain: [0, 2, 0.05], sfxCastRate: [0.5, 2, 0.01],
   sfxChargeGain: [0, 2, 0.05], sfxChargeRate: [0.5, 2, 0.01],
-  sfxLaunchGain: [0, 2, 0.05], sfxLaunchRate: [0.5, 2, 0.01],
-  sfxShimmerGain: [0, 2, 0.05], sfxShimmerRate: [0.5, 2, 0.01],
-  sfxHitGain: [0, 2, 0.05], sfxHitRate: [0.5, 2, 0.01],
-  sfxImpactGain: [0, 2, 0.05], sfxImpactRate: [0.5, 2, 0.01],
-  sfxChimeGain: [0, 2, 0.05], sfxChimeRate: [0.5, 2, 0.01],
+  sfxOpenGain: [0, 2, 0.05], sfxOpenRate: [0.5, 2, 0.01],
+  sfxRingGain: [0, 2, 0.05], sfxRingRate: [0.3, 2, 0.01],
+  sfxCollapseGain: [0, 2, 0.05], sfxCollapseRate: [0.5, 2, 0.01],
+  sfxBlowGain: [0, 2, 0.05], sfxBlowRate: [0.5, 2, 0.01],
   sfxThumpGain: [0, 2, 0.05], sfxThumpRate: [0.5, 2, 0.01],
-  sfxImplodeGain: [0, 2, 0.05], sfxImplodeRate: [0.5, 2, 0.01],
-  sfxExplodeGain: [0, 2, 0.05], sfxExplodeRate: [0.5, 2, 0.01],
   sfxBigGain: [0, 2, 0.05], sfxBigRate: [0.5, 2, 0.01],
-  sfxBoomGain: [0, 2, 0.05], sfxBoomRate: [0.5, 2, 0.01],
-  sfxSwirlGain: [0, 2, 0.05], sfxSwirlLowHz: [60, 800, 5], sfxSwirlHighHz: [200, 3000, 10],
-  sfxLaunchLenMs: [100, 2500, 10],
+  sfxDroneGain: [0, 2, 0.05], sfxDroneLowHz: [40, 800, 5], sfxDroneHighHz: [100, 3000, 10],
   sfxImpactLenMs: [150, 3500, 10],
   sfxTailMix: [0, 0.6, 0.01],
   sfxDuck: [0, 1, 0.05],
@@ -295,7 +285,7 @@ export const HERO_HORIZON_RANGES: Record<HeroHorizonNumKey, [number, number, num
 };
 
 /** The hard ceilings a plan can never exceed, whatever the sliders say (so a 40 stays clean, not cluttered). */
-export const HORIZON_CAPS = { ribbons: 8, explodeRibbons: 16, motes: 80, shakePx: 40, zoom: 0.14 } as const;
+export const HORIZON_CAPS = { rays: 24, edgeRays: 40, stars: 80, sparks: 60, glitter: 60, lensRings: 10, shakePx: 40, zoom: 0.14 } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const isColorKey = (k: string): k is ColorKey => (HERO_HORIZON_COLOR_KEYS as readonly string[]).includes(k);
@@ -328,7 +318,7 @@ export function sanitizeHeroHorizonConfig(saved: unknown): HeroHorizonConfig {
   return out;
 }
 
-const KEY = 'ascent.herohorizon.v1';
+const KEY = 'ascent.herohorizon.v2';
 
 let cfg: HeroHorizonConfig = (() => {
   if (!import.meta.env.DEV || typeof localStorage === 'undefined') return { ...HERO_HORIZON_DEFAULTS };
@@ -370,46 +360,18 @@ export function setHeroHorizonPreviewSpeed(s: HeroHorizonSpeed): void { speed = 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /** One tier's dials, read out of the config. */
-export function horizonTierDials(tier: TierNum, c: HeroHorizonConfig = cfg): Record<VoidTierSuffix, number> {
-  return Object.fromEntries(HORIZON_TIER_SUFFIXES.map((s) => [s, c[`t${tier}${s}`]])) as Record<VoidTierSuffix, number>;
-}
-
-/** The reference distance the per-tier flight times are tuned at (a 1080p board, corner to corner). */
-export const HORIZON_REF_DISTANCE = 1600;
-
-/** Ribbon flight for a distance: the tier's time, scaled gently by the distance (a sandbox box stays readable). */
-export function horizonFlightMs(distance: number, tierMs: number): number {
-  const d = Number.isFinite(distance) && distance > 0 ? distance : HORIZON_REF_DISTANCE;
-  return Math.round(tierMs * clamp(Math.sqrt(d / HORIZON_REF_DISTANCE), 0.62, 1.15));
+export function horizonTierDials(tier: TierNum, c: HeroHorizonConfig = cfg): Record<HorizonTierSuffix, number> {
+  return Object.fromEntries(HORIZON_TIER_SUFFIXES.map((s) => [s, c[`t${tier}${s}`]])) as Record<HorizonTierSuffix, number>;
 }
 
 /**
- * The fan of a volley, in LAUNCH order: outer ribbons first, the centre one last (the volley closes in, and the last
- * to land, THE impact, is the biggest and the straightest). Signed slots: 0 = the centre line.
+ * One streak of light. It starts `reach` out from the hole (a fraction of the field; an EDGE ray starts beyond the
+ * field, from anywhere round the view) heading past it, `b` hole radii to the side (signed). Under `rayCapture` it
+ * curves in and falls through the horizon; just over, it whips round the hole; further out it is only bent.
  */
-export function fanSlots(n: number): number[] {
-  if (n <= 1) return [0];
-  if (n === 2) return [-1, 1];
-  const out: number[] = [];
-  const half = Math.floor(n / 2);
-  for (let k = half; k >= 1; k--) { out.push(-k); out.push(k); }
-  if (n % 2 === 1) out.push(0);
-  return out.slice(0, n);
-}
+export interface HorizonRay { at: number; ang: number; b: number; reach: number; ms: number; edge: boolean }
 
-export interface VoidRibbonPlan {
-  launchAt: number;
-  flightMs: number;
-  arriveAt: number;
-  /** How high the lob rises (a fraction of the distance, toward the top of the screen). */
-  lift: number;
-  /** How far the arc swings off to one side of the line (a fraction of the distance; signed). */
-  side: number;
-  /** Size multiplier (the last is the biggest). */
-  size: number;
-}
-
-export interface VoidPlanInput extends AttackTierContext {
+export interface HorizonPlanInput extends AttackTierContext {
   /** When the style's own attack starts: the end of the shared damage formation (`formationPlan().endAt`). */
   leadIn?: number;
   /** THE blow, as the engine decided it. */
@@ -417,286 +379,256 @@ export interface VoidPlanInput extends AttackTierContext {
   /** Screen px between the attacker's and the defender's centres. */
   distance: number;
   reduced?: boolean;
+  /** Scatter seed for the streaks (`horizonSeed`): the same fight bends the same light. */
+  seed?: number;
 }
 
-export interface VoidPlan {
+export interface HorizonPlan {
   reduced: boolean;
   tier: TierNum;
   /** 0..1 across the tiers (Tier 1 = 0, Tier 4 = 1). */
   k: number;
   total: number;
-  /** The charge starts: the total dives into the hero, the sigil opens. */
+  /** The charge starts: the total dives into the striker, a lens ring tightens over it. */
   chargeAt: number;
   absorbEnd: number;
-  /** The first ribbon leaves. */
-  fireAt: number;
-  ribbons: VoidRibbonPlan[];
-  /** Tier 4: the ribbons swirl over the target, converge and explode. */
-  swirl: boolean;
-  /** Tier 4: the first ribbon joins the vortex (else the impact). */
-  swirlAt: number;
-  /** Tier 4: the vortex collapses inward (else the impact). */
-  convergeAt: number;
-  /** Ribbons that land BEFORE the impact (non-swirl), sequence ms: the rhythm ticks. */
-  hits: number[];
-  /** THE consequence beat: the last ribbon lands (Tiers 1-3) or the vortex explodes (Tier 4). */
+  /** The pinpoint flashes and the hole opens over the struck hero. */
+  openAt: number;
+  /** The hole is fully open. */
+  openEnd: number;
+  /** The collapse starts (the hole shrinks to a dot). */
+  collapseAt: number;
+  /** The collapse is done: a pinpoint (Tier 4: the dark beat runs from here to the impact). */
+  collapseEnd: number;
+  /** THE consequence beat: the flare and the blow-out ring. */
   impactAt: number;
-  /** Aftershocks around the target (Tier 4). */
-  booms: number[];
-  /**
-   * THE KNOCKOUT VARIANT ("Tier 5"; inherited from Arcana and DORMANT until the Horizon has one): the Tier 4 vortex, remixed. One EXTRA PULSE of the vortex
-   * (a prismatic throb, `koPulseAt`) before it collapses (the collapse and the explosion move back by `HORIZON_KO.pulseMs`),
-   * the Ancient prism on the explosion, a bigger shake, a slow-mo dip (`dip`) and a KO sting. False / null otherwise.
-   */
-  ko: boolean;
-  koPulseAt: number | null;
-  dip: KoDip | null;
   endAt: number;
-  width: number;
+  /** Lensing rings shimmering outward through the hold (sequence ms). */
+  rings: number[];
+  rays: HorizonRay[];
+  /** Tier 3+: the disc of light spins up edge-on. */
+  disc: boolean;
+  /** Tier 4: the screen goes dark for a beat before the blow-out. */
+  blackout: boolean;
+  hole: number;
+  ring: number;
+  stars: number;
+  field: number;
+  sparks: number;
+  stretch: number;
+  veil: number;
   shakePx: number;
   zoom: number;
   punch: number;
-  motes: number;
   burst: number;
+  glitter: number;
   dim: number;
 }
 
-/** The whole Horizon, in base ms (divide by the playback speed for real time). Pure and deterministic. */
-export function horizonPlan(input: VoidPlanInput, c: HeroHorizonConfig = cfg): VoidPlan {
+/** The whole Event Horizon, in base ms (divide by the playback speed for real time). Pure and deterministic. */
+export function horizonPlan(input: HorizonPlanInput, c: HeroHorizonConfig = cfg): HorizonPlan {
   const total = Math.max(0, Math.round(input.total));
   const tier = attackTier(total, input, c); // a knockout always plays Tier 4 (heroAttack/tiers.ts)
   const T = horizonTierDials(tier, c);
   const k = (tier - 1) / 3;
+  const looks = {
+    hole: T.Hole, ring: T.Ring, stars: Math.round(clamp(T.Stars, 0, HORIZON_CAPS.stars)), field: T.Field,
+    sparks: Math.round(clamp(T.Sparks, 0, HORIZON_CAPS.sparks)), stretch: T.Stretch, veil: T.Veil,
+    burst: T.Burst, glitter: Math.round(clamp(T.Glitter, 0, HORIZON_CAPS.glitter)), dim: T.Dim,
+  };
 
   if (input.reduced) {
     const r = reducedAttackTimeline(input.leadIn ?? 0, c.reducedFadeMs);
-    const { impactAt } = r;
+    const at = r.impactAt;
     return {
-      reduced: true, tier, k, total,
-      chargeAt: impactAt, absorbEnd: impactAt, fireAt: impactAt, ribbons: [], swirl: false, swirlAt: impactAt, convergeAt: impactAt,
-      hits: [], impactAt, booms: [], ko: false, koPulseAt: null, dip: null, endAt: r.endAt, width: 0, shakePx: 0, zoom: 0, punch: 0, motes: 0, burst: 0, dim: 0,
+      reduced: true, tier, k, total, chargeAt: at, absorbEnd: at, openAt: at, openEnd: at, collapseAt: at, collapseEnd: at,
+      impactAt: at, endAt: r.endAt, rings: [], rays: [], disc: false, blackout: false,
+      ...looks, stars: 0, sparks: 0, glitter: 0, dim: 0, shakePx: 0, zoom: 0, punch: 0,
     };
   }
 
-  // The shared damage formation plays first; the style's own attack starts when it ends.
   const chargeAt = Math.max(0, input.leadIn ?? 0);
   const absorbEnd = chargeAt + c.absorbMs;
-  const fireAt = chargeAt + Math.max(T.ChargeMs, c.absorbMs);
-  const swirl = T.Swirl >= 1;
-  const count = clamp(Math.round(T.Ribbons), 1, HORIZON_CAPS.ribbons);
-  const flight = horizonFlightMs(input.distance, T.FlightMs);
-  const slots = fanSlots(count);
-  const maxSlot = Math.max(1, ...slots.map((s) => Math.abs(s)));
-  const ribbons: VoidRibbonPlan[] = slots.map((slot, i) => {
-    const launchAt = fireAt + i * T.LaunchStaggerMs;
-    // Two ribbons read as a PAIR: one lobbed high and swung wide one way, one lower and swung the other way. A volley
-    // fans out evenly either side of the line, the outer arcs a touch lower (one lobbed spray, not a scatter).
-    const lift = count === 2 ? T.ArcHeight * (slot < 0 ? 1.15 : 0.55) : T.ArcHeight * (1 - 0.1 * (Math.abs(slot) / maxSlot));
-    const side = count === 2 ? slot * T.Fan : (slot / maxSlot) * T.Fan;
-    const last = i === count - 1;
-    // Outer ribbons travel a longer arc: a hair more time, so the rhythm stays even and the centre lands last.
-    const fl = Math.round(flight * (1 + 0.06 * Math.abs(slot)));
-    return { launchAt, flightMs: fl, arriveAt: launchAt + fl, lift, side, size: last ? 1.12 : count > 2 ? 0.86 : 1 };
-  });
-  // Keep the launch order's rhythm on arrival: each lands at least `gap` after the one before (Tier 3's barrage).
-  const gap = count > 2 && !swirl ? Math.max(60, T.LaunchStaggerMs * 0.8) : 0;
-  for (let i = 1; i < ribbons.length; i++) {
-    const r = ribbons[i]!, prev = ribbons[i - 1]!;
-    if (gap && r.arriveAt < prev.arriveAt + gap) { r.flightMs += prev.arriveAt + gap - r.arriveAt; r.arriveAt = r.launchAt + r.flightMs; }
-  }
-  const firstIn = Math.min(...ribbons.map((r) => r.arriveAt));
-  const lastIn = Math.max(...ribbons.map((r) => r.arriveAt));
-  const swirlAt = swirl ? firstIn : lastIn;
-  const ko = isKnockoutVariant(input);
-  // Tier 5: the vortex throbs once more where it would have collapsed; the collapse waits for the pulse.
-  const koPulseAt = ko && swirl ? Math.max(swirlAt + c.swirlMs, lastIn + 260) : null;
-  const convergeAt = swirl ? Math.max(swirlAt + c.swirlMs, lastIn + 260) + (koPulseAt !== null ? HORIZON_KO.pulseMs : 0) : lastIn;
-  const impactAt = swirl ? convergeAt + c.convergeMs : lastIn;
-  const hits = swirl ? [] : ribbons.map((r) => r.arriveAt).filter((at) => at < impactAt).sort((a, b) => a - b);
-  const booms = swirl ? [impactAt + 140, impactAt + 270] : [];
-  const lastBeat = Math.max(
-    impactAt + 160,
-    booms.length ? booms[booms.length - 1]! + 120 : 0,
-    impactAt + c.zoomOutMs * 0.8,
-    swirl ? impactAt + 440 : 0,
-  );
-  const endAt = lastBeat + T.SettleMs;
+  const openAt = chargeAt + Math.max(T.ChargeMs, c.absorbMs);
+  const openEnd = openAt + c.openMs;
+  const collapseAt = openAt + T.HoldMs;
+  const collapseEnd = collapseAt + T.CollapseMs;
+  const blackout = T.DarkMs > 0;
+  const impactAt = collapseEnd + T.DarkMs;
 
+  // The lensing rings shimmer out evenly through the hold (the first as the hole finishes opening).
+  const nRings = Math.round(clamp(T.LensRings, 0, HORIZON_CAPS.lensRings));
+  const rings: number[] = [];
+  for (let i = 0; i < nRings; i++) rings.push(Math.round(openEnd - 60 + (i / Math.max(1, nRings)) * Math.max(60, collapseAt - openEnd)));
+
+  // The streaks: scattered (seeded) through the hold, each finishing its bend before the collapse swallows the light.
+  const rnd = seededRng((input.seed ?? 1) >>> 0);
+  const rays: HorizonRay[] = [];
+  const nRays = Math.round(clamp(T.Rays, 0, HORIZON_CAPS.rays));
+  const span = Math.max(1, collapseAt + T.CollapseMs * 0.5 - openAt - 80);
+  for (let i = 0; i < nRays; i++) {
+    const u = nRays === 1 ? 0.15 : i / (nRays - 1);
+    // Roughly half fall in (inside the capture), the rest whip round or are only bent: alternating, jittered.
+    const fall = i % 2 === 0;
+    const b = (fall ? 0.6 + rnd() * (c.rayCapture - 1.1) : c.rayCapture + 0.25 + rnd() * 3.2) * (rnd() < 0.5 ? -1 : 1);
+    const ms = Math.round(c.rayMs * (0.85 + rnd() * 0.3));
+    const at = Math.round(openAt + 60 + u * Math.max(0, span - ms * 0.75));
+    rays.push({ at, ang: (i / Math.max(1, nRays)) * Math.PI * 2 + rnd() * 1.4, b, reach: 0.95 + rnd() * 0.3, ms, edge: false });
+  }
+  // Tier 4: the whole view's light bends in, from every edge, thickening toward the collapse.
+  const nEdge = Math.round(clamp(T.EdgeRays, 0, HORIZON_CAPS.edgeRays));
+  for (let i = 0; i < nEdge; i++) {
+    const u = Math.sqrt((i + rnd() * 0.8) / nEdge); // denser toward the end
+    const ms = Math.round(c.rayMs * (1.05 + rnd() * 0.35));
+    const at = Math.round(openAt + 40 + u * Math.max(0, collapseAt + T.CollapseMs * 0.6 - openAt - 40 - ms));
+    const b = (0.4 + rnd() * (c.rayCapture + 1.2)) * (rnd() < 0.5 ? -1 : 1);
+    rays.push({ at, ang: rnd() * Math.PI * 2, b, reach: 1, ms, edge: true });
+  }
+  rays.sort((p, q) => p.at - q.at);
+
+  const lastBeat = Math.max(impactAt + 520 + 160 * k, impactAt + c.zoomOutMs * 0.8);
+  const endAt = Math.round(lastBeat + T.SettleMs);
   return {
-    reduced: false, tier, k, total, chargeAt, absorbEnd, fireAt,
-    ribbons, swirl, swirlAt, convergeAt, hits, impactAt, booms, endAt,
-    ko, koPulseAt, dip: ko ? { at: impactAt, lo: KO_DIP.lo, ms: KO_DIP.ms } : null,
-    width: T.RibbonWidth,
-    shakePx: clamp(T.Shake * (ko ? KO_SHAKE : 1), 0, HORIZON_CAPS.shakePx * (ko ? KO_SHAKE : 1)),
+    reduced: false, tier, k, total, chargeAt, absorbEnd, openAt, openEnd, collapseAt, collapseEnd, impactAt, endAt,
+    rings, rays, disc: T.Disc >= 1, blackout, ...looks,
+    shakePx: clamp(T.Shake, 0, HORIZON_CAPS.shakePx),
     zoom: clamp(T.Zoom, 0, HORIZON_CAPS.zoom),
     punch: T.Punch,
-    motes: Math.round(clamp(T.Motes, 0, HORIZON_CAPS.motes)),
-    burst: T.Burst,
-    dim: T.Dim,
   };
 }
 
-/** The Knockout variant's own numbers (fixed, not tuned: a small remix of the tuned Tier 4). */
-export const HORIZON_KO = { pulseMs: 300 } as const;
+export type HorizonCueKind = 'charge' | 'open' | 'ring' | 'collapse' | 'dark' | 'impact' | 'end';
+export interface HorizonCue { at: number; kind: HorizonCueKind; i: number }
 
-export type VoidCueKind = 'charge' | 'fire' | 'hit' | 'orbit' | 'swirl' | 'koPulse' | 'converge' | 'impact' | 'boom' | 'end';
-export interface VoidCue { at: number; kind: VoidCueKind; i: number }
-
-/** Every beat the runner fires, in time order (ties keep this declaration order, so a hit precedes the impact). */
-export function horizonCues(p: VoidPlan): VoidCue[] {
-  const out: VoidCue[] = [];
+/** Every beat the runner fires, in time order (ties keep this declaration order). */
+export function horizonCues(p: HorizonPlan): HorizonCue[] {
+  const out: HorizonCue[] = [];
   if (!p.reduced) {
     out.push({ at: p.chargeAt, kind: 'charge', i: 0 });
-    p.ribbons.forEach((r, i) => out.push({ at: r.launchAt, kind: 'fire', i }));
-    if (p.swirl) {
-      p.ribbons.forEach((r, i) => out.push({ at: r.arriveAt, kind: 'orbit', i }));
-      out.push({ at: p.swirlAt, kind: 'swirl', i: 0 });
-      if (p.koPulseAt !== null) out.push({ at: p.koPulseAt, kind: 'koPulse', i: 0 });
-      out.push({ at: p.convergeAt, kind: 'converge', i: 0 });
-    } else {
-      // Every ribbon but the last lands as a tick; the last one IS the impact.
-      p.ribbons.forEach((r, i) => { if (i < p.ribbons.length - 1) out.push({ at: r.arriveAt, kind: 'hit', i }); });
-    }
+    out.push({ at: p.openAt, kind: 'open', i: 0 });
+    p.rings.forEach((at, i) => out.push({ at, kind: 'ring', i }));
+    out.push({ at: p.collapseAt, kind: 'collapse', i: 0 });
+    if (p.blackout) out.push({ at: p.collapseEnd, kind: 'dark', i: 0 });
   }
   out.push({ at: p.impactAt, kind: 'impact', i: 0 });
-  p.booms.forEach((at, i) => out.push({ at, kind: 'boom', i }));
   out.push({ at: p.endAt, kind: 'end', i: 0 });
-  const order: Record<VoidCueKind, number> = {
-    charge: 4, fire: 5, hit: 6, orbit: 7, swirl: 8, koPulse: 8.5, converge: 9, impact: 10, boom: 11, end: 12,
-  };
+  const order: Record<HorizonCueKind, number> = { charge: 1, open: 2, ring: 3, collapse: 4, dark: 5, impact: 6, end: 7 };
   return out.map((q, idx) => ({ q, idx })).sort((a, b) => a.q.at - b.q.at || order[a.q.kind] - order[b.q.kind] || a.idx - b.idx).map((x) => x.q);
 }
 
-// ─── the ribbon paths (pure) ───────────────────────────────────────────────────────────────────────────────────
+// ─── the curves the scene and the portraits follow (pure) ──────────────────────────────────────────────────────
 
-/** A lob: a cubic from the hero to the target, bowed off the line. */
-export interface Lob { a: Pt; c1: Pt; c2: Pt; b: Pt }
-
-/**
- * The vortex a Tier 4 ribbon joins: a tilted ellipse over the struck hero that tightens (radius `r0` down to `r1`)
- * and spins up (`w0` to `w1` rad/ms) between `start` and `end`, then collapses into the centre over `converge` ms.
- * `start` / `end` are ms after THIS ribbon's launch at which the RING (shared by every ribbon) forms and collapses, so
- * every ribbon rides the same spin; a ribbon joins it when its lob lands. `base` is this ribbon's slot angle; `dir`
- * the spin (1 = clockwise on screen).
- */
-export interface Vortex { cx: number; cy: number; r0: number; r1: number; tilt: number; base: number; dir: 1 | -1; w0: number; w1: number; start: number; end: number; converge: number }
-
-/** A ribbon's whole flight: the lob, then (Tier 4) the vortex. Times are ms after its launch. */
-export interface RibbonMotion { lob: Lob; flightMs: number; vortex: Vortex | null }
-
-const cub = (a: number, b: number, c: number, d: number, t: number): number => {
-  const m = 1 - t;
-  return m * m * m * a + 3 * m * m * t * b + 3 * m * t * t * c + t * t * t * d;
-};
-
-/** A point on the lob at curve parameter `e` (0..1). */
-export function lobPoint(l: Lob, e: number): Pt {
-  return { x: cub(l.a.x, l.c1.x, l.c2.x, l.b.x, e), y: cub(l.a.y, l.c1.y, l.c2.y, l.b.y, e) };
-}
-
-/** The ribbon's progress along its lob: it leaves with pace and still ACCELERATES into the target (weight). */
-export const lobEase = (u: number): number => { const t = Math.min(1, Math.max(0, Number.isFinite(u) ? u : 0)); return 0.62 * t + 0.38 * t * t; };
-
-/** The side normal of a line (a fixed turn of its direction), so a signed `side` always swings the same way. */
-export function sideNormal(a: Pt, b: Pt): Pt {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const d = Math.hypot(dx, dy) || 1;
-  return { x: -dy / d, y: dx / d };
-}
+const smooth = (u: number): number => easeInOutSine(u);
+const outCubic = (u: number): number => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+const inCubic = (u: number): number => Math.pow(clamp(u, 0, 1), 3);
 
 /**
- * A LOB from `a` to `b`: it rises toward the top of the screen by `lift` x the distance (whichever way the target
- * lies, so it always reads as a thrown arc that comes DOWN onto the target, never a sideways bolt), swung off to one
- * side by `side` x the distance. It leaves the hero steeply and dives into the target. The controls never rise above
- * `ceilY` (the top of the screen), so a lob at a hero near the top edge flattens instead of leaving the frame.
- * `tail`, when given, is the direction it should be moving as it arrives (the vortex's tangent), so a ribbon slides
- * into its orbit instead of kinking.
+ * The hole's size at `t`, as a fraction of the plan's disc: it opens (out-back), breathes a little through the hold,
+ * shrinks to a pinpoint on the collapse (ease in: it snaps shut), and is gone at the impact.
  */
-export function lobPath(a: Pt, b: Pt, lift: number, side = 0, tail: Pt | null = null, ceilY = Number.NEGATIVE_INFINITY): Lob {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const d = Math.hypot(dx, dy) || 1;
-  const u = { x: dx / d, y: dy / d };
-  const n = sideNormal(a, b);
-  const c1 = { x: a.x + u.x * d * 0.2 + n.x * side * d * 0.9, y: Math.max(ceilY, a.y + u.y * d * 0.2 - lift * d * 1.25 + n.y * side * d * 0.9) };
-  const c2 = tail
-    ? { x: b.x - tail.x * d * 0.3, y: Math.max(ceilY, b.y - tail.y * d * 0.3 - lift * d * 0.35) }
-    : { x: b.x - u.x * d * 0.12 + n.x * side * d * 0.85, y: Math.max(ceilY, b.y - u.y * d * 0.12 - lift * d * 0.85 + n.y * side * d * 0.85) };
-  return { a: { ...a }, c1, c2, b: { ...b } };
-}
-
-/** The vortex's accumulated spin at `tau` ms into it: the speed ramps linearly from `w0` to `w1` over its length. */
-export function vortexPhase(v: Vortex, tau: number): number {
-  const S = Math.max(1, v.end - v.start);
-  const t = Math.max(0, tau);
-  if (t <= S) return v.w0 * t + ((v.w1 - v.w0) * t * t) / (2 * S);
-  return v.w0 * S + ((v.w1 - v.w0) * S) / 2 + v.w1 * (t - S);
-}
-
-/** A point on the vortex at `tau` ms into it (the radius tightens as it spins up). */
-export function vortexPoint(v: Vortex, tau: number): Pt {
-  const S = Math.max(1, v.end - v.start);
-  const r = v.r0 + (v.r1 - v.r0) * easeInOutSine(tau / S);
-  const th = v.base + v.dir * vortexPhase(v, tau);
-  return { x: v.cx + Math.cos(th) * r, y: v.cy + Math.sin(th) * r * v.tilt };
-}
-
-/** Where a ribbon is `t` ms after its launch. Pure: the scene draws its trail by sampling this back in time. */
-export function ribbonPos(m: RibbonMotion, t: number): Pt {
-  const v = m.vortex;
-  if (!v || t <= m.flightMs) {
-    if (t <= 0) return { ...m.lob.a };
-    if (t >= m.flightMs) return { ...m.lob.b };
-    return lobPoint(m.lob, lobEase(t / m.flightMs));
+export function holeAmount(p: HorizonPlan, t: number, openMs: number): number {
+  if (p.reduced || t < p.openAt || t >= p.impactAt) return 0;
+  if (t < p.collapseAt) {
+    const u = clamp((t - p.openAt) / Math.max(1, openMs), 0, 1);
+    const x = u - 1;
+    const back = 1 + 2.2 * x * x * x + 1.2 * x * x;
+    const grow = 0.08 * smooth((t - p.openAt) / Math.max(1, p.collapseAt - p.openAt));
+    return Math.max(0, back) * (1 + grow);
   }
-  // In the vortex: the lob delivered it onto its slot on the ring, and it rides round with the ring.
-  const p = vortexPoint(v, Math.min(t, v.end) - v.start);
-  if (t <= v.end) return p;
-  // THE CONVERGE: from wherever it is on the ring, pulled into the centre (ease in: it snaps shut at the end).
-  const u = Math.min(1, (t - v.end) / Math.max(1, v.converge));
-  const e = u * u * u;
-  return { x: p.x + (v.cx - p.x) * e, y: p.y + (v.cy - p.y) * e };
+  if (t < p.collapseEnd) return 1.08 * (1 - 0.9 * inCubic((t - p.collapseAt) / Math.max(1, p.collapseEnd - p.collapseAt)));
+  return 0.1;
 }
+
+/** How strongly the hole bends light at `t` (0..1): it rises as it opens and falls away through the collapse. */
+export function lensAmount(p: HorizonPlan, t: number, openMs: number): number {
+  if (p.reduced || t < p.openAt || t >= p.impactAt) return 0;
+  if (t < p.collapseAt) return outCubic((t - p.openAt) / Math.max(1, openMs * 1.8));
+  return 1 - inCubic((t - p.collapseAt) / Math.max(1, p.collapseEnd - p.collapseAt)) * 0.85;
+}
+
+/** Tier 4's dark beat (0..1): the screen falls to near black over the collapse's last part and the dark ms. */
+export function darkAmount(p: HorizonPlan, t: number): number {
+  if (!p.blackout || t < p.collapseEnd - 80) return 0;
+  if (t < p.impactAt) return smooth((t - (p.collapseEnd - 80)) / 140);
+  return 1 - outCubic((t - p.impactAt) / 260);
+}
+
+/** The struck portrait's stretch toward the hole (0..1): builds through the hold, peaks on the collapse, gone on the blow. */
+export function pullAmount(p: HorizonPlan, t: number): number {
+  if (p.reduced || p.stretch <= 0 || t < p.openAt || t >= p.impactAt) return 0;
+  if (t < p.collapseAt) return 0.75 * smooth((t - p.openAt) / Math.max(1, p.collapseAt - p.openAt));
+  if (t < p.collapseEnd) return 0.75 + 0.25 * smooth((t - p.collapseAt) / Math.max(1, p.collapseEnd - p.collapseAt));
+  // Tier 4's dark beat: held at full, trembling (the runner adds the tremble).
+  return 1;
+}
+
+/** Where the hole opens: over the struck hero, `holeOffset` portrait radii toward the striker. */
+export function horizonHole(a: Pt, d: Pt, radius: number, c: HeroHorizonConfig = cfg): Pt {
+  const dx = a.x - d.x, dy = a.y - d.y;
+  const l = Math.hypot(dx, dy);
+  if (l < 1e-6) return { x: d.x, y: d.y };
+  const o = c.holeOffset * radius;
+  return { x: d.x + (dx / l) * o, y: d.y + (dy / l) * o };
+}
+
+// ─── the light bending (pure) ──────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Every ribbon's whole flight, from the plan and the two heroes. Tier 4 aims each ribbon at its own slot on the
- * vortex (evenly spaced when the vortex collapses) and brings it in along the spin. Pure, so a replay flies the same
- * paths and the tests can check them.
+ * GRAVITATIONAL LENSING of one background star (a point lens). `beta` is the star's true distance from the hole and
+ * `thetaE` the Einstein radius (both px). A star is seen TWICE: the bright image pushed OUT past the ring (`r1`) and a
+ * faint one on the far side inside it (`r2`, drawn opposite). Each is smeared along the ring by `tan` (its tangential
+ * stretch) and squeezed across it by `rad`. With no lens (`thetaE` 0) the star is where it is, round and single.
  */
-export function ribbonMotions(p: VoidPlan, a: Pt, d: Pt, radius: number, c: HeroHorizonConfig = cfg, ceilY = Number.NEGATIVE_INFINITY): RibbonMotion[] {
-  if (p.reduced) return [];
-  const n = p.ribbons.length;
-  const dir: 1 | -1 = a.x <= d.x ? 1 : -1;
-  const r0 = radius * c.swirlRadius;
-  const r1 = r0 * (1 - c.swirlTighten);
-  const w0 = (c.swirlSpeed0 * Math.PI * 2) / 1000, w1 = (c.swirlSpeed1 * Math.PI * 2) / 1000;
-  // Slots start at the side the volley comes in from, so the first ribbon slides straight onto the ring.
-  const inAng = Math.atan2(a.y - d.y, a.x - d.x);
-  return p.ribbons.map((r, i) => {
-    if (!p.swirl) return { lob: lobPath(a, d, r.lift, r.side, null, ceilY), flightMs: r.flightMs, vortex: null };
-    const base = inAng + (i / n) * Math.PI * 2;
-    // The RING has been spinning since the first ribbon joined; this one joins `joinTau` ms later.
-    const joinTau = r.arriveAt - p.swirlAt;
-    const v: Vortex = {
-      cx: d.x, cy: d.y, r0, r1, tilt: c.swirlTilt, base, dir, w0, w1,
-      start: r.flightMs - joinTau, end: p.convergeAt - r.launchAt, converge: p.impactAt - p.convergeAt,
-    };
-    // Aim the lob at where this slot is on the ring the moment it joins, arriving along the spin.
-    const at = vortexPoint(v, joinTau);
-    const th = v.base + v.dir * vortexPhase(v, joinTau);
-    const tan = { x: -Math.sin(th) * v.dir, y: Math.cos(th) * v.tilt * v.dir };
-    const tl = Math.hypot(tan.x, tan.y) || 1;
-    const lob = lobPath(a, at, r.lift, r.side, { x: tan.x / tl, y: tan.y / tl }, ceilY);
-    return { lob, flightMs: r.flightMs, vortex: v };
-  });
+export function lensImages(beta: number, thetaE: number): { r1: number; r2: number; tan1: number; tan2: number; rad1: number; rad2: number } {
+  const b = Math.max(1e-3, beta);
+  const e = Math.max(0, thetaE);
+  const s = Math.sqrt(b * b + 4 * e * e);
+  const r1 = (b + s) / 2;
+  const r2 = (s - b) / 2; // drawn on the OPPOSITE side
+  return { r1, r2, tan1: r1 / b, tan2: r2 / b, rad1: 0.5 * (1 + b / s), rad2: 0.5 * (1 - b / s) };
 }
 
-/** The direction the LAST ribbon is travelling as it lands (the impact's shake and spray follow it). Unit. */
-export function arrivalDir(m: RibbonMotion | undefined, a: Pt, d: Pt): Pt {
-  const from = m ? m.lob.c2 : a;
-  const dx = d.x - from.x, dy = d.y - from.y;
-  const l = Math.hypot(dx, dy);
-  if (l < 1e-6) { const L = Math.hypot(d.x - a.x, d.y - a.y) || 1; return { x: (d.x - a.x) / L, y: (d.y - a.y) / L }; }
-  return { x: dx / l, y: dy / l };
+/** Samples per streak path (the scene reads between them). */
+export const BEND_SAMPLES = 160;
+
+/**
+ * A streak of light bent by the hole, integrated once (never per frame). Units: hole radii, the hole at the origin.
+ * It starts `start` radii out at angle `ang`, heading back past the hole with impact parameter `b` (signed), and is
+ * pulled by an inverse-square pull tuned so that `capture` is the impact parameter below which it falls in. Returns
+ * BEND_SAMPLES points evenly spaced in time over its life, and the sample at which it crossed the horizon (or -1).
+ * Past the crossing every sample sits ON the horizon, so a trail drawn back in time drains into the hole.
+ */
+export function bendPath(start: number, ang: number, b: number, capture: number): { xs: Float32Array; ys: Float32Array; fell: number } {
+  const xs = new Float32Array(BEND_SAMPLES), ys = new Float32Array(BEND_SAMPLES);
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  // Start out along `ang`, shifted sideways by b; head straight back (toward -u).
+  let x = ux * start - uy * b, y = uy * start + ux * b;
+  const v = 1; // unit speed far away: the life covers about two start-lengths of travel
+  let vx = -ux * v, vy = -uy * v;
+  // The pull that makes `capture` the falling-in edge at a steady pace (fitted numerically: edge ~ 1 + G (0.9 + 0.6 G)).
+  const G = Math.max(0.01, (-0.9 + Math.sqrt(0.81 + 2.4 * Math.max(0, capture - 1))) / 1.2);
+  const travel = start * 2.1;
+  const sub = 4;
+  const dt = travel / ((BEND_SAMPLES - 1) * sub);
+  let fell = -1;
+  xs[0] = x; ys[0] = y;
+  for (let i = 1; i < BEND_SAMPLES; i++) {
+    if (fell < 0) {
+      for (let k = 0; k < sub; k++) {
+        const r2 = x * x + y * y;
+        const r = Math.sqrt(r2);
+        if (r <= 1) { fell = i; const n = 1 / Math.max(1e-6, r); x *= n; y *= n; break; }
+        const a = G / r2;
+        vx += (-x / r) * a * dt; vy += (-y / r) * a * dt;
+        // Light keeps its pace: the pull turns the streak, it does not speed it up (the bend reads as a curve).
+        const sp = Math.hypot(vx, vy) || 1;
+        vx = (vx / sp) * v; vy = (vy / sp) * v;
+        x += vx * dt; y += vy * dt;
+      }
+    }
+    xs[i] = x; ys[i] = y;
+  }
+  return { xs, ys, fell };
 }
 
 // ─── the camera (pure) ─────────────────────────────────────────────────────────────────────────────────────────
@@ -704,70 +636,44 @@ export function arrivalDir(m: RibbonMotion | undefined, a: Pt, d: Pt): Pt {
 const springAt = (ms: number, hz: number, tau: number): number => (ms < 0 ? 0 : Math.exp(-ms / tau) * Math.cos(2 * Math.PI * hz * (ms / 1000)));
 
 /**
- * The camera at sequence time `t` (px in the space the points are in). A push in on the hero through the charge; a
- * small recoil kick on each launch; a directional kick ALONG the landing ribbon on each barrage tick; on THE impact a
- * punch in and a directional shake along the last ribbon. Tier 4
- * instead builds: the view pushes in on the vortex as it tightens, a faint tremor grows, and the explosion punches in
- * hardest with a shake that rings both ways. Deterministic (sines and springs): a replay moves identically. Pure.
+ * The camera at sequence time `t` (px in the points' space). A small push in on the striker through the charge; the
+ * push in deepens on the hole through the hold (it draws the eye in); a pull TOWARD the hole on the collapse; then on
+ * the blow-out a punch and a shake along the blow that rings both ways. Deterministic: a replay moves identically.
  */
-export function horizonCameraAt(p: VoidPlan, c: HeroHorizonConfig, t: number, dir: Pt = { x: 1, y: 0 }): { zoom: number; x: number; y: number } {
+export function horizonCameraAt(p: HorizonPlan, c: HeroHorizonConfig, t: number, dir: Pt = { x: 1, y: 0 }): { zoom: number; x: number; y: number } {
   if (p.reduced) return { zoom: 1, x: 0, y: 0 };
   let z = 0;
-  const sine = (u: number): number => easeInOutSine(u);
   if (t >= p.chargeAt && t < p.impactAt) {
-    z += p.zoom * sine((t - p.chargeAt) / Math.max(1, p.fireAt - p.chargeAt));
-    if (p.swirl && t >= p.swirlAt) z += p.zoom * 0.9 * sine((t - p.swirlAt) / Math.max(1, p.impactAt - p.swirlAt));
+    z += p.zoom * 0.6 * smooth((t - p.chargeAt) / Math.max(1, p.openAt - p.chargeAt));
+    if (t >= p.openAt) z += p.zoom * 0.6 * smooth((t - p.openAt) / Math.max(1, p.collapseAt - p.openAt));
+    if (t >= p.collapseAt) z += p.punch * 0.5 * smooth((t - p.collapseAt) / Math.max(1, p.collapseEnd - p.collapseAt));
   } else if (t >= p.impactAt) {
     const since = t - p.impactAt;
-    z += (p.zoom * (p.swirl ? 1.9 : 1) + p.punch) * Math.exp(-since / Math.max(1, c.zoomOutMs / 4));
+    z += (p.zoom * 1.2 + p.punch * (1 + p.k)) * Math.exp(-since / Math.max(1, c.zoomOutMs / 4));
   }
-  const perp = { x: -dir.y, y: dir.x };
   let x = 0, y = 0;
-  const kick = (at: number, amp: number, tau: number, hz: number, v: Pt): void => {
-    const age = t - at;
-    if (age < 0) return;
-    const s = springAt(age, hz, tau);
-    const across = amp * 0.2 * Math.sin(age * 0.09) * Math.exp(-age / tau);
-    x += v.x * amp * s + -v.y * across;
-    y += v.y * amp * s + v.x * across;
-  };
-  p.ribbons.forEach((r) => kick(r.launchAt, -p.shakePx * 0.12, 45, 14, dir));
-  p.hits.forEach((at, i) => kick(at, p.shakePx * (0.3 + 0.05 * i), 45, 17, dir));
-  if (p.swirl) {
-    // The vortex builds a tremor (both axes, growing), then the explosion rings both ways.
-    if (t >= p.swirlAt && t < p.impactAt) {
-      const u = (t - p.swirlAt) / Math.max(1, p.impactAt - p.swirlAt);
-      const a = p.shakePx * 0.16 * u * u;
-      x += a * Math.sin(t * 0.13);
-      y += a * Math.sin(t * 0.17 + 1.3);
-    }
-    const age = t - p.impactAt;
-    if (age >= 0) {
-      const env = Math.exp(-age / Math.max(1, c.shakeMs / 4));
-      x += p.shakePx * 0.8 * env * Math.sin(age * 0.105 + 0.5);
-      y += p.shakePx * env * Math.cos(age * 0.093);
-    }
-    p.booms.forEach((at, i) => kick(at, p.shakePx * 0.3, 45, 18, i % 2 ? perp : dir));
-    // Tier 5: the extra pulse thumps the view (a short punch in and a kick up).
-    if (p.koPulseAt !== null) {
-      kick(p.koPulseAt, p.shakePx * 0.35, 50, 15, { x: 0, y: -1 });
-      if (t >= p.koPulseAt) z += p.punch * 0.5 * Math.exp(-(t - p.koPulseAt) / 90);
-    }
-  } else {
-    kick(p.impactAt, p.shakePx, Math.max(1, c.shakeMs / 4), 16, dir);
+  // The hold: a faint tremor that grows with the tier as the light bends harder.
+  if (t >= p.openAt && t < p.impactAt) {
+    const u = clamp((t - p.openAt) / Math.max(1, p.collapseEnd - p.openAt), 0, 1);
+    const a = p.shakePx * (0.04 + 0.1 * p.k) * u * u;
+    x += a * Math.sin(t * 0.13);
+    y += a * Math.sin(t * 0.17 + 1.3);
+  }
+  const age = t - p.impactAt;
+  if (age >= 0) {
+    const s = springAt(age, 16, Math.max(1, c.shakeMs / 4));
+    const env = Math.exp(-age / Math.max(1, c.shakeMs / 4));
+    x += dir.x * p.shakePx * s + p.shakePx * 0.5 * p.k * env * Math.sin(age * 0.105 + 0.5);
+    y += dir.y * p.shakePx * s + p.shakePx * 0.5 * p.k * env * Math.cos(age * 0.093);
   }
   return { zoom: 1 + Math.max(0, z), x, y };
 }
 
-/**
- * Where the camera anchors: the ATTACKER through the charge, following the volley in flight, and the DEFENDER from
- * the impact on (Tier 4: from the moment the vortex forms). A zoom anchored on a point keeps that point still. Pure.
- */
-export function horizonCameraFocus(p: VoidPlan, t: number, a: Pt, d: Pt): Pt {
-  const settle = p.swirl ? p.swirlAt : p.impactAt;
-  if (t <= p.fireAt) return a;
-  if (t >= settle) return d;
-  const u = (t - p.fireAt) / Math.max(1, settle - p.fireAt);
-  const e = lobEase(u);
-  return { x: a.x + (d.x - a.x) * e, y: a.y + (d.y - a.y) * e };
+/** Where the camera anchors: the striker through the charge, then across to the hole as it opens. Pure. */
+export function horizonCameraFocus(p: HorizonPlan, t: number, a: Pt, hole: Pt): Pt {
+  if (t <= p.chargeAt + (p.openAt - p.chargeAt) * 0.5) return a;
+  if (t >= p.openEnd) return hole;
+  const from = p.chargeAt + (p.openAt - p.chargeAt) * 0.5;
+  const e = smooth((t - from) / Math.max(1, p.openEnd - from));
+  return { x: a.x + (hole.x - a.x) * e, y: a.y + (hole.y - a.y) * e };
 }

@@ -4927,16 +4927,19 @@ export const HEROES_RULES: GameRule[] = [
       + 'offered at hero select in any mode (Play / Ranked, Practice, Gauntlet, Versus 1v1 / Group / Duos / Ranked Duos), never '
       + 'a generated or bot seat, never a synthesized pool board, never a Mimic / Void / Power Shifter Discover, hidden from the '
       + 'Compendium; the Scene Builder lists it as archived and can still start a run on it. Recorded seats of it are still '
-      + 'served and every stored reference resolves. No hand list: writing all six pairings makes it offerable again. With the '
-      + 'switch off nothing changes.',
+      + 'served and every stored reference resolves. The gate holds in EVERY bundle, including the Versus Worker, which deals '
+      + 'heroes through the lean `@game/sim/versus/server` entry and never loads ancientsRelease.ts: heroes.ts starts with the '
+      + 'lean mirror (`ancientsSwitch.ts` HEROES_WITHOUT_ANCIENTS), pinned to ANCIENT_PAIRINGS by test, so writing all six '
+      + 'pairings and removing the id makes it offerable again. With the switch off nothing changes.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (unpaired heroes while Ancients are live)', quote: 'when ancients go live, any hero that does not have ancients CANNOT be offered' },
-      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts heroArchivedByAncients / withAncientsLive; packages/sim/src/heroes.ts setHeroReleaseArchiveGate / isArchivedHero; packages/sim/src/synthesize.ts synthHeroes; packages/ui/src/MinionBook.tsx heroesToShow' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (Runesmith dealt in Duos)', quote: 'make sure duos has the same hero flags (other than including duos minions) as ranked. He doesn\'t have ancients and therefore should be disabled.' },
+      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts heroArchivedByAncients / withAncientsLive; packages/sim/src/heroes.ts setHeroReleaseArchiveGate / isArchivedHero; packages/sim/src/ancientsSwitch.ts HEROES_WITHOUT_ANCIENTS / heroArchivedByAncientsLean; packages/sim/src/synthesize.ts synthHeroes; packages/ui/src/MinionBook.tsx heroesToShow' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-17, dormant while the switch ships off. Unpaired today: Runesmith and Guardian (runeguard).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnpairedArchive.test.ts'], lastVerifiedAt: '2026-11-17' },
+    currentBehaviour: 'Conforms from 2026-11-17 on the client. Fixed 2026-12-06 for the Versus Worker: the gate was installed only where ancientsRelease.ts loaded, so the Worker dealt Runesmith and Guardian in Versus and Ranked Duos. Unpaired today: Runesmith and Guardian (runeguard).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnpairedArchive.test.ts', 'packages/sim/src/ancientsSwitch.test.ts', 'packages/sim/src/versus/heroOffersAncientsGate.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: 'R-ANCFORT-SOREN-01',

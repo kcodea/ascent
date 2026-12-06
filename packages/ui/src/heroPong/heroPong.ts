@@ -1,28 +1,27 @@
-// SCAFFOLDED from heroSoccer/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Soccer, not this style, until rewritten.
 /**
- * THE SOCCER RUNNER ("Golazo", a Legendary): plays one Pong attack (the beats are in `heroPongConfig.ts`) and
- * lands the consequence on its impact beat (the ball in the net). Presentation only: the total and the blow are the
- * engine's; this file only decides WHEN on screen they happen.
+ * THE PING PONG RUNNER (a meme attack; rarity not decided yet, four looks): plays one Ping Pong attack (the beats are in
+ * `heroPongConfig.ts`) and lands the consequence on its impact beat (the ball in the target's face). Presentation only:
+ * the total and the blow are the engine's; this file only decides WHEN on screen they happen.
  *
- * It runs on the SHARED hero-attack core (`../heroAttack/`): one clock (it never pauses), the damage formation, the
- * `#stage` camera (applied ONCE: `stageCamera.ts`), the voices, the dim, reduced motion, finish / cancel and the safety
- * timer.
+ * It runs on the SHARED hero-attack core (`../heroAttack/`): one clock (it never pauses or slows), the damage formation,
+ * the `#stage` camera (applied ONCE: `stageCamera.ts`), the voices, the dim, reduced motion, finish / cancel and the
+ * safety timer.
  *
- * THE PORTRAIT MOVES (as the Basketball's does): its pose is solved in screen px and written as a transform in the
- * portrait's own units (its ancestors' scale measured ONCE at the start). The foe's portrait is a <body> portal outside
- * the `#stage` camera, so when it is the striker the camera's zoom and shake are folded into its own transform. The
- * striker is raised over the target for the whole attack (Classic's `.duel-attacker-*` z-order). EVERY exit path (the
- * end, `finish()`, `cancel()`, the safety timer, and an unmount, which cancels) restores its transform, its opacity and
- * the z-order class exactly, and hides the ball, the shadows, the goal, the flag and the defenders.
+ * THE PORTRAIT MOVES (the Soccer's plumbing): the striker shuffles round the board between its hits. Its pose is solved
+ * in screen px and written as a transform in the portrait's own units (its ancestors' scale measured ONCE at the start).
+ * The foe's portrait is a <body> portal outside the `#stage` camera, so when it is the striker the camera's zoom and
+ * shake are folded into its own transform. The striker is raised over the target for the whole attack (Classic's
+ * `.duel-attacker-*` z-order). EVERY exit path (the end, `finish()`, `cancel()`, the safety timer, and an unmount, which
+ * cancels) restores its transform, its opacity and the z-order class exactly, and hides the ball, the paddles, the net,
+ * the shadows, the scoreboard, the stamp and every word.
  *
- * THE CONTRACT: the consequence (`onImpact`) lands exactly ONCE: when the ball hits the net. Nothing before it (the
- * keepy-uppies, the corner, the one-two, the header's cross, the skills, the sky-high flick, the contact) lands it or
- * makes the target react.
+ * THE CONTRACT: the consequence (`onImpact`) lands exactly ONCE: when the ball hits the target (Tier 1 the serve's BONK,
+ * Tier 2 the drop shot's boop, Tiers 3-4 the smash). Nothing before it (the rally, the returns, the lunge, the lob) lands
+ * it or makes the target's portrait react.
  *
  * Perf: DOM writes are `transform` from the clock; layout is read once at the start; pooled sprites under a hard cap
- * plus nine own objects; textures painted once per session and pre-warmed during the formation; the updater unhooks
- * the moment the scene drains.
+ * plus a fixed set of own sprites and word sprites; textures painted once per session and pre-warmed during the
+ * formation; the updater unhooks the moment the scene drains.
  */
 import type { Container } from 'pixi.js';
 import { pixiFx } from '../pixiFx';
@@ -30,16 +29,16 @@ import { stageScale } from '../stage';
 import { AttackVoices } from '../heroAttack/attackSound';
 import { DamageFormation, planFormation } from '../heroAttack/damageFormation';
 import { withFormation, type FormationCue } from '../heroAttack/formationConfig';
-import { hexToNum, mixColor, prefersReducedMotion, spring, type Pt } from '../heroAttack/easing';
+import { clamp01, hexToNum, prefersReducedMotion, spring, type Pt } from '../heroAttack/easing';
 import type { HeroAttackHandle, HeroAttackOptions } from '../heroAttack/options';
 import { Sequence } from '../heroAttack/sequence';
 import { heroFxCanvas, PortraitMover, StageCamera } from '../heroAttack/stageCamera';
 import {
-  defenderAt, flagAt, getHeroPongConfig, goalAt, goalLayout, poseSegs, shotFrom, slowExtraMs, pongBall, pongCameraAt, pongCues, pongGeo,
-  pongPlan, pongPose, pongTimeScale, variantOf,
-  type BallState, type HeroPongConfig, type SoccerCue, type SoccerGeo, type SoccerPlan, type SoccerPose,
+  blowDirOf, gameStampAt, getHeroPongConfig, heroContact, heroGround, heroPaddle, makePongCtx, netAt, pongBall, pongCameraAt, pongCues, pongGeo,
+  pongPlan, pongPose, scoreAt, smashFrom, targetContact, targetPaddle,
+  type BallState, type HeroPongConfig, type PaddleState, type PongCue, type PongGeo, type PongPlan, type PongPose,
 } from './heroPongConfig';
-import { HeroPongScene, MAX_DEFENDERS, type HeroPongTextures } from './heroPongScene';
+import { HeroPongScene, type HeroPongTextures, type PongWord } from './heroPongScene';
 import { heroPongTextures } from './heroPongTextures';
 
 export interface HeroPongOptions extends HeroAttackOptions {
@@ -48,19 +47,18 @@ export interface HeroPongOptions extends HeroAttackOptions {
 }
 
 export interface HeroPongHandle extends HeroAttackHandle {
-  readonly plan: SoccerPlan;
-  readonly geo: SoccerGeo;
+  readonly plan: PongPlan;
+  readonly geo: PongGeo;
   readonly scene: HeroPongScene | null;
   readonly mirrorsCamera: boolean;
-  /** The rolled variation (Tier 2's corner, Tier 3's skill). */
-  readonly variant: 1 | 2 | 3;
-  /** The striking portrait's pose, and the ball, at a sequence time (pure). */
-  pose(t: number): SoccerPose;
+  /** The striking portrait's pose, the ball and the paddles at a sequence time (pure). */
+  pose(t: number): PongPose;
   ball(t: number): BallState;
+  paddle(who: 'A' | 'T', t: number): PaddleState;
 }
 
 export function pongSeed(total: number, distance: number, side: 'player' | 'opp' | undefined): number {
-  return (Math.round(total) * 2711 + Math.round(distance) * 43 + (side === 'opp' ? 199 : 23)) >>> 0;
+  return (Math.round(total) * 2719 + Math.round(distance) * 47 + (side === 'opp' ? 211 : 29)) >>> 0;
 }
 
 /** One measure of a portrait: its screen size, and `inv` = its own transform px per screen px. */
@@ -72,7 +70,9 @@ function rectOf(el: HTMLElement | null | undefined, r: number): { width: number;
   } catch { return { width: r * 2, height: r * 2, inv: 1 }; }
 }
 
-/** Play the Pong attack. Returns a handle; the blow lands via `onImpact` when the ball hits the net. */
+const RALLY_WORDS: readonly PongWord[] = ['pok', 'pik', 'pok', 'tok'];
+
+/** Play the Ping Pong attack. Returns a handle; the blow lands via `onImpact` when the ball hits the target. */
 export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   const c = o.cfg ?? getHeroPongConfig();
   const reduced = o.reduced ?? prefersReducedMotion();
@@ -88,24 +88,18 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   const aRect = local ? { inv: 1 } : rectOf(o.attackerEl, aRadius);
   const dRect = local ? { inv: 1 } : rectOf(o.defenderEl, radius);
   const { fcfg, fplan } = planFormation(o.formation, o.formationCfg, reduced);
-  // THE VARIATION (Tier 2's corner, Tier 3's skill), rolled from the stable per-blow seed (or forced by the DEV tuner).
-  const variant = variantOf(o.rollSeed ?? pongSeed(o.total, dist, o.side), c);
-  const plan = pongPlan({ total: o.total, knockout: o.knockout, reduced, leadIn: fplan.endAt, variant }, c);
+  const plan = pongPlan({ total: o.total, knockout: o.knockout, reduced, leadIn: fplan.endAt }, c);
   const cues = withFormation(fplan, pongCues(plan));
-  // The frame the striker must stay inside (the screen, or the sandbox box).
+  // The frame everything must stay inside (the screen, or the sandbox box).
   const vw = local ? (o.host?.clientWidth || 400) : (typeof window !== 'undefined' ? window.innerWidth : 1920);
   const vh = local ? (o.host?.clientHeight || 300) : (typeof window !== 'undefined' ? window.innerHeight : 1080);
   const frame = { x0: 0, y0: 0, x1: vw, y1: vh };
-  const geo = pongGeo(o.attacker, o.defender, aRadius, radius, frame, c, plan.variant);
-  const segs = poseSegs(plan, geo, c, o.attacker, aRadius);
-  const pose = (t: number): SoccerPose => pongPose(plan, segs, c, t);
-  const ballCtx = { p: plan, g: geo, segs, c, a: o.attacker, aR: aRadius, frame };
-  const ball = (t: number): BallState => pongBall(ballCtx, t);
-  // The way the blow drives: along the final shot.
-  const from = shotFrom(plan, geo, o.attacker, aRadius);
-  const bl = Math.hypot(geo.hit.x - from.x, geo.hit.y - from.y);
-  const blowDir: Pt = bl > 1 ? { x: (geo.hit.x - from.x) / bl, y: (geo.hit.y - from.y) / bl } : geo.u;
-  const goal = goalLayout(geo.hit, radius, c.goalSize);
+  const geo = pongGeo(o.attacker, o.defender, aRadius, radius, frame, c);
+  const ctx = makePongCtx(plan, geo, c, o.attacker, o.defender, aRadius, radius, frame);
+  const pose = (t: number): PongPose => pongPose(plan, ctx.keys, c, aRadius, t);
+  const ball = (t: number): BallState => pongBall(ctx, t);
+  const blowDir = blowDirOf(ctx);
+  const hold = c.hold * aRadius;
 
   const host = o.host !== undefined ? o.host : (doc ? doc.body : null);
   const voices = new AttackVoices(sound);
@@ -117,12 +111,8 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   const textures = o.textures !== undefined ? o.textures : heroPongTextures();
   const scene = textures && !reduced
     ? new HeroPongScene(textures, {
-      ball: hexToNum(c.colorBall), post: hexToNum(c.colorPost), net: hexToNum(c.colorNet), flag: hexToNum(c.colorFlag),
-      // The defenders wear the DEFENDING side's colour (the struck hero's), deepened.
-      defender: mixColor(hexToNum(c.colorDefender), hexToNum(o.side === 'opp' ? c.colorPlayer : c.colorFoe), 0.45),
-      flash: hexToNum(c.colorFlash), fire: hexToNum(c.colorFire), blast: hexToNum(c.colorBlast), confettiA: hexToNum(c.colorConfettiA), confettiB: hexToNum(c.colorConfettiB),
-      side: hexToNum(sideHex),
-    }, { ballSize: c.ballSize, shadowDrop: c.shadowDrop, goalSize: c.goalSize, wordSize: c.wordSize }, aRadius, radius, s, pongSeed(o.total, dist, o.side))
+      ball: hexToNum(c.colorBall), flash: hexToNum(c.colorFlash), fire: hexToNum(c.colorFire), game: hexToNum(c.colorGame), side: hexToNum(sideHex),
+    }, { ballSize: c.ballSize, paddleSize: c.paddleSize, wordSize: c.wordSize, scoreSize: c.scoreSize, fireSize: c.fireSize }, aRadius, radius, s, pongSeed(o.total, dist, o.side))
     : null;
   if (scene && !o.mount) void pixiFx.ensureAboveSlot();
   const unmount = scene ? (o.mount ?? ((ct: Container) => pixiFx.mountLayer(ct, 'above')))(scene.root) : null;
@@ -142,145 +132,136 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   const lift = !reduced && !local && !!hero.el && !!doc;
   let lifted = false;
 
-  // During a slow-mo beat a cue is pitched down a touch (subtle), with the clock.
-  const cue: AttackVoices['cue'] = (clip, gain, rate, opts) => voices.cue(clip, gain, rate * (0.88 + 0.12 * Math.min(1, pongTimeScale(plan, c, seq.t))), opts);
-  voices.warm([c.sfxWhistleClip, c.sfxKickClip, c.sfxTouchClip, c.sfxWhooshClip, c.sfxNetClip, c.sfxPostClip, c.sfxBoomClip, c.sfxOohClip, c.sfxRoarClip, c.sfxGolazoClip]);
-  const heroAt = (t: number): Pt => { const p = pose(t); return { x: o.attacker.x + p.x, y: o.attacker.y + p.y }; };
-  /** The way the portrait is moving at `t` (for the skids), or along the line when it is still. */
-  const heading = (t: number): Pt => {
-    const a = heroAt(t), b = heroAt(t + 40);
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const l = Math.hypot(dx, dy);
-    return l > 0.5 ? { x: dx / l, y: dy / l } : geo.u;
-  };
-  const big = plan.kind === 'bicycle';
+  const cue = (clip: string, gain: number, rate: number, opts?: Parameters<AttackVoices['cue']>[3]): void => voices.cue(clip, gain, rate, opts);
+  voices.warm([c.sfxPaddleClip, c.sfxTableClip, c.sfxSmashClip, c.sfxWhooshClip, c.sfxBoomClip, c.sfxSnapClip, c.sfxOohClip, c.sfxRoarClip]);
+  const big = plan.kind === 'match';
+  const wordH = (k: number, r = aRadius): number => r * k;
+  const tint = { word: hexToNum(c.colorWord), tik: hexToNum(c.colorTik), big: hexToNum(c.colorBig) };
+  /** Where the ball is met at a contact point (it is held `hold` above the board). */
+  const up = (p: Pt, h = hold): Pt => ({ x: p.x, y: p.y - h });
+  // The struck portrait's knockback this frame (screen px), so the stuck ball rides it.
+  let knock: Pt = { x: 0, y: 0 };
 
-  const fire = (q: SoccerCue | FormationCue): void => {
+  const fire = (q: PongCue | FormationCue): void => {
     if (q.kind === 'form') { nums.fire(fplan.beats[q.i]!); return; }
     const t = seq.t;
     switch (q.kind) {
       case 'charge':
-        // The referee's whistle opens it (softer on the volley).
-        cue(c.sfxWhistleClip, c.sfxWhistleGain * (plan.tier === 1 ? 0.6 : 1), c.sfxWhistleRate);
         if (c.sfxDuck < 1) voices.duck(c.sfxDuck);
         cam.start();
         if (lift && !lifted) { doc!.body.classList.add(zClass); lifted = true; }
         break;
-      case 'touch': {
-        // A keepy-uppy or a dribble touch: a soft tap and a puff of grass.
-        cue(c.sfxTouchClip, c.sfxTouchGain * (0.85 + 0.1 * (q.i % 3)), c.sfxTouchRate * (1 + 0.05 * ((q.i % 3) - 1)));
+      case 'net':
+        // The net pops up (a quick soft swish).
+        cue(c.sfxWhooshClip, c.sfxWhooshGain * 0.45, c.sfxWhooshRate * 1.5, { lenMs: 260, fadeMs: 120 });
+        break;
+      case 'toss':
+        cue(c.sfxTableClip, c.sfxTableGain * 0.35, c.sfxTableRate * 1.25);
+        break;
+      case 'hit': {
+        // A rally shot struck: the paddle's pok, a flash, the word.
+        const sh = plan.shots[q.i]!;
+        const fast = sh.t1 - sh.t0 < 220;
+        const mine = sh.from === 'A';
+        const at = up(mine ? heroContact(ctx, t) : targetContact(ctx, t));
+        cue(c.sfxPaddleClip, c.sfxPaddleGain * (mine ? 1 : 0.85), c.sfxPaddleRate * (1 + 0.06 * ((q.i % 3) - 1) + (fast ? 0.06 : 0)));
+        scene?.paddleHit(at, fast ? 0.9 : 1);
+        const w = plan.kind === 'serve' ? 'pok' : RALLY_WORDS[q.i % RALLY_WORDS.length]!;
+        scene?.word(w, { x: at.x + (mine ? -0.15 : 0.15) * aRadius, y: at.y - aRadius * 0.95 }, wordH(fast ? 0.42 : 0.52), tint.word, mine ? -0.15 : 0.15, 500, frame);
+        break;
+      }
+      case 'bounce': {
         const b = ball(t);
-        scene?.touch({ x: b.x, y: b.y }, 0.8);
-        break;
-      }
-      case 'flick': {
-        // Tier 1: the higher flick for the volley; Tier 4: SKY HIGH (a whoosh going up, and the crowd begins to rise).
-        cue(c.sfxTouchClip, c.sfxTouchGain * (big ? 1.4 : 1.1), c.sfxTouchRate * (big ? 0.85 : 1));
-        if (big) {
-          cue(c.sfxWhooshClip, c.sfxWhooshGain * 1.1, c.sfxWhooshRate * 0.8, { lenMs: 600, fadeMs: 240 });
-          // The crowd's "Ooooh" rises as the ball goes up (it peaks about a second in: the leap).
-          cue(c.sfxOohClip, c.sfxOohGain, c.sfxOohRate, { fadeMs: 400 });
-        }
-        const b = ball(t);
-        scene?.touch({ x: b.x, y: b.y }, big ? 1.4 : 1);
-        break;
-      }
-      case 'set': {
-        // Tier 2: the ball set down at the corner flag (a tap), the crowd hushes.
-        cue(c.sfxTouchClip, c.sfxTouchGain * 0.8, c.sfxTouchRate * 1.1);
-        const b = ball(t + 20);
-        scene?.touch({ x: b.x, y: b.y }, 0.7);
-        break;
-      }
-      case 'runup':
-        // Tier 2: the run-up (a step and the arm raised); a quick skid.
-        scene?.skid(heroAt(t), heading(t), 0.6);
-        break;
-      case 'beat': {
-        // Tier 3: past a defender: the skill (a tap, a whoosh) and the defender beaten (a nutmeg / the stepovers get a word).
-        cue(c.sfxTouchClip, c.sfxTouchGain * 1.1, c.sfxTouchRate * 1.12);
-        cue(c.sfxWhooshClip, c.sfxWhooshGain * 0.6, c.sfxWhooshRate * 1.3, { lenMs: 300, fadeMs: 120 });
-        // The crowd's "Ooooh" starts on the first defender, so its peak (about a second in) lands on the finish.
-        if (q.i === 0) cue(c.sfxOohClip, c.sfxOohGain * 0.85, c.sfxOohRate, { fadeMs: 350 });
-        const d = geo.defenders[q.i];
-        if (d) scene?.beaten(d.at, plan.variant === 2 ? 'nutmeg' : plan.variant === 1 && q.i === 0 ? 'ole' : null);
-        break;
-      }
-      case 'pass': {
-        // Tier 2-3: the short corner rolled off the edge of the screen.
-        cue(c.sfxKickClip, c.sfxKickGain * 0.55, c.sfxKickRate * 1.2);
-        const b = ball(t + 10);
-        scene?.strike({ x: b.x, y: b.y }, 0.6);
-        break;
-      }
-      case 'return': {
-        // Tier 2-3: the one-two comes back (a tap into the stride).
-        cue(c.sfxTouchClip, c.sfxTouchGain, c.sfxTouchRate * 1.05);
-        break;
-      }
-      case 'jump':
-        // The take-off (a skid); Tier 4's launch out of the crouch is a shock ring of grass and dust.
-        scene?.skid(heroAt(t), heading(t - 60), big ? 1.4 : 0.8);
-        if (big) {
-          cue(c.sfxWhooshClip, c.sfxWhooshGain * 1.2, c.sfxWhooshRate * 0.75, { lenMs: 600, fadeMs: 220 });
-          cue(c.sfxBoomClip, c.sfxBoomGain * 0.3, c.sfxBoomRate * 1.4, { lenMs: 300, fadeMs: 120 });
-          scene?.launch(heroAt(t), c.launchSize);
-        }
-        break;
-      case 'head': {
-        // Tier 2-2: THE HEADER (a thud, a flash on the ball).
-        cue(c.sfxKickClip, c.sfxKickGain * 0.9, c.sfxKickRate * 0.8);
-        cue(c.sfxWhooshClip, c.sfxWhooshGain, c.sfxWhooshRate * 1.2, { lenMs: 360, fadeMs: 160 });
-        const b = ball(t);
-        scene?.header({ x: b.x, y: b.y });
-        break;
-      }
-      case 'strike': {
-        // The kick that sends it (the volley, the corner, the finish, the BICYCLE KICK upside down in slow mo).
-        const b = ball(t + 1);
-        if (big) {
-          cue(c.sfxKickClip, c.sfxKickGain * 1.3, c.sfxKickRate * 0.82, { tail: 0.1 });
-          cue(c.sfxBoomClip, c.sfxBoomGain * 0.7, c.sfxBoomRate * 1.2, { lenMs: 500, fadeMs: 200 });
-          cue(c.sfxWhooshClip, c.sfxWhooshGain * 1.4, c.sfxWhooshRate * 0.9, { lenMs: 500, fadeMs: 200 });
-          scene?.contact({ x: b.x, y: b.y }, blowDir, 1.4);
+        const at = { x: b.gx, y: b.gy };
+        const dribble = plan.drop !== null && t >= plan.drop.land - 1;
+        if (dribble) {
+          // The drop shot's landing and its shrinking dribble: plink, plink, plink, plk.
+          const j = plan.bounces.filter((x) => x >= plan.drop!.land - 1 && x <= t + 0.5).length - 1;
+          const k = Math.max(0.35, 1 - 0.22 * j);
+          cue(c.sfxTableClip, c.sfxTableGain * k, c.sfxTableRate * (1.05 + 0.08 * j));
+          scene?.bounce(at, k);
+          scene?.word(j >= 3 ? 'plk' : 'plink', { x: at.x, y: at.y - aRadius * 0.5 }, wordH(0.34 - 0.04 * j), tint.word, 0, 450, frame);
         } else {
-          cue(c.sfxKickClip, c.sfxKickGain * (plan.kind === 'breakaway' ? 1.1 : 1), c.sfxKickRate);
-          cue(c.sfxWhooshClip, c.sfxWhooshGain, c.sfxWhooshRate, { lenMs: 420, fadeMs: 180 });
-          scene?.strike({ x: b.x, y: b.y }, plan.kind === 'breakaway' ? 1.2 : 1);
-          // Tier 2's corner: the crowd's "Ooooh" rises with the ball in flight (it peaks about a second in, near the goal).
-          if (plan.kind === 'corner' && plan.variant !== 3) cue(c.sfxOohClip, c.sfxOohGain * 0.7, c.sfxOohRate, { fadeMs: 400 });
+          const sh = plan.shots.find((x) => t >= x.t0 - 0.5 && t <= x.t1 + 0.5);
+          const fast = !!sh && sh.t1 - sh.t0 < 220;
+          cue(c.sfxTableClip, c.sfxTableGain * (fast ? 0.8 : 1), c.sfxTableRate * (fast ? 1.08 : 1));
+          scene?.bounce(at, plan.kind === 'serve' ? 1.2 : 1);
+          // The tik word only on the slower shots (a fast rally would bury the board in words).
+          if (!fast) scene?.word('tik', { x: at.x, y: at.y - aRadius * 0.45 }, wordH(plan.kind === 'serve' ? 0.36 : 0.3), tint.tik, 0, 350, frame);
         }
+        break;
+      }
+      case 'drop': {
+        // Tier 2: the soft tap over the net.
+        const at = up(heroContact(ctx, t));
+        cue(c.sfxPaddleClip, c.sfxPaddleGain * 0.5, c.sfxPaddleRate * 1.25);
+        scene?.paddleHit(at, 0.6);
+        scene?.word('tap', { x: at.x + aRadius * 0.15, y: at.y - aRadius * 0.9 }, wordH(0.38), tint.word, -0.1, 600, frame);
+        const mid = geo.net.at;
+        scene?.word('drop', { x: mid.x, y: mid.y - geo.net.height - aRadius * 1.6 }, wordH(0.56), tint.tik, -0.06, 1200, frame);
+        break;
+      }
+      case 'lunge':
+        cue(c.sfxWhooshClip, c.sfxWhooshGain * 0.7, c.sfxWhooshRate * 1.25, { lenMs: 340, fadeMs: 140 });
+        break;
+      case 'lob': {
+        // Tier 4: the target lobs it high; the crowd's "ooh" rises as it hangs.
+        const at = up(targetContact(ctx, t));
+        cue(c.sfxPaddleClip, c.sfxPaddleGain * 0.8, c.sfxPaddleRate * 0.9);
+        cue(c.sfxWhooshClip, c.sfxWhooshGain * 0.8, c.sfxWhooshRate * 0.7, { lenMs: 700, fadeMs: 300 });
+        cue(c.sfxOohClip, c.sfxOohGain, c.sfxOohRate, { fadeMs: 400 });
+        scene?.paddleHit(at, 1);
+        break;
+      }
+      case 'grow':
+        // The hero's paddle grows huge.
+        cue(c.sfxWhooshClip, c.sfxWhooshGain * 1.1, c.sfxWhooshRate * 0.55, { lenMs: 600, fadeMs: 260 });
+        break;
+      case 'smash': {
+        const f = smashFrom(ctx);
+        const at = up(f.g, f.h);
+        const dir = { x: geo.hit.x - at.x, y: geo.hit.y - at.y };
+        const l = Math.hypot(dir.x, dir.y) || 1;
+        cue(c.sfxSmashClip, c.sfxSmashGain * (big ? 1.25 : 1), c.sfxSmashRate * (big ? 0.85 : 1), { tail: big ? 0.12 : 0 });
+        cue(c.sfxWhooshClip, c.sfxWhooshGain * (big ? 1.4 : 1), c.sfxWhooshRate * (big ? 0.9 : 1.2), { lenMs: 380, fadeMs: 160 });
+        scene?.paddleHit(at, big ? 2.2 : 1.4);
+        scene?.whoosh(at, { x: dir.x / l, y: dir.y / l }, big ? 1.4 : 1);
+        // The word, over the middle of the smash's path (above it).
+        // Toward the board's middle (a third of the way along), well clear of the struck portrait and its number.
+        const mid = { x: at.x + (geo.hit.x - at.x) * 0.36, y: at.y + (geo.hit.y - at.y) * 0.36 - aRadius * (big ? 1.4 : 1.1) };
+        scene?.word(big ? 'mega' : 'smash', mid, wordH(big ? 1.0 : 0.74), tint.big, -0.1, 800, frame);
         break;
       }
       case 'impact': {
-        // THE BALL IN THE NET: the net, the crowd. Tier 4: the frame rings, a boom, the explosion, the roar.
-        cue(c.sfxNetClip, c.sfxNetGain * (big ? 1.3 : plan.kind === 'breakaway' ? 1.1 : 1), c.sfxNetRate * (big ? 0.9 : 1));
-        if (big) {
-          cue(c.sfxPostClip, c.sfxPostGain * 1.2, c.sfxPostRate, { lenMs: 1000, fadeMs: 300 });
-          cue(c.sfxBoomClip, c.sfxBoomGain * 1.25, c.sfxBoomRate, { lenMs: 900, fadeMs: 300, tail: 0.12 });
-          // The stadium erupts (the roar swells in its first few hundred ms) and the commentator screams GOLAZO! with the
-          // word (the voice starts about 80 ms into its clip, as the word pops).
-          cue(c.sfxRoarClip, c.sfxRoarGain * 1.3, c.sfxRoarRate, { fadeMs: 700 });
-          cue(c.sfxGolazoClip, c.sfxGolazoGain, c.sfxGolazoRate, { fadeMs: 600 });
+        if (plan.kind === 'serve') {
+          cue(c.sfxPaddleClip, c.sfxPaddleGain * 1.1, c.sfxPaddleRate * 0.72);
+          cue(c.sfxOohClip, c.sfxOohGain * 0.35, c.sfxOohRate * 1.1, { lenMs: 1100, fadeMs: 500 });
+          scene?.word('bonk', { x: geo.hit.x - radius * 0.3, y: geo.hit.y - radius * 1.3 }, wordH(0.74, radius), tint.big, -0.1, 800, frame);
+        } else if (plan.kind === 'drop') {
+          cue(c.sfxTableClip, c.sfxTableGain * 0.6, c.sfxTableRate * 0.8);
+          cue(c.sfxOohClip, c.sfxOohGain * 0.55, c.sfxOohRate * 1.15, { lenMs: 1300, fadeMs: 600 });
+          scene?.word('boop', { x: geo.hit.x - radius * 0.2, y: geo.hit.y - radius * 1.35 }, wordH(0.6, radius), tint.big, -0.1, 900, frame);
+        } else if (plan.kind === 'smash') {
+          cue(c.sfxBoomClip, c.sfxBoomGain * 0.45, c.sfxBoomRate * 1.3, { lenMs: 500, fadeMs: 200 });
+          cue(c.sfxOohClip, c.sfxOohGain * 0.8, c.sfxOohRate, { fadeMs: 500 });
         } else {
-          // The stadium roars (soft on the volley, fuller up the tiers).
-          cue(c.sfxRoarClip, c.sfxRoarGain * (plan.tier === 1 ? 0.45 : plan.tier === 2 ? 0.75 : 1), c.sfxRoarRate, { lenMs: plan.tier === 1 ? 1400 : undefined, fadeMs: 600 });
+          cue(c.sfxBoomClip, c.sfxBoomGain * 1.2, c.sfxBoomRate, { lenMs: 900, fadeMs: 300, tail: 0.12 });
+          cue(c.sfxSnapClip, c.sfxSnapGain, c.sfxSnapRate);
+          cue(c.sfxRoarClip, c.sfxRoarGain * 1.2, c.sfxRoarRate, { fadeMs: 700 });
+          // Their paddle snaps in half (taken where it was a moment before the hit).
+          scene?.snap(targetPaddle(ctx, t - 1), blowDir);
         }
-        scene?.goalHit(geo.hit, blowDir, { burst: plan.burst, rings: plan.rings, confetti: plan.confetti, big, blast: c.blastSize });
+        scene?.impact(geo.hit, blowDir, { burst: plan.burst, rings: plan.rings, fire: big, soft: plan.kind === 'drop' || plan.kind === 'serve' });
         seq.land();
         break;
       }
-      case 'land':
-        scene?.skid(heroAt(t), heading(t - 40), big ? 1.2 : 0.6);
-        if (big) cue(c.sfxTouchClip, c.sfxTouchGain * 1.2, c.sfxTouchRate * 0.6);
+      case 'pop':
+        cue(c.sfxPaddleClip, c.sfxPaddleGain * 0.45, c.sfxPaddleRate * 1.35);
+        scene?.pop({ x: geo.hit.x + knock.x, y: geo.hit.y + knock.y });
         break;
-      case 'slide':
-        // Tier 4: the knee slide celebration (a skid of grass).
-        cue(c.sfxWhooshClip, c.sfxWhooshGain * 0.6, c.sfxWhooshRate * 0.7, { lenMs: 500, fadeMs: 250 });
-        scene?.slide(heroAt(t), heading(t + 40));
-        break;
-      case 'home':
-        scene?.skid(heroAt(t), heading(t), 0.5);
+      case 'game':
+        // The stamp slams down.
+        cue(c.sfxBoomClip, c.sfxBoomGain * 0.4, c.sfxBoomRate * 1.6, { lenMs: 260, fadeMs: 120 });
         break;
       default:
         break;
@@ -288,11 +269,12 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   };
 
   let lastTrail = -Infinity;
-  let lastLine = -Infinity;
+  let lastBall: BallState | null = null;
 
   const paintStage = (t: number): void => {
     if (plan.reduced) return;
-    nums.paintDim(t, plan.chargeAt, plan.strikeAt, plan.impactAt + 300);
+    if (plan.lob) nums.paintDim(t, plan.lob.t0, plan.lob.t0 + 260, plan.impactAt + 160);
+    else nums.paintDim(t, plan.chargeAt, plan.startAt, plan.impactAt + 300);
     const cm = pongCameraAt(plan, c, t, blowDir);
     const unitS = local ? 1 : s;
     const focus = o.defender;
@@ -311,28 +293,46 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
       hero.set(!moved && !sq ? null
         : `translate(${(off.x / heroUnit).toFixed(2)}px, ${(off.y / heroUnit).toFixed(2)}px) rotate(${p.rot.toFixed(2)}deg) scale(${sc.toFixed(4)})${sq}`);
     }
+    // The target takes the blow: knocked back along the shot and squashed. Nothing before it.
+    let kx = 0, ky = 0, sq = 0;
+    if (t >= plan.impactAt) {
+      const px = local ? 0.45 : 1;
+      const k = spring(t - plan.impactAt, big ? 4 : 5, big ? 95 : 70);
+      const w = plan.kind === 'drop' ? 0.25 : big ? 0.8 + 0.5 * plan.k : 0.35 + 0.35 * plan.k;
+      kx = blowDir.x * c.knockPx * w * k * px; ky = blowDir.y * c.knockPx * w * k * px;
+      sq = c.squash * (big ? 1.3 : plan.kind === 'drop' ? 0.3 : 0.5) * k;
+    }
+    knock = { x: kx, y: ky };
     if (scene) {
       const b = ball(t);
-      scene.setBall(b);
-      if (b.flying && t - lastTrail >= (b.fire > 0 ? c.trailMs * 0.6 : c.trailMs)) { scene.trail(b); lastTrail = t; }
-      // Speed lines behind a sprint (Tier 4's run to the spot, and the leap).
-      if (big && t >= plan.approachAt && t < plan.strikeAt && t - lastLine >= 50) { scene.speedLine(heroAt(t), heroAt(t - 40), aRadius); lastLine = t; }
-      scene.setHeroShadow(p.air > 0.02 ? { x: o.attacker.x + p.x, y: o.attacker.y + p.y } : null, p.air, p.scale);
-      const gs = goalAt(plan, t);
-      scene.setGoal(goal, gs.alpha, gs.bulge, gs.shake, blowDir);
-      const fl = flagAt(plan, t);
-      scene.setFlag(geo.flag, fl.alpha, fl.wave);
-      for (let i = 0; i < MAX_DEFENDERS; i++) scene.setDefender(i, defenderAt(plan, geo, i, aRadius, t));
+      const shown = b.stuck ? { ...b, x: b.x + kx, y: b.y + ky } : b;
+      const glow = plan.lob ? clamp01((t - plan.lob.t0) / 200) * (1 - clamp01((t - plan.lob.t1) / 120)) : 0;
+      scene.setBall(shown, glow);
+      if ((b.fast || b.fire > 0) && b.visible && t - lastTrail >= (b.fire > 0 ? c.trailMs * 0.6 : c.trailMs)) {
+        // A fast ball covers a lot of board per frame: fill the gap since the last ghost so the trail reads as one streak.
+        const prev = lastBall && lastBall.visible && t - lastTrail < 60 ? lastBall : null;
+        const gap = prev ? Math.hypot(b.x - prev.x, b.y - prev.y) : 0;
+        const step = aRadius * c.ballSize * (b.fire > 0 ? 0.45 : 0.7);
+        const n = prev ? Math.min(b.fire > 0 ? 8 : 4, Math.max(1, Math.ceil(gap / Math.max(1, step)))) : 1;
+        for (let i = n; i >= 1; i--) {
+          const u = prev ? 1 - (i - 1) / n : 1;
+          scene.trail(prev ? { ...b, x: prev.x + (b.x - prev.x) * u, y: prev.y + (b.y - prev.y) * u } : b);
+        }
+        lastTrail = t; lastBall = b;
+      }
+      if (!b.visible || !(b.fast || b.fire > 0)) lastBall = null;
+      scene.setHeroShadow(p.air > 0.02 ? heroGround(ctx, t) : null, p.air);
+      const n = netAt(plan, t);
+      scene.setNet(geo.net.at, geo.net.half, geo.net.height, geo.net.angle, n.rise, n.alpha);
+      scene.setPaddle('A', heroPaddle(ctx, p, t));
+      scene.setPaddle('T', targetPaddle(ctx, t));
+      const sc = scoreAt(plan, t);
+      scene.setScore(geo.score, sc.alpha, sc.scale, sc.eleven, sc.flip, sc.bump);
+      const gs = gameStampAt(plan, t);
+      scene.setStamp(geo.game, gs.alpha, gs.scale);
+      scene.setFoeOffset(kx, ky);
     }
     if (foe.el) {
-      // The target takes the blow: knocked back along the shot and squashed. Nothing before it.
-      let kx = 0, ky = 0, sq = 0;
-      const px = local ? 0.45 : 1;
-      if (t >= plan.impactAt) {
-        const k = spring(t - plan.impactAt, big ? 4 : 5, big ? 95 : 70);
-        const w = big ? 0.8 + 0.5 * plan.k : 0.35 + 0.25 * plan.k;
-        kx += blowDir.x * c.knockPx * w * k * px; ky += blowDir.y * c.knockPx * w * k * px; sq += c.squash * (big ? 1 + 0.4 * plan.k : 0.4) * k;
-      }
       const off = place(o.defender, { x: kx, y: ky }, foeInCam);
       const z = foeInCam || !cam.active ? 1 : cm.zoom;
       const still = Math.abs(kx) < 0.05 && Math.abs(ky) < 0.05 && Math.abs(sq) < 0.002;
@@ -341,14 +341,12 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
     }
   };
 
-  const seq: Sequence<SoccerCue | FormationCue> = new Sequence<SoccerCue | FormationCue>({
+  const seq: Sequence<PongCue | FormationCue> = new Sequence<PongCue | FormationCue>({
     cues, speed, fire,
     paint: (t) => { nums.paint(t); paintStage(t); },
     scene, unmount,
-    // SLOW MO: the frame source hands the ONE clock a scaled step (a smooth ramp, never 0), so the portrait, the ball,
-    // the FX, the camera and the cue timing all slow and speed up together.
-    frames: (fn: (dt: number) => void) => (o.frames ?? ((f: (dt: number) => void) => pixiFx.addUpdater(f)))((dt) => fn(dt * (seq && !seq.done ? pongTimeScale(plan, c, seq.t) : 1))),
-    safetyMs: o.safety !== false ? (plan.endAt + slowExtraMs(plan, c)) / speed + 2500 : null,
+    frames: o.frames ?? ((fn: (dt: number) => void) => pixiFx.addUpdater(fn)),
+    safetyMs: o.safety !== false ? plan.endAt / speed + 2500 : null,
     onImpact: o.onImpact, onDone: o.onDone,
     teardownDom: () => {
       nums.remove(); cam.reset(); hero.reset(); foe.reset(); voices.unduck();
@@ -362,10 +360,10 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   return {
     plan,
     geo,
-    variant: plan.variant,
     scene,
     pose,
     ball,
+    paddle: (who, t) => (who === 'A' ? heroPaddle(ctx, pose(t), t) : targetPaddle(ctx, t)),
     get mirrorsCamera() { return cam.mirrorsCamera; },
     elapsed: () => seq.t,
     get impacted() { return seq.impacted; },

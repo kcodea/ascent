@@ -148,6 +148,10 @@ export const HERO_ATTACK_AUTO_DELAY_MS = 520;
 /** Whether the sandbox can play `style` (a host with no runner for it shows something else). */
 export const heroAttackPreviewKnown = (style: string): boolean => style in RUNNERS;
 
+/** The runner for `style` (the same `playHero*` the fight uses), for the perf bench's prod-bundle attack capture. */
+export const heroAttackPreviewRunner = (style: string): ((o: HeroAttackOptions) => HeroAttackHandle) | null =>
+  RUNNERS[style] ? (o) => RUNNERS[style]!.play(o) : null;
+
 /**
  * `embedded` (the pack card, owner 2026-11-24: "auto preview the animation like we do currently in the preview section of
  * attack animations"): no button, the box fills its host, and a click on the box replays it. `autoKey` (non-null) plays it

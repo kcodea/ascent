@@ -69,6 +69,18 @@ export function installPerfBench(): void {
     // THE DUOS BEATS (2026-11-10): the sound cues and the announcer, so a headless drive can count which cue fired at
     // which moment (nobody hears a headless run: the calls are the evidence).
     sfx: () => import('./sfx').then((m) => m.sfx),
+    // HERO ATTACKS (2026-12-06, the seven-attack PR): play one style between the shop portraits, exactly as its tuner
+    // does, so a frame capture measures the attack on a prod bundle. Resolves when the attack ends (or false: no runner /
+    // no portraits). Bench builds only, like everything here.
+    heroAttack: (style: string, side: 'player' | 'opp', damage = 40, parts = 7) =>
+      Promise.all([import('./heroBlast/HeroAttackPreview'), import('./heroAttack/attackDemo')]).then(([p, d]) => {
+        const run = p.heroAttackPreviewRunner(style);
+        if (!run) return false;
+        return new Promise<boolean>((resolve) => {
+          void d.playAttackDemo(side, run, { board: d.boardOfDamage(damage, parts), speed: 1, sound: false, safety: true }, () => resolve(true))
+            .then((h) => { if (!h) resolve(false); });
+        });
+      }),
     announcer: () => import('./announcer'),
   };
 }

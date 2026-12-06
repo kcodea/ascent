@@ -1,21 +1,18 @@
-// SCAFFOLDED from heroSoccer/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Soccer, not this style, until rewritten.
 /**
- * The Pong attack's textures, painted ONCE per session on 2D canvases and kept (on top of the shared Blast / Arcana
- * set it reuses for glows, rings, stars, sparks and streaks). Flat 2D, clean shapes, the same treatment as the
- * Basketball's hoop; most are light greys so a sprite tints them:
- *  - BALL: a lit white disc with the black pentagon patches of a classic football.
- *  - SHADOW: a soft dark disc (the ball's and the portrait's shadow on the grass).
- *  - GOAL: the frame seen from the front (two posts and a crossbar, with a thin back frame for depth).
- *  - NET: the net behind the frame (a square mesh drawn in a shallow box, fading toward the back).
- *  - FLAG: the corner flag (a pole and a pennant).
- *  - DEFENDER: a defender's token (a round body with a rim, the size of a small portrait), tinted dark.
- *  - CONFETTI: a small strip. WORDS: "GOAL!", "GOLAZO!", "NUTMEG!" and "OLE!", heavy italic letters with a dark outline.
+ * The Ping Pong attack's textures, painted ONCE per session on 2D canvases and kept (on top of the shared Blast / Arcana
+ * set it reuses for glows, rings, stars, sparks and streaks). A meme, so these are drawn props on purpose, but crisp:
+ * painted at twice their drawn size, clean gradients, one dark outline weight throughout.
+ *  - BALL: a lit cream ping pong ball with a warm rim.
+ *  - SHADOW: a soft dark disc (the ball's and the portrait's shadow on the board).
+ *  - PADDLE (two: the hero's red rubber, the target's black): a round head on a wooden handle, the head's centre at
+ *    the texture's anchor; and the target's paddle cut in two HALVES (its Tier 4 snap).
+ *  - NET: a mesh panel between two posts with a white tape along the top (the base is the texture's bottom edge).
+ *  - WORDS: the comic sound words, heavy rounded letters in white with a dark outline (tinted per use), each its own
+ *    width. The GAME! stamp is a red rubber stamp (box and letters). The SCOREBOARD plate and its two numbers.
  */
 import { CanvasSource, Texture } from 'pixi.js';
 import { heroArcanaTextures } from '../heroArcana/heroArcanaTextures';
-import type { HeroPongTextures } from './heroPongScene';
-import { GOAL_ASPECT } from './heroPongConfig';
+import type { HeroPongTextures, PongWord } from './heroPongScene';
 
 function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null;
@@ -27,49 +24,36 @@ function canvas(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderin
 
 const tex = (c: HTMLCanvasElement): Texture => new Texture({ source: new CanvasSource({ resource: c }) });
 
-export const BALL_PX = 128;
-export const GOAL_W = 320;
-export const GOAL_H = Math.round(GOAL_W * GOAL_ASPECT);
-export const FLAG_W = 64;
-export const FLAG_H = 128;
-export const DEFENDER_PX = 128;
-export const WORD_W = 640;
-export const WORD_H = 176;
+export const BALL_PX = 96;
+/** The paddle: the head's diameter in texture px, and the whole texture (head + handle). */
+export const PADDLE_HEAD = 128;
+export const PADDLE_W = 148;
+export const PADDLE_H = 236;
+/** Where the head's centre sits in the paddle texture (its anchor). */
+export const PADDLE_ANCHOR_Y = (10 + PADDLE_HEAD / 2) / PADDLE_H;
+export const NET_W = 512;
+export const NET_H = 96;
+export const WORD_H = 128;
+export const SCORE_W = 320;
+export const SCORE_H = 112;
+export const DIGIT_W = 112;
 
-/** A regular pentagon path centred on (x, y), radius r, turned by `rot`. */
-function pentagon(g: CanvasRenderingContext2D, x: number, y: number, r: number, rot: number): void {
-  g.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const a = rot + (i / 5) * Math.PI * 2 - Math.PI / 2;
-    if (i === 0) g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); else g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-  }
-  g.closePath();
-}
+const FONT = '"Outfit", "Arial Black", "Helvetica Neue", sans-serif';
+const INK = 'rgba(22,12,40,0.96)';
 
 function paintBall(D: number): HTMLCanvasElement | null {
   const k = canvas(D, D); if (!k) return null;
   const g = k.g;
-  const r = D / 2 - 2;
-  const cx = D / 2, cy = D / 2;
-  const gr = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#f0f0f0'); gr.addColorStop(0.92, '#c4c4c4'); gr.addColorStop(1, '#9a9a9a');
+  const r = D / 2 - 3, cx = D / 2, cy = D / 2;
+  const gr = g.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.05, cx, cy, r);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#fff3df'); gr.addColorStop(0.86, '#ffd49a'); gr.addColorStop(1, '#e89a45');
   g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-  // The patches (clipped to the ball): one in the middle, five round the edge, and the seams joining them.
-  g.save();
-  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-  g.fillStyle = '#1b1b1f';
-  pentagon(g, cx, cy, r * 0.3, 0); g.fill();
-  g.strokeStyle = '#2a2a2e'; g.lineWidth = D * 0.018; g.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-    const ex = cx + Math.cos(a) * r * 0.3, ey = cy + Math.sin(a) * r * 0.3;
-    const ox = cx + Math.cos(a) * r * 0.86, oy = cy + Math.sin(a) * r * 0.86;
-    g.beginPath(); g.moveTo(ex, ey); g.lineTo(cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62); g.stroke();
-    pentagon(g, ox + Math.cos(a) * r * 0.1, oy + Math.sin(a) * r * 0.1, r * 0.27, a + Math.PI / 2 + Math.PI / 5); g.fill();
-  }
-  g.restore();
-  // A crisp dark edge.
-  g.strokeStyle = 'rgba(30,30,30,0.85)'; g.lineWidth = D * 0.025;
+  // The seam: a faint line round the ball (it shows the spin when the sprite turns).
+  g.strokeStyle = 'rgba(200,120,50,0.35)'; g.lineWidth = D * 0.02;
+  g.beginPath(); g.ellipse(cx, cy, r * 0.96, r * 0.32, 0.5, 0, Math.PI * 2); g.stroke();
+  // A small specular glint.
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(cx - r * 0.38, cy - r * 0.44, r * 0.2, r * 0.12, -0.6, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(110,55,15,0.7)'; g.lineWidth = D * 0.03;
   g.beginPath(); g.arc(cx, cy, r - D * 0.012, 0, Math.PI * 2); g.stroke();
   return k.c;
 }
@@ -83,107 +67,143 @@ function paintShadow(D: number): HTMLCanvasElement | null {
   return k.c;
 }
 
-/** The inner "back" box of the goal (the net's depth), as a fraction of the frame. */
-const BACK = { x: 0.1, top: 0.18, bottom: 0.92 };
-
-function paintGoal(W: number, H: number): HTMLCanvasElement | null {
-  const k = canvas(W, H); if (!k) return null;
+/** A paddle: the head's centre at (W/2, 10 + HEAD/2); `half` -1 / 1 paints only the left / right half (the snap). */
+function paintPaddle(rubber: string, rubberDark: string, half: 0 | -1 | 1): HTMLCanvasElement | null {
+  const k = canvas(PADDLE_W, PADDLE_H); if (!k) return null;
   const g = k.g;
-  const p = 10;
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  // The back frame (thin, grey), joined to the front by the stanchions.
-  g.strokeStyle = 'rgba(200,200,200,0.8)'; g.lineWidth = 4;
-  const bx0 = W * BACK.x, bx1 = W * (1 - BACK.x), by0 = H * BACK.top, by1 = H * BACK.bottom;
-  g.beginPath(); g.moveTo(bx0, by1); g.lineTo(bx0, by0); g.lineTo(bx1, by0); g.lineTo(bx1, by1); g.stroke();
-  g.beginPath(); g.moveTo(p, p); g.lineTo(bx0, by0); g.moveTo(W - p, p); g.lineTo(bx1, by0); g.stroke();
-  // The posts and the crossbar: thick white, with a dark outline so they read on any board.
-  const front = (): void => { g.beginPath(); g.moveTo(p, H - 2); g.lineTo(p, p); g.lineTo(W - p, p); g.lineTo(W - p, H - 2); };
-  g.strokeStyle = 'rgba(20,20,24,0.85)'; g.lineWidth = 16; front(); g.stroke();
-  g.strokeStyle = '#ffffff'; g.lineWidth = 10; front(); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(p - 2, H - 4); g.lineTo(p - 2, p + 4); g.stroke();
+  const cx = PADDLE_W / 2, cy = 10 + PADDLE_HEAD / 2, R = PADDLE_HEAD / 2;
+  if (half) {
+    // A jagged break down the middle.
+    g.beginPath();
+    const jag = [0, 7, -5, 8, -6, 5, -4, 6, 0];
+    const top = 4, bot = PADDLE_H - 4;
+    g.moveTo(half < 0 ? 0 : PADDLE_W, 0);
+    for (let i = 0; i < jag.length; i++) g.lineTo(cx + jag[i]!, top + ((bot - top) * i) / (jag.length - 1));
+    g.lineTo(half < 0 ? 0 : PADDLE_W, PADDLE_H);
+    g.closePath();
+    g.clip();
+  }
+  g.lineJoin = 'round';
+  // The handle: a rounded wooden grip with two dark rivets and grain.
+  const hw = 30, hy0 = cy + R - 10, hy1 = PADDLE_H - 6;
+  const hg = g.createLinearGradient(cx - hw / 2, 0, cx + hw / 2, 0);
+  hg.addColorStop(0, '#a8682f'); hg.addColorStop(0.45, '#e2a565'); hg.addColorStop(1, '#94592a');
+  g.fillStyle = hg; g.strokeStyle = INK; g.lineWidth = 5;
+  g.beginPath(); g.roundRect(cx - hw / 2, hy0, hw, hy1 - hy0, 11); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(110,60,20,0.45)'; g.lineWidth = 2;
+  for (const dx of [-6, 2, 8]) { g.beginPath(); g.moveTo(cx + dx, hy0 + 18); g.lineTo(cx + dx + 1, hy1 - 12); g.stroke(); }
+  // The head: a wooden rim, then the rubber face with a soft sheen and a fine pimpled texture.
+  const rim = g.createLinearGradient(0, cy - R, 0, cy + R);
+  rim.addColorStop(0, '#f3c98f'); rim.addColorStop(1, '#c4844a');
+  g.fillStyle = rim; g.strokeStyle = INK; g.lineWidth = 5;
+  g.beginPath(); g.arc(cx, cy, R - 3, 0, Math.PI * 2); g.fill(); g.stroke();
+  const rr = R - 11;
+  const rub = g.createRadialGradient(cx - rr * 0.35, cy - rr * 0.4, rr * 0.1, cx, cy, rr);
+  rub.addColorStop(0, rubber); rub.addColorStop(1, rubberDark);
+  g.fillStyle = rub; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.clip();
+  g.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let y = cy - rr; y < cy + rr; y += 7) for (let x = cx - rr + ((y / 7) % 2) * 3.5; x < cx + rr; x += 7) { g.beginPath(); g.arc(x, y, 1.3, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.ellipse(cx - rr * 0.32, cy - rr * 0.42, rr * 0.42, rr * 0.22, -0.6, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // The handle's cap over the head's rim (the throat).
+  g.fillStyle = hg; g.strokeStyle = INK; g.lineWidth = 4;
+  g.beginPath(); g.roundRect(cx - hw / 2 - 2, cy + R - 22, hw + 4, 26, 8); g.fill(); g.stroke();
   return k.c;
 }
 
 function paintNet(W: number, H: number): HTMLCanvasElement | null {
   const k = canvas(W, H); if (!k) return null;
   const g = k.g;
-  const p = 10;
-  const bx0 = W * BACK.x, bx1 = W * (1 - BACK.x), by0 = H * BACK.top, by1 = H * BACK.bottom;
-  g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round';
-  // The back panel: a square mesh.
-  const cols = 14, rows = 7;
-  for (let i = 0; i <= cols; i++) { const x = bx0 + ((bx1 - bx0) * i) / cols; g.beginPath(); g.moveTo(x, by0); g.lineTo(x, by1); g.stroke(); }
-  for (let j = 0; j <= rows; j++) { const y = by0 + ((by1 - by0) * j) / rows; g.beginPath(); g.moveTo(bx0, y); g.lineTo(bx1, y); g.stroke(); }
-  // The roof and the side panels: strands from the front frame to the back box.
-  for (let i = 0; i <= cols; i++) {
-    const v = i / cols;
-    g.beginPath(); g.moveTo(p + (W - 2 * p) * v, p); g.lineTo(bx0 + (bx1 - bx0) * v, by0); g.stroke();
+  const post = 10, top = 14, bot = H - 2;
+  // The mesh (translucent), clipped between the posts.
+  g.fillStyle = 'rgba(235,240,255,0.16)'; g.fillRect(post, top, W - post * 2, bot - top);
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.5;
+  for (let x = post + 10; x < W - post; x += 12) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
+  for (let y = top + 10; y < bot; y += 12) { g.beginPath(); g.moveTo(post, y); g.lineTo(W - post, y); g.stroke(); }
+  // The white tape along the top, outlined.
+  g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(post - 2, top - 7, W - post * 2 + 4, 12, 4); g.fill(); g.stroke();
+  // The posts.
+  for (const x of [post / 2 + 1, W - post / 2 - 1]) {
+    g.fillStyle = '#3a3a46'; g.strokeStyle = INK; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(x - 5, 2, 10, H - 4, 3); g.fill(); g.stroke();
   }
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    g.beginPath(); g.moveTo(p, p + (H - 2 - p) * v); g.lineTo(bx0, by0 + (by1 - by0) * v); g.stroke();
-    g.beginPath(); g.moveTo(W - p, p + (H - 2 - p) * v); g.lineTo(bx1, by0 + (by1 - by0) * v); g.stroke();
+  return k.c;
+}
+
+/** A comic word: heavy rounded letters, white with a dark outline (tinted per use), sized to its own width. */
+function paintWord(text: string, H: number, italic: boolean): HTMLCanvasElement | null {
+  const probe = canvas(4, 4); if (!probe) return null;
+  const size = Math.round(H * 0.62);
+  const font = `${italic ? 'italic ' : ''}900 ${size}px ${FONT}`;
+  probe.g.font = font;
+  const w = Math.ceil(probe.g.measureText(text).width + size * 0.5);
+  const k = canvas(Math.max(32, w), H); if (!k) return null;
+  const g = k.g;
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const x = k.c.width / 2, y = H / 2 + 3;
+  g.strokeStyle = INK; g.lineWidth = size * 0.24; g.strokeText(text, x, y);
+  g.fillStyle = '#ffffff'; g.fillText(text, x, y);
+  return k.c;
+}
+
+/** The GAME! stamp: a red rubber stamp (a rounded box and the word), slightly worn. */
+function paintStamp(text: string): HTMLCanvasElement | null {
+  const W = 420, H = 160;
+  const k = canvas(W, H); if (!k) return null;
+  const g = k.g;
+  g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.lineJoin = 'round';
+  g.beginPath(); g.roundRect(16, 16, W - 32, H - 32, 16); g.stroke();
+  g.lineWidth = 4; g.beginPath(); g.roundRect(32, 32, W - 64, H - 64, 10); g.stroke();
+  g.font = `900 ${Math.round(H * 0.5)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.fillText(text, W / 2, H / 2 + 4);
+  // Worn ink: a few specks knocked out.
+  g.globalCompositeOperation = 'destination-out';
+  let s = 7;
+  for (let i = 0; i < 70; i++) {
+    s = (s * 16807) % 2147483647;
+    const x = (s % W), y = ((s >> 8) % H);
+    g.fillStyle = `rgba(0,0,0,${0.35 + ((s >> 4) % 50) / 100})`;
+    g.beginPath(); g.arc(x, y, 1 + ((s >> 3) % 3), 0, Math.PI * 2); g.fill();
   }
-  // Fainter toward the bottom so it hangs softly over the portrait.
-  g.globalCompositeOperation = 'destination-in';
-  const fade = g.createLinearGradient(0, 0, 0, H);
-  fade.addColorStop(0, 'rgba(0,0,0,0.95)'); fade.addColorStop(1, 'rgba(0,0,0,0.5)');
-  g.fillStyle = fade; g.fillRect(0, 0, W, H);
   return k.c;
 }
 
-function paintFlag(W: number, H: number): HTMLCanvasElement | null {
-  const k = canvas(W, H); if (!k) return null;
+/** The scoreboard plate: a dark board with a light rim, the colon, and the TARGET's 10 on the right (the striker's number is its own sprite). */
+function paintScore(): HTMLCanvasElement | null {
+  const k = canvas(SCORE_W, SCORE_H); if (!k) return null;
   const g = k.g;
-  // The pole (from the bottom centre), and the pennant at its top.
-  g.strokeStyle = 'rgba(20,20,24,0.85)'; g.lineWidth = 7; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(W * 0.3, H - 4); g.lineTo(W * 0.3, 6); g.stroke();
-  g.strokeStyle = '#e8e8e8'; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(W * 0.3, H - 4); g.lineTo(W * 0.3, 6); g.stroke();
-  g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(20,20,24,0.85)'; g.lineWidth = 3; g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(W * 0.3, 8); g.quadraticCurveTo(W * 0.7, 14, W - 4, 26); g.quadraticCurveTo(W * 0.65, 40, W * 0.3, 50); g.closePath(); g.fill(); g.stroke();
+  const bg = g.createLinearGradient(0, 0, 0, SCORE_H);
+  bg.addColorStop(0, '#2a2340'); bg.addColorStop(1, '#120e1e');
+  g.fillStyle = bg; g.strokeStyle = '#f4f0ff'; g.lineWidth = 6; g.lineJoin = 'round';
+  g.beginPath(); g.roundRect(6, 6, SCORE_W - 12, SCORE_H - 12, 16); g.fill(); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(2, 2, SCORE_W - 4, SCORE_H - 4, 18); g.stroke();
+  // Two dark digit windows.
+  g.fillStyle = 'rgba(0,0,0,0.38)';
+  g.beginPath(); g.roundRect(22, 18, DIGIT_W, SCORE_H - 36, 10); g.fill();
+  g.beginPath(); g.roundRect(SCORE_W - 22 - DIGIT_W, 18, DIGIT_W, SCORE_H - 36, 10); g.fill();
+  g.font = `900 ${Math.round(SCORE_H * 0.56)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.fillText(':', SCORE_W / 2, SCORE_H / 2 - 2);
+  g.fillStyle = '#8ab4ff'; g.fillText('10', SCORE_W - 22 - DIGIT_W / 2, SCORE_H / 2 + 2);
   return k.c;
 }
 
-function paintDefender(D: number): HTMLCanvasElement | null {
-  const k = canvas(D, D); if (!k) return null;
+/** The striker's number on the scoreboard (red). */
+function paintDigit(text: string): HTMLCanvasElement | null {
+  const k = canvas(DIGIT_W, SCORE_H); if (!k) return null;
   const g = k.g;
-  const r = D / 2 - 4;
-  const cx = D / 2, cy = D / 2;
-  const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.7, '#cfcfcf'); gr.addColorStop(1, '#8a8a8a');
-  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 6;
-  g.beginPath(); g.arc(cx, cy, r - 3, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = 'rgba(10,10,12,0.9)'; g.lineWidth = 3;
-  g.beginPath(); g.arc(cx, cy, r - 0.5, 0, Math.PI * 2); g.stroke();
+  g.font = `900 ${Math.round(SCORE_H * 0.56)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ff5a4f'; g.fillText(text, DIGIT_W / 2, SCORE_H / 2 + 2);
   return k.c;
 }
 
-function paintConfetti(W: number, H: number): HTMLCanvasElement | null {
-  const k = canvas(W, H); if (!k) return null;
-  k.g.fillStyle = '#ffffff'; k.g.fillRect(0, 0, W, H);
-  return k.c;
-}
-
-function paintWord(text: string, W: number, H: number): HTMLCanvasElement | null {
-  const k = canvas(W, H); if (!k) return null;
-  const g = k.g;
-  let size = Math.round(H * 0.62);
-  g.font = `italic 900 ${size}px Impact, "Arial Black", "Helvetica Neue", sans-serif`;
-  // Shrink a long word to fit the canvas (with room for the outline).
-  const wpx = g.measureText(text).width;
-  if (wpx > W * 0.88) { size = Math.floor(size * ((W * 0.88) / wpx)); g.font = `italic 900 ${size}px Impact, "Arial Black", "Helvetica Neue", sans-serif`; }
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  const x = W / 2, y = H / 2 + 4;
-  g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(20,12,6,0.95)'; g.lineWidth = size * 0.2;
-  g.strokeText(text, x, y);
-  g.fillStyle = '#ffffff';
-  g.fillText(text, x, y);
-  return k.c;
-}
+/** Every word the attack says, and whether it leans (italic). */
+export const PONG_WORD_TEXT: Record<PongWord, [string, boolean]> = {
+  pok: ['POK!', true], pik: ['PIK!', true], tok: ['TOK!', true], tik: ['tik', false], bonk: ['BONK!', true], tap: ['tap', false],
+  drop: ['drop shot...', true], plink: ['plink', false], plk: ['plk', false], boop: ['boop.', false], smash: ['SMASH!', true], mega: ['MEGA SMASH!', true],
+};
 
 let cached: HeroPongTextures | null = null;
 
@@ -191,14 +211,16 @@ let cached: HeroPongTextures | null = null;
 export function heroPongTextures(): HeroPongTextures | null {
   if (cached) return cached;
   const base = heroArcanaTextures();
-  const ball = paintBall(BALL_PX), shadow = paintShadow(64), goal = paintGoal(GOAL_W, GOAL_H), net = paintNet(GOAL_W, GOAL_H);
-  const flag = paintFlag(FLAG_W, FLAG_H), defender = paintDefender(DEFENDER_PX), confetti = paintConfetti(16, 8);
-  const goalW = paintWord('GOAL!', WORD_W, WORD_H), golazo = paintWord('GOLAZO!', WORD_W, WORD_H);
-  const nutmeg = paintWord('NUTMEG!', WORD_W, WORD_H), ole = paintWord('OLE!', WORD_W, WORD_H);
-  if (!base || !ball || !shadow || !goal || !net || !flag || !defender || !confetti || !goalW || !golazo || !nutmeg || !ole) return null;
+  const ball = paintBall(BALL_PX), shadow = paintShadow(64), net = paintNet(NET_W, NET_H);
+  const heroPaddle = paintPaddle('#ff4a4a', '#b81d24', 0), foePaddle = paintPaddle('#3d3d48', '#16161c', 0);
+  const halfL = paintPaddle('#3d3d48', '#16161c', -1), halfR = paintPaddle('#3d3d48', '#16161c', 1);
+  const stamp = paintStamp('GAME!'), score = paintScore(), ten = paintDigit('10'), eleven = paintDigit('11');
+  const words = Object.fromEntries(Object.entries(PONG_WORD_TEXT).map(([k, [t, it]]) => [k, paintWord(t, WORD_H, it)])) as Record<PongWord, HTMLCanvasElement | null>;
+  if (!base || !ball || !shadow || !net || !heroPaddle || !foePaddle || !halfL || !halfR || !stamp || !score || !ten || !eleven || Object.values(words).some((w) => !w)) return null;
   cached = {
-    ...base, ball: tex(ball), shadow: tex(shadow), goal: tex(goal), net: tex(net), flag: tex(flag), defender: tex(defender), confetti: tex(confetti),
-    wordGoal: tex(goalW), wordGolazo: tex(golazo), wordNutmeg: tex(nutmeg), wordOle: tex(ole),
+    ...base, ball: tex(ball), shadow: tex(shadow), net: tex(net), heroPaddle: tex(heroPaddle), foePaddle: tex(foePaddle), halfL: tex(halfL), halfR: tex(halfR),
+    stamp: tex(stamp), score: tex(score), ten: tex(ten), eleven: tex(eleven),
+    words: Object.fromEntries(Object.entries(words).map(([k, c]) => [k, tex(c!)])) as Record<PongWord, Texture>,
   };
   return cached;
 }

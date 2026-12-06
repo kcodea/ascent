@@ -1,58 +1,54 @@
-// SCAFFOLDED from heroSoccer/ by `npm run attack:new` (2026-12-06). The code and the comments below were
-// copied with the names swapped: any design note, date or quote in them is about Soccer, not this style, until rewritten.
 // @vitest-environment jsdom
 /**
- * THE SOCCER HERO ATTACK ("Golazo", Legendary; owner 2026-11-02: "make 2 attack animations, a soccer one, and a
- * baseball one. get creative and fun with them, like a corner kick for soccer then a breakaway etc."): the shared tiers
- * onto the four moves; the tuner values; the pure plan (the blow lands ONCE: the ball in the net; the keepy-uppies, the
- * corner, the cross, the one-two, the skills, the flick and the contact never touch the target); the geometry (the
- * corner on the target's goal line, the penalty spot, the run up the pitch with its defenders, the bicycle kick's spot
- * and apex, every point on screen even with the target tucked in a corner, the ball always landing on the target's
- * centre); the pure pose and ball; the variations; the slow mo; the goal and the net bulge; the runner (the portrait's
- * transform, opacity and z-order restored exactly on the end, finish, cancel and the safety timer; the ball, shadows,
- * goal, flag and defenders hidden; the camera applied once); the scene; the sounds; the cosmetic.
+ * THE PING PONG HERO ATTACK (a meme; four looks): the shared tiers onto the four looks (the serve, the drop shot, the
+ * smash, match point); the tuner values; the pure plan (the blow lands ONCE: the ball in the target's face; the rally,
+ * the returns, the lunge and the lob never touch it); the geometry (the hero's spots on screen even from a corner, the
+ * net in the middle); THE RALLY MEETS THE PADDLES (every shot leaves from a paddle head and every return arrives at the
+ * paddle, wherever the hero has moved to); the hero shuffles round the board and comes home; the ball's path is
+ * continuous; the scoreboard flips on the hit and the GAME! stamp waits for the rings; the runner (the portrait's
+ * transform, opacity and z-order restored exactly on the end, finish, cancel and the safety timer; everything it draws
+ * hidden; the camera applied once; both directions; reduced motion); the scene.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Container, Texture } from 'pixi.js';
-import { COSMETIC_INDEX } from '@game/progression';
 import { HERO_ATTACK_TIER_THRESHOLDS, tierOf } from '../heroAttack/tiers';
-import { DEV_HERO_ATTACK_CHOICES, HERO_ATTACK_STYLES, styleOfCosmetic } from '../heroBlast/heroAttackStyle';
+import { DEV_HERO_ATTACK_CHOICES } from '../heroBlast/heroAttackStyle';
 import {
-  HERO_PONG_CLIP_KEYS, HERO_PONG_DEFAULTS, HERO_PONG_RANGES, arcHeight, clampHeroPongValue, defenderAt, flagAt, goalAt, goalLayout,
-  heroPongConfigJson, poseSegs, slowExtraMs, slowWindow, pongBall, pongCameraAt, pongCues, pongGeo, pongKind, pongPlan, pongPose,
-  pongTimeScale, variantOf, type HeroPongNumKey, type SoccerVariant,
+  HERO_PONG_CLIP_KEYS, HERO_PONG_DEFAULTS, HERO_PONG_RANGES, clampHeroPongValue, gameStampAt, heroContact, heroGround, heroPaddle, heroPongConfigJson,
+  makePongCtx, netAt, pongBall, pongCameraAt, pongCues, pongGeo, pongKind, pongPlan, pongPose, ringsLifeMs, scoreAt, shotEnds, smashFrom, targetContact,
+  targetPaddle, type HeroPongNumKey,
 } from './heroPongConfig';
-import { HeroPongScene, MAX_SOCCER_SPRITES, type HeroPongTextures } from './heroPongScene';
+import { HeroPongScene, MAX_PONG_SPRITES, MAX_WORDS, type HeroPongTextures, type PongWord } from './heroPongScene';
 import { playHeroPong, type HeroPongOptions } from './heroPong';
 import { SPEC } from '../HeroPongTuner';
 import { formationOf, leadInOf } from '../heroAttack/formationFixtures';
 
 const W = Texture.WHITE;
+const WORDS: PongWord[] = ['pok', 'pik', 'tok', 'tik', 'bonk', 'tap', 'drop', 'plink', 'plk', 'boop', 'smash', 'mega'];
 const TEX: HeroPongTextures = {
   glow: W, spark: W, streak: W, ring: W, beam: W, ribbonSoft: W, ribbonBody: W, sigil: W, star: W,
-  ball: W, shadow: W, goal: W, net: W, flag: W, defender: W, confetti: W, wordGoal: W, wordGolazo: W, wordNutmeg: W, wordOle: W,
+  ball: W, shadow: W, net: W, heroPaddle: W, foePaddle: W, halfL: W, halfR: W, stamp: W, score: W, ten: W, eleven: W,
+  words: Object.fromEntries(WORDS.map((w) => [w, W])) as Record<PongWord, Texture>,
 };
 const C = HERO_PONG_DEFAULTS;
-const plan = (total: number, o: { knockout?: boolean; reduced?: boolean; variant?: SoccerVariant } = {}) => pongPlan({ total, leadIn: leadInOf([total], o.reduced), ...o }, C);
+const plan = (total: number, o: { knockout?: boolean; reduced?: boolean } = {}) => pongPlan({ total, leadIn: leadInOf([total], o.reduced), ...o }, C);
 const A = { x: 960, y: 900 }, D = { x: 960, y: 200 };
 const R = 80;
 const FRAME = { x0: 0, y0: 0, x1: 1920, y1: 1080 };
-const ctx = (total: number, v: SoccerVariant = 1, a = A, d = D, frame = FRAME) => {
-  const p = plan(total, { variant: v });
-  const g = pongGeo(a, d, R, R, frame, C, v);
-  const segs = poseSegs(p, g, C, a, R);
-  return { p, g, segs, c: C, a, aR: R, frame };
+const TOTALS = [3, 8, 14, 40];
+const ctxOf = (total: number, a = A, d = D, frame = FRAME) => {
+  const p = plan(total);
+  return makePongCtx(p, pongGeo(a, d, R, R, frame, C), C, a, d, R, R, frame);
 };
 const dist = (p: { x: number; y: number }, q: { x: number; y: number }): number => Math.hypot(p.x - q.x, p.y - q.y);
 const inFrame = (p: { x: number; y: number }, f = FRAME, m = 0) => p.x >= f.x0 + m - 0.01 && p.x <= f.x1 - m + 0.01 && p.y >= f.y0 + m - 0.01 && p.y <= f.y1 - m + 0.01;
-const VARIANTS: SoccerVariant[] = [1, 2, 3];
 
-describe('the tiers: the shared four onto the four moves', () => {
-  it('uses the shared thresholds; Tier 1 volley, Tier 2 corner, Tier 3 breakaway, Tier 4 bicycle kick; a knockout plays the bicycle kick', () => {
+describe('the tiers: the shared four onto the four looks', () => {
+  it('uses the shared thresholds; Tier 1 serve, Tier 2 drop shot, Tier 3 smash, Tier 4 match point; a knockout plays match point', () => {
     expect({ tier2At: C.tier2At, tier3At: C.tier3At, tier4At: C.tier4At }).toEqual(HERO_ATTACK_TIER_THRESHOLDS);
     for (let d = 0; d <= 60; d++) expect(plan(d).kind, `dmg ${d}`).toBe(pongKind(tierOf(d)));
-    expect([1, 2, 3, 4].map((t) => pongKind(t as 1 | 2 | 3 | 4))).toEqual(['volley', 'corner', 'breakaway', 'bicycle']);
-    expect(plan(2, { knockout: true })).toMatchObject({ tier: 4, kind: 'bicycle' });
+    expect([1, 2, 3, 4].map((t) => pongKind(t as 1 | 2 | 3 | 4))).toEqual(['serve', 'drop', 'smash', 'match']);
+    expect(plan(2, { knockout: true })).toMatchObject({ tier: 4, kind: 'match' });
   });
 });
 
@@ -63,7 +59,7 @@ describe('the tuner values', () => {
       expect(v, k).toBeGreaterThanOrEqual(min);
       expect(v, k).toBeLessThanOrEqual(max);
     }
-    expect(clampHeroPongValue('skyHeight', 99)).toBe(5);
+    expect(clampHeroPongValue('lobHeight', 99)).toBe(6);
     expect(clampHeroPongValue('colorBall', 'nope')).toBe(C.colorBall);
     const keys = new Set(SPEC.controls.map((c) => c.key));
     for (const k of Object.keys(C)) expect(keys.has(k as never), k).toBe(true);
@@ -78,13 +74,10 @@ describe('the tuner values', () => {
     }
   });
 
-  it('the sounds: the owner clips for the whistle, the kick, the net, the crowd "Ooooh", the goal roar and the commentator GOLAZO!; every default clip exists', async () => {
-    expect(C.sfxWhistleClip).toBe('fx/soccer-whistle');
-    expect(C.sfxKickClip).toBe('fx/soccer-kick');
-    expect(C.sfxNetClip).toBe('fx/soccer-net');
-    expect(C.sfxOohClip).toBe('fx/soccer-crowd-ooh');
-    expect(C.sfxRoarClip).toBe('fx/soccer-goal-roar');
-    expect(C.sfxGolazoClip).toBe('fx/soccer-golazo');
+  it('the sounds: its own paddle pok, table tik and smash, shared sports clips for the crowd; every default clip exists', async () => {
+    expect(C.sfxPaddleClip).toBe('fx/pong-paddle');
+    expect(C.sfxTableClip).toBe('fx/pong-table');
+    expect(C.sfxSmashClip).toBe('fx/pong-smash');
     const { existsSync } = await import('node:fs');
     const { resolve } = await import('node:path');
     for (const k of HERO_PONG_CLIP_KEYS) {
@@ -96,236 +89,208 @@ describe('the tuner values', () => {
 });
 
 describe('the plan', () => {
-  it('every tier and variation: exactly one impact cue (the ball in the net), a whistle first, the strike before it, the end last', () => {
-    for (const total of [3, 8, 14, 40]) {
-      for (const v of VARIANTS) {
-        const p = plan(total, { variant: v });
-        const cues = pongCues(p);
-        expect(cues.filter((q) => q.kind === 'impact'), `${total} v${v}`).toHaveLength(1);
-        expect(cues[0]!.kind).toBe('charge');
-        expect(cues[cues.length - 1]!.kind).toBe('end');
-        expect(p.strikeAt, `${total} v${v}`).toBeLessThan(p.impactAt);
-        expect(p.impactAt).toBeLessThanOrEqual(p.endAt);
-        for (let i = 1; i < cues.length; i++) expect(cues[i]!.at).toBeGreaterThanOrEqual(cues[i - 1]!.at);
-      }
+  it('every tier: exactly one impact cue, the charge first, the end last, in time order', () => {
+    for (const total of TOTALS) {
+      const p = plan(total);
+      const cues = pongCues(p);
+      expect(cues.filter((q) => q.kind === 'impact'), `${total}`).toHaveLength(1);
+      expect(cues[0]!.kind).toBe('charge');
+      expect(cues[cues.length - 1]!.kind).toBe('end');
+      expect(p.startAt).toBeLessThan(p.impactAt);
+      expect(p.impactAt).toBeLessThanOrEqual(p.endAt);
+      expect(p.homeEnd).toBeLessThanOrEqual(p.endAt);
+      for (let i = 1; i < cues.length; i++) expect(cues[i]!.at).toBeGreaterThanOrEqual(cues[i - 1]!.at);
+      // Every shot follows the last, and the hero's hits are all before the impact.
+      for (let i = 1; i < p.shots.length; i++) expect(p.shots[i]!.t0).toBe(p.shots[i - 1]!.t1);
+      for (const ct of p.contacts) expect(ct).toBeLessThan(p.impactAt);
     }
   });
 
-  it('Tier 1 THE VOLLEY: keepy-uppies where it stands, a higher flick, the hop and the volley, then the goal', () => {
+  it('Tier 1 THE SERVE: one serve, one bounce, the impact as it reaches the face; no net', () => {
     const p = plan(3);
-    expect(p.kind).toBe('volley');
-    expect(p.touches).toHaveLength(C.t1Touches);
-    expect(p.flickAt!).toBeGreaterThan(p.touches[p.touches.length - 1]!);
-    expect(p.takeoffAt).toBeLessThan(p.strikeAt);
-    expect(p.impactAt - p.strikeAt).toBe(C.t1FlightMs);
-    expect(p.homeEnd).toBe(p.homeAt); // it never leaves its slot
+    expect(p.shots).toHaveLength(1);
+    expect(p.bounces).toHaveLength(1);
+    expect(p.impactAt).toBe(p.shots[0]!.t1);
+    expect(p.netAt).toBeNull();
+    expect(p.drop ?? p.smash ?? p.lob).toBeNull();
   });
 
-  it('Tier 2 THE CORNER: the jog to the flag, the set, the run-up, the kick; the header meets the cross before the goal; the one-two comes back before the curler', () => {
-    const p1 = plan(8, { variant: 1 }), p2 = plan(8, { variant: 2 }), p3 = plan(8, { variant: 3 });
-    for (const p of [p1, p2, p3]) {
-      expect(p.kind).toBe('corner');
-      expect(p.approachEnd - p.startAt).toBe(C.t2ApproachMs);
-      expect(p.setAt!).toBeGreaterThanOrEqual(p.approachEnd);
-      expect(p.runUpAt!).toBeGreaterThan(p.setAt!);
-      expect(p.homeEnd).toBeGreaterThan(p.homeAt);
-    }
-    expect(p1.headAt).toBeNull();
-    expect(p2.headAt!).toBeGreaterThan(p2.strikeAt);
-    expect(p2.headAt!).toBeLessThan(p2.impactAt);
-    expect(pongCues(p2).some((q) => q.kind === 'head')).toBe(true);
-    expect(p3.passOutAt!).toBeLessThan(p3.returnAt!);
-    expect(p3.returnAt!).toBeLessThan(p3.strikeAt);
+  it('Tier 2 THE DROP SHOT: the serve and one return, then the drop shot lands and dribbles into the face (the impact)', () => {
+    const p = plan(8);
+    expect(p.shots.map((s) => s.from)).toEqual(['A', 'T']);
+    expect(p.drop!.t0).toBe(p.shots[1]!.t1);
+    expect(p.drop!.land).toBeGreaterThan(p.drop!.t0);
+    expect(p.impactAt).toBe(p.drop!.t1);
+    // The landing and three shrinking hops (plink, plink, plk) before the face.
+    expect(p.bounces.filter((b) => b >= p.drop!.land)).toHaveLength(4);
+    expect(pongCues(p).some((q) => q.kind === 'lunge' && q.at < p.drop!.land)).toBe(true);
   });
 
-  it('Tier 3 THE BREAKAWAY: the run with its touches, a beat at each defender in order, the last touch and the finish', () => {
+  it('Tier 3 THE SMASH: an even rally that speeds up (the last return comes back to the hero), then the smash, stuck, popped out', () => {
     const p = plan(14);
-    expect(p.kind).toBe('breakaway');
-    expect(p.beats).toHaveLength(C.defenders);
-    for (const b of p.beats) { expect(b).toBeGreaterThan(p.startAt); expect(b).toBeLessThan(p.approachEnd); }
-    expect(p.touches).toHaveLength(C.t3Touches);
-    expect(p.strikeAt).toBeGreaterThanOrEqual(p.approachEnd);
+    expect(p.shots.length % 2).toBe(0);
+    expect(p.shots[p.shots.length - 1]!.from).toBe('T');
+    const durs = p.shots.map((s) => s.t1 - s.t0);
+    for (let i = 1; i < durs.length; i++) expect(durs[i]!).toBeLessThanOrEqual(durs[i - 1]!);
+    expect(durs[durs.length - 1]!).toBeLessThan(durs[0]!);
+    expect(p.smash!.t0).toBe(p.shots[p.shots.length - 1]!.t1);
+    expect(p.impactAt).toBe(p.smash!.t1);
+    expect(p.popAt).toBe(p.impactAt + C.stickMs);
+    expect(p.lob).toBeNull();
   });
 
-  it('Tier 4 THE BICYCLE KICK: the flick sky high, the sprint, the crouch, the leap; the kick at the top of the leap; the landing, the knee slide, home', () => {
+  it('Tier 4 MATCH POINT: an odd rally (the last shot to the target), the slow lob back, the MEGA SMASH; the GAME! stamp waits for the shock rings to fade', () => {
     const p = plan(40);
-    expect(p.kind).toBe('bicycle');
-    expect(p.flickAt!).toBeLessThan(p.approachAt);
-    expect(p.approachEnd).toBeLessThanOrEqual(p.gatherAt);
-    expect(p.takeoffAt).toBeGreaterThan(p.gatherAt);
-    expect(p.strikeAt).toBeCloseTo(p.takeoffAt + C.t4LeapMs / 2, 5);
-    expect(p.landAt).toBeGreaterThan(p.strikeAt);
-    expect(p.slideAt!).toBeGreaterThanOrEqual(Math.max(p.landAt, p.impactAt));
-    expect(p.homeAt).toBeGreaterThan(p.slideEnd!);
+    expect(p.shots.length % 2).toBe(1);
+    expect(p.shots.length).toBeGreaterThan(plan(14).shots.length);
+    expect(p.lob!.t0).toBe(p.shots[p.shots.length - 1]!.t1);
+    expect(p.lob!.t1 - p.lob!.t0).toBe(C.lobMs);
+    expect(p.smash!.t0).toBe(p.lob!.t1);
+    expect(p.impactAt).toBe(p.smash!.t1);
+    expect(p.gameAt!).toBeGreaterThanOrEqual(p.impactAt + ringsLifeMs(p.rings));
+    expect(p.gameAt!).toBeGreaterThanOrEqual(p.impactAt + C.gameDelayMs);
+    expect(p.homeAt).toBeGreaterThan(p.gameAt!);
   });
 
-  it('reduced motion: the portrait never moves, no ball; the blow lands at the end of the formation', () => {
+  it('reduced motion: no rally, the impact on the shared reduced beat', () => {
     const p = plan(40, { reduced: true });
-    expect(p.reduced).toBe(true);
-    const g = pongGeo(A, D, R, R, FRAME, C);
-    expect(poseSegs(p, g, C, A, R)).toEqual([]);
-    expect(pongBall({ p, g, segs: [], c: C, a: A, aR: R, frame: FRAME }, p.impactAt).visible).toBe(false);
+    expect(p.shots).toEqual([]);
     expect(pongCues(p).map((q) => q.kind)).toEqual(['impact', 'end']);
   });
 });
 
-describe('the geometry', () => {
-  it('the corner sits on the target\'s goal line at the side with more room; the flag beside it; the penalty spot in front of the goal', () => {
-    const g = pongGeo({ x: 700, y: 900 }, { x: 1300, y: 200 }, R, R, FRAME, C);
-    expect(g.cornerSide).toBe(-1); // more room to the left of the target
-    expect(g.corner.y).toBeLessThan(200); // on the target's goal line (the top)
-    expect(g.corner.x).toBeLessThan(200);
-    expect(dist(g.flag, g.corner)).toBeLessThan(R * 1.2);
-    expect(g.header.y).toBeGreaterThan(200); // out in front of the goal (toward the pitch)
-    expect(dist(g.header, g.hit)).toBeGreaterThan(R * 2);
-    // A foe striking DOWN: the corner is on the bottom goal line.
-    const f = pongGeo({ x: 960, y: 200 }, { x: 960, y: 900 }, R, R, FRAME, C);
-    expect(f.corner.y).toBeGreaterThan(900);
+describe('the geometry and the shuffle', () => {
+  it('every spot the hero visits stays on screen (even from a corner) and never crowds the target', () => {
+    const cases = [[A, D], [{ x: 40, y: 1040 }, { x: 1880, y: 40 }], [{ x: 1830, y: 90 }, { x: 700, y: 900 }], [{ x: 300, y: 540 }, { x: 1600, y: 540 }]] as const;
+    for (const [a, d] of cases) {
+      const g = pongGeo(a, d, R, R, FRAME, C);
+      for (const sp of g.spots) {
+        const at = { x: a.x + sp.x, y: a.y + sp.y };
+        expect(inFrame(at, FRAME, R * 1.1 - 0.5), JSON.stringify(at)).toBe(true);
+        expect(dist(at, d)).toBeGreaterThan(R * 3.5);
+      }
+      expect(inFrame(g.score)).toBe(true);
+      expect(inFrame(g.game)).toBe(true);
+      expect(g.hit).toEqual(d);
+    }
   });
 
-  it('a target tucked in the top-right corner: every point on screen, and every shot still lands on its centre', () => {
-    const a = { x: 700, y: 900 }, d = { x: 1830, y: 90 };
-    for (const total of [3, 8, 14, 40]) {
-      for (const v of VARIANTS) {
-        const x = ctx(total, v, a, d);
-        const { g, p } = x;
-        for (const q of [g.corner, g.setBack, g.header, g.meet, g.shot, g.spot, g.contact, g.apex, g.slide, ...g.defenders.map((e) => e.at)]) expect(inFrame(q), `${total} v${v} ${JSON.stringify(q)}`).toBe(true);
-        expect(g.hit).toEqual(d);
-        // The ball is ON the target's centre the moment it hits the net.
-        const b = pongBall(x, p.impactAt - 0.001);
-        expect(dist(b, d), `${total} v${v}`).toBeLessThan(R * 0.35);
-        // The portrait stays on screen throughout.
-        for (let t = p.chargeAt; t < p.endAt; t += 20) {
-          const q = pongPose(p, x.segs, C, t);
-          expect(inFrame({ x: a.x + q.x, y: a.y + q.y }, FRAME, -R * 0.2), `${total} v${v} @${t}`).toBe(true);
+  it('the hero shuffles to a NEW spot for its hits (a hop and a tilt on the way), and is back in its slot at the end', () => {
+    for (const total of [8, 14, 40]) {
+      const x = ctxOf(total);
+      const p = x.p;
+      const spots = p.contacts.map((ct) => heroGround(x, ct));
+      expect(dist(spots[0]!, A), `${total}: the first hit is away from the slot`).toBeGreaterThan(R * 0.5);
+      // Every hit that comes after a long enough gap is from a new spot.
+      for (let i = 1; i < spots.length; i++) {
+        if (p.contacts[i]! - p.contacts[i - 1]! >= C.minMoveMs) expect(dist(spots[i]!, spots[i - 1]!), `${total} hit ${i}`).toBeGreaterThan(R * 0.5);
+      }
+      // It is still on each hit (it arrives first).
+      for (const ct of p.contacts) expect(dist(heroGround(x, ct), heroGround(x, ct - 16))).toBeLessThan(R * 0.08);
+      let hopped = 0;
+      for (let t = p.chargeAt; t < p.homeEnd; t += 8) { const ps = pongPose(p, x.keys, C, R, t); if (ps.air > 0.5 && Math.abs(ps.rot) > 1) hopped++; }
+      expect(hopped).toBeGreaterThan(3);
+      const end = pongPose(p, x.keys, C, R, p.endAt);
+      expect(end).toMatchObject({ x: 0, y: 0, air: 0 });
+    }
+  });
+});
+
+describe('the rally meets the paddles (the ball always leaves from a paddle and arrives at one, wherever the hero has moved)', () => {
+  const H = C.hold * R;
+  it('every shot leaves from the striker\'s paddle head and every return reaches the hero\'s paddle head, in both directions', () => {
+    for (const [a, d] of [[A, D], [D, A], [{ x: 500, y: 850 }, { x: 1500, y: 260 }]] as const) {
+      for (const total of [8, 14, 40]) {
+        const x = ctxOf(total, a, d);
+        const p = x.p;
+        p.shots.forEach((s, i) => {
+          const b0 = pongBall(x, s.t0);
+          const paddle0 = s.from === 'A' ? heroPaddle(x, pongPose(p, x.keys, C, R, s.t0), s.t0) : targetPaddle(x, s.t0);
+          expect(dist(b0, paddle0), `${total} shot ${i} leaves the paddle`).toBeLessThan(R * 0.05);
+          const e = shotEnds(x, i);
+          const arrive = s.from === 'A' ? targetContact(x, s.t1) : heroContact(x, s.t1);
+          expect(dist(e.to, arrive)).toBeLessThan(0.01);
+          const near = pongBall(x, s.t1 - 0.01);
+          expect(dist(near, { x: arrive.x, y: arrive.y - H }), `${total} shot ${i} arrives at the paddle`).toBeLessThan(R * 0.05);
+        });
+        if (p.smash) {
+          const f = smashFrom(x);
+          const b = pongBall(x, p.smash.t0);
+          const paddle = heroPaddle(x, pongPose(p, x.keys, C, R, p.smash.t0), p.smash.t0);
+          expect(dist(b, { x: f.g.x, y: f.g.y - f.h })).toBeLessThan(0.5);
+          expect(dist(b, paddle), `${total} the smash leaves the (giant) paddle`).toBeLessThan(R * 0.05);
         }
       }
     }
   });
 
-  it('the arc is trimmed so the ball stays on screen', () => {
-    const h = arcHeight({ x: 900, y: 120 }, { x: 1200, y: 100 }, 1, FRAME, 20);
-    expect(100 - h).toBeGreaterThanOrEqual(-1);
-  });
-});
-
-describe('the pose and the ball', () => {
-  it('Tier 1: juggled up off the feet and back, in the air at the volley, then the ball flies at the goal', () => {
-    const x = ctx(3);
-    const { p } = x;
-    const t0 = p.touches[0]!;
-    const low = pongBall(x, t0 + 2), high = pongBall(x, t0 + p.touchMs / 2);
-    expect(high.y).toBeLessThan(low.y - R * 0.5);
-    expect(pongPose(p, x.segs, C, p.strikeAt).air).toBeGreaterThan(0.5);
-    expect(pongBall(x, (p.strikeAt + p.impactAt) / 2).flying).toBe(true);
-  });
-
-  it('Tier 2: the portrait jogs to the corner; the Olimpico BENDS (it leaves the straight line); the header leaps to the ball; the one-two goes off screen and back', () => {
-    const x1 = ctx(8, 1);
-    const at = pongPose(x1.p, x1.segs, C, x1.p.approachEnd + 1);
-    expect(dist({ x: A.x + at.x, y: A.y + at.y }, x1.g.corner)).toBeLessThan(2);
-    const mid = pongBall(x1, (x1.p.strikeAt + x1.p.impactAt) / 2);
-    const from = pongBall(x1, x1.p.strikeAt + 1);
-    // Distance of the mid-flight ball from the straight line corner -> goal.
-    const dx = D.x - from.x, dy = D.y - from.y, l = Math.hypot(dx, dy);
-    const off = Math.abs((mid.x - from.x) * dy - (mid.y - from.y) * dx) / l;
-    expect(off).toBeGreaterThan(R * 0.5);
-    const x2 = ctx(8, 2);
-    expect(pongPose(x2.p, x2.segs, C, x2.p.headAt!).air).toBeGreaterThan(0.5);
-    const hb = pongBall(x2, x2.p.headAt! - 0.5);
-    const hp = pongPose(x2.p, x2.segs, C, x2.p.headAt!);
-    expect(dist(hb, { x: A.x + hp.x, y: A.y + hp.y })).toBeLessThan(R * 1.2);
-    const x3 = ctx(8, 3);
-    const out = pongBall(x3, x3.p.passOutAt! + C.oneTwoMs - 1);
-    expect(inFrame(out)).toBe(false); // off the edge of the screen
-    expect(inFrame(pongBall(x3, x3.p.returnAt! - 1))).toBe(true);
-  });
-
-  it('Tier 3: the portrait goes ROUND each defender (not through it); the nutmeg rolls the ball straight through it; the rainbow lifts it over', () => {
-    for (const v of VARIANTS) {
-      const x = ctx(14, v);
-      const { p, g } = x;
-      g.defenders.forEach((d, i) => {
-        const q = pongPose(p, x.segs, C, p.beats[i]!);
-        expect(dist({ x: A.x + q.x, y: A.y + q.y }, d.at), `v${v} portrait at defender ${i}`).toBeGreaterThan(R * 0.9);
-        const b = pongBall(x, p.beats[i]!);
-        if (v === 2) expect(dist(b, d.at), `nutmeg ${i}`).toBeLessThan(R * 1.05);
-        if (v === 3) expect(b.air, `rainbow ${i}`).toBeGreaterThan(0.6);
-      });
-      // The defenders are drawn during the run, lunge, and are gone by the end.
-      const d0 = defenderAt(p, g, 0, R, p.beats[0]! - 300), d1 = defenderAt(p, g, 0, R, p.beats[0]!);
-      expect(d0.visible).toBe(true);
-      expect(dist(d0, d1)).toBeGreaterThan(R * 0.2);
-      expect(defenderAt(p, g, 0, R, p.endAt - 1).alpha).toBeLessThan(0.01);
-    }
-    const p1 = plan(8);
-    expect(defenderAt(p1, pongGeo(A, D, R, R, FRAME, C), 0, R, p1.startAt + 200).visible).toBe(false); // Tier 3 only
-  });
-
-  it('Tier 4: the ball goes sky high (bigger, higher than the portrait), comes down onto the contact, the flip is upside down at the kick, and the thunderbolt burns', () => {
-    const x = ctx(40);
-    const { p, g } = x;
-    const up = pongBall(x, (p.flickAt! + p.strikeAt) / 2);
-    expect(up.scale).toBeGreaterThan(1.6);
-    expect(up.y).toBeLessThan(g.contact.y);
-    expect(dist(pongBall(x, p.strikeAt - 0.5), g.contact)).toBeLessThan(R * 0.2);
-    const q = pongPose(p, x.segs, C, p.strikeAt);
-    expect(Math.abs(Math.abs(q.rot) - 180)).toBeLessThan(1);
-    expect(q.air).toBeGreaterThan(0.9);
-    expect(pongBall(x, (p.strikeAt + p.impactAt) / 2).fire).toBe(1);
-    // Upright again (a full turn) on the landing.
-    const l = pongPose(p, x.segs, C, p.landAt + 1);
-    expect(Math.abs(l.rot % 360)).toBeLessThan(1);
-  });
-
-  it('the goal shows before the shot lands, bulges on the impact and springs back; the flag is Tier 2\'s only; the camera pushes in on Tier 4', () => {
-    for (const total of [3, 8, 14, 40]) {
-      const p = plan(total);
-      expect(goalAt(p, p.impactAt - 10).alpha, `${total}`).toBeGreaterThan(0.9);
-      expect(goalAt(p, p.impactAt - 10).bulge).toBe(0);
-      expect(goalAt(p, p.impactAt + 20).bulge).toBeGreaterThan(0.5 * p.bulge);
-      expect(goalAt(p, p.impactAt + 2000).bulge).toBeLessThan(0.02);
-      expect(goalAt(p, p.endAt + 600).alpha).toBe(0);
-    }
-    expect(plan(40).bulge).toBeGreaterThan(plan(3).bulge * 2);
-    expect(flagAt(plan(8), plan(8).strikeAt).alpha).toBeGreaterThan(0.9);
-    expect(flagAt(plan(14), plan(14).strikeAt).alpha).toBe(0);
-    const p4 = plan(40);
-    expect(pongCameraAt(p4, C, (p4.takeoffAt + p4.impactAt) / 2, { x: 0, y: -1 }).zoom).toBeGreaterThan(1);
-    const l = goalLayout(D, R, 1);
-    expect(l.center).toEqual(D);
-    expect(l.right - l.left).toBeCloseTo(l.w, 6);
-  });
-});
-
-describe('variety (Tier 2 rolls a corner, Tier 3 a skill; rolled per blow)', () => {
-  it('the roll is stable per seed, covers all three, and the DEV override forces one', () => {
-    const seen = new Set<number>();
-    for (let s = 0; s < 60; s++) { expect(variantOf(s, C)).toBe(variantOf(s, C)); seen.add(variantOf(s, C)); }
-    expect([...seen].sort()).toEqual([1, 2, 3]);
-    for (const v of ['1', '2', '3']) expect(variantOf(7, { ...C, variation: v })).toBe(Number(v));
-  });
-});
-
-describe('slow mo (Tier 3 on the last touch, Tier 4 on the bicycle kick; a smooth ramp, never a freeze)', () => {
-  it('Tier 3 slows around the finish and Tier 4 around the contact, then Tier 4 runs a touch fast as the thunderbolt flies; never 0; Tiers 1 and 2 never slow', () => {
-    const p3 = plan(14), p4 = plan(40);
-    expect(pongTimeScale(p3, C, p3.strikeAt)).toBeCloseTo(C.breakSlow, 2);
-    expect(pongTimeScale(p4, C, p4.strikeAt)).toBeCloseTo(C.bikeSlow, 2);
-    const w = slowWindow(p4, C)!;
-    expect(Math.max(...Array.from({ length: 40 }, (_, i) => pongTimeScale(p4, C, w.b + (p4.impactAt - w.b) * (i / 40))))).toBeGreaterThan(1.05);
-    for (const p of [plan(3), plan(8), p3, p4]) {
-      let prev = pongTimeScale(p, C, 0);
-      for (let t = 0; t < p.endAt; t += 2) {
-        const k = pongTimeScale(p, C, t);
-        expect(k).toBeGreaterThan(0.05);
-        expect(Math.abs(k - prev)).toBeLessThan(0.08);
-        prev = k;
+  it('the ball\'s path is continuous (no jumps between the toss, the shots, the drop, the lob and the smash) until the impact', () => {
+    for (const total of TOTALS) {
+      const x = ctxOf(total);
+      const p = x.p;
+      let prev = pongBall(x, p.tossAt + 1);
+      for (let t = p.tossAt + 2; t < p.impactAt - 1; t += 1) {
+        const b = pongBall(x, t);
+        expect(b.visible, `${total} @${t}`).toBe(true);
+        // A smash covers about 7 px per ms; anything faster would be a teleport.
+        expect(dist(b, prev), `${total} @${t}`).toBeLessThan(R * 0.25);
+        prev = b;
       }
     }
-    expect(slowWindow(plan(3), C)).toBeNull();
-    expect(slowWindow(plan(8), C)).toBeNull();
-    expect(slowExtraMs(p4, C)).toBeGreaterThan(200);
+  });
+
+  it('the ball reaches the target on the impact: the face on Tiers 1-2, the centre on Tiers 3-4 (stuck there for a beat, then out)', () => {
+    for (const total of TOTALS) {
+      const x = ctxOf(total);
+      const p = x.p;
+      const b = pongBall(x, p.impactAt - 0.01);
+      expect(dist({ x: b.gx, y: b.gy }, D), `${total}`).toBeLessThan(R * 1.01);
+    }
+    const x = ctxOf(14);
+    const stuck = pongBall(x, x.p.impactAt + 100);
+    expect(stuck.stuck).toBe(true);
+    expect(dist(stuck, D)).toBeLessThan(0.5);
+    expect(pongBall(x, x.p.popAt! + C.popMs + 5).visible).toBe(false);
+  });
+});
+
+describe('the net, the scoreboard, the stamp and the camera', () => {
+  it('the net pops up from Tier 2 and is down by the end; Tier 1 has none', () => {
+    expect(netAt(plan(3), 3000).alpha).toBe(0);
+    for (const total of [8, 14, 40]) {
+      const p = plan(total);
+      expect(netAt(p, p.startAt).rise).toBeGreaterThan(0.9);
+      expect(netAt(p, p.endAt).alpha).toBe(0);
+    }
+  });
+
+  it('Tier 4: the score reads 10 until the MEGA SMASH, then flips to 11; the stamp shows only after the impact; the camera pushes in and settles', () => {
+    const p = plan(40);
+    expect(scoreAt(p, p.startAt).alpha).toBe(1);
+    expect(scoreAt(p, p.impactAt - 1).eleven).toBe(false);
+    expect(scoreAt(p, p.impactAt + 200).eleven).toBe(true);
+    expect(scoreAt(plan(14), 3000).alpha).toBe(0);
+    expect(gameStampAt(p, p.impactAt + 10).alpha).toBe(0);
+    expect(gameStampAt(p, p.gameAt! + 300).alpha).toBe(1);
+    const cam = pongCameraAt(p, C, p.impactAt, { x: 0, y: -1 });
+    expect(cam.zoom).toBeGreaterThan(1.05);
+    expect(pongCameraAt(p, C, p.endAt, { x: 0, y: -1 }).zoom).toBeCloseTo(1, 3);
+    expect(pongCameraAt(p, C, p.chargeAt, { x: 0, y: -1 }).zoom).toBe(1);
+  });
+
+  it('the target\'s paddle: none on Tier 1, lunges toward the drop shot on Tier 2, gone (snapped) from the Tier 4 impact', () => {
+    expect(targetPaddle(ctxOf(3), 3000).visible).toBe(false);
+    const x2 = ctxOf(8);
+    const rest = targetPaddle(x2, x2.p.drop!.t0);
+    const lunge = targetPaddle(x2, x2.p.drop!.land + 60);
+    expect(dist(lunge, D)).toBeGreaterThan(dist(rest, D) + R * 0.5);
+    const x4 = ctxOf(40);
+    expect(targetPaddle(x4, x4.p.impactAt - 1).visible).toBe(true);
+    expect(targetPaddle(x4, x4.p.impactAt).visible).toBe(false);
+    // The hero's paddle grows huge for the MEGA SMASH and is back to size after.
+    const pz = (t: number) => heroPaddle(x4, pongPose(x4.p, x4.keys, C, R, t), t).scale;
+    expect(pz(x4.p.smash!.t0)).toBeCloseTo(C.giantPaddle, 1);
+    expect(pz(x4.p.homeAt)).toBeCloseTo(1, 2);
   });
 });
 
@@ -338,7 +303,6 @@ function manualFrames(): { frames: HeroPongOptions['frames']; tick: (ms: number,
   };
 }
 
-/** Tick real frames until the attack's own clock reaches `t` (slow mo makes real time and attack time differ). */
 function tickTo(r: { h: { elapsed(): number; done: boolean }; f: { tick: (ms: number, step?: number) => void } }, t: number, step = 4): void {
   for (let i = 0; i < 20000 && !r.h.done && r.h.elapsed() < t; i++) r.f.tick(step, step);
 }
@@ -378,18 +342,19 @@ function expectRestored(r: ReturnType<typeof run>, zClass = 'duel-attacker-playe
 describe('the runner (the shared clock, the portrait restored on every exit)', () => {
   afterEach(() => { document.body.innerHTML = ''; document.body.className = ''; });
 
-  it('Tier 4: the flick, the sprint and the contact never land it; the blow lands ONCE in the net; the portrait moved, raised, and is put back EXACTLY at the end', () => {
+  it('Tier 4: the rally, the lob and the smash never land it; the blow lands ONCE on the hit; the portrait moved, raised, and is put back EXACTLY at the end', () => {
     const r = run({ total: 40, formation: formationOf([40], 40) });
     const { h, f, onImpact, onDone } = r;
     expect(r.host.querySelector('.hblast.hpong')).not.toBeNull();
-    // The struck portrait does not react at all until the ball is in the net.
+    let moved = false;
     for (let i = 0; i < 4000 && h.elapsed() < h.plan.impactAt - 8; i++) {
       f.tick(4, 4);
-      if (h.elapsed() < h.plan.impactAt) expect(r.defenderEl.style.transform, `before the goal @${Math.round(h.elapsed())}`).toBe('');
+      if (r.attackerEl.style.transform.includes('translate(')) moved = true;
+      if (h.elapsed() < h.plan.impactAt) expect(r.defenderEl.style.transform, `before the hit @${Math.round(h.elapsed())}`).toBe('');
     }
+    expect(moved).toBe(true);
     expect(onImpact).not.toHaveBeenCalled();
     expect(document.body.classList.contains('duel-attacker-player')).toBe(true);
-    expect(r.attackerEl.style.transform).toContain('translate(');
     expect(h.scene!.ownVisible).toBe(true);
     tickTo(r, h.plan.impactAt + 12);
     expect(onImpact).toHaveBeenCalledTimes(1);
@@ -404,9 +369,9 @@ describe('the runner (the shared clock, the portrait restored on every exit)', (
     expect(r.root.children).toHaveLength(0);
   });
 
-  it('cancel() mid-run, finish() mid-corner and the safety timer each put the portrait back exactly (cancel never lands)', () => {
+  it('cancel() mid-rally, finish() mid-drop-shot and the safety timer each put the portrait back exactly (cancel never lands)', () => {
     const a = run({ total: 14, formation: formationOf([14], 14) });
-    tickTo(a, a.h.plan.beats[0]!);
+    tickTo(a, a.h.plan.shots[2]!.t0 - 60);
     expect(a.attackerEl.style.transform).toContain('translate(');
     a.h.cancel();
     expect(a.onImpact).not.toHaveBeenCalled();
@@ -415,8 +380,7 @@ describe('the runner (the shared clock, the portrait restored on every exit)', (
     document.body.innerHTML = '';
 
     const b = run({ total: 8, formation: formationOf([8], 8), side: 'opp', attacker: { x: 960, y: 200 }, defender: { x: 960, y: 900 } });
-    tickTo(b, b.h.plan.approachEnd + 30);
-    expect(b.attackerEl.style.transform).toContain('translate(');
+    tickTo(b, b.h.plan.drop!.land);
     b.h.finish();
     expect(b.onImpact).toHaveBeenCalledTimes(1);
     expectRestored(b, 'duel-attacker-opp');
@@ -425,43 +389,41 @@ describe('the runner (the shared clock, the portrait restored on every exit)', (
     vi.useFakeTimers();
     try {
       const c = run({ total: 40, formation: formationOf([40], 40), safety: true });
-      tickTo(c, c.h.plan.takeoffAt + 20);
-      vi.advanceTimersByTime(c.h.plan.endAt + slowExtraMs(c.h.plan, C) + 3000);
+      tickTo(c, c.h.plan.lob!.t0 + 20);
+      vi.advanceTimersByTime(c.h.plan.endAt + 3000);
       expect(c.onImpact).toHaveBeenCalledTimes(1);
       expect(c.h.done).toBe(true);
       expectRestored(c);
     } finally { vi.useRealTimers(); }
   });
 
-  it('an unmount mid-attack (Recruit cancels the handle) leaves no transform, no class and no drawn ball behind, at every tier and variation', () => {
-    for (const total of [3, 8, 14, 40]) {
-      for (const v of ['1', '2', '3']) {
-        const r = run({ total, formation: formationOf([total], total), cfg: { ...C, variation: v } });
-        tickTo(r, (r.h.plan.strikeAt + r.h.plan.startAt) / 2);
-        r.h.cancel();
-        expectRestored(r);
-        expect(r.f.hooked()).toBe(0);
-        expect(r.root.children, `${total} v${v}`).toHaveLength(0);
-        document.body.innerHTML = '';
-      }
+  it('an unmount mid-attack (Recruit cancels the handle) leaves no transform, no class and nothing drawn behind, at every tier', () => {
+    for (const total of TOTALS) {
+      const r = run({ total, formation: formationOf([total], total) });
+      tickTo(r, (r.h.plan.impactAt + r.h.plan.startAt) / 2);
+      r.h.cancel();
+      expectRestored(r);
+      expect(r.f.hooked()).toBe(0);
+      expect(r.root.children, `${total}`).toHaveLength(0);
+      document.body.innerHTML = '';
     }
   });
 
-  it('both directions at every tier and variation, within the cap, the blow once; the camera applied once; a replay is identical; reduced motion', () => {
+  it('both directions at every tier, within the caps, the blow once; the camera applied once; a replay is identical; reduced motion', () => {
     for (const side of ['player', 'opp'] as const) {
-      for (const total of [3, 8, 12, 40]) {
-        for (const v of ['1', '2', '3']) {
-          const a = side === 'player' ? { x: 700, y: 900 } : { x: 1830, y: 90 };
-          const d = side === 'player' ? { x: 1830, y: 90 } : { x: 700, y: 900 };
-          const r = run({ side, attacker: a, defender: d, total, formation: formationOf([total], total), cfg: { ...C, variation: v } });
-          let peak = 0;
-          for (let i = 0; i < 3000 && !r.h.done; i++) { r.f.tick(16, 16); peak = Math.max(peak, r.h.scene!.liveSprites); }
-          expect(r.onImpact, `${side} ${total} v${v}`).toHaveBeenCalledTimes(1);
-          expect(peak, `${side} ${total} v${v}`).toBeLessThanOrEqual(MAX_SOCCER_SPRITES);
-          expectRestored(r, side === 'opp' ? 'duel-attacker-opp' : 'duel-attacker-player');
-          r.h.cancel();
-          document.body.innerHTML = '';
-        }
+      for (const total of TOTALS) {
+        const a = side === 'player' ? { x: 700, y: 900 } : { x: 1830, y: 90 };
+        const d = side === 'player' ? { x: 1830, y: 90 } : { x: 700, y: 900 };
+        const r = run({ side, attacker: a, defender: d, total, formation: formationOf([total], total) });
+        let peak = 0, words = 0;
+        for (let i = 0; i < 3000 && !r.h.done; i++) { r.f.tick(16, 16); peak = Math.max(peak, r.h.scene!.liveSprites); words = Math.max(words, r.h.scene!.liveWords); }
+        expect(r.onImpact, `${side} ${total}`).toHaveBeenCalledTimes(1);
+        expect(peak, `${side} ${total}`).toBeLessThanOrEqual(MAX_PONG_SPRITES);
+        expect(words, `${side} ${total}`).toBeLessThanOrEqual(MAX_WORDS);
+        expect(words, `${side} ${total}: it talks`).toBeGreaterThan(0);
+        expectRestored(r, side === 'opp' ? 'duel-attacker-opp' : 'duel-attacker-player');
+        r.h.cancel();
+        document.body.innerHTML = '';
       }
     }
     const camera = document.createElement('div');
@@ -471,8 +433,8 @@ describe('the runner (the shared clock, the portrait restored on every exit)', (
     expect(c.h.mirrorsCamera).toBe(false);
     expect((c.root.children[0] as Container).scale.x).toBe(1);
     c.h.cancel();
-    const x = run({ total: 40, formation: formationOf([40], 40), rollSeed: 77 });
-    const y = run({ total: 40, formation: formationOf([40], 40), rollSeed: 77 });
+    const x = run({ total: 40, formation: formationOf([40], 40) });
+    const y = run({ total: 40, formation: formationOf([40], 40) });
     expect(x.h.plan).toEqual(y.h.plan);
     expect(x.h.geo).toEqual(y.h.geo);
     x.h.cancel(); y.h.cancel();
@@ -483,47 +445,44 @@ describe('the runner (the shared clock, the portrait restored on every exit)', (
     expect(r.attackerEl.style.transform).toBe('translateX(3px)');
   });
 
-  it('the same rollSeed rolls the same variation (a replay); the clock really slows on Tier 4 and still lands once', () => {
-    for (let s = 0; s < 6; s++) {
-      const x = run({ total: 14, formation: formationOf([14], 14), rollSeed: s });
-      const y = run({ total: 14, formation: formationOf([14], 14), rollSeed: s });
-      expect(x.h.variant).toBe(y.h.variant);
-      expect(x.h.variant).toBe(variantOf(s, C));
-      x.h.cancel(); y.h.cancel();
-    }
+  it('the clock never slows: real time played equals the plan', () => {
     const r = run({ total: 40, formation: formationOf([40], 40) });
     let realMs = 0;
     for (let i = 0; i < 6000 && !r.h.done; i++) { r.f.tick(4, 4); realMs += 4; }
     expect(r.onImpact).toHaveBeenCalledTimes(1);
-    expect(realMs).toBeGreaterThan(r.h.plan.endAt + slowExtraMs(r.h.plan, C) * 0.6);
+    expect(realMs).toBeLessThanOrEqual(Math.ceil(r.h.plan.endAt / 4) * 4 + 4);
   });
 });
 
 describe('the scene (headless Pixi)', () => {
-  it('pools, stays under the cap, hides its own objects, drains, and destroy leaves nothing', () => {
-    const scene = new HeroPongScene(TEX, {
-      ball: 0xffffff, post: 0xffffff, net: 0xe6eeff, flag: 0xffd23f, defender: 0x2b3140, flash: 0xfff4dc, fire: 0xffb030, blast: 0xff7a1a, confettiA: 0x3fd17a, confettiB: 0xffd23f, side: 0xffcf5a,
-    }, { ballSize: 0.42, shadowDrop: 0.5, goalSize: 1, wordSize: 1 }, R, R, 1, 9);
-    scene.setBall({ visible: true, x: 10, y: 10, rot: 0, scale: 1, alpha: 1, air: 0.5, squash: 0.1, flying: true, fire: 1 });
-    scene.setHeroShadow({ x: 0, y: 0 }, 0.6, 1);
-    scene.setGoal(goalLayout(D, R, 1), 1, 0.3, 0.02, { x: 0, y: -1 });
-    scene.setFlag({ x: 30, y: 30 }, 1, 0.1);
-    scene.setDefender(0, { visible: true, x: 5, y: 5, rot: 0, scale: 1, alpha: 1 });
+  it('pools, stays under the caps, hides its own objects, drains, and destroy leaves nothing', () => {
+    const scene = new HeroPongScene(TEX, { ball: 0xffffff, flash: 0xfff6e6, fire: 0xff7a1f, game: 0xff3b3b, side: 0xffcf5a },
+      { ballSize: 0.34, paddleSize: 0.95, wordSize: 1, scoreSize: 1, fireSize: 1 }, R, R, 1, 9);
+    const ball = { visible: true, x: 10, y: 10, gx: 10, gy: 30, h: 20, scale: 1, alpha: 1, squash: 0.1, rot: 0, fast: true, fire: 1, stuck: false };
+    scene.setBall(ball, 1);
+    scene.setHeroShadow({ x: 0, y: 0 }, 0.6);
+    scene.setNet({ x: 500, y: 500 }, 160, 60, 0.2, 1, 1);
+    scene.setPaddle('A', { visible: true, x: 5, y: 5, rot: 0.3, scale: 2, alpha: 1 });
+    scene.setPaddle('T', { visible: true, x: 50, y: 5, rot: -0.3, scale: 1, alpha: 1 });
+    scene.setScore({ x: 300, y: 300 }, 1, 1, true, 0.5, 1.4);
+    scene.setStamp({ x: 400, y: 300 }, 1, 2);
     expect(scene.ownVisible).toBe(true);
-    for (let i = 0; i < 3; i++) {
-      scene.touch(A, 1); scene.strike(A, 1.2); scene.skid(A, { x: 0, y: -1 }, 1.4); scene.speedLine(A, D, R); scene.launch(A, 2); scene.contact(A, { x: 0, y: -1 }, 2);
-      scene.beaten(A, 'nutmeg'); scene.header(A); scene.slide(A, { x: 1, y: 0 });
-      scene.goalHit(D, { x: 0, y: -1 }, { burst: 2, rings: 8, confetti: 80, big: true, blast: 3 });
-      scene.trail({ visible: true, x: 5, y: 5, rot: 0, scale: 1, alpha: 1, air: 0.2, squash: 0, flying: true, fire: 1 });
-      scene.trail({ visible: true, x: 5, y: 5, rot: 0, scale: 1, alpha: 1, air: 0.2, squash: 0, flying: true, fire: 0 });
+    for (let i = 0; i < 4; i++) {
+      for (const w of WORDS) scene.word(w, A, 40, 0xffffff, 0.1, 500, FRAME);
+      scene.trail(ball); scene.trail({ ...ball, fire: 0 }); scene.paddleHit(A, 2); scene.bounce(A, 1); scene.whoosh(A, { x: 0, y: -1 }, 1.4); scene.pop(D);
+      scene.snap({ visible: true, x: 5, y: 5, rot: 0.2, scale: 1, alpha: 1 }, { x: 0, y: -1 });
+      scene.impact(D, { x: 0, y: -1 }, { burst: 3, rings: 6, fire: true, soft: false });
     }
-    expect(scene.liveSprites).toBeLessThanOrEqual(MAX_SOCCER_SPRITES);
+    expect(scene.liveSprites).toBeLessThanOrEqual(MAX_PONG_SPRITES);
+    expect(scene.liveWords).toBeLessThanOrEqual(MAX_WORDS);
     scene.hideOwn();
     expect(scene.ownVisible).toBe(false);
+    for (let i = 0; i < 4; i++) scene.word('pok', A, 40, 0xffffff, 0, 300, null);
     let alive = true;
     for (let i = 0; i < 400 && alive; i++) alive = scene.update(16);
     expect(alive).toBe(false);
     expect(scene.liveSprites).toBe(0);
+    expect(scene.liveWords).toBe(0);
     scene.destroy();
     expect(scene.root.destroyed).toBe(true);
   });

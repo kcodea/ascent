@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COSMETIC_RARITIES, STYLE_PACK_IDS, STYLE_PACK_NAMES } from '@game/progression';
-import { CATEGORY_PACKS, LAUNCH_PACK_LOOK_ID, LAUNCH_PACK_SRC, RARITY_PACK_ART, SCRIBBLE_PACK_LOOK_ID, SCRIBBLE_PACK_SRC, SECRET_PACK_LOOK_ID, SECRET_PACK_SRC, STYLE_PACKS, packArtFor, packShineFor } from './packArt';
+import { CATEGORY_PACKS, LAUNCH_PACK_LOOK_ID, LAUNCH_PACK_SRC, RARITY_PACK_ART, SCRIBBLE_PACK_LOOK_ID, SCRIBBLE_PACK_SRC, SECRET_PACK_LOOK_ID, SECRET_PACK_SRC, NO_SHINE_WRAPPERS, STYLE_PACKS, packArtFor, packShineFor } from './packArt';
 import { PACK_LAB_LOOKS } from './packLabSamples';
 import { PACK_ART_TEMPLATE, PACK_GEOM, derivePackHeights } from './packGeom';
 
@@ -66,12 +66,13 @@ describe('packArtFor', () => {
   });
 
   it('every wrapper look has its shine mask (half the wrapper, 300 x 450, on disk); the rest none', () => {
-    const ids = [...COSMETIC_RARITIES, 'secret', 'launch', 'scribble', ...STYLE_PACKS.map((p) => p.file), ...CATEGORY_PACKS.map((p) => p.file)];
+    const ids = [...COSMETIC_RARITIES, 'secret', 'launch', 'scribble', ...STYLE_PACKS.map((p) => p.file), ...CATEGORY_PACKS.map((p) => p.file)]
+      .filter((id) => !NO_SHINE_WRAPPERS.includes(id));
     let masked = 0;
     for (const look of PACK_LAB_LOOKS) {
       const art = packArtFor(look);
       const shine = packShineFor(look);
-      if (!art) { expect(shine, look.id).toBeNull(); continue; }
+      if (!art || NO_SHINE_WRAPPERS.some((id) => art.endsWith(`packs/${id}-pack.webp`))) { expect(shine, look.id).toBeNull(); continue; }
       masked++;
       expect(shine, look.id).toMatch(/packs\/[a-z]+-pack-shine\.webp$/);
       expect(ids.some((id) => shine!.endsWith(`packs/${id}-pack-shine.webp`)), look.id).toBe(true);
@@ -82,6 +83,11 @@ describe('packArtFor', () => {
       expect(existsSync(file), id).toBe(true);
       expect(webpSize(file), id).toEqual({ w: PACK_GEOM.W, h: PACK_GEOM.H + PACK_GEOM.BODY_H });
     }
+  });
+
+  it('a no-shine wrapper ships no shine mask (owner 2026-12-06: the Watercolor Pack "doesnt need a shine")', () => {
+    for (const id of NO_SHINE_WRAPPERS) expect(existsSync(join(PUBLIC, 'packs', `${id}-pack-shine.webp`)), id).toBe(false);
+    expect(packShineFor({ kind: 'themed', id: 'themed-watercolor', name: 'Watercolor Pack', guaranteedFloor: 'common' })).toBeNull();
   });
 });
 

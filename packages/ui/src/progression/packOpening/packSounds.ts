@@ -39,6 +39,10 @@ export interface PackSounds {
   bigPull(tier: BigPullTier): void;
   /** A Legendary / Ancient face came to rest after its flip: the cinematic boom (CARD_CUES.bigLand). */
   bigLand(tier: BigPullTier): void;
+  /** A holographic pull (holoPull.ts): energy is pulled in to the card, the pulse blasts out, the foil card shows. */
+  holoCharge(): void;
+  holoBlast(): void;
+  holoReveal(): void;
   stamp(): void;
   /** The k-th duplicate of the summary row begins to dissolve into Aether (0 = the first): each rings a step higher. */
   dissolve(k: number): void;
@@ -109,6 +113,11 @@ export const CARD_CUES = {
   // (owner 2026-11-29: "use this when revealing a legendary or ancient card. trigger it when the card is revealed. after
   // it flips and when it lands"): a cinematic boom as a Legendary / Ancient face comes to rest
   bigLand: [{ clip: 'fx/big-pull-boom', cat: 'crateBurst', gain: 0.85 }],
+  // THE HOLOGRAPHIC PULL (holoPull.ts; owner 2026-12-05: "unique sound effects"). PLACEHOLDERS: clips the game already
+  // has, repitched, so the three beats can be heard and timed. Replace each list with the owner's own clip.
+  holoCharge: [{ clip: 'fx/reaping-drain', cat: 'crateWhoosh', gain: 0.55, rate: 0.9 }, { clip: 'fx/glass-swell', cat: 'crateCharge', gain: 0.5, rate: 0.7 }, { clip: 'windup', cat: 'crateCharge', gain: 0.45, rate: 0.8, delayMs: 250 }],
+  holoBlast: [{ clip: 'fx/big-pull-boom', cat: 'crateBurst', gain: 0.7, rate: 1.15 }, { clip: 'fx/ancient-explosion-swoosh', cat: 'crateBurst', gain: 0.4, rate: 1.2 }],
+  holoReveal: [{ clip: 'prismaticpick', cat: 'crateTierShimmer', gain: 0.6, rate: 0.8, delayMs: 60 }, { clip: 'fx/reveal-shimmer', cat: 'crateTierShimmer', gain: 0.7, rate: 1.3, delayMs: 140 }],
   bigAncient: [
     // (owner 2026-11-24: "change the sound for the ancient reveal impact": a heavy slam under an explosive swoosh, in
     // place of the first pass's reveal-impact + cinematic swoosh)
@@ -400,6 +409,9 @@ export function createPackSounds(): PackSounds {
       if (tier === 'none') return;
       cues(CARD_CUES.bigLand);
     },
+    holoCharge: () => cues(CARD_CUES.holoCharge),
+    holoBlast: () => cues(CARD_CUES.holoBlast),
+    holoReveal: () => cues(CARD_CUES.holoReveal),
     stamp: () => play(PACK_CUES.stamp),
     dissolve: (k) => cues(CARD_CUES.dissolve, 1 + 0.12 * Math.max(0, Math.min(5, k))),
     shatter: (k) => cues(CARD_CUES.shatter, 0.94 + 0.07 * Math.max(0, Math.min(5, k))),

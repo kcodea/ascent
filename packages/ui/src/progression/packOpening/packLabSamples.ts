@@ -88,6 +88,11 @@ export const PACK_LAB_SAMPLES: readonly PackLabSample[] = [
     card('title_wanderer', 'common', true), card('skin_blackbelt_1', 'common'), card('frame_glass_shard', 'rare', true),
     card('title_kingbreaker', 'epic'), card('plate_moonstone', 'epic', true, true),
   ]),
+  // THE HOLOGRAPHIC PULL (holoPull.ts): a 1% drop, so the Lab forces one. Third card, so two ordinary flips lead into it.
+  make('holographic', 'Holographic pull', rare, [
+    card('title_wanderer', 'common'), card('emote_angry_mushy', 'common'), { ...card('skin_sylus_1', 'rare'), holo: true },
+    card('frame_honey', 'common', true), card('plate_aquarium_rocks', 'rare', false, true),
+  ]),
   make('legendary-guaranteed', 'Legendary guaranteed', legendary, [
     card('title_wanderer', 'common'), card('frame_honey', 'common'), card('attack_coin', 'rare'),
     card('skin_bram_1', 'rare', true), card('skin_soren_2', 'legendary', false, true),

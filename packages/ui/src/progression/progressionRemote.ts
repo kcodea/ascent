@@ -193,15 +193,18 @@ async function fetchProgressionOf(userId: string, withWallet = false): Promise<P
   const c = supabaseClient();
   if (!c || !userId) return undefined;
   try {
-    const [prof, owned, loadout, wallet] = await Promise.race([
+    const [prof, owned, loadout, wallet, holo] = await Promise.race([
       Promise.all([
         Promise.resolve(c.from('profiles').select(PROFILE_COLUMNS).eq('user_id', userId).limit(1)),
         fetchOwnedCosmeticIds(userId),
         fetchLoadoutRows(userId),
         // AETHER (2026-10-18): the balance is the OWN profile's only (owner-read by RLS); another player's never asks.
         withWallet ? fetchOwnAetherBalance(userId) : Promise.resolve(null),
+        // THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-37): this read builds the profile from tables, so it must ask for them
+        // itself. Without it every profile read adopted a profile with none, and a found version never showed.
+        fetchHoloRows(userId),
       ]),
-      timeout(READ_TIMEOUT_MS, [null, null, null, null] as const),
+      timeout(READ_TIMEOUT_MS, [null, null, null, null, null] as const),
     ]);
     if (!prof || prof.error) return undefined; // pre-migration columns, offline, timeout
     const row = (prof.data as Array<Record<string, unknown>> | null)?.[0];
@@ -212,6 +215,8 @@ async function fetchProgressionOf(userId: string, withWallet = false): Promise<P
       // Skins (2026-09-28): every owned id + the loadout rows. Left out when unreadable, so the parser omits them.
       ...(owned ? { cosmetics: owned.all } : {}),
       ...(loadout ? { loadout } : {}),
+      // Left out when unreadable (a pre-holo server, an error, a timeout): the store then keeps the ones it had.
+      ...(holo ? { holos: holo.holos, holosOn: holo.holosOn } : {}),
       // Left out when unreadable (a pre-Aether server, an error, a timeout): the store then keeps the balance it had.
       ...(wallet !== null ? { aether: wallet } : {}),
     }) ?? undefined;
@@ -393,6 +398,25 @@ async function fetchLoadoutRows(userId: string): Promise<Array<{ slot: string; t
     return ((res.data as Array<{ slot?: unknown; target_id?: unknown; cosmetic_id?: unknown }> | null) ?? [])
       .filter((r) => typeof r.slot === 'string' && typeof r.target_id === 'string' && typeof r.cosmetic_id === 'string')
       .map((r) => ({ slot: r.slot as string, targetId: r.target_id as string, cosmeticId: r.cosmetic_id as string }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The minion skins whose HOLOGRAPHIC version a player has found, and the ones switched on (`player_cosmetic_holos`,
+ * public read), in the order they were found: the same two lists `progression_profile_json` answers. Null = could not
+ * ask (the table is not there on a pre-holo server, any other error), which leaves both keys OUT of the profile.
+ */
+async function fetchHoloRows(userId: string): Promise<{ holos: string[]; holosOn: string[] } | null> {
+  const c = supabaseClient();
+  if (!c) return null;
+  try {
+    const res = await fetchAllRows<{ cosmetic_id?: unknown; enabled?: unknown }>((from, to) => c.from('player_cosmetic_holos').select('cosmetic_id, enabled')
+      .eq('user_id', userId).eq('variant', 'holo').order('unlocked_at', { ascending: true }).order('cosmetic_id', { ascending: true }).range(from, to));
+    if (res.error) return null;
+    const rows = (res.data ?? []).filter((r): r is { cosmetic_id: string; enabled?: unknown } => typeof r.cosmetic_id === 'string');
+    return { holos: rows.map((r) => r.cosmetic_id), holosOn: rows.filter((r) => r.enabled === true).map((r) => r.cosmetic_id) };
   } catch {
     return null;
   }

@@ -20598,5 +20598,97 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann watches Bob, presses Escape a few times, goes to Play and starts a ranked game. Her watch closes as her Hero Select opens. Bob\x27s game ends a minute later and Ann\x27s Hero Select stays as it is.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveCf.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
+  {
+    id: 'R-PROG-PACK-37',
+    title: 'A found holographic version shows wherever the account is read',
+    statement:
+      'Every way the game reads an account (its own profile at sign in and after any refresh, the answer to an inventory '
+      + 'change, another player\x27s public profile) carries the minion skins whose holographic version that account has '
+      + 'found, and which of them are switched on. A holographic version found in a pack is the account\x27s the moment the '
+      + 'pack opens, switched on. A read that could not ask for them keeps the ones already known; it never clears them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06, relaying player reports', quote: 'receiving complaints that holographics arent showing up in player\x27s inventory after they unlock one' },
+      { kind: 'code', ref: 'fix/holo-profile-read (2026-12-06): packages/ui/src/progression/progressionRemote.ts (fetchHoloRows, fetchProgressionOf), packages/ui/src/progression/progressionStore.ts (adoptProgressionProfile, adoptOpenedCards)' },
+    ],
+    example: 'Ann opens a pack and its third card is the holographic version of a minion skin she owns. Her Collection marks that skin Holographic at once, and still does after she restarts the game.',
+    currentBehaviour:
+      'Conforms from 2026-12-06 (fix/holo-profile-read), in builds that include it. Before, from the 2026-12-05 launch of '
+      + 'holographic versions (v0.2.25), the game\x27s own profile read was built from tables and never read '
+      + 'player_cosmetic_holos, and opening a pack re-read the profile at once: the server recorded the version, and the '
+      + 'game showed none. Only the answer to an equip or a holographic switch carried them, until the next read. No data was lost.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/aetherRemote.test.ts', 'packages/ui/src/progression/progressionStore.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-PACK-38',
+    title: 'Named test accounts always find a holographic version; nobody else\x27s chance moves',
+    statement:
+      'An account on the holographic testers list always finds the holographic version when a pack card is a duplicate '
+      + 'minion skin whose version it does not have yet. Every other rule of the holographic drop still holds for it: a new '
+      + 'skin is never holographic, each version is found once, and when holographic drops are switched off it finds none. '
+      + 'Being on or off the list never changes any other account\x27s chance. Only the owners can read or change the list.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06', quote: 'can we not incresae the odds to 100% on a dev server for now? then once we are good, we reduce back to 1%' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (offered a tester list on the one server instead)', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'feat/holo-testers (2026-12-06): supabase/migrations/2026-12-26-holo-testers.sql (pack_holo_testers; open_pack hands a tester five holographic draws of 0)' },
+    ],
+    example: 'Mike is on the list and holographic drops are at 1%. He opens a Minion pack holding three skins he owns and two he does not: the three come holographic, the two are new. Ann, not on the list, opens the same pack and almost certainly gets three duplicates.',
+    currentBehaviour:
+      'In the repo from 2026-12-06 (feat/holo-testers); live once 2026-12-26-holo-testers.sql runs in Supabase and an account '
+      + 'is added to pack_holo_testers. Server only: no game build is needed. The roll function is unchanged (a tester\x27s '
+      + 'holographic draws are 0 instead of random), so its TypeScript mirror needs no tester rule.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-SKINS-31',
+    title: 'Skins batch 31: the Watercolor set, thirty Set 2 minion skins at an owner-picked rarity spread',
+    statement:
+      'The Watercolor set is thirty crate minion skins, each targeting one Set 2 card by stable id and shipping its own '
+      + '512px WebP in packages/ui/src/art/skins/: the thirty Set 2 shop minions that had the fewest minion skins when it '
+      + 'was made. Named "Watercolor <minion>", dropping a word to stay within 20 characters, or "Aqua <minion>" when even '
+      + 'that will not fit. Their rarity is a spread, not the tavern tier: 8 Common, 9 Rare, 9 Epic and 4 Legendary, the '
+      + 'busiest paintings higher. Every one belongs to the Watercolor Pack (R-PROG-PACK-39).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05 (the brief)', quote: 'pull me the 30 minions in set 2 who have the least amount of cosmetics' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the art)', quote: 'here are the 30 units to add to the watercolor set' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (rarity, a pick from offered options)', quote: 'Spread like 8 Bit (Recommended)' },
+      { kind: 'code', ref: 'feat/watercolor-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 31; PACK_STYLE_MEMBERS themed-watercolor); packages/ui/src/art/skins/ (30 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-06 (feat/watercolor-pack). Frank and Indy are also heroes whose hero skins hold the skin_frank_ / '
+      + 'skin_indy_ ids, so their Watercolor skins are skin_e3frank_1 and skin_n3indy_1. Unlike the nine style sets of '
+      + 'R-PROG-SKINS-30 the rarity does not follow the tavern tier (that rule would give 2 Common, 18 Rare, 10 Epic, no '
+      + 'Legendary for these thirty). The three "Aqua" names (Aqua Reflektion, Aqua Roarcollector, Aqua Voicekeeper) are Claude '
+      + 'calls for the owner to confirm. Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-PACK-39',
+    title: 'The Watercolor Pack is a Themed Pack of the Watercolor skins, and opens with no holo shine',
+    statement:
+      'The Watercolor Pack (look id themed-watercolor) stands on the Themed Packs shelf after the other style packs, at the '
+      + 'themed pack price, and its guaranteed fifth card is always one of the Watercolor skins. The server\x27s own list of '
+      + 'style packs (the c_styles constant in the pack look, shelf and roll functions) carries it, in the same order as '
+      + 'STYLE_PACK_IDS. Its wrapper wears the owner\x27s watercolor art with a paper finish, and it opens with NO holographic '
+      + 'shine: a wrapper on the no-shine list ships no shine mask and the holo sheen never shows on it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the wrapper)', quote: 'here is the watercolor card pack art. the zip of units is to follow shortly. this will be added to the themed packs section in the shop alongside packs like 8 bit and plushie' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-06 (the shine)', quote: 'this doesnt need a shine' },
+      { kind: 'code', ref: 'feat/watercolor-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS, NO_SHINE_WRAPPERS, packShineFor); supabase/migrations/2026-12-26-watercolor-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then the Watercolor Pack. Opening one gives five cards; the fifth is a Watercolor skin such as Watercolor Sunmane, and the wrapper shows no rainbow sheen as it tilts.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-06 (feat/watercolor-pack). The live shop offers the pack only once 2026-12-26-watercolor-pack.sql '
+      + 'has run in Supabase AND the progression-inventory function serving the new catalog is deployed: before that the '
+      + 'server neither names nor rolls the style.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];
 

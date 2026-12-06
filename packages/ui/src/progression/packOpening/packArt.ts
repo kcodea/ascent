@@ -49,6 +49,7 @@ export const STYLE_PACKS: readonly { id: string; file: string; name: string }[] 
   { id: 'themed-sports', file: 'sports', name: 'Sports Pack' }, // owner 2026-11-27: "here is the sports pack wrapper"
   { id: 'themed-stained-glass', file: 'stainedglass', name: 'Stained Glass Pack' }, // owner 2026-11-27: "i want it stained glass themed"
   { id: 'themed-scifi', file: 'scifi', name: 'Sci-Fi Pack' }, // owner 2026-11-27: "here is the wrapper" (the Sci-Fi Pack)
+  { id: 'themed-watercolor', file: 'watercolor', name: 'Watercolor Pack' }, // owner 2026-12-06: "here is the watercolor card pack art"
 ];
 
 /**
@@ -83,6 +84,10 @@ export function packArtFor(look: PackLook): string | null {
   return RARITY_PACK_ART[packGlowRarity(look)];
 }
 
+/** Wrappers (by art file id, `packs/<id>-pack.webp`) that open with NO holo sheen, so ship no shine mask (owner 2026-12-06,
+ *  the Watercolor Pack: "this doesnt need a shine"). */
+export const NO_SHINE_WRAPPERS: readonly string[] = ['watercolor'];
+
 /**
  * A wrapper's greyscale SHINE MASK (light = the holo shows, dark = matte), or null: `packs/<id>-pack-shine.webp`, 300 x
  * 450 (half the wrapper, aligned 1:1 with it), for every look that wears wrapper art. A first pass is generated from the
@@ -91,5 +96,6 @@ export function packArtFor(look: PackLook): string | null {
  */
 export function packShineFor(look: PackLook): string | null {
   const art = packArtFor(look);
-  return art ? art.replace(/\.webp$/, '-shine.webp') : null;
+  if (!art || NO_SHINE_WRAPPERS.some((id) => art.endsWith(`packs/${id}-pack.webp`))) return null;
+  return art.replace(/\.webp$/, '-shine.webp');
 }

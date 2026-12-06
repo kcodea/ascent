@@ -65,6 +65,7 @@
 .phc-filters { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: calc(8 * var(--phu)); box-shadow: inset 0 calc(-1 * var(--phu)) 0 var(--ph-hair); }
 .phc-filters .phk-tab:first-of-type { padding-left: 0; }
 .phc-filters .phk-tab:first-of-type.on::after { left: 0; }
+.phc-rchip-holoimg { flex: none; width: calc(18 * var(--phu)); height: calc(18 * var(--phu)); object-fit: contain; }
 .phc-n { font-size: var(--ph-t1); color: var(--ph-muted); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .phk-tab.on .phc-n { color: var(--ph-text); }
 .phc-rarities { display: flex; flex-wrap: wrap; gap: calc(8 * var(--phu)); padding-bottom: calc(20 * var(--phu)); }

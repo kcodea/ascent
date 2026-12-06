@@ -79,6 +79,8 @@ export interface CollectionPhView {
   chestsFrozen?: boolean;
   /** THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-35): the minion skins whose version this account has found, the ones
    *  switched on, and the switch for the selected skin. */
+  /** How many skins in the open album have a found holographic version (the Holographic chip's count). */
+  shownHolos: number;
   holos: ReadonlySet<string>; holosOn: ReadonlySet<string>; onHolo: (on: boolean) => void;
 }
 
@@ -224,14 +226,22 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                       <span className="phc-n">{v.byRarity[r].owned}/{v.byRarity[r].total}</span>
                     </PhToggleChip>
                   ))}
+                  {/* HOLOGRAPHIC (owner 2026-12-05): every skin whose holographic version you have found, whatever its rarity.
+                      Only minion skins have one, so the chip lives on the Minions tab. */}
+                  {v.category === 'minion_skin' && (
+                    <PhToggleChip className="phc-rchip phc-rchip-holo" pressed={v.rarity === 'holo'} onToggle={() => { sfx.pulse(); v.setRarity('holo'); }}>
+                      <img className="phc-rchip-holoimg" src="/medallions/holographic.webp" alt="" draggable={false} decoding="sync" />Holographic
+                      <span className="phc-n">{v.shownHolos}</span>
+                    </PhToggleChip>
+                  )}
                 </div>
               </div>
 
               <div className="phc-gridwrap" onScroll={v.hover ? v.clearHover : undefined}>
                 {v.shown.length === 0 ? (
                   <PhEmpty
-                    title={v.show === 'owned' && v.albumCount.owned === 0 ? 'You have none yet' : v.show === 'missing' && v.albumCount.owned === v.albumCount.total ? 'You have them all' : v.show === 'new' && v.rarity === 'all' ? 'Nothing new here' : 'Nothing matches these filters'}
-                    sub={v.show === 'owned' && v.albumCount.owned === 0 ? `Open a ${v.chestsFrozen ? 'pack' : 'chest'} to find one.` : v.show === 'new' && v.rarity === 'all' ? `New items from ${v.chestsFrozen ? 'packs' : 'chests'} and rewards show up here.` : undefined}
+                    title={v.rarity === 'holo' ? 'No holographic versions here' : v.show === 'owned' && v.albumCount.owned === 0 ? 'You have none yet' : v.show === 'missing' && v.albumCount.owned === v.albumCount.total ? 'You have them all' : v.show === 'new' && v.rarity === 'all' ? 'Nothing new here' : 'Nothing matches these filters'}
+                    sub={v.rarity === 'holo' ? 'A duplicate minion skin in a pack has a small chance to come as its holographic version.' : v.show === 'owned' && v.albumCount.owned === 0 ? `Open a ${v.chestsFrozen ? 'pack' : 'chest'} to find one.` : v.show === 'new' && v.rarity === 'all' ? `New items from ${v.chestsFrozen ? 'packs' : 'chests'} and rewards show up here.` : undefined}
                     action={<PhButton variant="plate" size="s" onClick={() => { sfx.pulse(); v.setShow('all'); v.setRarity('all'); }}>Show all</PhButton>}
                   />
                 ) : (

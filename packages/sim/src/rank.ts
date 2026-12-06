@@ -11,9 +11,9 @@
  *     Bronze 0–999, Silver 1000–1999, Gold 2000–2999, Platinum 3000–3999, Diamond 4000–4999, Ascendant 5000+.
  *   • THE AWARD DEPENDS ON THE MEDAL YOU STARTED THE GAME IN (`placementAwardsByMedal`). Owner: Bronze +100 for
  *     1st / −60 for 8th, Silver +90 / −70, Gold +80 / −80, Platinum +70 / −90, Diamond +60 / −100, Ascendant
- *     +50 / −110. 2nd to 7th keep the old curve's shape (owner-chosen 2026-11-28): the top half pays 1.0 / 0.7 /
- *     0.4 / 0.15 of the 1st value, the bottom half costs 0.15 / 0.4 / 0.7 / 1.0 of the 8th value, rounded half
- *     away from zero.
+ *     +50 / −110. 2nd to 7th (owner retune 2026-12-05, R-RANK-MMR-01 amended): the top half pays 1.0 / 0.5 / 0.25 / 0.15
+ *     of the 1st value, the bottom half costs 0.15 / 0.4 / 0.7 / 1.0 of the 8th value, rounded half away from
+ *     zero, EXCEPT Ascendant's 4th to 7th, which the owner set by hand: +3 / −24 / −56 / −90.
  *   • NO GATES, NO PADDING. No promotion games, no demotion games, no landing cushion: crossing a 250 line moves
  *     the division immediately, either way (a Diamond I player who loses can drop straight back to Platinum IV).
  *     The only floor is 0 MMR at Bronze I. Ascendant IV is uncapped upward.
@@ -65,12 +65,12 @@ export const RANK_RULES: RankRules = Object.freeze({
   divisionsPerMedal: 4,
   divisionPoints: 250,
   placementAwardsByMedal: freezeTable([
-    [100, 70, 40, 15, -9, -24, -42, -60],   // Bronze
-    [90, 63, 36, 14, -11, -28, -49, -70],   // Silver
-    [80, 56, 32, 12, -12, -32, -56, -80],   // Gold
-    [70, 49, 28, 11, -14, -36, -63, -90],   // Platinum
-    [60, 42, 24, 9, -15, -40, -70, -100],   // Diamond
-    [50, 35, 20, 8, -17, -44, -77, -110],   // Ascendant
+    [100, 50, 25, 15, -9, -24, -42, -60],   // Bronze
+    [90, 45, 23, 14, -11, -28, -49, -70],   // Silver
+    [80, 40, 20, 12, -12, -32, -56, -80],   // Gold
+    [70, 35, 18, 11, -14, -36, -63, -90],   // Platinum
+    [60, 30, 15, 9, -15, -40, -70, -100],   // Diamond
+    [50, 25, 13, 3, -24, -56, -90, -110],   // Ascendant
   ]),
 });
 
@@ -86,12 +86,12 @@ export const DUOS_RANK_RULES: RankRules = Object.freeze({
   divisionsPerMedal: 4,
   divisionPoints: 250,
   placementAwardsByMedal: freezeTable([
-    [85, 28, -17, -51],   // Bronze
-    [77, 25, -20, -60],   // Silver
-    [68, 22, -22, -68],   // Gold
-    [60, 20, -25, -77],   // Platinum
-    [51, 17, -28, -85],   // Diamond
-    [43, 14, -31, -94],   // Ascendant
+    [75, 20, -17, -51],   // Bronze
+    [68, 19, -20, -60],   // Silver
+    [60, 16, -22, -68],   // Gold
+    [53, 15, -25, -77],   // Platinum
+    [45, 12, -28, -85],   // Diamond
+    [38, 8, -40, -100],   // Ascendant
   ]),
 });
 

@@ -247,6 +247,20 @@ the medal the game starts in, no strength bonus (R-RANK-MMR-01). Existing ranks 
 5. **Smoke test** on a throwaway Bronze account: a 1st must give `applied_delta = 100`, `promoted` only when it
    crosses a 250 line, `strength_bonus = 0`.
 
+## 6e. The MMR table retune (2026-12-05, rules version stays 2)
+
+The owner cut 2nd / 3rd to 0.5 / 0.25 of the 1st award at every medal and set Ascendant 4th to 7th to +3 / -24 / -56 / -90
+(R-RANK-MMR-01, amended); Ranked Duos follows (each team place = the mean of the two solo places it spans). Same ladder,
+new numbers, so the rules version stays 2: no client is refused, and a result queued on a device settles on the new
+table.
+
+1. **SQL** (`npm run db:apply`, or paste in the SQL Editor): `supabase/migrations/2026-12-25-mmr-table-retune.sql`. It
+   only replaces `settle_rank` and `settle_duos_rank` (same bodies, new award arrays); no data is touched.
+2. **Then deploy** the `submit-rating` Edge Function (its `_shared/lobbyRating.ts` table changed; until it is deployed
+   it re-derives with the old table and reports `parity: false` on 2nd / 3rd and Ascendant finishes, though the
+   SQL result is still the one stored) and the Versus Worker (Ship Ascent deploys it).
+3. **Smoke test** on a throwaway Bronze account: a 2nd must give `applied_delta = 50`.
+
 ## 7. Ship the client
 
 Merge the client PR(s) only after steps 2–3. An OLD client (the numeric build) hitting the NEW function gets

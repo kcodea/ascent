@@ -110,7 +110,7 @@ describe('every fixture state renders its labels, and Continue is always there',
 
   it('the live region carries one final announcement', () => {
     render(fixtureById('promo-division')!);
-    expect(text('.rankend-live')).toBe('Finished 2nd. +56 MMR. Now Gold III, 36 / 250. Promoted to Gold III.');
+    expect(text('.rankend-live')).toBe('Finished 2nd. +40 MMR. Now Gold III, 20 / 250. Promoted to Gold III.');
   });
 
   it('carries NO Rewatch and NO Final warband (owner 2026-09-20) — the settled screen has no secondary links at all', () => {
@@ -221,7 +221,7 @@ describe('the animated path: skip settles, the marker stops a replay, an arrivin
     expect(c.querySelector('.rankend-panel')!.className).toContain('playing');
     expect(text('.rankbar-points')).toBe('120 / 250');
     act(() => { (c.querySelector('.rankend-rank') as HTMLElement).click(); });
-    expect(text('.rankbar-points')).toBe('152 / 250');
+    expect(text('.rankbar-points')).toBe('140 / 250');
     expect(c.querySelector('.rankend-panel')!.className).toContain('settled');
   });
 

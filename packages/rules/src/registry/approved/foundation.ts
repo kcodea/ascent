@@ -10225,17 +10225,18 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANKED-DUOS-RATING-01',
     title: 'Ranked Duos: the rating and medal belong to the PAIR; the MMR ladder with a per-medal team-place table',
     statement:
-      'A Ranked Duos team is the unordered pair of accounts, so two different pairs have two different ratings. The team climbs the same MMR ladder as solo (R-RANK-MMR-01: 250 MMR a division, 1000 a medal, no promotion or demotion games, no padding, 0 floors), and the award depends on the medal the team is in, by team place 1st / 2nd / 3rd / 4th: Bronze +85 / +28 / -17 / -51, Silver +77 / +25 / -20 / -60, Gold +68 / +22 / -22 / -68, Platinum +60 / +20 / -25 / -77, Diamond +51 / +17 / -28 / -85, Ascendant +43 / +14 / -31 / -94 (each team place is the mean of the two solo places it spans, rounded away from zero). The server settles it from its own placement, once per game; no client sends a placement. A table with a generated member (it fields no board until server-side recordings exist), a test bot or a forced dev match is unrated. The team\x27s own medal sets its opponents\x27 strength band. XP stays per player.',
+      'A Ranked Duos team is the unordered pair of accounts, so two different pairs have two different ratings. The team climbs the same MMR ladder as solo (R-RANK-MMR-01: 250 MMR a division, 1000 a medal, no promotion or demotion games, no padding, 0 floors), and the award depends on the medal the team is in, by team place 1st / 2nd / 3rd / 4th: Bronze +75 / +20 / -17 / -51, Silver +68 / +19 / -20 / -60, Gold +60 / +16 / -22 / -68, Platinum +53 / +15 / -25 / -77, Diamond +45 / +12 / -28 / -85, Ascendant +38 / +8 / -40 / -100 (each team place is the mean of the two solo places it spans, rounded away from zero). The server settles it from its own placement, once per game; no client sends a placement. A table with a generated member (it fields no board until server-side recordings exist), a test bot or a forced dev match is unrated. The team\x27s own medal sets its opponents\x27 strength band. XP stays per player.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (Ranked Duos)', quote: 'the team gets their own matchmaking rating i think, so me and lemon have a different duos rating than me and ionlime' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: Ranked Duos)', quote: 'Duos too, same brackets' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05 (question tool: Duos and the solo retune)', quote: 'Follow solo (Recommended)' },
       { kind: 'code', ref: 'packages/sim/src/rank.ts (DUOS_RANK_RULES); supabase/migrations/2026-10-29-ranked-duos.sql (settle_duos_rank, versus_ranked_duos__place_team)' },
     ],
-    currentBehaviour: 'Server built 2026-10-26 (feat/ranked-duos, P1). AMENDED 2026-11-28 (feat/mmr-ladder): the owner moved Ranked Duos onto the MMR ladder with the same brackets; the Duos table values are the implementation\x27s pairing of the solo table, pending the owner\x27s correction. Every team rank and result was converted in place (2026-12-02-mmr-ladder-duos.sql); settle_duos_rank matches DUOS_RANK_RULES (mmrLadder.db.test.ts).',
-    example: 'Kevin and Lemon finish 2nd at Bronze IV 240 (MMR 990): +28 takes the team to 1018, Silver I 18. Kevin and Ionlime keep their own rating.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/rankedDuos.test.ts', 'packages/sim/src/versus/rankedDuos.db.test.ts', 'packages/sim/src/mmrLadder.db.test.ts'], lastVerifiedAt: '2026-11-28' },
+    currentBehaviour: 'Server built 2026-10-26 (feat/ranked-duos, P1). AMENDED 2026-11-28 (feat/mmr-ladder): the owner moved Ranked Duos onto the MMR ladder with the same brackets; the Duos table values are the implementation\x27s pairing of the solo table, pending the owner\x27s correction. Every team rank and result was converted in place (2026-12-02-mmr-ladder-duos.sql); settle_duos_rank matches DUOS_RANK_RULES (mmrLadder.db.test.ts). AMENDED 2026-12-05 (feat/mmr-table-retune): the owner confirmed Duos follows the solo table (still averaged in pairs) and the table moved with the solo retune (2026-12-25-mmr-table-retune.sql).',
+    example: 'Kevin and Lemon finish 2nd at Bronze IV 240 (MMR 990): +20 takes the team to 1010, Silver I 10. Kevin and Ionlime keep their own rating.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/rankedDuos.test.ts', 'packages/sim/src/versus/rankedDuos.db.test.ts', 'packages/sim/src/mmrLadder.db.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-RANKED-DUOS-NAME-01',
@@ -18406,8 +18407,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'to 3000, then Platinum, Diamond, Ascendant) and has four divisions, I to IV, one every 250 MMR; the division is '
       + 'always the MMR over 250 (capped at Ascendant IV, which is open-ended). A finish adds the award for the medal the '
       + 'game STARTED in: 1st / 8th is +100 / -60 in Bronze, +90 / -70 Silver, +80 / -80 Gold, +70 / -90 Platinum, +60 / '
-      + '-100 Diamond, +50 / -110 Ascendant; 2nd to 4th pay 0.7, 0.4 and 0.15 of the 1st award, 5th to 7th cost 0.15, 0.4 '
-      + 'and 0.7 of the 8th, rounded half away from zero. There are no promotion games, no demotion games, no landing '
+      + '-100 Diamond, +50 / -110 Ascendant; 2nd to 4th pay 0.5, 0.25 and 0.15 of the 1st award, 5th to 7th cost 0.15, 0.4 '
+      + 'and 0.7 of the 8th, rounded half away from zero, except Ascendant 4th to 7th, set by hand at +3 / -24 / -56 / -90 '
+      + '(so Ascendant reads +50 / +25 / +13 / +3 / -24 / -56 / -90 / -110). There are no promotion games, no demotion games, no landing '
       + 'points and no floor inside the ladder: crossing a line promotes or demotes at once, so a new Diamond who loses '
       + 'the next game can be Platinum again. MMR never goes below 0. Lobby strength no longer changes the award. The '
       + 'sim, the Edge Function / Versus Worker mirror and the SQL settle compute the same result.',
@@ -18420,20 +18422,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (the MMR ladder)', quote: 'There is no padding or floor for any of the ranks. So if you become diamond and you lose your next game, you may drop back down into platinum' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: 2nd to 7th)', quote: 'Keep today\'s curve' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-11-28 (question tool: the lobby-strength bonus)', quote: 'Remove it' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05 (the table retune)', quote: '2nd and 3rd place shouldn\'t be as rewarding as first place, and in ascendant, lets drop 4th place to 3 mmr gained, 5th to -24, 6th to -56, 7th to -90' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-05 (question tool: 2nd / 3rd)', quote: '0.5x / 0.25x' },
+      { kind: 'fix-pr', ref: 'feat/mmr-table-retune: packages/sim/src/rank.ts (RANK_RULES, DUOS_RANK_RULES); supabase/functions/_shared/lobbyRating.ts; supabase/migrations/2026-12-25-mmr-table-retune.sql (settle_rank, settle_duos_rank)' },
       { kind: 'code', ref: 'feat/mmr-ladder: packages/sim/src/rank.ts (RANK_RULES v2, resolveRank, positionFromMmr); supabase/functions/_shared/lobbyRating.ts (resolveRankOutcome, RANK_PLACEMENT_AWARDS_BY_MEDAL); supabase/migrations/2026-12-02-mmr-ladder.sql (settle_rank)' },
     ],
     currentBehaviour:
       'Conforms as of 2026-11-28 (feat/mmr-ladder), rulesVersion 2, once 2026-12-02-mmr-ladder.sql and '
       + '2026-12-02-mmr-ladder-duos.sql are applied. The server refuses a v1 submission (unsupported_rules), so an old '
       + 'client is told to update. The 2nd to 7th curve and the rounding are the owner\'s "keep today\'s curve" answer '
-      + 'applied to each medal\'s 1st / 8th. Retires R-RANK-01, R-RANK-02 and R-RANK-04.',
+      + 'applied to each medal\'s 1st / 8th. Retires R-RANK-01, R-RANK-02 and R-RANK-04. AMENDED 2026-12-05 (feat/mmr-table-retune): '
+      + '2nd / 3rd went from 0.7 / 0.4 to 0.5 / 0.25 of 1st and Ascendant 4th to 7th to the owner\'s hand-set values, once '
+      + '2026-12-25-mmr-table-retune.sql is applied (rules version stays 2: same ladder, new numbers).',
     example:
       'Platinum IV 240 (MMR 3990), 1st: +70 to 4060, Diamond I 60. Next game 8th: Diamond pays -100, back to 3960, '
       + 'Platinum IV 210. Bronze I 20, 8th: -60 stops at 0.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/rank.test.ts', 'packages/ui/src/lobbyRatingParity.test.ts', 'packages/sim/src/mmrLadder.db.test.ts'],
-      lastVerifiedAt: '2026-11-28',
+      lastVerifiedAt: '2026-12-05',
     },
   },
   {

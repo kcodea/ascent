@@ -103,12 +103,12 @@ describe('resolveServerRank / adoptServerRank — the medal mirror', () => {
   });
 
   it('legacyRatingChangeOf projects the APPLIED delta + scalars for the surfaces still reading numbers', () => {
-    // MMR ladder (R-RANK-MMR-01): 2nd in Bronze is +70, 200 -> 270 crosses 250 into Bronze II 20.
+    // MMR ladder (R-RANK-MMR-01, retune 2026-12-05): 2nd in Bronze is +50, 200 -> 250 crosses into Bronze II 0.
     const change = legacyRatingChangeOf(three.result, adoptServerRank(fresh, three.profile)!);
     expect(change.ratingBefore).toBe(200);
-    expect(change.ratingAfter).toBe(270);
-    expect(change.ratingDelta, 'the scalar is the MMR, so it moves by the award').toBe(70);
+    expect(change.ratingAfter).toBe(250);
+    expect(change.ratingDelta, 'the scalar is the MMR, so it moves by the award').toBe(50);
     expect(change.promoted).toBe(true);
-    expect(change.profile.rating).toBe(270);
+    expect(change.profile.rating).toBe(250);
   });
 });

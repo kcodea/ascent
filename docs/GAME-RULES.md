@@ -647,17 +647,18 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   open-ended). The division is always just the MMR over 250 (`positionFromMmr`); the stored division index runs 0–23
   and the points within a division 0–249 (uncapped at Ascendant IV).
 - **The award depends on the medal you are in** when the game starts (`RANK_RULES.placementAwardsByMedal`). The
-  owner set 1st and 8th; 2nd–7th keep the old curve (owner: *"Keep today's curve"*): 2nd / 3rd / 4th pay 0.7 / 0.4 /
-  0.15 of the 1st award, 5th / 6th / 7th cost 0.15 / 0.4 / 0.7 of the 8th, rounded half away from zero.
+  owner set 1st and 8th. Since the 2026-12-05 retune (owner: *"2nd and 3rd place shouldn't be as rewarding as first
+  place"*) 2nd / 3rd / 4th pay 0.5 / 0.25 / 0.15 of the 1st award and 5th / 6th / 7th cost 0.15 / 0.4 / 0.7 of the 8th,
+  rounded half away from zero, except **Ascendant's 4th to 7th, which the owner set by hand**: +3 / −24 / −56 / −90.
 
   | Medal | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th |
   |---|---|---|---|---|---|---|---|---|
-  | Bronze | +100 | +70 | +40 | +15 | −9 | −24 | −42 | −60 |
-  | Silver | +90 | +63 | +36 | +14 | −11 | −28 | −49 | −70 |
-  | Gold | +80 | +56 | +32 | +12 | −12 | −32 | −56 | −80 |
-  | Platinum | +70 | +49 | +28 | +11 | −14 | −36 | −63 | −90 |
-  | Diamond | +60 | +42 | +24 | +9 | −15 | −40 | −70 | −100 |
-  | Ascendant | +50 | +35 | +20 | +8 | −17 | −44 | −77 | −110 |
+  | Bronze | +100 | +50 | +25 | +15 | −9 | −24 | −42 | −60 |
+  | Silver | +90 | +45 | +23 | +14 | −11 | −28 | −49 | −70 |
+  | Gold | +80 | +40 | +20 | +12 | −12 | −32 | −56 | −80 |
+  | Platinum | +70 | +35 | +18 | +11 | −14 | −36 | −63 | −90 |
+  | Diamond | +60 | +30 | +15 | +9 | −15 | −40 | −70 | −100 |
+  | Ascendant | +50 | +25 | +13 | +3 | −24 | −56 | −90 | −110 |
 
   No round-wins modifier, and **no lobby-strength bonus** (removed by the owner 2026-11-28: *"Remove it"*; the
   2026-09-22 top-4 bonus, R-RANK-04, is retired).
@@ -1912,9 +1913,9 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   rating (MMR), medal and leaderboard entry belong to the PAIR. Since 2026-11-28 the team climbs the same MMR ladder as
   solo (1000 a medal, 250 a division, no promotion or demotion games; owner: *"Duos too, same brackets"*), and the
   award by team place depends on the team's medal. Each team place is the mean of the two solo places it spans,
-  rounded away from zero (an implementation choice, open to the owner's correction): 1st / 2nd / 3rd / 4th = Bronze
-  +85 / +28 / −17 / −51, Silver +77 / +25 / −20 / −60, Gold +68 / +22 / −22 / −68, Platinum +60 / +20 / −25 / −77,
-  Diamond +51 / +17 / −28 / −85, Ascendant +43 / +14 / −31 / −94 (`DUOS_RANK_RULES`, `settle_duos_rank`). The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
+  rounded away from zero (owner 2026-12-05: Duos follows the solo retune): 1st / 2nd / 3rd / 4th = Bronze
+  +75 / +20 / −17 / −51, Silver +68 / +19 / −20 / −60, Gold +60 / +16 / −22 / −68, Platinum +53 / +15 / −25 / −77,
+  Diamond +45 / +12 / −28 / −85, Ascendant +38 / +8 / −40 / −100 (`DUOS_RANK_RULES`, `settle_duos_rank`). The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
   letters, digits and spaces, the handle word filter, not unique; either teammate renames it between games from the
   party's Team name button, accounts only; default "Name1 & Name2"). XP stays per player. The Leaderboard's Duos tab
   lists teams. Resets with the season.

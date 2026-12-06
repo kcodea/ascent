@@ -21,7 +21,8 @@ import {
 const root = join(__dirname, '../../..');
 const mig = (f: string): string => readFileSync(join(root, 'supabase/migrations', f), 'utf8');
 const OLD_CHAIN = ['2026-09-20-medal-rank.sql', '2026-09-22-fight-ledger.sql', '2026-09-22-lobby-strength-going-in.sql', '2026-09-22-lobby-strength-bonus-floor.sql'].map(mig);
-const MMR = [mig('2026-12-02-mmr-ladder-duos.sql'), mig('2026-12-02-mmr-ladder.sql')].join('\n'); // filename (= apply) order
+// filename (= apply) order; the 2026-12-25 retune (owner 2026-12-05, R-RANK-MMR-01 amended) replaces both settle functions' tables
+const MMR = [mig('2026-12-02-mmr-ladder-duos.sql'), mig('2026-12-02-mmr-ladder.sql'), mig('2026-12-25-mmr-table-retune.sql')].join('\n');
 
 /** The Duos team-rating section of the ranked-duos migration (tables, json, the v1 settle) — the rest needs Versus. */
 const duosSrc = mig('2026-10-29-ranked-duos.sql');

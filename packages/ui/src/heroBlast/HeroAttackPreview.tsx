@@ -52,9 +52,21 @@ import { heroBaseballPreviewSpeed } from '../heroBaseball/heroBaseballConfig';
 import { heroComboPreviewSpeed } from '../heroCombo/heroComboConfig';
 import { heroWrestlePreviewSpeed } from '../heroWrestle/heroWrestleConfig';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
+import { playHeroPong } from '../heroPong/heroPong';
 import { heroSoccerPreviewSpeed } from '../heroSoccer/heroSoccerConfig';
+import { heroPongPreviewSpeed } from '../heroPong/heroPongConfig';
 import { playHeroVoid } from '../heroVoid/heroVoid';
+import { playHeroHorizon } from '../heroHorizon/heroHorizon';
+import { playHeroLode } from '../heroLode/heroLode';
+import { playHeroPrism } from '../heroPrism/heroPrism';
+import { playHeroSonic } from '../heroSonic/heroSonic';
+import { playHeroInk } from '../heroInk/heroInk';
 import { heroVoidPreviewSpeed } from '../heroVoid/heroVoidConfig';
+import { heroHorizonPreviewSpeed } from '../heroHorizon/heroHorizonConfig';
+import { heroLodePreviewSpeed } from '../heroLode/heroLodeConfig';
+import { heroPrismPreviewSpeed } from '../heroPrism/heroPrismConfig';
+import { heroSonicPreviewSpeed } from '../heroSonic/heroSonicConfig';
+import { heroInkPreviewSpeed } from '../heroInk/heroInkConfig';
 import { playHeroStitch } from '../heroStitch/heroStitch';
 import { playHeroReaping } from '../heroReaping/heroReaping';
 import { heroStitchPreviewSpeed } from '../heroStitch/heroStitchConfig';
@@ -62,10 +74,12 @@ import { heroReapingPreviewSpeed } from '../heroReaping/heroReapingConfig';
 import { playHeroBulletTime } from '../heroBulletTime/heroBulletTime';
 import { playHeroStars } from '../heroStars/heroStars';
 import { playHeroGlass } from '../heroGlass/heroGlass';
+import { playHeroFold } from '../heroFold/heroFold';
 import { playHeroWarhost } from '../heroWarhost/heroWarhost';
 import { heroBulletTimePreviewSpeed } from '../heroBulletTime/heroBulletTimeConfig';
 import { heroStarsPreviewSpeed } from '../heroStars/heroStarsConfig';
 import { heroGlassPreviewSpeed } from '../heroGlass/heroGlassConfig';
+import { heroFoldPreviewSpeed } from '../heroFold/heroFoldConfig';
 import { heroWarhostPreviewSpeed } from '../heroWarhost/heroWarhostConfig';
 import { playHeroBlast } from './heroBlast';
 import { heroBlastPreviewSpeed } from './heroBlastConfig';
@@ -104,12 +118,19 @@ const RUNNERS: Record<string, { play: (o: HeroAttackOptions & { textures?: null 
   combo: { play: (o) => playHeroCombo(o), speed: heroComboPreviewSpeed },
   wrestle: { play: (o) => playHeroWrestle(o), speed: heroWrestlePreviewSpeed },
   soccer: { play: (o) => playHeroSoccer(o), speed: heroSoccerPreviewSpeed },
+  pong: { play: (o) => playHeroPong(o), speed: heroPongPreviewSpeed },
   void: { play: (o) => playHeroVoid(o), speed: heroVoidPreviewSpeed },
+  horizon: { play: (o) => playHeroHorizon(o), speed: heroHorizonPreviewSpeed },
+  lode: { play: (o) => playHeroLode(o), speed: heroLodePreviewSpeed },
+  prism: { play: (o) => playHeroPrism(o), speed: heroPrismPreviewSpeed },
+  sonic: { play: (o) => playHeroSonic(o), speed: heroSonicPreviewSpeed },
+  ink: { play: (o) => playHeroInk(o), speed: heroInkPreviewSpeed },
   stitch: { play: (o) => playHeroStitch(o), speed: heroStitchPreviewSpeed },
   reaping: { play: (o) => playHeroReaping(o), speed: heroReapingPreviewSpeed },
   bullettime: { play: (o) => playHeroBulletTime(o), speed: heroBulletTimePreviewSpeed },
   stars: { play: (o) => playHeroStars(o), speed: heroStarsPreviewSpeed },
   glass: { play: (o) => playHeroGlass(o), speed: heroGlassPreviewSpeed },
+  fold: { play: (o) => playHeroFold(o), speed: heroFoldPreviewSpeed },
   warhost: { play: (o) => playHeroWarhost(o), speed: heroWarhostPreviewSpeed },
 };
 
@@ -126,6 +147,10 @@ export const HERO_ATTACK_AUTO_DELAY_MS = 520;
 
 /** Whether the sandbox can play `style` (a host with no runner for it shows something else). */
 export const heroAttackPreviewKnown = (style: string): boolean => style in RUNNERS;
+
+/** The runner for `style` (the same `playHero*` the fight uses), for the perf bench's prod-bundle attack capture. */
+export const heroAttackPreviewRunner = (style: string): ((o: HeroAttackOptions) => HeroAttackHandle) | null =>
+  RUNNERS[style] ? (o) => RUNNERS[style]!.play(o) : null;
 
 /**
  * `embedded` (the pack card, owner 2026-11-24: "auto preview the animation like we do currently in the preview section of

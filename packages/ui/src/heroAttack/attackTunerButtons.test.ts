@@ -31,6 +31,13 @@ import { SPEC as SOCCER } from '../HeroSoccerTuner';
 import { SPEC as VOID } from '../HeroVoidTuner';
 import { SPEC as STITCH } from '../HeroStitchTuner';
 import { SPEC as FORMATION } from '../DamageFormationTuner';
+import { SPEC as FOLD } from '../HeroFoldTuner';
+import { SPEC as HORIZON } from '../HeroHorizonTuner';
+import { SPEC as PONG } from '../HeroPongTuner';
+import { SPEC as LODE } from '../HeroLodeTuner';
+import { SPEC as PRISM } from '../HeroPrismTuner';
+import { SPEC as SONIC } from '../HeroSonicTuner';
+import { SPEC as INK } from '../HeroInkTuner';
 import { SPEC as STARS } from '../HeroStarsTuner';
 import { SPEC as GLASS } from '../HeroGlassTuner';
 import { SPEC as REAPING } from '../HeroReapingTuner';
@@ -40,7 +47,7 @@ import { SPEC as WRESTLE } from '../HeroWrestleTuner';
 import { SPEC as FIREWORKS } from '../HeroFireworksTuner';
 import { SPEC as CHESS } from '../HeroChessTuner';
 
-const SPECS = { STARS, GLASS, REAPING, WARHOST, COMBO, WRESTLE, FIREWORKS, CHESS, BLAST, QUAKE, ARCANA, BLADES, ENRAGED, POISON, FROST, HOLY, FIRE, UNDEAD, BEAST, BANANA, BLEED, CARDS, STORM, COIN, BOOMERANG, BUBBLE, BACKSTAB, BASKETBALL, BASEBALL, SOCCER, VOID, STITCH, BULLET_TIME, FORMATION };
+const SPECS = { FOLD, HORIZON, PONG, LODE, PRISM, SONIC, INK, STARS, GLASS, REAPING, WARHOST, COMBO, WRESTLE, FIREWORKS, CHESS, BLAST, QUAKE, ARCANA, BLADES, ENRAGED, POISON, FROST, HOLY, FIRE, UNDEAD, BEAST, BANANA, BLEED, CARDS, STORM, COIN, BOOMERANG, BUBBLE, BACKSTAB, BASKETBALL, BASEBALL, SOCCER, VOID, STITCH, BULLET_TIME, FORMATION };
 import { SPEC as BULLET_TIME } from '../HeroBulletTimeTuner';
 
 describe('the attack tuners', () => {

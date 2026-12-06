@@ -39,12 +39,19 @@ import { playHeroBaseball } from '../heroBaseball/heroBaseball';
 import { playHeroCombo } from '../heroCombo/heroCombo';
 import { playHeroWrestle } from '../heroWrestle/heroWrestle';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
+import { playHeroPong } from '../heroPong/heroPong';
 import { playHeroVoid } from '../heroVoid/heroVoid';
+import { playHeroHorizon } from '../heroHorizon/heroHorizon';
+import { playHeroLode } from '../heroLode/heroLode';
+import { playHeroPrism } from '../heroPrism/heroPrism';
+import { playHeroSonic } from '../heroSonic/heroSonic';
+import { playHeroInk } from '../heroInk/heroInk';
 import { playHeroStitch } from '../heroStitch/heroStitch';
 import { playHeroReaping } from '../heroReaping/heroReaping';
 import { playHeroBulletTime } from '../heroBulletTime/heroBulletTime';
 import { playHeroStars } from '../heroStars/heroStars';
 import { playHeroGlass } from '../heroGlass/heroGlass';
+import { playHeroFold } from '../heroFold/heroFold';
 import { playHeroWarhost } from '../heroWarhost/heroWarhost';
 import { heroStrikeDamage, heroStrikeKnockout } from '../heroBlast/heroStrikeDamage';
 
@@ -107,12 +114,19 @@ describe('every style plays its Tier 4 on a knockout blow of 3, and Tier 1 on a 
     ['bullettime', (o) => playHeroBulletTime({ ...o, textures: null })],
     ['stars', (o) => playHeroStars({ ...o, textures: null })],
     ['glass', (o) => playHeroGlass({ ...o, textures: null })],
+    ['fold', (o) => playHeroFold({ ...o, textures: null })],
     ['warhost', (o) => playHeroWarhost({ ...o, textures: null })],
     ['baseball', (o) => playHeroBaseball({ ...o, textures: null })],
     ['combo', (o) => playHeroCombo({ ...o, textures: null })],
     ['wrestle', (o) => playHeroWrestle({ ...o, textures: null })],
     ['soccer', (o) => playHeroSoccer({ ...o, textures: null })],
+    ['pong', (o) => playHeroPong({ ...o, textures: null })],
     ['void', (o) => playHeroVoid({ ...o, textures: null })],
+    ['horizon', (o) => playHeroHorizon({ ...o, textures: null })],
+    ['lode', (o) => playHeroLode({ ...o, textures: null })],
+    ['prism', (o) => playHeroPrism({ ...o, textures: null })],
+    ['sonic', (o) => playHeroSonic({ ...o, textures: null })],
+    ['ink', (o) => playHeroInk({ ...o, textures: null })],
   ];
 
   it('the cosmetic styles', () => {

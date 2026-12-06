@@ -95,12 +95,19 @@ import { SPEC as HeroBaseballSpec } from './HeroBaseballTuner';
 import { SPEC as HeroComboSpec } from './HeroComboTuner';
 import { SPEC as HeroWrestleSpec } from './HeroWrestleTuner';
 import { SPEC as HeroSoccerSpec } from './HeroSoccerTuner';
+import { SPEC as HeroPongSpec } from './HeroPongTuner';
 import { SPEC as HeroVoidSpec } from './HeroVoidTuner';
+import { SPEC as HeroHorizonSpec } from './HeroHorizonTuner';
+import { SPEC as HeroLodeSpec } from './HeroLodeTuner';
+import { SPEC as HeroPrismSpec } from './HeroPrismTuner';
+import { SPEC as HeroSonicSpec } from './HeroSonicTuner';
+import { SPEC as HeroInkSpec } from './HeroInkTuner';
 import { SPEC as HeroStitchSpec } from './HeroStitchTuner';
 import { SPEC as HeroReapingSpec } from './HeroReapingTuner';
 import { SPEC as HeroBulletTimeSpec } from './HeroBulletTimeTuner';
 import { SPEC as HeroStarsSpec } from './HeroStarsTuner';
 import { SPEC as HeroGlassSpec } from './HeroGlassTuner';
+import { SPEC as HeroFoldSpec } from './HeroFoldTuner';
 import { SPEC as HeroWarhostSpec } from './HeroWarhostTuner';
 import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
@@ -211,12 +218,19 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   HeroComboSpec,
   HeroWrestleSpec,
   HeroSoccerSpec,
+  HeroPongSpec,
   HeroVoidSpec,
+  HeroHorizonSpec,
+  HeroLodeSpec,
+  HeroPrismSpec,
+  HeroSonicSpec,
+  HeroInkSpec,
   HeroStitchSpec,
   HeroReapingSpec,
   HeroBulletTimeSpec,
   HeroStarsSpec,
   HeroGlassSpec,
+  HeroFoldSpec,
   HeroWarhostSpec,
   LoadScreenSpec,
   LungeSpec,

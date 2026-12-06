@@ -150,7 +150,7 @@ const tierDefaults = Object.fromEntries(TIERS.flatMap((t) => PONG_TIER_SUFFIXES.
 export const HERO_PONG_DEFAULTS: HeroPongConfig = {
   ...HERO_ATTACK_TIER_THRESHOLDS,
   absorbMs: 180,
-  ballSize: 0.34,
+  ballSize: 0.4,
   paddleSize: 0.95,
   reach: 1.5,
   hold: 0.45,
@@ -522,7 +522,9 @@ export function pongGeo(a: Pt, d: Pt, aR: number, dR: number, frame: Frame | nul
   const sA = { x: mid.x + n.x * aR * 3.4, y: mid.y + n.y * aR * 3.4 }, sB = { x: mid.x - n.x * aR * 3.4, y: mid.y - n.y * aR * 3.4 };
   const score = clampToFrame(side(sA) >= side(sB) ? sA : sB, frame, aR * 1.4);
   // The GAME! stamp: between the target and the middle of the board, well clear of the target's face.
-  const game = clampToFrame({ x: d.x - u.x * dR * 2.5, y: d.y - u.y * dR * 2.5 }, frame, aR * 1.4);
+  // (The stamp is about 4 radii wide and 1.5 tall: the more the line runs sideways, the further out it stands.)
+  const gd = dR * (2.3 + 1.9 * Math.abs(u.x));
+  const game = clampToFrame({ x: d.x - u.x * gd, y: d.y - u.y * gd }, frame, dR * 2.1);
   return { u, n, dist, spots, net, land, face, bonk, score, game, hit: { x: d.x, y: d.y } };
 }
 
@@ -642,7 +644,20 @@ export function shotEnds(x: PongCtx, i: number): { from: Pt; to: Pt; h0: number;
 export function smashFrom(x: PongCtx): { g: Pt; h: number } {
   const s = x.p.smash;
   if (!s) return { g: x.a, h: 0 };
-  return { g: heroContact(x, s.t0), h: x.c.hold * x.aR + (x.p.lob ? x.c.smashLift * x.aR : 0) };
+  return { g: heroContact(x, s.t0), h: x.c.hold * x.aR + (x.p.lob ? smashLiftPx(x) : 0) };
+}
+
+/**
+ * Tier 4: how far (px) the giant paddle is raised over the usual to meet the lob. Trimmed so the giant paddle's head
+ * stays on screen (a striker tucked against the top edge raises it less).
+ */
+export function smashLiftPx(x: PongCtx): number {
+  const want = x.c.smashLift * x.aR;
+  if (!x.frame || !x.p.smash) return want;
+  const g = heroContact(x, x.p.smash.t0);
+  const head = x.aR * x.c.paddleSize * x.c.giantPaddle * 0.5;
+  const room = g.y - x.c.hold * x.aR - x.frame.y0 - head - x.aR * 0.15;
+  return Math.max(0, Math.min(want, room));
 }
 
 /** The ball at sequence time `t`. Pure. */
@@ -703,7 +718,8 @@ export function pongBall(x: PongCtx, t: number): BallState {
     const u = (t - p.lob.t0) / (p.lob.t1 - p.lob.t0);
     const from = targetContact(x, p.lob.t0);
     const to = smashFrom(x);
-    const top = c.lobHeight * aR;
+    // The lob's peak stays on screen (half way along, at the top of its arc).
+    const top = Math.max(Math.max(hold, to.h), Math.min(c.lobHeight * aR, (from.y + to.g.y) / 2 - (x.frame ? x.frame.y0 : -Infinity) - aR * 0.5));
     const ctrl = 2 * top - (hold + to.h) / 2;
     const h = (1 - u) * (1 - u) * hold + 2 * u * (1 - u) * ctrl + u * u * to.h;
     return at(lerp(from.x, to.g.x, u), lerp(from.y, to.g.y, u), h, { rot: spin * 0.3, scale: 1 + 0.6 * Math.sin(Math.PI * clamp01(u * 1.1)) });
@@ -775,14 +791,17 @@ export function heroPaddle(x: PongCtx, pose: PongPose, t: number): PaddleState {
     const back = clamp01((t - p.impactAt - 120) / 320);
     const big = w * (1 - easeInOutSine(back));
     scale *= 1 + (c.giantPaddle - 1) * big;
-    lift += c.smashLift * aR * big;
+    lift += smashLiftPx(x) * big;
     if (t >= g0 - 100 && t < p.impactAt + 440) {
       const s = p.smash.t0;
-      // Raised right back through the lob, then the stroke: through the ball (0) on the smash, a big follow-through.
-      if (t < s - 110) sw = lerp(REST, -1.35, easeInOutSine(clamp01((t - g0) / Math.max(1, s - 110 - g0))));
-      else if (t < s) { const u = (t - s + 110) / 110; sw = lerp(-1.35, 0, u * u); }
-      else if (t < s + 90) sw = lerp(0, 1.0, easeOutCubic((t - s) / 90));
-      else sw = lerp(1.0, REST, easeInOutSine(clamp01((t - s - 90) / 360)));
+      // Raised right back (UP the screen) through the lob, then the stroke: through the ball (0) on the smash and a big
+      // follow-through DOWN the screen (so a striker near the top edge never swings the giant head off screen).
+      const sd = Math.cos(Math.atan2(aim.y, aim.x)) >= 0 ? 1 : -1;
+      const raised = -1.35 * sd, through = 1.0 * sd;
+      if (t < s - 110) sw = lerp(REST, raised, easeInOutSine(clamp01((t - g0) / Math.max(1, s - 110 - g0))));
+      else if (t < s) { const u = (t - s + 110) / 110; sw = lerp(raised, 0, u * u); }
+      else if (t < s + 90) sw = lerp(0, through, easeOutCubic((t - s) / 90));
+      else sw = lerp(through, REST, easeInOutSine(clamp01((t - s - 90) / 360)));
     }
   }
   const ang = Math.atan2(aim.y, aim.x) + sw;

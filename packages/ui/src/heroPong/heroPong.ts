@@ -227,7 +227,8 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
         scene?.paddleHit(at, big ? 2.2 : 1.4);
         scene?.whoosh(at, { x: dir.x / l, y: dir.y / l }, big ? 1.4 : 1);
         // The word, over the middle of the smash's path (above it).
-        const mid = { x: (at.x + geo.hit.x) / 2, y: (at.y + geo.hit.y) / 2 - aRadius * (big ? 1.5 : 1.1) };
+        // Toward the board's middle (a third of the way along), well clear of the struck portrait and its number.
+        const mid = { x: at.x + (geo.hit.x - at.x) * 0.36, y: at.y + (geo.hit.y - at.y) * 0.36 - aRadius * (big ? 1.4 : 1.1) };
         scene?.word(big ? 'mega' : 'smash', mid, wordH(big ? 1.0 : 0.74), tint.big, -0.1, 800, frame);
         break;
       }
@@ -268,6 +269,7 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
   };
 
   let lastTrail = -Infinity;
+  let lastBall: BallState | null = null;
 
   const paintStage = (t: number): void => {
     if (plan.reduced) return;
@@ -306,7 +308,19 @@ export function playHeroPong(o: HeroPongOptions): HeroPongHandle {
       const shown = b.stuck ? { ...b, x: b.x + kx, y: b.y + ky } : b;
       const glow = plan.lob ? clamp01((t - plan.lob.t0) / 200) * (1 - clamp01((t - plan.lob.t1) / 120)) : 0;
       scene.setBall(shown, glow);
-      if ((b.fast || b.fire > 0) && b.visible && t - lastTrail >= (b.fire > 0 ? c.trailMs * 0.6 : c.trailMs)) { scene.trail(b); lastTrail = t; }
+      if ((b.fast || b.fire > 0) && b.visible && t - lastTrail >= (b.fire > 0 ? c.trailMs * 0.6 : c.trailMs)) {
+        // A fast ball covers a lot of board per frame: fill the gap since the last ghost so the trail reads as one streak.
+        const prev = lastBall && lastBall.visible && t - lastTrail < 60 ? lastBall : null;
+        const gap = prev ? Math.hypot(b.x - prev.x, b.y - prev.y) : 0;
+        const step = aRadius * c.ballSize * (b.fire > 0 ? 0.45 : 0.7);
+        const n = prev ? Math.min(b.fire > 0 ? 8 : 4, Math.max(1, Math.ceil(gap / Math.max(1, step)))) : 1;
+        for (let i = n; i >= 1; i--) {
+          const u = prev ? 1 - (i - 1) / n : 1;
+          scene.trail(prev ? { ...b, x: prev.x + (b.x - prev.x) * u, y: prev.y + (b.y - prev.y) * u } : b);
+        }
+        lastTrail = t; lastBall = b;
+      }
+      if (!b.visible || !(b.fast || b.fire > 0)) lastBall = null;
       scene.setHeroShadow(p.air > 0.02 ? heroGround(ctx, t) : null, p.air);
       const n = netAt(plan, t);
       scene.setNet(geo.net.at, geo.net.half, geo.net.height, geo.net.angle, n.rise, n.alpha);

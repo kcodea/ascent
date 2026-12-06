@@ -208,7 +208,7 @@ export class HeroPongScene extends FxPool {
     const s = this.stamp;
     s.visible = alpha > 0.004 && scale > 0.004 && this.look.wordSize > 0;
     if (s.visible) {
-      const k = (this.dR * 1.15 * this.look.wordSize * scale) / STAMP_H;
+      const k = (this.dR * 1.5 * this.look.wordSize * scale) / STAMP_H;
       s.position.set(at.x, at.y); s.rotation = -0.18; s.scale.set(k); s.alpha = alpha;
     }
     this.refresh();

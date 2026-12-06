@@ -394,7 +394,8 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const openAllBay = (): void => { begin(true); };
 
   const pickCategory = (c: CosmeticCategory): void => {
-    sfx.pulse(); setCategory(c); setTarget(NO_TARGETS); setPicked(null); setDefaultShown(null); setHover(null); setError(null);
+    sfx.pulse(); setCategory(c); setTarget(NO_TARGETS); if (rarity === 'holo') setRarity('all'); // only minion skins have a holographic version
+    setPicked(null); setDefaultShown(null); setHover(null); setError(null);
     setSeenFor((prev) => ({ ...prev, ...readSeen() })); // the tab you are leaving has been seen
   };
   /** TICK MINIONS OR HEROES (none = every one): the album lists ALL of their skins, owned and missing, so the Show tab and
@@ -428,7 +429,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const keptNew = newKeep.key === newKey ? newKeep.ids : null;
   if (show === 'new' && (!keptNew || freshHere.some((id) => !keptNew.has(id)))) setNewKeep({ key: newKey, ids: new Set([...(keptNew ?? []), ...freshHere]) });
   const listedNew = (c: CosmeticDef): boolean => fresh(c) || !!keptNew?.has(c.id);
-  const shown = filterAlbum(album, owned, show, rarity, listedNew, targetIds);
+  const shown = filterAlbum(album, owned, show, rarity, listedNew, targetIds, holos);
   /** MARK ALL AS SEEN (owner 2026-10-11: "when a player clicks that, all 'new' pills go away"): everything you own,
    *  on every tab, at once. Unlike the view effect it also updates the snapshot, so the badges leave now. */
   const markAllSeen = (): void => {
@@ -469,7 +470,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
       emoteMenu, onPlaceEmote: (pos) => { if (selected) void onPlaceEmote(selected, pos); },
       onDropEmote: (id, pos) => { const it = cosmeticOf(id); if (it && it.category === 'emote' && owned.has(id)) void onPlaceEmote(it, pos); },
       onEquip: () => { if (selected) void onEquip(selected, true); }, onTakeOff: () => { if (selected) void onEquip(selected, false); },
-      holos, holosOn, onHolo: (on) => { if (selected) void onHolo(selected, on); },
+      holos, holosOn, shownHolos: album.reduce((n, c) => n + (holos.has(c.id) ? 1 : 0), 0), onHolo: (on) => { if (selected) void onHolo(selected, on); },
       shopOffline: shopOpen && !aetherOn && !packsOn, closeShop, cratesOn, chestsFrozen: packsOn, cratesLoading: crateList === null, sealed, bayTier, nextCrateLevel, guest: anonymous, oddsLine, shopBusy, openBay, openAllBay,
       openAccount: () => { sfx.pulse(); openAccountPanel(); },
     };

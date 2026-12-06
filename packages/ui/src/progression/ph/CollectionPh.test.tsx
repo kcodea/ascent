@@ -352,6 +352,22 @@ describe('a found holographic version (R-PROG-PACK-35; owner 2026-12-05)', () =>
     act(() => { tileOf(PLAIN).click(); });
     expect($('.phc-detail .phc-holo')).toBeNull(); // not found yet: the hint, no switch
   });
+
+  // owner 2026-12-05: "another tab in the by rarity tier section ... for Holographic and it shows all cards that you
+  // have a holographic for, no matter the tier"
+  it('the Holographic chip lists only the skins whose version is found, and only the Minions tab has it', async () => {
+    await withHolos([]);
+    const chip = $('.phc-rchip-holo')!;
+    expect(chip.textContent).toContain('Holographic');
+    expect(chip.querySelector('.phc-n')!.textContent).toBe('1');
+    act(() => { chip.click(); });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect($$('.phc-tile').map((t) => t.getAttribute('aria-label')!.split(',')[0])).toEqual([cosmeticOf(SKIN)!.name]);
+    // leaving the tab drops the filter: no other category has holographic versions
+    act(() => { cat('Heroes').querySelector('button')!.click(); });
+    expect($('.phc-rchip-holo')).toBeNull();
+    expect($$('.phc-tile').length).toBeGreaterThan(0);
+  });
 });
 
 describe('the Minions and Heroes tabs: tick minions or heroes, see all of their skins (owner 2026-11-30, 2026-12-01)', () => {

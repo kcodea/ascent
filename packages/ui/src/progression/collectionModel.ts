@@ -29,7 +29,9 @@ import { HEROES } from '@game/sim';
 /** NEW (owner 2026-11-07: "any item marked new should be part of that filter"): exactly the items whose tile wears
  *  the NEW badge (owned, not seen yet, not worn; the screen's `fresh`), in every category (R-COLLECTION-NEW-TAB-01). */
 export type ShowFilter = 'all' | 'owned' | 'missing' | 'new';
-export type RarityFilter = 'all' | CosmeticRarity;
+/** `holo` (owner 2026-12-05: "another tab ... for Holographic ... no matter the tier"): the skins whose holographic
+ *  version you have found, every rarity together. */
+export type RarityFilter = 'all' | CosmeticRarity | 'holo';
 
 /** Rarest first: the showcase row leads the album. */
 const RARITY_RANK: Readonly<Record<CosmeticRarity, number>> = { secret: -1, ancient: 0, legendary: 1, epic: 2, rare: 3, common: 4 };
@@ -124,11 +126,12 @@ export function rarityCounts(items: readonly CosmeticDef[], owned: ReadonlySet<s
  *  picker, owner 2026-11-30) keeps only the skins made for those cards / heroes; none ticked = every one. */
 export function filterAlbum(
   items: readonly CosmeticDef[], owned: ReadonlySet<string>, show: ShowFilter, rarity: RarityFilter, isNew?: (c: CosmeticDef) => boolean,
-  targets?: ReadonlySet<string> | null,
+  targets?: ReadonlySet<string> | null, holos?: ReadonlySet<string>,
 ): CosmeticDef[] {
   const showOk = (c: CosmeticDef): boolean => (show === 'all' ? true : show === 'new' ? !!isNew?.(c) : (show === 'owned') === owned.has(c.id));
   const targetOk = (c: CosmeticDef): boolean => !targets || targets.size === 0 || (!!c.target && targets.has(c.target.id));
-  return items.filter((c) => (rarity === 'all' || c.rarity === rarity) && showOk(c) && targetOk(c));
+  const rarityOk = (c: CosmeticDef): boolean => (rarity === 'all' ? true : rarity === 'holo' ? !!holos?.has(c.id) : c.rarity === rarity);
+  return items.filter((c) => rarityOk(c) && showOk(c) && targetOk(c));
 }
 
 /** One minion (or hero) that has skins in an album: its name, how many of its skins you own, and its skins' names. A minion

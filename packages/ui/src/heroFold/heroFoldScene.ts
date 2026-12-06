@@ -140,6 +140,7 @@ export class HeroFoldScene extends FxPool {
   private pinchGlow: Sprite | null = null;
   private readonly facets: Sprite[] = [];
   private hole: Sprite | null = null;
+  private hole2: Sprite | null = null;
   private rim: Sprite | null = null;
   private readonly burstL: GlowLine[] = [];
   private readonly beads: Sprite[] = [];
@@ -210,6 +211,8 @@ export class HeroFoldScene extends FxPool {
     if (plan.kind === 'crumple') {
       this.hole = this.sprite(this.darkL, tex.glow, 'normal');
       this.hole.tint = this.colors.void;
+      this.hole2 = this.sprite(this.darkL, tex.glow, 'normal');
+      this.hole2.tint = this.colors.void;
       for (const f of geo.facets) {
         const s = this.sprite(this.facetL, tex.facet, 'add');
         s.tint = f.lit > 0.5 ? whiten(this.colors.crease, 0.25) : mixColor(this.colors.edge, this.colors.back, f.lit * 1.6);
@@ -390,10 +393,12 @@ export class HeroFoldScene extends FxPool {
     const fadeOut = t >= ti ? 1 - seg(t, ti + 60, ti + L.springMs * 0.75) : 1;
     const open = Math.max(0, Math.min(1, c * 2.5)) * fadeOut;
     const Rc = g.crumpleR;
-    if (this.hole) {
-      this.hole.visible = open > 0.01;
-      if (this.hole.visible) { this.hole.position.set(T.x, T.y); this.hole.scale.set((Rc * 2.3 * Math.min(1, 0.35 + c)) / GLOW_PX); this.hole.alpha = L.voidAlpha * open; }
-    }
+    // The hole: two soft darks stacked (a wide falloff and a deep core), so the facets read as light over the void.
+    [this.hole, this.hole2].forEach((h, j) => {
+      if (!h) return;
+      h.visible = open > 0.01;
+      if (h.visible) { h.position.set(T.x, T.y); h.scale.set((Rc * (j === 0 ? 3.6 : 2.2) * Math.min(1, 0.35 + c)) / GLOW_PX); h.alpha = Math.min(1, L.voidAlpha * open * (j === 0 ? 1 : 1.2)); }
+    });
     const show = Math.max(0, c) * fadeOut;
     g.facets.forEach((f, i) => {
       const s = this.facets[i]!;
@@ -404,7 +409,7 @@ export class HeroFoldScene extends FxPool {
       s.rotation = f.rot * 1.1 * k + (f.x - T.x) * 0.0004;
       const fs = f.size / FACET_PX;
       s.scale.set(fs * Math.max(0.12, Math.abs(Math.cos(f.tilt * k))) * (1 + 0.08 * k), fs * (1 + 0.1 * k));
-      s.alpha = Math.min(1, (0.12 + 0.55 * Math.max(0, k)) * (f.lit > 0.5 ? 1 : 0.55) * Math.min(1, show * 1.4) * (0.6 + 0.4 * f.f));
+      s.alpha = Math.min(1, (0.15 + 0.75 * Math.max(0, k)) * (f.lit > 0.5 ? 1 : 0.6) * Math.min(1, show * 1.4) * (0.6 + 0.4 * f.f));
     });
     if (this.rim) {
       const a = (t < ti ? seg(t, p.crumpleAt, p.crumpleEnd) : 1 - seg(t, ti, ti + 200)) * 0.7;
@@ -424,7 +429,7 @@ export class HeroFoldScene extends FxPool {
       const dx = Math.cos(b.ang), dy = Math.sin(b.ang);
       const x1 = T.x + dx * r0, y1 = T.y + dy * r0, len = b.len * grow;
       const col = b.warm ? this.colors.crease : this.colors.edge;
-      line.set(x1, y1, x1 + dx * len, y1 + dy * len, 0.95 * fade, 1.2 * S * b.w * L.lineWidth, col, this.colors.core, 6);
+      line.set(x1, y1, x1 + dx * len, y1 + dy * len, Math.min(1.4, 1.4 * fade), 2 * S * b.w * L.lineWidth, col, this.colors.core, 7);
       const q = seg(ms, 90, 620);
       bead.visible = q > 0 && q < 1 && fade > 0;
       if (bead.visible) { bead.tint = col; bead.position.set(x1 + dx * b.len * easeOutCubic(q), y1 + dy * b.len * easeOutCubic(q)); bead.scale.set((22 * S) / GLOW_PX); bead.alpha = (1 - q) * 0.95 * fade; }
@@ -517,7 +522,7 @@ export class HeroFoldScene extends FxPool {
     const sc = (r: Rect): Rect => [T.x + (r[0] - T.x) * scale, T.y + (r[1] - T.y) * scale, T.x + (r[2] - T.x) * scale, T.y + (r[3] - T.y) * scale];
     const pr = packet ? sc(packet) : null;
     let pa = lvl(packK) * appear;
-    if (after >= 0) pa = (lvl(0) + 0.5 * Math.exp(-after / 90)) * (1 - seg(after, 60, 520));
+    if (after >= 0) pa = 0.22 * Math.exp(-after / 110) * (1 - seg(after, 40, 360));
     if (pr && pa > 0.004) {
       this.packet.rect(pr);
       this.packet.mesh.visible = true; this.packet.mesh.texture = this.tex.pane;
@@ -530,18 +535,19 @@ export class HeroFoldScene extends FxPool {
     // as it lifts, and a dim under the light.
     const inner: Rect | null = outer ? (scale < 1 ? pr : outer) : null;
     this.darkOutside(sheet, inner, outer && darkA > 0.004 ? darkA : 0);
-    this.setBand(this.mvDark, flap ? flap.mv : sheet, flap ? darkA * mvOpen : 0);
+    this.setBand(this.mvDark, flap ? sc(flap.mv) : sheet, flap ? darkA * mvOpen : 0);
     this.setBand(this.underDim, pr ?? sheet, dimA);
     // The flap turning over the crease.
     if (flap) {
-      const pg = stepPane(flap.r, flap.mv, flap.axis, flap.c);
+      const fc = flap.axis === 'x' ? T.x + (flap.c - T.x) * scale : T.y + (flap.c - T.y) * scale;
+      const pg = stepPane(sc(flap.r), sc(flap.mv), flap.axis, fc);
       const eye = pg.depth * L.perspective;
       const cs = Math.cos(flap.phi), sn = Math.sin(flap.phi);
       const spec = Math.pow(Math.max(0, Math.cos(flap.phi - 1.15)), 14) * 0.8;
       this.flap.place(pg, flap.phi, eye);
       this.flap.mesh.visible = true;
       this.flap.mesh.texture = cs >= 0 ? this.tex.pane : this.tex.back;
-      this.flap.mesh.tint = cs >= 0 ? whiten(this.colors.crease, 0.35 + 0.5 * spec) : 0xffffff;
+      this.flap.mesh.tint = cs < 0 ? 0xffffff : ui >= 0 ? whiten(this.colors.edge, 0.2 + 0.5 * spec) : whiten(this.colors.crease, 0.35 + 0.5 * spec);
       this.flap.mesh.alpha = Math.min(1, lvl(flap.k) * (cs >= 0 ? 1 : 1.25) * (1 + spec) + 0.08 * sn);
       const f0 = paneProject(pg, -pg.span, pg.depth, flap.phi, eye), f1 = paneProject(pg, pg.span, pg.depth, flap.phi, eye);
       this.paneEdges[0]!.set(f0.x, f0.y, f1.x, f1.y, 0.35 + 0.75 * sn + spec, 1.8 * S, this.colors.edge, this.colors.core, 8);
@@ -556,8 +562,8 @@ export class HeroFoldScene extends FxPool {
       s.visible = crushA > 0.01;
       if (!s.visible) return;
       s.position.set(T.x, T.y);
-      s.scale.set(((i === 0 ? 0.8 + 2.6 * cz : 0.4 + 1.2 * cz) * this.radius * 2) / GLOW_PX);
-      s.alpha = crushA * (i === 0 ? 0.3 + 0.6 * cz : 0.5 * cz);
+      s.scale.set(((i === 0 ? 0.6 + 1.1 * cz : 0.3 + 0.7 * cz) * this.radius * 2) / GLOW_PX);
+      s.alpha = crushA * (i === 0 ? 0.25 + 0.4 * cz : 0.5 * cz);
     });
     // The crease grid.
     const ga = after >= 0 ? seg(after, -20, 80) * (1 - seg(after, L.gridMs * 0.4, L.gridMs)) : 0;
@@ -567,9 +573,9 @@ export class HeroFoldScene extends FxPool {
       if (ga <= 0.004) { line.hide(); return; }
       const dpx = gl.v ? Math.abs(gl.at - T.x) : Math.abs(gl.at - T.y);
       const lit = seg(after, (dpx / vx) * 1000, (dpx / vx) * 1000 + 90);
-      const a = ga * lit * 0.85;
-      if (gl.v) line.set(gl.at, sheet[1], gl.at, sheet[3], a, 1.3 * S * L.lineWidth, this.gridTint[i]!, this.colors.core, 7);
-      else line.set(sheet[0], gl.at, sheet[2], gl.at, a, 1.3 * S * L.lineWidth, this.gridTint[i]!, this.colors.core, 7);
+      const a = ga * lit * (1.1 + 0.9 * Math.exp(-Math.max(0, after - (dpx / vx) * 1000) / 160));
+      if (gl.v) line.set(gl.at, sheet[1], gl.at, sheet[3], a, 2 * S * L.lineWidth, this.gridTint[i]!, this.colors.core, 8);
+      else line.set(sheet[0], gl.at, sheet[2], gl.at, a, 2 * S * L.lineWidth, this.gridTint[i]!, this.colors.core, 8);
     });
     const xs = g.grid.filter((q) => q.v).map((q) => q.at), ys = g.grid.filter((q) => !q.v).map((q) => q.at);
     this.nodes.forEach((s, i) => {
@@ -577,15 +583,15 @@ export class HeroFoldScene extends FxPool {
       if (x === undefined || y === undefined || ga <= 0.004) { s.visible = false; return; }
       const dpx = Math.hypot(x - T.x, y - T.y);
       const lit = seg(after, (dpx / vx) * 1000, (dpx / vx) * 1000 + 90);
-      s.visible = lit > 0; s.tint = 0xffffff; s.position.set(x, y); s.scale.set((26 * S) / GLOW_PX); s.alpha = ga * lit * 0.8;
+      s.visible = lit > 0; s.tint = 0xffffff; s.position.set(x, y); s.scale.set((40 * S) / GLOW_PX); s.alpha = Math.min(1, ga * lit);
     });
     if (this.sheetFlash) {
-      const a = after >= 0 && after < 260 ? 0.2 * (1 - after / 260) : 0;
+      const a = after >= 0 && after < 180 ? 0.07 * (1 - after / 180) : 0;
       this.setBand(this.sheetFlash, sheet, a);
       this.sheetFlash.tint = whiten(this.colors.crease, 0.5);
     }
     // Where it is dark, for the stars.
-    const flapMv = flap ? flap.mv : null;
+    const flapMv = flap ? sc(flap.mv) : null;
     this.darkness = (x, y) => {
       if (!outer || darkA <= 0) return 0;
       if (flapMv && inRect(x, y, flapMv)) return darkA * mvOpen;
@@ -610,7 +616,7 @@ export class HeroFoldScene extends FxPool {
       const tw = 0.55 + 0.45 * Math.sin(t * 0.006 + st.phase);
       const a = Math.min(1, dk) * tw;
       s.visible = a > 0.02;
-      if (s.visible) { s.alpha = a; s.scale.set((st.size * 9 * (0.85 + 0.3 * tw)) / STAR_PX); }
+      if (s.visible) { s.alpha = a; s.scale.set((st.size * 15 * (0.85 + 0.3 * tw)) / STAR_PX); }
     });
   }
 
@@ -692,7 +698,8 @@ export class HeroFoldScene extends FxPool {
   /** Tier 4: the packet crushes to a point: a flash. */
   crushFlash(): void {
     const T = this.target;
-    this.spawn('core', this.tex.glow, 0xffffff, T.x, T.y, { dur: 140, from: this.k(this.radius * 5.2, GLOW_PX), to: this.k(this.radius * 2.8, GLOW_PX), a0: 1, ease: 'linear' });
+    this.spawn('core', this.tex.glow, 0xffffff, T.x, T.y, { dur: 160, from: this.k(this.radius * 2.4, GLOW_PX), to: this.k(this.radius * 0.9, GLOW_PX), a0: 0.85, ease: 'linear' });
+    this.spawn('glow', this.tex.ring, this.colors.edge, T.x, T.y, { dur: 200, from: this.k(this.radius * 6, RING_PX * 0.9), to: this.k(this.radius * 1.2, RING_PX * 0.9), a0: 0.8, ease: 'cubic' });
   }
 
   /** Tier 4: the snap open. */
@@ -700,8 +707,8 @@ export class HeroFoldScene extends FxPool {
     const T = this.target, sz = this.look.impactSize, g = this.geo;
     const far = g.sheet ? Math.hypot(g.sheet[2] - g.sheet[0], g.sheet[3] - g.sheet[1]) * 0.6 : this.radius * 8;
     this.spawn('core', this.tex.glow, 0xffffff, T.x, T.y, { dur: 320, from: this.k(this.radius * 4, GLOW_PX), to: this.k(this.radius * 8 * sz, GLOW_PX), a0: 0.9, ease: 'cubic' });
-    this.ringAt(T, far, 0.9, this.colors.crease, 800);
-    this.ringAt(T, far * 0.6, 0.6, this.colors.edge, 640);
+    this.ringAt(T, far * 0.55, 0.7, this.colors.crease, 760);
+    this.ringAt(T, far * 0.32, 0.55, this.colors.edge, 600);
     this.burst('core', this.tex.glow, [this.colors.crease, this.colors.edge, this.colors.core, this.colors.back], T.x, T.y, 40, { speed: 820, life: 700, size: 0.16, drag: 0.05 });
     if (ko) [KO_CYAN, KO_LILAC, KO_MAGENTA].forEach((tint, i) => this.ringAt(T, far * (0.35 + 0.2 * i), 0.8, tint, 700 + 120 * i, 40 + 70 * i));
   }

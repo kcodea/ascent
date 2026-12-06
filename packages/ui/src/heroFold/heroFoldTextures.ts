@@ -83,9 +83,9 @@ function paintPane(back: boolean): HTMLCanvasElement | null {
       const u = (x + 0.5) / P;
       const e = Math.min(u, 1 - u, v, 1 - v); // distance to the nearest edge (0..0.5)
       const rim = Math.exp(-sq((e * P) / 1.6));
-      const inner = Math.exp(-sq((e * P) / 14)) * 0.4;
-      const sheen = Math.exp(-sq(((u + v) * 0.5 - 0.42) / 0.12)) * 0.18;
-      const fill = 0.2 + 0.08 * (1 - v);
+      const inner = Math.exp(-sq((e * P) / 12)) * 0.32;
+      const sheen = Math.exp(-sq(((u + v) * 0.5 - 0.42) / 0.1)) * 0.22;
+      const fill = 0.07 + 0.07 * (1 - v);
       const a = Math.min(1, fill + inner + sheen + rim * 0.85);
       const i = (y * P + x) * 4;
       if (back) {
@@ -121,13 +121,14 @@ function paintFacet(): HTMLCanvasElement | null {
   for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
     const u = (x + 0.5) / P, v = (y + 0.5) / P;
     const e = Math.min(u, 1 - u, v, 1 - v);
-    const body = Math.min(1, e / 0.08);
+    const body = Math.min(1, e / 0.02);
     // A lit fold along the top edge, the face falling off from it.
     const lit = Math.exp(-sq((v - 0.06) / 0.07)) * 0.8;
-    const face = 0.28 + 0.3 * (1 - v);
+    const face = 0.06 + 0.12 * (1 - v);
+    const rimE = Math.exp(-sq(e / 0.03)) * 0.55; // the facet's own lit outline
     const i = (y * P + x) * 4;
     img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255;
-    img.data[i + 3] = Math.round(255 * Math.min(1, (face + lit) * body));
+    img.data[i + 3] = Math.round(255 * Math.min(1, (face + lit + rimE) * body));
   }
   k.g.putImageData(img, 0, 0);
   return k.c;

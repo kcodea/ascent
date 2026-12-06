@@ -393,3 +393,47 @@
   100% { translate: 0 0; rotate: 0deg; }
 }
 @media (prefers-reduced-motion: reduce) { .pkf-summary.pkf-shake > .pkf-card { animation: none; } }
+/* THE HOLOGRAPHIC PULL (holoPull.ts; owner 2026-12-05: "a dedicated animation ... that really emphasize the moment").
+   Every gradient here is static paint; only `opacity` and `transform` move, each a one-shot (slow-mo scaled).
+   THE RIM: the theatre darkens toward its edges under a prismatic ring from the tell on, flares at the landing, fades. */
+.pkop-holo { position: absolute; inset: 0; pointer-events: none; }
+.pkop-holo-rim { position: absolute; inset: 0; opacity: 0; animation: pkop-holo-in calc(0.7s * var(--pk-slow, 1)) ease-out forwards; }
+.pkop-holo-rim::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 28%, rgba(4, 6, 18, 0.8) 88%); }
+.pkop-holo-rim::after { content: ''; position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0.6;
+  background: conic-gradient(from 20deg, #ff7ad9, #ffd27a, #8ff5d2, #7ab8ff, #c79bff, #ff7ad9);
+  -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 50%, #000 100%); mask: radial-gradient(ellipse at 50% 50%, transparent 50%, #000 100%); }
+.pkop-holo-land .pkop-holo-rim { opacity: 1; animation: pkop-holo-flare calc(0.55s * var(--pk-slow, 1)) ease-out; }
+.pkop-holo-out .pkop-holo-rim { opacity: 1; animation: pkop-holo-out calc(0.6s * var(--pk-slow, 1)) ease-in forwards; }
+@keyframes pkop-holo-in { to { opacity: 1; } }
+@keyframes pkop-holo-flare { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes pkop-holo-out { to { opacity: 0; } }
+/* THE BURST: prismatic rays and a white bloom behind the landed face, centred on the slot. */
+.pkop-holo-at { position: absolute; pointer-events: none; }
+.pkop-holo-burst { position: absolute; left: 50%; top: 50%; width: 360%; aspect-ratio: 1; margin: -180% 0 0 -180%; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 122, 217, 0.9) 0 4deg, transparent 4deg 12deg, rgba(143, 245, 210, 0.9) 12deg 15deg, transparent 15deg 24deg, rgba(122, 184, 255, 0.9) 24deg 28deg, transparent 28deg 36deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 68%); mask: radial-gradient(circle, #000 10%, transparent 68%);
+  animation: pkop-holo-burst calc(1.5s * var(--pk-slow, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.pkop-holo-bloom { position: absolute; left: 50%; top: 50%; width: 240%; aspect-ratio: 1; margin: -120% 0 0 -120%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(210, 190, 255, 0.5) 30%, transparent 66%);
+  animation: pkop-holo-bloom calc(0.7s * var(--pk-slow, 1)) ease-out forwards; }
+@keyframes pkop-holo-burst { 0% { opacity: 0; transform: scale(0.35) rotate(0deg); } 12% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(38deg); } }
+@keyframes pkop-holo-bloom { 0% { opacity: 1; transform: scale(0.5); } 100% { opacity: 0; transform: scale(1.2); } }
+/* THE CALLOUT: the word, above the landed card. */
+.pkop-holo-call { position: absolute; left: 50%; bottom: 103%; white-space: nowrap; font-family: var(--font-cardname); font-size: 46px; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85));
+  animation: pkop-holo-call calc(0.5s * var(--pk-slow, 1)) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.pkop-holo-call span { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #ff9fdc, #ffe0a6, #a8fbe0, #9fd0ff, #d2b4ff, #ff9fdc); }
+.pkop-holo-out .pkop-holo-call { animation: pkop-holo-callout calc(0.5s * var(--pk-slow, 1)) ease-in forwards; }
+@keyframes pkop-holo-call { from { opacity: 0; transform: translateX(-50%) scale(0.6); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes pkop-holo-callout { from { opacity: 1; transform: translateX(-50%) scale(1); } to { opacity: 0; transform: translateX(-50%) scale(1.04); } }
+/* THE GLINT: one bar of light across the foil as the face comes to rest. */
+.pkf-featured .pkf-holoart::after { content: ''; position: absolute; inset: -10% -60%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.8) 50%, transparent 58%); transform: translateX(-70%);
+  animation: pkf-holo-glint calc(0.9s * var(--pk-slow, 1)) ease-out calc(0.1s * var(--pk-slow, 1)) both; }
+@keyframes pkf-holo-glint { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pkop-holo-rim, .pkop-holo-burst, .pkop-holo-bloom, .pkop-holo-call, .pkf-featured .pkf-holoart::after { animation: none; }
+  .pkop-holo-rim, .pkop-holo-call { opacity: 1; }
+  .pkop-holo-call { transform: translateX(-50%); }
+}

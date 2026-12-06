@@ -313,9 +313,10 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   lode: [
     'fx/blue-impact-hit',
-    'fx/oona-powerup',
-    'fx/triple-impact',
-    'fx/whoosh-03',
+    'fx/lode-clang',
+    'fx/lode-flip',
+    'fx/lode-hum',
+    'fx/lode-sweep',
   ],
   prism: [
     'fx/blue-impact-hit',

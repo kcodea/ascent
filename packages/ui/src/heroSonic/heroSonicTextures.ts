@@ -67,7 +67,7 @@ export function heroSonicTextures(): HeroSonicTextures | null {
   const core = strip(BW, 16, (u, v) => taper(u, 0.7) * Math.pow(gauss(v - 0.5, 0.2), 1.5));
   const shade = strip(BW, 32, (u, v) => taper(u, 1.1) * gauss(v - 0.5, 0.26));
   const shell = strip(256, 64, (u, v) => {
-    const feather = Math.pow(Math.min(1, v / 0.9), 2.4) * 0.42 * (0.7 + 0.3 * striation(u));
+    const feather = Math.pow(Math.min(1, v / 0.9), 2) * 0.62 * (0.65 + 0.35 * striation(u));
     const edge = v < 0.93 ? gauss(v - 0.93, 0.035) : gauss(v - 0.93, 0.02);
     return taper(u, 0.6) * Math.min(1, feather + edge);
   });

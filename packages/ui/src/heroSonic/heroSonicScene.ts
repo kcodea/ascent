@@ -141,7 +141,7 @@ interface Ripple { c: Pt; r0: number; r1: number; w: number; age: number; dur: n
 
 interface Cone {
   a: Pt; head: number; ar: number; reach: number; spread: number; age: number; dur: number;
-  shell: ArcBand; edge: ArcBand; streaks: { s: Sprite; off: number; len: number }[];
+  shell: ArcBand; edge: ArcBand; dark: ArcBand; streaks: { s: Sprite; off: number; len: number }[];
 }
 
 export class HeroSonicScene extends FxPool {
@@ -251,7 +251,8 @@ export class HeroSonicScene extends FxPool {
     const head = Math.atan2(d.y - a.y, d.x - a.x);
     const shell = this.band('glow', this.tex.shell, false, c.vapour);
     const edge = this.band('core', this.tex.waveCore, false, c.core);
-    if (!shell || !edge) { this.drop(shell); this.drop(edge); return; }
+    const dark = this.band('under', this.tex.waveShade, false, c.shade);
+    if (!shell || !edge || !dark) { this.drop(shell); this.drop(edge); this.drop(dark); return; }
     const streaks: Cone['streaks'] = [];
     const n = Math.max(0, Math.min(16, Math.round(o.streaks)));
     for (let i = 0; i < n; i++) {
@@ -260,9 +261,8 @@ export class HeroSonicScene extends FxPool {
       s.alpha = 0;
       streaks.push({ s, off: (n === 1 ? 0 : i / (n - 1) - 0.5) * o.spread * 1.55 + (this.rnd() - 0.5) * 0.06, len: 0.32 + this.rnd() * 0.22 });
     }
-    this.cone = { a, head, ar, reach: o.reach, spread: o.spread, age: 0, dur: Math.max(1, o.durMs), shell, edge, streaks };
+    this.cone = { a, head, ar, reach: o.reach, spread: o.spread, age: 0, dur: Math.max(1, o.durMs), shell, edge, dark, streaks };
     // The breath let go: a white flash on the hero.
-    const S = this.scale;
     this.spawn('glow', this.tex.glow, c.vapour, a.x, a.y, { dur: 300, from: this.u(ar * 1.6) / GLOW_PX, to: this.u(ar * 3.4) / GLOW_PX, a0: 0.6, mode: 'punch', peakAt: 0.1 });
     this.spawn('core', this.tex.star, c.core, a.x + Math.cos(head) * ar, a.y + Math.sin(head) * ar, { dur: 200, from: 30 / STAR_PX, to: 110 / STAR_PX, a0: 0.9, mode: 'punch', peakAt: 0.15, rot: head });
   }
@@ -274,7 +274,7 @@ export class HeroSonicScene extends FxPool {
     const P = o.strength;
     this.spawn('glow', this.tex.glow, c.wave, d.x, d.y, { dur: 260, from: this.u(radius * 1.4) / GLOW_PX, to: this.u(radius * (2 + 0.6 * P)) / GLOW_PX, a0: (o.flash ?? 0.45) * this.look.flash, mode: 'punch', peakAt: 0.1, follow: true });
     for (let i = 0; i < o.ripples; i++) {
-      this.ripple(d, radius * (0.85 + 0.05 * i), radius * (1 + this.look.rippleReach * P * (1 - 0.14 * i)), (5 + 3 * P) * S, this.look.rippleMs * (0.85 + 0.15 * P), i * 85, 0.95 - 0.12 * i);
+      this.ripple(d, radius * (0.85 + 0.05 * i), radius * (1 + this.look.rippleReach * P * (1 - 0.14 * i)), (8 + 4 * P) * S, this.look.rippleMs * (0.85 + 0.15 * P), i * 85, 0.95 - 0.12 * i);
     }
     // A fine spray of air streaks pushed on through along the blow.
     const n = Math.round(4 + 4 * P);
@@ -323,7 +323,6 @@ export class HeroSonicScene extends FxPool {
 
   protected override tick(dt: number): boolean {
     const S = this.scale;
-    const c = this.colors;
     const b = this.breath;
     if (b) {
       b.age += dt;
@@ -332,9 +331,11 @@ export class HeroSonicScene extends FxPool {
       b.rings.forEach(([g, cr], i) => {
         const st = i * 0.22, w = clamp01((u - st) / 0.6);
         const r = b.ar * (2.5 - 1.45 * easeInOutSine(w));
-        const al = Math.sin(Math.PI * w) * (0.55 + 0.25 * b.k);
-        g.draw(b.a.x, b.a.y, r, 0, Math.PI, 16 * S, al * 0.6);
-        cr.draw(b.a.x, b.a.y, r, 0, Math.PI, 4 * S, al);
+        // The last ring pulled in CLINGS to the rim (the breath held) until the release instead of fading.
+        const env = i === b.rings.length - 1 && w > 0.5 ? Math.max(Math.sin(Math.PI * w), 0.75) : Math.sin(Math.PI * w);
+        const al = env * (0.55 + 0.25 * b.k);
+        g.draw(b.a.x, b.a.y, r, 0, Math.PI, 26 * S, al * 0.8);
+        cr.draw(b.a.x, b.a.y, r, 0, Math.PI, 7 * S, al);
       });
       // Motes streaming in on a slight spiral, quickening as they fall.
       for (const m of b.motes) {
@@ -363,14 +364,14 @@ export class HeroSonicScene extends FxPool {
       }
       const T = g.thick * S;
       // The dark refracted band trails just inside the bright edge; the halo and the edge on top.
-      g.shade.draw(g.a.x, g.a.y, f.r - 16 * T, g.head, f.half * 1.02, 34 * T, f.alpha * this.look.shade);
-      g.glow.draw(g.a.x, g.a.y, f.r, g.head, f.half, 34 * T, f.alpha * 0.85);
-      g.core.draw(g.a.x, g.a.y, f.r, g.head, f.half * 0.97, 7 * T, f.alpha);
+      g.shade.draw(g.a.x, g.a.y, f.r - 15 * T, g.head, f.half * 1.02, 44 * T, f.alpha * this.look.shade);
+      g.glow.draw(g.a.x, g.a.y, f.r, g.head, f.half, 52 * T, f.alpha);
+      g.core.draw(g.a.x, g.a.y, f.r, g.head, f.half * 0.97, 11 * T, f.alpha);
       // The echo fronts: fainter, thinner, further back, never inside the striker.
       g.echoes.forEach((e, k) => {
         const off = [13, 28, 46][k]! * T;
         const r = f.r - off;
-        e.draw(g.a.x, g.a.y, r, g.head, f.half * (0.93 - 0.05 * k), 5 * T, r > g.ar * 1.05 ? f.alpha * [0.5, 0.26, 0.12][k]! : 0);
+        e.draw(g.a.x, g.a.y, r, g.head, f.half * (0.93 - 0.05 * k), 8 * T, r > g.ar * 1.05 ? f.alpha * [0.6, 0.34, 0.16][k]! : 0);
       });
     }
     for (let i = this.ripples.length - 1; i >= 0; i--) {
@@ -396,7 +397,9 @@ export class HeroSonicScene extends FxPool {
         const fade = (1 - k) * (1 - k * 0.3);
         const born = clamp01(cn.age / 50);
         cn.shell.draw(cn.a.x, cn.a.y, (R + inner) / 2, cn.head, cn.spread, R - inner, fade * born * 0.95);
-        cn.edge.draw(cn.a.x, cn.a.y, R - 3 * S, cn.head, cn.spread * 0.94, 6 * S, fade * born);
+        cn.edge.draw(cn.a.x, cn.a.y, R - 3 * S, cn.head, cn.spread * 0.94, 10 * S, fade * born);
+        // The shock front bends the air just ahead of it: a dark band hugging the outside of the bright edge.
+        cn.dark.draw(cn.a.x, cn.a.y, R + 8 * S, cn.head, cn.spread * 0.96, 30 * S, fade * born * this.look.shade * 0.8);
         for (const st of cn.streaks) {
           const a = cn.head + st.off;
           const r0 = R * (1 - st.len), r1 = R - 6 * S;
@@ -408,14 +411,13 @@ export class HeroSonicScene extends FxPool {
         }
       }
     }
-    void c;
     return this.breath !== null || this.rings.length > 0 || this.ripples.length > 0 || this.cone !== null;
   }
 
   private endCone(): void {
     const cn = this.cone;
     if (!cn) return;
-    this.drop(cn.shell); this.drop(cn.edge);
+    this.drop(cn.shell); this.drop(cn.edge); this.drop(cn.dark);
     for (const s of cn.streaks) this.give(s.s);
     this.cone = null;
   }

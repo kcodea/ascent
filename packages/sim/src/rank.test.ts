@@ -62,8 +62,12 @@ export const RANK_FIXTURES: Row[] = [
   [at('Ascendant IV', 600), 8, at('Ascendant IV', 490), -110, {}, 'and an uncapped standing loses normally'],
   [at('Ascendant IV', 40), 8, at('Ascendant III', 180), -110, { demoted: true }, 'Ascendant IV drops to III below its line'],
   // ── the middle of the table ──
-  [at('Gold II', 100), 2, at('Gold II', 156), 56, {}, 'Gold 2nd +56'],
-  [at('Gold II', 100), 3, at('Gold II', 132), 32, {}, 'Gold 3rd +32'],
+  [at('Gold II', 100), 2, at('Gold II', 140), 40, {}, 'Gold 2nd +40'],
+  [at('Gold II', 100), 3, at('Gold II', 120), 20, {}, 'Gold 3rd +20'],
+  [at('Ascendant II', 120), 4, at('Ascendant II', 123), 3, {}, 'Ascendant 4th +3 (owner 2026-12-05)'],
+  [at('Ascendant II', 120), 5, at('Ascendant II', 96), -24, {}, 'Ascendant 5th −24'],
+  [at('Ascendant II', 120), 6, at('Ascendant II', 64), -56, {}, 'Ascendant 6th −56'],
+  [at('Ascendant II', 120), 7, at('Ascendant II', 30), -90, {}, 'Ascendant 7th −90'],
   [at('Gold II', 100), 4, at('Gold II', 112), 12, {}, 'Gold 4th +12'],
   [at('Gold II', 100), 5, at('Gold II', 88), -12, {}, 'Gold 5th −12'],
   [at('Gold II', 100), 6, at('Gold II', 68), -32, {}, 'Gold 6th −32'],
@@ -83,15 +87,18 @@ describe('rank — the configuration', () => {
     }
   });
 
-  it('the owner\'s 1st / 8th values per medal, and the curve shape between them', () => {
+  it('the owner\'s 1st / 8th values per medal, and the curve shape between them (retune 2026-12-05, R-RANK-MMR-01 amended)', () => {
     const firstLast = RANK_RULES.placementAwardsByMedal.map((r) => [r[0], r[7]]);
     expect(firstLast).toEqual([[100, -60], [90, -70], [80, -80], [70, -90], [60, -100], [50, -110]]);
     const roundAway = (x: number): number => Math.sign(x) * Math.round(Math.abs(x));
-    for (const row of RANK_RULES.placementAwardsByMedal) {
+    RANK_RULES.placementAwardsByMedal.forEach((row, m) => {
       const win = row[0]!; const loss = row[7]!;
-      expect(row).toEqual([win, roundAway(0.7 * win), roundAway(0.4 * win), roundAway(0.15 * win), roundAway(0.15 * loss), roundAway(0.4 * loss), roundAway(0.7 * loss), loss]);
+      // 2nd / 3rd pay 0.5 / 0.25 of 1st everywhere; Ascendant's 4th to 7th are the owner's hand-set +3 / −24 / −56 / −90
+      const mid = m === 5 ? [3, -24, -56, -90] : [roundAway(0.15 * win), roundAway(0.15 * loss), roundAway(0.4 * loss), roundAway(0.7 * loss)];
+      expect(row).toEqual([win, roundAway(0.5 * win), roundAway(0.25 * win), ...mid, loss]);
       for (let i = 1; i < row.length; i++) expect(row[i]!, 'a better placement always pays more').toBeLessThan(row[i - 1]!);
-    }
+    });
+    expect(RANK_RULES.placementAwardsByMedal[5]).toEqual([50, 25, 13, 3, -24, -56, -90, -110]);
   });
 
   it('Duos: the solo table averaged in pairs, rounded half away from zero', () => {
@@ -100,7 +107,8 @@ describe('rank — the configuration', () => {
       const pairs = [0, 2, 4, 6].map((i) => roundAway((solo[i]! + solo[i + 1]!) / 2));
       expect(DUOS_RANK_RULES.placementAwardsByMedal[m], RANK_MEDALS[m]).toEqual(pairs);
     });
-    expect(DUOS_RANK_RULES.placementAwardsByMedal[2]).toEqual([68, 22, -22, -68]);
+    expect(DUOS_RANK_RULES.placementAwardsByMedal[2]).toEqual([60, 16, -22, -68]);
+    expect(DUOS_RANK_RULES.placementAwardsByMedal[5]).toEqual([38, 8, -40, -100]);
   });
 
   it('labels: I → II → III → IV within a medal, then the next medal', () => {
@@ -184,7 +192,7 @@ describe('rank — boundaries + properties', () => {
 
   it('Duos settles over four places with its own table', () => {
     const out = resolveRank(at('Gold II', 100), 1, DUOS_RANK_RULES);
-    expect(out.appliedDelta).toBe(68);
+    expect(out.appliedDelta).toBe(60);
     expect(resolveRank(at('Platinum I', 10), 4, DUOS_RANK_RULES).after).toEqual(at('Gold IV', 183));
   });
 });

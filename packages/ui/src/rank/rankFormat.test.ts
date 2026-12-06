@@ -72,7 +72,7 @@ describe('points, placement and delta text', () => {
     expect(signedRp(0)).toBe('0 MMR');
   });
   it('the award comes from the STARTING medal\'s table', () => {
-    expect(deltaText(fixtureById('gain')!.result!)).toBe('+32 MMR');          // 3rd in Gold
+    expect(deltaText(fixtureById('gain')!.result!)).toBe('+20 MMR');          // 3rd in Gold
     expect(deltaText(fixtureById('loss')!.result!)).toBe('−32 MMR');          // 6th in Gold
     expect(deltaText(fixtureById('promo-silver')!.result!)).toBe('+100 MMR'); // 1st in Bronze
     expect(deltaText(fixtureById('demo-medal')!.result!)).toBe('−70 MMR');    // 7th in Diamond, though it lands in Platinum
@@ -90,10 +90,10 @@ describe('points, placement and delta text', () => {
     const promo = fixtureById('promo-division')!.result!;
     expect(promo.promoted).toBe(true);
     expect(promo.wasPromotionGame).toBe(false);
-    expect(promo.after).toMatchObject({ divisionIndex: 10, points: 36 });
-    expect(promo.appliedDelta).toBe(56);
+    expect(promo.after).toMatchObject({ divisionIndex: 10, points: 20 });
+    expect(promo.appliedDelta).toBe(40);
     expect(promo.cappedPoints).toBe(0);
-    expect(deltaText(promo)).toBe('+56 MMR');
+    expect(deltaText(promo)).toBe('+40 MMR');
     expect(outcomeText(promo)).toBeNull();
     const medal = fixtureById('promo-medal')!.result!;
     expect(medal.after).toMatchObject({ divisionIndex: 12, points: 30 });
@@ -127,7 +127,7 @@ describe('points, placement and delta text', () => {
     expect(planRankSequence(top).some((s) => s.kind === 'transition' || s.kind === 'gate')).toBe(false);
   });
   it("the live-region sentence carries placement, delta, the new rank — and SAYS a promotion/demotion (a reader can't see the crest)", () => {
-    expect(announcement(3, fixtureById('gain')!.result, 'confirmed')).toBe('Finished 3rd. +32 MMR. Now Gold II, 152 / 250.');
+    expect(announcement(3, fixtureById('gain')!.result, 'confirmed')).toBe('Finished 3rd. +20 MMR. Now Gold II, 140 / 250.');
     expect(announcement(1, fixtureById('promo-medal')!.result, 'confirmed')).toBe('Victory. +80 MMR. Now Platinum I, 30 / 250. Promoted to Platinum I.');
     expect(announcement(8, fixtureById('demo-division')!.result, 'confirmed')).toBe('Finished 8th. −80 MMR. Now Gold I, 190 / 250. Demoted to Gold I.');
     expect(announcement(7, fixtureById('demo-medal')!.result, 'confirmed')).toBe('Finished 7th. −70 MMR. Now Platinum IV, 220 / 250. Demoted to Platinum IV.');
@@ -141,7 +141,7 @@ describe('the planned sequence per fixture', () => {
   const kinds = (id: string): string[] => planRankSequence(fixtureById(id)!.result!).map((s) => s.kind);
   it('a plain gain / loss: reveal → establish → one bar travel → hold', () => {
     expect(kinds('gain')).toEqual(['reveal', 'establish', 'bar', 'outcome']);
-    expect(planRankSequence(fixtureById('gain')!.result!).find((s) => s.kind === 'bar')).toMatchObject({ from: 120, to: 152, divisionIndex: 9, uncapped: false });
+    expect(planRankSequence(fixtureById('gain')!.result!).find((s) => s.kind === 'bar')).toMatchObject({ from: 120, to: 140, divisionIndex: 9, uncapped: false });
     expect(planRankSequence(fixtureById('loss')!.result!).find((s) => s.kind === 'bar')).toMatchObject({ from: 120, to: 88, divisionIndex: 9 });
   });
   it('a crossing promotion: fill to the END of the old division → crest transition up → fill from 0 to the landed points', () => {
@@ -149,7 +149,7 @@ describe('the planned sequence per fixture', () => {
     expect(steps.map((s) => s.kind)).toEqual(['reveal', 'establish', 'bar', 'transition', 'bar', 'outcome']);
     expect(steps[2]).toMatchObject({ divisionIndex: 9, from: 230, to: 250 });
     expect(steps[3]).toMatchObject({ from: 9, to: 10, direction: 'up', medal: false, ms: 900 }); // the rank-up def's length
-    expect(steps[4]).toMatchObject({ divisionIndex: 10, from: 0, to: 36, uncapped: false });
+    expect(steps[4]).toMatchObject({ divisionIndex: 10, from: 0, to: 20, uncapped: false });
     const medalSteps = planRankSequence(fixtureById('promo-medal')!.result!);
     expect(medalSteps[2]).toMatchObject({ kind: 'bar', divisionIndex: 11, from: 200, to: 250 });
     expect(medalSteps[3]).toMatchObject({ kind: 'transition', from: 11, to: 12, medal: true });

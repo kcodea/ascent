@@ -25,12 +25,12 @@ export const RANK_TOP_DIVISION = 23;
 /** MMR by final placement for a game started in each medal (Bronze … Ascendant), index 0 = 1st … 7 = 8th.
  *  MUST equal `RANK_RULES.placementAwardsByMedal` in the sim. */
 export const RANK_PLACEMENT_AWARDS_BY_MEDAL: readonly (readonly number[])[] = [
-  [100, 70, 40, 15, -9, -24, -42, -60],
-  [90, 63, 36, 14, -11, -28, -49, -70],
-  [80, 56, 32, 12, -12, -32, -56, -80],
-  [70, 49, 28, 11, -14, -36, -63, -90],
-  [60, 42, 24, 9, -15, -40, -70, -100],
-  [50, 35, 20, 8, -17, -44, -77, -110],
+  [100, 50, 25, 15, -9, -24, -42, -60],
+  [90, 45, 23, 14, -11, -28, -49, -70],
+  [80, 40, 20, 12, -12, -32, -56, -80],
+  [70, 35, 18, 11, -14, -36, -63, -90],
+  [60, 30, 15, 9, -15, -40, -70, -100],
+  [50, 25, 13, 3, -24, -56, -90, -110],
 ];
 const RANK_PLACES = 8;
 

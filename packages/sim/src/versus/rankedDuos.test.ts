@@ -46,12 +46,12 @@ describe('the end-turn gate (owner 2026-10-26, R-RANKED-DUOS-GATE-01)', () => {
 describe('the Duos rating (owner 2026-10-26, R-RANKED-DUOS-RATING-01)', () => {
   const at = (divisionIndex: number, points: number, demotionReady = false) => ({ divisionIndex, points, demotionReady });
   it('the award by team place depends on the team\'s medal (MMR ladder 2026-11-28, R-RANK-MMR-01)', () => {
-    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([85, 28, -17, -51]);
-    expect([1, 2, 3, 4].map((p) => resolveRank(at(20, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([43, 14, -31, -94]);
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([75, 20, -17, -51]);
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(20, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([38, 8, -40, -100]);
     expect(() => resolveRank(at(1, 50), 5, DUOS_RANK_RULES)).toThrow();
   });
   it('no promotion or demotion games: crossing a 250 line moves the division at once', () => {
-    expect(resolveRank(at(3, 240), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 4, points: 18 } });
+    expect(resolveRank(at(3, 240), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 4, points: 10 } });
     expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 200 } });
     expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES).wasDemotionGame).toBe(false);
   });

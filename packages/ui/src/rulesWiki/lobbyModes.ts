@@ -154,16 +154,16 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "There are six medals: **Bronze, Silver, Gold, Platinum, Diamond** and **Ascendant**. Each has four divisions that go **I, II, III, IV** from low to high, so you go up Bronze I, Bronze II, Bronze III, Bronze IV, then Silver I. Each division is **250 MMR**, so each medal is **1000 MMR**: Bronze is 0 to 999, Silver 1000 to 1999, Gold 2000 to 2999, Platinum 3000 to 3999, Diamond 4000 to 4999 and Ascendant 5000 and up. **Ascendant IV** at the very top has no cap, so your MMR keeps rising.",
     aliases: ['medals', 'divisions', 'tiers', 'rank names', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'ascendant', 'how much mmr per rank'],
     seeAlso: ['placement-and-rating', 'promotion-game'],
-    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }, { rule: 'R-RANK-03', fp: 'd72adfbd' }],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '6e4cd6bc' }, { rule: 'R-RANK-03', fp: 'd72adfbd' }],
   },
   {
     id: 'promotion-game',
     topic: 'lobby',
     q: 'Is there a promotion game?',
-    a: "No. Reach the next **250 MMR** line and you rank up **straight away**, and any MMR past the line carries over. A Gold II player at 230 who gains 56 lands in **Gold III at 36**. There's no extra game to win and no cushion at the start of the new division.",
+    a: "No. Reach the next **250 MMR** line and you rank up **straight away**, and any MMR past the line carries over. A Gold II player at 230 who gains 40 lands in **Gold III at 20**. There's no extra game to win and no cushion at the start of the new division.",
     aliases: ['promo', 'rank up', 'promotion', 'promotion game', 'level up rank', '250 mmr'],
     seeAlso: ['medal-promotion', 'demotion-game', 'placement-and-rating'],
-    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '6e4cd6bc' }],
   },
   {
     id: 'medal-promotion',
@@ -172,7 +172,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "No. Moving up a whole **medal** (like Gold IV to Platinum I) works just like moving up a division: reach the line and you're there, whatever place got you over it. From your next game on, the new medal's table applies, so a win pays a little less and a loss costs a little more.",
     aliases: ['medal gate', 'next medal', 'need first place', 'medal promotion'],
     seeAlso: ['promotion-game'],
-    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '6e4cd6bc' }],
   },
   {
     id: 'demotion-game',
@@ -181,7 +181,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "Yes, **straight away**. There are no demotion games: a loss that takes you below the start of your division drops you into the division below, and the rest of the loss comes off there. A Gold II player at 20 who loses 80 lands in **Gold I at 190**. It works across medals too, so a Diamond I player who has a bad game can drop straight back to **Platinum IV**. **Bronze I at 0** is the floor, you can't go any lower.",
     aliases: ['demote', 'derank', 'lose rank', 'drop division', 'zero points', 'demotion', 'demotion game'],
     seeAlso: ['placement-and-rating', 'promotion-game'],
-    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '6e4cd6bc' }],
   },
   {
     id: 'lobby-strength',
@@ -199,7 +199,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "No. Your Rating only depends on **where you place** and the table for the **medal you started the game in**. How tough the lobby was doesn't add or take away anything.",
     aliases: ['strength bonus', 'bonus points', 'hard lobby bonus', 'extra mmr'],
     seeAlso: ['lobby-strength', 'placement-and-rating'],
-    covers: [{ rule: 'R-RANK-MMR-01', fp: '3d8289e3' }],
+    covers: [{ rule: 'R-RANK-MMR-01', fp: '6e4cd6bc' }],
   },
   // ── Modes ─────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -598,10 +598,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'ranked-duos-rating',
     topic: 'lobby',
     q: 'How does Rating work in Ranked Duos?',
-    a: "Your **team** has its own rank, separate from your solo rank and from your rank with any other partner. It's the same ladder as solo: four divisions of **250 MMR** per medal, no promotion or demotion games, and you move up or down a division as soon as you cross a line. Teams place 1st to 4th, and what each place is worth depends on the medal your team started the game in: **Bronze** +85, +28, -17, -51. **Silver** +77, +25, -20, -60. **Gold** +68, +22, -22, -68. **Platinum** +60, +20, -25, -77. **Diamond** +51, +17, -28, -85. **Ascendant** +43, +14, -31, -94.",
+    a: "Your **team** has its own rank, separate from your solo rank and from your rank with any other partner. It's the same ladder as solo: four divisions of **250 MMR** per medal, no promotion or demotion games, and you move up or down a division as soon as you cross a line. Teams place 1st to 4th, and what each place is worth depends on the medal your team started the game in: **Bronze** +75, +20, -17, -51. **Silver** +68, +19, -20, -60. **Gold** +60, +16, -22, -68. **Platinum** +53, +15, -25, -77. **Diamond** +45, +12, -28, -85. **Ascendant** +38, +8, -40, -100.",
     aliases: ['team rating', 'duos mmr', 'duos rank', 'duos promotion', 'team points'],
     seeAlso: ['ranked-duos', 'placement-and-rating', 'promotion-game'],
-    covers: [{ rule: 'R-RANKED-DUOS-RATING-01', fp: 'aeceb783' }],
+    covers: [{ rule: 'R-RANKED-DUOS-RATING-01', fp: '09391271' }],
   },
   {
     id: 'versus-disconnect',

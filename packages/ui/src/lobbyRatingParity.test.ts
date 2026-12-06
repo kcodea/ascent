@@ -25,6 +25,8 @@ import {
 const repoRoot = join(__dirname, '../../..');
 const soloSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-02-mmr-ladder.sql'), 'utf8').replace(/\r\n/g, '\n');
 const duosSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-02-mmr-ladder-duos.sql'), 'utf8').replace(/\r\n/g, '\n');
+/** The LIVE settle_rank / settle_duos_rank: the latest migration that defines them (the table retune, owner 2026-12-05). */
+const settleSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-25-mmr-table-retune.sql'), 'utf8').replace(/\r\n/g, '\n');
 const ledgerSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-09-22-fight-ledger.sql'), 'utf8');
 
 /** A `name constant type := value;` declaration inside the function body that starts at `marker`. */
@@ -53,13 +55,13 @@ describe('MMR ladder — constants agree across the three copies', () => {
   });
 
   it('settle_rank carries the same numbers', () => {
-    expect(sqlConst(soloSrc, SOLO, 'c_season')).toBe(String(RANK_SEASON));
-    expect(sqlConst(soloSrc, SOLO, 'c_rules')).toBe(String(RANK_RULES.rulesVersion));
-    expect(sqlConst(soloSrc, SOLO, 'c_cap')).toBe(String(RANK_RULES.divisionPoints));
-    expect(sqlConst(soloSrc, SOLO, 'c_top')).toBe(String(rankTopDivision()));
-    expect(sqlConst(soloSrc, SOLO, 'c_per_medal')).toBe(String(RANK_RULES.divisionsPerMedal));
-    expect(table(sqlConst(soloSrc, SOLO, 'c_awards'))).toEqual(RANK_RULES.placementAwardsByMedal.map((r) => [...r]));
-    const body = soloSrc.slice(soloSrc.indexOf(SOLO));
+    expect(sqlConst(settleSrc, SOLO, 'c_season')).toBe(String(RANK_SEASON));
+    expect(sqlConst(settleSrc, SOLO, 'c_rules')).toBe(String(RANK_RULES.rulesVersion));
+    expect(sqlConst(settleSrc, SOLO, 'c_cap')).toBe(String(RANK_RULES.divisionPoints));
+    expect(sqlConst(settleSrc, SOLO, 'c_top')).toBe(String(rankTopDivision()));
+    expect(sqlConst(settleSrc, SOLO, 'c_per_medal')).toBe(String(RANK_RULES.divisionsPerMedal));
+    expect(table(sqlConst(settleSrc, SOLO, 'c_awards'))).toEqual(RANK_RULES.placementAwardsByMedal.map((r) => [...r]));
+    const body = settleSrc.slice(settleSrc.indexOf(SOLO));
     expect(body, 'the award reads the medal the game STARTED in').toContain('v_base := c_awards[least(d0 / c_per_medal, 5) + 1][p_placement];');
     expect(body, 'the only floor is 0').toContain('v_mmr := greatest(0, c_cap * d0 + p0 + v_base);');
     expect(body, 'no gates: the division is the MMR over 250').toContain('d1 := least(c_top, v_mmr / c_cap);');
@@ -68,12 +70,12 @@ describe('MMR ladder — constants agree across the three copies', () => {
   });
 
   it('settle_duos_rank carries DUOS_RANK_RULES', () => {
-    expect(sqlConst(duosSrc, DUOS, 'c_season')).toBe(String(RANK_SEASON));
-    expect(sqlConst(duosSrc, DUOS, 'c_rules')).toBe(String(DUOS_RANK_RULES.rulesVersion));
-    expect(sqlConst(duosSrc, DUOS, 'c_cap')).toBe(String(DUOS_RANK_RULES.divisionPoints));
-    expect(sqlConst(duosSrc, DUOS, 'c_top')).toBe(String(rankTopDivision(DUOS_RANK_RULES)));
-    expect(sqlConst(duosSrc, DUOS, 'c_per_medal')).toBe(String(DUOS_RANK_RULES.divisionsPerMedal));
-    expect(table(sqlConst(duosSrc, DUOS, 'c_awards'))).toEqual(DUOS_RANK_RULES.placementAwardsByMedal.map((r) => [...r]));
+    expect(sqlConst(settleSrc, DUOS, 'c_season')).toBe(String(RANK_SEASON));
+    expect(sqlConst(settleSrc, DUOS, 'c_rules')).toBe(String(DUOS_RANK_RULES.rulesVersion));
+    expect(sqlConst(settleSrc, DUOS, 'c_cap')).toBe(String(DUOS_RANK_RULES.divisionPoints));
+    expect(sqlConst(settleSrc, DUOS, 'c_top')).toBe(String(rankTopDivision(DUOS_RANK_RULES)));
+    expect(sqlConst(settleSrc, DUOS, 'c_per_medal')).toBe(String(DUOS_RANK_RULES.divisionsPerMedal));
+    expect(table(sqlConst(settleSrc, DUOS, 'c_awards'))).toEqual(DUOS_RANK_RULES.placementAwardsByMedal.map((r) => [...r]));
   });
 
   it('the profile constraints hold the 24 × 250 shape', () => {

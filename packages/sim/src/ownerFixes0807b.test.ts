@@ -7,17 +7,31 @@ import { createRun, gildMinion, reduce, type BoardCard, type RunState } from './
 const bm = (uid: string, cardId: string, a = 2, h = 2): BoardCard =>
   ({ uid, cardId, tribe: CARD_INDEX[cardId]?.tribe ?? 'neutral', attack: a, health: h, keywords: [], golden: false });
 
-describe('Recaller cannot reproduce Second Draft (the pickup loop)', () => {
-  it('a Recaller played after Second Draft grants nothing', () => {
-    // The loop: Second Draft picks the Recaller itself up, the replayed Recaller re-grants Second Draft —
-    // a 3-Gold engine that replays a Shout and mints a spell-cast trigger every lap, forever.
+describe('Recaller copies Second Draft, but Second Draft cannot take Recaller (owner 2026-12-06)', () => {
+  // The old loop: Second Draft picks the Recaller up, the replayed Recaller re-grants Second Draft, forever. It used to be
+  // closed by Recaller skipping Second Draft; now Recaller copies it like any spell and Second Draft refuses Recaller.
+  it('a Recaller played after Second Draft grants a copy of it', () => {
     let s: RunState = { ...createRun(3), phase: 'recruit', wave: 7, embers: 40,
       board: [bm('v', 'stray', 1, 1)], hand: [bm('sd', 'seconddraft'), bm('r', 'd2_recaller', 3, 3)] };
     s = reduce(s, { type: 'play', uid: 'sd', targetUid: 'v' }) as RunState;
-    // The cast still RECORDS — Steward / the live text must keep seeing it. Only the copy grant skips it.
-    expect(s.lastSpellThisTurnId, 'the cast itself must still be recorded').toBe('seconddraft');
+    expect(s.lastSpellThisTurnId).toBe('seconddraft');
     s = reduce(s, { type: 'play', uid: 'r' }) as RunState;
-    expect(s.hand.some((c) => c.cardId === 'seconddraft'), 'the copier reproduced Second Draft').toBe(false);
+    expect(s.hand.filter((c) => c.cardId === 'seconddraft')).toHaveLength(1);
+  });
+
+  it('Second Draft aimed at Recaller is refused: nothing spent, nothing moves', () => {
+    const before: RunState = { ...createRun(3), phase: 'recruit', wave: 7, embers: 40,
+      board: [bm('r', 'd2_recaller', 3, 3), bm('v', 'stray', 1, 1)], hand: [bm('sd', 'seconddraft')] };
+    const after = reduce(before, { type: 'play', uid: 'sd', targetUid: 'r' }) as RunState;
+    expect(after).toBe(before);
+    // any other friendly minion still works
+    const ok = reduce(before, { type: 'play', uid: 'sd', targetUid: 'v' }) as RunState;
+    expect(ok.hand.some((c) => c.uid === 'v')).toBe(true);
+  });
+
+  it('the card says so', () => {
+    expect(CARD_INDEX.seconddraft!.text).toContain('(except for Recaller)');
+    expect(CARD_INDEX.seconddraft!.targetNotCards).toEqual(['d2_recaller']);
   });
 
   it('other spells still copy normally', () => {

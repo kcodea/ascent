@@ -52,6 +52,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   b2_stonehorn: 'Stonehorn Archivist: arms, then copies while armed',
   // Owner 2026-12-06: "Change wolvie to be different beast so it cannot give another wolvie rise" (R-ECHOKW-01).
   b2_wolvie: 'Wolvie: never gives another Wolvie Rise',
+  // Owner 2026-12-06: "second draft should not be able to target recaller" (R-RECALLER-SECONDDRAFT-01).
+  seconddraft: 'Second Draft: can never target Recaller',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

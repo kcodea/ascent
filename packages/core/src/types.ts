@@ -1402,6 +1402,9 @@ export interface CardDef {
   /** Excludes golden (tripled) minions from a `target: 'friendly'` pick (Displacement — you can't trade
    *  away a triple). Absent = goldens are valid targets. Mirrored by Darah's Displace power in `swapWithTavern`. */
   targetNoGolden?: boolean;
+  /** Card ids a `target: 'friendly'` spell may never take (Second Draft can't return Recaller: the copy-and-replay
+   *  loop, owner 2026-12-06). Read through `spellRefusesTarget`. Absent = no card is excluded. */
+  targetNotCards?: readonly string[];
   /** Excludes the SOURCE minion from its own `target: 'friendly'` pick (Graverobber can't destroy itself).
    *  `targetTribe` already implies this; use this flag for an otherwise-unrestricted pick. Absent = self is a
    *  legal target. Enforced in the reducer (`battlecryTarget`, authoritative) and mirrored by the aim UI. */

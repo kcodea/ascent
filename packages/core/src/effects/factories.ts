@@ -1,6 +1,6 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
-import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
+import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
 import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
@@ -1069,7 +1069,8 @@ export function replayCombatEndOfTurn(ctx: CombatContext, source: Minion, target
 /** The ids with a live combat End of Turn body (the tripwire reads this). */
 export const COMBAT_END_OF_TURN_IDS: ReadonlySet<string> = new Set(Object.keys(COMBAT_END_OF_TURN));
 
-/** Spells a spell-copier never copies (Second Draft would loop the copier itself). The Shop's `NO_COPY_SPELLS`
+/** Spells a spell-copier never copies (Second Draft would loop the copier itself). Recaller is the exception: it copies
+ *  Second Draft, and Second Draft can't target Recaller (`targetNotCards`, owner 2026-12-06). The Shop's `NO_COPY_SPELLS`
  *  is this set, so the two phases can never disagree. */
 export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft']);
 
@@ -1421,7 +1422,7 @@ export function castNamedSpellInCombat(ctx: CombatContext, self: Minion, spellId
     // aim's tribe, never a Gilded body for a `targetNoGolden` spell), one seeded draw; never the caster (R-TARGET-03).
     const arena = combatArena(ctx, self);
     const pick = def.target
-      ? pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (!def.targetTribe || arena.isTribe(m, def.targetTribe)) && !(def.targetNoGolden && m.golden)))
+      ? pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (!def.targetTribe || arena.isTribe(m, def.targetTribe)) && !spellRefusesTarget(def, m)))
       : undefined;
     if (def.target && !pick) return;
     const targets = pick ? [pick] : undefined;
@@ -1443,7 +1444,7 @@ export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spell
   if (!def?.spell || (self.dead && !fromEcho) || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
   const arena = combatArena(ctx, self);
   if (def.targetTribe && !arena.isTribe(target, def.targetTribe)) return;
-  if (def.targetNoGolden && target.golden) return;
+  if (spellRefusesTarget(def, target)) return;
   castInCombat(ctx, self, () => {
     if (target.dead || target.health <= 0) return;
     if (resolveCombatSpellCast(ctx, self, def, [target])) {
@@ -2316,7 +2317,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   battlecryCopyCastSpell: (ctx, self, params) => {
     const id = str(params.which) === 'first' ? ctx.firstSpellThisTurnIdFor(self.side) : ctx.lastSpellThisTurnIdFor(self.side);
     const def = id ? ctx.getCard(id) : undefined;
-    if (!def || NO_COPY_SPELL_IDS.has(def.id)) return;
+    // Second Draft IS copied (owner 2026-12-06): the loop is closed on the other end, Second Draft can't take Recaller.
+    if (!def) return;
     for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(def.id, self.side, self.uid);
   },
 

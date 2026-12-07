@@ -283,7 +283,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // combat, summon this from hand. (Once per combat)") has no grammar yet; pinned by packages/sim/src/griffEngraved.test.ts.
 // 283 -> 284 (owner 2026-12-06, R-ECHOKW-01): Wolvie now reads "give a friendly non-Wolvie Beast Rise"; the
 // "non-<card>" target filter has no grammar yet; pinned by packages/sim/src/wolvieNoChain.test.ts.
-const UNRESOLVED_CAP = 284;
+// 284 -> 285 (owner 2026-12-06, R-RECALLER-SECONDDRAFT-01): Second Draft now reads "... to your hand (except for
+// Recaller)"; the card-exclusion clause has no grammar yet; pinned by packages/sim/src/ownerFixes0807b.test.ts.
+const UNRESOLVED_CAP = 285;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

@@ -87,4 +87,24 @@ export const COPYING_RULES: GameRule[] = [
       + 'once-per-combat latch was spent (the only reachable exact copies are recruit-phase, where combat '
       + 'latches do not exist). Becomes enforceable the day such an effect ships.',
   },
+  {
+    id: 'R-RECALLER-SECONDDRAFT-01',
+    title: 'Recaller copies Second Draft; Second Draft can never take Recaller',
+    statement:
+      'Recaller (d2_recaller) copies the last Shop spell cast this turn, Second Draft included (owner 2026-12-06). The '
+      + 'replay loop (Second Draft returns Recaller, the replayed Recaller copies Second Draft again) is closed on the other '
+      + 'end: Second Draft (targetNotCards: d2_recaller) can never target Recaller. The aim lights no Recaller, a drop on '
+      + 'Recaller snaps the spell back to hand unspent, the run refuses the cast, and a random or named cast never picks '
+      + 'Recaller. One helper (spellRefusesTarget) decides it on every path, the same one that refuses a Gilded target. '
+      + 'The card text says "(except for Recaller)". Other spell copiers (Spellvault Drake, Sequencing, rune echoes) '
+      + 'still skip Second Draft (NO_COPY_SPELL_IDS).',
+    domain: 'copying',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06', quote: 'recaller doesnt grant second draft, but it should second draft should not be able to target recaller' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts spellRefusesTarget; factories.ts battlecryCopyCastSpell; packages/sim/src/recruit.ts battlecryCopyCastSpell; reducer.ts cast refusal; packages/ui/src/Recruit.tsx aim' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. Before, Recaller skipped Second Draft (2026-08-07 loop fix).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ownerFixes0807b.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];

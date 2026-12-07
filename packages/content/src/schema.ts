@@ -789,6 +789,7 @@ export const CardDefSchema = z.object({
   orbitExtraBoard: z.boolean().optional(),
   targetMaxTier: z.number().int().positive().optional(),
   targetNoGolden: z.boolean().optional(),
+  targetNotCards: z.array(z.string()).optional(),
   targetNotSelf: z.boolean().optional(),
   targetHasEndOfTurn: z.boolean().optional(), // Roomworks: only a minion with an End of Turn effect is a legal pick
   fodderMult: z.number().int().positive().optional(),

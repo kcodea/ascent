@@ -937,8 +937,9 @@ export const SPELLS: CardDef[] = [
     cost: 3,
     target: 'friendly',
     targetNoGolden: true,
+    targetNotCards: ['d2_recaller'], // Recaller copies Second Draft; this closes the replay loop (owner 2026-12-06)
     effects: [{ on: 'cast', do: 'spellReturnToHand' }],
-    text: 'Return a friendly **non-Gilded** minion to your hand.',
+    text: 'Return a friendly **non-Gilded** minion to your hand (except for Recaller).',
   },
 
   // --- New spells (2026-07-23 batch, tranche B4 — transform / combat-pending; set-agnostic). ---

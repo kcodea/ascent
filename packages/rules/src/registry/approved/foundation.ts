@@ -20874,5 +20874,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'serving the new catalog is deployed: before that the server neither names nor rolls the style.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
+  {
+    id: 'R-PROG-SKINS-33',
+    title: 'Skins batch 33: Chibi minions batch 2, twenty more Set 2 minion skins in the Chibi Pack',
+    statement:
+      'Chibi minions batch 2 is twenty crate minion skins, each targeting one Set 2 shop minion by stable id and shipping its '
+      + 'own 512px WebP in packages/ui/src/art/skins/, redrawn in chibi style and named "Chibi <name>" within 20 characters '
+      + 'and 4 words. Their rarity repeats the Chibi set\x27s minion spread (R-PROG-SKINS-32): 8 Common, 6 Rare, 4 Epic and 2 '
+      + 'Legendary, the busiest paintings higher. Every one belongs to the Chibi Pack (R-PROG-PACK-40).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the brief)', quote: 'i want to add 20 more minions from set 2 to the chibi pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the art)', quote: 'add these to the chibi pack' },
+      { kind: 'code', ref: 'feat/chibi-minions-batch-2: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 33; PACK_STYLE_MEMBERS themed-chibi); packages/ui/src/art/skins/ (20 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-07 (feat/chibi-minions-batch-2). Which painting got which rarity, and the one shortened name '
+      + '(Chibi Butcher for Contract Butcher), are Claude calls for the owner to confirm. Ids continue each card\x27s own '
+      + 'numbering. Reaches the database through the catalog sync; no SQL.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-07' },
+  },
 ];
-

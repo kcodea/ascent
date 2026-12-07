@@ -58,15 +58,15 @@ describe('R-PROG-PACK-39: the Watercolor Pack is a themed pack of the thirty Wat
   });
 });
 
-describe('R-PROG-PACK-40: the Chibi Pack is a themed pack of the twenty chibi hero skins and twenty chibi minion skins', () => {
+describe('R-PROG-PACK-40: the Chibi Pack is a themed pack of the twenty chibi hero skins and forty chibi minion skins', () => {
   const HEROES = ['skin_albus_2', 'skin_baggerben_1', 'skin_brackus_3', 'skin_cassen_1', 'skin_discodan_1', 'skin_flash_1', 'skin_flint_1', 'skin_frank_4', 'skin_gambler_1', 'skin_gorr_1', 'skin_gorun_1', 'skin_hermithank_2', 'skin_membrance_2', 'skin_merrin_3', 'skin_rayse_3', 'skin_risen_3', 'skin_rossler_1', 'skin_soren_3', 'skin_warden_2', 'skin_xerox_1'];
-  const MINIONS = ['skin_agent_5', 'skin_aleus_2', 'skin_assembler_4', 'skin_bigbrainbilly_6', 'skin_billings_4', 'skin_chronicler_6', 'skin_conductor_6', 'skin_deepvein_6', 'skin_fatecarver_4', 'skin_felspikes_6', 'skin_gasket_5', 'skin_grim_4', 'skin_impoverseer_5', 'skin_lastlight_6', 'skin_reflektion_2', 'skin_salvatore_4', 'skin_scalefeather_4', 'skin_stewardofspells_4', 'skin_tormentor_5', 'skin_warflame_8'];
+  const MINIONS = ['skin_agent_5', 'skin_aleus_2', 'skin_arenaheckler_5', 'skin_assembler_4', 'skin_beardsley_4', 'skin_bigbrainbilly_6', 'skin_billings_4', 'skin_broodfire_5', 'skin_bullseye_5', 'skin_butcher_5', 'skin_chronicler_6', 'skin_cinderchef_5', 'skin_conductor_6', 'skin_deepvein_6', 'skin_echohorn_6', 'skin_fatecarver_4', 'skin_felspikes_6', 'skin_gasket_5', 'skin_geode_5', 'skin_grim_4', 'skin_hydraskus_4', 'skin_impoverseer_5', 'skin_jumbo_4', 'skin_karwind_5', 'skin_lastlight_6', 'skin_nimbus_7', 'skin_orivax_11', 'skin_portsmith_4', 'skin_reflektion_2', 'skin_salvatore_4', 'skin_scalefeather_4', 'skin_sharpshooter_4', 'skin_stewardofspells_4', 'skin_stormchaser_5', 'skin_tauntbreaker_4', 'skin_tormentor_5', 'skin_trex_5', 'skin_tunnelcharger_5', 'skin_veinbreaker_4', 'skin_warflame_8'];
   const CHIBI = [...HEROES, ...MINIONS].sort();
   it('stands on the Themed shelf, last, as the Chibi Pack', () => {
     const offer = shelfOffers('2030-01-01T00').filter((o) => o.shelf === 'themed').at(-1)!;
     expect(offer.look).toEqual({ kind: 'themed', id: 'themed-chibi', name: 'Chibi Pack', guaranteedFloor: 'common' });
   });
-  it('holds exactly the forty Chibi skins, hero skins included, and its guaranteed fifth card is always one of them', () => {
+  it('holds exactly the sixty Chibi skins, hero skins included, and its guaranteed fifth card is always one of them', () => {
     expect([...PACK_STYLE_MEMBERS['themed-chibi']!].sort()).toEqual(CHIBI);
     for (const id of HEROES) expect(BY_ID.get(id)!.category, id).toBe('hero_skin');
     for (const id of MINIONS) expect(BY_ID.get(id)!.category, id).toBe('minion_skin');

@@ -99,4 +99,10 @@ describe('R-PROG-PACK-41: every skin made for a style set is in its pack', () =>
     expect(GLASS_SET).toHaveLength(40);
     for (const id of GLASS_SET) expect(members.has(id), id).toBe(true);
   });
+  it('also holds the older sports and glass items made before the packs (owner: "add the older sports and glass skins too")', () => {
+    const sports = new Set(PACK_STYLE_MEMBERS['themed-sports']);
+    for (const id of ['skin_sylus_1', 'skin_sylus_2', 'skin_midas_2', 'skin_brewer_2', 'skin_knocked_1', 'skin_cinderchef_1', 'skin_albus_1', 'skin_wayfinder_1', 'skin_darah_1', 'skin_paragon_1', 'skin_ironlung_2', 'skin_chronicler_3', 'attack_soccer', 'attack_wrestle', 'attack_pong', 'attack_basketball', 'attack_baseball']) expect(sports.has(id), id).toBe(true);
+    const glass = new Set(PACK_STYLE_MEMBERS['themed-stained-glass']);
+    for (const id of ['skin_geode_1', 'skin_recaller_1', 'skin_yazzus_4']) expect(glass.has(id), id).toBe(true);
+  });
 });

@@ -20907,14 +20907,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'why do i only see 1 unit in the sports pack' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'and only ten in the stained glass pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the older items)', quote: 'add the older sports and glass skins too' },
       { kind: 'fix-pr', ref: 'fix/sports-glass-pack-members: packages/progression/src/cosmetics.ts (PACK_STYLE_MEMBERS themed-sports, themed-stained-glass)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-07 (fix/sports-glass-pack-members). Before it, the member lists made on 2026-12-04 (R-PROG-PACK-31) '
       + 'missed 29 of the 30 Sports skins (skins batch 28) and 34 of the 40 Stained Glass skins (batch 29), so the Sports Pack '
       + 'held only Volleyball Matron and two hero attacks and the Stained Glass Pack ten items. Every other style batch was '
-      + 'already complete. The test pins batches 28 and 29 by id; later batches are pinned by their own batch tests. Older '
-      + 'sports-themed or glass-themed skins made before the packs (Golf Midas, Glass Guardian) are not members. Live once '
+      + 'already complete. The test pins batches 28 and 29 by id; later batches are pinned by their own batch tests. The '
+      + 'older items are in too: twelve sports skins (Golf Midas, Slam Dunk Sylus, ...), the Golazo, Top Rope and Ping Pong '
+      + 'attacks, and three glass skins (Glass Guardian, two Blown Glass). Crowd Surf Drakko (a concert) and Fourth Wall '
+      + '(a screen-shatter attack) are judged not of the theme. Live once '
       + 'progression-inventory is deployed.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },
   },

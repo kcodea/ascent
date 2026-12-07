@@ -17987,6 +17987,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
+    id: 'R-PROG-TITLE-NO-SEAL-DOT-01',
+    title: 'A themed title shows no red dot after its name',
+    statement:
+      'A themed (secret) title paints its look with no red diamond after the name, on every surface a title shows. Looks with their own '
+      + 'art at the end of the pill (lemon, rook, birthday, exodia) keep that art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-07', quote: 'remove the red dot at the end of the titles that have it, i dont want that there' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-22 (the steel look first)', quote: 'remove the red dot from absolute units style' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.titlebadge.tb-look .tb-seal)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-07 (fix/title-no-seal-dot). Before, every themed look but steel printed a red diamond after the name.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
     id: 'R-VERSUS-ROUNDS-MATCH-01',
     title: 'A Versus client never plays a fight of another match: cached rounds belong to one match',
     statement:

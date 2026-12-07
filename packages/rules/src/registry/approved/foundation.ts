@@ -16537,6 +16537,120 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroVoid/heroVoid.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionHeroAttack.test.tsx', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-11-15' },
   },
   {
+    id: 'R-PROG-ATTACK-47',
+    title: 'Inkstroke (attack_ink, Rare): a crate hero attack',
+    statement:
+      'attack_ink ("Inkstroke"; Rare, crate, account-wide, style ink): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) calligraphy brushstrokes of black ink slash the struck hero, with violet light bleeding round the ink. The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_ink); packages/ui/src/heroInk/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroInk/heroInk.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-48',
+    title: 'Sound Barrier (attack_sonic, Rare): a crate hero attack',
+    statement:
+      'attack_sonic ("Sound Barrier"; Rare, crate, account-wide, style sonic): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) the strike is visible sound: pressure rings travel from the hero to the struck hero and the air ripples where they hit; the top look is a sonic boom whose light lands before its thump. The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_sonic); packages/ui/src/heroSonic/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroSonic/heroSonic.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-49',
+    title: 'Prismatic (attack_prism, Epic): a crate hero attack',
+    statement:
+      'attack_prism ("Prismatic"; Epic, crate, account-wide, style prism): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) a crystal of light forms between the heroes, splits the striking hero\x27s white beam into coloured beams and recombines them on the struck hero (named Prismatic because the portrait frame frame_diamond is already Prism). The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (the Prism name clashes with a frame)', quote: 'Prismatic (Recommended)' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_prism); packages/ui/src/heroPrism/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroPrism/heroPrism.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-50',
+    title: 'Lodestone (attack_lode, Epic): a crate hero attack',
+    statement:
+      'attack_lode ("Lodestone"; Epic, crate, account-wide, style lode): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) the two heroes become the poles of a magnet and fine steel filings on the board swing into its field lines in a wave from the striker to the target. The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_lode); packages/ui/src/heroLode/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroLode/heroLode.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-51',
+    title: 'Ping Pong (attack_pong, Legendary): a crate hero attack',
+    statement:
+      'attack_pong ("Ping Pong"; Legendary, crate, account-wide, style pong): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) a meme attack: the striking hero grabs a paddle and plays table tennis against the struck hero, shuffling round between shots, and every tier ends with the ball on the struck hero\x27s face (Legendary like the other sports attacks). The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (Ping Pong rarity)', quote: 'Legendary (Recommended)' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_pong); packages/ui/src/heroPong/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroPong/heroPong.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-52',
+    title: 'Event Horizon (attack_horizon, Legendary): a crate hero attack',
+    statement:
+      'attack_horizon ("Event Horizon"; Legendary, crate, account-wide, style horizon): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) a tiny black hole opens over the struck hero and bends light (gravitational lensing drawn on our own layer; the board is never warped), distinct from Void. The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_horizon); packages/ui/src/heroHorizon/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroHorizon/heroHorizon.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-PROG-ATTACK-53',
+    title: 'Fold (attack_fold, Ancient): a crate hero attack',
+    statement:
+      'attack_fold ("Fold"; Ancient, crate, account-wide, style fold): after the shared damage formation '
+      + '(R-PROG-ATTACK-08) the striker pinches the space over the struck hero and folds it like paper, drawn as glowing panes of light turning in 3D (the board is never captured or warped); it has no Knockout variant of its own (R-PROG-ATTACK-20 applies). The consequence (the damage, Armor, Resolve) lands exactly once and both '
+      + 'portraits are restored exactly on every exit; presentation only. Built dev-only in #3069; a crate cosmetic since 2026-12-06.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (make the seven new attacks cosmetics)', quote: 'yeah set it for all 7' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_fold); packages/ui/src/heroFold/' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the animation reaches players with the next client release.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cosmetics.test.ts', 'packages/ui/src/heroFold/heroFold.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
     id: 'R-PRESENT-ANNOUNCER-GAPS-01',
     domain: 'foundation',
     title: 'The announcer keeps two gaps between lines: a short one for big moments, a long one for filler',

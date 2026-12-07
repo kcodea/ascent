@@ -38,6 +38,25 @@ describe('Devourer — Devour', () => {
 });
 
 describe('Membrance — Memory', () => {
+  it('serves only the foe minions: the Shop spell slot is emptied (owner 2026-12-06, R-MEMBRANCE-NO-SPELL-01)', () => {
+    const foe = ['stray', 'alley', 'pack'];
+    const s = {
+      ...createRun(3), phase: 'recruit', heroId: 'membrance', embers: 10, heroReady: true,
+      spell: { uid: 'sp1', cardId: Object.values(CARD_INDEX).find((c) => c?.spell && !c.token && !c.gift)!.id },
+      lastCombat: {
+        result: 'win', playerDamage: 0, playerDeathrattles: 0, events: [],
+        initial: {
+          player: [],
+          enemy: foe.map((cardId, i) => ({ uid: `e${i}`, cardId, name: cardId, tribe: 'beast', attack: 9, health: 9, keywords: [] })),
+        },
+      } as never,
+    } as RunState;
+    expect(s.spell).not.toBeNull();
+    const after = reduce(s, { type: 'heroPower' } as never) as RunState;
+    expect(after.spell).toBeNull();
+    expect(after.shop.map((o) => o.cardId)).toEqual(foe);
+  });
+
   it('is an 8-armor, 1-Gold untargeted power', () => {
     const h = getHero('membrance');
     expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([18, 'memory', 1, true]);

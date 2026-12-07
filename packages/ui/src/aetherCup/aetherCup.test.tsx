@@ -7,7 +7,7 @@
  * your standing. Plus the UI rules: no native tooltips, no bare cursor, loops only on transform / opacity, no em dash /
  * Oath / climb in player text.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ import { CUP_KEY, sampleCupStandings } from './cupRemote';
 import { bandRanksText, nudgeText, timeLeftText, weekRangeText } from './cupText';
 
 const here = (f: string): string => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
-afterEach(() => { clearSocialCache(); });
+afterEach(() => { clearSocialCache(); vi.useRealTimers(); });
 
 const LIVE_AT = Date.UTC(2026, 11, 2, 18); // Wednesday of the week that opened Tue Dec 1
 function standings(over: Partial<Standings> = {}): Standings {
@@ -47,6 +47,10 @@ describe('the words', () => {
 
 describe('the Ranked tab panel (R-CUP-06)', () => {
   it('shows only the name, the time left, your rank with its band and prize, and opens the standings', () => {
+    // Pin the clock to the sample week (Dec 1 to 7): on the real clock the time left drops under a day on the week's
+    // last day ("15h 44m") and is gone after it, so this pin failed from 2026-12-07 on. Only Date is faked.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(LIVE_AT);
     const s = standings();
     putSocial(CUP_KEY, s);
     const m = mount(<CupPanel />);

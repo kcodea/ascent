@@ -1797,6 +1797,16 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   // (one, two, five); the top tier pulls them into a black hole over the target that drags both portraits in, collapses
   // to a point and blasts outward. Four tiers, so Legendary (Mike's pick 2026-11-12, with the name "Void").
   heroAttack('attack_void', 'Void', 'legendary', 'void'),
+  // Owner 2026-12-06: "yeah set it for all 7". The seven attacks built dev-only in #3069 become crate cosmetics at the
+  // rarities their builds named. Ping Pong (a meme attack with no rarity yet) is Legendary like the other sports attacks,
+  // and Prism is named "Prismatic" (the portrait frame frame_diamond is already "Prism"); both owner picks 2026-12-06.
+  heroAttack('attack_ink', 'Inkstroke', 'rare', 'ink'),
+  heroAttack('attack_sonic', 'Sound Barrier', 'rare', 'sonic'),
+  heroAttack('attack_prism', 'Prismatic', 'epic', 'prism'),
+  heroAttack('attack_lode', 'Lodestone', 'epic', 'lode'),
+  heroAttack('attack_pong', 'Ping Pong', 'legendary', 'pong'),
+  heroAttack('attack_horizon', 'Event Horizon', 'legendary', 'horizon'),
+  heroAttack('attack_fold', 'Fold', 'ancient', 'fold'),
   // PORTRAIT FRAMES (owner 2026-10-01: "we're adding portrait skins: C:\Game Assets\Ascent Art\Skins\Portraits"). Every
   // one drops from crates at its folder's rarity, the rank-named masters included (owner decision 2026-10-01). The NAMES
   // avoid the ranked medal words (the player-text rule below), so a crate frame never reads as a Ranked reward: the

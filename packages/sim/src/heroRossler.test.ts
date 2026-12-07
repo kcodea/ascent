@@ -37,11 +37,11 @@ const uidOf = (r: { s: RunState }, cardId: string): string => (r.s.lastCombat!.i
 const foeSnap = (minions: BoardSnapshot['minions']): BoardSnapshot => ({ ...foes(5, 1, 1), minions } as BoardSnapshot);
 
 describe('Rossler: the hero', () => {
-  it('has 16 Armor (the owner\'s total) and his power is out of Mimic, Void and Power Shifter', () => {
+  it('has 22 Armor (the owner\'s total, raised from 16 on 2026-12-07) and his power is out of Mimic, Void and Power Shifter', () => {
     const h = getHero('rossler');
     expect(h.id).toBe('rossler');
-    expect(h.armor).toBe(16);
-    expect(createRun(1, 'rossler').armor).toBe(16);
+    expect(h.armor).toBe(22);
+    expect(createRun(1, 'rossler').armor).toBe(22);
     expect(powerDiscoverPool('mimic')).not.toContain('rossler'); // Mimic, and Power Shifter (it reads the Mimic list)
     expect(powerDiscoverPool('void')).not.toContain('rossler');
   });

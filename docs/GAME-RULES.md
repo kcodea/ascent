@@ -773,17 +773,17 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   often, with the same lines. Nothing equipped is the default announcer. Only the wearer hears it (opponents and replays
   never do). If a voice lacks a line, the default voice says it. The Collection's Announcers tab plays a sample of any
   voice, owned or not.
-- **Emotes (2026-10-13, reworked 2026-10-15, nine more 2026-10-18, eight slots + Comms 2026-10-22; R-PROG-EMOTE-01, R-PROG-EMOTE-02, R-EMOTE-01).** An emote is a painted speech bubble your
+- **Emotes (2026-10-13, reworked 2026-10-15, nine more 2026-10-18, eight slots + Comms 2026-10-22, twenty-four more 2026-12-07; R-PROG-EMOTE-01, R-PROG-EMOTE-02, R-EMOTE-01).** An emote is a painted speech bubble your
   hero says in a game. Right-click YOUR hero portrait (shop or combat) for your emote menu; pick one and it pops up
   beside your portrait. **8 seconds between emotes** (20 before 2026-10-22), shown on the menu; no per-turn cap; no muting yet.
   **Zen Brian and the five Comms emotes are everyone's** (STARTER emotes, guests included, never in a chest; owner
   2026-10-22: "give all players the 5 comms emotes for free, but others im going to continue to add will go into the
   skins lootboxes"): **Hi**, **Good Choice**, **Too Nasty**, **It's Beasts**, **Lemon Approved**, each flagged free on
   its own row. **Every other emote comes from chests**, and so does any emote added later unless it is flagged free
-  (owner 2026-10-15; nine more 2026-10-18): Rare **Nervous Jensen**, **Depressed Hank**, **Nervous Voss**, **Tara Sad**,
-  **Chronos Mad**, **Rascal Broke**, **Skeleton Wave**, **Pup Pup**; Epic **Flirty Midas**, **Happy Urchin**, **Sly Oona**,
-  **Dead Elder**, **Gambler**, **Sexy Darah**, **Angry Deathswarmer**; Legendary **Rich Pimm**, **Baby Rubies**,
-  **Mad Tormentor**, **Dan the Man**, **Iggy**, at the normal chest odds (rarity first, then an equal share). The menu **always shows eight slots** (four
+  (owner 2026-10-15; nine more 2026-10-18; twenty-four more 2026-12-07, which the Emote Pack draws too): Rare **Nervous Jensen**, **Depressed Hank**, **Nervous Voss**, **Tara Sad**,
+  **Chronos Mad**, **Rascal Broke**, **Skeleton Wave**, **Pup Pup**, **Sleepy Armadiyo**, **Confused Beetle**, **Hungry Beggy**, **Thumbs Up Beev**, **Knocked Out**, **Grumpy Humphry**, **Facepalm Gary**, **Hurry Up**, **Side Eye Raven**, **Begging Wolvie**; Epic **Flirty Midas**, **Happy Urchin**, **Sly Oona**,
+  **Dead Elder**, **Gambler**, **Sexy Darah**, **Angry Deathswarmer**, **Laughing Heckler**, **Shocked Flutter**, **Lovestruck Date**, **Thinking Billy**, **Crybaby Gastrid**, **Big Hug**, **Scared Todd**, **Evil Plan Frank**, **Chipper Feast**; Legendary **Rich Pimm**, **Baby Rubies**,
+  **Mad Tormentor**, **Dan the Man**, **Iggy**, **Dunked On**, **Rock On Rachel**, **Cheers**, **Drumroll Drakko**, **Party Crasher**, at the normal chest odds (rarity first, then an equal share). The menu **always shows eight slots** (four
   before 2026-10-22), two rows of four: the emotes you placed, then your defaults (slots 1 to 4 as the four-slot menu
   showed them: Zen Brian, then owned emotes in catalog order; then the Comms emotes; then the rest of your owned
   emotes; a new emote is usable at once), and every slot

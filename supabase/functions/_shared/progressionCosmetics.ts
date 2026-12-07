@@ -2044,6 +2044,33 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   emote('emote_mad_tormentor', 'Mad Tormentor', 'legendary', 'MadTormentor.png'),
   emote('emote_dan_the_man', 'Dan the Man', 'legendary', 'DanTheManEmote.png'), // 2026-10-18
   emote('emote_iggy', 'Iggy', 'legendary', 'Iggy.png'), // 2026-10-18
+  // Emotes batch 3 (owner 2026-12-07: "add them", the 24 bubbles in ASCENT-Emotes-First-24, "these should be added to the
+  // existing emotes pack"). Crate only, so the Emote Pack and every other crate pool draw them. Names come from the
+  // filenames; rarity is a proposal by how expressive each is (10 Rare / 9 Epic / 5 Legendary), the owner may re-tier.
+  emote('emote_sleepy_armadiyo', 'Sleepy Armadiyo', 'rare', 'Sleepy Armadiyo.png'), // 2026-12-07
+  emote('emote_confused_beetle', 'Confused Beetle', 'rare', 'Confused Beetle.png'), // 2026-12-07
+  emote('emote_hungry_beggy', 'Hungry Beggy', 'rare', 'Hungry Beggy.png'), // 2026-12-07
+  emote('emote_thumbs_up_beev', 'Thumbs Up Beev', 'rare', 'Thumbs Up Beev.png'), // 2026-12-07
+  emote('emote_knocked_out', 'Knocked Out', 'rare', 'Knocked Out.png'), // 2026-12-07
+  emote('emote_grumpy_humphry', 'Grumpy Humphry', 'rare', 'Grumpy Humphry.png'), // 2026-12-07
+  emote('emote_facepalm_gary', 'Facepalm Gary', 'rare', 'Facepalm Gary.png'), // 2026-12-07
+  emote('emote_hurry_up', 'Hurry Up', 'rare', 'Hurry Up.png'), // 2026-12-07
+  emote('emote_side_eye_raven', 'Side Eye Raven', 'rare', 'Side Eye Raven.png'), // 2026-12-07
+  emote('emote_begging_wolvie', 'Begging Wolvie', 'rare', 'Begging Wolvie.png'), // 2026-12-07
+  emote('emote_laughing_heckler', 'Laughing Heckler', 'epic', 'Laughing Heckler.png'), // 2026-12-07
+  emote('emote_shocked_flutter', 'Shocked Flutter', 'epic', 'Shocked Flutter.png'), // 2026-12-07
+  emote('emote_lovestruck_date', 'Lovestruck Date', 'epic', 'Lovestruck Date.png'), // 2026-12-07
+  emote('emote_thinking_billy', 'Thinking Billy', 'epic', 'Thinking Billy.png'), // 2026-12-07
+  emote('emote_crybaby_gastrid', 'Crybaby Gastrid', 'epic', 'Crybaby Gastrid.png'), // 2026-12-07
+  emote('emote_big_hug', 'Big Hug', 'epic', 'Big Hug.png'), // 2026-12-07
+  emote('emote_scared_todd', 'Scared Todd', 'epic', 'Scared Todd.png'), // 2026-12-07
+  emote('emote_evil_plan_frank', 'Evil Plan Frank', 'epic', 'Evil Plan Frank.png'), // 2026-12-07
+  emote('emote_chipper_feast', 'Chipper Feast', 'epic', 'Chipper Feast.png'), // 2026-12-07
+  emote('emote_dunked_on', 'Dunked On', 'legendary', 'Dunked On.png'), // 2026-12-07
+  emote('emote_rock_on_rachel', 'Rock On Rachel', 'legendary', 'Rock On Rachel.png'), // 2026-12-07
+  emote('emote_cheers', 'Cheers', 'legendary', 'Cheers.png'), // 2026-12-07
+  emote('emote_drumroll_drakko', 'Drumroll Drakko', 'legendary', 'Drumroll Drakko.png'), // 2026-12-07
+  emote('emote_party_crasher', 'Party Crasher', 'legendary', 'Party Crasher.png'), // 2026-12-07
   // CARD PLATES (owner 2026-10-14): "This card plate is called Aquarium Rocks"; "aquariam rocks should be a legendary drop".
   // RARITY PASS (owner 2026-10-19): Rare = the Hand Drawn and Smooth plates, Beach, Magma, Bamboo, Aquarium Rocks,
   // Amethyst; Epic = Iridescent, Smooth Iridescent, Galaxy, Chrome, Topaz, Crackling Gemstone, Carved Aetherstone, Honey,

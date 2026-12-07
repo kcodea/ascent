@@ -5953,10 +5953,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Comms emotes are starters too; where this rule says four slots, one starter or three empty slots, R-PROG-EMOTE-02 '
       + 'wins. The emote category ("Emotes", target global, enabled) holds painted speech bubbles. Zen Brian is the one STARTER '
       + 'item (acquisition \x27starter\x27): every player owns it from the start, signed in or not, with no ownership row, '
-      + 'and it never drops from a crate. Every other live emote is a CRATE item: 8 Rare (Nervous Jensen, Depressed Hank, '
-      + 'Nervous Voss, Tara Sad, Chronos Mad, Rascal Broke, Skeleton Wave, Pup Pup), 7 Epic (Flirty Midas, Happy Urchin, '
-      + 'Sly Oona, Dead Elder, Gambler, Darahling, Angry Deathswarmer) and 5 Legendary '
-      + '(Rich Pimm, Baby Rubies, Mad Tormentor, Dan the Man, Iggy), dropping like any crate item (fixed rarity odds, then an equal share '
+      + 'and it never drops from a crate. Every other live emote is a CRATE item: 18 Rare (Nervous Jensen, Depressed Hank, '
+      + 'Nervous Voss, Tara Sad, Chronos Mad, Rascal Broke, Skeleton Wave, Pup Pup, Sleepy Armadiyo, Confused Beetle, Hungry Beggy, Thumbs Up Beev, Knocked Out, Grumpy Humphry, Facepalm Gary, Hurry Up, Side Eye Raven, Begging Wolvie), 16 Epic (Flirty Midas, Happy Urchin, '
+      + 'Sly Oona, Dead Elder, Gambler, Darahling, Angry Deathswarmer, Laughing Heckler, Shocked Flutter, Lovestruck Date, Thinking Billy, Crybaby Gastrid, Big Hug, Scared Todd, Evil Plan Frank, Chipper Feast) and 10 Legendary '
+      + '(Rich Pimm, Baby Rubies, Mad Tormentor, Dan the Man, Iggy, Dunked On, Rock On Rachel, Cheers, Drumroll Drakko, Party Crasher), dropping like any crate item (fixed rarity odds, then an equal share '
       + 'inside the rarity, never one already owned). Angry Mushy, once a starter, is RETIRED (active false, the id kept): '
       + 'not owned, shown, equippable or played, and an old recording of it plays nothing. Sad Wrangler, once a Rare crate '
       + 'emote, is RETIRED the same way: a player who already owns it keeps the ownership row, but it is never shown in '
@@ -5988,13 +5988,17 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-handoff', ref: 'Owner 2026-10-15', quote: 'all emotes are crate only except give all players the zen brian emote and show the empty emote slots so it\x27s obvious they have empty slots' },
       { kind: 'owner-handoff', ref: 'Owner 2026-10-15', quote: 'remove the sad wrangler' },
       { kind: 'owner-handoff', ref: 'Owner 2026-10-18', quote: 'add the emote cosmetics i added' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the 24 in ASCENT-Emotes-First-24)', quote: 'Yes, add them' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07', quote: 'these should be added to the existing emotes pack' },
       { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (emote(), EMOTE_SLOT_COUNT, emoteSlotsOf, emoteLoadoutOf, withEmoteAt); packages/ui/src/progression/CrateOpener.tsx (the emote reveal); packages/ui/src/emotes/EmptyEmoteSlot.tsx (the empty slot); packages/progression/src/inventory.ts (the emote target); supabase/migrations/2026-10-13-emotes.sql (the starter check, equip_cosmetic); packages/sim/src/emotes.ts (EMOTE_COOLDOWN_MS, emoteCooldownLeft); packages/ui/src/emotes/ (emoteRuntime.ts, emoteLoadout.ts, EmoteLayer.tsx); packages/ui/src/StatusBar.tsx (the right-click); packages/ui/src/progression/CollectionScreen.tsx (the slot buttons)' },
     ],
     currentBehaviour:
       'Conforms in the client from 2026-10-15. On the live server the catalog follows when the owner deploys '
       + 'progression-inventory (the sync writes Zen Brian back as a starter, the other emotes as crate items, and retires '
       + 'Angry Mushy and Sad Wrangler). No SQL: the acquisition check already allows \x27starter\x27 and the sync updates the source. '
-      + 'The nine crate emotes added 2026-10-18 reach the server the same way (deploy progression-inventory).',
+      + 'The nine crate emotes added 2026-10-18 reach the server the same way (deploy progression-inventory), and so do the '
+      + 'twenty-four added 2026-12-07 (feat/emotes-first-24), which the Emote Pack and every crate pool draw at once. Their '
+      + 'rarities are a Claude proposal by expressiveness for the owner to re-tier.',
     example:
       'A fresh account right-clicks its portrait: Zen Brian, then three dashed "Empty" slots; hovering one says "Empty '
       + 'slot. Find more emotes in crates." Its level 3 crate gives Nervous Jensen (Rare) and the reveal shows the bubble; '
@@ -6011,7 +6015,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         'packages/ui/src/progression/Crates.test.tsx',
         'packages/ui/src/progression/CollectionScreen.test.tsx',
       ],
-      lastVerifiedAt: '2026-10-18',
+      lastVerifiedAt: '2026-12-07',
     },
   },
   {

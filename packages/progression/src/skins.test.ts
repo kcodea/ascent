@@ -768,6 +768,27 @@ describe('the seven hundred and eight skins', () => {
       ['skin_frank_4', 'hero_skin', { type: 'hero', id: 'frank' }, 'legendary'],
       ['skin_membrance_2', 'hero_skin', { type: 'hero', id: 'membrance' }, 'legendary'],
       ['skin_risen_3', 'hero_skin', { type: 'hero', id: 'risen' }, 'legendary'],
+      // skins batch 33 (2026-12-07), Chibi minions batch 2: "add these to the chibi pack"
+      ['skin_arenaheckler_5', 'minion_skin', { type: 'card', id: 'arenaheckler' }, 'common'],
+      ['skin_beardsley_4', 'minion_skin', { type: 'card', id: 'b2_beardsley' }, 'common'],
+      ['skin_bullseye_5', 'minion_skin', { type: 'card', id: 'b2_bullseye' }, 'common'],
+      ['skin_veinbreaker_4', 'minion_skin', { type: 'card', id: 'k_veinbreaker' }, 'common'],
+      ['skin_cinderchef_5', 'minion_skin', { type: 'card', id: 'd2_cinderchef' }, 'common'],
+      ['skin_portsmith_4', 'minion_skin', { type: 'card', id: 'k_portsmith' }, 'common'],
+      ['skin_sharpshooter_4', 'minion_skin', { type: 'card', id: 'dw_sharpshooter' }, 'common'],
+      ['skin_trex_5', 'minion_skin', { type: 'card', id: 'b2_trex' }, 'common'],
+      ['skin_broodfire_5', 'minion_skin', { type: 'card', id: 'd2_broodfire' }, 'rare'],
+      ['skin_butcher_5', 'minion_skin', { type: 'card', id: 'dm_butcher' }, 'rare'],
+      ['skin_jumbo_4', 'minion_skin', { type: 'card', id: 'dm_jumbo' }, 'rare'],
+      ['skin_nimbus_7', 'minion_skin', { type: 'card', id: 'nimbus' }, 'rare'],
+      ['skin_stormchaser_5', 'minion_skin', { type: 'card', id: 'k_stormchaser' }, 'rare'],
+      ['skin_tunnelcharger_5', 'minion_skin', { type: 'card', id: 'k_tunnelcharger' }, 'rare'],
+      ['skin_echohorn_6', 'minion_skin', { type: 'card', id: 'b2_echohorn' }, 'epic'],
+      ['skin_geode_5', 'minion_skin', { type: 'card', id: 'k_geode' }, 'epic'],
+      ['skin_orivax_11', 'minion_skin', { type: 'card', id: 'd2_orivax' }, 'epic'],
+      ['skin_tauntbreaker_4', 'minion_skin', { type: 'card', id: 'tauntbreaker' }, 'epic'],
+      ['skin_hydraskus_4', 'minion_skin', { type: 'card', id: 'dm_hydraskus' }, 'legendary'],
+      ['skin_karwind_5', 'minion_skin', { type: 'card', id: 'karwind' }, 'legendary'],
       // skins batch 20 (2026-11-12): "added some priestess skins in our skins folder"
       ['skin_priestess_1', 'hero_skin', { type: 'hero', id: 'priestess' }, 'rare'],
       ['skin_priestess_2', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
@@ -788,12 +809,12 @@ describe('the seven hundred and eight skins', () => {
     expect(skinsForTarget('minion_skin', 'd2_scalefeather').map((c) => c.id)).toEqual(['skin_scalefeather_1', 'skin_scalefeather_2', 'skin_scalefeather_3', 'skin_scalefeather_4']); // batch 10 (Mushy); Chibi Mushy, batch 32 (2026-12-07)
     expect(skinsForTarget('minion_skin', 'jenkins').map((c) => c.id)).toEqual(['skin_jenkins_1', 'skin_jenkins_2', 'skin_jenkins_3', 'skin_jenkins_4']); // batch 10
     expect(skinsForTarget('minion_skin', 'b2_dawnclaw').map((c) => c.id)).toEqual(['skin_dawnclaw_1', 'skin_dawnclaw_2', 'skin_dawnclaw_3', 'skin_dawnclaw_4', 'skin_dawnclaw_5', 'skin_dawnclaw_6']); // batch 11; 8 Bit Dawnclaw batch 18
-    expect(skinsForTarget('minion_skin', 'b2_echohorn').map((c) => c.id)).toEqual(['skin_echohorn_1', 'skin_echohorn_2', 'skin_echohorn_3', 'skin_echohorn_4', 'skin_echohorn_5']); // batch 11; 8 Bit Echohorn batch 18
+    expect(skinsForTarget('minion_skin', 'b2_echohorn').map((c) => c.id)).toEqual(['skin_echohorn_1', 'skin_echohorn_2', 'skin_echohorn_3', 'skin_echohorn_4', 'skin_echohorn_5', 'skin_echohorn_6']); // Chibi Echohorn, batch 33 (2026-12-07); // batch 11; 8 Bit Echohorn batch 18
     expect(skinsForTarget('minion_skin', 'b2_oona').map((c) => c.id)).toEqual(['skin_oona_1', 'skin_oona_2', 'skin_oona_3']); // batch 11
     expect(skinsForTarget('minion_skin', 'drummer').map((c) => c.id)).toEqual(['skin_drummer_1', 'skin_drummer_2', 'skin_drummer_3', 'skin_drummer_4']);
     expect(skinsForTarget('minion_skin', 'buddy').map((c) => c.id)).toEqual(['skin_buddy_1', 'skin_buddy_2', 'skin_buddy_3', 'skin_buddy_4', 'skin_buddy_5', 'skin_buddy_6', 'skin_buddy_7']);
     expect(skinsForTarget('minion_skin', 'd2_recaller').map((c) => c.id)).toEqual(['skin_recaller_1', 'skin_recaller_2', 'skin_recaller_3', 'skin_recaller_4']);
-    expect(skinsForTarget('minion_skin', 'nimbus').map((c) => c.id)).toEqual(['skin_nimbus_1', 'skin_nimbus_2', 'skin_nimbus_3', 'skin_nimbus_4', 'skin_nimbus_5', 'skin_nimbus_6']);
+    expect(skinsForTarget('minion_skin', 'nimbus').map((c) => c.id)).toEqual(['skin_nimbus_1', 'skin_nimbus_2', 'skin_nimbus_3', 'skin_nimbus_4', 'skin_nimbus_5', 'skin_nimbus_6', 'skin_nimbus_7']); // Chibi Nimbus, batch 33 (2026-12-07)
     expect(skinsForTarget('minion_skin', 'd2_chronicler').map((c) => c.id)).toEqual(['skin_chronicler_1', 'skin_chronicler_2', 'skin_chronicler_3', 'skin_chronicler_4', 'skin_chronicler_5', 'skin_chronicler_6']);
     expect(skinsForTarget('minion_skin', 'wayfinder').map((c) => c.id)).toEqual(['skin_wayfinder_1', 'skin_wayfinder_2', 'skin_wayfinder_3', 'skin_wayfinder_4']);
     expect(skinsForTarget('minion_skin', 'd2_blazingkeeper').map((c) => c.id)).toEqual(['skin_blazingkeeper_1', 'skin_blazingkeeper_2', 'skin_blazingkeeper_3', 'skin_blazingkeeper_4', 'skin_blazingkeeper_5']);

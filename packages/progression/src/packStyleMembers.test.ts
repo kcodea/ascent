@@ -108,3 +108,21 @@ describe('R-PROG-PACK-41: every skin made for a style set is in its pack', () =>
     for (const id of ['skin_geode_1', 'skin_recaller_1', 'skin_yazzus_4']) expect(glass.has(id), id).toBe(false);
   });
 });
+
+describe('R-PROG-SKINS-34: the style packs carry their hero skins', () => {
+  // owner 2026-12-07: the Crayon, Low Poly, 8 Bit, Sketchbook and Stained Glass hero zips; "i want all of the hero skins ... we added in this"
+  const HEROES: Record<string, string[]> = {'themed-crayon':['skin_kindness_1', 'skin_midas_6', 'skin_rayse_4', 'skin_albus_3', 'skin_darah_3', 'skin_gorr_2', 'skin_gorun_2', 'skin_juggler_1', 'skin_merrin_4', 'skin_priestess_4', 'skin_underdweller_1', 'skin_cindy_1', 'skin_gambler_2', 'skin_indy_2', 'skin_magician_1', 'skin_mimic_1', 'skin_hermithank_3', 'skin_cassen_2', 'skin_flash_2', 'skin_xerox_2'], 'themed-low-poly':['skin_discodan_2', 'skin_repete_1', 'skin_soren_4', 'skin_darah_4', 'skin_drakko_1', 'skin_vale_1', 'skin_gambler_3', 'skin_gildmaster_1', 'skin_juggler_2', 'skin_priestess_5', 'skin_warden_3', 'skin_emeraldwarden_2', 'skin_flash_3', 'skin_midas_7', 'skin_pete_1', 'skin_baggerben_2', 'skin_xerox_3', 'skin_indy_3', 'skin_robin_4', 'skin_hermithank_4'], 'themed-8bit':['skin_risen_4', 'skin_membrance_3', 'skin_cia_3', 'skin_cindara_1', 'skin_bram_2', 'skin_discodan_3', 'skin_emeraldwarden_3', 'skin_gildmaster_2', 'skin_hunch_2', 'skin_keshi_3', 'skin_warden_4', 'skin_vale_2', 'skin_flint_2', 'skin_frank_5', 'skin_nadja_3', 'skin_quillen_2', 'skin_rossler_2', 'skin_pete_2', 'skin_baggerben_3', 'skin_robin_5'], 'themed-sketchbook':['skin_kindness_2', 'skin_gildmaster_3', 'skin_priestess_6', 'skin_brackus_4', 'skin_drakko_2', 'skin_flint_3', 'skin_gorr_3', 'skin_hunch_3', 'skin_merrin_5', 'skin_mimic_2', 'skin_underdweller_2', 'skin_darah_5', 'skin_vale_3', 'skin_gambler_4', 'skin_gorun_3', 'skin_nadja_4', 'skin_rayse_5', 'skin_indy_4', 'skin_hermithank_5', 'skin_xerox_4'], 'themed-stained-glass':['skin_gildmaster_4', 'skin_midas_8', 'skin_risen_5', 'skin_albus_4', 'skin_cindara_2', 'skin_darah_6', 'skin_discodan_4', 'skin_kindness_3', 'skin_merrin_6', 'skin_nadja_5', 'skin_priestess_7', 'skin_drakko_3', 'skin_frank_6', 'skin_gorr_4', 'skin_rayse_6', 'skin_underdweller_3', 'skin_xerox_5', 'skin_cassen_3', 'skin_rossler_3', 'skin_hermithank_6']};
+  it('each of the five packs holds its twenty hero skins, 3 Common, 6 Rare, 8 Epic, 3 Legendary', () => {
+    for (const [pack, ids] of Object.entries(HEROES)) {
+      expect(ids, pack).toHaveLength(20);
+      const members = new Set(PACK_STYLE_MEMBERS[pack]);
+      const count: Record<string, number> = {};
+      for (const id of ids) {
+        expect(members.has(id), `${pack}: ${id}`).toBe(true);
+        expect(BY_ID.get(id)!.category, id).toBe('hero_skin');
+        count[BY_ID.get(id)!.rarity] = (count[BY_ID.get(id)!.rarity] ?? 0) + 1;
+      }
+      expect(count, pack).toEqual({ common: 3, rare: 6, epic: 8, legendary: 3 });
+    }
+  });
+});

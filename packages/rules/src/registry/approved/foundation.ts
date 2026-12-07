@@ -20927,4 +20927,29 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'progression-inventory is deployed.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
+  {
+    id: 'R-PROG-SKINS-34',
+    title: 'Skins batch 34: twenty hero skins each for the Crayon, Low Poly, 8 Bit, Sketchbook and Stained Glass packs',
+    statement:
+      'Skins batch 34 is a hundred crate hero skins, twenty for each of five style packs (Crayon, Low Poly, 8 Bit, Sketchbook, '
+      + 'Stained Glass), each targeting one playable hero by stable id and shipping its own 512px WebP in '
+      + 'packages/ui/src/art/skins/. Each is a member of its own style pack, so that pack\x27s fifth card can be a hero skin. '
+      + 'Per pack the rarity is the Chibi hero spread (R-PROG-SKINS-32): 3 Common, 6 Rare, 8 Epic, 3 Legendary, the busiest '
+      + 'paintings higher. Names follow each set\x27s minion skins (Crayon, Low Poly, 8 Bit, Sketch, Glass) within 20 characters.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the brief)', quote: 'provide me a folder that contains folders separated by pack type, with 20 randomly selected heroes' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the art)', quote: 'here are the 20 low poly heroes' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (ship what we have)', quote: 'i want all of the hero skins and other costmetic additions we added in this' },
+      { kind: 'code', ref: 'feat/style-pack-hero-skins: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 34; PACK_STYLE_MEMBERS); packages/ui/src/art/skins/ (100 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-07 (feat/style-pack-hero-skins). The rarity picks and four shortened names (Poly Emerald Warden, '
+      + '8 Bit Keshi, 8 Bit Risen, Glass Risen) are Claude calls for the owner to confirm. Ids continue each hero\x27s own '
+      + 'numbering across the five packs. Hero skins have no holographic finish, so a duplicate refunds Aether. The other seven '
+      + 'style packs (Plushie, Encore, Voxel, Sports, Sci-Fi, Scribble, Watercolor) have hero kits but no art yet. Reaches the '
+      + 'database through the catalog sync; no SQL.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
 ];

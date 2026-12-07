@@ -20901,13 +20901,18 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When a batch of skins is made for a style (the Sports set, the Stained Glass set, the Watercolor set, and every later '
       + 'one), every skin in that batch is a member of the matching style pack in PACK_STYLE_MEMBERS, in the same PR that adds '
-      + 'the batch, so the pack\x27s guaranteed fifth card can be any of them and its contents list shows all of them.',
+      + 'the batch, so the pack\x27s guaranteed fifth card can be any of them and its contents list shows all of them. Older '
+      + 'items of that theme made before the pack existed belong too (for Sports: the sports skins, the sports fans and '
+      + 'mascots, and the sports hero attacks). The Stained Glass Pack holds ONLY stained-glass art: other glass art (blown '
+      + 'glass, crystal) is not of its theme.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'why do i only see 1 unit in the sports pack' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'and only ten in the stained glass pack' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the older items)', quote: 'add the older sports and glass skins too' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (glass narrowed)', quote: 'i do not want blown glass and other glass themed skins in the stained glass pack. ONLY stained glass' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (fans, a pick from offered options)', quote: 'Superfan Paragon,Superfan Warhorn,Mascot Scalefeather' },
       { kind: 'fix-pr', ref: 'fix/sports-glass-pack-members: packages/progression/src/cosmetics.ts (PACK_STYLE_MEMBERS themed-sports, themed-stained-glass)' },
     ],
     currentBehaviour:
@@ -20915,8 +20920,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'missed 29 of the 30 Sports skins (skins batch 28) and 34 of the 40 Stained Glass skins (batch 29), so the Sports Pack '
       + 'held only Volleyball Matron and two hero attacks and the Stained Glass Pack ten items. Every other style batch was '
       + 'already complete. The test pins batches 28 and 29 by id; later batches are pinned by their own batch tests. The '
-      + 'older items are in too: twelve sports skins (Golf Midas, Slam Dunk Sylus, ...), the Golazo, Top Rope and Ping Pong '
-      + 'attacks, and three glass skins (Glass Guardian, two Blown Glass). Crowd Surf Drakko (a concert) and Fourth Wall '
+      + 'older Sports items are in too: twelve sports skins (Golf Midas, Slam Dunk Sylus, the three fan skins, ...) and the '
+      + 'Golazo, Top Rope and Ping Pong attacks. Stained Glass keeps only stained glass: Cathedral Lastlight and Stained Glass Brunni are in; Glass Guardian (a '
+      + 'crystal sculpture) and the two Blown Glass skins are out. Crowd Surf Drakko (a concert) and Fourth Wall '
       + '(a screen-shatter attack) are judged not of the theme. Live once '
       + 'progression-inventory is deployed.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },

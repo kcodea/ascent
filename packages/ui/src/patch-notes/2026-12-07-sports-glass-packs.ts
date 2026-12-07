@@ -6,6 +6,6 @@ export default patchNote({
   text: 'The Sports Pack and Stained Glass Pack now hold their whole sets.',
   details: [
     'The Sports Pack was missing 29 of its 30 sports skins, and the Stained Glass Pack 34 of its 40 glass skins. Both packs can now give any skin from their set.',
-    'They also now include the older sports and glass items: skins like Golf Midas, Slam Dunk Sylus and Glass Guardian, and the Golazo, Top Rope and Ping Pong hero attacks.',
+    'The Sports Pack also now includes the older sports skins, like Golf Midas and Slam Dunk Sylus, and the Golazo, Top Rope and Ping Pong hero attacks.',
   ],
 });

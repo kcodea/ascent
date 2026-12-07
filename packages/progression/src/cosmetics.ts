@@ -792,7 +792,6 @@ export const PACK_STYLE_MEMBERS: Readonly<Record<string, readonly string[]>> = O
     'skin_florida_3',
     'skin_foreman_5',
     'skin_gangplank_5',
-    'skin_geode_1',
     'skin_gourmand_4',
     'skin_grobbus_6',
     'skin_hydraskus_3',
@@ -805,7 +804,6 @@ export const PACK_STYLE_MEMBERS: Readonly<Record<string, readonly string[]>> = O
     'skin_packstrider_5',
     'skin_pimm_6',
     'skin_pouchpincher_9',
-    'skin_recaller_1',
     'skin_roomworks_3',
     'skin_runemaster_6',
     'skin_scalechanter_5',
@@ -816,7 +814,6 @@ export const PACK_STYLE_MEMBERS: Readonly<Record<string, readonly string[]>> = O
     'skin_tapkeeper_4',
     'skin_tauntbreaker_3',
     'skin_warflame_6',
-    'skin_yazzus_4',
     'skin_zyff_3',
   ],
   'themed-scifi': [

@@ -5264,4 +5264,20 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: "Built 2026-12-03. Judgement calls: each of the two gets the FULL stats (not split); a lone minion is spared.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-MEMBRANCE-NO-SPELL-01',
+    title: 'Membrance\x27s Memory serves only the foe\x27s minions: no Shop spell',
+    statement:
+      'When Membrance uses Memory, the Shop becomes plain copies of the last opponent\x27s minions and nothing else: the Shop '
+      + 'spell slot is emptied too, so no spell is offered until the next normal roll. The Starform keeps its pinned slot '
+      + '(rule 3). Spells are not pooled, so nothing is returned to the pool for the spell.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (screenshot: 7 Memory minions plus a spell)', quote: 'when membrance hero powers, it shouldnt have a spell, just the 7 minions.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts heroPower memory branch (s.spell = null)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. Before, the spell slot kept its spell through a Memory restock.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroesBatchAug17.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
 ];

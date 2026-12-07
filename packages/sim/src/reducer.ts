@@ -4427,6 +4427,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         withStarformPinned(s, () => { // the Starform keeps its slot through a Membrance restock (rule 3)
           for (const offer of s.shop) returnToPool(s, offer.cardId);
           s.shop = ids.map((cardId) => ({ uid: `s${s.uidSeq++}`, cardId }));
+          // Only the foe's minions: the Shop spell slot empties too (owner 2026-12-06, R-MEMBRANCE-NO-SPELL-01: "it
+          // shouldnt have a spell, just the 7 minions"). Spells are not pooled, so nothing returns to the pool.
+          s.spell = null;
           ancientOnMemoryOffers(s, s.shop, foe); // ANCIENTS × Membrance: Rise / 2 Gold / exact copies at 6 Gold (a no-op otherwise)
           stampNewShopOffers(s, s.shop, { onRefresh: true, cia: true }); // plain bodies, but shop offers all the same
         });

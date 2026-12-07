@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE SOUND BARRIER HERO ATTACK (a Rare, in progress, no cosmetic yet; the approved sketch: "the strike is visible
+ * THE SOUND BARRIER HERO ATTACK (a Rare; the attack_sonic cosmetic; the approved sketch: "the strike is visible
  * sound"): the shared tiers mapped onto TWO looks (Tiers 1-2: two pressure rings; Tiers 3-4 and a knockout: the sonic
  * boom); the tuner values; the pure plan (Tier 1's first ring a tick, the second THE impact; Tier 2's light FIRST and the
  * thump a beat later); the pure wavefront; the runner on the shared clock (the blow lands exactly ONCE; both directions;
@@ -30,7 +30,7 @@ const plan = (total: number, o: { knockout?: boolean; reduced?: boolean } = {}) 
 const R = 80;
 
 describe('the style', () => {
-  it('is registered (dev only: no cosmetic yet)', () => {
+  it('is registered (the attack_sonic cosmetic, Sound Barrier, a Rare)', () => {
     expect(HERO_ATTACK_STYLES).toContain('sonic');
     expect(DEV_HERO_ATTACK_CHOICES).toContain('sonic');
   });

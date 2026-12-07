@@ -8,7 +8,7 @@ import { rareTunerSpec, type RareGlobalSpec, type RareLevelSpec } from './heroAt
 import { TunerPanel } from './TunerPanel';
 
 /**
- * DEV tuner for the LODESTONE hero attack (an Epic, in progress, no cosmetic yet; the approved sketch: the two heroes
+ * DEV tuner for the LODESTONE hero attack (an Epic; the attack_lode cosmetic; the approved sketch: the two heroes
  * become the poles of a magnet and the iron filings on the board snap into its field lines). Four groups of per-tier
  * dials, one per look. The Play buttons run the real runner between the two real portraits, in either direction.
  */

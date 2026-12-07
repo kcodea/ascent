@@ -1,5 +1,5 @@
 /**
- * THE FOLD HERO ATTACK (style `fold`, intended Ancient, no cosmetic yet): its tuned values, its pure timeline, its pure
+ * THE FOLD HERO ATTACK (style `fold`, an Ancient; the attack_fold cosmetic): its tuned values, its pure timeline, its pure
  * geometry and its pure camera.
  *
  * THE IDEA: space creases like paper, and the target is caught in the fold. The board itself is DOM under the Pixi

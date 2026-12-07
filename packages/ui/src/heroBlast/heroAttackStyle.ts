@@ -158,26 +158,19 @@
  *    the striking hero's own portrait as a medallion of stars, whose arm plucks a star that falls on the struck hero
  *    (`../heroStars/`).
  *
- * `ink` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroInk/`.
+ * `ink` (`attack_ink`, "Inkstroke", a Rare; a crate cosmetic since 2026-12-06). Scaffolded from `void` (`npm run attack:new`), see `../heroInk/`.
  *
- * `sonic` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroSonic/`.
+ * `sonic` (`attack_sonic`, "Sound Barrier", a Rare; a crate cosmetic since 2026-12-06). Scaffolded from `void` (`npm run attack:new`), see `../heroSonic/`.
  *
- * `prism` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroPrism/`.
+ * `prism` (`attack_prism`, "Prismatic", an Epic; a crate cosmetic since 2026-12-06). Scaffolded from `void` (`npm run attack:new`), see `../heroPrism/`.
  *
- * `lode` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroLode/`.
+ * `lode` (`attack_lode`, "Lodestone", an Epic; a crate cosmetic since 2026-12-06). Scaffolded from `void` (`npm run attack:new`), see `../heroLode/`.
  *
- * `pong` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `soccer` (`npm run attack:new`), see `../heroPong/`.
+ * `pong` (`attack_pong`, "Ping Pong", a Legendary; a crate cosmetic since 2026-12-06). Scaffolded from `soccer` (`npm run attack:new`), see `../heroPong/`.
  *
- * `horizon` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `void` (`npm run attack:new`), see `../heroHorizon/`.
+ * `horizon` (`attack_horizon`, "Event Horizon", a Legendary; a crate cosmetic since 2026-12-06). Scaffolded from `void` (`npm run attack:new`), see `../heroHorizon/`.
  *
- * `fold` is IN PROGRESS and has NO cosmetic yet, so no player can equip it; it plays only through the dev
- * "Attack style" override. Scaffolded from `glass` (`npm run attack:new`), see `../heroFold/`.
+ * `fold` (`attack_fold`, "Fold", an Ancient; a crate cosmetic since 2026-12-06). Scaffolded from `glass` (`npm run attack:new`), see `../heroFold/`.
  *
  * The style is the ATTACKER's: the equipped item recorded in the striking player's cosmetic snapshot (yours when you
  * win; the foe's seat snapshot when they win, and only while "Show opponent cosmetics" is on). The catalog item names
@@ -232,13 +225,13 @@ export const DEV_HERO_ATTACK_LABELS: Record<DevHeroAttackChoice, string> = {
   reaping: 'The Reaping (Ancient of Death)',
   glass: 'Fourth Wall (glass, Epic)',
   stars: 'Written in the Stars (Ancient)',
-  ink: 'Inkstroke (Rare) (in progress, no cosmetic yet)',
-  sonic: 'Sound Barrier (Rare) (in progress, no cosmetic yet)',
-  prism: 'Prism (Epic) (in progress, no cosmetic yet)',
-  lode: 'Lodestone (Epic) (in progress, no cosmetic yet)',
-  pong: 'Ping Pong (meme) (in progress, no cosmetic yet)',
-  horizon: 'Event Horizon (Legendary) (in progress, no cosmetic yet)',
-  fold: 'Fold (Ancient) (in progress, no cosmetic yet)',
+  ink: 'Inkstroke (Rare)',
+  sonic: 'Sound Barrier (Rare)',
+  prism: 'Prismatic (Epic)',
+  lode: 'Lodestone (Epic)',
+  pong: 'Ping Pong (Legendary)',
+  horizon: 'Event Horizon (Legendary)',
+  fold: 'Fold (Ancient)',
 };
 
 const KEY = 'ascent.heroattackstyle';

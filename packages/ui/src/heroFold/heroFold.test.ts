@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE FOLD HERO ATTACK (style `fold`, intended Ancient, no cosmetic yet): space creases like paper, as light. Covered:
+ * THE FOLD HERO ATTACK (style `fold`, an Ancient; the attack_fold cosmetic): space creases like paper, as light. Covered:
  * the shared tier thresholds and the four looks (crease snap, two creases, crumple, origami); the tuner values; the pure
  * plan (every look's beats in order, the blow on the last snap / the burst / the snap open, reduced motion, determinism,
  * the Knockout variant); the pure geometry (panes face the middle of the view in both directions, the origami halves

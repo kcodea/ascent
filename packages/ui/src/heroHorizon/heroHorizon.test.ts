@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * EVENT HORIZON (style `horizon`, a Legendary; dev only, no cosmetic yet): a tiny black hole opens over the struck hero
+ * EVENT HORIZON (style `horizon`, a Legendary; the attack_horizon cosmetic): a tiny black hole opens over the struck hero
  * and BENDS LIGHT round it. Covered here: the tier mapping SHARED with every attack; the tier ladder (a pinpoint and a
  * few streaks; a longer hold and the portrait stretch; the disc of light; the whole view, the dark beat); the tuner
  * defaults + clamping; the pure plan (the impact beat, reduced motion, determinism, the caps); the pure light bending

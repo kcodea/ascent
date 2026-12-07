@@ -82,3 +82,29 @@ describe('R-PROG-PACK-40: the Chibi Pack is a themed pack of the twenty chibi he
     expect([...fifth].sort()).toEqual(['hero_skin', 'minion_skin']);
   });
 });
+
+describe('R-PROG-PACK-41: every skin made for a style set is in its pack', () => {
+  // Skins batch 28 (the Sports set) and batch 29 (the Stained Glass set). Until 2026-12-07 the Sports Pack held only
+  // Volleyball Matron and two hero attacks, and the Stained Glass Pack only ten items (owner: "why do i only see 1 unit in
+  // the sports pack", "and only ten in the stained glass pack").
+  const SPORTS_SET = ['skin_deepvein_4', 'skin_striker_6', 'skin_leech_3', 'skin_orin_5', 'skin_manasaber_5', 'skin_pouchpincher_8', 'skin_mirrorwing_5', 'skin_agent_4', 'skin_embermouth_5', 'skin_bladethrower_3', 'skin_grobbus_5', 'skin_riverdrake_2', 'skin_blazer_3', 'skin_jeweler_3', 'skin_standardbearer_3', 'skin_armadiyo_2', 'skin_brood_4', 'skin_seaurchin_4', 'skin_gemstorm_5', 'skin_jumbo_3', 'skin_joker_5', 'skin_nimbus_6', 'skin_mammoth_3', 'skin_grimoire_4', 'skin_spots_5', 'skin_edward_3', 'skin_alchemist_8', 'skin_salvatore_3', 'skin_runemaster_5', 'skin_orivax_8'];
+  const GLASS_SET = ['skin_broodfire_4', 'skin_buddy_6', 'skin_pouchpincher_9', 'skin_cinderchef_4', 'skin_kennel_4', 'skin_impoverseer_4', 'skin_packstrider_5', 'skin_pimm_6', 'skin_deepvein_5', 'skin_beggy_5', 'skin_bigbrainbilly_5', 'skin_leech_4', 'skin_armadiyo_3', 'skin_assembler_2', 'skin_gourmand_4', 'skin_conductor_4', 'skin_scalechanter_5', 'skin_gangplank_5', 'skin_grobbus_6', 'skin_roomworks_3', 'skin_seaurchin_5', 'skin_sharpshooter_3', 'skin_stormchaser_4', 'skin_tauntbreaker_3', 'skin_warflame_6', 'skin_crownvein_3', 'skin_felspikes_4', 'skin_hydraskus_3', 'skin_jenkins_4', 'skin_foreman_5', 'skin_sunmane_2', 'skin_tapkeeper_4', 'skin_florida_3', 'skin_blazingkeeper_5', 'skin_deepdelve_5', 'skin_alchemist_9', 'skin_elderhorn_7', 'skin_runemaster_6', 'skin_orivax_9', 'skin_zyff_3'];
+  it('the Sports Pack holds all thirty Sports skins', () => {
+    const members = new Set(PACK_STYLE_MEMBERS['themed-sports']);
+    expect(SPORTS_SET).toHaveLength(30);
+    for (const id of SPORTS_SET) expect(members.has(id), id).toBe(true);
+  });
+  it('the Stained Glass Pack holds all forty Stained Glass skins', () => {
+    const members = new Set(PACK_STYLE_MEMBERS['themed-stained-glass']);
+    expect(GLASS_SET).toHaveLength(40);
+    for (const id of GLASS_SET) expect(members.has(id), id).toBe(true);
+  });
+  it('also holds the older sports items; the Stained Glass Pack holds only stained glass (owner: "ONLY stained glass")', () => {
+    const sports = new Set(PACK_STYLE_MEMBERS['themed-sports']);
+    for (const id of ['skin_sylus_1', 'skin_sylus_2', 'skin_midas_2', 'skin_brewer_2', 'skin_knocked_1', 'skin_cinderchef_1', 'skin_albus_1', 'skin_wayfinder_1', 'skin_darah_1', 'skin_paragon_1', 'skin_ironlung_2', 'skin_chronicler_3', 'attack_soccer', 'attack_wrestle', 'attack_pong', 'attack_basketball', 'attack_baseball']) expect(sports.has(id), id).toBe(true);
+    const glass = new Set(PACK_STYLE_MEMBERS['themed-stained-glass']);
+    for (const id of ['skin_lastlight_3', 'skin_brunni_2', 'frame_stained_glass', 'plate_stained_glass']) expect(glass.has(id), id).toBe(true);
+    // other glass art (blown glass, the crystal Glass Guardian) is not stained glass
+    for (const id of ['skin_geode_1', 'skin_recaller_1', 'skin_yazzus_4']) expect(glass.has(id), id).toBe(false);
+  });
+});

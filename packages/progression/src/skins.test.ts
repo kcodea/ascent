@@ -976,7 +976,7 @@ describe('the catalog sync payload (code is the source of truth, owner 2026-09-2
     expect(p.items.map((i) => i.cosmeticId)).toEqual(COSMETICS.map((c) => c.id).sort());
     expect(p.items.find((i) => i.cosmeticId === 'skin_albus_1')).toEqual({
       cosmeticId: 'skin_albus_1', category: 'hero_skin', rarity: 'epic', acquisitionSource: 'crate', milestoneLevel: null,
-      targetType: 'hero', targetId: 'albus', achievementId: null, active: true, packStyles: [],
+      targetType: 'hero', targetId: 'albus', achievementId: null, active: true, packStyles: ['themed-sports'], // Surf Day Albus joined the Sports Pack 2026-12-07 (R-PROG-PACK-41)
     });
     expect(p.items.find((i) => i.cosmeticId === 'alpha_tester')).toMatchObject({ acquisitionSource: 'level_milestone', milestoneLevel: 2 });
   });

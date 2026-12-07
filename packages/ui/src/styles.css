@@ -14951,8 +14951,9 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .titlebadge .tb-text { text-shadow: none; }
 .titlebadge.tb-look .tb-text { background: var(--lk-text); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
-.titlebadge.tb-look .tb-seal { flex: none; display: inline-flex; font-size: 0.6em; line-height: 1; margin-left: 0.05em; color: #ff5a5a; text-shadow: 0 0 0.45em rgba(255, 50, 50, 0.85); }
-.titlebadge.tb-look .tb-seal::after { content: '\25C6'; content: '\25C6' / ''; }
+/* No red seal dot after a themed title's name (owner 2026-12-07: "remove the red dot at the end of the titles that have it";
+   R-PROG-TITLE-NO-SEAL-DOT-01). The span stays: lemon, rook, birthday and exodia paint their own art on it. */
+.titlebadge.tb-look .tb-seal { flex: none; display: inline-flex; font-size: 0.6em; line-height: 1; }
 .titlebadge.tb-look::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
   background: linear-gradient(100deg, transparent 34%, rgba(255, 255, 255, 0.22) 50%, transparent 66%);
   transform: translateX(-120%); animation: tbshimmer var(--lk-sweep, 6.4s) ease-in-out infinite paused; }
@@ -15015,8 +15016,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
   --lk-fx: linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, 0.95) 50%, transparent 70%) top / 100% 1.5px no-repeat,
     linear-gradient(90deg, transparent 38%, rgba(255, 70, 90, 0.7) 50%, transparent 62%) bottom / 100% 1px no-repeat;
   --lk-anim: tblk-gleam 3.4s ease-in-out infinite; }
-/* No secret seal on the steel look (owner 2026-11-22: "remove the red dot from absolute units style"). */
-.titlebadge.tb-look-steel .tb-seal { display: none; }
 .titlebadge.tb-look-royal { --lk-font: var(--font-cardname); --lk-ls: 0.08em; --lk-rim: #f2c14e; --lk-glow: rgba(150, 90, 255, 0.6);
   --lk-text: linear-gradient(180deg, #fff4c4 0%, #f5c955 60%, #dca233 100%); --lk-bg: linear-gradient(180deg, #2c1554, #120726);
   --lk-fx: radial-gradient(110% 140% at 50% 100%, rgba(170, 110, 255, 0.45), rgba(242, 193, 78, 0.15) 50%, transparent 72%); --lk-anim: tblk-breathe 4.2s ease-in-out infinite; }

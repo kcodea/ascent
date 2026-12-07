@@ -145,6 +145,10 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
     expect([...dwarf.classList].some((c) => c.startsWith('r-'))).toBe(false); // no rarity rule paints over it
     expect(dwarf.querySelector('img')).toBeNull();
     expect(dwarf.querySelector('.tb-seal')).not.toBeNull();
+    // R-PROG-TITLE-NO-SEAL-DOT-01: the shared seal paints no red dot (only the art looks draw on the span).
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css).not.toMatch(/\.titlebadge\.tb-look \.tb-seal::after/);
+    expect(css).not.toMatch(/25C6/);
     expect(dwarf.classList.contains('tb-live')).toBe(true); // jsdom has no IntersectionObserver: always live
     expect(dwarf.textContent).toBe("King Brill's Jester");
     expect(dwarf.hasAttribute('title')).toBe(false);

@@ -50,6 +50,7 @@ export const STYLE_PACKS: readonly { id: string; file: string; name: string }[] 
   { id: 'themed-stained-glass', file: 'stainedglass', name: 'Stained Glass Pack' }, // owner 2026-11-27: "i want it stained glass themed"
   { id: 'themed-scifi', file: 'scifi', name: 'Sci-Fi Pack' }, // owner 2026-11-27: "here is the wrapper" (the Sci-Fi Pack)
   { id: 'themed-watercolor', file: 'watercolor', name: 'Watercolor Pack' }, // owner 2026-12-06: "here is the watercolor card pack art"
+  { id: 'themed-chibi', file: 'chibi', name: 'Chibi Pack' }, // owner 2026-12-07: "here is the pack zip" (wrapper + hand-made shine mask)
 ];
 
 /**

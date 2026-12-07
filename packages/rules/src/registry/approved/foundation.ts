@@ -20895,4 +20895,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'numbering. Reaches the database through the catalog sync; no SQL.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-07' },
   },
+  {
+    id: 'R-PROG-PACK-41',
+    title: 'Every skin made for a style set is in that style pack',
+    statement:
+      'When a batch of skins is made for a style (the Sports set, the Stained Glass set, the Watercolor set, and every later '
+      + 'one), every skin in that batch is a member of the matching style pack in PACK_STYLE_MEMBERS, in the same PR that adds '
+      + 'the batch, so the pack\x27s guaranteed fifth card can be any of them and its contents list shows all of them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'why do i only see 1 unit in the sports pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the report)', quote: 'and only ten in the stained glass pack' },
+      { kind: 'fix-pr', ref: 'fix/sports-glass-pack-members: packages/progression/src/cosmetics.ts (PACK_STYLE_MEMBERS themed-sports, themed-stained-glass)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-07 (fix/sports-glass-pack-members). Before it, the member lists made on 2026-12-04 (R-PROG-PACK-31) '
+      + 'missed 29 of the 30 Sports skins (skins batch 28) and 34 of the 40 Stained Glass skins (batch 29), so the Sports Pack '
+      + 'held only Volleyball Matron and two hero attacks and the Stained Glass Pack ten items. Every other style batch was '
+      + 'already complete. The test pins batches 28 and 29 by id; later batches are pinned by their own batch tests. Older '
+      + 'sports-themed or glass-themed skins made before the packs (Golf Midas, Glass Guardian) are not members. Live once '
+      + 'progression-inventory is deployed.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
 ];

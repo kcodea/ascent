@@ -8,7 +8,7 @@ import { rareTunerSpec, type RareGlobalSpec, type RareLevelSpec } from './heroAt
 import { TunerPanel } from './TunerPanel';
 
 /**
- * DEV tuner for the SOUND BARRIER hero attack (a Rare, in progress, no cosmetic yet; the approved sketch: "the strike is
+ * DEV tuner for the SOUND BARRIER hero attack (a Rare; the attack_sonic cosmetic; the approved sketch: "the strike is
  * visible sound"). Two groups of per-tier dials: Tier 1 (shared tiers 1-2: two pressure rings) and Tier 2 (Tiers 3-4,
  * and every knockout: the sonic boom). The Play buttons run the real runner between the two real portraits.
  */

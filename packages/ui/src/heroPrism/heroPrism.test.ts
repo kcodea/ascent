@@ -6,7 +6,7 @@
  * impact beat, reduced motion, determinism); the pure geometry (crystals, landings, the sweep locking on, the fold);
  * the camera; the runner on the shared clock (the consequence lands exactly ONCE on the impact beat; both directions;
  * slow motion; replay; finish / cancel / unmount restore every portrait and the camera); and the headless scene
- * (pooled, bounded, drains, destroy leaves nothing). There is no cosmetic yet, so nothing here checks the catalog.
+ * (pooled, bounded, drains, destroy leaves nothing). It is the attack_prism cosmetic ("Prismatic").
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Container, Sprite, Texture } from 'pixi.js';

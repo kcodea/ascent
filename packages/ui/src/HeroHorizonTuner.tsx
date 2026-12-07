@@ -11,7 +11,7 @@ import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV tuner for EVENT HORIZON (style `horizon`, a Legendary; dev only, no cosmetic yet): a tiny black hole opens over
+ * DEV tuner for EVENT HORIZON (style `horizon`, a Legendary; the attack_horizon cosmetic): a tiny black hole opens over
  * the struck hero and bends light round it. The Play buttons run the REAL runner between the two real hero portraits
  * (works from the shop), in either direction, at Tier 1 (3) / Tier 2 (8) / Tier 3 (12) / Tier 4 (40). A preview never
  * touches the run. The "Attack style" row is the same dev override as the other attack tuners' (Auto = what a player

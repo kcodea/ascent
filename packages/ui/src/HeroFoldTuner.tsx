@@ -8,7 +8,7 @@ import { rareTunerSpec, type RareGlobalSpec, type RareLevelSpec } from './heroAt
 import { TunerPanel } from './TunerPanel';
 
 /**
- * DEV tuner for the FOLD hero attack (style `fold`, intended Ancient, no cosmetic yet): space creases like paper, as
+ * DEV tuner for the FOLD hero attack (style `fold`, an Ancient; the attack_fold cosmetic): space creases like paper, as
  * light. Four groups of per-tier dials (Tier 1 the crease snap; Tier 2 two creases; Tier 3 the crumple; Tier 4 the
  * origami), the panes, the dark, the creases, the colours and one clip / gain / pitch row per sound cue. The Play
  * buttons at the top play all four looks and the Knockout variant, in either direction, between the two real portraits.

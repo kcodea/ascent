@@ -1,5 +1,5 @@
 /**
- * THE FOLD RUNNER (style `fold`, intended Ancient, no cosmetic yet): plays one Fold hero attack (the beats are in
+ * THE FOLD RUNNER (style `fold`, an Ancient; the attack_fold cosmetic): plays one Fold hero attack (the beats are in
  * `heroFoldConfig.ts`) and lands the consequence on its impact beat. Presentation only: the total and the blow are the
  * engine's; this file only decides WHEN on screen they happen.
  *

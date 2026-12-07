@@ -1081,7 +1081,7 @@ export const HEROES: HeroDef[] = [
     name: 'Rossler',
     blurb: 'Handsome, clever, charming. He will tell you which one on turn 4.',
     resolve: 30,
-    armor: 16,
+    armor: 22, // owner 2026-12-07 (was 16)
     power: {
       name: 'The Light', // renamed by the owner 2026-12-03 (was "Handsome, Intelligent and Charming"); the faces keep their names
       kind: 'rosslerCharm',

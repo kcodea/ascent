@@ -5103,9 +5103,9 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-HERO-ROSSLER-01",
-    title: "Rossler (16 Armor): The Light is a Start of turn 4 Choose One of two of three faces, kept for the game",
+    title: "Rossler (22 Armor): The Light is a Start of turn 4 Choose One of two of three faces, kept for the game",
     statement:
-      "Rossler has 30 Health and 16 Armor; his power is The Light (the owner renamed it from \"Handsome, Intelligent and Charming\"; ids unchanged) (the owner's total: the 2026-12-01 +10 is already in every hero's number). His passive "
+      "Rossler has 30 Health and 22 Armor (16 until 2026-12-07); his power is The Light (the owner renamed it from \"Handsome, Intelligent and Charming\"; ids unchanged) (the owner's total: the 2026-12-01 +10 is already in every hero's number). His passive "
       + "power does nothing on turns 1 to 3 and prints the countdown to turn 4. At the Start of turn 4 (and on any later turn start "
       + "with no face picked while he still wields the power) a Choose One opens through the hero-power Discover (`powerOffer`, slot "
       + "`rossler`): two DISTINCT faces of Handsome, Intelligent and Charming, drawn off the run cursor (seeded; never Math.random). "
@@ -5118,6 +5118,7 @@ export const HEROES_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Rossler - 13 armor. Hero power - Handsome, Intelligent and Charming: Start of turn 4: Choose One" },
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (armor change)", quote: "16 total starting Armor" },
+      { kind: 'owner-chat', ref: "Owner, Claude Code session, 2026-12-07", quote: "increase rossler's armor to 22" },
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (rename)", quote: "his hero power is now named \"The Light\"" },
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "he gets offered 2/3 of the hero power options at random." },
       { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (art)", quote: "use RosslerHP for the general art, then the pick replaces the art based on the selection" },

@@ -2592,7 +2592,7 @@ playable hero, that placeholder was reachable in real games until this ruling.
 
 ## Heroes: Rossler, a turn-4 Choose One (owner 2026-12-03, R-HERO-ROSSLER-01..04, R-ANCROSSLER-01..06)
 
-**Rossler** (16 Armor, the owner's total) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
+**Rossler** (22 Armor, raised from 16 on 2026-12-07) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
 nothing and counts down. At the Start of turn 4 a **Choose One** offers two of three faces, drawn with the run's seeded RNG,
 and the pick is kept for the rest of the game (it rides the hero-power Discover, so it is modal like Mimic's pick):
 

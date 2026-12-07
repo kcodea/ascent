@@ -430,6 +430,12 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * auto-pick goes through: the arena bodies (`arena.rng()`), the combat factories (`ctx.rng`) and the Shop's
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
+/** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, or a card the
+ *  spell names in `targetNotCards` (Second Draft never takes Recaller). Tribe / tier caps stay with their own checks. */
+export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards'>, t: { golden?: boolean; cardId: string }): boolean {
+  return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
+}
+
 export function pickAutoTarget<T>(rng: Rng, pool: readonly T[]): T | undefined {
   if (pool.length === 0) return undefined;
   return pool[rng.int(pool.length)];

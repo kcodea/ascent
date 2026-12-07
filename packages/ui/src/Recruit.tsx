@@ -31,7 +31,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS } from '@game/core';
+import { ALE_IDS, spellRefusesTarget } from '@game/core';
 import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -5254,8 +5254,10 @@ export function Recruit() {
     const aimsStarform = starformSpellAimsToken(CARD_INDEX[drag.view.cardId] ?? {});
     // A `targetNoGolden` spell (Handout, CueBee's Pass; owner 2026-10-31, R-DUOS-PASS-GOLDEN-TARGET-01: golden minions
     // are "not targeted by spells that pass") never takes a Golden minion as its target: no target glow, no cast.
-    const goldenUids = CARD_INDEX[drag.view.cardId]?.targetNoGolden
-      ? new Set([...run.board, ...run.shop].filter((c) => c.golden).map((c) => c.uid)) : null;
+    // Second Draft (`targetNotCards`) never takes Recaller either: the same shared refusal as the run's cast.
+    const castDef = CARD_INDEX[drag.view.cardId];
+    const goldenUids = castDef && (castDef.targetNoGolden || castDef.targetNotCards)
+      ? new Set([...run.board, ...run.shop].filter((c) => spellRefusesTarget(castDef, c)).map((c) => c.uid)) : null;
     const castRefuses = goldenUids ? (uid: string): boolean => goldenUids.has(uid) : undefined;
     // Move handling has TWO rates, deliberately.
     //
@@ -9397,7 +9399,8 @@ export function Recruit() {
         }
         // Displacement: can't trade away a golden (triple). A golden target → snap back WITHOUT consuming the spell.
         // Handout / CueBee's Pass: a Golden minion is no target, on the board or in the Shop (R-DUOS-PASS-GOLDEN-TARGET-01).
-        if (CARD_INDEX[d.view.cardId]?.targetNoGolden && [...run.board, ...run.shop].find((c) => c.uid === targetUid)?.golden) return false;
+        { const cd = CARD_INDEX[d.view.cardId]; const tc = [...run.board, ...run.shop].find((c) => c.uid === targetUid);
+          if (cd && tc && spellRefusesTarget(cd, tc)) return false; } // + Second Draft never takes Recaller
         if (d.view.cardId === 'devour') {
           // Capture the devoured minion's centre BEFORE the cast removes it, then fling its stats over.
           const el = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${targetUid}"]`);
@@ -10411,7 +10414,9 @@ const WarbandRow = memo(function WarbandRow({
 }) {
   const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
   // A `targetNoGolden` spell (Handout, CueBee's Pass) lights no Golden minion (R-DUOS-PASS-GOLDEN-TARGET-01).
-  const castNoGolden = castingSpell && !!CARD_INDEX[dragCardId ?? '']?.targetNoGolden;
+  // Second Draft (`targetNotCards`) lights no Recaller, through the same shared refusal.
+  const castDef = castingSpell ? CARD_INDEX[dragCardId ?? ''] : undefined;
+  const castRefused = (m: { golden?: boolean; cardId: string }): boolean => !!castDef && spellRefusesTarget(castDef, m);
   const draggingBoard = dragActive && dragSource === 'board';
   const isDragging = (uid: string): boolean => dragActive && dragUid === uid;
   // The dragged card STAYS in the row (rendered invisible via `dimmed`) so its slot holds the row width —
@@ -10473,7 +10478,7 @@ const WarbandRow = memo(function WarbandRow({
                     card={boardViews.get(m.uid)!}
                     refCards={refViewsByUid.get(m.uid)}
                     dragging={viewerDrag}
-                    highlight={heroArmed || (castingSpell && !(castNoGolden && m.golden)) || isPendingTarget(m.uid)}
+                    highlight={heroArmed || (castingSpell && !castRefused(m)) || isPendingTarget(m.uid)}
                     targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid || aimHeldUid === m.uid}
                     soulbound={soulboundUids.has(m.uid)}
                     battlecry={battlecryUids.has(m.uid) || eotProcUids.has(m.uid)}

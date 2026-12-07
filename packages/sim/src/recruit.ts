@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
@@ -530,7 +530,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       const t = target as BoardCard;
       if (!def?.spell || !state.board.includes(t)) return;
       if (def.targetTribe && !defIsTribe(CARD_INDEX[t.cardId]!, def.targetTribe as Tribe, state)) return;
-      if (def.targetNoGolden && t.golden) return;
+      if (spellRefusesTarget(def, t)) return;
       // The full shop cast pipeline on THIS target (Choosey Dragon's right-hand neighbour). Golden = two real casts.
       for (let i = 0; i < (self.golden ? 2 : 1); i++) castSpell(state, def, t);
     },
@@ -9728,7 +9728,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // 'last' means last THIS TURN (the printed rule) — not the run-lifetime `lastSpellCastId` (audit 2026-07-31).
     const id = str(params.which) === 'first' ? ctx.state.firstSpellThisTurnId : ctx.state.lastSpellThisTurnId;
     const def = id ? CARD_INDEX[id] : undefined;
-    if (!def || NO_COPY_SPELLS.has(def.id)) return; // Second Draft would loop the copier itself — see the set
+    // Second Draft IS copied (owner 2026-12-06): Second Draft can't take Recaller (`targetNotCards`), so no loop.
+    if (!def) return;
     conjureToHand(ctx.state, [def], num(params.count, 1) * gold(self));
   },
 
@@ -12028,7 +12029,7 @@ function pickRandomSpellTarget(state: RunState, def: CardDef, exclude?: { uid: s
   const tribe = effectiveTargetTribe(state, def);
   // R-TARGET-07: the one un-aimed pick (`refireTarget` → core `pickAutoTarget`), the same seeded draw as before.
   return refireTarget(state, state.board.filter((c) => c.uid !== exclude?.uid
-    && (!tribe || isTribe(c, tribe)) && !(def.targetNoGolden && c.golden)));
+    && (!tribe || isTribe(c, tribe)) && !spellRefusesTarget(def, c)));
 }
 
 export function discoverSpecFor(state: RunState, def: CardDef, grantedTier?: number): DiscoverSpec | undefined {

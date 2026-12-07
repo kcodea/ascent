@@ -20805,5 +20805,54 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'server neither names nor rolls the style.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
+  {
+    id: 'R-PROG-SKINS-32',
+    title: 'Skins batch 32: the Chibi set, twenty hero skins and twenty Set 2 minion skins at an owner-picked rarity spread',
+    statement:
+      'The Chibi set is forty crate skins, each targeting one hero or one Set 2 card by stable id and shipping its own 512px '
+      + 'WebP in packages/ui/src/art/skins/: twenty playable heroes as hero skins and twenty Set 2 shop minions as minion '
+      + 'skins, redrawn in chibi style. Named "Chibi <name>", dropping words to stay within 20 characters and 4 words. Their '
+      + 'rarity is a spread across both halves, not the tavern tier: 11 Common, 12 Rare, 12 Epic and 5 Legendary, the busiest '
+      + 'paintings higher. Every one belongs to the Chibi Pack (R-PROG-PACK-40).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the brief)', quote: 'provide me 20 random heroes and 20 random minions from set 2 to work with' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the art)', quote: 'here are the 40 skins' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (rarity, a pick from offered options)', quote: 'Scaled spread (Recommended)' },
+      { kind: 'code', ref: 'feat/chibi-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 32; PACK_STYLE_MEMBERS themed-chibi); packages/ui/src/art/skins/ (40 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-07 (feat/chibi-pack). The five shortened names (Chibi Risen, Chibi Big Billy, Chibi Tormentor, '
+      + 'Chibi Salvatore, Chibi Steward) and which painting got which rarity are Claude calls for the owner to confirm. Ids '
+      + 'continue each target\x27s own numbering (skin_frank_4 is the fourth Frantic Frank hero skin). Reaches the database '
+      + 'through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
+    id: 'R-PROG-PACK-40',
+    title: 'The Chibi Pack is a Themed Pack of the Chibi skins, hero skins included',
+    statement:
+      'The Chibi Pack (look id themed-chibi) stands on the Themed Packs shelf after the other style packs, at the themed pack '
+      + 'price, and its guaranteed fifth card is always one of the Chibi skins, which may be a hero skin or a minion skin: a '
+      + 'style pack\x27s members may be of any category, and its own card draws from all of them alike. The server\x27s own '
+      + 'list of style packs (the c_styles constant in the pack look, shelf and roll functions) carries it, in the same order '
+      + 'as STYLE_PACK_IDS. Its wrapper wears the owner\x27s chibi art with the owner\x27s own shine mask.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the brief)', quote: 'i want to replicate what we did for watercolor, but for a chibi style card pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (the wrapper)', quote: 'here is the pack zip' },
+      { kind: 'code', ref: 'feat/chibi-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS); supabase/migrations/2026-12-28-chibi-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then Watercolor, then the Chibi Pack. Opening one gives five cards; the fifth is a Chibi skin such as Chibi Disco Dan (a hero skin) or Chibi Mushy (a minion skin).',
+    currentBehaviour:
+      'Conforms in code from 2026-12-07 (feat/chibi-pack): the first style pack with hero-skin members. The minion-skin cap '
+      + 'only applies to whole-catalog cards, so the pack\x27s own card picks hero and minion skins equally within a rarity. '
+      + 'Only minion skins have a holographic version, so a duplicate Chibi hero skin always refunds Aether. The live shop '
+      + 'offers the pack only once 2026-12-28-chibi-pack.sql has run in Supabase AND the progression-inventory function '
+      + 'serving the new catalog is deployed: before that the server neither names nor rolls the style.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
 ];
 

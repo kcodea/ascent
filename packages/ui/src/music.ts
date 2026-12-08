@@ -37,8 +37,9 @@
  *
  * SETTINGS: the Music slider + mute persist in localStorage (`ascent.musicvol.v2`, `ascent.musicmuted`) and apply
  * live; see EscMenu.tsx. `isMusicWanted` (lobby) and `isMenuMusicWanted` (menu) are the pure gates (tested with
- * structural states), `syncMusic` the transition; `installMusic` (musicBoot.ts, called from apps/web main.tsx before
- * the first render) wires `syncMusic` to `useGame.subscribe`, so the menu theme starts before the loading gate.
+ * structural states), `syncMusic` the transition; `installMusic` (musicBoot.ts, called from apps/web main.tsx) wires
+ * `syncMusic` to `useGame.subscribe`: at once in the desktop shell (the theme starts before the loading gate), at the
+ * first gesture in a browser.
  */
 import { isPreRun } from './store';
 import { DEFAULT_SLIDER, sliderToGain } from './audio/volumeCurve';

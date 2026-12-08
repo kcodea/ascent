@@ -1116,7 +1116,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-09-23. Before this there was no background music; the combat replay played a synth '
       + 'win / lose chime at its end (useCombatReplay.ts, sfx.win / sfx.lose), both now deleted. Since 2026-12-07 '
       + '(feat/menu-music) the menus play the menu theme and the store subscription lives in musicBoot.ts (installMusic, '
-      + 'called from apps/web/src/main.tsx before the first render) instead of Game.tsx.',
+      + 'called from apps/web/src/main.tsx: at once in the desktop shell, at the first gesture elsewhere) instead of Game.tsx.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/verdictChimesRemoved.test.ts'],
@@ -21015,10 +21015,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms from 2026-12-07 (feat/menu-music). The theme starts with no delay and a MUSIC_FADE_MS fade-in as soon as '
-      + 'the store shows a pre-run screen (isPreRun, not replaying), from installMusic before the first render. Its loop '
+      + 'the store shows a pre-run screen (isPreRun, not replaying); in the desktop shell from installMusic before the first render. Its loop '
       + 'is a fade-out over the last MUSIC_FADE_MS and a fade-in from the top (no gapless seam: the loop point was not '
       + 'auditioned). A run starting stops it with the MUSIC_STOP_FADE_MS fade; returning to the menus starts it again '
-      + 'only after the lobby track\x27s stop fade. Autoplay blocks retry on the first gesture.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/music.test.ts'], lastVerifiedAt: '2026-12-07' },
+      + 'only after the lobby track\x27s stop fade. Autoplay blocks retry on the first gesture. Off the desktop (a browser, '
+      + 'a phone) the theme starts at the first interaction: installMusic defers its whole wire to the first pointerdown / '
+      + 'keydown, so no AudioContext is built and menu.mp3 is not fetched before it; only the desktop shell wires at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/musicBoot.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
 ];

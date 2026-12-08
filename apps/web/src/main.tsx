@@ -27,8 +27,8 @@ if (!root) throw new Error('Missing #root');
 // render, so a phone never paints a frame of the unscaled layout.
 installStage();
 
-// The music (packages/ui/src/musicBoot.ts): the menu theme starts here, before the first render and the loading gate,
-// and the store drives it (and the lobby music) from then on.
+// The music (packages/ui/src/musicBoot.ts): in the desktop shell the menu theme starts here, before the first render and
+// the loading gate; in a browser it waits for the first click or key press. The store drives it from then on.
 installMusic();
 
 

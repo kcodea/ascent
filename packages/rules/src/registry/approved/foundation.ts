@@ -20952,4 +20952,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'database through the catalog sync; no SQL.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/skins.test.ts', 'packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
+  {
+    id: 'R-PACK-ART-01',
+    title: 'Every pack wrapper fills its template to the edges: no transparent margin round the art',
+    statement:
+      'Every pack wrapper image (rarity, themed, style and category packs) covers its whole 600 x 900 template: the art '
+      + 'reaches every edge, apart from a few pixels at the crimped corners. A wrapper drawn smaller inside a transparent '
+      + 'margin shows the dark pack body round it as a black outline when the pack opens, and puts its tear line off the template.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-07 (screenshot of the Chibi Pack opening)', quote: 'something happened where theres a black outline around the chibi pack when opening' },
+      { kind: 'fix-pr', ref: 'fix/chibi-pack-fill: apps/web/public/packs/chibi-pack.webp (+ -shine, -relief) re-cut from the owner art to fill the template; packages/ui/src/progression/packOpening/packArt.test.ts' },
+    ],
+    example: 'The Chibi Pack art arrived with a margin (its opaque area was 25 px in from the sides and 44 px down from the top). It was re-cut to the edges of its art, so the pink wrapper meets the edge of the pack with no dark ring.',
+    currentBehaviour:
+      'Conforms from 2026-12-07 (fix/chibi-pack-fill): the Chibi wrapper, its shine mask and its relief map were re-cut to fill '
+      + 'the template; every other wrapper already reached within 2 px of each edge. The test decodes every wrapper and fails '
+      + 'one whose opaque area stops more than 4 px short of any edge.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
 ];

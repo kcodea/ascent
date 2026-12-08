@@ -16,7 +16,7 @@ const packs = req('./packs.cjs') as {
   countStart: (fs: unknown, dir: string, version: string) => number | null;
   clearStarts: (fs: unknown, dir: string) => void;
   retirePack: (o: Record<string, unknown>) => void;
-  cleanPacks: (o: Record<string, unknown>) => string[];
+  cleanPacks: (o: Record<string, unknown>) => Promise<string[]>;
 };
 const { isNewer } = req('./semver.cjs') as { isNewer: (a: string, b: string) => boolean };
 const { packsDir, validPackJson, readCurrent, writeCurrent, clearCurrent, usablePack, countStart, clearStarts, retirePack, cleanPacks } = packs;
@@ -156,40 +156,45 @@ describe('retirePack', () => {
 });
 
 describe('cleanPacks', () => {
-  it('keeps only the kept version and the two json files', () => {
+  it('keeps only the kept version and the two json files', async () => {
     for (const n of ['1.4.0', '1.5.0', '1.6.0.partial']) fs.mkdirSync(path.join(d, n));
     fs.writeFileSync(path.join(d, '1.4.0', 'x'), 'x');
     fs.writeFileSync(path.join(d, 'download.tmp'), 'x');
     writeCurrent(fs, d, '1.5.0');
     countStart(fs, d, '1.5.0');
-    expect(cleanPacks({ fs, dir: d, keep: '1.5.0' })).toEqual([]);
+    await expect(cleanPacks({ fs, dir: d, keep: '1.5.0' })).resolves.toEqual([]);
     expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', 'boot.json', 'current.json']);
   });
-  it('keep may name several entries', () => {
+  it('keep may name several entries', async () => {
     for (const n of ['1.4.0', '1.5.0', '1.6.0', '1.6.0.partial']) fs.mkdirSync(path.join(d, n));
     fs.writeFileSync(path.join(d, 'download.tmp'), 'x');
-    expect(cleanPacks({ fs, dir: d, keep: ['1.5.0', '1.6.0', 'download.tmp', '1.6.0.partial'] })).toEqual([]);
+    await expect(cleanPacks({ fs, dir: d, keep: ['1.5.0', '1.6.0', 'download.tmp', '1.6.0.partial'] })).resolves.toEqual([]);
     expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', '1.6.0', '1.6.0.partial', 'download.tmp']);
   });
-  it('retries a failing removal, reports what it could not remove, and never throws', () => {
+  it('retries a failing removal off the main thread, reports what it could not remove, and never rejects', async () => {
     fs.mkdirSync(path.join(d, 'a'));
     fs.mkdirSync(path.join(d, 'b'));
     let aTries = 0;
     const flaky = {
       ...fs,
       readdirSync: fs.readdirSync,
-      rmSync(p: string, o: unknown) {
-        if (path.basename(p) === 'a') { aTries++; if (aTries < 3) throw new Error('EBUSY'); }
-        if (path.basename(p) === 'b') throw new Error('EPERM');
-        return fs.rmSync(p, o as fs.RmOptions);
+      rmSync() { throw new Error('the removal must be async (fs.promises.rm), never rmSync on the main thread'); },
+      promises: {
+        ...fs.promises,
+        async rm(p: string, o: unknown) {
+          if (path.basename(p) === 'a') { aTries++; if (aTries < 3) throw new Error('EBUSY'); }
+          if (path.basename(p) === 'b') throw new Error('EPERM');
+          return fs.promises.rm(p, o as fs.RmOptions);
+        },
       },
     };
     const waits: number[] = [];
-    expect(cleanPacks({ fs: flaky, dir: d, keep: null, wait: (ms: number) => waits.push(ms) })).toEqual(['b']);
+    await expect(cleanPacks({ fs: flaky, dir: d, keep: null, sleep: async (ms: number) => { waits.push(ms); } })).resolves.toEqual(['b']);
     expect(aTries).toBe(3);
     // A pause before every retry (2 for a, 4 for b), never after the last try: back-to-back retries cannot outlast a file hold.
     expect(waits).toHaveLength(6);
     expect(waits.every((ms) => ms > 0)).toBe(true);
-    expect(cleanPacks({ fs, dir: path.join(d, 'missing'), keep: null })).toEqual([]);
+    await expect(cleanPacks({ fs, dir: path.join(d, 'missing'), keep: null })).resolves.toEqual([]);
+    expect(fs.existsSync(path.join(d, 'a'))).toBe(false);
   });
 });

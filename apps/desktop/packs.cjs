@@ -22,7 +22,7 @@ const PACK_ZIP = 'ASCENT-pack.zip';
 /** Starts a pack gets without being confirmed healthy; the next start retires it. */
 const MAX_STARTS = 2;
 const REMOVE_TRIES = 5;
-const REMOVE_RETRY_MS = 50;
+const REMOVE_RETRY_MS = 100;
 
 /** The packs folder: ASCENT_PACKS_DIR, else %LOCALAPPDATA%\ASCENT\packs. Null when neither is set. */
 function packsDir(env) {
@@ -119,34 +119,31 @@ function retirePack({ fs, dir, version, userData }) {
   try { fs.writeFileSync(path.join(userData, SKIP_FILE), JSON.stringify({ version })); } catch { /* best effort */ }
 }
 
-/** A short synchronous pause (no busy loop). */
-const pauseBuf = new Int32Array(new SharedArrayBuffer(4));
-function pause(ms) {
-  try { Atomics.wait(pauseBuf, 0, 0, ms); } catch { /* no pause available: retry at once */ }
-}
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Remove everything in the packs folder except `keep` (one name, or an array of names), current.json and boot.json.
- * Each removal is tried up to 5 times with a `wait(ms)` pause before each retry (antivirus and indexers hold files
- * briefly on Windows, so back-to-back retries are useless). Returns the names it could not remove; never throws.
- * @param {{ fs: object, dir: string, keep?: string|string[]|null, wait?: (ms: number) => void }} o
- * @returns {string[]}
+ * What to remove is decided SYNCHRONOUSLY, at the call (one directory listing); the removals themselves run with
+ * `fs.promises.rm` (the libuv thread pool), so deleting a whole pack (thousands of files) never blocks the main
+ * process. Each removal is tried up to 5 times with a `sleep(ms)` pause before each retry (antivirus and indexers hold
+ * files briefly on Windows, so back-to-back retries are useless). Resolves the names it could not remove; never rejects.
+ * @param {{ fs: object, dir: string, keep?: string|string[]|null, sleep?: (ms: number) => Promise<void> }} o
+ * @returns {Promise<string[]>}
  */
-function cleanPacks({ fs, dir, keep, wait = pause }) {
-  const kept = new Set([CURRENT_FILE, BOOT_FILE, ...(Array.isArray(keep) ? keep : [keep])]);
-  let names;
-  try { names = fs.readdirSync(dir); } catch { return []; }
-  const left = [];
-  for (const name of names) {
-    if (kept.has(name)) continue;
-    let removed = false;
-    for (let i = 0; i < REMOVE_TRIES && !removed; i++) {
-      if (i > 0) { try { wait(REMOVE_RETRY_MS); } catch { /* a failed pause is only a shorter one */ } }
-      try { fs.rmSync(path.join(dir, name), { recursive: true, force: true }); removed = true; } catch { /* retry */ }
+function cleanPacks({ fs, dir, keep, sleep = realSleep }) {
+  let doomed;
+  try {
+    const kept = new Set([CURRENT_FILE, BOOT_FILE, ...(Array.isArray(keep) ? keep : [keep])]);
+    doomed = fs.readdirSync(dir).filter((name) => !kept.has(name));
+  } catch { return Promise.resolve([]); }
+  const removeOne = async (name) => {
+    for (let i = 0; i < REMOVE_TRIES; i++) {
+      if (i > 0) { try { await sleep(REMOVE_RETRY_MS); } catch { /* a failed pause is only a shorter one */ } }
+      try { await fs.promises.rm(path.join(dir, name), { recursive: true, force: true }); return null; } catch { /* retry */ }
     }
-    if (!removed) left.push(name);
-  }
-  return left;
+    return name;
+  };
+  return Promise.all(doomed.map(removeOne)).then((left) => left.filter(Boolean), () => doomed);
 }
 
 module.exports = {

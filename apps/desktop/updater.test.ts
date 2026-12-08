@@ -493,7 +493,7 @@ describe('startUpdater', () => {
 
 // -- the pack path ---------------------------------------------------------------------------------------
 const { RUNTIME } = createRequire(import.meta.url)('./runtime.cjs') as { RUNTIME: number };
-const markStarted = (updater as unknown as { markStarted: (o: Record<string, unknown>) => void }).markStarted;
+const markStarted = (updater as unknown as { markStarted: (o: Record<string, unknown>) => Promise<string[]> }).markStarted;
 const PACKS = path.join('/fake', 'packs');
 const CURRENT = path.join(PACKS, 'current.json');
 const FEED = 'https://github.com/kcodea/ascent/releases/latest/download';
@@ -736,20 +736,22 @@ describe('markStarted', () => {
   });
   afterEach(() => realFs.rmSync(dir, { recursive: true, force: true }));
 
-  it('markStarted clears the boot count and removes other packs', () => {
+  it('markStarted clears the boot count and removes other packs', async () => {
     realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
     expect(ls()).toEqual(['0.2.1', 'current.json']);
   });
 
-  it('built-in files keep no pack, and a no-packs launch touches nothing', () => {
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } });
+  it('built-in files keep no pack, and a no-packs launch touches nothing', async () => {
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } });
     expect(ls()).toEqual([]);
     realFs.mkdirSync(path.join(dir, '0.2.1'));
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: null, builtIn: true, version: '0.2.0' } });
-    markStarted({ fs: realFs, env: {}, boot: undefined });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: null, builtIn: true, version: '0.2.0' } });
+    await markStarted({ fs: realFs, env: {}, boot: undefined });
     expect(ls()).toEqual(['0.2.1']);
-    expect(() => markStarted({ fs: { readdirSync: () => { throw new Error('x'); } }, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } })).not.toThrow();
+    let p: Promise<string[]> | undefined;
+    expect(() => { p = markStarted({ fs: { readdirSync: () => { throw new Error('x'); } }, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } }); }).not.toThrow();
+    await expect(p).resolves.toEqual([]);
   });
 
   it('markStarted keeps the pack that is downloaded and waiting to be installed', async () => {
@@ -758,7 +760,7 @@ describe('markStarted', () => {
     await startUpdater(h.deps);
     expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.2' });
     realFs.mkdirSync(path.join(dir, '0.2.2'));
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
     expect(ls()).toEqual(['0.2.1', '0.2.2']);
   });
 
@@ -766,17 +768,34 @@ describe('markStarted', () => {
     const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
     await startUpdater(h.deps);
     expect(getUpdateStatus().state).toBe('downloading');
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
     expect(ls()).toEqual(['0.2.1', '0.2.2.partial', 'download.tmp']);
   });
 
-  it('a current.json left from before an installer update (not newer than the built-in build) is cleared', () => {
+  it('a current.json left from before an installer update (not newer than the built-in build) is cleared', async () => {
     realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
     expect(ls()).toEqual([]);
     // A newer one (a pack the boot could not use this time) is left for the boot to judge.
     realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.3.0' }));
-    markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
     expect(ls()).toEqual(['current.json']);
+  });
+
+  it('returns at once: the boot count and a stale current.json go synchronously, the folders are removed asynchronously', async () => {
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.0' }));
+    const done = markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.1.9', '0.2.0', '0.2.1', '0.2.2.partial', 'download.tmp']);
+    await expect(done).resolves.toEqual([]);
+    expect(ls()).toEqual([]);
+  });
+
+  it('what to keep is decided when markStarted is called, even if the install finishes before the removal', async () => {
+    const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
+    await startUpdater(h.deps);
+    const done = markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    await h.finish({ ok: false, why: 'hash' }); // the install ends while the cleanup is still running
+    await done;
+    expect(ls()).toEqual(['0.2.1', '0.2.2.partial', 'download.tmp']);
   });
 });

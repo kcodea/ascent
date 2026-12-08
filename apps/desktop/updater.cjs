@@ -185,12 +185,16 @@ function restartToInstall(app, argv = process.argv) {
  * running pack and one downloaded and waiting to be installed. A pack install under way in this process keeps its
  * work files. On the built-in files, a current.json naming a version that is not newer than them is left from before
  * an installer update and is cleared. No-op when packs are not in use. Never throws.
+ * Everything but the removal runs synchronously (what to keep is fixed at this call); the folders are removed in the
+ * background (cleanPacks, async), so the main process never blocks on a big delete. The returned promise (the names
+ * that could not be removed) is for tests; callers may ignore it. It never rejects.
  * @param {{ fs?: object, env?: object, boot?: { packsDir?: string|null, builtIn?: boolean, version?: string } }} [o]
+ * @returns {Promise<string[]>}
  */
 function markStarted({ fs = require('node:fs'), boot = globalThis.__ascentBoot } = {}) {
   try {
     const dir = boot?.packsDir;
-    if (!dir) return;
+    if (!dir) return Promise.resolve([]);
     clearStarts(fs, dir);
     if (boot.builtIn) {
       const named = readCurrent(fs, dir);
@@ -201,8 +205,9 @@ function markStarted({ fs = require('node:fs'), boot = globalThis.__ascentBoot }
     if (readyVersion) keep.push(readyVersion);
     try { const pending = readPendingVersion?.(); if (pending) keep.push(pending); } catch { /* no pending marker */ }
     if (packPath?.installing) keep.push(packPath.installing, `${packPath.installing}.partial`, 'download.tmp');
-    cleanPacks({ fs, dir, keep });
+    return cleanPacks({ fs, dir, keep }).catch(() => []);
   } catch { /* cleanup is retried on the next start; it never blocks the game */ }
+  return Promise.resolve([]);
 }
 
 /**

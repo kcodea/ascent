@@ -117,19 +117,21 @@ Throwaway. No tests, no PR. Branch `spike/hidden-game-window` off `origin/main`.
 
 #### Spike result
 
-Run 2026-12-07 on the owner's machine (Windows 11, 240 Hz, 2560x1440 at 125%), 25 runs, cold profile each. **Variant: `TRANSPARENT`.**
+Run 2026-12-07 on the owner's machine (Windows 11, 240 Hz, 2560x1440 at 125%), cold profile each. **Variant: `OPACITY` (a normal framed window held at opacity 0). Superseded the first pick, `TRANSPARENT`.**
 
 | Mode | Runs | Art gate opens | Warm-up capped | Audio plays | show to first frame | Runs with a frame gap over 50 ms |
 |---|---|---|---|---|---|---|
 | shown (baseline) | 7 | 13.5 to 18.4 s | 0 | 7/7 | 2 to 12 ms | 0 |
 | hidden (all variants, throttling on or off, pre-sized) | 12 | about 2.6 s (hollow, see below) | 0 | 12/12 | 23 to 167 ms | 6 (180 to 300 ms, on the first or second frame) |
 | transparent | 6 | 13.9 to 14.8 s | 0 | 6/6 | 15 to 22 ms | 1 (62 and 73 ms, about 140 ms after the reveal) |
+| opacity only (not transparent, shown, opacity 0) | 6 | not recorded | not recorded | not recorded | 4 to 9 ms | 0 (largest gap 20.5 ms) |
 
 What the build must take from it:
 
 - **A never-shown window's art gate is hollow.** It "opens" five times faster and the cost lands as a 180 to 300 ms hitch on the first visible frames. Plain `show: false` is out. The shell already ships `backgroundThrottling: false`, so there is no throttling variant to try.
-- **The held game window** is created fullscreen and shown from the start with `transparent: true`, `setOpacity(0)`, `setIgnoreMouseEvents(true)`, `skipTaskbar: true`, `focusable: false`. `transparent` alone does not hide it (the page paints an opaque background); `setOpacity(0)` is what does. The reveal is `setOpacity(1)`, `setIgnoreMouseEvents(false)`, `setSkipTaskbar(false)`, `setFocusable(true)`, `focus()`.
-- **Ruling (controller):** one transparent run in six had a 73 ms gap shortly after the reveal, which strictly misses the bar. The reveal happens under solid light, so the game holds the light until its frames are steady (Task 7: three consecutive frame gaps of 34 ms or less, or 600 ms, whichever comes first) before it starts to recede. That puts this class of hitch under the light, where the player cannot see it. If the hand-off still shows a hitch in Task 11's capture, go back to the owner.
+- **`transparent: true` is out too.** A transparent window came out frameless after leaving fullscreen (F11) in 3 of 3 runs, which breaks the "the game window, its frame and F11 are untouched" anti-goal.
+- **The held game window** is a NORMAL framed fullscreen window (never `transparent`, never `show: false`), created and shown exactly as the game window always is, then held with `setOpacity(0)`, `setIgnoreMouseEvents(true)`, `setSkipTaskbar(true)`, `setFocusable(false)`. `setOpacity(0)` is what hides it. The reveal is `setOpacity(1)`, `setIgnoreMouseEvents(false)`, `setSkipTaskbar(false)`, `setFocusable(true)`, `focus()`. This variant passed 6/6: first frame 4 to 9 ms after the reveal, largest frame gap 20.5 ms.
+- **Ruling (controller), kept as a safety margin:** the game holds the light until its frames are steady (Task 7: three consecutive frame gaps of 34 ms or less, or 600 ms, whichever comes first) before it starts to recede, so any late hitch lands under the light, where the player cannot see it. If the hand-off still shows a hitch in Task 11's capture, go back to the owner.
 - `requestAnimationFrame` fires and `document.visibilityState` is `visible` while held; audio plays with no gesture; the boot warm-up completes. A cold first launch takes about 14.5 s to open the gate on this machine: that is how long the launcher is on screen.
 - Reference code for the window options is on the local branch `spike/hidden-game-window` (`apps/desktop/spike.cjs`); read it, do not merge it.
 
@@ -433,10 +435,10 @@ it('the launcher window cannot navigate or open windows', () => { /* will-naviga
 ```
 
 - [ ] **Step 2: Run** `npx vitest run apps/desktop/launcher/launcherShell.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement `createLauncherShell`.** One internal `recompute()` builds `LauncherInput` from stored facts, calls `launcherView`, sets `enterLatched` when Enter comes back lit, and pushes `launcher:state` only when the serialised state changed. `holdGameWindow(win)` / `revealGameWindow(win)` are two small functions implementing the `TRANSPARENT` variant exactly as listed under "Spike result"; `revealGameWindow` ends with the window fullscreen, opaque, focusable, on the taskbar and focused, exactly as today's `ready-to-show` path leaves it. In `ASCENT_SMOKE=launcher` the held window is not fullscreen but is otherwise held the same way.
+- [ ] **Step 3: Implement `createLauncherShell`.** One internal `recompute()` builds `LauncherInput` from stored facts, calls `launcherView`, sets `enterLatched` when Enter comes back lit, and pushes `launcher:state` only when the serialised state changed. `holdGameWindow(win)` / `revealGameWindow(win)` are two small functions implementing the `OPACITY` variant exactly as listed under "Spike result"; `revealGameWindow` ends with the window fullscreen, opaque, focusable, on the taskbar and focused, exactly as today's `ready-to-show` path leaves it. In `ASCENT_SMOKE=launcher` the held window is not fullscreen but is otherwise held the same way.
 - [ ] **Step 4: Run** the test. Expected: PASS.
 - [ ] **Step 5: Wire `main.cjs`.**
-  - `createGameWindow({ behindLauncher })` adds `--ascent-launcher` to `webPreferences.additionalArguments`, sets `transparent: true` and skips today's show-on-ready when `behindLauncher` (the shell holds and reveals it).
+  - `createGameWindow({ behindLauncher })` adds `--ascent-launcher` to `webPreferences.additionalArguments` (never `transparent`; see "Spike result") and skips today's show-on-ready when `behindLauncher` (the shell holds and reveals it).
   - Normal launch: `createLauncherShell(...).open()`, then `startUpdater({ ..., onStatus })` where `onStatus` calls `shell.onUpdateStatus()` and keeps forwarding `ascent:update-ready` to the game window.
   - `ASCENT_SMOKE=1`: no launcher, today's path, unchanged output.
   - `ASCENT_SMOKE=launcher`: real launcher flow, not fullscreen, no single-instance lock, updater off; the shell auto-clicks Enter when it lights; the report written to `ASCENT_SMOKE_OUT` is today's report plus `launcher: { shown: true, ready: true, entered: true }`, and `ok` requires all three and `__ascentReady`. Same 4 minute cap.

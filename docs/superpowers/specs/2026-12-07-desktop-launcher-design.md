@@ -67,9 +67,11 @@ Settings > Fullscreen) would lose its title bar, so it could not be dragged, res
 game grew its own title strip. That breaks the "no change once in the game" anti-goal. The game would also lay out at
 launcher size and re-lay-out at fullscreen under the light.
 
-**B. Two windows in the one app: a launcher window in front, the game window loading hidden behind it. (Chosen.)** The
-game window is created exactly as today but is not shown. It loads, reports progress to the launcher through the shell,
-and plays the music. At Enter Ascent the launcher fills with light, the shell shows the game window fullscreen already
+**B. Two windows in the one app: a launcher window in front, the game window loading invisibly behind it. (Chosen.)**
+The game window is created exactly as today (a normal framed fullscreen window, never `transparent`, never `show: false`)
+and shown, but held at opacity 0, click-through, off the taskbar and unfocusable (see "Must be proven first" for why).
+It loads, reports progress to the launcher through the shell,
+and plays the music. At Enter Ascent the launcher fills with light, the shell reveals the game window fullscreen already
 covered in the same light, closes the launcher, and the light recedes. The game window, its frame and F11 are
 untouched. The launcher is a small self-contained page, which project 2's helper can reuse. Cost: a relay of progress
 between windows, and one thing to prove early (see "Must be proven first").
@@ -305,6 +307,13 @@ project's own: the recede must not hitch.
 If hidden does not meet it, the fallback is to show the game window fullscreen but fully transparent and click-through
 behind the launcher, off the taskbar, until Enter. If neither meets it, stop and come back to the owner before building
 the rest; approach A with an in-game title strip is the remaining option and needs his say.
+
+**Result (measured 2026-12-07, ruling since):** neither plain variant is what shipped. A never-shown window's art gate is
+hollow and the cost lands as a 180 to 300 ms hitch on show; a `transparent: true` window came out frameless after
+leaving fullscreen in 3 of 3 runs. The held game window is a normal framed fullscreen window, shown, with
+`setOpacity(0)`, `setIgnoreMouseEvents(true)`, `setSkipTaskbar(true)` and `setFocusable(false)`, all undone at the
+reveal. That variant passed 6 of 6 runs: first frame 4 to 9 ms after the reveal, largest frame gap 20.5 ms. The plan's
+"Spike result" section has the table.
 
 ## Rules, notes and docs that ship with it
 

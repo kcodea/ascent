@@ -62,7 +62,8 @@ approach below ("Option 3").
 A **pack** is everything that changes in an ordinary release: the game build (`dist/`) and the shell bundle (`shell/`:
 what `scripts/bundle-shell.mjs` writes today). Each release publishes two more assets beside the installer:
 
-- `ASCENT-pack.zip`: `dist/`, `shell/` and `pack.json` at its root.
+- `ASCENT-pack.zip`: `dist/` and `shell/`. (It does not hold `pack.json`, whose hash covers the zip; the launcher
+  writes the feed copy into the unpacked folder.)
 - `pack.json` (also a release asset): `{ version, runtime, file, size, sha512, files: [{ path, size, sha256 }] }`.
 
 `runtime` is an integer naming the app-engine generation a pack needs. It is a constant in the repo, bumped by hand

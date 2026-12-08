@@ -56,6 +56,9 @@ export const CATEGORY_GAINS: Record<string, number> = {
   // Clips that used to ride the generic `ui` fallback (0.6) with no fader of their own — seeded at that exact
   // level so the mix is unchanged; now visible/tunable. `ceremony` bundles the hero-select stingers.
   ceremony: 0.6, auctioneerhp: 0.6, runeselect: 0.6,
+  // The launcher emblem's whoosh and boom (owner's clips 2026-12-08). The clips carry their own levels
+  // (audio/enterEmblem.ts), so this fader starts at 1.
+  launcher: 1,
   // The Gamble die (owner 2026-09-17): one authored cue as the die launches — the Gambler's power and the Gamble spell alike.
   gamble: 0.6,
   // The post-game MEDAL RANK cues (2026-09-20): progress / gate / promotion / medal, one fader. Synth-only until
@@ -128,6 +131,7 @@ export const CATEGORY_BUS: Record<string, BusName> = {
   // Bus routing is inert today (every bus is gain 1, no comp), so this only changes where they GROUP on the
   // desk, not the sound: the hero-select stingers + the Auctioneer power sit on the hero bus, rune-select on ui.
   ceremony: 'hero', auctioneerhp: 'hero', runeselect: 'ui',
+  launcher: 'ui',
   gamble: 'ui',
   rank: 'ui',
   goodLuckShine: 'ui', goodLuckSpark: 'ui',
@@ -161,6 +165,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   duospass: 'Duos — pass sent / pass received',
   duoscue: 'Duos — team cues (view swap, teammate joins, team out, team result)',
   ceremony: 'Ceremony — hero-select stingers',
+  launcher: 'Launcher — the emblem whoosh and boom on entering',
   auctioneerhp: 'Auctioneer — hero power',
   runeselect: 'Rune select — frame clang',
   gamble: 'Gamble — die roll (power + spell)',

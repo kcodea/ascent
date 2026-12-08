@@ -1,51 +1,70 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ENTER_EMBLEM_LEVELS, ENTER_EMBLEM_TAIL_S, playEnterEmblemSound } from './enterEmblem';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ENTER_EMBLEM_BOOM_AT_S, ENTER_EMBLEM_LEVELS, __resetEnterEmblemForTests, playEnterEmblemSound, prepareEnterEmblemSound } from './enterEmblem';
 
-/** A recording stand-in for the few Web Audio nodes the sound uses. */
+interface Started { buffer: unknown; level: number; at: number }
+
 function fakeCtx() {
-  const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
-  const node = <T extends object>(extra: T) => ({ connect: vi.fn((n: unknown) => n), disconnect: vi.fn(), ...extra });
-  const gains: Array<ReturnType<typeof param>> = [];
-  const oscs: Array<{ frequency: ReturnType<typeof param>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }> = [];
+  const started: Started[] = [];
   const ctx = {
     currentTime: 10,
-    sampleRate: 8000,
-    createGain: () => { const gain = param(); gains.push(gain); return node({ gain }); },
-    createBuffer: (_c: number, len: number) => ({ getChannelData: () => new Float32Array(len) }),
-    createBufferSource: () => node({ buffer: null, start: vi.fn(), stop: vi.fn() }),
-    createBiquadFilter: () => node({ type: '', Q: param(), frequency: param() }),
-    createOscillator: () => { const o = node({ type: '', frequency: param(), start: vi.fn(), stop: vi.fn() }); oscs.push(o); return o; },
+    decodeAudioData: vi.fn(async (ab: ArrayBuffer) => ({ bytes: ab.byteLength })),
+    createGain: () => ({ gain: { value: 0 }, connect: (n: unknown) => n, disconnect: vi.fn() }),
+    createBufferSource: () => {
+      const src = {
+        buffer: null as unknown, onended: null as unknown, level: 0,
+        connect: (g: { gain: { value: number } }) => { src.level = g.gain.value; return g; },
+        start: (at: number) => { started.push({ buffer: src.buffer, level: src.level, at }); },
+      };
+      return src;
+    },
   };
-  return { ctx: ctx as unknown as AudioContext, gains, oscs };
+  return { ctx: ctx as unknown as AudioContext, raw: ctx, started };
 }
 
 describe('the emblem sound (R-LAUNCHER-10)', () => {
-  it('is quiet: the whoosh peaks under a tenth, the boom at a half, before the game-sounds volume', () => {
-    expect(ENTER_EMBLEM_LEVELS.whoosh).toBeLessThanOrEqual(0.1);
-    expect(ENTER_EMBLEM_LEVELS.boom).toBeLessThanOrEqual(0.5);
-    const { ctx, gains } = fakeCtx();
-    playEnterEmblemSound(ctx, {} as AudioNode, 0.9)();
-    const peaks = gains.flatMap((g) => g.linearRampToValueAtTime.mock.calls.map((c) => c[0] as number));
-    expect(Math.max(...peaks)).toBe(ENTER_EMBLEM_LEVELS.boom);
+  beforeEach(() => {
+    __resetEnterEmblemForTests();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ arrayBuffer: async () => new ArrayBuffer(String(url).includes('boom') ? 2 : 1) })));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('both clips are in the repo and neither plays at full level', () => {
+    for (const f of ['enter-whoosh.mp3', 'enter-boom.mp3']) expect(existsSync(resolve(__dirname, 'launcher', f))).toBe(true);
+    expect(ENTER_EMBLEM_LEVELS.whoosh).toBeLessThan(1);
+    expect(ENTER_EMBLEM_LEVELS.boom).toBeLessThan(1);
   });
 
-  it('the boom is deep (a sine that starts at 62 Hz and falls) and lands during the fade-in', () => {
-    const { ctx, oscs } = fakeCtx();
-    playEnterEmblemSound(ctx, {} as AudioNode, 0.9)();
-    const sub = oscs[0];
-    expect(sub.frequency.setValueAtTime.mock.calls[0][0]).toBe(62);
-    expect(sub.frequency.exponentialRampToValueAtTime.mock.calls[0][0]).toBe(34);
-    const at = sub.start.mock.calls[0][0] as number;
-    expect(at).toBeGreaterThan(10);
-    expect(at).toBeLessThan(10 + 0.9);
+  it('plays the whoosh at once and the boom on its peak, each at its level', async () => {
+    const { ctx, started } = fakeCtx();
+    await prepareEnterEmblemSound(ctx);
+    playEnterEmblemSound(ctx, {} as AudioNode);
+    await vi.waitFor(() => expect(started.length).toBe(2));
+    expect(started[0].level).toBe(ENTER_EMBLEM_LEVELS.whoosh);
+    expect(started[1].level).toBe(ENTER_EMBLEM_LEVELS.boom);
+    expect(started[1].at - started[0].at).toBeCloseTo(ENTER_EMBLEM_BOOM_AT_S, 5);
   });
 
-  it('releases its nodes on its own after the tail', () => {
-    vi.useFakeTimers();
-    const { ctx, gains } = fakeCtx();
-    playEnterEmblemSound(ctx, {} as AudioNode, 0.9);
-    expect(gains.length).toBeGreaterThan(0);
-    expect(() => vi.advanceTimersByTime(ENTER_EMBLEM_TAIL_S * 1000)).not.toThrow();
-    vi.useRealTimers();
+  it('decodes each clip once however often it is prepared', async () => {
+    const { ctx, raw } = fakeCtx();
+    await prepareEnterEmblemSound(ctx);
+    await prepareEnterEmblemSound(ctx);
+    expect(raw.decodeAudioData).toHaveBeenCalledTimes(2);
+  });
+
+  it('clips that are ready too late stay silent; a clip that fails to load is skipped', async () => {
+    const late = fakeCtx();
+    playEnterEmblemSound(late.ctx, {} as AudioNode);
+    late.raw.currentTime = 11; // decoding took a second
+    await new Promise((r) => setTimeout(r, 20));
+    expect(late.started.length).toBe(0);
+
+    __resetEnterEmblemForTests();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { if (String(url).includes('boom')) throw new Error('gone'); return { arrayBuffer: async () => new ArrayBuffer(1) }; }));
+    const one = fakeCtx();
+    await prepareEnterEmblemSound(one.ctx);
+    playEnterEmblemSound(one.ctx, {} as AudioNode);
+    await vi.waitFor(() => expect(one.started.length).toBe(1));
   });
 });

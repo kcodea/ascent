@@ -35,16 +35,22 @@ const MAX_FADE_MS = 5000;
  * THE EMBLEM ON THE BLACK (owner 2026-12-08: "when the screen fades to black. have this ... logo fade in, then fade
  * out, then the screen fades to the menu"). Fade in, rest, fade out, in ms; opacity only (compositor-only).
  */
-export const ENTER_LOGO = { inMs: 900, holdMs: 1100, outMs: 900 } as const;
+export const ENTER_LOGO = { leadMs: 700, inMs: 900, holdMs: 1100, outMs: 900 } as const;
 /** Reduced motion: the emblem still shows, with short fades. */
-export const ENTER_LOGO_REDUCED = { inMs: 300, holdMs: 900, outMs: 300 } as const;
+export const ENTER_LOGO_REDUCED = { leadMs: 1100, inMs: 300, holdMs: 900, outMs: 300 } as const;
+// `leadMs`: the black holds this long while the whoosh rises, so the emblem is arriving when the boom lands 1.35 s
+// in (audio/enterEmblem.ts ENTER_EMBLEM_BOOM_AT_S); both sets put that moment inside the fade-in.
 /**
  * The emblem's sound. The sound module is loaded on demand so it never sits on the boot path; a failed load is a
  * silent emblem. An object so tests can swap `play`.
  */
 export const enterEmblemSound = {
-  play(fadeInMs: number): void {
-    void import('./sfx').then((m) => m.playEnterEmblem(fadeInMs)).catch(() => { /* the emblem plays silent */ });
+  /** At Enter: load the sound module and decode the clips, over a second before they are needed. */
+  prepare(): void {
+    void import('./sfx').then((m) => m.prepareEnterEmblem()).catch(() => { /* no sound */ });
+  },
+  play(): void {
+    void import('./sfx').then((m) => m.playEnterEmblem()).catch(() => { /* the emblem plays silent */ });
   },
 };
 /** The emblem's element inside the splash (index.html). */
@@ -134,7 +140,7 @@ function playEnterLogo(splash: HTMLElement, reduced: boolean, done: () => void):
   const logo = splash.querySelector<HTMLImageElement>(`#${ENTER_LOGO_ID}`);
   if (!logo || !logo.complete || !(logo.naturalWidth > 0) || typeof logo.animate !== 'function') { done(); return; }
   const t = reduced ? ENTER_LOGO_REDUCED : ENTER_LOGO;
-  const total = t.inMs + t.holdMs + t.outMs;
+  const total = t.leadMs + t.inMs + t.holdMs + t.outMs;
   let finished = false;
   const finish = (): void => {
     if (finished) return;
@@ -144,12 +150,13 @@ function playEnterLogo(splash: HTMLElement, reduced: boolean, done: () => void):
   };
   const timer = setTimeout(finish, total + FADE_SLACK_MS);
   // A subtle whoosh and a low boom as it appears (owner 2026-12-08). Loaded on demand; silent if it cannot play.
-  try { enterEmblemSound.play(t.inMs); } catch { /* the emblem plays silent */ }
+  try { enterEmblemSound.play(); } catch { /* the emblem plays silent */ }
   try {
     const anim = logo.animate([
-      { opacity: 0, easing: 'ease-in-out' },
-      { opacity: 1, offset: t.inMs / total },
-      { opacity: 1, offset: (t.inMs + t.holdMs) / total, easing: 'ease-in-out' },
+      { opacity: 0 },
+      { opacity: 0, offset: t.leadMs / total, easing: 'ease-in-out' },
+      { opacity: 1, offset: (t.leadMs + t.inMs) / total },
+      { opacity: 1, offset: (t.leadMs + t.inMs + t.holdMs) / total, easing: 'ease-in-out' },
       { opacity: 0 },
     ], { duration: total, fill: 'forwards' });
     anim.onfinish = finish;
@@ -228,7 +235,7 @@ function onEnter(h: HandOff, p: LauncherEnter): void {
   if (el) { applyLight(el, p); h.lit = el; }
   nextFrameOr(LIGHT_ON_FALLBACK_MS, launcherLightOn);
   // Have the sound module ready before the emblem needs it (the screen fade gives it over a second).
-  void import('./sfx').catch(() => { /* no sound */ });
+  try { enterEmblemSound.prepare(); } catch { /* no sound */ }
 }
 
 function onRecede(h: HandOff): void {

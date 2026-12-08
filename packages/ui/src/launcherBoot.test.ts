@@ -80,7 +80,8 @@ function makeSplash(): HTMLElement {
 const P: EnterPayload = { light: '#fff3cf', recedeMs: 500, reducedFadeMs: 300 };
 
 const playEnterEmblem = vi.fn();
-vi.mock('./sfx', () => ({ playEnterEmblem: vi.fn() }));
+const prepareEnterEmblem = vi.fn();
+vi.mock('./sfx', () => ({ playEnterEmblem: vi.fn(), prepareEnterEmblem: vi.fn() }));
 
 describe('launcher boot', () => {
   let lb: LauncherBootModule;
@@ -89,6 +90,7 @@ describe('launcher boot', () => {
     vi.resetModules();
     vi.useFakeTimers();
     playEnterEmblem.mockClear();
+    prepareEnterEmblem.mockClear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -99,6 +101,7 @@ describe('launcher boot', () => {
   const loadModules = async (): Promise<void> => {
     lb = await import('./launcherBoot');
     lb.enterEmblemSound.play = playEnterEmblem;
+    lb.enterEmblemSound.prepare = prepareEnterEmblem;
     entered = await import('./entered');
   };
 
@@ -206,10 +209,14 @@ describe('launcher boot', () => {
     b.recede();
     expect(emblem.calls.length).toBe(1);
     expect(playEnterEmblem).toHaveBeenCalledTimes(1);
+    expect(prepareEnterEmblem).toHaveBeenCalledTimes(1); // at Enter, ahead of the emblem
     expect(playEnterEmblem).toHaveBeenCalledTimes(1);
-    expect(playEnterEmblem).toHaveBeenCalledWith(900); // the sound is timed to the fade-in
-    expect(emblem.calls[0].options.duration).toBe(2900);
-    expect(emblem.calls[0].keyframes.map((k) => k.opacity)).toEqual([0, 1, 1, 0]);
+    expect(emblem.calls[0].options.duration).toBe(3600);
+    expect(emblem.calls[0].keyframes.map((k) => k.opacity)).toEqual([0, 0, 1, 1, 0]);
+    // The boom (1.35 s in) lands while the emblem is fading in.
+    const offs = emblem.calls[0].keyframes.map((k) => (k.offset ?? 0) * 3600);
+    expect(offs[1]).toBeLessThan(1350);
+    expect(offs[2]).toBeGreaterThan(1350);
     for (const k of emblem.calls[0].keyframes) expect(Object.keys(k).filter((p) => p !== 'offset' && p !== 'easing')).toEqual(['opacity']);
     let ts = 0;
     for (let i = 0; i < 6; i++) { frames.frame(ts); ts += 16; vi.advanceTimersByTime(16); }
@@ -238,8 +245,8 @@ describe('launcher boot', () => {
     b.enter(P);
     vi.advanceTimersByTime(100);
     b.recede();
-    expect(emblem.calls[0].options.duration).toBe(1500);
-    vi.advanceTimersByTime(1500 + 250 + 600);
+    expect(emblem.calls[0].options.duration).toBe(2600);
+    vi.advanceTimersByTime(2600 + 250 + 600);
     expect(cover.calls.length).toBe(1);
   });
 

@@ -286,6 +286,8 @@ function createLauncherShell(deps) {
   function enterDirectly() {
     if (handedOff || closing) return;
     cancelLaunch();
+    // A held window whose load already failed is not a usable game: never reveal it (that would be a dead page).
+    if (alive(gameWin) && load.failed) destroyGame();
     if (alive(gameWin) && handOff(gameWin, 'destroy')) return;
     if (alive(launcherWin)) launcherWin.destroy(); // its 'closed' quits the app
   }
@@ -342,6 +344,9 @@ function createLauncherShell(deps) {
       recompute();
     });
     ipcMain.on('ascent:loaded', (e, payload) => {
+      // Handed off but not entered yet: the recede may have been sent before the page listened (the launcher was lost
+      // while the game was still parsing). The page is listening now, so say it again; its recede handling is idempotent.
+      if (handedOff && fromGame(e) && !enteredReported) { send(gameWin, 'ascent:recede'); return; }
       if (!fromGame(e) || handedOff || load.failed) return;
       load = { ...load, loaded: true, lastProgressAt: clock() };
       resumable = !!payload && typeof payload === 'object' && payload.resumable === true;

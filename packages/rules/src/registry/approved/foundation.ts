@@ -21070,10 +21070,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Enter Ascent; a download whose percent has not moved for 45 s stops holding it; an install that has not started after '
       + '15 s says "The update could not start. You can play now." and lets the player in, and a version that fails twice is '
       + 'skipped until a newer one ships; a game that reports a failure or no progress for 60 s shows "The game did not load." '
-      + 'with Try again. Closing the launcher quits the whole app. A launcher window that fails twice opens the game directly. '
+      + 'with Try again. Closing the launcher quits the whole app. A launcher window that fails twice opens the game directly '
+      + '(or quits when the held game already failed to load), and a recede sent before the game page listens is not lost: '
+      + 'the preload latches it and the shell sends it again when the game reports loaded (preload.test.ts, launcherShell.test.ts). '
       + 'Checked for real on 2026-12-08 with an unreachable update feed (Enter Ascent lit while the check was still hanging); '
       + 'a true unplugged run and the stuck-download case were not run on a real machine.',
-    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'apps/desktop/updater.test.ts'], lastVerifiedAt: '2026-12-08' },
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'apps/desktop/updater.test.ts', 'apps/desktop/preload.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
   {
     id: 'R-LAUNCHER-03',

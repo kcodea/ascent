@@ -504,7 +504,7 @@ describe('createLauncherShell', () => {
     expect(h.state().view.enter).toBe('dim');
   });
 
-  it('a failed install recreates the hidden game window and lets the player in', () => {
+  it('a failed install recreates the held (invisible) game window and lets the player in', () => {
     const h = harness();
     h.shell.open();
     h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
@@ -745,6 +745,38 @@ describe('launcher window lifecycle', () => {
     h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
     expect(h.app.quit).toHaveBeenCalledTimes(1);
     expect(h.launcher.destroyed).toBe(true);
+  });
+
+  it('a recede sent before the game listened is sent again when the game reports loaded, until it reports entered', () => {
+    const h = harness();
+    h.shell.open();
+    h.fromGame('ascent:load-progress', 3, 10);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
+    expect(h.shell.entered()).toBe(true);
+    const recedes = () => h.game.webContents.channels().filter((c) => c === 'ascent:recede').length;
+    expect(recedes()).toBe(1); // sent while the page was still parsing: nobody may have heard it
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(recedes()).toBe(2); // the page is listening now: tell it again
+    h.send('ascent:loaded', {}, { resumable: false }); // not the game window: ignored
+    expect(recedes()).toBe(2);
+    h.fromGame('ascent:entered');
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(recedes()).toBe(2); // the player is in: nothing more to send
+  });
+
+  it('losing the launcher when the held game window already failed to load closes it and quits (never reveals it)', () => {
+    const h = harness();
+    h.shell.open();
+    const g = h.game;
+    g.webContents.emit('did-fail-load', {}, -105, 'NAME_NOT_RESOLVED', 'app://ascent/index.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
+    expect(g.opacityHistory).not.toContain(1);
+    expect(g.destroyed).toBe(true);
+    expect(g.webContents.channels()).not.toContain('ascent:recede');
+    expect(h.shell.entered()).toBe(false);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
   });
 });
 

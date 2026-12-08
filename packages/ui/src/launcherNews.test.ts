@@ -54,7 +54,7 @@ describe('launcher field', () => {
     expect(out.length).toBeGreaterThanOrEqual(1);
     expect(out.length).toBeLessThanOrEqual(3);
     for (const e of out) expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(texts(out)).toContain('Ascent now opens in a launcher. It shows loading and updates, and you press Enter Ascent when you are ready.');
+    expect(texts(out)).toContain('The desktop app now opens in a launcher. It shows loading and updates, and you press Enter Ascent when you are ready.');
   });
 });
 

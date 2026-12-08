@@ -25,6 +25,7 @@ const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell 
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { performance } = require('node:perf_hooks');
 const { isRemoteNetworkError } = require('./smokeClassify.cjs');
 const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, INSTALL_FLAG } = require('./updater.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
@@ -344,7 +345,9 @@ app.whenReady().then(() => {
       icon: path.join(__dirname, 'icon.png'),
       autoInstall: AUTO_INSTALL,
       replay: process.env.ASCENT_LAUNCHER_REPLAY === '1',
-      now: () => Date.now(),
+      // Monotonic: a system-clock jump must not stretch or cut the 8 s / 45 s / 60 s limits. Every value from this clock
+      // is compared only with another value from it (startedAt, lastProgressAt, percentMovedAt), never a wall time.
+      now: () => performance.now(),
       setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (t) => clearTimeout(t),
       setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (t) => clearInterval(t),
       fullscreen: !LAUNCHER_SMOKE,

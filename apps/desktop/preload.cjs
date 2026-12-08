@@ -18,6 +18,38 @@ function heldBehindLauncher() {
   try { return ipcRenderer.sendSync('ascent:launcher-held') === true; } catch { return false; }
 }
 
+/**
+ * The launcher hand-off pushes (`ascent:enter`, `ascent:recede`) are LATCHED here. IPC pushes are not buffered, and the
+ * page subscribes only after its bundle has parsed and React has mounted; a push in that gap (the launcher lost, so the
+ * shell reveals the game at once) would otherwise be lost and leave the splash up for good. So one listener per channel
+ * is registered now, at preload time: it remembers the push and forwards it to the current subscribers, and a later
+ * subscriber gets the remembered push asynchronously (never inside its own subscribe call). Kept inline: this preload
+ * runs sandboxed and cannot require a helper file. Pinned by preload.test.ts.
+ */
+function latchedPush(channel, clean) {
+  let latched = null; // { value } once a push came
+  const subs = new Set();
+  const deliver = (sub, value) => { try { sub.cb(value); } catch { /* one subscriber failing must not stop the rest */ } };
+  ipcRenderer.on(channel, (_event, payload) => {
+    latched = { value: clean(payload) };
+    for (const sub of [...subs]) deliver(sub, latched.value);
+  });
+  return (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const sub = { cb };
+    subs.add(sub);
+    if (latched) {
+      const { value } = latched;
+      Promise.resolve().then(() => { if (subs.has(sub)) deliver(sub, value); });
+    }
+    return () => { subs.delete(sub); };
+  };
+}
+const subscribeEnter = latchedPush('ascent:enter', (p) => ({
+  light: String(p?.light ?? ''), recedeMs: Number(p?.recedeMs) || 0, reducedFadeMs: Number(p?.reducedFadeMs) || 0,
+}));
+const subscribeRecede = latchedPush('ascent:recede', () => undefined);
+
 contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   isDesktop: true,
   /** Close the game. The main process quits the app; there is nothing to confirm here — the UI does that. */
@@ -69,22 +101,18 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   reportNews: (entries) => {
     try { ipcRenderer.send('ascent:news', entries); } catch { /* not cloneable: no news */ }
   },
-  /** The shell's "cover yourself with the light now": { light, recedeMs, reducedFadeMs }. Returns an unsubscribe. */
-  onEnter: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const listener = (_event, p) => cb({ light: String(p?.light ?? ''), recedeMs: Number(p?.recedeMs) || 0, reducedFadeMs: Number(p?.reducedFadeMs) || 0 });
-    ipcRenderer.on('ascent:enter', listener);
-    return () => ipcRenderer.removeListener('ascent:enter', listener);
-  },
+  /**
+   * The shell's "cover yourself with the light now": { light, recedeMs, reducedFadeMs }. Latched (see latchedPush): an
+   * enter that came before this call is delivered asynchronously. Returns an unsubscribe.
+   */
+  onEnter: (cb) => subscribeEnter(cb),
   /** The page is covered by the solid light. */
   lightOn: () => ipcRenderer.send('ascent:light-on'),
-  /** The shell revealed this window and closed the launcher: recede the light. Returns an unsubscribe. */
-  onRecede: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const listener = () => cb();
-    ipcRenderer.on('ascent:recede', listener);
-    return () => ipcRenderer.removeListener('ascent:recede', listener);
-  },
+  /**
+   * The shell revealed this window and closed the launcher: recede the light. Latched (see latchedPush): a recede that
+   * came before this call is delivered asynchronously. Returns an unsubscribe.
+   */
+  onRecede: (cb) => (typeof cb === 'function' ? subscribeRecede(() => cb()) : () => {}),
   /** The light is gone: the player is in. */
   reportEntered: () => ipcRenderer.send('ascent:entered'),
 }));

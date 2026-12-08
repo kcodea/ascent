@@ -21274,12 +21274,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/enter-logo: packages/ui/src/audio/enterEmblem.ts, packages/ui/src/sfx.ts (playEnterEmblem), packages/ui/src/launcherBoot.ts (playEnterLogo, ENTER_LOGO), apps/web/index.html (#bootsplash-enter), apps/web/public/enter-logo.webp' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-12-08 (feat/enter-logo): 0.7 s of black while the whoosh rises, then 0.9 s in, 1.1 s rest, 0.9 s out '
-      + '(1.1 / 0.3 / 0.9 / 0.3 with reduced motion), '
+      'Conforms as of 2026-12-08 (feat/enter-logo): 0.9 s in, 1.1 s rest, 0.9 s out (0.3 / 0.9 / 0.3 with reduced motion), '
       + 'played by the game window on its black cover when the launcher hands off. The browser and phone builds never '
       + 'download the image. Letting the player in without the Enter fade (the launcher failed) shows no emblem. The sound is two clips the '
-      + 'owner picked (audio/launcher/enter-whoosh.mp3, enter-boom.mp3): the boom plays on the peak of the whoosh, 1.35 s in, '
-      + 'inside the fade-in. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
+      + 'owner picked (audio/launcher/enter-whoosh.mp3, enter-boom.mp3): the boom plays on the peak of the whoosh, 1.35 s in. The '
+      + 'sound starts 0.9 s after Enter, during the fade to black (owner: "start the woosh and boom earlier. lower the woosh a '
+      + 'bit"), and the emblem times its fade-in so the boom lands 60% of the way through it. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

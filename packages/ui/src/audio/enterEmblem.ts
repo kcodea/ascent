@@ -8,7 +8,7 @@ import boomUrl from './launcher/enter-boom.mp3';
 import whooshUrl from './launcher/enter-whoosh.mp3';
 
 /** Clip levels before the game-sounds volume. Under full: this sits beneath a logo, it does not announce one. */
-export const ENTER_EMBLEM_LEVELS = { whoosh: 0.5, boom: 0.7 } as const;
+export const ENTER_EMBLEM_LEVELS = { whoosh: 0.36, boom: 0.7 } as const;
 /** The boom starts this long after the whoosh: the whoosh clip's peak. */
 export const ENTER_EMBLEM_BOOM_AT_S = 1.35;
 /** Both clips have ended this long after the start, in seconds. */

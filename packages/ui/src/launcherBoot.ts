@@ -35,11 +35,23 @@ const MAX_FADE_MS = 5000;
  * THE EMBLEM ON THE BLACK (owner 2026-12-08: "when the screen fades to black. have this ... logo fade in, then fade
  * out, then the screen fades to the menu"). Fade in, rest, fade out, in ms; opacity only (compositor-only).
  */
-export const ENTER_LOGO = { leadMs: 700, inMs: 900, holdMs: 1100, outMs: 900 } as const;
+export const ENTER_LOGO = { inMs: 900, holdMs: 1100, outMs: 900 } as const;
 /** Reduced motion: the emblem still shows, with short fades. */
-export const ENTER_LOGO_REDUCED = { leadMs: 1100, inMs: 300, holdMs: 900, outMs: 300 } as const;
-// `leadMs`: the black holds this long while the whoosh rises, so the emblem is arriving when the boom lands 1.35 s
-// in (audio/enterEmblem.ts ENTER_EMBLEM_BOOM_AT_S); both sets put that moment inside the fade-in.
+export const ENTER_LOGO_REDUCED = { inMs: 300, holdMs: 900, outMs: 300 } as const;
+/**
+ * THE SOUND STARTS EARLY (owner 2026-12-08: "start the woosh and boom earlier"): this long after Enter, while the
+ * screen is still fading to black, so the whoosh rises into the black and the boom lands soon after it. If the black
+ * arrives first (reduced motion's short fade), the sound starts with it.
+ */
+export const ENTER_SOUND_AFTER_ENTER_MS = 900;
+/** The boom plays this long after the sound starts (audio/enterEmblem.ts ENTER_EMBLEM_BOOM_AT_S; a test keeps them equal). */
+export const ENTER_BOOM_AT_MS = 1350;
+/** The boom lands this far through the emblem's fade-in. */
+export const ENTER_BOOM_IN_FADE = 0.6;
+/** The emblem never waits on the black longer than this for the boom. */
+const MAX_LEAD_MS = 1500;
+/** Wall clock: only differences of a second or two are used, and tests can drive it. */
+const nowMs = (): number => Date.now();
 /**
  * The emblem's sound. The sound module is loaded on demand so it never sits on the boot path; a failed load is a
  * silent emblem. An object so tests can swap `play`.
@@ -136,11 +148,26 @@ function whenFramesSteady(done: () => void): void {
  * Play the emblem on the black cover, then call `done` exactly once. No emblem, an image that did not load, or no Web
  * Animations: `done` at once, so the menu never waits on a picture. A timer backs the animation's own finish.
  */
-function playEnterLogo(splash: HTMLElement, reduced: boolean, done: () => void): void {
+const emblemReady = (logo: HTMLImageElement | null | undefined): logo is HTMLImageElement =>
+  !!logo && logo.complete && logo.naturalWidth > 0 && typeof logo.animate === 'function';
+
+/** Start the emblem's sound, once per hand-off, and note when. Silent if it cannot play. */
+function startEnterSound(h: HandOff): void {
+  if (h.soundTimer !== null) { clearTimeout(h.soundTimer); h.soundTimer = null; }
+  if (h.soundAt !== null) return;
+  h.soundAt = nowMs();
+  try { enterEmblemSound.play(); } catch { /* the emblem plays silent */ }
+}
+
+function playEnterLogo(h: HandOff, splash: HTMLElement, reduced: boolean, done: () => void): void {
   const logo = splash.querySelector<HTMLImageElement>(`#${ENTER_LOGO_ID}`);
-  if (!logo || !logo.complete || !(logo.naturalWidth > 0) || typeof logo.animate !== 'function') { done(); return; }
+  if (!emblemReady(logo)) { done(); return; }
   const t = reduced ? ENTER_LOGO_REDUCED : ENTER_LOGO;
-  const total = t.leadMs + t.inMs + t.holdMs + t.outMs;
+  startEnterSound(h); // already running when the fade to black took its usual time
+  // Hold the black just long enough that the boom lands part-way through the fade-in.
+  const boomIn = (h.soundAt ?? nowMs()) + ENTER_BOOM_AT_MS - nowMs();
+  const leadMs = Math.min(MAX_LEAD_MS, Math.max(0, boomIn - t.inMs * ENTER_BOOM_IN_FADE));
+  const total = leadMs + t.inMs + t.holdMs + t.outMs;
   let finished = false;
   const finish = (): void => {
     if (finished) return;
@@ -149,14 +176,12 @@ function playEnterLogo(splash: HTMLElement, reduced: boolean, done: () => void):
     done();
   };
   const timer = setTimeout(finish, total + FADE_SLACK_MS);
-  // A subtle whoosh and a low boom as it appears (owner 2026-12-08). Loaded on demand; silent if it cannot play.
-  try { enterEmblemSound.play(); } catch { /* the emblem plays silent */ }
   try {
     const anim = logo.animate([
       { opacity: 0 },
-      { opacity: 0, offset: t.leadMs / total, easing: 'ease-in-out' },
-      { opacity: 1, offset: (t.leadMs + t.inMs) / total },
-      { opacity: 1, offset: (t.leadMs + t.inMs + t.holdMs) / total, easing: 'ease-in-out' },
+      { opacity: 0, offset: leadMs / total, easing: 'ease-in-out' },
+      { opacity: 1, offset: (leadMs + t.inMs) / total },
+      { opacity: 1, offset: (leadMs + t.inMs + t.holdMs) / total, easing: 'ease-in-out' },
       { opacity: 0 },
     ], { duration: total, fill: 'forwards' });
     anim.onfinish = finish;
@@ -205,6 +230,10 @@ interface HandOff {
   reducedMotion: boolean | undefined;
   /** `entered` has been reported (once). */
   reported: boolean;
+  /** The timer that starts the emblem's sound during the fade to black. */
+  soundTimer: ReturnType<typeof setTimeout> | null;
+  /** When the emblem's sound started (`nowMs`), or null. */
+  soundAt: number | null;
 }
 let handOff: HandOff | null = null;
 
@@ -236,6 +265,10 @@ function onEnter(h: HandOff, p: LauncherEnter): void {
   nextFrameOr(LIGHT_ON_FALLBACK_MS, launcherLightOn);
   // Have the sound module ready before the emblem needs it (the screen fade gives it over a second).
   try { enterEmblemSound.prepare(); } catch { /* no sound */ }
+  // The sound leads the emblem: it starts during the fade to black. Only when there is an emblem to go with it.
+  if (emblemReady(el?.querySelector<HTMLImageElement>(`#${ENTER_LOGO_ID}`))) {
+    h.soundTimer = setTimeout(() => { h.soundTimer = null; startEnterSound(h); }, ENTER_SOUND_AFTER_ENTER_MS);
+  }
 }
 
 function onRecede(h: HandOff): void {
@@ -245,6 +278,7 @@ function onRecede(h: HandOff): void {
     // Too early for the hand-off: the window is already visible, so the player is in. Show the loading splash again
     // (not a blank light); Boot runs today's fade when loading finishes and reports entered as it starts.
     if (h.lit) { undoLight(h.lit); h.lit = null; }
+    if (h.soundTimer !== null) { clearTimeout(h.soundTimer); h.soundTimer = null; } // no emblem will play
     markEnteredSafely();
     return;
   }
@@ -258,7 +292,7 @@ function onRecede(h: HandOff): void {
   // The game takes the pointer while the light fades.
   splash.style.pointerEvents = 'none';
   const reduced = h.reducedMotion ?? prefersReducedMotion();
-  playEnterLogo(splash, reduced, () => whenFramesSteady(() => {
+  playEnterLogo(h, splash, reduced, () => whenFramesSteady(() => {
     const ms = reduced ? fadeMs(lit.reducedFadeMs, DEFAULT_REDUCED_FADE_MS) : fadeMs(lit.recedeMs, DEFAULT_RECEDE_MS);
     // Arm the teardown FIRST, so nothing after it (an entered consumer, a broken animate) can strand the player.
     setTimeout(letIn, ms + FADE_SLACK_MS);
@@ -281,7 +315,7 @@ function onRecede(h: HandOff): void {
  */
 export function armLauncherHandOff(): void {
   if (handOff || !behindLauncher()) return;
-  const h: HandOff = { enter: null, lit: null, receded: false, loaded: false, splash: null, reducedMotion: undefined, reported: false };
+  const h: HandOff = { enter: null, lit: null, receded: false, loaded: false, splash: null, reducedMotion: undefined, reported: false, soundTimer: null, soundAt: null };
   handOff = h;
   loadEnterLogo();
   let offEnter: () => void = () => {};

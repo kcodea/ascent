@@ -205,18 +205,22 @@ describe('launcher boot', () => {
     const emblem = fakeAnimate(logo);
     lb.runLauncherHandOff(splash, { reducedMotion: false });
     b.enter(P);
-    vi.advanceTimersByTime(100);
-    b.recede();
-    expect(emblem.calls.length).toBe(1);
-    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
     expect(prepareEnterEmblem).toHaveBeenCalledTimes(1); // at Enter, ahead of the emblem
-    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
-    expect(emblem.calls[0].options.duration).toBe(3600);
+    vi.advanceTimersByTime(899);
+    expect(playEnterEmblem).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // the sound starts during the fade to black
+    vi.advanceTimersByTime(800); // the screen reaches black and rests: recede comes 1.7 s after Enter
+    b.recede();
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // not started twice
+    expect(emblem.calls.length).toBe(1);
+    // The boom is 550 ms away (900 + 1350 - 1700): the black holds 10 ms so it lands 60% through the 900 ms fade-in.
+    const total = Number(emblem.calls[0].options.duration);
+    expect(total).toBeCloseTo(2910, 0);
     expect(emblem.calls[0].keyframes.map((k) => k.opacity)).toEqual([0, 0, 1, 1, 0]);
-    // The boom (1.35 s in) lands while the emblem is fading in.
-    const offs = emblem.calls[0].keyframes.map((k) => (k.offset ?? 0) * 3600);
-    expect(offs[1]).toBeLessThan(1350);
-    expect(offs[2]).toBeGreaterThan(1350);
+    const offs = emblem.calls[0].keyframes.map((k) => (k.offset ?? 0) * total);
+    expect(offs[1]).toBeCloseTo(10, 0);
+    expect(offs[1] + 0.6 * 900).toBeCloseTo(550, 0);
     for (const k of emblem.calls[0].keyframes) expect(Object.keys(k).filter((p) => p !== 'offset' && p !== 'easing')).toEqual(['opacity']);
     let ts = 0;
     for (let i = 0; i < 6; i++) { frames.frame(ts); ts += 16; vi.advanceTimersByTime(16); }
@@ -244,9 +248,13 @@ describe('launcher boot', () => {
     lb.runLauncherHandOff(splash, { reducedMotion: true });
     b.enter(P);
     vi.advanceTimersByTime(100);
-    b.recede();
-    expect(emblem.calls[0].options.duration).toBe(2600);
-    vi.advanceTimersByTime(2600 + 250 + 600);
+    b.recede(); // the short fade: black arrives before the sound's own start, so the sound starts with it
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(900);
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
+    // The boom is a full 1350 ms away: the black holds 1170 ms so it lands 60% through the 300 ms fade-in.
+    expect(Number(emblem.calls[0].options.duration)).toBeCloseTo(2670, 0);
+    vi.advanceTimersByTime(2670 + 250 + 600);
     expect(cover.calls.length).toBe(1);
   });
 
@@ -261,6 +269,12 @@ describe('launcher boot', () => {
     expect(logo.getAttribute('src')).toBe('./enter-logo.webp');
     expect(readFileSync(resolve(process.cwd(), 'apps/web/index.html'), 'utf8')).toContain('<img id="bootsplash-enter" data-src="./enter-logo.webp"');
     expect(existsSync(resolve(process.cwd(), 'apps/web/public/enter-logo.webp'))).toBe(true);
+  });
+
+  it('the boom offset here matches the sound module', async () => {
+    await loadModules();
+    const snd = await vi.importActual<typeof import('./audio/enterEmblem')>('./audio/enterEmblem');
+    expect(lb.ENTER_BOOM_AT_MS).toBe(snd.ENTER_EMBLEM_BOOM_AT_S * 1000);
   });
 
   it('an emblem image that did not load is skipped', async () => {

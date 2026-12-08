@@ -7,7 +7,10 @@ module.exports = {
   // LIGHT is that cover's colour (the name is from the first design).
   FADE_MS: 1200, RECEDE_MS: 1200, REDUCED_FADE_MS: 300,
   BLACK_HOLD_MS: 400,        // the screen rests on full black this long before the game starts fading in
-  FADE_STEP_MS: 16,          // how often the shell steps the window opacity during the fade
+  // How often the shell steps the window opacity during the fade. It must be well UNDER one screen frame: the app's
+  // timers only fire on a ~16.3 ms system beat (measured in the real shell, 2026-12-08), so asking for 16 ms made about
+  // one step in twenty arrive 31 ms late, which showed as a pulse in the fade. Asking for 1 ms gets every beat, evenly.
+  FADE_STEP_MS: 1,
   LIGHT: '#000000',
   LIGHT_ON_GRACE_MS: 300,    // the fade starts anyway if the game never says it is covered
   LAUNCHER_LINGER_MS: 4000,  // the hidden launcher window lives this long after the hand-off, so its Enter sound rings out

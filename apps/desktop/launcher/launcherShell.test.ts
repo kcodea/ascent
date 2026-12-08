@@ -163,6 +163,13 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
 
 /** Run the whole-screen fade to its end (the shell steps the game window's opacity on an interval) and through the
  *  rest on black, so the game has been told to fade in. */
+describe('the screen fade steps on every timer beat (R-LAUNCHER-06)', () => {
+  it('asks for a step far shorter than one screen frame, so no step arrives a whole frame late', () => {
+    expect(T.FADE_STEP_MS).toBeLessThanOrEqual(4);
+    expect(T.FADE_STEP_MS).toBeGreaterThan(0);
+  });
+});
+
 const fadeOut = () => { vi.advanceTimersByTime(T.FADE_MS + T.FADE_STEP_MS + T.BLACK_HOLD_MS); };
 /** How far fadeOut() can run past the hand-off itself. */
 const SLACK = () => 2 * T.FADE_STEP_MS + T.BLACK_HOLD_MS;

@@ -1,16 +1,16 @@
 /**
  * THE EMBLEM'S SOUND (owner 2026-12-08: 'lets add a subtle "whoosh" and a deep low end boom when the logo appears,
- * nothign too aggressive'; the two clips are the owner's picks, same day). The whoosh is a rise that peaks about
- * 1.35 s in; the boom is played on that peak, which is when the emblem lands (launcherBoot.ts leads its fade-in so
- * the two meet). Both are scheduled once on the audio clock; nothing runs per frame.
+ * nothign too aggressive'; the two clips are the owner's picks, same day). The whoosh is a rise
+ * and the boom follows it; when each starts and how loud it is were set by the owner by ear. Both are scheduled once on
+ * the audio clock; nothing runs per frame.
  */
 import boomUrl from './launcher/enter-boom.mp3';
 import whooshUrl from './launcher/enter-whoosh.mp3';
 
 /** Clip levels before the game-sounds volume. Under full: this sits beneath a logo, it does not announce one. */
-export const ENTER_EMBLEM_LEVELS = { whoosh: 0.27, boom: 0.7 } as const;
-/** The boom starts this long after the whoosh: the whoosh clip's peak. */
-export const ENTER_EMBLEM_BOOM_AT_S = 1.35;
+export const ENTER_EMBLEM_LEVELS = { whoosh: 0.2, boom: 0.6 } as const;
+/** The boom starts this long after the whoosh. Set by the owner by ear (2026-12-08): whoosh 125 ms and boom 1750 ms after the click. */
+export const ENTER_EMBLEM_BOOM_AT_S = 1.625;
 /**
  * The whoosh clip opens with about a third of a second of near silence; half of it is skipped (all of it was "too early"), so the rise is heard from the
  * click (owner 2026-12-08: "woosh needs to start a little earlier"). The boom keeps its time: it belongs to the emblem.
@@ -33,7 +33,7 @@ export function prepareEnterEmblemSound(ctx: AudioContext): Promise<Clips> {
   return clips;
 }
 
-/** Play the whoosh now and the boom on its peak, into `out`. A clip that failed to load is skipped. */
+/** Play the whoosh now and the boom after it, into `out`. A clip that failed to load is skipped. */
 export function playEnterEmblemSound(ctx: AudioContext, out: AudioNode): void {
   const asked = ctx.currentTime;
   void prepareEnterEmblemSound(ctx).then(({ whoosh, boom }) => {

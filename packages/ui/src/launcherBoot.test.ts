@@ -206,11 +206,11 @@ describe('launcher boot', () => {
     lb.runLauncherHandOff(splash, { reducedMotion: false });
     b.enter(P);
     expect(prepareEnterEmblem).toHaveBeenCalled(); // when loading finished, well ahead of the click
-    vi.advanceTimersByTime(399);
+    vi.advanceTimersByTime(124);
     expect(playEnterEmblem).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(playEnterEmblem).toHaveBeenCalledTimes(1); // the sound starts early in the fade to black
-    vi.advanceTimersByTime(1000); // the screen reaches black: recede comes about 1.4 s after Enter
+    vi.advanceTimersByTime(1275); // the screen reaches black: recede comes about 1.4 s after Enter
     b.recede();
     expect(playEnterEmblem).toHaveBeenCalledTimes(1); // not started twice
     expect(emblem.calls.length).toBe(1);

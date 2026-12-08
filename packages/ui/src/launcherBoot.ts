@@ -43,10 +43,10 @@ export const ENTER_LOGO_REDUCED = { inMs: 300, holdMs: 900, outMs: 300 } as cons
  * still starting too late"): the whoosh rises while the screen fades to black and the boom lands as the black
  * completes, which is when the emblem starts to appear.
  */
-// Tuned by ear: 900 was "still starting too late", 0 was "too early".
-export const ENTER_SOUND_AFTER_ENTER_MS = 400;
+// Set by the owner by ear on a tuning panel (2026-12-08): whoosh 125 ms after the click, boom 1750 ms after it.
+export const ENTER_SOUND_AFTER_ENTER_MS = 125;
 /** The boom plays this long after the sound starts (audio/enterEmblem.ts ENTER_EMBLEM_BOOM_AT_S; a test keeps them equal). */
-export const ENTER_BOOM_AT_MS = 1350;
+export const ENTER_BOOM_AT_MS = 1625;
 /** The boom lands this far through the emblem's fade-in. */
 export const ENTER_BOOM_IN_FADE = 0.6;
 /** The emblem never waits on the black longer than this for the boom. */

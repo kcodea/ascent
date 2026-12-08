@@ -21279,11 +21279,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'played by the game window on its black cover when the launcher hands off. The browser and phone builds never '
       + 'download the image. Letting the player in without the Enter fade (the launcher failed) shows no emblem. The sound is two clips the '
       + 'owner picked (audio/launcher/enter-whoosh.mp3, enter-boom.mp3): the boom plays on the peak of the whoosh, 1.35 s in. The '
-      + 'sound starts 0.4 s after the Enter click, tuned by ear (owner: 0.9 s was "still starting too late", at the click was '
-      + '"too early"), so the boom lands a third of a second after the emblem starts to appear; the rest on black before '
+      + 'owner set the sound by ear on a tuning panel ("use these values"): the whoosh starts 125 ms after the Enter click at '
+      + '20% of the clip, the boom 1750 ms after the click at 60%, so the boom lands about a third of a second after the '
+      + 'emblem starts to appear; the rest on black before '
       + 'the emblem was cut from 0.4 s to 0.1 s for that. With a shorter fade the emblem waits so the boom lands 60% through '
-      + 'its fade-in. The whoosh was lowered twice by ear (0.5 to 0.36 to 0.27 of the clip), '
-      + 'and the clip plays from its start. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
+      + 'its fade-in. Both clips play from their start. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

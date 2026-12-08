@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { crumb } from './crashLog';
 import { behindLauncher } from './desktop';
 
 /**
@@ -25,14 +26,21 @@ export function isEntered(): boolean {
   return current();
 }
 
-/** The player is in. Idempotent: the second call does nothing. */
+/** Call one consumer; a throw is logged and never stops the others (or strands the player under the light). */
+function safely(kind: string, fn: () => void): void {
+  try { fn(); } catch (e) {
+    try { crumb('entered: consumer threw', { kind, error: String(e instanceof Error ? e.message : e).slice(0, 200) }); } catch { /* logging must not throw */ }
+  }
+}
+
+/** The player is in. Idempotent: the second call does nothing. Never throws. */
 export function markEntered(): void {
   if (current()) return;
   entered = true;
   const starts = [...waiting];
   waiting.clear();
-  for (const run of starts) run();
-  for (const l of [...listeners]) l();
+  for (const run of starts) safely('start', run);
+  for (const l of [...listeners]) safely('listener', l);
 }
 
 /**

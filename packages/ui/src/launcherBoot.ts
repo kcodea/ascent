@@ -1,4 +1,4 @@
-import { launcherLightOn, onLauncherEnter, onLauncherRecede, reportEntered, type LauncherEnter } from './desktop';
+import { behindLauncher, launcherLightOn, onLauncherEnter, onLauncherRecede, reportEntered, reportLoaded, type LauncherEnter } from './desktop';
 import { markEntered } from './entered';
 
 /**
@@ -110,48 +110,141 @@ function whenFramesSteady(done: () => void): void {
 const fadeMs = (v: number, fallback: number): number =>
   Number.isFinite(v) && v > 0 ? Math.min(v, MAX_FADE_MS) : fallback;
 
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** `markEntered` already isolates its consumers; this guards the hand-off itself against anything else going wrong. */
+const markEnteredSafely = (): void => { try { markEntered(); } catch { /* the hand-off must finish regardless */ } };
+
 /**
- * Wire the hand-off for a game window held behind the launcher. Call once, after the game has mounted and warmed up
- * (Boot.tsx calls it where the normal boot would start the splash fade). One-shot: both subscriptions end at `recede`.
+ * THE LATCH. IPC pushes are not buffered, and the shell can send `recede` (with or without `enter`) at any time, even
+ * during the art gate or the warm-up (the launcher itself failed). So the subscriptions are armed as soon as boot starts
+ * and remember what arrived. One per page; the state lives at module scope.
  */
-export function runLauncherHandOff(splash: HTMLElement, opts: { reducedMotion: boolean }): void {
-  let enter: LauncherEnter | null = null;
-  let receding = false;
+interface HandOff {
+  /** The shell's enter message, once it arrived (before recede). */
+  enter: LauncherEnter | null;
+  /** The element the light was applied to. */
+  lit: HTMLElement | null;
+  /** `recede` arrived. */
+  receded: boolean;
+  /** Loading finished and `runLauncherHandOff` was called. */
+  loaded: boolean;
+  splash: HTMLElement | null;
+  reducedMotion: boolean | undefined;
+  /** `entered` has been reported (once). */
+  reported: boolean;
+}
+let handOff: HandOff | null = null;
 
-  const offEnter = onLauncherEnter((p) => {
-    if (enter || receding) return;
-    enter = p;
-    splash.classList.add('is-light');
-    splash.style.background = p.light || DEFAULT_LIGHT;
-    splash.style.opacity = '1';
-    nextFrameOr(LIGHT_ON_FALLBACK_MS, launcherLightOn);
-  });
+function report(h: HandOff): void {
+  if (h.reported) return;
+  h.reported = true;
+  reportEntered();
+}
 
-  let offRecede: () => void = () => {};
-  offRecede = onLauncherRecede(() => {
-    if (receding) return;
-    receding = true;
-    offEnter();
-    offRecede();
-    let finished = false;
-    const letIn = (): void => {
-      if (finished) return;
-      finished = true;
-      splash.remove();
-      reportEntered();
-    };
-    const lit = enter;
-    if (!lit) { markEntered(); letIn(); return; }
-    // The game takes the pointer while the light fades.
-    splash.style.pointerEvents = 'none';
-    whenFramesSteady(() => {
-      markEntered(); // the title's own entrance begins as the light STARTS to recede
-      const ms = opts.reducedMotion ? fadeMs(lit.reducedFadeMs, DEFAULT_REDUCED_FADE_MS) : fadeMs(lit.recedeMs, DEFAULT_RECEDE_MS);
+function applyLight(el: HTMLElement, p: LauncherEnter): void {
+  el.classList.add('is-light');
+  el.style.background = p.light || DEFAULT_LIGHT;
+  el.style.opacity = '1';
+}
+
+function undoLight(el: HTMLElement): void {
+  el.classList.remove('is-light');
+  el.style.background = '';
+  el.style.opacity = '';
+}
+
+const bootSplash = (): HTMLElement | null => (typeof document === 'undefined' ? null : document.getElementById('bootsplash'));
+
+function onEnter(h: HandOff, p: LauncherEnter): void {
+  if (h.enter || h.receded) return;
+  h.enter = p;
+  const el = h.loaded ? h.splash : bootSplash();
+  if (el) { applyLight(el, p); h.lit = el; }
+  nextFrameOr(LIGHT_ON_FALLBACK_MS, launcherLightOn);
+}
+
+function onRecede(h: HandOff): void {
+  if (h.receded) return;
+  h.receded = true;
+  if (!h.loaded) {
+    // Too early for the hand-off: the window is already visible, so the player is in. Show the loading splash again
+    // (not a blank light); Boot runs today's fade when loading finishes and reports entered as it starts.
+    if (h.lit) { undoLight(h.lit); h.lit = null; }
+    markEnteredSafely();
+    return;
+  }
+  const splash = h.splash;
+  const lit = h.enter;
+  const letIn = (): void => {
+    splash?.remove();
+    report(h);
+  };
+  if (!splash || !lit) { markEnteredSafely(); letIn(); return; }
+  // The game takes the pointer while the light fades.
+  splash.style.pointerEvents = 'none';
+  whenFramesSteady(() => {
+    const reduced = h.reducedMotion ?? prefersReducedMotion();
+    const ms = reduced ? fadeMs(lit.reducedFadeMs, DEFAULT_REDUCED_FADE_MS) : fadeMs(lit.recedeMs, DEFAULT_RECEDE_MS);
+    // Arm the teardown FIRST, so nothing after it (an entered consumer, a broken animate) can strand the player.
+    setTimeout(letIn, ms + FADE_SLACK_MS);
+    try {
       if (typeof splash.animate !== 'function') { letIn(); return; }
       const anim = splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
       anim.onfinish = letIn;
       anim.oncancel = letIn;
-      setTimeout(letIn, ms + FADE_SLACK_MS);
-    });
+    } catch {
+      letIn();
+    } finally {
+      markEnteredSafely(); // the title's own entrance begins as the light STARTS to recede
+    }
   });
+}
+
+/**
+ * Arm the hand-off as soon as boot starts (Boot's first effect). Idempotent and StrictMode-safe: subscribes once per
+ * page. No-op without a launcher.
+ */
+export function armLauncherHandOff(): void {
+  if (handOff || !behindLauncher()) return;
+  const h: HandOff = { enter: null, lit: null, receded: false, loaded: false, splash: null, reducedMotion: undefined, reported: false };
+  handOff = h;
+  let offEnter: () => void = () => {};
+  let offRecede: () => void = () => {};
+  offEnter = onLauncherEnter((p) => onEnter(h, p));
+  offRecede = onLauncherRecede(() => {
+    offEnter();
+    offRecede();
+    onRecede(h);
+  });
+}
+
+/**
+ * Loading is done (gate open, game mounted, warm-up finished): report `loaded` (always, exactly once) and take over the
+ * splash for the hand-off. Returns true when the hand-off owns the splash from here (including when there is none);
+ * false when `recede` already came during loading, in which case the CALLER runs the normal splash fade and calls
+ * `reportEntered()` as it starts. `reducedMotion` is read at recede time unless given (tests).
+ */
+export function runLauncherHandOff(splash: HTMLElement | null, opts: { resumable?: boolean; reducedMotion?: boolean } = {}): boolean {
+  armLauncherHandOff();
+  const h = handOff;
+  if (!h) return false;
+  if (h.loaded) return true;
+  h.loaded = true;
+  h.splash = splash;
+  h.reducedMotion = opts.reducedMotion;
+  reportLoaded(opts.resumable === true);
+  if (h.receded) {
+    if (splash) return false;
+    report(h); // nothing to fade: the player is in
+    return true;
+  }
+  // An enter that arrived during loading lit the document splash; keep it on the element we now own.
+  if (h.enter && splash && h.lit !== splash) {
+    if (h.lit) undoLight(h.lit);
+    applyLight(splash, h.enter);
+    h.lit = splash;
+  }
+  return true;
 }

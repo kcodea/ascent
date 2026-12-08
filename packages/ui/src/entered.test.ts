@@ -75,6 +75,27 @@ describe('the entered signal', () => {
     expect(c).toHaveBeenCalledTimes(1);
   });
 
+  it('a throwing start does not stop later starts or useEntered subscribers', async () => {
+    holder.ascentDesktop = { isDesktop: true, launcher: true };
+    const m = await load();
+    const { act, createElement } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const seen: boolean[] = [];
+    const Probe = (): null => { seen.push(m.useEntered()); return null; };
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    act(() => { root.render(createElement(Probe)); });
+    expect(seen[seen.length - 1]).toBe(false);
+    const after = vi.fn();
+    m.whenEntered(() => { throw new Error('boom'); });
+    m.whenEntered(after);
+    expect(() => act(() => { m.markEntered(); })).not.toThrow();
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(seen[seen.length - 1]).toBe(true);
+    act(() => { root.unmount(); });
+  });
+
   it('a desktop shell without a launcher is entered from the start', async () => {
     holder.ascentDesktop = { isDesktop: true, launcher: false };
     const m = await load();

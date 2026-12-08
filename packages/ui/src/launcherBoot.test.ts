@@ -291,11 +291,103 @@ describe('launcher boot', () => {
     b.recede();
     expect(entered.isEntered()).toBe(true);
     expect(document.body.contains(splash)).toBe(false);
-    expect(b.sent).toEqual(['entered']);
+    expect(b.sent).toEqual(['loaded false', 'entered']);
     expect(anim.calls.length).toBe(0);
     // A late enter after that does nothing.
     b.enter(P);
     vi.advanceTimersByTime(1000);
-    expect(b.sent).toEqual(['entered']);
+    expect(b.sent).toEqual(['loaded false', 'entered']);
+  });
+
+  it('reports loaded once when the hand-off starts, with the resumable flag', async () => {
+    const b = fakeBridge();
+    fakeFrames();
+    await loadModules();
+    expect(lb.runLauncherHandOff(makeSplash(), { resumable: true })).toBe(true);
+    expect(b.sent).toEqual(['loaded true']);
+  });
+
+  it('recede before loaded: the player is in at once, the normal splash stays, and Boot runs the normal fade', async () => {
+    const b = fakeBridge();
+    fakeFrames();
+    await loadModules();
+    const splash = makeSplash();
+    lb.armLauncherHandOff();
+    lb.armLauncherHandOff(); // StrictMode-safe: arming twice subscribes once
+    b.recede();
+    expect(entered.isEntered()).toBe(true);
+    expect(splash.classList.contains('is-light')).toBe(false);
+    expect(document.body.contains(splash)).toBe(true);
+    expect(b.sent).toEqual([]); // entered is reported by Boot when its fade starts
+    // Loading finishes later: loaded is still reported, and the caller is told to run the normal fade.
+    expect(lb.runLauncherHandOff(splash, {})).toBe(false);
+    expect(b.sent).toEqual(['loaded false']);
+    expect(document.body.contains(splash)).toBe(true);
+  });
+
+  it('enter then recede before loaded: the light is undone, entered is marked at recede, the normal fade follows', async () => {
+    const b = fakeBridge();
+    const frames = fakeFrames();
+    await loadModules();
+    const splash = makeSplash();
+    lb.armLauncherHandOff();
+    b.enter(P);
+    expect(splash.classList.contains('is-light')).toBe(true);
+    frames.frame(16);
+    expect(b.sent).toEqual(['light-on']);
+    b.recede();
+    expect(entered.isEntered()).toBe(true);
+    expect(splash.classList.contains('is-light')).toBe(false);
+    expect(splash.style.background).toBe('');
+    expect(splash.style.opacity).toBe('');
+    expect(lb.runLauncherHandOff(splash, {})).toBe(false);
+    expect(b.sent).toEqual(['light-on', 'loaded false']);
+  });
+
+  it('a throwing entered start cannot stop the fade, the splash removal or reportEntered', async () => {
+    const b = fakeBridge();
+    fakeFrames();
+    await loadModules();
+    const splash = makeSplash();
+    const anim = fakeAnimate(splash);
+    entered.whenEntered(() => { throw new Error('boom'); });
+    const later = vi.fn();
+    entered.whenEntered(later);
+    lb.runLauncherHandOff(splash, { reducedMotion: false });
+    b.enter(P);
+    b.recede();
+    expect(() => vi.advanceTimersByTime(600)).not.toThrow();
+    expect(later).toHaveBeenCalledTimes(1);
+    expect(anim.calls.length).toBe(1);
+    anim.finish();
+    expect(document.body.contains(splash)).toBe(false);
+    expect(b.sent).toContain('entered');
+  });
+
+  it('without a splash element: loaded is still reported, and recede lets the player in', async () => {
+    let b = fakeBridge();
+    fakeFrames();
+    await loadModules();
+    expect(lb.runLauncherHandOff(null, {})).toBe(true);
+    expect(b.sent).toEqual(['loaded false']);
+    b.enter(P);
+    vi.advanceTimersByTime(100);
+    b.recede();
+    vi.advanceTimersByTime(1000);
+    expect(entered.isEntered()).toBe(true);
+    expect(b.sent).toEqual(['loaded false', 'light-on', 'entered']);
+
+    // Recede before loaded and no splash: the hand-off reports entered itself once loaded.
+    vi.unstubAllGlobals();
+    delete holder.ascentDesktop;
+    vi.resetModules();
+    b = fakeBridge();
+    fakeFrames();
+    await loadModules();
+    lb.armLauncherHandOff();
+    b.recede();
+    expect(entered.isEntered()).toBe(true);
+    expect(lb.runLauncherHandOff(null, {})).toBe(true);
+    expect(b.sent).toEqual(['loaded false', 'entered']);
   });
 });

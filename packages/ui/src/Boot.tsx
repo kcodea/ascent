@@ -9,8 +9,8 @@ import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
-import { behindLauncher, reportLoadProgress, reportLoaded } from './desktop';
-import { progressReporter, runLauncherHandOff } from './launcherBoot';
+import { behindLauncher, reportEntered, reportLoadProgress } from './desktop';
+import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
 
 /**
  * ON A PHONE the gate is shorter (owner 2026-10-18, approved for phones / touch only: "the iPhone crashes a lot"): the
@@ -91,6 +91,9 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   const ready = artReady && updateOk;
 
   useEffect(() => {
+    // Behind the desktop launcher, listen for the shell's enter / recede from the very start: they are not buffered and
+    // can come during loading (launcherBoot.ts). Idempotent, so StrictMode's second run is harmless.
+    armLauncherHandOff();
     if (artReady) return;
     // NB: no cross-run guard — under StrictMode the effect runs twice, and the first run's cleanup flips its
     // `alive` to false; a ref guard would block the second run from re-wiring state and deadlock the loader.
@@ -143,7 +146,13 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   useEffect(() => {
     if (!ready) return;
     const el = splashEl();
-    if (!el) return;
+    if (!el) {
+      // Behind the launcher with no splash on the page: still report loaded, so the launcher is never left waiting.
+      if (!behindLauncher()) return;
+      let gone = false;
+      void bootWarm().then(() => { if (!gone) runLauncherHandOff(null); });
+      return () => { gone = true; };
+    }
     // The bar is full: the gate only opens once every item has settled.
     // HOLD until the fade-IN has finished. With art HTTP-cached the gate can resolve in a few hundred ms —
     // well inside the 700ms in-fade — and cutting to the out-fade there would snatch a half-visible image
@@ -159,7 +168,10 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     let start = 0;
     let t = 0;
     let alive = true;
-    const drop = (): void => el.remove();
+    // Set when the launcher's recede came during loading: this fade is then the player's way in (launcherBoot.ts).
+    let enteredOnFade = false;
+    const fadeStarted = (): void => { if (enteredOnFade) { enteredOnFade = false; reportEntered(); } };
+    const drop = (): void => { fadeStarted(); el.remove(); };
     // Only the splash's OWN opacity fade ends it: the bar fill's transform transition (and the art's fade-in) bubble
     // `transitionend` up here too, and the warm-up below can outlast them, so an unfiltered listener cut the splash.
     const onEnd = (e: TransitionEvent): void => { if (e.target === el && e.propertyName === 'opacity' && el.classList.contains('is-out')) drop(); };
@@ -168,14 +180,14 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     void bootWarm().then(() => {
       if (!alive) return;
       // BEHIND THE DESKTOP LAUNCHER the splash does not fade: it holds until the player clicks Enter Ascent, then
-      // becomes the solid light and recedes (launcherBoot.ts). Task 8 supplies the real `resumable`.
+      // becomes the solid light and recedes (launcherBoot.ts, which also reports loaded; Task 8 supplies the real
+      // `resumable`). Only if the shell already let the player in during loading does today's fade run below.
       if (behindLauncher()) {
-        reportLoaded(false);
-        runLauncherHandOff(el, { reducedMotion: typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches });
-        return;
+        if (runLauncherHandOff(el)) return;
+        enteredOnFade = true;
       }
       const wait = Math.max(0, hold - (performance.now() - t0));
-      start = window.setTimeout(() => { raf = requestAnimationFrame(() => el.classList.add('is-out')); }, wait);
+      start = window.setTimeout(() => { raf = requestAnimationFrame(() => { el.classList.add('is-out'); fadeStarted(); }); }, wait);
       t = window.setTimeout(drop, wait + FADE_MS + 250);
     });
     return () => {

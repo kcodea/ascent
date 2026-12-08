@@ -149,6 +149,9 @@ function getUpdateStatus() { return { ...status }; }
 let installImpl = null;
 /** This launch's pack path: { dir, installing (the version being unpacked, or null) }; null on the installer path. */
 let packPath = null;
+/** The old-pack cleanup started by markStarted, while it runs: a pack install waits for it (its delete list is fixed at
+ *  markStarted, so a leftover download.tmp / <version>.partial could be mid-delete while a new install writes it). */
+let cleanupRun = null;
 /** Reads the version pending-update.json names (set by startUpdater; null before it ran). */
 let readPendingVersion = null;
 
@@ -205,7 +208,10 @@ function markStarted({ fs = require('node:fs'), boot = globalThis.__ascentBoot }
     if (readyVersion) keep.push(readyVersion);
     try { const pending = readPendingVersion?.(); if (pending) keep.push(pending); } catch { /* no pending marker */ }
     if (packPath?.installing) keep.push(packPath.installing, `${packPath.installing}.partial`, 'download.tmp');
-    return cleanPacks({ fs, dir, keep }).catch(() => []);
+    const run = cleanPacks({ fs, dir, keep }).catch(() => []);
+    cleanupRun = run;
+    void run.then(() => { if (cleanupRun === run) cleanupRun = null; });
+    return run;
   } catch { /* cleanup is retried on the next start; it never blocks the game */ }
   return Promise.resolve([]);
 }
@@ -439,6 +445,7 @@ async function startUpdater(deps) {
   const onProgress = (p) => {
     if (status.state === 'downloading') publish({ ...status, percent: Math.max(0, Math.min(100, Number(p) || 0)) });
   };
+  if (cleanupRun) { try { await cleanupRun; } catch { /* the cleanup never rejects */ } }
   let result;
   try {
     result = runPackInstall({ dir, pack, zipUrl, onProgress });

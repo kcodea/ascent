@@ -798,4 +798,24 @@ describe('markStarted', () => {
     await done;
     expect(ls()).toEqual(['0.2.1', '0.2.2.partial', 'download.tmp']);
   });
+
+  it('a pack install waits for an old-pack cleanup that is still running', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const slowFs = {
+      rmSync: () => {},
+      readdirSync: () => ['download.tmp'],
+      promises: { rm: async () => { await gate; } },
+    };
+    const done = markStarted({ fs: slowFs, env: {}, boot: { packsDir: PACKS, builtIn: true, version: '0.2.1' } });
+    const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
+    const started = startUpdater(h.deps);
+    await h.flush();
+    expect(h.runPackInstall).not.toHaveBeenCalled();
+    release();
+    await done;
+    await started;
+    await h.flush();
+    expect(h.runPackInstall).toHaveBeenCalledTimes(1);
+  });
 });

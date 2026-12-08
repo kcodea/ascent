@@ -27,13 +27,19 @@ function start() {
     choice = null;
   }
   if (choice && !choice.builtIn) {
+    globalThis.__ascentBoot = choice;
+    try { app.setVersion(choice.version); } catch { /* the version label only: never a reason to retire a pack */ }
     try {
-      globalThis.__ascentBoot = choice;
-      app.setVersion(choice.version);
       require(path.join(choice.shellDir, 'main.cjs'));
       return;
-    } catch {
+    } catch (e) {
       // main.cjs has top-level side effects, so never fall back in-process: retire the pack and start over.
+      // Keep what went wrong first (best effort), so the failure is not lost with the pack.
+      try {
+        fs.writeFileSync(path.join(app.getPath('userData'), 'boot-error.json'), JSON.stringify({
+          version: choice.version, message: String(e?.message ?? e), stack: String(e?.stack ?? ''), at: new Date().toISOString(),
+        }));
+      } catch { /* best effort */ }
       try { retirePack({ fs, dir: choice.packsDir, version: choice.version, userData: app.getPath('userData') }); } catch { /* relaunch anyway */ }
       app.relaunch();
       app.exit(0);

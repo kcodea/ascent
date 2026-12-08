@@ -27,7 +27,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { performance } = require('node:perf_hooks');
 const { isRemoteNetworkError } = require('./smokeClassify.cjs');
-const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, INSTALL_FLAG } = require('./updater.cjs');
+const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, markStarted, INSTALL_FLAG } = require('./updater.cjs');
+const { clearStarts } = require('./packs.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
@@ -204,6 +205,8 @@ function runSmoke(win) {
       report.ok = ok && smokeLauncher.shown && smokeLauncher.ready && smokeLauncher.entered && !launcherErrors;
       report.launcher = smokeLauncher;
     }
+    // `ASCENT_SMOKE=1` has no launcher: the game booting here is the "started" signal (the launcher smoke goes through onGameLoaded).
+    if (SMOKE && report.ok) { try { markStarted({ fs }); } catch { /* never breaks the smoke */ } }
     writeSmokeReport(report);
     app.exit(report.ok ? 0 : 1);
   };
@@ -355,6 +358,12 @@ app.whenReady().then(() => {
       // The player's "reduce motion" setting shortens the Enter Ascent screen fade.
       reducedMotion: () => systemPreferences.getAnimationSettings().prefersReducedMotion === true,
       autoEnter: LAUNCHER_SMOKE,
+      // The pack start count (boot.cjs): cleared once the game page has really loaded, or when the player closes the
+      // launcher themself before Enter. A failed load calls neither, so a broken pack is retired on its third start.
+      onGameLoaded: () => { try { markStarted({ fs }); } catch { /* never breaks the launcher */ } },
+      onPlayerQuit: () => {
+        try { if (BOOT && !BOOT.builtIn && BOOT.packsDir) clearStarts(fs, BOOT.packsDir); } catch { /* never breaks the launcher */ }
+      },
       ...(smokeLauncher ? launcherSmokeHooks() : {}),
     });
     launcherShell.open();

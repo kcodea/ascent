@@ -118,6 +118,8 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
   };
   const app = { quit: vi.fn(() => log.push('app.quit')) };
   const onEntered = vi.fn();
+  const onGameLoaded = vi.fn();
+  const onPlayerQuit = vi.fn();
   const shell = createLauncherShell({
     BrowserWindow, ipcMain, app,
     screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, ...(opts.workArea ?? { width: 1920, height: 1040 }) } }) },
@@ -129,12 +131,12 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
     },
     updater, fs: { existsSync: () => false }, distDir: path.join('/fake', 'dist'), launcherDir: LAUNCHER_DIR, version: '0.2.28',
     autoInstall: opts.autoInstall ?? false, autoEnter: opts.autoEnter ?? false, replay: false,
-    now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered,
+    now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered, onGameLoaded, onPlayerQuit,
     reducedMotion: () => opts.reducedMotion === true,
   });
 
   const h = {
-    shell, log, launchers, games, gameCalls, status, installCalls, app, onEntered, handlers,
+    shell, log, launchers, games, gameCalls, status, installCalls, app, onEntered, onGameLoaded, onPlayerQuit, handlers,
     get launcher() { return launchers[0]; },
     get game() { return games[games.length - 1]; },
     /** A message from a page; `from` is the sender's webContents. */
@@ -1132,5 +1134,85 @@ describe('a refused Enter aborts the page launch', () => {
     expect(aborts(h)).toBe(0);
     fadeOut();
     expect(h.game.opacity).toBe(1);
+  });
+});
+
+describe('started, failed and clean-quit signals (the pack boot count)', () => {
+  const failLoad = (h: ReturnType<typeof harness>) => h.game.webContents.emit('did-fail-load', {}, -105, 'NAME_NOT_RESOLVED', 'app://ascent/index.html', true);
+
+  it('onGameLoaded fires exactly once when the game loads, and not before', () => {
+    const h = harness();
+    h.shell.open();
+    h.fromGame('ascent:load-progress', 10, 40);
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.onGameLoaded).toHaveBeenCalledTimes(1);
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.send('ascent:loaded', {}, { resumable: false }); // not the game window
+    expect(h.onGameLoaded).toHaveBeenCalledTimes(1);
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
+  it('a failed load calls neither hook, even when the player then closes the launcher', () => {
+    const h = harness();
+    h.shell.open();
+    failLoad(h);
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+    h.click('close');
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
+  it('onPlayerQuit fires when the player closes the launcher before Enter, once', () => {
+    const h = harness();
+    h.shell.open();
+    h.click('close');
+    expect(h.onPlayerQuit).toHaveBeenCalledTimes(1);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('onPlayerQuit also fires for a close after the game loaded but before Enter', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.launcher.close(); // the window close / Alt+F4
+    expect(h.onGameLoaded).toHaveBeenCalledTimes(1);
+    expect(h.onPlayerQuit).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the hand-off, nothing calls onPlayerQuit', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    fadeOut();
+    lingerOut();
+    expect(h.shell.entered()).toBe(true);
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
+  it('Try again fires neither hook', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    failLoad(h);
+    h.click('try-again');
+    expect(h.games).toHaveLength(2);
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
+  it('a hook that throws never breaks the launcher', () => {
+    const h = harness();
+    h.onGameLoaded.mockImplementation(() => { throw new Error('boom'); });
+    h.onPlayerQuit.mockImplementation(() => { throw new Error('boom'); });
+    h.shell.open();
+    h.ready();
+    expect(h.state().view.enter).toBe('lit');
+    h.click('close');
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
   });
 });

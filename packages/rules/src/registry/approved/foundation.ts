@@ -21213,4 +21213,46 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(which has no added-date).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'packages/ui/src/launcherFriends.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launcherInput.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-PROG-PACK-42',
+    title: 'A click on a pack on the Pack Shop counter opens it, the same as dragging it onto the pedestal',
+    statement:
+      'A pack the player owns, on the Pack Shop counter, is opened by a single click (or tap) as well as by carrying it up '
+      + 'onto the pedestal: a press and release on it that never travels past the click slop sends it to the pedestal and '
+      + 'plays it, wherever the pointer is. A pack carried off and let go anywhere but the pedestal still goes back. A '
+      + 'click on a shelf pack never buys it (a pack is bought only by carrying it over the counter line).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08', quote: 'supporting single clicking packs that have been bought to bring it up to the opening view in addition to the drag and drop we currently have' },
+      { kind: 'code', ref: 'feat/pack-click-open: packages/ui/src/progression/packShop/shopDrag.ts (release click), shopScene.ts (held.downX/downY/slid, INSPECT_SLOP)' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 (feat/pack-click-open). Before, a click picked the pack up and the release, over the '
+      + 'counter, sent it straight back. The click is judged in canvas px against INSPECT_SLOP (8), the same slop that '
+      + 'makes a right press a look inside; a finger\x27s long press still looks inside (it cancels the hold first). '
+      + 'shopDrag.test.ts pins the drop rule; the slop tracking in the Pixi scene is not driven by a test (no pointer '
+      + 'events in the scene tests).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/shopDrag.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-PROG-PACK-43',
+    title: 'Quick open and Reveal all sit in the same spot on the pack opening screen',
+    statement:
+      'On the pack opening screen the sealed pack\x27s Quick open button and the reveal\x27s Reveal all button '
+      + 'are drawn in the same place at the same size, so a player opening pack after pack clicks both without moving '
+      + 'the mouse.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08', quote: 'it\x27d be nice if the Quick Open and Reveal All buttons in the pack opening screen were in the same location so I didn\x27t have to move my mouse when ripping packs' },
+      { kind: 'code', ref: 'feat/pack-click-open: packages/ui/src/progression/packOpening/PackOpener.tsx (the sealed row takes pkop-btns-reveal), packOpening.css' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 (feat/pack-click-open). Before, Quick open sat lower and smaller (the default row, 36px '
+      + 'up) than Reveal all (76px up, raised and enlarged 2026-12-04); both then moved to 120px up at a quarter larger, the '
+      + 'words unchanged (owner 2026-12-08). Both rows are centred, so one row class gives one '
+      + 'spot; the labels are close in length, so their centres match. The test pins the shared row class.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-08' },
+  },
 ];

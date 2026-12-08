@@ -392,6 +392,17 @@ describe('PackOpener', () => {
     expect(document.querySelectorAll('.pkop-summary li')).toHaveLength(3);
   });
 
+  it('Quick open and Reveal all sit in one spot, so ripping packs never moves the mouse (R-PROG-PACK-43)', async () => {
+    // owner 2026-12-08: "it'd be nice if the Quick Open and Reveal All buttons in the pack opening screen were in the
+    // same location so I didn't have to move my mouse when ripping packs": the same row class places and sizes both
+    render();
+    const quick = btn('Quick open')!.closest('.pkop-btns')!;
+    expect(quick.classList.contains('pkop-btns-reveal')).toBe(true);
+    toZoom();
+    await settle(ok(mk(5)));
+    expect(btn('Reveal all')!.closest('.pkop-btns')!.className).toBe(quick.className);
+  });
+
   it('Quick open calls scene.quickOpen; Enter on sealed does the same', () => {
     render();
     click(btn('Quick open'));

@@ -4,7 +4,9 @@
  * pushes and reports clicks. Pinned here: the rows, the buttons' lit / dim / hidden states, the news tiles, and
  * that nothing from the state is ever parsed as markup.
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 interface NewsTile { date: string; tag: string; text: string; category: 'Balance' | 'Systems'; pictureUrl: string | null }
@@ -193,6 +195,53 @@ describe('launcher render', () => {
     }));
     expect(root.querySelectorAll('[title]')).toHaveLength(0);
     for (const el of root.querySelectorAll('*')) expect((el as HTMLElement).style?.cursor ?? '').toBe('');
+  });
+
+  it('Try again sits beside the label text, never inside the element that clips it', () => {
+    const long = 'The game did not load. '.repeat(10);
+    const root = mount(state({ view: { load: { label: long, percent: 0, tryAgain: true } } }));
+    const label = q(root, 'load-label');
+    const tryAgain = q(root, 'try-again');
+    expect(label.textContent).toBe(long);
+    expect(label.contains(tryAgain)).toBe(false);
+    expect(tryAgain.contains(label)).toBe(false);
+    expect(label.parentElement).toBe(tryAgain.parentElement);
+    // and the stylesheet clips the label text only, never the box that holds the button
+    const css = readFileSync(fileURLToPath(new NodeURL('./launcher.css', import.meta.url)), 'utf8');
+    const block = (sel: string) => css.match(new RegExp(`\\n${sel.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    expect(block(`.${label.className}`)).toMatch(/overflow: hidden/);
+    expect(block(`.${label.parentElement!.className}`)).not.toMatch(/overflow|ellipsis|nowrap/);
+    expect(block('.try-again')).toMatch(/flex: none/);
+    // a long label must not widen the bar column and push the button out of the window
+    expect(block('.dock-row')).toMatch(/grid-template-columns: minmax\(0, 1fr\) 232px/);
+  });
+
+  it('a repeated state writes nothing; a new load percent touches only the load percent and fill', async () => {
+    const full = state({
+      news: [tile(), tile({ category: 'Systems' }), tile()],
+      view: { load: { label: 'Loading', percent: 25, tryAgain: false }, update: { label: 'Downloading V1.5', percent: 40 }, install: 'dim', enter: 'dim' },
+    });
+    const root = mount(full);
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((list) => records.push(...list));
+    observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+    const flush = async () => { await Promise.resolve(); records.push(...observer.takeRecords()); };
+
+    render(root, structuredClone(full));
+    await flush();
+    expect(records).toHaveLength(0);
+
+    const next = structuredClone(full);
+    next.view.load.percent = 26;
+    render(root, next);
+    await flush();
+    const pct = q(root, 'load-percent');
+    const fill = q(root, 'load-fill');
+    expect(records.length).toBeGreaterThan(0);
+    for (const r of records) expect(r.target === pct || r.target === fill || pct.contains(r.target)).toBe(true);
+    expect(pct.textContent).toBe('26%');
+    expect(fill.style.transform).toBe('scaleX(0.26)');
+    observer.disconnect();
   });
 
   it('prints the version as V0.2.28', () => {

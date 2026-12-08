@@ -276,14 +276,11 @@ button { font-family: var(--font); }
   border: 1px solid var(--gold-line);
   border-radius: 10px;
   animation: tile-in 0.45s ease-out both;
-  transition: border-color 0.15s ease;
 }
 .tile.is-lead {
   grid-column: 1 / -1;
   border-color: var(--gold-line-hi);
 }
-.tile:hover { border-color: rgba(255, 217, 138, 0.95); }
-
 .tile-pic {
   height: 78px;
   overflow: hidden;
@@ -360,7 +357,7 @@ button { font-family: var(--font); }
 
 .dock-row {
   display: grid;
-  grid-template-columns: 1fr 232px;
+  grid-template-columns: minmax(0, 1fr) 232px; /* minmax: a long label ellipsises instead of widening the bar */
   gap: 32px;
   align-items: center;
 }
@@ -379,7 +376,13 @@ button { font-family: var(--font); }
   text-transform: uppercase;
   color: var(--muted);
 }
+/* The label text clips with an ellipsis; Try again sits beside it and never shrinks or clips. */
 .bar-label-left {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.bar-label-text {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -392,6 +395,8 @@ button { font-family: var(--font); }
 }
 
 .try-again {
+  flex: none;
+  white-space: nowrap;
   margin-left: 14px;
   padding: 0;
   border: 0;

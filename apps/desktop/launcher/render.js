@@ -42,7 +42,29 @@
     return b;
   }
 
-  /** A label + percent + thin bar. */
+  // Guarded writers: render runs on every progress tick, so a value that has not changed is never written again
+  // (no DOM mutation, no style invalidation).
+  function setText(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+  function setTransform(node, value) {
+    if (node.style.transform !== value) node.style.transform = value;
+  }
+  function setClass(node, name, on) {
+    if (node.classList.contains(name) !== on) node.classList.toggle(name, on);
+  }
+  function setHidden(node, on) {
+    if (node.hidden !== on) node.hidden = on;
+  }
+  function setAttr(node, name, value) {
+    if (value === null) {
+      if (node.hasAttribute(name)) node.removeAttribute(name);
+    } else if (node.getAttribute(name) !== value) {
+      node.setAttribute(name, value);
+    }
+  }
+
+  /** A label + percent + thin bar. The label text alone ellipsises; anything beside it (Try again) never shrinks. */
   function barRow(doc, prefix, fillClass) {
     var bar = el(doc, 'div', 'bar');
     var lbl = el(doc, 'div', 'bar-label');
@@ -85,7 +107,7 @@
     var loadRow = el(doc, 'div', 'dock-row', 'load-row');
     var load = barRow(doc, 'load', 'is-gold');
     var tryAgain = button(doc, 'try-again', 'try-again', 'try-again', 'Try again');
-    load.left.appendChild(tryAgain);
+    load.left.appendChild(tryAgain); // a sibling of the label text, not inside it: the text clips, the button never does
     var enterWrap = el(doc, 'div', 'glow');
     var enter = button(doc, 'btn btn-enter', 'enter', 'enter', 'Enter Ascent');
     enterWrap.appendChild(enter);
@@ -115,20 +137,20 @@
 
   function setPercent(parts, percent) {
     var p = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
-    parts.pct.textContent = p + '%';
-    parts.fill.style.transform = 'scaleX(' + p / 100 + ')';
+    setText(parts.pct, p + '%');
+    setTransform(parts.fill, 'scaleX(' + p / 100 + ')');
   }
 
   /** lit: enabled. dim: shown, disabled, aria-disabled. hidden: not shown, not focusable. */
   function setButton(btn, wrap, mode) {
     var lit = mode === 'lit';
-    btn.hidden = mode === 'hidden';
-    btn.disabled = !lit;
-    btn.tabIndex = mode === 'hidden' ? -1 : 0;
-    if (mode === 'dim') btn.setAttribute('aria-disabled', 'true');
-    else btn.removeAttribute('aria-disabled');
-    btn.classList.toggle('is-lit', lit);
-    wrap.classList.toggle('is-lit', lit);
+    setHidden(btn, mode === 'hidden');
+    if (btn.disabled !== !lit) btn.disabled = !lit;
+    var tab = mode === 'hidden' ? -1 : 0;
+    if (btn.tabIndex !== tab || !btn.hasAttribute('tabindex')) btn.tabIndex = tab;
+    setAttr(btn, 'aria-disabled', mode === 'dim' ? 'true' : null);
+    setClass(btn, 'is-lit', lit);
+    setClass(wrap, 'is-lit', lit);
   }
 
   function drawTiles(page, news) {
@@ -138,7 +160,7 @@
     page.newsKey = key;
     var doc = page.tiles.ownerDocument;
     while (page.tiles.firstChild) page.tiles.removeChild(page.tiles.firstChild);
-    page.news.hidden = list.length === 0;
+    setHidden(page.news, list.length === 0);
     list.forEach(function (t, i) {
       var tile = el(doc, 'article', i === 0 ? 'tile is-lead' : 'tile');
       var pic = el(doc, 'div', 'tile-pic');
@@ -173,28 +195,28 @@
     }
     var view = state.view;
 
-    page.version.textContent = state.version ? 'V' + state.version : '';
+    setText(page.version, state.version ? 'V' + state.version : '');
 
-    page.load.text.textContent = String(view.load.label);
+    setText(page.load.text, String(view.load.label));
     setPercent(page.load, view.load.percent);
-    page.tryAgain.hidden = !view.load.tryAgain;
+    setHidden(page.tryAgain, !view.load.tryAgain);
 
     var upd = view.update;
-    page.updateRow.hidden = !upd;
+    setHidden(page.updateRow, !upd);
     if (upd) {
-      page.update.text.textContent = String(upd.label);
+      setText(page.update.text, String(upd.label));
       var running = upd.percent === null || upd.percent === undefined;
-      page.updateRow.classList.toggle('is-running', running);
+      setClass(page.updateRow, 'is-running', running);
       if (running) {
-        page.update.pct.textContent = '';
-        page.update.fill.style.transform = '';
+        setText(page.update.pct, '');
+        setTransform(page.update.fill, '');
       } else {
         setPercent(page.update, upd.percent);
       }
     } else {
-      page.updateRow.classList.remove('is-running');
+      setClass(page.updateRow, 'is-running', false);
     }
-    root.classList.toggle('has-update', !!upd);
+    setClass(root, 'has-update', !!upd);
 
     setButton(page.enter, page.enterWrap, view.enter === 'lit' ? 'lit' : 'dim');
     setButton(page.install, page.installWrap, view.install === 'lit' || view.install === 'dim' ? view.install : 'hidden');

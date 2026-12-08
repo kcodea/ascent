@@ -18,6 +18,22 @@ export interface UpdateStatus {
 const NO_STATUS: UpdateStatus = { state: 'off', version: null, percent: 0 };
 const STATES: ReadonlySet<string> = new Set(['off', 'checking', 'current', 'downloading', 'ready', 'error']);
 
+/** One launcher news tile as the game reports it (the shell cleans every field). */
+export interface LauncherNews {
+  date: string; // YYYY-MM-DD
+  tag: string;
+  text: string;
+  category: 'Balance' | 'Systems';
+  picture: string | null;
+}
+
+/** The shell's enter message: the solid light colour and how long the light takes to recede. */
+export interface LauncherEnter {
+  light: string;
+  recedeMs: number;
+  reducedFadeMs: number;
+}
+
 interface DesktopBridge {
   isDesktop: true;
   quit: () => void;
@@ -33,6 +49,23 @@ interface DesktopBridge {
   /** The crash reports the shell recorded (a renderer / GPU process gone, a main-process exception), handed over once
    *  and then forgotten by the shell (R-CRASH-REPORT-DESKTOP-01). Older shells lack it. */
   takeCrashReports?: () => Promise<unknown[]>;
+  // -- The desktop launcher (apps/desktop/launcher). Present only on a launcher-capable shell. --
+  /** True when this window is held invisible behind the launcher. */
+  launcher?: boolean;
+  /** Boot loading progress: items done of total. */
+  reportLoadProgress?: (done: number, total: number) => void;
+  /** The gate is open and the warm-up is done. */
+  reportLoaded?: (resumable: boolean) => void;
+  /** News entries for the launcher's tiles. */
+  reportNews?: (entries: LauncherNews[]) => void;
+  /** The shell's "cover yourself with the light now". Returns the unsubscribe. */
+  onEnter?: (cb: (p: LauncherEnter) => void) => () => void;
+  /** The page is covered by the solid light. */
+  lightOn?: () => void;
+  /** The shell revealed this window and closed the launcher: recede the light. Returns the unsubscribe. */
+  onRecede?: (cb: () => void) => () => void;
+  /** The light is gone: the player is in. */
+  reportEntered?: () => void;
 }
 
 const bridge = (): DesktopBridge | undefined =>
@@ -95,4 +128,46 @@ export function takeDesktopCrashReports(): Promise<unknown[]> {
   try {
     return Promise.resolve(take()).then((v) => (Array.isArray(v) ? v.slice(0, 20) : []), () => []);
   } catch { return Promise.resolve([]); }
+}
+
+// -- The desktop launcher hand-off (apps/desktop/preload.cjs). Every call is a no-op without a launcher-capable bridge. --
+
+/** True only when this window is held behind the desktop launcher. Read on every call, never at import. */
+export function behindLauncher(): boolean {
+  return bridge()?.launcher === true;
+}
+
+/** Report boot loading progress (items done of total) to the launcher. */
+export function reportLoadProgress(done: number, total: number): void {
+  bridge()?.reportLoadProgress?.(done, total);
+}
+
+/** Tell the launcher the gate is open and the warm-up is done. `resumable`: a match is waiting to be resumed. */
+export function reportLoaded(resumable: boolean): void {
+  bridge()?.reportLoaded?.(resumable);
+}
+
+/** Hand the launcher its news entries. */
+export function reportLauncherNews(entries: LauncherNews[]): void {
+  bridge()?.reportNews?.(entries);
+}
+
+/** Be told when the shell wants this window covered with the solid light. Returns the unsubscribe. */
+export function onLauncherEnter(cb: (p: LauncherEnter) => void): () => void {
+  return bridge()?.onEnter?.(cb) ?? (() => {});
+}
+
+/** Tell the shell this window is covered by the light. */
+export function launcherLightOn(): void {
+  bridge()?.lightOn?.();
+}
+
+/** Be told when the shell has revealed this window and the light should recede. Returns the unsubscribe. */
+export function onLauncherRecede(cb: () => void): () => void {
+  return bridge()?.onRecede?.(cb) ?? (() => {});
+}
+
+/** Tell the shell the light is gone and the player is in. */
+export function reportEntered(): void {
+  bridge()?.reportEntered?.();
 }

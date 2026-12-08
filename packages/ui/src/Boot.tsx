@@ -9,6 +9,8 @@ import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
+import { behindLauncher, reportLoadProgress, reportLoaded } from './desktop';
+import { progressReporter, runLauncherHandOff } from './launcherBoot';
 
 /**
  * ON A PHONE the gate is shorter (owner 2026-10-18, approved for phones / touch only: "the iPhone crashes a lot"): the
@@ -84,7 +86,8 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   // The splash leaves when BOTH hold: the art is loaded, and the update check has let go (it holds the loading screen
   // while a found update downloads, R-UPDATE-HOLD-LOADING-01; released at once in the browser).
   const [artReady, setArtReady] = useState<boolean>(false);
-  const [updateOk, setUpdateOk] = useState<boolean>(false);
+  // Behind the desktop launcher the launcher owns the update flow, so the check never holds the gate here.
+  const [updateOk, setUpdateOk] = useState<boolean>(() => behindLauncher());
   const ready = artReady && updateOk;
 
   useEffect(() => {
@@ -102,9 +105,13 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     if (typeof window !== 'undefined') (window as unknown as { __artMem?: unknown }).__artMem = artMemoryStats;
     const gate = preloadBootArt(savedRunSets());
     setArtConcurrency(GATE_CONCURRENCY);
-    const paint = progressPainter();
+    const painter = progressPainter();
+    // Behind the desktop launcher the same progress also goes to the launcher's loading row (throttled, timer-driven).
+    const reporter = behindLauncher() ? progressReporter(reportLoadProgress, () => performance.now()) : null;
+    const paint = reporter ? (done: number, total: number): void => { painter(done, total); reporter.report(done, total); } : painter;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     void whenArtReady(gate, paint).then(() => {
+      reporter?.flush();
       setArtConcurrency(PLAY_CONCURRENCY);
       crumb('gate open', { items: gate.length });
       startBackgroundArt(); // a phone's stream behind the short gate (no-op on desktop: everything is already queued)
@@ -120,6 +127,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   // The desktop app's update check, reported on the splash (updateCheck.ts). It holds the loading screen while a found
   // update downloads and on the "restart and install" line; everything else (and a host page without the line) lets go.
   useEffect(() => {
+    if (behindLauncher()) { setUpdateOk(true); return undefined; } // the launcher runs the update flow
     const splash = splashEl();
     const line = splash?.querySelector<HTMLElement>('#bootsplash-update');
     if (!line) { setUpdateOk(true); return undefined; }
@@ -159,6 +167,13 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     const t0 = performance.now();
     void bootWarm().then(() => {
       if (!alive) return;
+      // BEHIND THE DESKTOP LAUNCHER the splash does not fade: it holds until the player clicks Enter Ascent, then
+      // becomes the solid light and recedes (launcherBoot.ts). Task 8 supplies the real `resumable`.
+      if (behindLauncher()) {
+        reportLoaded(false);
+        runLauncherHandOff(el, { reducedMotion: typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+        return;
+      }
       const wait = Math.max(0, hold - (performance.now() - t0));
       start = window.setTimeout(() => { raf = requestAnimationFrame(() => el.classList.add('is-out')); }, wait);
       t = window.setTimeout(drop, wait + FADE_MS + 250);

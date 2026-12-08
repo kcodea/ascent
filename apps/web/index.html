@@ -203,6 +203,11 @@
       #bootsplash-skip.is-on { display: block; }
       #bootsplash-skip:hover, #bootsplash-skip:focus-visible { color: #fff; outline: none; }
       #bootsplash-update.is-click:hover, #bootsplash-update.is-click:focus-visible { background: rgba(240, 144, 46, 0.32); color: #fff; outline: none; }
+      /* THE LAUNCHER'S LIGHT (desktop launcher hand-off, launcherBoot.ts): behind the launcher the splash never fades on
+         ready; at Enter it becomes a solid sheet of the light colour (set inline) over the whole window, its logo, bars
+         and notes hidden, and then recedes on opacity only. Desktop launcher mode only; nothing else adds the class. */
+      #bootsplash.is-light { inset: 0; opacity: 1; transition: none; }
+      #bootsplash.is-light > * { visibility: hidden; }
       /* The bar is progress feedback, not decoration — freeze motion for anyone who asked for less. */
       @media (prefers-reduced-motion: reduce) {
         #bootsplash, #bootsplash-img, #bootsplash-bar, #bootsplash-note, #bootsplash-update, #bootsplash-bar > i, #bootsplash-dl > i { transition: none; }

@@ -205,7 +205,7 @@
     var shownOnline = top.filter(function (t) { return t.status !== 'offline'; }).length;
     var others = Math.max(0, f.online - shownOnline);
     var offline = Math.max(0, f.friends - f.online);
-    return plural(others, 'other', 'others') + ' online' + DOT + offline + ' offline';
+    return [plural(others, 'other', 'others') + ' online', offline + ' offline'];
   }
 
   function friendRow(doc, t) {
@@ -249,8 +249,13 @@
       tile.appendChild(rows);
       only = othersLine(f);
       if (only === null) return;
-      var rest = el(doc, 'p', 'friend-line', 'friends-line');
-      rest.textContent = only;
+      // Two counts set apart, with a dot between them.
+      var rest = el(doc, 'p', 'friend-line friend-rest', 'friends-line');
+      [only[0], DOT.trim(), only[1]].forEach(function (text, i) {
+        var part = el(doc, 'span', i === 1 ? 'friend-sep' : 'friend-part');
+        part.textContent = text;
+        rest.appendChild(part);
+      });
       tile.appendChild(rest);
       return;
     }

@@ -231,15 +231,15 @@ describe('launcher render', () => {
     expect(rows()[1].querySelector('.friend-face img')).toBeNull();
     expect(rows()[1].querySelector('.friend-face')!.textContent).toBe('B');
     // The third row: the others who are online, and everyone offline.
-    expect(q(root, 'friends-line').textContent).toBe('3 others online \u00b7 7 offline');
+    expect(q(root, 'friends-line').textContent).toBe('3 others online\u00b77 offline');
     render(root, state({ friends: ok(4, 3, 0) }));
-    expect(q(root, 'friends-line').textContent).toBe('1 other online \u00b7 1 offline');
+    expect(q(root, 'friends-line').textContent).toBe('1 other online\u00b71 offline');
   });
 
   it('with fewer than two online the rows fill with offline friends; nobody left over means no third row', () => {
     const root = mount(state({ friends: ok(5, 1, 0, [bo, cy]) }));
     expect([...root.querySelectorAll('[data-role="friend"]')].map((r) => r.className)).toEqual(['friend is-online', 'friend is-offline']);
-    expect(q(root, 'friends-line').textContent).toBe('0 others online \u00b7 4 offline');
+    expect(q(root, 'friends-line').textContent).toBe('0 others online\u00b74 offline');
     render(root, state({ friends: ok(2, 1, 0, [bo, cy]) }));
     expect(root.querySelectorAll('[data-role="friend"]')).toHaveLength(2);
     expect(root.querySelector('[data-role="friends-line"]')).toBeNull();

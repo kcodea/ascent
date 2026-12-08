@@ -435,6 +435,12 @@ button.tile:focus-visible { outline: 2px solid var(--gold-line-hi); outline-offs
   line-height: 1.35;
   color: #9fb0d4;
 }
+.friend-rest {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.friend-part { white-space: nowrap; }
 .friend-line.is-only {
   margin-top: 8px;
   font-size: 12px;

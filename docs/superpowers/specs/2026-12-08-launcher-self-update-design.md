@@ -1,6 +1,6 @@
 # Launcher self-update (game packs): design
 
-Status: DRAFT for owner approval. Step 2 of the desktop launcher project (step 1: `2026-12-07-desktop-launcher-design.md`,
+Status: APPROVED by the owner 2026-12-08 ("Approve"). Step 2 of the desktop launcher project (step 1: `2026-12-07-desktop-launcher-design.md`,
 PR #3088). Builds on `2026-11-04-desktop-auto-update-design.md`.
 
 ## Intent

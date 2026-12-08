@@ -9,7 +9,8 @@ import { markEntered } from './entered';
  *
  * At Enter the shell sends `enter`: the boot splash itself becomes the solid light (class `is-light`, background the
  * shell's colour; index.html hides its logo, bar and notes) and we answer `lightOn`. The shell then reveals this window,
- * closes the launcher and sends `recede`: we hold the light until the frames are steady (see the plan's "Spike result":
+ * closes the launcher and sends `recede`: the emblem fades in on the black, rests and fades out (`playEnterLogo`),
+ * then we hold the light until the frames are steady (see the plan's "Spike result":
  * a hitch right after the reveal lands under the light, where the player cannot see it), mark the player entered, fade
  * the light on `opacity` only (compositor-only), remove the splash and report `entered`.
  */
@@ -30,6 +31,24 @@ const DEFAULT_LIGHT = '#000000';
 const DEFAULT_RECEDE_MS = 500;
 const DEFAULT_REDUCED_FADE_MS = 300;
 const MAX_FADE_MS = 5000;
+/**
+ * THE EMBLEM ON THE BLACK (owner 2026-12-08: "when the screen fades to black. have this ... logo fade in, then fade
+ * out, then the screen fades to the menu"). Fade in, rest, fade out, in ms; opacity only (compositor-only).
+ */
+export const ENTER_LOGO = { inMs: 900, holdMs: 1100, outMs: 900 } as const;
+/** Reduced motion: the emblem still shows, with short fades. */
+export const ENTER_LOGO_REDUCED = { inMs: 300, holdMs: 900, outMs: 300 } as const;
+/**
+ * The emblem's sound. The sound module is loaded on demand so it never sits on the boot path; a failed load is a
+ * silent emblem. An object so tests can swap `play`.
+ */
+export const enterEmblemSound = {
+  play(fadeInMs: number): void {
+    void import('./sfx').then((m) => m.playEnterEmblem(fadeInMs)).catch(() => { /* the emblem plays silent */ });
+  },
+};
+/** The emblem's element inside the splash (index.html). */
+const ENTER_LOGO_ID = 'bootsplash-enter';
 
 /**
  * Throttle progress reports to the shell: at most one send per `minGapMs` by the clock `now()`. A report inside the gap
@@ -107,6 +126,51 @@ function whenFramesSteady(done: () => void): void {
   if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(frame);
 }
 
+/**
+ * Play the emblem on the black cover, then call `done` exactly once. No emblem, an image that did not load, or no Web
+ * Animations: `done` at once, so the menu never waits on a picture. A timer backs the animation's own finish.
+ */
+function playEnterLogo(splash: HTMLElement, reduced: boolean, done: () => void): void {
+  const logo = splash.querySelector<HTMLImageElement>(`#${ENTER_LOGO_ID}`);
+  if (!logo || !logo.complete || !(logo.naturalWidth > 0) || typeof logo.animate !== 'function') { done(); return; }
+  const t = reduced ? ENTER_LOGO_REDUCED : ENTER_LOGO;
+  const total = t.inMs + t.holdMs + t.outMs;
+  let finished = false;
+  const finish = (): void => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    done();
+  };
+  const timer = setTimeout(finish, total + FADE_SLACK_MS);
+  // A subtle whoosh and a low boom as it appears (owner 2026-12-08). Loaded on demand; silent if it cannot play.
+  try { enterEmblemSound.play(t.inMs); } catch { /* the emblem plays silent */ }
+  try {
+    const anim = logo.animate([
+      { opacity: 0, easing: 'ease-in-out' },
+      { opacity: 1, offset: t.inMs / total },
+      { opacity: 1, offset: (t.inMs + t.holdMs) / total, easing: 'ease-in-out' },
+      { opacity: 0 },
+    ], { duration: total, fill: 'forwards' });
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+  } catch {
+    finish();
+  }
+}
+
+/**
+ * Start fetching the emblem. Only the desktop launcher shows it, so index.html carries its address in `data-src` and
+ * the browser and phone builds never download it. Called as boot starts: it is decoded long before Enter.
+ */
+function loadEnterLogo(): void {
+  try {
+    const logo = typeof document === 'undefined' ? null : document.getElementById(ENTER_LOGO_ID);
+    const src = logo?.getAttribute('data-src');
+    if (logo instanceof HTMLImageElement && src && !logo.getAttribute('src')) logo.src = src;
+  } catch { /* no emblem: the hand-off skips it */ }
+}
+
 const fadeMs = (v: number, fallback: number): number =>
   Number.isFinite(v) && v > 0 ? Math.min(v, MAX_FADE_MS) : fallback;
 
@@ -163,6 +227,8 @@ function onEnter(h: HandOff, p: LauncherEnter): void {
   const el = h.loaded ? h.splash : bootSplash();
   if (el) { applyLight(el, p); h.lit = el; }
   nextFrameOr(LIGHT_ON_FALLBACK_MS, launcherLightOn);
+  // Have the sound module ready before the emblem needs it (the screen fade gives it over a second).
+  void import('./sfx').catch(() => { /* no sound */ });
 }
 
 function onRecede(h: HandOff): void {
@@ -184,8 +250,8 @@ function onRecede(h: HandOff): void {
   if (!splash || !lit) { markEnteredSafely(); letIn(); return; }
   // The game takes the pointer while the light fades.
   splash.style.pointerEvents = 'none';
-  whenFramesSteady(() => {
-    const reduced = h.reducedMotion ?? prefersReducedMotion();
+  const reduced = h.reducedMotion ?? prefersReducedMotion();
+  playEnterLogo(splash, reduced, () => whenFramesSteady(() => {
     const ms = reduced ? fadeMs(lit.reducedFadeMs, DEFAULT_REDUCED_FADE_MS) : fadeMs(lit.recedeMs, DEFAULT_RECEDE_MS);
     // Arm the teardown FIRST, so nothing after it (an entered consumer, a broken animate) can strand the player.
     setTimeout(letIn, ms + FADE_SLACK_MS);
@@ -199,7 +265,7 @@ function onRecede(h: HandOff): void {
     } finally {
       markEnteredSafely(); // the title's own entrance begins as the light STARTS to recede
     }
-  });
+  }));
 }
 
 /**
@@ -210,6 +276,7 @@ export function armLauncherHandOff(): void {
   if (handOff || !behindLauncher()) return;
   const h: HandOff = { enter: null, lit: null, receded: false, loaded: false, splash: null, reducedMotion: undefined, reported: false };
   handOff = h;
+  loadEnterLogo();
   let offEnter: () => void = () => {};
   let offRecede: () => void = () => {};
   offEnter = onLauncherEnter((p) => onEnter(h, p));

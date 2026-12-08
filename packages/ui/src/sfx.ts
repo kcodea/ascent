@@ -44,6 +44,7 @@ import { masterOutput } from './audio/master';
 import { combatHeld } from './combatHold';
 import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
+import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
@@ -213,6 +214,21 @@ export function beginSkipTurboAudio(): void {
   out.gain.value = muted ? 0 : cfg.masterGain;
   out.connect(masterOutput(a));
   skipWhir = createSkipWhir(a, out);
+}
+/**
+ * The whoosh and boom under the launcher's emblem (audio/enterEmblem.ts), timed to a fade-in of `fadeInMs`. Follows
+ * the game-sounds volume and the sound mute. Never throws: a logo must not depend on its sound.
+ */
+export function playEnterEmblem(fadeInMs: number): void {
+  try {
+    const a = audio();
+    if (!a || muted) return;
+    const out = a.createGain();
+    out.gain.value = cfg.masterGain;
+    out.connect(masterOutput(a));
+    playEnterEmblemSound(a, out, fadeInMs / 1000);
+    setTimeout(() => { try { out.disconnect(); } catch { /* gone */ } }, ENTER_EMBLEM_TAIL_S * 1000 + 200);
+  } catch { /* no audio: the emblem plays silent */ }
 }
 /** Per frame while a Skip races: crossfade the game sounds against the whir. */
 export function setSkipTurboAudio(amount: number): void {

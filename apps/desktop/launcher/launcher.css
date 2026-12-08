@@ -564,8 +564,8 @@ button { font-family: var(--font); }
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #fff6dc;
-  box-shadow: 0 0 6px 2px rgba(255, 206, 110, 0.9), 0 0 14px 4px rgba(255, 168, 60, 0.45);
+  background: #fff6d6;
+  box-shadow: 0 0 6px 2px rgba(255, 236, 184, 0.95), 0 0 14px 4px rgba(255, 192, 92, 0.8);
   opacity: 0;
   will-change: transform, opacity;
 }

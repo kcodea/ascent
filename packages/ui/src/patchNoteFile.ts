@@ -7,6 +7,9 @@ import type { PatchChange } from './patchNotes';
 export interface PatchNoteFile extends PatchChange {
   /** The ship date, YYYY-MM-DD: the date block this change shows under. */
   date: string;
+  /** Marks the note for a desktop launcher news tile (launcherNews.ts). `picture` is an optional path inside the game's
+   *  shipped files, e.g. `art/board/autumn-fire.webp`. Never shown in the Patch Notes screen. */
+  launcher?: { picture?: string };
 }
 
 /** Identity, typed: `export default patchNote({ date, category, text, details })`. */

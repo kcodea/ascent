@@ -12609,6 +12609,12 @@ const ARCHIVE: PatchNote[] = [
  *  the call statically.) */
 const FILES = import.meta.glob<{ default: PatchNoteFile }>('./patch-notes/*.ts', { eager: true });
 
+/** Every note file, in file name order (the order `mergePatchNotes` uses). For the launcher's news tiles. */
+export const PATCH_NOTE_FILES: PatchNoteFile[] = Object.entries(FILES)
+  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  .map(([, mod]) => mod.default)
+  .filter((f): f is PatchNoteFile => !!f && typeof f.date === 'string');
+
 /** Merge note files into the archive: each joins its date's unlabeled block (file notes first, in file name
  *  order), a date with no block gets a new one, and the result stays newest first. Pure, for the tests. */
 export function mergePatchNotes(archive: readonly PatchNote[], files: Readonly<Record<string, { default: PatchNoteFile }>>): PatchNote[] {

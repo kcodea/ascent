@@ -17,3 +17,6 @@ export default patchNote({
 `../patchNotes.ts` collects every file and merges it into its date's block. The rules for the text are in that file's
 header: plain English, spoiler-light, no em dashes, never "Oath" or "climb". Build, test, docs and tooling work gets no
 note.
+
+Optional `launcher: { picture?: 'art/board/x.webp' }` marks a note for a desktop launcher news tile (the picture is a path
+inside the game's shipped files); it never appears in the Patch Notes screen.

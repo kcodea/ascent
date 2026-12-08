@@ -9,7 +9,8 @@ import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
-import { behindLauncher, reportEntered, reportLoadProgress } from './desktop';
+import { behindLauncher, reportEntered, reportLauncherNews, reportLoadProgress } from './desktop';
+import { launcherNews } from './launcherNews';
 import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
 import { versusEnabled } from './versus/versusFlag';
 import { hasResumableVersusMatch } from './versus/versusStore';
@@ -87,6 +88,8 @@ function progressPainter(): (done: number, total: number) => void {
   };
 }
 
+let newsSent = false; // the launcher gets its news once, even when StrictMode runs the first effect twice
+
 export function Boot({ children }: { children: ReactNode }): React.ReactElement {
   // The splash leaves when BOTH hold: the art is loaded, and the update check has let go (it holds the loading screen
   // while a found update downloads, R-UPDATE-HOLD-LOADING-01; released at once in the browser).
@@ -99,6 +102,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     // Behind the desktop launcher, listen for the shell's enter / recede from the very start: they are not buffered and
     // can come during loading (launcherBoot.ts). Idempotent, so StrictMode's second run is harmless.
     armLauncherHandOff();
+    if (!newsSent && behindLauncher()) { newsSent = true; reportLauncherNews(launcherNews()); }
     if (artReady) return;
     // NB: no cross-run guard — under StrictMode the effect runs twice, and the first run's cleanup flips its
     // `alive` to false; a ref guard would block the second run from re-wiring state and deadlock the loader.

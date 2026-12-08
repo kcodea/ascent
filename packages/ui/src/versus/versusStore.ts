@@ -42,6 +42,7 @@ import { versusDevAncients } from './versusDevAncients';
 import { VersusError, versusRemote, type VersusGroupMatchRaw, type VersusGroupRoundRaw, type VersusMatch, type VersusPrivate, type VersusRoom, type VersusRoomSummary, type VersusRole, type VersusRoundRow, type VersusDuosPassRow } from './versusRemote';
 import { duosFirstAt, duosLobbySeatId, groupPairingAt, groupSeatOf, groupViewerOf, isDuosRaw, projectGroupMatch, projectGroupRounds } from './versusGroupView';
 import { concededHere, markConceded } from './concededMatches';
+import { clearResumeMarker, freshResumeMarker, holdsResumableSeat, syncResumeMarker } from './resumeMarker';
 import { isRankedDuosRaw, rankedCloseIso, rankedFirstSeats, rankedRoundsAsGroup, RANKED_DUOS_TEAM_COUNT, withServedSeats, type RankedDuosContext } from './rankedDuosView';
 import type { RankedDuosRoundRow } from './versusRemote';
 import type { RankResult } from '@game/sim';
@@ -165,6 +166,9 @@ export function versusWatchersOf(room: VersusRoom | null, seated: boolean, me?: 
 useVersus.subscribe((st, prev) => {
   if (st.room === prev.room && st.match === prev.match) return;
   setWatchers(versusWatchersOf(st.room, !!st.room && !!mySeat(st.match), currentUserId()));
+  // THE RESUME MARKER (resumeMarker.ts): what the desktop launcher reads, before Enter and any network, to know a match
+  // is waiting. Written while seated in a running match, cleared when it is over for me or the room is left.
+  syncResumeMarker(st.room, st.match, prev.room, currentUserId());
 });
 
 /** THE OPTIONS-CHANGED NOTICE (R-VERSUS-OPTIONS-01): when the room's options move (its `options_rev` grows) everyone
@@ -2000,6 +2004,7 @@ export async function forfeitMatch(): Promise<void> {
   // Remembered across a reload (R-RANKED-DUOS-CONCEDE-01): a Ranked Duos match goes on for the teammate, so the room
   // stays in game with my seat in it, and nothing may put me back in it as a player.
   markConceded(match.id);
+  clearResumeMarker();
   playVersusEndGate(match.id);
   try { await onMatch(await mx.forfeit(match.id)); } catch (e) { set({ error: errorText(e) }); }
 }
@@ -2230,15 +2235,17 @@ export async function resumeVersusMatch(party = false): Promise<void> {
   if (!me || get().room) return;
   try {
     const roomId = await versusRemote.myRoomId(me);
-    if (!roomId || get().room) return;
+    if (get().room) return;
+    // Nothing to resume: the launcher's resume marker (resumeMarker.ts) is stale, so forget it.
+    if (!roomId) { clearResumeMarker(); return; }
     const room = await versusRemote.room(roomId);
     const role = room?.members.find((m) => m.userId === me)?.role;
     // THE PARTY HOME: the party is the home itself, so a reload comes back into an open Ranked Duos party too.
     if (party && room?.status === 'open' && role && isDuosParty(room)) { enterRoom(room); return; }
-    if (!room || room.status !== 'in_game' || !role || role === 'spectator') return;
+    if (!room || room.status !== 'in_game' || !role || role === 'spectator') { if (!get().room) clearResumeMarker(); return; }
     // A match I conceded is over for me (R-RANKED-DUOS-CONCEDE-01): a Ranked Duos one runs on for my teammate, but a
     // reload never drops me back into it.
-    if (concededHere(room.current_match_id)) return;
+    if (concededHere(room.current_match_id)) { clearResumeMarker(); return; }
     enterRoom(room);
   } catch { /* no backend / offline: nothing to resume */ }
 }
@@ -2246,15 +2253,12 @@ export async function resumeVersusMatch(party = false): Promise<void> {
 /**
  * THE DESKTOP LAUNCHER asks this when loading is done (Boot.tsx `reportLoaded`): is a running Versus match of mine waiting
  * to be resumed? The same test `resumeVersusMatch` applies (an in-game room, a player seat, not conceded here), read from
- * local state only: no network, no side effects. Versus keeps no record on disk, so this sees only a room this page
- * already holds; one the server alone knows about (a reload) is not visible here.
+ * local state only: no network, no side effects (a stale or malformed marker may be removed). True for a room this page
+ * already holds, or after a reload when the resume marker (resumeMarker.ts) is fresh.
  */
 export function hasResumableVersusMatch(): boolean {
-  const me = currentUserId();
-  const room = get().room;
-  if (!me || !room || room.status !== 'in_game') return false;
-  const role = room.members.find((m) => m.userId === me)?.role;
-  return !!role && role !== 'spectator' && !concededHere(room.current_match_id);
+  const { room, match } = get();
+  return holdsResumableSeat(room, match, currentUserId()) || freshResumeMarker();
 }
 
 /** Back into the room this account still holds, when it belongs to `area` (R-RANKED-DUOS-SPLIT-01). One of the other

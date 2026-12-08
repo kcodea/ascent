@@ -13,6 +13,11 @@
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
+/** Ask the main process (synchronously, once per load) whether this window is the one held behind the launcher. */
+function heldBehindLauncher() {
+  try { return ipcRenderer.sendSync('ascent:launcher-held') === true; } catch { return false; }
+}
+
 contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   isDesktop: true,
   /** Close the game. The main process quits the app; there is nothing to confirm here — the UI does that. */
@@ -51,8 +56,11 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   // -- The desktop launcher (apps/desktop/launcher/launcherShell.cjs) -------------------------------------------------
   // The game boots in a window held invisible behind the launcher. These report its progress to the shell and carry
   // the hand-off. The main process cleans everything sent here (launcherInput.cjs) and ignores it from any other window.
-  /** True when this window is held behind the launcher (the shell passed --ascent-launcher). */
-  launcher: process.argv.includes('--ascent-launcher'),
+  /**
+   * True only while this window is held behind the launcher: the shell passed --ascent-launcher AND the main process
+   * confirms this window is the held one now (after Enter, a reload of the game boots normally). Never throws.
+   */
+  launcher: process.argv.includes('--ascent-launcher') && heldBehindLauncher(),
   /** Boot loading progress: items done of total. */
   reportLoadProgress: (done, total) => ipcRenderer.send('ascent:load-progress', done, total),
   /** The gate is open and the warm-up is done. `resumable`: a match is waiting to be resumed. */

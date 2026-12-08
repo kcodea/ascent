@@ -8,8 +8,12 @@ const T = req('./launchTiming.cjs') as Record<string, number | string> & {
   CHARGE_MS: number; RIPPLE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
   CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number;
 };
-interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean }
+interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
 const { createLauncherShell } = req('./launcherShell.cjs') as { createLauncherShell: (deps: Record<string, unknown>) => Shell };
+const { SHOW_FALLBACK_MS } = req('./launcherWindow.cjs') as { SHOW_FALLBACK_MS: number };
+const { gameWindowOptions } = req('../gameWindowOptions.cjs') as {
+  gameWindowOptions: (o: { dirname: string; fullscreen: boolean; behindLauncher?: boolean }) => Record<string, any>;
+};
 
 interface View {
   load: { label: string; percent: number; tryAgain: boolean };
@@ -61,11 +65,17 @@ class FakeWindow extends EventEmitter {
   isDestroyed() { return this.destroyed; }
   isFullScreen() { return this.fullscreen; }
   setFullScreen(v: boolean) { this.fullscreen = v; this.rec(`setFullScreen ${v}`); }
-  setOpacity(o: number) { this.opacity = o; this.opacityHistory.push(o); this.rec(`setOpacity ${o}`); }
+  /** Make the reveal throw (a window going away under the swap). */
+  throwOnReveal = false;
+  loads = 0;
+  setOpacity(o: number) {
+    if (o === 1 && this.throwOnReveal) throw new Error('Object has been destroyed');
+    this.opacity = o; this.opacityHistory.push(o); this.rec(`setOpacity ${o}`);
+  }
   setIgnoreMouseEvents(v: boolean) { this.ignoreMouse = v; this.rec(`setIgnoreMouseEvents ${v}`); }
   setSkipTaskbar(v: boolean) { this.skipTaskbar = v; this.rec(`setSkipTaskbar ${v}`); }
   setFocusable(v: boolean) { this.focusable = v; this.rec(`setFocusable ${v}`); }
-  loadFile(p: string) { this.loadedFile = p; this.rec('loadFile'); return Promise.resolve(); }
+  loadFile(p: string) { this.loadedFile = p; this.loads++; this.rec('loadFile'); return Promise.resolve(); }
   close() { this.end('close'); }
   destroy() { this.end('destroy'); }
   private end(what: string) {
@@ -203,11 +213,11 @@ describe('createLauncherShell', () => {
     expect(big.launcher.webContents.zoom).toBe(1);
   });
 
-  it('shows the launcher even if ready-to-show never comes', () => {
+  it('the show fallback is armed when the launcher is created: it appears even if its page never loads', () => {
     const h = harness();
     h.shell.open();
-    h.launcher.webContents.emit('did-finish-load');
-    vi.advanceTimersByTime(2999);
+    // No did-finish-load, no ready-to-show.
+    vi.advanceTimersByTime(SHOW_FALLBACK_MS - 1);
     expect(h.launcher.visible).toBe(false);
     vi.advanceTimersByTime(1);
     expect(h.launcher.visible).toBe(true);
@@ -422,7 +432,7 @@ describe('createLauncherShell', () => {
     expect(h.shell.entered()).toBe(false);
   });
 
-  it('Try again reloads the game window and restarts the bar at 0', () => {
+  it('Try again recreates the game window (a new held window) and restarts the bar at 0', () => {
     const h = harness();
     h.shell.open();
     h.launcher.emit('ready-to-show');
@@ -651,5 +661,229 @@ describe('createLauncherShell', () => {
     expect(h.game.webContents.channels()).toContain('ascent:enter');
     vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
     expect(h.shell.entered()).toBe(true);
+  });
+});
+
+/** The player is let straight into the game: the launcher could not be kept on screen. */
+function expectEnteredDirectly(h: ReturnType<typeof harness>) {
+  expect(h.game).toMatchObject({ opacity: 1, ignoreMouse: false, skipTaskbar: false, focusable: true, fullscreen: true, visible: true });
+  expect(h.game.webContents.channels()).toContain('ascent:recede');
+  expect(h.game.webContents.channels()).not.toContain('ascent:enter');
+  expect(h.launcher.destroyed).toBe(true);
+  expect(h.app.quit).not.toHaveBeenCalled();
+  expect(h.shell.entered()).toBe(true);
+  expect(h.shell.isHeld(h.game.webContents)).toBe(false);
+}
+
+describe('launcher window lifecycle', () => {
+  it('a launcher page that fails to load is loaded again, once', () => {
+    const h = harness();
+    h.shell.open();
+    expect(h.launcher.loads).toBe(1);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
+    expect(h.launcher.loads).toBe(2);
+    expect(h.launcher.destroyed).toBe(false);
+    expect(h.game.opacity).toBe(0);
+    expect(h.shell.entered()).toBe(false);
+    // An aborted navigation or a sub-frame failing is not the page failing.
+    h.launcher.webContents.emit('did-fail-load', {}, -3, 'ABORTED', 'file:///launcher.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///frame.html', false);
+    expect(h.launcher.loads).toBe(2);
+    expect(h.shell.entered()).toBe(false);
+  });
+
+  it('a launcher page failing twice lets the player straight into the game, without quitting', () => {
+    const h = harness();
+    h.shell.open();
+    h.fromGame('ascent:load-progress', 3, 10);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
+    expectEnteredDirectly(h);
+    expect(vi.getTimerCount()).toBe(0);
+    h.fromGame('ascent:entered');
+    expect(h.onEntered).toHaveBeenCalledTimes(1);
+  });
+
+  it('the launcher renderer dying before it was shown is reloaded; dying again after it was shown lets the player in', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expect(h.launcher.loads).toBe(2);
+    expect(h.shell.entered()).toBe(false);
+    h.launcher.emit('ready-to-show');
+    expect(h.launcher.visible).toBe(true);
+    h.launcher.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expectEnteredDirectly(h);
+  });
+
+  it('the launcher dying mid-launch lets the player in once, never twice', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.launcher.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    h.launcher.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expect(h.shell.entered()).toBe(true);
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.opacityHistory.filter((o) => o === 1)).toHaveLength(1);
+    expect(h.game.webContents.channels().filter((c) => c === 'ascent:recede')).toHaveLength(1);
+  });
+
+  it('losing the launcher with no game window left quits', () => {
+    const h = harness({ installReturns: true });
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.click('install'); // the game window is closed for the install
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
+    h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+    expect(h.launcher.destroyed).toBe(true);
+  });
+});
+
+describe('the held flag and reloads of the held window', () => {
+  it('isHeld is true only for the current held game window, before the hand-off', () => {
+    const h = harness();
+    h.shell.open();
+    const stranger = new FakeWebContents('stranger', h.log);
+    expect(h.shell.isHeld(h.game.webContents)).toBe(true);
+    expect(h.shell.isHeld(h.launcher.webContents)).toBe(false);
+    expect(h.shell.isHeld(stranger)).toBe(false);
+    expect(h.shell.isHeld(undefined)).toBe(false);
+    h.setUpdate({ state: 'current' });
+    const old = h.game;
+    old.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    h.click('try-again');
+    expect(h.shell.isHeld(old.webContents)).toBe(false);
+    expect(h.shell.isHeld(h.game.webContents)).toBe(true);
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    expect(h.shell.entered()).toBe(true);
+    expect(h.shell.isHeld(h.game.webContents)).toBe(false);
+  });
+
+  it('isHeld is false once the player closed the launcher', () => {
+    const h = harness();
+    h.shell.open();
+    const game = h.game;
+    h.click('close');
+    expect(h.shell.isHeld(game.webContents)).toBe(false);
+  });
+
+  it('a reload of the held window after loaded goes back to Loading 0 with Enter dim (the latch is cleared)', () => {
+    const h = harness();
+    h.shell.open();
+    h.game.webContents.emit('did-navigate', {}, 'app://ascent/index.html'); // its first load
+    h.ready();
+    expect(h.state().view.enter).toBe('lit');
+    h.game.webContents.emit('did-navigate', {}, 'app://ascent/index.html'); // a reload
+    expect(h.state().view).toMatchObject({ load: { label: 'Loading', percent: 0, tryAgain: false }, enter: 'dim' });
+    // The stall clock restarted at the reload.
+    vi.advanceTimersByTime(T.LOAD_STALL_MS - 1000);
+    expect(h.state().view.load.tryAgain).toBe(false);
+    h.fromGame('ascent:load-progress', 5, 10);
+    expect(h.state().view.load.percent).toBe(50);
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.state().view.enter).toBe('lit');
+  });
+
+  it('a reload of the held window during the launch aborts it', () => {
+    const h = harness();
+    h.shell.open();
+    h.game.webContents.emit('did-navigate', {}, 'app://ascent/index.html');
+    h.ready();
+    h.click('enter');
+    h.game.webContents.emit('did-navigate', {}, 'app://ascent/index.html');
+    expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
+    h.click('light-full');
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.opacity).toBe(0);
+    expect(h.shell.entered()).toBe(false);
+  });
+
+  it('a game window failing with -3 (aborted) or in a sub-frame is not a load failure', () => {
+    const h = harness();
+    h.shell.open();
+    h.game.webContents.emit('did-fail-load', {}, -3, 'ABORTED', 'app://ascent/index.html', true);
+    h.game.webContents.emit('did-fail-load', {}, -105, 'NAME_NOT_RESOLVED', 'https://x/frame', false);
+    expect(h.state().view.load.tryAgain).toBe(false);
+  });
+
+  it('only resumable === true counts as a match to resume', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: 'yes' });
+    expect(h.state().view.enter).toBe('dim');
+    expect(h.state().view.update?.label).toBe('V1.5 downloaded');
+  });
+});
+
+describe('closing and the swap failing', () => {
+  it('once the player closed the launcher, an update becoming ready installs nothing (autoInstall)', () => {
+    const h = harness({ autoInstall: true });
+    h.shell.open();
+    h.click('close');
+    const pushes = h.pushes();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    vi.advanceTimersByTime(5_000);
+    expect(h.installCalls).toHaveLength(0);
+    expect(h.pushes()).toBe(pushes);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing the launcher while Installing quits once, and a late onFailed changes nothing', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.click('install');
+    expect(h.state().view.update?.label).toBe('Installing V1.5');
+    h.click('close');
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+    h.callOnFailed(); // the watchdog fires after the player closed the launcher
+    vi.advanceTimersByTime(5_000);
+    expect(h.games).toHaveLength(1);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reveal that throws leaves the launcher up, closable, and offering Try again', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.ready();
+    const game = h.game;
+    game.throwOnReveal = true;
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    expect(h.shell.entered()).toBe(false);
+    expect(game.destroyed).toBe(true);
+    expect(h.launcher.destroyed).toBe(false);
+    expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
+    expect(h.state().view.load.tryAgain).toBe(true);
+    h.click('try-again');
+    expect(h.games).toHaveLength(2);
+    h.click('close');
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('gameWindowOptions', () => {
+  it('the held game window has exactly the normal options plus the launcher argument (no transparent window)', () => {
+    for (const fullscreen of [true, false]) {
+      const normal = gameWindowOptions({ dirname: '/app', fullscreen });
+      const held = gameWindowOptions({ dirname: '/app', fullscreen, behindLauncher: true });
+      expect(held.transparent).toBeUndefined();
+      expect(normal.transparent).toBeUndefined();
+      expect(held.webPreferences.additionalArguments).toEqual(['--ascent-launcher']);
+      const heldPrefs = { ...held.webPreferences };
+      delete heldPrefs.additionalArguments;
+      expect({ ...held, webPreferences: heldPrefs }).toEqual(normal);
+      expect(normal).toMatchObject({ fullscreen, show: false, backgroundColor: '#211d27' });
+    }
   });
 });

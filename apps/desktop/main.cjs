@@ -29,6 +29,7 @@ const { isRemoteNetworkError } = require('./smokeClassify.cjs');
 const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, INSTALL_FLAG } = require('./updater.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
+const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -106,39 +107,13 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 Menu.setApplicationMenu(null);
 
 /**
- * The game window's options. `behindLauncher`: the window the launcher holds invisible while the game boots (the
- * spike's TRANSPARENT variant): `transparent` so opacity 0 really hides it, no background colour (a transparent window
- * must not paint one), and `--ascent-launcher` so the game's preload knows a launcher is in front.
+ * The game window's options (gameWindowOptions.cjs). `behindLauncher`: identical apart from `--ascent-launcher`; the
+ * launcher shell holds that window invisible (opacity 0, click-through, off the taskbar, not focusable) and reveals it.
+ * `ASCENT_SMOKE_FULLSCREEN=1` keeps the launcher smoke's game window fullscreen (a check of the real fullscreen hold).
  */
-function windowOptions(preload, { behindLauncher = false } = {}) {
-  const options = {
-    // BORDERLESS FULLSCREEN by default. Electron's `fullscreen` on Windows is the borderless kind (it does not
-    // take an exclusive display mode), which is what a game wants: no chrome, instant alt-tab. The width/height
-    // below are the WINDOWED size — what you get after F11 or the Fullscreen toggle, never the initial state.
-    fullscreen: !ANY_SMOKE,
-    width: 1600,
-    height: 950,
-    minWidth: 1024,
-    minHeight: 640,
-    backgroundColor: '#211d27', // the board's dark surround, so the first paint isn't a white flash
-    // Taskbar / alt-tab / window icon. NB this does NOT set the .exe's own icon in Explorer — that is
-    // embedded in the PE by rcedit, which is electron-builder's job and cannot run here (see
-    // scripts/package-desktop.mjs on the Defender false positive).
-    icon: path.join(__dirname, 'icon.png'),
-    show: false, // revealed on ready-to-show to avoid a blank window while the bundle boots
-    webPreferences: {
-      preload: path.join(__dirname, preload),
-      contextIsolation: true,
-      nodeIntegration: false, // the game is pure web code — it needs no Node, so don't hand it any
-      backgroundThrottling: false, // pairs with the switches above
-    },
-  };
-  if (behindLauncher) {
-    options.transparent = true;
-    delete options.backgroundColor;
-    options.webPreferences.additionalArguments = ['--ascent-launcher'];
-  }
-  return options;
+function windowOptions({ behindLauncher = false } = {}) {
+  const fullscreen = !ANY_SMOKE || (LAUNCHER_SMOKE && process.env.ASCENT_SMOKE_FULLSCREEN === '1');
+  return gameWindowOptions({ dirname: __dirname, fullscreen, behindLauncher });
 }
 
 /** Every game window this process made, for the update-ready push (the launcher window is not one). */
@@ -149,7 +124,7 @@ const gameWindows = new Set();
  * hand-off, so it is never shown here.
  */
 function createWindow({ behindLauncher = false } = {}) {
-  const win = new BrowserWindow(windowOptions('preload.cjs', { behindLauncher }));
+  const win = new BrowserWindow(windowOptions({ behindLauncher }));
   gameWindows.add(win);
   win.on('closed', () => gameWindows.delete(win));
 
@@ -222,7 +197,9 @@ function runSmoke(win) {
     const ok = !timedOut && smoke.missing.length === 0 && fontErrors.length === 0 && smoke.consoleErrors.length === 0 && (offline || smoke.networkErrors.length === 0);
     const report = { ok, timedOut, ms: Date.now() - started, boot: timedOut ? null : { ready: true, ms: readyMs }, fontErrors, requests: smoke.requests, missing: smoke.missing, consoleErrors: smoke.consoleErrors, networkErrors: smoke.networkErrors, offline };
     if (smokeLauncher) {
-      report.ok = ok && smokeLauncher.shown && smokeLauncher.ready && smokeLauncher.entered;
+      // An error in the launcher page's console (a CSP refusal, a script error) fails the launcher smoke.
+      const launcherErrors = smokeLauncher.console.some((line) => line.level === 'error');
+      report.ok = ok && smokeLauncher.shown && smokeLauncher.ready && smokeLauncher.entered && !launcherErrors;
       report.launcher = smokeLauncher;
     }
     writeSmokeReport(report);
@@ -290,6 +267,13 @@ function launcherSmokeHooks() {
     onEntered: () => { smokeLauncher.entered = true; },
   };
 }
+
+// Is this game window the one held behind the launcher right now? The preload asks synchronously on every load, so
+// `ascentDesktop.launcher` is true only for the held window before Enter: never after the hand-off (a reload of the game
+// boots normally), never in smoke mode. Registered unconditionally so the sendSync is always answered.
+ipcMain.on('ascent:launcher-held', (event) => {
+  event.returnValue = launcherShell ? launcherShell.isHeld(event.sender) === true : false;
+});
 
 // The renderer's only two levers (see preload.cjs). `quit` is what Settings → Quit game calls; the UI owns
 // the confirmation, so by the time this fires the player has already double-tapped.

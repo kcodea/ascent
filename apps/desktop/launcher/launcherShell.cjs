@@ -2,15 +2,17 @@
 
 /**
  * The desktop launcher's controller (main process). Two windows:
- *   - the LAUNCHER: a small frameless page in front (launcher.html, its own sandboxed preload);
- *   - the GAME: the real game window, created at once and HELD invisible behind the launcher while it boots
- *     (transparent, opacity 0, click-through, off the taskbar, not focusable; see the plan's "Spike result":
- *     a never-shown window boots hollow and hitches on reveal, a shown-but-transparent one does not).
+ *   - the LAUNCHER: a small frameless page in front (launcherWindow.cjs: launcher.html with its own sandboxed preload);
+ *   - the GAME: the real game window, created at once and HELD invisible behind the launcher while it boots. It is a
+ *     normal window with the normal options (gameWindowOptions.cjs), shown but held by opacity 0, click-through, off
+ *     the taskbar and not focusable (see the plan's "Spike result": a never-shown window boots hollow and hitches on
+ *     reveal; a shown, opacity-held one does not).
  *
  * It relays the game's loading progress, news and "loaded" to the launcher, folds them with the updater's status
  * into one LauncherInput, asks `launcherView` what to show, and pushes `launcher:state` when that changes. On Enter it
  * runs the hand-off: the game covers itself with the light, the game window is revealed fullscreen, the launcher
- * closes, the game recedes the light. After that the game window is the app, exactly as without a launcher.
+ * closes, the game recedes the light. After that the game window is the app, exactly as without a launcher. If the
+ * launcher itself cannot be kept on screen, the player is let straight into the game (never a ghost process).
  *
  * Trust: every IPC message is checked against the sender (the current game window's webContents, or the launcher's),
  * numbers and news are cleaned by launcherInput.cjs, click messages carry nothing and are honoured only when the
@@ -18,27 +20,19 @@
  * `deps.launcherDir`, never `__dirname`.
  */
 
-const path = require('node:path');
 const T = require('./launchTiming.cjs');
 const { launcherView } = require('./launcherView.cjs');
 const { cleanProgress, cleanNews } = require('./launcherInput.cjs');
+const { createLauncherWindow, fitZoom } = require('./launcherWindow.cjs');
 
 const TICK_MS = 1000;
-/** Show the launcher this long after its page loaded if ready-to-show never came. */
-const SHOW_FALLBACK_MS = 3000;
 const UPDATE_STATES = ['off', 'checking', 'current', 'downloading', 'ready', 'error'];
 const MAX_VERSION = 40;
 
 const finite = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const versionText = (v) => (typeof v === 'string' && v !== '' ? v.slice(0, MAX_VERSION) : null);
 
-/** The one zoom factor that fits 1280x720 into the work area; never above 1. */
-function fitZoom(workArea) {
-  const z = Math.min(1, finite(workArea && workArea.width) / T.WIDTH, finite(workArea && workArea.height) / T.HEIGHT);
-  return Number.isFinite(z) && z > 0 ? z : 1;
-}
-
-/** Hold a game window invisible behind the launcher: shown (so it boots for real) but see-through and inert. */
+/** Hold a game window invisible behind the launcher: shown (so it boots for real) but invisible (opacity 0) and inert. */
 function holdGameWindow(win) {
   win.setOpacity(0);
   win.setIgnoreMouseEvents(true);
@@ -68,7 +62,7 @@ function freshLoad(at) {
  *   `onState(state)` (smoke observers).
  */
 function createLauncherShell(deps) {
-  const { BrowserWindow, ipcMain, screen, app, updater } = deps;
+  const { BrowserWindow, ipcMain, app, updater } = deps;
   const fullscreen = deps.fullscreen !== false;
   const clock = () => finite(deps.now());
 
@@ -76,7 +70,8 @@ function createLauncherShell(deps) {
   let launcherWin = null;
   let gameWin = null;
   let tick = null;
-  let handedOff = false; // the swap ran: the game window is the app now
+  let handedOff = false; // the game window is the app now (the swap ran, or the launcher was lost)
+  let closing = false; // the player closed the launcher before entering: the app is quitting
   let enteredReported = false;
   let startedAt = 0;
   let load = freshLoad(0);
@@ -95,7 +90,7 @@ function createLauncherShell(deps) {
   let launch = null;
 
   const alive = (w) => !!w && !w.isDestroyed();
-  const fromLauncher = (e) => !handedOff && alive(launcherWin) && !!e && e.sender === launcherWin.webContents;
+  const fromLauncher = (e) => !handedOff && !closing && alive(launcherWin) && !!e && e.sender === launcherWin.webContents;
   const fromGame = (e) => alive(gameWin) && !!e && e.sender === gameWin.webContents;
   const send = (win, channel, payload) => {
     if (!alive(win)) return;
@@ -125,7 +120,7 @@ function createLauncherShell(deps) {
 
   /** Facts -> view -> push (only on change). Also the latch, the smoke's auto-Enter and the relaunch's auto-install. */
   function recompute() {
-    if (!opened || handedOff) return;
+    if (!opened || handedOff || closing) return;
     view = launcherView({
       now: clock(), startedAt, load: { ...load }, update: { ...update },
       installing, installFailed, justInstalled, resumable, enterLatched,
@@ -158,7 +153,7 @@ function createLauncherShell(deps) {
     load = freshLoad(clock());
     resumable = false;
     holdGameWindow(win);
-    // A transparent window shown later than the launcher sits above it in the z-order: put the launcher back on top.
+    // A window shown later than the launcher sits above it in the z-order: put the launcher back on top.
     if (alive(launcherWin) && launcherWin.isVisible()) {
       launcherWin.moveTop();
       launcherWin.focus();
@@ -173,6 +168,12 @@ function createLauncherShell(deps) {
       // -3 is ERR_ABORTED (a navigation replaced by another); a sub-frame failing is not the game failing.
       if (gameWin === win && isMainFrame !== false && code !== -3) gameDied();
     });
+    // A main-frame navigation after the first one is the page loading again (a reload): it is not ready any more.
+    let navigations = 0;
+    win.webContents.on('did-navigate', () => {
+      navigations += 1;
+      if (navigations > 1 && gameWin === win) gameReloaded();
+    });
   }
 
   /** Close the game window on purpose (its 'closed' is then not a failure). */
@@ -182,13 +183,25 @@ function createLauncherShell(deps) {
     if (alive(win)) win.destroy();
   }
 
+  function abortLaunch() {
+    if (!launch) return;
+    cancelLaunch();
+    send(launcherWin, 'launcher:abort-launch');
+  }
+
   function gameDied() {
-    if (handedOff) return; // after the swap, main.cjs's crash handling owns the game window
-    if (launch) {
-      cancelLaunch();
-      send(launcherWin, 'launcher:abort-launch');
-    }
+    if (handedOff || closing) return; // after the hand-off, main.cjs's crash handling owns the game window
+    abortLaunch();
     load = { ...load, failed: true };
+    recompute();
+  }
+
+  function gameReloaded() {
+    if (handedOff || closing) return;
+    abortLaunch();
+    load = freshLoad(clock());
+    resumable = false;
+    enterLatched = false;
     recompute();
   }
 
@@ -199,7 +212,7 @@ function createLauncherShell(deps) {
   }
 
   function startLaunch() {
-    if (launch || handedOff || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return;
+    if (launch || handedOff || closing || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return;
     launch = { lightFull: false, lightOn: false, timer: null };
     send(gameWin, 'ascent:enter', { light: T.LIGHT, recedeMs: T.RECEDE_MS, reducedFadeMs: T.REDUCED_FADE_MS });
     launch.timer = deps.setTimeout(onLightFull, T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS);
@@ -220,23 +233,48 @@ function createLauncherShell(deps) {
     if (launch.lightFull) swap();
   }
 
-  function swap() {
-    if (!launch) return;
-    const game = gameWin;
-    if (!alive(game)) { gameDied(); return; } // aborts the launch and offers Try again
-    cancelLaunch();
+  /**
+   * Reveal the game window and make it the app; false (nothing handed off) if the reveal threw. `dropLauncher`: close the
+   * launcher normally, or destroy it (its renderer is gone).
+   */
+  function handOff(game, dropLauncher = 'close') {
+    try { revealGameWindow(game, fullscreen); } catch { return false; }
     handedOff = true;
     stopTick();
-    revealGameWindow(game, fullscreen);
     const launcher = launcherWin;
     launcherWin = null;
-    if (alive(launcher)) launcher.close();
+    if (alive(launcher)) launcher[dropLauncher]();
     send(game, 'ascent:recede');
+    return true;
+  }
+
+  function swap() {
+    if (!launch) return;
+    if (!alive(gameWin)) { gameDied(); return; } // aborts the launch and offers Try again
+    cancelLaunch();
+    if (handOff(gameWin)) return;
+    // The reveal threw: the game window is unusable. Drop it; the launcher stays (its close still quits) with Try again.
+    destroyGame();
+    send(launcherWin, 'launcher:abort-launch');
+    load = { ...load, failed: true };
+    recompute();
+  }
+
+  /**
+   * The launcher page failed twice (launcherWindow.cjs): the player came to play, so let them straight into the game,
+   * as the normal path would show it (the game treats a recede without an enter as "let the player in"). With no
+   * usable game window left, quit.
+   */
+  function enterDirectly() {
+    if (handedOff || closing) return;
+    cancelLaunch();
+    if (alive(gameWin) && handOff(gameWin, 'destroy')) return;
+    if (alive(launcherWin)) launcherWin.destroy(); // its 'closed' quits the app
   }
 
   // -- installing -------------------------------------------------------------------------------------------------
   function startInstall() {
-    if (installing || launch || handedOff) return;
+    if (installing || launch || handedOff || closing) return;
     const run = ++installRun;
     installing = true;
     installFailed = false;
@@ -246,7 +284,7 @@ function createLauncherShell(deps) {
     destroyGame();
     let failed = false;
     const onFailed = () => {
-      if (failed || run !== installRun || handedOff) return;
+      if (failed || run !== installRun || handedOff || closing) return;
       failed = true;
       installing = false;
       installFailed = true;
@@ -288,7 +326,7 @@ function createLauncherShell(deps) {
     ipcMain.on('ascent:loaded', (e, payload) => {
       if (!fromGame(e) || handedOff || load.failed) return;
       load = { ...load, loaded: true, lastProgressAt: clock() };
-      resumable = !!(payload && typeof payload === 'object' && payload.resumable);
+      resumable = !!payload && typeof payload === 'object' && payload.resumable === true;
       recompute();
     });
     ipcMain.on('ascent:news', (e, raw) => {
@@ -306,62 +344,23 @@ function createLauncherShell(deps) {
 
   // -- the launcher window ----------------------------------------------------------------------------------------
   function createLauncher() {
-    const zoom = fitZoom(screen.getPrimaryDisplay().workArea);
-    const win = new BrowserWindow({
-      width: Math.round(T.WIDTH * zoom),
-      height: Math.round(T.HEIGHT * zoom),
-      useContentSize: true,
-      center: true,
-      frame: false,
-      resizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      show: false,
-      backgroundColor: T.BACKGROUND,
-      title: 'ASCENT',
-      ...(deps.icon ? { icon: deps.icon } : {}),
-      webPreferences: {
-        preload: path.join(deps.launcherDir, 'launcherPreload.cjs'),
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-        // The zoom is the page's DEFAULT, set here: a setZoomFactor before the first paint suppresses ready-to-show
-        // (measured, Electron 44), and the window would never appear.
-        zoomFactor: zoom,
-      },
+    const win = createLauncherWindow({
+      BrowserWindow, screen: deps.screen, launcherDir: deps.launcherDir, icon: deps.icon,
+      setTimeout: deps.setTimeout, clearTimeout: deps.clearTimeout,
+      isHandedOff: () => handedOff || closing,
+      onLost: enterDirectly,
     });
     launcherWin = win;
-    win.webContents.on('will-navigate', (e) => e.preventDefault());
-    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    let shown = false;
-    let showFallback = null;
-    const showLauncher = () => {
-      if (showFallback !== null) deps.clearTimeout(showFallback);
-      showFallback = null;
-      if (shown || !alive(win) || handedOff) return;
-      shown = true;
-      win.show();
-      win.focus();
-      // Chromium remembers a zoom per origin across launches; this display's zoom wins (now safe: it has painted).
-      win.webContents.setZoomFactor(zoom);
-    };
-    win.once('ready-to-show', showLauncher);
-    // Never a launcher that does not appear: if ready-to-show is lost, show it shortly after the page has loaded.
-    win.webContents.once('did-finish-load', () => {
-      if (!shown && showFallback === null) showFallback = deps.setTimeout(showLauncher, SHOW_FALLBACK_MS);
-    });
     win.on('closed', () => {
-      if (showFallback !== null) deps.clearTimeout(showFallback);
-      showFallback = null;
       if (launcherWin === win) launcherWin = null;
       if (handedOff) return; // the hand-off closed it: the game window is the app
+      closing = true;
       cancelLaunch();
       stopTick();
       destroyGame();
       app.quit();
     });
     if (typeof deps.onLauncherWindow === 'function') deps.onLauncherWindow(win);
-    void Promise.resolve(win.loadFile(path.join(deps.launcherDir, 'launcher.html'))).catch(() => { /* did-fail-load */ });
   }
 
   function open() {
@@ -391,12 +390,17 @@ function createLauncherShell(deps) {
   }
 
   function onUpdateStatus() {
-    if (!opened || handedOff) return;
+    if (!opened || handedOff || closing) return;
     readUpdate();
     recompute();
   }
 
-  return { open, focus, onUpdateStatus, entered: () => handedOff };
+  /** True only for the current held game window's webContents, before the hand-off and while not closing. */
+  function isHeld(webContents) {
+    return opened && !handedOff && !closing && alive(gameWin) && !!webContents && webContents === gameWin.webContents;
+  }
+
+  return { open, focus, onUpdateStatus, entered: () => handedOff, isHeld };
 }
 
 module.exports = { createLauncherShell, fitZoom, holdGameWindow, revealGameWindow };

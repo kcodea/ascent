@@ -18,5 +18,16 @@ export default patchNote({
 header: plain English, spoiler-light, no em dashes, never "Oath" or "climb". Build, test, docs and tooling work gets no
 note.
 
-Optional `launcher: { picture?: 'art/board/x.webp' }` marks a note for a desktop launcher news tile (the picture is a path
-inside the game's shipped files); it never appears in the Patch Notes screen.
+The desktop launcher's "Latest" tiles read these files too (`../launcherNews.ts`). Its top tile is the latest gameplay
+note and its bottom-left tile the latest cosmetics note; nothing else is shown there. An optional `launcher` field says
+how, and never appears in the Patch Notes screen:
+
+```ts
+launcher: { about: { type: 'hero', id: 'rossler' } },                 // a Balance note is gameplay already: add what it is about
+launcher: { kind: 'cosmetics', picture: 'packs/chibi-pack.webp' },   // new skins, emotes, packs
+launcher: { kind: 'gameplay' },                                       // a Systems note that changes how the game plays
+```
+
+`about` is a hero, card or rune id (`type: 'hero' | 'card' | 'rune'`); the tile shows its art. `picture` is a path
+inside the game's shipped files, for a note with no single subject. A Systems note with no `launcher` field is not on
+the launcher.

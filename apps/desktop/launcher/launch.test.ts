@@ -283,6 +283,34 @@ describe('the dev Replay (state.replay)', () => {
     expect(bad.calls).toHaveLength(1); // the replay still runs
   });
 
+  it('a news tile opens its note; the Close button, Escape and a click outside the note all close it', async () => {
+    const news = [{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch notes', text: 'Cindara is back.', category: 'Balance', pictureUrl: null, details: ['One.'] }];
+    const m = await ready({ ...state(), news });
+    const note = () => m.root.querySelector('[data-role="note"]') as HTMLElement;
+    const open = () => (m.root.querySelector('[data-role="tile-gameplay"]') as HTMLElement).click();
+    open();
+    expect(note().hidden).toBe(false);
+    (m.root.querySelector('[data-role="note-close"]') as HTMLElement).click();
+    expect(note().hidden).toBe(true);
+    open();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(note().hidden).toBe(true);
+    open();
+    (m.root.querySelector('[data-role="note-card"]') as HTMLElement).click();
+    expect(note().hidden).toBe(false); // a click inside the note keeps it open
+    note().click();
+    expect(note().hidden).toBe(true);
+    expect(m.api.enter).not.toHaveBeenCalled();
+  });
+
+  it('a tile does not open once Enter Ascent is pressed', async () => {
+    const news = [{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch notes', text: 'Cindara is back.', category: 'Balance', pictureUrl: null, details: [] }];
+    const m = await ready({ ...state(), news });
+    m.enter().click();
+    (m.root.querySelector('[data-role="tile-gameplay"]') as HTMLElement).click();
+    expect((m.root.querySelector('[data-role="note"]') as HTMLElement).hidden).toBe(true);
+  });
+
   it('the Replay control is absent when state.replay is false', async () => {
     const m = await ready(state());
     expect(m.replay()).toBeNull();

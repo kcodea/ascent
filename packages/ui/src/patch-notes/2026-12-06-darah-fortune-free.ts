@@ -7,4 +7,5 @@ export default patchNote({
   details: [
     'It cost 2 Gold to buy back. It now costs 0 Gold.',
   ],
+  launcher: { about: { type: 'hero', id: 'darah' } },
 });

@@ -22,7 +22,7 @@
 
 const T = require('./launchTiming.cjs');
 const { launcherView } = require('./launcherView.cjs');
-const { cleanProgress, cleanNews } = require('./launcherInput.cjs');
+const { cleanProgress, cleanNews, cleanFriends } = require('./launcherInput.cjs');
 const { createLauncherWindow, fitZoom } = require('./launcherWindow.cjs');
 
 const TICK_MS = 1000;
@@ -94,6 +94,7 @@ function createLauncherShell(deps) {
   let enterLatched = false;
   let autoInstallPending = deps.autoInstall === true;
   let news = [];
+  let friends = null;
   let view = null;
   let lastPushed = '';
   /** The launch under way: { fading, timer, fade }, or null. `timer` waits for the game to say it is covered; `fade`
@@ -124,6 +125,7 @@ function createLauncherShell(deps) {
       version: String(deps.version ?? ''),
       view,
       news,
+      friends,
       timing: { fadeMs: T.FADE_MS, reducedFadeMs: T.REDUCED_FADE_MS, light: T.LIGHT },
       replay: deps.replay === true,
     };
@@ -403,6 +405,11 @@ function createLauncherShell(deps) {
     ipcMain.on('ascent:news', (e, raw) => {
       if (!fromGame(e) || handedOff) return;
       news = cleanNews(raw, deps.distDir, deps.fs);
+      recompute();
+    });
+    ipcMain.on('ascent:friends', (e, raw) => {
+      if (!fromGame(e) || handedOff) return;
+      friends = cleanFriends(raw);
       recompute();
     });
     ipcMain.on('ascent:light-on', (e) => { if (fromGame(e)) onLightOn(); });

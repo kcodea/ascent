@@ -2,20 +2,23 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 interface NewsTile {
+  kind: 'gameplay' | 'cosmetics';
   date: string;
   tag: string;
   text: string;
   category: 'Balance' | 'Systems';
   pictureUrl: string | null;
+  details: string[];
 }
-const { cleanProgress, cleanNews } = createRequire(import.meta.url)('./launcherInput.cjs') as {
+const { cleanProgress, cleanNews, cleanFriends } = createRequire(import.meta.url)('./launcherInput.cjs') as {
   cleanProgress: (done: unknown, total: unknown) => { done: number; total: number } | null;
   cleanNews: (raw: unknown, distDir: string, fs: { existsSync(p: string): boolean }) => NewsTile[];
+  cleanFriends: (raw: unknown) => unknown;
 };
 
 const DIST = process.platform === 'win32' ? 'C:\\game\\dist' : '/game/dist';
 const fs = { existsSync: (p: string) => /ok\.(webp|png|jpg|jpeg)$/.test(p) };
-const good = { date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', picture: null };
+const good = { kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', picture: null };
 
 describe('cleanProgress', () => {
   it('passes sane numbers, clamping done to total and flooring', () => {
@@ -41,19 +44,26 @@ describe('cleanNews', () => {
 
   it('keeps a good entry with no picture', () => {
     expect(cleanNews([good], DIST, fs)).toEqual([
-      { date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', pictureUrl: null },
+      { kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', pictureUrl: null, details: [] },
     ]);
   });
 
-  it('stops at 3 valid entries, in input order', () => {
-    expect(cleanNews(Array(50).fill(good), DIST, fs)).toHaveLength(3);
-    const texts = ['a', 'b', 'c', 'd'].map((text) => ({ ...good, text }));
-    expect(cleanNews(texts, DIST, fs).map((n) => n.text)).toEqual(['a', 'b', 'c']);
+  it('keeps one entry per kind (the first valid one), gameplay before cosmetics', () => {
+    expect(cleanNews(Array(50).fill(good), DIST, fs)).toHaveLength(1);
+    const raw = [{ ...good, kind: 'cosmetics', text: 'skins' }, { ...good, text: 'a' }, { ...good, text: 'b' }, { ...good, kind: 'cosmetics', text: 'more' }];
+    expect(cleanNews(raw, DIST, fs).map((n) => [n.kind, n.text])).toEqual([['gameplay', 'a'], ['cosmetics', 'skins']]);
   });
 
-  it('drops invalid entries without counting them toward the cap', () => {
-    const raw = [null, 7, 'x', { ...good, text: '' }, { ...good, text: 5 }, { ...good, text: 'a' }, { ...good, date: '12/7' }, { ...good, text: 'b' }];
-    expect(cleanNews(raw, DIST, fs).map((n) => n.text)).toEqual(['a', 'b']);
+  it('drops invalid entries, and an entry of no known kind', () => {
+    const raw = [null, 7, 'x', { ...good, text: '' }, { ...good, text: 5 }, { ...good, kind: 'shop', text: 'z' }, { ...good, kind: undefined, text: 'y' }, { ...good, date: '12/7' }, { ...good, text: 'a' }];
+    expect(cleanNews(raw, DIST, fs).map((n) => n.text)).toEqual(['a']);
+  });
+
+  it('keeps up to 8 details, each cut to 400 characters, dropping anything that is not text', () => {
+    const details = Array.from({ length: 12 }, (_, i) => 'd' + i);
+    expect(cleanNews([{ ...good, details }], DIST, fs)[0].details).toEqual(details.slice(0, 8));
+    expect(cleanNews([{ ...good, details: [3, '', null, 'ok', 'x'.repeat(900)] }], DIST, fs)[0].details).toEqual(['ok', 'x'.repeat(400)]);
+    expect(cleanNews([{ ...good, details: 'nope' }], DIST, fs)[0].details).toEqual([]);
   });
 
   it('cuts text to 240 and tag to 40 characters', () => {
@@ -102,5 +112,25 @@ describe('cleanNews', () => {
   it('turns a safe, existing picture into an app:// url', () => {
     expect(cleanNews([{ ...good, picture: 'art/ok.webp' }], DIST, fs)[0].pictureUrl).toBe('app://ascent/art/ok.webp');
     expect(cleanNews([{ ...good, picture: 'art/ok.PNG' }], DIST, { existsSync: () => true })[0].pictureUrl).toBe('app://ascent/art/ok.PNG');
+    // Bundled art carries a hash in its name, which can hold an underscore.
+    expect(cleanNews([{ ...good, picture: 'assets/cindara-B_x1-ok.webp' }], DIST, fs)[0].pictureUrl).toBe('app://ascent/assets/cindara-B_x1-ok.webp');
+  });
+});
+
+describe('cleanFriends', () => {
+  it('passes the two shapes it knows', () => {
+    expect(cleanFriends({ state: 'signedOut', extra: 1 })).toEqual({ state: 'signedOut' });
+    expect(cleanFriends({ state: 'ok', friends: 12, online: 5, playing: 2 })).toEqual({ state: 'ok', friends: 12, online: 5, playing: 2 });
+  });
+
+  it('never shows more online than friends, or more playing than online', () => {
+    expect(cleanFriends({ state: 'ok', friends: 3, online: 9, playing: 9 })).toEqual({ state: 'ok', friends: 3, online: 3, playing: 3 });
+    expect(cleanFriends({ state: 'ok', friends: 3.9, online: 1, playing: 4 })).toEqual({ state: 'ok', friends: 3, online: 1, playing: 1 });
+    expect(cleanFriends({ state: 'ok', friends: 1e9, online: -4, playing: 0 })).toEqual({ state: 'ok', friends: 9999, online: 0, playing: 0 });
+  });
+
+  it('rejects garbage', () => {
+    for (const raw of [null, undefined, 5, 'ok', [], { state: 'hax' }, { state: 'ok' }, { state: 'ok', friends: '3', online: 1, playing: 0 }, { state: 'ok', friends: NaN, online: 1, playing: 0 }])
+      expect(cleanFriends(raw)).toBeNull();
   });
 });

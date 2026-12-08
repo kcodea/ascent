@@ -21,7 +21,7 @@ interface View {
   install: 'hidden' | 'dim' | 'lit';
   enter: 'dim' | 'lit';
 }
-interface State { version: string; view: View; news: unknown[]; timing: Record<string, unknown>; replay: boolean }
+interface State { version: string; view: View; news: unknown[]; friends: unknown; timing: Record<string, unknown>; replay: boolean }
 
 // -- fakes ---------------------------------------------------------------------------------------------------
 class FakeWebContents extends EventEmitter {
@@ -253,10 +253,25 @@ describe('createLauncherShell', () => {
     h.fromGame('ascent:load-progress', 10, 40);
     expect(h.pushes()).toBe(before);
     // Garbage news is dropped, not shown raw.
-    h.fromGame('ascent:news', [{ date: 'nope', tag: 'x', text: '<b>hi</b>', category: 'Balance', picture: '../../secret.png' }]);
+    h.fromGame('ascent:news', [{ kind: 'gameplay', date: 'nope', tag: 'x', text: '<b>hi</b>', category: 'Balance', picture: '../../secret.png' }]);
     expect(h.state().news).toEqual([]);
-    h.fromGame('ascent:news', [{ date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', picture: 'https://x/y.png' }]);
-    expect(h.state().news).toEqual([{ date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', pictureUrl: null }]);
+    h.fromGame('ascent:news', [{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', picture: 'https://x/y.png' }]);
+    expect(h.state().news).toEqual([{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', pictureUrl: null, details: [] }]);
+  });
+
+  it('relays the friends numbers from the game window only, cleaned; garbage clears the tile', () => {
+    const h = harness();
+    h.shell.open();
+    expect(h.state().friends).toBeNull();
+    h.send('ascent:friends', h.launcher.webContents, { state: 'ok', friends: 4, online: 2, playing: 1 });
+    h.send('ascent:friends', new FakeWebContents('stranger', h.log), { state: 'ok', friends: 4, online: 2, playing: 1 });
+    expect(h.state().friends).toBeNull();
+    h.fromGame('ascent:friends', { state: 'ok', friends: 4, online: 9, playing: 1 });
+    expect(h.state().friends).toEqual({ state: 'ok', friends: 4, online: 4, playing: 1 });
+    h.fromGame('ascent:friends', { state: 'signedOut' });
+    expect(h.state().friends).toEqual({ state: 'signedOut' });
+    h.fromGame('ascent:friends', 'nope');
+    expect(h.state().friends).toBeNull();
   });
 
   it('only the game window may report progress, loaded and news; only the launcher may click', () => {

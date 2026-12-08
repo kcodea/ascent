@@ -125,11 +125,31 @@
     dock.appendChild(loadRow);
     dock.appendChild(updateRow);
 
+    // The full note a news tile opens: a panel over the page, closed by its button, a click outside it, or Escape.
+    var note = el(doc, 'div', 'note', 'note');
+    note.hidden = true;
+    note.setAttribute('data-action-backdrop', 'close-note');
+    var card = el(doc, 'section', 'note-card', 'note-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-label', 'Patch note');
+    var noteTag = el(doc, 'p', 'tile-tag', 'note-tag');
+    var noteText = el(doc, 'h3', 'note-text', 'note-text');
+    var noteDetails = el(doc, 'ul', 'note-details', 'note-details');
+    var noteClose = button(doc, 'try-again note-close', 'note-close', 'close-note', 'Close');
+    card.appendChild(noteTag);
+    card.appendChild(noteText);
+    card.appendChild(noteDetails);
+    card.appendChild(noteClose);
+    note.appendChild(card);
+
     root.appendChild(col);
     root.appendChild(dock);
+    root.appendChild(note);
 
     return {
-      version: version, news: news, tiles: tiles, newsKey: null,
+      version: version, news: news, tiles: tiles, newsKey: null, newsList: [], openNote: null,
+      note: note, noteTag: noteTag, noteText: noteText, noteDetails: noteDetails, noteClose: noteClose,
       load: load, tryAgain: tryAgain, enter: enter, enterWrap: enterWrap,
       updateRow: updateRow, update: update, install: install, installWrap: installWrap,
     };
@@ -153,33 +173,115 @@
     setClass(wrap, 'is-lit', lit);
   }
 
-  function drawTiles(page, news) {
-    var list = Array.isArray(news) ? news.slice(0, 3) : [];
-    var key = JSON.stringify(list);
+  function friendsLines(f) {
+    if (f.state === 'signedOut') return { counts: null, line: 'Sign in after you enter to see your friends.' };
+    if (f.friends === 0) return { counts: null, line: 'Add friends in the game to see them here.' };
+    return {
+      counts: [[f.online, 'Online'], [f.playing, f.playing === 1 ? 'In a game' : 'In games']],
+      line: f.friends === 1 ? '1 friend' : f.friends + ' friends',
+    };
+  }
+
+  function newsTile(doc, t, index, lead) {
+    var tile = button(doc, lead ? 'tile is-lead' : 'tile', 'tile-' + t.kind, 'open-note', '');
+    tile.setAttribute('data-note', String(index));
+    var pic = el(doc, 'span', 'tile-pic');
+    var img = el(doc, 'img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = t.pictureUrl || DEFAULT_PICTURES[t.kind === 'cosmetics' ? 'Systems' : t.category] || DEFAULT_PICTURES.Balance;
+    pic.appendChild(img);
+    var body = el(doc, 'span', 'tile-body');
+    var tag = el(doc, 'span', 'tile-tag', 'tile-tag');
+    tag.textContent = String(t.tag) + DOT + shortDate(t.date);
+    var text = el(doc, 'span', 'tile-text', 'tile-text');
+    text.textContent = String(t.text);
+    body.appendChild(tag);
+    body.appendChild(text);
+    tile.appendChild(pic);
+    tile.appendChild(body);
+    return tile;
+  }
+
+  function friendsTile(doc, f) {
+    var tile = el(doc, 'article', 'tile tile-friends', 'tile-friends');
+    var tag = el(doc, 'p', 'tile-tag');
+    tag.textContent = 'Friends';
+    tile.appendChild(tag);
+    var lines = friendsLines(f);
+    if (lines.counts) {
+      var counts = el(doc, 'div', 'friend-counts');
+      lines.counts.forEach(function (c, i) {
+        var one = el(doc, 'div', i === 0 ? 'friend-count is-online' : 'friend-count', i === 0 ? 'friends-online' : 'friends-playing');
+        var num = el(doc, 'span', 'friend-num');
+        num.textContent = String(c[0]);
+        var lbl = el(doc, 'span', 'friend-label');
+        lbl.textContent = c[1];
+        one.appendChild(num);
+        one.appendChild(lbl);
+        counts.appendChild(one);
+      });
+      tile.appendChild(counts);
+    }
+    var line = el(doc, 'p', lines.counts ? 'friend-line' : 'friend-line is-only', 'friends-line');
+    line.textContent = lines.line;
+    tile.appendChild(line);
+    return tile;
+  }
+
+  /** The "Latest" tiles: the gameplay note on top, then the cosmetics note and the friends tile side by side. A tile
+   *  with nothing to show is left out, and a lone bottom tile takes the whole row. */
+  function drawTiles(page, news, friends) {
+    var list = Array.isArray(news) ? news.filter(function (t) { return t && (t.kind === 'gameplay' || t.kind === 'cosmetics'); }) : [];
+    var f = friends && typeof friends === 'object' && (friends.state === 'signedOut' || friends.state === 'ok') ? friends : null;
+    var key = JSON.stringify([list, f]);
     if (key === page.newsKey) return;
     page.newsKey = key;
+    page.newsList = list;
     var doc = page.tiles.ownerDocument;
     while (page.tiles.firstChild) page.tiles.removeChild(page.tiles.firstChild);
-    setHidden(page.news, list.length === 0);
+    setHidden(page.news, list.length === 0 && !f);
+    var bottom = [];
     list.forEach(function (t, i) {
-      var tile = el(doc, 'article', i === 0 ? 'tile is-lead' : 'tile');
-      var pic = el(doc, 'div', 'tile-pic');
-      var img = el(doc, 'img');
-      img.alt = '';
-      img.decoding = 'async';
-      img.src = t.pictureUrl || DEFAULT_PICTURES[t.category] || DEFAULT_PICTURES.Balance;
-      pic.appendChild(img);
-      var body = el(doc, 'div', 'tile-body');
-      var tag = el(doc, 'p', 'tile-tag', 'tile-tag');
-      tag.textContent = String(t.tag) + DOT + shortDate(t.date);
-      var text = el(doc, 'p', 'tile-text', 'tile-text');
-      text.textContent = String(t.text);
-      body.appendChild(tag);
-      body.appendChild(text);
-      tile.appendChild(pic);
-      tile.appendChild(body);
+      if (t.kind === 'gameplay') page.tiles.appendChild(newsTile(doc, t, i, true));
+      else bottom.push(newsTile(doc, t, i, false));
+    });
+    if (f) bottom.push(friendsTile(doc, f));
+    bottom.forEach(function (tile) {
+      if (bottom.length === 1) tile.classList.add('is-wide');
       page.tiles.appendChild(tile);
     });
+    if (page.openNote !== null && !list[page.openNote]) closeNote(page);
+  }
+
+  /** Open a news tile's full note in the panel over the page. */
+  function openNote(page, index) {
+    var t = page.newsList && page.newsList[index];
+    if (!t) return false;
+    var doc = page.note.ownerDocument;
+    page.openNote = index;
+    setText(page.noteTag, String(t.tag) + DOT + shortDate(t.date));
+    setText(page.noteText, String(t.text));
+    while (page.noteDetails.firstChild) page.noteDetails.removeChild(page.noteDetails.firstChild);
+    (Array.isArray(t.details) ? t.details : []).forEach(function (d) {
+      var li = el(doc, 'li');
+      li.textContent = String(d);
+      page.noteDetails.appendChild(li);
+    });
+    setHidden(page.noteDetails, !page.noteDetails.firstChild);
+    setHidden(page.note, false);
+    if (typeof page.noteClose.focus === 'function') page.noteClose.focus();
+    return true;
+  }
+
+  function closeNote(page) {
+    if (page.openNote === null) return false;
+    var index = page.openNote;
+    page.openNote = null;
+    setHidden(page.note, true);
+    var back = page.tiles.querySelector('[data-note="' + index + '"]');
+    if (back && typeof back.focus === 'function') back.focus();
+    return true;
   }
 
   /**
@@ -221,10 +323,19 @@
     setButton(page.enter, page.enterWrap, view.enter === 'lit' ? 'lit' : 'dim');
     setButton(page.install, page.installWrap, view.install === 'lit' || view.install === 'dim' ? view.install : 'hidden');
 
-    drawTiles(page, state.news);
+    drawTiles(page, state.news, state.friends);
   }
 
-  var api = { render: render, shortDate: shortDate, DEFAULT_PICTURES: DEFAULT_PICTURES };
+  /** The page parts render() built in `root` (null before the first render). */
+  function pageOf(root) {
+    return built.get(root) || null;
+  }
+
+  var api = {
+    render: render, shortDate: shortDate, DEFAULT_PICTURES: DEFAULT_PICTURES,
+    openNote: function (root, index) { var pg = pageOf(root); return pg ? openNote(pg, index) : false; },
+    closeNote: function (root) { var pg = pageOf(root); return pg ? closeNote(pg) : false; },
+  };
   globalThis.ascentLauncherPage = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
 })();

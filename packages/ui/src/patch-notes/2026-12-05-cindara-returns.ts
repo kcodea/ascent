@@ -13,4 +13,5 @@ export default patchNote({
     'Time: Start of Combat, trigger Hoard.',
     "Bonds: Hoard's buff is +4/+4.",
   ],
+  launcher: { about: { type: 'hero', id: 'cindara' } },
 });

@@ -11,4 +11,5 @@ export default patchNote({
     'Ancient of Death: now 3 times per combat (was 2).',
     'Ancient of Fortune: the first 2 minions you buy each turn give a Shop spell of their Tier (was the first 1).',
   ],
+  launcher: { about: { type: 'hero', id: 'rossler' } },
 });

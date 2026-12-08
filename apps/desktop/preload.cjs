@@ -97,9 +97,13 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   reportLoadProgress: (done, total) => ipcRenderer.send('ascent:load-progress', done, total),
   /** The gate is open and the warm-up is done. `resumable`: a match is waiting to be resumed. */
   reportLoaded: (resumable) => ipcRenderer.send('ascent:loaded', { resumable: resumable === true }),
-  /** Up to three news entries ({ date, tag, text, category, picture }) for the launcher's tiles. */
+  /** The launcher's news tiles: the latest gameplay and cosmetics notes ({ kind, date, tag, text, category, picture, details }). */
   reportNews: (entries) => {
     try { ipcRenderer.send('ascent:news', entries); } catch { /* not cloneable: no news */ }
+  },
+  /** The launcher's friends tile: { state: 'signedOut' } or { state: 'ok', friends, online, playing }. */
+  reportFriends: (friends) => {
+    try { ipcRenderer.send('ascent:friends', friends); } catch { /* not cloneable: no friends tile */ }
   },
   /**
    * The shell's "cover yourself with the light now": { light, recedeMs, reducedFadeMs }. Latched (see latchedPush): an

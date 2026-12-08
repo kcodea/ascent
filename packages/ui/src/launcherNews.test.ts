@@ -1,60 +1,95 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { launcherNews, pickLauncherNews } from './launcherNews';
+import { aboutArt, distPath, launcherKindOf, launcherNews, pickLauncherNews } from './launcherNews';
 import { mergePatchNotes, PATCH_NOTES } from './patchNotes';
-import { patchNote, type PatchNoteFile } from './patchNoteFile';
+import { PATCH_NOTE_FILES } from './patchNoteFiles';
+import { patchNote, type PatchNoteFile, type PatchNoteLauncher } from './patchNoteFile';
 
-const n = (date: string, text: string, picture?: string | 'none'): PatchNoteFile =>
-  patchNote({ date, category: 'Systems', text, ...(picture === undefined ? {} : { launcher: picture === 'none' ? {} : { picture } }) });
-const texts = (xs: { text: string }[]) => xs.map((x) => x.text);
+const n = (date: string, text: string, category: 'Balance' | 'Systems' = 'Balance', launcher?: PatchNoteLauncher): PatchNoteFile =>
+  patchNote({ date, category, text, ...(launcher ? { launcher } : {}) });
+const noArt = () => undefined;
+const BASE = 'app://ascent/index.html';
+
+describe('launcherKindOf', () => {
+  it('a Balance note is gameplay and a Systems note is off the launcher, unless the note says otherwise', () => {
+    expect(launcherKindOf(n('2026-12-01', 'a'))).toBe('gameplay');
+    expect(launcherKindOf(n('2026-12-01', 'a', 'Systems'))).toBeNull();
+    expect(launcherKindOf(n('2026-12-01', 'a', 'Systems', { kind: 'gameplay' }))).toBe('gameplay');
+    expect(launcherKindOf(n('2026-12-01', 'a', 'Systems', { kind: 'cosmetics' }))).toBe('cosmetics');
+    expect(launcherKindOf(n('2026-12-01', 'a', 'Balance', { kind: 'none' }))).toBeNull();
+  });
+});
+
+describe('distPath', () => {
+  it('turns a bundled url into a path inside the shipped files', () => {
+    expect(distPath('./assets/cindara-ab_12.webp', BASE)).toBe('assets/cindara-ab_12.webp');
+    expect(distPath('/assets/x.webp', BASE)).toBe('assets/x.webp');
+    expect(distPath('app://ascent/assets/x.webp', BASE)).toBe('assets/x.webp');
+  });
+  it('refuses anything outside the app', () => {
+    for (const url of [undefined, '', 'https://evil.example/x.webp', 'app://other/x.webp', 'data:image/png;base64,AAAA', './a b.webp'])
+      expect(distPath(url, BASE)).toBeNull();
+  });
+});
 
 describe('pickLauncherNews', () => {
-  it('marked notes come first, newest first', () => {
-    const out = pickLauncherNews([n('2026-12-01', 'old', 'none'), n('2026-12-05', 'new', 'none'), n('2026-12-06', 'plain')]);
-    expect(texts(out).slice(0, 2)).toEqual(['new', 'old']);
+  it('gives the latest gameplay note, then the latest cosmetics note: one of each at most', () => {
+    const out = pickLauncherNews([
+      n('2026-12-01', 'old play'), n('2026-12-05', 'new play'), n('2026-12-06', 'interface', 'Systems'),
+      n('2026-12-02', 'old skins', 'Systems', { kind: 'cosmetics' }), n('2026-12-04', 'new skins', 'Systems', { kind: 'cosmetics' }),
+    ], noArt, BASE);
+    expect(out.map((e) => [e.kind, e.tag, e.text, e.date])).toEqual([
+      ['gameplay', 'Patch notes', 'new play', '2026-12-05'],
+      ['cosmetics', 'Cosmetics', 'new skins', '2026-12-04'],
+    ]);
   });
-  it('fills the rest with the first note (file order) of each most recent date not already shown', () => {
-    const out = pickLauncherNews([n('2026-12-07', 'a'), n('2026-12-07', 'b', 'none'), n('2026-12-06', 'c'), n('2026-12-06', 'd'), n('2026-12-05', 'e')]);
-    expect(texts(out)).toEqual(['b', 'c', 'e']);
+  it('a kind with no note has no entry; shop and interface notes are never shown', () => {
+    expect(pickLauncherNews([], noArt, BASE)).toEqual([]);
+    expect(pickLauncherNews([n('2026-12-06', 'interface', 'Systems')], noArt, BASE)).toEqual([]);
+    expect(pickLauncherNews([n('2026-12-06', 'skins', 'Systems', { kind: 'cosmetics' })], noArt, BASE).map((e) => e.kind)).toEqual(['cosmetics']);
   });
-  it('a date already represented by a marked note is skipped when filling', () => {
-    const out = pickLauncherNews([n('2026-12-07', 'a'), n('2026-12-06', 'b', 'none'), n('2026-12-06', 'c'), n('2026-12-05', 'd')]);
-    expect(texts(out)).toEqual(['b', 'a', 'd']);
+  it('the picture is the art of what the note is about', () => {
+    const art = (about?: { id: string }) => (about ? './assets/' + about.id + '.webp' : undefined);
+    const [e] = pickLauncherNews([n('2026-12-05', 'a', 'Balance', { about: { type: 'hero', id: 'cindara' } })], art, BASE);
+    expect(e.picture).toBe('assets/cindara.webp');
   });
-  it('returns at most 3, and fewer when there are fewer dates', () => {
-    const many = ['01', '02', '03', '04', '05'].map((d) => n(`2026-12-${d}`, d));
-    expect(pickLauncherNews(many)).toHaveLength(3);
-    expect(pickLauncherNews([n('2026-12-01', 'a'), n('2026-12-01', 'b')])).toHaveLength(1);
-    expect(pickLauncherNews([])).toEqual([]);
+  it('on the newest day the last note WITH a picture wins; with none, the last note', () => {
+    const art = (about?: { id: string }) => (about ? './assets/' + about.id + '.webp' : undefined);
+    const day = [n('2026-12-05', 'a', 'Balance', { about: { type: 'hero', id: 'x' } }), n('2026-12-05', 'b', 'Balance', { about: { type: 'card', id: 'y' } }), n('2026-12-05', 'c')];
+    expect(pickLauncherNews(day, art, BASE)[0]).toMatchObject({ text: 'b', picture: 'assets/y.webp' });
+    expect(pickLauncherNews(day, noArt, BASE)[0]).toMatchObject({ text: 'c', picture: null });
   });
-  it('tag is "Patch notes"; picture is the mark\'s picture or null', () => {
-    const out = pickLauncherNews([n('2026-12-02', 'a', 'art/board/x.webp'), n('2026-12-01', 'b')]);
-    expect(out.map((e) => e.tag)).toEqual(['Patch notes', 'Patch notes']);
-    expect(out.map((e) => e.picture)).toEqual(['art/board/x.webp', null]);
-    expect(out[0]).toMatchObject({ date: '2026-12-02', category: 'Systems', text: 'a' });
+  it('a note with no subject art falls back to its own picture, and an unsafe one is dropped', () => {
+    const pic = (picture: string) => pickLauncherNews([n('2026-12-05', 'a', 'Systems', { kind: 'cosmetics', picture })], noArt, BASE)[0].picture;
+    expect(pic('packs/chibi-pack.webp')).toBe('packs/chibi-pack.webp');
+    for (const bad of ['../x.png', '/abs.png', 'has space.png']) expect(pic(bad)).toBeNull();
   });
-  it('more than three marked notes: the three newest', () => {
-    const out = pickLauncherNews(['01', '02', '03', '04'].map((d) => n(`2026-12-${d}`, d, 'none')));
-    expect(texts(out)).toEqual(['04', '03', '02']);
-  });
-  it('drops a picture the app would refuse', () => {
-    const out = pickLauncherNews([n('2026-12-02', 'a', '../x.png'), n('2026-12-01', 'b', '/abs.png'), n('2026-11-30', 'c', 'has space.png')]);
-    expect(out.map((e) => e.picture)).toEqual([null, null, null]);
+  it('carries the details of the note, eight at most', () => {
+    const f = patchNote({ date: '2026-12-05', category: 'Balance', text: 'a', details: Array.from({ length: 12 }, (_, i) => 'd' + i) });
+    expect(pickLauncherNews([f], noArt, BASE)[0].details).toEqual(['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
+    expect(pickLauncherNews([n('2026-12-05', 'a')], noArt, BASE)[0].details).toEqual([]);
   });
 });
 
 describe('launcher field', () => {
   it('mergePatchNotes still drops the launcher field from PATCH_NOTES', () => {
-    const merged = mergePatchNotes([], { './a.ts': { default: n('2026-12-01', 'a', 'art/x.webp') } });
+    const merged = mergePatchNotes([], { './a.ts': { default: n('2026-12-01', 'a', 'Systems', { picture: 'art/x.webp' }) } });
     expect(merged[0].changes[0]).toEqual({ category: 'Systems', text: 'a' });
     expect(JSON.stringify(PATCH_NOTES)).not.toContain('"launcher"');
   });
-  it('the real notes produce 1 to 3 entries, each with a YYYY-MM-DD date', () => {
+  it('the real notes give a gameplay tile and a cosmetics tile, each dated', () => {
     const out = launcherNews();
-    expect(out.length).toBeGreaterThanOrEqual(1);
-    expect(out.length).toBeLessThanOrEqual(3);
+    expect(out.map((e) => e.kind)).toEqual(['gameplay', 'cosmetics']);
     for (const e of out) expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(texts(out)).toContain('The desktop app now opens in a launcher. It shows loading and updates, and you press Enter Ascent when you are ready.');
+  });
+  it('every note that names a subject names one the game has art for (R-LAUNCHER-07)', () => {
+    const missing = PATCH_NOTE_FILES.filter((f) => f.launcher?.about && !aboutArt(f.launcher.about)).map((f) => f.launcher!.about);
+    expect(missing).toEqual([]);
+  });
+  it('every note picture is a file the game ships', () => {
+    const missing = PATCH_NOTE_FILES.map((f) => f.launcher?.picture).filter((pic): pic is string => !!pic)
+      .filter((pic) => !existsSync(new URL('../../../apps/web/public/' + pic, import.meta.url)));
+    expect(missing).toEqual([]);
   });
 });
 

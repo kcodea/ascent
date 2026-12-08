@@ -105,6 +105,8 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
       newsSent = true;
       // Loaded on demand: the notes never sit on the boot path, and a malformed note file can never break boot.
       void import('./launcherNews').then((m) => reportLauncherNews(m.launcherNews())).catch(() => {});
+      // The friends tile's numbers: a read only, so the player still shows as offline until they enter.
+      void import('./launcherFriends').then((m) => m.startLauncherFriends()).catch(() => {});
     }
     if (artReady) return;
     // NB: no cross-run guard — under StrictMode the effect runs twice, and the first run's cleanup flips its

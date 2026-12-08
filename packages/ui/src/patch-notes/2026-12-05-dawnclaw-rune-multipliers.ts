@@ -8,4 +8,5 @@ export default patchNote({
     'Uron makes it trigger an extra time, and so does a second copy of the rune.',
     'Sylus makes each of those Echoes fire an extra time.',
   ],
+  launcher: { about: { type: 'rune', id: 'rune_dawnclaw' } },
 });

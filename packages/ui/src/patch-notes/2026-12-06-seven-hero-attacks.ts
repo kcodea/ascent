@@ -11,4 +11,5 @@ export default patchNote({
     'Ancient: Fold.',
     'Equip them from the Attack Animations tab in your Collection.',
   ],
+  launcher: { kind: 'cosmetics', picture: 'packs/heroattack-pack.webp' },
 });

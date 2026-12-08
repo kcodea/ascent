@@ -247,6 +247,10 @@
       enter: function () { launch(true); },
       'try-again': function () { if (!launching) api.tryAgain(); },
       'replay-launch': function () { launch(false); },
+      'open-note': function (target) {
+        if (!launching && shared.openNote) shared.openNote(root, Number(target.getAttribute('data-note')));
+      },
+      'close-note': function () { if (shared.closeNote) shared.closeNote(root); },
     };
 
     function pressed(event) {
@@ -272,8 +276,17 @@
       if (!target) return;
       if (event.detail === 0) thock(target); // Enter or Space on a focused button: there was no press to thock
       var act = actions[target.getAttribute('data-action')];
-      if (act) act();
+      if (act) act(target);
     }
+    // A click on the dark area around an open note closes it; Escape does too.
+    function onBackdrop(event) {
+      if (event.target && event.target.getAttribute && event.target.getAttribute('data-action-backdrop') === 'close-note') actions['close-note']();
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') actions['close-note']();
+    }
+    doc.addEventListener('click', onBackdrop);
+    doc.addEventListener('keydown', onKey);
     doc.addEventListener('pointerdown', onPointerDown);
     doc.addEventListener('click', onClick);
 
@@ -289,6 +302,8 @@
       dispose: function () {
         disposed = true;
         doc.removeEventListener('pointerdown', onPointerDown);
+        doc.removeEventListener('click', onBackdrop);
+        doc.removeEventListener('keydown', onKey);
         doc.removeEventListener('click', onClick);
         if (typeof offState === 'function') offState();
         if (typeof offAbort === 'function') offAbort();

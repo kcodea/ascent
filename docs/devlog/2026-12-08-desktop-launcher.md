@@ -35,6 +35,21 @@ once ready?" Design approved 2026-12-07 ("Yes, approved", with its nine calls):
   `scripts/release-desktop.mjs` now run it after the plain smoke and require `ok && shown && ready && entered`.
   `ASCENT_LAUNCHER_REPLAY=1` shows a "Replay launch" control that replays the launcher half only.
 
+## The three Latest tiles (R-LAUNCHER-07)
+
+Owner ask the same day: top = the latest gameplay note with a picture of what it is about; bottom left = the newest
+cosmetics; bottom right = friends online and playing.
+
+- A note file may carry `launcher: { kind, about, picture }` (`patchNoteFile.ts`). `launcherNews.ts` picks one
+  gameplay and one cosmetics note and resolves `about` (hero / card / rune id) through the game's own art lookups, then
+  sends the bundled file's path; the shell only accepts a path that exists inside the shipped files.
+- `launcherFriends.ts` reads `friends_list` straight from the network layer (a read-only RPC) at 0 s, 3 s, 10 s and
+  then once a minute, and stops at Enter. It never opens the friends hub, so the player stays offline to everyone.
+- The two note tiles are buttons that open the full note in a panel inside the launcher (Close, Escape or a click
+  outside closes it). The friends tile is not clickable.
+- First picks, not owner numbers: shop and interface notes are off the launcher; the friends tile wording; which note
+  wins on a day with several (the last one that has a picture).
+
 ## Two windows, and how the game one is held
 
 Approach B of the design: the game window is created exactly as before and loads behind the launcher, so windowed mode,

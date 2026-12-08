@@ -20,12 +20,19 @@ const STATES: ReadonlySet<string> = new Set(['off', 'checking', 'current', 'down
 
 /** One launcher news tile as the game reports it (the shell cleans every field). */
 export interface LauncherNews {
+  /** Which tile: the latest gameplay note (top) or the latest cosmetics note (bottom left). */
+  kind: 'gameplay' | 'cosmetics';
   date: string; // YYYY-MM-DD
   tag: string;
   text: string;
   category: 'Balance' | 'Systems';
   picture: string | null;
+  /** The note's detail lines, shown when the tile is opened. */
+  details: string[];
 }
+
+/** The launcher's friends tile: not signed in, or how many friends there are, are online, and are in a game. */
+export type LauncherFriends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number };
 
 /** The shell's enter message: the solid light colour and how long the light takes to recede. */
 export interface LauncherEnter {
@@ -58,6 +65,8 @@ interface DesktopBridge {
   reportLoaded?: (resumable: boolean) => void;
   /** News entries for the launcher's tiles. */
   reportNews?: (entries: LauncherNews[]) => void;
+  /** The friends tile's numbers. */
+  reportFriends?: (friends: LauncherFriends) => void;
   /** The shell's "cover yourself with the light now". Returns the unsubscribe. */
   onEnter?: (cb: (p: LauncherEnter) => void) => () => void;
   /** The page is covered by the solid light. */
@@ -150,6 +159,11 @@ export function reportLoaded(resumable: boolean): void {
 /** Hand the launcher its news entries. */
 export function reportLauncherNews(entries: LauncherNews[]): void {
   bridge()?.reportNews?.(entries);
+}
+
+/** Hand the launcher its friends numbers. */
+export function reportLauncherFriends(friends: LauncherFriends): void {
+  bridge()?.reportFriends?.(friends);
 }
 
 /** Be told when the shell wants this window covered with the solid light. Returns the unsubscribe. */

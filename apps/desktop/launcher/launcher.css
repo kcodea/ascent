@@ -273,15 +273,26 @@ button { font-family: var(--font); }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--gold-line);
   border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   animation: tile-in 0.45s ease-out both;
 }
-.tile.is-lead {
+.tile.is-lead,
+.tile.is-wide {
   grid-column: 1 / -1;
-  border-color: var(--gold-line-hi);
 }
+.tile.is-lead { border-color: var(--gold-line-hi); }
+button.tile:hover,
+button.tile:focus-visible { border-color: var(--gold-line-hi); }
+button.tile:focus-visible { outline: 2px solid var(--gold-line-hi); outline-offset: 2px; }
 .tile-pic {
+  display: block;
   height: 78px;
   overflow: hidden;
 }
@@ -297,6 +308,7 @@ button { font-family: var(--font); }
 .tile:hover .tile-pic img { transform: scale(1.05); }
 
 .tile-body {
+  display: block;
   flex: 1;
   padding: 9px 12px 11px;
   border-top: 1px solid var(--gold-line);
@@ -308,6 +320,7 @@ button { font-family: var(--font); }
 }
 
 .tile-tag {
+  display: block;
   margin: 0;
   font-weight: 600;
   font-size: 9.5px;
@@ -335,6 +348,88 @@ button { font-family: var(--font); }
   line-height: 1.3;
   color: #fff;
 }
+
+/* The friends tile: two big numbers, no picture. */
+.tile-friends {
+  justify-content: center;
+  padding: 12px 12px 11px;
+  background: rgba(3, 6, 14, 0.88);
+}
+.friend-counts {
+  display: flex;
+  gap: 18px;
+  margin-top: 8px;
+}
+.friend-count {
+  display: flex;
+  flex-direction: column;
+}
+.friend-num {
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  color: #dfe6f5;
+}
+.friend-count.is-online .friend-num { color: #fff; }
+.friend-label {
+  margin-top: 5px;
+  font-weight: 600;
+  font-size: 9.5px;
+  line-height: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9fb0d4;
+}
+.friend-line {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #9fb0d4;
+}
+.friend-line.is-only {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #dfe6f5;
+}
+
+/* The full note a news tile opens. */
+.note {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 6, 14, 0.72);
+  animation: tile-in 0.18s ease-out both;
+}
+.note[hidden] { display: none; }
+.note-card {
+  box-sizing: border-box;
+  width: 560px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 22px 26px 20px;
+  border: 1px solid var(--gold-line-hi);
+  border-radius: 12px;
+  background: var(--navy);
+}
+.note-text {
+  margin: 8px 0 0;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.3;
+  color: #fff;
+}
+.note-details {
+  margin: 14px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #dfe6f5;
+}
+.note-details li + li { margin-top: 6px; }
+.note-close { margin-top: 18px; }
 
 @keyframes tile-in {
   from { opacity: 0; }

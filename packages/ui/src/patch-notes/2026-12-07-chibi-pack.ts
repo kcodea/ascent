@@ -9,4 +9,5 @@ export default patchNote({
     'The Chibi Pack sits on the Themed Packs shelf next to Watercolor, 8 Bit and the other style packs, and its fifth card is always a Chibi skin, hero or minion.',
     'The skins can also drop from chests and other packs: 11 Common, 12 Rare, 12 Epic and 5 Legendary.',
   ],
+  launcher: { kind: 'cosmetics', picture: 'packs/chibi-pack.webp' },
 });

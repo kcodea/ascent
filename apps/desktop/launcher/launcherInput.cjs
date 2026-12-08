@@ -3,13 +3,16 @@
 const path = require('node:path');
 
 const MAX_TOTAL = 100000;
-const MAX_NEWS = 3;
+const KINDS = ['gameplay', 'cosmetics'];
+const MAX_DETAILS = 8;
+const MAX_DETAIL = 400;
+const MAX_FRIENDS = 9999;
 const MAX_TEXT = 240;
 const MAX_TAG = 40;
 const CATEGORIES = ['Balance', 'Systems'];
 const PICTURE_EXT = /\.(webp|png|jpg|jpeg)$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const PICTURE_CHARS = /^[A-Za-z0-9._/-]+$/;
+const PICTURE_CHARS = /^[A-Za-z0-9_./-]+$/; // (bundled art has a hash in its name, which can hold an underscore)
 
 /**
  * Clean the loading numbers the game page sends. Null when unusable.
@@ -46,32 +49,58 @@ function pictureUrl(picture, distDir, fs) {
 }
 
 /**
- * Clean the news the game page sends: at most 3 valid tiles, in input order.
+ * Clean the news the game page sends: at most one tile per kind (the first valid one), gameplay before cosmetics.
  * @param {unknown} raw
  * @param {string} distDir
  * @param {{ existsSync(p: string): boolean }} fs
- * @returns {{ date: string, tag: string, text: string, category: 'Balance' | 'Systems', pictureUrl: string | null }[]}
+ * @returns {{ kind: 'gameplay' | 'cosmetics', date: string, tag: string, text: string, category: 'Balance' | 'Systems',
+ *             pictureUrl: string | null, details: string[] }[]}
  */
 function cleanNews(raw, distDir, fs) {
   if (!Array.isArray(raw)) return [];
-  const out = [];
-  for (const entry of raw) {
-    if (out.length >= MAX_NEWS) break;
+  const byKind = {};
+  for (const entry of raw.slice(0, 20)) {
     if (!entry || typeof entry !== 'object') continue;
-    const { date, tag, text, category, picture } = entry;
+    const { kind, date, tag, text, category, picture, details } = entry;
+    if (!KINDS.includes(kind) || byKind[kind]) continue;
     if (typeof text !== 'string' || text === '') continue;
     if (typeof tag !== 'string') continue;
     if (typeof date !== 'string' || !DATE_RE.test(date)) continue;
     if (!CATEGORIES.includes(category)) continue;
-    out.push({
+    byKind[kind] = {
+      kind,
       date,
       tag: tag.slice(0, MAX_TAG),
       text: text.slice(0, MAX_TEXT),
       category,
       pictureUrl: pictureUrl(picture, distDir, fs),
-    });
+      details: (Array.isArray(details) ? details : [])
+        .filter((d) => typeof d === 'string' && d !== '')
+        .slice(0, MAX_DETAILS)
+        .map((d) => d.slice(0, MAX_DETAIL)),
+    };
   }
-  return out;
+  return KINDS.map((k) => byKind[k]).filter(Boolean);
 }
 
-module.exports = { cleanProgress, cleanNews };
+const count = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(MAX_FRIENDS, Math.floor(v))) : null);
+
+/**
+ * Clean the friends numbers the game page sends. Null when unusable (the tile is then not shown).
+ * @param {unknown} raw
+ * @returns {{ state: 'signedOut' } | { state: 'ok', friends: number, online: number, playing: number } | null}
+ */
+function cleanFriends(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.state === 'signedOut') return { state: 'signedOut' };
+  if (raw.state !== 'ok') return null;
+  const friends = count(raw.friends);
+  const online = count(raw.online);
+  const playing = count(raw.playing);
+  if (friends === null || online === null || playing === null) return null;
+  // Never more online than friends, never more playing than online.
+  const on = Math.min(online, friends);
+  return { state: 'ok', friends, online: on, playing: Math.min(playing, on) };
+}
+
+module.exports = { cleanProgress, cleanNews, cleanFriends };

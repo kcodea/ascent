@@ -9,7 +9,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
-interface NewsTile { date: string; tag: string; text: string; category: 'Balance' | 'Systems'; pictureUrl: string | null }
+interface NewsTile {
+  kind: 'gameplay' | 'cosmetics'; date: string; tag: string; text: string; category: 'Balance' | 'Systems';
+  pictureUrl: string | null; details: string[];
+}
+type Friends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number };
 interface LauncherView {
   load: { label: string; percent: number; tryAgain: boolean };
   update: null | { label: string; percent: number | null };
@@ -17,13 +21,17 @@ interface LauncherView {
   enter: 'dim' | 'lit';
 }
 interface LauncherState {
-  version: string; view: LauncherView; news: NewsTile[];
+  version: string; view: LauncherView; news: NewsTile[]; friends?: Friends | null;
   timing: { fadeMs: number; reducedFadeMs: number; light: string };
   replay: boolean;
 }
 
 const require = createRequire(import.meta.url);
-const { render } = require('./render.js') as { render: (root: HTMLElement, state: LauncherState) => void };
+const { render, openNote, closeNote } = require('./render.js') as {
+  render: (root: HTMLElement, state: LauncherState) => void;
+  openNote: (root: HTMLElement, index: number) => boolean;
+  closeNote: (root: HTMLElement) => boolean;
+};
 
 function state(over: Partial<LauncherState> & { view?: Partial<LauncherView> } = {}): LauncherState {
   const view: LauncherView = {
@@ -44,8 +52,11 @@ function state(over: Partial<LauncherState> & { view?: Partial<LauncherView> } =
 }
 
 const tile = (over: Partial<NewsTile> = {}): NewsTile => ({
-  date: '2026-12-07', tag: 'Patch notes', text: 'The Sports Pack now holds its whole set.', category: 'Balance', pictureUrl: null, ...over,
+  kind: 'gameplay', date: '2026-12-07', tag: 'Patch notes', text: 'Cindara is back.', category: 'Balance', pictureUrl: null, details: [], ...over,
 });
+const skins = (over: Partial<NewsTile> = {}): NewsTile =>
+  tile({ kind: 'cosmetics', tag: 'Cosmetics', date: '2026-01-06', text: 'The Chibi Pack is here.', category: 'Systems', ...over });
+const ok = (friends: number, online: number, playing: number): Friends => ({ state: 'ok', friends, online, playing });
 
 function mount(s: LauncherState): HTMLElement {
   const root = document.createElement('main');
@@ -138,49 +149,125 @@ describe('launcher render', () => {
     expect((q(root, 'try-again') as HTMLButtonElement).hidden).toBe(true);
   });
 
-  it('draws 0 to 3 tiles; the first is the large one; date reads "Dec 7"; a null pictureUrl uses the category default', () => {
+  it('draws the gameplay note large on top, then the cosmetics note and the friends tile side by side', () => {
     const root = mount(state());
     expect(root.querySelectorAll('.tile')).toHaveLength(0);
-
-    const three = [
-      tile({ pictureUrl: 'app://ascent/patch/pack.webp' }),
-      tile({ date: '2026-01-06', text: 'Lobby tiles say Out on Round N.', category: 'Systems' }),
-      tile({ date: '2026-11-30', text: 'Third.', category: 'Balance' }),
-    ];
-    render(root, state({ news: three }));
-    const tiles = [...root.querySelectorAll('.tile')] as HTMLElement[];
-    expect(tiles).toHaveLength(3);
-    expect(tiles[0].classList.contains('is-lead')).toBe(true);
-    expect(tiles[1].classList.contains('is-lead')).toBe(false);
-    expect(tiles[2].classList.contains('is-lead')).toBe(false);
-    expect(tiles[0].querySelector('[data-role="tile-tag"]')!.textContent).toBe('Patch notes \u00b7 Dec 7');
-    expect(tiles[1].querySelector('[data-role="tile-tag"]')!.textContent).toBe('Patch notes \u00b7 Jan 6');
-    expect(tiles[2].querySelector('[data-role="tile-tag"]')!.textContent).toBe('Patch notes \u00b7 Nov 30');
-    expect(tiles[1].querySelector('[data-role="tile-text"]')!.textContent).toBe('Lobby tiles say Out on Round N.');
-    const pics = tiles.map((t) => t.querySelector('img')!.getAttribute('src'));
-    expect(pics).toEqual(['app://ascent/patch/pack.webp', 'art/tile-systems.webp', 'art/tile-balance.webp']);
-    for (const t of tiles) expect(t.querySelector('img')!.getAttribute('alt')).toBe('');
-
-    render(root, state({ news: three.slice(0, 2) }));
-    expect(root.querySelectorAll('.tile')).toHaveLength(2);
-    render(root, state({ news: three.slice(0, 1) }));
-    expect(root.querySelectorAll('.tile')).toHaveLength(1);
-    expect(root.querySelector('.tile')!.classList.contains('is-lead')).toBe(true);
-    render(root, state({ news: [] }));
-    expect(root.querySelectorAll('.tile')).toHaveLength(0);
     expect(q(root, 'news').hidden).toBe(true);
+
+    render(root, state({ news: [tile({ pictureUrl: 'app://ascent/assets/cindara.webp' }), skins()], friends: ok(12, 5, 2) }));
+    const tiles = [...root.querySelectorAll('.tile')] as HTMLElement[];
+    expect(tiles.map((t) => t.getAttribute('data-role'))).toEqual(['tile-gameplay', 'tile-cosmetics', 'tile-friends']);
+    expect(tiles.map((t) => t.classList.contains('is-lead'))).toEqual([true, false, false]);
+    expect(tiles.some((t) => t.classList.contains('is-wide'))).toBe(false);
+    expect(tiles[0].querySelector('[data-role="tile-tag"]')!.textContent).toBe('Patch notes \u00b7 Dec 7');
+    expect(tiles[1].querySelector('[data-role="tile-tag"]')!.textContent).toBe('Cosmetics \u00b7 Jan 6');
+    expect(tiles[1].querySelector('[data-role="tile-text"]')!.textContent).toBe('The Chibi Pack is here.');
+    expect(tiles.slice(0, 2).map((t) => t.querySelector('img')!.getAttribute('src'))).toEqual(['app://ascent/assets/cindara.webp', 'art/tile-systems.webp']);
+    for (const t of tiles.slice(0, 2)) expect(t.querySelector('img')!.getAttribute('alt')).toBe('');
+    expect(q(root, 'news').hidden).toBe(false);
+  });
+
+  it('the two note tiles are buttons that open their note; the friends tile is not a button', () => {
+    const root = mount(state({ news: [tile(), skins()], friends: ok(3, 1, 0) }));
+    const [play, cos, friends] = [...root.querySelectorAll('.tile')] as HTMLElement[];
+    for (const b of [play, cos]) {
+      expect(b.tagName).toBe('BUTTON');
+      expect(b.getAttribute('data-action')).toBe('open-note');
+    }
+    expect([play.getAttribute('data-note'), cos.getAttribute('data-note')]).toEqual(['0', '1']);
+    expect(friends.tagName).toBe('ARTICLE');
+    expect(friends.querySelector('button, [data-action], img')).toBeNull();
+  });
+
+  it('a missing tile is left out, and a lone bottom tile takes the whole row', () => {
+    const root = mount(state({ news: [tile()], friends: ok(3, 1, 0) }));
+    const roles = () => [...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-role'));
+    expect(roles()).toEqual(['tile-gameplay', 'tile-friends']);
+    expect(q(root, 'tile-friends').classList.contains('is-wide')).toBe(true);
+    render(root, state({ news: [skins()] }));
+    expect(roles()).toEqual(['tile-cosmetics']);
+    expect(q(root, 'tile-cosmetics').classList.contains('is-wide')).toBe(true);
+    expect(q(root, 'tile-cosmetics').classList.contains('is-lead')).toBe(false);
+    render(root, state({ friends: { state: 'signedOut' } }));
+    expect(roles()).toEqual(['tile-friends']);
+    expect(q(root, 'news').hidden).toBe(false);
+    render(root, state({ news: [], friends: null }));
+    expect(roles()).toEqual([]);
+    expect(q(root, 'news').hidden).toBe(true);
+  });
+
+  it('the friends tile shows how many are online and how many are in a game', () => {
+    const root = mount(state({ friends: ok(12, 5, 2) }));
+    const num = (role: string) => q(root, role).querySelector('.friend-num')!.textContent;
+    const label = (role: string) => q(root, role).querySelector('.friend-label')!.textContent;
+    expect([num('friends-online'), label('friends-online')]).toEqual(['5', 'Online']);
+    expect([num('friends-playing'), label('friends-playing')]).toEqual(['2', 'In games']);
+    expect(q(root, 'friends-line').textContent).toBe('12 friends');
+    render(root, state({ friends: ok(1, 1, 1) }));
+    expect([num('friends-playing'), label('friends-playing')]).toEqual(['1', 'In a game']);
+    expect(q(root, 'friends-line').textContent).toBe('1 friend');
+    // Nobody online still shows the two numbers, as zeros.
+    render(root, state({ friends: ok(4, 0, 0) }));
+    expect([num('friends-online'), num('friends-playing')]).toEqual(['0', '0']);
+  });
+
+  it('the friends tile says what to do when signed out or with no friends yet', () => {
+    const root = mount(state({ friends: { state: 'signedOut' } }));
+    expect(q(root, 'friends-line').textContent).toBe('Sign in after you enter to see your friends.');
+    expect(root.querySelector('.friend-counts')).toBeNull();
+    render(root, state({ friends: ok(0, 0, 0) }));
+    expect(q(root, 'friends-line').textContent).toBe('Add friends in the game to see them here.');
+    expect(root.querySelector('.friend-counts')).toBeNull();
+  });
+
+  it('a note opens in a panel with its details, and closes again', () => {
+    const root = mount(state({ news: [tile({ details: ['Hero Power costs 1.', 'Starts with 5 Armor.'] }), skins()] }));
+    const note = q(root, 'note');
+    expect(note.hidden).toBe(true);
+    expect(openNote(root, 0)).toBe(true);
+    expect(note.hidden).toBe(false);
+    expect(q(root, 'note-tag').textContent).toBe('Patch notes \u00b7 Dec 7');
+    expect(q(root, 'note-text').textContent).toBe('Cindara is back.');
+    expect([...q(root, 'note-details').children].map((li) => li.textContent)).toEqual(['Hero Power costs 1.', 'Starts with 5 Armor.']);
+    expect(q(root, 'note-card').getAttribute('role')).toBe('dialog');
+    expect(document.activeElement).toBe(q(root, 'note-close'));
+    // A note with no details hides the empty list.
+    expect(openNote(root, 1)).toBe(true);
+    expect(q(root, 'note-text').textContent).toBe('The Chibi Pack is here.');
+    expect(q(root, 'note-details').hidden).toBe(true);
+    expect(closeNote(root)).toBe(true);
+    expect(note.hidden).toBe(true);
+    expect(document.activeElement).toBe(q(root, 'tile-cosmetics'));
+    expect(closeNote(root)).toBe(false);
+    expect(openNote(root, 7)).toBe(false);
+    expect(note.hidden).toBe(true);
+  });
+
+  it('an open note closes when its tile goes away, and stays open through an unrelated update', () => {
+    const news = [tile(), skins()];
+    const root = mount(state({ news }));
+    openNote(root, 1);
+    const next = state({ news });
+    next.view.load.percent = 60;
+    render(root, next);
+    expect(q(root, 'note').hidden).toBe(false);
+    render(root, state({ news: [tile()] }));
+    expect(q(root, 'note').hidden).toBe(true);
   });
 
   it('renders text as text', () => {
     const evil = '<img src=x onerror=1>';
     const root = mount(state({
       version: evil,
-      news: [tile({ text: evil, tag: evil })],
+      news: [tile({ text: evil, tag: evil, details: [evil] })],
       view: { load: { label: evil, percent: 5, tryAgain: false }, update: { label: evil, percent: 1 }, install: 'dim' },
     }));
     expect(q(root, 'load-label').textContent).toBe(evil);
     expect(q(root, 'update-label').textContent).toBe(evil);
     expect(root.querySelector('[data-role="tile-text"]')!.textContent).toBe(evil);
+    openNote(root, 0);
+    expect(q(root, 'note-text').textContent).toBe(evil);
+    expect(q(root, 'note-details').children[0].textContent).toBe(evil);
     expect(q(root, 'version').textContent).toBe(`V${evil}`);
     // the only image is the tile picture the page itself makes (the logo is CSS); none came from the text
     const imgs = [...root.querySelectorAll('img')].map((i) => i.getAttribute('src'));
@@ -190,7 +277,7 @@ describe('launcher render', () => {
 
   it('never sets a title attribute and never an inline cursor', () => {
     const root = mount(state({
-      news: [tile(), tile({ category: 'Systems' }), tile()],
+      news: [tile(), skins()], friends: ok(3, 2, 1),
       view: { load: { label: 'The game did not load.', percent: 0, tryAgain: true }, update: { label: 'Installing', percent: null }, install: 'lit', enter: 'lit' },
     }));
     expect(root.querySelectorAll('[title]')).toHaveLength(0);
@@ -218,7 +305,7 @@ describe('launcher render', () => {
 
   it('a repeated state writes nothing; a new load percent touches only the load percent and fill', async () => {
     const full = state({
-      news: [tile(), tile({ category: 'Systems' }), tile()],
+      news: [tile(), skins()], friends: ok(3, 2, 1),
       view: { load: { label: 'Loading', percent: 25, tryAgain: false }, update: { label: 'Downloading V1.5', percent: 40 }, install: 'dim', enter: 'dim' },
     });
     const root = mount(full);

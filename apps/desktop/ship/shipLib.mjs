@@ -100,6 +100,22 @@ export function packFeedProblem(text, version) {
   return null;
 }
 
+/**
+ * null when the published release's `ASCENT-pack.zip` asset (`assets`, from `gh release view --json assets`) has
+ * exactly the size the published pack.json (`packText`) names; else what is wrong. A size mismatch means every
+ * installed copy's pack download fails its check, so a ship is not done until they agree.
+ */
+export function packZipProblem(assets, packText) {
+  let pack;
+  try { pack = JSON.parse(String(packText ?? '')); } catch { return 'pack.json is not JSON'; }
+  if (!pack || typeof pack !== 'object' || typeof pack.size !== 'number') return 'pack.json has no size';
+  const zips = (Array.isArray(assets) ? assets : []).filter((a) => a?.name === 'ASCENT-pack.zip');
+  if (zips.length !== 1) return `the release has ${zips.length} ASCENT-pack.zip assets, not 1`;
+  const size = Number(zips[0].size);
+  if (size !== pack.size) return `ASCENT-pack.zip is ${Number.isFinite(size) ? size : 'of unknown size'} bytes, but pack.json says ${pack.size}`;
+  return null;
+}
+
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */
 export function parseArgs(argv) {
   const out = { bump: 'patch', dry: false, resume: false, rescore: true, error: null };

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -104,6 +104,24 @@ describe('packFeedProblem', () => {
   });
 });
 
+describe('packZipProblem (the published zip is the size pack.json names)', () => {
+  const packText = JSON.stringify({ version: '0.2.31', runtime: 1, file: 'ASCENT-pack.zip', size: 470_000_000, sha512: 'abc=', files: [] });
+  const assets = (size: number) => [{ name: 'ASCENT-Setup.exe', size: 5 }, { name: 'ASCENT-pack.zip', size }, { name: 'pack.json', size: 9 }];
+  it('is null when the release asset has exactly the manifest size', () => expect(packZipProblem(assets(470_000_000), packText)).toBeNull());
+  it('names both sizes on a mismatch', () => {
+    const p = packZipProblem(assets(469_999_999), packText);
+    expect(p).toContain('469999999');
+    expect(p).toContain('470000000');
+  });
+  it('refuses a release without exactly one zip, and a pack.json it cannot read', () => {
+    expect(packZipProblem([{ name: 'ASCENT-Setup.exe', size: 5 }], packText)).toMatch(/0 ASCENT-pack\.zip/);
+    expect(packZipProblem([...assets(1), { name: 'ASCENT-pack.zip', size: 1 }], packText)).toMatch(/2 ASCENT-pack\.zip/);
+    expect(packZipProblem(null, packText)).not.toBeNull();
+    expect(packZipProblem(assets(1), 'garbage')).toMatch(/JSON/);
+    expect(packZipProblem(assets(1), '{}')).toMatch(/size/);
+  });
+});
+
 describe('parseArgs', () => {
   it('defaults to patch', () => expect(parseArgs([])).toMatchObject({ bump: 'patch', dry: false, resume: false, error: null }));
   it('takes --minor, --major, --dry-run, --resume', () => {
@@ -174,13 +192,24 @@ describe('ship checks the pack feed after it publishes', () => {
   const ship = readFileSync(path.join(root, 'scripts', 'ship.mjs'), 'utf8').replace(/\r\n/g, '\n');
   it('fetches releases/latest/download/pack.json and dies unless packFeedProblem passes, after the latest.yml check', () => {
     expect(ship).toContain('`https://github.com/${REPO}/releases/latest/download/pack.json`');
-    expect(ship).toContain('packFeedProblem(await res.text(), plan.version)');
+    expect(ship).toContain('packText = res.ok ? await res.text() : null;');
+    expect(ship).toContain('packFeedProblem(packText, plan.version)');
     const feed = ship.indexOf('✓ latest.yml reports');
     const pack = ship.indexOf('✓ pack.json reports');
     expect(feed).toBeGreaterThan(0);
     expect(pack).toBeGreaterThan(feed);
     expect(ship.slice(feed, pack)).toContain('The release IS published; check it by hand');
     expect(ship.indexOf('✓ SHIPPED ASCENT')).toBeGreaterThan(pack);
+  });
+  it('then compares the published ASCENT-pack.zip asset size with that pack.json, and dies on a mismatch', () => {
+    const pack = ship.indexOf('✓ pack.json reports');
+    const zip = ship.indexOf('✓ ASCENT-pack.zip matches pack.json');
+    expect(zip).toBeGreaterThan(pack);
+    const between = ship.slice(pack, zip);
+    expect(between).toContain("gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'assets'])");
+    expect(between).toContain('packZipProblem(released?.assets, packText)');
+    expect(between).toContain('The release IS published; check it by hand');
+    expect(ship.indexOf('✓ SHIPPED ASCENT')).toBeGreaterThan(zip);
   });
   it('the dry-run plan names the pack feed check', () => {
     const dry = ship.slice(ship.indexOf('DRY RUN:'), ship.indexOf('process.exit(0)', ship.indexOf('DRY RUN:')));

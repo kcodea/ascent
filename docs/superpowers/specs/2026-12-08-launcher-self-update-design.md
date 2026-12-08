@@ -94,7 +94,7 @@ on load is retired at once. This is the same "2 tries, then skip until a newer v
 then) is "confirmed": two failed starts in a row retire it WITHOUT the skip, and its folder stops being trusted
 (`pack-ok.json` and `pack-ran.json` removed), so the next launch downloads and verifies that version again instead of
 losing it to a power cut or a killed task. A throwing `main.cjs` is still retired with the skip, confirmed or not. Boot
-also refuses any pack the skip file names (or older), so a retired pack whose `current.json` could not be deleted can
+also refuses the exact pack the skip file names (a skip of a newer version leaves a good pack alone), so a retired pack whose `current.json` could not be deleted can
 never be chosen again.
 
 ### Update flow

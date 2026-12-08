@@ -93,20 +93,21 @@ function completePack({ fs, root, version, runtime }) {
 }
 
 /**
- * Whether `version` is the one userData/skipped-update.json names, or older (the same test as updater.cjs isSkipped).
+ * Whether `version` is exactly the one userData/skipped-update.json names. Exact on purpose: the skip file can also
+ * name a NEWER version whose installer update failed, and that must never push a good, running pack back to built-in.
  * No userData, or a missing or garbage skip file, skips nothing.
  */
 function skippedByFile({ fs, userData, version, isNewer }) {
   if (!userData) return false;
   const skip = readJson(fs, path.join(userData, SKIP_FILE));
   if (!isObj(skip) || typeof skip.version !== 'string' || !parse(skip.version)) return false;
-  return !isNewer(version, skip.version);
+  return parse(version) !== null && !isNewer(version, skip.version) && !isNewer(skip.version, version);
 }
 
 /**
  * The pack to run this launch, or null. All of: `current.json` names it; it is a complete pack for this `runtime`
  * (completePack); it is strictly newer than the built-in app version; and the skip file (`userData`, optional) does
- * not name it or a newer version, so a pack retired with a skip is never chosen again even if its pointer survived.
+ * not name it, so a pack retired with a skip is never chosen again even if its pointer survived.
  * @returns {{ version: string, root: string } | null}
  */
 function usablePack({ fs, dir, builtInVersion, runtime, isNewer, userData = null }) {

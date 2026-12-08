@@ -184,13 +184,16 @@ describe('retireConfirmedPack (a pack that loaded the game before: retired witho
 describe('usablePack and the skip file (F6)', () => {
   const skip = (version: string) => fs.writeFileSync(path.join(userData, 'skipped-update.json'), JSON.stringify({ version }));
   const usableWith = () => usablePack({ fs, dir: d, builtInVersion: '1.4.0', runtime: 1, isNewer, userData });
-  it('a pack the skip file names, or one older than it, is never usable, even if its pointer survived the retire', () => {
+  it('a pack the skip file names is never usable, even if its pointer survived the retire', () => {
     lay('1.5.0');
     expect(usableWith()).not.toBeNull();
     skip('1.5.0');
     expect(usableWith()).toBeNull();
+  });
+  it('a skip of a NEWER version (a failed installer update) never takes a good pack away', () => {
+    lay('1.5.0');
     skip('1.6.0');
-    expect(usableWith()).toBeNull();
+    expect(usableWith()).not.toBeNull();
   });
   it('a newer pack than the skipped one is usable; a missing or garbage skip file skips nothing', () => {
     lay('1.5.0');

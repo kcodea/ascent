@@ -33,7 +33,7 @@ Install Update is a relaunch onto it. The installer is now the fallback, and it 
 - A pack that has loaded the game once is "confirmed" (`pack-ran.json` in its folder). Two failed starts in a row
   retire a confirmed pack WITHOUT the skip: its folder stops being trusted and the next launch downloads that version
   again. An unconfirmed pack is still retired with the skip; a throwing `main.cjs` always is.
-- Boot refuses a pack the skip file names (or older), so a retired pack can never come back through a pointer that
+- Boot refuses the exact pack the skip file names (never an older, working one), so a retired pack can never come back through a pointer that
   could not be deleted.
 - A built-in launch (one bad `boot.json` write is enough) keeps a still-usable pack that `current.json` names;
   any other pointer is cleared. A launch that cannot use packs (zip exe, `ASCENT_NO_UPDATE=1`) passes no packs
